@@ -4,7 +4,7 @@ lang: it
 title: "Passa l’app senza internet"
 description: "Dai l’app e i tuoi server a una persona vicina: via Wi-Fi, con codici o su una chiavetta USB."
 entrance: open
-order: 15
+order: 11
 ---
 
 # Passa l’app senza internet
@@ -26,7 +26,7 @@ L’altra persona non riesce ad aprire la pagina di download. Puoi passarle tu l
 5. L’altra persona si collega alla stessa rete Wi-Fi, inquadra il codice con la fotocamera e inserisce il numero.
 6. Da quella pagina scarica l’app e la apre.
 
-<!-- screenshot: ../assets/screenshots/open/handoff-page.png | alt: Codice e numero da usare sull’altro dispositivo -->
+<img src="../assets/screenshots/open/handoff-page.webp" alt="Codice e numero da usare sull’altro dispositivo" width="440">
 
 Con un telefono Android è più semplice: tocca **Altro**, poi **Condividi con una persona vicina**. Il Wi-Fi non deve essere collegato a internet: basta l’hotspot di un telefono.
 

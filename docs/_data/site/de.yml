@@ -78,9 +78,9 @@ open:
     heading: "Was Sie vorhaben"
     items:
       - id: own
-        title: "Sie haben ein eigenes VPN oder einen eigenen Proxy"
-        text: "Fügen Sie den Link von Ihrem VPN-Dienst, einer bekannten Person oder dem Proxy-Anbieter ein. Die App prüft ihn und verbindet Sie. Sie können mehrere auf einmal einfügen: Die App nimmt den schnellsten."
-        path: start/i-have-a-key
+        title: "You have bought a proxy"
+        text: "Press **I have my own proxy**, paste the line from the seller and press **Check and connect**. The app finds out the kind of the proxy and checks that sites open through it. Several at once are fine: it takes the fastest."
+        path: start/own-proxy
       - id: ai
         title: "Ein KI-Dienst lässt Sie nicht hinein"
         text: "Wählen Sie ChatGPT, Claude, Gemini oder einen anderen Dienst aus. Die App fragt jeden Dienst, ob er Ihre Adresse akzeptiert, und sucht nach einer passenden."
@@ -93,10 +93,11 @@ open:
         title: "Alle Programme, nicht nur der Browser"
         text: "Ein Schalter: **Gesamter Computer**. Sie können auch nur bestimmte Websites auswählen oder Ihre Bank ausnehmen."
         path: start/whole-computer
-      - id: own-server
-        title: "Sie können einen kleinen Server bezahlen"
-        text: "Mieten Sie einen Server im Ausland mit Debian oder Ubuntu. Die App zeigt jede Änderung und richtet den Server ein. Andere teilen ihn nicht mit Ihnen. Einmal brauchen Sie dafür das Terminal."
-        path: start/own-server
+      - id: phone
+        title: "Sie brauchen es auf dem Handy"
+        text: "Für Android gibt es eine eigene App mit derselben Schaltfläche. Für iPhone gibt es drei Möglichkeiten: mit eigenem Server, ohne eigenen Server und ohne App über dasselbe WLAN. Auf echten Telefonen hat das noch niemand ausprobiert."
+        path: start/phone-android
+        also: start/phone-iphone
       - id: free-proxies
         title: "Sie möchten kostenlose Proxys als VPN nutzen"
         text: "Die App findet Proxys, prüft, ob Ihre Websites darüber erreichbar sind, und verbindet Sie erst dann."
@@ -105,19 +106,24 @@ open:
         title: "Nur einige erlaubte Webseiten öffnen sich"
         text: "Prüfen Sie zuerst, ob das wirklich der Fall ist: Dafür gibt es eine Schaltfläche. Oft hilft ein anderes Netzwerk. Die App hält auch Server als Reserve für so einen Tag bereit, aber niemand kann versprechen, dass sie die Sperre umgehen."
         path: start/allowed-sites-only
-      - id: phone
-        title: "Sie brauchen es auf dem Handy"
-        text: "Für Android gibt es eine eigene App mit derselben Schaltfläche. Für iPhone gibt es drei Möglichkeiten: mit eigenem Server, ohne eigenen Server und ohne App über dasselbe WLAN. Auf echten Telefonen hat das noch niemand ausprobiert."
-        path: start/phone-android
-        also: start/phone-iphone
-      - id: help
-        title: "Sie leben im Ausland und möchten helfen"
-        text: "Ein Angehöriger kann über Ihren Computer zu Hause ins Internet gehen, solange dieser eingeschaltet ist. Das klappt nur, wenn Ihr Internetanbieter Verbindungen von außen zu Ihrem Computer zulässt. Die App prüft das. Tun Sie es nur für Menschen, denen Sie vertrauen: Für andere sieht es so aus, als hätten Sie diese Webseiten geöffnet."
-        path: start/help-relatives
       - id: offline
         title: "Die andere Person kann nichts herunterladen"
         text: "Geben Sie anderen die App über WLAN ohne Internet weiter oder bringen Sie sie auf einem USB-Stick mit. Funktionierende Server können Sie passwortgeschützt dazulegen."
         path: start/without-internet
+  experts:
+    items:
+      - id: links
+        title: "You run a server"
+        text: "Paste its link: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard or a subscription."
+        path: start/i-have-a-key
+      - id: own-server
+        title: "Sie können einen kleinen Server bezahlen"
+        text: "Mieten Sie einen Server im Ausland mit Debian oder Ubuntu. Die App zeigt jede Änderung und richtet den Server ein. Andere teilen ihn nicht mit Ihnen. Einmal brauchen Sie dafür das Terminal."
+        path: start/own-server
+      - id: help
+        title: "Sie leben im Ausland und möchten helfen"
+        text: "Ein Angehöriger kann über Ihren Computer zu Hause ins Internet gehen, solange dieser eingeschaltet ist. Das klappt nur, wenn Ihr Internetanbieter Verbindungen von außen zu Ihrem Computer zulässt. Die App prüft das. Tun Sie es nur für Menschen, denen Sie vertrauen: Für andere sieht es so aus, als hätten Sie diese Webseiten geöffnet."
+        path: start/help-relatives
   why:
     heading: "Finden Sie heraus, warum sich eine Website nicht öffnet"
     text: "Geben Sie die Adresse der Website ein. Die App prüft jeden Schritt auf dem Weg dorthin und nennt den wahrscheinlichen Grund."
@@ -148,10 +154,14 @@ open:
         sees: "Ein Fremder. Geben Sie keine Passwörter ein und öffnen Sie nicht die Seite Ihrer Bank."
         hides: "Nein, sie sehen die des Servers"
         price: "Kostenlos"
-      - way: "Ein kostenpflichtiges VPN oder ein kostenpflichtiger Proxy"
-        sees: "Der Anbieter"
+      - way: "Your own proxy"
+        sees: "The seller and your provider"
         hides: "Nein, sie sehen die des Servers"
         price: "Der Preis des Anbieters"
+      - way: "Ohne Server"
+        sees: "Ihr Internetanbieter, wie bisher"
+        hides: "Ja"
+        price: "Kostenlos"
       - way: "Ihr eigener Server"
         sees: "Sie selbst. Die Firma, die den Server vermietet, weiß, wer ihn mietet, und sieht, wohin seine Daten gehen."
         hides: "Nein, sie sehen die des Servers"
@@ -167,10 +177,6 @@ open:
       - way: "Cloudflare WARP"
         sees: "Cloudflare"
         hides: "Nein, sie sehen eine Adresse von Cloudflare für ungefähr dieselbe Gegend"
-        price: "Kostenlos"
-      - way: "Ohne Server"
-        sees: "Ihr Internetanbieter, wie bisher"
-        hides: "Ja"
         price: "Kostenlos"
     note: "Eine IP-Adresse ist die Nummer Ihrer Verbindung. Sie verrät Ihren Internetanbieter und ungefähr Ihre Stadt, aber nicht Ihre Straße oder Ihr Zuhause."
   stuck:

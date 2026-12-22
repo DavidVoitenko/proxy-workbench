@@ -4,7 +4,7 @@ lang: zh-CN
 title: "只能打开获准的网站"
 description: "看看您的网络是否只允许访问部分网站，以及还可以尝试什么办法。"
 entrance: open
-order: 12
+order: 10
 ---
 
 # 只能打开获准的网站
@@ -28,7 +28,7 @@ order: 12
 5. 换一个网络，例如家里的 Wi-Fi，然后点击 **连接**。家庭网络通常没有这类名单。
 6. 没有其他网络？就在这里点击 **连接**。应用会尝试提前保存的服务器。
 
-<!-- screenshot: ../assets/screenshots/open/allowed-check.png | alt: 只能访问获准网站名单的检测结果 -->
+<img src="../assets/screenshots/open/allowed-check.webp" alt="只能访问获准网站名单的检测结果" width="440">
 
 手边没有电脑？如果手机能打开银行网站，却打不开 `wikipedia.org` 和 `github.com`，可能就是这种名单限制。
 

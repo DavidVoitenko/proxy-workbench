@@ -24,7 +24,7 @@ El botón **Conectar** ya prueba proxies gratuitos si no encuentra una opción m
 5. Pulse **Buscar y conectar**. La aplicación consulta listas públicas y muestra el recuento: **Comprobando cuáles funcionan**.
 6. Cuando aparezca **Conectado. Ya puedes abrir sitios**, abra el sitio.
 
-<!-- screenshot: ../assets/screenshots/open/free-proxies.png | alt: La aplicación cuenta los proxies gratuitos que ha comprobado -->
+<img src="../assets/screenshots/open/free-proxies.webp" alt="La aplicación cuenta los proxies gratuitos que ha comprobado" width="440">
 
 ## Qué comprueba la aplicación
 

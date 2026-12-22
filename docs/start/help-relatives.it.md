@@ -3,8 +3,8 @@ layout: guide
 lang: it
 title: "Condividi la tua connessione con una persona vicina"
 description: "Se vivi dove i siti si aprono liberamente, puoi aiutare una persona a collegarsi tramite il tuo computer."
-entrance: open
-order: 14
+entrance: expert
+order: 33
 ---
 
 # Condividi la tua connessione con una persona vicina
@@ -27,7 +27,7 @@ Tu vivi dove i siti si aprono liberamente, ma una persona a te vicina no. Può c
 6. Windows o macOS ti chiede se consentire le connessioni in arrivo. Accetta.
 7. Premi **Copia l’invito** e invialo solo a questa persona, con un mezzo che sicuramente funziona da lei, per esempio un’e-mail.
 
-<!-- screenshot: ../assets/screenshots/open/help-sharing.png | alt: Condivisione attiva, con i pulsanti Copia l’invito e Smetti di condividere -->
+<img src="../assets/screenshots/open/help-sharing.webp" alt="Condivisione attiva, con i pulsanti Copia l’invito e Smetti di condividere" width="440">
 
 Non pubblicare l’invito in una chat di gruppo: chiunque lo riceva può usare la tua connessione. Impedisci al computer di andare in sospensione. Per terminare, premi **Smetti di condividere**.
 

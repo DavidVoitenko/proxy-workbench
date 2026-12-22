@@ -26,7 +26,7 @@ Un proxy est l’ordinateur de quelqu’un d’autre qui transmet vos demandes. 
 5. Cliquez sur **Copier**. Les adresses qui fonctionnent sont dans le presse-papiers, une par ligne.
 6. Saisissez une adresse dans les réglages de proxy de votre programme. Vous pouvez aussi laisser l’application passer de l’une à l’autre : [Une seule adresse pour mon programme](one-address.fr.md).
 
-![Le démarrage rapide a trouvé des proxys qui fonctionnent](../assets/screenshots/open/quick-start-found.png)
+![Le démarrage rapide a trouvé des proxys qui fonctionnent](../assets/screenshots/open/quick-start-found.webp)
 
 **À savoir.** Les proxys gratuits sont gérés par des inconnus : ne saisissez jamais de mot de passe et n’ouvrez pas le site de votre banque en les utilisant.
 

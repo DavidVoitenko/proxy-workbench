@@ -24,7 +24,7 @@ Das ist ein kostenloses VPN für Ihren Computer. Sie drücken eine Taste, und di
 5. Sobald **Verbunden** angezeigt wird, öffnen Sie die Webseite, die vorher nicht erreichbar war.
 6. Fertig? Drücken Sie **Trennen**.
 
-![Die App ist verbunden: große runde Taste, Land und Geschwindigkeit](../assets/screenshots/open/connected.png)
+![Die App ist verbunden: große runde Taste, Land und Geschwindigkeit](../assets/screenshots/open/connected.webp)
 
 **Gut zu wissen.** Kostenlose Server gehören anderen Menschen. Ihre Betreiber können sehen, welche Webseiten Sie öffnen. Für Webseiten und Videos sind sie in Ordnung. Passwörter und Bankgeschäfte sollten Sie darüber nicht aufrufen.
 

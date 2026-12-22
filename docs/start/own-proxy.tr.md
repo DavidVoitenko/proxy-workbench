@@ -4,7 +4,7 @@ lang: tr
 title: "Kendi proxy'm üzerinden bağlanın"
 description: "Satıcının gönderdiği bilgileri yapıştırın. Uygulama proxy'yi sitelerinizde denetler ve bağlanır."
 entrance: open
-order: 7
+order: 4
 ---
 
 # Kendi proxy'm üzerinden bağlanın
@@ -23,7 +23,7 @@ Bir proxy satın aldınız veya iş yerinizden aldınız. Satıcının mesajın�
 4. **Ekle ve bağlan** düğmesine basın. Uygulama proxy türünü bulur, sitelerin açıldığını denetler ve bağlanır.
 5. **Bağlandınız** yazısını görünce ülkeye bakın. Satıcının söylediği ülke değilse uygulama size bildirir.
 
-<!-- screenshot: ../assets/screenshots/open/own-proxy-checked.png | alt: Denetimden sonra yapıştırılmış proxy; ülke ve yanıt süresi görünüyor -->
+<img src="../assets/screenshots/open/own-proxy-checked.webp" alt="Denetimden sonra yapıştırılmış proxy; ülke ve yanıt süresi görünüyor" width="440">
 
 ## Telefonda
 

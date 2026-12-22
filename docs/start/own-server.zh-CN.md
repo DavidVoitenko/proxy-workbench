@@ -3,8 +3,8 @@ layout: guide
 lang: zh-CN
 title: "设置自己的服务器"
 description: "租一台小型服务器，应用会将它设置成只供您使用的 VPN。"
-entrance: open
-order: 10
+entrance: expert
+order: 31
 ---
 
 # 设置自己的服务器

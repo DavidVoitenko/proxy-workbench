@@ -24,7 +24,7 @@ Quando non trova niente di meglio, il pulsante **Connetti** prova già i proxy g
 5. Premi **Trova e connetti**. L’app legge le liste pubbliche e conta i risultati: **Controllo quali funzionano**.
 6. Quando vedi **Connesso**, apri il sito.
 
-<!-- screenshot: ../assets/screenshots/open/free-proxies.png | alt: L’app conta i proxy gratuiti già controllati -->
+<img src="../assets/screenshots/open/free-proxies.webp" alt="L’app conta i proxy gratuiti già controllati" width="440">
 
 ## Cosa controlla l’app
 

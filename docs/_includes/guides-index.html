@@ -18,6 +18,10 @@
       <h2 id="help-title">{{ p.both }}</h2>
       {% include guide-list.html entrance="both" promise=true class="tasks" %}
     </section>
+    <section class="is-neutral" id="experts" aria-labelledby="experts-title">
+      <h2 id="experts-title">{{ f["expert.title"] }}</h2>
+      {% include guide-list.html entrance="expert" promise=true class="tasks" %}
+    </section>
   </div>
 </div>
 <section class="site-wrap block" id="reference" aria-labelledby="reference-title">

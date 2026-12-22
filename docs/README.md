@@ -23,7 +23,8 @@ Native clients, optional dependencies and system services have separate installa
 | --- | --- |
 | Открыть сайты · Open blocked sites | [Четыре вопроса](start/choose.ru.md) · [Одна кнопка](start/connect.ru.md) · [Four questions](start/choose.md) · [One button](start/connect.md) |
 | Телефон · Phone | [Android](start/phone-android.ru.md) · [iPhone](start/phone-iphone.ru.md) · [Android, English](start/phone-android.md) · [iPhone, English](start/phone-iphone.md) |
-| Своё · Your own | [Сервер или VPN](start/i-have-a-key.ru.md) · [Прокси](start/own-proxy.ru.md) · [Server or VPN](start/i-have-a-key.md) · [Proxy](start/own-proxy.md) |
+| Свой прокси · Own proxy | [Подключиться](start/own-proxy.ru.md) · [Connect](start/own-proxy.md) |
+| Для опытных · For experienced people | [Свой сервер](start/i-have-a-key.ru.md) · [Настроить новый](start/own-server.ru.md) · [Your own server](start/i-have-a-key.md) · [Set up a new one](start/own-server.md) |
 | Free proxy how-tos | [Python](python-requests-rotating-proxy.md) · [Scrapy](scrapy-rotating-proxies.md) · [Playwright](playwright-rotating-proxy.md) · [n8n](n8n-rotating-proxy.md) · [Android](free-proxies-android-clash.md) · [All](guides.md) |
 | Первый запуск · First check | [Русский](manual.ru.md#check) · [English](manual.en.md#check) |
 | Свои списки · Private lists | [Импорт](personal.ru.md) · [My proxies](personal.md) |

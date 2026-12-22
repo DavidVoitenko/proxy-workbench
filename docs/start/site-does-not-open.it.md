@@ -4,7 +4,7 @@ lang: it
 title: "Un sito o un’app di messaggistica non si apre"
 description: "Scrivi l’indirizzo, scopri cosa impedisce di aprirlo e trova il pulsante che può aiutarti."
 entrance: open
-order: 11
+order: 9
 ---
 
 # Un sito o un’app di messaggistica non si apre
@@ -24,7 +24,7 @@ Scrivi l’indirizzo. L’app scopre cosa impedisce di aprirlo e ti propone un p
 5. Premi il grande pulsante verde sotto il messaggio, per esempio **Apri tramite Workbench**.
 6. Ricarica la pagina del sito.
 
-<!-- screenshot: ../assets/screenshots/open/why-result.png | alt: Il motivo per cui un sito non si apre e un pulsante verde che può aiutare -->
+<img src="../assets/screenshots/open/why-result.webp" alt="Il motivo per cui un sito non si apre e un pulsante verde che può aiutare" width="440">
 
 ## Quale pulsante puoi vedere
 

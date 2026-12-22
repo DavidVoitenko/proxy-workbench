@@ -236,7 +236,7 @@ The app tries the ways in this order: your own servers, a way without a server, 
 | Sites that must open | **All ways and settings → Set which sites must open → Which sites must open?** Up to eight |
 | Your address always hidden | **All ways and settings → Choose which sites go through the connection**, then **Always hide my address** and **Save** |
 | The connection back after a restart | **All ways and settings → Choose which sites go through the connection**, then **Connect when the computer starts**. With **Entire computer** on, press **Connect** yourself |
-| Your own server, a paid VPN or proxy | **I have my own proxy**, it takes links of a VPN too. [Link](start/i-have-a-key.md) · [Proxy](start/own-proxy.md) · [New server](start/own-server.md) |
+| Your own proxy | **I have my own proxy**: paste the line from the seller and press **Check and connect**. [Guide](start/own-proxy.md) |
 | ChatGPT and other AI services | **All ways and settings → For AI services: ChatGPT, Claude, Gemini**. [Guide](start/ai-services.md) |
 | The reason why a site does not open | **A site does not open?** [Guide](start/site-does-not-open.md) |
 | Telegram | **All ways and settings → Free ways: without a server, Telegram → Telegram**. After each start of the app, turn it on again. [Guide](start/telegram.md) |
@@ -244,26 +244,32 @@ The app tries the ways in this order: your own servers, a way without a server, 
 ### On a phone
 
 - **Android** has its own app, Workbench VPN, with the same button. [Guide](start/phone-android.md)
-- **iPhone:** press **Connect a phone** on the computer. There are three ways: with your own server, without one, and without any app over the same Wi-Fi. [Guide](start/phone-iphone.md)
+- **iPhone:** press **Connect a phone** on the computer. There are three ways: with free servers, without any app over the same Wi-Fi, and with your own proxy. [Guide](start/phone-iphone.md)
 
 ### With other people
 
-- [Share your internet](start/help-relatives.md) with someone close.
-- [Pass the app on](start/without-internet.md) without internet.
-- **Help people you do not know.** Your computer becomes a small bridge to Tor. It is off until you turn it on, and you set the hours and the traffic. You need the program `snowflake-proxy`. The traffic is encrypted, you cannot read it.
-- **Tell what works with my operator.** The app writes a short text without addresses, names or links. Read it, then decide whether to post it. Nothing is sent by itself.
+[Pass the app on](start/without-internet.md) without internet: **All ways and settings → Share the app**.
 
 ### More ways and settings
 
 Open **All ways and settings** for these.
 
-- **Tor.** Under **For experienced people**. Needs Tor Browser on your computer. Where Tor is blocked, open **Tor is blocked here too** and get bridges.
-- **Cloudflare WARP.** In the same place. Free after you accept the terms of Cloudflare. Networks that block VPNs often block it too.
-- **Psiphon.** Under **Free ways: without a server, Telegram**. A free network that helps people get past blocks. The app does not include it: you need the console client of Psiphon and its settings file.
 - **Encrypted DNS.** Under **Protect site addresses (encrypted DNS)**. Protects the names of the sites you look up. It works for the whole computer and needs administrator rights. **Put the previous settings back** undoes it.
 - **Change IP address.** Under **Get another IP address**. Takes another server, calls the link of your mobile proxy, reconnects your own modem or phone, or asks the provider of your cloud server for a new address. The provider may charge you for that.
-- **When nothing else gets through.** Under **Find out why a site does not open**. Two ways for experienced people: a tunnel through name lookups (DNS), which needs a server, a domain and the program `dnstt`, and a server for calls (TURN).
-- **Only a few sites open here.** In the same place. The reserve and your own entry server. The reserve is tried in every network with limits. The check for approved sites and the entry server work so far in one country only. [Guide](start/allowed-sites-only.md)
+
+### For experienced people
+
+Nobody needs any of this to open sites. Most of it is under **All ways and settings → For experienced people**.
+
+- **Your own server.** The field of **I have my own proxy** takes links such as `vless://…` too. [Connect it](start/i-have-a-key.md) · [Set up a new one](start/own-server.md)
+- **Your internet for somebody close.** [Share it](start/help-relatives.md) under **Share my internet**. The other person pastes the invitation under **Internet from somebody close**.
+- **Only a few sites open here.** Under **Find out why a site does not open**. The reserve and your own entry server. The reserve is tried in every network with limits. The check for approved sites and the entry server work so far in one country only. [Guide](start/allowed-sites-only.md)
+- **Tor.** Needs Tor Browser on your computer. Where Tor is blocked, open **Tor is blocked here too** and get bridges.
+- **Cloudflare WARP.** Free after you accept the terms of Cloudflare. Networks that block VPNs often block it too.
+- **Psiphon.** Under **Free ways: without a server, Telegram**. A free network that helps people get past blocks. The app does not include it: you need the console client of Psiphon and its settings file.
+- **Tunnels for strictly closed networks.** Two slow ways: a tunnel through name lookups (DNS), which needs a server, a domain and the program `dnstt`, and a server for calls (TURN).
+- **Help people you do not know.** Your computer becomes a small bridge to Tor. It is off until you turn it on, and you set the hours and the traffic. You need the program `snowflake-proxy`. The traffic is encrypted, you cannot read it.
+- **Tell what works with my operator.** The app writes a short text without addresses, names or links. Read it, then decide whether to post it. Nothing is sent by itself.
 
 In a terminal, all of this is under `proxy-workbench unblock --help`, for example `proxy-workbench unblock up --auto`.
 

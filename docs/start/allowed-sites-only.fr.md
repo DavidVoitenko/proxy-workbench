@@ -4,7 +4,7 @@ lang: fr
 title: "Seuls les sites autorisés s’ouvrent"
 description: "Vérifiez si votre réseau ne laisse passer que certains sites et découvrez ce que vous pouvez essayer."
 entrance: open
-order: 12
+order: 10
 ---
 
 # Seuls les sites autorisés s’ouvrent
@@ -28,7 +28,7 @@ Certains réseaux n’ouvrent que les sites d’une liste autorisée, par exempl
 5. Connectez-vous à un autre réseau, par exemple au Wi-Fi de la maison, puis cliquez sur **Se connecter**. L’internet à la maison n’a souvent pas de liste de ce type.
 6. Vous n’avez pas d’autre réseau ? Cliquez sur **Se connecter** ici. L’application essaie les serveurs qu’elle a enregistrés à l’avance.
 
-<!-- screenshot: ../assets/screenshots/open/allowed-check.png | alt: Le résultat de la vérification de la liste des sites autorisés -->
+<img src="../assets/screenshots/open/allowed-check.webp" alt="Le résultat de la vérification de la liste des sites autorisés" width="440">
 
 Vous n’avez pas d’ordinateur sous la main ? Si le site de votre banque s’ouvre sur le téléphone, mais pas `wikipedia.org` ni `github.com`, cela ressemble à une liste de ce type.
 

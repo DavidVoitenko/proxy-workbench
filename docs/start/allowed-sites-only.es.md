@@ -4,7 +4,7 @@ lang: es
 title: "Solo se abren los sitios permitidos"
 description: "Averigüe si su red solo permite algunos sitios y qué puede probar todavía."
 entrance: open
-order: 12
+order: 10
 ---
 
 # Solo se abren los sitios permitidos
@@ -28,7 +28,7 @@ Algunas redes solo permiten sitios de una lista aprobada, como bancos, páginas 
 5. Conéctese a otra red, por ejemplo al Wi-Fi de casa, y pulse **Conectar**. Muchas conexiones domésticas no tienen esa lista.
 6. ¿No tiene otra red? Pulse **Conectar** aquí mismo. La aplicación probará los servidores que guardó de antemano.
 
-<!-- screenshot: ../assets/screenshots/open/allowed-check.png | alt: Resultado de la comprobación de una lista de sitios permitidos -->
+<img src="../assets/screenshots/open/allowed-check.webp" alt="Resultado de la comprobación de una lista de sitios permitidos" width="440">
 
 ¿No tiene un ordenador a mano? Si el banco se abre en el teléfono, pero no `wikipedia.org` ni `github.com`, podría haber una lista de sitios permitidos.
 

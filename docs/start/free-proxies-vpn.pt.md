@@ -24,7 +24,7 @@ O botão **Conectar** já tenta proxies gratuitos quando não encontra uma opç�
 5. Toque em **Encontrar e conectar**. O aplicativo consulta listas públicas e mostra a contagem: **Verificando quais funcionam**.
 6. Quando aparecer **Conectado**, abra o site.
 
-<!-- screenshot: ../assets/screenshots/open/free-proxies.png | alt: O aplicativo conta os proxies gratuitos que já foram verificados -->
+<img src="../assets/screenshots/open/free-proxies.webp" alt="O aplicativo conta os proxies gratuitos que já foram verificados" width="440">
 
 ## O que o aplicativo verifica
 

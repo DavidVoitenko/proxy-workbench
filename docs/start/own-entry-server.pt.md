@@ -3,8 +3,8 @@ layout: guide
 lang: pt
 title: "Seu servidor de entrada para uma rede com sites permitidos"
 description: "Teste um endereço antes de pagar por mais e depois una dois servidores para criar uma saída."
-entrance: open
-order: 13
+entrance: expert
+order: 32
 ---
 
 # Seu servidor de entrada para uma rede com sites permitidos

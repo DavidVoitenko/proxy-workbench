@@ -24,7 +24,7 @@ Bu, bilgisayarınız için ücretsiz bir VPN'dir. Tek bir düğmeye basarsınız
 5. **Bağlandınız** yazısını görünce daha önce açılmayan siteyi açın.
 6. İşiniz bittiğinde **Bağlantıyı kes** düğmesine basın.
 
-![Uygulama bağlı: büyük yuvarlak düğme, ülke ve hız](../assets/screenshots/open/connected.png)
+![Uygulama bağlı: büyük yuvarlak düğme, ülke ve hız](../assets/screenshots/open/connected.webp)
 
 **Bilmeniz gereken bir şey var.** Ücretsiz sunucular başkalarına aittir. Sunucu sahibi hangi siteleri açtığınızı görebilir. Site gezmek ve video izlemek için kullanılabilir; parola ve banka işlemlerinde kullanmayın.
 

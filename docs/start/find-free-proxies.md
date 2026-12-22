@@ -26,7 +26,7 @@ A proxy is somebody else’s computer that passes your requests on. The site the
 5. Press **Copy**. The addresses that work are now on your clipboard, one per line.
 6. Paste an address into the proxy settings of your program. Or let the app switch between them: [One address for my program](one-address.md).
 
-![The app has found proxies that work](../assets/screenshots/open/quick-start-found.png)
+![The app has found proxies that work](../assets/screenshots/open/quick-start-found.webp)
 
 **One thing to know.** Strangers run free proxies: never type passwords or open your bank through them.
 

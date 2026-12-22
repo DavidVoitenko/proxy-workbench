@@ -3,8 +3,8 @@ layout: guide
 lang: es
 title: "Use su propio servidor o proxy"
 description: "Pegue el enlace de su servicio VPN, de un conocido o de su propio servidor y conéctese."
-entrance: open
-order: 6
+entrance: expert
+order: 30
 ---
 
 # Use su propio servidor o proxy
@@ -26,7 +26,7 @@ Recibirá una línea de texto de un servicio VPN, de un conocido o de [su propio
 5. Pulse **Añadir y conectar**. La primera vez, la aplicación también descargará un componente que falta, de unos 20 MB.
 6. Cuando aparezca **Conectado. Ya puedes abrir sitios**, abra el sitio que antes no se abría.
 
-<!-- screenshot: ../assets/screenshots/open/own-server-added.png | alt: Campo con un enlace pegado y el botón Añadir y conectar -->
+<img src="../assets/screenshots/open/own-server-added.webp" alt="Campo con un enlace pegado y el botón Añadir y conectar" width="440">
 
 **Tenga en cuenta.** El dueño del servidor puede ver qué sitios abre. Use solo enlaces de personas y servicios de confianza. Este proyecto no vende nada. Nadie necesita un código SMS ni la contraseña del banco para darle un enlace: quien se los pida intenta estafarle.
 

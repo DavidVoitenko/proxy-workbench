@@ -4,7 +4,7 @@ lang: pl
 title: "Przekaż aplikację bez internetu"
 description: "Przekaż aplikację i swoje serwery komuś w pobliżu przez Wi-Fi, za pomocą kodów albo na pendrivie."
 entrance: open
-order: 15
+order: 11
 ---
 
 # Przekaż aplikację bez internetu
@@ -26,7 +26,7 @@ Druga osoba nie może otworzyć strony pobierania. Przekaż jej aplikację i dzi
 5. Druga osoba łączy się z tą samą siecią Wi-Fi, kieruje aparat na kod i wpisuje numer.
 6. Pobiera aplikację z tej strony i ją otwiera.
 
-<!-- screenshot: ../assets/screenshots/open/handoff-page.png | alt: Kod i numer dla drugiego urządzenia -->
+<img src="../assets/screenshots/open/handoff-page.webp" alt="Kod i numer dla drugiego urządzenia" width="440">
 
 Z telefonu z Androidem można to zrobić szybciej: naciśnij **Więcej**, a potem **Udostępnij komuś bliskiemu**. Sieć Wi-Fi nie musi mieć internetu. Wystarczy hotspot telefonu.
 

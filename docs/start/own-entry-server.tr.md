@@ -3,8 +3,8 @@ layout: guide
 lang: tr
 title: "İzinli sitelerin olduğu bir ağ için kendi giriş sunucunuz"
 description: "Başka bir sunucu için ödeme yapmadan önce adresi deneyin, sonra iki sunucuyu tek bir bağlantıda birleştirin."
-entrance: open
-order: 13
+entrance: expert
+order: 32
 ---
 
 # İzinli sitelerin olduğu bir ağ için kendi giriş sunucunuz

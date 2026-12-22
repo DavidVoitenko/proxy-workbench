@@ -5,6 +5,7 @@
    "lines": [
     "vpn.button",
     "vpn.country",
+    "vpn.proxy",
     "vpn.next",
     "vpn.whole",
     "vpn.sites",
@@ -13,16 +14,10 @@
     "vpn.offline",
     "vpn.restart",
     "vpn.tray",
-    "vpn.own",
-    "vpn.setup",
     "vpn.bypass",
     "vpn.telegram",
-    "vpn.tor",
-    "vpn.warp",
-    "vpn.psiphon",
     "vpn.dns",
     "vpn.address",
-    "vpn.last",
     "vpn.why"
    ],
    "note": false
@@ -42,9 +37,9 @@
   {
    "id": "iphone",
    "lines": [
-    "iphone.own",
     "iphone.free",
-    "iphone.wifi"
+    "iphone.wifi",
+    "iphone.own"
    ],
    "note": true
   },
@@ -60,8 +55,7 @@
    "id": "allowed",
    "lines": [
     "allowed.check",
-    "allowed.reserve",
-    "allowed.entry"
+    "allowed.reserve"
    ],
    "note": true
   },
@@ -70,10 +64,7 @@
    "lines": [
     "people.offline",
     "people.files",
-    "people.qr",
-    "people.share",
-    "people.volunteer",
-    "people.report"
+    "people.qr"
    ],
    "note": false
   },
@@ -138,6 +129,22 @@
     "comfort.move"
    ],
    "note": false
+  },
+  {
+   "id": "expert",
+   "lines": [
+    "expert.own",
+    "expert.setup",
+    "expert.share",
+    "expert.entry",
+    "expert.tor",
+    "expert.warp",
+    "expert.psiphon",
+    "expert.last",
+    "expert.volunteer",
+    "expert.report"
+   ],
+   "note": true
   }
  ],
  "limits": [
@@ -169,6 +176,10 @@
    "vpn.country": [
     "Country",
     "start/connect.html"
+   ],
+   "vpn.proxy": [
+    "Your own proxy",
+    "start/own-proxy.html"
    ],
    "vpn.next": [
     "When a server dies",
@@ -202,14 +213,6 @@
     "Menu next to the clock",
     "start/connect.html"
    ],
-   "vpn.own": [
-    "Your own server or proxy",
-    "start/i-have-a-key.html"
-   ],
-   "vpn.setup": [
-    "A new server in one go",
-    "start/own-server.html"
-   ],
    "vpn.bypass": [
     "A site without a server",
     "start/site-does-not-open.html"
@@ -218,28 +221,12 @@
     "Telegram",
     "start/telegram.html"
    ],
-   "vpn.tor": [
-    "Tor",
-    "start/connect.html"
-   ],
-   "vpn.warp": [
-    "Cloudflare WARP",
-    "start/connect.html"
-   ],
-   "vpn.psiphon": [
-    "Psiphon",
-    "manual.en.html#open"
-   ],
    "vpn.dns": [
     "Encrypted DNS",
     "manual.en.html#open"
    ],
    "vpn.address": [
     "Another address",
-    "manual.en.html#open"
-   ],
-   "vpn.last": [
-    "When nothing else gets through",
     "manual.en.html#open"
    ],
    "vpn.why": [
@@ -259,7 +246,7 @@
     "start/phone-android.html"
    ],
    "android.own": [
-    "Your own server",
+    "Your own proxy",
     "start/phone-android.html"
    ],
    "android.site": [
@@ -270,16 +257,16 @@
     "Share with someone close",
     "start/without-internet.html"
    ],
-   "iphone.own": [
-    "With your own link or server",
-    "start/phone-iphone.html"
-   ],
    "iphone.free": [
     "Without anything of your own",
     "start/phone-iphone.html"
    ],
    "iphone.wifi": [
     "Without any app",
+    "start/phone-iphone.html"
+   ],
+   "iphone.own": [
+    "With your own proxy",
     "start/phone-iphone.html"
    ],
    "ai.check": [
@@ -298,33 +285,17 @@
     "Reserve",
     "start/allowed-sites-only.html"
    ],
-   "allowed.entry": [
-    "Your own entry server",
-    "start/own-entry-server.html"
-   ],
    "people.offline": [
     "Pass the app on without internet",
     "start/without-internet.html"
    ],
    "people.files": [
-    "Links under a password",
+    "Under a password",
     "start/without-internet.html"
    ],
    "people.qr": [
     "Connect a phone",
     "start/phone-iphone.html"
-   ],
-   "people.share": [
-    "Share your internet",
-    "start/help-relatives.html"
-   ],
-   "people.volunteer": [
-    "Help strangers reach Tor",
-    "manual.en.html#open"
-   ],
-   "people.report": [
-    "Tell what works with your operator",
-    "manual.en.html#open"
    ],
    "find.lists": [
     "Free lists",
@@ -453,6 +424,46 @@
    "comfort.move": [
     "Move to another computer",
     "storage.html#move-to-another-computer"
+   ],
+   "expert.own": [
+    "Connect your own server",
+    "start/i-have-a-key.html"
+   ],
+   "expert.setup": [
+    "A new server in one go",
+    "start/own-server.html"
+   ],
+   "expert.share": [
+    "Share your internet",
+    "start/help-relatives.html"
+   ],
+   "expert.entry": [
+    "Your own entry server",
+    "start/own-entry-server.html"
+   ],
+   "expert.tor": [
+    "Tor",
+    "start/connect.html"
+   ],
+   "expert.warp": [
+    "Cloudflare WARP",
+    "start/connect.html"
+   ],
+   "expert.psiphon": [
+    "Psiphon",
+    "manual.en.html#open"
+   ],
+   "expert.last": [
+    "When nothing else gets through",
+    "manual.en.html#open"
+   ],
+   "expert.volunteer": [
+    "Help strangers reach Tor",
+    "manual.en.html#open"
+   ],
+   "expert.report": [
+    "Tell what works with your operator",
+    "manual.en.html#open"
    ]
   },
   "ru": {
@@ -463,6 +474,10 @@
    "vpn.country": [
     "Страна",
     "start/connect.ru.html"
+   ],
+   "vpn.proxy": [
+    "Свой прокси",
+    "start/own-proxy.ru.html"
    ],
    "vpn.next": [
     "Сервер перестал отвечать",
@@ -496,14 +511,6 @@
     "Меню у часов",
     "start/connect.ru.html"
    ],
-   "vpn.own": [
-    "Свой сервер или прокси",
-    "start/i-have-a-key.ru.html"
-   ],
-   "vpn.setup": [
-    "Новый сервер за один заход",
-    "start/own-server.ru.html"
-   ],
    "vpn.bypass": [
     "Сайт без сервера",
     "start/site-does-not-open.ru.html"
@@ -512,28 +519,12 @@
     "Telegram",
     "start/telegram.ru.html"
    ],
-   "vpn.tor": [
-    "Tor",
-    "start/connect.ru.html"
-   ],
-   "vpn.warp": [
-    "Cloudflare WARP",
-    "start/connect.ru.html"
-   ],
-   "vpn.psiphon": [
-    "Psiphon",
-    "manual.ru.html#open"
-   ],
    "vpn.dns": [
     "Защищённый DNS",
     "manual.ru.html#open"
    ],
    "vpn.address": [
     "Другой адрес",
-    "manual.ru.html#open"
-   ],
-   "vpn.last": [
-    "Когда не проходит ничего другое",
     "manual.ru.html#open"
    ],
    "vpn.why": [
@@ -553,7 +544,7 @@
     "start/phone-android.ru.html"
    ],
    "android.own": [
-    "Свой сервер",
+    "Свой прокси",
     "start/phone-android.ru.html"
    ],
    "android.site": [
@@ -564,16 +555,16 @@
     "Поделиться с близким",
     "start/without-internet.ru.html"
    ],
-   "iphone.own": [
-    "Со своей ссылкой или сервером",
-    "start/phone-iphone.ru.html"
-   ],
    "iphone.free": [
     "Если своего ничего нет",
     "start/phone-iphone.ru.html"
    ],
    "iphone.wifi": [
     "Совсем без приложений",
+    "start/phone-iphone.ru.html"
+   ],
+   "iphone.own": [
+    "Со своим прокси",
     "start/phone-iphone.ru.html"
    ],
    "ai.check": [
@@ -592,33 +583,17 @@
     "Запас",
     "start/allowed-sites-only.ru.html"
    ],
-   "allowed.entry": [
-    "Свой сервер входа",
-    "start/own-entry-server.ru.html"
-   ],
    "people.offline": [
     "Передать программу без интернета",
     "start/without-internet.ru.html"
    ],
    "people.files": [
-    "Ссылки под паролем",
+    "Под паролем",
     "start/without-internet.ru.html"
    ],
    "people.qr": [
     "Подключить телефон",
     "start/phone-iphone.ru.html"
-   ],
-   "people.share": [
-    "Поделиться своим интернетом",
-    "start/help-relatives.ru.html"
-   ],
-   "people.volunteer": [
-    "Помочь незнакомым людям попасть в Tor",
-    "manual.ru.html#open"
-   ],
-   "people.report": [
-    "Рассказать, что работает у вашего оператора",
-    "manual.ru.html#open"
    ],
    "find.lists": [
     "Бесплатные списки",
@@ -747,6 +722,46 @@
    "comfort.move": [
     "Переезд на другой компьютер",
     "storage.html#move-to-another-computer"
+   ],
+   "expert.own": [
+    "Подключить свой сервер",
+    "start/i-have-a-key.ru.html"
+   ],
+   "expert.setup": [
+    "Новый сервер за один заход",
+    "start/own-server.ru.html"
+   ],
+   "expert.share": [
+    "Поделиться своим интернетом",
+    "start/help-relatives.ru.html"
+   ],
+   "expert.entry": [
+    "Свой сервер входа",
+    "start/own-entry-server.ru.html"
+   ],
+   "expert.tor": [
+    "Tor",
+    "start/connect.ru.html"
+   ],
+   "expert.warp": [
+    "Cloudflare WARP",
+    "start/connect.ru.html"
+   ],
+   "expert.psiphon": [
+    "Psiphon",
+    "manual.ru.html#open"
+   ],
+   "expert.last": [
+    "Когда не проходит ничего другое",
+    "manual.ru.html#open"
+   ],
+   "expert.volunteer": [
+    "Помочь незнакомым людям попасть в Tor",
+    "manual.ru.html#open"
+   ],
+   "expert.report": [
+    "Рассказать, что работает у вашего оператора",
+    "manual.ru.html#open"
    ]
   },
   "uk": {
@@ -757,6 +772,10 @@
    "vpn.country": [
     "Країна",
     "start/connect.uk.html"
+   ],
+   "vpn.proxy": [
+    "Your own proxy",
+    "start/own-proxy.uk.html"
    ],
    "vpn.next": [
     "Сервер перестав відповідати",
@@ -790,14 +809,6 @@
     "Меню біля годинника",
     "start/connect.uk.html"
    ],
-   "vpn.own": [
-    "Ваш власний сервер або проксі",
-    "start/i-have-a-key.uk.html"
-   ],
-   "vpn.setup": [
-    "Новий сервер за один раз",
-    "start/own-server.uk.html"
-   ],
    "vpn.bypass": [
     "Сайт без сервера",
     "start/site-does-not-open.uk.html"
@@ -806,28 +817,12 @@
     "Telegram",
     "start/telegram.uk.html"
    ],
-   "vpn.tor": [
-    "Tor",
-    "start/connect.uk.html"
-   ],
-   "vpn.warp": [
-    "Cloudflare WARP",
-    "start/connect.uk.html"
-   ],
-   "vpn.psiphon": [
-    "Psiphon",
-    "manual.en.html#open"
-   ],
    "vpn.dns": [
     "Зашифрований DNS",
     "manual.en.html#open"
    ],
    "vpn.address": [
     "Інша адреса",
-    "manual.en.html#open"
-   ],
-   "vpn.last": [
-    "Коли більше нічого не допомагає",
     "manual.en.html#open"
    ],
    "vpn.why": [
@@ -858,16 +853,16 @@
     "Поділитися з близькою людиною",
     "start/without-internet.uk.html"
    ],
-   "iphone.own": [
-    "Із власним посиланням або сервером",
-    "start/phone-iphone.uk.html"
-   ],
    "iphone.free": [
     "Якщо у вас немає нічого свого",
     "start/phone-iphone.uk.html"
    ],
    "iphone.wifi": [
     "Зовсім без застосунків",
+    "start/phone-iphone.uk.html"
+   ],
+   "iphone.own": [
+    "Із власним посиланням або сервером",
     "start/phone-iphone.uk.html"
    ],
    "ai.check": [
@@ -886,10 +881,6 @@
     "Запас",
     "start/allowed-sites-only.uk.html"
    ],
-   "allowed.entry": [
-    "Власний вхідний сервер",
-    "start/own-entry-server.uk.html"
-   ],
    "people.offline": [
     "Передати застосунок без інтернету",
     "start/without-internet.uk.html"
@@ -901,18 +892,6 @@
    "people.qr": [
     "Підключити телефон",
     "start/phone-iphone.uk.html"
-   ],
-   "people.share": [
-    "Поділитися інтернетом",
-    "start/help-relatives.uk.html"
-   ],
-   "people.volunteer": [
-    "Допомогти незнайомим людям підключитися до Tor",
-    "manual.en.html#open"
-   ],
-   "people.report": [
-    "Розповісти, що працює у вашого оператора",
-    "manual.en.html#open"
    ],
    "find.lists": [
     "Безкоштовні списки",
@@ -1041,6 +1020,46 @@
    "comfort.move": [
     "Перехід на інший комп’ютер",
     "storage.html#move-to-another-computer"
+   ],
+   "expert.own": [
+    "Ваш власний сервер або проксі",
+    "start/i-have-a-key.uk.html"
+   ],
+   "expert.setup": [
+    "Новий сервер за один раз",
+    "start/own-server.uk.html"
+   ],
+   "expert.share": [
+    "Поділитися інтернетом",
+    "start/help-relatives.uk.html"
+   ],
+   "expert.entry": [
+    "Власний вхідний сервер",
+    "start/own-entry-server.uk.html"
+   ],
+   "expert.tor": [
+    "Tor",
+    "start/connect.uk.html"
+   ],
+   "expert.warp": [
+    "Cloudflare WARP",
+    "start/connect.uk.html"
+   ],
+   "expert.psiphon": [
+    "Psiphon",
+    "manual.en.html#open"
+   ],
+   "expert.last": [
+    "Коли більше нічого не допомагає",
+    "manual.en.html#open"
+   ],
+   "expert.volunteer": [
+    "Допомогти незнайомим людям підключитися до Tor",
+    "manual.en.html#open"
+   ],
+   "expert.report": [
+    "Розповісти, що працює у вашого оператора",
+    "manual.en.html#open"
    ]
   },
   "pl": {
@@ -1051,6 +1070,10 @@
    "vpn.country": [
     "Kraj",
     "start/connect.pl.html"
+   ],
+   "vpn.proxy": [
+    "Your own proxy",
+    "start/own-proxy.pl.html"
    ],
    "vpn.next": [
     "Gdy serwer przestanie działać",
@@ -1084,14 +1107,6 @@
     "Menu obok zegara",
     "start/connect.pl.html"
    ],
-   "vpn.own": [
-    "Własny serwer lub proxy",
-    "start/i-have-a-key.pl.html"
-   ],
-   "vpn.setup": [
-    "Nowy serwer w jednym kroku",
-    "start/own-server.pl.html"
-   ],
    "vpn.bypass": [
     "Strona bez serwera",
     "start/site-does-not-open.pl.html"
@@ -1100,28 +1115,12 @@
     "Telegram",
     "start/telegram.pl.html"
    ],
-   "vpn.tor": [
-    "Tor",
-    "start/connect.pl.html"
-   ],
-   "vpn.warp": [
-    "Cloudflare WARP",
-    "start/connect.pl.html"
-   ],
-   "vpn.psiphon": [
-    "Psiphon",
-    "manual.en.html#open"
-   ],
    "vpn.dns": [
     "Szyfrowany DNS",
     "manual.en.html#open"
    ],
    "vpn.address": [
     "Inny adres",
-    "manual.en.html#open"
-   ],
-   "vpn.last": [
-    "Gdy nic innego nie działa",
     "manual.en.html#open"
    ],
    "vpn.why": [
@@ -1152,16 +1151,16 @@
     "Przekaż aplikację bliskiej osobie",
     "start/without-internet.pl.html"
    ],
-   "iphone.own": [
-    "Z własnym linkiem lub serwerem",
-    "start/phone-iphone.pl.html"
-   ],
    "iphone.free": [
     "Bez własnego serwera",
     "start/phone-iphone.pl.html"
    ],
    "iphone.wifi": [
     "Bez żadnej aplikacji",
+    "start/phone-iphone.pl.html"
+   ],
+   "iphone.own": [
+    "Z własnym linkiem lub serwerem",
     "start/phone-iphone.pl.html"
    ],
    "ai.check": [
@@ -1180,10 +1179,6 @@
     "Zapas serwerów",
     "start/allowed-sites-only.pl.html"
    ],
-   "allowed.entry": [
-    "Własny serwer wejściowy",
-    "start/own-entry-server.pl.html"
-   ],
    "people.offline": [
     "Przekaż aplikację bez internetu",
     "start/without-internet.pl.html"
@@ -1195,18 +1190,6 @@
    "people.qr": [
     "Połącz telefon",
     "start/phone-iphone.pl.html"
-   ],
-   "people.share": [
-    "Udostępnij swój internet",
-    "start/help-relatives.pl.html"
-   ],
-   "people.volunteer": [
-    "Pomóż nieznajomym korzystać z Tora",
-    "manual.en.html#open"
-   ],
-   "people.report": [
-    "Napisz, co działa u Twojego operatora",
-    "manual.en.html#open"
    ],
    "find.lists": [
     "Darmowe listy",
@@ -1335,6 +1318,46 @@
    "comfort.move": [
     "Przenieś dane na inny komputer",
     "storage.html#move-to-another-computer"
+   ],
+   "expert.own": [
+    "Własny serwer lub proxy",
+    "start/i-have-a-key.pl.html"
+   ],
+   "expert.setup": [
+    "Nowy serwer w jednym kroku",
+    "start/own-server.pl.html"
+   ],
+   "expert.share": [
+    "Udostępnij swój internet",
+    "start/help-relatives.pl.html"
+   ],
+   "expert.entry": [
+    "Własny serwer wejściowy",
+    "start/own-entry-server.pl.html"
+   ],
+   "expert.tor": [
+    "Tor",
+    "start/connect.pl.html"
+   ],
+   "expert.warp": [
+    "Cloudflare WARP",
+    "start/connect.pl.html"
+   ],
+   "expert.psiphon": [
+    "Psiphon",
+    "manual.en.html#open"
+   ],
+   "expert.last": [
+    "Gdy nic innego nie działa",
+    "manual.en.html#open"
+   ],
+   "expert.volunteer": [
+    "Pomóż nieznajomym korzystać z Tora",
+    "manual.en.html#open"
+   ],
+   "expert.report": [
+    "Napisz, co działa u Twojego operatora",
+    "manual.en.html#open"
    ]
   },
   "de": {
@@ -1345,6 +1368,10 @@
    "vpn.country": [
     "Land",
     "start/connect.de.html"
+   ],
+   "vpn.proxy": [
+    "Your own proxy",
+    "start/own-proxy.de.html"
    ],
    "vpn.next": [
     "Wenn ein Server ausfällt",
@@ -1378,14 +1405,6 @@
     "Menü neben der Uhr",
     "start/connect.de.html"
    ],
-   "vpn.own": [
-    "Ihr eigener Server oder Proxy",
-    "start/i-have-a-key.de.html"
-   ],
-   "vpn.setup": [
-    "Einen neuen Server auf einmal einrichten",
-    "start/own-server.de.html"
-   ],
    "vpn.bypass": [
     "Eine Website ohne Server öffnen",
     "start/site-does-not-open.de.html"
@@ -1394,28 +1413,12 @@
     "Telegram",
     "start/telegram.de.html"
    ],
-   "vpn.tor": [
-    "Tor",
-    "start/connect.de.html"
-   ],
-   "vpn.warp": [
-    "Cloudflare WARP",
-    "start/connect.de.html"
-   ],
-   "vpn.psiphon": [
-    "Psiphon",
-    "manual.en.html#open"
-   ],
    "vpn.dns": [
     "Verschlüsseltes DNS",
     "manual.en.html#open"
    ],
    "vpn.address": [
     "Eine andere Adresse",
-    "manual.en.html#open"
-   ],
-   "vpn.last": [
-    "Wenn sonst nichts durchkommt",
     "manual.en.html#open"
    ],
    "vpn.why": [
@@ -1446,16 +1449,16 @@
     "Mit einer nahestehenden Person teilen",
     "start/without-internet.de.html"
    ],
-   "iphone.own": [
-    "Mit Ihrem eigenen Link oder Server",
-    "start/phone-iphone.de.html"
-   ],
    "iphone.free": [
     "Ohne etwas Eigenes",
     "start/phone-iphone.de.html"
    ],
    "iphone.wifi": [
     "Ohne App",
+    "start/phone-iphone.de.html"
+   ],
+   "iphone.own": [
+    "Mit Ihrem eigenen Link oder Server",
     "start/phone-iphone.de.html"
    ],
    "ai.check": [
@@ -1474,10 +1477,6 @@
     "Vorrat anlegen",
     "start/allowed-sites-only.de.html"
    ],
-   "allowed.entry": [
-    "Ihr eigener Eingangsserver",
-    "start/own-entry-server.de.html"
-   ],
    "people.offline": [
     "Die App ohne Internet weitergeben",
     "start/without-internet.de.html"
@@ -1489,18 +1488,6 @@
    "people.qr": [
     "Ein Telefon verbinden",
     "start/phone-iphone.de.html"
-   ],
-   "people.share": [
-    "Ihr Internet teilen",
-    "start/help-relatives.de.html"
-   ],
-   "people.volunteer": [
-    "Fremden den Zugang zu Tor erleichtern",
-    "manual.en.html#open"
-   ],
-   "people.report": [
-    "Melden, was bei Ihrem Anbieter funktioniert",
-    "manual.en.html#open"
    ],
    "find.lists": [
     "Kostenlose Listen",
@@ -1629,6 +1616,46 @@
    "comfort.move": [
     "Auf einen anderen Computer umziehen",
     "storage.html#move-to-another-computer"
+   ],
+   "expert.own": [
+    "Ihr eigener Server oder Proxy",
+    "start/i-have-a-key.de.html"
+   ],
+   "expert.setup": [
+    "Einen neuen Server auf einmal einrichten",
+    "start/own-server.de.html"
+   ],
+   "expert.share": [
+    "Ihr Internet teilen",
+    "start/help-relatives.de.html"
+   ],
+   "expert.entry": [
+    "Ihr eigener Eingangsserver",
+    "start/own-entry-server.de.html"
+   ],
+   "expert.tor": [
+    "Tor",
+    "start/connect.de.html"
+   ],
+   "expert.warp": [
+    "Cloudflare WARP",
+    "start/connect.de.html"
+   ],
+   "expert.psiphon": [
+    "Psiphon",
+    "manual.en.html#open"
+   ],
+   "expert.last": [
+    "Wenn sonst nichts durchkommt",
+    "manual.en.html#open"
+   ],
+   "expert.volunteer": [
+    "Fremden den Zugang zu Tor erleichtern",
+    "manual.en.html#open"
+   ],
+   "expert.report": [
+    "Melden, was bei Ihrem Anbieter funktioniert",
+    "manual.en.html#open"
    ]
   },
   "fr": {
@@ -1639,6 +1666,10 @@
    "vpn.country": [
     "Pays",
     "start/connect.fr.html"
+   ],
+   "vpn.proxy": [
+    "Your own proxy",
+    "start/own-proxy.fr.html"
    ],
    "vpn.next": [
     "Si un serveur ne répond plus",
@@ -1672,14 +1703,6 @@
     "Menu près de l’horloge",
     "start/connect.fr.html"
    ],
-   "vpn.own": [
-    "Votre propre serveur ou proxy",
-    "start/i-have-a-key.fr.html"
-   ],
-   "vpn.setup": [
-    "Installer un serveur en une fois",
-    "start/own-server.fr.html"
-   ],
    "vpn.bypass": [
     "Un site sans serveur",
     "start/site-does-not-open.fr.html"
@@ -1688,28 +1711,12 @@
     "Telegram",
     "start/telegram.fr.html"
    ],
-   "vpn.tor": [
-    "Tor",
-    "start/connect.fr.html"
-   ],
-   "vpn.warp": [
-    "Cloudflare WARP",
-    "start/connect.fr.html"
-   ],
-   "vpn.psiphon": [
-    "Psiphon",
-    "manual.en.html#open"
-   ],
    "vpn.dns": [
     "DNS chiffré",
     "manual.en.html#open"
    ],
    "vpn.address": [
     "Une autre adresse",
-    "manual.en.html#open"
-   ],
-   "vpn.last": [
-    "Quand plus rien ne passe",
     "manual.en.html#open"
    ],
    "vpn.why": [
@@ -1740,16 +1747,16 @@
     "Partager avec un proche",
     "start/without-internet.fr.html"
    ],
-   "iphone.own": [
-    "Avec votre propre lien ou serveur",
-    "start/phone-iphone.fr.html"
-   ],
    "iphone.free": [
     "Sans rien à vous",
     "start/phone-iphone.fr.html"
    ],
    "iphone.wifi": [
     "Sans aucune application",
+    "start/phone-iphone.fr.html"
+   ],
+   "iphone.own": [
+    "Avec votre propre lien ou serveur",
     "start/phone-iphone.fr.html"
    ],
    "ai.check": [
@@ -1768,10 +1775,6 @@
     "Préparer une réserve",
     "start/allowed-sites-only.fr.html"
    ],
-   "allowed.entry": [
-    "Votre serveur d’entrée",
-    "start/own-entry-server.fr.html"
-   ],
    "people.offline": [
     "Transmettre l’application sans internet",
     "start/without-internet.fr.html"
@@ -1783,18 +1786,6 @@
    "people.qr": [
     "Connecter un téléphone",
     "start/phone-iphone.fr.html"
-   ],
-   "people.share": [
-    "Partager votre internet",
-    "start/help-relatives.fr.html"
-   ],
-   "people.volunteer": [
-    "Aider des inconnus à accéder à Tor",
-    "manual.en.html#open"
-   ],
-   "people.report": [
-    "Indiquer ce qui fonctionne avec votre opérateur",
-    "manual.en.html#open"
    ],
    "find.lists": [
     "Listes gratuites",
@@ -1923,6 +1914,46 @@
    "comfort.move": [
     "Passer à un autre ordinateur",
     "storage.html#move-to-another-computer"
+   ],
+   "expert.own": [
+    "Votre propre serveur ou proxy",
+    "start/i-have-a-key.fr.html"
+   ],
+   "expert.setup": [
+    "Installer un serveur en une fois",
+    "start/own-server.fr.html"
+   ],
+   "expert.share": [
+    "Partager votre internet",
+    "start/help-relatives.fr.html"
+   ],
+   "expert.entry": [
+    "Votre serveur d’entrée",
+    "start/own-entry-server.fr.html"
+   ],
+   "expert.tor": [
+    "Tor",
+    "start/connect.fr.html"
+   ],
+   "expert.warp": [
+    "Cloudflare WARP",
+    "start/connect.fr.html"
+   ],
+   "expert.psiphon": [
+    "Psiphon",
+    "manual.en.html#open"
+   ],
+   "expert.last": [
+    "Quand plus rien ne passe",
+    "manual.en.html#open"
+   ],
+   "expert.volunteer": [
+    "Aider des inconnus à accéder à Tor",
+    "manual.en.html#open"
+   ],
+   "expert.report": [
+    "Indiquer ce qui fonctionne avec votre opérateur",
+    "manual.en.html#open"
    ]
   },
   "es": {
@@ -1933,6 +1964,10 @@
    "vpn.country": [
     "País",
     "start/connect.es.html"
+   ],
+   "vpn.proxy": [
+    "Your own proxy",
+    "start/own-proxy.es.html"
    ],
    "vpn.next": [
     "Si un servidor deja de funcionar",
@@ -1966,14 +2001,6 @@
     "Menú junto al reloj",
     "start/connect.es.html"
    ],
-   "vpn.own": [
-    "Su propio servidor o proxy",
-    "start/i-have-a-key.es.html"
-   ],
-   "vpn.setup": [
-    "Configurar un servidor nuevo de una vez",
-    "start/own-server.es.html"
-   ],
    "vpn.bypass": [
     "Abrir un sitio sin servidor",
     "start/site-does-not-open.es.html"
@@ -1982,28 +2009,12 @@
     "Telegram",
     "start/telegram.es.html"
    ],
-   "vpn.tor": [
-    "Tor",
-    "start/connect.es.html"
-   ],
-   "vpn.warp": [
-    "Cloudflare WARP",
-    "start/connect.es.html"
-   ],
-   "vpn.psiphon": [
-    "Psiphon",
-    "manual.en.html#open"
-   ],
    "vpn.dns": [
     "DNS cifrado",
     "manual.en.html#open"
    ],
    "vpn.address": [
     "Otra dirección",
-    "manual.en.html#open"
-   ],
-   "vpn.last": [
-    "Cuando no funciona ninguna otra opción",
     "manual.en.html#open"
    ],
    "vpn.why": [
@@ -2034,16 +2045,16 @@
     "Compartir con alguien cercano",
     "start/without-internet.es.html"
    ],
-   "iphone.own": [
-    "Con su propio enlace o servidor",
-    "start/phone-iphone.es.html"
-   ],
    "iphone.free": [
     "Sin nada propio",
     "start/phone-iphone.es.html"
    ],
    "iphone.wifi": [
     "Sin ninguna aplicación",
+    "start/phone-iphone.es.html"
+   ],
+   "iphone.own": [
+    "Con su propio enlace o servidor",
     "start/phone-iphone.es.html"
    ],
    "ai.check": [
@@ -2062,10 +2073,6 @@
     "Guardar una reserva",
     "start/allowed-sites-only.es.html"
    ],
-   "allowed.entry": [
-    "Su propio servidor de entrada",
-    "start/own-entry-server.es.html"
-   ],
    "people.offline": [
     "Pasar la aplicación sin internet",
     "start/without-internet.es.html"
@@ -2077,18 +2084,6 @@
    "people.qr": [
     "Conectar un teléfono",
     "start/phone-iphone.es.html"
-   ],
-   "people.share": [
-    "Compartir su conexión a internet",
-    "start/help-relatives.es.html"
-   ],
-   "people.volunteer": [
-    "Ayudar a otras personas a usar Tor",
-    "manual.en.html#open"
-   ],
-   "people.report": [
-    "Contar qué funciona con su operador",
-    "manual.en.html#open"
    ],
    "find.lists": [
     "Listas gratuitas",
@@ -2217,6 +2212,46 @@
    "comfort.move": [
     "Pasar a otro ordenador",
     "storage.html#move-to-another-computer"
+   ],
+   "expert.own": [
+    "Su propio servidor o proxy",
+    "start/i-have-a-key.es.html"
+   ],
+   "expert.setup": [
+    "Configurar un servidor nuevo de una vez",
+    "start/own-server.es.html"
+   ],
+   "expert.share": [
+    "Compartir su conexión a internet",
+    "start/help-relatives.es.html"
+   ],
+   "expert.entry": [
+    "Su propio servidor de entrada",
+    "start/own-entry-server.es.html"
+   ],
+   "expert.tor": [
+    "Tor",
+    "start/connect.es.html"
+   ],
+   "expert.warp": [
+    "Cloudflare WARP",
+    "start/connect.es.html"
+   ],
+   "expert.psiphon": [
+    "Psiphon",
+    "manual.en.html#open"
+   ],
+   "expert.last": [
+    "Cuando no funciona ninguna otra opción",
+    "manual.en.html#open"
+   ],
+   "expert.volunteer": [
+    "Ayudar a otras personas a usar Tor",
+    "manual.en.html#open"
+   ],
+   "expert.report": [
+    "Contar qué funciona con su operador",
+    "manual.en.html#open"
    ]
   },
   "pt": {
@@ -2227,6 +2262,10 @@
    "vpn.country": [
     "País",
     "start/connect.pt.html"
+   ],
+   "vpn.proxy": [
+    "Your own proxy",
+    "start/own-proxy.pt.html"
    ],
    "vpn.next": [
     "Quando um servidor para",
@@ -2260,14 +2299,6 @@
     "Menu ao lado do relógio",
     "start/connect.pt.html"
    ],
-   "vpn.own": [
-    "Seu servidor ou proxy",
-    "start/i-have-a-key.pt.html"
-   ],
-   "vpn.setup": [
-    "Configurar um servidor novo de uma vez",
-    "start/own-server.pt.html"
-   ],
    "vpn.bypass": [
     "Um site sem servidor",
     "start/site-does-not-open.pt.html"
@@ -2276,28 +2307,12 @@
     "Telegram",
     "start/telegram.pt.html"
    ],
-   "vpn.tor": [
-    "Tor",
-    "start/connect.pt.html"
-   ],
-   "vpn.warp": [
-    "Cloudflare WARP",
-    "start/connect.pt.html"
-   ],
-   "vpn.psiphon": [
-    "Psiphon",
-    "manual.en.html#open"
-   ],
    "vpn.dns": [
     "DNS criptografado",
     "manual.en.html#open"
    ],
    "vpn.address": [
     "Outro endereço",
-    "manual.en.html#open"
-   ],
-   "vpn.last": [
-    "Quando nada mais conecta",
     "manual.en.html#open"
    ],
    "vpn.why": [
@@ -2328,16 +2343,16 @@
     "Compartilhar com alguém próximo",
     "start/without-internet.pt.html"
    ],
-   "iphone.own": [
-    "Com seu link ou servidor",
-    "start/phone-iphone.pt.html"
-   ],
    "iphone.free": [
     "Sem nada seu",
     "start/phone-iphone.pt.html"
    ],
    "iphone.wifi": [
     "Sem aplicativo",
+    "start/phone-iphone.pt.html"
+   ],
+   "iphone.own": [
+    "Com seu link ou servidor",
     "start/phone-iphone.pt.html"
    ],
    "ai.check": [
@@ -2356,10 +2371,6 @@
     "Reserve",
     "start/allowed-sites-only.pt.html"
    ],
-   "allowed.entry": [
-    "Seu próprio servidor de entrada",
-    "start/own-entry-server.pt.html"
-   ],
    "people.offline": [
     "Passe o aplicativo sem internet",
     "start/without-internet.pt.html"
@@ -2371,18 +2382,6 @@
    "people.qr": [
     "Conecte um celular",
     "start/phone-iphone.pt.html"
-   ],
-   "people.share": [
-    "Compartilhe sua internet",
-    "start/help-relatives.pt.html"
-   ],
-   "people.volunteer": [
-    "Ajude desconhecidos a acessar o Tor",
-    "manual.en.html#open"
-   ],
-   "people.report": [
-    "Conte o que funciona com sua operadora",
-    "manual.en.html#open"
    ],
    "find.lists": [
     "Listas grátis",
@@ -2511,6 +2510,46 @@
    "comfort.move": [
     "Mudar para outro computador",
     "storage.html#move-to-another-computer"
+   ],
+   "expert.own": [
+    "Seu servidor ou proxy",
+    "start/i-have-a-key.pt.html"
+   ],
+   "expert.setup": [
+    "Configurar um servidor novo de uma vez",
+    "start/own-server.pt.html"
+   ],
+   "expert.share": [
+    "Compartilhe sua internet",
+    "start/help-relatives.pt.html"
+   ],
+   "expert.entry": [
+    "Seu próprio servidor de entrada",
+    "start/own-entry-server.pt.html"
+   ],
+   "expert.tor": [
+    "Tor",
+    "start/connect.pt.html"
+   ],
+   "expert.warp": [
+    "Cloudflare WARP",
+    "start/connect.pt.html"
+   ],
+   "expert.psiphon": [
+    "Psiphon",
+    "manual.en.html#open"
+   ],
+   "expert.last": [
+    "Quando nada mais conecta",
+    "manual.en.html#open"
+   ],
+   "expert.volunteer": [
+    "Ajude desconhecidos a acessar o Tor",
+    "manual.en.html#open"
+   ],
+   "expert.report": [
+    "Conte o que funciona com sua operadora",
+    "manual.en.html#open"
    ]
   },
   "it": {
@@ -2521,6 +2560,10 @@
    "vpn.country": [
     "Paese",
     "start/connect.it.html"
+   ],
+   "vpn.proxy": [
+    "Your own proxy",
+    "start/own-proxy.it.html"
    ],
    "vpn.next": [
     "Quando un server smette di funzionare",
@@ -2554,14 +2597,6 @@
     "Menu accanto all’orologio",
     "start/connect.it.html"
    ],
-   "vpn.own": [
-    "Un server o proxy tuo",
-    "start/i-have-a-key.it.html"
-   ],
-   "vpn.setup": [
-    "Un nuovo server, tutto in una volta",
-    "start/own-server.it.html"
-   ],
    "vpn.bypass": [
     "Un sito senza server",
     "start/site-does-not-open.it.html"
@@ -2570,28 +2605,12 @@
     "Telegram",
     "start/telegram.it.html"
    ],
-   "vpn.tor": [
-    "Tor",
-    "start/connect.it.html"
-   ],
-   "vpn.warp": [
-    "Cloudflare WARP",
-    "start/connect.it.html"
-   ],
-   "vpn.psiphon": [
-    "Psiphon",
-    "manual.en.html#open"
-   ],
    "vpn.dns": [
     "DNS cifrato",
     "manual.en.html#open"
    ],
    "vpn.address": [
     "Un altro indirizzo",
-    "manual.en.html#open"
-   ],
-   "vpn.last": [
-    "Quando non funziona nient’altro",
     "manual.en.html#open"
    ],
    "vpn.why": [
@@ -2622,16 +2641,16 @@
     "Condividere con una persona vicina",
     "start/without-internet.it.html"
    ],
-   "iphone.own": [
-    "Con un link o un server tuo",
-    "start/phone-iphone.it.html"
-   ],
    "iphone.free": [
     "Senza niente di tuo",
     "start/phone-iphone.it.html"
    ],
    "iphone.wifi": [
     "Senza app",
+    "start/phone-iphone.it.html"
+   ],
+   "iphone.own": [
+    "Con un link o un server tuo",
     "start/phone-iphone.it.html"
    ],
    "ai.check": [
@@ -2650,10 +2669,6 @@
     "Prepara una riserva",
     "start/allowed-sites-only.it.html"
    ],
-   "allowed.entry": [
-    "Un server d’ingresso tuo",
-    "start/own-entry-server.it.html"
-   ],
    "people.offline": [
     "Passare l’app senza internet",
     "start/without-internet.it.html"
@@ -2665,18 +2680,6 @@
    "people.qr": [
     "Connettere un telefono",
     "start/phone-iphone.it.html"
-   ],
-   "people.share": [
-    "Condividere la connessione",
-    "start/help-relatives.it.html"
-   ],
-   "people.volunteer": [
-    "Aiutare altre persone a raggiungere Tor",
-    "manual.en.html#open"
-   ],
-   "people.report": [
-    "Raccontare cosa funziona con il tuo operatore",
-    "manual.en.html#open"
    ],
    "find.lists": [
     "Elenchi gratuiti",
@@ -2805,6 +2808,46 @@
    "comfort.move": [
     "Passare a un altro computer",
     "storage.html#move-to-another-computer"
+   ],
+   "expert.own": [
+    "Un server o proxy tuo",
+    "start/i-have-a-key.it.html"
+   ],
+   "expert.setup": [
+    "Un nuovo server, tutto in una volta",
+    "start/own-server.it.html"
+   ],
+   "expert.share": [
+    "Condividere la connessione",
+    "start/help-relatives.it.html"
+   ],
+   "expert.entry": [
+    "Un server d’ingresso tuo",
+    "start/own-entry-server.it.html"
+   ],
+   "expert.tor": [
+    "Tor",
+    "start/connect.it.html"
+   ],
+   "expert.warp": [
+    "Cloudflare WARP",
+    "start/connect.it.html"
+   ],
+   "expert.psiphon": [
+    "Psiphon",
+    "manual.en.html#open"
+   ],
+   "expert.last": [
+    "Quando non funziona nient’altro",
+    "manual.en.html#open"
+   ],
+   "expert.volunteer": [
+    "Aiutare altre persone a raggiungere Tor",
+    "manual.en.html#open"
+   ],
+   "expert.report": [
+    "Raccontare cosa funziona con il tuo operatore",
+    "manual.en.html#open"
    ]
   },
   "tr": {
@@ -2815,6 +2858,10 @@
    "vpn.country": [
     "Ülke",
     "start/connect.tr.html"
+   ],
+   "vpn.proxy": [
+    "Your own proxy",
+    "start/own-proxy.tr.html"
    ],
    "vpn.next": [
     "Sunucu çalışmazsa",
@@ -2848,14 +2895,6 @@
     "Saatin yanındaki menü",
     "start/connect.tr.html"
    ],
-   "vpn.own": [
-    "Kendi sunucunuz veya proxy’niz",
-    "start/i-have-a-key.tr.html"
-   ],
-   "vpn.setup": [
-    "Yeni sunucuyu baştan kurun",
-    "start/own-server.tr.html"
-   ],
    "vpn.bypass": [
     "Sunucusuz site açma",
     "start/site-does-not-open.tr.html"
@@ -2864,28 +2903,12 @@
     "Telegram",
     "start/telegram.tr.html"
    ],
-   "vpn.tor": [
-    "Tor",
-    "start/connect.tr.html"
-   ],
-   "vpn.warp": [
-    "Cloudflare WARP",
-    "start/connect.tr.html"
-   ],
-   "vpn.psiphon": [
-    "Psiphon",
-    "manual.en.html#open"
-   ],
    "vpn.dns": [
     "Şifreli DNS",
     "manual.en.html#open"
    ],
    "vpn.address": [
     "Başka bir adres",
-    "manual.en.html#open"
-   ],
-   "vpn.last": [
-    "Başka hiçbir yol işe yaramadığında",
     "manual.en.html#open"
    ],
    "vpn.why": [
@@ -2916,16 +2939,16 @@
     "Yakınınızla paylaşın",
     "start/without-internet.tr.html"
    ],
-   "iphone.own": [
-    "Kendi bağlantınız veya sunucunuzla",
-    "start/phone-iphone.tr.html"
-   ],
    "iphone.free": [
     "Kendinize ait bir şey olmadan",
     "start/phone-iphone.tr.html"
    ],
    "iphone.wifi": [
     "Uygulama olmadan",
+    "start/phone-iphone.tr.html"
+   ],
+   "iphone.own": [
+    "Kendi bağlantınız veya sunucunuzla",
     "start/phone-iphone.tr.html"
    ],
    "ai.check": [
@@ -2944,10 +2967,6 @@
     "Yedek hazırlayın",
     "start/allowed-sites-only.tr.html"
    ],
-   "allowed.entry": [
-    "Kendi giriş sunucunuz",
-    "start/own-entry-server.tr.html"
-   ],
    "people.offline": [
     "Uygulamayı internet olmadan aktarın",
     "start/without-internet.tr.html"
@@ -2959,18 +2978,6 @@
    "people.qr": [
     "Telefonu bağlayın",
     "start/phone-iphone.tr.html"
-   ],
-   "people.share": [
-    "İnternetinizi paylaşın",
-    "start/help-relatives.tr.html"
-   ],
-   "people.volunteer": [
-    "Yabancıların Tor’a erişmesine yardım edin",
-    "manual.en.html#open"
-   ],
-   "people.report": [
-    "Operatörünüzde neyin çalıştığını bildirin",
-    "manual.en.html#open"
    ],
    "find.lists": [
     "Ücretsiz listeler",
@@ -3099,6 +3106,46 @@
    "comfort.move": [
     "Başka bilgisayara taşıyın",
     "storage.html#move-to-another-computer"
+   ],
+   "expert.own": [
+    "Kendi sunucunuz veya proxy’niz",
+    "start/i-have-a-key.tr.html"
+   ],
+   "expert.setup": [
+    "Yeni sunucuyu baştan kurun",
+    "start/own-server.tr.html"
+   ],
+   "expert.share": [
+    "İnternetinizi paylaşın",
+    "start/help-relatives.tr.html"
+   ],
+   "expert.entry": [
+    "Kendi giriş sunucunuz",
+    "start/own-entry-server.tr.html"
+   ],
+   "expert.tor": [
+    "Tor",
+    "start/connect.tr.html"
+   ],
+   "expert.warp": [
+    "Cloudflare WARP",
+    "start/connect.tr.html"
+   ],
+   "expert.psiphon": [
+    "Psiphon",
+    "manual.en.html#open"
+   ],
+   "expert.last": [
+    "Başka hiçbir yol işe yaramadığında",
+    "manual.en.html#open"
+   ],
+   "expert.volunteer": [
+    "Yabancıların Tor’a erişmesine yardım edin",
+    "manual.en.html#open"
+   ],
+   "expert.report": [
+    "Operatörünüzde neyin çalıştığını bildirin",
+    "manual.en.html#open"
    ]
   },
   "ja": {
@@ -3109,6 +3156,10 @@
    "vpn.country": [
     "国",
     "start/connect.ja.html"
+   ],
+   "vpn.proxy": [
+    "Your own proxy",
+    "start/own-proxy.ja.html"
    ],
    "vpn.next": [
     "サーバーが使えなくなったら",
@@ -3142,14 +3193,6 @@
     "時計の横のメニュー",
     "start/connect.ja.html"
    ],
-   "vpn.own": [
-    "自分のサーバーまたはプロキシ",
-    "start/i-have-a-key.ja.html"
-   ],
-   "vpn.setup": [
-    "新しいサーバーをまとめて設定",
-    "start/own-server.ja.html"
-   ],
    "vpn.bypass": [
     "サーバーを使わずサイトを開く",
     "start/site-does-not-open.ja.html"
@@ -3158,28 +3201,12 @@
     "Telegram",
     "start/telegram.ja.html"
    ],
-   "vpn.tor": [
-    "Tor",
-    "start/connect.ja.html"
-   ],
-   "vpn.warp": [
-    "Cloudflare WARP",
-    "start/connect.ja.html"
-   ],
-   "vpn.psiphon": [
-    "Psiphon",
-    "manual.en.html#open"
-   ],
    "vpn.dns": [
     "暗号化 DNS",
     "manual.en.html#open"
    ],
    "vpn.address": [
     "別のアドレス",
-    "manual.en.html#open"
-   ],
-   "vpn.last": [
-    "ほかの方法がすべて通じないとき",
     "manual.en.html#open"
    ],
    "vpn.why": [
@@ -3210,16 +3237,16 @@
     "身近な人に渡す",
     "start/without-internet.ja.html"
    ],
-   "iphone.own": [
-    "自分のリンクまたはサーバーを使う",
-    "start/phone-iphone.ja.html"
-   ],
    "iphone.free": [
     "自分のものを使わない",
     "start/phone-iphone.ja.html"
    ],
    "iphone.wifi": [
     "アプリを使わない",
+    "start/phone-iphone.ja.html"
+   ],
+   "iphone.own": [
+    "自分のリンクまたはサーバーを使う",
     "start/phone-iphone.ja.html"
    ],
    "ai.check": [
@@ -3238,10 +3265,6 @@
     "備えておく",
     "start/allowed-sites-only.ja.html"
    ],
-   "allowed.entry": [
-    "自分の入口サーバー",
-    "start/own-entry-server.ja.html"
-   ],
    "people.offline": [
     "インターネットなしでアプリを渡す",
     "start/without-internet.ja.html"
@@ -3253,18 +3276,6 @@
    "people.qr": [
     "スマートフォンを接続",
     "start/phone-iphone.ja.html"
-   ],
-   "people.share": [
-    "インターネットを共有",
-    "start/help-relatives.ja.html"
-   ],
-   "people.volunteer": [
-    "見知らぬ人が Tor を使えるように手伝う",
-    "manual.en.html#open"
-   ],
-   "people.report": [
-    "お使いの通信会社で使える方法を知らせる",
-    "manual.en.html#open"
    ],
    "find.lists": [
     "無料リスト",
@@ -3393,6 +3404,46 @@
    "comfort.move": [
     "別のパソコンへ移す",
     "storage.html#move-to-another-computer"
+   ],
+   "expert.own": [
+    "自分のサーバーまたはプロキシ",
+    "start/i-have-a-key.ja.html"
+   ],
+   "expert.setup": [
+    "新しいサーバーをまとめて設定",
+    "start/own-server.ja.html"
+   ],
+   "expert.share": [
+    "インターネットを共有",
+    "start/help-relatives.ja.html"
+   ],
+   "expert.entry": [
+    "自分の入口サーバー",
+    "start/own-entry-server.ja.html"
+   ],
+   "expert.tor": [
+    "Tor",
+    "start/connect.ja.html"
+   ],
+   "expert.warp": [
+    "Cloudflare WARP",
+    "start/connect.ja.html"
+   ],
+   "expert.psiphon": [
+    "Psiphon",
+    "manual.en.html#open"
+   ],
+   "expert.last": [
+    "ほかの方法がすべて通じないとき",
+    "manual.en.html#open"
+   ],
+   "expert.volunteer": [
+    "見知らぬ人が Tor を使えるように手伝う",
+    "manual.en.html#open"
+   ],
+   "expert.report": [
+    "お使いの通信会社で使える方法を知らせる",
+    "manual.en.html#open"
    ]
   },
   "zh-CN": {
@@ -3403,6 +3454,10 @@
    "vpn.country": [
     "国家/地区",
     "start/connect.zh-CN.html"
+   ],
+   "vpn.proxy": [
+    "Your own proxy",
+    "start/own-proxy.zh-CN.html"
    ],
    "vpn.next": [
     "服务器失效时",
@@ -3436,14 +3491,6 @@
     "时钟旁的菜单",
     "start/connect.zh-CN.html"
    ],
-   "vpn.own": [
-    "自己的服务器或代理",
-    "start/i-have-a-key.zh-CN.html"
-   ],
-   "vpn.setup": [
-    "一次设置新服务器",
-    "start/own-server.zh-CN.html"
-   ],
    "vpn.bypass": [
     "不用服务器打开网站",
     "start/site-does-not-open.zh-CN.html"
@@ -3452,28 +3499,12 @@
     "Telegram",
     "start/telegram.zh-CN.html"
    ],
-   "vpn.tor": [
-    "Tor",
-    "start/connect.zh-CN.html"
-   ],
-   "vpn.warp": [
-    "Cloudflare WARP",
-    "start/connect.zh-CN.html"
-   ],
-   "vpn.psiphon": [
-    "Psiphon",
-    "manual.en.html#open"
-   ],
    "vpn.dns": [
     "加密 DNS",
     "manual.en.html#open"
    ],
    "vpn.address": [
     "另一个地址",
-    "manual.en.html#open"
-   ],
-   "vpn.last": [
-    "其他方法都行不通时",
     "manual.en.html#open"
    ],
    "vpn.why": [
@@ -3504,16 +3535,16 @@
     "分享给身边的人",
     "start/without-internet.zh-CN.html"
    ],
-   "iphone.own": [
-    "使用自己的链接或服务器",
-    "start/phone-iphone.zh-CN.html"
-   ],
    "iphone.free": [
     "不用自己的资源",
     "start/phone-iphone.zh-CN.html"
    ],
    "iphone.wifi": [
     "不用安装任何应用",
+    "start/phone-iphone.zh-CN.html"
+   ],
+   "iphone.own": [
+    "使用自己的链接或服务器",
     "start/phone-iphone.zh-CN.html"
    ],
    "ai.check": [
@@ -3532,10 +3563,6 @@
     "预先保存",
     "start/allowed-sites-only.zh-CN.html"
    ],
-   "allowed.entry": [
-    "自己的入口服务器",
-    "start/own-entry-server.zh-CN.html"
-   ],
    "people.offline": [
     "不用网络也能传送应用",
     "start/without-internet.zh-CN.html"
@@ -3547,18 +3574,6 @@
    "people.qr": [
     "连接手机",
     "start/phone-iphone.zh-CN.html"
-   ],
-   "people.share": [
-    "分享您的网络",
-    "start/help-relatives.zh-CN.html"
-   ],
-   "people.volunteer": [
-    "帮助陌生人连接 Tor",
-    "manual.en.html#open"
-   ],
-   "people.report": [
-    "告诉大家您的运营商下哪些方式可用",
-    "manual.en.html#open"
    ],
    "find.lists": [
     "免费列表",
@@ -3687,6 +3702,46 @@
    "comfort.move": [
     "换一台电脑继续使用",
     "storage.html#move-to-another-computer"
+   ],
+   "expert.own": [
+    "自己的服务器或代理",
+    "start/i-have-a-key.zh-CN.html"
+   ],
+   "expert.setup": [
+    "一次设置新服务器",
+    "start/own-server.zh-CN.html"
+   ],
+   "expert.share": [
+    "分享您的网络",
+    "start/help-relatives.zh-CN.html"
+   ],
+   "expert.entry": [
+    "自己的入口服务器",
+    "start/own-entry-server.zh-CN.html"
+   ],
+   "expert.tor": [
+    "Tor",
+    "start/connect.zh-CN.html"
+   ],
+   "expert.warp": [
+    "Cloudflare WARP",
+    "start/connect.zh-CN.html"
+   ],
+   "expert.psiphon": [
+    "Psiphon",
+    "manual.en.html#open"
+   ],
+   "expert.last": [
+    "其他方法都行不通时",
+    "manual.en.html#open"
+   ],
+   "expert.volunteer": [
+    "帮助陌生人连接 Tor",
+    "manual.en.html#open"
+   ],
+   "expert.report": [
+    "告诉大家您的运营商下哪些方式可用",
+    "manual.en.html#open"
    ]
   }
  },
@@ -3710,11 +3765,11 @@
    "proxies.step3": "Press **Copy**, or give your program one address that changes proxies by itself.",
    "proxies.alt": "The app has found working proxies and shows the button Copy",
    "proxies.link": "How to find proxies, step by step",
-   "choice.title": "Free or with your own server",
-   "choice.text": "The app is free in every case. You choose whose servers it uses, and you can change that at any time.",
+   "choice.title": "Free or with your own proxy or server",
+   "choice.text": "The app is free in every case, and one button is enough. If you want one steady address, use a proxy that you bought. You bought a VPN? Then use the app of that VPN.",
    "choice.free": "Free servers of other people",
-   "choice.paid": "A VPN or proxy you pay for",
-   "choice.own": "Your own server",
+   "choice.paid": "Your own proxy",
+   "choice.own": "Your own server, for experienced people",
    "choice.row.price": "Price",
    "choice.free.price": "Free",
    "choice.paid.price": "What the seller asks",
@@ -3725,7 +3780,7 @@
    "choice.own.speed": "Steady, nobody shares it with you",
    "choice.row.sees": "Who sees which sites you open",
    "choice.free.sees": "A stranger who runs the server. With a free proxy or without a server, your internet provider too",
-   "choice.paid.sees": "The seller. With a plain proxy, your internet provider too",
+   "choice.paid.sees": "The seller and your internet provider",
    "choice.own.sees": "The hosting company can see the addresses and knows who pays",
    "choice.row.good": "Good for",
    "choice.free.good": "Sites, news and video. Not for passwords and the bank",
@@ -3733,12 +3788,13 @@
    "choice.own.good": "Everyday use, mail and work, sharing with your family",
    "choice.row.begin": "How to begin",
    "choice.free.begin": "[Press one button](start/connect.html)",
-   "choice.paid.begin": "[Paste the link](start/i-have-a-key.html) or [the proxy](start/own-proxy.html)",
+   "choice.paid.begin": "[Paste the line from the seller](start/own-proxy.html)",
    "choice.own.begin": "[Let the app set it up](start/own-server.html)",
    "features.title": "Everything it can do",
    "vpn.title": "VPN on your computer",
-   "vpn.button": "**[One button](start/connect.html).** The app itself tries your own servers, a way without a server, free servers, checked free proxies and Tor.",
+   "vpn.button": "**[One button](start/connect.html).** The app itself looks for a way: without a server, through free servers or through checked free proxies.",
    "vpn.country": "**[Country](start/connect.html).** The fastest one, or any other from the list.",
+   "vpn.proxy": "**[Your own proxy](start/own-proxy.html).** Paste the line from the seller and press **Check and connect**.",
    "vpn.next": "**[When a server dies](start/connect.html),** the app moves to the next one that works.",
    "vpn.whole": "**[The whole computer or only the browser](start/whole-computer.html).** You decide which programs use the VPN.",
    "vpn.sites": "**[Which sites](start/whole-computer.html).** Everything, only the sites on your list, or everything except them, such as your bank.",
@@ -3747,29 +3803,23 @@
    "vpn.offline": "**[Stay offline if the connection drops](start/whole-computer.html).** Off at first. Sites in the browser then wait for the VPN instead of opening past it. For all programs, turn on **Entire computer** too.",
    "vpn.restart": "**[Connects again after a restart](start/connect.html)** if you tick **Connect when the computer starts**. With **Entire computer** on, press **Connect** yourself: the system asks for permission each time.",
    "vpn.tray": "**[Menu next to the clock](start/connect.html)** on a Mac. On Windows, first turn on **Advanced mode**, then **How it works → The background layer → Show the system tray icon**, and press **Apply**.",
-   "vpn.own": "**[Your own server or proxy](start/i-have-a-key.html).** Links and subscriptions: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard and AmneziaWG.",
-   "vpn.setup": "**[A new server in one go](start/own-server.html).** Rent one with Debian or Ubuntu. The app shows every change and then sets it up.",
    "vpn.bypass": "**[A site without a server](start/site-does-not-open.html).** The app sends the name of the site in pieces, and some blocks miss it.",
    "vpn.telegram": "**[Telegram](start/telegram.html).** Messages come back without a server and without an account anywhere.",
-   "vpn.tor": "**[Tor](start/connect.html).** Needs Tor Browser on your computer. Has bridges for networks that block Tor.",
-   "vpn.warp": "**[Cloudflare WARP](start/connect.html).** The app gets a free link for you after you accept the terms of Cloudflare.",
-   "vpn.psiphon": "**[Psiphon](manual.en.html#open).** For experienced people: works with the console client of Psiphon and its settings file, which you bring yourself.",
    "vpn.dns": "**[Encrypted DNS](manual.en.html#open).** The network cannot read or fake the addresses of the sites you look up.",
    "vpn.address": "**[Another address](manual.en.html#open).** Take another server, or get a new address for your own modem, mobile proxy or cloud server.",
-   "vpn.last": "**[When nothing else gets through](manual.en.html#open).** A tunnel through DNS or a server for calls (TURN), for experienced people.",
    "vpn.why": "**[Why a site does not open](start/site-does-not-open.html).** Type the address and get the reason in plain words and a button that can help.",
    "android.title": "Android",
    "android.button": "**[The same button on the phone](start/phone-android.html).** An app of our own, without a computer or an account.",
    "android.countries": "**[Countries](start/phone-android.html).** The fastest one or your choice.",
    "android.apps": "**[Which apps use the VPN](start/phone-android.html).** Leave the bank and others outside.",
-   "android.own": "**[Your own server](start/phone-android.html).** Paste a link, scan a code or open a file.",
+   "android.own": "**[Your own proxy](start/phone-android.html).** Paste the line from the seller or scan a code.",
    "android.site": "**[A site does not open?](start/phone-android.html)** The phone finds the reason by itself.",
    "android.share": "**[Share with someone close](start/without-internet.html).** The app goes from phone to phone even without internet.",
    "android.note": "It is new, and nobody has tried it on a real phone yet.",
    "iphone.title": "iPhone, three ways",
-   "iphone.own": "**[With your own link or server](start/phone-iphone.html).** An app from the App Store scans one code from your computer.",
    "iphone.free": "**[Without anything of your own](start/phone-iphone.html).** The computer finds free servers and gives the phone a list that renews itself.",
    "iphone.wifi": "**[Without any app](start/phone-iphone.html).** The iPhone goes online through your computer over the same Wi-Fi.",
+   "iphone.own": "**[With your own proxy](start/phone-iphone.html).** After one code from your computer the phone works without it.",
    "iphone.note": "These ways were tested without a real iPhone.",
    "ai.title": "AI services",
    "ai.check": "**[A real check](start/ai-services.html).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney and Mistral: does each one let your address and country in?",
@@ -3777,15 +3827,11 @@
    "allowed.title": "Networks where only approved sites open",
    "allowed.check": "**[A check](start/allowed-sites-only.html).** Find out whether your network is one of them. So far the app knows the approved sites of one country only. The guide shows how to test by hand.",
    "allowed.reserve": "**[Reserve](start/allowed-sites-only.html).** While the network is still open, the app saves up to 200 live servers for the day when nothing can be downloaded.",
-   "allowed.entry": "**[Your own entry server](start/own-entry-server.html).** Seven steps, and the address is tested before you pay for more.",
    "allowed.note": "Nobody can promise a way out of such a network. It depends on the operator and the region and changes from day to day.",
    "people.title": "For other people",
    "people.offline": "**[Pass the app on without internet](start/without-internet.html).** On a USB stick, over Wi-Fi or with codes on the screen.",
-   "people.files": "**[Links under a password](start/without-internet.html).** Your servers travel in one protected file.",
+   "people.files": "**[Under a password](start/without-internet.html).** Working servers can travel along in one protected file.",
    "people.qr": "**[Connect a phone](start/phone-iphone.html)** with a QR code.",
-   "people.share": "**[Share your internet](start/help-relatives.html).** Someone close goes online through your computer, with a limit per day that you set.",
-   "people.volunteer": "**[Help strangers reach Tor](manual.en.html#open).** Your computer passes encrypted traffic on in the hours you choose.",
-   "people.report": "**[Tell what works with your operator](manual.en.html#open).** A text without personal data that you read before you post it.",
    "find.title": "Proxies",
    "find.lists": "**[Free lists](start/find-free-proxies.html).** 80 public lists are on from the start, and you can add your own.",
    "find.spelling": "**[Your own proxies in any spelling](start/own-proxy.html).** Paste a line, a table, a message from the seller or a link.",
@@ -3823,13 +3869,25 @@
    "comfort.account": "**No account** and no usage statistics.",
    "comfort.stored": "**[Everything stays with you](privacy.html).** Links, settings and results are in one folder on your computer.",
    "comfort.move": "**[Move to another computer](storage.html#move-to-another-computer).** Quit the app and copy the whole data folder yourself. The built-in copy leaves out your VPN links, own servers and saved proxies.",
+   "expert.title": "For experienced people",
+   "expert.own": "**[Connect your own server](start/i-have-a-key.html).** Links and subscriptions: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard and AmneziaWG.",
+   "expert.setup": "**[A new server in one go](start/own-server.html).** Rent one with Debian or Ubuntu. The app shows every change and then sets it up.",
+   "expert.share": "**[Share your internet](start/help-relatives.html).** Someone close goes online through your computer, with a limit per day that you set.",
+   "expert.entry": "**[Your own entry server](start/own-entry-server.html).** Seven steps, and the address is tested before you pay for more.",
+   "expert.tor": "**[Tor](start/connect.html).** Needs Tor Browser on your computer. Has bridges for networks that block Tor.",
+   "expert.warp": "**[Cloudflare WARP](start/connect.html).** The app gets a free link for you after you accept the terms of Cloudflare.",
+   "expert.psiphon": "**[Psiphon](manual.en.html#open).** Works with the console client of Psiphon and its settings file, which you bring yourself.",
+   "expert.last": "**[When nothing else gets through](manual.en.html#open).** A tunnel through DNS or a server for calls (TURN).",
+   "expert.volunteer": "**[Help strangers reach Tor](manual.en.html#open).** Your computer passes encrypted traffic on in the hours you choose.",
+   "expert.report": "**[Tell what works with your operator](manual.en.html#open).** A text without personal data that you read before you post it.",
+   "expert.note": "Nobody needs any of this to open sites: one button is enough.",
    "guides.title": "Guides by wish",
    "guides.text": "Not sure where to begin? [Four questions lead you to the right page](start/choose.html).",
-   "guides.open": "**Open sites:** [on this computer](start/connect.html) · [on Android](start/phone-android.html) · [on an iPhone](start/phone-iphone.html) · [AI services](start/ai-services.html) · [Telegram](start/telegram.html) · [for the whole computer](start/whole-computer.html)",
-   "guides.own": "**With something of your own:** [a VPN link](start/i-have-a-key.html) · [a proxy](start/own-proxy.html) · [a server](start/own-server.html)",
+   "guides.open": "**Open sites:** [on this computer](start/connect.html) · [on Android](start/phone-android.html) · [on an iPhone](start/phone-iphone.html) · [through my own proxy](start/own-proxy.html) · [AI services](start/ai-services.html) · [Telegram](start/telegram.html) · [for the whole computer](start/whole-computer.html)",
    "guides.proxies": "**Proxies:** [find free ones](start/find-free-proxies.html) · [connect through them](start/free-proxies-vpn.html) · [check a list](start/check-my-list.html) · [one address for a program](start/one-address.html) · [scripts, AI agents, n8n](start/api-mcp-n8n.html)",
-   "guides.people": "**Help somebody:** [share your internet](start/help-relatives.html) · [pass the app on without internet](start/without-internet.html)",
+   "guides.people": "**Give the app to somebody:** [without internet](start/without-internet.html)",
    "guides.trouble": "**Trouble:** [it does not work](start/it-does-not-work.html) · [a site does not open](start/site-does-not-open.html) · [only a few sites open](start/allowed-sites-only.html)",
+   "guides.expert": "**For experienced people:** [your own server](start/i-have-a-key.html) · [a new server](start/own-server.html) · [your own entry server](start/own-entry-server.html) · [share your internet](start/help-relatives.html)",
    "guides.line": "[User guide](manual.en.html) · [All documents](guides.html) · [Website](https://davidvoitenko.github.io/proxy-workbench/)",
    "limits.title": "What to know before you start",
    "limits.networks": "No way works in every network. The app tries several, and sometimes none of them helps.",
@@ -3861,11 +3919,11 @@
    "proxies.step3": "Нажмите **Скопировать** или дайте своей программе один адрес, который меняет прокси сам.",
    "proxies.alt": "Программа нашла рабочие прокси, видна кнопка «Скопировать»",
    "proxies.link": "Как найти прокси, по шагам",
-   "choice.title": "Бесплатно или со своим сервером",
-   "choice.text": "Сама программа бесплатна всегда. Вы выбираете, через чьи серверы она работает, и можете передумать в любой момент.",
+   "choice.title": "Бесплатно или со своим прокси или сервером",
+   "choice.text": "Сама программа бесплатна всегда, и одной кнопки достаточно. Хотите один постоянный адрес? Возьмите прокси, который вы купили. Купили VPN? Тогда пользуйтесь его приложением.",
    "choice.free": "Бесплатные серверы других людей",
-   "choice.paid": "VPN или прокси, за которые вы платите",
-   "choice.own": "Ваш собственный сервер",
+   "choice.paid": "Ваш прокси",
+   "choice.own": "Ваш сервер, для опытных",
    "choice.row.price": "Цена",
    "choice.free.price": "Бесплатно",
    "choice.paid.price": "Сколько просит продавец",
@@ -3876,7 +3934,7 @@
    "choice.own.speed": "Ровная, сервер ни с кем не делите",
    "choice.row.sees": "Кто видит, какие сайты вы открываете",
    "choice.free.sees": "Незнакомый человек, который держит сервер. С бесплатным прокси или без сервера ещё и ваш интернет-провайдер",
-   "choice.paid.sees": "Продавец. С обычным прокси ещё и ваш интернет-провайдер",
+   "choice.paid.sees": "Продавец и ваш интернет-провайдер",
    "choice.own.sees": "Хостинг может видеть адреса и знает, кто платит",
    "choice.row.good": "Для чего подходит",
    "choice.free.good": "Сайты, новости и видео. Не для паролей и банка",
@@ -3884,12 +3942,13 @@
    "choice.own.good": "На каждый день, почта и работа, доступ для семьи",
    "choice.row.begin": "С чего начать",
    "choice.free.begin": "[Нажать одну кнопку](start/connect.ru.html)",
-   "choice.paid.begin": "[Вставить ссылку](start/i-have-a-key.ru.html) или [прокси](start/own-proxy.ru.html)",
+   "choice.paid.begin": "[Вставить строку от продавца](start/own-proxy.ru.html)",
    "choice.own.begin": "[Программа настроит его сама](start/own-server.ru.html)",
    "features.title": "Всё, что умеет программа",
    "vpn.title": "VPN на компьютере",
-   "vpn.button": "**[Одна кнопка](start/connect.ru.html).** Программа сама пробует ваши серверы, способ без сервера, бесплатные серверы, проверенные бесплатные прокси и Tor.",
+   "vpn.button": "**[Одна кнопка](start/connect.ru.html).** Программа сама ищет способ: без сервера, через бесплатные серверы или через проверенные бесплатные прокси.",
    "vpn.country": "**[Страна](start/connect.ru.html).** Самая быстрая или любая из списка.",
+   "vpn.proxy": "**[Свой прокси](start/own-proxy.ru.html).** Вставьте строку от продавца и нажмите **Проверить и подключить**.",
    "vpn.next": "**[Сервер перестал отвечать](start/connect.ru.html)?** Программа перейдёт на следующий рабочий.",
    "vpn.whole": "**[Весь компьютер или только браузер](start/whole-computer.ru.html).** Вы решаете, какие программы идут через VPN.",
    "vpn.sites": "**[Какие сайты](start/whole-computer.ru.html).** Все, только из вашего списка или все, кроме них, например кроме банка.",
@@ -3898,29 +3957,23 @@
    "vpn.offline": "**[Не выходить в сеть без VPN](start/whole-computer.ru.html).** Сначала выключено. Если связь оборвалась, сайты в браузере ждут её возвращения. Для всех программ включите ещё и **Весь компьютер**.",
    "vpn.restart": "**[Подключение после перезагрузки](start/connect.ru.html)** вернётся само, если отметить **Подключаться при включении компьютера**. Если включён **Весь компьютер**, нажмите **Подключить** сами: система каждый раз спрашивает разрешение.",
    "vpn.tray": "**[Меню у часов](start/connect.ru.html)** на Mac. В Windows сначала включите **Расширенный режим**, затем **Как это работает → Фоновый слой → Показывать значок в трее** и нажмите **Применить**.",
-   "vpn.own": "**[Свой сервер или прокси](start/i-have-a-key.ru.html).** Ссылки и подписки: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard и AmneziaWG.",
-   "vpn.setup": "**[Новый сервер за один заход](start/own-server.ru.html).** Арендуйте сервер с Debian или Ubuntu. Программа покажет все изменения и настроит его.",
    "vpn.bypass": "**[Сайт без сервера](start/site-does-not-open.ru.html).** Программа отправляет имя сайта по частям, и некоторые блокировки его не замечают.",
    "vpn.telegram": "**[Telegram](start/telegram.ru.html).** Переписка возвращается без сервера и без новых учётных записей.",
-   "vpn.tor": "**[Tor](start/connect.ru.html).** Нужен Tor Browser на компьютере. Есть мосты для сетей, где Tor закрыт.",
-   "vpn.warp": "**[Cloudflare WARP](start/connect.ru.html).** Программа получит для вас бесплатную ссылку, когда вы примете условия Cloudflare.",
-   "vpn.psiphon": "**[Psiphon](manual.ru.html#open).** Для опытных: работает с консольным клиентом Psiphon и файлом его настроек, их нужно принести самому.",
    "vpn.dns": "**[Защищённый DNS](manual.ru.html#open).** Сеть не прочитает и не подменит адреса сайтов, которые вы ищете.",
    "vpn.address": "**[Другой адрес](manual.ru.html#open).** Возьмите другой сервер или получите новый адрес для своего модема, мобильного прокси или облачного сервера.",
-   "vpn.last": "**[Когда не проходит ничего другое](manual.ru.html#open).** Туннель через DNS или сервер для звонков (TURN), для опытных.",
    "vpn.why": "**[Почему сайт не открывается](start/site-does-not-open.ru.html).** Впишите адрес и получите причину простыми словами и кнопку, которая может помочь.",
    "android.title": "Android",
    "android.button": "**[Та же кнопка на телефоне](start/phone-android.ru.html).** Наше приложение, без компьютера и без регистрации.",
    "android.countries": "**[Страны](start/phone-android.ru.html).** Самая быстрая или на ваш выбор.",
    "android.apps": "**[Какие приложения через VPN](start/phone-android.ru.html).** Банк и другие можно оставить снаружи.",
-   "android.own": "**[Свой сервер](start/phone-android.ru.html).** Вставьте ссылку, отсканируйте код или откройте файл.",
+   "android.own": "**[Свой прокси](start/phone-android.ru.html).** Вставьте строку от продавца или отсканируйте код.",
    "android.site": "**[Сайт не открывается?](start/phone-android.ru.html)** Телефон сам найдёт причину.",
    "android.share": "**[Поделиться с близким](start/without-internet.ru.html).** Приложение передаётся с телефона на телефон даже без интернета.",
    "android.note": "Приложение новое, на настоящем телефоне его ещё никто не пробовал.",
    "iphone.title": "iPhone, три способа",
-   "iphone.own": "**[Со своей ссылкой или сервером](start/phone-iphone.ru.html).** Приложение из App Store сканирует один код с вашего компьютера.",
    "iphone.free": "**[Если своего ничего нет](start/phone-iphone.ru.html).** Компьютер найдёт бесплатные серверы и даст телефону список, который обновляется сам.",
    "iphone.wifi": "**[Совсем без приложений](start/phone-iphone.ru.html).** iPhone выходит в интернет через ваш компьютер по тому же Wi-Fi.",
+   "iphone.own": "**[Со своим прокси](start/phone-iphone.ru.html).** После одного кода с компьютера телефон работает без него.",
    "iphone.note": "Эти способы проверены без настоящего iPhone.",
    "ai.title": "Нейросети",
    "ai.check": "**[Настоящая проверка](start/ai-services.ru.html).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney и Mistral: пускает ли каждый сервис ваш адрес и страну.",
@@ -3928,15 +3981,11 @@
    "allowed.title": "Сети, где открываются только разрешённые сайты",
    "allowed.check": "**[Проверка](start/allowed-sites-only.ru.html).** Узнайте, такая ли у вас сеть. Пока программа знает разрешённые сайты только одной страны. Как проверить вручную, сказано в инструкции.",
    "allowed.reserve": "**[Запас](start/allowed-sites-only.ru.html).** Пока сеть открыта, программа хранит до 200 живых серверов на день, когда скачать уже ничего нельзя.",
-   "allowed.entry": "**[Свой сервер входа](start/own-entry-server.ru.html).** Семь шагов, и адрес проверяется раньше, чем вы заплатите за остальное.",
    "allowed.note": "Выход из такой сети не может обещать никто. Всё зависит от оператора и региона и меняется каждый день.",
    "people.title": "Для других людей",
    "people.offline": "**[Передать программу без интернета](start/without-internet.ru.html).** На флешке, по Wi-Fi или кодами на экране.",
-   "people.files": "**[Ссылки под паролем](start/without-internet.ru.html).** Ваши серверы едут в одном защищённом файле.",
+   "people.files": "**[Под паролем](start/without-internet.ru.html).** Рабочие серверы можно передать вместе с программой в одном защищённом файле.",
    "people.qr": "**[Подключить телефон](start/phone-iphone.ru.html)** по QR-коду.",
-   "people.share": "**[Поделиться своим интернетом](start/help-relatives.ru.html).** Близкий человек выходит в сеть через ваш компьютер, предел на день задаёте вы.",
-   "people.volunteer": "**[Помочь незнакомым людям попасть в Tor](manual.ru.html#open).** Ваш компьютер передаёт чужой зашифрованный трафик в выбранные вами часы.",
-   "people.report": "**[Рассказать, что работает у вашего оператора](manual.ru.html#open).** Текст без личных данных, и вы читаете его до отправки.",
    "find.title": "Прокси",
    "find.lists": "**[Бесплатные списки](start/find-free-proxies.ru.html).** Сразу включены 80 открытых списков, можно добавить свои.",
    "find.spelling": "**[Свои прокси в любом виде](start/own-proxy.ru.html).** Вставьте строку, таблицу, сообщение продавца или ссылку.",
@@ -3974,13 +4023,25 @@
    "comfort.account": "**Без учётной записи** и без сбора статистики.",
    "comfort.stored": "**[Всё остаётся у вас](privacy.ru.html).** Ссылки, настройки и результаты лежат в одной папке на вашем компьютере.",
    "comfort.move": "**[Переезд на другой компьютер](storage.html#move-to-another-computer).** Закройте программу и сами скопируйте всю папку данных. Во встроенную копию не входят ссылки на VPN, свои серверы и сохранённые прокси.",
+   "expert.title": "Для опытных",
+   "expert.own": "**[Подключить свой сервер](start/i-have-a-key.ru.html).** Ссылки и подписки: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard и AmneziaWG.",
+   "expert.setup": "**[Новый сервер за один заход](start/own-server.ru.html).** Арендуйте сервер с Debian или Ubuntu. Программа покажет все изменения и настроит его.",
+   "expert.share": "**[Поделиться своим интернетом](start/help-relatives.ru.html).** Близкий человек выходит в сеть через ваш компьютер, предел на день задаёте вы.",
+   "expert.entry": "**[Свой сервер входа](start/own-entry-server.ru.html).** Семь шагов, и адрес проверяется раньше, чем вы заплатите за остальное.",
+   "expert.tor": "**[Tor](start/connect.ru.html).** Нужен Tor Browser на компьютере. Есть мосты для сетей, где Tor закрыт.",
+   "expert.warp": "**[Cloudflare WARP](start/connect.ru.html).** Программа получит для вас бесплатную ссылку, когда вы примете условия Cloudflare.",
+   "expert.psiphon": "**[Psiphon](manual.ru.html#open).** Работает с консольным клиентом Psiphon и файлом его настроек, их нужно принести самому.",
+   "expert.last": "**[Когда не проходит ничего другое](manual.ru.html#open).** Туннель через DNS или сервер для звонков (TURN).",
+   "expert.volunteer": "**[Помочь незнакомым людям попасть в Tor](manual.ru.html#open).** Ваш компьютер передаёт чужой зашифрованный трафик в выбранные вами часы.",
+   "expert.report": "**[Рассказать, что работает у вашего оператора](manual.ru.html#open).** Текст без личных данных, и вы читаете его до отправки.",
+   "expert.note": "Чтобы открывать сайты, ничего из этого не нужно: хватит одной кнопки.",
    "guides.title": "Инструкции по желаниям",
    "guides.text": "Не знаете, с чего начать? [Четыре вопроса приведут на нужную страницу](start/choose.ru.html).",
-   "guides.open": "**Открыть сайты:** [на этом компьютере](start/connect.ru.html) · [на Android](start/phone-android.ru.html) · [на iPhone](start/phone-iphone.ru.html) · [нейросети](start/ai-services.ru.html) · [Telegram](start/telegram.ru.html) · [для всего компьютера](start/whole-computer.ru.html)",
-   "guides.own": "**Если есть своё:** [ссылка на VPN](start/i-have-a-key.ru.html) · [прокси](start/own-proxy.ru.html) · [сервер](start/own-server.ru.html)",
+   "guides.open": "**Открыть сайты:** [на этом компьютере](start/connect.ru.html) · [на Android](start/phone-android.ru.html) · [на iPhone](start/phone-iphone.ru.html) · [через свой прокси](start/own-proxy.ru.html) · [нейросети](start/ai-services.ru.html) · [Telegram](start/telegram.ru.html) · [для всего компьютера](start/whole-computer.ru.html)",
    "guides.proxies": "**Прокси:** [найти бесплатные](start/find-free-proxies.ru.html) · [подключиться через них](start/free-proxies-vpn.ru.html) · [проверить список](start/check-my-list.ru.html) · [один адрес для программы](start/one-address.ru.html) · [скрипты, ИИ-агенты, n8n](start/api-mcp-n8n.ru.html)",
-   "guides.people": "**Помочь другому:** [поделиться интернетом](start/help-relatives.ru.html) · [передать программу без интернета](start/without-internet.ru.html)",
+   "guides.people": "**Передать программу другому:** [без интернета](start/without-internet.ru.html)",
    "guides.trouble": "**Не получается:** [программа не работает](start/it-does-not-work.ru.html) · [сайт не открывается](start/site-does-not-open.ru.html) · [открываются только некоторые сайты](start/allowed-sites-only.ru.html)",
+   "guides.expert": "**Для опытных:** [свой сервер](start/i-have-a-key.ru.html) · [новый сервер](start/own-server.ru.html) · [свой сервер входа](start/own-entry-server.ru.html) · [поделиться интернетом](start/help-relatives.ru.html)",
    "guides.line": "[Руководство](manual.ru.html) · [Все документы](guides.ru.html) · [Сайт](https://davidvoitenko.github.io/proxy-workbench/)",
    "limits.title": "Что важно знать заранее",
    "limits.networks": "Ни один способ не работает во всех сетях. Программа пробует несколько, и бывает, что не помогает ни один.",
@@ -4035,12 +4096,13 @@
    "choice.own.good": "На щодень, для пошти й роботи, можна поділитися з рідними",
    "choice.row.begin": "З чого почати",
    "choice.free.begin": "[Натиснути одну кнопку](start/connect.uk.html)",
-   "choice.paid.begin": "[Вставити посилання](start/i-have-a-key.uk.html) або [проксі](start/own-proxy.uk.html)",
+   "choice.paid.begin": "[Paste the line from the seller](start/own-proxy.uk.html)",
    "choice.own.begin": "[Дозволити застосунку налаштувати сервер](start/own-server.uk.html)",
    "features.title": "Що вміє застосунок",
    "vpn.title": "VPN на комп’ютері",
    "vpn.button": "**[Одна кнопка](start/connect.uk.html).** Застосунок сам пробує ваші сервери, спосіб без сервера, безкоштовні сервери, перевірені безкоштовні проксі й Tor.",
    "vpn.country": "**[Країна](start/connect.uk.html).** Найшвидша або будь-яка зі списку.",
+   "vpn.proxy": "**[Your own proxy](start/own-proxy.uk.html).** Paste the line from the seller and press **Check and connect**.",
    "vpn.next": "**[Сервер перестав відповідати](start/connect.uk.html)?** Застосунок перейде на наступний робочий.",
    "vpn.whole": "**[Увесь комп’ютер чи лише браузер](start/whole-computer.uk.html).** Ви вирішуєте, які програми користуються VPN.",
    "vpn.sites": "**[Які сайти](start/whole-computer.uk.html).** Усі, лише зі списку або всі, крім них, наприклад банку.",
@@ -4049,16 +4111,10 @@
    "vpn.offline": "**[Не виходити в інтернет, якщо VPN від’єднався](start/whole-computer.uk.html).** Сайти чекатимуть на відновлення VPN. Вимкнено, доки ви самі не ввімкнете.",
    "vpn.restart": "**[Підключення після перезапуску](start/connect.uk.html)** відновиться автоматично, якщо до перезапуску ви були підключені.",
    "vpn.tray": "**[Меню біля годинника](start/connect.uk.html).** Показує стан і дає відключитися, не відкриваючи застосунок.",
-   "vpn.own": "**[Ваш власний сервер або проксі](start/i-have-a-key.uk.html).** Посилання й підписки: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard і AmneziaWG.",
-   "vpn.setup": "**[Новий сервер за один раз](start/own-server.uk.html).** Орендуйте сервер із Debian або Ubuntu. Застосунок покаже всі зміни й налаштує його.",
    "vpn.bypass": "**[Сайт без сервера](start/site-does-not-open.uk.html).** Застосунок надсилає назву сайту частинами, і деякі блокування її не помічають.",
    "vpn.telegram": "**[Telegram](start/telegram.uk.html).** Повідомлення знову працюють без сервера й облікового запису.",
-   "vpn.tor": "**[Tor](start/connect.uk.html).** Потрібен Tor Browser на комп’ютері. Є мости для мереж, де Tor заблоковано.",
-   "vpn.warp": "**[Cloudflare WARP](start/connect.uk.html).** Застосунок отримає для вас безкоштовне посилання, коли ви приймете умови Cloudflare.",
-   "vpn.psiphon": "**[Psiphon](manual.en.html#open).** Використовуйте вже встановлений Psiphon як ще один спосіб підключення.",
    "vpn.dns": "**[Зашифрований DNS](manual.en.html#open).** Мережа не зможе прочитати чи підмінити адреси сайтів, які ви шукаєте.",
    "vpn.address": "**[Інша адреса](manual.en.html#open).** Виберіть інший сервер або отримайте нову адресу для свого модема, мобільного проксі чи хмарного сервера.",
-   "vpn.last": "**[Коли більше нічого не допомагає](manual.en.html#open).** Тунель через DNS або сервер для дзвінків (TURN), для досвідчених користувачів.",
    "vpn.why": "**[Чому сайт не відкривається](start/site-does-not-open.uk.html).** Введіть адресу й дізнайтеся простими словами причину та який спосіб може допомогти.",
    "android.title": "Android",
    "android.button": "**[Та сама кнопка на телефоні](start/phone-android.uk.html).** Наш застосунок, без комп’ютера й облікового запису.",
@@ -4069,9 +4125,9 @@
    "android.share": "**[Поділитися з близькою людиною](start/without-internet.uk.html).** Застосунок можна передати з телефона на телефон навіть без інтернету.",
    "android.note": "Застосунок новий, на справжньому телефоні його ще ніхто не пробував.",
    "iphone.title": "iPhone: три способи",
-   "iphone.own": "**[Із власним посиланням або сервером](start/phone-iphone.uk.html).** Застосунок з App Store сканує код із вашого комп’ютера.",
    "iphone.free": "**[Якщо у вас немає нічого свого](start/phone-iphone.uk.html).** Комп’ютер знайде безкоштовні сервери й дасть телефону список, який сам оновлюється.",
    "iphone.wifi": "**[Зовсім без застосунків](start/phone-iphone.uk.html).** iPhone виходить в інтернет через ваш комп’ютер у тій самій мережі Wi-Fi.",
+   "iphone.own": "**[Із власним посиланням або сервером](start/phone-iphone.uk.html).** Застосунок з App Store сканує код із вашого комп’ютера.",
    "iphone.note": "Ці способи перевіряли без справжнього iPhone.",
    "ai.title": "Сервіси ШІ",
    "ai.check": "**[Справжня перевірка](start/ai-services.uk.html).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney і Mistral: чи пускає кожен сервіс вашу адресу й країну?",
@@ -4079,15 +4135,11 @@
    "allowed.title": "Мережі, де відкриваються лише дозволені сайти",
    "allowed.check": "**[Перевірте](start/allowed-sites-only.uk.html)**, чи така у вас мережа.",
    "allowed.reserve": "**[Запас](start/allowed-sites-only.uk.html).** Поки мережа ще відкрита, застосунок збереже до 200 робочих серверів на той день, коли завантажити вже нічого не можна буде.",
-   "allowed.entry": "**[Власний вхідний сервер](start/own-entry-server.uk.html).** Сім кроків — і адресу перевірять, перш ніж ви заплатите за решту.",
    "allowed.note": "Ніхто не може гарантувати вихід із такої мережі. Усе залежить від оператора й регіону та змінюється щодня.",
    "people.title": "Для інших людей",
    "people.offline": "**[Передати застосунок без інтернету](start/without-internet.uk.html).** На флешці, через Wi-Fi або кодами на екрані.",
    "people.files": "**[Посилання під паролем](start/without-internet.uk.html).** Ваші сервери зберігаються в одному захищеному файлі.",
    "people.qr": "**[Підключити телефон](start/phone-iphone.uk.html)** за QR-кодом.",
-   "people.share": "**[Поділитися інтернетом](start/help-relatives.uk.html).** Близька людина виходить в інтернет через ваш комп’ютер; денний ліміт задаєте ви.",
-   "people.volunteer": "**[Допомогти незнайомим людям підключитися до Tor](manual.en.html#open).** Ваш комп’ютер передає зашифрований трафік у вибраний вами час.",
-   "people.report": "**[Розповісти, що працює у вашого оператора](manual.en.html#open).** Текст без особистих даних ви прочитаєте перед надсиланням.",
    "find.title": "Проксі",
    "find.lists": "**[Безкоштовні списки](start/find-free-proxies.uk.html).** Від початку ввімкнено 80 відкритих списків, можна додати й свої.",
    "find.spelling": "**[Ваші проксі в будь-якому вигляді](start/own-proxy.uk.html).** Вставте рядок, таблицю, повідомлення від продавця або посилання.",
@@ -4125,13 +4177,25 @@
    "comfort.account": "**Без облікового запису** й без статистики використання.",
    "comfort.stored": "**[Усе залишається у вас](privacy.html).** Посилання, налаштування й результати зберігаються в одній папці на вашому комп’ютері.",
    "comfort.move": "**[Перехід на інший комп’ютер](storage.html#move-to-another-computer).** Візьміть із собою копію цієї папки.",
+   "expert.title": "For experienced people",
+   "expert.own": "**[Ваш власний сервер або проксі](start/i-have-a-key.uk.html).** Посилання й підписки: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard і AmneziaWG.",
+   "expert.setup": "**[Новий сервер за один раз](start/own-server.uk.html).** Орендуйте сервер із Debian або Ubuntu. Застосунок покаже всі зміни й налаштує його.",
+   "expert.share": "**[Поділитися інтернетом](start/help-relatives.uk.html).** Близька людина виходить в інтернет через ваш комп’ютер; денний ліміт задаєте ви.",
+   "expert.entry": "**[Власний вхідний сервер](start/own-entry-server.uk.html).** Сім кроків — і адресу перевірять, перш ніж ви заплатите за решту.",
+   "expert.tor": "**[Tor](start/connect.uk.html).** Потрібен Tor Browser на комп’ютері. Є мости для мереж, де Tor заблоковано.",
+   "expert.warp": "**[Cloudflare WARP](start/connect.uk.html).** Застосунок отримає для вас безкоштовне посилання, коли ви приймете умови Cloudflare.",
+   "expert.psiphon": "**[Psiphon](manual.en.html#open).** Використовуйте вже встановлений Psiphon як ще один спосіб підключення.",
+   "expert.last": "**[Коли більше нічого не допомагає](manual.en.html#open).** Тунель через DNS або сервер для дзвінків (TURN), для досвідчених користувачів.",
+   "expert.volunteer": "**[Допомогти незнайомим людям підключитися до Tor](manual.en.html#open).** Ваш комп’ютер передає зашифрований трафік у вибраний вами час.",
+   "expert.report": "**[Розповісти, що працює у вашого оператора](manual.en.html#open).** Текст без особистих даних ви прочитаєте перед надсиланням.",
+   "expert.note": "Nobody needs any of this to open sites: one button is enough.",
    "guides.title": "Інструкції для різних потреб",
    "guides.text": "Не знаєте, з чого почати? [Чотири запитання підкажуть потрібну сторінку](start/choose.uk.html).",
-   "guides.open": "**Відкрити сайти:** [на цьому комп’ютері](start/connect.uk.html) · [на Android](start/phone-android.uk.html) · [на iPhone](start/phone-iphone.uk.html) · [сервіси ШІ](start/ai-services.uk.html) · [Telegram](start/telegram.uk.html) · [на всьому комп’ютері](start/whole-computer.uk.html)",
-   "guides.own": "**Якщо маєте своє:** [посилання VPN](start/i-have-a-key.uk.html) · [проксі](start/own-proxy.uk.html) · [сервер](start/own-server.uk.html)",
+   "guides.open": "**Open sites:** [on this computer](start/connect.uk.html) · [on Android](start/phone-android.uk.html) · [on an iPhone](start/phone-iphone.uk.html) · [through my own proxy](start/own-proxy.uk.html) · [AI services](start/ai-services.uk.html) · [Telegram](start/telegram.uk.html) · [for the whole computer](start/whole-computer.uk.html)",
    "guides.proxies": "**Проксі:** [знайти безкоштовні](start/find-free-proxies.uk.html) · [підключитися через них](start/free-proxies-vpn.uk.html) · [перевірити список](start/check-my-list.uk.html) · [одна адреса для програми](start/one-address.uk.html) · [скрипти, ШІ-агенти, n8n](start/api-mcp-n8n.uk.html)",
-   "guides.people": "**Допомогти комусь:** [поділитися інтернетом](start/help-relatives.uk.html) · [передати застосунок без інтернету](start/without-internet.uk.html)",
+   "guides.people": "**Give the app to somebody:** [without internet](start/without-internet.uk.html)",
    "guides.trouble": "**Якщо не виходить:** [застосунок не працює](start/it-does-not-work.uk.html) · [сайт не відкривається](start/site-does-not-open.uk.html) · [відкриваються лише деякі сайти](start/allowed-sites-only.uk.html)",
+   "guides.expert": "**For experienced people:** [your own server](start/i-have-a-key.uk.html) · [a new server](start/own-server.uk.html) · [your own entry server](start/own-entry-server.uk.html) · [share your internet](start/help-relatives.uk.html)",
    "guides.line": "[Посібник користувача](manual.en.html) · [Усі документи](guides.uk.html) · [Сайт](https://davidvoitenko.github.io/proxy-workbench/)",
    "limits.title": "Що варто знати заздалегідь",
    "limits.networks": "Жоден спосіб не працює в усіх мережах. Застосунок пробує кілька, але іноді не допомагає жоден.",
@@ -4186,12 +4250,13 @@
    "choice.own.good": "Na co dzień, do poczty i pracy, także do udostępnienia rodzinie",
    "choice.row.begin": "Jak zacząć",
    "choice.free.begin": "[Naciśnij jeden przycisk](start/connect.pl.html)",
-   "choice.paid.begin": "[Wklej link](start/i-have-a-key.pl.html) albo [proxy](start/own-proxy.pl.html)",
+   "choice.paid.begin": "[Paste the line from the seller](start/own-proxy.pl.html)",
    "choice.own.begin": "[Pozwól aplikacji skonfigurować serwer](start/own-server.pl.html)",
    "features.title": "Wszystko, co potrafi aplikacja",
    "vpn.title": "VPN na komputerze",
    "vpn.button": "**[Jeden przycisk](start/connect.pl.html).** Aplikacja sama próbuje po kolei własnych serwerów, połączenia bez serwera, darmowych serwerów, sprawdzonych darmowych proxy i Tora.",
    "vpn.country": "**[Kraj](start/connect.pl.html).** Najszybszy albo dowolny inny z listy.",
+   "vpn.proxy": "**[Your own proxy](start/own-proxy.pl.html).** Paste the line from the seller and press **Check and connect**.",
    "vpn.next": "**[Gdy serwer przestanie działać](start/connect.pl.html),** aplikacja przełączy się na kolejny działający.",
    "vpn.whole": "**[Cały komputer czy tylko przeglądarka](start/whole-computer.pl.html).** Ty wybierasz, które programy korzystają z VPN.",
    "vpn.sites": "**[Które strony](start/whole-computer.pl.html).** Wszystkie, tylko te z listy albo wszystkie oprócz nich, na przykład strony banków.",
@@ -4200,16 +4265,10 @@
    "vpn.offline": "**[Brak internetu po zerwaniu połączenia](start/whole-computer.pl.html).** Strony poczekają na VPN, zamiast otworzyć się poza nim. Ta opcja jest domyślnie wyłączona.",
    "vpn.restart": "**[Połącz ponownie po uruchomieniu komputera](start/connect.pl.html),** jeśli wcześniej było połączenie.",
    "vpn.tray": "**[Menu obok zegara](start/connect.pl.html).** Pokazuje stan połączenia i pozwala się rozłączyć bez otwierania aplikacji.",
-   "vpn.own": "**[Własny serwer lub proxy](start/i-have-a-key.pl.html).** Linki i subskrypcje: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard i AmneziaWG.",
-   "vpn.setup": "**[Nowy serwer w jednym kroku](start/own-server.pl.html).** Wynajmij serwer z Debianem lub Ubuntu. Aplikacja pokaże każdą zmianę i go skonfiguruje.",
    "vpn.bypass": "**[Strona bez serwera](start/site-does-not-open.pl.html).** Aplikacja wysyła nazwę strony we fragmentach, których niektóre blokady nie rozpoznają.",
    "vpn.telegram": "**[Telegram](start/telegram.pl.html).** Wiadomości wracają bez serwera i bez konta w innym miejscu.",
-   "vpn.tor": "**[Tor](start/connect.pl.html).** Potrzebny jest Tor Browser na komputerze. Program ma mosty na sieci, które blokują Tora.",
-   "vpn.warp": "**[Cloudflare WARP](start/connect.pl.html).** Po zaakceptowaniu warunków Cloudflare aplikacja pobierze dla Ciebie darmowy link.",
-   "vpn.psiphon": "**[Psiphon](manual.en.html#open).** Użyj zainstalowanego już programu Psiphon jako kolejnego sposobu połączenia.",
    "vpn.dns": "**[Szyfrowany DNS](manual.en.html#open).** Sieć nie może odczytać ani podmienić adresów wyszukiwanych stron.",
    "vpn.address": "**[Inny adres](manual.en.html#open).** Wybierz inny serwer albo uzyskaj nowy adres dla swojego modemu, proxy mobilnego lub serwera w chmurze.",
-   "vpn.last": "**[Gdy nic innego nie działa](manual.en.html#open).** Tunel przez DNS lub serwer do rozmów (TURN), dla zaawansowanych użytkowników.",
    "vpn.why": "**[Dlaczego strona się nie otwiera](start/site-does-not-open.pl.html).** Wpisz adres, a aplikacja wyjaśni przyczynę prostymi słowami i pokaże przycisk, który może pomóc.",
    "android.title": "Android",
    "android.button": "**[Ten sam przycisk w telefonie](start/phone-android.pl.html).** Nasza aplikacja, bez komputera i konta.",
@@ -4220,9 +4279,9 @@
    "android.share": "**[Przekaż aplikację bliskiej osobie](start/without-internet.pl.html).** Można ją wysłać z telefonu na telefon nawet bez internetu.",
    "android.note": "Aplikacja jest nowa i nikt nie wypróbował jej jeszcze na prawdziwym telefonie.",
    "iphone.title": "iPhone — trzy sposoby",
-   "iphone.own": "**[Z własnym linkiem lub serwerem](start/phone-iphone.pl.html).** Aplikacja z App Store skanuje kod wyświetlony na komputerze.",
    "iphone.free": "**[Bez własnego serwera](start/phone-iphone.pl.html).** Komputer znajduje darmowe serwery i przekazuje telefonowi samoodświeżającą się listę.",
    "iphone.wifi": "**[Bez żadnej aplikacji](start/phone-iphone.pl.html).** iPhone łączy się z internetem przez komputer w tej samej sieci Wi-Fi.",
+   "iphone.own": "**[Z własnym linkiem lub serwerem](start/phone-iphone.pl.html).** Aplikacja z App Store skanuje kod wyświetlony na komputerze.",
    "iphone.note": "Te sposoby sprawdzono bez prawdziwego iPhone’a.",
    "ai.title": "Usługi AI",
    "ai.check": "**[Rzeczywiste sprawdzenie](start/ai-services.pl.html).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney i Mistral: sprawdź, czy każda z nich akceptuje Twój adres i kraj.",
@@ -4230,15 +4289,11 @@
    "allowed.title": "Sieci, w których otwierają się tylko zatwierdzone strony",
    "allowed.check": "**[Sprawdź](start/allowed-sites-only.pl.html)**, czy Twoja sieć należy do takich sieci.",
    "allowed.reserve": "**[Zapas serwerów](start/allowed-sites-only.pl.html).** Gdy sieć jeszcze działa, aplikacja zapisze do 200 sprawdzonych serwerów na dzień, gdy nie da się już nic pobrać.",
-   "allowed.entry": "**[Własny serwer wejściowy](start/own-entry-server.pl.html).** Siedem kroków; zanim zapłacisz za więcej, adres zostanie sprawdzony.",
    "allowed.note": "Nikt nie może obiecać, że uda się ominąć takie ograniczenia. To zależy od operatora i regionu, a sytuacja zmienia się z dnia na dzień.",
    "people.title": "Dla innych osób",
    "people.offline": "**[Przekaż aplikację bez internetu](start/without-internet.pl.html).** Na pendrivie, przez Wi-Fi albo za pomocą kodów na ekranie.",
    "people.files": "**[Linki chronione hasłem](start/without-internet.pl.html).** Serwery przeniesiesz w jednym zabezpieczonym pliku.",
    "people.qr": "**[Połącz telefon](start/phone-iphone.pl.html)** za pomocą kodu QR.",
-   "people.share": "**[Udostępnij swój internet](start/help-relatives.pl.html).** Bliska osoba połączy się przez Twój komputer. Ustawisz dzienny limit.",
-   "people.volunteer": "**[Pomóż nieznajomym korzystać z Tora](manual.en.html#open).** Twój komputer przekazuje dalej zaszyfrowany ruch w wybranych przez Ciebie godzinach.",
-   "people.report": "**[Napisz, co działa u Twojego operatora](manual.en.html#open).** To tekst bez danych osobowych, który możesz przeczytać przed wysłaniem.",
    "find.title": "Proxy",
    "find.lists": "**[Darmowe listy](start/find-free-proxies.pl.html).** 80 publicznych list jest już w aplikacji. Możesz dodać własne.",
    "find.spelling": "**[Własne proxy w różnych formatach](start/own-proxy.pl.html).** Wklej wiersz, tabelę, wiadomość od sprzedawcy albo link.",
@@ -4276,13 +4331,25 @@
    "comfort.account": "**Bez konta** i bez statystyk użycia.",
    "comfort.stored": "**[Wszystko zostaje u Ciebie](privacy.html).** Linki, ustawienia i wyniki są w jednym folderze na komputerze.",
    "comfort.move": "**[Przenieś dane na inny komputer](storage.html#move-to-another-computer).** Zabierz ze sobą kopię tego folderu.",
+   "expert.title": "For experienced people",
+   "expert.own": "**[Własny serwer lub proxy](start/i-have-a-key.pl.html).** Linki i subskrypcje: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard i AmneziaWG.",
+   "expert.setup": "**[Nowy serwer w jednym kroku](start/own-server.pl.html).** Wynajmij serwer z Debianem lub Ubuntu. Aplikacja pokaże każdą zmianę i go skonfiguruje.",
+   "expert.share": "**[Udostępnij swój internet](start/help-relatives.pl.html).** Bliska osoba połączy się przez Twój komputer. Ustawisz dzienny limit.",
+   "expert.entry": "**[Własny serwer wejściowy](start/own-entry-server.pl.html).** Siedem kroków; zanim zapłacisz za więcej, adres zostanie sprawdzony.",
+   "expert.tor": "**[Tor](start/connect.pl.html).** Potrzebny jest Tor Browser na komputerze. Program ma mosty na sieci, które blokują Tora.",
+   "expert.warp": "**[Cloudflare WARP](start/connect.pl.html).** Po zaakceptowaniu warunków Cloudflare aplikacja pobierze dla Ciebie darmowy link.",
+   "expert.psiphon": "**[Psiphon](manual.en.html#open).** Użyj zainstalowanego już programu Psiphon jako kolejnego sposobu połączenia.",
+   "expert.last": "**[Gdy nic innego nie działa](manual.en.html#open).** Tunel przez DNS lub serwer do rozmów (TURN), dla zaawansowanych użytkowników.",
+   "expert.volunteer": "**[Pomóż nieznajomym korzystać z Tora](manual.en.html#open).** Twój komputer przekazuje dalej zaszyfrowany ruch w wybranych przez Ciebie godzinach.",
+   "expert.report": "**[Napisz, co działa u Twojego operatora](manual.en.html#open).** To tekst bez danych osobowych, który możesz przeczytać przed wysłaniem.",
+   "expert.note": "Nobody needs any of this to open sites: one button is enough.",
    "guides.title": "Instrukcje według potrzeb",
    "guides.text": "Nie wiesz, od czego zacząć? [Odpowiedz na cztery pytania, a trafisz na właściwą stronę](start/choose.pl.html).",
-   "guides.open": "**Otwieranie stron:** [na tym komputerze](start/connect.pl.html) · [na Androidzie](start/phone-android.pl.html) · [na iPhonie](start/phone-iphone.pl.html) · [usługi AI](start/ai-services.pl.html) · [Telegram](start/telegram.pl.html) · [na całym komputerze](start/whole-computer.pl.html)",
-   "guides.own": "**Z własnym dostępem:** [link VPN](start/i-have-a-key.pl.html) · [proxy](start/own-proxy.pl.html) · [serwer](start/own-server.pl.html)",
+   "guides.open": "**Open sites:** [on this computer](start/connect.pl.html) · [on Android](start/phone-android.pl.html) · [on an iPhone](start/phone-iphone.pl.html) · [through my own proxy](start/own-proxy.pl.html) · [AI services](start/ai-services.pl.html) · [Telegram](start/telegram.pl.html) · [for the whole computer](start/whole-computer.pl.html)",
    "guides.proxies": "**Proxy:** [znajdź darmowe](start/find-free-proxies.pl.html) · [połącz się przez nie](start/free-proxies-vpn.pl.html) · [sprawdź listę](start/check-my-list.pl.html) · [jeden adres dla programu](start/one-address.pl.html) · [skrypty, agenci AI, n8n](start/api-mcp-n8n.pl.html)",
-   "guides.people": "**Pomoc innym:** [udostępnij swój internet](start/help-relatives.pl.html) · [przekaż aplikację bez internetu](start/without-internet.pl.html)",
+   "guides.people": "**Give the app to somebody:** [without internet](start/without-internet.pl.html)",
    "guides.trouble": "**Problemy:** [aplikacja nie działa](start/it-does-not-work.pl.html) · [strona się nie otwiera](start/site-does-not-open.pl.html) · [otwierają się tylko niektóre strony](start/allowed-sites-only.pl.html)",
+   "guides.expert": "**For experienced people:** [your own server](start/i-have-a-key.pl.html) · [a new server](start/own-server.pl.html) · [your own entry server](start/own-entry-server.pl.html) · [share your internet](start/help-relatives.pl.html)",
    "guides.line": "[Podręcznik użytkownika](manual.en.html) · [Wszystkie dokumenty](guides.pl.html) · [Strona internetowa](https://davidvoitenko.github.io/proxy-workbench/)",
    "limits.title": "Co warto wiedzieć przed użyciem",
    "limits.networks": "Żaden sposób nie działa w każdej sieci. Aplikacja próbuje kilku, ale czasem żaden nie pomaga.",
@@ -4337,12 +4404,13 @@
    "choice.own.good": "Den Alltag, E-Mail und Arbeit sowie zum Teilen mit Ihrer Familie",
    "choice.row.begin": "So fangen Sie an",
    "choice.free.begin": "[Klicken Sie auf einen Knopf](start/connect.de.html)",
-   "choice.paid.begin": "[Fügen Sie den Link](start/i-have-a-key.de.html) oder [den Proxy](start/own-proxy.de.html) ein",
+   "choice.paid.begin": "[Paste the line from the seller](start/own-proxy.de.html)",
    "choice.own.begin": "[Lassen Sie die App den Server einrichten](start/own-server.de.html)",
    "features.title": "Was die App alles kann",
    "vpn.title": "VPN auf Ihrem Computer",
    "vpn.button": "**[Ein Knopf](start/connect.de.html).** Die App probiert Ihre eigenen Server, einen Weg ohne Server, kostenlose Server, geprüfte kostenlose Proxys und Tor aus.",
    "vpn.country": "**[Land](start/connect.de.html).** Das schnellste oder ein anderes aus der Liste.",
+   "vpn.proxy": "**[Your own proxy](start/own-proxy.de.html).** Paste the line from the seller and press **Check and connect**.",
    "vpn.next": "**[Wenn ein Server ausfällt](start/connect.de.html),** wechselt die App zum nächsten funktionierenden.",
    "vpn.whole": "**[Der ganze Computer oder nur der Browser](start/whole-computer.de.html).** Sie entscheiden, welche Programme das VPN nutzen.",
    "vpn.sites": "**[Welche Webseiten](start/whole-computer.de.html).** Alle, nur die auf Ihrer Liste oder alle außer denen auf Ihrer Liste, zum Beispiel Ihrer Bank.",
@@ -4351,16 +4419,10 @@
    "vpn.offline": "**[Offline bleiben, wenn die Verbindung abbricht](start/whole-computer.de.html).** Webseiten warten auf das VPN, statt daran vorbei zu öffnen. Die Funktion ist aus, bis Sie sie einschalten.",
    "vpn.restart": "**[Nach einem Neustart wieder verbinden](start/connect.de.html),** wenn Sie vorher verbunden waren.",
    "vpn.tray": "**[Menü neben der Uhr](start/connect.de.html).** Es zeigt den Verbindungsstatus und trennt die Verbindung, ohne die App zu öffnen.",
-   "vpn.own": "**[Ihr eigener Server oder Proxy](start/i-have-a-key.de.html).** Links und Abos: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard und AmneziaWG.",
-   "vpn.setup": "**[Einen neuen Server auf einmal einrichten](start/own-server.de.html).** Mieten Sie einen mit Debian oder Ubuntu. Die App zeigt jede Änderung und richtet ihn dann ein.",
    "vpn.bypass": "**[Eine Website ohne Server öffnen](start/site-does-not-open.de.html).** Die App sendet den Namen der Website in Teilen. So übersehen manche Sperren ihn.",
    "vpn.telegram": "**[Telegram](start/telegram.de.html).** Nachrichten kommen ohne Server und ohne Konto irgendwo wieder an.",
-   "vpn.tor": "**[Tor](start/connect.de.html).** Auf Ihrem Computer ist der Tor Browser nötig. Für Netze mit Tor-Sperren gibt es Brücken.",
-   "vpn.warp": "**[Cloudflare WARP](start/connect.de.html).** Wenn Sie die Bedingungen von Cloudflare annehmen, besorgt die App einen kostenlosen Link.",
-   "vpn.psiphon": "**[Psiphon](manual.en.html#open).** Nutzen Sie das Psiphon-Programm, das Sie schon haben, als zusätzlichen Weg.",
    "vpn.dns": "**[Verschlüsseltes DNS](manual.en.html#open).** Das Netz kann die Adressen gesuchter Webseiten weder lesen noch verfälschen.",
    "vpn.address": "**[Eine andere Adresse](manual.en.html#open).** Nehmen Sie einen anderen Server oder eine neue Adresse für Ihr Modem, Ihren mobilen Proxy oder Cloud-Server.",
-   "vpn.last": "**[Wenn sonst nichts durchkommt](manual.en.html#open).** Ein Tunnel über DNS oder ein Server für Anrufe (TURN), für Erfahrene.",
    "vpn.why": "**[Warum sich eine Website nicht öffnet](start/site-does-not-open.de.html).** Geben Sie die Adresse ein. Die App erklärt den wahrscheinlichen Grund und zeigt einen passenden Knopf.",
    "android.title": "Android",
    "android.button": "**[Derselbe Knopf auf dem Telefon](start/phone-android.de.html).** Unsere eigene App, ohne Computer und ohne Konto.",
@@ -4371,9 +4433,9 @@
    "android.share": "**[Mit einer nahestehenden Person teilen](start/without-internet.de.html).** Die App lässt sich auch ohne Internet von Telefon zu Telefon übertragen.",
    "android.note": "Die App ist neu und wurde noch nicht auf einem echten Telefon ausprobiert.",
    "iphone.title": "iPhone: drei Wege",
-   "iphone.own": "**[Mit Ihrem eigenen Link oder Server](start/phone-iphone.de.html).** Eine App aus dem App Store scannt einen Code von Ihrem Computer.",
    "iphone.free": "**[Ohne etwas Eigenes](start/phone-iphone.de.html).** Der Computer findet kostenlose Server und gibt dem Telefon eine Liste, die sich selbst erneuert.",
    "iphone.wifi": "**[Ohne App](start/phone-iphone.de.html).** Das iPhone geht über Ihren Computer und dasselbe WLAN ins Internet.",
+   "iphone.own": "**[Mit Ihrem eigenen Link oder Server](start/phone-iphone.de.html).** Eine App aus dem App Store scannt einen Code von Ihrem Computer.",
    "iphone.note": "Diese Wege wurden ohne ein echtes iPhone getestet.",
    "ai.title": "KI-Dienste",
    "ai.check": "**[Richtig prüfen](start/ai-services.de.html).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney und Mistral: Lässt Sie jeder Dienst mit Ihrer Adresse und aus Ihrem Land hinein?",
@@ -4381,15 +4443,11 @@
    "allowed.title": "Netze, in denen nur zugelassene Webseiten öffnen",
    "allowed.check": "**[Finden Sie heraus](start/allowed-sites-only.de.html),** ob Ihr Netz dazugehört.",
    "allowed.reserve": "**[Vorrat anlegen](start/allowed-sites-only.de.html).** Solange das Netz noch offen ist, speichert die App bis zu 200 erreichbare Server für den Tag, an dem sich nichts mehr herunterladen lässt.",
-   "allowed.entry": "**[Ihr eigener Eingangsserver](start/own-entry-server.de.html).** In sieben Schritten. Die App prüft die Adresse, bevor Sie mehr dafür bezahlen.",
    "allowed.note": "Niemand kann versprechen, dass es einen Weg aus so einem Netz gibt. Das hängt vom Betreiber und der Region ab und kann sich täglich ändern.",
    "people.title": "Für andere Menschen",
    "people.offline": "**[Die App ohne Internet weitergeben](start/without-internet.de.html).** Auf einem USB-Stick, über WLAN oder mit Codes auf dem Bildschirm.",
    "people.files": "**[Links mit Passwort schützen](start/without-internet.de.html).** Ihre Server kommen in eine geschützte Datei.",
    "people.qr": "**[Ein Telefon verbinden](start/phone-iphone.de.html)** – mit einem QR-Code.",
-   "people.share": "**[Ihr Internet teilen](start/help-relatives.de.html).** Eine nahestehende Person geht über Ihren Computer ins Internet. Sie legen das Tageslimit fest.",
-   "people.volunteer": "**[Fremden den Zugang zu Tor erleichtern](manual.en.html#open).** Ihr Computer leitet verschlüsselten Datenverkehr zu den von Ihnen gewählten Zeiten weiter.",
-   "people.report": "**[Melden, was bei Ihrem Anbieter funktioniert](manual.en.html#open).** Ein Text ohne persönliche Daten, den Sie vor dem Veröffentlichen lesen können.",
    "find.title": "Proxys",
    "find.lists": "**[Kostenlose Listen](start/find-free-proxies.de.html).** 80 öffentliche Listen sind von Anfang an eingeschaltet. Sie können eigene hinzufügen.",
    "find.spelling": "**[Ihre Proxys in jedem Format](start/own-proxy.de.html).** Fügen Sie eine Zeile, Tabelle, Nachricht des Anbieters oder einen Link ein.",
@@ -4427,13 +4485,25 @@
    "comfort.account": "**Kein Konto** und keine Nutzungsstatistik.",
    "comfort.stored": "**[Alles bleibt bei Ihnen](privacy.html).** Links, Einstellungen und Ergebnisse liegen in einem Ordner auf Ihrem Computer.",
    "comfort.move": "**[Auf einen anderen Computer umziehen](storage.html#move-to-another-computer).** Nehmen Sie eine Kopie dieses Ordners mit.",
+   "expert.title": "For experienced people",
+   "expert.own": "**[Ihr eigener Server oder Proxy](start/i-have-a-key.de.html).** Links und Abos: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard und AmneziaWG.",
+   "expert.setup": "**[Einen neuen Server auf einmal einrichten](start/own-server.de.html).** Mieten Sie einen mit Debian oder Ubuntu. Die App zeigt jede Änderung und richtet ihn dann ein.",
+   "expert.share": "**[Ihr Internet teilen](start/help-relatives.de.html).** Eine nahestehende Person geht über Ihren Computer ins Internet. Sie legen das Tageslimit fest.",
+   "expert.entry": "**[Ihr eigener Eingangsserver](start/own-entry-server.de.html).** In sieben Schritten. Die App prüft die Adresse, bevor Sie mehr dafür bezahlen.",
+   "expert.tor": "**[Tor](start/connect.de.html).** Auf Ihrem Computer ist der Tor Browser nötig. Für Netze mit Tor-Sperren gibt es Brücken.",
+   "expert.warp": "**[Cloudflare WARP](start/connect.de.html).** Wenn Sie die Bedingungen von Cloudflare annehmen, besorgt die App einen kostenlosen Link.",
+   "expert.psiphon": "**[Psiphon](manual.en.html#open).** Nutzen Sie das Psiphon-Programm, das Sie schon haben, als zusätzlichen Weg.",
+   "expert.last": "**[Wenn sonst nichts durchkommt](manual.en.html#open).** Ein Tunnel über DNS oder ein Server für Anrufe (TURN), für Erfahrene.",
+   "expert.volunteer": "**[Fremden den Zugang zu Tor erleichtern](manual.en.html#open).** Ihr Computer leitet verschlüsselten Datenverkehr zu den von Ihnen gewählten Zeiten weiter.",
+   "expert.report": "**[Melden, was bei Ihrem Anbieter funktioniert](manual.en.html#open).** Ein Text ohne persönliche Daten, den Sie vor dem Veröffentlichen lesen können.",
+   "expert.note": "Nobody needs any of this to open sites: one button is enough.",
    "guides.title": "Anleitungen nach Wunsch",
    "guides.text": "Sie wissen nicht, wo Sie anfangen sollen? [Vier Fragen führen Sie zur passenden Seite](start/choose.de.html).",
-   "guides.open": "**Webseiten öffnen:** [auf diesem Computer](start/connect.de.html) · [auf Android](start/phone-android.de.html) · [auf einem iPhone](start/phone-iphone.de.html) · [KI-Dienste](start/ai-services.de.html) · [Telegram](start/telegram.de.html) · [auf dem ganzen Computer](start/whole-computer.de.html)",
-   "guides.own": "**Mit etwas Eigenem:** [ein VPN-Link](start/i-have-a-key.de.html) · [ein Proxy](start/own-proxy.de.html) · [ein Server](start/own-server.de.html)",
+   "guides.open": "**Open sites:** [on this computer](start/connect.de.html) · [on Android](start/phone-android.de.html) · [on an iPhone](start/phone-iphone.de.html) · [through my own proxy](start/own-proxy.de.html) · [AI services](start/ai-services.de.html) · [Telegram](start/telegram.de.html) · [for the whole computer](start/whole-computer.de.html)",
    "guides.proxies": "**Proxys:** [kostenlose finden](start/find-free-proxies.de.html) · [über sie verbinden](start/free-proxies-vpn.de.html) · [eine Liste prüfen](start/check-my-list.de.html) · [eine Adresse für ein Programm](start/one-address.de.html) · [Skripte, KI-Agenten und n8n](start/api-mcp-n8n.de.html)",
-   "guides.people": "**Jemandem helfen:** [Ihr Internet teilen](start/help-relatives.de.html) · [die App ohne Internet weitergeben](start/without-internet.de.html)",
+   "guides.people": "**Give the app to somebody:** [without internet](start/without-internet.de.html)",
    "guides.trouble": "**Probleme:** [Es funktioniert nicht](start/it-does-not-work.de.html) · [eine Website öffnet sich nicht](start/site-does-not-open.de.html) · [nur wenige Webseiten öffnen](start/allowed-sites-only.de.html)",
+   "guides.expert": "**For experienced people:** [your own server](start/i-have-a-key.de.html) · [a new server](start/own-server.de.html) · [your own entry server](start/own-entry-server.de.html) · [share your internet](start/help-relatives.de.html)",
    "guides.line": "[Benutzerhandbuch](manual.en.html) · [Alle Dokumente](guides.de.html) · [Website](https://davidvoitenko.github.io/proxy-workbench/)",
    "limits.title": "Was Sie vor dem Start wissen sollten",
    "limits.networks": "Kein Weg funktioniert in jedem Netz. Die App probiert mehrere aus, und manchmal hilft keiner davon.",
@@ -4488,12 +4558,13 @@
    "choice.own.good": "L’usage quotidien, les e-mails, le travail et le partage avec votre famille",
    "choice.row.begin": "Pour commencer",
    "choice.free.begin": "[Cliquez sur un bouton](start/connect.fr.html)",
-   "choice.paid.begin": "[Collez le lien](start/i-have-a-key.fr.html) ou [le proxy](start/own-proxy.fr.html)",
+   "choice.paid.begin": "[Paste the line from the seller](start/own-proxy.fr.html)",
    "choice.own.begin": "[Laissez l’application l’installer](start/own-server.fr.html)",
    "features.title": "Tout ce que l’application peut faire",
    "vpn.title": "VPN sur votre ordinateur",
    "vpn.button": "**[Un bouton](start/connect.fr.html).** L’application essaie vos serveurs, une solution sans serveur, des serveurs gratuits, des proxys gratuits vérifiés et Tor.",
    "vpn.country": "**[Pays](start/connect.fr.html).** Le plus rapide ou celui que vous choisissez dans la liste.",
+   "vpn.proxy": "**[Your own proxy](start/own-proxy.fr.html).** Paste the line from the seller and press **Check and connect**.",
    "vpn.next": "**[Si un serveur ne répond plus](start/connect.fr.html),** l’application passe au suivant qui fonctionne.",
    "vpn.whole": "**[Tout l’ordinateur ou seulement le navigateur](start/whole-computer.fr.html).** Vous choisissez les programmes qui utilisent le VPN.",
    "vpn.sites": "**[Quels sites](start/whole-computer.fr.html).** Tous, ceux de votre liste seulement, ou tous sauf ceux de votre liste, comme votre banque.",
@@ -4502,16 +4573,10 @@
    "vpn.offline": "**[Rester hors ligne si la connexion coupe](start/whole-computer.fr.html).** Les sites attendent le VPN au lieu de s’ouvrir sans lui. Désactivé jusqu’à ce que vous l’activiez.",
    "vpn.restart": "**[Se reconnecter après un redémarrage](start/connect.fr.html)** si vous étiez connecté avant.",
    "vpn.tray": "**[Menu près de l’horloge](start/connect.fr.html).** Il indique l’état et permet de se déconnecter sans ouvrir l’application.",
-   "vpn.own": "**[Votre propre serveur ou proxy](start/i-have-a-key.fr.html).** Liens et abonnements : VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard et AmneziaWG.",
-   "vpn.setup": "**[Installer un serveur en une fois](start/own-server.fr.html).** Louez-en un sous Debian ou Ubuntu. L’application montre chaque modification, puis l’installe.",
    "vpn.bypass": "**[Un site sans serveur](start/site-does-not-open.fr.html).** L’application envoie le nom du site par morceaux. Certains filtres ne le repèrent pas.",
    "vpn.telegram": "**[Telegram](start/telegram.fr.html).** Les messages passent sans serveur et sans compte ailleurs.",
-   "vpn.tor": "**[Tor](start/connect.fr.html).** Tor Browser doit être installé sur votre ordinateur. Des passerelles sont prévues pour les réseaux qui bloquent Tor.",
-   "vpn.warp": "**[Cloudflare WARP](start/connect.fr.html).** L’application obtient un lien gratuit après votre acceptation des conditions de Cloudflare.",
-   "vpn.psiphon": "**[Psiphon](manual.en.html#open).** Utilisez le programme Psiphon déjà installé comme solution supplémentaire.",
    "vpn.dns": "**[DNS chiffré](manual.en.html#open).** Le réseau ne peut ni lire ni falsifier les adresses des sites que vous recherchez.",
    "vpn.address": "**[Une autre adresse](manual.en.html#open).** Choisissez un autre serveur ou obtenez une nouvelle adresse pour votre modem, proxy mobile ou serveur cloud.",
-   "vpn.last": "**[Quand plus rien ne passe](manual.en.html#open).** Un tunnel via DNS ou un serveur pour les appels (TURN), pour les personnes expérimentées.",
    "vpn.why": "**[Pourquoi un site ne s’ouvre pas](start/site-does-not-open.fr.html).** Saisissez son adresse pour obtenir une explication simple et un bouton qui peut aider.",
    "android.title": "Android",
    "android.button": "**[Le même bouton sur votre téléphone](start/phone-android.fr.html).** Une application à part, sans ordinateur ni compte.",
@@ -4522,9 +4587,9 @@
    "android.share": "**[Partager avec un proche](start/without-internet.fr.html).** L’application passe d’un téléphone à l’autre, même sans internet.",
    "android.note": "L’application est récente et n’a pas encore été testée sur un vrai téléphone.",
    "iphone.title": "iPhone, trois façons",
-   "iphone.own": "**[Avec votre propre lien ou serveur](start/phone-iphone.fr.html).** Une application de l’App Store scanne un code affiché sur votre ordinateur.",
    "iphone.free": "**[Sans rien à vous](start/phone-iphone.fr.html).** L’ordinateur trouve des serveurs gratuits et fournit au téléphone une liste qui se renouvelle.",
    "iphone.wifi": "**[Sans aucune application](start/phone-iphone.fr.html).** L’iPhone se connecte à internet par votre ordinateur, sur le même Wi-Fi.",
+   "iphone.own": "**[Avec votre propre lien ou serveur](start/phone-iphone.fr.html).** Une application de l’App Store scanne un code affiché sur votre ordinateur.",
    "iphone.note": "Ces méthodes n’ont pas été testées sur un vrai iPhone.",
    "ai.title": "Services d’IA",
    "ai.check": "**[Vérifier en vrai](start/ai-services.fr.html).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney et Mistral : lesquels acceptent votre adresse et votre pays ?",
@@ -4532,15 +4597,11 @@
    "allowed.title": "Réseaux qui n’ouvrent que les sites autorisés",
    "allowed.check": "**[Vérifiez](start/allowed-sites-only.fr.html)** si votre réseau en fait partie.",
    "allowed.reserve": "**[Préparer une réserve](start/allowed-sites-only.fr.html).** Tant que le réseau est ouvert, l’application enregistre jusqu’à 200 serveurs actifs pour le jour où vous ne pourrez plus rien télécharger.",
-   "allowed.entry": "**[Votre serveur d’entrée](start/own-entry-server.fr.html).** Sept étapes, puis l’adresse est testée avant que vous payiez davantage.",
    "allowed.note": "Personne ne peut garantir une solution sur ce type de réseau. Cela dépend de l’opérateur et de la région, et peut changer chaque jour.",
    "people.title": "Pour aider d’autres personnes",
    "people.offline": "**[Transmettre l’application sans internet](start/without-internet.fr.html).** Sur une clé USB, par Wi-Fi ou avec des codes affichés à l’écran.",
    "people.files": "**[Liens protégés par mot de passe](start/without-internet.fr.html).** Vos serveurs sont réunis dans un fichier protégé.",
    "people.qr": "**[Connecter un téléphone](start/phone-iphone.fr.html)** avec un code QR.",
-   "people.share": "**[Partager votre internet](start/help-relatives.fr.html).** Un proche passe par votre ordinateur, avec une limite quotidienne que vous choisissez.",
-   "people.volunteer": "**[Aider des inconnus à accéder à Tor](manual.en.html#open).** Votre ordinateur relaie du trafic chiffré aux heures que vous choisissez.",
-   "people.report": "**[Indiquer ce qui fonctionne avec votre opérateur](manual.en.html#open).** Un texte sans données personnelles, que vous relisez avant de le publier.",
    "find.title": "Proxys",
    "find.lists": "**[Listes gratuites](start/find-free-proxies.fr.html).** 80 listes publiques sont activées d’emblée. Vous pouvez en ajouter.",
    "find.spelling": "**[Vos proxys, quel que soit leur format](start/own-proxy.fr.html).** Collez une ligne, un tableau, un message du fournisseur ou un lien.",
@@ -4578,13 +4639,25 @@
    "comfort.account": "**Sans compte** et sans statistiques d’utilisation.",
    "comfort.stored": "**[Tout reste chez vous](privacy.html).** Liens, réglages et résultats sont dans un seul dossier sur votre ordinateur.",
    "comfort.move": "**[Passer à un autre ordinateur](storage.html#move-to-another-computer).** Emportez une copie de ce dossier.",
+   "expert.title": "For experienced people",
+   "expert.own": "**[Votre propre serveur ou proxy](start/i-have-a-key.fr.html).** Liens et abonnements : VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard et AmneziaWG.",
+   "expert.setup": "**[Installer un serveur en une fois](start/own-server.fr.html).** Louez-en un sous Debian ou Ubuntu. L’application montre chaque modification, puis l’installe.",
+   "expert.share": "**[Partager votre internet](start/help-relatives.fr.html).** Un proche passe par votre ordinateur, avec une limite quotidienne que vous choisissez.",
+   "expert.entry": "**[Votre serveur d’entrée](start/own-entry-server.fr.html).** Sept étapes, puis l’adresse est testée avant que vous payiez davantage.",
+   "expert.tor": "**[Tor](start/connect.fr.html).** Tor Browser doit être installé sur votre ordinateur. Des passerelles sont prévues pour les réseaux qui bloquent Tor.",
+   "expert.warp": "**[Cloudflare WARP](start/connect.fr.html).** L’application obtient un lien gratuit après votre acceptation des conditions de Cloudflare.",
+   "expert.psiphon": "**[Psiphon](manual.en.html#open).** Utilisez le programme Psiphon déjà installé comme solution supplémentaire.",
+   "expert.last": "**[Quand plus rien ne passe](manual.en.html#open).** Un tunnel via DNS ou un serveur pour les appels (TURN), pour les personnes expérimentées.",
+   "expert.volunteer": "**[Aider des inconnus à accéder à Tor](manual.en.html#open).** Votre ordinateur relaie du trafic chiffré aux heures que vous choisissez.",
+   "expert.report": "**[Indiquer ce qui fonctionne avec votre opérateur](manual.en.html#open).** Un texte sans données personnelles, que vous relisez avant de le publier.",
+   "expert.note": "Nobody needs any of this to open sites: one button is enough.",
    "guides.title": "Guides selon vos besoins",
    "guides.text": "Vous ne savez pas par où commencer ? [Quatre questions vous orientent vers la bonne page](start/choose.fr.html).",
-   "guides.open": "**Ouvrir des sites :** [sur cet ordinateur](start/connect.fr.html) · [sur Android](start/phone-android.fr.html) · [sur iPhone](start/phone-iphone.fr.html) · [services d’IA](start/ai-services.fr.html) · [Telegram](start/telegram.fr.html) · [tout l’ordinateur](start/whole-computer.fr.html)",
-   "guides.own": "**Avec votre propre équipement :** [un lien VPN](start/i-have-a-key.fr.html) · [un proxy](start/own-proxy.fr.html) · [un serveur](start/own-server.fr.html)",
+   "guides.open": "**Open sites:** [on this computer](start/connect.fr.html) · [on Android](start/phone-android.fr.html) · [on an iPhone](start/phone-iphone.fr.html) · [through my own proxy](start/own-proxy.fr.html) · [AI services](start/ai-services.fr.html) · [Telegram](start/telegram.fr.html) · [for the whole computer](start/whole-computer.fr.html)",
    "guides.proxies": "**Proxys :** [en trouver gratuitement](start/find-free-proxies.fr.html) · [se connecter par leur intermédiaire](start/free-proxies-vpn.fr.html) · [vérifier une liste](start/check-my-list.fr.html) · [une adresse pour un programme](start/one-address.fr.html) · [scripts, agents IA, n8n](start/api-mcp-n8n.fr.html)",
-   "guides.people": "**Aider quelqu’un :** [partager votre internet](start/help-relatives.fr.html) · [transmettre l’application sans internet](start/without-internet.fr.html)",
+   "guides.people": "**Give the app to somebody:** [without internet](start/without-internet.fr.html)",
    "guides.trouble": "**Problèmes :** [ça ne fonctionne pas](start/it-does-not-work.fr.html) · [un site ne s’ouvre pas](start/site-does-not-open.fr.html) · [seuls quelques sites s’ouvrent](start/allowed-sites-only.fr.html)",
+   "guides.expert": "**For experienced people:** [your own server](start/i-have-a-key.fr.html) · [a new server](start/own-server.fr.html) · [your own entry server](start/own-entry-server.fr.html) · [share your internet](start/help-relatives.fr.html)",
    "guides.line": "[Guide d’utilisation](manual.en.html) · [Tous les documents](guides.fr.html) · [Site web](https://davidvoitenko.github.io/proxy-workbench/)",
    "limits.title": "À savoir avant de commencer",
    "limits.networks": "Aucune solution ne fonctionne sur tous les réseaux. L’application en essaie plusieurs, mais parfois aucune ne marche.",
@@ -4639,12 +4712,13 @@
    "choice.own.good": "Uso diario, correo y trabajo; también puede compartirlo con su familia",
    "choice.row.begin": "Cómo empezar",
    "choice.free.begin": "[Pulse un botón](start/connect.es.html)",
-   "choice.paid.begin": "[Pegue el enlace](start/i-have-a-key.es.html) o [el proxy](start/own-proxy.es.html)",
+   "choice.paid.begin": "[Paste the line from the seller](start/own-proxy.es.html)",
    "choice.own.begin": "[Deje que la aplicación lo configure](start/own-server.es.html)",
    "features.title": "Todo lo que puede hacer",
    "vpn.title": "VPN en su ordenador",
    "vpn.button": "**[Un botón](start/connect.es.html).** La aplicación prueba sus servidores, una opción sin servidor, servidores gratuitos, proxies gratuitos comprobados y Tor.",
    "vpn.country": "**[País](start/connect.es.html).** El más rápido o cualquiera de la lista.",
+   "vpn.proxy": "**[Your own proxy](start/own-proxy.es.html).** Paste the line from the seller and press **Check and connect**.",
    "vpn.next": "**[Si un servidor deja de funcionar](start/connect.es.html),** la aplicación pasa al siguiente que funcione.",
    "vpn.whole": "**[Todo el ordenador o solo el navegador](start/whole-computer.es.html).** Usted elige qué programas usan la VPN.",
    "vpn.sites": "**[Qué sitios](start/whole-computer.es.html).** Todos, solo los de su lista o todos salvo esos, como el banco.",
@@ -4653,16 +4727,10 @@
    "vpn.offline": "**[Quedarse sin conexión si se corta](start/whole-computer.es.html).** Los sitios esperan a la VPN en vez de abrirse sin ella. Se desactiva hasta que la active.",
    "vpn.restart": "**[Conectarse de nuevo al reiniciar](start/connect.es.html),** si estaba conectado antes.",
    "vpn.tray": "**[Menú junto al reloj](start/connect.es.html).** Muestra el estado y permite desconectarse sin abrir la aplicación.",
-   "vpn.own": "**[Su propio servidor o proxy](start/i-have-a-key.es.html).** Enlaces y suscripciones: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard y AmneziaWG.",
-   "vpn.setup": "**[Configurar un servidor nuevo de una vez](start/own-server.es.html).** Alquile uno con Debian o Ubuntu. La aplicación le muestra cada cambio y lo configura.",
    "vpn.bypass": "**[Abrir un sitio sin servidor](start/site-does-not-open.es.html).** La aplicación envía el nombre del sitio por partes y algunos filtros no lo detectan.",
    "vpn.telegram": "**[Telegram](start/telegram.es.html).** Recupere los mensajes sin servidor ni cuenta en ningún otro sitio.",
-   "vpn.tor": "**[Tor](start/connect.es.html).** Necesita Tor Browser en el ordenador. Incluye puentes para redes que bloquean Tor.",
-   "vpn.warp": "**[Cloudflare WARP](start/connect.es.html).** La aplicación consigue un enlace gratis cuando acepta las condiciones de Cloudflare.",
-   "vpn.psiphon": "**[Psiphon](manual.en.html#open).** Puede usar el programa Psiphon que ya tiene como otra opción.",
    "vpn.dns": "**[DNS cifrado](manual.en.html#open).** La red no puede leer ni falsear las direcciones de los sitios que buscas.",
    "vpn.address": "**[Otra dirección](manual.en.html#open).** Use otro servidor o solicite una dirección nueva para su módem, proxy móvil o servidor en la nube.",
-   "vpn.last": "**[Cuando no funciona ninguna otra opción](manual.en.html#open).** Un túnel por DNS o un servidor para llamadas (TURN), para personas con experiencia.",
    "vpn.why": "**[Por qué no se abre un sitio](start/site-does-not-open.es.html).** Escriba la dirección y verá el motivo explicado con claridad y un botón que puede ayudarle.",
    "android.title": "Android",
    "android.button": "**[El mismo botón en el teléfono](start/phone-android.es.html).** Una aplicación nuestra, sin ordenador ni cuenta.",
@@ -4673,9 +4741,9 @@
    "android.share": "**[Compartir con alguien cercano](start/without-internet.es.html).** La aplicación pasa de un teléfono a otro, incluso sin internet.",
    "android.note": "Es nueva y todavía nadie la ha probado en un teléfono real.",
    "iphone.title": "iPhone, tres formas",
-   "iphone.own": "**[Con su propio enlace o servidor](start/phone-iphone.es.html).** Una aplicación del App Store escanea un código que usted muestra en el ordenador.",
    "iphone.free": "**[Sin nada propio](start/phone-iphone.es.html).** El ordenador encuentra servidores gratuitos y le da al teléfono una lista que se actualiza sola.",
    "iphone.wifi": "**[Sin ninguna aplicación](start/phone-iphone.es.html).** El iPhone se conecta a internet a través de su ordenador, por la misma red Wi-Fi.",
+   "iphone.own": "**[Con su propio enlace o servidor](start/phone-iphone.es.html).** Una aplicación del App Store escanea un código que usted muestra en el ordenador.",
    "iphone.note": "Estas opciones se probaron sin un iPhone real.",
    "ai.title": "Servicios de IA",
    "ai.check": "**[Una comprobación real](start/ai-services.es.html).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney y Mistral: ¿cada servicio acepta su dirección y su país?",
@@ -4683,15 +4751,11 @@
    "allowed.title": "Redes donde solo se abren sitios autorizados",
    "allowed.check": "**[Averigüe](start/allowed-sites-only.es.html)** si su red es una de ellas.",
    "allowed.reserve": "**[Guardar una reserva](start/allowed-sites-only.es.html).** Mientras la red siga abierta, la aplicación guarda hasta 200 servidores activos para cuando ya no se pueda descargar nada.",
-   "allowed.entry": "**[Su propio servidor de entrada](start/own-entry-server.es.html).** Son siete pasos y la dirección se comprueba antes de que pague más.",
    "allowed.note": "Nadie puede garantizar una forma de salir de una red así. Depende del operador y de la región, y cambia cada día.",
    "people.title": "Para otras personas",
    "people.offline": "**[Pasar la aplicación sin internet](start/without-internet.es.html).** En una memoria USB, por Wi-Fi o con códigos en la pantalla.",
    "people.files": "**[Enlaces protegidos con contraseña](start/without-internet.es.html).** Sus servidores van en un solo archivo protegido.",
    "people.qr": "**[Conectar un teléfono](start/phone-iphone.es.html)** con un código QR.",
-   "people.share": "**[Compartir su conexión a internet](start/help-relatives.es.html).** Alguien cercano se conecta a través de su ordenador, con el límite diario que usted decida.",
-   "people.volunteer": "**[Ayudar a otras personas a usar Tor](manual.en.html#open).** Su ordenador retransmite tráfico cifrado durante las horas que elija.",
-   "people.report": "**[Contar qué funciona con su operador](manual.en.html#open).** Un texto sin datos personales que puede leer antes de publicarlo.",
    "find.title": "Proxies",
    "find.lists": "**[Listas gratuitas](start/find-free-proxies.es.html).** Hay 80 listas públicas activadas desde el principio y puede añadir las suyas.",
    "find.spelling": "**[Sus proxies, escritos de cualquier forma](start/own-proxy.es.html).** Pegue una línea, una tabla, un mensaje del proveedor o un enlace.",
@@ -4729,13 +4793,25 @@
    "comfort.account": "**Sin cuenta** ni estadísticas de uso.",
    "comfort.stored": "**[Todo se queda con usted](privacy.html).** Los enlaces, ajustes y resultados se guardan en una carpeta de su ordenador.",
    "comfort.move": "**[Pasar a otro ordenador](storage.html#move-to-another-computer).** Llévese una copia de esa carpeta.",
+   "expert.title": "For experienced people",
+   "expert.own": "**[Su propio servidor o proxy](start/i-have-a-key.es.html).** Enlaces y suscripciones: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard y AmneziaWG.",
+   "expert.setup": "**[Configurar un servidor nuevo de una vez](start/own-server.es.html).** Alquile uno con Debian o Ubuntu. La aplicación le muestra cada cambio y lo configura.",
+   "expert.share": "**[Compartir su conexión a internet](start/help-relatives.es.html).** Alguien cercano se conecta a través de su ordenador, con el límite diario que usted decida.",
+   "expert.entry": "**[Su propio servidor de entrada](start/own-entry-server.es.html).** Son siete pasos y la dirección se comprueba antes de que pague más.",
+   "expert.tor": "**[Tor](start/connect.es.html).** Necesita Tor Browser en el ordenador. Incluye puentes para redes que bloquean Tor.",
+   "expert.warp": "**[Cloudflare WARP](start/connect.es.html).** La aplicación consigue un enlace gratis cuando acepta las condiciones de Cloudflare.",
+   "expert.psiphon": "**[Psiphon](manual.en.html#open).** Puede usar el programa Psiphon que ya tiene como otra opción.",
+   "expert.last": "**[Cuando no funciona ninguna otra opción](manual.en.html#open).** Un túnel por DNS o un servidor para llamadas (TURN), para personas con experiencia.",
+   "expert.volunteer": "**[Ayudar a otras personas a usar Tor](manual.en.html#open).** Su ordenador retransmite tráfico cifrado durante las horas que elija.",
+   "expert.report": "**[Contar qué funciona con su operador](manual.en.html#open).** Un texto sin datos personales que puede leer antes de publicarlo.",
+   "expert.note": "Nobody needs any of this to open sites: one button is enough.",
    "guides.title": "Guías según lo que quiera hacer",
    "guides.text": "¿No sabe por dónde empezar? [Cuatro preguntas le llevan a la página adecuada](start/choose.es.html).",
-   "guides.open": "**Abrir sitios:** [en este ordenador](start/connect.es.html) · [en Android](start/phone-android.es.html) · [en un iPhone](start/phone-iphone.es.html) · [servicios de IA](start/ai-services.es.html) · [Telegram](start/telegram.es.html) · [en todo el ordenador](start/whole-computer.es.html)",
-   "guides.own": "**Con algo propio:** [un enlace VPN](start/i-have-a-key.es.html) · [un proxy](start/own-proxy.es.html) · [un servidor](start/own-server.es.html)",
+   "guides.open": "**Open sites:** [on this computer](start/connect.es.html) · [on Android](start/phone-android.es.html) · [on an iPhone](start/phone-iphone.es.html) · [through my own proxy](start/own-proxy.es.html) · [AI services](start/ai-services.es.html) · [Telegram](start/telegram.es.html) · [for the whole computer](start/whole-computer.es.html)",
    "guides.proxies": "**Proxies:** [encontrar gratis](start/find-free-proxies.es.html) · [conectarse a través de ellos](start/free-proxies-vpn.es.html) · [comprobar una lista](start/check-my-list.es.html) · [una dirección para un programa](start/one-address.es.html) · [scripts, agentes de IA y n8n](start/api-mcp-n8n.es.html)",
-   "guides.people": "**Ayudar a alguien:** [compartir su conexión](start/help-relatives.es.html) · [pasar la aplicación sin internet](start/without-internet.es.html)",
+   "guides.people": "**Give the app to somebody:** [without internet](start/without-internet.es.html)",
    "guides.trouble": "**Problemas:** [no funciona](start/it-does-not-work.es.html) · [no se abre un sitio](start/site-does-not-open.es.html) · [solo se abren unos pocos sitios](start/allowed-sites-only.es.html)",
+   "guides.expert": "**For experienced people:** [your own server](start/i-have-a-key.es.html) · [a new server](start/own-server.es.html) · [your own entry server](start/own-entry-server.es.html) · [share your internet](start/help-relatives.es.html)",
    "guides.line": "[Guía de usuario](manual.en.html) · [Todos los documentos](guides.es.html) · [Sitio web](https://davidvoitenko.github.io/proxy-workbench/)",
    "limits.title": "Qué conviene saber antes de empezar",
    "limits.networks": "Ninguna opción funciona en todas las redes. La aplicación prueba varias y, a veces, ninguna funciona.",
@@ -4790,12 +4866,13 @@
    "choice.own.good": "Uso diário, e-mail e trabalho, compartilhar com a família",
    "choice.row.begin": "Como começar",
    "choice.free.begin": "[Clique em um botão](start/connect.pt.html)",
-   "choice.paid.begin": "[Cole o link](start/i-have-a-key.pt.html) ou [o proxy](start/own-proxy.pt.html)",
+   "choice.paid.begin": "[Paste the line from the seller](start/own-proxy.pt.html)",
    "choice.own.begin": "[Deixe o aplicativo configurar](start/own-server.pt.html)",
    "features.title": "Tudo o que dá para fazer",
    "vpn.title": "VPN no computador",
    "vpn.button": "**[Um botão](start/connect.pt.html).** O aplicativo testa seus servidores, uma forma sem servidor, servidores grátis, proxies grátis verificados e Tor.",
    "vpn.country": "**[País](start/connect.pt.html).** O mais rápido ou outro da lista.",
+   "vpn.proxy": "**[Your own proxy](start/own-proxy.pt.html).** Paste the line from the seller and press **Check and connect**.",
    "vpn.next": "**[Quando um servidor para](start/connect.pt.html),** o aplicativo passa para o próximo que funciona.",
    "vpn.whole": "**[O computador inteiro ou só o navegador](start/whole-computer.pt.html).** Você escolhe quais programas usam a VPN.",
    "vpn.sites": "**[Quais sites](start/whole-computer.pt.html).** Todos, só os da sua lista ou todos menos eles, como o banco.",
@@ -4804,16 +4881,10 @@
    "vpn.offline": "**[Ficar sem internet se a conexão cair](start/whole-computer.pt.html).** Os sites esperam pela VPN em vez de abrir sem ela. Fica desligado até você ativar.",
    "vpn.restart": "**[Conectar de novo depois de reiniciar](start/connect.pt.html),** se você estava conectado antes.",
    "vpn.tray": "**[Menu ao lado do relógio](start/connect.pt.html).** Mostra o estado e desconecta sem abrir o aplicativo.",
-   "vpn.own": "**[Seu servidor ou proxy](start/i-have-a-key.pt.html).** Links e assinaturas: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard e AmneziaWG.",
-   "vpn.setup": "**[Configurar um servidor novo de uma vez](start/own-server.pt.html).** Alugue um com Debian ou Ubuntu. O aplicativo mostra cada mudança e faz a configuração.",
    "vpn.bypass": "**[Um site sem servidor](start/site-does-not-open.pt.html).** O aplicativo envia o nome do site em partes, e alguns filtros não percebem.",
    "vpn.telegram": "**[Telegram](start/telegram.pt.html).** As mensagens voltam a funcionar sem servidor e sem cadastro.",
-   "vpn.tor": "**[Tor](start/connect.pt.html).** Precisa do Tor Browser no computador. Tem pontes para redes que bloqueiam o Tor.",
-   "vpn.warp": "**[Cloudflare WARP](start/connect.pt.html).** O aplicativo consegue um link grátis para você depois que aceitar os termos da Cloudflare.",
-   "vpn.psiphon": "**[Psiphon](manual.en.html#open).** Use o programa Psiphon que já tem como mais uma opção.",
    "vpn.dns": "**[DNS criptografado](manual.en.html#open).** A rede não consegue ler nem falsificar os endereços dos sites que você procura.",
    "vpn.address": "**[Outro endereço](manual.en.html#open).** Use outro servidor ou peça um endereço novo para seu modem, proxy móvel ou servidor na nuvem.",
-   "vpn.last": "**[Quando nada mais conecta](manual.en.html#open).** Um túnel por DNS ou um servidor para chamadas (TURN), para quem já tem experiência.",
    "vpn.why": "**[Por que um site não abre](start/site-does-not-open.pt.html).** Digite o endereço para saber o motivo em palavras simples e ver um botão que pode ajudar.",
    "android.title": "Android",
    "android.button": "**[O mesmo botão no celular](start/phone-android.pt.html).** Um aplicativo nosso, sem computador nem cadastro.",
@@ -4824,9 +4895,9 @@
    "android.share": "**[Compartilhar com alguém próximo](start/without-internet.pt.html).** O aplicativo passa de um celular para outro até sem internet.",
    "android.note": "É novo e ainda não foi testado em um celular de verdade.",
    "iphone.title": "iPhone, três formas",
-   "iphone.own": "**[Com seu link ou servidor](start/phone-iphone.pt.html).** Um aplicativo da App Store lê um código no computador.",
    "iphone.free": "**[Sem nada seu](start/phone-iphone.pt.html).** O computador encontra servidores grátis e dá ao celular uma lista que se atualiza sozinha.",
    "iphone.wifi": "**[Sem aplicativo](start/phone-iphone.pt.html).** O iPhone acessa a internet pelo computador, na mesma rede Wi-Fi.",
+   "iphone.own": "**[Com seu link ou servidor](start/phone-iphone.pt.html).** Um aplicativo da App Store lê um código no computador.",
    "iphone.note": "Essas formas foram testadas sem um iPhone de verdade.",
    "ai.title": "Serviços de IA",
    "ai.check": "**[Teste de verdade](start/ai-services.pt.html).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney e Mistral: cada um aceita o seu endereço e o seu país?",
@@ -4834,15 +4905,11 @@
    "allowed.title": "Redes que só abrem sites autorizados",
    "allowed.check": "**[Descubra](start/allowed-sites-only.pt.html)** se a sua rede é assim.",
    "allowed.reserve": "**[Reserve](start/allowed-sites-only.pt.html).** Enquanto a rede ainda está aberta, o aplicativo guarda até 200 servidores ativos para quando não der mais para baixar nada.",
-   "allowed.entry": "**[Seu próprio servidor de entrada](start/own-entry-server.pt.html).** São sete passos. O endereço é testado antes de você pagar mais.",
    "allowed.note": "Ninguém pode prometer uma saída dessa rede. Depende da operadora e da região e pode mudar de um dia para o outro.",
    "people.title": "Para ajudar outras pessoas",
    "people.offline": "**[Passe o aplicativo sem internet](start/without-internet.pt.html).** Em um pendrive, pelo Wi-Fi ou com códigos na tela.",
    "people.files": "**[Links protegidos por senha](start/without-internet.pt.html).** Seus servidores vão juntos em um arquivo protegido.",
    "people.qr": "**[Conecte um celular](start/phone-iphone.pt.html)** com um código QR.",
-   "people.share": "**[Compartilhe sua internet](start/help-relatives.pt.html).** Alguém próximo acessa a internet pelo seu computador, com um limite diário que você define.",
-   "people.volunteer": "**[Ajude desconhecidos a acessar o Tor](manual.en.html#open).** Seu computador encaminha tráfego criptografado nos horários que você escolher.",
-   "people.report": "**[Conte o que funciona com sua operadora](manual.en.html#open).** Um texto sem dados pessoais que você lê antes de publicar.",
    "find.title": "Proxies",
    "find.lists": "**[Listas grátis](start/find-free-proxies.pt.html).** 80 listas públicas já vêm ativadas, e você pode adicionar as suas.",
    "find.spelling": "**[Seus proxies em qualquer formato](start/own-proxy.pt.html).** Cole uma linha, tabela, mensagem do serviço ou link.",
@@ -4880,13 +4947,25 @@
    "comfort.account": "**Sem cadastro** e sem estatísticas de uso.",
    "comfort.stored": "**[Tudo fica com você](privacy.html).** Links, configurações e resultados ficam em uma pasta no seu computador.",
    "comfort.move": "**[Mudar para outro computador](storage.html#move-to-another-computer).** Leve uma cópia dessa pasta.",
+   "expert.title": "For experienced people",
+   "expert.own": "**[Seu servidor ou proxy](start/i-have-a-key.pt.html).** Links e assinaturas: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard e AmneziaWG.",
+   "expert.setup": "**[Configurar um servidor novo de uma vez](start/own-server.pt.html).** Alugue um com Debian ou Ubuntu. O aplicativo mostra cada mudança e faz a configuração.",
+   "expert.share": "**[Compartilhe sua internet](start/help-relatives.pt.html).** Alguém próximo acessa a internet pelo seu computador, com um limite diário que você define.",
+   "expert.entry": "**[Seu próprio servidor de entrada](start/own-entry-server.pt.html).** São sete passos. O endereço é testado antes de você pagar mais.",
+   "expert.tor": "**[Tor](start/connect.pt.html).** Precisa do Tor Browser no computador. Tem pontes para redes que bloqueiam o Tor.",
+   "expert.warp": "**[Cloudflare WARP](start/connect.pt.html).** O aplicativo consegue um link grátis para você depois que aceitar os termos da Cloudflare.",
+   "expert.psiphon": "**[Psiphon](manual.en.html#open).** Use o programa Psiphon que já tem como mais uma opção.",
+   "expert.last": "**[Quando nada mais conecta](manual.en.html#open).** Um túnel por DNS ou um servidor para chamadas (TURN), para quem já tem experiência.",
+   "expert.volunteer": "**[Ajude desconhecidos a acessar o Tor](manual.en.html#open).** Seu computador encaminha tráfego criptografado nos horários que você escolher.",
+   "expert.report": "**[Conte o que funciona com sua operadora](manual.en.html#open).** Um texto sem dados pessoais que você lê antes de publicar.",
+   "expert.note": "Nobody needs any of this to open sites: one button is enough.",
    "guides.title": "Guias para o que você precisa",
    "guides.text": "Não sabe por onde começar? [Quatro perguntas levam à página certa](start/choose.pt.html).",
-   "guides.open": "**Abrir sites:** [neste computador](start/connect.pt.html) · [no Android](start/phone-android.pt.html) · [no iPhone](start/phone-iphone.pt.html) · [serviços de IA](start/ai-services.pt.html) · [Telegram](start/telegram.pt.html) · [no computador inteiro](start/whole-computer.pt.html)",
-   "guides.own": "**Com algo seu:** [um link de VPN](start/i-have-a-key.pt.html) · [um proxy](start/own-proxy.pt.html) · [um servidor](start/own-server.pt.html)",
+   "guides.open": "**Open sites:** [on this computer](start/connect.pt.html) · [on Android](start/phone-android.pt.html) · [on an iPhone](start/phone-iphone.pt.html) · [through my own proxy](start/own-proxy.pt.html) · [AI services](start/ai-services.pt.html) · [Telegram](start/telegram.pt.html) · [for the whole computer](start/whole-computer.pt.html)",
    "guides.proxies": "**Proxies:** [encontrar grátis](start/find-free-proxies.pt.html) · [conectar por eles](start/free-proxies-vpn.pt.html) · [testar uma lista](start/check-my-list.pt.html) · [um endereço para um programa](start/one-address.pt.html) · [scripts, agentes de IA, n8n](start/api-mcp-n8n.pt.html)",
-   "guides.people": "**Ajudar alguém:** [compartilhar sua internet](start/help-relatives.pt.html) · [passar o aplicativo sem internet](start/without-internet.pt.html)",
+   "guides.people": "**Give the app to somebody:** [without internet](start/without-internet.pt.html)",
    "guides.trouble": "**Problemas:** [não funciona](start/it-does-not-work.pt.html) · [um site não abre](start/site-does-not-open.pt.html) · [só alguns sites abrem](start/allowed-sites-only.pt.html)",
+   "guides.expert": "**For experienced people:** [your own server](start/i-have-a-key.pt.html) · [a new server](start/own-server.pt.html) · [your own entry server](start/own-entry-server.pt.html) · [share your internet](start/help-relatives.pt.html)",
    "guides.line": "[Guia do usuário](manual.en.html) · [Todos os documentos](guides.pt.html) · [Site](https://davidvoitenko.github.io/proxy-workbench/)",
    "limits.title": "O que você precisa saber antes de começar",
    "limits.networks": "Nenhuma forma funciona em todas as redes. O aplicativo tenta várias e, às vezes, nenhuma resolve.",
@@ -4941,12 +5020,13 @@
    "choice.own.good": "Uso quotidiano, posta e lavoro, da condividere con la famiglia",
    "choice.row.begin": "Come iniziare",
    "choice.free.begin": "[Premi un pulsante](start/connect.it.html)",
-   "choice.paid.begin": "[Incolla il link](start/i-have-a-key.it.html) o [il proxy](start/own-proxy.it.html)",
+   "choice.paid.begin": "[Paste the line from the seller](start/own-proxy.it.html)",
    "choice.own.begin": "[Lascia che l’app lo configuri](start/own-server.it.html)",
    "features.title": "Tutto quello che puoi fare",
    "vpn.title": "VPN sul computer",
    "vpn.button": "**[Un pulsante](start/connect.it.html).** L’app prova i tuoi server, un modo senza server, server gratuiti, proxy gratuiti verificati e Tor.",
    "vpn.country": "**[Paese](start/connect.it.html).** Il più veloce o uno qualsiasi dell’elenco.",
+   "vpn.proxy": "**[Your own proxy](start/own-proxy.it.html).** Paste the line from the seller and press **Check and connect**.",
    "vpn.next": "**[Quando un server smette di funzionare](start/connect.it.html),** l’app passa al successivo che funziona.",
    "vpn.whole": "**[Tutto il computer o solo il browser](start/whole-computer.it.html).** Scegli quali programmi usano la VPN.",
    "vpn.sites": "**[Quali siti](start/whole-computer.it.html).** Tutti, solo quelli nell’elenco o tutti tranne quelli, per esempio la banca.",
@@ -4955,16 +5035,10 @@
    "vpn.offline": "**[Restare senza connessione se cade la VPN](start/whole-computer.it.html).** I siti aspettano la VPN invece di aprirsi senza. È disattivato finché non lo attivi.",
    "vpn.restart": "**[Riconnessione dopo il riavvio](start/connect.it.html),** se prima eri connesso.",
    "vpn.tray": "**[Menu accanto all’orologio](start/connect.it.html).** Mostra lo stato e ti disconnette senza aprire l’app.",
-   "vpn.own": "**[Un server o proxy tuo](start/i-have-a-key.it.html).** Link e abbonamenti: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard e AmneziaWG.",
-   "vpn.setup": "**[Un nuovo server, tutto in una volta](start/own-server.it.html).** Noleggiane uno con Debian o Ubuntu. L’app mostra ogni modifica e poi lo configura.",
    "vpn.bypass": "**[Un sito senza server](start/site-does-not-open.it.html).** L’app invia il nome del sito a pezzi: alcuni filtri non lo riconoscono.",
    "vpn.telegram": "**[Telegram](start/telegram.it.html).** I messaggi tornano senza server e senza account altrove.",
-   "vpn.tor": "**[Tor](start/connect.it.html).** Sul computer serve Tor Browser. Include bridge per le reti che bloccano Tor.",
-   "vpn.warp": "**[Cloudflare WARP](start/connect.it.html).** L’app ti procura un link gratuito dopo che accetti le condizioni di Cloudflare.",
-   "vpn.psiphon": "**[Psiphon](manual.en.html#open).** Usa il programma Psiphon che hai già come un altro modo per connetterti.",
    "vpn.dns": "**[DNS cifrato](manual.en.html#open).** La rete non può leggere né falsificare gli indirizzi dei siti che cerchi.",
    "vpn.address": "**[Un altro indirizzo](manual.en.html#open).** Scegli un altro server oppure ottieni un nuovo indirizzo per il tuo modem, proxy mobile o server cloud.",
-   "vpn.last": "**[Quando non funziona nient’altro](manual.en.html#open).** Un tunnel tramite DNS o un server per le chiamate (TURN), per utenti esperti.",
    "vpn.why": "**[Perché un sito non si apre](start/site-does-not-open.it.html).** Scrivi l’indirizzo: ricevi una spiegazione semplice e un pulsante che può aiutare.",
    "android.title": "Android",
    "android.button": "**[Lo stesso pulsante sul telefono](start/phone-android.it.html).** Un’app nostra, senza computer né account.",
@@ -4975,9 +5049,9 @@
    "android.share": "**[Condividere con una persona vicina](start/without-internet.it.html).** L’app passa da un telefono all’altro anche senza internet.",
    "android.note": "È nuova: nessuno l’ha ancora provata su un telefono vero.",
    "iphone.title": "iPhone, tre modi",
-   "iphone.own": "**[Con un link o un server tuo](start/phone-iphone.it.html).** Un’app dell’App Store scansiona un codice dal computer.",
    "iphone.free": "**[Senza niente di tuo](start/phone-iphone.it.html).** Il computer trova server gratuiti e dà al telefono un elenco che si aggiorna da solo.",
    "iphone.wifi": "**[Senza app](start/phone-iphone.it.html).** L’iPhone si connette a internet tramite il computer, sulla stessa rete Wi-Fi.",
+   "iphone.own": "**[Con un link o un server tuo](start/phone-iphone.it.html).** Un’app dell’App Store scansiona un codice dal computer.",
    "iphone.note": "Questi modi sono stati provati senza un iPhone vero.",
    "ai.title": "Servizi di IA",
    "ai.check": "**[Un controllo vero](start/ai-services.it.html).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney e Mistral: ognuno accetta il tuo indirizzo e il tuo paese?",
@@ -4985,15 +5059,11 @@
    "allowed.title": "Reti che aprono solo i siti autorizzati",
    "allowed.check": "**[Scopri](start/allowed-sites-only.it.html)** se la tua rete è una di queste.",
    "allowed.reserve": "**[Prepara una riserva](start/allowed-sites-only.it.html).** Finché la rete è aperta, l’app salva fino a 200 server attivi per il giorno in cui non si può più scaricare nulla.",
-   "allowed.entry": "**[Un server d’ingresso tuo](start/own-entry-server.it.html).** Sette passaggi: l’indirizzo viene controllato prima che tu paghi altro.",
    "allowed.note": "Nessuno può garantire una via d’uscita da una rete così. Dipende dall’operatore e dalla zona e cambia ogni giorno.",
    "people.title": "Per aiutare gli altri",
    "people.offline": "**[Passare l’app senza internet](start/without-internet.it.html).** Con una chiavetta USB, via Wi-Fi o mostrando codici sullo schermo.",
    "people.files": "**[Link protetti da password](start/without-internet.it.html).** I tuoi server viaggiano in un unico file protetto.",
    "people.qr": "**[Connettere un telefono](start/phone-iphone.it.html)** con un codice QR.",
-   "people.share": "**[Condividere la connessione](start/help-relatives.it.html).** Una persona vicina usa internet dal tuo computer, con un limite giornaliero scelto da te.",
-   "people.volunteer": "**[Aiutare altre persone a raggiungere Tor](manual.en.html#open).** Il tuo computer inoltra traffico cifrato negli orari che scegli.",
-   "people.report": "**[Raccontare cosa funziona con il tuo operatore](manual.en.html#open).** Un testo senza dati personali, che puoi leggere prima di inviarlo.",
    "find.title": "Proxy",
    "find.lists": "**[Elenchi gratuiti](start/find-free-proxies.it.html).** 80 elenchi pubblici sono già attivi; puoi aggiungere i tuoi.",
    "find.spelling": "**[Proxy tuoi, in qualsiasi formato](start/own-proxy.it.html).** Incolla una riga, una tabella, un messaggio del fornitore o un link.",
@@ -5031,13 +5101,25 @@
    "comfort.account": "**Nessun account** e nessuna statistica d’uso.",
    "comfort.stored": "**[Tutto resta sul tuo computer](privacy.html).** Link, impostazioni e risultati sono in un’unica cartella.",
    "comfort.move": "**[Passare a un altro computer](storage.html#move-to-another-computer).** Porta con te una copia di quella cartella.",
+   "expert.title": "For experienced people",
+   "expert.own": "**[Un server o proxy tuo](start/i-have-a-key.it.html).** Link e abbonamenti: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard e AmneziaWG.",
+   "expert.setup": "**[Un nuovo server, tutto in una volta](start/own-server.it.html).** Noleggiane uno con Debian o Ubuntu. L’app mostra ogni modifica e poi lo configura.",
+   "expert.share": "**[Condividere la connessione](start/help-relatives.it.html).** Una persona vicina usa internet dal tuo computer, con un limite giornaliero scelto da te.",
+   "expert.entry": "**[Un server d’ingresso tuo](start/own-entry-server.it.html).** Sette passaggi: l’indirizzo viene controllato prima che tu paghi altro.",
+   "expert.tor": "**[Tor](start/connect.it.html).** Sul computer serve Tor Browser. Include bridge per le reti che bloccano Tor.",
+   "expert.warp": "**[Cloudflare WARP](start/connect.it.html).** L’app ti procura un link gratuito dopo che accetti le condizioni di Cloudflare.",
+   "expert.psiphon": "**[Psiphon](manual.en.html#open).** Usa il programma Psiphon che hai già come un altro modo per connetterti.",
+   "expert.last": "**[Quando non funziona nient’altro](manual.en.html#open).** Un tunnel tramite DNS o un server per le chiamate (TURN), per utenti esperti.",
+   "expert.volunteer": "**[Aiutare altre persone a raggiungere Tor](manual.en.html#open).** Il tuo computer inoltra traffico cifrato negli orari che scegli.",
+   "expert.report": "**[Raccontare cosa funziona con il tuo operatore](manual.en.html#open).** Un testo senza dati personali, che puoi leggere prima di inviarlo.",
+   "expert.note": "Nobody needs any of this to open sites: one button is enough.",
    "guides.title": "Guide in base a quello che ti serve",
    "guides.text": "Non sai da dove cominciare? [Quattro domande ti portano alla pagina giusta](start/choose.it.html).",
-   "guides.open": "**Aprire siti:** [su questo computer](start/connect.it.html) · [su Android](start/phone-android.it.html) · [su iPhone](start/phone-iphone.it.html) · [servizi di IA](start/ai-services.it.html) · [Telegram](start/telegram.it.html) · [su tutto il computer](start/whole-computer.it.html)",
-   "guides.own": "**Con qualcosa di tuo:** [un link VPN](start/i-have-a-key.it.html) · [un proxy](start/own-proxy.it.html) · [un server](start/own-server.it.html)",
+   "guides.open": "**Open sites:** [on this computer](start/connect.it.html) · [on Android](start/phone-android.it.html) · [on an iPhone](start/phone-iphone.it.html) · [through my own proxy](start/own-proxy.it.html) · [AI services](start/ai-services.it.html) · [Telegram](start/telegram.it.html) · [for the whole computer](start/whole-computer.it.html)",
    "guides.proxies": "**Proxy:** [trovarne gratis](start/find-free-proxies.it.html) · [connettersi tramite proxy](start/free-proxies-vpn.it.html) · [controllare un elenco](start/check-my-list.it.html) · [un indirizzo per un programma](start/one-address.it.html) · [script, agenti IA, n8n](start/api-mcp-n8n.it.html)",
-   "guides.people": "**Aiutare qualcuno:** [condividere la connessione](start/help-relatives.it.html) · [passare l’app senza internet](start/without-internet.it.html)",
+   "guides.people": "**Give the app to somebody:** [without internet](start/without-internet.it.html)",
    "guides.trouble": "**Problemi:** [non funziona](start/it-does-not-work.it.html) · [un sito non si apre](start/site-does-not-open.it.html) · [si aprono solo pochi siti](start/allowed-sites-only.it.html)",
+   "guides.expert": "**For experienced people:** [your own server](start/i-have-a-key.it.html) · [a new server](start/own-server.it.html) · [your own entry server](start/own-entry-server.it.html) · [share your internet](start/help-relatives.it.html)",
    "guides.line": "[Guida per gli utenti](manual.en.html) · [Tutti i documenti](guides.it.html) · [Sito web](https://davidvoitenko.github.io/proxy-workbench/)",
    "limits.title": "Cosa sapere prima di iniziare",
    "limits.networks": "Nessun modo funziona su tutte le reti. L’app ne prova diversi, ma a volte non funziona nessuno.",
@@ -5092,12 +5174,13 @@
    "choice.own.good": "Günlük kullanım, e-posta, iş ve ailenizle paylaşım",
    "choice.row.begin": "Başlangıç",
    "choice.free.begin": "[Tek düğmeye basın](start/connect.tr.html)",
-   "choice.paid.begin": "[Bağlantıyı](start/i-have-a-key.tr.html) veya [proxy’yi](start/own-proxy.tr.html) yapıştırın",
+   "choice.paid.begin": "[Paste the line from the seller](start/own-proxy.tr.html)",
    "choice.own.begin": "[Kurulumu uygulamaya yaptırın](start/own-server.tr.html)",
    "features.title": "Yapabildikleri",
    "vpn.title": "Bilgisayarınızda VPN",
    "vpn.button": "**[Tek düğme](start/connect.tr.html).** Uygulama kendi sunucularınızı, sunucusuz yolu, ücretsiz sunucuları, kontrol edilmiş ücretsiz proxy’leri ve Tor’u dener.",
    "vpn.country": "**[Ülke](start/connect.tr.html).** En hızlı olanı veya listedekilerden istediğiniz.",
+   "vpn.proxy": "**[Your own proxy](start/own-proxy.tr.html).** Paste the line from the seller and press **Check and connect**.",
    "vpn.next": "**[Sunucu çalışmazsa](start/connect.tr.html),** uygulama çalışan bir sonrakine geçer.",
    "vpn.whole": "**[Tüm bilgisayar veya yalnızca tarayıcı](start/whole-computer.tr.html).** VPN’i hangi programların kullanacağına siz karar verirsiniz.",
    "vpn.sites": "**[Hangi siteler](start/whole-computer.tr.html).** Tümü, yalnızca listenizdekiler veya listenizdekiler hariç tümü; örneğin bankanız.",
@@ -5106,16 +5189,10 @@
    "vpn.offline": "**[Bağlantı kesilince çevrimdışı kal](start/whole-computer.tr.html).** Siteler VPN’i bekler, VPN’i atlayıp açılmaz. Siz açana kadar kapalıdır.",
    "vpn.restart": "**[Yeniden başlatınca bağlanır](start/connect.tr.html),** eğer öncesinde bağlıysanız.",
    "vpn.tray": "**[Saatin yanındaki menü](start/connect.tr.html).** Durumu gösterir, uygulamayı açmadan bağlantıyı keser.",
-   "vpn.own": "**[Kendi sunucunuz veya proxy’niz](start/i-have-a-key.tr.html).** Bağlantılar ve abonelikler: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard ve AmneziaWG.",
-   "vpn.setup": "**[Yeni sunucuyu baştan kurun](start/own-server.tr.html).** Debian veya Ubuntu yüklü bir sunucu kiralayın. Uygulama yapılacak değişiklikleri gösterir ve kurulumu tamamlar.",
    "vpn.bypass": "**[Sunucusuz site açma](start/site-does-not-open.tr.html).** Uygulama site adını parçalara ayırıp yollar; bazı engeller bu adı fark etmez.",
    "vpn.telegram": "**[Telegram](start/telegram.tr.html).** Mesajları sunucusuz ve başka yerde hesap açmadan geri getirir.",
-   "vpn.tor": "**[Tor](start/connect.tr.html).** Bilgisayarınızda Tor Browser gerekir. Tor’u engelleyen ağlar için köprüleri vardır.",
-   "vpn.warp": "**[Cloudflare WARP](start/connect.tr.html).** Cloudflare koşullarını kabul edince uygulama sizin için ücretsiz bir bağlantı alır.",
-   "vpn.psiphon": "**[Psiphon](manual.en.html#open).** Zaten kullandığınız Psiphon programını ek bir yol olarak kullanın.",
    "vpn.dns": "**[Şifreli DNS](manual.en.html#open).** Ağ, aradığınız sitelerin adreslerini okuyamaz veya değiştiremez.",
    "vpn.address": "**[Başka bir adres](manual.en.html#open).** Başka bir sunucu seçin veya modeminiz, mobil proxy'niz ya da bulut sunucunuz için yeni bir adres alın.",
-   "vpn.last": "**[Başka hiçbir yol işe yaramadığında](manual.en.html#open).** DNS üzerinden tünel veya aramalar için bir sunucu (TURN); deneyimli kullanıcılar için.",
    "vpn.why": "**[Bir site neden açılmıyor?](start/site-does-not-open.tr.html).** Adresi yazın; nedeni sade bir dille ve yardımcı olabilecek bir düğmeyle görün.",
    "android.title": "Android",
    "android.button": "**[Telefonda da aynı düğme](start/phone-android.tr.html).** Bilgisayar ve hesap gerektirmeyen kendi uygulamamız.",
@@ -5126,9 +5203,9 @@
    "android.share": "**[Yakınınızla paylaşın](start/without-internet.tr.html).** İnternet olmasa bile uygulamayı telefondan telefona aktarın.",
    "android.note": "Yeni; gerçek bir telefonda henüz denenmedi.",
    "iphone.title": "iPhone: üç yol",
-   "iphone.own": "**[Kendi bağlantınız veya sunucunuzla](start/phone-iphone.tr.html).** App Store’daki uygulama bilgisayarınızdaki bir kodu tarar.",
    "iphone.free": "**[Kendinize ait bir şey olmadan](start/phone-iphone.tr.html).** Bilgisayar ücretsiz sunucuları bulur ve telefona kendini yenileyen bir liste verir.",
    "iphone.wifi": "**[Uygulama olmadan](start/phone-iphone.tr.html).** iPhone, aynı Wi-Fi üzerinden bilgisayarınızla internete çıkar.",
+   "iphone.own": "**[Kendi bağlantınız veya sunucunuzla](start/phone-iphone.tr.html).** App Store’daki uygulama bilgisayarınızdaki bir kodu tarar.",
    "iphone.note": "Bu yollar gerçek bir iPhone olmadan denendi.",
    "ai.title": "Yapay zekâ hizmetleri",
    "ai.check": "**[Gerçek bir kontrol](start/ai-services.tr.html).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney ve Mistral: adresinizi ve ülkenizi kabul ediyorlar mı?",
@@ -5136,15 +5213,11 @@
    "allowed.title": "Yalnızca izin verilen sitelerin açıldığı ağlar",
    "allowed.check": "Ağınızın böyle olup olmadığını **[öğrenin](start/allowed-sites-only.tr.html).**",
    "allowed.reserve": "**[Yedek hazırlayın](start/allowed-sites-only.tr.html).** Ağ hâlâ açıkken uygulama, hiçbir şey indirilemeyen gün için çalışan 200 sunucuya kadar kaydeder.",
-   "allowed.entry": "**[Kendi giriş sunucunuz](start/own-entry-server.tr.html).** Yedi adım; daha fazla ödeme yapmadan önce adres kontrol edilir.",
    "allowed.note": "Böyle bir ağdan çıkış yolu garanti edilemez. Operatöre ve bölgeye bağlıdır, günden güne değişir.",
    "people.title": "Başkaları için",
    "people.offline": "**[Uygulamayı internet olmadan aktarın](start/without-internet.tr.html).** USB bellekle, Wi-Fi üzerinden veya ekrandaki kodlarla.",
    "people.files": "**[Parolayla korunan bağlantılar](start/without-internet.tr.html).** Sunucularınız korumalı tek bir dosyada yanınızda gider.",
    "people.qr": "**[Telefonu bağlayın](start/phone-iphone.tr.html)**; QR kodu kullanın.",
-   "people.share": "**[İnternetinizi paylaşın](start/help-relatives.tr.html).** Yakınınız, belirlediğiniz günlük sınırla bilgisayarınız üzerinden internete çıkar.",
-   "people.volunteer": "**[Yabancıların Tor’a erişmesine yardım edin](manual.en.html#open).** Bilgisayarınız seçtiğiniz saatlerde şifreli trafiği aktarır.",
-   "people.report": "**[Operatörünüzde neyin çalıştığını bildirin](manual.en.html#open).** Göndermeden önce okuyabileceğiniz, kişisel veri içermeyen bir metin.",
    "find.title": "Proxy’ler",
    "find.lists": "**[Ücretsiz listeler](start/find-free-proxies.tr.html).** Başlangıçta 80 herkese açık liste etkin; kendi listenizi de ekleyebilirsiniz.",
    "find.spelling": "**[Kendi proxy’lerinizi farklı biçimlerde ekleyin](start/own-proxy.tr.html).** Bir satır, tablo, satıcı mesajı veya bağlantı yapıştırın.",
@@ -5182,13 +5255,25 @@
    "comfort.account": "**Hesap gerekmez** ve kullanım istatistiği tutulmaz.",
    "comfort.stored": "**[Her şey sizde kalır](privacy.html).** Bağlantılar, ayarlar ve sonuçlar bilgisayarınızdaki tek bir klasördedir.",
    "comfort.move": "**[Başka bilgisayara taşıyın](storage.html#move-to-another-computer).** O klasörün bir kopyasını yanınıza alın.",
+   "expert.title": "For experienced people",
+   "expert.own": "**[Kendi sunucunuz veya proxy’niz](start/i-have-a-key.tr.html).** Bağlantılar ve abonelikler: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard ve AmneziaWG.",
+   "expert.setup": "**[Yeni sunucuyu baştan kurun](start/own-server.tr.html).** Debian veya Ubuntu yüklü bir sunucu kiralayın. Uygulama yapılacak değişiklikleri gösterir ve kurulumu tamamlar.",
+   "expert.share": "**[İnternetinizi paylaşın](start/help-relatives.tr.html).** Yakınınız, belirlediğiniz günlük sınırla bilgisayarınız üzerinden internete çıkar.",
+   "expert.entry": "**[Kendi giriş sunucunuz](start/own-entry-server.tr.html).** Yedi adım; daha fazla ödeme yapmadan önce adres kontrol edilir.",
+   "expert.tor": "**[Tor](start/connect.tr.html).** Bilgisayarınızda Tor Browser gerekir. Tor’u engelleyen ağlar için köprüleri vardır.",
+   "expert.warp": "**[Cloudflare WARP](start/connect.tr.html).** Cloudflare koşullarını kabul edince uygulama sizin için ücretsiz bir bağlantı alır.",
+   "expert.psiphon": "**[Psiphon](manual.en.html#open).** Zaten kullandığınız Psiphon programını ek bir yol olarak kullanın.",
+   "expert.last": "**[Başka hiçbir yol işe yaramadığında](manual.en.html#open).** DNS üzerinden tünel veya aramalar için bir sunucu (TURN); deneyimli kullanıcılar için.",
+   "expert.volunteer": "**[Yabancıların Tor’a erişmesine yardım edin](manual.en.html#open).** Bilgisayarınız seçtiğiniz saatlerde şifreli trafiği aktarır.",
+   "expert.report": "**[Operatörünüzde neyin çalıştığını bildirin](manual.en.html#open).** Göndermeden önce okuyabileceğiniz, kişisel veri içermeyen bir metin.",
+   "expert.note": "Nobody needs any of this to open sites: one button is enough.",
    "guides.title": "İhtiyacınıza göre kılavuzlar",
    "guides.text": "Nereden başlayacağınızdan emin değil misiniz? [Dört soruyla doğru sayfaya ulaşın](start/choose.tr.html).",
-   "guides.open": "**Siteleri açın:** [bu bilgisayarda](start/connect.tr.html) · [Android’de](start/phone-android.tr.html) · [iPhone’da](start/phone-iphone.tr.html) · [yapay zekâ hizmetleri](start/ai-services.tr.html) · [Telegram](start/telegram.tr.html) · [tüm bilgisayarda](start/whole-computer.tr.html)",
-   "guides.own": "**Kendinize ait olanla:** [VPN bağlantısı](start/i-have-a-key.tr.html) · [proxy](start/own-proxy.tr.html) · [sunucu](start/own-server.tr.html)",
+   "guides.open": "**Open sites:** [on this computer](start/connect.tr.html) · [on Android](start/phone-android.tr.html) · [on an iPhone](start/phone-iphone.tr.html) · [through my own proxy](start/own-proxy.tr.html) · [AI services](start/ai-services.tr.html) · [Telegram](start/telegram.tr.html) · [for the whole computer](start/whole-computer.tr.html)",
    "guides.proxies": "**Proxy’ler:** [ücretsiz olanları bulun](start/find-free-proxies.tr.html) · [üzerlerinden bağlanın](start/free-proxies-vpn.tr.html) · [listeyi kontrol edin](start/check-my-list.tr.html) · [program için tek adres](start/one-address.tr.html) · [betikler, yapay zekâ ajanları, n8n](start/api-mcp-n8n.tr.html)",
-   "guides.people": "**Birine yardım edin:** [internetinizi paylaşın](start/help-relatives.tr.html) · [uygulamayı internet olmadan aktarın](start/without-internet.tr.html)",
+   "guides.people": "**Give the app to somebody:** [without internet](start/without-internet.tr.html)",
    "guides.trouble": "**Sorun:** [çalışmıyor](start/it-does-not-work.tr.html) · [bir site açılmıyor](start/site-does-not-open.tr.html) · [yalnızca birkaç site açılıyor](start/allowed-sites-only.tr.html)",
+   "guides.expert": "**For experienced people:** [your own server](start/i-have-a-key.tr.html) · [a new server](start/own-server.tr.html) · [your own entry server](start/own-entry-server.tr.html) · [share your internet](start/help-relatives.tr.html)",
    "guides.line": "[Kullanım kılavuzu](manual.en.html) · [Tüm belgeler](guides.tr.html) · [Web sitesi](https://davidvoitenko.github.io/proxy-workbench/)",
    "limits.title": "Başlamadan önce bilmeniz gerekenler",
    "limits.networks": "Her ağda çalışan bir yol yoktur. Uygulama birkaç yol dener; bazen hiçbiri işe yaramaz.",
@@ -5243,12 +5328,13 @@
    "choice.own.good": "普段使い、メールや仕事、家族との共有",
    "choice.row.begin": "始め方",
    "choice.free.begin": "[ボタンをひとつ押す](start/connect.ja.html)",
-   "choice.paid.begin": "[リンクを貼り付ける](start/i-have-a-key.ja.html)か[プロキシを貼り付ける](start/own-proxy.ja.html)",
+   "choice.paid.begin": "[Paste the line from the seller](start/own-proxy.ja.html)",
    "choice.own.begin": "[アプリに設定してもらう](start/own-server.ja.html)",
    "features.title": "できること",
    "vpn.title": "パソコンの VPN",
    "vpn.button": "**[ボタンひとつ](start/connect.ja.html)。** 自分のサーバー、サーバーを使わない方法、無料サーバー、チェック済みの無料プロキシ、Tor をアプリが順番に試します。",
    "vpn.country": "**[国](start/connect.ja.html)。** いちばん速い国か、一覧から選べます。",
+   "vpn.proxy": "**[Your own proxy](start/own-proxy.ja.html).** Paste the line from the seller and press **Check and connect**.",
    "vpn.next": "**[サーバーが使えなくなったら](start/connect.ja.html)、** 次に使えるサーバーへ切り替えます。",
    "vpn.whole": "**[パソコン全体かブラウザーだけか](start/whole-computer.ja.html)。** VPN を使うプログラムを選べます。",
    "vpn.sites": "**[接続するサイト](start/whole-computer.ja.html)。** すべて、一覧にあるサイトだけ、または銀行など一覧にあるサイト以外のすべてを選べます。",
@@ -5257,16 +5343,10 @@
    "vpn.offline": "**[接続が切れたら通信を止める](start/whole-computer.ja.html)。** VPN を通るまでサイトを開かないようにします。自分で有効にするまでオフです。",
    "vpn.restart": "**[再起動後に自動で再接続](start/connect.ja.html)。** 再起動前に接続していた場合に使えます。",
    "vpn.tray": "**[時計の横のメニュー](start/connect.ja.html)。** 接続状態を確認し、アプリを開かずに切断できます。",
-   "vpn.own": "**[自分のサーバーまたはプロキシ](start/i-have-a-key.ja.html)。** VLESS、VMess、Trojan、Shadowsocks、Hysteria 2、TUIC、AnyTLS、WireGuard、AmneziaWG のリンクやサブスクリプションに対応しています。",
-   "vpn.setup": "**[新しいサーバーをまとめて設定](start/own-server.ja.html)。** Debian または Ubuntu のサーバーを借りてください。アプリが変更内容を表示してから設定します。",
    "vpn.bypass": "**[サーバーを使わずサイトを開く](start/site-does-not-open.ja.html)。** サイト名を分けて送るため、一部のブロックを通り抜けられることがあります。",
    "vpn.telegram": "**[Telegram](start/telegram.ja.html)。** サーバーもアカウント登録も使わずに、メッセージを受け取れます。",
-   "vpn.tor": "**[Tor](start/connect.ja.html)。** パソコンに Tor Browser が必要です。Tor をブロックするネットワーク向けのブリッジも使えます。",
-   "vpn.warp": "**[Cloudflare WARP](start/connect.ja.html)。** Cloudflare の規約に同意すると、アプリが無料のリンクを取得します。",
-   "vpn.psiphon": "**[Psiphon](manual.en.html#open)。** すでに使っている Psiphon アプリを、接続方法のひとつとして使えます。",
    "vpn.dns": "**[暗号化 DNS](manual.en.html#open)。** ネットワークから、調べたサイトのアドレスを読まれたり偽られたりしないようにします。",
    "vpn.address": "**[別のアドレス](manual.en.html#open)。** 別のサーバーを使うか、自分のモデム、モバイルプロキシ、クラウドサーバー用の新しいアドレスを取得できます。",
-   "vpn.last": "**[ほかの方法がすべて通じないとき](manual.en.html#open)。** DNS経由のトンネルや通話用サーバー（TURN）を使います。詳しい方向けです。",
    "vpn.why": "**[サイトが開かない理由](start/site-does-not-open.ja.html)。** アドレスを入力すると、原因をわかりやすく表示し、役立つ可能性のあるボタンを案内します。",
    "android.title": "Android",
    "android.button": "**[スマートフォンでも同じボタン](start/phone-android.ja.html)。** パソコンもアカウントも使わず、専用アプリで接続できます。",
@@ -5277,9 +5357,9 @@
    "android.share": "**[身近な人に渡す](start/without-internet.ja.html)。** インターネットがなくても、スマートフォンからスマートフォンへアプリを渡せます。",
    "android.note": "新しいアプリのため、実機ではまだ試されていません。",
    "iphone.title": "iPhone、3 つの接続方法",
-   "iphone.own": "**[自分のリンクまたはサーバーを使う](start/phone-iphone.ja.html)。** App Store のアプリで、パソコンに表示したコードを読み取ります。",
    "iphone.free": "**[自分のものを使わない](start/phone-iphone.ja.html)。** パソコンが無料サーバーを探し、自動で更新される一覧をスマートフォンに渡します。",
    "iphone.wifi": "**[アプリを使わない](start/phone-iphone.ja.html)。** iPhone を同じ Wi-Fi のパソコンにつないでインターネットを使います。",
+   "iphone.own": "**[自分のリンクまたはサーバーを使う](start/phone-iphone.ja.html)。** App Store のアプリで、パソコンに表示したコードを読み取ります。",
    "iphone.note": "これらの方法は、実機の iPhone ではまだ試されていません。",
    "ai.title": "AI サービス",
    "ai.check": "**[実際にチェック](start/ai-services.ja.html)。** ChatGPT、Claude、Gemini、Copilot、Grok、Perplexity、DeepSeek、Midjourney、Mistral が、お使いのアドレスや国から使えるか調べます。",
@@ -5287,15 +5367,11 @@
    "allowed.title": "許可されたサイトだけ開けるネットワーク",
    "allowed.check": "**[確認する](start/allowed-sites-only.ja.html)**と、そのネットワークかどうかわかります。",
    "allowed.reserve": "**[備えておく](start/allowed-sites-only.ja.html)。** ネットワークがまだ開いているうちに、ダウンロードできなくなったとき用の稼働中サーバーを最大 200 個保存します。",
-   "allowed.entry": "**[自分の入口サーバー](start/own-entry-server.ja.html)。** 7 つの手順で設定します。追加料金を払う前にアドレスをチェックできます。",
    "allowed.note": "このようなネットワークから抜け出す方法は保証できません。通信事業者や地域によって異なり、日ごとに変わります。",
    "people.title": "ほかの人のために",
    "people.offline": "**[インターネットなしでアプリを渡す](start/without-internet.ja.html)。** USB メモリ、Wi-Fi、画面のコードを使えます。",
    "people.files": "**[パスワード付きのリンク](start/without-internet.ja.html)。** サーバー情報を保護されたファイルひとつにまとめて渡せます。",
    "people.qr": "**[スマートフォンを接続](start/phone-iphone.ja.html)**するには QR コードを使います。",
-   "people.share": "**[インターネットを共有](start/help-relatives.ja.html)。** 身近な人があなたのパソコン経由で接続できます。1 日あたりの上限は自分で決められます。",
-   "people.volunteer": "**[見知らぬ人が Tor を使えるように手伝う](manual.en.html#open)。** 時間を決めて、暗号化された通信をパソコン経由で中継できます。",
-   "people.report": "**[お使いの通信会社で使える方法を知らせる](manual.en.html#open)。** 個人情報を含まない文章を、投稿前に確認できます。",
    "find.title": "プロキシ",
    "find.lists": "**[無料リスト](start/find-free-proxies.ja.html)。** 公開リスト 80 件が最初から有効です。自分のリストも追加できます。",
    "find.spelling": "**[さまざまな形式のプロキシ](start/own-proxy.ja.html)。** 1 行のアドレス、表、提供者からのメッセージ、リンクを貼り付けられます。",
@@ -5333,13 +5409,25 @@
    "comfort.account": "**アカウント不要**。利用状況の統計も集めません。",
    "comfort.stored": "**[データは手元に保存](privacy.html)。** リンク、設定、結果はパソコン上のひとつのフォルダーに保存されます。",
    "comfort.move": "**[別のパソコンへ移す](storage.html#move-to-another-computer)。** フォルダーのコピーを持っていくだけです。",
+   "expert.title": "For experienced people",
+   "expert.own": "**[自分のサーバーまたはプロキシ](start/i-have-a-key.ja.html)。** VLESS、VMess、Trojan、Shadowsocks、Hysteria 2、TUIC、AnyTLS、WireGuard、AmneziaWG のリンクやサブスクリプションに対応しています。",
+   "expert.setup": "**[新しいサーバーをまとめて設定](start/own-server.ja.html)。** Debian または Ubuntu のサーバーを借りてください。アプリが変更内容を表示してから設定します。",
+   "expert.share": "**[インターネットを共有](start/help-relatives.ja.html)。** 身近な人があなたのパソコン経由で接続できます。1 日あたりの上限は自分で決められます。",
+   "expert.entry": "**[自分の入口サーバー](start/own-entry-server.ja.html)。** 7 つの手順で設定します。追加料金を払う前にアドレスをチェックできます。",
+   "expert.tor": "**[Tor](start/connect.ja.html)。** パソコンに Tor Browser が必要です。Tor をブロックするネットワーク向けのブリッジも使えます。",
+   "expert.warp": "**[Cloudflare WARP](start/connect.ja.html)。** Cloudflare の規約に同意すると、アプリが無料のリンクを取得します。",
+   "expert.psiphon": "**[Psiphon](manual.en.html#open)。** すでに使っている Psiphon アプリを、接続方法のひとつとして使えます。",
+   "expert.last": "**[ほかの方法がすべて通じないとき](manual.en.html#open)。** DNS経由のトンネルや通話用サーバー（TURN）を使います。詳しい方向けです。",
+   "expert.volunteer": "**[見知らぬ人が Tor を使えるように手伝う](manual.en.html#open)。** 時間を決めて、暗号化された通信をパソコン経由で中継できます。",
+   "expert.report": "**[お使いの通信会社で使える方法を知らせる](manual.en.html#open)。** 個人情報を含まない文章を、投稿前に確認できます。",
+   "expert.note": "Nobody needs any of this to open sites: one button is enough.",
    "guides.title": "目的から探すガイド",
    "guides.text": "どこから始めるか迷っていますか？[4 つの質問で必要なページが見つかります](start/choose.ja.html)。",
-   "guides.open": "**サイトを開く：** [このパソコンで](start/connect.ja.html) · [Android で](start/phone-android.ja.html) · [iPhone で](start/phone-iphone.ja.html) · [AI サービス](start/ai-services.ja.html) · [Telegram](start/telegram.ja.html) · [パソコン全体で](start/whole-computer.ja.html)",
-   "guides.own": "**自分のものを使う：** [VPN リンク](start/i-have-a-key.ja.html) · [プロキシ](start/own-proxy.ja.html) · [サーバー](start/own-server.ja.html)",
+   "guides.open": "**Open sites:** [on this computer](start/connect.ja.html) · [on Android](start/phone-android.ja.html) · [on an iPhone](start/phone-iphone.ja.html) · [through my own proxy](start/own-proxy.ja.html) · [AI services](start/ai-services.ja.html) · [Telegram](start/telegram.ja.html) · [for the whole computer](start/whole-computer.ja.html)",
    "guides.proxies": "**プロキシ：** [無料のものを探す](start/find-free-proxies.ja.html) · [プロキシ経由で接続](start/free-proxies-vpn.ja.html) · [リストをチェック](start/check-my-list.ja.html) · [プログラム用のひとつのアドレス](start/one-address.ja.html) · [スクリプト、AI エージェント、n8n](start/api-mcp-n8n.ja.html)",
-   "guides.people": "**人を手伝う：** [インターネットを共有](start/help-relatives.ja.html) · [インターネットなしでアプリを渡す](start/without-internet.ja.html)",
+   "guides.people": "**Give the app to somebody:** [without internet](start/without-internet.ja.html)",
    "guides.trouble": "**困ったとき：** [うまくいかない](start/it-does-not-work.ja.html) · [サイトが開かない](start/site-does-not-open.ja.html) · [一部のサイトしか開かない](start/allowed-sites-only.ja.html)",
+   "guides.expert": "**For experienced people:** [your own server](start/i-have-a-key.ja.html) · [a new server](start/own-server.ja.html) · [your own entry server](start/own-entry-server.ja.html) · [share your internet](start/help-relatives.ja.html)",
    "guides.line": "[使い方ガイド](manual.en.html) · [すべてのドキュメント](guides.ja.html) · [ウェブサイト](https://davidvoitenko.github.io/proxy-workbench/)",
    "limits.title": "使い始める前に知っておきたいこと",
    "limits.networks": "どのネットワークでも使える方法はありません。アプリはいくつか試しますが、使える方法が見つからないこともあります。",
@@ -5394,12 +5482,13 @@
    "choice.own.good": "日常使用、收发邮件和工作，也可以与家人共用",
    "choice.row.begin": "如何开始",
    "choice.free.begin": "[按一下按钮](start/connect.zh-CN.html)",
-   "choice.paid.begin": "[粘贴链接](start/i-have-a-key.zh-CN.html)或[代理地址](start/own-proxy.zh-CN.html)",
+   "choice.paid.begin": "[Paste the line from the seller](start/own-proxy.zh-CN.html)",
    "choice.own.begin": "[让应用帮您设置](start/own-server.zh-CN.html)",
    "features.title": "功能一览",
    "vpn.title": "电脑上的 VPN",
    "vpn.button": "**[按一下按钮](start/connect.zh-CN.html)。** 应用会自动尝试您自己的服务器、不用服务器的方式、免费服务器、检查过的免费代理和 Tor。",
    "vpn.country": "**[国家/地区](start/connect.zh-CN.html)。** 选择速度最快的，也可以从列表中挑选。",
+   "vpn.proxy": "**[Your own proxy](start/own-proxy.zh-CN.html).** Paste the line from the seller and press **Check and connect**.",
    "vpn.next": "**[服务器失效时](start/connect.zh-CN.html)，**应用会自动切换到下一个可用的服务器。",
    "vpn.whole": "**[整台电脑或仅浏览器](start/whole-computer.zh-CN.html)。** 您可以选择哪些程序使用 VPN。",
    "vpn.sites": "**[哪些网站走 VPN](start/whole-computer.zh-CN.html)。** 可以全部使用、只让列表中的网站使用，也可以让除列表外的网站使用，例如网银。",
@@ -5408,16 +5497,10 @@
    "vpn.offline": "**[断线时保持离线](start/whole-computer.zh-CN.html)。** VPN 断开后，网站会等连接恢复，不会绕过 VPN 打开。默认关闭。",
    "vpn.restart": "**[重启后自动连接](start/connect.zh-CN.html)，**如果重启前已连接，应用会再次连接。",
    "vpn.tray": "**[时钟旁的菜单](start/connect.zh-CN.html)。** 在这里查看连接状态或断开连接，不用打开应用。",
-   "vpn.own": "**[自己的服务器或代理](start/i-have-a-key.zh-CN.html)。** 支持链接和订阅：VLESS、VMess、Trojan、Shadowsocks、Hysteria 2、TUIC、AnyTLS、WireGuard 和 AmneziaWG。",
-   "vpn.setup": "**[一次设置新服务器](start/own-server.zh-CN.html)。** 租用一台 Debian 或 Ubuntu 服务器。应用会显示每项更改，然后自动完成设置。",
    "vpn.bypass": "**[不用服务器打开网站](start/site-does-not-open.zh-CN.html)。** 应用会把网站名称拆成几段发送，有些屏蔽系统就认不出来。",
    "vpn.telegram": "**[Telegram](start/telegram.zh-CN.html)。** 不用服务器，也不用注册其他账号，就能恢复消息连接。",
-   "vpn.tor": "**[Tor](start/connect.zh-CN.html)。** 电脑上需要安装 Tor Browser。还提供适用于屏蔽 Tor 的网络的网桥。",
-   "vpn.warp": "**[Cloudflare WARP](start/connect.zh-CN.html)。** 同意 Cloudflare 的条款后，应用会为您获取免费链接。",
-   "vpn.psiphon": "**[Psiphon](manual.en.html#open)。** 可以把您已安装的 Psiphon 程序作为另一种连接方式。",
    "vpn.dns": "**[加密 DNS](manual.en.html#open)。** 网络无法读取或伪造您查询的网站地址。",
    "vpn.address": "**[另一个地址](manual.en.html#open)。** 选择另一台服务器，或为自己的调制解调器、移动代理或云服务器获取新地址。",
-   "vpn.last": "**[其他方法都行不通时](manual.en.html#open)。** 通过 DNS 建立隧道，或使用通话服务器（TURN），适合有经验的用户。",
    "vpn.why": "**[网站为什么打不开](start/site-does-not-open.zh-CN.html)。** 输入网址，应用会用简单的话说明原因，并提供可能有用的按钮。",
    "android.title": "Android",
    "android.button": "**[手机上也能按一下连接](start/phone-android.zh-CN.html)。** 使用我们的应用，不需要电脑，也不用注册账号。",
@@ -5428,9 +5511,9 @@
    "android.share": "**[分享给身边的人](start/without-internet.zh-CN.html)。** 即使没有网络，也可以把应用从一部手机传到另一部。",
    "android.note": "这是新应用，还没有人在真实手机上试用过。",
    "iphone.title": "iPhone：三种连接方式",
-   "iphone.own": "**[使用自己的链接或服务器](start/phone-iphone.zh-CN.html)。** 从 App Store 下载应用，用它扫描电脑上的二维码。",
    "iphone.free": "**[不用自己的资源](start/phone-iphone.zh-CN.html)。** 电脑会查找免费服务器，并生成会自动更新的手机连接列表。",
    "iphone.wifi": "**[不用安装任何应用](start/phone-iphone.zh-CN.html)。** iPhone 和电脑连同一个 Wi-Fi，就能通过电脑上网。",
+   "iphone.own": "**[使用自己的链接或服务器](start/phone-iphone.zh-CN.html)。** 从 App Store 下载应用，用它扫描电脑上的二维码。",
    "iphone.note": "这些方式还没有在真实 iPhone 上测试过。",
    "ai.title": "AI 服务",
    "ai.check": "**[实际检测](start/ai-services.zh-CN.html)。** ChatGPT、Claude、Gemini、Copilot、Grok、Perplexity、DeepSeek、Midjourney 和 Mistral：逐个检查它们是否接受您的地址和所在国家/地区。",
@@ -5438,15 +5521,11 @@
    "allowed.title": "只能访问获准网站的网络",
    "allowed.check": "**[检查一下](start/allowed-sites-only.zh-CN.html)** 您的网络是不是这种情况。",
    "allowed.reserve": "**[预先保存](start/allowed-sites-only.zh-CN.html)。** 趁网络还开放，应用可以保存最多 200 台可用服务器，以备无法下载时使用。",
-   "allowed.entry": "**[自己的入口服务器](start/own-entry-server.zh-CN.html)。** 只需七步，付款之前还会先测试地址。",
    "allowed.note": "没人能保证一定能绕过这种网络限制。能否连接取决于运营商和地区，而且情况每天都可能变化。",
    "people.title": "与他人分享",
    "people.offline": "**[不用网络也能传送应用](start/without-internet.zh-CN.html)。** 可以用 U 盘、Wi-Fi，或屏幕上的二维码。",
    "people.files": "**[用密码保护的链接](start/without-internet.zh-CN.html)。** 您的服务器信息会放在一个受保护的文件里，方便携带。",
    "people.qr": "用二维码**[连接手机](start/phone-iphone.zh-CN.html)**。",
-   "people.share": "**[分享您的网络](start/help-relatives.zh-CN.html)。** 身边的人可以通过您的电脑上网；每天的使用时长由您设置。",
-   "people.volunteer": "**[帮助陌生人连接 Tor](manual.en.html#open)。** 您可以选择时间，让电脑转发加密流量。",
-   "people.report": "**[告诉大家您的运营商下哪些方式可用](manual.en.html#open)。** 提交前可以先查看报告内容，不含个人信息。",
    "find.title": "代理",
    "find.lists": "**[免费列表](start/find-free-proxies.zh-CN.html)。** 应用预先启用了 80 个公开列表，您也可以添加自己的列表。",
    "find.spelling": "**[支持各种格式的自有代理](start/own-proxy.zh-CN.html)。** 可以粘贴一行文字、一张表格、服务商发来的消息或一个链接。",
@@ -5484,13 +5563,25 @@
    "comfort.account": "**不用注册账号**，也不统计使用情况。",
    "comfort.stored": "**[数据都保存在您这里](privacy.html)。** 链接、设置和结果都存放在电脑上的同一个文件夹中。",
    "comfort.move": "**[换一台电脑继续使用](storage.html#move-to-another-computer)。** 把这个文件夹备份一份带过去。",
+   "expert.title": "For experienced people",
+   "expert.own": "**[自己的服务器或代理](start/i-have-a-key.zh-CN.html)。** 支持链接和订阅：VLESS、VMess、Trojan、Shadowsocks、Hysteria 2、TUIC、AnyTLS、WireGuard 和 AmneziaWG。",
+   "expert.setup": "**[一次设置新服务器](start/own-server.zh-CN.html)。** 租用一台 Debian 或 Ubuntu 服务器。应用会显示每项更改，然后自动完成设置。",
+   "expert.share": "**[分享您的网络](start/help-relatives.zh-CN.html)。** 身边的人可以通过您的电脑上网；每天的使用时长由您设置。",
+   "expert.entry": "**[自己的入口服务器](start/own-entry-server.zh-CN.html)。** 只需七步，付款之前还会先测试地址。",
+   "expert.tor": "**[Tor](start/connect.zh-CN.html)。** 电脑上需要安装 Tor Browser。还提供适用于屏蔽 Tor 的网络的网桥。",
+   "expert.warp": "**[Cloudflare WARP](start/connect.zh-CN.html)。** 同意 Cloudflare 的条款后，应用会为您获取免费链接。",
+   "expert.psiphon": "**[Psiphon](manual.en.html#open)。** 可以把您已安装的 Psiphon 程序作为另一种连接方式。",
+   "expert.last": "**[其他方法都行不通时](manual.en.html#open)。** 通过 DNS 建立隧道，或使用通话服务器（TURN），适合有经验的用户。",
+   "expert.volunteer": "**[帮助陌生人连接 Tor](manual.en.html#open)。** 您可以选择时间，让电脑转发加密流量。",
+   "expert.report": "**[告诉大家您的运营商下哪些方式可用](manual.en.html#open)。** 提交前可以先查看报告内容，不含个人信息。",
+   "expert.note": "Nobody needs any of this to open sites: one button is enough.",
    "guides.title": "按需求查看指南",
    "guides.text": "不知道从哪里开始？[回答四个问题，就能找到合适的页面](start/choose.zh-CN.html)。",
-   "guides.open": "**打开网站：**[在这台电脑上](start/connect.zh-CN.html) · [在 Android 上](start/phone-android.zh-CN.html) · [在 iPhone 上](start/phone-iphone.zh-CN.html) · [AI 服务](start/ai-services.zh-CN.html) · [Telegram](start/telegram.zh-CN.html) · [整台电脑](start/whole-computer.zh-CN.html)",
-   "guides.own": "**使用自己的资源：**[VPN 链接](start/i-have-a-key.zh-CN.html) · [代理](start/own-proxy.zh-CN.html) · [服务器](start/own-server.zh-CN.html)",
+   "guides.open": "**Open sites:** [on this computer](start/connect.zh-CN.html) · [on Android](start/phone-android.zh-CN.html) · [on an iPhone](start/phone-iphone.zh-CN.html) · [through my own proxy](start/own-proxy.zh-CN.html) · [AI services](start/ai-services.zh-CN.html) · [Telegram](start/telegram.zh-CN.html) · [for the whole computer](start/whole-computer.zh-CN.html)",
    "guides.proxies": "**代理：**[查找免费代理](start/find-free-proxies.zh-CN.html) · [通过代理连接](start/free-proxies-vpn.zh-CN.html) · [检查列表](start/check-my-list.zh-CN.html) · [给程序使用的单一地址](start/one-address.zh-CN.html) · [脚本、AI 代理和 n8n](start/api-mcp-n8n.zh-CN.html)",
-   "guides.people": "**帮助他人：**[分享您的网络](start/help-relatives.zh-CN.html) · [不用网络也能传送应用](start/without-internet.zh-CN.html)",
+   "guides.people": "**Give the app to somebody:** [without internet](start/without-internet.zh-CN.html)",
    "guides.trouble": "**遇到问题：**[无法使用](start/it-does-not-work.zh-CN.html) · [网站打不开](start/site-does-not-open.zh-CN.html) · [只能打开少数网站](start/allowed-sites-only.zh-CN.html)",
+   "guides.expert": "**For experienced people:** [your own server](start/i-have-a-key.zh-CN.html) · [a new server](start/own-server.zh-CN.html) · [your own entry server](start/own-entry-server.zh-CN.html) · [share your internet](start/help-relatives.zh-CN.html)",
    "guides.line": "[用户指南](manual.en.html) · [全部文档](guides.zh-CN.html) · [网站](https://davidvoitenko.github.io/proxy-workbench/)",
    "limits.title": "开始前请了解",
    "limits.networks": "没有一种方式能在所有网络中使用。应用会尝试几种方式，有时都行不通。",

@@ -4,7 +4,7 @@ lang: en
 title: "ChatGPT and other AI services do not open"
 description: "Choose the services you need. The app finds a way through which they really let you in, and connects."
 entrance: open
-order: 4
+order: 5
 ---
 
 # ChatGPT and other AI services do not open
@@ -24,7 +24,7 @@ An AI service may show its page and still refuse your country or your address. T
 5. Press **Find a way and connect**. The app tries your own servers first and asks before it uses servers of strangers.
 6. Wait for **You are connected** or **On, without a server**. The app connects only when every service you chose lets you in. Then open the service and sign in as usual.
 
-<!-- screenshot: ../assets/screenshots/open/ai-services.png | alt: The list of AI services with the result of the check -->
+<img src="../assets/screenshots/open/ai-services.webp" alt="The list of AI services with the result of the check" width="440">
 
 ## What the results mean
 
@@ -41,5 +41,5 @@ An AI service may show its page and still refuse your country or your address. T
 - **“These sites did not open through anything the app has.”** Choose fewer services and try again. The message names the ones that refused.
 - **The app says “works”, but the browser asks whether you are human.** Confirm it yourself in the browser. The app never does that for you.
 - **It worked and stopped.** The service has blocked the address. Press **Find a way and connect** again.
-- **It happens often.** These services block many free addresses. [Your own server or proxy](i-have-a-key.md) is steadier, and the address stays the same.
+- **It happens often.** These services block many free addresses. [Your own proxy](own-proxy.md) is steadier, and the address stays the same.
 - **You prefer a terminal.** With the Python package, `proxy-workbench unblock check` looks from here, and `proxy-workbench unblock up --auto --for chatgpt --system-proxy` finds a way and connects the browser. For all services, write `ai`. With the Windows installer the command is `proxy-workbench-cli`.

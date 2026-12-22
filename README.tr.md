@@ -64,7 +64,7 @@ Bilgisayar ve telefon için ücretsiz VPN.
 
 **3.** **Bağlandı** yazısını bekleyin, ardından siteyi açın.
 
-<a href="docs/start/connect.tr.md"><img src="docs/assets/screenshots/open/connected.png" alt="Açık internet sayfasında ülke ve büyük yuvarlak düğmeyle bağlantı durumu"></a>
+<a href="docs/start/connect.tr.md"><img src="docs/assets/screenshots/open/connected.webp" alt="Açık internet sayfasında ülke ve büyük yuvarlak düğmeyle bağlantı durumu"></a>
 
 **[Adım adım bağlantı kılavuzu →](docs/start/connect.tr.md)**
 
@@ -82,7 +82,7 @@ Test, betik ve programlar için ücretsiz adresler.
 
 **3.** **Kopyala** düğmesine basın ya da programınıza proxy’leri kendi değiştiren tek bir adres verin.
 
-<a href="docs/start/find-free-proxies.tr.md"><img src="docs/assets/screenshots/open/quick-start-found.png" alt="Hızlı başlangıç çalışan proxy’leri bulmuş ve Kopyala düğmesini gösteriyor"></a>
+<a href="docs/start/find-free-proxies.tr.md"><img src="docs/assets/screenshots/open/quick-start-found.webp" alt="Hızlı başlangıç çalışan proxy’leri bulmuş ve Kopyala düğmesini gösteriyor"></a>
 
 **[Proxy bulma kılavuzu →](docs/start/find-free-proxies.tr.md)**
 
@@ -101,7 +101,7 @@ Uygulama her durumda ücretsizdir. Hangi sunucuları kullanacağını siz seçer
 | **Hız** | Her seferinde değişir. Uygulama bulduklarının en hızlısını seçer | Genellikle sabittir; satıcıya göre değişir | Sabit; başkalarıyla paylaşmazsınız |
 | **Açtığınız siteleri kim görür?** | Sunucuyu işleten yabancı kişi | Satıcı | Hosting şirketi adresleri görebilir ve ödemeyi kimin yaptığını bilir |
 | **Uygun olduğu işler** | Siteler, haberler ve videolar. Parola ve banka işlemleri için uygun değil | Günlük kullanım, sabit adres ve seçtiğiniz ülke | Günlük kullanım, e-posta, iş ve ailenizle paylaşım |
-| **Başlangıç** | [Tek düğmeye basın](docs/start/connect.tr.md) | [Bağlantıyı](docs/start/i-have-a-key.tr.md) veya [proxy’yi](docs/start/own-proxy.tr.md) yapıştırın | [Kurulumu uygulamaya yaptırın](docs/start/own-server.tr.md) |
+| **Başlangıç** | [Tek düğmeye basın](docs/start/connect.tr.md) | [Paste the line from the seller](docs/start/own-proxy.tr.md) | [Kurulumu uygulamaya yaptırın](docs/start/own-server.tr.md) |
 
 ## Yapabildikleri
 
@@ -109,6 +109,7 @@ Uygulama her durumda ücretsizdir. Hangi sunucuları kullanacağını siz seçer
 
 - **[Tek düğme](docs/start/connect.tr.md).** Uygulama kendi sunucularınızı, sunucusuz yolu, ücretsiz sunucuları, kontrol edilmiş ücretsiz proxy’leri ve Tor’u dener.
 - **[Ülke](docs/start/connect.tr.md).** En hızlı olanı veya listedekilerden istediğiniz.
+- **[Your own proxy](docs/start/own-proxy.tr.md).** Paste the line from the seller and press **Check and connect**.
 - **[Sunucu çalışmazsa](docs/start/connect.tr.md),** uygulama çalışan bir sonrakine geçer.
 - **[Tüm bilgisayar veya yalnızca tarayıcı](docs/start/whole-computer.tr.md).** VPN’i hangi programların kullanacağına siz karar verirsiniz.
 - **[Hangi siteler](docs/start/whole-computer.tr.md).** Tümü, yalnızca listenizdekiler veya listenizdekiler hariç tümü; örneğin bankanız.
@@ -117,16 +118,10 @@ Uygulama her durumda ücretsizdir. Hangi sunucuları kullanacağını siz seçer
 - **[Bağlantı kesilince çevrimdışı kal](docs/start/whole-computer.tr.md).** Siteler VPN’i bekler, VPN’i atlayıp açılmaz. Siz açana kadar kapalıdır.
 - **[Yeniden başlatınca bağlanır](docs/start/connect.tr.md),** eğer öncesinde bağlıysanız.
 - **[Saatin yanındaki menü](docs/start/connect.tr.md).** Durumu gösterir, uygulamayı açmadan bağlantıyı keser.
-- **[Kendi sunucunuz veya proxy’niz](docs/start/i-have-a-key.tr.md).** Bağlantılar ve abonelikler: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard ve AmneziaWG.
-- **[Yeni sunucuyu baştan kurun](docs/start/own-server.tr.md).** Debian veya Ubuntu yüklü bir sunucu kiralayın. Uygulama yapılacak değişiklikleri gösterir ve kurulumu tamamlar.
 - **[Sunucusuz site açma](docs/start/site-does-not-open.tr.md).** Uygulama site adını parçalara ayırıp yollar; bazı engeller bu adı fark etmez.
 - **[Telegram](docs/start/telegram.tr.md).** Mesajları sunucusuz ve başka yerde hesap açmadan geri getirir.
-- **[Tor](docs/start/connect.tr.md).** Bilgisayarınızda Tor Browser gerekir. Tor’u engelleyen ağlar için köprüleri vardır.
-- **[Cloudflare WARP](docs/start/connect.tr.md).** Cloudflare koşullarını kabul edince uygulama sizin için ücretsiz bir bağlantı alır.
-- **[Psiphon](docs/manual.en.md#open).** Zaten kullandığınız Psiphon programını ek bir yol olarak kullanın.
 - **[Şifreli DNS](docs/manual.en.md#open).** Ağ, aradığınız sitelerin adreslerini okuyamaz veya değiştiremez.
 - **[Başka bir adres](docs/manual.en.md#open).** Başka bir sunucu seçin veya modeminiz, mobil proxy'niz ya da bulut sunucunuz için yeni bir adres alın.
-- **[Başka hiçbir yol işe yaramadığında](docs/manual.en.md#open).** DNS üzerinden tünel veya aramalar için bir sunucu (TURN); deneyimli kullanıcılar için.
 - **[Bir site neden açılmıyor?](docs/start/site-does-not-open.tr.md).** Adresi yazın; nedeni sade bir dille ve yardımcı olabilecek bir düğmeyle görün.
 
 ### Android
@@ -142,9 +137,9 @@ Yeni; gerçek bir telefonda henüz denenmedi.
 
 ### iPhone: üç yol
 
-- **[Kendi bağlantınız veya sunucunuzla](docs/start/phone-iphone.tr.md).** App Store’daki uygulama bilgisayarınızdaki bir kodu tarar.
 - **[Kendinize ait bir şey olmadan](docs/start/phone-iphone.tr.md).** Bilgisayar ücretsiz sunucuları bulur ve telefona kendini yenileyen bir liste verir.
 - **[Uygulama olmadan](docs/start/phone-iphone.tr.md).** iPhone, aynı Wi-Fi üzerinden bilgisayarınızla internete çıkar.
+- **[Kendi bağlantınız veya sunucunuzla](docs/start/phone-iphone.tr.md).** App Store’daki uygulama bilgisayarınızdaki bir kodu tarar.
 
 Bu yollar gerçek bir iPhone olmadan denendi.
 
@@ -157,7 +152,6 @@ Bu yollar gerçek bir iPhone olmadan denendi.
 
 - Ağınızın böyle olup olmadığını **[öğrenin](docs/start/allowed-sites-only.tr.md).**
 - **[Yedek hazırlayın](docs/start/allowed-sites-only.tr.md).** Ağ hâlâ açıkken uygulama, hiçbir şey indirilemeyen gün için çalışan 200 sunucuya kadar kaydeder.
-- **[Kendi giriş sunucunuz](docs/start/own-entry-server.tr.md).** Yedi adım; daha fazla ödeme yapmadan önce adres kontrol edilir.
 
 Böyle bir ağdan çıkış yolu garanti edilemez. Operatöre ve bölgeye bağlıdır, günden güne değişir.
 
@@ -166,9 +160,6 @@ Böyle bir ağdan çıkış yolu garanti edilemez. Operatöre ve bölgeye bağl�
 - **[Uygulamayı internet olmadan aktarın](docs/start/without-internet.tr.md).** USB bellekle, Wi-Fi üzerinden veya ekrandaki kodlarla.
 - **[Parolayla korunan bağlantılar](docs/start/without-internet.tr.md).** Sunucularınız korumalı tek bir dosyada yanınızda gider.
 - **[Telefonu bağlayın](docs/start/phone-iphone.tr.md)**; QR kodu kullanın.
-- **[İnternetinizi paylaşın](docs/start/help-relatives.tr.md).** Yakınınız, belirlediğiniz günlük sınırla bilgisayarınız üzerinden internete çıkar.
-- **[Yabancıların Tor’a erişmesine yardım edin](docs/manual.en.md#open).** Bilgisayarınız seçtiğiniz saatlerde şifreli trafiği aktarır.
-- **[Operatörünüzde neyin çalıştığını bildirin](docs/manual.en.md#open).** Göndermeden önce okuyabileceğiniz, kişisel veri içermeyen bir metin.
 
 ### Proxy’ler
 
@@ -217,15 +208,30 @@ Böyle bir ağdan çıkış yolu garanti edilemez. Operatöre ve bölgeye bağl�
 - **[Her şey sizde kalır](docs/privacy.md).** Bağlantılar, ayarlar ve sonuçlar bilgisayarınızdaki tek bir klasördedir.
 - **[Başka bilgisayara taşıyın](docs/storage.md#move-to-another-computer).** O klasörün bir kopyasını yanınıza alın.
 
+### For experienced people
+
+- **[Kendi sunucunuz veya proxy’niz](docs/start/i-have-a-key.tr.md).** Bağlantılar ve abonelikler: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard ve AmneziaWG.
+- **[Yeni sunucuyu baştan kurun](docs/start/own-server.tr.md).** Debian veya Ubuntu yüklü bir sunucu kiralayın. Uygulama yapılacak değişiklikleri gösterir ve kurulumu tamamlar.
+- **[İnternetinizi paylaşın](docs/start/help-relatives.tr.md).** Yakınınız, belirlediğiniz günlük sınırla bilgisayarınız üzerinden internete çıkar.
+- **[Kendi giriş sunucunuz](docs/start/own-entry-server.tr.md).** Yedi adım; daha fazla ödeme yapmadan önce adres kontrol edilir.
+- **[Tor](docs/start/connect.tr.md).** Bilgisayarınızda Tor Browser gerekir. Tor’u engelleyen ağlar için köprüleri vardır.
+- **[Cloudflare WARP](docs/start/connect.tr.md).** Cloudflare koşullarını kabul edince uygulama sizin için ücretsiz bir bağlantı alır.
+- **[Psiphon](docs/manual.en.md#open).** Zaten kullandığınız Psiphon programını ek bir yol olarak kullanın.
+- **[Başka hiçbir yol işe yaramadığında](docs/manual.en.md#open).** DNS üzerinden tünel veya aramalar için bir sunucu (TURN); deneyimli kullanıcılar için.
+- **[Yabancıların Tor’a erişmesine yardım edin](docs/manual.en.md#open).** Bilgisayarınız seçtiğiniz saatlerde şifreli trafiği aktarır.
+- **[Operatörünüzde neyin çalıştığını bildirin](docs/manual.en.md#open).** Göndermeden önce okuyabileceğiniz, kişisel veri içermeyen bir metin.
+
+Nobody needs any of this to open sites: one button is enough.
+
 ## İhtiyacınıza göre kılavuzlar
 
 Nereden başlayacağınızdan emin değil misiniz? [Dört soruyla doğru sayfaya ulaşın](docs/start/choose.tr.md).
 
-- **Siteleri açın:** [bu bilgisayarda](docs/start/connect.tr.md) · [Android’de](docs/start/phone-android.tr.md) · [iPhone’da](docs/start/phone-iphone.tr.md) · [yapay zekâ hizmetleri](docs/start/ai-services.tr.md) · [Telegram](docs/start/telegram.tr.md) · [tüm bilgisayarda](docs/start/whole-computer.tr.md)
-- **Kendinize ait olanla:** [VPN bağlantısı](docs/start/i-have-a-key.tr.md) · [proxy](docs/start/own-proxy.tr.md) · [sunucu](docs/start/own-server.tr.md)
+- **Open sites:** [on this computer](docs/start/connect.tr.md) · [on Android](docs/start/phone-android.tr.md) · [on an iPhone](docs/start/phone-iphone.tr.md) · [through my own proxy](docs/start/own-proxy.tr.md) · [AI services](docs/start/ai-services.tr.md) · [Telegram](docs/start/telegram.tr.md) · [for the whole computer](docs/start/whole-computer.tr.md)
 - **Proxy’ler:** [ücretsiz olanları bulun](docs/start/find-free-proxies.tr.md) · [üzerlerinden bağlanın](docs/start/free-proxies-vpn.tr.md) · [listeyi kontrol edin](docs/start/check-my-list.tr.md) · [program için tek adres](docs/start/one-address.tr.md) · [betikler, yapay zekâ ajanları, n8n](docs/start/api-mcp-n8n.tr.md)
-- **Birine yardım edin:** [internetinizi paylaşın](docs/start/help-relatives.tr.md) · [uygulamayı internet olmadan aktarın](docs/start/without-internet.tr.md)
+- **Give the app to somebody:** [without internet](docs/start/without-internet.tr.md)
 - **Sorun:** [çalışmıyor](docs/start/it-does-not-work.tr.md) · [bir site açılmıyor](docs/start/site-does-not-open.tr.md) · [yalnızca birkaç site açılıyor](docs/start/allowed-sites-only.tr.md)
+- **For experienced people:** [your own server](docs/start/i-have-a-key.tr.md) · [a new server](docs/start/own-server.tr.md) · [your own entry server](docs/start/own-entry-server.tr.md) · [share your internet](docs/start/help-relatives.tr.md)
 
 [Kullanım kılavuzu](docs/manual.en.md) · [Tüm belgeler](docs/README.md) · [Web sitesi](https://davidvoitenko.github.io/proxy-workbench/)
 

@@ -24,7 +24,7 @@ To darmowy VPN na komputer. Naciśnij jeden przycisk, a aplikacja sama poszuka d
 5. Gdy zobaczysz **Połączono**, otwórz stronę, która wcześniej się nie otwierała.
 6. Gdy skończysz, naciśnij **Rozłącz**.
 
-![Aplikacja jest połączona: duży okrągły przycisk, kraj i prędkość](../assets/screenshots/open/connected.png)
+![Aplikacja jest połączona: duży okrągły przycisk, kraj i prędkość](../assets/screenshots/open/connected.webp)
 
 **Warto wiedzieć.** Darmowe serwery należą do nieznajomych. Ich właściciel widzi, jakie strony otwierasz. Możesz przeglądać strony i oglądać filmy, ale haseł i banku lepiej przez nie nie używać.
 

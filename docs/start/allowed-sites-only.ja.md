@@ -4,7 +4,7 @@ lang: ja
 title: "許可されたサイトしか開けない"
 description: "ネットワークで一部のサイトしか開けないか確認し、試せる方法を調べます。"
 entrance: open
-order: 12
+order: 10
 ---
 
 # 許可されたサイトしか開けない
@@ -28,7 +28,7 @@ order: 12
 5. 自宅の Wi-Fi など、別のネットワークにつないで**接続**を押します。自宅の回線には、この制限がないことがよくあります。
 6. 別のネットワークがない場合は、ここで**接続**を押します。アプリが事前に保存したサーバーを試します。
 
-<!-- screenshot: ../assets/screenshots/open/allowed-check.png | alt: 許可されたサイトの一覧があるかどうかの確認結果 -->
+<img src="../assets/screenshots/open/allowed-check.webp" alt="許可されたサイトの一覧があるかどうかの確認結果" width="440">
 
 パソコンが手元にない場合は、スマホで銀行のサイトは開けるのに `wikipedia.org` と `github.com` が開けなければ、このような制限がある可能性があります。
 

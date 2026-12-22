@@ -26,11 +26,11 @@ Choose **Internet** on the left and look at the big line. It says what is going 
 | **Not yet** | Press **Try again**, then try another Wi-Fi or the hotspot of a phone. |
 | **No internet** | Check the Wi-Fi or the cable. The app cannot help without any internet. |
 
-## Your own server does not answer
+## Your own proxy does not answer
 
 1. Press **All ways and settings**, then **For experienced people** and **My servers**.
-2. Press **Check all**. A server that works shows a number, for example **84 ms**.
-3. All of them say **Does not work**? Ask for a new link, or remove them and press **Connect**: the app looks for free servers.
+2. Press **Check all**. A proxy or a server that works shows a number, for example **84 ms**.
+3. All of them say **Does not work**? Ask the seller for another proxy, or remove them and press **Connect**: the app looks for free servers.
 
 <!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: The list of servers after a check, with times and the mark Does not work -->
 

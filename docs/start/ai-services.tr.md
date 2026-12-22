@@ -4,7 +4,7 @@ lang: tr
 title: "ChatGPT ve diğer yapay zekâ hizmetleri açılmıyor"
 description: "İhtiyacınız olan hizmetleri seçin. Uygulama, gerçekten erişim sağlayan bir yol bulup bağlanır."
 entrance: open
-order: 4
+order: 5
 ---
 
 # ChatGPT ve diğer yapay zekâ hizmetleri açılmıyor
@@ -24,7 +24,7 @@ Bir yapay zekâ hizmeti sayfasını gösterebilir ama ülkenize veya adresinize 
 5. **Bir yol bul ve bağlan** düğmesine basın. Uygulama önce kendi sunucularınızı dener, başkalarının sunucularını kullanmadan önce size sorar.
 6. Seçtiğiniz her hizmette **Çalışıyor** yazana kadar bekleyin. Sonra hizmeti açıp her zamanki gibi oturum açın.
 
-<!-- screenshot: ../assets/screenshots/open/ai-services.png | alt: Yapay zekâ hizmetleri listesi ve denetim sonucu -->
+<img src="../assets/screenshots/open/ai-services.webp" alt="Yapay zekâ hizmetleri listesi ve denetim sonucu" width="440">
 
 ## Sonuçlar ne anlama gelir
 

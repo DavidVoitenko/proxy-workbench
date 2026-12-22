@@ -24,7 +24,7 @@ order: 8
 5. **Bul ve bağlan** düğmesine basın. Uygulama herkese açık listeleri okur ve şu sayım görünür: **Hangileri çalışıyor denetleniyor**.
 6. **Bağlandınız** yazısını görünce siteyi açın.
 
-<!-- screenshot: ../assets/screenshots/open/free-proxies.png | alt: Uygulama, denetlenmiş ücretsiz proxy'leri sayıyor -->
+<img src="../assets/screenshots/open/free-proxies.webp" alt="Uygulama, denetlenmiş ücretsiz proxy'leri sayıyor" width="440">
 
 ## Uygulama neleri denetler
 

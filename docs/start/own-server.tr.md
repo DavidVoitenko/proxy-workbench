@@ -3,8 +3,8 @@ layout: guide
 lang: tr
 title: "Kendi sunucunuzu kurun"
 description: "Küçük bir sunucu kiralayın; uygulama onu yalnızca sizin kullandığınız bir VPN'e dönüştürsün."
-entrance: open
-order: 10
+entrance: expert
+order: 31
 ---
 
 # Kendi sunucunuzu kurun

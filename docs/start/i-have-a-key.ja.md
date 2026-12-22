@@ -3,8 +3,8 @@ layout: guide
 lang: ja
 title: "自分のサーバーやプロキシを使う"
 description: "VPNサービスや知り合い、自分のサーバーから届いたリンクを貼り付けて接続します。"
-entrance: open
-order: 6
+entrance: expert
+order: 30
 ---
 
 # 自分のサーバーやプロキシを使う
@@ -26,7 +26,7 @@ VPNサービスや知り合い、[自分のサーバー](own-server.ja.md)から
 5. **追加して接続**を押します。初回は、不足しているアプリの一部（約20 MB）もダウンロードします。
 6. **接続しました**と表示されたら、さっきまで開かなかったサイトを開きます。
 
-<!-- screenshot: ../assets/screenshots/open/own-server-added.png | alt: リンクを貼り付けた入力欄と「追加して接続」ボタン -->
+<img src="../assets/screenshots/open/own-server-added.webp" alt="リンクを貼り付けた入力欄と「追加して接続」ボタン" width="440">
 
 **知っておいてください。** サーバーの運営者には、あなたが開いたサイトがわかります。信頼できる人やサービスから届いたリンクだけを使ってください。このプロジェクトは何も販売していません。リンクを渡すためにSMSのコードや銀行のパスワードを求める人は詐欺です。
 

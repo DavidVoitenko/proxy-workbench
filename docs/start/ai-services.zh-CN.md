@@ -4,7 +4,7 @@ lang: zh-CN
 title: "ChatGPT 等 AI 服务无法打开"
 description: "选择需要使用的服务。应用会寻找它们确实允许访问的线路，并为您连接。"
 entrance: open
-order: 4
+order: 5
 ---
 
 # ChatGPT 等 AI 服务无法打开
@@ -24,7 +24,7 @@ AI 服务可能打开了页面，却仍然拒绝您所在的地区或当前地�
 5. 点击 **查找线路并连接**。应用会先尝试您的服务器；使用他人的服务器前会征求您的同意。
 6. 等每项所选服务都显示 **可用**，再打开服务并照常登录。
 
-<!-- screenshot: ../assets/screenshots/open/ai-services.png | alt: 显示检测结果的 AI 服务列表 -->
+<img src="../assets/screenshots/open/ai-services.webp" alt="显示检测结果的 AI 服务列表" width="440">
 
 ## 检测结果是什么意思
 

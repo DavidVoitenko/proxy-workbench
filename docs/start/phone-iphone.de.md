@@ -31,7 +31,7 @@ Wir haben keine eigene iPhone-App. Ihr Computer bereitet alles vor, und das iPho
 6. Schalten Sie die Verbindung in der App ein. Das iPhone fragt nach einer VPN-Konfiguration. Tippen Sie auf **Erlauben**.
 7. Öffnen Sie die Webseite, die vorher nicht erreichbar war.
 
-<!-- screenshot: ../assets/screenshots/open/phone-qr.png | alt: Der Computer zeigt einen Code für das iPhone und eine einzugebende Zahl -->
+<img src="../assets/screenshots/open/phone-qr.webp" alt="Der Computer zeigt einen Code für das iPhone und eine einzugebende Zahl" width="440">
 
 Danach funktioniert das Handy ohne Computer. Über den Code kann man auf Ihren Server zugreifen. Zeigen Sie ihn deshalb keinen fremden Menschen.
 

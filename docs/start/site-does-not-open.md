@@ -4,7 +4,7 @@ lang: en
 title: "A site or messenger does not open"
 description: "Type the address, find out what gets in the way and get one button that can help."
 entrance: open
-order: 11
+order: 9
 ---
 
 # A site or messenger does not open
@@ -24,7 +24,7 @@ Type the address. The app finds out what gets in the way and offers one button t
 5. Press the large green button under it, for example **Open through a server**.
 6. Reload the page of the site.
 
-<!-- screenshot: ../assets/screenshots/open/why-result.png | alt: The reason why a site does not open and a green button that can help -->
+<img src="../assets/screenshots/open/why-result.webp" alt="The reason why a site does not open and a green button that can help" width="440">
 
 ## Which button you may see
 

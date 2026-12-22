@@ -3,8 +3,8 @@ layout: guide
 lang: it
 title: "Un tuo server d’ingresso per le reti con siti consentiti"
 description: "Verifica un indirizzo prima di pagare altri server, poi collegane due per creare una via d’uscita."
-entrance: open
-order: 13
+entrance: expert
+order: 32
 ---
 
 # Un tuo server d’ingresso per le reti con siti consentiti

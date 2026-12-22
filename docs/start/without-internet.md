@@ -4,7 +4,7 @@ lang: en
 title: "Pass the app on without internet"
 description: "Give the app and your servers to someone near you: over Wi-Fi, with codes or on a USB stick."
 entrance: open
-order: 15
+order: 11
 ---
 
 # Pass the app on without internet
@@ -26,7 +26,7 @@ The other person cannot open the download page. Give them the app and working se
 5. The other person connects to the same Wi-Fi, points the camera at the code and types the number.
 6. They download the app from that page and open it.
 
-<!-- screenshot: ../assets/screenshots/open/handoff-page.png | alt: A code and a number for the other device -->
+<img src="../assets/screenshots/open/handoff-page.webp" alt="A code and a number for the other device" width="440">
 
 From an Android phone it is shorter: tap **More**, then **Share the app** and **Share over Wi-Fi**. The Wi-Fi does not need internet, the hotspot of a phone is enough.
 

@@ -4,7 +4,7 @@ lang: zh-CN
 title: "在电脑上恢复 Telegram"
 description: "应用运行时，无需服务器或账户即可恢复 Telegram 消息。"
 entrance: open
-order: 5
+order: 6
 ---
 
 # 在电脑上恢复 Telegram
@@ -24,7 +24,7 @@ order: 5
 5. Telegram 会显示一个代理服务器小窗口，地址是 `127.0.0.1`。这是您自己的电脑。点击 **连接代理**。
 6. 几秒后，聊天内容就会开始更新。
 
-<!-- screenshot: ../assets/screenshots/open/telegram-on.png | alt: Telegram 已开启，显示“在 Telegram 中打开”按钮 -->
+<img src="../assets/screenshots/open/telegram-on.webp" alt="Telegram 已开启，显示“在 Telegram 中打开”按钮" width="440">
 
 **请留意。** Proxy Workbench 绝不会向您索要 Telegram 账户的验证码或密码。
 

@@ -4,7 +4,7 @@ lang: fr
 title: "Un site ou une messagerie ne s’ouvre pas"
 description: "Saisissez l’adresse pour comprendre le problème et trouver un bouton qui peut aider."
 entrance: open
-order: 11
+order: 9
 ---
 
 # Un site ou une messagerie ne s’ouvre pas
@@ -24,7 +24,7 @@ Saisissez l’adresse. L’application cherche ce qui bloque le site et propose 
 5. Appuyez sur le gros bouton vert qui apparaît dessous, par exemple **Ouvrir via Workbench**.
 6. Rechargez la page du site.
 
-<!-- screenshot: ../assets/screenshots/open/why-result.png | alt: La raison pour laquelle un site ne s’ouvre pas et un bouton vert qui peut aider -->
+<img src="../assets/screenshots/open/why-result.webp" alt="La raison pour laquelle un site ne s’ouvre pas et un bouton vert qui peut aider" width="440">
 
 ## Les boutons que vous pouvez voir
 

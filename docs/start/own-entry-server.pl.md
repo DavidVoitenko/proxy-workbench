@@ -3,8 +3,8 @@ layout: guide
 lang: pl
 title: "Własny serwer wejściowy w sieci z dozwolonymi stronami"
 description: "Sprawdź adres, zanim zapłacisz za resztę, a potem połącz dwa serwery w jedną drogę do internetu."
-entrance: open
-order: 13
+entrance: expert
+order: 32
 ---
 
 # Własny serwer wejściowy w sieci z dozwolonymi stronami

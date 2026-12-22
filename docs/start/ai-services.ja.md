@@ -4,7 +4,7 @@ lang: ja
 title: "ChatGPT などの AI サービスが開かない"
 description: "使いたいサービスを選ぶと、アプリが利用できる接続先を探して接続します。"
 entrance: open
-order: 4
+order: 5
 ---
 
 # ChatGPT などの AI サービスが開かない
@@ -24,7 +24,7 @@ AI サービスのページが表示されても、国や接続元のアドレ�
 5. **方法を探して接続**を押します。まず自分のサーバーを試し、ほかの人のサーバーを使う前には確認します。
 6. 選んだサービスすべてに**使えます**と表示されるまで待ちます。その後、サービスを開いていつもどおりサインインします。
 
-<!-- screenshot: ../assets/screenshots/open/ai-services.png | alt: AI サービスの一覧と確認結果 -->
+<img src="../assets/screenshots/open/ai-services.webp" alt="AI サービスの一覧と確認結果" width="440">
 
 ## 結果の見方
 

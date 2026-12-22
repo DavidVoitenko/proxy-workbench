@@ -12,11 +12,12 @@
 
 ## New in 4.0.0
 
-- **Open blocked sites.** The new **Open internet** tab: paste a key, press **Connect**. The app picks a working server and moves to another one if it dies. [Start here](start/i-have-a-key.md).
-- **No key?** Open a site or Telegram without a server, accept an invitation from someone close, use Tor or public servers. [What to choose](start/no-key.md).
-- **Your own server** with one command, and a step-by-step helper for networks where only allowed sites open. [Set up a server](start/own-server.md).
-- **Share it:** connect a phone, share your internet with a relative, hand over the app and keys without internet.
+- **Open blocked sites.** On the new page **Internet**, press **Connect**. The app finds a free server by itself and moves to another one if it dies. [Start here](start/connect.md).
+- **Your own proxy.** Press **I have my own proxy**, paste the line from the seller and press **Check and connect**. [How to do it](start/own-proxy.md).
+- **Phones:** an app for Android with the same button, and three ways for an iPhone. [Android](start/phone-android.md) · [iPhone](start/phone-iphone.md).
+- **Pass the app on** without internet. [How to do it](start/without-internet.md).
 - **Rotating gateway:** change the exit automatically when a site refuses, export to antidetect browsers, a proxy with many IPv6 addresses of your server.
+- **For experienced people:** [your own server](start/i-have-a-key.md), [setting one up](start/own-server.md), [sharing your internet](start/help-relatives.md), Tor, Cloudflare WARP and tunnels.
 - **Fixed:** protection of banking and mail sites in the Docker gateway, the system proxy on macOS and Windows, several Windows failures.
 
 The new part was tested with a real core, a real Ubuntu and the real Tor network. Nobody has yet tried it in a network with real blocking or on a physical phone.

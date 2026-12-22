@@ -4,14 +4,14 @@ lang: en
 title: "Connect through my own proxy"
 description: "Paste what the seller sent. The app checks the proxy on your sites and connects."
 entrance: open
-order: 7
+order: 4
 ---
 
 # Connect through my own proxy
 
 [Русский](own-proxy.ru.md)
 
-You bought a proxy or got one from work. You do not have to turn the seller’s message into anything: the app reads a line, a table, a letter with “Login: … Password: …” and a Telegram link.
+You bought a proxy: the seller sent an address, a port, a login and a password. You do not have to turn the seller’s message into anything: the app reads a line, a table, a letter with “Login: … Password: …” and a Telegram link.
 
 **The button you need: Check and connect**
 
@@ -23,12 +23,12 @@ You bought a proxy or got one from work. You do not have to turn the seller’s 
 4. Press **Check and connect**. The app finds out the kind of the proxy, checks that sites open through it and connects.
 5. When you see **You are connected**, look at the country. The app tells you when it is not the one the seller promised.
 
-<!-- screenshot: ../assets/screenshots/open/own-proxy-checked.png | alt: A pasted proxy after the check, with its country and response time -->
+<img src="../assets/screenshots/open/own-proxy-checked.webp" alt="The message of the seller in the field, under it the button Check and connect" width="440">
 
 ## On a phone
 
 - **Android:** in [Workbench VPN](phone-android.md), tap **More**, then **My own proxy**. Paste the line and tap **Check and connect**.
-- **iPhone:** add the proxy on the computer, then [pass it on with a code](phone-iphone.md#1-with-my-own-server).
+- **iPhone:** add the proxy on the computer, then [pass it on with a code](phone-iphone.md#3-with-my-own-proxy).
 
 ## One address or many
 

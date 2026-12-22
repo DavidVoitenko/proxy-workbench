@@ -1,19 +1,19 @@
 ---
 layout: guide
 lang: en
-title: "Use my own server or proxy"
-description: "Paste the link from your VPN service, a friend or your own server and connect."
-entrance: open
-order: 6
+title: "For experienced people: connect your own server"
+description: "Paste the link of your own server, VLESS, Shadowsocks, Trojan and others, and connect."
+entrance: expert
+order: 30
 ---
 
-# Use my own server or proxy
+# For experienced people: connect your own server
 
 [Русский](i-have-a-key.ru.md)
 
-This is optional: the app finds free servers without it. A server of your own is steadier and safer, because you know who runs it.
+You do not need this to open sites: [one button](connect.md) finds free servers by itself. You bought a VPN? Then use the app of that VPN. This page is for people who run a server.
 
-You get a line of text from a VPN service, from a friend or from [your own server](own-server.md). It starts with `vless://`, `ss://`, `trojan://` or something similar. Some people call it a key. A link that starts with `https://` may bring several servers at once.
+A server gives you a link that starts with `vless://`, `vmess://`, `ss://`, `trojan://`, `hysteria2://`, `tuic://`, `anytls://` or `wireguard://`. A link that starts with `https://` can bring several servers at once. No server yet? [The app sets one up](own-server.md).
 
 **The button you need: Check and connect**
 
@@ -21,26 +21,26 @@ You get a line of text from a VPN service, from a friend or from [your own serve
 
 1. Copy the whole line, from the first letter to the last.
 2. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
-3. Press **I have my own proxy**. The field that opens takes links of a VPN too.
+3. Press **I have my own proxy**. The field that opens takes links of a server too.
 4. Paste the line. The app says what it recognized.
 5. Press **Check and connect**. The first time, the app also downloads a missing part of its own, about 20 MB.
 6. When you see **You are connected**, open the site that did not open before.
 
-<!-- screenshot: ../assets/screenshots/open/own-server-added.png | alt: The field with a pasted link and the button Check and connect -->
+<img src="../assets/screenshots/open/own-server-added.webp" alt="The field with a pasted link and the button Check and connect" width="440">
 
-**One thing to know.** The owner of the server sees which sites you open, so use links only from people and services you trust. This project sells nothing. Nobody needs a code from an SMS or the password of your bank to give you a link: whoever asks is a scammer.
+**One thing to know.** The hosting company of your server sees where its traffic goes. The link opens your server: keep it to yourself.
 
 ## Several servers
 
 - Paste as many as you like. The app takes the fastest and moves on when one fails.
 - Your own servers always come before free ones.
-- A paid VPN shows how much traffic is left and when it ends, if the seller sends that.
+- An `https://` link also shows how much traffic is left and when it ends, if the server sends that.
 - Want to move them to a phone? See [Android](phone-android.md) and [iPhone](phone-iphone.md).
 
 ## If it did not work
 
 - **The app does not recognize the line.** A part is missing. Copy it again.
-- **It is a file or a picture with a square code.** On an Android phone, tap **More**, then **My own proxy** and **Scan a QR code**. On a computer, ask for the link as text. A file whose name ends with `.pwopen` opens in the same place: press **What else fits**, then **Open the file**.
-- **No server answered.** The server is off or blocked here. Ask the seller or your friend for another link.
-- **The server refused you.** The link is out of date or not paid. Ask for a new one.
+- **It is a file or a picture with a square code.** On an Android phone, tap **More**, then **My own proxy** and **Scan a QR code**. On a computer, paste the link as text. A file whose name ends with `.pwopen` opens in the same place: press **What else fits**, then **Open the file**.
+- **No server answered.** The server is off or blocked here. Check it in the panel of the hosting company, or [set it up again](own-server.md).
+- **The server refused you.** The link is out of date. Take a new one from the server.
 - **You have a proxy with a login and password.** See [My own proxy](own-proxy.md).

@@ -4,7 +4,7 @@ lang: de
 title: "Über meinen eigenen Proxy verbinden"
 description: "Fügen Sie die Angaben des Anbieters ein. Die App prüft den Proxy für Ihre Webseiten und verbindet Sie."
 entrance: open
-order: 7
+order: 4
 ---
 
 # Über meinen eigenen Proxy verbinden
@@ -23,7 +23,7 @@ Sie haben einen Proxy gekauft oder bei der Arbeit erhalten. Sie müssen die Nach
 4. Drücken Sie **Hinzufügen und verbinden**. Die App erkennt den Proxy-Typ, prüft, ob sich Webseiten damit öffnen lassen, und verbindet Sie.
 5. Sobald **Verbunden** angezeigt wird, sehen Sie sich das Land an. Die App weist Sie darauf hin, wenn es nicht dem versprochenen Land entspricht.
 
-<!-- screenshot: ../assets/screenshots/open/own-proxy-checked.png | alt: Eingefügter Proxy nach der Prüfung mit Land und Antwortzeit -->
+<img src="../assets/screenshots/open/own-proxy-checked.webp" alt="Eingefügter Proxy nach der Prüfung mit Land und Antwortzeit" width="440">
 
 ## Auf dem Handy
 

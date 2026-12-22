@@ -4,7 +4,7 @@ lang: zh-CN
 title: "选择哪些连接通过 VPN"
 description: "让整台电脑或只有浏览器使用 VPN，也可以选择所有网站或部分网站。"
 entrance: open
-order: 9
+order: 7
 ---
 
 # 选择哪些连接通过 VPN
@@ -23,7 +23,7 @@ order: 9
 4. 系统会询问是否允许更改设置。Mac 或 Linux 上输入您的密码；Windows 上点击 **是**。这是系统自己的窗口，应用看不到您的密码。
 5. 等待开关下方出现 **所有浏览器和应用**。
 
-<!-- screenshot: ../assets/screenshots/open/whole-computer.png | alt: “整台电脑”开关已打开，下方显示“所有浏览器和应用” -->
+![“整台电脑”开关已打开，下方显示“所有浏览器和应用”](../assets/screenshots/open/whole-computer.webp)
 
 关掉开关后，VPN 会继续为浏览器和大多数程序提供连接。应用不会把东西安装到系统中，因此每次重启应用后都要重新授权。
 

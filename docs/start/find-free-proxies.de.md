@@ -26,7 +26,7 @@ Ein Proxy ist der Computer einer anderen Person. Er leitet Ihre Anfragen weiter.
 5. Klicken Sie auf **Kopieren**. Die funktionierenden Adressen stehen jetzt einzeln in der Zwischenablage.
 6. Fügen Sie eine Adresse in die Proxy-Einstellungen Ihres Programms ein. Oder lassen Sie die App zwischen ihnen wechseln: [Eine Adresse für mein Programm](one-address.de.md).
 
-![Der Schnellstart hat funktionierende Proxys gefunden](../assets/screenshots/open/quick-start-found.png)
+![Der Schnellstart hat funktionierende Proxys gefunden](../assets/screenshots/open/quick-start-found.webp)
 
 **Gut zu wissen.** Kostenlose Proxys werden von Fremden betrieben. Geben Sie darüber niemals Passwörter ein und öffnen Sie nicht Ihre Bank.
 

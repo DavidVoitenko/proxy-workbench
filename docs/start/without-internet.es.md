@@ -4,7 +4,7 @@ lang: es
 title: "Pase la aplicación sin internet"
 description: "Lleve la aplicación y sus servidores a otra persona: por Wi-Fi, con códigos o en una memoria USB."
 entrance: open
-order: 15
+order: 11
 ---
 
 # Pase la aplicación sin internet
@@ -26,7 +26,7 @@ La otra persona no puede abrir la página de descarga. Llévele la aplicación y
 5. La otra persona se conecta a la misma red Wi-Fi, apunta la cámara al código y escribe el número.
 6. Descarga la aplicación desde esa página y la abre.
 
-<!-- screenshot: ../assets/screenshots/open/handoff-page.png | alt: Código y número para el otro dispositivo -->
+<img src="../assets/screenshots/open/handoff-page.webp" alt="Código y número para el otro dispositivo" width="440">
 
 Desde un teléfono Android es más sencillo: pulse **Más** y después **Compartir con alguien cercano**. El Wi-Fi no necesita internet; basta con el punto de acceso de un teléfono.
 

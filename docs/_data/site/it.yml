@@ -77,9 +77,9 @@ open:
     heading: "Per quello che ti serve"
     items:
       - id: own
-        title: "Hai una VPN o un proxy tuo"
-        text: "Incolla il link del tuo servizio VPN, di una persona che conosci o del venditore del proxy. L’app lo verifica e si connette. Puoi aggiungerne più di uno: sceglie il più veloce."
-        path: start/i-have-a-key
+        title: "You have bought a proxy"
+        text: "Press **I have my own proxy**, paste the line from the seller and press **Check and connect**. The app finds out the kind of the proxy and checks that sites open through it. Several at once are fine: it takes the fastest."
+        path: start/own-proxy
       - id: ai
         title: "Un servizio di IA non ti fa entrare"
         text: "Seleziona ChatGPT, Claude, Gemini o un altro servizio. L’app chiede a ciascuno se accetta il tuo indirizzo e ne cerca uno che va bene."
@@ -92,10 +92,11 @@ open:
         title: "Tutti i programmi, non solo il browser"
         text: "Attiva **Tutto il computer**. Puoi scegliere anche solo alcuni siti o lasciare fuori la banca."
         path: start/whole-computer
-      - id: own-server
-        title: "Puoi pagare un piccolo server"
-        text: "Noleggia un piccolo server con Debian o Ubuntu. L’app mostra ogni modifica e configura il server. Non lo condividi con sconosciuti. Dovrai usare il terminale una volta."
-        path: start/own-server
+      - id: phone
+        title: "Ti serve sul telefono"
+        text: "Android ha la sua app con lo stesso pulsante. Su iPhone ci sono tre modi: con un server tuo, senza server o senza app, sulla stessa rete Wi-Fi. Nessuno li ha ancora provati su telefoni veri."
+        path: start/phone-android
+        also: start/phone-iphone
       - id: free-proxies
         title: "Vuoi usare proxy gratuiti come VPN"
         text: "L’app li trova, verifica che i tuoi siti si aprano tramite loro e poi si connette."
@@ -104,19 +105,24 @@ open:
         title: "Si aprono solo pochi siti consentiti"
         text: "Prima verifica che sia davvero così: c’è un pulsante apposta. Spesso aiuta un’altra rete. L’app tiene anche alcuni server di riserva per quel giorno, ma nessuno può garantire che funzionino."
         path: start/allowed-sites-only
-      - id: phone
-        title: "Ti serve sul telefono"
-        text: "Android ha la sua app con lo stesso pulsante. Su iPhone ci sono tre modi: con un server tuo, senza server o senza app, sulla stessa rete Wi-Fi. Nessuno li ha ancora provati su telefoni veri."
-        path: start/phone-android
-        also: start/phone-iphone
-      - id: help
-        title: "Vivi all’estero e vuoi aiutare"
-        text: "Un familiare va su internet attraverso il computer di casa tua, finché è acceso. Funziona solo se il tuo provider permette ad altri di raggiungere il tuo computer, e l’app lo controlla. Fallo solo per persone di cui ti fidi: visto da fuori, sembra che quei siti li abbia aperti tu."
-        path: start/help-relatives
       - id: offline
         title: "L’altra persona non può scaricare niente"
         text: "Passagli l’app tramite Wi-Fi senza internet o con una chiavetta USB. Puoi includere server funzionanti protetti da password."
         path: start/without-internet
+  experts:
+    items:
+      - id: links
+        title: "You run a server"
+        text: "Paste its link: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard or a subscription."
+        path: start/i-have-a-key
+      - id: own-server
+        title: "Puoi pagare un piccolo server"
+        text: "Noleggia un piccolo server con Debian o Ubuntu. L’app mostra ogni modifica e configura il server. Non lo condividi con sconosciuti. Dovrai usare il terminale una volta."
+        path: start/own-server
+      - id: help
+        title: "Vivi all’estero e vuoi aiutare"
+        text: "Un familiare va su internet attraverso il computer di casa tua, finché è acceso. Funziona solo se il tuo provider permette ad altri di raggiungere il tuo computer, e l’app lo controlla. Fallo solo per persone di cui ti fidi: visto da fuori, sembra che quei siti li abbia aperti tu."
+        path: start/help-relatives
   why:
     heading: "Scopri perché un sito non si apre"
     text: "Scrivi l’indirizzo del sito. L’app controlla ogni passaggio per arrivarci e ti dice la causa probabile."
@@ -147,10 +153,14 @@ open:
         sees: "Uno sconosciuto. Non inserire password e non aprire la banca."
         hides: "No, vedono quello del server"
         price: "Gratis"
-      - way: "VPN o proxy a pagamento"
-        sees: "Il venditore"
+      - way: "Your own proxy"
+        sees: "The seller and your provider"
         hides: "No, vedono quello del server"
         price: "Il prezzo chiesto dal venditore"
+      - way: "Senza server"
+        sees: "Il tuo provider, come prima"
+        hides: "Sì"
+        price: "Gratis"
       - way: "Il tuo server"
         sees: "Tu. L’azienda di hosting sa chi lo noleggia e vede dove va il suo traffico."
         hides: "No, vedono quello del server"
@@ -166,10 +176,6 @@ open:
       - way: "Cloudflare WARP"
         sees: "Cloudflare"
         hides: "No, vedono un indirizzo di Cloudflare più o meno della tua stessa zona"
-        price: "Gratis"
-      - way: "Senza server"
-        sees: "Il tuo provider, come prima"
-        hides: "Sì"
         price: "Gratis"
     note: "Un indirizzo IP è il numero della tua connessione. Indica il tuo operatore e più o meno la tua città, non la via o casa tua."
   stuck:

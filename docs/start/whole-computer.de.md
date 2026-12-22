@@ -4,7 +4,7 @@ lang: de
 title: "Festlegen, was durch das VPN läuft"
 description: "Der ganze Computer oder nur der Browser, alle Webseiten oder nur einige."
 entrance: open
-order: 9
+order: 7
 ---
 
 # Festlegen, was durch das VPN läuft
@@ -23,7 +23,7 @@ Zu Beginn schützt das VPN den Browser und die meisten Programme. Manche Program
 4. Das System fragt nach Ihrer Zustimmung. Geben Sie auf einem Mac oder unter Linux Ihr Passwort ein. Unter Windows drücken Sie **Ja**. Das Fenster gehört zum System; die App sieht Ihr Passwort nicht.
 5. Warten Sie, bis unter dem Schalter **Alle Browser und Apps** steht.
 
-<!-- screenshot: ../assets/screenshots/open/whole-computer.png | alt: Der Schalter Ganzer Computer ist eingeschaltet. Darunter steht Alle Browser und Apps. -->
+![Der Schalter Ganzer Computer ist eingeschaltet. Darunter steht Alle Browser und Apps.](../assets/screenshots/open/whole-computer.webp)
 
 Schalten Sie den Schalter aus, nutzt das VPN wieder nur den Browser und die meisten Programme. Es wird nichts im System installiert. Deshalb fragt es nach einem Neustart der App erneut nach Ihrer Zustimmung.
 

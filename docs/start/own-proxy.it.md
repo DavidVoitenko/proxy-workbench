@@ -4,7 +4,7 @@ lang: it
 title: "Connettiti tramite il tuo proxy"
 description: "Incolla quello che ti ha mandato il venditore. L’app prova il proxy sui tuoi siti e si connette."
 entrance: open
-order: 7
+order: 4
 ---
 
 # Connettiti tramite il tuo proxy
@@ -23,7 +23,7 @@ Hai comprato un proxy o te ne hanno dato uno al lavoro. Non serve trasformare il
 4. Premi **Aggiungi e connetti**. L’app riconosce il tipo di proxy, controlla se apre i siti e si connette.
 5. Quando vedi **Connesso**, controlla il paese. L’app ti avvisa se non è quello promesso dal venditore.
 
-<!-- screenshot: ../assets/screenshots/open/own-proxy-checked.png | alt: Un proxy incollato dopo il controllo, con il paese e il tempo di risposta -->
+<img src="../assets/screenshots/open/own-proxy-checked.webp" alt="Un proxy incollato dopo il controllo, con il paese e il tempo di risposta" width="440">
 
 ## Su un telefono
 

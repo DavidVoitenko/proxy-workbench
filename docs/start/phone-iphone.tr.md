@@ -31,7 +31,7 @@ Kendi iPhone uygulamamız yok. Her şeyi bilgisayarınız hazırlar, iPhone da b
 6. Uygulamada bağlantıyı açın. iPhone VPN ayarına izin isteyince **İzin ver** düğmesine dokunun.
 7. Daha önce açılmayan siteyi açın.
 
-<!-- screenshot: ../assets/screenshots/open/phone-qr.png | alt: Bilgisayarda iPhone için bir kod ve yazılacak numara görünüyor -->
+<img src="../assets/screenshots/open/phone-qr.webp" alt="Bilgisayarda iPhone için bir kod ve yazılacak numara görünüyor" width="440">
 
 Bundan sonra telefon bilgisayar olmadan çalışır. Kod sunucunuzu açar, bu nedenle kodu yabancılara göstermeyin.
 

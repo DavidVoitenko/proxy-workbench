@@ -24,7 +24,7 @@ Esta VPN gratuita es para su ordenador. Pulse un botón y la aplicación buscar�
 5. Cuando aparezca **Conectado. Ya puedes abrir sitios**, abra el sitio que antes no se abría.
 6. Cuando termine, pulse **Desconectar**.
 
-![La aplicación está conectada: botón redondo grande, país y velocidad](../assets/screenshots/open/connected.png)
+![La aplicación está conectada: botón redondo grande, país y velocidad](../assets/screenshots/open/connected.webp)
 
 **Tenga en cuenta.** Los servidores gratuitos pertenecen a desconocidos, y sus dueños pueden ver qué sitios abre. Puede usarlos para visitar sitios y ver vídeos; es mejor no usarlos para contraseñas ni para el banco.
 

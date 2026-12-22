@@ -4,7 +4,7 @@ lang: fr
 title: "Transmettre l’application sans internet"
 description: "Apportez l’application et vos serveurs à un proche : par Wi-Fi, avec des codes ou sur une clé USB."
 entrance: open
-order: 15
+order: 11
 ---
 
 # Transmettre l’application sans internet
@@ -26,7 +26,7 @@ L’autre personne ne peut pas ouvrir la page de téléchargement. Donnez-lui l�
 5. L’autre personne se connecte au même Wi-Fi, pointe l’appareil photo vers le code et saisit le numéro.
 6. Elle télécharge l’application depuis cette page et l’ouvre.
 
-<!-- screenshot: ../assets/screenshots/open/handoff-page.png | alt: Un code et un numéro à saisir sur l’autre appareil -->
+<img src="../assets/screenshots/open/handoff-page.webp" alt="Un code et un numéro à saisir sur l’autre appareil" width="440">
 
 C’est plus rapide depuis un téléphone Android : touchez **Plus**, puis **Partager avec un proche**. Le Wi-Fi n’a pas besoin d’internet : le point d’accès d’un téléphone suffit.
 

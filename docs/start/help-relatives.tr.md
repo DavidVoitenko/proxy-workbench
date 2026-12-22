@@ -3,8 +3,8 @@ layout: guide
 lang: tr
 title: "İnternetinizi yakınınızla paylaşın"
 description: "Sitelerin serbestçe açıldığı bir yerde yaşıyorsunuz. Yakınınız, bilgisayarınız açıkken onun üzerinden internete bağlansın."
-entrance: open
-order: 14
+entrance: expert
+order: 33
 ---
 
 # İnternetinizi yakınınızla paylaşın
@@ -27,7 +27,7 @@ Siz sitelerin serbestçe açıldığı bir yerde yaşıyorsunuz, yakınınız is
 6. Windows veya macOS gelen bağlantılara izin vermenizi ister. İzin verin.
 7. **Daveti kopyala** düğmesine basın ve yalnızca bu kişiye, orada kesin çalışan bir yolla (örneğin e-postayla) gönderin.
 
-<!-- screenshot: ../assets/screenshots/open/help-sharing.png | alt: Paylaşım açık; Daveti kopyala ve Paylaşımı durdur düğmeleri görünüyor -->
+<img src="../assets/screenshots/open/help-sharing.webp" alt="Paylaşım açık; Daveti kopyala ve Paylaşımı durdur düğmeleri görünüyor" width="440">
 
 Daveti grup sohbetinde paylaşmayın; davete sahip olan herkes internetinizi kullanabilir. Bilgisayarınızın uykuya geçmesine izin vermeyin. Paylaşımı bitirmek için **Paylaşımı durdur** düğmesine basın.
 

@@ -3,8 +3,8 @@ layout: guide
 lang: pt
 title: "Configure seu próprio servidor"
 description: "Alugue um servidor pequeno e o aplicativo transforma-o numa VPN só sua."
-entrance: open
-order: 10
+entrance: expert
+order: 31
 ---
 
 # Configure seu próprio servidor

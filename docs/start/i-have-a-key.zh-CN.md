@@ -3,8 +3,8 @@ layout: guide
 lang: zh-CN
 title: "使用自己的服务器或代理"
 description: "粘贴 VPN 服务、朋友或您自己的服务器发来的链接，然后连接。"
-entrance: open
-order: 6
+entrance: expert
+order: 30
 ---
 
 # 使用自己的服务器或代理
@@ -26,7 +26,7 @@ VPN 服务、朋友或[您自己的服务器](own-server.zh-CN.md)会发给您�
 5. 点击 **添加并连接**。第一次使用时，应用还会下载一个缺少的组件，大约 20 MB。
 6. 看到 **已连接** 后，打开之前打不开的网站。
 
-<!-- screenshot: ../assets/screenshots/open/own-server-added.png | alt: 输入框中已粘贴链接，旁边有“添加并连接”按钮 -->
+<img src="../assets/screenshots/open/own-server-added.webp" alt="输入框中已粘贴链接，旁边有“添加并连接”按钮" width="440">
 
 **请留意：**服务器主人能看到您访问了哪些网站，只使用您信任的人或服务发来的链接。本项目不出售任何东西。给您链接不需要短信验证码或银行密码；向您索要这些的人是骗子。
 

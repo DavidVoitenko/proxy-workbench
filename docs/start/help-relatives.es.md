@@ -3,8 +3,8 @@ layout: guide
 lang: es
 title: "Comparta su internet con alguien cercano"
 description: "Usted vive donde los sitios se abren libremente. Permita que un familiar se conecte a través de su ordenador."
-entrance: open
-order: 14
+entrance: expert
+order: 33
 ---
 
 # Comparta su internet con alguien cercano
@@ -27,7 +27,7 @@ Usted vive donde los sitios se abren libremente, pero alguien cercano no. Esa pe
 6. Windows o macOS le preguntará si permite las conexiones entrantes. Acepte.
 7. Pulse **Copiar invitación** y envíesela solo a esa persona por un medio que seguro funcione allí, por ejemplo, el correo electrónico.
 
-<!-- screenshot: ../assets/screenshots/open/help-sharing.png | alt: Se está compartiendo internet y se ven los botones Copiar invitación y Dejar de compartir -->
+<img src="../assets/screenshots/open/help-sharing.webp" alt="Se está compartiendo internet y se ven los botones Copiar invitación y Dejar de compartir" width="440">
 
 No publique nunca la invitación en un chat de grupo: cualquiera que la tenga podrá usar su internet. Evite que el ordenador entre en suspensión. Para terminar, pulse **Dejar de compartir**.
 

@@ -4,7 +4,7 @@ lang: fr
 title: "Choisir ce qui passe par le VPN"
 description: "Tout l’ordinateur ou seulement le navigateur, tous les sites ou seulement certains."
 entrance: open
-order: 9
+order: 7
 ---
 
 # Choisir ce qui passe par le VPN
@@ -23,7 +23,7 @@ Au départ, le VPN protège le navigateur et la plupart des programmes. Certains
 4. Le système demande votre autorisation. Sur Mac ou Linux, saisissez votre mot de passe ; sous Windows, appuyez sur **Oui**. Cette fenêtre appartient au système : l’application ne voit pas votre mot de passe.
 5. Attendez que **Tous les navigateurs et les applications** apparaisse sous le bouton.
 
-<!-- screenshot: ../assets/screenshots/open/whole-computer.png | alt: Le bouton Tout l’ordinateur est activé et le texte Tous les navigateurs et les applications apparaît dessous -->
+![Le bouton Tout l’ordinateur est activé et le texte Tous les navigateurs et les applications apparaît dessous](../assets/screenshots/open/whole-computer.webp)
 
 Désactivez le bouton pour que le VPN protège de nouveau seulement le navigateur et la plupart des programmes. Rien n’est installé dans le système : après avoir relancé l’application, vous devrez donc redonner votre autorisation.
 

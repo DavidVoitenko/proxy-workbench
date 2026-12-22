@@ -4,7 +4,7 @@ lang: en
 title: "Only approved sites open"
 description: "Find out whether your network lets only some sites through, and what you can still try."
 entrance: open
-order: 12
+order: 10
 ---
 
 # Only approved sites open
@@ -29,7 +29,7 @@ Some networks open only sites from an approved list, for example banks, governme
 5. Connect to another network, for example home Wi-Fi, and press **Connect**. Home internet often has no such list.
 6. No other network? Press **Connect** right here. The app tries the servers it saved in advance.
 
-<!-- screenshot: ../assets/screenshots/open/allowed-check.png | alt: The answer to the check for a list of allowed sites -->
+<img src="../assets/screenshots/open/allowed-check.webp" alt="The answer to the check for a list of allowed sites" width="440">
 
 No computer at hand? If your bank opens on the phone, but `wikipedia.org` and `github.com` do not, it looks like such a list.
 

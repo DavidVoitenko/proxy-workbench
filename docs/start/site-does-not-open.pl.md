@@ -4,7 +4,7 @@ lang: pl
 title: "Nie otwiera się strona ani komunikator"
 description: "Wpisz adres, sprawdź, co przeszkadza, i poznaj jeden przycisk, który może pomóc."
 entrance: open
-order: 11
+order: 9
 ---
 
 # Nie otwiera się strona ani komunikator
@@ -24,7 +24,7 @@ Wpisz adres. Aplikacja ustali, co przeszkadza, i zaproponuje jeden przycisk, kt�
 5. Naciśnij duży zielony przycisk pod informacją, na przykład **Otwórz przez Workbench**.
 6. Odśwież stronę.
 
-<!-- screenshot: ../assets/screenshots/open/why-result.png | alt: Powód, dla którego strona się nie otwiera, i zielony przycisk, który może pomóc -->
+<img src="../assets/screenshots/open/why-result.webp" alt="Powód, dla którego strona się nie otwiera, i zielony przycisk, który może pomóc" width="440">
 
 ## Jaki przycisk może się pojawić
 

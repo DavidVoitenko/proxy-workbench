@@ -3,15 +3,15 @@ layout: guide
 lang: en
 title: "Share your internet with someone close"
 description: "You live where sites open freely. Let a relative go online through your computer."
-entrance: open
-order: 14
+entrance: expert
+order: 33
 ---
 
 # Share your internet with someone close
 
 [Русский](help-relatives.ru.md)
 
-You live where sites open freely, and somebody close to you does not. They go online through your home computer while it is on, the app is running and sharing is switched on. It is free. It works only if your provider lets others reach your computer: the app checks that when you start.
+For experienced people. You live where sites open freely, and somebody close to you does not. They go online through your home computer while it is on, the app is running and sharing is switched on. It is free. It works only if your provider lets others reach your computer: the app checks that when you start.
 
 > **Everything your guest does online will look as if you did it.** Your provider sees which sites the guest opens. Share only with people you trust, and check that your provider allows it.
 
@@ -27,16 +27,17 @@ You live where sites open freely, and somebody close to you does not. They go on
 6. Windows or macOS asks whether to allow incoming connections. Agree.
 7. Press **Copy invitation** and send it to this person only, by something that surely works there, for example email.
 
-<!-- screenshot: ../assets/screenshots/open/help-sharing.png | alt: Sharing is on, with the buttons Copy invitation and Stop sharing -->
+<img src="../assets/screenshots/open/help-sharing.webp" alt="Sharing is on, with the buttons Copy invitation and Stop sharing" width="440">
 
 Never post the invitation in a group chat: anyone who has it can use your internet. Do not let your computer sleep. To end it, press **Stop sharing**.
 
 ## What the other person does
 
-1. Choose **Internet** on the left and press **I have my own proxy**.
-2. Paste the whole invitation and press **Check and connect**.
+1. Choose **Internet** on the left and press **All ways and settings**, then **For experienced people** and **Internet from somebody close**.
+2. Paste the whole invitation and press **Add**.
+3. Go back to the first page and press **Connect**.
 
-On a phone the invitation is added like any other link: see [Android](phone-android.md) or [iPhone](phone-iphone.md). They do not have the app and cannot download it? [Pass it on without internet](without-internet.md).
+On an Android phone, tap **More**, then **My own proxy**, and paste it there. On an iPhone, take the [third way](phone-iphone.md#3-with-my-own-proxy). They do not have the app and cannot download it? [Pass it on without internet](without-internet.md).
 
 ## If it did not work
 

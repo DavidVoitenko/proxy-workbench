@@ -24,7 +24,7 @@ order: 8
 5. **探して接続**を押します。アプリが公開リストを読み込み、**使えるか確認しています**と表示します。
 6. **接続しました**と表示されたら、サイトを開きます。
 
-<!-- screenshot: ../assets/screenshots/open/free-proxies.png | alt: アプリが確認済みの無料プロキシの数を調べている画面 -->
+<img src="../assets/screenshots/open/free-proxies.webp" alt="アプリが確認済みの無料プロキシの数を調べている画面" width="440">
 
 ## アプリが確認すること
 

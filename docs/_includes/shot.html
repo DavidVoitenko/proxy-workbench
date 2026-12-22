@@ -2,7 +2,7 @@
 A screenshot, only when the file exists. `name` is a file in assets/screenshots without its
 ending: results-dark.png with an optional results-light.png for the light theme, or one
 results.png for both. A copy for another language lies in assets/screenshots/<code>/ or is
-called <name>.<code>.png.
+called <name>.<code>.webp.
 {%- endcomment -%}
 {%- assign folder = "/assets/screenshots/" -%}
 {%- capture local -%}|{{ folder }}{{ lang }}/{{ include.name }}{%- endcapture -%}
@@ -10,9 +10,10 @@ called <name>.<code>.png.
 {%- capture dark -%}{{ folder }}{{ include.name }}-dark.png{%- endcapture -%}
 {%- capture light -%}{{ folder }}{{ include.name }}-light.png{%- endcapture -%}
 {%- capture single -%}{{ folder }}{{ include.name }}.png{%- endcapture -%}
-{%- capture own -%}{{ folder }}{{ include.name }}.{{ lang }}.png{%- endcapture -%}
+{%- capture own -%}{{ folder }}{{ include.name }}.{{ lang }}.webp{%- endcapture -%}
+{%- capture webp -%}{{ folder }}{{ include.name }}.webp{%- endcapture -%}
 {%- assign main = "" -%}
-{%- if shots contains dark -%}{%- assign main = dark -%}{%- elsif shots contains own -%}{%- assign main = own -%}{%- elsif shots contains single -%}{%- assign main = single -%}{%- endif -%}
+{%- if shots contains dark -%}{%- assign main = dark -%}{%- elsif shots contains own -%}{%- assign main = own -%}{%- elsif shots contains webp -%}{%- assign main = webp -%}{%- elsif shots contains single -%}{%- assign main = single -%}{%- endif -%}
 {%- unless main == "" -%}
 <picture>{% if shots contains light %}<source media="(prefers-color-scheme: light)" srcset="{{ light | relative_url }}">{% endif %}<img src="{{ main | relative_url }}" alt="{{ include.alt | escape }}" width="{{ include.width | default: 1440 }}" height="{{ include.height | default: 900 }}" loading="{{ include.loading | default: 'lazy' }}" decoding="async"></picture>
 {%- endunless -%}

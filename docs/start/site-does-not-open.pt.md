@@ -4,7 +4,7 @@ lang: pt
 title: "Um site ou mensageiro não abre"
 description: "Digite o endereço, descubra o que está atrapalhando e veja um botão que pode ajudar."
 entrance: open
-order: 11
+order: 9
 ---
 
 # Um site ou mensageiro não abre
@@ -24,7 +24,7 @@ Digite o endereço. O aplicativo descobre o que está atrapalhando e oferece um 
 5. Toque no botão verde grande que aparecer, por exemplo **Abrir pela conexão**.
 6. Atualize a página do site.
 
-<!-- screenshot: ../assets/screenshots/open/why-result.png | alt: O motivo pelo qual um site não abre e um botão verde que pode ajudar -->
+<img src="../assets/screenshots/open/why-result.webp" alt="O motivo pelo qual um site não abre e um botão verde que pode ajudar" width="440">
 
 ## Que botão pode aparecer
 

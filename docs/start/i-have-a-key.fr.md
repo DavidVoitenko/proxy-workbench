@@ -3,8 +3,8 @@ layout: guide
 lang: fr
 title: "Utiliser mon serveur ou proxy"
 description: "Collez le lien de votre VPN, d’un proche ou de votre serveur, puis connectez-vous."
-entrance: open
-order: 6
+entrance: expert
+order: 30
 ---
 
 # Utiliser mon serveur ou proxy
@@ -26,7 +26,7 @@ Un service VPN, un proche ou [votre propre serveur](own-server.fr.md) vous envoi
 5. Appuyez sur **Ajouter et se connecter**. La première fois, l’application télécharge aussi un composant qui lui manque, environ 20 Mo.
 6. Quand le message **Connecté. Vous pouvez ouvrir des sites** apparaît, ouvrez le site qui ne s’ouvrait pas.
 
-<!-- screenshot: ../assets/screenshots/open/own-server-added.png | alt: Le champ contient un lien collé et le bouton Ajouter et se connecter -->
+<img src="../assets/screenshots/open/own-server-added.webp" alt="Le champ contient un lien collé et le bouton Ajouter et se connecter" width="440">
 
 **À savoir.** Le propriétaire du serveur voit les sites que vous ouvrez. N’utilisez que des liens venant de personnes et de services de confiance. Ce projet ne vend rien. Personne n’a besoin d’un code reçu par SMS ni du mot de passe de votre banque pour vous donner un lien : si quelqu’un vous les demande, c’est un escroc.
 

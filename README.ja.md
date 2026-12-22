@@ -64,7 +64,7 @@ Linux · `sha256sum 'FILE'`
 
 **3.** **接続しました**と表示されたら、サイトを開きます。
 
-<a href="docs/start/connect.ja.md"><img src="docs/assets/screenshots/open/connected.png" alt="「自由なインターネット」の画面。接続中で、国名と大きな丸いボタンが表示されています"></a>
+<a href="docs/start/connect.ja.md"><img src="docs/assets/screenshots/open/connected.webp" alt="「自由なインターネット」の画面。接続中で、国名と大きな丸いボタンが表示されています"></a>
 
 **[接続方法を順番に見る →](docs/start/connect.ja.md)**
 
@@ -82,7 +82,7 @@ Linux · `sha256sum 'FILE'`
 
 **3.** **コピー**を押すか、プロキシを自動で切り替えるアドレスをプログラムに渡します。
 
-<a href="docs/start/find-free-proxies.ja.md"><img src="docs/assets/screenshots/open/quick-start-found.png" alt="クイックスタートで使えるプロキシが見つかり、「コピー」ボタンが表示されています"></a>
+<a href="docs/start/find-free-proxies.ja.md"><img src="docs/assets/screenshots/open/quick-start-found.webp" alt="クイックスタートで使えるプロキシが見つかり、「コピー」ボタンが表示されています"></a>
 
 **[プロキシの探し方を順番に見る →](docs/start/find-free-proxies.ja.md)**
 
@@ -101,7 +101,7 @@ Linux · `sha256sum 'FILE'`
 | **速度** | その都度変わります。アプリが見つけた中で速いものを使います | 比較的安定しています。提供者によって異なります | 安定しています。他の人と共有しません |
 | **開いたサイトを見られる人** | サーバーを運営する人 | サービス提供者 | ホスティング会社はアクセス先を見られ、支払った人もわかります |
 | **向いている用途** | サイト、ニュース、動画。パスワード入力や銀行の利用には向きません | 普段使い、固定アドレス、使う国を選びたいとき | 普段使い、メールや仕事、家族との共有 |
-| **始め方** | [ボタンをひとつ押す](docs/start/connect.ja.md) | [リンクを貼り付ける](docs/start/i-have-a-key.ja.md)か[プロキシを貼り付ける](docs/start/own-proxy.ja.md) | [アプリに設定してもらう](docs/start/own-server.ja.md) |
+| **始め方** | [ボタンをひとつ押す](docs/start/connect.ja.md) | [Paste the line from the seller](docs/start/own-proxy.ja.md) | [アプリに設定してもらう](docs/start/own-server.ja.md) |
 
 ## できること
 
@@ -109,6 +109,7 @@ Linux · `sha256sum 'FILE'`
 
 - **[ボタンひとつ](docs/start/connect.ja.md)。** 自分のサーバー、サーバーを使わない方法、無料サーバー、チェック済みの無料プロキシ、Tor をアプリが順番に試します。
 - **[国](docs/start/connect.ja.md)。** いちばん速い国か、一覧から選べます。
+- **[Your own proxy](docs/start/own-proxy.ja.md).** Paste the line from the seller and press **Check and connect**.
 - **[サーバーが使えなくなったら](docs/start/connect.ja.md)、** 次に使えるサーバーへ切り替えます。
 - **[パソコン全体かブラウザーだけか](docs/start/whole-computer.ja.md)。** VPN を使うプログラムを選べます。
 - **[接続するサイト](docs/start/whole-computer.ja.md)。** すべて、一覧にあるサイトだけ、または銀行など一覧にあるサイト以外のすべてを選べます。
@@ -117,16 +118,10 @@ Linux · `sha256sum 'FILE'`
 - **[接続が切れたら通信を止める](docs/start/whole-computer.ja.md)。** VPN を通るまでサイトを開かないようにします。自分で有効にするまでオフです。
 - **[再起動後に自動で再接続](docs/start/connect.ja.md)。** 再起動前に接続していた場合に使えます。
 - **[時計の横のメニュー](docs/start/connect.ja.md)。** 接続状態を確認し、アプリを開かずに切断できます。
-- **[自分のサーバーまたはプロキシ](docs/start/i-have-a-key.ja.md)。** VLESS、VMess、Trojan、Shadowsocks、Hysteria 2、TUIC、AnyTLS、WireGuard、AmneziaWG のリンクやサブスクリプションに対応しています。
-- **[新しいサーバーをまとめて設定](docs/start/own-server.ja.md)。** Debian または Ubuntu のサーバーを借りてください。アプリが変更内容を表示してから設定します。
 - **[サーバーを使わずサイトを開く](docs/start/site-does-not-open.ja.md)。** サイト名を分けて送るため、一部のブロックを通り抜けられることがあります。
 - **[Telegram](docs/start/telegram.ja.md)。** サーバーもアカウント登録も使わずに、メッセージを受け取れます。
-- **[Tor](docs/start/connect.ja.md)。** パソコンに Tor Browser が必要です。Tor をブロックするネットワーク向けのブリッジも使えます。
-- **[Cloudflare WARP](docs/start/connect.ja.md)。** Cloudflare の規約に同意すると、アプリが無料のリンクを取得します。
-- **[Psiphon](docs/manual.en.md#open)。** すでに使っている Psiphon アプリを、接続方法のひとつとして使えます。
 - **[暗号化 DNS](docs/manual.en.md#open)。** ネットワークから、調べたサイトのアドレスを読まれたり偽られたりしないようにします。
 - **[別のアドレス](docs/manual.en.md#open)。** 別のサーバーを使うか、自分のモデム、モバイルプロキシ、クラウドサーバー用の新しいアドレスを取得できます。
-- **[ほかの方法がすべて通じないとき](docs/manual.en.md#open)。** DNS経由のトンネルや通話用サーバー（TURN）を使います。詳しい方向けです。
 - **[サイトが開かない理由](docs/start/site-does-not-open.ja.md)。** アドレスを入力すると、原因をわかりやすく表示し、役立つ可能性のあるボタンを案内します。
 
 ### Android
@@ -142,9 +137,9 @@ Linux · `sha256sum 'FILE'`
 
 ### iPhone、3 つの接続方法
 
-- **[自分のリンクまたはサーバーを使う](docs/start/phone-iphone.ja.md)。** App Store のアプリで、パソコンに表示したコードを読み取ります。
 - **[自分のものを使わない](docs/start/phone-iphone.ja.md)。** パソコンが無料サーバーを探し、自動で更新される一覧をスマートフォンに渡します。
 - **[アプリを使わない](docs/start/phone-iphone.ja.md)。** iPhone を同じ Wi-Fi のパソコンにつないでインターネットを使います。
+- **[自分のリンクまたはサーバーを使う](docs/start/phone-iphone.ja.md)。** App Store のアプリで、パソコンに表示したコードを読み取ります。
 
 これらの方法は、実機の iPhone ではまだ試されていません。
 
@@ -157,7 +152,6 @@ Linux · `sha256sum 'FILE'`
 
 - **[確認する](docs/start/allowed-sites-only.ja.md)**と、そのネットワークかどうかわかります。
 - **[備えておく](docs/start/allowed-sites-only.ja.md)。** ネットワークがまだ開いているうちに、ダウンロードできなくなったとき用の稼働中サーバーを最大 200 個保存します。
-- **[自分の入口サーバー](docs/start/own-entry-server.ja.md)。** 7 つの手順で設定します。追加料金を払う前にアドレスをチェックできます。
 
 このようなネットワークから抜け出す方法は保証できません。通信事業者や地域によって異なり、日ごとに変わります。
 
@@ -166,9 +160,6 @@ Linux · `sha256sum 'FILE'`
 - **[インターネットなしでアプリを渡す](docs/start/without-internet.ja.md)。** USB メモリ、Wi-Fi、画面のコードを使えます。
 - **[パスワード付きのリンク](docs/start/without-internet.ja.md)。** サーバー情報を保護されたファイルひとつにまとめて渡せます。
 - **[スマートフォンを接続](docs/start/phone-iphone.ja.md)**するには QR コードを使います。
-- **[インターネットを共有](docs/start/help-relatives.ja.md)。** 身近な人があなたのパソコン経由で接続できます。1 日あたりの上限は自分で決められます。
-- **[見知らぬ人が Tor を使えるように手伝う](docs/manual.en.md#open)。** 時間を決めて、暗号化された通信をパソコン経由で中継できます。
-- **[お使いの通信会社で使える方法を知らせる](docs/manual.en.md#open)。** 個人情報を含まない文章を、投稿前に確認できます。
 
 ### プロキシ
 
@@ -217,15 +208,30 @@ Linux · `sha256sum 'FILE'`
 - **[データは手元に保存](docs/privacy.md)。** リンク、設定、結果はパソコン上のひとつのフォルダーに保存されます。
 - **[別のパソコンへ移す](docs/storage.md#move-to-another-computer)。** フォルダーのコピーを持っていくだけです。
 
+### For experienced people
+
+- **[自分のサーバーまたはプロキシ](docs/start/i-have-a-key.ja.md)。** VLESS、VMess、Trojan、Shadowsocks、Hysteria 2、TUIC、AnyTLS、WireGuard、AmneziaWG のリンクやサブスクリプションに対応しています。
+- **[新しいサーバーをまとめて設定](docs/start/own-server.ja.md)。** Debian または Ubuntu のサーバーを借りてください。アプリが変更内容を表示してから設定します。
+- **[インターネットを共有](docs/start/help-relatives.ja.md)。** 身近な人があなたのパソコン経由で接続できます。1 日あたりの上限は自分で決められます。
+- **[自分の入口サーバー](docs/start/own-entry-server.ja.md)。** 7 つの手順で設定します。追加料金を払う前にアドレスをチェックできます。
+- **[Tor](docs/start/connect.ja.md)。** パソコンに Tor Browser が必要です。Tor をブロックするネットワーク向けのブリッジも使えます。
+- **[Cloudflare WARP](docs/start/connect.ja.md)。** Cloudflare の規約に同意すると、アプリが無料のリンクを取得します。
+- **[Psiphon](docs/manual.en.md#open)。** すでに使っている Psiphon アプリを、接続方法のひとつとして使えます。
+- **[ほかの方法がすべて通じないとき](docs/manual.en.md#open)。** DNS経由のトンネルや通話用サーバー（TURN）を使います。詳しい方向けです。
+- **[見知らぬ人が Tor を使えるように手伝う](docs/manual.en.md#open)。** 時間を決めて、暗号化された通信をパソコン経由で中継できます。
+- **[お使いの通信会社で使える方法を知らせる](docs/manual.en.md#open)。** 個人情報を含まない文章を、投稿前に確認できます。
+
+Nobody needs any of this to open sites: one button is enough.
+
 ## 目的から探すガイド
 
 どこから始めるか迷っていますか？[4 つの質問で必要なページが見つかります](docs/start/choose.ja.md)。
 
-- **サイトを開く：** [このパソコンで](docs/start/connect.ja.md) · [Android で](docs/start/phone-android.ja.md) · [iPhone で](docs/start/phone-iphone.ja.md) · [AI サービス](docs/start/ai-services.ja.md) · [Telegram](docs/start/telegram.ja.md) · [パソコン全体で](docs/start/whole-computer.ja.md)
-- **自分のものを使う：** [VPN リンク](docs/start/i-have-a-key.ja.md) · [プロキシ](docs/start/own-proxy.ja.md) · [サーバー](docs/start/own-server.ja.md)
+- **Open sites:** [on this computer](docs/start/connect.ja.md) · [on Android](docs/start/phone-android.ja.md) · [on an iPhone](docs/start/phone-iphone.ja.md) · [through my own proxy](docs/start/own-proxy.ja.md) · [AI services](docs/start/ai-services.ja.md) · [Telegram](docs/start/telegram.ja.md) · [for the whole computer](docs/start/whole-computer.ja.md)
 - **プロキシ：** [無料のものを探す](docs/start/find-free-proxies.ja.md) · [プロキシ経由で接続](docs/start/free-proxies-vpn.ja.md) · [リストをチェック](docs/start/check-my-list.ja.md) · [プログラム用のひとつのアドレス](docs/start/one-address.ja.md) · [スクリプト、AI エージェント、n8n](docs/start/api-mcp-n8n.ja.md)
-- **人を手伝う：** [インターネットを共有](docs/start/help-relatives.ja.md) · [インターネットなしでアプリを渡す](docs/start/without-internet.ja.md)
+- **Give the app to somebody:** [without internet](docs/start/without-internet.ja.md)
 - **困ったとき：** [うまくいかない](docs/start/it-does-not-work.ja.md) · [サイトが開かない](docs/start/site-does-not-open.ja.md) · [一部のサイトしか開かない](docs/start/allowed-sites-only.ja.md)
+- **For experienced people:** [your own server](docs/start/i-have-a-key.ja.md) · [a new server](docs/start/own-server.ja.md) · [your own entry server](docs/start/own-entry-server.ja.md) · [share your internet](docs/start/help-relatives.ja.md)
 
 [使い方ガイド](docs/manual.en.md) · [すべてのドキュメント](docs/README.md) · [ウェブサイト](https://davidvoitenko.github.io/proxy-workbench/)
 

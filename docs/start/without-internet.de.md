@@ -4,7 +4,7 @@ lang: de
 title: "Die App ohne Internet weitergeben"
 description: "Geben Sie jemandem in Ihrer Nähe die App und Ihre Server weiter: über WLAN, mit Codes oder per USB-Stick."
 entrance: open
-order: 15
+order: 11
 ---
 
 # Die App ohne Internet weitergeben
@@ -26,7 +26,7 @@ Die andere Person kann die Download-Seite nicht öffnen. Geben Sie ihr die App u
 5. Die andere Person verbindet sich mit demselben WLAN, richtet die Kamera auf den Code und gibt die Zahl ein.
 6. Sie lädt die App von dieser Seite herunter und öffnet sie.
 
-<!-- screenshot: ../assets/screenshots/open/handoff-page.png | alt: Code und Zahl für das andere Gerät -->
+<img src="../assets/screenshots/open/handoff-page.webp" alt="Code und Zahl für das andere Gerät" width="440">
 
 Mit einem Android-Handy geht es kürzer: Tippen Sie auf **Mehr**, dann auf **Mit jemandem aus Ihrem Umfeld teilen**. Das WLAN braucht keinen Internetzugang. Der Hotspot eines Handys genügt.
 

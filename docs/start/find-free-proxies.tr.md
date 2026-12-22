@@ -26,7 +26,7 @@ Proxy, isteklerinizi ileten başka birinin bilgisayarıdır. Site sizin adresini
 5. **Kopyala** düğmesine basın. Çalışan adresler artık panonuzdadır; her satırda bir adres bulunur.
 6. Bir adresi programınızın proxy ayarlarına yapıştırın. Ya da uygulamanın adresler arasında geçiş yapmasını sağlayın: [Programım için tek adres](one-address.tr.md).
 
-![Hızlı başlangıç çalışan proxy'ler buldu](../assets/screenshots/open/quick-start-found.png)
+![Hızlı başlangıç çalışan proxy'ler buldu](../assets/screenshots/open/quick-start-found.webp)
 
 **Bilmeniz gereken bir şey var.** Ücretsiz proxy'leri yabancılar işletir. Bu proxy'ler üzerinden parola girmeyin ve bankanızı açmayın.
 

@@ -33,7 +33,7 @@ README_ONLY = ('table', 'system', 'asset', 'unsigned', 'download', 'developers',
 FIELD = re.compile(r'\{([^{}]*)\}')
 LINK = re.compile(r'\]\(@([a-z0-9_]+)\)')
 # The parts of "Everything it can do" in their order. The lines of a part and their order come from en.yml.
-FEATURES = ('vpn', 'android', 'iphone', 'ai', 'allowed', 'people', 'find', 'address', 'export', 'auto', 'comfort')
+FEATURES = ('vpn', 'android', 'iphone', 'ai', 'allowed', 'people', 'find', 'address', 'export', 'auto', 'comfort', 'expert')
 CHOICES = ('free', 'paid', 'own')
 CHOICE_ROWS = ('price', 'speed', 'sees', 'good', 'begin')
 HASH_COMMANDS = """Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
@@ -202,7 +202,7 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None):
         f'## {t("features.title")}',
         *(block for part in FEATURES for block in (f'### {t(f"{part}.title")}', *items(part))),
         f'## {t("guides.title")}', t('guides.text'),
-        '\n'.join(f'- {t(f"guides.{name}")}' for name in ('open', 'own', 'proxies', 'people', 'trouble')),
+        '\n'.join(f'- {t(f"guides.{name}")}' for name in ('open', 'proxies', 'people', 'trouble', 'expert')),
         t('guides.line'),
         f'## {t("limits.title")}', *items('limits'),
         f'## {t("privacy.title")}', f'{t("privacy.local")}<br>\n{t("privacy.others")}',

@@ -6,7 +6,7 @@ layout: base
 {%- assign systems = "windows mac linux android iphone docker" | split: " " -%}
 {%- assign jobs = "open proxies" | split: " " -%}
 {%- assign phones = "android iphone" | split: " " -%}
-{%- assign wishes = "open own proxies people trouble" | split: " " -%}
+{%- assign wishes = "open proxies people trouble expert" | split: " " -%}
 <main class="front">
   <script>
     // On a narrow screen the long lists are folded, on a wide one everything is open. Without scripts all stays open.
@@ -53,7 +53,7 @@ layout: base
         </ol>
         {% include link.html path=job %}<p class="actions"><a class="button quiet" href="{{ url }}">{{ f[more] }}</a></p>
       </div>
-      <figure>{% assign text = f[alt] %}{% include shot.html name=shot alt=text width="1400" height="980" %}</figure>
+      <figure>{% assign text = f[alt] %}{% include shot.html name=shot alt=text width="1440" height="900" %}</figure>
     </section>
     {%- endfor %}
   </div>

@@ -4,7 +4,7 @@ lang: pl
 title: "Połącz się przez własne proxy"
 description: "Wklej wiadomość od sprzedawcy. Aplikacja sprawdzi proxy na wybranych stronach i połączy się."
 entrance: open
-order: 7
+order: 4
 ---
 
 # Połącz się przez własne proxy
@@ -23,7 +23,7 @@ Kupione proxy albo proxy z pracy możesz wkleić bez przerabiania wiadomości od
 4. Naciśnij **Dodaj i połącz**. Aplikacja rozpozna rodzaj proxy, sprawdzi, czy otwierają się przez nie strony, i połączy się.
 5. Gdy zobaczysz komunikat **Połączono**, sprawdź kraj. Aplikacja powie Ci, jeśli różni się od kraju obiecanego przez sprzedawcę.
 
-<!-- screenshot: ../assets/screenshots/open/own-proxy-checked.png | alt: Wklejone proxy po sprawdzeniu, z krajem i czasem odpowiedzi -->
+<img src="../assets/screenshots/open/own-proxy-checked.webp" alt="Wklejone proxy po sprawdzeniu, z krajem i czasem odpowiedzi" width="440">
 
 ## Na telefonie
 

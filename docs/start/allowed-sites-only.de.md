@@ -4,7 +4,7 @@ lang: de
 title: "Es öffnen sich nur erlaubte Webseiten"
 description: "Finden Sie heraus, ob Ihr Netz nur bestimmte Webseiten durchlässt und was Sie noch versuchen können."
 entrance: open
-order: 12
+order: 10
 ---
 
 # Es öffnen sich nur erlaubte Webseiten
@@ -28,7 +28,7 @@ In manchen Netzen öffnen sich nur Webseiten aus einer genehmigten Liste, zum Be
 5. Verbinden Sie sich mit einem anderen Netz, zum Beispiel mit dem WLAN zu Hause, und klicken Sie auf **Verbinden**. Beim Internet zu Hause gibt es so eine Liste oft nicht.
 6. Sie haben kein anderes Netz? Klicken Sie hier auf **Verbinden**. Die App versucht es mit den Servern, die sie vorher gespeichert hat.
 
-<!-- screenshot: ../assets/screenshots/open/allowed-check.png | alt: Die Antwort auf die Prüfung, ob es eine Liste erlaubter Webseiten gibt -->
+<img src="../assets/screenshots/open/allowed-check.webp" alt="Die Antwort auf die Prüfung, ob es eine Liste erlaubter Webseiten gibt" width="440">
 
 Kein Computer in der Nähe? Wenn sich Ihre Bank am Handy öffnet, `wikipedia.org` und `github.com` aber nicht, sieht das nach so einer Liste aus.
 

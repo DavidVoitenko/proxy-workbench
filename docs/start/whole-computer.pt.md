@@ -4,7 +4,7 @@ lang: pt
 title: "Escolher o que passa pela VPN"
 description: "O computador inteiro ou só o navegador; todos os sites ou apenas alguns."
 entrance: open
-order: 9
+order: 7
 ---
 
 # Escolher o que passa pela VPN
@@ -23,7 +23,7 @@ No início, a VPN protege o navegador e a maioria dos programas. Alguns ignoram 
 4. O sistema pedirá permissão. Digite sua senha no Mac ou Linux, ou toque em **Sim** no Windows. Essa janela é do sistema; o aplicativo não vê sua senha.
 5. Espere aparecer **Todos os navegadores e aplicativos** abaixo do botão.
 
-<!-- screenshot: ../assets/screenshots/open/whole-computer.png | alt: O botão Todo o computador está ativado; abaixo aparece Todos os navegadores e aplicativos -->
+![O botão Todo o computador está ativado; abaixo aparece Todos os navegadores e aplicativos](../assets/screenshots/open/whole-computer.webp)
 
 Desative o botão para a VPN voltar a proteger só o navegador e a maioria dos programas. Nada é instalado no sistema, então ele pedirá permissão de novo quando você reiniciar o aplicativo.
 

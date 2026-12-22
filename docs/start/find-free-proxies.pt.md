@@ -26,7 +26,7 @@ Um proxy é o computador de outra pessoa, que encaminha os seus pedidos. O site 
 5. Pressione **Copiar**. Os endereços que funcionam ficam na área de transferência, um por linha.
 6. Cole um endereço nas configurações de proxy do seu programa. Ou deixe o aplicativo alternar entre eles: [um endereço para o meu programa](one-address.pt.md).
 
-![O início rápido encontrou proxies que funcionam](../assets/screenshots/open/quick-start-found.png)
+![O início rápido encontrou proxies que funcionam](../assets/screenshots/open/quick-start-found.webp)
 
 **É bom saber.** Os proxies gratuitos são mantidos por desconhecidos. Nunca digite senhas nem acesse o banco por eles.
 

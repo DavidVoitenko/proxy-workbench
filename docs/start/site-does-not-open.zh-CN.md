@@ -4,7 +4,7 @@ lang: zh-CN
 title: "网站或聊天应用打不开"
 description: "输入网址，查明是什么在阻拦，并查看可能有用的按钮。"
 entrance: open
-order: 11
+order: 9
 ---
 
 # 网站或聊天应用打不开
@@ -24,7 +24,7 @@ order: 11
 5. 点击下方的大绿按钮，例如 **通过 Workbench 打开**。
 6. 刷新网站页面。
 
-<!-- screenshot: ../assets/screenshots/open/why-result.png | alt: 网站打不开的原因和可能有用的绿色按钮 -->
+<img src="../assets/screenshots/open/why-result.webp" alt="网站打不开的原因和可能有用的绿色按钮" width="440">
 
 ## 您可能看到的按钮
 

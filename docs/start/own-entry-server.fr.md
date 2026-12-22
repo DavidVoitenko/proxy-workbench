@@ -3,8 +3,8 @@ layout: guide
 lang: fr
 title: "Votre propre serveur d’entrée pour un réseau limité aux sites autorisés"
 description: "Testez une adresse avant de payer davantage, puis reliez deux serveurs pour créer un passage vers internet."
-entrance: open
-order: 13
+entrance: expert
+order: 32
 ---
 
 # Votre propre serveur d’entrée pour un réseau limité aux sites autorisés

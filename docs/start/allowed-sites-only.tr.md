@@ -4,7 +4,7 @@ lang: tr
 title: "Yalnızca izin verilen siteler açılıyor"
 description: "Ağınızın yalnızca bazı sitelere izin verip vermediğini ve deneyebileceklerinizi öğrenin."
 entrance: open
-order: 12
+order: 10
 ---
 
 # Yalnızca izin verilen siteler açılıyor
@@ -28,7 +28,7 @@ Bazı ağlarda yalnızca onaylı listedeki siteler açılır. Bu listede bankala
 5. Ev Wi-Fi'si gibi başka bir ağa bağlanıp **Bağlan** düğmesine basın. Ev internetinde çoğu zaman böyle bir liste olmaz.
 6. Başka ağ yok mu? Buradayken **Bağlan** düğmesine basın. Uygulama önceden kaydettiği sunucuları dener.
 
-<!-- screenshot: ../assets/screenshots/open/allowed-check.png | alt: İzinli site listesi denetiminin yanıtı -->
+<img src="../assets/screenshots/open/allowed-check.webp" alt="İzinli site listesi denetiminin yanıtı" width="440">
 
 Bilgisayar yanınızda değil mi? Telefonda bankanız açılıyor ama `wikipedia.org` ve `github.com` açılmıyorsa böyle bir liste olabilir.
 

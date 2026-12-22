@@ -26,7 +26,7 @@ Proxy to komputer innej osoby, który przekazuje Twoje zapytania dalej. Strona w
 5. Naciśnij **Kopiuj**. Działające adresy zostaną skopiowane do schowka, po jednym w każdym wierszu.
 6. Wklej adres w ustawienia proxy swojego programu albo pozwól aplikacji przełączać je za Ciebie: [Jeden adres dla mojego programu](one-address.pl.md).
 
-![Szybki start znalazł działające proxy](../assets/screenshots/open/quick-start-found.png)
+![Szybki start znalazł działające proxy](../assets/screenshots/open/quick-start-found.webp)
 
 **Warto wiedzieć.** Darmowe proxy prowadzą nieznane osoby. Nigdy nie wpisuj przez nie haseł ani nie otwieraj strony swojego banku.
 

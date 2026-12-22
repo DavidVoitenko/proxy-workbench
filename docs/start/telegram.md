@@ -4,7 +4,7 @@ lang: en
 title: "Bring Telegram back on a computer"
 description: "Turn on Telegram messages without a server and without an account while the app is running."
 entrance: open
-order: 5
+order: 6
 ---
 
 # Bring Telegram back on a computer
@@ -24,7 +24,7 @@ You need no server. The app carries Telegram through the address that its own we
 5. Telegram shows a small window about a proxy server with the address `127.0.0.1`. That is your own computer. Press **Connect Proxy**.
 6. In a few seconds your chats start to update.
 
-<!-- screenshot: ../assets/screenshots/open/telegram-on.png | alt: Telegram is on, with the button Open in Telegram -->
+<img src="../assets/screenshots/open/telegram-on.webp" alt="Telegram is on, with the button Open in Telegram" width="440">
 
 **One thing to know.** Proxy Workbench never asks for a code or a password of your Telegram account.
 

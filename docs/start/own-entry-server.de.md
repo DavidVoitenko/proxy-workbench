@@ -3,8 +3,8 @@ layout: guide
 lang: de
 title: "Ein eigener Eingangsserver für Netze mit erlaubten Webseiten"
 description: "Prüfen Sie eine Adresse, bevor Sie mehr bezahlen. Verbinden Sie dann zwei Server zu einem Zugang."
-entrance: open
-order: 13
+entrance: expert
+order: 32
 ---
 
 # Ein eigener Eingangsserver für Netze mit erlaubten Webseiten

@@ -24,7 +24,7 @@ Esta é uma VPN gratuita para computador. Toque em um botão e o aplicativo proc
 5. Quando aparecer **Conectado**, abra o site que não abria antes.
 6. Terminou? Toque em **Desconectar**.
 
-![O aplicativo está conectado: botão redondo grande, país e velocidade](../assets/screenshots/open/connected.png)
+![O aplicativo está conectado: botão redondo grande, país e velocidade](../assets/screenshots/open/connected.webp)
 
 **É bom saber.** Os servidores gratuitos pertencem a desconhecidos, e o dono pode ver quais sites você acessa. Tudo bem para sites e vídeos, mas é melhor não usá-los para senhas nem para acessar o banco.
 

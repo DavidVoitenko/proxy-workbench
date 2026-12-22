@@ -77,9 +77,9 @@ open:
     heading: "按您的情况选择"
     items:
       - id: own
-        title: "您已经有 VPN 或代理"
-        text: "粘贴 VPN 服务商或朋友给您的链接，或者代理卖家发来的内容。应用会检测并连接。可以同时添加多个，应用会选用最快的一个。"
-        path: start/i-have-a-key
+        title: "You have bought a proxy"
+        text: "Press **I have my own proxy**, paste the line from the seller and press **Check and connect**. The app finds out the kind of the proxy and checks that sites open through it. Several at once are fine: it takes the fastest."
+        path: start/own-proxy
       - id: ai
         title: "AI 服务不让您使用"
         text: "勾选 ChatGPT、Claude、Gemini 或其他服务。应用会逐个询问它们是否接受您的地址，并寻找它们接受的地址。"
@@ -92,10 +92,11 @@ open:
         title: "所有程序，而不只是浏览器"
         text: "只需一个开关：**整台电脑**。您也可以只选择部分网站，或让银行网站不经过 VPN。"
         path: start/whole-computer
-      - id: own-server
-        title: "您愿意花钱租一台小服务器"
-        text: "在国外租一台 Debian 或 Ubuntu 服务器。应用会显示每一项更改并完成设置。没有陌生人与您共用。只需使用一次终端。"
-        path: start/own-server
+      - id: phone
+        title: "要在手机上用"
+        text: "Android 有单独的应用，按钮相同。iPhone 有三种方式：使用自己的服务器、不使用自己的服务器，以及不装任何应用、通过同一 Wi-Fi。目前还没有人在真实手机上试过。"
+        path: start/phone-android
+        also: start/phone-iphone
       - id: free-proxies
         title: "您想把免费代理当作 VPN 使用"
         text: "应用会找到代理，检测您需要的网站能否通过它们打开，确认之后才会连接。"
@@ -104,19 +105,24 @@ open:
         title: "只能打开少数获准的网站"
         text: "请先确认情况确实如此，应用里有专门的按钮。换一个网络往往有用。应用还会为这种情况预存一批服务器，但没有人能保证它们一定可用。"
         path: start/allowed-sites-only
-      - id: phone
-        title: "要在手机上用"
-        text: "Android 有单独的应用，按钮相同。iPhone 有三种方式：使用自己的服务器、不使用自己的服务器，以及不装任何应用、通过同一 Wi-Fi。目前还没有人在真实手机上试过。"
-        path: start/phone-android
-        also: start/phone-iphone
-      - id: help
-        title: "您住在国外，想帮忙"
-        text: "您家里的电脑开着的时候，亲友可以通过它上网。只有您的运营商允许外面的人连到您的电脑，这个方法才行得通，应用会检查这一点。请只为您信任的人这样做：在别人看来，那些网站就像是您打开的。"
-        path: start/help-relatives
       - id: offline
         title: "对方什么都下载不了"
         text: "无需互联网，通过 Wi-Fi 把应用传给对方，或用 U 盘带过去。可用的服务器也可以加上密码一起交给对方。"
         path: start/without-internet
+  experts:
+    items:
+      - id: links
+        title: "You run a server"
+        text: "Paste its link: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard or a subscription."
+        path: start/i-have-a-key
+      - id: own-server
+        title: "您愿意花钱租一台小服务器"
+        text: "在国外租一台 Debian 或 Ubuntu 服务器。应用会显示每一项更改并完成设置。没有陌生人与您共用。只需使用一次终端。"
+        path: start/own-server
+      - id: help
+        title: "您住在国外，想帮忙"
+        text: "您家里的电脑开着的时候，亲友可以通过它上网。只有您的运营商允许外面的人连到您的电脑，这个方法才行得通，应用会检查这一点。请只为您信任的人这样做：在别人看来，那些网站就像是您打开的。"
+        path: start/help-relatives
   why:
     heading: "查明网站为什么打不开"
     text: "输入网站的地址。应用会检查通往网站的每一步，并说出可能的原因。"
@@ -147,10 +153,14 @@ open:
         sees: "陌生人。请不要输入密码，也不要打开网上银行。"
         hides: "看不到，网站看到的是服务器的地址"
         price: "免费"
-      - way: "付费 VPN 或代理"
-        sees: "卖家"
+      - way: "Your own proxy"
+        sees: "The seller and your provider"
         hides: "看不到，网站看到的是服务器的地址"
         price: "由卖家定价"
+      - way: "不用服务器"
+        sees: "您的运营商，和以前一样"
+        hides: "能看到"
+        price: "免费"
       - way: "您自己的服务器"
         sees: "您自己。出租服务器的公司知道是谁租的，也能看到它的流量去了哪里。"
         hides: "看不到，网站看到的是服务器的地址"
@@ -166,10 +176,6 @@ open:
       - way: "Cloudflare WARP"
         sees: "Cloudflare"
         hides: "看不到，网站看到的是 Cloudflare 的地址，显示的位置和您大致相同"
-        price: "免费"
-      - way: "不用服务器"
-        sees: "您的运营商，和以前一样"
-        hides: "能看到"
         price: "免费"
     note: "IP 地址是您网络连接的编号。它会显示您的运营商和大致所在城市，但不会显示您的街道或住址。"
   stuck:

@@ -24,7 +24,7 @@ The button **Connect** already tries free proxies when nothing better is found. 
 5. Tick **I understand the risk and will not enter passwords** and press **Find and connect**. The app reads open lists and counts: **Checking which ones work**.
 6. When you see **You are connected**, open the site.
 
-<!-- screenshot: ../assets/screenshots/open/free-proxies.png | alt: The app counts free proxies that have been checked -->
+<img src="../assets/screenshots/open/free-proxies.webp" alt="The app counts free proxies that have been checked" width="440">
 
 ## What the app checks
 
@@ -36,7 +36,7 @@ The button **Connect** already tries free proxies when nothing better is found. 
 
 Strangers run these proxies. The owner sees your address and which sites you open. What you read and write on a site with `https://` stays closed to them. Your internet provider still sees which sites you open.
 
-**When not to use it:** for the bank, mail, work and anything with a password. Take [your own server or proxy](i-have-a-key.md) for that.
+**When not to use it:** for the bank, mail, work and anything with a password. Take [your own proxy](own-proxy.md) for that.
 
 ## If it did not work
 

@@ -4,7 +4,7 @@ lang: pt
 title: "Faça o Telegram voltar a funcionar no computador"
 description: "Ative as mensagens do Telegram sem servidor nem conta adicional enquanto o aplicativo estiver aberto."
 entrance: open
-order: 5
+order: 6
 ---
 
 # Faça o Telegram voltar a funcionar no computador
@@ -24,7 +24,7 @@ Você não precisa de servidor. O aplicativo direciona o Telegram pelo endereço
 5. O Telegram mostra uma pequena janela sobre um servidor proxy com o endereço `127.0.0.1`. Esse é o seu computador. Pressione **Conectar proxy**.
 6. Em alguns segundos, as conversas começam a atualizar.
 
-<!-- screenshot: ../assets/screenshots/open/telegram-on.png | alt: Telegram ativo, com o botão Abrir no Telegram -->
+<img src="../assets/screenshots/open/telegram-on.webp" alt="Telegram ativo, com o botão Abrir no Telegram" width="440">
 
 **É bom saber.** O Proxy Workbench nunca pede o código nem a senha da sua conta do Telegram.
 

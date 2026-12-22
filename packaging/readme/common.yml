@@ -36,11 +36,11 @@ hero:
 # One picture of the application for each of the two columns.
 pictures:
   open:
-    default: docs/assets/screenshots/open/connected.png
-    ru: docs/assets/screenshots/open/connected.ru.png
+    default: docs/assets/screenshots/open/connected.webp
+    ru: docs/assets/screenshots/open/connected.ru.webp
   proxies:
-    default: docs/assets/screenshots/open/quick-start-found.png
-    ru: docs/assets/screenshots/open/quick-start-found.ru.png
+    default: docs/assets/screenshots/open/quick-start-found.webp
+    ru: docs/assets/screenshots/open/quick-start-found.ru.webp
 
 # A string uses [text](@name). {version} works in links too.
 # A page PAGE.md is replaced by PAGE.<code>.md as soon as that file exists, so only exceptions are named here.

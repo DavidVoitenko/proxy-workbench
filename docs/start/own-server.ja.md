@@ -3,8 +3,8 @@ layout: guide
 lang: ja
 title: "自分のサーバーを用意する"
 description: "海外の小さなサーバーを借りると、アプリが自分専用の VPN に設定します。"
-entrance: open
-order: 10
+entrance: expert
+order: 31
 ---
 
 # 自分のサーバーを用意する

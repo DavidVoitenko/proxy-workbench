@@ -4,7 +4,7 @@ lang: en
 title: "Choose what goes through the VPN"
 description: "The whole computer or only the browser, all sites or only some of them."
 entrance: open
-order: 9
+order: 7
 ---
 
 # Choose what goes through the VPN
@@ -23,7 +23,7 @@ At the start the VPN serves the browser and most programs. Some programs ignore 
 4. The system asks for permission. Enter your password on a Mac or Linux, or press **Yes** on Windows. The window belongs to the system, and the app does not see the password.
 5. Wait for the words **All browsers and apps** under the switch.
 
-<!-- screenshot: ../assets/screenshots/open/whole-computer.png | alt: The switch Entire computer is on, under it the words All browsers and apps -->
+![The switch Entire computer is on, under it the words All browsers and apps](../assets/screenshots/open/whole-computer.webp)
 
 While the switch is on, the app uses only ways through a server. Turn it off, and the VPN again serves only the browser and most programs. Nothing is installed in the system, so it asks for permission again after you restart the app.
 

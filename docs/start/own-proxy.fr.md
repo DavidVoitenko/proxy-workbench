@@ -4,7 +4,7 @@ lang: fr
 title: "Me connecter avec mon proxy"
 description: "Collez le message du vendeur. L’application vérifie le proxy sur vos sites, puis se connecte."
 entrance: open
-order: 7
+order: 4
 ---
 
 # Me connecter avec mon proxy
@@ -23,7 +23,7 @@ Vous avez acheté un proxy ou on vous en a donné un au travail. Pas besoin de r
 4. Appuyez sur **Ajouter et se connecter**. L’application reconnaît le type de proxy, vérifie que vos sites s’ouvrent et se connecte.
 5. Quand le message **Connecté. Vous pouvez ouvrir des sites** apparaît, regardez le pays. L’application vous prévient s’il ne correspond pas à celui promis par le vendeur.
 
-<!-- screenshot: ../assets/screenshots/open/own-proxy-checked.png | alt: Le proxy collé après vérification, avec le pays et le temps de réponse -->
+<img src="../assets/screenshots/open/own-proxy-checked.webp" alt="Le proxy collé après vérification, avec le pays et le temps de réponse" width="440">
 
 ## Sur un téléphone
 

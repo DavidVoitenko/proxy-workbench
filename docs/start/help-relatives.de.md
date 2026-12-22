@@ -3,8 +3,8 @@ layout: guide
 lang: de
 title: "Teilen Sie Ihr Internet mit jemandem aus Ihrem Umfeld"
 description: "Bei Ihnen öffnen sich Webseiten frei. Ermöglichen Sie einem Angehörigen den Zugang über Ihren Computer."
-entrance: open
-order: 14
+entrance: expert
+order: 33
 ---
 
 # Teilen Sie Ihr Internet mit jemandem aus Ihrem Umfeld
@@ -27,7 +27,7 @@ Bei Ihnen öffnen sich Webseiten frei, bei einer Person aus Ihrem Umfeld nicht. 
 6. Windows oder macOS fragt, ob eingehende Verbindungen erlaubt werden sollen. Stimmen Sie zu.
 7. Klicken Sie auf **Einladung kopieren** und schicken Sie sie nur dieser Person. Verwenden Sie einen Weg, der dort sicher funktioniert, zum Beispiel E-Mail.
 
-<!-- screenshot: ../assets/screenshots/open/help-sharing.png | alt: Die Freigabe ist aktiv. Die Knöpfe Einladung kopieren und Freigabe beenden sind zu sehen -->
+<img src="../assets/screenshots/open/help-sharing.webp" alt="Die Freigabe ist aktiv. Die Knöpfe Einladung kopieren und Freigabe beenden sind zu sehen" width="440">
 
 Stellen Sie die Einladung nicht in einen Gruppenchat. Jede Person mit der Einladung kann Ihr Internet nutzen. Lassen Sie den Computer nicht in den Ruhezustand wechseln. Zum Beenden klicken Sie auf **Freigabe beenden**.
 

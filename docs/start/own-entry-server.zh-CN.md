@@ -3,8 +3,8 @@ layout: guide
 lang: zh-CN
 title: "为只能访问获准网站的网络设置自己的入口服务器"
 description: "先检测地址再支付其他费用，然后将两台服务器连接成一条通路。"
-entrance: open
-order: 13
+entrance: expert
+order: 32
 ---
 
 # 为只能访问获准网站的网络设置自己的入口服务器

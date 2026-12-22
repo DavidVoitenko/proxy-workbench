@@ -3,8 +3,8 @@ layout: guide
 lang: pl
 title: "Udostępnij internet komuś bliskiemu"
 description: "Mieszkasz tam, gdzie strony otwierają się bez ograniczeń. Pozwól bliskiej osobie korzystać z internetu przez Twój komputer."
-entrance: open
-order: 14
+entrance: expert
+order: 33
 ---
 
 # Udostępnij internet komuś bliskiemu
@@ -27,7 +27,7 @@ U Ciebie strony otwierają się bez ograniczeń, ale ktoś bliski ma z tym probl
 6. Windows lub macOS zapyta, czy zezwolić na połączenia przychodzące. Zgódź się.
 7. Naciśnij **Kopiuj zaproszenie** i wyślij je tylko tej osobie, wybraną metodą, o której wiesz, że działa, na przykład e-mailem.
 
-<!-- screenshot: ../assets/screenshots/open/help-sharing.png | alt: Udostępnianie jest włączone. Widoczne są przyciski Kopiuj zaproszenie i Zakończ udostępnianie -->
+<img src="../assets/screenshots/open/help-sharing.webp" alt="Udostępnianie jest włączone. Widoczne są przyciski Kopiuj zaproszenie i Zakończ udostępnianie" width="440">
 
 Nigdy nie publikuj zaproszenia na czacie grupowym: każda osoba, która je ma, może korzystać z Twojego internetu. Nie pozwól, żeby komputer przeszedł w stan uśpienia. Aby zakończyć udostępnianie, naciśnij **Przestań udostępniać**.
 

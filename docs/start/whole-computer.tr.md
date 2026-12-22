@@ -4,7 +4,7 @@ lang: tr
 title: "VPN'den nelerin geçeceğini seçin"
 description: "Tüm bilgisayar mı yalnızca tarayıcı mı; tüm siteler mi yalnızca bazıları mı?"
 entrance: open
-order: 9
+order: 7
 ---
 
 # VPN'den nelerin geçeceğini seçin
@@ -23,7 +23,7 @@ Başlangıçta VPN, tarayıcıyı ve programların çoğunu kullanır. Bazı pro
 4. Sistem izin ister. Mac veya Linux'ta parolanızı girin, Windows'ta **Evet** düğmesine basın. Bu pencere sisteme aittir; uygulama parolanızı görmez.
 5. Düğmenin altında **Tüm tarayıcılar ve uygulamalar** yazmasını bekleyin.
 
-<!-- screenshot: ../assets/screenshots/open/whole-computer.png | alt: Tüm bilgisayar düğmesi açık; altında Tüm tarayıcılar ve uygulamalar yazıyor -->
+![Tüm bilgisayar düğmesi açık; altında Tüm tarayıcılar ve uygulamalar yazıyor](../assets/screenshots/open/whole-computer.webp)
 
 Düğmeyi kapatırsanız VPN yeniden yalnızca tarayıcıyı ve programların çoğunu kullanır. Sisteme hiçbir şey yüklenmez. Bu yüzden uygulamayı yeniden başlattığınızda tekrar izin vermeniz gerekir.
 

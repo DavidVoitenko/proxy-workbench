@@ -4,7 +4,7 @@ lang: tr
 title: "Bir site veya mesajlaşma uygulaması açılmıyor"
 description: "Adresi yazın, sorunu öğrenin ve işe yarayabilecek bir düğmeye basın."
 entrance: open
-order: 11
+order: 9
 ---
 
 # Bir site veya mesajlaşma uygulaması açılmıyor
@@ -24,7 +24,7 @@ Adresi yazın. Uygulama sorunun nedenini bulup işe yarayabilecek bir düğme ö
 5. Açıklamanın altındaki büyük yeşil düğmeye basın. Örneğin **Workbench üzerinden aç** yazabilir.
 6. Siteyi yenileyin.
 
-<!-- screenshot: ../assets/screenshots/open/why-result.png | alt: Sitenin neden açılmadığı ve işe yarayabilecek yeşil düğme -->
+<img src="../assets/screenshots/open/why-result.webp" alt="Sitenin neden açılmadığı ve işe yarayabilecek yeşil düğme" width="440">
 
 ## Hangi düğme çıkabilir
 

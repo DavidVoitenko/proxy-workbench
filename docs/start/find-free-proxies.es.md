@@ -26,7 +26,7 @@ Un proxy es el ordenador de otra persona que reenvía sus solicitudes. El sitio 
 5. Pulse **Copiar**. Las direcciones que funcionan ya están en el portapapeles, una por línea.
 6. Pegue una dirección en la configuración de proxy de su programa. O deje que la aplicación vaya cambiando entre ellas: [Una dirección para mi programa](one-address.es.md).
 
-![Inicio rápido ha encontrado proxies que funcionan](../assets/screenshots/open/quick-start-found.png)
+![Inicio rápido ha encontrado proxies que funcionan](../assets/screenshots/open/quick-start-found.webp)
 
 **Una cosa que debe saber.** Los proxies gratis los gestionan desconocidos: no escriba contraseñas ni acceda a su banco a través de ellos.
 

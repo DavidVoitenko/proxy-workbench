@@ -24,7 +24,7 @@ Le bouton **Se connecter** essaie déjà des proxys gratuits si aucune meilleure
 5. Appuyez sur **Trouver et se connecter**. L’application consulte les listes publiques et affiche **Vérification des proxys** avec le nombre de résultats.
 6. Quand le message **Connecté. Vous pouvez ouvrir des sites** apparaît, ouvrez le site.
 
-<!-- screenshot: ../assets/screenshots/open/free-proxies.png | alt: L’application compte les proxys gratuits qu’elle a vérifiés -->
+<img src="../assets/screenshots/open/free-proxies.webp" alt="L’application compte les proxys gratuits qu’elle a vérifiés" width="440">
 
 ## Ce que l’application vérifie
 

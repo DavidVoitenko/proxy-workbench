@@ -31,7 +31,7 @@ iPhone用の独自アプリはありません。パソコンで準備し、iPhon
 6. アプリで接続をオンにします。iPhoneからVPN構成の追加を聞かれたら、**許可**をタップします。
 7. さっきまで開かなかったサイトを開きます。
 
-<!-- screenshot: ../assets/screenshots/open/phone-qr.png | alt: iPhone用のコードと入力する番号をパソコンに表示した画面 -->
+<img src="../assets/screenshots/open/phone-qr.webp" alt="iPhone用のコードと入力する番号をパソコンに表示した画面" width="440">
 
 設定後は、パソコンなしでスマホを使えます。コードから自分のサーバーに接続できるため、知らない人に見せないでください。
 

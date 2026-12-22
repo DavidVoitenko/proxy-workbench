@@ -3,8 +3,8 @@ layout: guide
 lang: ja
 title: "許可サイトのあるネットワーク用に自分の入口サーバーを用意する"
 description: "追加で支払う前にアドレスを試し、2 台のサーバーをつないで 1 つの出口にします。"
-entrance: open
-order: 13
+entrance: expert
+order: 32
 ---
 
 # 許可サイトのあるネットワーク用に自分の入口サーバーを用意する

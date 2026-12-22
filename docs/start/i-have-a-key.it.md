@@ -3,8 +3,8 @@ layout: guide
 lang: it
 title: "Usa il tuo server o proxy"
 description: "Incolla il link del tuo servizio VPN, di un amico o del tuo server e connettiti."
-entrance: open
-order: 6
+entrance: expert
+order: 30
 ---
 
 # Usa il tuo server o proxy
@@ -26,7 +26,7 @@ Ricevi una riga di testo da un servizio VPN, da un amico o dal [tuo server](own-
 5. Premi **Aggiungi e connetti**. La prima volta l’app scarica anche una parte mancante, circa 20 MB.
 6. Quando vedi **Connesso**, apri il sito che prima non si apriva.
 
-<!-- screenshot: ../assets/screenshots/open/own-server-added.png | alt: Il campo con un link incollato e il pulsante Aggiungi e connetti -->
+<img src="../assets/screenshots/open/own-server-added.webp" alt="Il campo con un link incollato e il pulsante Aggiungi e connetti" width="440">
 
 **Da sapere.** Il proprietario del server vede quali siti apri: usa solo link di persone e servizi di cui ti fidi. Questo progetto non vende niente. Per darti un link nessuno ha bisogno del codice ricevuto via SMS o della password della banca. Chi te li chiede vuole truffarti.
 

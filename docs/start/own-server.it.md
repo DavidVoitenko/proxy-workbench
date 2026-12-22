@@ -3,8 +3,8 @@ layout: guide
 lang: it
 title: "Configura un tuo server"
 description: "Noleggia un piccolo server e l’app lo trasforma in una VPN riservata a te."
-entrance: open
-order: 10
+entrance: expert
+order: 31
 ---
 
 # Configura un tuo server

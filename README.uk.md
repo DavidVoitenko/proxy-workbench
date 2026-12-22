@@ -64,7 +64,7 @@ Linux · `sha256sum 'FILE'`
 
 **3.** Дочекайтеся напису **Підключено** й відкрийте сайт.
 
-<a href="docs/start/connect.uk.md"><img src="docs/assets/screenshots/open/connected.png" alt="Сторінка «Відкритий інтернет»: підключення активне, показано країну та велику круглу кнопку"></a>
+<a href="docs/start/connect.uk.md"><img src="docs/assets/screenshots/open/connected.webp" alt="Сторінка «Відкритий інтернет»: підключення активне, показано країну та велику круглу кнопку"></a>
 
 **[Як підключитися: покрокова інструкція →](docs/start/connect.uk.md)**
 
@@ -82,7 +82,7 @@ Linux · `sha256sum 'FILE'`
 
 **3.** Натисніть **Скопіювати** або дайте програмі одну адресу: вона сама змінюватиме проксі.
 
-<a href="docs/start/find-free-proxies.uk.md"><img src="docs/assets/screenshots/open/quick-start-found.png" alt="У швидкому старті знайдено робочі проксі, показано кнопку «Скопіювати»"></a>
+<a href="docs/start/find-free-proxies.uk.md"><img src="docs/assets/screenshots/open/quick-start-found.webp" alt="У швидкому старті знайдено робочі проксі, показано кнопку «Скопіювати»"></a>
 
 **[Як знайти проксі: покрокова інструкція →](docs/start/find-free-proxies.uk.md)**
 
@@ -101,7 +101,7 @@ Linux · `sha256sum 'FILE'`
 | **Швидкість** | Щоразу різна. Застосунок вибирає найшвидший із тих, що знайшов | Зазвичай стабільна, залежить від продавця | Стабільна, сервером користуєтеся лише ви |
 | **Хто бачить, які сайти ви відкриваєте** | Незнайома людина, яка тримає сервер | Продавець | Хостингова компанія бачить адреси сайтів і знає, хто платить |
 | **Для чого підходить** | Сайти, новини й відео. Не для паролів і банку | На щодень, зі сталою адресою та вибором країни | На щодень, для пошти й роботи, можна поділитися з рідними |
-| **З чого почати** | [Натиснути одну кнопку](docs/start/connect.uk.md) | [Вставити посилання](docs/start/i-have-a-key.uk.md) або [проксі](docs/start/own-proxy.uk.md) | [Дозволити застосунку налаштувати сервер](docs/start/own-server.uk.md) |
+| **З чого почати** | [Натиснути одну кнопку](docs/start/connect.uk.md) | [Paste the line from the seller](docs/start/own-proxy.uk.md) | [Дозволити застосунку налаштувати сервер](docs/start/own-server.uk.md) |
 
 ## Що вміє застосунок
 
@@ -109,6 +109,7 @@ Linux · `sha256sum 'FILE'`
 
 - **[Одна кнопка](docs/start/connect.uk.md).** Застосунок сам пробує ваші сервери, спосіб без сервера, безкоштовні сервери, перевірені безкоштовні проксі й Tor.
 - **[Країна](docs/start/connect.uk.md).** Найшвидша або будь-яка зі списку.
+- **[Your own proxy](docs/start/own-proxy.uk.md).** Paste the line from the seller and press **Check and connect**.
 - **[Сервер перестав відповідати](docs/start/connect.uk.md)?** Застосунок перейде на наступний робочий.
 - **[Увесь комп’ютер чи лише браузер](docs/start/whole-computer.uk.md).** Ви вирішуєте, які програми користуються VPN.
 - **[Які сайти](docs/start/whole-computer.uk.md).** Усі, лише зі списку або всі, крім них, наприклад банку.
@@ -117,16 +118,10 @@ Linux · `sha256sum 'FILE'`
 - **[Не виходити в інтернет, якщо VPN від’єднався](docs/start/whole-computer.uk.md).** Сайти чекатимуть на відновлення VPN. Вимкнено, доки ви самі не ввімкнете.
 - **[Підключення після перезапуску](docs/start/connect.uk.md)** відновиться автоматично, якщо до перезапуску ви були підключені.
 - **[Меню біля годинника](docs/start/connect.uk.md).** Показує стан і дає відключитися, не відкриваючи застосунок.
-- **[Ваш власний сервер або проксі](docs/start/i-have-a-key.uk.md).** Посилання й підписки: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard і AmneziaWG.
-- **[Новий сервер за один раз](docs/start/own-server.uk.md).** Орендуйте сервер із Debian або Ubuntu. Застосунок покаже всі зміни й налаштує його.
 - **[Сайт без сервера](docs/start/site-does-not-open.uk.md).** Застосунок надсилає назву сайту частинами, і деякі блокування її не помічають.
 - **[Telegram](docs/start/telegram.uk.md).** Повідомлення знову працюють без сервера й облікового запису.
-- **[Tor](docs/start/connect.uk.md).** Потрібен Tor Browser на комп’ютері. Є мости для мереж, де Tor заблоковано.
-- **[Cloudflare WARP](docs/start/connect.uk.md).** Застосунок отримає для вас безкоштовне посилання, коли ви приймете умови Cloudflare.
-- **[Psiphon](docs/manual.en.md#open).** Використовуйте вже встановлений Psiphon як ще один спосіб підключення.
 - **[Зашифрований DNS](docs/manual.en.md#open).** Мережа не зможе прочитати чи підмінити адреси сайтів, які ви шукаєте.
 - **[Інша адреса](docs/manual.en.md#open).** Виберіть інший сервер або отримайте нову адресу для свого модема, мобільного проксі чи хмарного сервера.
-- **[Коли більше нічого не допомагає](docs/manual.en.md#open).** Тунель через DNS або сервер для дзвінків (TURN), для досвідчених користувачів.
 - **[Чому сайт не відкривається](docs/start/site-does-not-open.uk.md).** Введіть адресу й дізнайтеся простими словами причину та який спосіб може допомогти.
 
 ### Android
@@ -142,9 +137,9 @@ Linux · `sha256sum 'FILE'`
 
 ### iPhone: три способи
 
-- **[Із власним посиланням або сервером](docs/start/phone-iphone.uk.md).** Застосунок з App Store сканує код із вашого комп’ютера.
 - **[Якщо у вас немає нічого свого](docs/start/phone-iphone.uk.md).** Комп’ютер знайде безкоштовні сервери й дасть телефону список, який сам оновлюється.
 - **[Зовсім без застосунків](docs/start/phone-iphone.uk.md).** iPhone виходить в інтернет через ваш комп’ютер у тій самій мережі Wi-Fi.
+- **[Із власним посиланням або сервером](docs/start/phone-iphone.uk.md).** Застосунок з App Store сканує код із вашого комп’ютера.
 
 Ці способи перевіряли без справжнього iPhone.
 
@@ -157,7 +152,6 @@ Linux · `sha256sum 'FILE'`
 
 - **[Перевірте](docs/start/allowed-sites-only.uk.md)**, чи така у вас мережа.
 - **[Запас](docs/start/allowed-sites-only.uk.md).** Поки мережа ще відкрита, застосунок збереже до 200 робочих серверів на той день, коли завантажити вже нічого не можна буде.
-- **[Власний вхідний сервер](docs/start/own-entry-server.uk.md).** Сім кроків — і адресу перевірять, перш ніж ви заплатите за решту.
 
 Ніхто не може гарантувати вихід із такої мережі. Усе залежить від оператора й регіону та змінюється щодня.
 
@@ -166,9 +160,6 @@ Linux · `sha256sum 'FILE'`
 - **[Передати застосунок без інтернету](docs/start/without-internet.uk.md).** На флешці, через Wi-Fi або кодами на екрані.
 - **[Посилання під паролем](docs/start/without-internet.uk.md).** Ваші сервери зберігаються в одному захищеному файлі.
 - **[Підключити телефон](docs/start/phone-iphone.uk.md)** за QR-кодом.
-- **[Поділитися інтернетом](docs/start/help-relatives.uk.md).** Близька людина виходить в інтернет через ваш комп’ютер; денний ліміт задаєте ви.
-- **[Допомогти незнайомим людям підключитися до Tor](docs/manual.en.md#open).** Ваш комп’ютер передає зашифрований трафік у вибраний вами час.
-- **[Розповісти, що працює у вашого оператора](docs/manual.en.md#open).** Текст без особистих даних ви прочитаєте перед надсиланням.
 
 ### Проксі
 
@@ -217,15 +208,30 @@ Linux · `sha256sum 'FILE'`
 - **[Усе залишається у вас](docs/privacy.md).** Посилання, налаштування й результати зберігаються в одній папці на вашому комп’ютері.
 - **[Перехід на інший комп’ютер](docs/storage.md#move-to-another-computer).** Візьміть із собою копію цієї папки.
 
+### For experienced people
+
+- **[Ваш власний сервер або проксі](docs/start/i-have-a-key.uk.md).** Посилання й підписки: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard і AmneziaWG.
+- **[Новий сервер за один раз](docs/start/own-server.uk.md).** Орендуйте сервер із Debian або Ubuntu. Застосунок покаже всі зміни й налаштує його.
+- **[Поділитися інтернетом](docs/start/help-relatives.uk.md).** Близька людина виходить в інтернет через ваш комп’ютер; денний ліміт задаєте ви.
+- **[Власний вхідний сервер](docs/start/own-entry-server.uk.md).** Сім кроків — і адресу перевірять, перш ніж ви заплатите за решту.
+- **[Tor](docs/start/connect.uk.md).** Потрібен Tor Browser на комп’ютері. Є мости для мереж, де Tor заблоковано.
+- **[Cloudflare WARP](docs/start/connect.uk.md).** Застосунок отримає для вас безкоштовне посилання, коли ви приймете умови Cloudflare.
+- **[Psiphon](docs/manual.en.md#open).** Використовуйте вже встановлений Psiphon як ще один спосіб підключення.
+- **[Коли більше нічого не допомагає](docs/manual.en.md#open).** Тунель через DNS або сервер для дзвінків (TURN), для досвідчених користувачів.
+- **[Допомогти незнайомим людям підключитися до Tor](docs/manual.en.md#open).** Ваш комп’ютер передає зашифрований трафік у вибраний вами час.
+- **[Розповісти, що працює у вашого оператора](docs/manual.en.md#open).** Текст без особистих даних ви прочитаєте перед надсиланням.
+
+Nobody needs any of this to open sites: one button is enough.
+
 ## Інструкції для різних потреб
 
 Не знаєте, з чого почати? [Чотири запитання підкажуть потрібну сторінку](docs/start/choose.uk.md).
 
-- **Відкрити сайти:** [на цьому комп’ютері](docs/start/connect.uk.md) · [на Android](docs/start/phone-android.uk.md) · [на iPhone](docs/start/phone-iphone.uk.md) · [сервіси ШІ](docs/start/ai-services.uk.md) · [Telegram](docs/start/telegram.uk.md) · [на всьому комп’ютері](docs/start/whole-computer.uk.md)
-- **Якщо маєте своє:** [посилання VPN](docs/start/i-have-a-key.uk.md) · [проксі](docs/start/own-proxy.uk.md) · [сервер](docs/start/own-server.uk.md)
+- **Open sites:** [on this computer](docs/start/connect.uk.md) · [on Android](docs/start/phone-android.uk.md) · [on an iPhone](docs/start/phone-iphone.uk.md) · [through my own proxy](docs/start/own-proxy.uk.md) · [AI services](docs/start/ai-services.uk.md) · [Telegram](docs/start/telegram.uk.md) · [for the whole computer](docs/start/whole-computer.uk.md)
 - **Проксі:** [знайти безкоштовні](docs/start/find-free-proxies.uk.md) · [підключитися через них](docs/start/free-proxies-vpn.uk.md) · [перевірити список](docs/start/check-my-list.uk.md) · [одна адреса для програми](docs/start/one-address.uk.md) · [скрипти, ШІ-агенти, n8n](docs/start/api-mcp-n8n.uk.md)
-- **Допомогти комусь:** [поділитися інтернетом](docs/start/help-relatives.uk.md) · [передати застосунок без інтернету](docs/start/without-internet.uk.md)
+- **Give the app to somebody:** [without internet](docs/start/without-internet.uk.md)
 - **Якщо не виходить:** [застосунок не працює](docs/start/it-does-not-work.uk.md) · [сайт не відкривається](docs/start/site-does-not-open.uk.md) · [відкриваються лише деякі сайти](docs/start/allowed-sites-only.uk.md)
+- **For experienced people:** [your own server](docs/start/i-have-a-key.uk.md) · [a new server](docs/start/own-server.uk.md) · [your own entry server](docs/start/own-entry-server.uk.md) · [share your internet](docs/start/help-relatives.uk.md)
 
 [Посібник користувача](docs/manual.en.md) · [Усі документи](docs/README.md) · [Сайт](https://davidvoitenko.github.io/proxy-workbench/)
 

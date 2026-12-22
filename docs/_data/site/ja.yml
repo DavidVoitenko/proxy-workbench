@@ -77,9 +77,9 @@ open:
     heading: "こんなときに"
     items:
       - id: own
-        title: "自分の VPN やプロキシがある"
-        text: "VPN サービスや知り合いからのリンク、またはプロキシの販売元から届いた情報を貼り付けます。アプリがチェックして接続します。複数登録しても大丈夫です。いちばん速いものを使います。"
-        path: start/i-have-a-key
+        title: "You have bought a proxy"
+        text: "Press **I have my own proxy**, paste the line from the seller and press **Check and connect**. The app finds out the kind of the proxy and checks that sites open through it. Several at once are fine: it takes the fastest."
+        path: start/own-proxy
       - id: ai
         title: "AI サービスにアクセスできない"
         text: "ChatGPT、Claude、Gemini などを選びます。アプリが各サービスにアドレスを受け付けるか確認し、使えるものを探します。"
@@ -92,10 +92,11 @@ open:
         title: "ブラウザーだけでなく、すべてのプログラム"
         text: "**コンピューター全体**に切り替えます。特定のサイトだけを選んだり、銀行のサイトを対象外にしたりもできます。"
         path: start/whole-computer
-      - id: own-server
-        title: "小さなサーバーの料金を払える"
-        text: "Debian または Ubuntu のサーバーを海外で借ります。アプリが変更内容をすべて表示して設定します。他の人とは共有しません。ターミナルを使うのは一度だけです。"
-        path: start/own-server
+      - id: phone
+        title: "スマホで使いたい"
+        text: "Android には同じボタンの専用アプリがあります。iPhone では、自分のサーバーを使う方法、使わない方法、同じ Wi-Fi でアプリを使わない方法の 3 つがあります。実機ではまだ試されていません。"
+        path: start/phone-android
+        also: start/phone-iphone
       - id: free-proxies
         title: "無料プロキシを VPN として使いたい"
         text: "アプリがプロキシを探し、サイトが開けるかチェックしてから接続します。"
@@ -104,19 +105,24 @@ open:
         title: "許可された一部のサイトしか開けない"
         text: "まず本当にそうか確認してください。確認用のボタンがあります。別のネットワークで解決することもあります。そんな日のためにサーバーを保存できますが、必ずつながるとは限りません。"
         path: start/allowed-sites-only
-      - id: phone
-        title: "スマホで使いたい"
-        text: "Android には同じボタンの専用アプリがあります。iPhone では、自分のサーバーを使う方法、使わない方法、同じ Wi-Fi でアプリを使わない方法の 3 つがあります。実機ではまだ試されていません。"
-        path: start/phone-android
-        also: start/phone-iphone
-      - id: help
-        title: "海外に住んでいて、誰かを助けたい"
-        text: "ご自宅のパソコンの電源が入っている間、身近な人がそのパソコンを通してインターネットを使えます。外部からあなたのパソコンへの接続を、プロバイダーが通している場合にしか使えません。これはアプリが確認します。信頼できる人のためにだけ使ってください。ほかの人からは、あなたがそのサイトを開いたように見えます。"
-        path: start/help-relatives
       - id: offline
         title: "相手が何もダウンロードできない"
         text: "インターネットなしの Wi-Fi でアプリを渡すか、USB メモリで持ち運べます。使えるサーバーもパスワード付きで一緒に渡せます。"
         path: start/without-internet
+  experts:
+    items:
+      - id: links
+        title: "You run a server"
+        text: "Paste its link: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard or a subscription."
+        path: start/i-have-a-key
+      - id: own-server
+        title: "小さなサーバーの料金を払える"
+        text: "Debian または Ubuntu のサーバーを海外で借ります。アプリが変更内容をすべて表示して設定します。他の人とは共有しません。ターミナルを使うのは一度だけです。"
+        path: start/own-server
+      - id: help
+        title: "海外に住んでいて、誰かを助けたい"
+        text: "ご自宅のパソコンの電源が入っている間、身近な人がそのパソコンを通してインターネットを使えます。外部からあなたのパソコンへの接続を、プロバイダーが通している場合にしか使えません。これはアプリが確認します。信頼できる人のためにだけ使ってください。ほかの人からは、あなたがそのサイトを開いたように見えます。"
+        path: start/help-relatives
   why:
     heading: "サイトが開かない理由を調べる"
     text: "サイトのアドレスを入力してください。アプリがサイトまでの道のりを 1 段階ずつ調べ、考えられる理由をお知らせします。"
@@ -147,10 +153,14 @@ open:
         sees: "見知らぬ人。パスワードを入力したり、銀行のサイトを開いたりしないでください。"
         hides: "いいえ。見えるのはサーバーのアドレスです"
         price: "無料"
-      - way: "有料 VPN またはプロキシ"
-        sees: "販売元"
+      - way: "Your own proxy"
+        sees: "The seller and your provider"
         hides: "いいえ。見えるのはサーバーのアドレスです"
         price: "販売元の料金"
+      - way: "サーバーなし"
+        sees: "これまでどおり、あなたのプロバイダー"
+        hides: "はい"
+        price: "無料"
       - way: "自分のサーバー"
         sees: "あなた自身。サーバーを貸している会社にも、誰が借りているかと、サーバーの通信先がわかります。"
         hides: "いいえ。見えるのはサーバーのアドレスです"
@@ -166,10 +176,6 @@ open:
       - way: "Cloudflare WARP"
         sees: "Cloudflare"
         hides: "いいえ。見えるのは、だいたい同じ地域の Cloudflare のアドレスです"
-        price: "無料"
-      - way: "サーバーなし"
-        sees: "これまでどおり、あなたのプロバイダー"
-        hides: "はい"
         price: "無料"
     note: "IP アドレスは接続先を示す番号です。プロバイダーとおおよその市区町村はわかりますが、通りや自宅まではわかりません。"
   stuck:

@@ -31,7 +31,7 @@ Não temos um aplicativo próprio para iPhone. O computador prepara tudo, e o iP
 6. Ative a conexão nesse aplicativo. O iPhone pergunta sobre a configuração de VPN. Toque em **Permitir**.
 7. Abra o site que não abria antes.
 
-<!-- screenshot: ../assets/screenshots/open/phone-qr.png | alt: O computador mostra um código para o iPhone e um número para digitar -->
+<img src="../assets/screenshots/open/phone-qr.webp" alt="O computador mostra um código para o iPhone e um número para digitar" width="440">
 
 Depois disso, o celular funciona sem o computador. O código dá acesso ao seu servidor, então não o mostre a desconhecidos.
 

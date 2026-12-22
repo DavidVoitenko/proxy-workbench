@@ -31,7 +31,7 @@ order: 3
 6. 在该应用中打开连接。iPhone 会询问是否允许添加 VPN 配置，请点按 **允许**。
 7. 打开之前打不开的网站。
 
-<!-- screenshot: ../assets/screenshots/open/phone-qr.png | alt: 电脑显示 iPhone 使用的二维码和需要输入的数字 -->
+<img src="../assets/screenshots/open/phone-qr.webp" alt="电脑显示 iPhone 使用的二维码和需要输入的数字" width="440">
 
 之后手机可以脱离电脑使用。二维码可以访问您的服务器，请不要给陌生人看。
 

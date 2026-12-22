@@ -3,8 +3,8 @@ layout: guide
 lang: en
 title: "Your own entry server for a network with approved sites"
 description: "Test an address before you pay for more, then join two servers into one way out."
-entrance: open
-order: 13
+entrance: expert
+order: 32
 ---
 
 # Your own entry server for a network with approved sites

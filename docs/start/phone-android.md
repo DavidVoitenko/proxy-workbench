@@ -34,18 +34,22 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 ## What else the app can do
 
 - **Another country.** Tap **Countries** at the bottom and choose. At the start it is **Fastest**.
-- **Keep the bank outside.** Tap **More**, then **Which apps use the VPN**.
-- **Your own server or proxy.** Tap **More**, then **My own proxy**, and paste the line or scan a code. Links of a VPN fit too. [More about it](i-have-a-key.md)
-- **Your servers from the computer.** On the computer, press **Connect a phone**, choose **Android** and point the camera at the code: it brings the app. Press **The app is installed**. Scan the next code, with your servers, in the app itself: **More → My own proxy → Scan a QR code**.
-- **Turn on by itself.** Tap **More**, then **Turn on automatically**.
-- **Give the app to someone near you.** Tap **More**, then **Share the app**. It works without internet.
+- **Keep the bank outside.** Tap **More**, then **Which apps use the VPN**, and turn the bank off in the list.
+- **Your own proxy.** Tap **More**, then **My own proxy**. Paste the line from the seller and tap **Check and connect**. [More about it](own-proxy.md)
+- **Turn on by itself.** Tap **More**, then **Turn on automatically**. The page shows two steps in the Android settings.
+- **Give the app to someone near you.** Tap **More**, then **Share the app**. The code needs internet on the other phone. Without internet use **Share over Wi-Fi** or **Send as a file**.
 
 ## If it did not work
 
 - **The phone warns about the file.** “Unknown developer” is usual for an app from outside the store. If the phone names a virus or calls the app harmful, stop and do not turn the protection off.
 - **The file does not install.** In the settings, under **About phone**, look for Android 10 or later.
-- **“Couldn’t connect yet”.** Tap **Try again**, or tap **Choose another network**.
+- **“Couldn’t connect yet”.** Tap **Try again**. If the button **Choose another network** is there, try that.
 - **One site does not open.** Tap **More**, then **Help** and **A site does not open?** Type its address.
 - **Another VPN is on.** Android allows only one. Turn the other one off.
 - **Only a few sites open, such as banks.** Read [Only approved sites open](allowed-sites-only.md).
 - **The app behaves strangely.** Please [tell us](it-does-not-work.md#ask-people). It helps to fix the app for others.
+
+## For experienced people
+
+- **Your own server.** The field in **More → My own proxy** takes its links too, such as `vless://…`. [Your own server](i-have-a-key.md)
+- **Your servers from the computer.** On the computer, press **Connect a phone**, choose **Android** and point the camera at the code: it brings the app. Press **The app is installed**. Scan the next code, with your servers, in the app itself: **More → My own proxy → Scan a QR code**.

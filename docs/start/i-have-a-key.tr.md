@@ -3,8 +3,8 @@ layout: guide
 lang: tr
 title: "Kendi sunucumu veya proxy'mi kullanın"
 description: "VPN hizmetinizden, bir arkadaşınızdan veya kendi sunucunuzdan gelen bağlantıyı yapıştırıp bağlanın."
-entrance: open
-order: 6
+entrance: expert
+order: 30
 ---
 
 # Kendi sunucumu veya proxy'mi kullanın
@@ -26,7 +26,7 @@ Bir VPN hizmetinden, arkadaşınızdan veya [kendi sunucunuzdan](own-server.tr.m
 5. **Ekle ve bağlan** düğmesine basın. İlk seferinde uygulama eksik bir parçasını da indirir; yaklaşık 20 MB'tır.
 6. **Bağlandınız** yazısını görünce daha önce açılmayan siteyi açın.
 
-<!-- screenshot: ../assets/screenshots/open/own-server-added.png | alt: Yapıştırılmış bağlantının ve Ekle ve bağlan düğmesinin bulunduğu alan -->
+<img src="../assets/screenshots/open/own-server-added.webp" alt="Yapıştırılmış bağlantının ve Ekle ve bağlan düğmesinin bulunduğu alan" width="440">
 
 **Bilmeniz gereken bir şey var.** Sunucu sahibi hangi siteleri açtığınızı görebilir. Yalnızca güvendiğiniz kişi ve hizmetlerden gelen bağlantıları kullanın. Bu proje hiçbir şey satmaz. Size bağlantı vermek için SMS kodunuzu veya banka parolanızı isteyen kişi dolandırıcıdır.
 

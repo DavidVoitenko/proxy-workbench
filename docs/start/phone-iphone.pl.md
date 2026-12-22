@@ -31,7 +31,7 @@ Nie mamy własnej aplikacji na iPhone’a. Wszystko przygotowuje komputer, a iPh
 6. Włącz połączenie w tej aplikacji. iPhone zapyta o konfigurację VPN. Naciśnij **Pozwól**.
 7. Otwórz stronę, która wcześniej się nie otwierała.
 
-<!-- screenshot: ../assets/screenshots/open/phone-qr.png | alt: Komputer pokazuje kod dla iPhone’a i liczbę do wpisania -->
+<img src="../assets/screenshots/open/phone-qr.webp" alt="Komputer pokazuje kod dla iPhone’a i liczbę do wpisania" width="440">
 
 Od tej pory telefon działa bez komputera. Kod umożliwia dostęp do Twojego serwera, więc nie pokazuj go nieznajomym.
 

@@ -24,7 +24,7 @@ C’est un VPN gratuit pour votre ordinateur. Appuyez sur un bouton et l’appli
 5. Quand le message **Connecté. Vous pouvez ouvrir des sites** apparaît, ouvrez le site qui ne s’ouvrait pas.
 6. Quand vous avez fini, appuyez sur **Se déconnecter**.
 
-![L’application est connectée : le gros bouton rond, le pays et la vitesse](../assets/screenshots/open/connected.png)
+![L’application est connectée : le gros bouton rond, le pays et la vitesse](../assets/screenshots/open/connected.webp)
 
 **À savoir.** Les serveurs gratuits appartiennent à des inconnus. Leur propriétaire peut voir les sites que vous ouvrez. Vous pouvez y regarder des sites et des vidéos, mais évitez d’y saisir des mots de passe ou d’ouvrir votre banque.
 

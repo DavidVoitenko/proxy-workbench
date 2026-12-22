@@ -4,7 +4,7 @@ lang: tr
 title: "Uygulamayı internet olmadan paylaşın"
 description: "Uygulamayı ve sunucularınızı yakındaki birine Wi-Fi, kod veya USB bellekle verin."
 entrance: open
-order: 15
+order: 11
 ---
 
 # Uygulamayı internet olmadan paylaşın
@@ -26,7 +26,7 @@ Diğer kişi indirme sayfasını açamıyor. Uygulamayı ve çalışan sunucular
 5. Diğer kişi aynı Wi-Fi ağına bağlanıp kamerayı koda tutar ve sayıyı yazar.
 6. Uygulamayı o sayfadan indirip açar.
 
-<!-- screenshot: ../assets/screenshots/open/handoff-page.png | alt: Diğer cihaz için gösterilen kod ve numara -->
+<img src="../assets/screenshots/open/handoff-page.webp" alt="Diğer cihaz için gösterilen kod ve numara" width="440">
 
 Android telefondan işlem daha kısadır: **Daha fazla** seçeneğine, ardından **Yakınınızla paylaşın** seçeneğine dokunun. Wi-Fi'nin internete bağlı olması gerekmez; telefonun erişim noktası yeterlidir.
 

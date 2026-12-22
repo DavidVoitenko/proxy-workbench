@@ -4,7 +4,7 @@ lang: de
 title: "Eine Webseite oder ein Messenger lässt sich nicht öffnen"
 description: "Geben Sie die Adresse ein, finden Sie den Grund und erhalten Sie eine passende Taste."
 entrance: open
-order: 11
+order: 9
 ---
 
 # Eine Webseite oder ein Messenger lässt sich nicht öffnen
@@ -24,7 +24,7 @@ Geben Sie die Adresse ein. Die App findet heraus, was den Zugang verhindert, und
 5. Drücken Sie die große grüne Taste darunter, zum Beispiel **Über Workbench öffnen**.
 6. Laden Sie die Webseite neu.
 
-<!-- screenshot: ../assets/screenshots/open/why-result.png | alt: Der Grund, warum sich eine Webseite nicht öffnen lässt, und eine hilfreiche grüne Taste -->
+<img src="../assets/screenshots/open/why-result.webp" alt="Der Grund, warum sich eine Webseite nicht öffnen lässt, und eine hilfreiche grüne Taste" width="440">
 
 ## Welche Taste angezeigt werden kann
 

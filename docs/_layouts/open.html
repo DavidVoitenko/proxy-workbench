@@ -17,7 +17,7 @@ layout: base
       <li>{% include line.html key=step %}</li>
       {%- endfor %}
     </ol>
-    <figure class="wide">{% assign text = f["open.alt"] %}{% include shot.html name="open/connected" alt=text width="1400" height="980" %}</figure>
+    <figure class="wide">{% assign text = f["open.alt"] %}{% include shot.html name="open/connected" alt=text width="1440" height="900" %}</figure>
     <ul class="plain">{% for item in p.steps.notes %}<li>{% include text.html s=item %}</li>{% endfor %}</ul>
     {% include link.html path="start/connect" %}<p><a href="{{ url }}">{{ p.steps.more }}</a></p>
   </section>
@@ -26,6 +26,25 @@ layout: base
     <h2 id="ways-title">{{ p.ways.heading }}</h2>
     <div class="ways">
       {%- for item in p.ways.items %}
+      <section id="{{ item.id }}">
+        <h3>{{ item.title }}</h3>
+        <div>
+          <p>{% include text.html s=item.text %}</p>
+          <p class="more">
+          {%- include link.html path=item.path %}{% unless url == "" %}<a href="{{ url }}">{{ t.common.guide }}{% if item.also %}: Android{% else %}<span class="site-hidden">: {{ item.title }}</span>{% endif %}</a>{% endunless -%}
+          {%- if item.also %}{% include link.html path=item.also %}{% unless url == "" %} <a href="{{ url }}">{{ t.common.guide }}: iPhone</a>{% endunless %}{% endif -%}
+          </p>
+        </div>
+      </section>
+      {%- endfor %}
+    </div>
+  </section>
+
+  <section class="site-wrap block" id="experts" aria-labelledby="experts-title">
+    <h2 id="experts-title">{{ f["expert.title"] }}</h2>
+    <p>{% include line.html key="expert.note" %}</p>
+    <div class="ways">
+      {%- for item in p.experts.items %}
       <section id="{{ item.id }}">
         <h3>{{ item.title }}</h3>
         <div>

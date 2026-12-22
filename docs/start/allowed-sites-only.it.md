@@ -4,7 +4,7 @@ lang: it
 title: "Si aprono solo i siti consentiti"
 description: "Scopri se la tua rete lascia passare solo alcuni siti e cosa puoi ancora provare."
 entrance: open
-order: 12
+order: 10
 ---
 
 # Si aprono solo i siti consentiti
@@ -28,7 +28,7 @@ Alcune reti aprono solo i siti presenti in un elenco approvato, per esempio banc
 5. Collegati a un’altra rete, per esempio al Wi-Fi di casa, e premi **Connetti**. Spesso la rete di casa non ha un elenco del genere.
 6. Non hai un’altra rete? Premi **Connetti** qui. L’app prova i server che ha salvato in anticipo.
 
-<!-- screenshot: ../assets/screenshots/open/allowed-check.png | alt: Risultato della verifica dell’elenco di siti consentiti -->
+<img src="../assets/screenshots/open/allowed-check.webp" alt="Risultato della verifica dell’elenco di siti consentiti" width="440">
 
 Non hai un computer? Se sul telefono si apre il sito della tua banca, ma `wikipedia.org` e `github.com` no, probabilmente c’è un elenco di siti consentiti.
 

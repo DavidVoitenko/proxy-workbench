@@ -4,7 +4,7 @@ lang: fr
 title: "Retrouver Telegram sur un ordinateur"
 description: "Activez les messages Telegram sans serveur ni compte, tant que l’application fonctionne."
 entrance: open
-order: 5
+order: 6
 ---
 
 # Retrouver Telegram sur un ordinateur
@@ -24,7 +24,7 @@ Vous n’avez pas besoin de serveur. L’application fait passer Telegram par l�
 5. Telegram affiche une petite fenêtre de serveur proxy avec l’adresse `127.0.0.1`. C’est votre ordinateur. Cliquez sur **Connecter le proxy**.
 6. Vos discussions se mettent à jour au bout de quelques secondes.
 
-<!-- screenshot: ../assets/screenshots/open/telegram-on.png | alt: Telegram est activé et le bouton Ouvrir dans Telegram est visible -->
+<img src="../assets/screenshots/open/telegram-on.webp" alt="Telegram est activé et le bouton Ouvrir dans Telegram est visible" width="440">
 
 **À savoir.** Proxy Workbench ne vous demande jamais le code ni le mot de passe de votre compte Telegram.
 

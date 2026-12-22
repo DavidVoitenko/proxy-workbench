@@ -4,7 +4,7 @@ lang: it
 title: "ChatGPT e gli altri servizi di IA non si aprono"
 description: "Scegli i servizi che ti servono. L’app cerca un indirizzo che li lasci accedere e si connette."
 entrance: open
-order: 4
+order: 5
 ---
 
 # ChatGPT e gli altri servizi di IA non si aprono
@@ -24,7 +24,7 @@ Un servizio di IA può mostrare la sua pagina e poi rifiutare il tuo paese o il 
 5. Premi **Trova una soluzione e connetti**. L’app prova prima i tuoi server e ti chiede il permesso prima di usare quelli di altre persone.
 6. Aspetta che per ogni servizio scelto compaia **Funziona**, poi aprilo e accedi come al solito.
 
-<!-- screenshot: ../assets/screenshots/open/ai-services.png | alt: Elenco dei servizi di IA con il risultato della verifica -->
+<img src="../assets/screenshots/open/ai-services.webp" alt="Elenco dei servizi di IA con il risultato della verifica" width="440">
 
 ## Cosa significano i risultati
 

@@ -26,7 +26,7 @@ Un proxy è il computer di qualcun altro che inoltra le tue richieste. Il sito v
 5. Premi **Copia**. Gli indirizzi funzionanti sono ora negli appunti, uno per riga.
 6. Incolla un indirizzo nelle impostazioni proxy del tuo programma. Oppure lascia che l’app li alterni: [un indirizzo per il mio programma](one-address.it.md).
 
-![Avvio rapido ha trovato proxy funzionanti](../assets/screenshots/open/quick-start-found.png)
+![Avvio rapido ha trovato proxy funzionanti](../assets/screenshots/open/quick-start-found.webp)
 
 **Da sapere.** I proxy gratuiti sono gestiti da sconosciuti: non inserire mai password e non accedere alla banca tramite questi proxy.
 

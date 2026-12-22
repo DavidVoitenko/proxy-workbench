@@ -3,8 +3,8 @@ layout: guide
 lang: fr
 title: "Partager votre internet avec un proche"
 description: "Vous vivez là où les sites s’ouvrent librement. Permettez à un proche de passer par votre ordinateur."
-entrance: open
-order: 14
+entrance: expert
+order: 33
 ---
 
 # Partager votre internet avec un proche
@@ -27,7 +27,7 @@ Vous vivez là où les sites s’ouvrent librement, mais pas un proche. Il pourr
 6. Windows ou macOS demande si vous autorisez les connexions entrantes. Acceptez.
 7. Cliquez sur **Copier l’invitation** et envoyez-la uniquement à cette personne, par un moyen qui fonctionne sûrement chez elle, par exemple par e-mail.
 
-<!-- screenshot: ../assets/screenshots/open/help-sharing.png | alt: Le partage est activé, avec les boutons Copier l’invitation et Arrêter le partage -->
+<img src="../assets/screenshots/open/help-sharing.webp" alt="Le partage est activé, avec les boutons Copier l’invitation et Arrêter le partage" width="440">
 
 Ne publiez jamais l’invitation dans une discussion de groupe : toute personne qui l’a peut utiliser votre connexion. Empêchez l’ordinateur de se mettre en veille. Pour arrêter le partage, cliquez sur **Arrêter le partage**.
 

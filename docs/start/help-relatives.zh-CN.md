@@ -3,8 +3,8 @@ layout: guide
 lang: zh-CN
 title: "与亲友共享您的网络"
 description: "您所在的地方可以自由访问网站。让亲友通过您的电脑上网。"
-entrance: open
-order: 14
+entrance: expert
+order: 33
 ---
 
 # 与亲友共享您的网络
@@ -27,7 +27,7 @@ order: 14
 6. Windows 或 macOS 会询问是否允许传入连接，请同意。
 7. 点击 **复制邀请**，只发给这位亲友。请使用对方确定能收到的方式，例如电子邮件。
 
-<!-- screenshot: ../assets/screenshots/open/help-sharing.png | alt: 共享已开启，显示“复制邀请”和“停止共享”按钮 -->
+<img src="../assets/screenshots/open/help-sharing.webp" alt="共享已开启，显示“复制邀请”和“停止共享”按钮" width="440">
 
 不要把邀请发到群聊里：任何拿到邀请的人都能使用您的网络。不要让电脑进入睡眠。要结束共享，请点击 **停止共享**。
 

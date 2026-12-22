@@ -4,7 +4,7 @@ lang: ja
 title: "サイトやメッセージアプリが開かない"
 description: "アドレスを入力すると、何が妨げになっているかがわかり、役に立ちそうなボタンが表示されます。"
 entrance: open
-order: 11
+order: 9
 ---
 
 # サイトやメッセージアプリが開かない
@@ -24,7 +24,7 @@ order: 11
 5. その下にある大きな緑色のボタン（**Workbench経由で開く**など）を押します。
 6. サイトのページを再読み込みします。
 
-<!-- screenshot: ../assets/screenshots/open/why-result.png | alt: サイトが開かない理由と、役に立ちそうな緑色のボタン -->
+<img src="../assets/screenshots/open/why-result.webp" alt="サイトが開かない理由と、役に立ちそうな緑色のボタン" width="440">
 
 ## 表示されるボタン
 

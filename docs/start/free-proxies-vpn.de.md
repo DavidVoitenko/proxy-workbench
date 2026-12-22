@@ -24,7 +24,7 @@ Die Taste **Verbinden** probiert kostenlose Proxys bereits aus, wenn nichts Bess
 5. Drücken Sie **Finden und verbinden**. Die App liest öffentliche Listen ein und zeigt den Fortschritt an: **Prüfe, welche funktionieren**.
 6. Sobald **Verbunden** angezeigt wird, öffnen Sie die Webseite.
 
-<!-- screenshot: ../assets/screenshots/open/free-proxies.png | alt: Die App zählt geprüfte kostenlose Proxys -->
+<img src="../assets/screenshots/open/free-proxies.webp" alt="Die App zählt geprüfte kostenlose Proxys" width="440">
 
 ## Was die App prüft
 

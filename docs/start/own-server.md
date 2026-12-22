@@ -3,15 +3,15 @@ layout: guide
 lang: en
 title: "Set up your own server"
 description: "Rent a small server, and the app turns it into a VPN that nobody else uses."
-entrance: open
-order: 10
+entrance: expert
+order: 31
 ---
 
 # Set up your own server
 
 [Русский](own-server.ru.md)
 
-You rent a small server in another country, and the app sets it up. Nobody else uses it, and the speed is yours alone.
+For experienced people. You rent a small server in another country, and the app sets it up. Nobody else uses it, and the speed is yours alone.
 
 > **This is harder than the other guides.** You type two commands and pay a hosting company, that is, a company that rents out servers. Never opened a terminal? Ask someone who has to sit next to you.
 

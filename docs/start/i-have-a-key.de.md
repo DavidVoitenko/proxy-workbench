@@ -3,8 +3,8 @@ layout: guide
 lang: de
 title: "Meinen eigenen Server oder Proxy nutzen"
 description: "Fügen Sie den Link Ihres VPN-Anbieters, einer vertrauten Person oder Ihres eigenen Servers ein und verbinden Sie sich."
-entrance: open
-order: 6
+entrance: expert
+order: 30
 ---
 
 # Meinen eigenen Server oder Proxy nutzen
@@ -26,7 +26,7 @@ Sie erhalten eine Textzeile von einem VPN-Anbieter, einer vertrauten Person oder
 5. Drücken Sie **Hinzufügen und verbinden**. Beim ersten Mal lädt die App außerdem einen fehlenden eigenen Bestandteil herunter. Er ist etwa 20 MB groß.
 6. Sobald **Verbunden** angezeigt wird, öffnen Sie die Webseite, die vorher nicht erreichbar war.
 
-<!-- screenshot: ../assets/screenshots/open/own-server-added.png | alt: Das Eingabefeld mit einem eingefügten Link und der Taste Hinzufügen und verbinden -->
+<img src="../assets/screenshots/open/own-server-added.webp" alt="Das Eingabefeld mit einem eingefügten Link und der Taste Hinzufügen und verbinden" width="440">
 
 **Gut zu wissen.** Der Betreiber des Servers sieht, welche Webseiten Sie öffnen. Nutzen Sie Links deshalb nur von Menschen und Diensten, denen Sie vertrauen. Dieses Projekt verkauft nichts. Niemand braucht einen SMS-Code oder Ihr Bankpasswort, um Ihnen einen Link zu geben. Wer danach fragt, ist ein Betrüger.
 

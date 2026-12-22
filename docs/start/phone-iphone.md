@@ -2,7 +2,7 @@
 layout: guide
 lang: en
 title: "Connect an iPhone: three ways"
-description: "With your own server, with free servers from your computer, or without any app over the same Wi-Fi."
+description: "With free servers from your computer, without any app over the same Wi-Fi, or with your own proxy."
 entrance: open
 order: 3
 ---
@@ -17,13 +17,13 @@ We have no iPhone app of our own. Your computer prepares everything, and the iPh
 
 | | What you need | Works away from home |
 | --- | --- | --- |
-| [1. With my own server](#1-with-my-own-server) | A link from a VPN service, a friend or your server | Yes |
-| [2. Without my own server](#2-without-my-own-server) | Nothing | Yes, as long as the servers it has still live |
-| [3. Without apps](#3-without-apps-over-this-wi-fi) | A computer that stays on | No |
+| [1. With free servers](#1-with-free-servers) | Nothing of your own | Yes, as long as the servers it has still live |
+| [2. Without apps](#2-without-apps-over-this-wi-fi) | A computer that stays on | No |
+| [3. With my own proxy](#3-with-my-own-proxy) | A proxy that you bought | Yes |
 
-## 1. With my own server
+## 1. With free servers
 
-1. On the computer, [add the link](i-have-a-key.md), then choose **With my server**. You see a code.
+1. On the computer, choose **With free servers** and press **Find servers and show the code**. The computer looks for free servers, checks them and shows a code.
 2. Point the camera of the iPhone at the code and open the page. Safari warns that the connection is not private. That is expected, because the page is on your own computer: tap **Show Details**, then **visit this website**.
 3. The page fills itself in. Only if it asks for a code, type the one that the computer shows and tap **Receive**.
 4. Tap **Install** with the name of the application and get it from the App Store.
@@ -31,21 +31,13 @@ We have no iPhone app of our own. Your computer prepares everything, and the iPh
 6. In that application, turn the connection on. The iPhone asks about a VPN configuration: tap **Allow**.
 7. Open the site that did not open before.
 
-<!-- screenshot: ../assets/screenshots/open/phone-qr.png | alt: The computer shows a code for the iPhone -->
-
-After that the phone works without the computer. The code opens your server, so do not show it to strangers.
-
-## 2. Without my own server
-
-1. On the computer, choose **With free servers**.
-2. Press **Find servers and show the code**. The computer looks for free servers and checks them.
-3. On the iPhone, do steps 2 to 7 from above.
+<img src="../assets/screenshots/open/phone-qr.webp" alt="The computer shows a code for the iPhone" width="440">
 
 The list on the phone renews itself while the computer is on and both are in the same Wi-Fi. Away from home the phone keeps the last list, and free servers die quickly.
 
 Strangers run these servers and see which sites you open. Do not type passwords or open your bank through them.
 
-## 3. Without apps, over this Wi-Fi
+## 2. Without apps, over this Wi-Fi
 
 1. On the computer, press **Connect** and wait for **You are connected**.
 2. Choose **Without apps, over this Wi-Fi**. You see a code.
@@ -58,13 +50,21 @@ This works for Safari and most apps. Calls, games, mail and some messengers go p
 
 **When you are done,** choose **Off** in the same place. Otherwise sites open very slowly or not at all once the computer is off.
 
+## 3. With my own proxy
+
+1. On the computer, [add your proxy](own-proxy.md) and connect.
+2. Press **Connect a phone**, then **iPhone** and **With my server**. You see a code.
+3. On the iPhone, do steps 2 to 7 of the first way.
+
+After that the phone works without the computer. The code gives access to your proxy, so do not show it to strangers. A link of [your own server](i-have-a-key.md) goes to the phone in the same way.
+
 ## If it did not work
 
 - **The page does not open on the phone.** Check that the phone is in the same Wi-Fi. A guest network often keeps devices apart.
 - **The App Store of your country does not have the application.** Press **Choose another app** on the computer.
 - **The application wants money at once.** Compare the name of the developer with the one on the page: there are look-alikes. Some honest ones cost money too, so choose another.
-- **The phone is connected, but sites do not open.** Show the code again and pass on a fresh list, or take the third way.
-- **Your own server does not fit.** The computer says so and names the reason. Choose another application or server.
-- **You have no computer.** Install one of these applications and paste the link from your VPN service: Happ, Streisand, Karing, Hiddify or Shadowrocket.
+- **The phone is connected, but sites do not open.** Show the code again and pass on a fresh list, or take the second way.
+- **Your own proxy does not fit.** The computer says so and names the reason. Press **Choose another app**.
+- **You have no computer.** The computer of somebody near you is enough for the first and the third way: the phone needs it only once.
 
 Other people make these applications, and this project does not control them. We tested all three ways without a real iPhone.

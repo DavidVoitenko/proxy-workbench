@@ -4,7 +4,7 @@ lang: pl
 title: "Wybierz, co przechodzi przez VPN"
 description: "Cały komputer czy tylko przeglądarka, wszystkie strony czy tylko niektóre."
 entrance: open
-order: 9
+order: 7
 ---
 
 # Wybierz, co przechodzi przez VPN
@@ -23,7 +23,7 @@ Na początku VPN obsługuje przeglądarkę i większość programów. Niektóre 
 4. System poprosi o zgodę. Na Macu lub Linuksie wpisz swoje hasło, a w Windows naciśnij **Tak**. To okno systemowe. Aplikacja nie widzi Twojego hasła.
 5. Poczekaj, aż pod przełącznikiem pojawi się informacja **Wszystkie przeglądarki i aplikacje**.
 
-<!-- screenshot: ../assets/screenshots/open/whole-computer.png | alt: Włączony przełącznik Cały komputer, a pod nim informacja Wszystkie przeglądarki i aplikacje -->
+![Włączony przełącznik Cały komputer, a pod nim informacja Wszystkie przeglądarki i aplikacje](../assets/screenshots/open/whole-computer.webp)
 
 Po wyłączeniu przełącznika VPN znów będzie obsługiwać tylko przeglądarkę i większość programów. Nic nie jest instalowane w systemie, dlatego po ponownym uruchomieniu aplikacji znów poprosi on o zgodę.
 

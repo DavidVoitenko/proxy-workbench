@@ -24,7 +24,7 @@ Przycisk **Połącz** już próbuje darmowych proxy, gdy nie znajdzie nic lepsze
 5. Naciśnij **Znajdź i połącz**. Aplikacja przeszuka publiczne listy i pokaże licznik: **Sprawdzanie, które działają**.
 6. Gdy zobaczysz komunikat **Połączono**, otwórz stronę.
 
-<!-- screenshot: ../assets/screenshots/open/free-proxies.png | alt: Aplikacja liczy sprawdzone darmowe proxy -->
+<img src="../assets/screenshots/open/free-proxies.webp" alt="Aplikacja liczy sprawdzone darmowe proxy" width="440">
 
 ## Co sprawdza aplikacja
 

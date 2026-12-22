@@ -4,7 +4,7 @@ lang: pt
 title: "Só abrem sites permitidos"
 description: "Descubra se a sua rede só deixa alguns sites passar e o que ainda dá para tentar."
 entrance: open
-order: 12
+order: 10
 ---
 
 # Só abrem sites permitidos
@@ -28,7 +28,7 @@ Em algumas redes, só abrem os sites de uma lista aprovada, como bancos, sites d
 5. Conecte-se a outra rede, por exemplo, ao Wi-Fi de casa, e pressione **Conectar**. Muitas vezes, a internet de casa não tem essa lista.
 6. Não tem outra rede? Pressione **Conectar** aqui mesmo. O aplicativo tenta usar os servidores que guardou antes.
 
-<!-- screenshot: ../assets/screenshots/open/allowed-check.png | alt: Resposta à verificação da lista de sites permitidos -->
+<img src="../assets/screenshots/open/allowed-check.webp" alt="Resposta à verificação da lista de sites permitidos" width="440">
 
 Está sem computador? Se o banco abre no celular, mas `wikipedia.org` e `github.com` não, pode ser uma rede com essa lista.
 

@@ -3,8 +3,8 @@ layout: guide
 lang: uk
 title: "Налаштуйте власний сервер"
 description: "Орендуйте невеликий сервер, і застосунок перетворить його на VPN лише для вас."
-entrance: open
-order: 10
+entrance: expert
+order: 31
 ---
 
 # Налаштуйте власний сервер

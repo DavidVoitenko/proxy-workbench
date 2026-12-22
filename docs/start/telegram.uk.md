@@ -4,7 +4,7 @@ lang: uk
 title: "Поверніть Telegram на комп’ютері"
 description: "Увімкніть повідомлення в Telegram без сервера й облікового запису, поки працює застосунок."
 entrance: open
-order: 5
+order: 6
 ---
 
 # Поверніть Telegram на комп’ютері
@@ -24,7 +24,7 @@ order: 5
 5. У Telegram з’явиться невелике вікно про проксі-сервер із адресою `127.0.0.1`. Це ваш комп’ютер. Натисніть **Підключити проксі**.
 6. За кілька секунд чати почнуть оновлюватися.
 
-<!-- screenshot: ../assets/screenshots/open/telegram-on.png | alt: Telegram увімкнено, видно кнопку «Відкрити в Telegram» -->
+<img src="../assets/screenshots/open/telegram-on.webp" alt="Telegram увімкнено, видно кнопку «Відкрити в Telegram»" width="440">
 
 **Що варто знати.** Proxy Workbench ніколи не просить код або пароль від вашого облікового запису Telegram.
 

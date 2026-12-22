@@ -4,7 +4,7 @@ lang: ja
 title: "インターネットなしでアプリを渡す"
 description: "Wi-Fi、コード、USB メモリーを使って、身近な人にアプリとサーバーを渡します。"
 entrance: open
-order: 15
+order: 11
 ---
 
 # インターネットなしでアプリを渡す
@@ -26,7 +26,7 @@ order: 15
 5. 相手は同じ Wi-Fi につなぎ、カメラをコードに向けて番号を入力します。
 6. 開いたページからアプリをダウンロードし、起動します。
 
-<!-- screenshot: ../assets/screenshots/open/handoff-page.png | alt: もう一方の端末用のコードと番号 -->
+<img src="../assets/screenshots/open/handoff-page.webp" alt="もう一方の端末用のコードと番号" width="440">
 
 Android スマホからなら、**その他**、**身近な人と共有**の順に押すと簡単です。Wi-Fi にインターネット接続は不要です。スマホのテザリングでも使えます。
 

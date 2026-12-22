@@ -26,7 +26,7 @@ order: 20
 5. 点击 **复制**。可用地址会按每行一个复制到剪贴板。
 6. 将一个地址粘贴到您所用程序的代理设置中。也可以让应用自动切换：[一个地址供我的程序使用](one-address.zh-CN.md)。
 
-![快速开始已找到可用代理](../assets/screenshots/open/quick-start-found.png)
+![快速开始已找到可用代理](../assets/screenshots/open/quick-start-found.webp)
 
 **请留意。** 免费代理由陌生人运行。不要通过它们输入密码或打开银行网站。
 

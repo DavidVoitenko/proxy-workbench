@@ -24,7 +24,7 @@ This is a free VPN for your computer. You press one button, and the app looks fo
 5. When you see **You are connected** or **On, without a server**, open the site that did not open before.
 6. Finished? Press **Disconnect**.
 
-![The app is connected: the large round button, the country and the speed](../assets/screenshots/open/connected.png)
+![The app is connected: the large round button, the country and the speed](../assets/screenshots/open/connected.webp)
 
 **One thing to know.** Free servers belong to strangers, and the owner can see which sites you open. Sites and video are fine, passwords and the bank are better without them. When the app uses a free proxy or a way without a server, your internet provider still sees which sites you open.
 
@@ -32,7 +32,7 @@ This is a free VPN for your computer. You press one button, and the app looks fo
 
 - **“Not yet”.** The internet works, but this network has closed everything the app found. Press **Try again**.
 - **It did not help.** Connect to another Wi-Fi or to the hotspot of a phone, then press **Try again**.
-- **Nothing helps.** A person who lives where sites open can [share the internet with you](help-relatives.md).
+- **Nothing helps.** Try again later or in another network: free servers come and go. If you have bought a proxy, [connect through it](own-proxy.md).
 - **The missing part does not download.** Press the button again: the download goes on from where it stopped.
 - **One site still does not open.** Press **A site does not open?** and [type its address](site-does-not-open.md).
 - **One program does not go through the VPN.** Turn on [**Entire computer**](whole-computer.md).
@@ -47,5 +47,9 @@ This is a free VPN for your computer. You press one button, and the app looks fo
 - **Restart the computer.** Tick **Connect when the computer starts** in **All ways and settings → Choose which sites go through the connection**, and the app starts and connects again. With **Entire computer** on, press **Connect** yourself: the system asks for permission each time.
 - **Name the sites that must open.** Press **All ways and settings**, then **Set which sites must open** and **Which sites must open?** Type up to eight and press **Save**. The app connects only through a way that opens all of them.
 - **Hide your address every time.** Some ways open a site without a server, and then the site sees your own address. Press **All ways and settings**, then **Choose which sites go through the connection**, tick **Always hide my address** and press **Save**. The app then skips these ways.
-- **Use Tor.** Install Tor Browser from [torproject.org](https://www.torproject.org/). Press **All ways and settings**, then **For experienced people** and **Tor**. Press **Turn on**, go back to the first page and press **Connect**. Tor is slow, and your provider may see that you use it, but not which sites you open.
-- **Use Cloudflare WARP.** Press **All ways and settings**, then **For experienced people** and **Cloudflare WARP**. Tick **I accept the Cloudflare terms** and press **Get a key**.
+
+## For experienced people
+
+- **Tor.** Install Tor Browser from [torproject.org](https://www.torproject.org/). Press **All ways and settings**, then **For experienced people** and **Tor**. Press **Turn on**, go back to the first page and press **Connect**. Tor is slow, and your provider may see that you use it, but not which sites you open.
+- **Cloudflare WARP.** Press **All ways and settings**, then **For experienced people** and **Cloudflare WARP**. Tick **I accept the Cloudflare terms** and press **Get a key**.
+- **More.** [Connect your own server](i-have-a-key.md) or [share your internet](help-relatives.md).

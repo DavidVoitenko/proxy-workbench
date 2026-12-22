@@ -1,11 +1,11 @@
 ---
 layout: guide
 lang: en
-title: "No server of your own? Press one button"
+title: "No server? Press one button"
 description: "This page has moved: one button now finds a way by itself."
 ---
 
-# No server of your own? Press one button
+# No server? Press one button
 
 [Русский](no-key.ru.md)
 
@@ -13,9 +13,8 @@ You need nothing of your own any more. Press **Connect**, and the app looks for 
 
 On a phone: [Android](phone-android.md) · [iPhone](phone-iphone.md)
 
-Other ways without a server of your own:
+Also without a server:
 
 - [Bring Telegram back](telegram.md)
 - [Connect through free proxies](free-proxies-vpn.md)
-- [Ask someone close to share the internet](help-relatives.md)
 - [Not sure? Four questions](choose.md)

@@ -3,8 +3,8 @@ layout: guide
 lang: de
 title: "Einen eigenen Server einrichten"
 description: "Mieten Sie einen kleinen Server. Die App richtet darauf ein VPN ein, das nur Sie nutzen."
-entrance: open
-order: 10
+entrance: expert
+order: 31
 ---
 
 # Einen eigenen Server einrichten

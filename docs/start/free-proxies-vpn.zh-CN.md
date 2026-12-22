@@ -24,7 +24,7 @@ order: 8
 5. 点击 **查找并连接**。应用会读取公开列表并检查代理，页面会显示 **正在检查哪些代理可用**。
 6. 看到 **已连接** 后，打开网站。
 
-<!-- screenshot: ../assets/screenshots/open/free-proxies.png | alt: 应用正在统计已检查的免费代理 -->
+<img src="../assets/screenshots/open/free-proxies.webp" alt="应用正在统计已检查的免费代理" width="440">
 
 ## 应用会检查什么
 

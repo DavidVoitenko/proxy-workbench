@@ -3,8 +3,8 @@ layout: guide
 lang: pt
 title: "Compartilhe sua internet com alguém próximo"
 description: "Você mora onde os sites abrem sem restrições. Deixe alguém acessar a internet pelo seu computador."
-entrance: open
-order: 14
+entrance: expert
+order: 33
 ---
 
 # Compartilhe sua internet com alguém próximo
@@ -27,7 +27,7 @@ Você mora onde os sites abrem sem restrições, mas alguém próximo não. Essa
 6. O Windows ou o macOS pergunta se pode aceitar conexões. Permita.
 7. Pressione **Copiar convite** e envie o convite somente para essa pessoa, usando algo que funcione com certeza onde ela está, como o e-mail.
 
-<!-- screenshot: ../assets/screenshots/open/help-sharing.png | alt: Compartilhamento ativo, com os botões Copiar convite e Parar de compartilhar -->
+<img src="../assets/screenshots/open/help-sharing.webp" alt="Compartilhamento ativo, com os botões Copiar convite e Parar de compartilhar" width="440">
 
 Nunca publique o convite num grupo: qualquer pessoa com o convite pode usar a sua internet. Não deixe o computador entrar em suspensão. Para encerrar, pressione **Parar de compartilhar**.
 

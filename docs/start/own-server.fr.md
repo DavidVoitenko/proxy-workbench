@@ -3,8 +3,8 @@ layout: guide
 lang: fr
 title: "Configurer votre propre serveur"
 description: "Louez un petit serveur et l’application en fait un VPN réservé à votre usage."
-entrance: open
-order: 10
+entrance: expert
+order: 31
 ---
 
 # Configurer votre propre serveur

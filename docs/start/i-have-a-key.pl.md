@@ -3,8 +3,8 @@ layout: guide
 lang: pl
 title: "Użyj własnego serwera lub proxy"
 description: "Wklej link od usługi VPN, znajomej osoby albo z własnego serwera i połącz się."
-entrance: open
-order: 6
+entrance: expert
+order: 30
 ---
 
 # Użyj własnego serwera lub proxy
@@ -26,7 +26,7 @@ Dostaniesz tekstowy link od usługi VPN, znajomej osoby albo z [własnego serwer
 5. Naciśnij **Dodaj i połącz**. Za pierwszym razem aplikacja pobierze też brakujący własny składnik, około 20 MB.
 6. Gdy zobaczysz komunikat **Połączono**, otwórz stronę, która wcześniej się nie otwierała.
 
-<!-- screenshot: ../assets/screenshots/open/own-server-added.png | alt: Pole z wklejonym linkiem i przycisk Dodaj i połącz -->
+<img src="../assets/screenshots/open/own-server-added.webp" alt="Pole z wklejonym linkiem i przycisk Dodaj i połącz" width="440">
 
 **Warto wiedzieć.** Właściciel serwera widzi, jakie strony otwierasz. Korzystaj więc z linków tylko od zaufanych osób i usług. Ten projekt niczego nie sprzedaje. Do przekazania linku nie potrzeba kodu z SMS-a ani hasła do banku. Kto o nie prosi, próbuje Cię oszukać.
 

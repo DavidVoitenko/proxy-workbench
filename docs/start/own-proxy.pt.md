@@ -4,7 +4,7 @@ lang: pt
 title: "Conectar pelo meu proxy"
 description: "Cole o que o vendedor enviou. O aplicativo testa o proxy nos seus sites e se conecta."
 entrance: open
-order: 7
+order: 4
 ---
 
 # Conectar pelo meu proxy
@@ -23,7 +23,7 @@ Você comprou um proxy ou recebeu um do trabalho. Não precisa transformar a men
 4. Toque em **Adicionar e conectar**. O aplicativo identifica o tipo de proxy, verifica se os sites abrem por ele e se conecta.
 5. Quando aparecer **Conectado**, confira o país. O aplicativo avisa se não for o país prometido pelo vendedor.
 
-<!-- screenshot: ../assets/screenshots/open/own-proxy-checked.png | alt: Proxy colado após a verificação, com o país e o tempo de resposta -->
+<img src="../assets/screenshots/open/own-proxy-checked.webp" alt="Proxy colado após a verificação, com o país e o tempo de resposta" width="440">
 
 ## No celular
 

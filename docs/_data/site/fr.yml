@@ -79,9 +79,9 @@ open:
     heading: "Selon votre besoin"
     items:
       - id: own
-        title: "Vous avez votre propre VPN ou proxy"
-        text: "Collez le lien de votre service VPN, d’un proche ou du vendeur du proxy. L’application le vérifie puis se connecte. Vous pouvez en ajouter plusieurs : elle choisit le plus rapide."
-        path: start/i-have-a-key
+        title: "You have bought a proxy"
+        text: "Press **I have my own proxy**, paste the line from the seller and press **Check and connect**. The app finds out the kind of the proxy and checks that sites open through it. Several at once are fine: it takes the fastest."
+        path: start/own-proxy
       - id: ai
         title: "Un service d’IA vous refuse l’accès"
         text: "Cochez ChatGPT, Claude, Gemini ou un autre service. L’application demande à chacun s’il accepte votre adresse et en cherche une qui convient."
@@ -94,10 +94,11 @@ open:
         title: "Tous les logiciels, pas seulement le navigateur"
         text: "Activez **Tout l’ordinateur**. Vous pouvez aussi choisir quelques sites seulement, ou exclure votre banque."
         path: start/whole-computer
-      - id: own-server
-        title: "Vous pouvez payer un petit serveur"
-        text: "Louez un petit serveur avec Debian ou Ubuntu. L’application vous montre chaque modification et configure le serveur. Vous ne le partagez pas avec des inconnus. Vous aurez besoin du terminal une fois."
-        path: start/own-server
+      - id: phone
+        title: "Vous en avez besoin sur un téléphone"
+        text: "Android a sa propre application avec le même bouton. Sur iPhone, trois solutions : avec votre propre serveur, sans serveur ou sans application, sur le même Wi-Fi. Elles n’ont pas encore été essayées sur de vrais téléphones."
+        path: start/phone-android
+        also: start/phone-iphone
       - id: free-proxies
         title: "Vous voulez utiliser des proxys gratuits comme VPN"
         text: "L’application les trouve, vérifie que vos sites s’ouvrent avec eux, puis se connecte."
@@ -106,19 +107,24 @@ open:
         title: "Seuls quelques sites autorisés s’ouvrent"
         text: "Vérifiez d’abord que c’est bien le cas : un bouton permet de le faire. Un autre réseau aide souvent. L’application garde aussi des serveurs de réserve pour ce jour-là, mais rien ne garantit qu’ils fonctionneront."
         path: start/allowed-sites-only
-      - id: phone
-        title: "Vous en avez besoin sur un téléphone"
-        text: "Android a sa propre application avec le même bouton. Sur iPhone, trois solutions : avec votre propre serveur, sans serveur ou sans application, sur le même Wi-Fi. Elles n’ont pas encore été essayées sur de vrais téléphones."
-        path: start/phone-android
-        also: start/phone-iphone
-      - id: help
-        title: "Vous vivez à l’étranger et voulez aider"
-        text: "Un proche va sur internet en passant par votre ordinateur, chez vous, tant qu’il est allumé. Cela marche seulement si votre fournisseur d’accès laisse d’autres personnes se connecter à votre ordinateur, et l’application le vérifie. Ne le faites que pour des personnes de confiance : vu de l’extérieur, c’est vous qui semblez ouvrir ces sites."
-        path: start/help-relatives
       - id: offline
         title: "L’autre personne ne peut rien télécharger"
         text: "Transmettez-leur l’application par Wi-Fi sans Internet ou sur une clé USB. Vous pouvez aussi leur donner des serveurs fonctionnels protégés par un mot de passe."
         path: start/without-internet
+  experts:
+    items:
+      - id: links
+        title: "You run a server"
+        text: "Paste its link: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard or a subscription."
+        path: start/i-have-a-key
+      - id: own-server
+        title: "Vous pouvez payer un petit serveur"
+        text: "Louez un petit serveur avec Debian ou Ubuntu. L’application vous montre chaque modification et configure le serveur. Vous ne le partagez pas avec des inconnus. Vous aurez besoin du terminal une fois."
+        path: start/own-server
+      - id: help
+        title: "Vous vivez à l’étranger et voulez aider"
+        text: "Un proche va sur internet en passant par votre ordinateur, chez vous, tant qu’il est allumé. Cela marche seulement si votre fournisseur d’accès laisse d’autres personnes se connecter à votre ordinateur, et l’application le vérifie. Ne le faites que pour des personnes de confiance : vu de l’extérieur, c’est vous qui semblez ouvrir ces sites."
+        path: start/help-relatives
   why:
     heading: "Découvrez pourquoi un site ne s’ouvre pas"
     text: "Saisissez l’adresse du site. L’application vérifie chaque étape du chemin qui y mène et indique la cause probable."
@@ -149,10 +155,14 @@ open:
         sees: "Un inconnu. Ne saisissez pas de mots de passe et n’allez pas sur le site de votre banque."
         hides: "Non, ils voient celle du serveur"
         price: "Gratuit"
-      - way: "VPN ou proxy payant"
-        sees: "Le vendeur"
+      - way: "Your own proxy"
+        sees: "The seller and your provider"
         hides: "Non, ils voient celle du serveur"
         price: "Le prix fixé par le vendeur"
+      - way: "Sans serveur"
+        sees: "Votre fournisseur d’accès, comme avant"
+        hides: "Oui"
+        price: "Gratuit"
       - way: "Votre propre serveur"
         sees: "Vous. L’hébergeur sait qui le loue et voit où va son trafic."
         hides: "Non, ils voient celle du serveur"
@@ -168,10 +178,6 @@ open:
       - way: "Cloudflare WARP"
         sees: "Cloudflare"
         hides: "Non, ils voient une adresse de Cloudflare, à peu près au même endroit"
-        price: "Gratuit"
-      - way: "Sans serveur"
-        sees: "Votre fournisseur d’accès, comme avant"
-        hides: "Oui"
         price: "Gratuit"
     note: "Une adresse IP est le numéro de votre connexion. Elle indique votre fournisseur et une zone approximative, pas votre rue ni votre domicile."
   stuck:

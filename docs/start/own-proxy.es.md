@@ -4,7 +4,7 @@ lang: es
 title: "Conéctese a través de su propio proxy"
 description: "Pegue lo que le envió el vendedor. La aplicación comprueba el proxy en sus sitios y se conecta."
 entrance: open
-order: 7
+order: 4
 ---
 
 # Conéctese a través de su propio proxy
@@ -23,7 +23,7 @@ Ha comprado un proxy o se lo han dado en el trabajo. No tiene que cambiar el men
 4. Pulse **Añadir y conectar**. La aplicación identifica el tipo de proxy, comprueba si puede abrir sitios a través de él y se conecta.
 5. Cuando aparezca **Conectado. Ya puedes abrir sitios**, mire el país. La aplicación le avisará si no es el que prometió el vendedor.
 
-<!-- screenshot: ../assets/screenshots/open/own-proxy-checked.png | alt: Proxy pegado después de la comprobación, con el país y el tiempo de respuesta -->
+<img src="../assets/screenshots/open/own-proxy-checked.webp" alt="Proxy pegado después de la comprobación, con el país y el tiempo de respuesta" width="440">
 
 ## En un teléfono
 

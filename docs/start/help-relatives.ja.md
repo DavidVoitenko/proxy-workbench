@@ -3,8 +3,8 @@ layout: guide
 lang: ja
 title: "身近な人とインターネットを共有する"
 description: "サイトを自由に開ける場所に住んでいる方が、自宅のパソコンを通して身近な人を接続します。"
-entrance: open
-order: 14
+entrance: expert
+order: 33
 ---
 
 # 身近な人とインターネットを共有する
@@ -27,7 +27,7 @@ order: 14
 6. Windows または macOS に外部からの接続を許可するか聞かれたら、許可します。
 7. **招待をコピー**を押し、確実に相手へ届く方法（メールなど）で、その人だけに送ります。
 
-<!-- screenshot: ../assets/screenshots/open/help-sharing.png | alt: インターネット共有中の画面。「招待をコピー」と「共有を停止」ボタンがある -->
+<img src="../assets/screenshots/open/help-sharing.webp" alt="インターネット共有中の画面。「招待をコピー」と「共有を停止」ボタンがある" width="440">
 
 招待をグループチャットに投稿しないでください。招待を持っている人は誰でも、あなたのインターネットを使えます。パソコンをスリープさせないでください。終わるときは**共有をやめる**を押します。
 

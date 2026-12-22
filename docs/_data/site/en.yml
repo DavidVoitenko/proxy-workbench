@@ -68,7 +68,7 @@ home:
 
 open:
   title: "Free VPN: open blocked websites on a computer and a phone · Proxy Workbench"
-  description: "Press one button and the app looks for a way that works. No account. Also for your own server or proxy, a phone, Telegram, AI services and a relative."
+  description: "Press one button and the app looks for a way that works. No account. Also with your own proxy, on a phone, for Telegram and AI services."
   heading: "A free VPN with one button"
   lead: "Press **Connect**, and the app looks for a way that opens your sites. It moves to the next one when this one stops. You need no account and no server of your own."
   download: "Download the app"
@@ -82,9 +82,9 @@ open:
     heading: "For your case"
     items:
       - id: own
-        title: "You have a VPN or a proxy of your own"
-        text: "Paste the link from your VPN service or a friend, or what the seller of a proxy sent you. The app checks it and connects. Several at once are fine: it takes the fastest."
-        path: start/i-have-a-key
+        title: "You have bought a proxy"
+        text: "Press **I have my own proxy**, paste the line from the seller and press **Check and connect**. The app finds out the kind of the proxy and checks that sites open through it. Several at once are fine: it takes the fastest."
+        path: start/own-proxy
       - id: ai
         title: "An AI service does not let you in"
         text: "Tick ChatGPT, Claude, Gemini or another one. The app asks each service whether it accepts your address and looks for one that it does."
@@ -97,10 +97,11 @@ open:
         title: "Every program, not only the browser"
         text: "One switch, **Entire computer**. You can also choose only some sites, or leave your bank outside."
         path: start/whole-computer
-      - id: own-server
-        title: "You can pay for a small server"
-        text: "Rent one abroad with Debian or Ubuntu. The app shows every change and sets the server up. Strangers do not share it. You need the terminal once."
-        path: start/own-server
+      - id: phone
+        title: "You need it on a phone"
+        text: "Android has its own app with the same button. For an iPhone there are three ways: with free servers, without any app over the same Wi-Fi, and with your own proxy. Nobody has tried them on real phones yet."
+        path: start/phone-android
+        also: start/phone-iphone
       - id: free-proxies
         title: "You want free proxies as a VPN"
         text: "The app finds them, checks that your sites open through them and only then connects."
@@ -109,19 +110,24 @@ open:
         title: "Only a few approved sites open"
         text: "First check that this is really so: there is a button for it. Another network often helps. The app also keeps a reserve of servers for such a day, but nobody can promise that they get through."
         path: start/allowed-sites-only
-      - id: phone
-        title: "You need it on a phone"
-        text: "Android has its own app with the same button. For an iPhone there are three ways: with your own server, without one, and without any app over the same Wi-Fi. Nobody has tried them on real phones yet."
-        path: start/phone-android
-        also: start/phone-iphone
-      - id: help
-        title: "You live abroad and want to help"
-        text: "A relative goes online through your home computer while it is on. This works only if your provider lets others reach your computer, and the app checks that. Do it only for people you trust: to others it looks as if you opened those sites."
-        path: start/help-relatives
       - id: offline
         title: "The other person cannot download anything"
         text: "Give them the app over Wi-Fi without internet, or carry it on a USB stick. Working servers can go along under a password."
         path: start/without-internet
+  experts:
+    items:
+      - id: links
+        title: "You run a server"
+        text: "Paste its link: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard or a subscription."
+        path: start/i-have-a-key
+      - id: own-server
+        title: "You can pay for a small server"
+        text: "Rent one abroad with Debian or Ubuntu. The app shows every change and sets the server up. Strangers do not share it. You need the terminal once."
+        path: start/own-server
+      - id: help
+        title: "You live abroad and want to help"
+        text: "A relative goes online through your home computer while it is on. This works only if your provider lets others reach your computer, and the app checks that. Do it only for people you trust: to others it looks as if you opened those sites."
+        path: start/help-relatives
   why:
     heading: "Find out why a site does not open"
     text: "Type the address of the site. The app checks each step on the way to it and names the likely reason."
@@ -152,10 +158,14 @@ open:
         sees: "A stranger. With a free proxy, your provider too. Do not enter passwords or open your bank."
         hides: "No, they see the server’s"
         price: "Free"
-      - way: "A VPN or proxy you pay for"
-        sees: "The seller. With a plain proxy, your provider too"
+      - way: "Your own proxy"
+        sees: "The seller and your provider"
         hides: "No, they see the server’s"
         price: "What the seller asks"
+      - way: "Without a server"
+        sees: "Your provider, as before"
+        hides: "Yes"
+        price: "Free"
       - way: "Your own server"
         sees: "You. The hosting company knows who rents it and sees where its traffic goes."
         hides: "No, they see the server’s"
@@ -171,10 +181,6 @@ open:
       - way: "Cloudflare WARP"
         sees: "Cloudflare"
         hides: "No, they see a Cloudflare address for roughly the same place"
-        price: "Free"
-      - way: "Without a server"
-        sees: "Your provider, as before"
-        hides: "Yes"
         price: "Free"
     note: "An IP address is the number of your connection. It shows your provider and roughly your city, not your street or your home."
   stuck:
@@ -295,7 +301,7 @@ download:
     setup_path: start/phone-android
   iphone:
     heading: "iPhone and iPad"
-    text: "There is no app of ours. Your computer prepares everything, and the iPhone scans one code. There are three ways: with your own server, without one, and without any app over the same Wi-Fi."
+    text: "There is no app of ours. Your computer prepares everything, and the iPhone scans one code. There are three ways: with free servers, without any app over the same Wi-Fi, and with your own proxy."
     setup: "How to connect an iPhone"
     setup_path: start/phone-iphone
   docker:
@@ -342,8 +348,8 @@ try:
   description: "Press Connect, choose a country, look for proxies: the real pages of Proxy Workbench with invented data. Nothing to install, nothing is really connected."
 
 guides:
-  title: "Guides: free VPN, phone, own server, free proxies · Proxy Workbench"
-  description: "Short step-by-step guides, one wish per page: open sites with one button, connect a phone, use your own server or proxy, Telegram, AI services, free proxies."
+  title: "Guides: free VPN, phone, own proxy, free proxies · Proxy Workbench"
+  description: "Short step-by-step guides, one wish per page: open sites with one button, connect a phone, use your own proxy, Telegram, AI services, find free proxies."
   heading: "Guides"
   lead: "One wish per page, at most seven steps."
   both: "When something goes wrong"

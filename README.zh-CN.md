@@ -64,7 +64,7 @@ Linux · `sha256sum 'FILE'`
 
 **3.** 等到出现 **已连接，可以打开网站了**，然后打开网站。
 
-<a href="docs/start/connect.zh-CN.md"><img src="docs/assets/screenshots/open/connected.png" alt="“开放互联网”页面显示已连接、所在国家和醒目的圆形按钮"></a>
+<a href="docs/start/connect.zh-CN.md"><img src="docs/assets/screenshots/open/connected.webp" alt="“开放互联网”页面显示已连接、所在国家和醒目的圆形按钮"></a>
 
 **[连接步骤说明 →](docs/start/connect.zh-CN.md)**
 
@@ -82,7 +82,7 @@ Linux · `sha256sum 'FILE'`
 
 **3.** 按 **复制**，或者把一个会自动切换代理的地址交给您的程序。
 
-<a href="docs/start/find-free-proxies.zh-CN.md"><img src="docs/assets/screenshots/open/quick-start-found.png" alt="“快速开始”找到可用代理，并显示“复制”按钮"></a>
+<a href="docs/start/find-free-proxies.zh-CN.md"><img src="docs/assets/screenshots/open/quick-start-found.webp" alt="“快速开始”找到可用代理，并显示“复制”按钮"></a>
 
 **[查找代理步骤说明 →](docs/start/find-free-proxies.zh-CN.md)**
 
@@ -101,7 +101,7 @@ Linux · `sha256sum 'FILE'`
 | **速度** | 每次都不同。应用会选择找到的最快服务器 | 通常比较稳定，具体取决于服务商 | 稳定，只有您自己使用 |
 | **谁能看到您打开了哪些网站** | 运营服务器的人 | 服务商 | 主机服务商能看到网站地址，也知道是谁付费 |
 | **适合做什么** | 浏览网站、看新闻和视频。不适合输入密码或使用网银 | 日常使用、固定地址或选择特定国家 | 日常使用、收发邮件和工作，也可以与家人共用 |
-| **如何开始** | [按一下按钮](docs/start/connect.zh-CN.md) | [粘贴链接](docs/start/i-have-a-key.zh-CN.md)或[代理地址](docs/start/own-proxy.zh-CN.md) | [让应用帮您设置](docs/start/own-server.zh-CN.md) |
+| **如何开始** | [按一下按钮](docs/start/connect.zh-CN.md) | [Paste the line from the seller](docs/start/own-proxy.zh-CN.md) | [让应用帮您设置](docs/start/own-server.zh-CN.md) |
 
 ## 功能一览
 
@@ -109,6 +109,7 @@ Linux · `sha256sum 'FILE'`
 
 - **[按一下按钮](docs/start/connect.zh-CN.md)。** 应用会自动尝试您自己的服务器、不用服务器的方式、免费服务器、检查过的免费代理和 Tor。
 - **[国家/地区](docs/start/connect.zh-CN.md)。** 选择速度最快的，也可以从列表中挑选。
+- **[Your own proxy](docs/start/own-proxy.zh-CN.md).** Paste the line from the seller and press **Check and connect**.
 - **[服务器失效时](docs/start/connect.zh-CN.md)，**应用会自动切换到下一个可用的服务器。
 - **[整台电脑或仅浏览器](docs/start/whole-computer.zh-CN.md)。** 您可以选择哪些程序使用 VPN。
 - **[哪些网站走 VPN](docs/start/whole-computer.zh-CN.md)。** 可以全部使用、只让列表中的网站使用，也可以让除列表外的网站使用，例如网银。
@@ -117,16 +118,10 @@ Linux · `sha256sum 'FILE'`
 - **[断线时保持离线](docs/start/whole-computer.zh-CN.md)。** VPN 断开后，网站会等连接恢复，不会绕过 VPN 打开。默认关闭。
 - **[重启后自动连接](docs/start/connect.zh-CN.md)，**如果重启前已连接，应用会再次连接。
 - **[时钟旁的菜单](docs/start/connect.zh-CN.md)。** 在这里查看连接状态或断开连接，不用打开应用。
-- **[自己的服务器或代理](docs/start/i-have-a-key.zh-CN.md)。** 支持链接和订阅：VLESS、VMess、Trojan、Shadowsocks、Hysteria 2、TUIC、AnyTLS、WireGuard 和 AmneziaWG。
-- **[一次设置新服务器](docs/start/own-server.zh-CN.md)。** 租用一台 Debian 或 Ubuntu 服务器。应用会显示每项更改，然后自动完成设置。
 - **[不用服务器打开网站](docs/start/site-does-not-open.zh-CN.md)。** 应用会把网站名称拆成几段发送，有些屏蔽系统就认不出来。
 - **[Telegram](docs/start/telegram.zh-CN.md)。** 不用服务器，也不用注册其他账号，就能恢复消息连接。
-- **[Tor](docs/start/connect.zh-CN.md)。** 电脑上需要安装 Tor Browser。还提供适用于屏蔽 Tor 的网络的网桥。
-- **[Cloudflare WARP](docs/start/connect.zh-CN.md)。** 同意 Cloudflare 的条款后，应用会为您获取免费链接。
-- **[Psiphon](docs/manual.en.md#open)。** 可以把您已安装的 Psiphon 程序作为另一种连接方式。
 - **[加密 DNS](docs/manual.en.md#open)。** 网络无法读取或伪造您查询的网站地址。
 - **[另一个地址](docs/manual.en.md#open)。** 选择另一台服务器，或为自己的调制解调器、移动代理或云服务器获取新地址。
-- **[其他方法都行不通时](docs/manual.en.md#open)。** 通过 DNS 建立隧道，或使用通话服务器（TURN），适合有经验的用户。
 - **[网站为什么打不开](docs/start/site-does-not-open.zh-CN.md)。** 输入网址，应用会用简单的话说明原因，并提供可能有用的按钮。
 
 ### Android
@@ -142,9 +137,9 @@ Linux · `sha256sum 'FILE'`
 
 ### iPhone：三种连接方式
 
-- **[使用自己的链接或服务器](docs/start/phone-iphone.zh-CN.md)。** 从 App Store 下载应用，用它扫描电脑上的二维码。
 - **[不用自己的资源](docs/start/phone-iphone.zh-CN.md)。** 电脑会查找免费服务器，并生成会自动更新的手机连接列表。
 - **[不用安装任何应用](docs/start/phone-iphone.zh-CN.md)。** iPhone 和电脑连同一个 Wi-Fi，就能通过电脑上网。
+- **[使用自己的链接或服务器](docs/start/phone-iphone.zh-CN.md)。** 从 App Store 下载应用，用它扫描电脑上的二维码。
 
 这些方式还没有在真实 iPhone 上测试过。
 
@@ -157,7 +152,6 @@ Linux · `sha256sum 'FILE'`
 
 - **[检查一下](docs/start/allowed-sites-only.zh-CN.md)** 您的网络是不是这种情况。
 - **[预先保存](docs/start/allowed-sites-only.zh-CN.md)。** 趁网络还开放，应用可以保存最多 200 台可用服务器，以备无法下载时使用。
-- **[自己的入口服务器](docs/start/own-entry-server.zh-CN.md)。** 只需七步，付款之前还会先测试地址。
 
 没人能保证一定能绕过这种网络限制。能否连接取决于运营商和地区，而且情况每天都可能变化。
 
@@ -166,9 +160,6 @@ Linux · `sha256sum 'FILE'`
 - **[不用网络也能传送应用](docs/start/without-internet.zh-CN.md)。** 可以用 U 盘、Wi-Fi，或屏幕上的二维码。
 - **[用密码保护的链接](docs/start/without-internet.zh-CN.md)。** 您的服务器信息会放在一个受保护的文件里，方便携带。
 - 用二维码**[连接手机](docs/start/phone-iphone.zh-CN.md)**。
-- **[分享您的网络](docs/start/help-relatives.zh-CN.md)。** 身边的人可以通过您的电脑上网；每天的使用时长由您设置。
-- **[帮助陌生人连接 Tor](docs/manual.en.md#open)。** 您可以选择时间，让电脑转发加密流量。
-- **[告诉大家您的运营商下哪些方式可用](docs/manual.en.md#open)。** 提交前可以先查看报告内容，不含个人信息。
 
 ### 代理
 
@@ -217,15 +208,30 @@ Linux · `sha256sum 'FILE'`
 - **[数据都保存在您这里](docs/privacy.md)。** 链接、设置和结果都存放在电脑上的同一个文件夹中。
 - **[换一台电脑继续使用](docs/storage.md#move-to-another-computer)。** 把这个文件夹备份一份带过去。
 
+### For experienced people
+
+- **[自己的服务器或代理](docs/start/i-have-a-key.zh-CN.md)。** 支持链接和订阅：VLESS、VMess、Trojan、Shadowsocks、Hysteria 2、TUIC、AnyTLS、WireGuard 和 AmneziaWG。
+- **[一次设置新服务器](docs/start/own-server.zh-CN.md)。** 租用一台 Debian 或 Ubuntu 服务器。应用会显示每项更改，然后自动完成设置。
+- **[分享您的网络](docs/start/help-relatives.zh-CN.md)。** 身边的人可以通过您的电脑上网；每天的使用时长由您设置。
+- **[自己的入口服务器](docs/start/own-entry-server.zh-CN.md)。** 只需七步，付款之前还会先测试地址。
+- **[Tor](docs/start/connect.zh-CN.md)。** 电脑上需要安装 Tor Browser。还提供适用于屏蔽 Tor 的网络的网桥。
+- **[Cloudflare WARP](docs/start/connect.zh-CN.md)。** 同意 Cloudflare 的条款后，应用会为您获取免费链接。
+- **[Psiphon](docs/manual.en.md#open)。** 可以把您已安装的 Psiphon 程序作为另一种连接方式。
+- **[其他方法都行不通时](docs/manual.en.md#open)。** 通过 DNS 建立隧道，或使用通话服务器（TURN），适合有经验的用户。
+- **[帮助陌生人连接 Tor](docs/manual.en.md#open)。** 您可以选择时间，让电脑转发加密流量。
+- **[告诉大家您的运营商下哪些方式可用](docs/manual.en.md#open)。** 提交前可以先查看报告内容，不含个人信息。
+
+Nobody needs any of this to open sites: one button is enough.
+
 ## 按需求查看指南
 
 不知道从哪里开始？[回答四个问题，就能找到合适的页面](docs/start/choose.zh-CN.md)。
 
-- **打开网站：**[在这台电脑上](docs/start/connect.zh-CN.md) · [在 Android 上](docs/start/phone-android.zh-CN.md) · [在 iPhone 上](docs/start/phone-iphone.zh-CN.md) · [AI 服务](docs/start/ai-services.zh-CN.md) · [Telegram](docs/start/telegram.zh-CN.md) · [整台电脑](docs/start/whole-computer.zh-CN.md)
-- **使用自己的资源：**[VPN 链接](docs/start/i-have-a-key.zh-CN.md) · [代理](docs/start/own-proxy.zh-CN.md) · [服务器](docs/start/own-server.zh-CN.md)
+- **Open sites:** [on this computer](docs/start/connect.zh-CN.md) · [on Android](docs/start/phone-android.zh-CN.md) · [on an iPhone](docs/start/phone-iphone.zh-CN.md) · [through my own proxy](docs/start/own-proxy.zh-CN.md) · [AI services](docs/start/ai-services.zh-CN.md) · [Telegram](docs/start/telegram.zh-CN.md) · [for the whole computer](docs/start/whole-computer.zh-CN.md)
 - **代理：**[查找免费代理](docs/start/find-free-proxies.zh-CN.md) · [通过代理连接](docs/start/free-proxies-vpn.zh-CN.md) · [检查列表](docs/start/check-my-list.zh-CN.md) · [给程序使用的单一地址](docs/start/one-address.zh-CN.md) · [脚本、AI 代理和 n8n](docs/start/api-mcp-n8n.zh-CN.md)
-- **帮助他人：**[分享您的网络](docs/start/help-relatives.zh-CN.md) · [不用网络也能传送应用](docs/start/without-internet.zh-CN.md)
+- **Give the app to somebody:** [without internet](docs/start/without-internet.zh-CN.md)
 - **遇到问题：**[无法使用](docs/start/it-does-not-work.zh-CN.md) · [网站打不开](docs/start/site-does-not-open.zh-CN.md) · [只能打开少数网站](docs/start/allowed-sites-only.zh-CN.md)
+- **For experienced people:** [your own server](docs/start/i-have-a-key.zh-CN.md) · [a new server](docs/start/own-server.zh-CN.md) · [your own entry server](docs/start/own-entry-server.zh-CN.md) · [share your internet](docs/start/help-relatives.zh-CN.md)
 
 [用户指南](docs/manual.en.md) · [全部文档](docs/README.md) · [网站](https://davidvoitenko.github.io/proxy-workbench/)
 

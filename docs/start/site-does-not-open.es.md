@@ -4,7 +4,7 @@ lang: es
 title: "No se abre un sitio o una aplicación de mensajería"
 description: "Escriba la dirección, averigüe qué lo impide y encuentre un botón que puede ayudar."
 entrance: open
-order: 11
+order: 9
 ---
 
 # No se abre un sitio o una aplicación de mensajería
@@ -24,7 +24,7 @@ Escriba la dirección. La aplicación averiguará qué lo impide y le ofrecerá 
 5. Pulse el botón verde; por ejemplo, **Abrir a través de Workbench**.
 6. Recargue la página del sitio.
 
-<!-- screenshot: ../assets/screenshots/open/why-result.png | alt: El motivo por el que no se abre un sitio y un botón verde que puede ayudar -->
+<img src="../assets/screenshots/open/why-result.webp" alt="El motivo por el que no se abre un sitio y un botón verde que puede ayudar" width="440">
 
 ## Qué botón puede aparecer
 

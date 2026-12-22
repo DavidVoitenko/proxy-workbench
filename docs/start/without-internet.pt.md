@@ -4,7 +4,7 @@ lang: pt
 title: "Passe o aplicativo adiante sem internet"
 description: "Entregue o aplicativo e seus servidores a alguém próximo: por Wi-Fi, com códigos ou num pendrive."
 entrance: open
-order: 15
+order: 11
 ---
 
 # Passe o aplicativo adiante sem internet
@@ -26,7 +26,7 @@ A outra pessoa não consegue abrir a página de download. Entregue o aplicativo 
 5. A outra pessoa se conecta ao mesmo Wi-Fi, aponta a câmera para o código e digita o número.
 6. Ela baixa o aplicativo nessa página e abre o arquivo.
 
-<!-- screenshot: ../assets/screenshots/open/handoff-page.png | alt: Código e número para o outro aparelho -->
+<img src="../assets/screenshots/open/handoff-page.webp" alt="Código e número para o outro aparelho" width="440">
 
 Num celular Android é mais simples: toque em **Mais** e depois em **Compartilhar com alguém próximo**. O Wi-Fi não precisa ter internet; o ponto de acesso do celular basta.
 

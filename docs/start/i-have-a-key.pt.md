@@ -3,8 +3,8 @@ layout: guide
 lang: pt
 title: "Usar meu próprio servidor ou proxy"
 description: "Cole o link do seu serviço de VPN, de alguém conhecido ou do seu servidor e conecte-se."
-entrance: open
-order: 6
+entrance: expert
+order: 30
 ---
 
 # Usar meu próprio servidor ou proxy
@@ -26,7 +26,7 @@ Você recebe uma linha de texto de um serviço de VPN, de alguém conhecido ou d
 5. Toque em **Adicionar e conectar**. Na primeira vez, o aplicativo também baixa uma parte que falta, com cerca de 20 MB.
 6. Quando aparecer **Conectado**, abra o site que não abria antes.
 
-<!-- screenshot: ../assets/screenshots/open/own-server-added.png | alt: O campo com o link colado e o botão Adicionar e conectar -->
+<img src="../assets/screenshots/open/own-server-added.webp" alt="O campo com o link colado e o botão Adicionar e conectar" width="440">
 
 **É bom saber.** O dono do servidor vê quais sites você acessa. Use links apenas de pessoas e serviços em que confia. Este projeto não vende nada. Ninguém precisa de um código de SMS nem da senha do seu banco para lhe passar um link. Quem pedir isso está tentando aplicar um golpe.
 

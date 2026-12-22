@@ -4,7 +4,7 @@ lang: ru
 title: "Вернуть Telegram на компьютере"
 description: "Включите переписку в Telegram без сервера и регистрации, пока программа работает."
 entrance: open
-order: 5
+order: 6
 ---
 
 # Вернуть Telegram на компьютере
@@ -24,7 +24,7 @@ order: 5
 5. Telegram покажет небольшое окно про прокси-сервер с адресом `127.0.0.1`. Это ваш же компьютер. Нажмите **Подключить прокси**.
 6. Через несколько секунд чаты начнут обновляться.
 
-<!-- screenshot: ../assets/screenshots/open/telegram-on.ru.png | alt: Telegram включён, видна кнопка «Открыть в Telegram» -->
+<img src="../assets/screenshots/open/telegram-on.ru.webp" alt="Telegram включён, видна кнопка «Открыть в Telegram»" width="440">
 
 **Что нужно знать.** Код входа и пароль от Telegram программа не спрашивает никогда.
 

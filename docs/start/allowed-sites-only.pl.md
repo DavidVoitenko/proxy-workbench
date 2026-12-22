@@ -4,7 +4,7 @@ lang: pl
 title: "Otwierają się tylko dozwolone strony"
 description: "Sprawdź, czy Twoja sieć wpuszcza tylko na niektóre strony i co możesz jeszcze zrobić."
 entrance: open
-order: 12
+order: 10
 ---
 
 # Otwierają się tylko dozwolone strony
@@ -28,7 +28,7 @@ W niektórych sieciach otwierają się tylko strony z zatwierdzonej listy, na pr
 5. Połącz się z inną siecią, na przykład z domowym Wi-Fi, i naciśnij **Połącz**. W domowym internecie często nie ma takiej listy.
 6. Nie masz innej sieci? Naciśnij **Połącz** tutaj. Aplikacja spróbuje użyć serwerów zapisanych wcześniej.
 
-<!-- screenshot: ../assets/screenshots/open/allowed-check.png | alt: Wynik sprawdzania, czy sieć ma listę dozwolonych stron -->
+<img src="../assets/screenshots/open/allowed-check.webp" alt="Wynik sprawdzania, czy sieć ma listę dozwolonych stron" width="440">
 
 Nie masz pod ręką komputera? Jeśli w telefonie otwiera się strona Twojego banku, ale `wikipedia.org` i `github.com` nie, prawdopodobnie działa taka lista.
 

@@ -24,7 +24,7 @@ order: 1
 5. Quando vedi **Connesso**, apri il sito che prima non si apriva.
 6. Hai finito? Premi **Disconnetti**.
 
-![L’app è connessa: il grande pulsante rotondo, il paese e la velocità](../assets/screenshots/open/connected.png)
+![L’app è connessa: il grande pulsante rotondo, il paese e la velocità](../assets/screenshots/open/connected.webp)
 
 **Da sapere.** I server gratuiti appartengono a sconosciuti, che possono vedere quali siti apri. Per navigare e guardare video vanno bene; per password e banca è meglio non usarli.
 

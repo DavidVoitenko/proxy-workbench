@@ -4,7 +4,7 @@ lang: de
 title: "Telegram auf dem Computer wieder nutzen"
 description: "Schalten Sie Telegram-Nachrichten ein, ohne Server und Konto, solange die App läuft."
 entrance: open
-order: 5
+order: 6
 ---
 
 # Telegram auf dem Computer wieder nutzen
@@ -24,7 +24,7 @@ Sie brauchen keinen Server. Die App leitet Telegram über dieselbe Adresse, die 
 5. Telegram zeigt ein kleines Fenster zu einem Proxyserver mit der Adresse `127.0.0.1`. Das ist Ihr eigener Computer. Klicken Sie auf **Proxy verbinden**.
 6. Nach einigen Sekunden werden Ihre Chats aktualisiert.
 
-<!-- screenshot: ../assets/screenshots/open/telegram-on.png | alt: Telegram ist eingeschaltet und der Knopf In Telegram öffnen ist zu sehen -->
+<img src="../assets/screenshots/open/telegram-on.webp" alt="Telegram ist eingeschaltet und der Knopf In Telegram öffnen ist zu sehen" width="440">
 
 **Gut zu wissen.** Proxy Workbench fragt Sie nie nach einem Code oder Passwort für Ihr Telegram-Konto.
 
