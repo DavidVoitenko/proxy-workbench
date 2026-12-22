@@ -13,6 +13,7 @@ programs and the network around are in the modules imported below.
 from __future__ import annotations
 
 import asyncio
+import re
 import threading
 
 from . import (service_auto, service_files, service_network, service_programs,      # noqa: F401  (they register more)
@@ -100,11 +101,14 @@ async def subscribe(service, job, url):
         service.connection.renew()
         return dict(id=None, added=len(service.entries()) - known, total=1)
     before = {item['id'] for item in service.store.subscriptions()}
-    ident = await blocking(service.store.add_subscription, url)
+    address = re.sub(r'^\s*http://', 'https://', url, flags=re.I)   # Many sites answer both, and only one is private.
+    ident = await blocking(service.store.add_subscription, address)
     row, = await _refresh(service, [ident])
     if row.state == 'failed':
-        if ident not in before and row.code in _NO_SUBSCRIPTION:
+        if ident not in before and (row.code in _NO_SUBSCRIPTION or address != url):
             await blocking(service.store.remove, ident)
+        if address != url:
+            raise UnblockError('https_required')
         raise UnblockError(row.code)
     return dict(id=ident, added=row.added, total=row.total)
 

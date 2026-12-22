@@ -388,6 +388,16 @@ class RequestTests(Case):
         self.assertEqual(self.ok('answer', job=ident)['password'], PASSWORD)
         self.assertEqual(self.ok('answer', job=ident), dict(ok=True, count=1))
 
+    def test_a_subscription_without_encryption_is_tried_with_it(self):
+        async def fetch(url):
+            if url != 'https://sub.example.org/token':
+                raise UnblockError('source_unreachable')
+            return link('One').encode()
+        with mock.patch.object(self.service, 'fetch', return_value=fetch):
+            self.assertEqual(self.job('subscribe', url='http://sub.example.org/token')['result']['added'], 1)
+            self.assertEqual(self.job('subscribe', url='http://old.example.org/token')['code'], 'https_required')
+        self.assertEqual([row['host'] for row in self.ok('state')['subscriptions']], ['sub.example.org'])
+
     def test_a_list_on_a_blocked_host_comes_through_the_bypass(self):
         from proxy_workbench.unblock import public_nodes
         asked = []

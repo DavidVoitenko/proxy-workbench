@@ -243,6 +243,10 @@ class SpellingTests(base.Case):
                                       and row['state'] != 'running'), None))
         self.assertEqual(row['result']['unknown'], [dict(line=2, last=5, code='proxy_kind_needed')])
 
+    def test_two_cards_are_two_proxies(self):
+        nodes, _ = self.pasted('IP: 1.2.3.4\nPort: 80\nLogin: bob\nPassword: word\n\nIP: 1.2.3.5\nPort: 81\nLogin: eve\nPassword: more')
+        self.assertEqual(nodes, [('socks5', '1.2.3.4', 80, 'bob', 'word'), ('socks5', '1.2.3.5', 81, 'eve', 'more')])
+
     def test_a_row_of_a_public_list_has_no_login(self):
         self.assertEqual(self.pasted('1.2.3.4 80 US elite 120ms')[0], [('socks5', '1.2.3.4', 80, None, None)])
 
