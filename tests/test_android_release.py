@@ -124,12 +124,13 @@ class InspectAndSignTests(unittest.TestCase):
         with mock.patch.object(release.subprocess, 'check_output', side_effect=make_aapt(badging, tree, apk)):
             return release.inspect(apk, apk.parent / 'aapt2', 'v3.3.3')
     def test_a_package_without_servers_for_the_first_press_is_refused(self):
-        for data in (b'{"schema":1,"open":[],"limited":{}}', b'{"schema":1}'):
+        for data in (b'{"schema":1,"open":[],"limited":{}}', b'{"schema":1}', b'{"schema":1,"nodes":[]}', b'{"schema":1,"nodes":[{"limited":true}]}'):
             with tempfile.TemporaryDirectory() as work:
                 apk = Path(work, 'app.apk')
                 write_apk(apk, dict(ENTRIES, **{'assets/seed_servers.json': data}))
                 with self.assertRaisesRegex(ValueError, 'no servers for the first press'):
                     self._inspect(apk, make_badging(), make_xmltree())
+        release.seeded(b'{"schema":1,"nodes":[{"limited":true},{"limited":false}]}')   # the servers of the computer count too
         build = (ROOT / 'native/android-vpn/build.sh').read_text(encoding='utf-8')
         # Before the engine is built, or the mistake would be told after a quarter of an hour.
         self.assertLess(build.index('release/release.py seeds "$tag" "$out"'), build.index('set -- build -mod=readonly'))

@@ -67,8 +67,12 @@ def manifest(tag, target):
 
 
 def seeded(data):
-    """Where no list can be downloaded, the servers in the package are the only ones. A release without them is a broken build."""
-    if not json.loads(data).get('open'):
+    """
+    Where no list can be downloaded, the servers in the package are the only ones. A release without them is a broken build.
+    Seeds.java reads the file of seeds.py ("open") and the one of the computer ("nodes"), which build.sh takes when there is no other.
+    """
+    found = json.loads(data)
+    if not found.get('open') and all(row.get('limited') for row in found.get('nodes', ())):
         raise ValueError('The app has no servers for the first press: set SEEDS to a file of release/seeds.py')
 
 
