@@ -25,6 +25,8 @@ def cell(row):
     asked = sum(int(item.split('/')[1]) for item in pages.values())
     words.append(f'pages {opened}/{asked}')
     words.append('1 MB whole' if row.get('big_whole') else f'1 MB cut at {row.get("big_bytes", 0) // 1024} KB')
+    if 'long_whole' in row:
+        words.append('12 s in one piece' if row['long_whole'] else f'a long connection cut after {row["long_seconds"]:.0f} s')
     if row.get('scenario') != 'none':
         words.append('address hidden' if row.get('address_hidden') else 'ADDRESS SEEN')
         if row.get('sites_saw_person'):

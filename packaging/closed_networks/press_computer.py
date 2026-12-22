@@ -94,6 +94,7 @@ def main():
             result.update(measure.look(order, f'http://127.0.0.1:{state["session"]["port"]}', 30))
             result['measured_until'] = time.time()
             state = page.act('state')
+            result['way'] = next((row['way'] for row in state['auto']['steps'] if row['state'] == 'chosen'), None)
             result.update(server_after=(state['session']['current'] or {}).get('name'), phase_after=state['session']['phase'],
                           says_hidden=state['session']['address_hidden'], events=[row['code'] for row in state['events']][-12:])
         result['press'] = pressed

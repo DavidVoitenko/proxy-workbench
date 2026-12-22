@@ -202,6 +202,16 @@ func (w *world) ServeHTTP(out http.ResponseWriter, r *http.Request) {
 	case strings.HasSuffix(r.URL.Path, "generate_204"):
 		out.WriteHeader(http.StatusNoContent)
 		return
+	case r.URL.Path == "/long": // Twelve seconds of one connection, as a film or a call has it.
+		out.Header().Set("Content-Length", fmt.Sprint(100*4096))
+		for range 100 {
+			if _, err := out.Write([]byte(strings.Repeat("0123456789abcdef", 256))); err != nil {
+				return
+			}
+			out.(http.Flusher).Flush()
+			time.Sleep(120 * time.Millisecond)
+		}
+		return
 	case r.URL.Path == "/big":
 		out.Header().Set("Content-Type", "application/octet-stream")
 		out.Header().Set("Content-Length", fmt.Sprint(1<<20))

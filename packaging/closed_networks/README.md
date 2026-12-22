@@ -18,7 +18,7 @@ person ──── filter ──── world ──── servers
 The namespaces have no way out. Only `setup.sh` uses the network, for pinned downloads.
 
 `lab.py` starts the real program, presses its one button and waits up to 90 seconds. Then it opens four sites three times,
-loads a page of 1 MB, asks a site for the address that it sees, and reads in the log of the filter what went out openly.
+loads a page of 1 MB and one that takes twelve seconds, asks a site for the address that it sees, and reads in the log of the filter what went out openly.
 
 | Application | What runs |
 | --- | --- |

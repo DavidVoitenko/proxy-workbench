@@ -31,11 +31,13 @@ def look(order, proxy, seconds):
         if rounds >= 3:
             break
     big = ask(f'https://{order["sites"][0]}/big', proxy, 40)
+    long = ask(f'https://{order["sites"][1]}/long', proxy, 25)
     trace = ask(order['trace'], proxy)
     address = next((line[3:] for line in trace['body'].splitlines() if line.startswith('ip=')), None)
     found.update(pages={site: f'{sum(rows)}/{len(rows)}' for site, rows in pages.items()},
                  pages_open=all(all(rows) for rows in pages.values()),
                  big_whole=big['whole'] and big['bytes'] == 1 << 20, big_bytes=big['bytes'], big_seconds=big['seconds'],
+                 long_whole=long['whole'] and long['bytes'] == 100 * 4096, long_seconds=long['seconds'],
                  address=address, address_hidden=address is not None and address != order['person'])
     return found
 
