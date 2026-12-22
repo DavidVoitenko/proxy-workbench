@@ -291,7 +291,8 @@ class Flapping(Case):
                 begun = time.monotonic()
                 self.assertEqual(self.start()['code'], 'entry_needed')
         self.assertLess(waited[0], .9)
-        self.assertGreaterEqual(waited[1], 1)
+        # The clock of Windows goes on in steps of 16 ms, and a timer may ring up to one step early.
+        self.assertGreaterEqual(waited[1], .95)
 
 
 class Hiding(Case):
