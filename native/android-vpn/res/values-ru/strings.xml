@@ -622,4 +622,14 @@
     <string name="tile_added">Кнопка уже в шторке.</string>
     <string name="tile_step_open">Откройте шторку и нажмите карандаш</string>
     <string name="tile_step_drag">Перетащите Workbench VPN вверх</string>
+    <string name="routes_direct">Без VPN, напрямую</string>
+    <string name="routes_direct_hint">Для сайтов, которые не пускают из других стран, например банка. Они увидят ваш адрес.</string>
+    <string name="routes_direct_waits">Этот список ждёт: включено «Всегда скрывать мой адрес».</string>
+    <string name="exit_but">Сайты, кроме выбранных вами, видят %1$s, а не вас</string>
+    <string name="address_hidden_but">Ваш адрес скрыт от всех сайтов, кроме выбранных вами</string>
+    <string name="site_past">Открывать без VPN</string>
+    <string name="site_past_added">%1$s теперь открывается без VPN и видит ваш адрес. Обновите страницу сайта.</string>
+    <string name="ads_title">Блокировать рекламу и слежку</string>
+    <string name="ads_hint">Работает, пока включён VPN. Реклама внутри видео может остаться.</string>
+    <string name="ads_on">Работает, пока включён VPN. Сайт сломался? Выключите и обновите страницу.</string>
 </resources>

@@ -180,6 +180,14 @@ final class Model extends Moment {
     /** Apps that stay outside, such as banks. The page AppsScreen changes them, the sentence is Lang.t("apps_hint"). */
     static int apart(MainActivity app) { return app.state().outside.isEmpty() ? 0 : app.state().outside.split(",").length; }
 
+    /** Some sites go past the server and see this phone, as the person has chosen on the page RoutesScreen. */
+    static boolean past(MainActivity app) { return !app.state().hide && !app.state().direct.isEmpty(); }
+
+    /** Names of ads and trackers are refused in every app that uses the VPN. Off by default. */
+    static boolean blockAds(MainActivity app) { return app.state().ads; }
+
+    static boolean blockAds(MainActivity app, boolean on) { return app.save(app.state().blockAds(on)); }
+
     /** The person's own servers, for the page "own server". */
     static int ownServers(MainActivity app) { return app.state().nodes.size() - app.state().strangers.size(); }
 }

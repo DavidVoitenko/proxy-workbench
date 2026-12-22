@@ -223,12 +223,16 @@ type pilot struct {
 	exit    *exit // of the node `asked`
 	asked   int   // the node whose exit is known or on the way, else -1
 	exits   chan located
+	call    int // of the node `called`: milliseconds, noCalls or zero while nobody knows, see calls.go
+	called  int
+	rings   chan rung
 	test    func(sample bool) int // one request through the node in use
 }
 
 func (r openRequest) pilot(conn io.Writer, cfg *config.Config, rows []tested, view func(int, []tested) report) *pilot {
 	p := &pilot{request: r, conn: conn, members: map[int]C.Proxy{}, view: view, rows: rows, chosen: -1, cut: map[int]bool{},
-		traffic: map[string][2]int64{}, now: report{Now: -1}, asked: -1, exits: make(chan located, 16)}
+		traffic: map[string][2]int64{}, now: report{Now: -1}, asked: -1, exits: make(chan located, 16),
+		called: -1, rings: make(chan rung, 16)}
 	for name, proxy := range cfg.Proxies {
 		if at := position(name); at >= 0 {
 			p.members[at] = proxy
@@ -248,6 +252,9 @@ func (p *pilot) send() bool {
 	p.now.Silent = p.names.down.Load()
 	if p.now.Exit = nil; p.chosen >= 0 && p.asked == p.chosen {
 		p.now.Exit = p.exit
+	}
+	if p.now.Calls = 0; p.chosen >= 0 && p.called == p.chosen {
+		p.now.Calls = p.call
 	}
 	return p.now.send(p.conn) == nil
 }
@@ -401,6 +408,7 @@ func (p *pilot) sample() {
 		}
 	}
 	p.report(max(1, p.now.Real))
+	p.ring()
 }
 
 // stalled notices bytes that leave through a node, or past them without any, while nothing comes back, and
@@ -598,6 +606,8 @@ func (p *pilot) wait() (asked bool) {
 			return true
 		case row := <-p.exits:
 			p.hear(row)
+		case row := <-p.rings:
+			p.picked(row)
 		case <-over:
 			return false
 		}

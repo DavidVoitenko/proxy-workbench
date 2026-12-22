@@ -190,6 +190,8 @@ type openRequest struct {
 	Everything   bool             // false sends only blocked sites through the nodes
 	BlockQUIC    bool
 	Domains      []string // more sites for the nodes
+	Direct       []string // sites that never use a node and see the address of the phone, see sites.go
+	BlockAds     bool     // refuse the names of ads.go
 	Resolvers    []string // DNS of the physical network, asked only when DoH is unreachable
 	SilentDNS    bool     // DoH did not answer in this very network a moment ago, so nobody waits for it now
 	Country      string   // two letters of the mobile network, or empty. Only for the reason of a failure
@@ -213,6 +215,7 @@ type report struct {
 	Sites [][2]int `json:"sites,omitempty"` // test sites without a node: milliseconds, 0 silent, -2 stopped halfway
 	Why   string   `json:"why,omitempty"`   // offline, allowed_only, keys, blocked or unclear
 	Exit  *exit    `json:"exit,omitempty"`  // what sites see through the node in use
+	Calls int      `json:"calls,omitempty"` // whether datagrams come back through it: milliseconds, -1 when none does
 	// The parent returns it as SilentDNS with the next request in the same network.
 	Silent bool `json:"silent,omitempty"`
 }
@@ -280,6 +283,7 @@ func (r openRequest) rules() (rules []string) {
 	if r.BlockQUIC {
 		rules = append(rules, "AND,((NETWORK,UDP),(DST-PORT,443)),REJECT")
 	}
+	rules = append(rules, r.chosen()...)
 	if len(r.Nodes) > 0 && r.Everything {
 		// The last line stops UDP that a TCP-only node cannot carry. Mihomo would send it directly.
 		return append(rules, "MATCH,"+autoGroup, "MATCH,REJECT")
@@ -392,7 +396,9 @@ func (r openRequest) config(fd int, nodes []map[string]any) (*config.Config, err
 		cfg.Proxies[autoGroup] = adapter.NewProxy(via)
 		direct.node, direct.steps = via, detect
 	}
+	cfg.Rules = r.blocking(cfg.Rules)
 	cfg.Proxies[openDirect] = adapter.NewProxy(direct)
+	cfg.Proxies["DIRECT"] = adapter.NewProxy(past{outbound.NewDirect()})
 	return cfg, nil
 }
 
@@ -460,7 +466,8 @@ func framed(conn io.Reader, request any) bool {
 }
 
 func (r openRequest) valid() bool {
-	return len(r.Nodes) <= maxNodes && len(r.Domains) <= 256 && r.Pick < len(r.Nodes) && len(r.Country) <= 2 && validDomains(r.Domains)
+	return len(r.Nodes) <= maxNodes && len(r.Domains) <= 256 && r.Pick < len(r.Nodes) && len(r.Country) <= 2 && validDomains(r.Domains) &&
+		len(r.Direct) <= 256 && validDomains(r.Direct)
 }
 
 func runOpen(conn *net.UnixConn, fd int) {

@@ -176,7 +176,7 @@ final class HomeScreen extends Screen {
         }
         String code = on ? now.country : Model.country(app);
         String key = (pool ? TunnelService.status() : "") + now.state + ":" + code + ":" + now.step + ":" + now.reason + ":" + now.help + ":" +
-            (now.exit == null ? null : now.exit.hidden) + ":" + Model.apart(app) + ":" + TunnelService.apart() + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
+            (now.exit == null ? null : now.exit.hidden) + ":" + Model.apart(app) + ":" + Model.past(app) + ":" + TunnelService.apart() + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
             Countries.Speed.of(now.ms) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut();
         if (!key.equals(content)) {
             content = key;
@@ -251,7 +251,9 @@ final class HomeScreen extends Screen {
         up = new Traffic(ui,pair,true,vertical);
         boolean all = Model.everything(app) && Model.apart(app)==0 && TunnelService.apart()==0 && !now.serverless;
         boolean hidden = now.hidden && all;
-        String who = hidden ? code == null ? t("address_hidden") : Face.word("exit",Countries.name(code))
+        boolean but = Model.past(app); // the person has sent some sites past the server
+        String who = hidden ? code == null ? t(but ? "address_hidden_but" : "address_hidden")
+                : but ? t("exit_but",Countries.name(code)) : Face.word("exit",Countries.name(code))
             : all && (now.exit == null || now.exit.hidden == null) ? Face.word("unknown") : t("address_visible");
         TextView line = ui.type(foot,who,compact ? 15 : 16,500);
         LinearLayout.LayoutParams middle = new LinearLayout.LayoutParams(-2,-2);

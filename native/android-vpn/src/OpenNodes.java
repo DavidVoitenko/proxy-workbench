@@ -519,7 +519,7 @@ final class OpenNodes {
     enum Mode { ALONE, AUTO, PICKED }
 
     static final OpenNodes EMPTY = new OpenNodes(Collections.emptyList(), Collections.emptySet(), null, Mode.ALONE, null,
-        true, false, false, Collections.emptyList(), "", Collections.emptySet());
+        true, false, false, Collections.emptyList(), Collections.emptyList(), false, "", Collections.emptySet());
 
     /** Servers of other people in this order, no more than a list may have. */
     static OpenNodes strangers(List<Node> nodes) {
@@ -535,11 +535,14 @@ final class OpenNodes {
     final boolean hide;            // sites must never see the address of this phone, so nothing works without a node
     final boolean quic;            // false closes UDP 443
     final List<String> sites;      // more sites for the nodes
+    final List<String> direct;     // sites that never use a node and see the address of this phone. Waits while `hide` is on
+    final boolean ads;             // names of ads and trackers are refused
     final String outside;          // packages that never use this VPN
     final Set<String> strangers;   // keys of nodes from public lists, used only when the others do not answer
 
     private OpenNodes(List<Node> nodes, Set<String> own, String subscription, Mode mode, String picked, boolean everything,
-                      boolean hide, boolean quic, List<String> sites, String outside, Set<String> strangers) {
+                      boolean hide, boolean quic, List<String> sites, List<String> direct, boolean ads, String outside,
+                      Set<String> strangers) {
         this.nodes = nodes;
         this.own = own;
         this.subscription = subscription;
@@ -548,6 +551,8 @@ final class OpenNodes {
         this.hide = hide;
         this.quic = quic;
         this.sites = Collections.unmodifiableList(new ArrayList<>(sites));
+        this.direct = Collections.unmodifiableList(new ArrayList<>(direct));
+        this.ads = ads;
         this.outside = outside;
         Set<String> known = new HashSet<>();
         for (Node node : nodes) if (strangers.contains(node.key)) known.add(node.key);
@@ -602,7 +607,7 @@ final class OpenNodes {
         if (rest.isEmpty()) return withoutNodes();
         boolean kept = mode != Mode.PICKED || rest.stream().anyMatch(node -> node.key.equals(picked));
         return new OpenNodes(rest, keys, subscription, kept ? mode : Mode.AUTO, picked,
-            everything, hide, quic, sites, outside, strangers);
+            everything, hide, quic, sites, direct, ads, outside, strangers);
     }
 
     /** A subscription replaces its previous nodes and keeps those added by hand. */
@@ -618,25 +623,51 @@ final class OpenNodes {
         boolean kept = mode == Mode.PICKED && merged.stream().anyMatch(node -> node.key.equals(picked));
         // The first import should use the nodes that were just added.
         Mode next = kept ? Mode.PICKED : mode == Mode.ALONE && !nodes.isEmpty() ? Mode.ALONE : Mode.AUTO;
-        return new OpenNodes(merged, keys, address, next, picked, everything, hide, quic, sites, outside, marks);
+        return new OpenNodes(merged, keys, address, next, picked, everything, hide, quic, sites, direct, ads, outside, marks);
     }
 
     OpenNodes choose(Mode next, String key) {
-        return new OpenNodes(nodes, own, subscription, next, key, everything, hide, quic, sites, outside, strangers);
+        return new OpenNodes(nodes, own, subscription, next, key, everything, hide, quic, sites, direct, ads, outside, strangers);
     }
 
     OpenNodes rules(boolean all, boolean allowQuic) {
-        return new OpenNodes(nodes, own, subscription, mode, picked, all, all && hide, allowQuic, sites, outside, strangers);
+        return new OpenNodes(nodes, own, subscription, mode, picked, all, all && hide, allowQuic, sites, direct, ads, outside, strangers);
     }
 
     /** The promise that no site sees the address of this phone. Then all of them go through a node, or nothing opens. */
     OpenNodes hide(boolean on) {
         Mode next = on && mode == Mode.ALONE && !nodes.isEmpty() ? Mode.AUTO : mode;
-        return new OpenNodes(nodes, own, subscription, next, picked, on || everything, on, quic, sites, outside, strangers);
+        return new OpenNodes(nodes, own, subscription, next, picked, on || everything, on, quic, sites, direct, ads, outside, strangers);
     }
 
-    /** Sites as typed, separated by spaces, commas or lines. A full address is reduced to its host. */
-    OpenNodes details(String typed, String packages) {
+    /** The apps outside and the sites for the nodes. The sites past them stay as they are. */
+    OpenNodes details(String typed, String packages) { return details(typed, String.join("\n", direct), packages); }
+
+    /** `through` and `past` as typed. A site in both belongs to the list where the person has just written it. */
+    OpenNodes details(String through, String past, String packages) {
+        List<String> served = typed(through), free = typed(past);
+        for (String site : new ArrayList<>(served)) if (free.contains(site))
+            (sites.contains(site) && !direct.contains(site) ? served : free).remove(site);
+        return new OpenNodes(nodes, own, subscription, mode, picked, everything, hide, quic, served, free, ads, packages, strangers);
+    }
+
+    /** The length of the closest name in the list that covers this host, or 0. */
+    private static int closest(List<String> list, String host) {
+        int best = 0;
+        for (String site : list) if (host.equals(site) || host.endsWith("." + site)) best = Math.max(best, site.length());
+        return best;
+    }
+
+    /** Whether this site goes past every node now. The closest name of both lists decides, as in engine/sites.go. */
+    boolean past(String host) { return !hide && closest(direct, host) > closest(sites, host); }
+
+    /** The switch "Block ads and trackers". */
+    OpenNodes blockAds(boolean on) {
+        return new OpenNodes(nodes, own, subscription, mode, picked, everything, hide, quic, sites, direct, on, outside, strangers);
+    }
+
+    /** Sites separated by spaces, commas or lines. A full address is reduced to its host. */
+    static List<String> typed(String typed) {
         List<String> clean = new ArrayList<>();
         for (String word : typed.trim().toLowerCase(Locale.ROOT).split("[\\s,;]+")) {
             if (word.isEmpty()) continue;
@@ -647,7 +678,7 @@ final class OpenNodes {
             if (!clean.contains(site)) clean.add(site);
         }
         require(clean.size() <= 200, "invalid_site");
-        return new OpenNodes(nodes, own, subscription, mode, picked, everything, hide, quic, clean, packages, strangers);
+        return clean;
     }
 
     /**
@@ -660,7 +691,7 @@ final class OpenNodes {
 
     OpenNodes withoutNodes() {
         return new OpenNodes(Collections.emptyList(), Collections.emptySet(), null, Mode.ALONE, null, everything, hide,
-            quic, sites, outside, Collections.emptySet());
+            quic, sites, direct, ads, outside, Collections.emptySet());
     }
 
     private Map<String, Object> document(boolean settings) {
@@ -678,6 +709,8 @@ final class OpenNodes {
         document.put("hide", hide);
         document.put("quic", quic);
         document.put("sites", sites);
+        if (!direct.isEmpty()) document.put("direct", direct);
+        if (ads) document.put("ads", true);
         document.put("outside", outside);
         document.put("strangers", strangers);
         return document;
@@ -723,7 +756,7 @@ final class OpenNodes {
             Mode.valueOf((String) document.get("mode")), (String) document.get("picked"),
             // A file without "hide" comes from a test version, where nobody had chosen "only blocked sites".
             !document.containsKey("hide") || Json.flag(document, "everything"), Json.flag(document, "hide"),
-            (Boolean) document.get("quic"), sites, (String) document.get("outside"),
+            (Boolean) document.get("quic"), sites, Json.strings(document, "direct"), Json.flag(document, "ads"), (String) document.get("outside"),
             new HashSet<>(Json.strings(document, "strangers")));
     }
 
@@ -756,6 +789,8 @@ final class OpenNodes {
         request.put("Everything", everything && !check && mode != Mode.ALONE);
         request.put("BlockQUIC", !quic);
         request.put("Domains", sites);
+        if (!direct.isEmpty() && !hide) request.put("Direct", direct); // no site may see this phone while `hide` is on
+        if (ads && !check) request.put("BlockAds", true);
         request.put("Resolvers", resolvers);
         if (silentDns) request.put("SilentDNS", true);
         request.put("Country", country);

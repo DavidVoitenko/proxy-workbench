@@ -156,6 +156,11 @@ final class WhyScreen extends Screen {
         if (site.opens()) {
             card = p.result(page, "open", t("site_opens"), t("site_opens_more"));
             p.main(card, t("site_visit"), this::visit);
+            // Asked past the VPN it opens, so a site that stays closed in the browser refuses the server, as banks do.
+            if (served && covered(state) && !state.hide) {
+                p.second(card, t("site_past"), this::past);
+                p.note(card, t("routes_direct_hint"));
+            }
         } else if (served && covered(state)) { // it goes through this server already, so another one has to try
             card = p.result(page, "blocked", t("site_still"), t("site_still_more"));
             p.main(card, t("home_change"), () -> app.home(t("site_change"), Ui.IDLE));
@@ -194,6 +199,7 @@ final class WhyScreen extends Screen {
     private void visit() { app.launch(new Intent(Intent.ACTION_VIEW, Uri.parse("https://" + site.host + "/")), -1, "error_generic"); }
 
     private boolean covered(OpenNodes state) {
+        if (state.past(site.host)) return false;
         boolean covered = state.everything || OpenNodes.literal(site.host);
         for (String known : state.sites) covered |= site.host.equals(known) || site.host.endsWith("." + known);
         return covered;
@@ -213,6 +219,15 @@ final class WhyScreen extends Screen {
         if (!app.idle()) return;
         if (Model.asked(app)) Model.press(app);
         else app.open(new FirstScreen());
+    }
+
+    /** This site refuses servers, so it goes past them from now on and sees this phone. */
+    private void past() {
+        OpenNodes state = app.state();
+        OpenNodes next;
+        try { next = state.details(String.join("\n", state.sites), String.join("\n", state.direct) + "\n" + site.host.replaceFirst("^www\\.", ""), state.outside); }
+        catch (OpenNodes.Failure invalid) { return; }
+        if (app.save(next)) app.home(t("site_past_added", site.host), Ui.GOOD);
     }
 
     /** Only the form of the first bytes changes. Sites see the address of this phone. */

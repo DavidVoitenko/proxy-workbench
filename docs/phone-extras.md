@@ -17,3 +17,25 @@ The button is lit only after a page has really opened through the connection. It
 - If the app still has to ask you something, or another VPN is on, the tap opens the app.
 - On a locked phone the button turns the VPN on at once. Turning it off needs your PIN or fingerprint.
 - Some phones remove such buttons by themselves. Add it again on the same page.
+
+## Sites without the VPN
+
+A bank, a shop or an office site may refuse visitors from abroad. Send only this site past the VPN and leave the rest protected.
+
+1. Open **More → Which sites use the VPN → More details**.
+2. Write the address under **Without the VPN, directly**, one per line, and tap **Save**. `bank.example` covers `www.bank.example` too.
+
+There is a shorter way: check the site under **A site does not open?** while you are connected. If the site opens without the server, the page offers **Open it without the VPN**.
+
+- These sites see your real address. The main page says so: “except the ones you chose”.
+- **Always hide my address** is stronger. While it is on, the list waits and all sites go through the server.
+- A site is in one list only. If you write it into the other one, it moves there.
+- To send a whole app past the VPN, use **Which apps use the VPN**.
+
+## Block ads and trackers
+
+Turn on **More → Block ads and trackers**. It works in every browser and app that uses the VPN, and only while the VPN is on. It is off at first.
+
+- About 92,000 names of ad and tracking servers are refused. The list is [the one of Steven Black](https://github.com/StevenBlack/hosts) under the MIT licence. It comes with the app, so the phone downloads nothing and tells nobody which sites you open.
+- Ads that come from the same address as the video or the page itself stay.
+- If a site looks broken, turn the switch off and reload the page. You can also write the site into one of your two lists of sites: names in them are never blocked.

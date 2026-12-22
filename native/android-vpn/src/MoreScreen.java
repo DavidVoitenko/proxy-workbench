@@ -17,6 +17,7 @@ final class MoreScreen extends Screen {
         share(p);
         p.row(page, "apps", Parts.PURPLE, t("more_apps"), () -> app.open(new AppsScreen()));
         p.row(page, "globe", Parts.AZURE, t("menu_sites"), () -> app.open(new RoutesScreen()));
+        ads(p);
         int own = Model.ownServers(app);
         p.row(page, "server", Parts.BLUE, t("help_own_server"), "", own > 0 ? String.valueOf(own) : "", () -> app.open(new AddScreen()));
         p.row(page, "power", Parts.GREEN, t("auto_title"), () -> app.open(new AutoScreen()));
@@ -25,6 +26,19 @@ final class MoreScreen extends Screen {
         p.row(page, "help", Parts.AZURE, t("support_title"), () -> app.open(new SupportScreen()));
         p.row(page, "update", Parts.AMBER, t("menu_update"), "", AutoUpdate.known(app) != null ? t("update_badge") : app.version(), () -> app.open(new UpdateScreen()));
         p.quiet(page, t("expert_title"), () -> app.open(new ExpertScreen()));
+    }
+
+    /** The only switch here: it needs no page of its own. */
+    private void ads(Parts p) {
+        boolean on = Model.blockAds(app);
+        LinearLayout row = p.tall(p.bare(page, null));
+        p.tile(row, "shield", Parts.GREEN, p.narrow() ? 42 : 44);
+        p.text(row, t("ads_title"), t(on ? "ads_on" : "ads_hint"));
+        p.toggle(row, on, wanted -> {
+            if (!Model.blockAds(app, wanted)) return false;
+            if (app.top() == this) page.post(this::redrawHere); // the words below the title change too
+            return true;
+        });
     }
 
     /** The emerald card. The phones lie on it and reach a little over its edge. */
@@ -41,7 +55,7 @@ final class MoreScreen extends Screen {
         LinearLayout words = new LinearLayout(app);
         words.setOrientation(LinearLayout.VERTICAL);
         card.addView(words, stack ? Ui.wide(0) : Ui.share());
-        TextView title = p.words(words, t("share_title"), p.narrow() ? 21 : 24, 700, 0xFFFFFFFF);
+        TextView title = p.words(words, t("share_title"), app.getResources().getConfiguration().screenWidthDp < 380 ? 21 : 24, 700, 0xFFFFFFFF);
         title.setLetterSpacing(-.012f);
         title.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED);
         TextView hint = p.words(words, t("share_hint"), 16, 400, 0xFFD5F7E8);
