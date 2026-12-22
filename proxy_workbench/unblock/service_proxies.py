@@ -399,7 +399,7 @@ async def detect(service, job, rows):
             try:
                 kind = await blocking(kind_of, row)
                 if kind is None:
-                    unknown.append(dict(line=row.line, code='proxy_kind_needed'))
+                    unknown.append(dict(line=row.line, code='proxy_kind_needed', **given(dict(last=row.last))))
                 else:
                     nodes.append((row.line, plain_node(row, kind)))
             except UnblockError as exc:

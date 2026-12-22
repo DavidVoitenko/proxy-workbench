@@ -227,6 +227,22 @@ class SpellingTests(base.Case):
         nodes, _ = self.pasted('IP: 1.2.3.4\nПорт HTTP/HTTPS: 80\nПорт SOCKS5: 81\nЛогин: bob\nПароль: word')
         self.assertEqual(sorted(nodes), [('http', '1.2.3.4', 80, 'bob', 'word'), ('socks5', '1.2.3.4', 81, 'bob', 'word')])
 
+    def test_the_page_takes_a_link_of_telegram_for_a_subscription(self):
+        with mock.patch.object(self.service, 'fetch', side_effect=AssertionError('nobody is asked')):
+            row = self.job('subscribe', url='https://t.me/socks?server=1.2.3.4&port=80&user=bob&pass=word')
+            self.assertEqual(row['result'], dict(id=None, added=1, total=1))
+            self.assertEqual(self.job('subscribe', url='https://t.me/proxy?server=1.2.3.4&port=443&secret=ab')['code'],
+                             'unsupported_type')
+        state = self.ok('state')
+        self.assertEqual(([node['kind'] for node in state['nodes']], state['subscriptions']), (['socks5'], []))
+
+    def test_an_unclear_kind_names_all_lines_of_the_proxy(self):
+        with mock.patch('proxy_workbench.unblock.service_proxies.kind_of', lambda row: None):
+            reply = self.ok('add', text='\nIP: 1.2.3.4\nPort: 80\nLogin: bob\nPassword: word')
+            row = until(lambda: next((row for row in self.ok('state')['jobs'] if row['id'] == reply['detecting']
+                                      and row['state'] != 'running'), None))
+        self.assertEqual(row['result']['unknown'], [dict(line=2, last=5, code='proxy_kind_needed')])
+
     def test_a_row_of_a_public_list_has_no_login(self):
         self.assertEqual(self.pasted('1.2.3.4 80 US elite 120ms')[0], [('socks5', '1.2.3.4', 80, None, None)])
 

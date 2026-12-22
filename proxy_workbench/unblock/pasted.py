@@ -104,6 +104,7 @@ def card(text):
         label = next(name for name in ('host', 'port', 'user', 'word', 'type') if found[name])
         if label == 'host' or not cards:
             cards.append(dict(line=text.count('\n', 0, found.start()) + 1, ports=[]))
+        cards[-1]['last'] = text.count('\n', 0, found.start()) + 1
         if label == 'port':
             kind = re.search('https?|socks5?', found['port'], re.I)
             cards[-1]['ports'].append((found['value'], kind and kind[0]))
@@ -121,7 +122,7 @@ def card(text):
             if row.username is None and (item.get('user') is None) == (item.get('word') is None):
                 row = replace(row, username=item.get('user'), password=item.get('word'))
             named = _named(own or kind) if own or kind else None
-            rows.append(replace(row, kind=named or row.kind))
+            rows.append(replace(row, kind=named or row.kind, last=item['last']))
     return rows
 
 
@@ -134,7 +135,8 @@ def _stacked(text):
             plain(line) for _, line in lines[1:]):
         return None
     whole = ':'.join(line for _, line in lines)
-    return plain(whole, lines[0][0]) if whole.count(':') in (1, 3) else None
+    row = plain(whole, lines[0][0]) if whole.count(':') in (1, 3) else None
+    return row and replace(row, last=lines[-1][0])
 
 
 def split(text):

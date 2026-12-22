@@ -911,6 +911,7 @@ class Plain:
     username: str | None = field(default=None, repr=False)
     password: str | None = field(default=None, repr=False)
     kind: str | None = None                 # Only when the text names it.
+    last: int | None = None                 # The last line, when the proxy is written in several.
 
 
 #: An address, or a name with a real last label: "12:30", "v1.2:80" and "note:5" are ordinary text.

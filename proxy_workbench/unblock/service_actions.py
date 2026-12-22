@@ -88,6 +88,13 @@ async def _refresh(service, only):
 
 @job('subscribe', url=str)
 async def subscribe(service, job, url):
+    """Save the address of a subscription and load it. A proxy in a link of Telegram looks like one and is no address."""
+    from . import pasted
+    if row := pasted.telegram(url):
+        known = len(service.entries())
+        await blocking(service.save_nodes, [service_proxies.plain_node(row, row.kind)])
+        service.connection.renew()
+        return dict(id=None, added=len(service.entries()) - known, total=1)
     ident = await blocking(service.store.add_subscription, url)
     row, = await _refresh(service, [ident])
     if row.state == 'failed':
