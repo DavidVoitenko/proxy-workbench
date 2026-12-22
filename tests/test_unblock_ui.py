@@ -633,6 +633,24 @@ class Desktop(unittest.TestCase):
         expect(self.page.locator('#page-scan')).to_be_visible()
         expect(question).to_be_hidden()
 
+    def test_a_slow_computer_is_asked_as_well(self):
+        """On a slow Mac the answers came after four seconds. The question never came, and the newcomer stood before proxy lists."""
+        from playwright.sync_api import expect
+        self.context.add_init_script("""const real = window.fetch;
+            window.fetch = (...ask) => String(ask[0]).includes('/api/defaults') ?
+              new Promise(done => setTimeout(done, 5500)).then(() => real(...ask)) : real(...ask);""")
+        question = self.page.locator('#first-run')
+        self.page.goto(self.url)
+        expect(question.locator('h1')).to_be_focused(timeout=20000)
+        # Who has begun to work meanwhile is not interrupted.
+        self.page.goto('about:blank')
+        self.page.goto(self.url)
+        self.until("!document.documentElement.classList.contains('start-pending')")
+        self.assertFalse(question.is_visible())
+        self.page.locator('.nav[data-tab=scan]').click()
+        self.page.wait_for_timeout(5000)
+        expect(question).to_be_hidden()
+
     def test_an_existing_installation_is_not_asked(self):
         from playwright.sync_api import expect
         # The same sign of earlier work that keeps the advanced tools on screen.
@@ -2045,10 +2063,11 @@ class Desktop(unittest.TestCase):
         area.get_by_role('button', name='Netherlands').click()
         self.until("!document.querySelector('#ob-panel').open")
         self.assertEqual((self.last('save_options')['country'], self.last('save_options')['strategy']), ('NL', 'auto'))
-        deadline = time.monotonic() + 8
-        while 'auto.start' not in self.stub.actions():
-            self.assertLess(time.monotonic(), deadline, 'the choice is the connection as well')
+        for _ in range(100):                                    # It starts after the answer to the choice.
+            if 'auto.start' in self.stub.actions():
+                break
             self.page.wait_for_timeout(50)
+        self.assertIn('auto.start', self.stub.actions())
         # Without a working server there the way out is the fastest country.
         self.stub.state['options']['country'] = 'NL'
         self.stub.state['auto'].update(code='nothing_worked')
@@ -2247,7 +2266,14 @@ class Desktop(unittest.TestCase):
         # For its first seconds the application does this alone. Real computers were told of a failure meanwhile.
         expect(self.page.locator('#ob-headline')).to_have_text('One moment, please')
         self.assertNotIn('network settings are not back', self.page.locator('#ob-hero').inner_text())
-        self.stub.state.update(recovery=True, restoring=False)
+        # A connection that comes back later is seen without a touch of the page.
+        self.stub.state.update(restoring=False, returning=True)
+        expect(self.page.locator('#ob-headline')).to_have_text('Open blocked sites', timeout=6000)
+        self.stub.state['nodes'] = [node(1, name='Mine', last=passed(20))]
+        self.stub.connected()
+        expect(self.page.locator('#ob-headline')).to_have_text('You are connected', timeout=6000)
+        self.stub.state['session'].update(running=False, phase='stopped', current=None)
+        self.stub.state.update(recovery=True, restoring=False, returning=False, nodes=[])
         expect(self.page.locator('#ob-note')).to_contain_text('network settings are not back')
         # Neither another network nor a proxy helps here, so neither is offered.
         expect(self.page.locator('#ob-helps')).to_be_hidden()
