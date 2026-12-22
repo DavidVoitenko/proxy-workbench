@@ -172,6 +172,32 @@ a `curl` command. `tests/desktop/proxies.json` holds the answers of the desktop,
 * UDP is refused for these servers, so apps take TCP at once.
 * A proxy in a public list is never taken: its owner and the network could read along.
 
+### AI services
+
+ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney and Mistral let only some addresses and countries in,
+and some show their page all the same. The app asks them by the rules of the desktop. `proxy_workbench/data/service_sets.json`
+goes into the APK unchanged, `Services` takes the rules out of it, and `engine/services.go` asks and reads the answers.
+`testdata/services.json` holds 189 recorded answers with the verdicts of the desktop, and `TestServices` gives the same ones.
+
+* Nothing signs in and no key is used. "Works" means that the service lets this address and this country in.
+* The ticked services are a wish, like a country. A search takes only a server with which all of them work, and never the way
+  without a server. What runs goes on until such a server is found, and stays when there is none.
+* A check asks them through every server that answers, four servers at a time. Servers in countries that a service leaves out
+  by its own list are not asked while there are others.
+* A tick alone starts nothing. After a search in vain a lost connection does not wait for the ticks.
+* The answers stay in memory and belong to one server. Through another one they are not shown.
+
+### What a server has to open
+
+A free server that answers may still open nothing that matters. A check opens the four often blocked sites of the desktop through
+it, `proofSites` in `engine/services.go`, and two of them have to show their page. Not all four: one that refuses every question
+would make every server fail. Own servers are used as they are.
+
+`WhyScreen` asks a site through the server in use when that server carries it, and only then says anything about the server.
+"Find a server that opens this site" is a wish for one search, like the AI services. Below the VPN a site sees the address of the
+phone, so with "always hide my address" every such question needs a yes first. `test_no_page_asks_a_site_past_the_server_without_a_question`
+fails when a page forgets that.
+
 ### A crash
 
 `Crash` writes an uncaught error of any thread to a private file and lets Android end the app as before. On Android 11 and

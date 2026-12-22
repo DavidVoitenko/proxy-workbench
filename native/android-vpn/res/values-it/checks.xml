@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="shows_address">I siti vedranno il tuo vero indirizzo. Controllare lo stesso?</string>
+    <string name="site_server_opens">Si apre con questo server</string>
+    <string name="site_server_refuses">Il sito non accetta l’indirizzo di questo server</string>
+    <string name="site_find">Trova un server che apre questo sito</string>
+    <string name="site_direct">Controlla senza server</string>
+    <string name="site_direct_opens">Si apre anche senza server</string>
+    <string name="trouble_site_silent">Questo sito non si è aperto con nessun server provato. Spesso aiuta un proxy tuo con un indirizzo domestico.</string>
+    <string name="note_closed">Nessun server risponde, internet è chiuso</string>
+    <string name="note_closed_more">L’app continua a cercare. Senza server i siti vedono il tuo indirizzo.</string>
+    <string name="note_closed_search">L’app continua a cercare.</string>
+    <string name="note_open">Apri senza server</string>
+</resources>

@@ -14,7 +14,7 @@ local `update-publisher.pub` file and the `--publisher-key` argument in that
 build. If you provide either, it must match. The same rule applies to
 recovery checks. Keep your earlier trusted build when changing keys.
 
-Open **How it works → Version notifications → Signed desktop catalog** in the source checkout. The signed catalog and [ordinary GitHub notifications](version-notice.md) have separate settings. Both are off by default. Downloading an installer and checking platform signatures each require confirmation. On supported Desktop builds, [opening a DMG](#open-a-dmg-from-macos-desktop) or [opening Windows setup](#open-setup-from-windows-desktop) requires a separate action and final confirmation.
+Open **How it works → Updates → Signed catalog and file check**. This is an additional way for a publisher key of your own. The app [updates itself](auto-update.md) without it. The signed catalog and [ordinary GitHub notifications](version-notice.md) have separate settings. Both are off by default. Downloading an installer and checking platform signatures each require confirmation. On supported Desktop builds, [opening a DMG](#open-a-dmg-from-macos-desktop) or [opening Windows setup](#open-setup-from-windows-desktop) requires a separate action and final confirmation.
 
 1. Get the publisher's Ed25519 **public** key through an independently authenticated channel. In your private Workbench data folder, save its 64 hexadecimal digits as plain ASCII in `update-publisher.pub`. A final newline is optional. Keep this file under your control, outside the package directory. Never use a private key or a key supplied with the download.
 2. Choose one source for the signed catalog.
