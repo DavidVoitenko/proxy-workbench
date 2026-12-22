@@ -123,6 +123,7 @@ class Service:
         self._tries, self._uploads, self.dns_recovery = deque(maxlen=500), None, False
         self.returning = None           # how `_come_back` connects, until it is done or the person presses Stop
         self.restoring = False          # The start is giving back the settings of a run that was cut off.
+        self.coming = False             # A connection that was on is about to come back for the first time.
         self._cloud_environment = None
         self.application = None         # the proxy part of the desktop application, see `service_proxies`
         self._sites = self._found = self._approved = self._auto = self._reserve = None
@@ -159,7 +160,7 @@ class Service:
             if self.store.repair():
                 self.event('keys_recovered')
         if self.marks.get('system_proxy') or self.marks.get('sharing') or self._left_connected():
-            self.restoring = bool(self.marks.get('system_proxy'))
+            self.restoring, self.coming = bool(self.marks.get('system_proxy')), self._left_connected()
             self.loop.submit(self._recover())
         if self._want_control and (self.folder / 'volunteer.json').exists():
             self.loop.submit(self._volunteer())
@@ -210,10 +211,13 @@ class Service:
             if self.marks.get('system_proxy'):
                 await self.give_back()
         finally:
-            self.restoring = False
-        await self.close_ports()
-        if self._left_connected():
-            await self._come_back()
+            self.restoring, self.coming = False, self._left_connected()
+        try:
+            await self.close_ports()
+            if self._left_connected():
+                await self._come_back()
+        finally:
+            self.coming = False
 
     def _left_connected(self):
         """Whether the application ended while connected. A VPN card needs the person: the system asks for a password."""
@@ -237,6 +241,7 @@ class Service:
                         or not self._left_connected()):
                     return
                 reply = await blocking(self.act, self.returning)
+                self.coming = False         # From here on the connection itself says what it does.
                 job = self.jobs.get(reply['job']) if 'job' in reply else None
                 while connection.starting or job is not None and job.state == 'running':
                     await asyncio.sleep(.2)
@@ -829,6 +834,8 @@ class Service:
 
     def state(self):
         """Everything the page shows. No keys, passwords, links or subscription addresses."""
+        # Read before the connection. The list of thousands of servers between them takes long enough for it to begin.
+        restoring, returning = self.restoring or self.coming, self.returning is not None
         tools = {name: dict(values) for name, values in _TOOLS.items()}
         tools['tor']['available'] = self.tor_available()
         tools['proxies'] = self.proxies.view()
@@ -848,7 +855,8 @@ class Service:
                                programs=_kept(self.private.get('programs', {}))),
                     # The start does it alone in a few seconds. Until then there is nothing to report or to press.
                     recovery=not self.restoring and bool(self.marks.get('system_proxy')) and self.connection.unsettled(),
-                    restoring=self.restoring,
+                    # A page that sees neither this nor a connection stops asking, and would miss the one that comes back.
+                    restoring=restoring, returning=returning,
                     dns_recovery=self.dns_recovery)
 
 
