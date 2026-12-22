@@ -163,7 +163,8 @@ final class WhyScreen extends Screen {
             }
         } else if (served && covered(state)) { // it goes through this server already, so another one has to try
             card = p.result(page, "blocked", t("site_still"), t("site_still_more"));
-            p.main(card, t("home_change"), () -> app.home(t("site_change"), Ui.IDLE));
+            p.main(card, t("site_other"), this::other);
+            p.second(card, t("home_change"), () -> app.home(t("site_change"), Ui.IDLE));
         } else if (site.code.equals("offline")) {
             card = p.result(page, "blocked", t("site_offline"), t("site_offline_more"));
             p.main(card, t("give_hotspot"), app::networks);
@@ -219,6 +220,15 @@ final class WhyScreen extends Screen {
         if (!app.idle()) return;
         if (Model.asked(app)) Model.press(app);
         else app.open(new FirstScreen());
+    }
+
+    /** The present server goes on until one is found that opens this site too. */
+    private void other() {
+        List<String> sites = new java.util.ArrayList<>(Model.mustOpen(app));
+        sites.remove(site.host);
+        sites.add(0, site.host);
+        Model.mustOpen(app, sites.subList(0, Math.min(sites.size(), Must.MOST)));
+        MustScreen.seek(app);
     }
 
     /** This site refuses servers, so it goes past them from now on and sees this phone. */

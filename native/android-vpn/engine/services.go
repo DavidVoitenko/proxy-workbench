@@ -31,6 +31,7 @@ type need struct {
 	Refusals []refusal
 	Outside  []string // countries that its published list leaves out
 	Decides  bool     // its answers do not name the country, so that list does
+	Page     bool     // no service but a site of the person, see must.go
 }
 
 type probe struct {
@@ -210,6 +211,9 @@ func (n need) asked(p probe, ask counter) (code string) {
 
 // look asks one service: its own answers, then its published list where they do not name the country.
 func (n need) look(ask counter, country func() string) string {
+	if n.Page {
+		return n.opens(ask)
+	}
 	for _, p := range n.Probes {
 		if code := n.asked(p, ask); code != "" {
 			return code // the service has refused: it is not asked any more

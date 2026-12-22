@@ -162,6 +162,20 @@ final class Model extends Moment {
         AutoRun.seek(app);
     }
 
+    /** Up to Must.MOST sites that the next server has to open. An empty list asks nothing of it. The search begins with seekServices(). */
+    static void mustOpen(MainActivity app, List<String> sites) {
+        ServiceDesk.sites(app, sites);
+        AutoRun.need(app, "", false);
+    }
+
+    static List<String> mustOpen(MainActivity app) { return ServiceDesk.sites(app); }
+
+    /** Why the search has ended, with the names of the sites when it was only about them. */
+    static String why(MainActivity app, Trouble.Reason reason) {
+        List<String> sites = mustOpen(app);
+        return reason == Trouble.Reason.SERVICES_SILENT && !sites.isEmpty() && ServiceDesk.ticked(app).isEmpty() ? Must.none(sites) : reason.text();
+    }
+
     /** Asks all of them now, through the server in use or as this phone itself. The page is refreshed when they have answered. */
     static void askServices(MainActivity app) { ServiceDesk.ask(app); }
 

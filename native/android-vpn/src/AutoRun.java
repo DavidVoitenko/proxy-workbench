@@ -140,7 +140,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
 
     /** The ticked ones, which the next server has to serve. A search for them in vain, or a tick alone, asks nothing of a later one. */
     static Set<String> needed(Context context, OpenNodes state) {
-        return pinnedByHand(context, state) || prefs(context).getBoolean("services_rest", false) ? java.util.Collections.emptySet() : ServiceDesk.ticked(context);
+        return pinnedByHand(context, state) || prefs(context).getBoolean("services_rest", false) ? java.util.Collections.emptySet() : ServiceDesk.wanted(context);
     }
 
     /** No server was found with which they work, and the connection before goes on. */

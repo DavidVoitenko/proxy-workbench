@@ -24,4 +24,12 @@
     <string name="calls_none">Звонки и игры здесь могут не работать</string>
     <string name="calls_vain">Среди проверенных серверов подходящего нет.</string>
     <string name="calls_find">Найти сервер для звонков</string>
+    <string name="must_title">Какие сайты должны открываться</string>
+    <string name="must_lead">До 4 сайтов. Подключаемся только через сервер, который открывает их все.</string>
+    <string name="must_find">Найти сервер, который их откроет</string>
+    <string name="must_many">Не больше 4 сайтов</string>
+    <string name="must_opens">Проверено: открывается %1$s</string>
+    <string name="must_closed">Сейчас не открывается: %1$s</string>
+    <string name="must_none">Не нашли сервер, который открывает %1$s</string>
+    <string name="site_other">Найти сервер, который его откроет</string>
 </resources>

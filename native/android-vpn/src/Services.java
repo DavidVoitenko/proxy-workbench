@@ -120,6 +120,7 @@ final class Services {
     Map<String, Object> question(Collection<String> ids) {
         List<Object> list = new ArrayList<>();
         for (String id : known(ids)) list.add(rules.get(id).question);
+        for (String id : ids) if (id.startsWith(Must.SITE)) list.add(Must.question(id));
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("Services", list);
         result.put("Trace", trace);

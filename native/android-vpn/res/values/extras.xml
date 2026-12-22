@@ -24,4 +24,12 @@
     <string name="calls_none">Calls and games may not work here</string>
     <string name="calls_vain">None of the servers checked fits.</string>
     <string name="calls_find">Find a server for calls</string>
+    <string name="must_title">Sites that must open</string>
+    <string name="must_lead">Up to 4 sites. We connect only through a server that opens them all.</string>
+    <string name="must_find">Find a server that opens them</string>
+    <string name="must_many">No more than 4 sites</string>
+    <string name="must_opens">Checked: %1$s opens</string>
+    <string name="must_closed">Does not open now: %1$s</string>
+    <string name="must_none">No server found that opens %1$s</string>
+    <string name="site_other">Find a server that opens it</string>
 </resources>

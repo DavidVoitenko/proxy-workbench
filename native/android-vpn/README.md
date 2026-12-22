@@ -385,7 +385,7 @@ message of the service and of the search. A tap starts `TunnelService.AGAIN` onl
 Android allows the VPN, no other VPN runs and a choice is saved. Otherwise it opens the window. `AutoRun.searchNext` lets the search go on
 without the window when the saved server is silent. On a locked phone only switching off asks for the PIN.
 
-### Sites past the VPN, ads and calls
+### Sites past the VPN, sites that must open, ads and calls
 
 * `sites.go`: `Direct` in the request lists the sites that the person has sent past the nodes. Their rules stand right after those of the
   private networks and lead to `DIRECT`, never to the outbound that takes a closed site to a node. When a longer name of `Domains`
@@ -395,6 +395,9 @@ without the window when the saved server is silent. On a locked phone only switc
   hosts file (MIT, `ads.LICENSE`), except below the names of `Domains` and `Direct`. The set takes about 1 MiB of memory and 0.5 MB in the
   APK. Checks of a node do not run through the rules. `release/ads.py` renews the file from a pinned commit, and the tests
   fail when a name that the app needs is in it.
+* `must.go`: the sites that have to open take the way of the AI services, as questions with `Page`. A whole page of the site counts, also
+  after up to three redirects over https, and so does a page that asks for a person. `Must` holds the words, `ServiceDesk.wanted()` joins
+  them with the ticked services, and `AutoRun.seek()` looks for the server.
 * `calls.go`: after the first proof of a node that carries all sites, STUN questions go through that node to two operators.
   `calls` in the report is the shortest answer in milliseconds, `-1` when no datagram came back, and is missing while nobody knows.
 

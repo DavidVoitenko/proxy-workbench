@@ -177,7 +177,7 @@ final class HomeScreen extends Screen {
         String code = on ? now.country : Model.country(app);
         String key = (pool ? TunnelService.status() : "") + now.state + ":" + code + ":" + now.step + ":" + now.reason + ":" + now.help + ":" +
             (now.exit == null ? null : now.exit.hidden) + ":" + Model.apart(app) + ":" + Model.past(app) + ":" + TunnelService.apart() + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
-            Countries.Speed.of(now.ms) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut();
+            Countries.Speed.of(now.ms) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut();
         if (!key.equals(content)) {
             content = key;
             if (mark != null) mark.active(false);
@@ -266,9 +266,10 @@ final class HomeScreen extends Screen {
         line.setTooltipText(now.serverless ? t("bypass_hint") : Lang.join(Face.word(Model.everything(app) ? "route_all" : "route_blocked"),
             now.server == null ? "" : t("route_server",Lang.quoted(now.server))));
         Ui.hug(line);
+        must();
         calls();
         if (now.reason != null) {
-            ui.note(foot,now.reason.text()).setTextColor(ui.warn());
+            ui.note(foot,Model.why(app,now.reason)).setTextColor(ui.warn());
             for (Trouble.Help help : now.help)
                 ui.button(foot,help.text(),Ui.SECONDARY,() -> Model.take(app,help));
         }
@@ -283,6 +284,19 @@ final class HomeScreen extends Screen {
     private void calls() {
         String words = Calls.text(now.calls,AutoRun.callsMissed());
         if (words == null) return;
+        fact("call",words,now.calls < 0 || now.calls > Calls.LAG_MS);
+        if (now.calls < 0 && (Model.others(app) || Model.ownServers(app) > 1))
+            ui.button(foot,t("calls_find"),Ui.SECONDARY,() -> AutoRun.forCalls(app));
+    }
+
+    /** The sites that have to open: this server was asked before it was taken. */
+    private void must() {
+        String words = Must.text(Model.mustOpen(app),ServiceDesk.answers(app));
+        if (words != null) fact("complete",words,Must.closed(Model.mustOpen(app),ServiceDesk.answers(app)));
+    }
+
+    /** One measured line with a sign. */
+    private void fact(String icon,String words,boolean warn) {
         TextView line = ui.type(foot,words,compact ? 15 : 16,500);
         LinearLayout.LayoutParams middle = new LinearLayout.LayoutParams(-2,-2);
         middle.gravity = Gravity.CENTER_HORIZONTAL;
@@ -290,10 +304,8 @@ final class HomeScreen extends Screen {
         line.setLayoutParams(middle);
         line.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         line.setCompoundDrawablePadding(ui.dp(10));
-        line.setCompoundDrawablesRelative(ui.icon("call",26,now.calls < 0 || now.calls > Calls.LAG_MS ? ui.warn() : ui.emerald()),null,null,null);
+        line.setCompoundDrawablesRelative(ui.icon(icon,26,warn ? ui.warn() : ui.emerald()),null,null,null);
         Ui.hug(line);
-        if (now.calls < 0 && (Model.others(app) || Model.ownServers(app) > 1))
-            ui.button(foot,t("calls_find"),Ui.SECONDARY,() -> AutoRun.forCalls(app));
     }
 
     private void searching() {
@@ -353,7 +365,7 @@ final class HomeScreen extends Screen {
     private void trouble() {
         foot.addView(Parts.picture(ui,"trouble"),new LinearLayout.LayoutParams(-1,ui.dp(landscape ? 124 : now.on ? (compact ? 132 : 176) : compact ? 171 : 224)));
         Face.title(ui,foot,Face.word("home_stopped"));
-        TextView why = ui.type(foot,now.reason.text(),compact ? 17 : 19,400);
+        TextView why = ui.type(foot,Model.why(app,now.reason),compact ? 17 : 19,400);
         why.setGravity(Gravity.CENTER);
         why.setTextColor(ui.ink());
         why.setPadding(ui.dp(4),ui.dp(11),ui.dp(4),ui.dp(shut() ? 5 : 15));

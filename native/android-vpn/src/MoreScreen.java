@@ -83,6 +83,7 @@ final class MoreScreen extends Screen {
             case "NoKeyScreen": return new NoKeyScreen();
             case "KeysScreen": return new KeysScreen();
             case "RoutesScreen": return new RoutesScreen();
+            case "MustScreen": return new MustScreen();
             case "WhyScreen": return new WhyScreen();
             case "GiveScreen": return new GiveScreen(null);
             case "ReportScreen": return new ReportScreen();

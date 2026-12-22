@@ -32,6 +32,21 @@ There is a shorter way: check the site under **A site does not open?** while you
 - A site is in one list only. If you write it into the other one, it moves there.
 - To send a whole app past the VPN, use **Which apps use the VPN**.
 
+## Sites that must open
+
+“Connected” normally means that a page came through the server. Your own site may still be closed for this server. Name up to four sites, and the app takes only a server that opens them all.
+
+1. Open **More → Which sites use the VPN → Sites that must open**.
+2. Write the addresses, one per line, and tap **Find a server that opens them**. A connection that works goes on until such a server is found.
+
+The same from the other side: when a site stays closed while you are connected, check it under **A site does not open?** and tap **Find a server that opens it**.
+
+- After connecting, the main page says **Checked: example.org opens**. That is what this server showed right before it was taken.
+- A refusal, a page of a filter, a page that breaks off or silence is a “no”. A page that asks whether you are human counts as open, because you can answer it.
+- Only the main page of each site is asked for, without cookies or sign-in. The owner of a server sees which sites you open, as with any other visit.
+- If no such server is found, the page says so. **Use any server** forgets these sites and connects without them. A connection that worked before goes on.
+- When such a server is lost later, the app takes the next one that opens these sites. If none does, choose **Use any server**.
+
 ## Block ads and trackers
 
 Turn on **More → Block ads and trackers**. It works in every browser and app that uses the VPN, and only while the VPN is on. It is off at first.
