@@ -1,0 +1,492 @@
+"""Two servers instead of one: who may be a pair, what the core gets, and what each of the two sees on the way."""
+from __future__ import annotations
+
+import asyncio
+import base64
+from contextlib import suppress
+import itertools
+import json
+from pathlib import Path
+import shutil
+import socket
+import ssl
+import struct
+import tempfile
+import threading
+import time
+import unittest
+from unittest import mock
+
+from proxy_workbench import system_proxy
+from proxy_workbench.unblock import (controller, profile, public_nodes, runtime, service, service_auto, service_shield,
+                                     service_sites)
+from proxy_workbench.unblock.model import Node, UnblockError
+from proxy_workbench.unblock.service_shield import Pair, Seen, signs
+from tests import test_unblock_auto as auto_base, test_unblock_service as base
+from tests.test_unblock_auto import stranger
+from tests.test_unblock_proxies import certificate
+from tests.test_unblock_service import link, until
+
+
+def socks(name, server, port=1080, source='public', **options):
+    return Node.build(dict(type='socks5', server=server, port=port, **options), name, source)
+
+
+def key(first, second):
+    return f'{first.key[:16]}:{second.key[:16]}'
+
+
+def seen(node, address, country, delay=50):
+    return Seen(node, delay, None, address, country)
+
+
+class ConfigurationTests(unittest.TestCase):
+    def setUp(self):
+        self.a, self.b = socks('First', '198.51.100.7'), socks('Second', '203.0.113.7')
+        self.c, self.d = socks('Third', '192.0.2.7'), socks('Fourth', '198.18.5.7')
+
+    def build(self, *nodes, **options):
+        return profile.build(nodes, profile.Options(allow_public=True, strategy='fallback', **options), mixed_port=1, control_port=2, secret='-')
+
+    def test_only_second_servers_can_be_chosen_and_each_has_its_first_one(self):
+        found = self.build(self.a, self.b, self.c, self.d, pairs=[key(self.a, self.b), key(self.c, self.d)])
+        self.assertEqual({row['name']: row.get('dialer-proxy') for row in found['proxies']},
+                         dict(First=None, Third=None, Second='First', Fourth='Third'))
+        for group in found['proxy-groups']:                     # The core tests what is in a group, so nothing else is.
+            self.assertFalse({'First', 'Third', 'DIRECT'} & {*group['proxies']}, group)
+        self.assertFalse([rule for rule in found['rules'] if rule.startswith('MATCH,DIRECT')])
+        self.assertTrue(all('#Open' in item for item in found['dns']['nameserver']), 'names of sites go through both')
+
+    def test_what_is_no_pair(self):
+        udp = Node.build(dict(type='hysteria2', server='203.0.113.9', port=443, password='x'), 'Fast', 'public')
+        for nodes, pairs, code in (
+                ((self.a, self.b), ['x:y'], 'chain_unknown_node'), ((self.a, self.b), [self.a.key[:16]], 'chain_unknown_node'),
+                ((self.a, self.b), [key(self.a, self.a)], 'chain_repeats'),
+                ((self.a, self.b, self.c), [key(self.a, self.b), key(self.c, self.b)], 'chain_repeats'),
+                ((self.a, self.b, self.c), [key(self.a, self.b), key(self.b, self.c)], 'chain_repeats'),
+                ((self.a, socks('Same', '198.51.100.7', 99)), None, 'chain_repeats'),
+                ((self.a, socks('Here', '127.0.0.1')), None, 'chain_local_not_first'), ((self.a, udp), None, 'chain_needs_udp')):
+            with self.subTest(code=code, pairs=pairs), self.assertRaises(UnblockError) as caught:
+                self.build(*nodes, pairs=pairs or [key(*nodes)])
+            self.assertEqual(caught.exception.code, code)
+        with self.assertRaisesRegex(UnblockError, 'invalid_option'):
+            self.build(self.a, self.b, pairs=[key(self.a, self.b)], chain=[self.a.key, self.b.key])
+
+
+class OwnerTests(unittest.TestCase):
+    def test_signs_of_one_owner(self):
+        def tls(name, server, **options):
+            return Node.build(dict(dict(type='trojan', server=server, port=443, password='p-' + name), **options), name, 'public')
+        one = tls('One @some_list', '198.51.100.7', sni='a.example.org')
+        for other, shared in (
+                (tls('Address', '198.51.100.7'), True), (tls('Network', '198.51.7.7'), True),
+                (tls('Name', '203.0.113.7', sni='b.example.org'), True), (tls('Account', '203.0.113.7', password='p-One @some_list'), True),
+                (tls('t.me/Some_List', '203.0.113.7'), True), (tls('Other @another', '203.0.113.7', sni='example.net'), False)):
+            self.assertEqual(bool(signs(one) & signs(other)), shared, other.name)
+        cloudflare = tls('Front', '104.16.1.1'), tls('Front too', '172.64.1.1')
+        self.assertTrue(signs(cloudflare[0]) & signs(cloudflare[1]), 'one company would see both ends')
+        self.assertFalse(signs(tls('UK', 'a.one.co.uk')) & signs(tls('UK too', 'b.two.co.uk')))
+
+        class Providers:
+            def lookup(self, address):
+                return dict(asn=64500)
+        self.assertIn(('provider', 64500), signs(one, Providers()) & signs(tls('Far', '203.0.113.7'), Providers()))
+
+    def test_only_what_sites_see_makes_a_pair(self):
+        first = seen(socks('First', '198.51.100.7'), '198.51.100.8', 'PL')
+        search = service_shield.Search.__new__(service_shield.Search)
+        search.asn, search._signs, search.own_address = None, {}, '192.0.2.50'
+        search.settings = dict(country='', entry_country='')
+        node = socks('Second', '203.0.113.7')
+        for address, country, code in (
+                ('203.0.113.7', 'JP', None), ('192.0.2.50', 'JP', 'address_visible'), ('198.51.100.8', 'JP', 'one_owner'),
+                ('198.51.9.9', 'JP', 'one_owner'), ('203.0.113.7', 'PL', 'other_country'), ('203.0.113.7', None, 'other_country')):
+            self.assertEqual(search._second(first, seen(node, address, country)), code, (address, country))
+        search.settings = dict(country='DE', entry_country='NL')
+        self.assertEqual(search._second(first, seen(node, '203.0.113.7', 'JP')), 'other_country')
+        self.assertEqual([search._first(seen(node, '203.0.113.7', place)) for place in ('NL', 'DE', 'PL', None)],
+                         [None, 'other_country', 'other_country', 'address_unknown'])
+
+
+class LevelTests(auto_base.Case):
+    """The ladder with an imagined search for pairs. `pairs`: what it finds."""
+
+    def setUp(self):
+        super().setUp()
+        self.first, self.second = stranger('First', 1, '198.51.100.7'), stranger('Second', 2, '203.0.113.7')
+        self.third, self.fourth = stranger('Third', 3, '192.0.2.7'), stranger('Fourth', 4, '198.18.5.7')
+        self.pairs = [Pair(seen(self.first, '198.51.100.7', 'PL'), seen(self.second, '203.0.113.7', 'JP')),
+                      Pair(seen(self.third, '192.0.2.7', 'NL'), seen(self.fourth, '198.18.5.7', 'CA'))]
+        self.opens |= {'Public', 'Second', 'Fourth'}
+        self.searches, self.apart = [], True
+        self.exits.update({None: service_auto.Address('192.0.2.50'), 'Second': self.seen('203.0.113.7', 'JP'),
+                           'Fourth': self.seen('198.18.5.7', 'CA'), 'Public': self.seen('198.51.100.9', 'DE')})
+
+        def run(search, firsts, seconds, want=4):
+            self.searches.append(([node.name for node in firsts], [node.name for node in seconds]))
+            found = [pair for pair in self.pairs if not search.shield.away(pair.second.node)]
+            if not found:
+                raise UnblockError('no_pair')
+            return found
+
+        async def live(sites, wanted, port):
+            return dict.fromkeys(wanted, None if self.sessions[-1].now else 'site_unreachable')
+
+        async def separate(auto):
+            return self.apart
+        self.lists += [stranger(f'Listed {number}', 443, f'198.{number}.3.4') for number in range(60)]
+        for patch in (mock.patch.object(service_shield.Search, 'run', run), mock.patch.object(service_sites.Sites, 'live', live),
+                      mock.patch.object(service_auto.Auto, '_separate', separate)):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    @staticmethod
+    def seen(text, country):
+        found = service_auto.Address(text)
+        found.country = country
+        return found
+
+    def shield(self):
+        return self.ok('state')['shield']
+
+    def test_two_servers_and_nothing_else(self):
+        row = self.start(allow_public=True, shield='two')
+        self.assertEqual((row['state'], row['result']), ('done', dict(way='double')), row)
+        view, shield = self.view(), self.shield()
+        self.assertEqual((view['way'], view['phase'], view['kill_switch'], view['address_hidden']), ('double', 'connected', True, True))
+        self.assertEqual((shield['level'], shield['now']), ('two', 'two'))
+        self.assertEqual([shield['pair'][end]['country'] for end in ('entry', 'exit')], ['PL', 'JP'])
+        self.assertNotIn('198.51.100', json.dumps(shield), 'the page gets no address')
+        self.assertEqual({way: state for way, (state, _) in self.steps().items()}, dict(double='chosen'))
+        self.assertEqual(self.sessions[-1].options.pairs, tuple(pair.ident for pair in self.pairs))
+        firsts, seconds = self.searches[0]
+        self.assertTrue(firsts and seconds and not {*firsts} & {*seconds}, 'a server has one of the two roles')
+
+    def test_without_a_pair_nothing_weaker_starts(self):
+        self.pairs = []
+        self.bypass.add(None)
+        row = self.start(allow_public=True, shield='two')
+        self.assertEqual((row['code'], self.sessions, self.view()['running']), ('no_pair', [], False))
+        self.assertEqual(self.act('start', without_server=True, domains=['a.test'])['code'], 'shield_on')
+        self.assertEqual(self.act('start', only='found')['code'], 'shield_on')
+        self.assertEqual(self.sessions, [])
+        # The choice of the person ends it, and then one server is what was asked for.
+        self.assertEqual(self.start(shield='one')['result'], dict(way='public'))
+        self.assertEqual((self.shield()['level'], self.shield()['now']), ('one', 'one'))
+
+    def test_the_button_and_the_command_find_a_pair_too(self):
+        self.ok('add', text=link('Mine'))
+        self.opens.add('Mine')
+        self.ok('save_options', shield='two', allow_public=True)
+        self.ok('start', system_proxy=False)
+        self.phase('connected')
+        self.assertEqual(self.view()['way'], 'double')
+        self.assertEqual(self.act('select', id=self.ident('Mine'))['code'], 'shield_on')
+        self.assertIn('Mine', self.searches[0][0], 'an own server is the first choice, and the first of the two')
+
+    def test_an_own_server_takes_the_place_the_person_wants(self):
+        self.ok('add', text=link('Mine'))
+        self.start(allow_public=True, shield='two', own_place='exit')
+        self.assertIn('Mine', self.searches[0][1])
+        self.assertNotIn('Mine', self.searches[0][0])
+
+    def test_strangers_need_the_consent(self):
+        self.assertEqual(self.start(allow_public=False, shield='two')['code'], 'public_nodes_need_consent')
+        self.assertEqual((self.sessions, self.searches), ([], []))
+
+    def test_a_change_builds_the_new_way_first(self):
+        self.start(allow_public=True)
+        self.assertEqual(self.view()['way'], 'public')
+        found, self.pairs = self.pairs, []
+        self.assertEqual(self.start(shield='two')['code'], 'no_pair')
+        shield = self.shield()
+        self.assertEqual((shield['level'], shield['now'], self.view()['phase']), ('two', 'one', 'connected'), 'and the page says it')
+        self.pairs = found
+        self.assertEqual(self.start(shield='two')['result'], dict(way='double'))
+        self.assertEqual(len(self.sessions), 1)
+        self.assertNotIn('stop', self.sessions[0].log)
+
+    def test_a_dead_pair_is_followed_by_another_and_never_by_one_server(self):
+        self.start(allow_public=True, shield='two')
+        self.opens -= {'Second', 'Fourth'}
+        self.pairs = []
+        self.sessions[0].settle()
+        until(lambda: 'no_pair' in self.codes())
+        self.assertEqual(self.view()['phase'], 'blocked', 'closed, and not past the servers')
+        self.assertTrue(self.sessions[0].serving())
+        self.assertNotIn('Public', [node.name for node in self.sessions[0].nodes])
+        self.assertEqual(self.shield()['now'], None)
+
+    def test_an_own_key_that_appears_does_not_replace_the_pair(self):
+        self.start(allow_public=True, shield='two')
+        self.opens.add('Mine')
+        self.ok('add', text=link('Mine'))
+        until(lambda: self.service.connection._seen is not None)
+        for _ in range(20):
+            self.ok('state')
+        self.assertEqual((self.view()['way'], self.sessions[0].log.count('reload')), ('double', 0))
+
+    def test_what_is_not_proved_in_use_is_not_called_connected(self):
+        for change in (dict(apart=False), dict(exits={None: self.exits[None]}), dict(exits={**self.exits, 'Second': self.exits[None]}),
+                       dict(exits={**self.exits, 'Second': self.seen('203.0.113.7', 'PL')})):
+            with self.subTest(change=change), mock.patch.multiple(self, **change):
+                self.pairs = self.pairs[:1]
+                row = self.start(allow_public=True, shield='two')
+                self.assertEqual((row['state'], self.view()['running']), ('failed', False), row)
+                self.service.shield._away.clear()
+
+    def test_another_pair(self):
+        self.start(allow_public=True, shield='two')
+        self.assertEqual(self.job('shield.other')['result'], dict(way='double'))
+        self.assertEqual(self.shield()['pair']['exit']['country'], 'CA')
+        self.assertEqual(len(self.searches), 1, 'a ready pair takes over at once')
+        row = self.job('shield.other')
+        self.assertEqual((row['code'], self.view()['phase'], self.view()['way']), ('no_pair', 'connected', 'double'))
+        self.assertEqual(self.ok('state')['auto']['code'], None)
+
+    def test_only_the_tor_way_for_tor(self):
+        self.assertEqual(self.start(allow_public=True, shield='tor')['code'], 'tor_missing')
+        self.assertEqual(({*self.steps()}, self.sessions), ({'tor'}, []))
+
+    def test_settings_that_cannot_be(self):
+        self.assertEqual(self.act('save_options', shield='three')['code'], 'invalid_request')
+        self.assertEqual(self.act('save_options', own_place='middle')['code'], 'invalid_request')
+        self.ok('save_options', country='JP')
+        self.assertEqual(self.act('save_options', entry_country='JP')['code'], 'same_country')
+        self.ok('save_options', entry_country='PL')
+        self.ok('save_options', country='PL')
+        self.assertEqual(self.ok('state')['options']['entry_country'], '')
+
+
+class Strangers:
+    """Loopback only: the sites, and proxies of strangers that write down who came and where he wanted to go."""
+
+    def __init__(self, folder):
+        self.seen, self.servers, self.where, self.writers = {}, {}, {}, set()
+        self.root, private = certificate()
+        (folder / 'site').write_text(self.root + private)
+        self.folder, self.loop = folder, asyncio.new_event_loop()
+        self.thread = threading.Thread(target=self.loop.run_forever, daemon=True)
+        self.thread.start()
+        self.site = self.run(self._listen(self._site, True))
+
+    def run(self, work):
+        return asyncio.run_coroutine_threadsafe(work, self.loop).result(10)
+
+    async def _listen(self, serve, encrypted=False):
+        context = None
+        if encrypted:
+            context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            context.load_cert_chain(self.folder / 'site')
+        found = await asyncio.start_server(serve, '127.0.0.1', 0, ssl=context)
+        self.servers[len(self.servers)] = found
+        return found.sockets[0].getsockname()[1]
+
+    async def _site(self, reader, writer):
+        self.writers.add(writer)
+        with suppress(OSError, EOFError, asyncio.LimitOverrunError):
+            while True:
+                head = await reader.readuntil(b'\r\n\r\n')
+                method, path = head.split()[:2]
+                body = b'' if path == b'/generate_204' else b'the target'
+                writer.write(b'HTTP/1.1 %s\r\nContent-Length: %d\r\n\r\n' % (
+                    b'200 OK' if body else b'204 No Content', len(body)) + (body if method == b'GET' else b''))
+                await writer.drain()
+        writer.close()
+
+    def proxy(self, name, address, country):
+        """A SOCKS5 server of a stranger at `address`. Only another server can come to that address here."""
+        self.seen[name] = []
+
+        async def pipe(reader, writer):
+            with suppress(OSError):
+                while data := await reader.read(65536):
+                    writer.write(data)
+                    await writer.drain()
+            writer.close()
+
+        async def serve(reader, writer):
+            self.writers.add(writer)
+            with suppress(OSError, EOFError):
+                await reader.readexactly((await reader.readexactly(2))[1])
+                writer.write(b'\5\0')
+                kind = (await reader.readexactly(4))[3]
+                if kind == 3:
+                    host = (await reader.readexactly((await reader.readexactly(1))[0])).decode()
+                else:
+                    host = socket.inet_ntop(*{1: (socket.AF_INET, await reader.readexactly(4))}.get(kind) or (
+                        socket.AF_INET6, await reader.readexactly(16)))
+                port = struct.unpack('>H', await reader.readexactly(2))[0]
+                self.seen[name].append((host, port))
+                writer.write(b'\5\0\0\1\0\0\0\0\0\0')
+                if host == 'whoami.test':       # What a site would see: the server that asks.
+                    writer.write(f'{address} {country}\n'.encode())
+                    return writer.close()
+                there, back = await asyncio.open_connection('127.0.0.1', self.where.get((host, port), self.site))
+                await asyncio.gather(pipe(reader, back), pipe(there, writer))
+        port = self.run(self._listen(serve))
+        self.where[address, 1080] = port
+        return port
+
+    def close(self):
+        async def stop():
+            for found in self.servers.values():
+                found.close()
+            for writer in self.writers:
+                writer.transport.abort()
+            rest = asyncio.all_tasks() - {asyncio.current_task()}
+            for task in rest:
+                task.cancel()
+            await asyncio.gather(*rest, return_exceptions=True)
+        self.run(stop())
+        self.loop.call_soon_threadsafe(self.loop.stop)
+        self.thread.join(10)
+        self.loop.close()
+
+
+@unittest.skipUnless(base.LIVE, 'PROXY_WORKBENCH_TEST_CORE_DATA is not set')
+class LiveTests(unittest.TestCase):
+    """The real core with servers on loopback. The second ones have addresses that nothing here can reach directly."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name).resolve()
+        self.lab = Strangers(self.folder)
+        self.addCleanup(self.lab.close)
+        self.data = self.folder / 'data'
+        self.data.mkdir(mode=0o700)
+        shutil.copytree(Path(base.LIVE) / 'vpn-core', self.data / 'vpn-core')
+        trust, load = ssl.create_default_context(cadata=self.lab.root), controller.Controller.load
+        trust.set_alpn_protocols(['http/1.1'])
+
+        class Network(service_sites.Through):
+            def _context(self, kind):
+                return trust
+
+        def with_root(found, payload, **options):
+            document = json.loads(payload)
+            document['tls'] = {'custom-certifactes': [self.lab.root]}
+            return load(found, json.dumps(document).encode(), **options)
+
+        async def exit_address(proxy=None):
+            """The real way of the question, answered by the last server on it."""
+            if proxy is None:
+                return LevelTests.seen('192.0.2.50', 'AT')
+            login, _, port = proxy.removeprefix('http://').rpartition('@')[0], None, int(proxy.rpartition(':')[2])
+            token = f'Proxy-Authorization: Basic {base64.b64encode(login.encode()).decode()}\r\n' if login else ''
+            with suppress(OSError, EOFError, TimeoutError, ValueError):
+                async with asyncio.timeout(5):
+                    reader, writer = await asyncio.open_connection('127.0.0.1', port)
+                    writer.write(f'CONNECT whoami.test:443 HTTP/1.1\r\nHost: whoami.test:443\r\n{token}\r\n'.encode())
+                    head = await reader.readuntil(b'\r\n\r\n')
+                    line = (await reader.readline()).decode().split() if b' 200 ' in head else []
+                    writer.close()
+                    return LevelTests.seen(*line) if line else None
+            return None
+        for patch in (mock.patch.object(controller.Controller, 'load', with_root),
+                      mock.patch.object(service_sites.Sites, 'network', Network),
+                      mock.patch.object(service_auto, 'exit_address', exit_address),
+                      mock.patch.object(service_auto.Auto, '_second_half', lambda auto, node: node.server != '127.0.0.1'),
+                      mock.patch.object(service_auto, 'PATIENCE', .5)):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+        async def open_network(auto, fresh=0):
+            return 'open'
+
+        async def collect(auto):
+            return None
+        for name, function in (('_look', open_network), ('_collect', collect)):
+            patch = mock.patch.object(service_auto.Auto, name, function)
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.adapter = base.Adapter()
+        self.service = service.Service(self.data, extra=dict(test_url='https://check.test/generate_204'),
+                                       timing=runtime.Timing(probe=.5, retry=.1, timeout=3),
+                                       manager=runtime._Manager(None, self.data / 'system-proxy', system_proxy.MacOS, self.adapter))
+        self.service.tor_available = lambda: False
+        self.addCleanup(self.service.close)
+
+    def ok(self, action, **fields):
+        reply = self.service.act({'action': action, **fields})
+        self.assertTrue(reply['ok'], reply)
+        return reply
+
+    def start(self, **fields):
+        ident = self.ok('auto.start', system_proxy=False, must_open=['needed.test'], **fields)['job']
+        return until(lambda: next((row for row in self.ok('state')['jobs'] if row['id'] == ident and row['state'] != 'running'), None), 90)
+
+    def public(self, *nodes):
+        self.service.store.save_public(nodes)
+
+    def test_neither_of_the_two_knows_both(self):
+        lab = self.lab
+        nodes = [socks('Near', '127.0.0.1', lab.proxy('near', '198.51.100.7', 'PL')),
+                 socks('Near too', '127.0.0.1', lab.proxy('near too', '192.0.2.77', 'NL'), username='b', password='b')]
+        for name, address, country in (('far', '203.0.113.7', 'JP'), ('far too', '198.18.5.7', 'CA')):
+            lab.proxy(name, address, country)
+            nodes.append(socks(name, address))
+        with mock.patch.object(public_nodes, 'public_host', return_value=True):
+            self.public(*nodes)
+        row = self.start(allow_public=True, shield='two')
+        self.assertEqual(row['result'], dict(way='double'), (row, lab.seen))
+        state = self.ok('state')
+        self.assertEqual((state['session']['way'], state['shield']['now']), ('double', 'two'))
+        self.assertIn((state['shield']['pair']['entry']['country'], state['shield']['pair']['exit']['country']),
+                      [*itertools.product(('PL', 'NL'), ('JP', 'CA'))])
+        port = state['session']['port']
+        with socket.create_connection(('127.0.0.1', port), 5) as raw:
+            raw.sendall(b'CONNECT private.test:443 HTTP/1.1\r\nHost: private.test\r\n\r\n')
+            self.assertIn(b' 200 ', raw.recv(4096))
+            self.assertTrue(until(self.service.shield.separate))
+        # The first servers: only the addresses of the second ones, and where they themselves come out.
+        for name in ('near', 'near too'):
+            self.assertLessEqual({host for host, _ in lab.seen[name]}, {'203.0.113.7', '198.18.5.7', 'whoami.test', 'check.test'}, name)
+        # The second ones: the sites, and nobody but a first server ever came there.
+        self.assertIn('private.test', {host for name in ('far', 'far too') for host, _ in lab.seen[name]})
+        came = sum(host in ('203.0.113.7', '198.18.5.7') for name in ('near', 'near too') for host, _ in lab.seen[name])
+        self.assertGreaterEqual(came, 1)
+        self.assertEqual(came, sum(len(lab.seen[name]) for name in ('far', 'far too')), 'each visit came through a first server')
+
+    def test_when_a_half_dies_the_other_pair_takes_over_and_then_nothing_goes_out(self):
+        lab = self.lab
+        ports = {name: lab.proxy(name, address, place) for name, address, place in (
+            ('near', '198.51.100.7', 'PL'), ('near too', '192.0.2.77', 'NL'), ('far', '203.0.113.7', 'JP'), ('far too', '198.18.5.7', 'CA'))}
+        self.public(socks('Near', '127.0.0.1', ports['near']), socks('far', '203.0.113.7'),
+                    socks('Near too', '127.0.0.1', ports['near too'], username='b', password='b'), socks('far too', '198.18.5.7'))
+        self.assertEqual(self.start(allow_public=True, shield='two')['result'], dict(way='double'))
+        before = self.ok('state')['shield']['pair']['exit']['country']
+        dead = dict(JP=('203.0.113.7', 1080), CA=('198.18.5.7', 1080))
+        closed = socket.socket()
+        self.addCleanup(closed.close)
+        closed.bind(('127.0.0.1', 0))
+        lab.where[dead[before]] = closed.getsockname()[1]       # Its port refuses from now on.
+        other = {'JP': 'CA', 'CA': 'JP'}[before]
+        until(lambda: ((self.ok('state')['shield']['pair'] or {}).get('exit') or {}).get('country') == other, 40)
+        lab.where[dead[other]] = closed.getsockname()[1]
+        until(lambda: self.ok('state')['session']['phase'] != 'connected', 40)
+        count = len(lab.seen['near']) + len(lab.seen['near too'])
+        port = self.ok('state')['session']['port']
+        with socket.create_connection(('127.0.0.1', port), 5) as raw:
+            raw.settimeout(10)
+            raw.sendall(b'CONNECT secret.test:443 HTTP/1.1\r\nHost: secret.test\r\n\r\n')
+            with suppress(OSError):             # The core says yes at once, and then there is no way out.
+                self.assertEqual(raw.recv(4096).partition(b'\r\n\r\n')[2] + raw.recv(4096), b'')
+        self.assertNotIn('secret.test', {host for rows in lab.seen.values() for host, _ in rows})
+        self.assertGreaterEqual(len(lab.seen['near']) + len(lab.seen['near too']), count)
+
+    def test_the_name_of_an_own_second_server_is_asked_only_by_the_first(self):
+        lab = self.lab
+        first, second = lab.proxy('mine', '198.51.100.7', 'PL'), lab.proxy('mine too', '203.0.113.7', 'JP')
+        lab.where['far.example.invalid', 1080] = second
+        self.service.store.add_text(f'socks5://127.0.0.1:{first}#Mine\nsocks5://u:p@far.example.invalid:1080#Far')
+        row = self.start(allow_public=False, shield='two')
+        self.assertEqual(row['result'], dict(way='double'), (row, lab.seen))
+        self.assertIn(('far.example.invalid', 1080), lab.seen['mine'], 'the core gave the name to the first server')
+        pair = self.ok('state')['shield']['pair']
+        self.assertEqual((pair['entry']['own'], pair['exit']['own'], pair['entry']['name']), (True, True, 'Mine'))
+
+
+if __name__ == '__main__':
+    unittest.main()

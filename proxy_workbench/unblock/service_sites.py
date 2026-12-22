@@ -536,7 +536,7 @@ class Sites:
             node = self._service.find(current['id'])
             if not any(found.values()):
                 self.keep(node, found)
-                if len(connection.health()) < FEW and not settings['chain'] and not connection.captured():
+                if len(connection.health()) < FEW and not (settings['chain'] or settings.get('pairs') or connection.captured()):
                     await self._more(connection, settings)
                 return self.rows()
             if set(found.values()) == {'site_unreachable'} and await self._silent(view['port']):
@@ -544,7 +544,9 @@ class Sites:
             self.keep(node, found)
             site, code = next((site, code) for site, code in found.items() if code)
             self._service.event('site_stopped_opening', node.name, reason=code, site=site)
-            if not settings['chain']:
+            if settings.get('pairs'):
+                self._service.auto.lost()       # Only the search knows how to find another pair.
+            elif not settings['chain']:
                 await connection.replace()
         return self.rows()
 

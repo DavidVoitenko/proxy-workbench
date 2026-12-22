@@ -90,6 +90,7 @@ class Options:
     direct_domains: tuple = ()
     direct_private: bool = True
     chain: tuple = ()                   # node keys or their public ids, entry first
+    pairs: tuple = ()                   # 'entry:exit' by those ids: ways through two servers, the best first
     allow_public: bool = False
     allow_plain_http: bool = False      # only matters when a public node can read the traffic
     ipv6: bool = False
@@ -127,6 +128,8 @@ class Options:
                               ('fragment', FRAGMENTS)):
             if getattr(self, name) not in tuple(allowed):
                 raise UnblockError('invalid_option', name)
+        if self.pairs and self.chain:
+            raise UnblockError('invalid_option', 'pairs')
         for name, low, high in (('interval', 10, 86400), ('tolerance', 0, 65535)):
             if type(getattr(self, name)) is not int or not low <= getattr(self, name) <= high:
                 raise UnblockError('invalid_option', name)
@@ -346,6 +349,32 @@ def _readable(route):
     return False
 
 
+def _paired(pool, pairs):
+    """Several ways, each through two servers. Only the second ones can be chosen, and each has one first one.
+
+    No server is a first one here and a second one there: it would see who asks and what is asked for.
+    """
+    known, firsts, seconds = {}, {}, {}
+    for node in pool:
+        known[node.key] = known[node.key[:16]] = node
+    for pair in pairs:
+        before, node = (known.get(item) for item in pair.partition(':')[::2])
+        if before is None or node is None:
+            raise UnblockError('chain_unknown_node')
+        if node.name in seconds:
+            raise UnblockError('chain_repeats')
+        if is_local(node.server):
+            raise UnblockError('chain_local_not_first')
+        if needs_udp(node) and not carries_udp(before):
+            raise UnblockError('chain_needs_udp')
+        firsts[before.name], seconds[node.name] = before, (node, before.name)
+    if {node.server for node in firsts.values()} & {node.server for node, _ in seconds.values()}:
+        raise UnblockError('chain_repeats')
+    return Plan((*(Link(name, node, None) for name, node in firsts.items()),
+                 *(Link(name, node, via) for name, (node, via) in seconds.items())), tuple(seconds),
+                any(_readable((firsts[via], node)) for node, via in seconds.values()))
+
+
 def plan(nodes, options):
     """Check consent and the chain, then name every outbound."""
     if type(options) is not Options or any(type(node) is not Node for node in nodes):
@@ -353,6 +382,8 @@ def plan(nodes, options):
     if not options.allow_public and any(node.source == 'public' for node in nodes):
         raise UnblockError('public_nodes_need_consent')
     pool = named(nodes)
+    if options.pairs:
+        return _paired(pool, options.pairs)
     if not options.chain:
         return Plan(tuple(Link(node.name, node, None) for node in pool), tuple(node.name for node in pool),
                     any(_readable((node,)) for node in pool))

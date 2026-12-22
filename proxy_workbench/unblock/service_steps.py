@@ -15,7 +15,8 @@ from .service_jobs import blocking, report
 
 
 #: Seconds for the tests of one step. What the step needed to get ready ran before that, beside an earlier step.
-BUDGET = dict(network=15.0, own=20.0, without_server=20.0, public=25.0, proxies=60.0, reserve=45.0, tor=60.0)
+BUDGET = dict(network=15.0, own=20.0, without_server=20.0, public=25.0, proxies=60.0, reserve=45.0, tor=60.0,
+              double=90.0)
 #: Seconds of a search for proxies. What has been found by then is used.
 SEARCH = 45
 #: Under limits a step that needs a foreign address gets this long: somebody may be waiting at a bus stop.

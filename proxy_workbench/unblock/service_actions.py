@@ -20,6 +20,7 @@ from . import (service_auto, service_countries, service_files, service_network, 
                service_programs, service_proxies, service_servers, service_sites)
 from .model import MAX_NAME, UnblockError
 from .service_jobs import action, answer, blocking, job
+from . import service_shield
 from .service_connection import KEPT, WITHOUT_SERVER
 from .service_tools import Tool, agreed, given, stopper
 
@@ -187,7 +188,8 @@ async def test(service, job, ids):
 _SETTINGS = dict(mode=(str, None), strategy=(str, None), domains=(list, None), direct_domains=(list, None),
                  chain=(list, None), system_proxy=(bool, None), kill_switch=(bool, None), allow_public=(bool, None),
                  use_desync=(bool, None), must_open=(list, None), device=(bool, None), auto=(bool, None),
-                 hide_address=(bool, None), country=(str, None))
+                 hide_address=(bool, None), country=(str, None), shield=(str, None), entry_country=(str, None),
+                 own_place=(str, None))
 
 
 @action('start', remember=(bool, True), without_server=(bool, False), only=(str, None), **_SETTINGS)
@@ -210,9 +212,14 @@ def start(service, remember, without_server, only, **changes):
         raise UnblockError('invalid_request')
     if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:
         changes['system_proxy'] = False
-    service.loop.run(service.auto.leave())
+    changes = service_shield.checked(service.options(), changes)
     asked = {**service.options(), **changes, 'once': not remember}
-    if asked['auto'] and not (without_server or only or asked['chain'] or service.usable(False, country=asked['country'])):
+    # Two servers or Tor are found by the search alone. A command for one server or none would undo that in silence.
+    strong = asked['shield'] != 'one' and not (asked['shield'] == 'two' and changes.get('chain'))
+    if strong and (without_server or only):
+        raise UnblockError('shield_on')
+    service.loop.run(service.auto.leave())
+    if strong or asked['auto'] and not (without_server or only or asked['chain'] or service.usable(False, country=asked['country'])):
         if remember:
             service.save_options(changes)
         service.jobs.start('auto.start', lambda job: service.auto.work(job, asked), key='auto')

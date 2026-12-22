@@ -20,7 +20,7 @@ from .service_jobs import Reported, blocking, code_of
 # that goes past the connection would be a lie. The command line asks for it explicitly, see `start`.
 OPTIONS = dict(mode='all', strategy='auto', domains=[], direct_domains=[], chain=[], system_proxy=True,
                kill_switch=False, allow_public=False, use_desync=False, must_open=[], device=False,
-               auto=False, hide_address=False, country='')
+               auto=False, hide_address=False, country='', shield='one', entry_country='', own_place='')
 #: Listed sites through the DPI bypass, all others directly. A choice for one connection: saved, it would
 #: send every site past a key that is added later.
 WITHOUT_SERVER = dict(mode='blocked', strategy='auto', chain=[], use_desync=True, kill_switch=False, device=False,
@@ -84,6 +84,7 @@ class Connection:
                 device.update({name: [*device.get(name, ()), *values] for name, values in found.items()})
         return Options(strategy=settings['strategy'], mode=settings['mode'], domains=settings['domains'],
                        direct_domains=settings['direct_domains'], chain=settings['chain'],
+                       pairs=settings.get('pairs') or (),
                        allow_public=settings['allow_public'], desync_port=port, **{**device, **self._service.extra})
 
     def _whole(self, settings):
@@ -106,6 +107,8 @@ class Connection:
         return not self._whole(settings) or not is_local(node.server) or bool(self._apart(node))
 
     def _allowed(self, settings):
+        if settings.get('only') == 'double':    # Two servers for each way, as the search has proved them, or nothing.
+            return self._service.shield.nodes(settings.get('pairs') or ())
         return self._service.usable(settings['allow_public'], ordered=settings['strategy'] == 'fallback',
                                     only=settings.get('only'), country=settings.get('country', ''))
 
@@ -145,8 +148,9 @@ class Connection:
         if not nodes and not without:
             raise UnblockError('no_nodes')
         options = self.options(settings, port, nodes)
-        if settings['chain'] and any(not self._fits(node, settings) and {node.key, node.key[:16]} & {*settings['chain']}
-                                     for node in self._allowed(settings)):
+        if (settings['chain'] or settings.get('pairs')) and any(
+                not self._fits(node, settings) and (settings.get('pairs') or {node.key, node.key[:16]} & {*settings['chain']})
+                for node in self._allowed(settings)):
             raise UnblockError('local_helper_needs_bypass')     # A shorter chain would be another promise.
         profile.build(nodes, options, mixed_port=1, control_port=2, secret='-')
         return nodes, options
@@ -228,6 +232,8 @@ class Connection:
     def select(self, ident):
         """Pin a node, now or for the next start. None returns to the automatic choice."""
         running = self.session is not None
+        if ident and self._service.options()['shield'] != 'one':
+            raise UnblockError('shield_on')     # One server instead of two or of Tor would be less without a word.
         if running and ident and not self.settings['allow_public'] and self._stranger(ident):
             if not self._service.options()['allow_public']:
                 raise UnblockError('public_nodes_need_consent')     # `start` asks the same when nothing runs yet.
@@ -252,6 +258,11 @@ class Connection:
         if self.session is None or self.stopping:
             return False
         settings = dict(self.settings)
+        if settings.get('only') == 'double':    # They do not come from the list, except for a server of the person.
+            saved = self._service.usable(False, country='')
+            if any(node.source == 'personal' and node not in saved for node in self._allowed(settings)):
+                self._service.auto.lost()
+            return False
         if settings.get('ladder') and settings.get('without_server'):
             return False                        # `service_auto` decides what comes after it.
         if settings.get('without_server'):
@@ -274,6 +285,10 @@ class Connection:
                 return
             self.generation += 1                # A start that still waits has to look again.
             self.starting = False
+            if settings.get('only') == 'double':        # Without this server its whole pair is of no use.
+                pairs = [pair for pair in settings.get('pairs') or () if ident not in pair.split(':')]
+                settings = {**settings, 'pairs': pairs}
+                nodes = self._service.shield.nodes(pairs)
             nodes = [node for node in nodes if node.key[:16] != ident]
             if not nodes and not settings.get('without_server'):
                 nodes = [NOBODY]
@@ -375,7 +390,7 @@ class Connection:
     async def _connect(self, nodes, settings, port, sites, stopped, first):
         """Open a session with these nodes, or give them to the one that runs. Returns its state."""
         options, chosen = self.options(settings, port, nodes), self._service.private.get('selected')
-        if sites and nodes and not settings['chain']:
+        if sites and nodes and not settings['chain'] and not settings.get('pairs'):
             nodes = await blocking(self._service.sites.choose, nodes, settings, options, stopped, first=first)
         elif self._spare and len(nodes) > _LIVE:
             nodes = await self._shorter(nodes, stopped)
@@ -447,7 +462,7 @@ class Connection:
     async def _pin(self, settings, first=False):
         """Apply the person's choice of a node to the session."""
         session, chosen = self.session, self._service.private.get('selected')
-        if session is None or settings['chain'] or settings.get('without_server'):
+        if session is None or settings['chain'] or settings.get('pairs') or settings.get('without_server'):
             return
         state, self._pinned = session.state(), chosen
         if chosen is None:
@@ -701,7 +716,8 @@ class Connection:
             ours = None
         tool = current and next((name for name, item in list(self._service.tools.items())
                                  if item.node is not None and item.node.key[:16] == current['id']), None)
-        way = 'without_server' if settings.get('without_server') else 'chain' if settings['chain'] else current and (
+        way = 'without_server' if settings.get('without_server') else 'double' if settings.get('only') == 'double' else (
+            'chain') if settings['chain'] else current and (
             'public' if current['source'] == 'public' else 'key')
         # What a browser of this computer meets now. Without our proxy settings it goes past the connection.
         captured = ours or running and self.captured(settings)

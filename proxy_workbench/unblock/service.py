@@ -122,7 +122,7 @@ class Service:
         self.returning = None           # how `_come_back` connects, until it is done or the person presses Stop
         self._cloud_environment = None
         self.application = None         # the proxy part of the desktop application, see `service_proxies`
-        self._sites = self._found = self._approved = self._auto = self._reserve = None
+        self._sites = self._found = self._approved = self._auto = self._reserve = self._shield = None
         self.essential = set()          # tasks that must end by themselves, such as a modem that comes back
         self._life, self._lock, self._server = threading.RLock(), None, None
         self._want_control, self._closed, self._watching = control, False, False
@@ -452,6 +452,14 @@ class Service:
             return self._auto
 
     @property
+    def shield(self):
+        with self._life:
+            if self._shield is None:
+                from .service_shield import Shield
+                self._shield = Shield(self)
+            return self._shield
+
+    @property
     def reserve(self):
         with self._life:
             if self._reserve is None:
@@ -496,7 +504,7 @@ class Service:
         """One node by its public id, whether it is saved or belongs to a running tool."""
         tools = [tool.node for tool in list(self.tools.values()) if tool.node]
         reserve = self.reserve.nodes() if self.connection.settings.get('only') == 'reserve' else ()
-        for node in (*(entry.node for entry, _ in self.entries()), *tools, *reserve):
+        for node in (*(entry.node for entry, _ in self.entries()), *tools, *reserve, *self.shield.nodes()):
             if node.key[:16] == ident:
                 return node
         raise UnblockError('unknown_node')
@@ -727,6 +735,8 @@ class Service:
         if 'country' in changes:
             from .service_countries import clean
             changes = dict(changes, country=clean(changes['country']))
+        from .service_shield import checked
+        changes = checked(self.options(), changes)
         self.connection.options({**self.options(), **changes})      # Refuses what the core would refuse later.
         self.private.set(options={**self.private.get('options', {}), **changes})
 
@@ -815,7 +825,7 @@ class Service:
                     tools=tools, jobs=self.jobs.rows(), events=list(self._events),
                     options=self.options(), capabilities=self.capabilities(),
                     without_server=self.private.get('without_server'),
-                    auto=self.auto.view(), reserve=self.reserve.view(),
+                    auto=self.auto.view(), reserve=self.reserve.view(), shield=self.shield.view(),
                     saved=dict(address_link=self.private.get('mobile') is not None, cloud=self.cloud_keys(),
                                programs=_kept(self.private.get('programs', {}))),
                     recovery=bool(self.marks.get('system_proxy')) and self.connection.unsettled(),
@@ -890,7 +900,7 @@ class Panel:
         service = self.service
         if not on:
             return service.act(dict(action='stop'))
-        if service.options()['auto']:
+        if service.options()['auto'] or service.options()['shield'] != 'one':
             return service.act(dict(action='auto.start'))
         # Without a server only when nothing that the person has asked for is lost by it.
         alone = not service.usable(True) and broken_promise(service.options()) is None

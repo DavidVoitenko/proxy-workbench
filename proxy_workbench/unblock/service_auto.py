@@ -33,6 +33,7 @@ from .model import UnblockError
 from .service_connection import broken_promise
 from .service_countries import clean
 from .service_jobs import Reported, blocking, code_of, job, report
+from .service_shield import Double, checked, kept
 from .service_steps import BUDGET, Steps, _Limited, _Skip, _surely
 from .service_tools import agreed, given
 
@@ -83,7 +84,7 @@ async def exit_address(proxy=None):
 _ONE = ('address_visible', 'other_country')
 
 
-class Auto(Steps):
+class Auto(Double, Steps):
     """The ladder of one service, and the watch over the way that it has chosen."""
 
     def __init__(self, service):
@@ -97,6 +98,7 @@ class Auto(Steps):
         self._own, self._place = frozenset(), None
         self._base = self._waiting = None
         self._direct, self._exit = None, (None, None)       # (network, address), (node id, whether it hides)
+        self._address = None                    # What sites saw at the last look. Private.
         self._installing, self._halt, self._waited = None, threading.Event(), 0.0   # The download of the component.
         self._detour = self._single = False     # The present way was chosen under limits. The own entry is left out.
         self._hid = self.exposed = False        # The way that has died hid the address, and the present one does not.
@@ -112,6 +114,10 @@ class Auto(Steps):
             for row in steps:
                 if row['state'] == 'trying':    # An honest count: how many servers have been looked at.
                     row.update(done=self._service.sites.done, total=self._service.sites.total)
+        if self.running and (stage := self._service.shield.stage):
+            for row in steps:
+                if row['state'] == 'trying':
+                    row.update(done=self._service.shield.done, total=self._service.shield.total, stage=stage)
         return dict(asked=bool(self._service.private.get('auto_asked')), running=self.running, steps=steps,
                     code=self.code, network=self.network, installing=self.running and self._downloading,
                     address_open=self.exposed and self.way == 'without_server')
@@ -148,9 +154,12 @@ class Auto(Steps):
                 self._waiting = None
             if job.stopped():                   # Pressed while the last search was still tidying up.
                 raise asyncio.CancelledError
+            strong, kept_state = self.shielded, (self.way, self._base, self._settings, self._consent)
+            held = connection.steady() and self.way is not None and not connection.settings.get('without_server')
+            self._hid, self.exposed = strong and held and self._hides, False
             self._base, self._settings, self._consent = base, _tuned(base), base['allow_public']
+            # A press is the wish of the person, whatever was on before. Only a stronger way does not end unseen.
             self._last, self._failures, self.running, self.way = job, 0, True, None
-            self._hid = self.exposed = False    # A press is the wish of the person, whatever was on before.
             self.code, self.steps = None, _rows(self._order())
             connection.code = connection.reason = None
             service.sites.clear()
@@ -163,6 +172,9 @@ class Auto(Steps):
                     raise asyncio.CancelledError
             except BaseException as exc:
                 self._quiet(exc)
+                if held and (strong or self.shielded) and connection.steady() and isinstance(exc, asyncio.CancelledError):
+                    self.way, self._base, self._settings, self._consent = kept_state
+                    raise                       # The change was given up, and what ran before it still does.
                 await _surely(connection.stop())
                 raise
             if self.code:
@@ -370,6 +382,8 @@ class Auto(Steps):
                 await self._connect('without_server', self._plain)
                 self._note = 'already_open'
                 return await self._chosen('without_server', ())
+        if self.shielded and self.network != 'offline':
+            return self.steps[0]['code'] or 'no_pair', None
         if self.network == 'limited':
             return 'entry_needed', None
         failed = {row['code'] for row in self.steps if row['state'] == 'failed'}
@@ -397,6 +411,8 @@ class Auto(Steps):
         return None, None
 
     def _order(self):
+        if self.shielded:                       # Whatever else opens the sites is less than the person has chosen.
+            return ('double',) if self._settings['shield'] == 'two' else ('tor',)
         order = WITH_SERVERS if self._consent else WAYS
         # After a way that hid the address every other one of that kind has its turn first.
         return (*(way for way in order if way != 'without_server'), 'without_server') if self._hid else order
@@ -449,6 +465,12 @@ class Auto(Steps):
             except UnblockError as exc:
                 if exc.code not in ('no_working_node', 'auth', 'sites_not_open', *_ONE):
                     raise
+                if extra.get('pairs'):                  # What was proved in the test is not so in use: others then.
+                    if time.monotonic() - begun - self._waited + waited > BUDGET[way] / 2:
+                        raise
+                    for ident in extra['pairs']:
+                        self._service.shield.send_away(ident)
+                    continue
                 if chain := extra.get('chain'):         # The pair answers, and the sites stay closed behind it.
                     if all(node.key[:16] in chain for node in self._keys()):
                         raise
@@ -565,6 +587,12 @@ class Auto(Steps):
         if switched and settings['chain'] and any(
                 (await self._service.sites.live(settings['needed'], connection.session.port)).values()):
             raise UnblockError('sites_not_open')    # Two servers can only be tried together. A start does it itself.
+        if settings.get('pairs'):
+            try:
+                return await self._proved()
+            except UnblockError as exc:
+                await (connection.without(exc.detail, before, nodes) if switched else connection.stop())
+                raise
         if settings['hide_address'] and await self._measure() is False:
             ident = self._exit[0]               # It works, but not for what the person has asked for.
             await (connection.without(ident, before, nodes) if switched else connection.stop())
@@ -601,7 +629,7 @@ class Auto(Steps):
                 await asyncio.shield(task)
         await self._ask_direct()                # Nothing to do when it is known for this network.
         known = self._direct is not None and self._direct[0] == self._service.network()
-        found = await exit_address(f'http://127.0.0.1:{view["port"]}')
+        found = self._address = await exit_address(f'http://127.0.0.1:{view["port"]}')
         if self._exit[0] == ident:
             self._exit = ident, None if found is None or not known else found != self._direct[1]
             self._country = getattr(found, 'country', None)
@@ -621,6 +649,14 @@ class Auto(Steps):
 
     async def _follow(self):
         """The connection has moved to another node. It has to hide the address as well, if that was asked for."""
+        if self.way == 'double':
+            try:
+                return await self._proved()
+            except UnblockError as exc:
+                if (pair := self._service.shield.current()) is not None:
+                    self._service.shield.send_away(pair.ident)
+                self._service.event(exc.code)
+                return await self._search('double')
         code = 'address_visible' if await self._measure() is False and self._settings['hide_address'] else None
         if code or self._elsewhere():
             with suppress(UnblockError):
@@ -713,7 +749,10 @@ class Auto(Steps):
         busy = self._task is not None and not self._task.done()
         if self.way == 'without_server' and self._unanswered(now):
             self._service.sites.soon(0)
-        if self._detour and not busy and now >= self._peek and not connection.captured():
+        if not busy and self._spare_wanted(now):
+            self._spawn(self._more_pairs)
+            return
+        if self._detour and not busy and now >= self._peek and not (connection.captured() or self.shielded):
             self._peek = now + LOOK_AGAIN
             self._spawn(self._go_back)
             return
@@ -728,7 +767,7 @@ class Auto(Steps):
                 self._spawn(self._follow)
                 return
         own = frozenset(node.key for node in self._usable(False, only='keys'))
-        if own - self._own and self.way != 'own' and not busy:
+        if own - self._own and self.way != 'own' and not busy and not self.shielded:
             self._own = own
             self._spawn(self._prefer_own)
 
@@ -823,6 +862,7 @@ class Auto(Steps):
 
 def _tuned(settings):
     """To hide the address everything has to go through the server, not only the listed sites."""
+    settings = kept(settings)
     hidden = settings['hide_address'] or bool(settings['country'])      # Another country is another address.
     return {**settings, 'hide_address': hidden, 'mode': 'all' if hidden and settings['mode'] == 'blocked' else settings['mode']}
 
@@ -833,7 +873,7 @@ def _rows(order=WAYS):
 
 @job('auto.start', key='auto', allow_public=(bool, None), remember=(bool, True), must_open=(list, None),
      system_proxy=(bool, None), device=(bool, None), kill_switch=(bool, None), hide_address=(bool, None),
-     country=(str, None))
+     country=(str, None), shield=(str, None), entry_country=(str, None), own_place=(str, None))
 async def auto_start(service, job, remember, **changes):
     """Connect without a key. `allow_public` is the yes to servers and proxies of strangers, and is saved as such.
 
@@ -847,6 +887,7 @@ async def auto_start(service, job, remember, **changes):
         changes['system_proxy'] = False
     if 'country' in changes:
         changes['country'] = clean(changes['country'])
+    changes = checked(service.options(), changes)
     if remember:
         await blocking(service.save_options, {**changes, 'auto': True})
         service.private.set(auto_asked=True)

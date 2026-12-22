@@ -81,6 +81,12 @@ def _pool(nodes):
                         for node in nodes))
 
 
+def _route(options):
+    """The ids of a chain or of pairs. Such a configuration is complete, or it is another route."""
+    return getattr(options, 'chain', ()) or tuple(
+        ident for pair in getattr(options, 'pairs', ()) for ident in pair.split(':'))
+
+
 class Session:
     """One local port that leads through the best working node.
 
@@ -239,12 +245,14 @@ class Session:
         """Measure the nodes of the session again. Returns a `Result` per node."""
         self._running()
         core, nodes = self._core, self._live if names is None else tuple(map(self._find, names))
+        if getattr(self._options, 'pairs', ()):     # A first server is never asked on its own.
+            nodes = tuple(node for node in nodes if node.name in self._named)
         if core is None or not nodes:
             raise UnblockError('not_running')
         rows = {}
         self._test(core, {node.name: node for node in nodes}, lambda row: rows.__setitem__(row.node.key, row))
         unclear = [row.node for row in rows.values() if row.code == 'unknown']
-        if unclear and not getattr(self._options, 'chain', ()) and not self._captured():
+        if unclear and not _route(self._options) and not self._captured():
             # The running core cannot tell why. Temporary cores can, unless the node needs its chain.
             rows.update((row.node.key, row) for row in check(
                 self.data, unclear, url=self._url, timeout=self.timing.timeout, dns=self._dns,
@@ -259,6 +267,17 @@ class Session:
             raise UnblockError('invalid_event')
         self._signal = reason
         self._kick.set()
+
+    def live(self):
+        """The servers of the running configuration, under the names that it gives them."""
+        return self._live
+
+    def routes(self):
+        """Private: `Controller.routes` of the running core."""
+        self._running()
+        if self._core is None:
+            raise UnblockError('not_running')
+        return self._core.controller.routes()
 
     def credentials(self):
         """Private. The login of the local port, or None when it has no password."""
@@ -429,7 +448,7 @@ class Session:
 
     def _pick(self, pool, options):
         """A long list becomes the working nodes found first. A short one stays whole."""
-        chain = getattr(options, 'chain', ())
+        chain = _route(options)
         if chain:
             return tuple(node for node in pool if node.key in chain or node.key[:16] in chain)
         if len(pool) <= LIVE_MAX:           # Empty is valid for a local bypass without any server.
@@ -473,7 +492,7 @@ class Session:
 
     def _load(self, core, nodes, options, *, port):
         """Load the configuration without the nodes that the core itself refuses."""
-        nodes, chain = tuple(nodes), getattr(options, 'chain', ())
+        nodes, chain = tuple(nodes), _route(options)
         if not chain:                       # A chain is complete or it is another route.
             nodes = tuple(node for node in nodes if node.key not in self._refused) or nodes
         bypass = getattr(options, 'desync_port', None) is not None and getattr(options, 'mode', None) == 'blocked'
@@ -488,6 +507,8 @@ class Session:
                 else:
                     core.controller.load(self._builder().encode(dict(config, **{'mixed-port': port})))
                 used = {proxy.get('name') for proxy in config.get('proxies') or ()}
+                if getattr(options, 'pairs', ()):       # Tests and the choice are about the second servers.
+                    used -= {proxy.get('dialer-proxy') for proxy in config['proxies']}
                 named = {node.name: node for node in nodes if node.name in used}
                 return nodes, named, self._resolver(config)
             except UnblockError as exc:
@@ -827,7 +848,7 @@ class Session:
         if self._stop.wait(pauses[min(self._crashes, len(pauses)) - 1]):
             return
         epoch, live = self._epoch, self._live
-        if self._crashes % 3 == 0 and len(live) > 1 and not getattr(self._options, 'chain', ()):
+        if self._crashes % 3 == 0 and len(live) > 1 and not _route(self._options):
             live = self._harmless(live)
         with self._op:
             if self._stop.is_set():
@@ -900,7 +921,7 @@ class Session:
             self._sweep_now = True
             return
         self._seek = False
-        if self._state != 'on' and len(self._pool) > len(self._live) and not getattr(self._options, 'chain', ()):
+        if self._state != 'on' and len(self._pool) > len(self._live) and not _route(self._options):
             self._refill()
         self._first.set()
 

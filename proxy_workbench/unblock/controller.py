@@ -261,6 +261,19 @@ class Controller:
         return [Connection(row['id'], tuple(row.get('chains') or ())) for row in rows
                 if type(row) is dict and type(row.get('id')) is str and _ID.fullmatch(row['id'])]
 
+    def routes(self):
+        """Private: where each live connection leads and what carries it: (inner, host, port, first outbound).
+
+        `inner` is a connection of the core itself, such as the one to the second server of a pair.
+        """
+        found = []
+        for row in self._object('/connections').get('connections') or []:
+            about = row.get('metadata') if type(row) is dict else None
+            if type(about) is dict and row.get('chains'):
+                found.append((about.get('type') == 'Inner', about.get('host') or about.get('destinationIP'),
+                              str(about.get('destinationPort')), row['chains'][0]))
+        return found
+
     def close_all(self):
         self._done('DELETE', '/connections')
 
@@ -819,10 +832,13 @@ class _Scan:
             'ipv6': True, 'find-process-mode': 'off', 'geo-auto-update': False, 'tun': {'enable': False},
             'profile': {'store-selected': False}, 'dns': self.dns or {'enable': False},
             'authentication': [f'{user}:{password}' for user in users],
-            'proxies': [with_own_dns(node.outbound(user)) for user, node in zip(users, nodes)],
+            'proxies': self._proxies(users, nodes),
             'rules': [*(f'IN-USER,{user},{user}' for user in users), 'MATCH,REJECT'],
         }
         return dict(zip(users, nodes)), vpn_core._encode(config).to_bytes()
+
+    def _proxies(self, users, nodes):
+        return [with_own_dns(node.outbound(user)) for user, node in zip(users, nodes)]
 
     def _load(self, core, nodes, password):
         while nodes:
