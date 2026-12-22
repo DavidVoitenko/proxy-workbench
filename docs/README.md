@@ -22,6 +22,7 @@ Native clients, optional dependencies and system services have separate installa
 | Задача · Task | Руководства · Guides |
 | --- | --- |
 | Free proxy how-tos | [Python](python-requests-rotating-proxy.md) · [Scrapy](scrapy-rotating-proxies.md) · [Playwright](playwright-rotating-proxy.md) · [n8n](n8n-rotating-proxy.md) · [Android](free-proxies-android-clash.md) · [All](guides.md) |
+| Все инструменты · All tools | [Страница «Инструменты»](all-tools.ru.md) · [The Tools page](all-tools.md) |
 | Обновления · Updates | [Как это работает](auto-update.ru.md) · [Automatic updates](auto-update.md) |
 | Первый запуск · First check | [Русский](manual.ru.md#check) · [English](manual.en.md#check) |
 | Свои списки · Private lists | [Импорт](personal.ru.md) · [My proxies](personal.md) |

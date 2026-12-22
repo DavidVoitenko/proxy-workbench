@@ -29194,6 +29194,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   .try-more-title { grid-column: 1 / -1; font: 600 15px/1.3 var(--font); color: var(--ink-secondary); }
   .try-more-tile { min-height: 76px; padding: 12px 16px; }
   .try-more-tile .shell-tile { width: 44px; height: 44px; border-radius: 14px; }
+  #shell-scan .try-more { max-width: 620px; margin-inline: auto; }
   #ob-home .try-more { max-width: 720px; margin: 26px auto 0; }
 
   /* ---------- The way back ---------- */
@@ -29207,7 +29208,10 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   #tool-return-close:hover { background: var(--shell-edge); color: var(--ink); }
   #tool-return p { flex: 1; min-width: 0; margin: 0; font: 450 15px/1.4 var(--font); color: var(--ink-secondary); }
   #tool-return b { margin-right: 6px; color: var(--ink); font-weight: 650; }
-  .tool-here { animation: tool-here 1s var(--shell-out) 3 !important; }
+  /* A panel has its own button to close it. */
+  dialog #tool-return { position: static; margin: 0 0 16px; }
+  dialog #tool-return-close { display: none !important; }
+  .tool-here { scroll-margin-block: 170px 110px; animation: tool-here 1s var(--shell-out) 3 !important; }
   @keyframes tool-here { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 35% { box-shadow: 0 0 0 5px var(--teal-glow), 0 0 0 2px var(--shell-accent); } }
 
   /* ---------- Narrow windows ---------- */

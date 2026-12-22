@@ -224,6 +224,7 @@ In versions newer than 4.0.0 the desktop app opens in a simple view. At the firs
 - **Check** has one field for the site, which is optional, and one button, **Find**. While it works, the button becomes **Stop** and the card counts the working proxies.
 - **Proxies** lists what was found. The button at the end of a row copies the address. Click the row for the country, speed, whether it hides your address, the sites it works for and the time of the last check.
 - **Gateway** has one switch and one address for your apps. **Sources** switches lists on and off by group.
+- **Tools** shows everything the app can do, by what you want: check, connect, find, automate. Type a word or press a tile, and it [leads to the right place and back](all-tools.md).
 - Everything else is one step away under **More settings**, on a proxy under **More details**, and in **Find a tool**. **Advanced mode** at the top shows all controls at once. On a phone it is **Settings → Interface** behind the gear.
 
 In the advanced mode and in 4.0.0:

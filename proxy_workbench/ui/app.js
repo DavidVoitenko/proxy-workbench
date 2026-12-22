@@ -24447,31 +24447,40 @@ async function openTool(entry) {
   // The simple view borrows the advanced one for a tool that lives there, and gets its own look back afterwards.
   document.dispatchEvent(new CustomEvent('pwb:tool', {detail: {tab, target, borrow: true}, cancelable: true}));
   if (currentTab !== tab) showTab(tab);
-  toolVisit = {...place, tab, entry};
+  leaveTool();
+  toolVisit = {...place, tab, entry, folds: []};
   drawToolReturn();
   arriveAtTool(toolVisit, performance.now() + 6000);
 }
 
 // Pages fill themselves after they were opened: a control may come later, or once more.
 function arriveAtTool(visit, until, seen) {
-  if (toolVisit !== visit) return;
+  if (toolVisit !== visit || visit.taken) return;
   const target = visit.find(), later = wait => performance.now() < until && setTimeout(arriveAtTool, wait, visit, until, seen);
-  if (!target || seen && (seen.target === target && seen.ready === !target.disabled || seen.place !== document.activeElement && seen.place.isConnected)) return;
+  if (!target) return;
   // The panels of the Internet page open by themselves and show their own title.
-  const panel = target.closest('dialog');
-  if (!panel?.open) revealToolTarget(target);
-  if (!target.checkVisibility()) return panel?.open && target.matches('summary') ? drawToolReturn(panel) : later(100);
+  const panel = target.closest('dialog'), opened = Boolean(panel?.open), ready = !target.disabled;
+  // Looking again: the place stays in sight while the page above it still grows.
+  if (seen && seen.target === target && seen.ready === ready && seen.opened === opened) {
+    const {top, bottom} = seen.place.getBoundingClientRect();
+    if (!opened && (top < 0 || Math.min(bottom, top + 90) > window.innerHeight - 90)) seen.place.scrollIntoView({block: seen.block, behavior: 'instant'});
+    return later(450);
+  }
+  if (!opened) {
+    for (let fold = target.closest('details:not([open])'); fold; fold = fold.parentElement.closest('details:not([open])')) visit.folds.push(fold);
+    revealToolTarget(target);
+  }
+  if (!target.checkVisibility()) return opened && target.matches('summary') ? drawToolReturn(panel) : later(100);
   if (!seen && target.matches('[data-gw-tab]')) target.click();
   const place = target.disabled ? target.closest('.card, section') : target;
   if (!place.matches('button, input, select, textarea, a[href], summary, [tabindex]')) place.tabIndex = -1;
   drawToolReturn(panel);
-  place.focus({preventScroll: true});
-  place.scrollIntoView({block: 'center', behavior: 'instant'});
-  place.classList.remove('tool-here');
-  void place.offsetWidth;
+  const block = place.offsetHeight > window.innerHeight / 2 ? 'start' : 'center';
+  for (const old of document.querySelectorAll('.tool-here')) old.classList.remove('tool-here');
   place.classList.add('tool-here');
-  setTimeout(() => place.classList.remove('tool-here'), 3200);
-  seen = {target, place, ready: !target.disabled};
+  place.focus({preventScroll: true});
+  place.scrollIntoView({block, behavior: 'instant'});
+  seen = {target, place, ready, opened, block};
   later(450);
 }
 
@@ -24489,19 +24498,17 @@ function drawToolReturn(panel) {
 }
 
 function leaveTool() {
+  // What was unfolded for the visit is folded again: the simple pages stay short.
+  for (const fold of toolVisit?.folds || []) fold.open = false;
   toolVisit = null;
+  document.querySelector('.tool-here')?.classList.remove('tool-here');
   drawToolReturn();
 }
 
-$('tool-return-back').onclick = () => {
-  $('tool-return').closest('dialog')?.close();
-  showTab('tools');
-};
-$('tool-return-close').onclick = () => {
-  const target = toolVisit?.find();
-  leaveTool();
-  target?.focus({preventScroll: true});
-};
+// As soon as the person does something there, the page is theirs.
+for (const name of ['pointerdown', 'wheel', 'keydown']) {
+  document.addEventListener(name, () => { if (toolVisit) toolVisit.taken = true; }, {capture: true, passive: true});
+}
 // The gateway was switched on as the bar had asked: go on to the place itself.
 document.addEventListener('pwb:state', () => {
   // A tile whose control has come or gone in the meantime.
@@ -24628,20 +24635,32 @@ for (const name of ['pwb:language', 'pwb:mode']) {
 }
 document.addEventListener('DOMContentLoaded', drawTryMore, {once: true});
 
-$('tools-query').addEventListener('input', drawTools);
-$('tools-query').addEventListener('keydown', event => {
-  if (event.isComposing) return;
-  if (event.key === 'Escape' && $('tools-query').value) {
-    event.preventDefault();
-    $('tools-clear').click();
-  }
-  if (event.key === 'Enter' && $('tools-query').value.trim()) $('tools-groups').querySelector('button')?.click();
-});
-$('tools-clear').onclick = () => {
-  $('tools-query').value = '';
-  drawTools();
-  $('tools-query').focus();
-};
+if ($('page-tools')) {
+  $('tool-return-back').onclick = () => {
+    $('tool-return').closest('dialog')?.close();
+    showTab('tools');
+  };
+  $('tool-return-close').onclick = () => {
+    const target = toolVisit?.find();
+    if (toolVisit) toolVisit.folds = [];
+    leaveTool();
+    target?.focus({preventScroll: true});
+  };
+  $('tools-query').addEventListener('input', drawTools);
+  $('tools-query').addEventListener('keydown', event => {
+    if (event.isComposing) return;
+    if (event.key === 'Escape' && $('tools-query').value) {
+      event.preventDefault();
+      $('tools-clear').click();
+    }
+    if (event.key === 'Enter' && $('tools-query').value.trim()) $('tools-groups').querySelector('button')?.click();
+  });
+  $('tools-clear').onclick = () => {
+    $('tools-query').value = '';
+    drawTools();
+    $('tools-query').focus();
+  };
+}
 
 function statuses(raw, onRepeat) {
   const values = new Set();
