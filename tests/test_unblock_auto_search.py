@@ -300,6 +300,27 @@ class CancelTests(Case):
                     self.quiet(note)
         self.assertGreater(rounds, 40)
 
+    def test_just_before_a_step_begins(self):
+        """The step still had its first turn after the search was over, and its download of lists ran on alone."""
+        self.assertEqual(self.job('auto.start')['result'], dict(way='public'))
+        self.ok('stop')                                         # It is remembered, so it does not wait for the look.
+        self.quiet('before')
+        self.service.finding, self.slow, real, moment = None, .5, service_auto.Auto._step, {}
+
+        async def look(network=None):
+            await asyncio.sleep(5)
+
+        async def step(auto, way):
+            moment[way] = auto.network
+            self.press('cancel', auto._last.id)
+            return await real(auto, way)
+        with mock.patch.object(service_auto.Auto, '_step', step), mock.patch.object(diagnose, 'whitelist', look):
+            self.assertEqual(self.job('auto.start')['state'], 'cancelled')
+        self.assertEqual(moment, dict(public=None))
+        begun = time.monotonic()
+        self.quiet('after the cancellation')
+        self.assertLess(time.monotonic() - begun, .4, 'the download was ended and not waited for')
+
     def test_at_random_moments_beside_other_load(self):
         dice = random.Random(7)
         # Processes, like other suites: a thread would hold our GIL. They end by themselves if this run is killed.
