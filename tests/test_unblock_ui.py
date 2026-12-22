@@ -2150,7 +2150,14 @@ class Desktop(unittest.TestCase):
         # For its first seconds the application does this alone. Real computers were told of a failure meanwhile.
         expect(self.page.locator('#ob-headline')).to_have_text('One moment, please')
         self.assertNotIn('network settings are not back', self.page.locator('#ob-hero').inner_text())
-        self.stub.state.update(recovery=True, restoring=False)
+        # A connection that comes back later is seen without a touch of the page.
+        self.stub.state.update(restoring=False, returning=True)
+        expect(self.page.locator('#ob-headline')).to_have_text('Open blocked sites', timeout=6000)
+        self.stub.state['nodes'] = [node(1, name='Mine', last=passed(20))]
+        self.stub.connected()
+        expect(self.page.locator('#ob-headline')).to_have_text('You are connected', timeout=6000)
+        self.stub.state['session'].update(running=False, phase='stopped', current=None)
+        self.stub.state.update(recovery=True, restoring=False, returning=False, nodes=[])
         expect(self.page.locator('#ob-note')).to_contain_text('network settings are not back')
         # Neither another network nor a proxy helps here, so neither is offered.
         expect(self.page.locator('#ob-helps')).to_be_hidden()
