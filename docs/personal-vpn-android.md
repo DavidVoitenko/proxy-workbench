@@ -107,6 +107,12 @@ from the codes or a `.pwopen` file of a computer join them. The app tries them r
 your own keys. Where no list for such networks exists, nothing is collected. Do not enter
 passwords through a stranger's server.
 
+Operators turn such limits on and off several times a day. When they begin, the app goes to the
+reserve by itself. When they end, it returns to your own server or to the way without one within a
+few minutes, and the connection stays on until then. A download that runs at the moment of the change
+can break off. With **Always hide my address** or a chosen country it never takes the way without a
+server.
+
 ### Your own network
 
 **TV, printer and router.** Devices of your own network stay reachable directly while the

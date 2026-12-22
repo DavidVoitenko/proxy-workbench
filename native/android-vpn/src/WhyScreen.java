@@ -20,7 +20,8 @@ final class WhyScreen extends Screen {
     /** On, off or not known. An answer older than half an hour says nothing about the network of now. */
     static Boolean active() { return network == null || SystemClock.elapsedRealtime() - asked > 30 * 60_000L ? null : network.active; }
 
-    static boolean limited() { return Boolean.TRUE.equals(active()) || TunnelService.health.state == Health.State.ALLOWED_ONLY; }
+    /** For a search. Operators switch the limits on and off within minutes, so only a fresh answer counts. */
+    static boolean limited() { return Boolean.TRUE.equals(active()) && SystemClock.elapsedRealtime() - asked < 60_000 || TunnelService.health.state == Health.State.ALLOWED_ONLY; }
 
     @Override String title() { return t("why_title"); }
 

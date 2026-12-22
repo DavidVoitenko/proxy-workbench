@@ -403,12 +403,16 @@ func (p *pilot) sample() {
 	p.report(max(1, p.now.Real))
 }
 
-// stalled notices bytes that leave through a node while nothing comes back, and connections that
-// fail one after another. It opens no connection.
+// stalled notices bytes that leave through a node, or past them without any, while nothing comes back, and
+// connections that fail one after another. It opens no connection.
 func (p *pilot) stalled() bool {
 	seen, up, down := map[string][2]int64{}, int64(0), int64(0)
+	through := autoGroup
+	if p.group == nil {
+		through = openDirect
+	}
 	statistic.DefaultManager.Range(func(c statistic.Tracker) bool {
-		if slices.Contains(c.Chains(), autoGroup) {
+		if slices.Contains(c.Chains(), through) {
 			info, before := c.Info(), p.traffic[c.ID()]
 			now := [2]int64{info.UploadTotal.Load(), info.DownloadTotal.Load()}
 			seen[c.ID()] = now
@@ -424,13 +428,13 @@ func (p *pilot) stalled() bool {
 		p.quiet++
 	}
 	// Some nodes report an unreachable site in the same way, so a new look at them has to wait.
-	return p.quiet >= 2 || p.group.failed.Load() >= 2 && time.Since(p.checked) > 3*glance
+	return p.quiet >= 2 || p.group != nil && p.group.failed.Load() >= 2 && time.Since(p.checked) > 3*glance
 }
 
 // tour opens the test sites through the running core, with the divided first bytes. A site that opens is
 // told at once: a silent one takes every form in turn, and that is a quarter of a minute.
 func (p *pilot) tour(names *ordered) {
-	p.checked = time.Now()
+	p.checked, p.quiet = time.Now(), 0
 	found := make(chan [2]int)
 	for at, address := range siteURLs {
 		go func() {
@@ -470,7 +474,8 @@ func (p *pilot) fly(names *ordered) {
 			// A bypass that worked is not tested again: these requests are visible to the network.
 			due := time.Now().Add(pause)
 			for p.now.Real > 0 || time.Now().Before(due) {
-				if !p.beat(&beat) || p.wait() {
+				// Unless apps ask and not one byte comes back: a network can begin to let only approved sites through.
+				if !p.beat(&beat) || p.wait() || p.stalled() && p.now.Real > 0 && time.Since(p.checked) > 24*glance {
 					break
 				}
 			}

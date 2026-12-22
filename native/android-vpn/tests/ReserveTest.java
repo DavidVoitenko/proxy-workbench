@@ -81,6 +81,29 @@ public final class ReserveTest {
         reserve = Reserve.EMPTY.fill(servers(many), open, 1);
         expect(reserve.list.nodes.size() == Reserve.SIZE && order(reserve).startsWith("5.0.0.140 ") && order(reserve).endsWith(" 1.0.0.89"));
 
+        // Every approved subnet has its turn before the second server of any.
+        same(order(Reserve.EMPTY.fill(servers("5.0.0.1", "5.0.0.2", "1.1.1.1", "5.0.0.3", "5.0.1.1", "5.0.1.2", "5.0.2.1"), open, 1)),
+            "5.0.0.1 5.0.1.1 5.0.2.1 5.0.0.2 5.0.1.2 5.0.0.3 1.1.1.1");
+        // Names become addresses while somebody still answers for them, and then the lists can judge them too.
+        Map<String, String> found = new java.util.HashMap<>();
+        found.put("one.example", "5.0.0.7");
+        found.put("two.example", "1.0.0.7");
+        OpenNodes named = OpenNodes.EMPTY.add(OpenNodes.parse("trojan://x@two.example:1#b\ntrojan://x@one.example:1#a\ntrojan://x@lost.example:1#c").ofStrangers());
+        OpenNodes placed = Reserve.pinned(named, found);
+        reserve = Reserve.EMPTY.fill(placed.nodes, open, 1);
+        same(order(reserve), "5.0.0.7 1.0.0.7 lost.example");
+        expect(reserve.approved.size() == 1 && reserve.list.nodes.get(0).options.get("sni").equals("one.example") && placed.strangers.size() == 3);
+        // The same change as on the desktop in every kind of link.
+        int kinds = 0;
+        for (Object row : Json.list(Json.read(read("tests/desktop/phone.json")), "pinned")) {
+            Map<String, Object> pair = Json.object(row), node = Json.object(pair.get("node"));
+            OpenNodes.Node here = OpenNodes.Node.build(node, "x"), there = OpenNodes.Node.build(Json.object(pair.get("pinned")), "x");
+            if (!here.at("198.51.100.77").key.equals(there.key)) throw new AssertionError(Json.text(node) + "\nExpected " + Json.text(there.outbound())
+                + "\nReceived " + Json.text(here.at("198.51.100.77").outbound()));
+            kinds++;
+        }
+        expect(kinds > 50);
+
         List<PublicLists.Source> lists = PublicLists.read(read("../../proxy_workbench/unblock/public_sources.json"));
         // The catalog alone names the same lists as the desktop, and none where no list was made for such networks.
         String desktop = read("../../proxy_workbench/unblock/service_auto.py");

@@ -164,7 +164,8 @@ long downloads are cut.
 | The connection is not confirmed | Some addresses answered and that proves nothing |
 
 The status **On, without a server** appears with the first test site that opens. A silent one
-is still tried for a quarter of a minute.
+is still tried for a quarter of a minute. The sites are not asked again while they open. Only when
+apps send and not one byte comes back does the core look again, at most every two minutes.
 
 The core then asks `1.1.1.1/cdn-cgi/trace`, once for every node in use, which address and country
 sites see, through the node and directly. It tells the app the address of the node and whether that is
@@ -221,9 +222,15 @@ servers of strangers. A way counts only when `Health` says that a page came thro
 * `Known` keeps the last public list, sealed like the keys, for the page Countries and for a day when
   no list can be downloaded. The page downloads a new one once a day after the consent, and measures up
   to six servers of every country on a network without a data limit.
-* A network with approved sites only puts the reserve right after the own keys. While a
-  slower step runs, the app asks once in half an hour whether it is in such a network, if the
-  reserve could help.
+* A network with approved sites only puts the reserve right after the own keys. An operator turns
+  such limits on and off within minutes, in one and the same network. So every search and every
+  death of a way looks at the network again, if the reserve could help, and a look counts for 60
+  seconds. When it shows that the limits have just begun, the search goes to the reserve at once.
+* A way chosen under limits, or the reserve, is a detour. While it works, the app looks every two
+  minutes whether the limits are over, but not when the screen has been off for ten minutes. Two looks
+  15 seconds apart have to agree. Then an own server or the way without one is tested beside the
+  detour, which carries the traffic and stays on the page until the other one has opened a page. An own
+  server that works stays. After a return in vain the next look comes in a quarter of an hour.
 * When the chosen way is silent for 15 seconds, the search goes on, with another server of
   the same kind first. If nothing helps, the session stays, the core goes on trying, and the next
   search follows after 1, 3 and then every 10 minutes. Only the person, a withdrawn consent
@@ -233,8 +240,9 @@ servers of strangers. A way counts only when `Health` says that a page came thro
   the window.
 
 **The reserve** (`Reserve`, `ReserveKeeper`) is for the day when nothing can be downloaded. It
-holds up to 100 live servers, encrypted like the keys. Servers at approved addresses come first,
-then those that have worked. `public_sources.json` alone decides which lists it takes: a region
+holds up to 100 live servers, encrypted like the keys. Names of servers become addresses while the
+network is open, because later nobody may answer for them. Servers at approved addresses come first,
+one of every subnet before the second one of any, then those that have worked. `public_sources.json` alone decides which lists it takes: a region
 has a reserve when some list there is made for such networks, and its other small lists fill up
 the rest. In a mobile network of any other country nothing is downloaded, and without a mobile
 network every such region counts. A new list for another country needs no change of the code.

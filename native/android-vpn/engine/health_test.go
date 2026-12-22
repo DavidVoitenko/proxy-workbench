@@ -331,6 +331,40 @@ func TestSessionTellsWhatSitesSee(t *testing.T) {
 	}
 }
 
+// Without a server nothing asks the network again while sites open. A network that begins to let only approved
+// sites through is noticed by apps that ask and hear nothing.
+func TestSessionWithoutServerNoticesSilence(t *testing.T) {
+	road := newLine(t, strings.TrimPrefix(origin(t).URL, "http://"))
+	const domain = "open.example" // an address of this machine would not take the way of foreign sites
+	swap(t, &pinnedNames, &ordered{Resolver: fixed{domain: "127.0.0.1"}, gate: new(gate)})
+	swap(t, &siteURLs, []string{fmt.Sprint("http://", domain, ":", road.port(), "/")})
+	swap(t, &answerTime, 200*time.Millisecond)
+	s := start(t, openRequest{})
+	opened := func(event any) bool { r, ok := event.(report); return ok && r.Real > 0 }
+	s.until("an open site", opened)
+	seen := road.count.Load()
+	app := func() {
+		conn, err := throughCore("")(t.Context(), domain, road.port())
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		defer conn.Close()
+		for range 40 { // an app that repeats its question
+			conn.Write([]byte("GET / HTTP/1.1\r\nHost: x\r\n"))
+			time.Sleep(100 * time.Millisecond)
+		}
+	}
+	road.mode.Store(mute)
+	go app()
+	if r := s.until("the reason", func(event any) bool { r, ok := event.(report); return ok && r.Real == 0 && r.Why != "" }).(report); r.Now != -1 {
+		t.Fatal(r)
+	}
+	if road.count.Load() < seen+2 {
+		t.Fatal("nobody asked the site again")
+	}
+}
+
 func TestSeenTrustsNobodyElse(t *testing.T) {
 	direct := via(outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}))
 	for _, row := range []struct{ more, country string }{

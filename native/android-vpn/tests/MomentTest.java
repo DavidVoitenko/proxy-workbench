@@ -34,6 +34,7 @@ public final class MomentTest {
         @Override public boolean hide() { return false; }
         @Override public boolean country() { return country; }
         @Override public boolean reserve() { return false; }
+        @Override public void look() { }
         @Override public Way session() { return session; }
         @Override public Way back() { return session; }
         @Override public void use(Way way) { }
@@ -110,6 +111,9 @@ public final class MomentTest {
         // The session of another country still works while the search looks for a new one.
         Health works = works(MINE, "\"real\":120");
         expect(now(f -> { f.search = run; f.on = true; f.health = works; f.nodes = MINE; }).state == State.SEARCHING, "On the way to another country");
+        // A better way than a detour is tried without a word: the page shows the connection that goes on.
+        Now calm = now(f -> { f.search = run; f.on = f.quiet = true; f.health = works; f.nodes = MINE; });
+        expect(calm.state == State.CONNECTED && calm.country.equals("DE") && calm.reason == null, "The detour goes on");
         run.finish("no_key");
         now = now(f -> { f.search = run; f.others = true; f.nodes = MINE; });
         expect(now.state == State.FAILED && now.reason == Reason.SERVERS_SILENT && now.help.equals(Arrays.asList(Help.RETRY, Help.ASK_FRIEND)), "Silent");

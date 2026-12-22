@@ -34,7 +34,7 @@ public final class AutoWayTest {
         final List<Way> uses = new ArrayList<>();
         long clock;
         boolean own, allowed, limited, fresh, hide, country, reserve;
-        int stops, downloads, rests, backs;
+        int stops, downloads, rests, backs, looks;
         Way before; // the connection of a move
 
         Phone(boolean own, boolean allowed, boolean limited, Way last) {
@@ -64,6 +64,7 @@ public final class AutoWayTest {
         @Override public boolean hide() { return hide; }
         @Override public boolean country() { return country; }
         @Override public Way back() { backs++; return before; }
+        @Override public void look() { looks++; }
         @Override public boolean reserve() { return reserve; }
         @Override public Way session() { return uses.isEmpty() ? null : uses.get(uses.size() - 1); }
         @Override public void rest() { rests++; }
@@ -608,6 +609,86 @@ public final class AutoWayTest {
         p.failed("consent_required");
     }
 
+    /** Networks where only approved sites open, and where that begins and ends from one minute to the next. */
+    private static void approvedOnly() {
+        // Every search looks at the network, and every death of a way.
+        Phone p = new Phone(false, true, false, null, it -> it.reserve = true);
+        expect(p.looks == 1);
+        p.run.collected(1);
+        p.run.health(PUBLIC_OK);
+        expect(!p.run.detour());
+        p.waitMs(600_000);
+        p.run.health(NO_KEY);
+        p.run.health(NO_KEY);
+        expect(p.looks == 2);
+        // It has begun: the reserve at once, not after a quarter of a minute and a download that cannot succeed.
+        p.waitMs(4_000);
+        p.chosen(PUBLIC);
+        p.limited = true;
+        p.waitMs(250);
+        p.trying(RESERVE);
+        expect(p.downloads == 1);
+        p.run.health(PUBLIC_OK);
+        p.chosen(RESERVE);
+        expect(p.run.detour());
+
+        // The same without a reserve waits as usual.
+        p = new Phone(true, true);
+        p.run.health(OWN_OK);
+        p.limited = true;
+        p.run.health(NO_KEY);
+        p.waitMs(14_000);
+        p.chosen(OWN);
+
+        // A list of this hour spares the download, not the time.
+        p = new Phone(false, true, false, null, it -> it.reserve = true);
+        p.run.collected(9);
+        p.trying(PUBLIC);
+        p.limited = true;
+        p.waitMs(250);
+        p.trying(RESERVE);
+    }
+
+    /** The limits are over, and the detour carries the traffic until something better has opened a page. */
+    private static void better() {
+        for (String end : new String[]{"own", "bare", "none", "hidden"}) {
+            Phone p = new Phone(true, true, true, null, it -> it.reserve = true);
+            p.run.health(NO_KEY);
+            p.run.health(PUBLIC_OK);
+            p.chosen(RESERVE);
+            p.limited = false;
+            p.before = RESERVE;
+            p.hide = end.equals("hidden");
+            int looks = p.looks;
+            p.run.better();
+            expect(p.run.quiet() && p.run.moving() && !p.run.recovering() && p.looks == looks);
+            p.trying(OWN);
+            if (end.equals("own")) p.run.health(OWN_OK);
+            else p.run.fail("no_key");
+            if (end.equals("bare")) {
+                p.trying(WITHOUT_SERVER);
+                p.run.health(BYPASS);
+            } else if (end.equals("none")) p.run.fail("bypass_fails");
+            p.chosen(end.equals("own") ? OWN : end.equals("bare") ? WITHOUT_SERVER : RESERVE);
+            boolean back = end.equals("none") || end.equals("hidden");
+            expect(!p.run.quiet() && p.run.detour() == back && p.backs == (back ? 1 : 0) && p.stops == 0 && p.downloads == 0);
+        }
+        // An own server that works under limits is the ordinary way already.
+        Phone p = new Phone(true, true, true, null);
+        p.run.health(OWN_OK);
+        expect(p.run.detour());
+        p.run.better();
+        p.chosen(OWN);
+        expect(!p.run.detour() && !p.run.quiet() && p.uses.size() == 1);
+        p.run.better(); // nothing to improve
+        p.chosen(OWN);
+        // After a restart of the process the reserve is still a detour.
+        p.run.watch(RESERVE);
+        expect(p.run.detour());
+        p.run.watch(PUBLIC);
+        expect(!p.run.detour());
+    }
+
     /** Android has ended the app and started its session again without the window. */
     private static void afterRestart() {
         Phone p = new Phone(true, true, false, null, it -> { });
@@ -655,6 +736,8 @@ public final class AutoWayTest {
         share();
         ownKeysFirst();
         reserve();
+        approvedOnly();
+        better();
         afterRestart();
         System.out.println("Automatic ways OK");
     }

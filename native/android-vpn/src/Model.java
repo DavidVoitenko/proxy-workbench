@@ -32,6 +32,11 @@ final class Model extends Moment {
         facts.search = AutoRun.view();
         facts.progress = AutoRun.progress();
         facts.exit = TunnelService.exit;
+        if (AutoRun.present() != null) {
+            facts.quiet = true;
+            health = facts.health = AutoRun.present();
+            facts.exit = AutoRun.presentExit();
+        }
         facts.wanted = country(app);
         facts.missed = AutoRun.missed();
         facts.others = others(app);
@@ -51,7 +56,7 @@ final class Model extends Moment {
 
     /** The big button: cancels a search, disconnects or connects. When asked() is false, show the question instead. */
     static void press(MainActivity app) {
-        if (AutoRun.view().running()) AutoRun.cancel(app);
+        if (AutoRun.view().running() && AutoRun.present() == null) AutoRun.cancel(app);
         else if (!app.idle()) app.disconnect();
         else if (asked(app)) connect(app);
     }

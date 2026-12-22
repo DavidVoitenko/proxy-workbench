@@ -24,6 +24,8 @@ final class AutoWay {
         /** Only servers of one country are wanted. No other way may take their place. */
         boolean country();
         boolean reserve();
+        /** A search begins or a way has died: find out beside it whether only approved sites open here now. */
+        void look();
         /** The way of the session that runs now, or null without one. */
         Way session();
         void use(Way way);
@@ -49,6 +51,8 @@ final class AutoWay {
     private boolean failed, limited;
     private boolean held; // a way has worked, so a search in vain must not switch the VPN off behind the person's back
     private boolean moving;
+    private boolean detour; // the present way was chosen where only approved sites open
+    private boolean quiet;  // looks for a better way than a detour, which carries the traffic meanwhile
     private int failures;
     private long limit = 1, end, badSince = -1, again;
     private String reason = "", lostReason = "";
@@ -91,22 +95,41 @@ final class AutoWay {
     void move() { start(true); }
 
     boolean moving() { return moving; }
+    boolean detour() { return detour; }
+    boolean quiet() { return quiet; }
+
+    /**
+     * The limits under which the present way was chosen are over. It goes on until an own server or the way without one
+     * has opened a page. An own server that works is the ordinary way already.
+     */
+    void better() {
+        if (chosen == null || !detour) return;
+        if (chosen == Way.OWN) detour = false;
+        else {
+            quiet = true;
+            start(true);
+        }
+    }
 
     private void start(boolean from) {
         again = 0;
         held = false;
         failures = 0;
         moving = from;
+        detour &= from;
         begin(null);
     }
 
     /** The person does not want to wait for the other country. */
     boolean giveUp() {
         if (!moving) return false;
-        moving = false;
+        boolean still = detour;
+        moving = quiet = false;
         Way before = phone.back();
-        if (before != null) watch(before);
-        return before != null;
+        if (before == null) return false;
+        watch(before);
+        detour = still;
+        return true;
     }
 
     /** Android has ended the app during a search and started the session again. */
@@ -120,6 +143,7 @@ final class AutoWay {
     /** The same with a way that has worked. Its first messages are still to come. */
     void watch(Way way) {
         cancelled();
+        detour = way == Way.RESERVE;
         chosen = last = way;
         held = true;
         failures = 0;
@@ -146,11 +170,15 @@ final class AutoWay {
         failed = false;
         download = Download.NONE;
         badSince = -1;
+        if (!quiet) phone.look();
         limited = phone.limited();
         reason = limited ? "allowed_only" : lost == null ? "" : lostReason;
         marks.clear();
         left.clear();
-        if (lost == null) {
+        if (quiet) {
+            left.add(Way.OWN);
+            left.add(Way.WITHOUT_SERVER);
+        } else if (lost == null) {
             // What has worked before goes first, but not before a key that the person has just added, and the
             // reserve only where it is needed.
             boolean known = last != null && (last == Way.OWN || !phone.ownKeys() || !phone.freshKeys())
@@ -176,7 +204,7 @@ final class AutoWay {
 
     private void cancelled() {
         current = chosen = null;
-        failed = held = moving = false;
+        failed = held = moving = detour = quiet = false;
         download = Download.NONE;
         badSince = -1;
         marks.clear();
@@ -220,7 +248,7 @@ final class AutoWay {
                 continue;
             }
             marks.put(current, Mark.TRYING);
-            limit = current == Way.OWN ? 20_000 : current == Way.WITHOUT_SERVER ? 15_000 : 40_000;
+            limit = quiet ? 40_000 : current == Way.OWN ? 20_000 : current == Way.WITHOUT_SERVER ? 15_000 : 40_000;
             end = phone.now() + limit;
             if (current == Way.PUBLIC) {
                 if (download == Download.READY) phone.use(current);
@@ -274,7 +302,7 @@ final class AutoWay {
     /** `consent_required` and `stopped` end the session. After any other end a session that has worked before stays. */
     void finish(String code) {
         if (!code.equals("consent_required") && !code.equals("stopped") && giveUp()) return;
-        moving = false;
+        moving = quiet = false;
         Way session = held && !code.equals("consent_required") && !code.equals("stopped") ? phone.session() : null;
         if (session != null) {
             if (running()) marks.put(current, Mark.FAILED);
@@ -313,7 +341,10 @@ final class AutoWay {
                 lostReason = "";
                 if (health.state != Health.State.NO_NETWORK) recovered();
             } else {
-                if (badSince < 0) badSince = phone.now();
+                if (badSince < 0) {
+                    badSince = phone.now();
+                    phone.look();
+                }
                 if (!health.busy()) lostReason = health.state.name().toLowerCase(Locale.ROOT);
             }
             tick();
@@ -342,7 +373,8 @@ final class AutoWay {
             left.clear();
             reason = "";
             held = true;
-            moving = false;
+            moving = quiet = false;
+            detour = limited || chosen == Way.RESERVE;
             failures = 0;
         } else if (health.state == Health.State.ALLOWED_ONLY) {
             restrict();
@@ -362,18 +394,21 @@ final class AutoWay {
         for (Way way : Way.values()) marks.put(way, way == chosen ? Mark.CHOSEN : Mark.SKIPPED);
     }
 
+    /** The way has died because only approved sites open since a moment ago. It will not come back by itself. */
+    private boolean begun() { return !detour && phone.limited() && phone.strangersAllowed() && phone.reserve(); }
+
     void tick() {
         long now = phone.now();
         if ((strange(chosen) || strange(current)) && !phone.strangersAllowed()) {
             refused();
-        } else if (chosen != null && badSince >= 0 && now - badSince >= LOST_MS && now >= again) {
+        } else if (chosen != null && badSince >= 0 && now >= again && (now - badSince >= LOST_MS || begun())) {
             again = now + AGAIN_MS;
             begin(chosen);
         } else if (current == Way.WITHOUT_SERVER && phone.limited()) {
             restrict();
             fail("allowed_only");
-        } else if (current == Way.PUBLIC && download == Download.BUSY && phone.limited() && left.contains(Way.RESERVE)) {
-            restrict(); // nothing can be downloaded here
+        } else if (current == Way.PUBLIC && phone.limited() && left.contains(Way.RESERVE) && phone.reserve()) {
+            restrict(); // nothing can be downloaded here, and an ordinary server is not reached
             fail("allowed_only");
         } else if (running() && now >= end) {
             fail(current == Way.PUBLIC && download != Download.READY ? "subscription_unreachable" : "unclear");

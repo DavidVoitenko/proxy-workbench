@@ -233,6 +233,47 @@ final class OpenNodes {
             }
         }
 
+        /**
+         * The same server at an address instead of its name, as through() of proxy_workbench/unblock/whitelist_relay.py.
+         * What the core would take from the name of the server is written out first.
+         */
+        Node at(String address) {
+            String server = (String) options.get("server"), kind = kind(), field = kind.equals("vless") || kind.equals("vmess") ? "servername" : "sni";
+            String network = String.valueOf(options.get("network")), name = null;
+            for (String place : new String[]{"sni", "servername", field})
+                if (options.get(place) instanceof String && !((String) options.get(place)).isEmpty()) name = (String) options.get(place);
+            if (options.containsKey("ip") && kind.equals("tuic")) return this; // it dials that address already
+            boolean secure = Boolean.TRUE.equals(options.get("tls")) || options.containsKey("reality-opts")
+                || !Arrays.asList("vless", "vmess", "ss", "wireguard").contains(kind);
+            Map<String, Object> next = new LinkedHashMap<>(options);
+            next.put("server", address);
+            next.remove("ip-version");
+            String known = name == null ? server : name;
+            if ((network.equals("ws") || network.equals("http")) && Arrays.asList("vless", "vmess", "trojan").contains(kind)) {
+                Map<String, Object> transport = copy(options.get(network + "-opts")), headers = copy(transport.get("headers"));
+                Object sent = null;
+                for (Map.Entry<String, Object> header : headers.entrySet()) if (header.getKey().equalsIgnoreCase("host")) sent = header.getValue();
+                if (sent == null || sent.equals("")) {
+                    String host = kind.equals("trojan") ? known : server;
+                    headers.put("Host", network.equals("ws") ? host : Collections.singletonList(host));
+                    transport.put("headers", headers);
+                    next.put(network + "-opts", transport);
+                } else if (network.equals("ws") && !kind.equals("trojan") && name == null) known = (String) sent; // the core does the same
+            }
+            Map<String, Object> xhttp = copy(options.get("xhttp-opts")), down = copy(xhttp.get("download-settings"));
+            if (server.equals(down.get("server"))) { // the other direction goes to the same place, so it needs no address of its own
+                if (options.get("port").equals(down.getOrDefault("port", options.get("port")))) down.keySet().removeAll(Arrays.asList("server", "port"));
+                else down.put("server", address);
+                xhttp.put("download-settings", down);
+                next.put("xhttp-opts", xhttp);
+            }
+            // gRPC and XHTTP put the same field into their requests, also without TLS.
+            if (name == null && FIELDS.get(kind).contains(field) && (secure || network.equals("grpc") || network.equals("xhttp"))) next.put(field, known);
+            return build(next, this.name);
+        }
+
+        private static Map<String, Object> copy(Object map) { return map instanceof Map ? new LinkedHashMap<>(Json.object(map)) : new LinkedHashMap<>(); }
+
         private Node rename(String other) { return new Node(other, options, key); }
 
         Map<String, Object> outbound() {

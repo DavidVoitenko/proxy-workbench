@@ -158,6 +158,20 @@ final class Look {
             finally { running = null; }
         }
 
+        /** IPv4 addresses of names, from the encrypted resolvers first. Without an answer the name is missing. */
+        Map<String, String> addresses(java.util.Collection<String> names) {
+            Look look = new Look(context, "names");
+            look.request.put("Names", new ArrayList<Object>(names));
+            Map<String, String> result = new LinkedHashMap<>();
+            running = look;
+            try {
+                if (!cancelled && !names.isEmpty())
+                    for (Map.Entry<String, Object> row : look.ask(45_000).entrySet()) result.put(row.getKey(), (String) row.getValue());
+            } catch (IOException | RuntimeException unavailable) { /* the names stay */ }
+            finally { running = null; }
+            return result;
+        }
+
         @Override public String redirect(String address) throws IOException {
             Object location = fetch(address, 1 << 20, false, null).get("location");
             return location instanceof String && !((String) location).isEmpty() ? (String) location : null;

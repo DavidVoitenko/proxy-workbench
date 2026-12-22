@@ -85,6 +85,7 @@ class Moment {
         boolean starting;       // Android asks for its permission or starts the service
         boolean on;             // the VPN of this app runs
         Recovery.Phase pool;    // it is the private pool, which has a page of its own
+        boolean quiet;          // a better way is being tried while `health` is that of the connection which goes on
         boolean changing;       // between Wi-Fi and mobile data, which is no failure yet
         boolean refused;        // the last start got no permission
         boolean locked;         // and asking again may only fail again
@@ -103,7 +104,7 @@ class Moment {
             case FAILED: case HELD: case HALTED: return failed(facts, "unclear");
             default: return new Now(State.SEARCHING, facts, null, null);
         }
-        if (search.running() && !search.recovering()) return new Now(State.SEARCHING, facts, null, null);
+        if (search.running() && !search.recovering() && !facts.quiet) return new Now(State.SEARCHING, facts, null, null);
         if (facts.on && health.good())
             return new Now(State.CONNECTED, facts, health, facts.missed == null ? null : Trouble.Reason.COUNTRY_SILENT);
         if (facts.changing || search.recovering() || facts.on && health.worked && health.busy()) return new Now(State.WEAK, facts, null, null);

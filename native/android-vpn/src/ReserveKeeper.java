@@ -121,6 +121,9 @@ final class ReserveKeeper {
                     try { found = found.add(PublicLists.fetch(source, true, task)); }
                     catch (OpenNodes.Failure unavailable) { OpenNodes.Failure.passOn(unavailable); }
                 }
+                java.util.Set<String> names = new java.util.LinkedHashSet<>();
+                for (OpenNodes.Node node : found.nodes) if (!OpenNodes.literal((String) node.options.get("server"))) names.add((String) node.options.get("server"));
+                found = Reserve.pinned(found, task.addresses(names));
             } catch (Exception unavailable) { /* what has come is enough */ }
             OpenNodes list = found;
             MAIN.post(() -> {
