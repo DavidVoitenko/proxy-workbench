@@ -192,7 +192,18 @@
       const text = await response.text();
       const latest = await api('/api/state');
       if (task !== job || !currentPublication(task, latest) || task.generation !== latest.export.generation) return;
-      list.value = text.trim().split(/\r?\n/).slice(0, task.want).join('\n');
+      let lines = text.trim().split(/\r?\n/).slice(0, task.want);
+      if (task.need && lines[0]) {
+        // "Only fast" and "only clean": what was found is measured before it is offered.
+        const fits = await globalThis.pwbCheck.sift(lines, task.need, task.wanted, message => {
+          if (task === job) { task.message = message; update(); }
+        });
+        if (task !== job) return;
+        task.message = fits ? t('shell.sifted', {count: fits.length, total: lines.length}) : t('shell.siftFailed');
+        lines = fits || lines;
+        update();
+      }
+      list.value = lines.join('\n');
       output.hidden = !list.value;
       // Only follow the operation while the user is still waiting here.
       if (!output.hidden && panel.open && currentTab === 'scan' && document.activeElement === status) {
@@ -222,6 +233,7 @@
     if (progress.stop_reason === 'TARGET_UNAVAILABLE') message += ' · ' + text.unavailable;
     else if (!state.running && !valid) message += ' · ' + t(progress.phase === 'stopped' ? 'phase.stopped' : 'phase.error');
     else if (!state.running && found < job.want) message += ' · ' + text.partial;
+    if (valid && job.message) message = job.message;
     if (message !== status.textContent) status.textContent = message;
     if (!valid || !found) { resetOutput(); return; }
     $('quick-connect').textContent = job.telegram ? t('gateway.telegram') : t('mobile.downloadConfig') + ' · Clash';
@@ -243,11 +255,13 @@
     if (document.activeElement === $('quick-run')) status.focus();
     update();
     try {
-      const profile = configure();
+      const profile = configure(), need = globalThis.pwbCheck?.need?.(), wanted = profile.want;
+      // Many of them will not pass, so more are looked for.
+      if (need) profile.want = profile.top = Math.max(wanted, Math.min(200, wanted * 3));
       if (profile.denylist !== settings.denylist) throw Error(t('common.saveSettings'));
       const submitted = await api('/api/start', {action:'run', settings:profile, quick_start:true,
         quick_all_sources:$('quick-all').checked});
-      job = {id:submitted.id, want:profile.want, telegram:profile.protocol === 'socks5'};
+      job = {id:submitted.id, want:profile.want, telegram:profile.protocol === 'socks5', need, wanted};
       if (preference === null) changeMode(mode.getAttribute('aria-pressed') === 'true');
       await poll();
     } catch (error) {

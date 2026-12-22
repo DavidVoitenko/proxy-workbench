@@ -23,6 +23,12 @@
           <button type="button" id="shell-preset" aria-label="For which site? (optional)" data-i18n-aria-label="shell.website" hidden></button>
         </div>
         <div id="shell-submit"></div>
+        <div class="shell-need" id="shell-need" role="group" aria-labelledby="shell-need-title" hidden>
+          <span id="shell-need-title" data-i18n="shell.need">What matters</span>
+          <label><input type="checkbox" id="shell-need-fast"><span data-i18n="shell.onlyFast">Only fast</span></label>
+          <label><input type="checkbox" id="shell-need-clean"><span data-i18n="shell.onlyClean">Only clean</span></label>
+          <small id="shell-need-hint" data-i18n="shell.needHint" hidden>This takes longer.</small>
+        </div>
       </div>
       <div id="shell-progress" hidden>
         <button type="button" id="shell-working" data-go="results">
@@ -61,6 +67,18 @@
           <span data-i18n="shell.filters">Filters and export</span>
           <span id="shell-total"></span>
         </button>
+      </div>
+      <div class="shell-check" id="shell-check" hidden>
+        <div class="shell-check-main">
+          <button type="button" class="pw-btn shell-check-run" id="shell-check-run"><svg class="pw-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 18.5a9.5 9.5 0 1 1 14.8 0"/><path d="m12 13.5 4-4.6"/><circle cx="12" cy="13.6" r="1.4"/></svg><span data-i18n="shell.checkRun">Check speed and cleanliness</span></button>
+          <button type="button" class="pw-btn shell-check-run" id="shell-check-stop" data-i18n="monitor.stop" hidden>Stop</button>
+          <span class="shell-check-copy"><small id="shell-check-state" role="status"></small><progress id="shell-check-bar" max="1" value="0" hidden></progress></span>
+        </div>
+        <div class="shell-check-chips" role="group" aria-label="Filters" data-i18n-aria-label="shell.filters">
+          <button type="button" id="shell-check-clean" aria-pressed="false" data-i18n="shell.onlyClean">Only clean</button>
+          <button type="button" id="shell-check-fast" aria-pressed="false" data-i18n="shell.onlyFast">Only fast</button>
+          <button type="button" id="shell-check-first" aria-pressed="false" data-i18n="shell.fastFirst">Fastest first</button>
+        </div>
       </div>
       <div id="shell-list-wrap" class="pw-skel-host">
         <div id="shell-list" class="pw-proxy-list pw-skel-content"></div>

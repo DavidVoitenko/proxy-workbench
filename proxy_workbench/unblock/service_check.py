@@ -213,17 +213,21 @@ def _clean_list(proxies):
 
 async def _one(line, address, speed, clean):
     row = dict(at=int(time.time()), mbps=None, country=None, clean='unknown', lists=[], tor=False)
-    if clean:
+
+    async def whose():
         with suppress(Exception):
             async with line_check.client(address, 6.0) as way:
                 ip, row['country'] = await line_check.seen(way)
             if ip:
                 lists, tor = await line_check.listed(line, ip)
                 row.update(clean=line_check.verdict(lists), lists=line_check.named(lists), tor=tor is True)
-    if speed:
+
+    async def fast():
         with suppress(Exception):
             row['mbps'], _ = await line_check.sample(address)
         row['tried'] = True
+    # Side by side: most of the free ones are silent, and nobody wants to wait for that twice.
+    await asyncio.gather(*(work() for work, wanted in ((whose, clean), (fast, speed)) if wanted))
     return row
 
 

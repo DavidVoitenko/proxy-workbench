@@ -726,7 +726,8 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   }
 
   function detailLines(row) {
-    const speed = row.speed && Number.isFinite(row.speed.mbps) && (!row.speed.state || row.speed.state === 'ok') && row.speed.partial !== true
+    const checked = globalThis.pwbCheck?.of(row.proxy);
+    const speed = checked?.tried ? pwbCheck.speedText(checked) : row.speed && Number.isFinite(row.speed.mbps) && (!row.speed.state || row.speed.state === 'ok') && row.speed.partial !== true
       ? new Intl.NumberFormat(lang, {maximumFractionDigits: row.speed.mbps < 10 ? 1 : 0}).format(row.speed.mbps) + ' ' + t('col.mbps')
       : t('shell.notChecked');
     const hides = {elite: 'hidesYes', anonymous: 'hidesPartly', transparent: 'hidesNo'}[row.anonymity?.level] || 'notChecked';
@@ -742,7 +743,9 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       const [unit, scale] = age >= 86400 ? ['day', 86400] : age >= 3600 ? ['hour', 3600] : ['minute', 60];
       last = new Intl.RelativeTimeFormat(lang, {numeric: 'auto'}).format(-Math.max(age >= 60 ? 1 : 0, Math.floor(age / scale)), age < 60 ? 'second' : unit);
     }
-    return [['lineSpeed', speed, ''], ['lineHides', t('shell.' + hides), hides], ['lineWorks', sites, ''], ['lineLast', last, '']];
+    const clean = globalThis.pwbCheck?.ready() ? [['lineClean', pwbCheck.cleanText(checked) + (checked?.lists?.length ? ': ' + checked.lists.join(', ') : ''),
+      {clean: 'hidesYes', listed: 'hidesNo'}[checked?.clean] || '']] : [];
+    return [['lineSpeed', speed, ''], ...clean, ['lineHides', t('shell.' + hides), hides], ['lineWorks', sites, ''], ['lineLast', last, '']];
   }
 
   function drawDetail(row) {
@@ -761,7 +764,9 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       (differs ? `<small>${esc(t('shell.exitSees', {country: countryText(exit)}))}</small>` : '') + '</span>' +
       `<button type="button" class="pw-btn pw-btn-primary pw-copy-btn" id="shell-detail-copy"><span class="pw-copy-icons" aria-hidden="true">${pwIcon('copy', 20)}${pwIcon('check', 20)}</span><span>${esc(t('shell.copyProxy'))}</span></button></div>` +
       '<dl class="shell-detail-lines">' + detailLines(row).map(([key, value, mark]) =>
-        `<div><dt>${esc(t('shell.' + key))}</dt><dd data-mark="${mark}">${esc(value)}</dd></div>`).join('') + '</dl>';
+        `<div><dt>${esc(t('shell.' + key))}</dt><dd data-mark="${mark}">${esc(value)}</dd></div>`).join('') + '</dl>' +
+      (globalThis.pwbCheck?.ready() ? `<button type="button" class="pw-btn shell-detail-check" id="shell-detail-check" ${pwbCheck.busy() ? 'disabled' : ''}>${esc(t(pwbCheck.busy() ? 'shell.checking' : 'shell.checkRun'))}</button>` : '');
+    if ($('shell-detail-check')) $('shell-detail-check').onclick = () => pwbCheck.measure([String(row.proxy)]);
     const button = $('shell-detail-copy');
     button.onclick = async () => {
       try {
@@ -849,14 +854,23 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
 
     const fromPager = !filters.open && data.offset !== displayedOffset;
     displayedOffset = data.offset;
-    const signature = rows.map(r => r.proxy).join('|');
+    const listed = globalThis.pwbCheck?.arrange(rows) || rows;      // Speed and cleanliness: order and filters.
+    if (!listed.length) {
+      const host = document.createElement('div');
+      host.className = 'shell-state-slot';
+      list.replaceChildren(host);
+      PWKit.createStateCard(host, {kind: 'empty', title: t('shell.checkNone'), description: t('shell.checkNoneHint'),
+        actionLabel: t('shell.resetFilters'), onAction: () => pwbCheck.reset()});
+      return;
+    }
+    const signature = listed.map(r => r.proxy).join('|');
     const shouldStagger = !listEnteredOnce && !reduce.matches && signature !== lastRowsSignature;
     lastRowsSignature = signature;
 
     const copySvg = typeof pwIcon === 'function' ? pwIcon('copy', 17) : '';
     const checkSvg = typeof pwIcon === 'function' ? pwIcon('check', 17) : '';
 
-    list.replaceChildren(...rows.map((row, idx) => {
+    list.replaceChildren(...listed.map((row, idx) => {
       const item = document.createElement('div');
       item.className = 'shell-proxy';
       item.setAttribute('role', 'group');
@@ -906,6 +920,8 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       };
 
       item.append(mainBtn, copyBtn);
+      const signs = globalThis.pwbCheck?.mark(item, row);
+      if (signs) mainBtn.setAttribute('aria-label', mainBtn.getAttribute('aria-label') + ' · ' + signs);
       if (shouldStagger) {
         item.style.opacity = '0';
         item.style.transform = 'translate3d(0, 10px, 0)';
@@ -927,12 +943,25 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
 
   $('shell-copy').onclick = () => {
     const btn = $('shell-copy');
+    if (globalThis.pwbCheck?.narrowed()) {
+      // Only the rows that passed the filters of the check, as they are shown.
+      const lines = pwbCheck.arrange(resultData?.rows || []).map(row => row.proxy.includes('://') ? row.proxy : `${row.protocol || 'http'}://${row.proxy}`);
+      navigator.clipboard.writeText(lines.join('\n')).then(() => { showCopyFeedback(btn); toast(t('results.copied')); }, () => toast(t('toast.copyFailed'), true));
+      return;
+    }
     bulkAction('copy', { scope: 'all_matching', button: btn }).then(copied => {
       if (copied) showCopyFeedback(btn);
       updateCopy();
     });
   };
   const resultObserver = new MutationObserver(results);
+  document.addEventListener('DOMContentLoaded', () => globalThis.pwbCheck?.onChange(() => {
+    // Signs arrive while the person is in the list, so the focus stays where it is.
+    const focused = [...$('shell-list').querySelectorAll('button')].indexOf(document.activeElement);
+    results();
+    if (focused >= 0) $('shell-list').querySelectorAll('button')[focused]?.focus({preventScroll: true});
+    if ($('details-body')?.closest('dialog')?.open) detailChanged();
+  }), {once: true});
   resultObserver.observe($('result-rows'), { childList: true });
   resultObserver.observe($('result-table'), { attributes: true, attributeFilter: ['aria-busy'] });
 

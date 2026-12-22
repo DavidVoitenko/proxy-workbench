@@ -1,0 +1,406 @@
+// Speed, cleanliness and leaks. The page Internet shows them for the way that sites are opened now, the list of
+// proxies as signs in its rows. Everything is measured by the service (unblock/service_check.py); this file asks and
+// draws. A thing that nobody has measured is called "not checked". Names from the network are shown only as text.
+(() => {
+  'use strict';
+  const label = (key, values) => uiLabel('unblock.check.' + key, values), shell = (key, values) => t('shell.' + key, values);
+  const list = value => Array.isArray(value) ? value : [];
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const number = value => new Intl.NumberFormat(lang, {maximumFractionDigits: value < 10 ? 1 : 0}).format(value);
+  const LOOK_MS = 350;
+  const wait = time => new Promise(resolve => setTimeout(resolve, time));
+
+  async function ask(action, fields = {}) {
+    const reply = await api('/api/unblock', {action, ...fields}, {timeoutMs: 20000});
+    if (reply?.ok !== true) throw Object.assign(Error(reply?.code || 'unavailable'), {code: reply?.code});
+    return reply;
+  }
+  function make(tag, cls = '', text = '') {
+    const item = document.createElement(tag);
+    if (cls) item.className = cls;
+    if (text) item.textContent = text;
+    return item;
+  }
+  const write = (item, text) => { if (item.textContent !== text) item.textContent = text; };
+
+  // ---- What the browser itself tells about its address ----------------------------
+
+  /** Addresses that any site could learn from this browser past the proxy, [] for none, null when it cannot be asked. */
+  function browserAddresses() {
+    if (typeof window.RTCPeerConnection !== 'function') return Promise.resolve([]);
+    return new Promise(resolve => {
+      const found = new Set();
+      let peer, timer;
+      const end = result => {
+        clearTimeout(timer);
+        if (peer) { peer.onicecandidate = null; peer.close(); }
+        resolve(result);
+      };
+      timer = setTimeout(() => end([...found]), 3000);
+      try {
+        peer = new RTCPeerConnection({iceServers: [{urls: 'stun:stun.cloudflare.com:3478'}]});
+        peer.onicecandidate = event => {
+          if (!event.candidate) return end([...found]);
+          const {address} = event.candidate;
+          if (address && !/\.local$/i.test(address)) found.add(address);     // The service leaves private ones out.
+        };
+        peer.createDataChannel('check');
+        peer.createOffer().then(offer => peer.setLocalDescription(offer)).catch(() => end(null));
+      } catch { end(null); }
+    });
+  }
+
+  // ---- The dial --------------------------------------------------------------------
+
+  const SVG = 'http://www.w3.org/2000/svg', MARKS = [0, 5, 25, 100, 500];
+  /** The share of the dial for a speed. Every mark is as far from the next one, so slow lines are not one point. */
+  function share(mbps) {
+    if (!(mbps > 0)) return 0;
+    const next = MARKS.findIndex(mark => mbps < mark);
+    if (next < 0) return 1;
+    return (next - 1 + (mbps - MARKS[next - 1]) / (MARKS[next] - MARKS[next - 1])) / (MARKS.length - 1);
+  }
+  function shape(tag, attrs) {
+    const item = document.createElementNS(SVG, tag);
+    for (const [name, value] of Object.entries(attrs)) item.setAttribute(name, value);
+    return item;
+  }
+  const at = (part, radius) => {
+    const angle = (135 + 270 * part) * Math.PI / 180;
+    return [120 + radius * Math.cos(angle), 120 + radius * Math.sin(angle)].map(value => value.toFixed(2));
+  };
+  function dial(host) {
+    const svg = shape('svg', {viewBox: '0 0 240 214', 'aria-hidden': 'true'});
+    const arc = `M${at(0, 98)} A98 98 0 1 1 ${at(1, 98)}`;
+    const paint = shape('linearGradient', {id: 'ob-dial-paint', x1: 0, y1: 1, x2: 1, y2: 0});
+    paint.append(shape('stop', {'stop-color': '#0f9d68'}), shape('stop', {offset: .55, 'stop-color': '#34e3a0'}), shape('stop', {offset: 1, 'stop-color': '#b6ffe1'}));
+    const defs = shape('defs', {});
+    defs.append(paint);
+    const glow = shape('path', {d: arc, class: 'ob-dial-glow', pathLength: 1, 'stroke-dasharray': '0 2'});
+    const line = shape('path', {d: arc, class: 'ob-dial-line', pathLength: 1, 'stroke-dasharray': '0 2'});
+    const tip = shape('circle', {r: 7, class: 'ob-dial-tip'});
+    svg.append(defs, shape('circle', {cx: 120, cy: 120, r: 80, class: 'ob-dial-glass'}), shape('path', {d: arc, class: 'ob-dial-track'}), glow, line);
+    MARKS.forEach((mark, index) => {
+      const [x, y] = at(index / (MARKS.length - 1), 74), text = shape('text', {x, y, class: 'ob-dial-mark'});
+      text.textContent = mark;
+      svg.append(text);
+    });
+    svg.append(tip);
+    host.replaceChildren(svg);
+    let shown = 0, wanted = 0, frame = 0, last = 0;
+    function draw() {
+      for (const item of [glow, line]) item.setAttribute('stroke-dasharray', shown > .002 ? `${shown.toFixed(4)} 2` : '0 2');
+      const [x, y] = at(shown, 98);
+      tip.setAttribute('cx', x);
+      tip.setAttribute('cy', y);
+      tip.style.opacity = shown > .002 ? 1 : 0;
+    }
+    function step(now) {
+      const far = wanted - shown;
+      shown = Math.abs(far) < .002 || still.matches ? wanted : shown + far * Math.min(1, (now - last) / 180);
+      last = now;
+      draw();
+      frame = shown === wanted || !host.isConnected ? 0 : requestAnimationFrame(step);
+    }
+    draw();
+    return mbps => {
+      wanted = share(mbps);
+      if (!frame) { last = performance.now(); frame = requestAnimationFrame(step); }
+    };
+  }
+
+  // ---- The panel of the page Internet ------------------------------------------------
+
+  const box = $('ob-check');
+  let page = null, line = null, looking = false, starting = false, seenFor = '', failed = '', turn = null;
+  const el = id => $('ob-check-' + id);
+  const place = () => JSON.stringify([page.state().on, page.state().id]);
+
+  /** One line of facts: a name, a value and a tone. */
+  function facts(target, rows) {
+    target.replaceChildren(...rows.filter(Boolean).map(([name, value, tone]) => {
+      const row = make('div');
+      const text = make('dd', '', value);
+      if (tone) text.dataset.tone = tone;
+      row.append(make('dt', '', name), text);
+      return row;
+    }));
+  }
+  function card(name, state, tone, word, advice, action) {
+    const item = el(name);
+    item.dataset.state = state;
+    item.dataset.tone = tone;
+    item.setAttribute('aria-busy', String(state === 'running'));
+    write(item.querySelector('.ob-check-word'), word);
+    write(item.querySelector('.ob-check-advice'), advice || '');
+    const button = item.querySelector('.ob-check-act');
+    button.hidden = !action;
+    if (action) {
+      write(button, label(action));
+      button.dataset.act = action;
+    }
+  }
+  /** Words of a part without a result. False when there is one. */
+  function empty(name, part) {
+    if (part.state === 'done') return false;
+    const running = part.state === 'running';
+    card(name, part.state, part.state === 'failed' ? 'warn' : '', running ? label('running') : part.state === 'failed' ? label('failed') : label('waiting'),
+      part.state === 'failed' ? label('failedHint') : '');
+    return true;
+  }
+  const country = code => /^[A-Z]{2}$/.test(code || '') ? getCountryName(code) : '';
+
+  function drawSpeed(part, behind) {
+    const running = part.state === 'running';
+    const now = running ? (part.part === 'up' ? part.now : part.now ?? 0) : part.down;
+    turn(now || 0);
+    write(el('now'), now == null ? '—' : (part.state === 'done' && part.down_least ? '> ' : '') + number(now));
+    write(el('phase'), running ? part.part ? label('part.' + part.part) : label('part.delay') : t('col.mbps'));
+    const mbps = (value, least) => value == null ? part.state === 'done' ? label('none') : '…' : (least ? '> ' : '') + number(value) + ' ' + t('col.mbps');
+    facts(el('speed-facts'), [[uiLabel('unblock.flow.down'), mbps(part.down, part.down_least)], [uiLabel('unblock.flow.up'), mbps(part.up, part.up_least)],
+      [label('delay'), part.delay_ms == null ? '…' : ms(part.delay_ms)]]);
+    if (empty('speed', part)) return;
+    const tone = {'4k': 'good', hd: 'good', web: 'warn', slow: 'bad'}[part.good];
+    card('speed', 'done', tone, label('speed.' + part.good), label('speed.' + part.good + 'Hint'), behind && tone !== 'good' ? 'next' : '');
+  }
+
+  function drawAddress(part, behind) {
+    const asked = part.state === 'done';
+    facts(el('address-facts'), asked ? [
+      [label('ip'), part.address], [label('country'), country(part.country) || label('none')], [label('provider'), part.provider || label('none')],
+      [label('kind'), label('kind.' + (part.kind || 'none'))],
+      [label('knownAs'), list(part.signs).length ? list(part.signs).map(sign => label('sign.' + sign)).join(', ') : label(part.known ? 'sign.none' : 'none'), list(part.signs).length ? 'warn' : ''],
+      [label('lists'), list(part.lists).length ? list(part.lists).join(', ') : part.asked ? label('listsNone', {count: part.asked}) : label('none'), list(part.lists).length ? 'bad' : '']] : []);
+    if (empty('address', part)) return;
+    const noted = list(part.signs).length > 0 || part.kind === 'hosting';
+    if (part.verdict === 'listed') card('address', 'done', 'bad', label('address.listed'), label(behind ? 'address.listedHint' : 'address.listedOwn'), behind ? 'next' : '');
+    else if (part.verdict === 'clean') card('address', 'done', 'good', label('address.clean'), label(noted ? 'address.noted' : 'address.cleanHint'));
+    else card('address', 'done', 'warn', label('address.unknown'), label('address.unknownHint'));
+  }
+
+  function drawLeaks(part, behind) {
+    const tones = {ok: 'good', none: 'good', leak: 'bad', open: '', unknown: 'warn'};
+    const rows = part.rows || {}, names = list(part.resolvers).join(', ');
+    const row = name => [label('leak.' + name), rows[name] === 'open' && name === 'dns' && names ? label('leak.dns.open', {names}) : label(`leak.${name}.${rows[name]}`, {names}), tones[rows[name]]];
+    facts(el('leaks-facts'), part.state === 'done' ? ['address', 'dns', 'ipv6', 'webrtc'].map(row) : []);
+    if (empty('leaks', part)) return;
+    const whole = page.state().canDevice && !part.device;       // One switch covers all programs, and the browser with them.
+    if (part.verdict === 'open') card('leaks', 'done', '', label('leaks.open'), label('leaks.openHint'), line.way === 'none' ? 'connect' : '');
+    else if (part.verdict === 'leak') card('leaks', 'done', 'bad', label('leaks.leak'), label(rows.address !== 'leak' && whole ? 'leaks.wholeHint' : 'leaks.leakHint'), rows.address !== 'leak' && whole ? 'whole' : 'next');
+    else card('leaks', 'done', part.verdict === 'ok' ? 'good' : 'warn', label('leaks.' + part.verdict), part.verdict === 'partly' ? label('leaks.partlyHint') : part.device ? label('leaks.okHint') : label('leaks.okBrowser'));
+  }
+
+  function draw() {
+    if (!box || !page) return;
+    turn ??= dial(el('dial'));
+    const now = line || {way: page.state().on ? 'server' : 'none', speed: {state: 'waiting'}, address: {state: 'waiting'}, leaks: {state: 'waiting'}};
+    const behind = now.way === 'server';
+    write(el('what'), label('what.' + now.way));
+    drawSpeed(now.speed, behind);
+    drawAddress(now.address, behind);
+    drawLeaks(now.leaks, behind);
+    const busy = starting || Boolean(line?.running);
+    el('again').hidden = busy;
+    el('stop').hidden = !busy;
+    const moved = !busy && line && (line.moved || seenFor !== place());
+    write(el('note'), failed || (moved ? label('moved') : ''));
+  }
+
+  let job = '';
+  async function look() {
+    if (looking) return;
+    looking = true;
+    try {
+      for (;;) {
+        const reply = await ask('check.now');
+        if (starting && !reply.line?.running) { await wait(120); continue; }
+        line = reply.line;
+        draw();
+        if (!line?.running) break;
+        await wait(LOOK_MS);
+      }
+    } catch { failed = label('failedHint'); line = null; } finally {
+      looking = false;
+      draw();
+    }
+  }
+  async function start() {
+    if (starting || line?.running) return;
+    starting = true;
+    failed = '';
+    line = null;
+    seenFor = place();
+    draw();
+    try {
+      const browser = await browserAddresses();
+      job = (await ask('check.line', browser ? {browser} : {})).job;
+      line = (await ask('check.now')).line;
+    } catch (error) {
+      failed = label(error.code === 'busy' ? 'busy' : 'failedHint');
+    } finally {
+      starting = false;
+      draw();
+    }
+    if (line?.running) look();
+  }
+  /** The panel is open: show the last result of this very connection, or measure. */
+  function open(bridge) {
+    page = bridge;
+    if (line?.running) return look();
+    if (!line || line.moved || seenFor !== place() || Date.now() / 1000 - line.at > 600) start();
+    else draw();
+  }
+  if (box) {
+    el('again').addEventListener('click', start);
+    el('stop').addEventListener('click', () => ask('cancel', {job}).catch(() => {}));
+    box.addEventListener('click', async event => {
+      const act = event.target.closest('.ob-check-act')?.dataset.act;
+      if (!act || starting || line?.running) return;
+      if (await page[act]() === true) start();
+    });
+  }
+
+  // ---- Found proxies -----------------------------------------------------------------
+
+  let known = {}, fast = 5, run = null, shown = [], asked = false;
+  const order = {clean: false, fast: false, first: false}, watchers = new Set();
+  const of = proxy => known[proxy];
+  const isFast = row => Number(row?.mbps) >= fast, isClean = row => row?.clean === 'clean';
+  const changed = () => { for (const tell of watchers) tell(); };
+  async function load() {
+    try {
+      const reply = await ask('check.known');
+      known = reply.rows || {};
+      fast = reply.fast || fast;
+      const {proxies} = await ask('check.now');
+      if (proxies?.state === 'running' && !run) follow(proxies.job, proxies.total);
+      asked = true;
+    } catch { asked = null; }           // Without the service there is nothing to press.
+    changed();
+  }
+  async function follow(id, total) {
+    run = {job: id, done: 0, total};
+    changed();
+    let end = null;
+    try {
+      while (!end) {
+        await wait(700);
+        const {proxies} = await ask('check.now');
+        if (!proxies || proxies.job !== id) break;
+        known = {...known, ...proxies.rows};
+        run = {job: id, done: proxies.done, total: proxies.total};
+        if (proxies.state !== 'running') end = proxies;
+        changed();
+      }
+    } catch {} finally {
+      run = null;
+      changed();
+    }
+    return end;
+  }
+  /** Measure these proxies. The answer is what the service says in the end, or null. */
+  async function measure(proxies, parts = {}) {
+    if (run || !proxies.length) return null;
+    run = {job: '', done: 0, total: proxies.length};
+    changed();
+    try {
+      const {job: id} = await ask('check.proxies', {proxies: proxies.slice(0, 200), ...parts});
+      return await follow(id, proxies.length);
+    } catch (error) {
+      run = null;
+      changed();
+      toast(label(error.code === 'busy' ? 'busy' : 'failedHint'), true);
+      return null;
+    }
+  }
+  const stop = () => run?.job && ask('cancel', {job: run.job}).catch(() => {});
+
+  /** The loaded rows in the order and with the filters of the person. */
+  function arrange(rows) {
+    shown = rows.map(row => String(row.proxy));
+    let result = rows.filter(row => (!order.clean || isClean(of(row.proxy))) && (!order.fast || isFast(of(row.proxy))));
+    if (order.first) result = [...result].sort((a, b) => (Number(of(b.proxy)?.mbps) || 0) - (Number(of(a.proxy)?.mbps) || 0));
+    return result;
+  }
+  function speedText(row) {
+    if (!row || !row.tried) return '';
+    return row.mbps == null ? shell('signSilent') : number(row.mbps) + ' ' + t('col.mbps');
+  }
+  const cleanText = row => shell(!row ? 'notChecked' : row.clean === 'clean' ? 'signClean' : row.clean === 'listed' ? 'signListed' : 'signUnclear');
+  /** The signs of one row. Nothing is said before the first check of the list, so that the list stays quiet. */
+  function mark(item, row) {
+    const seen = of(row.proxy);
+    if (!asked || (!seen && !Object.keys(known).length)) return '';
+    const signs = make('div', 'shell-signs');
+    const speed = speedText(seen);
+    if (speed) {
+      const sign = make('span', 'shell-sign', speed);
+      sign.dataset.tone = seen.mbps == null ? 'warn' : isFast(seen) ? 'good' : '';
+      signs.append(sign);
+    }
+    const sign = make('span', 'shell-sign', cleanText(seen));
+    sign.dataset.tone = {clean: 'good', listed: 'bad'}[seen?.clean] || '';
+    if (list(seen?.lists).length) sign.title = seen.lists.join(', ');
+    signs.append(sign);
+    if (seen?.tor) signs.append(make('span', 'shell-sign', 'Tor'));
+    item.append(signs);
+    return [speed, cleanText(seen)].filter(Boolean).join(' · ');
+  }
+
+  const bar = $('shell-check');
+  function drawBar() {
+    if (!bar) return;
+    bar.hidden = !asked || !shown.length;
+    const start = $('shell-check-run'), end = $('shell-check-stop');
+    start.hidden = Boolean(run);
+    end.hidden = !run;
+    write($('shell-check-state'), run ? shell('checkedOf', {done: fmt(run.done), total: fmt(run.total)}) : shell('checkCost', {size: fmt(Math.min(shown.length, 200))}));
+    $('shell-check-bar').hidden = !run;
+    $('shell-check-bar').max = run?.total || 1;
+    $('shell-check-bar').value = run?.done || 0;
+    for (const name of Object.keys(order)) {
+      const chip = $('shell-check-' + name);
+      chip.setAttribute('aria-pressed', String(order[name]));
+      chip.disabled = !Object.keys(known).length;
+    }
+  }
+  if (bar) {
+    watchers.add(drawBar);
+    $('shell-check-run').addEventListener('click', () => measure(shown));
+    $('shell-check-stop').addEventListener('click', stop);
+    for (const name of Object.keys(order)) {
+      $('shell-check-' + name).addEventListener('click', () => { order[name] = !order[name]; changed(); });
+    }
+    const boxes = [$('shell-need-fast'), $('shell-need-clean')];
+    watchers.add(() => { $('shell-need').hidden = asked !== true; });
+    for (const item of boxes) item.addEventListener('change', () => { $('shell-need-hint').hidden = !boxes.some(one => one.checked); });
+    const visited = () => { if (['results', 'scan'].includes(currentTab)) load(); };
+    document.addEventListener('pwb:tab', visited);
+    visited();
+  }
+  /** What the person has ticked before a search, or null. */
+  function need() {
+    const wish = {fast: Boolean($('shell-need-fast')?.checked), clean: Boolean($('shell-need-clean')?.checked)};
+    return asked && (wish.fast || wish.clean) ? wish : null;
+  }
+  document.addEventListener('pwb:language', () => { draw(); changed(); });
+
+  /** After a search with "only fast" or "only clean": measure what was found and give back what fits, the fastest first. */
+  async function sift(proxies, need, want, tell) {
+    const say = () => run && tell(shell('sifting', {done: fmt(run.done), total: fmt(run.total)}));
+    watchers.add(say);
+    try {
+      if (!await measure(proxies, {speed: need.fast, clean: need.clean})) return null;
+    } finally { watchers.delete(say); }
+    order.clean = need.clean;
+    order.fast = need.fast;
+    const fits = proxies.filter(name => (!need.clean || isClean(of(name))) && (!need.fast || isFast(of(name))));
+    if (need.fast) fits.sort((a, b) => of(b).mbps - of(a).mbps);
+    changed();
+    return fits.slice(0, want);
+  }
+
+  window.pwbCheck = {open, draw, need, arrange, mark, of, measure, stop, sift, speedText, cleanText, onChange: tell => watchers.add(tell),
+    ready: () => asked === true, busy: () => Boolean(run), load, narrowed: () => order.clean || order.fast,
+    reset: () => { order.clean = order.fast = false; changed(); }, limits: () => ({fast})};
+})();
