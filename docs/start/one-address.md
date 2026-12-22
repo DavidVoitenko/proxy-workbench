@@ -28,7 +28,7 @@ First [find free proxies](find-free-proxies.md) or [check your own list](check-m
 
 ![The page with the address for your programs](../assets/screenshots/gateway-dark.png)
 
-Keep Proxy Workbench running while your program works. You may close its page in the browser. The address is open only to this computer. The password stays the same after a restart, so you enter it once. You can renew it on purpose.
+Keep Proxy Workbench running while your program works. You may close its page in the browser. The address is open only to this computer. The password stays the same after a restart, so you enter it once. Does somebody else know it? Press **New password** next to it, then enter the new one in your program.
 
 **One thing to know.** Strangers run free proxies. Do not set this address in your everyday browser, and never open your mail or bank through it.
 
