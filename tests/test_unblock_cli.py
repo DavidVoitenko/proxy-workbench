@@ -140,7 +140,10 @@ class CommandTests(Case):
 
     def test_a_phone_without_a_key_needs_a_yes_to_strangers(self):
         self.assertEqual(self.json('share', '--find', code=1)['code'], 'consent_required')
-        self.assertEqual(self.json('share', '--group', 'strangers', code=1)['code'], 'public_nodes_need_consent')
+        for more in ((), ('--page',), ('--advise',)):       # the text of this code names `--agree`
+            self.assertEqual(self.json('share', '--group', 'strangers', *more, code=1)['code'], 'consent_required')
+        self.assertEqual(self.json('share', '--group', 'proxies', '--agree', code=1)['code'], 'no_free_proxies')
+        self.assertFalse(self.json('status')['options']['allow_public'])
         self.assertEqual(self.json('share', code=1)['code'], 'no_nodes')
         self.run_cli('add', stdin=ONE)
         ident = self.json('list')['nodes'][0]['id']

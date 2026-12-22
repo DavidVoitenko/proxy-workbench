@@ -405,6 +405,9 @@ class ServiceTests(base.Case):
         proxy = Node.build(dict(type='socks5', server='198.51.100.7', port=1080), 'Proxy', 'public')
         self.service.store.save_group('found', [proxy])
         self.service.remember([dict(id=proxy.key[:16], delay=5, code=None)])
+        reply = self.ok('share', group='proxies', client='karing')          # no link carries a proxy: a file
+        self.assertEqual((1, None, None, True), (reply['count'], reply['links'], reply['deeplink'], bool(reply['file'])))
+        self.assertTrue(self.ok('share.page', group='proxies', country='ru')['url'])
         found = {}
         for group in ('servers', 'proxies', 'strangers', 'own'):
             if group != 'own':

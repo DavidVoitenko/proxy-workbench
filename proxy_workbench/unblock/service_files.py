@@ -59,8 +59,19 @@ def share_clients(service):
 
 
 def _strangers(service):
-    """Whether the person agreed to servers of strangers: for everything, or in `share.find` for a phone only."""
+    """Whether the person agreed to servers of strangers: for everything, or with `share.agree` for a phone only."""
     return service.options()['allow_public'] or service.private.get('phone_public') is True
+
+
+@action('share.agree', consent=(bool, False))
+def share_agree(service, consent):
+    """The yes to servers and proxies of strangers on a phone.
+
+    The option `allow_public` stays as it is: with it the computer itself, which may have a key of its own,
+    would begin to connect through strangers.
+    """
+    agreed(consent)
+    service.private.set(phone_public=True)
 
 
 def _reserved(service, wanted, limit=None):
@@ -153,7 +164,7 @@ def _taken(item, nodes, limit):
     found = [node for node in nodes if share.refusal(item, node) is None][:limit] or nodes[:limit]
     if item.taps and limit == _FIXED:       # Fewer servers with one tap are worth more than a file with all of them.
         links = [node for node in nodes if share.tappable(item, node)]
-        for size in range(min(limit, len(links)), min(2, len(links) - 1), -1):
+        for size in range(min(limit, len(links)), max(0, min(2, len(links) - 1)), -1):
             if share.export(links[:size], item.id, allow_public=True).deeplink:
                 return links[:size]
     return found
@@ -180,16 +191,12 @@ def _export(service, ids, client, *, group=None, subscription=None, country=None
 
 @job('share.find', key='proxies', consent=(bool, False), want=(int, _FIXED))
 async def share_find(service, job, consent, want):
-    """Working servers of strangers for a phone, when the person has no key. What was tested lately is enough.
-
-    The consent is about the phone. The option `allow_public` stays as it is: with it the computer itself,
-    which may have a key of its own, would begin to connect through strangers.
-    """
+    """Working servers of strangers for a phone, when the person has no key. What was tested lately is enough."""
     from .service_actions import public_collect
     agreed(consent)
     if not 1 <= want <= 100:
         raise UnblockError('invalid_limit')
-    service.private.set(phone_public=True)
+    share_agree(service, consent)
     if (fresh := _fresh(service, _HOUR // 2)) >= want:
         return dict(count=fresh)
     if service.limits():                    # Nothing new can be downloaded here. The reserve is for this network.

@@ -147,7 +147,9 @@ def _parser():
     item.add_argument('--country', metavar='CC', help=tr('страна App Store телефона, например ru', 'the App Store country of the phone, for example us'))
     item.add_argument('--advise', action='store_true', help=tr('какое приложение поставить на iPhone', 'which application to install on an iPhone'))
     item.add_argument('--find', action='store_true', help=tr('найти рабочие чужие серверы. Согласие: --agree', 'find working servers of strangers. Consent: --agree'))
-    item.add_argument('--agree', action='store_true', help=tr('согласиться на чужие серверы', 'agree to the servers of strangers'))
+    item.add_argument('--agree', action='store_true', help=tr(
+        'согласиться на чужие серверы для телефона: их владельцам видно, какие сайты вы открываете',
+        'agree to servers of strangers for the phone: their owners see which sites you open'))
     item.add_argument('--page', action='store_true', help=tr('показать код и страницу для телефона в этой сети Wi-Fi',
                                                              'show a code and a page for a phone in this Wi-Fi'))
     item.add_argument('--updates', action='store_true', help=tr('чужие серверы списком, который обновляется, пока компьютер включён',
@@ -606,6 +608,15 @@ def _relay(args):
 
 
 def _share(args):
+    try:
+        return _to_phone(args)
+    except Failed as exc:
+        if exc.code == 'public_nodes_need_consent':     # The same yes, and here `--agree` gives it.
+            raise Failed('consent_required') from None
+        raise
+
+
+def _to_phone(args):
     if args.wifi:
         return _shown(args, 'wifi', lambda client: client.act('share.wifi', minutes=args.minutes, accept_public=args.accept_public),
                       tr('Откройте код камерой iPhone в этой же сети Wi-Fi. Первый телефон, который его откроет, и получит доступ.',
@@ -617,8 +628,13 @@ def _share(args):
     named = args.id or args.group or args.subscription
     group = args.group if named else 'strangers' if args.updates else 'own'
     chosen = dict(ids=args.id, group=group, country=args.country)
+
+    def asked(client):
+        if args.agree:
+            client.act('share.agree', consent=True)
+        return client
     if args.page or args.updates:
-        return _shown(args, 'feed' if args.updates else 'page', lambda client: client.act(
+        return _shown(args, 'feed' if args.updates else 'page', lambda client: asked(client).act(
             'share.page', **chosen, client=args.client, subscription=args.subscription, updates=args.updates,
             minutes=args.minutes, accept_public=args.accept_public),
             tr('Откройте код камерой телефона в этой же сети Wi-Fi. Сайт предупредит о сертификате: это ваш компьютер.',
@@ -635,13 +651,13 @@ def _share(args):
                 'Показать их телефону: proxy-workbench unblock share --group strangers --page',
                 'Show them to the phone: proxy-workbench unblock share --group strangers --page'))
         if args.advise or not named and not args.client:        # keys are not printed without a question about them
-            rows = client.act('share.advise', **chosen)['clients']
+            rows = asked(client).act('share.advise', **chosen)['clients']
             return client.show(dict(clients=rows), *(
                 f'{row["id"]:14} {row["name"]:14} ' + tr(f'ключей: {row["count"]}', f'keys: {row["count"]}') + f'  {row["url"]}' for row in rows),
                 tr('Показать телефону код и страницу: добавьте --page', 'Show a code and a page to the phone: add --page'))
         if not args.client and args.id:
             raise Failed('unknown_client')
-        reply = client.act('share', **chosen, client=args.client, subscription=args.subscription)
+        reply = asked(client).act('share', **chosen, client=args.client, subscription=args.subscription)
         text = (reply['file'] or {}).get('content') or '\n'.join(reply['links'] or ())
         if not text:
             raise Failed((reply['skipped'] or [{'code': 'unsupported_node'}])[0]['code'])
