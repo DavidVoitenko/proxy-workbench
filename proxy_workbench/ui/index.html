@@ -65,6 +65,7 @@
   <script src="/purchase-claim.js" defer></script>
   <script src="/line-check.js" defer></script>
   <script src="/leave.js" defer></script>
+  <script src="/own-proxies.js" defer></script>
   <script src="/unblock.js" defer></script>
 </head>
 <body>
@@ -932,6 +933,7 @@
           <p id="ob-ip-now"></p>
           <div class="ob-actions"><button type="button" class="button primary" id="ob-ip-run" data-i18n="workspace.unblock.ip.change">Take another address</button></div>
           <div id="ob-ip-message" role="status"></div>
+          <div id="ob-every" hidden></div>
           <details class="ob-fold" id="ob-mobile">
             <summary data-i18n="workspace.unblock.mobile.title">Your mobile proxy</summary>
             <p class="hint" data-i18n="workspace.unblock.mobile.hint">Needs a change link.</p>
@@ -1004,6 +1006,15 @@
               <div class="ob-actions"><button type="button" class="button primary" id="ob-cloud-run" disabled data-i18n="workspace.unblock.ip.renew">Change the address</button></div>
             </div>
           </details>
+        </details>
+        <details class="ob-section" id="ob-ports">
+          <summary><span data-i18n="workspace.own.portTitle">Separate address for a browser profile</span></summary>
+          <div id="ob-ports-message" role="status"></div>
+          <div id="ob-ports-body"></div>
+        </details>
+        <details class="ob-section" id="ob-watch">
+          <summary><span data-i18n="workspace.own.watchTitle">Check my proxies by the clock</span></summary>
+          <div class="own-place"><div id="ob-watch-body"></div></div>
         </details>
         <details class="ob-section" id="ob-dns">
           <summary><span data-i18n="workspace.unblock.dns.title">Encrypted DNS</span></summary>
@@ -3384,6 +3395,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         <button class="button light" id="pool-refresh" data-i18n="common.refresh">Refresh</button>
       </div>
 
+      <div class="own-place"><section class="card" id="own-watch"></section></div>
       <section class="card catalog-card" id="pools-card">
         <div class="card-title">
           <div class="geo-title-wrap">

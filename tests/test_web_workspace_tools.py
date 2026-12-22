@@ -33,7 +33,7 @@ class WorkspaceToolsTests(unittest.TestCase):
             '/developer-export.js', '/region-options.js', '/allowlist-from-usage.js', '/attempt-report.js',
             '/asset-review.js', '/device-bundle.js', '/collection-find.js', '/desktop-batch.js',
             '/scrapoxy-import.js', '/archive-panel.js', '/workspace-panel.js', '/outage-retry.js',
-            '/renewal-panel.js', '/purchase-claim.js', '/unblock.js', '/line-check.js', '/exit-rotation.js', '/antidetect.js', '/ipv6-prefix.js',
+            '/renewal-panel.js', '/purchase-claim.js', '/unblock.js', '/line-check.js', '/exit-rotation.js', '/antidetect.js', '/ipv6-prefix.js', '/own-proxies.js',
             '/appsec-tools.js',
         ]
         if self.server.app.system_proxy is not None:

@@ -1020,3 +1020,21 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
 
 /* Japanese has no spaces: a line ends between phrases and not inside a word, where the browser can tell. */
 #page-unblock:lang(ja) { word-break: auto-phrase; }
+
+/* Many own proxies: one sentence with a number in it, and a button. */
+.own-line { display: flex !important; flex-flow: row wrap !important; align-items: center; justify-content: flex-start !important; gap: 10px 14px !important; }
+.own-line label { display: flex !important; flex: 0 1 auto !important; flex-flow: row wrap !important; align-items: center; gap: 8px; margin: 0; }
+#own-watch .own-line input[type=number], .own-line input[type=number] { flex: none; width: 76px !important; max-width: 76px !important; min-width: 0; margin: 0; }
+.own-line .button { flex: none; margin: 0 !important; }
+.own-line [hidden] { display: none !important; }
+.own-place { min-height: 1px; }
+.own-now { margin: 0; min-height: 1.4em; }
+.own-ports p.own-bad, .own-now.own-bad { color: var(--danger) !important; }
+#own-watch { display: grid; gap: 12px; margin-bottom: 16px; }
+#own-watch[hidden], #ob-watch-body[hidden], #ob-every[hidden] { display: none; }
+:is(#ob-watch-body, #ob-every, #ob-ports-body) { display: grid; gap: 12px; }
+.own-ports { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.own-ports > li { display: grid; gap: 8px; padding: 14px 0; border-top: 1px solid var(--line, rgba(148, 163, 184, .2)); }
+.own-ports p { margin: 0; }
+.own-port { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; }
+.own-port > * { overflow-wrap: anywhere; }

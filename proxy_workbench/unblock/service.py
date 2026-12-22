@@ -32,6 +32,7 @@ from .model import UnblockError
 from .portmap import load_private, save_private
 from .service_connection import OPTIONS, Connection, broken_promise
 from .service_jobs import Confirmations, Jobs, Loop, blocking, code_of, failure, report
+from .service_many import Many
 
 
 _TOOLS = dict(desync=dict(running=False, port=None, strategy=None), telegram=dict(running=False, port=None),
@@ -126,6 +127,7 @@ class Service:
         self._cloud_environment = None
         self.application = None         # the proxy part of the desktop application, see `service_proxies`
         self._sites = self._found = self._approved = self._auto = self._reserve = self._lists = None
+        self.many = Many(self)          # an address by the clock, a check by the clock, a port for each profile
         self.essential = set()          # tasks that must end by themselves, such as a modem that comes back
         self._life, self._lock, self._server = threading.RLock(), None, None
         self._want_control, self._closed, self._watching = control, False, False
@@ -167,6 +169,7 @@ class Service:
         if self._want_control:
             self.loop.submit(self._look_at_dns())
             self.loop.submit(self.reserve.keep())
+        self.many.opened()
         return self
 
     async def _look_at_dns(self):
@@ -193,7 +196,7 @@ class Service:
     def waiting(self):
         """Whether the start of the application has something to finish or a consent to follow."""
         return (self.left_behind() or (self.folder / 'volunteer.json').exists() or self.reserve_wanted()
-                or self._left_connected())
+                or self._left_connected() or self.many.wanted())
 
     def _listen(self):
         from ..desktop_control import ControlServer
@@ -333,6 +336,8 @@ class Service:
             await self.auto.leave()
         with suppress(Exception):
             await self.connection.stop()
+        with suppress(Exception):
+            await self.many.close()
         await asyncio.gather(*(self.drop(name) for name in list(self.tools)), return_exceptions=True)
         self.uploads.drop()
         if self.essential:
@@ -722,6 +727,7 @@ class Service:
                 self.sites.tick()
                 self.auto.tick()
                 await self.proxies.tick()
+                await self.many.tick()
                 if time.monotonic() >= due:
                     due = time.monotonic() + 600
                     await self._renew_subscriptions()
@@ -855,7 +861,7 @@ class Service:
                     tools=tools, jobs=self.jobs.rows(), events=list(self._events),
                     options=self.options(), capabilities=self.capabilities(),
                     without_server=self.private.get('without_server'),
-                    auto=self.auto.view(), reserve=self.reserve.view(),
+                    auto=self.auto.view(), reserve=self.reserve.view(), many=self.many.view(),
                     saved=dict(address_link=self.private.get('mobile') is not None, cloud=self.cloud_keys(),
                                programs=_kept(self.private.get('programs', {}))),
                     # The start does it alone in a few seconds. Until then there is nothing to report or to press.

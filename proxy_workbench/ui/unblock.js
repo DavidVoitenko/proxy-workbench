@@ -118,7 +118,7 @@
       'unsupported_encryption unsupported_flow unsupported_key_file unsupported_obfs unsupported_pin unsupported_protocol ' +
       'unsupported_security unsupported_tls unsupported_version nothing_supported not_eligible cdn_not_eligible ' +
       'local_key_file local_only key_passphrase_required no_import_form insecure_tls_removed unsupported_reserved',
-    tooMany: 'too_many_files too_many_guests too_many_nodes too_large too_many too_many_subscriptions too_many_domains',
+    tooMany: 'too_many_files too_many_guests too_many_nodes too_many_ports too_large too_many too_many_subscriptions too_many_domains',
     subscription: 'subscription_failed subscription_empty subscription_changed invalid_subscription empty_subscription ' +
       'subscription_inactive fetch_failed source_failed source_timeout source_empty source_invalid',
     insecure: 'https_required insecure_url invalid_url not_encrypted',
@@ -151,7 +151,7 @@
     system: 'system_proxy_failed system_proxy_unavailable system_proxy_changed system_proxy_needs_open_port system_proxy_unsupported ' +
       'authorization_denied recovery_pending write_failed read_failed switch_failed restore_failed settings_changed',
     pac: 'pac_in_use', warp: 'warp_rejected', keysPlain: 'keys_not_encrypted',
-    port: 'port_busy port_unavailable port_in_use port_conflict listener_failed listener_unverified address_in_use',
+    browserMissing: 'browser_missing', port: 'port_busy port_unavailable port_in_use port_conflict listener_failed listener_unverified address_in_use',
     storage: 'storage_failed storage_unavailable store_failed store_locked store_busy file_unwritable wizard_file_damaged ' +
       'wizard_file_newer identity_unavailable ssh_storage telegram_storage_failed private_storage_unavailable unsafe_storage',
     vpnOn: 'vpn_is_on', badAddress: 'address_required public_address_required invalid_price invalid_provider invalid_user',
@@ -5298,11 +5298,12 @@
     el('mine-rows').replaceChildren(new Option(label('mine.all', {count: ownRows.length}), ''), ...ownRows.map(row => new Option(row.proxy, row.id)));
   }
   function useOwnProxies() {
-    const chosen = el('mine-rows').value, ids = (chosen ? [chosen] : ownRows.slice(0, 200).map(row => row.id)).map(String);
+    const chosen = el('mine-rows').value, ids = (chosen ? [chosen] : ownRows.map(row => row.id)).map(String);
     return work('mine-proxy', async () => {
       if (!await needComponent([withSize('mine.use'), useOwnProxies])) return;
       const found = await task('proxies.use', {consent: true, source: 'own', ids});
       if (!found.working) throw fault('no_working_node');
+      notice('mine-proxy', {key: 'proxy.checked', values: {good: found.working, count: found.tested}, tone: 'good'});
       if (await connect({mode: 'all', strategy: 'auto', only: 'own'}, true)) showState();
     });
   }
@@ -6749,8 +6750,9 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     const current = session().current;
     write(el('ip-now'), bypassing() ? label('ip.own') : running() && current ? label('ip.now', {name: quoted(routeName(current))}) : '');
     renderLog();
+    window.renderOwnProxies?.({view, nodes: nodes(), act: task, work, copy, needComponent});
     for (const name of ['main', 'routes', 'keys', 'why', 'desync', 'tg', 'invite', 'tor', 'warp', 'public', 'own', 'phone', 'help', 'ip', 'entry', 'entry-help', 'dns',
-      'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy', 'reserve', 'move', 'undo']) {
+      'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy', 'reserve', 'move', 'undo', 'ports']) {
       el(name + '-message').parentElement.toggleAttribute('data-ob-busy', working.has(name));
     }
   }

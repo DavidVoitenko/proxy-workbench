@@ -439,7 +439,7 @@ class _Gate:
 def save(service, nodes):
     """Save proxies that the person has pasted. A corrected line takes the place of the one that never worked.
 
-    What was set for the old one, its name, the choice and the order of a chain, now means the new one.
+    What was set for the old one, its name, the choice, the order of a chain and its port, now means the new one.
     """
     ids = service.save_nodes(nodes)
     health, seen, place = service.connection.health(), service.private.get('seen', {}), service.network()
@@ -458,6 +458,7 @@ def save(service, nodes):
         options = service.private.get('options', {})
         if old.keys() & set(options.get('chain') or ()):
             service.private.set(options={**options, 'chain': [old.get(ident, ident) for ident in options['chain']]})
+        service.many.ports.follow(old)
     return ids
 
 
