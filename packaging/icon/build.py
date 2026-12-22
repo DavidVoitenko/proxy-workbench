@@ -2,8 +2,8 @@
 
     python packaging/icon/build.py          # on a Mac, with Pillow, NumPy, PyYAML, playwright and Google Chrome
 
-workbench.webp is the icon that the owner chose: a glass sphere with a power symbol, drawn by an image
-generator. Every picture of 64 pixels and more is cut from it. workbench-small.svg is the same sphere
+workbench.webp is the icon itself: a glowing glass sphere with a power symbol. Every picture of
+64 pixels and more is cut from it. workbench-small.svg is the same sphere
 in a few shapes for smaller sizes and for the pages, and workbench-mono.svg has one colour. The
 pictures are kept in Git, so a package build needs none of the tools above. The Android vectors in
 native/android-vpn/res, the menu bar sign in proxy_workbench/desktop_tray.py and the drawings inside
@@ -35,7 +35,7 @@ WINDOWS = (16, 20, 24, 32, 40, 48, 64, 128, 256)
 MACOS = {'16x16': 16, '16x16@2x': 32, '32x32': 32, '32x32@2x': 64, '128x128': 128, '128x128@2x': 256,
          '256x256': 256, '256x256@2x': 512, '512x512': 512, '512x512@2x': 1024}
 EXTENSION = (16, 32, 48, 128)
-#: The power symbol grows and gets thicker as the picture gets smaller, and the light behind it fades.
+#: The power symbol grows and gets thicker as the picture gets smaller, and the lights in the glass fade.
 SMALL = {16: (1.2, 53, .5), 20: (1.2, 50, .55), 24: (1.17, 48, .65), 32: (1.12, 46, .85), 40: (1.08, 45, 1), 48: (1.06, 44, 1)}
 
 
@@ -88,6 +88,7 @@ class Drawings:
         move = 256 * (1 - scale)
         svg = self.svg.replace('stroke-width="42"', f'stroke-width="{weight}" transform="translate({move:.2f} {move:.2f}) scale({scale})"')
         svg = svg.replace('fill="url(#core)"', f'fill="url(#core)" opacity="{light}"')
+        svg = svg.replace('fill="url(#floor)"', f'fill="url(#floor)" opacity="{light * .7 + .3:.2f}"')
         # Chrome can return a frame that it had not finished, so two sizes of one drawing must look the same.
         for _ in range(4):
             image, large = self.shot(svg, size), self.shot(svg, 512)
