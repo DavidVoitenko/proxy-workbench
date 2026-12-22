@@ -647,7 +647,7 @@
     <string name="trouble_no_pair">Пока двойной защиты нет: пара серверов не нашлась. Подключиться через один сервер?</string>
     <string name="trouble_no_pair_closed">Пара серверов сейчас не нашлась. Вы выбрали всегда скрывать адрес, поэтому более слабый способ мы не берём.</string>
     <string name="help_one_server">Подключиться через один сервер</string>
-    <string name="guard_line_bare">Сейчас без сервера</string>
+    <string name="guard_line_bare">Двойной защиты сейчас нет</string>
     <string name="guard_bare_hint">Пара серверов не нашлась, и вы сейчас без сервера. Сайты видят ваш адрес.</string>
     <string name="home_off_visible">VPN сейчас выключен, и сайты видят ваш адрес.</string>
     <string name="site_direct_ask">Для этой проверки телефон откроет сайт напрямую, мимо серверов. Сайт увидит ваш адрес, а провайдер — что это за сайт.</string>

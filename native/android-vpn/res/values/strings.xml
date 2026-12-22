@@ -647,7 +647,7 @@
     <string name="trouble_no_pair">No two servers work together right now. Connect through one server?</string>
     <string name="trouble_no_pair_closed">No two servers work together right now. You have chosen to always hide your address, so we take no weaker way.</string>
     <string name="help_one_server">Connect through one server</string>
-    <string name="guard_line_bare">No server for now</string>
+    <string name="guard_line_bare">No double protection now</string>
     <string name="guard_bare_hint">No two servers were found, and you go on without a server. Sites see your address.</string>
     <string name="home_off_visible">The VPN is off now, and sites see your address.</string>
     <string name="site_direct_ask">For this check the phone opens the site directly, past the servers. The site sees your address, and your provider sees which site it is.</string>

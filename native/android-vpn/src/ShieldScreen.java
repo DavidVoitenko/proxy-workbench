@@ -119,7 +119,12 @@ final class ShieldScreen extends Screen {
         line.setMinHeight(ui.dp(48));
         line.setPadding(ui.dp(14), 0, ui.dp(14), 0);
         line.setCompoundDrawablePadding(ui.dp(8));
-        line.setCompoundDrawablesRelative(ui.icon("shield", 22, single ? ui.warn() : ui.emerald()), null, null, null);
+        android.graphics.drawable.Drawable sign = single ? ui.line("help") : ui.icon("shield", 22, ui.emerald()); // the shield has a tick
+        if (single) {
+            sign.setTint(ui.warn());
+            sign.setBounds(0, 0, ui.dp(22), ui.dp(22));
+        }
+        line.setCompoundDrawablesRelative(sign, null, null, null);
         LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-2, -2);
         place.gravity = Gravity.CENTER_HORIZONTAL;
         place.bottomMargin = ui.dp(4);

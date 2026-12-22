@@ -97,7 +97,7 @@ whether a network opens only approved sites still goes past the servers, see [Pr
 answer counts for that connection, and the main page says **Only one server for now**. If you have turned on **Always
 hide my address**, nobody asks, and a connection that was lost stays closed until a pair is found. When nothing was connected
 before, the VPN is off after a search in vain, and the page says that sites see your address. If you choose **Double** while
-you are connected without a server and no pair is found, that connection goes on, and the main page says **No server for now**.
+you are connected without a server and no pair is found, that connection goes on, and the main page says **No double protection now**.
 
 **Your own server or proxy** is always one of the two while it answers. Two of your own in different countries, networks and
 accounts are tried before free ones. A server that encrypts is the second one, which sites see; a switch under **More
@@ -368,7 +368,7 @@ phone, and every control has a name for TalkBack.
 конца этого подключения, и главная страница говорит **Сейчас только один сервер**. Если включено **Всегда скрывать мой адрес**,
 приложение не спрашивает, и прерванная связь остаётся закрытой, пока пара не найдётся. Если до поиска ничего не было
 подключено, после неудачи VPN выключен, и страница говорит, что сайты видят ваш адрес. Если выбрать **Двойную**, когда вы
-подключены без сервера, и пара не найдётся, это подключение продолжит работать, а главная страница скажет **Сейчас без сервера**.
+подключены без сервера, и пара не найдётся, это подключение продолжит работать, а главная страница скажет **Двойной защиты сейчас нет**.
 
 Свой сервер всегда один из двух, пока он отвечает. Два своих сервера в разных странах, сетях и с разными учётными записями
 приложение пробует раньше бесплатных. Сервер с шифрованием становится вторым, его видят сайты; переключатель в **Подробнее**
