@@ -186,7 +186,7 @@
     <string name="share_change">Изменить</string>
     <string name="share_code">Код со ссылкой на приложение</string>
     <string name="share_file">Отправить файлом</string>
-    <string name="share_hint">Передайте приложение даже без интернета</string>
+    <string name="share_hint">Ссылка на GitHub, код или файл без интернета</string>
     <string name="share_scan">Пусть наведёт камеру телефона</string>
     <string name="share_scan_hint">Нужен интернет на том телефоне</string>
     <string name="share_servers">Отправить серверы</string>

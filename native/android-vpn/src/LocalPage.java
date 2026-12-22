@@ -211,6 +211,7 @@ final class LocalPage implements Closeable {
                 .append("</p><a href=\"").append(item.name).append("\">").append(Lang.t(app ? "page_app_button" : "page_keys_button"))
                 .append(" · ").append(Lang.size(item.size)).append("</a>");
         }
+        text.append("<p>").append(Lang.t("project_source")).append(": ").append(Updates.PROJECT.substring("https://".length())).append("</p>"); // to type later, here is no internet
         return text.append("</html>").toString();
     }
 

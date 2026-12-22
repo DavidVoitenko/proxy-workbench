@@ -186,7 +186,7 @@
     <string name="share_change">Change</string>
     <string name="share_code">Code with a link to the app</string>
     <string name="share_file">Send as a file</string>
-    <string name="share_hint">Hand over the app, even without internet</string>
+    <string name="share_hint">A link to GitHub, a code or a file without internet</string>
     <string name="share_scan">Let them point their phone camera here</string>
     <string name="share_scan_hint">That phone needs internet</string>
     <string name="share_servers">Send the servers</string>

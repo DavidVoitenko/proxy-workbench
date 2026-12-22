@@ -204,6 +204,7 @@ final class HomeScreen extends Screen {
                 LinearLayout site = ui.pane(foot,13,compact ? 68 : 76,() -> app.open(new WhyScreen()));
                 Face.action(ui,site,"link",t("site_title"),false);
             }
+            Invite.below(app,ui,foot,now);
             if (animate) ui.enter(foot,0,false);
             if (changed && active && body.isLaidOut()) app.place(0);
         }

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="project_title">About the project</string>
+    <string name="project_lead">A free VPN with one button and free proxies, open source. Everything works without GitHub too.</string>
+    <string name="project_open">No account needed</string>
+    <string name="project_account">With a GitHub account</string>
+    <string name="project_tell">Tell a friend</string>
+    <string name="project_report">The app fills it in, you send it</string>
+    <string name="project_versions">New versions</string>
+    <string name="project_code">Source code</string>
+    <string name="project_star">Give it a star</string>
+    <string name="project_star_hint">It helps others find the app</string>
+    <string name="project_vote">Suggest or vote</string>
+    <string name="project_vote_hint">Write an idea or support another one</string>
+    <string name="project_words">Improve a translation</string>
+    <string name="project_words_hint">One phrase is enough</string>
+    <string name="project_list">Send a list</string>
+    <string name="project_list_hint">Open proxies or servers</string>
+    <string name="project_bug">Report a problem</string>
+    <string name="project_public">What you do on GitHub is visible to everybody, next to your account name.</string>
+    <string name="project_safer">If that is dangerous where you live, just tell a friend.</string>
+    <string name="project_message">Proxy Workbench: a free VPN with one button and free proxies in one app. For Windows, Mac, Linux and Android, open source. Download: %1$s</string>
+    <string name="project_send">Send the link</string>
+    <string name="project_closed">GitHub does not open?</string>
+    <string name="project_closed_hint">Hand over the app without internet</string>
+    <string name="project_source">New versions and source code are on GitHub</string>
+    <string name="invite_text">Did it help? Star it on GitHub: that is how others find it</string>
+    <string name="invite_public">Stars are public. No account? Tell a friend.</string>
+    <string name="invite_later">Not now</string>
+    <string name="give_title">Hand over the app</string>
+    <string name="give_hint">As a file over Bluetooth, or over your Wi-Fi. No internet needed.</string>
+    <string name="crash_github">Report on GitHub</string>
+    <string name="report_form">Short form on GitHub</string>
+    <string name="report_form_hint">A few choices, nothing to write</string>
+</resources>
