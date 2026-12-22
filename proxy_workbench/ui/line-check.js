@@ -206,9 +206,23 @@
     el('again').hidden = busy;
     write(el('again'), line && !line.code ? label('again') : shell('checkRun'));
     el('stop').hidden = !busy || switching || halted;
+    el('share').hidden = !shareable();
     for (const button of box.querySelectorAll('.ob-check-act')) button.disabled = busy;
     const moved = !busy && line && !line.code && (line.moved || seenFor !== place());
     write(el('note'), switching ? uiLabel('unblock.phase.starting') : failed || (moved ? label('moved') : !busy && !line && exposes() ? label('real') : ''));
+  }
+
+  /**
+   * A result that is worth a picture: of a connection that works well and hides the person. Nothing else gets there,
+   * and the country only when the address of the server was seen to be another one than that of the person.
+   */
+  function shareable() {
+    if (!window.pwbCard || !line || line.running || line.code || line.moved || starting || switching || seenFor !== place() || line.way !== 'server') return null;
+    const {speed, address, leaks} = line;
+    if (speed.state !== 'done' || speed.good === 'slow' || ['leak', 'past'].includes(leaks.verdict)) return null;
+    return {down: speed.down, least: speed.down_least, share: share(speed.down), delay: speed.delay_ms, free: page.state().free,
+      clean: address.state === 'done' && address.verdict === 'clean', hidden: leaks.state === 'done' && leaks.verdict === 'ok',
+      country: leaks.state === 'done' && leaks.rows?.address === 'ok' && address.state === 'done' ? address.country : null};
   }
 
   let job = '';
@@ -295,6 +309,10 @@
   if (box) {
     el('again').addEventListener('click', start);
     el('stop').addEventListener('click', stopLine);
+    el('share').addEventListener('click', () => {
+      const facts = shareable();
+      if (facts) pwbCard.open(() => pwbCard.line(facts));
+    });
     box.addEventListener('click', async event => {
       const act = event.target.closest('.ob-check-act')?.dataset.act;
       if (!act || starting || switching || line?.running) return;

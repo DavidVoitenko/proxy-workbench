@@ -63,6 +63,7 @@
   <script src="/outage-retry.js" defer></script>
   <script src="/renewal-panel.js" defer></script>
   <script src="/purchase-claim.js" defer></script>
+  <script src="/result-card.js" defer></script>
   <script src="/line-check.js" defer></script>
   <script src="/unblock.js" defer></script>
 </head>
@@ -553,6 +554,7 @@
         <p class="ob-check-note" id="ob-check-note" role="status"></p>
         <button type="button" class="ob-quiet" id="ob-check-again" data-i18n="workspace.unblock.check.again">Check again</button>
         <button type="button" class="ob-quiet" id="ob-check-stop" data-i18n="monitor.stop" hidden>Stop</button>
+        <button type="button" class="ob-quiet pic-open" id="ob-check-share" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M8 7l4-4 4 4M6 11H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1"/></svg><span><span data-i18n="card.share">Share the result</span><small data-i18n="card.showsVpn">The picture shows that you use a VPN</small></span></button>
         <p class="hint" data-i18n="workspace.unblock.check.cost">One check loads up to 25 MB.</p>
         <details class="ob-check-who">
           <summary data-i18n="workspace.unblock.check.who">Who is asked</summary>
@@ -1292,6 +1294,7 @@
           </div>
         </form>
         <p id="quick-status" class="hint" role="status" aria-atomic="true" tabindex="-1"></p>
+        <button type="button" class="pic-open" id="pic-found" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M8 7l4-4 4 4M6 11H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1"/></svg><span><span data-i18n="card.share">Share the result</span><small data-i18n="card.showsProxies">The picture shows that you use proxies</small></span></button>
         <div id="quick-output" hidden>
           <textarea id="quick-list" rows="5" readonly spellcheck="false" aria-labelledby="quick-status"></textarea>
           <div class="button-row">
@@ -5051,6 +5054,34 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
     <h2 id="recent-errors-title" data-i18n="workspace.helpErrors.title">Error details</h2>
   </dialog>
   <!-- Definitions only. app.js binds the controls when deferred scripts run. -->
+  <!-- A result as a picture: ui/result-card.js draws it here and sends it nowhere. -->
+  <dialog id="pic-dialog" aria-labelledby="pic-title">
+    <div class="pic-head">
+      <h2 id="pic-title" data-i18n="card.share">Share the result</h2>
+      <button type="button" class="pic-close" id="pic-close" aria-label="Close" data-i18n-aria-label="common.close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="pic-body">
+      <div class="pic-show">
+        <div class="pic-stage" id="pic-stage"><canvas id="pic-picture" width="1080" height="1080" role="img" aria-labelledby="pic-title" aria-describedby="pic-text"></canvas></div>
+        <div class="pic-shape" role="group" aria-label="Shape of the picture" data-i18n-aria-label="card.shape">
+          <button type="button" data-shape="square" aria-pressed="true"><span data-i18n="card.square">Square</span> <small>1080 × 1080</small></button>
+          <button type="button" data-shape="wide" aria-pressed="false"><span data-i18n="card.wide">Wide</span> <small>1200 × 630</small></button>
+        </div>
+      </div>
+      <div class="pic-side">
+        <p class="pic-safe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span id="pic-safe"></span></p>
+        <label class="pic-country" id="pic-country-row" hidden><input type="checkbox" id="pic-country" checked><span data-i18n="card.country">Show the country of the server</span></label>
+        <button type="button" id="pic-copy" data-i18n="card.copy" disabled>Copy the picture</button>
+        <div class="pic-more">
+          <button type="button" id="pic-save" data-i18n="card.save" disabled>Save</button>
+          <button type="button" id="pic-send" data-i18n="card.send" disabled hidden>Send to…</button>
+        </div>
+        <label class="pic-words"><span data-i18n="card.words">Text for the message</span><textarea id="pic-text" rows="5" spellcheck="false"></textarea></label>
+        <button type="button" id="pic-copy-text" data-i18n="card.copyText">Copy the text</button>
+        <p class="pic-note" data-i18n="card.note">The picture was drawn on your computer and has not been sent anywhere. It does not show your address, provider or city.</p>
+      </div>
+    </div>
+  </dialog>
   <script src="/api-keys.js"></script>
   <script src="/country-combobox.js"></script>
   <script src="/desktop-status.js"></script>
