@@ -811,6 +811,8 @@ class Push(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(antidetect_push._base(SERVICES['octo'], 'app.octobrowser-mirror1.com'),
                          'https://app.octobrowser-mirror1.com')
         self.assertEqual(antidetect_push._base(SERVICES['undetectable'], '[::1]:25326'), 'http://[::1]:25326')
+        # The window of the browser shows only the number of its port.
+        self.assertEqual(antidetect_push._base(SERVICES['adspower'], ' 50326'), 'http://127.0.0.1:50326')
         browser = self.browser('octo')
         options = dict(address=browser.port)
         await self.refused('key_required', preview([SOCKS], 'octo', **options))

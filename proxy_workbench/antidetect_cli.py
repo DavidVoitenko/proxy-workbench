@@ -110,6 +110,14 @@ REASONS = {
     'exists': ('уже есть в браузере', 'already in the browser'),
     'password_hidden': ('уже есть в браузере, но сервис не показывает пароль: он может быть другим',
                         'already in the browser, but the service hides its password: it may differ'),
+    'profile_unavailable': ('браузер не нашёл этот профиль', 'the browser did not find this profile'),
+    'profile_has_proxy': ('у профиля уже есть прокси', 'the profile already has a proxy'),
+    'timeout': ('браузер не ответил вовремя', 'the browser did not answer in time'),
+    'connection_lost': ('связь с браузером прервалась', 'the connection to the browser was lost'),
+    'rate_limited': ('браузер просит подождать, повторите позже', 'the browser asks to wait, try again later'),
+    'rejected': ('браузер отклонил запрос', 'the browser refused the request'),
+    'service_error': ('ошибка на стороне браузера', 'an error on the side of the browser'),
+    'bad_response': ('непонятный ответ браузера', 'an unclear answer from the browser'),
 }
 ERRORS = {
     'data_required': ('Для --results и --groups укажите --data.', '--results and --groups need --data.'),
@@ -193,21 +201,22 @@ def _send(args):
         for item in found['profiles']:
             if item['action'] == 'skip':
                 print(tr(f'Профиль {item["profile"]} пропущен: ', f'Profile {item["profile"]} skipped: ')
-                      + str(item['reason']), file=sys.stderr)
+                      + _say(REASONS, item['reason']), file=sys.stderr)
         print(tr(f'Будет создано записей: {found["create"]}, назначено профилям: {found["assign"]}.',
                  f'Records to create: {found["create"]}, profiles to fill: {found["assign"]}.'))
         if found['cloud']:
             print(tr('Прокси и их пароли сохранятся на сервере этого браузера.',
                      'The proxies and their passwords will be stored on the server of this browser.'))
-        print(tr('Чтобы выполнить, повторите команду с', 'To carry it out, repeat the command with'),
-              f'--confirm {found["confirm"]}')
+        if found['create'] or found['assign']:
+            print(tr('Чтобы выполнить, повторите команду с', 'To carry it out, repeat the command with'),
+                  f'--confirm {found["confirm"]}')
         return 0
     done = asyncio.run(antidetect_push.push(rows, args.browser, confirm=args.confirm, **options)).public()
     bad = 0
     for item in [*done['items'], *done['profiles']]:
         if item['status'] in ('failed', 'unknown', 'not_sent'):
             bad += 1
-            print(tr(f'Строка {item["index"] + 1}: ', f'Row {item["index"] + 1}: ') + f'{item["status"]}, {item["reason"]}',
+            print(tr(f'Строка {item["index"] + 1}: ', f'Row {item["index"] + 1}: ') + _say(REASONS, item['reason'] or item['status']),
                   file=sys.stderr)
     print(tr(f'Создано записей: {done["created"]}, назначено профилям: {done["assigned"]}.',
              f'Records created: {done["created"]}, profiles filled: {done["assigned"]}.'))
@@ -222,5 +231,5 @@ def main(argv=None):
             return _browsers() or 0
         return (_file if args.action == 'file' else _send)(args)
     except UnblockError as error:
-        print(tr('Ошибка:', 'Error:'), _say(ERRORS, error.code), file=sys.stderr)
+        print(tr('Ошибка:', 'Error:'), _say(REASONS | ERRORS, error.code), file=sys.stderr)
         return 2

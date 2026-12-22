@@ -1060,6 +1060,16 @@ class ToolTests(Case):
             self.assertEqual([(reply['added'], reply['duplicates']) for reply in (take(), take())], [(1, 0), (0, 1)])
         self.assertNotIn(PASSWORD, json.dumps(self.ok('state')))
 
+    def test_a_first_try_without_anything_is_explained_in_the_terminal(self):
+        from proxy_workbench.unblock.service_texts import TEXT
+        self.ok('add', text=link('One'))
+        replies = [self.job('psiphon.start'), self.job('address.change'), self.act('volunteer.preview'),
+                   self.job('turn.start', id=self.ident('One'), url='turn:192.0.2.1:3478'),
+                   self.act('cloud.preview', provider='hetzner', server='1'), self.act('desync.start', strategy='none'),
+                   self.act('handoff.codes', ids=[]),
+                   self.act('tunnel.server_plan', domain='t.example.org', address='127.0.0.1')]
+        self.assertEqual([reply['code'] for reply in replies if reply['code'] not in TEXT], [])
+
     def test_a_running_tor_does_not_spoil_the_keys_for_somebody_else(self):
         """It is a working key in the list, but its address means this computer."""
         self.ok('add', text=link('One') + '\nsocks5://127.0.0.1:9050#Tor')

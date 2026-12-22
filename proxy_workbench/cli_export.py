@@ -95,13 +95,17 @@ def prepare_export(p, args, *, countries, country_exclude, country_basis, countr
     return export_now
 
 
-def print_export_summary(report):
+def print_export_summary(report, command=None):
     from .proxytool import tr
 
     print(tr(f'Проверено {report["checked"]}/{report["scope_candidates"]}; '
              f'подходят {report["passed"]}; сохранено {report["exported"]}',
              f'Checked {report["checked"]}/{report["scope_candidates"]}; '
              f'matching {report["passed"]}; saved {report["exported"]}'), flush=True)
+    if command == 'scan' and not report['scope_candidates']:
+        print(tr('Проверять нечего: scan берёт адреса, собранные раньше. Свой список проверит команда run --no-sources --input ФАЙЛ.',
+                 'Nothing to check: scan takes the addresses collected earlier. To check your own list, use run --no-sources --input FILE.'),
+              file=sys.stderr, flush=True)
 
 
 def print_proxies(args, countries):
