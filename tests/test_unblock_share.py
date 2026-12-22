@@ -1027,7 +1027,8 @@ class PageTests(unittest.TestCase):
         self.assertEqual(['', '/'], out['replaced'][1:])            # the code leaves the address bar
         self.assertEqual({'https://apps.apple.com/x', 'happ://add/x'}, set(out['hrefs']))
         self.assertIn('vless://a\nvless://b', out['texts'])
-        for text in (words['install'], words['add'], words['copy'], words['connect'], words['keep'], words['done']):
+        for text in (words['install'], words['add'], words['confirm'], words['copy'], words['connect'], words['keep'],
+                     words['done']):
             self.assertIn(text.replace('{app}', 'Happ'), out['texts'])
         self.assertNotIn(words['strangers'], out['texts'])
         self.assertEqual(2, out['main'])                            # one large button per step

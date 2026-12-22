@@ -444,7 +444,10 @@ class SharePage:
             item = export.client
             result.update(client=item.name, links=list(export.links), install=[list(row) for row in item.install])
             if self._feed is not None:
-                result['deeplink'] = dict(url=share.deeplink(item.id, self._feed, self._title), systems=None)
+                url = share.deeplink(item.id, self._feed, self._title)
+                if item.id == 'karing':
+                    url += '&update-interval=1'     # hours; without it 12, whatever the answer says (scheme_handler.dart)
+                result['deeplink'] = dict(url=url, systems=None)
             elif export.deeplink:
                 result['deeplink'] = dict(url=export.deeplink, systems=item.direct_systems)
             elif self._settings is not None and item.subscribe:
@@ -665,7 +668,7 @@ async function post(path, body) {
 function ways(data, words) {
   const found = [];
   if (data.deeplink && (!data.deeplink.systems || data.deeplink.systems.includes(system)))
-    found.push([link(words(say.add), data.deeplink.url)]);
+    found.push([link(words(say.add), data.deeplink.url), element('p', words(say.confirm))]);
   if (data.links.length) {
     const keys = area(data.links.join('\n'));
     found.push([button(say.copy, async () => status(await copy(keys) ? words(say.copied) : say.manual)), keys]);

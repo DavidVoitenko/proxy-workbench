@@ -35,7 +35,7 @@ MINUTES, LONGEST = 120, 720
 GONE = 90                               # seconds without a connection or without our address, then it ends
 _HEAD, _WAIT, _IDLE, _PLACES = 32 << 10, 15, 600, 256
 #: Without a server for every site some names are looked up here and opened from here. Then only the ports of
-#: sites and of Telegram are lent, so that a name which leads back to this computer finds none of its services.
+#: sites and of Telegram are lent, so that a name which leads back to this computer finds hardly any service of it.
 _PORTS = frozenset({80, 443, 5222})
 _HOP = frozenset({'connection', 'proxy-connection', 'proxy-authorization', 'keep-alive', 'te', 'trailer', 'upgrade'})
 
@@ -150,7 +150,7 @@ def _same(one, other):
 class Feed(_Port):
     """One address with public servers for the applications of the home network.
 
-    `make(client)` returns a `share.Export` and may block. When it raises there is nothing new, and the
+    `make(client, group)` returns a `share.Export` and may block. When it raises there is nothing new, and the
     application keeps the list that it has: so the list also lives on when this computer is off.
     """
 
@@ -163,8 +163,9 @@ class Feed(_Port):
         self._make, self._title, self._clock = make, title, clock
         self.asked, self.asked_at, self.count = 0, None, 0
 
-    def url(self, client):
-        return f'{self.address}/{self.token}/{share.client(client).id}'
+    def url(self, client, group='strangers'):
+        """Several phones may ask for different groups, so the address says which."""
+        return f'{self.address}/{self.token}/{share.client(client).id}.{group}'
 
     def view(self):
         return dict(running=self.open, asked=self.asked, asked_at=self.asked_at, count=self.count)
@@ -172,11 +173,12 @@ class Feed(_Port):
     async def _serve(self, reader, writer, peer):
         method, target, headers = await self._request(reader)
         self._ours(method, headers)
-        _, token, client, *rest = [*target.split('/'), '', '']
+        _, token, name, *rest = [*target.split('/'), '', '']
+        client, _, group = name.partition('.')
         if not _same(token, self.token) or client not in share.CLIENTS or any(rest):
             raise _Refused(404)
         try:
-            export = await asyncio.to_thread(self._make, client)
+            export = await asyncio.to_thread(self._make, client, group)
             file = export.subscription()
         except UnblockError:
             raise _Refused(503) from None
@@ -196,6 +198,8 @@ def lent(host, port, everything=True):
     if type(host) is not str or not 0 < port < 65536 or not everything and port not in _PORTS:
         return False
     host = host.rstrip('.').lower()
+    if '%' in host:                     # the zone of an IPv6 address may hold any text, a new line too
+        return False
     with suppress(ValueError):
         address = ipaddress.ip_address(host.strip('[]'))
         address = getattr(address, 'ipv4_mapped', None) or address
@@ -263,9 +267,17 @@ class WifiProxy(_Port):
         return dict(running=self.open, state=self.state, seconds=left, device=self.device)
 
     def pac(self):
-        """What goes through the computer. When it does not answer, the phone goes directly and is not cut off."""
+        """What goes through the computer. When the port is closed, the phone goes directly and is not cut off.
+
+        A computer that is switched off does not even refuse. Apple's network code then waits: 20 seconds for this
+        file, more than a minute for a connection (URLSession, 2026-12-22). So the page asks to turn the setting off.
+
+        `captive.apple.com` tells the iPhone whether this Wi-Fi has internet (Apple 101555). It asks without
+        encryption, which a stranger's server may not carry, and the phone would then leave the Wi-Fi.
+        """
         return ('function FindProxyForURL(url, host) {\n'
                 "  if (isPlainHostName(host) || /\\.(local|lan|home\\.arpa)$/i.test(host) || host.indexOf(':') >= 0 ||\n"
+                "      host === 'captive.apple.com' ||\n"
                 '      /^(10|127|169\\.254|192\\.168|172\\.(1[6-9]|2[0-9]|3[01]))\\.[0-9.]+$/.test(host)) return "DIRECT";\n'
                 f'  return "PROXY {self.host}:{self.port}; DIRECT";\n}}\n').encode()
 
@@ -295,13 +307,18 @@ class WifiProxy(_Port):
         self._ours(method, headers)
         _, token, rest = [*target.split('/', 2), ''][:3]
         name, _, suffix = token.partition('.')
+        status, policy = 200, share_page._POLICY
         if target in ('/page.css', '/wifi.js'):
             mime, body = _ASSETS[target]
         elif not rest and _same(name, self.token) and suffix in ('', 'json', 'pac'):
             if self.device is None and not suffix and method == 'GET':
                 self.device, self.state = peer, 'opened'
             if peer != self.device:         # the phone of somebody else gets an explanation, not the address
-                raise _Refused(403)
+                if suffix:
+                    raise _Refused(403)
+                status = 403
+            else:
+                policy = policy.replace("connect-src 'self'", f"connect-src 'self' http://{self._check}")
             mime, body = {
                 '': ('text/html; charset=utf-8', _PAGE), 'pac': ('application/x-ns-proxy-autoconfig', self.pac()),
                 'json': ('application/json', json.dumps(dict(
@@ -309,9 +326,7 @@ class WifiProxy(_Port):
                     telegram=f'tg://socks?server={self.host}&port={self.port}')).encode())}[suffix]
         else:
             raise _Refused(404)
-        writer.write(_answer(200, body if method == 'GET' else b'', mime, (
-            ('Content-Security-Policy', share_page._POLICY.replace("connect-src 'self'",
-                                                                   f"connect-src 'self' http://{self._check}")),)))
+        writer.write(_answer(status, body if method == 'GET' else b'', mime, (('Content-Security-Policy', policy),)))
         await writer.drain()
 
     def _place(self, url):
@@ -492,8 +507,17 @@ function show(data) {
     element('p', say.w_telegram_note), element('p', say.w_end));
 }
 
-fetch(location.pathname + '.json', {cache: 'no-store'}).then(answer => answer.json()).then(show,
-  () => status(say.failed));
+async function receive() {
+  try {
+    const answer = await fetch(location.pathname + '.json', {cache: 'no-store'});
+    if (answer.status === 403) status(say.already_used);
+    else show(await answer.json());
+  } catch (error) {
+    status(say.failed);
+  }
+}
+
+receive();
 """
 
 _ASSETS = {

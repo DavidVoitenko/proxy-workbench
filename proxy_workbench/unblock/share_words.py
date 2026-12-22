@@ -4,7 +4,7 @@
 """
 
 _KEYS = ('ask send wait ready expired wrong_code too_many_attempts already_used failed install add copy copied file manual '
-         'done closed keep connect strangers updates open_file profile_get profile_set profile_note other '
+         'done closed keep confirm connect strangers updates open_file profile_get profile_set profile_note other '
          'w_title w_copy_step w_copy w_copied w_set w_check_step w_check w_ok w_no w_limits w_telegram w_telegram_note '
          'w_end').split()
 
@@ -17,6 +17,7 @@ _TEXTS = dict(
         'Install {app}', 'Add to {app}', 'Copy the keys', 'Copied. Open {app} and paste from the clipboard.', 'Download',
         'Select the text and copy it yourself.', 'Finish', 'Finished. The page is closed.',
         'The keys open your access. Do not send a screenshot of this page to anyone.',
+        'If {app} opens a window with the new entry, save it: the tick or the button at the top.',
         'Turn the connection on in {app}. The phone asks about a VPN configuration: tap Allow.',
         'These servers belong to strangers. They see which sites you open. Do not enter bank passwords through them.',
         'The list renews itself while the computer is on and the phone is in this Wi-Fi. If {app} asks about the local '
@@ -31,7 +32,8 @@ _TEXTS = dict(
         'Not yet. Check the address in the Wi-Fi settings and try again.',
         'Calls, games, mail and some messengers go past the computer. On mobile data this setting does nothing.',
         'Connect Telegram', 'Telegram needs its own setting. If it asks about the local network, tap Allow.',
-        'When you are done, choose Off in the same place. When the computer is off, the phone uses its usual internet.'),
+        'When you are done, choose Off in the same place. Otherwise sites open very slowly or not at all while the '
+        'computer is off.'),
     ru=('Введите код с компьютера', 'Получить', 'Секунду…', 'Получено.',
         'Время вышло. Создайте новый код на компьютере.', 'Код не подошёл. Попробуйте ещё раз.',
         'Слишком много неверных кодов. Создайте новую страницу на компьютере.',
@@ -41,9 +43,11 @@ _TEXTS = dict(
         'Скопировано. Откройте {app} и вставьте из буфера обмена.', 'Скачать',
         'Выделите текст и скопируйте его вручную.', 'Готово', 'Готово. Страница закрыта.',
         'Ключи открывают ваш доступ. Никому не отправляйте снимок этой страницы.',
+        'Если {app} откроет окно с новой записью, сохраните её: галочка или кнопка вверху.',
         'Включите соединение в {app}. Телефон спросит о конфигурации VPN: нажмите «Разрешить».',
         'Это серверы незнакомых людей. Им видно, какие сайты вы открываете. Не вводите через них пароли от банка.',
-        'Список обновляется сам, пока компьютер включён, а телефон в этой сети Wi-Fi. Если {app} спросит о локальной сети, '
+        'Список обновляется сам, пока компьютер включён, а телефон в этой сети Wi-Fi. Если {app} спросит о локальной '
+        'сети, '
         'нажмите «Разрешить».',
         'Откройте скачанный файл и выберите {app}.', 'Скачать настройку',
         'Откройте «Настройки», вверху нажмите «Профиль загружен», затем «Установить». На это есть 8 минут.',
@@ -55,7 +59,8 @@ _TEXTS = dict(
         'Пока нет. Проверьте адрес в настройках Wi-Fi и попробуйте снова.',
         'Звонки, игры, почта и часть мессенджеров идут мимо компьютера. В мобильной сети эта настройка не действует.',
         'Подключить Telegram', 'Telegram нужна своя настройка. Если он спросит о локальной сети, нажмите «Разрешить».',
-        'Когда закончите, выберите там же «Выкл.». Если компьютер выключен, телефон пользуется обычным интернетом.'),
+        'Когда закончите, выберите там же «Выкл.». Иначе при выключенном компьютере сайты будут открываться очень '
+        'медленно или не откроются.'),
     uk=('Введіть код із комп’ютера', 'Отримати', 'Секунду…', 'Отримано.',
         'Час вийшов. Створіть новий код на комп’ютері.', 'Код не підійшов. Спробуйте ще раз.',
         'Забагато неправильних кодів. Створіть нову сторінку на комп’ютері.',
@@ -64,6 +69,7 @@ _TEXTS = dict(
         'Установити {app}', 'Додати в {app}', 'Скопіювати ключі', 'Скопійовано. Відкрийте {app} і вставте з буфера обміну.',
         'Завантажити', 'Виділіть текст і скопіюйте його вручну.', 'Готово', 'Готово. Сторінку закрито.',
         'Ключі відкривають ваш доступ. Нікому не надсилайте знімок цієї сторінки.',
+        'Якщо {app} відкриє вікно з новим записом, збережіть його: галочка або кнопка вгорі.',
         'Увімкніть з’єднання в {app}. Телефон запитає про конфігурацію VPN: дозвольте.',
         'Це сервери незнайомих людей. Їм видно, які сайти ви відкриваєте. Не вводьте через них паролі від банку.',
         'Список оновлюється сам, поки комп’ютер увімкнено, а телефон у цій мережі Wi-Fi. Якщо {app} запитає про локальну '
@@ -78,7 +84,8 @@ _TEXTS = dict(
         'Поки ні. Перевірте адресу в параметрах Wi-Fi і спробуйте знову.',
         'Дзвінки, ігри, пошта та частина месенджерів ідуть повз комп’ютер. У мобільній мережі це не діє.',
         'Підключити Telegram', 'Telegram потребує власного налаштування. Якщо він запитає про локальну мережу, дозвольте.',
-        'Коли закінчите, вимкніть проксі там само. Якщо комп’ютер вимкнено, телефон користується звичайним інтернетом.'),
+        'Коли закінчите, вимкніть проксі там само. Інакше з вимкненим комп’ютером сайти відкриватимуться дуже '
+        'повільно або не відкриються.'),
     de=('Code vom Computer eingeben', 'Empfangen', 'Einen Moment…', 'Empfangen.',
         'Die Zeit ist um. Erstellen Sie am Computer einen neuen Code.', 'Falscher Code. Versuchen Sie es noch einmal.',
         'Zu viele falsche Codes. Erstellen Sie am Computer eine neue Seite.',
@@ -88,22 +95,28 @@ _TEXTS = dict(
         'Kopiert. Öffnen Sie {app} und fügen Sie aus der Zwischenablage ein.', 'Laden',
         'Markieren Sie den Text und kopieren Sie ihn selbst.', 'Fertig', 'Fertig. Die Seite ist geschlossen.',
         'Die Schlüssel öffnen Ihren Zugang. Schicken Sie niemandem ein Bild dieser Seite.',
-        'Schalten Sie die Verbindung in {app} ein. Das Handy fragt nach einer VPN-Konfiguration: Tippen Sie auf „Erlauben“.',
+        'Öffnet {app} ein Fenster mit dem neuen Eintrag, sichern Sie ihn: das Häkchen oder der Knopf oben.',
+        'Schalten Sie die Verbindung in {app} ein. Das Handy fragt nach einer VPN-Konfiguration: Tippen Sie auf '
+        '„Erlauben“.',
         'Diese Server gehören Fremden. Sie sehen, welche Seiten Sie öffnen. Geben Sie darüber keine Bankpasswörter ein.',
-        'Die Liste erneuert sich, solange der Computer an ist und das Handy in diesem WLAN ist. Fragt {app} nach dem lokalen '
+        'Die Liste erneuert sich, solange der Computer an ist und das Handy in diesem WLAN ist. Fragt {app} nach dem '
+        'lokalen '
         'Netzwerk, tippen Sie auf „Erlauben“.',
         'Öffnen Sie die geladene Datei und wählen Sie {app}.', 'Einstellung laden',
-        'Öffnen Sie „Einstellungen“, tippen Sie oben auf „Profil geladen“ und dann auf „Installieren“. Sie haben 8 Minuten.',
+        'Öffnen Sie „Einstellungen“, tippen Sie oben auf „Profil geladen“ und dann auf „Installieren“. Sie haben 8 '
+        'Minuten.',
         'Das verbirgt nur die Namen der Seiten vor dem Netz. Es ist kein VPN.', 'Wenn der Knopf nichts tut',
         'Internet über den Computer', 'Kopieren Sie die Adresse.', 'Adresse kopieren', 'Kopiert.',
-        'Öffnen Sie „Einstellungen“, dann „WLAN“. Tippen Sie auf das „i“ neben Ihrem Netz. Ganz unten: „Proxy konfigurieren“, '
+        'Öffnen Sie „Einstellungen“, dann „WLAN“. Tippen Sie auf das „i“ neben Ihrem Netz. Ganz unten: „Proxy '
+        'konfigurieren“, '
         '„Automatisch“. Fügen Sie die Adresse bei URL ein und sichern Sie.',
         'Kommen Sie zurück und prüfen Sie.', 'Prüfen', 'Es geht. Safari und die meisten Apps laufen über den Computer.',
         'Noch nicht. Prüfen Sie die Adresse in den WLAN-Einstellungen und versuchen Sie es noch einmal.',
         'Anrufe, Spiele, E-Mail und manche Messenger gehen am Computer vorbei. Im Mobilfunk wirkt die Einstellung nicht.',
         'Telegram verbinden', 'Telegram braucht eine eigene Einstellung. Fragt es nach dem lokalen Netzwerk, tippen Sie auf '
         '„Erlauben“.',
-        'Wenn Sie fertig sind, wählen Sie dort „Aus“. Ist der Computer aus, nutzt das Handy sein normales Internet.'),
+        'Wenn Sie fertig sind, wählen Sie dort „Aus“. Sonst öffnen Websites bei ausgeschaltetem Computer sehr langsam '
+        'oder gar nicht.'),
     es=('Escriba el código del ordenador', 'Recibir', 'Un momento…', 'Recibido.',
         'Se acabó el tiempo. Cree un código nuevo en el ordenador.', 'Código incorrecto. Inténtelo otra vez.',
         'Demasiados códigos incorrectos. Cree una página nueva en el ordenador.',
@@ -112,9 +125,11 @@ _TEXTS = dict(
         'Instalar {app}', 'Añadir a {app}', 'Copiar las claves', 'Copiado. Abra {app} y pegue desde el portapapeles.',
         'Descargar', 'Seleccione el texto y cópielo usted.', 'Terminar', 'Listo. La página está cerrada.',
         'Las claves abren su acceso. No envíe a nadie una captura de esta página.',
+        'Si {app} abre una ventana con la nueva entrada, guárdela: la marca o el botón de arriba.',
         'Active la conexión en {app}. El teléfono pregunta por una configuración VPN: toque Permitir.',
         'Estos servidores son de desconocidos. Ven qué sitios abre. No escriba contraseñas del banco a través de ellos.',
-        'La lista se renueva sola mientras el ordenador está encendido y el teléfono está en esta Wi-Fi. Si {app} pregunta por '
+        'La lista se renueva sola mientras el ordenador está encendido y el teléfono está en esta Wi-Fi. Si {app} '
+        'pregunta por '
         'la red local, toque Permitir.',
         'Abra el archivo descargado y elija {app}.', 'Descargar el ajuste',
         'Abra Ajustes, toque arriba «Perfil descargado» y luego Instalar. Tiene 8 minutos.',
@@ -126,7 +141,8 @@ _TEXTS = dict(
         'Todavía no. Revise la dirección en los ajustes de Wi-Fi e inténtelo otra vez.',
         'Las llamadas, los juegos, el correo y algunos mensajeros no pasan por el ordenador. Con datos móviles no actúa.',
         'Conectar Telegram', 'Telegram necesita su propio ajuste. Si pregunta por la red local, toque Permitir.',
-        'Al terminar, elija allí mismo «No». Si el ordenador está apagado, el teléfono usa su internet normal.'),
+        'Al terminar, elija allí mismo «No». Si no, con el ordenador apagado los sitios se abrirán muy despacio o no '
+        'se abrirán.'),
     fr=('Entrez le code affiché sur l’ordinateur', 'Recevoir', 'Un instant…', 'Reçu.',
         'Le temps est écoulé. Créez un nouveau code sur l’ordinateur.', 'Code incorrect. Réessayez.',
         'Trop de codes incorrects. Créez une nouvelle page sur l’ordinateur.',
@@ -135,23 +151,29 @@ _TEXTS = dict(
         'Installer {app}', 'Ajouter à {app}', 'Copier les clés', 'Copié. Ouvrez {app} et collez depuis le presse-papiers.',
         'Télécharger', 'Sélectionnez le texte et copiez-le vous-même.', 'Terminer', 'Terminé. La page est fermée.',
         'Les clés ouvrent votre accès. N’envoyez à personne une capture de cette page.',
+        'Si {app} ouvre une fenêtre avec la nouvelle entrée, enregistrez-la : la coche ou le bouton en haut.',
         'Activez la connexion dans {app}. Le téléphone demande une configuration VPN : touchez Autoriser.',
-        'Ces serveurs appartiennent à des inconnus. Ils voient les sites que vous ouvrez. N’y saisissez pas de mot de passe '
+        'Ces serveurs appartiennent à des inconnus. Ils voient les sites que vous ouvrez. N’y saisissez pas de mot de '
+        'passe '
         'bancaire.',
-        'La liste se renouvelle tant que l’ordinateur est allumé et le téléphone sur ce Wi-Fi. Si {app} demande l’accès au '
+        'La liste se renouvelle tant que l’ordinateur est allumé et le téléphone sur ce Wi-Fi. Si {app} demande '
+        'l’accès au '
         'réseau local, touchez Autoriser.',
         'Ouvrez le fichier téléchargé et choisissez {app}.', 'Télécharger le réglage',
         'Ouvrez Réglages, touchez « Profil téléchargé » en haut, puis Installer. Vous avez 8 minutes.',
         'Cela cache seulement les noms des sites au réseau. Ce n’est pas un VPN.', 'Si le bouton ne fait rien',
         'Internet par l’ordinateur', 'Copiez l’adresse.', 'Copier l’adresse', 'Copié.',
-        'Ouvrez Réglages, puis Wi-Fi. Touchez le « i » à côté de votre réseau. Tout en bas : Configurer le proxy, Automatique. '
+        'Ouvrez Réglages, puis Wi-Fi. Touchez le « i » à côté de votre réseau. Tout en bas : Configurer le proxy, '
+        'Automatique. '
         'Collez l’adresse dans URL et enregistrez.',
         'Revenez ici et vérifiez.', 'Vérifier', 'Cela marche. Safari et la plupart des apps passent par l’ordinateur.',
         'Pas encore. Vérifiez l’adresse dans les réglages Wi-Fi et réessayez.',
-        'Les appels, les jeux, le courrier et certaines messageries ne passent pas par l’ordinateur. Sans effet en données '
+        'Les appels, les jeux, le courrier et certaines messageries ne passent pas par l’ordinateur. Sans effet en '
+        'données '
         'mobiles.',
         'Connecter Telegram', 'Telegram a besoin de son propre réglage. S’il demande le réseau local, touchez Autoriser.',
-        'À la fin, choisissez Désactivé au même endroit. Ordinateur éteint, le téléphone utilise son internet habituel.'),
+        'À la fin, choisissez Désactivé au même endroit. Sinon, ordinateur éteint, les sites s’ouvrent très lentement '
+        'ou pas du tout.'),
     it=('Inserisca il codice del computer', 'Ricevi', 'Un momento…', 'Ricevuto.',
         'Il tempo è scaduto. Crei un nuovo codice sul computer.', 'Codice sbagliato. Riprovi.',
         'Troppi codici sbagliati. Crei una nuova pagina sul computer.',
@@ -160,21 +182,25 @@ _TEXTS = dict(
         'Installa {app}', 'Aggiungi a {app}', 'Copia le chiavi', 'Copiato. Apra {app} e incolli dagli appunti.', 'Scarica',
         'Selezioni il testo e lo copi.', 'Fine', 'Fatto. La pagina è chiusa.',
         'Le chiavi aprono il suo accesso. Non mandi a nessuno una foto di questa pagina.',
+        'Se {app} apre una finestra con la nuova voce, la salvi: il segno di spunta o il pulsante in alto.',
         'Attivi la connessione in {app}. Il telefono chiede di una configurazione VPN: tocchi Consenti.',
         'Questi server sono di sconosciuti. Vedono quali siti apre. Non inserisca password della banca.',
-        'L’elenco si rinnova da solo finché il computer è acceso e il telefono è in questa rete Wi-Fi. Se {app} chiede della '
+        'L’elenco si rinnova da solo finché il computer è acceso e il telefono è in questa rete Wi-Fi. Se {app} '
+        'chiede della '
         'rete locale, tocchi Consenti.',
         'Apra il file scaricato e scelga {app}.', 'Scarica l’impostazione',
         'Apra Impostazioni, tocchi in alto «Profilo scaricato», poi Installa. Ha 8 minuti.',
         'Nasconde alla rete solo i nomi dei siti. Non è una VPN.', 'Se il pulsante non fa nulla',
         'Internet tramite il computer', 'Copi l’indirizzo.', 'Copia l’indirizzo', 'Copiato.',
-        'Apra Impostazioni, poi Wi-Fi. Tocchi la «i» accanto alla sua rete. In fondo: Configura proxy, Automatico. Incolli '
+        'Apra Impostazioni, poi Wi-Fi. Tocchi la «i» accanto alla sua rete. In fondo: Configura proxy, Automatico. '
+        'Incolli '
         'l’indirizzo in URL e salvi.',
         'Torni qui e controlli.', 'Controlla', 'Funziona. Safari e quasi tutte le app passano dal computer.',
         'Non ancora. Controlli l’indirizzo nelle impostazioni Wi-Fi e riprovi.',
         'Chiamate, giochi, posta e alcune chat non passano dal computer. Con i dati mobili non ha effetto.',
         'Collega Telegram', 'Telegram ha bisogno di una sua impostazione. Se chiede della rete locale, tocchi Consenti.',
-        'Alla fine scelga No nello stesso posto. A computer spento il telefono usa il suo internet normale.'),
+        'Alla fine scelga No nello stesso posto. Altrimenti, a computer spento, i siti si aprono molto lentamente o '
+        'per niente.'),
     pt=('Digite o código do computador', 'Receber', 'Um momento…', 'Recebido.',
         'O tempo acabou. Crie um novo código no computador.', 'Código errado. Tente de novo.',
         'Muitos códigos errados. Crie uma nova página no computador.',
@@ -183,21 +209,25 @@ _TEXTS = dict(
         'Instalar {app}', 'Adicionar ao {app}', 'Copiar as chaves', 'Copiado. Abra o {app} e cole da área de transferência.',
         'Baixar', 'Selecione o texto e copie você mesmo.', 'Concluir', 'Pronto. A página está fechada.',
         'As chaves abrem o seu acesso. Não envie a ninguém uma imagem desta página.',
+        'Se o {app} abrir uma janela com a nova entrada, salve: a marca ou o botão no topo.',
         'Ligue a conexão no {app}. O telefone pergunta sobre uma configuração de VPN: toque em Permitir.',
         'Estes servidores são de estranhos. Eles veem os sites que você abre. Não digite senhas de banco por eles.',
-        'A lista se renova sozinha enquanto o computador está ligado e o celular está neste Wi-Fi. Se o {app} perguntar sobre a '
+        'A lista se renova sozinha enquanto o computador está ligado e o celular está neste Wi-Fi. Se o {app} '
+        'perguntar sobre a '
         'rede local, toque em Permitir.',
         'Abra o arquivo baixado e escolha {app}.', 'Baixar o ajuste',
         'Abra Ajustes, toque em «Perfil Baixado» no topo e depois em Instalar. Você tem 8 minutos.',
         'Isto só esconde da rede os nomes dos sites. Não é uma VPN.', 'Se o botão não fizer nada',
         'Internet pelo computador', 'Copie o endereço.', 'Copiar o endereço', 'Copiado.',
-        'Abra Ajustes e depois Wi-Fi. Toque no «i» ao lado da sua rede. Bem embaixo: Configurar Proxy, Automático. Cole o '
+        'Abra Ajustes e depois Wi-Fi. Toque no «i» ao lado da sua rede. Bem embaixo: Configurar Proxy, Automático. '
+        'Cole o '
         'endereço em URL e salve.',
         'Volte aqui e verifique.', 'Verificar', 'Funciona. O Safari e a maioria dos apps passam pelo computador.',
         'Ainda não. Veja o endereço nos ajustes de Wi-Fi e tente de novo.',
         'Ligações, jogos, e-mail e alguns mensageiros não passam pelo computador. Nos dados móveis isto não vale.',
         'Conectar o Telegram', 'O Telegram precisa do próprio ajuste. Se ele perguntar sobre a rede local, toque em Permitir.',
-        'No fim, escolha Desativado no mesmo lugar. Com o computador desligado, o celular usa a internet de sempre.'),
+        'No fim, escolha Desativado no mesmo lugar. Senão, com o computador desligado, os sites abrem muito devagar '
+        'ou não abrem.'),
     pl=('Wpisz kod z komputera', 'Odbierz', 'Chwila…', 'Odebrano.',
         'Czas minął. Utwórz nowy kod na komputerze.', 'Zły kod. Spróbuj jeszcze raz.',
         'Za dużo złych kodów. Utwórz nową stronę na komputerze.',
@@ -206,6 +236,7 @@ _TEXTS = dict(
         'Zainstaluj {app}', 'Dodaj do {app}', 'Skopiuj klucze', 'Skopiowano. Otwórz {app} i wklej ze schowka.', 'Pobierz',
         'Zaznacz tekst i skopiuj go samodzielnie.', 'Zakończ', 'Gotowe. Strona jest zamknięta.',
         'Klucze otwierają twój dostęp. Nie wysyłaj nikomu zdjęcia tej strony.',
+        'Jeśli {app} otworzy okno z nowym wpisem, zapisz go: znacznik lub przycisk u góry.',
         'Włącz połączenie w {app}. Telefon zapyta o konfigurację VPN: zezwól.',
         'To serwery obcych osób. Widzą, jakie strony otwierasz. Nie wpisuj przez nie haseł do banku.',
         'Lista odnawia się sama, gdy komputer jest włączony, a telefon jest w tej sieci Wi-Fi. Jeśli {app} zapyta o sieć '
@@ -214,13 +245,15 @@ _TEXTS = dict(
         'Otwórz Ustawienia, stuknij u góry pobrany profil i zainstaluj go. Masz 8 minut.',
         'To tylko ukrywa przed siecią nazwy stron. To nie jest VPN.', 'Jeśli przycisk nie działa',
         'Internet przez komputer', 'Skopiuj adres.', 'Skopiuj adres', 'Skopiowano.',
-        'Otwórz Ustawienia, potem Wi-Fi. Stuknij „i” obok swojej sieci. Na samym dole: Konfiguruj proxy, Automatycznie. Wklej '
+        'Otwórz Ustawienia, potem Wi-Fi. Stuknij „i” obok swojej sieci. Na samym dole: Konfiguruj proxy, '
+        'Automatycznie. Wklej '
         'adres w pole URL i zachowaj.',
         'Wróć tutaj i sprawdź.', 'Sprawdź', 'Działa. Safari i większość aplikacji idą przez komputer.',
         'Jeszcze nie. Sprawdź adres w ustawieniach Wi-Fi i spróbuj ponownie.',
         'Rozmowy, gry, poczta i część komunikatorów omijają komputer. W sieci komórkowej to nie działa.',
         'Połącz Telegram', 'Telegram potrzebuje własnego ustawienia. Jeśli zapyta o sieć lokalną, zezwól.',
-        'Na koniec wyłącz proxy w tym samym miejscu. Gdy komputer jest wyłączony, telefon używa zwykłego internetu.'),
+        'Na koniec wyłącz proxy w tym samym miejscu. Inaczej przy wyłączonym komputerze strony otwierają się bardzo '
+        'wolno albo wcale.'),
     tr=('Bilgisayardaki kodu girin', 'Al', 'Bir saniye…', 'Alındı.',
         'Süre doldu. Bilgisayarda yeni bir kod oluşturun.', 'Kod yanlış. Yeniden deneyin.',
         'Çok fazla yanlış kod. Bilgisayarda yeni bir sayfa oluşturun.',
@@ -230,20 +263,24 @@ _TEXTS = dict(
         'Kopyalandı. {app} uygulamasını açıp panodan yapıştırın.', 'İndir', 'Metni seçip kendiniz kopyalayın.', 'Bitir',
         'Tamam. Sayfa kapandı.',
         'Anahtarlar erişiminizi açar. Bu sayfanın görüntüsünü kimseye göndermeyin.',
+        '{app} yeni kayıtla bir pencere açarsa kaydedin: üstteki onay işareti veya düğme.',
         '{app} uygulamasında bağlantıyı açın. Telefon VPN ayarını sorar: İzin Ver’e dokunun.',
         'Bu sunucular yabancılara ait. Hangi siteleri açtığınızı görürler. Banka parolalarınızı girmeyin.',
-        'Bilgisayar açıkken ve telefon bu Wi-Fi ağındayken liste kendini yeniler. {app} yerel ağı sorarsa İzin Ver’e dokunun.',
+        'Bilgisayar açıkken ve telefon bu Wi-Fi ağındayken liste kendini yeniler. {app} yerel ağı sorarsa İzin Ver’e '
+        'dokunun.',
         'İndirilen dosyayı açıp {app} uygulamasını seçin.', 'Ayarı indir',
         'Ayarlar’ı açın, üstteki indirilen profile dokunup yükleyin. 8 dakikanız var.',
         'Bu yalnızca site adlarını ağdan gizler. VPN değildir.', 'Düğme bir şey yapmazsa',
         'Bilgisayar üzerinden internet', 'Adresi kopyalayın.', 'Adresi kopyala', 'Kopyalandı.',
-        'Ayarlar’ı, sonra Wi-Fi’yi açın. Ağınızın yanındaki “i” simgesine dokunun. En altta: Proxy’yi Ayarla, Otomatik. Adresi '
+        'Ayarlar’ı, sonra Wi-Fi’yi açın. Ağınızın yanındaki “i” simgesine dokunun. En altta: Proxy’yi Ayarla, '
+        'Otomatik. Adresi '
         'URL alanına yapıştırıp kaydedin.',
         'Buraya dönüp denetleyin.', 'Denetle', 'Çalışıyor. Safari ve çoğu uygulama bilgisayar üzerinden gidiyor.',
         'Henüz değil. Wi-Fi ayarlarındaki adresi kontrol edip yeniden deneyin.',
-        'Aramalar, oyunlar, e-posta ve bazı mesajlaşma uygulamaları bilgisayardan geçmez. Mobil veride bu ayar etkisizdir.',
+        'Aramalar, oyunlar, e-posta ve bazı mesajlaşma uygulamaları bilgisayardan geçmez. Mobil veride bu ayar '
+        'etkisizdir.',
         'Telegram’ı bağla', 'Telegram’ın kendi ayarı gerekir. Yerel ağı sorarsa İzin Ver’e dokunun.',
-        'Bitince aynı yerde Kapalı’yı seçin. Bilgisayar kapalıyken telefon normal internetini kullanır.'),
+        'Bitince aynı yerde Kapalı’yı seçin. Yoksa bilgisayar kapalıyken siteler çok yavaş açılır ya da hiç açılmaz.'),
     ja=('コンピューターに表示されたコードを入力', '受け取る', 'お待ちください…', '受け取りました。',
         '時間切れです。コンピューターで新しいコードを作成してください。', 'コードが違います。もう一度お試しください。',
         '間違ったコードが多すぎます。コンピューターで新しいページを作成してください。',
@@ -252,11 +289,12 @@ _TEXTS = dict(
         '{app} をインストール', '{app} に追加', 'キーをコピー', 'コピーしました。{app} を開いて貼り付けてください。', 'ダウンロード',
         'テキストを選択してコピーしてください。', '完了', '完了しました。ページは閉じました。',
         'キーがあれば誰でも接続できます。この画面の画像を人に送らないでください。',
+        '{app} に新しい項目の画面が出たら、上部のチェックマークかボタンで保存します。',
         '{app} で接続をオンにします。VPN 構成の追加を聞かれたら「許可」をタップします。',
         'これは知らない人のサーバーです。開いたサイトが相手に見えます。銀行のパスワードは入力しないでください。',
         'コンピューターがオンで、この Wi-Fi にいる間、リストは自動で更新されます。{app} がローカルネットワークについて聞いたら「許可」をタップします。',
         'ダウンロードしたファイルを開き、{app} を選びます。', '設定をダウンロード',
-        '「設定」を開き、上部の「プロファイルがダウンロード済み」をタップしてインストールします。期限は 8 分です。',
+        '「設定」を開き、上部の「プロファイルがダウンロードされました」をタップしてインストールします。期限は 8 分です。',
         'サイト名をネットワークから隠すだけです。VPN ではありません。', 'ボタンが動かないとき',
         'コンピューター経由のインターネット', 'アドレスをコピーします。', 'アドレスをコピー', 'コピーしました。',
         '「設定」、「Wi-Fi」の順に開き、ネットワークの横の「i」をタップします。一番下の「プロキシを構成」で「自動」を選び、URL に貼り付けて保存します。',
@@ -264,12 +302,13 @@ _TEXTS = dict(
         'まだです。Wi-Fi 設定のアドレスを確認して、もう一度お試しください。',
         '通話、ゲーム、メール、一部のメッセージアプリは経由しません。モバイル通信では効きません。',
         'Telegram を接続', 'Telegram には専用の設定が必要です。ローカルネットワークについて聞かれたら「許可」をタップします。',
-        '終わったら同じ場所で「オフ」を選びます。コンピューターがオフのときは、いつもの回線を使います。'),
+        '終わったら同じ場所で「オフ」を選びます。そのままだと、コンピューターがオフのときにサイトがとても遅くなるか、開きません。'),
     zh=('输入电脑上显示的代码', '接收', '请稍候…', '已收到。', '时间已到。请在电脑上创建新的代码。', '代码不对，请再试一次。',
         '错误次数太多。请在电脑上创建新的页面。', '这个代码已被其他设备或标签页使用。请在电脑上创建新的代码。',
         '电脑没有响应。请确认手机在同一个 Wi-Fi 中。', '安装 {app}', '添加到 {app}', '复制密钥',
         '已复制。打开 {app}，从剪贴板粘贴。', '下载', '请选中文字并自行复制。', '完成', '已完成，页面已关闭。',
-        '密钥就是您的访问权限。不要把本页截图发给任何人。', '在 {app} 中打开连接。手机询问添加 VPN 配置时，点“允许”。',
+        '密钥就是您的访问权限。不要把本页截图发给任何人。', '如果 {app} 打开了新条目的窗口，请点顶部的对勾或按钮保存。',
+        '在 {app} 中打开连接。手机询问添加 VPN 配置时，点“允许”。',
         '这些服务器属于陌生人。他们能看到您打开哪些网站。不要通过它们输入银行密码。',
         '电脑开着且手机在这个 Wi-Fi 中时，列表会自动更新。如果 {app} 询问本地网络，请点“允许”。',
         '打开下载的文件并选择 {app}。', '下载设置', '打开“设置”，点顶部的“已下载描述文件”，再点“安装”。限时 8 分钟。',
@@ -279,6 +318,6 @@ _TEXTS = dict(
         '回到这里检查。', '检查', '可以用了。Safari 和大多数应用会通过电脑上网。', '还不行。请检查 Wi-Fi 设置中的地址，然后再试。',
         '通话、游戏、邮件和部分聊天应用不经过电脑。使用移动数据时此设置无效。',
         '连接 Telegram', 'Telegram 需要单独设置。如果它询问本地网络，请点“允许”。',
-        '用完后，在同一位置选择“关闭”。电脑关机时，手机使用平常的网络。'),
+        '用完后，在同一位置选择“关闭”。否则电脑关机时，网站会打开得很慢或打不开。'),
 )
 WORDS = {language: dict(zip(_KEYS, texts, strict=True)) for language, texts in _TEXTS.items()}

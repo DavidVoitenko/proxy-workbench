@@ -614,7 +614,9 @@ def _share(args):
         return _shown(args, 'page', lambda client: client.act('share.dns_page', resolver=args.dns, minutes=args.minutes),
                       tr('Откройте код камерой iPhone. Сайт предупредит о сертификате: это ваш компьютер.',
                          'Open the code with the camera of the iPhone. The browser warns about the certificate: it is your computer.'))
-    chosen = dict(ids=args.id, group=args.group, country=args.country)
+    named = args.id or args.group or args.subscription
+    group = args.group if named else 'strangers' if args.updates else 'own'
+    chosen = dict(ids=args.id, group=group, country=args.country)
     if args.page or args.updates:
         return _shown(args, 'feed' if args.updates else 'page', lambda client: client.act(
             'share.page', **chosen, client=args.client, subscription=args.subscription, updates=args.updates,
@@ -629,13 +631,14 @@ def _share(args):
             if not args.agree:
                 raise Failed('consent_required')
             found = client.job('share.find', consent=True)
-            return client.show(found, tr(f'Рабочих чужих серверов: {found["count"]}.', f'Working servers of strangers: {found["count"]}.'))
-        if not args.id and not args.group and not args.subscription:
-            raise Failed('no_nodes')
-        if args.advise:
+            return client.show(found, tr(f'Рабочих чужих серверов: {found["count"]}.', f'Working servers of strangers: {found["count"]}.'), tr(
+                'Показать их телефону: proxy-workbench unblock share --group strangers --page',
+                'Show them to the phone: proxy-workbench unblock share --group strangers --page'))
+        if args.advise or not named and not args.client:        # keys are not printed without a question about them
             rows = client.act('share.advise', **chosen)['clients']
             return client.show(dict(clients=rows), *(
-                f'{row["id"]:14} {row["name"]:14} ' + tr(f'ключей: {row["count"]}', f'keys: {row["count"]}') + f'  {row["url"]}' for row in rows))
+                f'{row["id"]:14} {row["name"]:14} ' + tr(f'ключей: {row["count"]}', f'keys: {row["count"]}') + f'  {row["url"]}' for row in rows),
+                tr('Показать телефону код и страницу: добавьте --page', 'Show a code and a page to the phone: add --page'))
         if not args.client and args.id:
             raise Failed('unknown_client')
         reply = client.act('share', **chosen, client=args.client, subscription=args.subscription)
@@ -660,7 +663,16 @@ def _shown(args, tool, start, text):
                             f'Application for the phone: {reply["name"]}, servers: {reply["count"]}.'))
         client.show({key: value for key, value in reply.items() if key not in ('ok', 'qr_svg')}, *lines,
                     tr('Остановить: Ctrl+C.', 'Stop: Ctrl+C.'))
-        hold(client, lambda state: state['tools'].get(tool, {}).get('running'), lambda: client.act(stop))
+        ended = hold(client, lambda state: state['tools'].get(tool, {}).get('running'), lambda: client.act(stop))
+        words = dict(
+            delivered=('Телефон всё получил.', 'The phone has received everything.'),
+            expired=('Время вышло. Повторите команду, если телефон не успел.', 'The time is over. Repeat the command if the phone was late.'),
+            locked=('Слишком много неверных кодов. Повторите команду.', 'Too many wrong codes. Repeat the command.'),
+            lost=('Подключение компьютера пропало, телефону больше нечего дать.', 'The connection of the computer is gone, nothing is left to lend.'))
+        if ended and not args.json:             # Whoever holds the connection takes the tool along when it ends.
+            state = (ended['tools'].get(tool) or {}).get('state', 'lost' if tool == 'wifi' else None)
+            if state in words:
+                print(tr(*words[state]), flush=True)
 
 
 def _picture(rows):

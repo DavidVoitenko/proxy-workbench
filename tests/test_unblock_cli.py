@@ -146,6 +146,10 @@ class CommandTests(Case):
         ident = self.json('list')['nodes'][0]['id']
         self.assertEqual(self.json('share', ident, '--advise', '--country', 'ru')['clients'][0]['id'], 'karing')
         self.assertIn('ss://', self.run_cli('share', '--group', 'own')[0])
+        out, _ = self.run_cli('share')              # the applications and the next step, never the keys
+        self.assertIn('Karing', out)
+        self.assertIn('--page', out)
+        self.assertNotIn('ss://', out)
 
     def test_the_wizard_shows_its_buttons(self):
         out, _ = self.run_cli('relay', 'status')
@@ -212,10 +216,21 @@ class ForegroundTests(Case):
         with mock.patch.object(share_page, 'addresses', return_value=[
                 dict(host='127.0.0.1', name='lo', network='127.0.0.0/24')]), mock.patch.object(
                 share_page.SharePage, 'start', lambda found: made.append(page(found)) or found):
-            out, _ = self.run_cli('share', '--group', 'own', '--page', '--country', 'ru')
+            out, _ = self.run_cli('share', '--page', '--country', 'ru')     # without a group: the own keys
         self.assertIn('https://127.0.0.1:', out)
         self.assertIn('Application for the phone: Karing, servers: 1.', out)
         self.assertEqual('closed', made[0].status()['state'])
+        made.clear()
+
+        def receive():
+            base.until(lambda: made)
+            made[0]._received = True
+            made[0].close()
+        self.in_background(receive)
+        with mock.patch.object(share_page, 'addresses', return_value=[
+                dict(host='127.0.0.1', name='lo', network='127.0.0.0/24')]), mock.patch.object(
+                share_page.SharePage, 'start', lambda found: made.append(page(found)) or found):
+            self.assertIn('The phone has received everything.', self.run_cli('share', '--page')[0])
         self.assertEqual(self.json('share', '--wifi', code=1)['code'], 'not_running')
 
     def test_the_computer_is_changed_only_by_an_explicit_flag(self):

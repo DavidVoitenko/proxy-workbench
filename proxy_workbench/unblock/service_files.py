@@ -58,6 +58,11 @@ def share_clients(service):
                               install_qr=_install_qr(row['install_url'])) for row in rows])
 
 
+def _strangers(service):
+    """Whether the person agreed to servers of strangers: for everything, or in `share.find` for a phone only."""
+    return service.options()['allow_public'] or service.private.get('phone_public') is True
+
+
 def _reserved(service, wanted, limit=None):
     """Servers of the reserve for somebody else. They are strangers' servers there too, and are marked as such."""
     if not wanted:
@@ -72,7 +77,7 @@ def _reserved(service, wanted, limit=None):
 def _for_phone(service, ids, reserve):
     """Codes that our Android application joins. They are readable keys: only for a screen shown face to face."""
     from . import handoff, share
-    allowed, nodes, skipped = service.options()['allow_public'], [], []
+    allowed, nodes, skipped = _strangers(service), [], []
     for node in (service.find(ident) for ident in dict.fromkeys(ids)):
         code = ('public_nodes_need_consent' if node.source == 'public' and not allowed else
                 None if node.kind in _PHONE_KINDS else 'unsupported_node')
@@ -89,6 +94,7 @@ def _for_phone(service, ids, reserve):
 # Whose servers a phone can get. `strangers` are the next three together, the best first.
 GROUPS = ('own', 'strangers', 'servers', 'proxies', 'reserve')
 _FIXED, _RENEWED = 15, 40                       # servers in one tap, and in a list that an application downloads
+_HOUR = 3600                                    # servers of strangers die fast: an older test says little
 
 
 def _title():
@@ -105,12 +111,13 @@ def _group(service, group):
         if not nodes:
             raise UnblockError('no_nodes')
         return nodes
-    agreed(service.options()['allow_public'], 'public_nodes_need_consent')
-    live, current = [], (service.connection.view()['current'] or {}).get('id')
+    agreed(_strangers(service), 'public_nodes_need_consent')
+    live, current, now = [], (service.connection.view()['current'] or {}).get('id'), time.time()
     for row in service.rows() if group != 'reserve' else ():
         if (row['source'] == 'public' and row['enabled'] and row['last'] and row['last']['ok']
                 and group in ('strangers', 'proxies' if row['group'] == 'found' else 'servers')):
-            live.append((row['id'] != current, row['last']['latency_ms'] or 1e9, row['id']))
+            live.append((row['id'] != current, now - row['last']['at'] > _HOUR, row['last']['latency_ms'] or 1e9,
+                         row['id']))
     nodes = [service.find(ident) for *_, ident in sorted(live)]
     if group in ('strangers', 'reserve'):
         nodes += service.reserve.nodes()
@@ -168,21 +175,22 @@ def _export(service, ids, client, *, group=None, subscription=None, country=None
     name = client.partition('@')[0] if client else _best(nodes, country)
     if group and name in share.CLIENTS:
         nodes = _taken(share.client(name), nodes, limit) if group != 'own' else nodes
-    return nodes, share.export(nodes, name, allow_public=service.options()['allow_public'], title=_title())
+    return nodes, share.export(nodes, name, allow_public=_strangers(service), title=_title())
 
 
 @job('share.find', key='proxies', consent=(bool, False), want=(int, _FIXED))
 async def share_find(service, job, consent, want):
-    """Working servers of strangers for a phone, when the person has no key. What was tested lately is enough."""
-    from . import controller
+    """Working servers of strangers for a phone, when the person has no key. What was tested lately is enough.
+
+    The consent is about the phone. The option `allow_public` stays as it is: with it the computer itself,
+    which may have a key of its own, would begin to connect through strangers.
+    """
     from .service_actions import public_collect
     agreed(consent)
     if not 1 <= want <= 100:
         raise UnblockError('invalid_limit')
-    service.save_options(dict(allow_public=True))
-    fresh = sum(row['source'] == 'public' and row['enabled'] and bool(row['last']) and row['last']['ok']
-                and time.time() - row['last']['at'] < 1800 for row in service.rows())
-    if fresh >= want:
+    service.private.set(phone_public=True)
+    if (fresh := _fresh(service, _HOUR // 2)) >= want:
         return dict(count=fresh)
     if service.limits():                    # Nothing new can be downloaded here. The reserve is for this network.
         if not service.reserve.nodes():
@@ -191,15 +199,48 @@ async def share_find(service, job, consent, want):
     if not service.core()['installed']:
         await blocking(install_core, service, job)
     await public_collect(service, job, True, False)
-    nodes = await blocking(service.usable, True, only='public')
+    if not (count := await _tested(service, job, want)):
+        raise UnblockError('no_working_node')
+    return dict(count=count)
+
+
+def _fresh(service, seconds):
+    """How many servers of strangers have answered lately."""
+    return sum(entry.node.source == 'public' and entry.enabled and bool(entry.check) and entry.check['ok']
+               and time.time() - entry.check['at'] < seconds for entry, _ in service.entries())
+
+
+async def _tested(service, job, want, only='public'):
+    """Test the saved servers of strangers, those that worked before first, until `want` of them work."""
+    from . import controller
+    nodes = await blocking(service.usable, True, ordered=False, only=only)
     job.progress(0, len(nodes))
     url = {'url': service.extra['test_url']} if 'test_url' in service.extra else {}
     rows = await blocking(controller.check, service.data, nodes, want=want, cancelled=job.stopped,
                           on_result=lambda row: job.progress(job.done + 1), **url)
     await blocking(service.remember, [row for row in rows if row.ok or row.code != 'not_checked'])
-    if not (count := sum(row.ok for row in rows)):
-        raise UnblockError('no_working_node')
-    return dict(count=count)
+    return sum(row.ok for row in rows)
+
+
+def _keep_fresh(service, tool):
+    """An address alone renews nothing, so the servers behind it are tested every hour while the list is on."""
+    from .service_actions import public_collect
+    if time.monotonic() < tool.due or service.connection.captured() or service.limits():
+        return
+
+    async def again(job):
+        count = await _tested(service, job, _RENEWED, 'found')      # Free proxies are found by another search.
+        if service.usable(True, only='public'):
+            servers = await _tested(service, job, _RENEWED)
+            if servers < _FIXED:                # The saved ones have died out.
+                await public_collect(service, job, True, False)
+                servers = await _tested(service, job, _RENEWED)
+            count += servers
+        tool.due = time.monotonic() + _HOUR
+        return dict(count=count)
+    tool.due = time.monotonic() + _HOUR // 6    # for a failure and for another search that runs now
+    with suppress(UnblockError):
+        service.jobs.start('share.find', again, key='proxies')
 
 
 @action('share.advise', ids=(list, []), group=(str, None), system=(str, 'ios'), country=(str, None))
@@ -235,7 +276,7 @@ def share_nodes(service, ids, client, reserve, group, subscription, country):
     except UnblockError as exc:
         if exc.code != 'nothing_supported' or not ids or not client:
             raise
-        item, allowed = share.client(client.partition('@')[0]), service.options()['allow_public']
+        item, allowed = share.client(client.partition('@')[0]), _strangers(service)
         skipped = []
         for node in (service.find(ident) for ident in dict.fromkeys(ids)):
             hidden = node.source == 'public' and not allowed
@@ -280,16 +321,18 @@ async def _renewing(service, place):
     if tool is not None and tool.feed.open and tool.feed.host == place['host']:
         return tool.feed
 
-    def make(client):
-        return _export(service, [], client, group='strangers', limit=_RENEWED)[1]
+    def make(client, group):
+        if group not in GROUPS[1:]:
+            raise UnblockError('invalid_request')       # The person's own keys never travel without TLS.
+        return _export(service, [], client, group=group, limit=_RENEWED)[1]
     saved = service.private.get('feed', {})
     port = saved.get('port') if type(saved.get('port')) is int and 1024 <= saved['port'] <= 65535 else 0
     feed = Feed(make, token=saved.get('token'), port=port, **place)
     await service.drop('feed')
     await feed.start()
     service.private.set(feed=dict(token=feed.token, port=feed.port))
-    tool = Tool(feed.view, feed.close)
-    tool.feed = feed
+    tool = Tool(feed.view, feed.close, refresh=lambda: _keep_fresh(service, tool))
+    tool.feed, tool.due = feed, time.monotonic() + (_HOUR if _fresh(service, _HOUR) else 0)
     await service.hold('feed', tool)
     return feed
 
@@ -312,7 +355,7 @@ def share_page(service, ids, client, minutes, group, subscription, country, upda
     nodes, export = _export(service, ids, client, group=group, subscription=subscription, country=country)
     if updates and not ios_profile.renews(export.client.id):
         raise UnblockError('no_subscription')
-    feed = service.loop.run(_renewing(service, place), 20).url(export.client.id) if updates else None
+    feed = service.loop.run(_renewing(service, place), 20).url(export.client.id, group) if updates else None
     page = SharePage(export, minutes=minutes, title=_title(), feed=feed,
                      strangers=any(node.source == 'public' for node in nodes), **place)
     return dict(service.loop.run(_show(service, page), 20), client=export.client.id, name=export.client.name,
