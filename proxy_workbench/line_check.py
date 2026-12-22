@@ -301,7 +301,7 @@ async def lookups(way, system):
                     async with asyncio.timeout(4):
                         await asyncio.get_running_loop().getaddrinfo(name, 80, type=socket.SOCK_STREAM)
                 else:
-                    await way.get(f'http://{name}/')
+                    await way.get(f'https://{name}/')    # No certificate fits, but by then the name was looked up.
         await asyncio.gather(*map(one, range(1, 7)))
         rows = json.loads((await way.get(f'https://{NAMES}/dnsleak/test/{ident}?json')).text)
         found = []

@@ -375,8 +375,14 @@
     const boxes = [$('shell-need-fast'), $('shell-need-clean')];
     watchers.add(() => { $('shell-need').hidden = asked !== true; });
     for (const item of boxes) item.addEventListener('change', () => { $('shell-need-hint').hidden = !boxes.some(one => one.checked); });
-    const visited = () => { if (['results', 'scan'].includes(currentTab)) load(); };
+    // The service belongs to the desktop application. Elsewhere there is nobody to ask, and nothing is shown.
+    let place = '';
+    const visited = () => {
+      if (!state.line_check || !['results', 'scan'].includes(currentTab)) place = '';
+      else if (place !== currentTab) { place = currentTab; load(); }
+    };
     document.addEventListener('pwb:tab', visited);
+    document.addEventListener('pwb:state', visited);
     visited();
   }
   /** What the person has ticked before a search, or null. */

@@ -1,0 +1,184 @@
+"""Opt-in Chrome checks of "Speed and cleanliness": the panel of the page Internet and the signs in the list of proxies."""
+import os
+import time
+from types import SimpleNamespace
+import unittest
+from unittest import mock
+
+from tests import test_personal_browser as personal
+from tests.test_simple_pages_browser import RESULTS
+from tests.test_unblock_ui import Stub, node, passed
+from tests.web_support import folded
+
+DONE = dict(state='done')
+SPEED = dict(DONE, delay_ms=84, down=48.3, down_least=False, up=11.2, up_least=False, good='4k')
+ADDRESS = dict(DONE, address='203.0.113.77', country='IT', provider='Example Hosting', kind='hosting', signs=['vpn'],
+               verdict='clean', lists=[], asked=4, known=True)
+LEAKS = dict(DONE, rows=dict(address='ok', dns='ok', ipv6='ok', webrtc='ok'), resolvers=['Example DNS'], device=False, verdict='ok')
+
+
+@unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
+class LineCheck(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(folded())
+        self.enterContext(mock.patch('proxy_workbench.gui_panels.OwnerPanelsMixin._unblock_enabled', lambda handler: True))
+        personal.PersonalBrowser.setUp(self)
+        self.page.evaluate("localStorage.setItem('proxy-workbench-advanced-v1', 'no')")
+        self.server.app._unblock = SimpleNamespace(close=lambda: None, host=SimpleNamespace(server=None))      # The state names the service.
+        self.stub = Stub()
+        self.stub.state['core']['installed'] = True
+        self.stub.state['capabilities'] = dict(device=True)
+        self.stub.state['auto'] = dict(asked=True, running=False, steps=[], code=None)
+        self.stub.state['nodes'] = [node(1, last=passed(84), country='IT'), node(2, last=passed(42), country='NL')]
+        self.page.route('**/api/unblock', lambda route: route.fulfill(json=self.stub.handle(route.request.post_data_json)))
+
+    def connect(self, ident='n1'):
+        self.stub.state['session'].update(running=True, phase='connected', way='key', mode='all', sites='connection', device=False,
+                                          system_proxy=True, address_hidden=True, since=int(time.time()) - 60, port=17890,
+                                          current=dict(id=ident, name='Server', latency_ms=84, source='personal', tool=None))
+
+    def line(self, way='server', running=False, **parts):
+        self.stub.replies['check.line'] = dict(ok=True, job='j1')
+        self.stub.replies['check.now'] = dict(ok=True, proxies=None, line=dict(
+            dict(running=running, way=way, at=int(time.time()), moved=False, speed=SPEED, address=ADDRESS, leaks=LEAKS), **parts))
+
+    def show(self, tab, width=1440, height=900):
+        self.page.set_viewport_size(dict(width=width, height=height))
+        self.page.goto('about:blank')
+        self.page.goto(f'http://127.0.0.1:{self.server.server.server_port}/#{tab}')
+
+    def asked(self, action):
+        return [call for call in self.stub.calls if call['action'] == action]
+
+    def test_one_press_fills_three_cards(self):
+        from playwright.sync_api import expect
+        self.connect()
+        self.line()
+        for width, height in ((1440, 900), (412, 915), (360, 800)):
+            with self.subTest(width=width):
+                self.show('unblock', width, height)
+                self.page.locator('#ob-check-open').click()
+                expect(self.page.locator('#ob-check-speed .ob-check-word')).to_have_text('Excellent', timeout=9000)
+                expect(self.page.locator('#ob-check-speed')).to_contain_text('Enough for 4K video')
+                expect(self.page.locator('#ob-check-address .ob-check-word')).to_have_text('Clean')
+                expect(self.page.locator('#ob-check-address')).to_contain_text('Example Hosting')
+                expect(self.page.locator('#ob-check-leaks .ob-check-word')).to_have_text('No leaks')
+                self.assertEqual(self.page.locator('.ob-check-act:visible').count(), 0)
+                self.assertLessEqual(self.page.evaluate('document.documentElement.scrollWidth'), width)
+                self.assertLessEqual(self.page.locator('#ob-panel').evaluate('item => item.scrollWidth - item.clientWidth'), 0)
+        self.assertEqual(self.stub.refused, [])
+
+    def test_a_running_check_shows_the_speed_of_this_moment_and_can_be_stopped(self):
+        from playwright.sync_api import expect
+        self.connect()
+        waiting = dict(state='waiting')
+        self.stub.replies['cancel'] = dict(ok=True)
+        self.line(running=True, speed=dict(state='running', part='down', now=37.4, delay_ms=84), address=waiting, leaks=waiting)
+        self.show('unblock')
+        self.page.locator('#ob-check-open').click()
+        expect(self.page.locator('#ob-check-now')).to_have_text('37', timeout=9000)
+        expect(self.page.locator('#ob-check-phase')).to_have_text('download, Mbit/s')
+        expect(self.page.locator('#ob-check-address .ob-check-word')).to_have_text('In a moment')
+        expect(self.page.locator('#ob-check-again')).to_be_hidden()
+        self.page.locator('#ob-check-stop').click()
+        self.page.wait_for_timeout(300)
+        self.assertEqual(self.asked('cancel')[-1]['job'], 'j1')
+
+    def test_a_bad_card_offers_another_server_and_checks_it(self):
+        from playwright.sync_api import expect
+        self.connect()
+        self.line(address=dict(ADDRESS, verdict='listed', lists=['DroneBL']))
+        self.show('unblock')
+        self.page.locator('#ob-check-open').click()
+        card = self.page.locator('#ob-check-address')
+        expect(card.locator('.ob-check-word')).to_have_text('On black lists', timeout=9000)
+        expect(card).to_contain_text('DroneBL')
+
+        def select(body):
+            self.connect(body['id'])
+            self.line()
+            return dict(ok=True)
+        self.stub.replies['select'] = select
+        card.get_by_role('button', name='Another server').click()
+        expect(card.locator('.ob-check-word')).to_have_text('Clean', timeout=12000)
+        self.assertEqual([call['id'] for call in self.asked('select')], ['n2'])
+        self.assertEqual(len(self.asked('check.line')), 2)
+
+    def test_no_answer_is_said_and_never_shown_as_good(self):
+        from playwright.sync_api import expect
+        self.connect()
+        self.line(speed=dict(state='failed'), address=dict(ADDRESS, verdict='unknown', asked=0, known=False, kind=None, signs=[]),
+                  leaks=dict(LEAKS, rows=dict(address='ok', dns='unknown', ipv6='ok', webrtc='unknown'), verdict='partly'))
+        self.show('unblock')
+        self.page.locator('#ob-check-open').click()
+        expect(self.page.locator('#ob-check-speed .ob-check-word')).to_have_text('Did not work', timeout=9000)
+        expect(self.page.locator('#ob-check-now')).to_have_text('—')
+        expect(self.page.locator('#ob-check-address .ob-check-word')).to_have_text('Not clear')
+        expect(self.page.locator('#ob-check-address-facts')).to_contain_text('not checked')
+        expect(self.page.locator('#ob-check-leaks .ob-check-word')).to_have_text('Not all was checked')
+        self.assertEqual(self.page.locator('#ob-check .ob-check-card[data-tone=good]').count(), 0)
+
+    def test_without_a_connection_it_offers_to_connect(self):
+        from playwright.sync_api import expect
+        self.line('none', leaks=dict(LEAKS, rows=dict(address='open', dns='open', ipv6='none', webrtc='open'), verdict='open'))
+        self.show('unblock')
+        self.page.locator('#ob-check-open').click()
+        expect(self.page.locator('#ob-check-what')).to_contain_text('You are not connected')
+        card = self.page.locator('#ob-check-leaks')
+        expect(card.locator('.ob-check-word')).to_have_text('You are visible', timeout=9000)
+        expect(card).to_contain_text('seen by Example DNS')
+        expect(card.get_by_role('button', name='Connect')).to_be_visible()
+
+    def proxies(self):
+        rows = [dict(proxy=f'http://192.0.2.{n}:80', protocol='http', country='DE', latency_ms=40 * n, score=90, freshness='fresh',
+                     min_target_reliability=1, detail_token=str(n)) for n in range(1, 4)]
+        self.page.route(RESULTS, lambda route: route.fulfill(json=dict(
+            rows=rows, total=3, offset=0, targets=[], profile='default', scope_digest='one', published=True,
+            counts=dict(fresh=3, stale=0, failed=0, rejected=0, unknown=0, all=3))))
+        return [row['proxy'] for row in rows]
+
+    def test_proxies_get_signs_filters_and_an_order(self):
+        from playwright.sync_api import expect
+        names = self.proxies()
+        found = {names[0]: dict(at=1, tried=True, mbps=7.5, clean='clean', lists=[], tor=False),
+                 names[1]: dict(at=1, tried=True, mbps=31.0, clean='listed', lists=['DroneBL'], tor=False),
+                 names[2]: dict(at=1, tried=True, mbps=None, clean='unknown', lists=[], tor=False)}
+        self.stub.replies['check.known'] = dict(ok=True, rows={}, fast=5.0)
+        self.stub.replies['check.now'] = dict(ok=True, line=None, proxies=None)
+        self.show('results')
+        cards = self.page.locator('.shell-proxy')
+        expect(cards).to_have_count(3)
+        self.assertEqual(self.page.locator('.shell-sign').count(), 0)
+        expect(self.page.locator('#shell-check-clean')).to_be_disabled()
+
+        def start(body):
+            self.stub.replies['check.now'] = dict(ok=True, line=None, proxies=dict(job='p1', state='done', done=3, total=3, rows=found))
+            return dict(ok=True, job='p1')
+        self.stub.replies['check.proxies'] = start
+        self.page.locator('#shell-check-run').click()
+        expect(cards.nth(1)).to_contain_text('on black lists', timeout=9000)
+        self.assertEqual(self.asked('check.proxies')[0]['proxies'], names)
+        expect(cards.nth(0)).to_contain_text('clean')
+        expect(cards.nth(2)).to_contain_text('speed not measured')
+        self.page.locator('#shell-check-first').click()
+        expect(cards.nth(0)).to_contain_text('192.0.2.2')
+        self.page.locator('#shell-check-clean').click()
+        expect(cards).to_have_count(1)
+        expect(cards).to_contain_text('192.0.2.1')
+        self.page.locator('#shell-check-clean').click()
+        self.page.locator('#shell-check-fast').click()
+        expect(cards).to_have_count(2)
+        self.assertEqual(self.stub.refused, [])
+
+    def test_without_the_service_the_list_stays_as_it_was(self):
+        from playwright.sync_api import expect
+        self.proxies()
+        self.server.app._unblock = None
+        self.show('results')
+        expect(self.page.locator('.shell-proxy')).to_have_count(3)
+        expect(self.page.locator('#shell-check')).to_be_hidden()
+        self.assertEqual(self.asked('check.known'), [])
+
+
+if __name__ == '__main__':
+    unittest.main()
