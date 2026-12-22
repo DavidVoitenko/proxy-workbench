@@ -136,7 +136,8 @@ class Service:
         self._events, self._store, self._friend, self._bridge = deque(maxlen=100), None, None, None
         self._list, self._core, self._tor, self._network = (None, ()), (None, None), (0.0, False), (float('-inf'), '')
         self._giving = asyncio.Lock()
-        self.fetching = asyncio.Lock()  # One download of Tor at a time, whether a search needs it or a quiet hour.
+        #: One download of Tor and one registration at WARP at a time, whether a search needs it or a quiet hour.
+        self.fetching, self.registering = asyncio.Lock(), asyncio.Lock()
 
     # Life
 

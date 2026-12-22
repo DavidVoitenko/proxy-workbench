@@ -670,11 +670,16 @@ class Rounds(Case):
             return [(name, len(rows)) for name, rows in service_ways.tor_rounds(self.service, SimpleNamespace(transports=transports))]
 
     def test_a_plain_tor_only_where_it_is_known_to_work_or_nothing_else_can(self):
-        now = int(time.time())
-        self.assertEqual(self.rounds(dict(at=now, offers=[]))[0], ('vanilla', 0))
+        now, here = int(time.time()), self.service.place()
+        self.assertEqual(self.rounds(dict(at=now, place=here, offers=[]))[0], ('vanilla', 0))
+        # The computer has moved: at home nobody closes Tor, and here it may be dangerous to show it.
+        moved = dict(at=now, place='home', country='xx', offers=[])
+        self.assertEqual(self.rounds(moved), [('obfs4', 7), ('snowflake', 1)])
+        with mock.patch.object(service_ways, '_country', lambda service: 'xx'):
+            self.assertEqual(self.rounds(moved)[0], ('vanilla', 0))
         self.assertEqual(self.rounds(dict(at=now, offers=[WEBTUNNEL])), [('webtunnel', 2), ('obfs4', 7), ('snowflake', 1)])
         self.assertEqual(self.rounds(), [('obfs4', 7), ('snowflake', 1)])
-        self.assertEqual(self.rounds(dict(at=now - 90 * 86400, offers=[])), [('obfs4', 7), ('snowflake', 1)], 'too old')
+        self.assertEqual(self.rounds(dict(at=now - 90 * 86400, place=here, offers=[])), [('obfs4', 7), ('snowflake', 1)], 'too old')
         self.assertEqual(self.rounds(transports=()), [('vanilla', 0)], 'a Tor of the person without a program for bridges')
 
     def test_bridges_of_the_person_come_first(self):
@@ -757,6 +762,24 @@ class WarpStep(Case):
         self.opens.add('WARP')
         self.start(allow_public=True, use_warp=True, hide_address=True)
         self.assertEqual((self.steps()['warp'], self.registered), (('skipped', 'address_visible'), []))
+
+    def test_a_search_that_ends_meanwhile_keeps_the_registration(self):
+        real, begun = warp.register, asyncio.Event()
+
+        async def slow(fetch, **options):
+            begun.set()
+            await asyncio.sleep(.2)
+            return await real(fetch, **options)
+
+        async def two():
+            first, second = (asyncio.ensure_future(service_ways.warp_account(self.service)) for _ in range(2))
+            await begun.wait()
+            first.cancel()
+            await second
+        self.ok('save_options', use_warp=True)
+        with mock.patch.object(warp, 'register', slow):
+            self.service.loop.run(two())
+        self.assertEqual((len(self.registered), warp.load(self.service.folder / 'warp.json')), (1, self.account))
 
     def test_silence_everywhere_ends_the_step(self):
         self.answers = lambda endpoint, shape: False

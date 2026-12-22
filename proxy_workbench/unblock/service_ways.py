@@ -123,7 +123,7 @@ def _component(service, path, cancel):
             return known
         found = tor.connect(path, cancel=cancel)
     except UnblockError as exc:
-        if exc.code in ('tor_changed', 'tor_missing', 'tor_invalid', 'invalid_tor_settings'):
+        if exc.code in ('tor_changed', 'tor_missing', 'invalid_tor_settings'):
             # An antivirus or a full disk has damaged our own copy. The next time a whole one is downloaded.
             shutil.rmtree(path.parent.parent, ignore_errors=True)
             service.private.forget('tor_component')
@@ -187,7 +187,7 @@ def tor_rounds(service, found):
     """What to try with this Tor: [(transport, bridges)], the likely one first.
 
     A bridge hides Tor from the network. Without one Tor starts only where the Tor Project says that none is needed,
-    or when the person's own Tor has no program for them.
+    or when the person's own Tor has no program for them. An answer for another country says nothing of the kind here.
     """
     from . import tor_bridges, tor_bundle, tor_way
     advice, mine, asked = service.private.get('tor_advice', {}), [], []
@@ -202,7 +202,8 @@ def tor_rounds(service, found):
               if row[0] == tor_bridges.VANILLA or row[0] in found.transports]
     rounds = tor_way.first(rounds, service.passing.known('tor'))
     plain = (tor_bridges.VANILLA, ())
-    if advice and not advice.get('offers') and not mine:
+    here = advice.get('place') == service.place() or advice.get('country') and advice['country'] == _country(service)
+    if here and not advice.get('offers') and not mine:
         return [plain, *rounds]
     return rounds or [plain]
 
@@ -222,32 +223,45 @@ def _shape(disguise):
 
 async def warp_account(service):
     """The registration of this computer. A new one only after the yes to the terms, also through the bypass."""
-    from . import desync, warp
-    path = service.folder / 'warp.json'
-    account = await blocking(warp.load, path)
+    from . import warp
+    account = await blocking(warp.load, service.folder / 'warp.json')
     if account is not None:
         return account
     if service.auto.wishes('use_warp') is not True:
         raise UnblockError('terms_required')
+    # Whoever ends the search meanwhile must not leave a registration that nobody can delete any more.
+    return await asyncio.shield(_register(service))
+
+
+async def _register(service):
+    from . import desync, warp
+    path = service.folder / 'warp.json'
+    async with service.registering:
+        if (account := await blocking(warp.load, path)) is not None:
+            return account                      # The quiet hour and a search have asked at the same time.
+        account = await _new_account(service, warp, desync)
+        await blocking(warp.save, account, path)
+        return account
+
+
+async def _new_account(service, warp, desync):
 
     async def register(proxy=None):
         return await warp.register(partial(warp.http_fetch, proxy=proxy, timeout=10.0), accept_terms=True)
     try:
-        account = await register(through(service))
+        return await register(through(service))
     except UnblockError as exc:
         if exc.code not in ('warp_unreachable', 'warp_unavailable'):
             raise
         async with desync.Proxy(service.strategy()) as proxy:
-            account = await register(f'http://127.0.0.1:{proxy.port}')
-    await blocking(warp.save, account, path)
-    return account
+            return await register(f'http://127.0.0.1:{proxy.port}')
 
 
 class WarpSearch:
     """Addresses of WARP that answer a real handshake, one after another, with one disguise after another."""
 
     def __init__(self, service):
-        self._service, self._found, self.done, self.total = service, [], 0, 0
+        self._service, self._found = service, []
         known = service.passing.known('warp')
         self._known = known if type(known) is list and len(known) == 3 and known[2] in DISGUISES else None
         first = self._known[2] if self._known else DISGUISES[0]
@@ -270,14 +284,10 @@ class WarpSearch:
                 raise UnblockError('warp_no_endpoint')
             shape = _shape(disguise)
             with suppress(UnblockError):
-                found = await warp.find_endpoints(account, amnezia=shape, rate=RATE, timeout=ANSWER,
-                                                  progress=self._count, **options)
+                found = await warp.find_endpoints(account, amnezia=shape, rate=RATE, timeout=ANSWER, **options)
                 self._found = [(endpoint, disguise, shape) for endpoint in found]
         endpoint, disguise, shape = self._found.pop(0)
         return endpoint, disguise, warp.node(account, endpoint, amnezia=shape)
-
-    def _count(self, tried, found):
-        self.done += 1
 
 
 # The steps -------------------------------------------------------------------------------------------
