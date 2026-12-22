@@ -6,7 +6,7 @@ from unittest import mock
 
 from proxy_workbench.gui_panels import OwnerPanelsMixin
 from tests import test_personal_browser as browser
-from tests.web_support import unfold
+from tests.web_support import folded, unfold
 
 
 @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
@@ -14,6 +14,7 @@ class AdvancedToolsBrowser(unittest.TestCase):
     def setUp(self):
         # As in the desktop application: without its host the menu has no Open internet.
         self.enterContext(mock.patch.object(OwnerPanelsMixin, '_unblock_enabled', return_value=True))
+        self.enterContext(folded())
         browser.PersonalBrowser.setUp(self)
 
     button = staticmethod(browser.PersonalBrowser.button)
@@ -27,7 +28,6 @@ class AdvancedToolsBrowser(unittest.TestCase):
         expect(mode).to_be_visible()
         expect(mode).to_have_attribute('aria-pressed', 'false')
         expect(visible_tabs).to_have_count(5)
-        page.locator('#shell-sources-more > summary').click()
         expect(self.button(page.locator('#personal-proxies'), 'My proxies')).to_be_hidden()
         unfold(page, 'sources')
         expect(self.button(page.locator('#personal-proxies'), 'My proxies')).to_be_visible()

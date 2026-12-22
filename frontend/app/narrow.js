@@ -29,8 +29,9 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     const docMode = document.documentElement?.dataset?.shellMode;
     if (docMode === 'advanced') return 'advanced';
     if (docMode === 'simple') return 'simple';
-    const pressed = $('workspace-mode')?.getAttribute('aria-pressed');
-    if (pressed === 'true') return 'advanced';
+    if ($('workspace-mode')?.getAttribute('aria-pressed') === 'true') return 'advanced';
+    // The saved answer is known before the first reply of the application.
+    try { if (localStorage.getItem('proxy-workbench-advanced-v1') === 'yes') return 'advanced'; } catch {}
     return 'simple';
   }
 
@@ -88,22 +89,31 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     workingCounter = PWKit.createRollingNumber(el, { initial: 0 });
   }
 
+  // Built when the first state is known: the card then shows one answer and no change of mind.
+  let gatewayBusy = false;
   function setupGatewaySwitch() {
     const host = $('shell-gateway-switch-row');
     if (!host || gatewaySwitch || !globalThis.PWKit?.createSwitch) return;
-    const online = Boolean(state?.gateway?.address);
+    const online = Boolean(state.gateway?.address);
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.setAttribute('aria-label', t('shell.gatewaySwitch'));
     host.replaceChildren(btn);
     gatewaySwitch = PWKit.createSwitch(btn, {
       checked: online,
       onChange: async next => {
-        const isOnline = Boolean(state?.gateway?.address);
-        if (next === isOnline) return;
-        if (next) await startGateway();
-        else await stopGateway();
-        syncGatewayShell();
+        if (gatewayBusy || next === Boolean(state.gateway?.address)) return;
+        gatewayBusy = true;
+        try {
+          const answered = new Promise(done => {
+            document.addEventListener('pwb:state', done, {once: true});
+            setTimeout(done, 4000);
+          });
+          await (next ? startGateway() : stopGateway());
+          await answered;
+        } finally {
+          gatewayBusy = false;
+          syncGatewayShell();
+        }
       }
     });
     const stateEl = $('shell-gateway-state');
@@ -302,7 +312,6 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     move($('collect-status'), $('shell-sources-summary-wrap'));
 
     setupWorkingCounter();
-    setupGatewaySwitch();
     setupListSkeleton();
     listEnteredOnce = false;
     refresh();
@@ -476,8 +485,13 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   }
 
   function syncGatewayShell() {
-    if (activeMode === 'advanced' || !activeMode) return;
-    const online = Boolean(state?.gateway?.address);
+    if (activeMode === 'advanced' || !activeMode || gatewayBusy) return;
+    const known = typeof state?.running === 'boolean', card = $('shell-gateway-switch-card');
+    $('shell-gateway').classList.toggle('waiting', !known);
+    card.setAttribute('aria-busy', String(!known));
+    if (!known) return;
+    setupGatewaySwitch();
+    const online = Boolean(state.gateway?.address);
     const conns = Number(state?.gateway?.connections || 0);
     if (gatewaySwitch) gatewaySwitch.set(online);
     const swBtn = $('shell-gateway-switch-row')?.querySelector('.pw-switch');
@@ -528,6 +542,35 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     return { total: raw.length, raw, groups };
   }
 
+  // The table below shows the catalogue in pages of fifty. The groups need all of it.
+  let shellCatalog = null, catalogRequest = 0;
+  async function loadShellCatalog() {
+    if (activeMode === 'advanced' || !activeMode || currentTab !== 'sources') return;
+    const request = ++catalogRequest;
+    try {
+      const view = await api('/api/source-catalog?limit=500');
+      if (request !== catalogRequest) return;
+      shellCatalog = Array.isArray(view?.sources) ? view.sources : [];
+    } catch {
+      if (request !== catalogRequest) return;
+      shellCatalog ??= [];     // The table below says what went wrong. The saved addresses still count.
+    }
+    sources();
+  }
+
+  // The number stays on one line with the word it belongs to.
+  function listsOn(count) {
+    return t('shell.sourcesOn.' + new Intl.PluralRules(lang).select(count), {count: fmt(count)})
+      .replace(/ (?=\d)|(?<=\d) /g, '\u00a0');
+  }
+
+  // Every list belongs to exactly one group, so the groups add up to the whole.
+  function sourceFamily(row) {
+    const families = new Set((row.protocols || []).map(name => name.toLowerCase().replace(/^https$/, 'http').replace(/^(socks[45])[ah]$/, '$1')));
+    const [only] = families;
+    return families.size === 1 && ['http', 'socks4', 'socks5'].includes(only) ? only : 'other';
+  }
+
   function sources() {
     if (activeMode === 'advanced' || !activeMode || currentTab !== 'sources') return;
     const list = $('shell-address'), selected = list.value;
@@ -538,17 +581,14 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     list.title = list.value;
     list.parentElement.hidden = !urls.length;
 
+    $('shell-sources').classList.toggle('waiting', !shellCatalog);
+    $('shell-sources-hero').setAttribute('aria-busy', String(!shellCatalog));
+    if (!shellCatalog) return;
     const publicOn = Boolean($('use_sources')?.checked);
-    const catRows = Array.isArray(catalogData?.sources) ? catalogData.sources : [];
-    const activeCatCount = catRows.length
-      ? catRows.filter(r => r.selected && !r.download_disabled).length
-      : urls.length;
-    const summaryEl = $('shell-sources-summary');
-    if (summaryEl) {
-      summaryEl.textContent = publicOn
-        ? t('shell.sourcesOn', { count: fmt(activeCatCount) })
-        : t('shell.sourcesPaused');
-    }
+    const catRows = (shellCatalog || []).filter(row => row.collectable);
+    const isOn = row => row.selected && !row.download_disabled;
+    const activeCatCount = catRows.length ? catRows.filter(isOn).length : urls.length;
+    $('shell-sources-summary').textContent = publicOn ? listsOn(activeCatCount) : t('shell.sourcesPaused');
     $('shell-source-status').textContent = t('sources.public') + ' · ' +
       (publicOn ? fmt(activeCatCount) : t('sources.off'));
 
@@ -563,10 +603,10 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
         if (cb) { cb.checked = next; cb.dispatchEvent(new Event('change')); }
         sources();
       }},
-      { key: 'http', label: t('shell.groupHttp'), match: ['http', 'https'] },
-      { key: 'socks5', label: t('shell.groupSocks5'), match: ['socks5', 'socks5h'] },
-      { key: 'socks4', label: t('shell.groupSocks4'), match: ['socks4', 'socks4a'] },
-      { key: 'other', label: t('shell.groupOther'), match: null },
+      { key: 'http', label: t('shell.groupHttp') },
+      { key: 'socks5', label: t('shell.groupSocks5') },
+      { key: 'socks4', label: t('shell.groupSocks4') },
+      { key: 'other', label: t('shell.groupOther') },
     ];
     host.replaceChildren();
     for (const def of defs) {
@@ -577,14 +617,9 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       let onInGroup = 0;
       if (def.key !== 'public') {
         if (catRows.length) {
-          members = catRows.filter(r => {
-            if (!r.collectable) return false;
-            const protos = (r.protocols || []).map(p => p.toLowerCase());
-            if (def.match) return protos.some(p => def.match.includes(p));
-            return !protos.some(p => ['http', 'https', 'socks4', 'socks4a', 'socks5', 'socks5h'].includes(p));
-          });
+          members = catRows.filter(row => sourceFamily(row) === def.key);
           totalInGroup = members.length;
-          onInGroup = members.filter(r => r.selected && !r.download_disabled).length;
+          onInGroup = members.filter(isOn).length;
         } else {
           const g = parsed.groups[def.key] || [];
           totalInGroup = g.length;
@@ -626,12 +661,9 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
           }
           sourceGroupBusy = true;
           try {
-            const targets = members.filter(r => next ? (!r.selected || r.download_disabled) : (r.selected && !r.download_disabled)).slice(0, 40);
-            for (const item of targets) {
-              if (!item.selected && next) await api('/api/sources/select', { id: item.id, selected: true });
-              else await api('/api/sources/toggle', { id: item.id, disabled: !next });
-            }
-            if (typeof reloadCatalog === 'function') await reloadCatalog();
+            const ids = members.filter(row => isOn(row) !== next).map(row => row.id);
+            if (ids.length) await catalogAction('/api/sources/toggle', {ids, disabled: !next});
+            await loadShellCatalog();
             sources();
           } catch (err) {
             toast(err.message, true);
@@ -927,7 +959,8 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     highlight();
     if (primary.includes(currentTab)) $('page-label').textContent = t('shell.' + currentTab);
     showGoal();
-    sources();
+    if (shellCatalog) sources();
+    else loadShellCatalog();
     progress();
     results();
     syncGatewayShell();
@@ -936,9 +969,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   document.addEventListener('pwb:tab', () => { highlight(); if (activeMode !== 'advanced') refresh(); });
   document.addEventListener('pwb:language', refresh);
   document.addEventListener('pwb:mode', layout);
-  document.addEventListener('pwb:catalog', () => {
-    if (activeMode !== 'advanced' && activeMode) sources();
-  });
+  document.addEventListener('pwb:catalog', loadShellCatalog);
   document.addEventListener('pwb:state', () => {
     if (activeMode !== 'advanced' && activeMode) {
       updateCopy();
