@@ -3659,7 +3659,6 @@
       el('help-countries').dataset.signature = offered;
       el('help-countries').replaceChildren(...works.map(item => placeRow({code: item.country, title: countryName(item.country), small: label('countries.works', {speed: speedWord(item.latency_ms)}), ms: item.latency_ms, run: () => chooseCountry(item.country, item.own > 0)})));
     }
-    el('other').hidden = !(on && current?.source === 'public' && !flow && !bypassing() && !busy);
     el('help-network').hidden = limitedHere || Boolean(wantedCountry());
 
     // Where the connection comes out, and how fast it is, in words.
@@ -6756,7 +6755,6 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   for (const way of ['key', 'free', 'wifi']) click('ios-' + way, () => openIos(way));
   click('own-open', () => openSection('receive', 'receive-file'));
   click('country-fastest', () => chooseCountry('', false));
-  click('other', otherServer);
   el('country-find').addEventListener('input', renderCountries);
   // The browser keeps Escape for a search field. With words in it Escape clears them, without words it closes the panel.
   el('country-find').addEventListener('keydown', event => {

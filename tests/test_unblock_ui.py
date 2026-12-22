@@ -2120,7 +2120,9 @@ class Desktop(unittest.TestCase):
         self.stub.replies['countries.other'] = dict(ok=True, id='n2', country='NL', latency_ms=204)
         self.stub.replies['countries.star'] = dict(ok=True)
         self.abroad()
-        self.page.locator('#ob-other').click()
+        expect(self.page.locator('#ob-hero').get_by_role('button', name='Try another server')).to_have_count(0)      # One level deeper, with the country.
+        self.page.locator('#ob-place').click()
+        self.page.locator('#ob-countries').get_by_role('button', name='Try another server').click()
         expect(self.page.locator('#ob-main-message')).to_contain_text('Now you use another server.')
         self.assertNotIn('auto.start', self.stub.actions())
         self.page.locator('#ob-place').click()
