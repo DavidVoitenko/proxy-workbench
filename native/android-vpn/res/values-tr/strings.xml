@@ -102,7 +102,7 @@
     <string name="give_app_share">Uygulamayı gönder</string>
     <string name="give_closed">Sayfa kapatıldı.</string>
     <string name="give_codes">Sunucu kodlarını göster</string>
-    <string name="give_codes_hint">On the other phone open “More” → “My own proxy” and tap the scan button</string>
+    <string name="give_codes_hint">Diğer telefonda “Daha Fazla” → “Kendi proxy’im” bölümünü açın ve tarama düğmesine dokunun</string>
     <string name="give_hotspot">Ağ ayarları</string>
     <string name="give_keys_hint">Karşınızdaki kişi sizinle aynı sunucuyu kullanır.</string>
     <string name="give_no_network">Diğer telefonun buna bağlanabilmesi için Wi-Fi’yi veya erişim noktasını açın.</string>
@@ -164,9 +164,9 @@
     <string name="menu_public_hint">Ücretsiz, yabancılar açmış</string>
     <string name="more_apps">VPN kullanan uygulamalar</string>
     <string name="own_all">Tüm sunucular</string>
-    <string name="own_check">Check and connect</string>
-    <string name="own_lead">Have none? You do not need it: the app finds free servers by itself.</string>
-    <string name="own_line">Paste the line from the seller</string>
+    <string name="own_check">Denetle ve bağlan</string>
+    <string name="own_lead">Yok mu? Sorun değil: uygulama ücretsiz sunucuları sizin için bulur.</string>
+    <string name="own_line">Satıcıdan aldığınız satırı yapıştırın</string>
     <string name="own_paste">Bağlantıyı yapıştır</string>
     <string name="own_yours">Kendi sunucularınız</string>
     <string name="public_short">Yabancı birinin sunucusu. Site ve video için uygun, parola ve banka için kullanmayın.</string>
@@ -189,7 +189,7 @@
     <string name="share_servers">Sunucuları gönder</string>
     <string name="share_step_scan">Kamerasını bu koda tutun</string>
     <string name="share_step_wifi">Telefonunu Wi-Fi ağınıza veya erişim noktanıza bağlayın</string>
-    <string name="share_title">Share the app</string>
+    <string name="share_title">Uygulamayı paylaşın</string>
     <string name="share_what">Ne paylaşılsın?</string>
     <string name="share_wifi_hint">İnternet gerekmez</string>
     <string name="site_another">Başka bir siteyi kontrol et</string>
@@ -228,7 +228,7 @@
     <string name="help_other_network">Başka ağ seç</string>
     <string name="help_fastest">En hızlı ülkeyi kullan</string>
     <string name="help_ask_friend">Bir yakınınızdan paylaşmasını isteyin</string>
-    <string name="help_own_server">My own proxy</string>
+    <string name="help_own_server">Kendi proxy’m</string>
     <string name="help_allow_others">Herkese açık sunucuları kullan</string>
     <string name="help_settings">VPN ayarlarını aç</string>
     <string name="help_reset">Sil ve yeniden başla</string>

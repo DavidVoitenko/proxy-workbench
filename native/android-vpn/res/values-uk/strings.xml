@@ -102,7 +102,7 @@
     <string name="give_app_share">Надіслати застосунок</string>
     <string name="give_closed">Сторінку закрито.</string>
     <string name="give_codes">Показати коди серверів</string>
-    <string name="give_codes_hint">On the other phone open “More” → “My own proxy” and tap the scan button</string>
+    <string name="give_codes_hint">На іншому телефоні відкрийте «Ще» → «Свій проксі» та натисніть кнопку сканування</string>
     <string name="give_hotspot">Налаштування мережі</string>
     <string name="give_keys_hint">Близька людина користуватиметься тим самим сервером, що й ви.</string>
     <string name="give_no_network">Увімкніть Wi-Fi або точку доступу, щоб інший телефон міг підключитися до цього.</string>
@@ -164,9 +164,9 @@
     <string name="menu_public_hint">Безкоштовні, їх відкрили незнайомці</string>
     <string name="more_apps">Які застосунки через VPN</string>
     <string name="own_all">Усі сервери</string>
-    <string name="own_check">Check and connect</string>
-    <string name="own_lead">Have none? You do not need it: the app finds free servers by itself.</string>
-    <string name="own_line">Paste the line from the seller</string>
+    <string name="own_check">Перевірити й підключити</string>
+    <string name="own_lead">Не маєте свого? Він вам не потрібен: застосунок сам знайде безкоштовні сервери.</string>
+    <string name="own_line">Вставте рядок від продавця</string>
     <string name="own_paste">Вставити посилання</string>
     <string name="own_yours">Ваші сервери</string>
     <string name="public_short">Чужий сервер. Сайти й відео дивитися можна, паролі та банк краще без нього.</string>
@@ -189,7 +189,7 @@
     <string name="share_servers">Надіслати сервери</string>
     <string name="share_step_scan">Наведіть його камеру на цей код</string>
     <string name="share_step_wifi">Підключіть його телефон до вашого Wi-Fi або точки доступу</string>
-    <string name="share_title">Share the app</string>
+    <string name="share_title">Поділитися застосунком</string>
     <string name="share_what">Що передати</string>
     <string name="share_wifi_hint">Інтернет не потрібен</string>
     <string name="site_another">Перевірити інший сайт</string>
@@ -228,7 +228,7 @@
     <string name="help_other_network">Вибрати іншу мережу</string>
     <string name="help_fastest">Узяти найшвидшу країну</string>
     <string name="help_ask_friend">Попросити близького поділитися</string>
-    <string name="help_own_server">My own proxy</string>
+    <string name="help_own_server">Власний проксі</string>
     <string name="help_allow_others">Використати загальні сервери</string>
     <string name="help_settings">Відкрити налаштування VPN</string>
     <string name="help_reset">Видалити й почати заново</string>

@@ -102,7 +102,7 @@
     <string name="give_app_share">Wyślij aplikację</string>
     <string name="give_closed">Strona jest zamknięta.</string>
     <string name="give_codes">Pokaż kody serwerów</string>
-    <string name="give_codes_hint">On the other phone open “More” → “My own proxy” and tap the scan button</string>
+    <string name="give_codes_hint">Na drugim telefonie otwórz „Więcej” → „Mam własne proxy” i naciśnij przycisk skanowania</string>
     <string name="give_hotspot">Ustawienia sieci</string>
     <string name="give_keys_hint">Ta osoba będzie korzystać z tego samego serwera co ty.</string>
     <string name="give_no_network">Włącz Wi-Fi lub hotspot, aby drugi telefon mógł się połączyć z tym.</string>
@@ -164,9 +164,9 @@
     <string name="menu_public_hint">Darmowe, udostępnione przez obcych</string>
     <string name="more_apps">Aplikacje przez VPN</string>
     <string name="own_all">Wszystkie serwery</string>
-    <string name="own_check">Check and connect</string>
-    <string name="own_lead">Have none? You do not need it: the app finds free servers by itself.</string>
-    <string name="own_line">Paste the line from the seller</string>
+    <string name="own_check">Sprawdź i połącz</string>
+    <string name="own_lead">Nie masz własnego? Nie musisz: aplikacja sama znajdzie darmowy serwer.</string>
+    <string name="own_line">Wklej wiersz od sprzedawcy</string>
     <string name="own_paste">Wklej link</string>
     <string name="own_yours">Twoje serwery</string>
     <string name="public_short">Obcy serwer. Dobry do stron i filmów, lepiej nie do haseł i banku.</string>
@@ -189,7 +189,7 @@
     <string name="share_servers">Wyślij serwery</string>
     <string name="share_step_scan">Skieruj jego aparat na ten kod</string>
     <string name="share_step_wifi">Połącz jego telefon z twoim Wi-Fi lub hotspotem</string>
-    <string name="share_title">Share the app</string>
+    <string name="share_title">Udostępnij aplikację</string>
     <string name="share_what">Co przekazać</string>
     <string name="share_wifi_hint">Internet nie jest potrzebny</string>
     <string name="site_another">Sprawdź inną stronę</string>
@@ -228,7 +228,7 @@
     <string name="help_other_network">Wybierz inną sieć</string>
     <string name="help_fastest">Wybierz najszybszy kraj</string>
     <string name="help_ask_friend">Poproś bliską osobę o udostępnienie</string>
-    <string name="help_own_server">My own proxy</string>
+    <string name="help_own_server">Moje własne proxy</string>
     <string name="help_allow_others">Użyj serwerów publicznych</string>
     <string name="help_settings">Otwórz ustawienia VPN</string>
     <string name="help_reset">Usuń i zacznij od nowa</string>

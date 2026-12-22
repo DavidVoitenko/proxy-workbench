@@ -93,7 +93,7 @@
     <string name="error_too_many">Servidores demais de uma vez. Adicione em partes ou apague alguns.</string>
     <string name="error_unverified">O arquivo não é dos desenvolvedores deste aplicativo. Ele foi excluído.</string>
     <string name="error_vpn_on">Uma VPN ligada está atrapalhando. Desligue-a e tente de novo.</string>
-    <string name="expert_title">Para usuários experientes</string>
+    <string name="expert_title">Para quem entende do assunto</string>
     <string name="field_clear">Limpar</string>
     <string name="field_empty">Preencha este campo primeiro.</string>
     <string name="friend_step_install">Seu amigo instala o Proxy Workbench em um computador</string>
@@ -102,7 +102,7 @@
     <string name="give_app_share">Enviar o aplicativo</string>
     <string name="give_closed">A página foi fechada.</string>
     <string name="give_codes">Mostrar os códigos dos servidores</string>
-    <string name="give_codes_hint">On the other phone open “More” → “My own proxy” and tap the scan button</string>
+    <string name="give_codes_hint">No outro celular, abra “Mais” → “Meu próprio proxy” e toque no botão de escanear</string>
     <string name="give_hotspot">Configurações de rede</string>
     <string name="give_keys_hint">A outra pessoa vai usar o mesmo servidor que você.</string>
     <string name="give_no_network">Ative o Wi-Fi ou um ponto de acesso para que o outro celular se conecte a este.</string>
@@ -164,9 +164,9 @@
     <string name="menu_public_hint">Grátis, abertos por desconhecidos</string>
     <string name="more_apps">Aplicativos que usam a VPN</string>
     <string name="own_all">Todos os servidores</string>
-    <string name="own_check">Check and connect</string>
-    <string name="own_lead">Have none? You do not need it: the app finds free servers by itself.</string>
-    <string name="own_line">Paste the line from the seller</string>
+    <string name="own_check">Verificar e conectar</string>
+    <string name="own_lead">Não tem um? Não precisa: o app encontra servidores grátis sozinho.</string>
+    <string name="own_line">Cole a linha enviada pelo vendedor</string>
     <string name="own_paste">Colar o link</string>
     <string name="own_yours">Seus servidores</string>
     <string name="public_short">Servidor de um desconhecido. Serve para sites e vídeos, melhor não para senhas e banco.</string>
@@ -189,7 +189,7 @@
     <string name="share_servers">Enviar os servidores</string>
     <string name="share_step_scan">Aponte a câmera dele para este código</string>
     <string name="share_step_wifi">Conecte o celular dele ao seu Wi-Fi ou ponto de acesso</string>
-    <string name="share_title">Share the app</string>
+    <string name="share_title">Compartilhar o app</string>
     <string name="share_what">O que compartilhar</string>
     <string name="share_wifi_hint">Não precisa de internet</string>
     <string name="site_another">Verificar outro site</string>
@@ -228,7 +228,7 @@
     <string name="help_other_network">Escolher outra rede</string>
     <string name="help_fastest">Usar o país mais rápido</string>
     <string name="help_ask_friend">Pedir a alguém próximo para compartilhar</string>
-    <string name="help_own_server">My own proxy</string>
+    <string name="help_own_server">Meu proxy</string>
     <string name="help_allow_others">Usar servidores públicos</string>
     <string name="help_settings">Abrir configurações de VPN</string>
     <string name="help_reset">Apagar e recomeçar</string>
