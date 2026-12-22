@@ -32,6 +32,14 @@ UNINSTALL = r'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6C0B2F1E-6C3B
 TOKEN = 'imitated-' + 'k' * 55
 
 
+def tool(*command):
+    """What a program of the system says. Not every machine has every program."""
+    try:
+        return run(*command)[1]
+    except (OSError, subprocess.SubprocessError) as exc:
+        return type(exc).__name__
+
+
 def powershell(text):
     return run('powershell.exe', '-NoProfile', '-Command', text, timeout=90)[1]
 
@@ -63,7 +71,7 @@ def traces():
         found['dns'] = powershell("Get-DnsClientServerAddress | Sort-Object InterfaceIndex,AddressFamily | ForEach-Object { \"$($_.InterfaceAlias) $($_.AddressFamily) $($_.ServerAddresses -join ',')\" }").splitlines()
         found['dns over https'] = powershell("Get-DnsClientDohServerAddress | Where-Object { $_.AutoUpgrade } | ForEach-Object { \"$($_.ServerAddress) $($_.DohTemplate)\" }; "
                                               "Get-ChildItem 'HKLM:\\System\\CurrentControlSet\\Services\\Dnscache\\InterfaceSpecificParameters' -Recurse -ErrorAction SilentlyContinue | ForEach-Object { $_.Name }").splitlines()
-        found['passwords'] = [line.strip() for line in run('cmdkey', '/list')[1].splitlines() if OURS.search(line)]
+        found['passwords'] = [line.strip() for line in tool('cmdkey', '/list').splitlines() if OURS.search(line)]
         found['shortcuts'] = [str(path) for root in ('Desktop', 'AppData/Roaming/Microsoft/Windows/Start Menu') for path in (HOME / root).rglob('*Proxy Workbench*')]
         path = ''
         with contextlib.suppress(OSError), winreg.OpenKey(winreg.HKEY_CURRENT_USER, 'Environment') as key:
@@ -79,14 +87,14 @@ def traces():
         found['login'] = sorted(path.name for path in (HOME / 'Library/LaunchAgents').glob('*')) if (HOME / 'Library/LaunchAgents').exists() else []
         services = [line.lstrip('*') for line in run('networksetup', '-listallnetworkservices')[1].splitlines()[1:]]
         found['dns'] = {name: run('networksetup', '-getdnsservers', name)[1] for name in services}
-        found['dns over https'] = [line for line in run('profiles', 'list')[1].splitlines() if OURS.search(line)]
+        found['dns over https'] = [line for line in tool('profiles', 'list').splitlines() if OURS.search(line)]
         found['passwords'] = run('security', 'find-generic-password', '-s', 'proxy-workbench.cloud')[0] == 0
     else:
         folder = HOME / '.config/autostart'
         found['login'] = sorted(path.name for path in folder.glob('*')) if folder.exists() else []
-        found['dns'] = [line.strip() for line in run('resolvectl', 'status')[1].splitlines() if 'DNS' in line and 'Current' not in line]
+        found['dns'] = [line.strip() for line in tool('resolvectl', 'status').splitlines() if 'DNS' in line and 'Current' not in line]
         found['dns over https'] = sorted(str(path) for path in Path('/etc/systemd/resolved.conf.d').glob('*')) if Path('/etc/systemd/resolved.conf.d').exists() else []
-        found['connections'] = sorted(run('nmcli', '-t', '-f', 'NAME', 'connection')[1].splitlines())
+        found['connections'] = sorted(tool('nmcli', '-t', '-f', 'NAME', 'connection').splitlines())
     return found
 
 

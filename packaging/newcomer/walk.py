@@ -326,7 +326,7 @@ class Page:
         global shots
         shots += 1
         with contextlib.suppress(Exception):
-            self.page.screenshot(path=OUT / f'{shots:02d}-{name}.png')
+            self.page.screenshot(path=OUT / f'{shots:02d}-{re.sub(r"[^\w.-]+", "-", name)}.png')
 
     def click(self, selector, pause=.7):
         self.page.locator(selector).click()
@@ -444,10 +444,10 @@ def desktop_picture(name):
     """The whole screen, for the icon near the clock."""
     with contextlib.suppress(Exception):
         if MAC:
-            run('screencapture', '-x', OUT / f'screen-{name}.png')
+            run('screencapture', '-x', OUT / f'screen-{re.sub(r"[^\w.-]+", "-", name)}.png')
         elif WIN:
             from PIL import ImageGrab
-            ImageGrab.grab().save(OUT / f'screen-{name}.png')
+            ImageGrab.grab().save(OUT / f'screen-{re.sub(r"[^\w.-]+", "-", name)}.png')
 
 
 # The steps ----------------------------------------------------------------------------
