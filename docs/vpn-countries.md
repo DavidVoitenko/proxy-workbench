@@ -12,7 +12,7 @@ In versions newer than 4.0.0 the desktop app shows every country of the free lis
 - **Servers: 119, not checked yet**: so many servers name this country in their title. Whether they work is not known yet.
 - **We will look for a server there**: the last reading of the lists had no such country, or the lists have not been read yet.
 
-The numbers appear after you allow free servers. The lists are read again at most once in six hours. After a restart the app remembers the numbers only, without any address.
+The numbers appear after you allow free servers. The lists are read again at most once in six hours, or after half an hour when most of them did not answer. After a restart the app remembers the numbers only, without any address. With **Always hide my address** switched on, a connected app reads them only through the connection.
 
 ## How the search works
 
@@ -20,7 +20,7 @@ The owner of a server writes its title, so a title proves nothing. The app first
 
 Already connected? The present connection keeps working until a checked server in the new country is found. When there is none, the present connection and the earlier choice of a country stay. With **Entire computer** switched on, servers are checked inside the connection itself, so it can break off during the search.
 
-**Search for more** takes the next servers. Those that were silent are left out for half an hour. Countries where a server already works are shown next to it.
+**Search for more** takes the next servers. Those that were silent are left out for half an hour, unless your own network was gone during the search. Countries where a server already works are shown next to it.
 
 ## Another server and favourites
 
