@@ -102,7 +102,7 @@
     <string name="give_app_share">Wyślij aplikację</string>
     <string name="give_closed">Strona jest zamknięta.</string>
     <string name="give_codes">Pokaż kody serwerów</string>
-    <string name="give_codes_hint">Na drugim telefonie otwórz „Więcej” → „Mam własne proxy” i naciśnij przycisk skanowania</string>
+    <string name="give_codes_hint">Na drugim telefonie otwórz „Więcej” → „Moje własne proxy” i naciśnij przycisk skanowania</string>
     <string name="give_hotspot">Ustawienia sieci</string>
     <string name="give_keys_hint">Ta osoba będzie korzystać z tego samego serwera co ty.</string>
     <string name="give_no_network">Włącz Wi-Fi lub hotspot, aby drugi telefon mógł się połączyć z tym.</string>

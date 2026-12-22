@@ -193,6 +193,9 @@ public final class TextsTest {
             }
             expect(language.equals("en") || same < 12, "Not translated in " + language + ": " + same);
             expect(texts.get("language_code").equals(language), "Wrong language code in " + language);
+            // The way to the scanner is told with names of other texts. Another word there leads nowhere.
+            for (String name : new String[]{"more", "help_own_server"}) expect(Pattern.compile("[“„«「]\\s?" + Pattern.quote(texts.get(name)) + "\\s?[”“»」]")
+                .matcher(texts.get("give_codes_hint")).find(), "No page has the name in " + language + " give_codes_hint");
         }
         for (String name : new String[]{"health_off", "health_starting", "health_connected", "health_bypass", "health_bypass_fails", "health_searching",
                 "health_no_network", "health_no_internet", "health_allowed_only", "health_no_key", "health_unclear", "health_stopped"}) shown(name, HEADING);

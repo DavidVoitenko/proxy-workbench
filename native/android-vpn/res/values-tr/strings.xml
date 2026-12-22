@@ -102,7 +102,7 @@
     <string name="give_app_share">Uygulamayı gönder</string>
     <string name="give_closed">Sayfa kapatıldı.</string>
     <string name="give_codes">Sunucu kodlarını göster</string>
-    <string name="give_codes_hint">Diğer telefonda “Daha Fazla” → “Kendi proxy’im” bölümünü açın ve tarama düğmesine dokunun</string>
+    <string name="give_codes_hint">Diğer telefonda “Daha fazla” → “Kendi proxy’m” bölümünü açın ve tarama düğmesine dokunun</string>
     <string name="give_hotspot">Ağ ayarları</string>
     <string name="give_keys_hint">Karşınızdaki kişi sizinle aynı sunucuyu kullanır.</string>
     <string name="give_no_network">Diğer telefonun buna bağlanabilmesi için Wi-Fi’yi veya erişim noktasını açın.</string>

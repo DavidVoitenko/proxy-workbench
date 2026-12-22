@@ -31,7 +31,7 @@ page says so. When a connection stops working, the button turns
 amber, **Weak connection**, and the app reconnects or takes another way.
 
 **You have bought a proxy.** The app needs none: it finds free servers by itself. If you have one, open
-**More → My own proxy** and paste the line from the seller as it is, for example `203.0.113.7:8000:user:password`.
+**More → My own proxy** and paste the line from the seller as it is, for example `203.0.113.7:8000:user:pass`.
 **Check and connect** tests it first. A proxy that answers is saved and used at once. If it does not answer, the page
 says so and waits for you. A proxy does not encrypt: your provider still sees which sites you open, and the app tells
 you that.

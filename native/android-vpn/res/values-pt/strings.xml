@@ -102,7 +102,7 @@
     <string name="give_app_share">Enviar o aplicativo</string>
     <string name="give_closed">A página foi fechada.</string>
     <string name="give_codes">Mostrar os códigos dos servidores</string>
-    <string name="give_codes_hint">No outro celular, abra “Mais” → “Meu próprio proxy” e toque no botão de escanear</string>
+    <string name="give_codes_hint">No outro celular, abra “Mais” → “Meu proxy” e toque no botão de escanear</string>
     <string name="give_hotspot">Configurações de rede</string>
     <string name="give_keys_hint">A outra pessoa vai usar o mesmo servidor que você.</string>
     <string name="give_no_network">Ative o Wi-Fi ou um ponto de acesso para que o outro celular se conecte a este.</string>

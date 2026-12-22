@@ -102,7 +102,7 @@
     <string name="give_app_share">Enviar la aplicación</string>
     <string name="give_closed">La página está cerrada.</string>
     <string name="give_codes">Mostrar los códigos de los servidores</string>
-    <string name="give_codes_hint">En el otro teléfono, abra «Más» → «Mi propio proxy» y pulse el botón de escaneo</string>
+    <string name="give_codes_hint">En el otro teléfono, abre «Más» → «Mi propio proxy» y pulsa el botón de escaneo</string>
     <string name="give_hotspot">Ajustes de red</string>
     <string name="give_keys_hint">La otra persona usará el mismo servidor que tú.</string>
     <string name="give_no_network">Activa el Wi-Fi o un punto de acceso para que el otro teléfono pueda conectarse a este.</string>
@@ -165,8 +165,8 @@
     <string name="more_apps">Aplicaciones que usan la VPN</string>
     <string name="own_all">Todos los servidores</string>
     <string name="own_check">Compruebe y conecte</string>
-    <string name="own_lead">¿No tiene uno? No lo necesita: la aplicación encuentra servidores gratuitos automáticamente.</string>
-    <string name="own_line">Pegue la línea del vendedor</string>
+    <string name="own_lead">¿No tienes uno? No lo necesitas: la aplicación encuentra servidores gratuitos automáticamente.</string>
+    <string name="own_line">Pega la línea del vendedor</string>
     <string name="own_paste">Pegar el enlace</string>
     <string name="own_yours">Tus servidores</string>
     <string name="public_short">Servidor ajeno. Sirve para sitios y vídeos, mejor no para contraseñas ni bancos.</string>

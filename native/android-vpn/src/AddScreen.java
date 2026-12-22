@@ -40,7 +40,7 @@ final class AddScreen extends Screen {
             p.row(mine, "list", Parts.AZURE, t("own_all"), "", String.valueOf(own.size()), () -> app.open(new KeysScreen()));
         }
         p.section(page, t("own_line"));
-        Parts.Field line = p.new Field(page, "link", t("own_line"), "203.0.113.7:8000:user:password", true);
+        Parts.Field line = p.new Field(page, "link", t("own_line"), "203.0.113.7:8000:user:pass", true);
         line.edit.setText(typed);
         line.edit.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }

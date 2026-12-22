@@ -102,7 +102,7 @@
     <string name="give_app_share">App senden</string>
     <string name="give_closed">Die Seite ist geschlossen.</string>
     <string name="give_codes">Codes der Server zeigen</string>
-    <string name="give_codes_hint">Öffnen Sie auf dem anderen Handy „Mehr“ → „Eigener Proxy“ und tippen Sie auf das Scan-Symbol</string>
+    <string name="give_codes_hint">Öffnen Sie auf dem anderen Handy „Mehr“ → „Mein eigener Proxy“ und tippen Sie auf das Scan-Symbol</string>
     <string name="give_hotspot">Netzwerk-Einstellungen</string>
     <string name="give_keys_hint">Die andere Person nutzt dann denselben Server wie Sie.</string>
     <string name="give_no_network">Schalten Sie WLAN oder einen Hotspot ein, damit sich das andere Handy mit diesem verbinden kann.</string>
@@ -165,7 +165,7 @@
     <string name="more_apps">Apps über VPN</string>
     <string name="own_all">Alle Server</string>
     <string name="own_check">Prüfen und verbinden</string>
-    <string name="own_lead">Sie brauchen keinen eigenen Server: Die App findet selbst einen kostenlosen.</string>
+    <string name="own_lead">Sie haben keinen? Den brauchen Sie nicht: Die App findet selbst kostenlose Server.</string>
     <string name="own_line">Fügen Sie die Zeile vom Anbieter ein</string>
     <string name="own_paste">Link einfügen</string>
     <string name="own_yours">Ihre eigenen Server</string>

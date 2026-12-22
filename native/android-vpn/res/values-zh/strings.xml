@@ -102,7 +102,7 @@
     <string name="give_app_share">发送应用</string>
     <string name="give_closed">页面已关闭。</string>
     <string name="give_codes">显示服务器二维码</string>
-    <string name="give_codes_hint">在另一部手机上打开“更多设置”→“我的代理”，然后点击扫描按钮</string>
+    <string name="give_codes_hint">在另一部手机上打开“更多”→“我的代理”，然后点击扫描按钮</string>
     <string name="give_hotspot">网络设置</string>
     <string name="give_keys_hint">对方将使用与您相同的服务器。</string>
     <string name="give_no_network">请打开 Wi-Fi 或热点，让另一部手机能连接到这部手机。</string>
