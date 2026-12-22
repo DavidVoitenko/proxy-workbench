@@ -12,4 +12,21 @@
     <string name="note_closed_more">The app goes on looking. Without a server, sites see your address.</string>
     <string name="note_closed_search">The app goes on looking.</string>
     <string name="note_open">Open without a server</string>
+    <string name="sign_in_past">Only this page goes past the VPN</string>
+    <string name="trouble_clock">The date or time of this phone is wrong, so sites do not open.</string>
+    <string name="help_date">Open date settings</string>
+    <string name="health_clock">The date of this phone is wrong</string>
+    <string name="auto_step_block">To hide your address at every moment, also turn on “Block connections without VPN”</string>
+    <string name="auto_block_hint">Apps that you keep outside the VPN then have no internet. To turn all this off, open the same place.</string>
+    <string name="auto_is_on">“Always-on VPN” is on</string>
+    <string name="auto_is_locked">“Always-on VPN” is on, and nothing goes past the VPN</string>
+    <string name="auto_silent">Notifications are off</string>
+    <string name="auto_silent_hint">You will not learn when the VPN goes off</string>
+    <string name="auto_battery">Does the VPN stop by itself?</string>
+    <string name="auto_battery_hint">Let this app work without battery limits</string>
+    <string name="routes_lock">Also while the app is not running</string>
+    <string name="routes_lock_hint">Only Android itself can do that</string>
+    <string name="review_over">A list holds up to %1$s servers. Not added: %2$s.</string>
+    <string name="review_add_alive">Add those that work: %1$s</string>
+    <string name="review_add_all">Add all: %1$s</string>
 </resources>

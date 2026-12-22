@@ -84,6 +84,7 @@ final class WhyScreen extends Screen {
         if (allowed != null) {
             p.hint(more, "wifi", allowed.title(), allowed.active == null ? Parts.AMBER : allowed.active ? Parts.RED : Parts.GREEN);
             if (!allowed.detail().isEmpty()) p.note(more, allowed.detail());
+            if (allowed.clock) p.row(more, "clock", Parts.AZURE, Trouble.Help.DATE.text(), () -> Model.take(app, Trouble.Help.DATE));
         }
         p.row(more, "wifi", Parts.AZURE, t("why_allowed"), this::network);
     }

@@ -62,6 +62,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     // While a detour around such limits carries the traffic: looks whether they have ended, the second one that has to
     // agree, the pause after a return in vain, and how long the screen may be off before nobody looks any more.
     private static final long PEEK_MS = 120_000, TWICE_MS = 15_000, NO_RETURN_MS = 900_000, ASLEEP_MS = 600_000;
+    private static final long SETTLED_MS = 6_000; // so long Android may need to find the sign-in page of a new network
     private final Runnable peek = this::peek;
     private long awake;             // when the screen was last seen on
     private boolean agreed;         // the last look has said that the limits are over
@@ -69,8 +70,9 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     private Health present;         // of the connection that goes on while a better way is tried, for the pages
     private Exit presentExit;
     private Look looking;
+    private long wrong;             // offset() when the date was found wrong, or before
     private Network judged;
-    private Network signIn;         // whose own page the person has been told about. The next press searches in it anyway
+    private Network signIn;         // the last one whose own page the person has been told about
     private ConnectivityManager.NetworkCallback watcher; // after a search in vain
     private boolean visible, chance; // a page of the app is open, and the network has changed since the failure
     private long judgedAt;
@@ -236,7 +238,6 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         if (app.starting() || TunnelService.active >= 0 && !TunnelService.openSession() || !app.readable()) return;
         window = new WeakReference<>(app);
         visible = true; // somebody has pressed a button of it
-        Network here = app.getSystemService(ConnectivityManager.class).getActiveNetwork();
         Way now = search.chosen();
         boolean unwatched = !active();
         prepare(app.getApplication(), app.store);
@@ -256,11 +257,17 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         if (good) search.move();
         else if (ownsSession && (origin.hide || hid)) search.resume(); // another try in vain must not open the traffic
         else if (Look.link(context) == null) search.finish("no_network");
-        else if (Look.portal(context) && !here.equals(signIn)) {
-            signIn = here;
-            search.finish("sign_in");
-        } else search.start();
+        else if (portal()) search.finish("sign_in");
+        else search.start();
         refresh();
+    }
+
+    /** The network wants a sign-in on its own page, and the person has not been told yet. The next press searches in it anyway. */
+    private boolean portal() {
+        Network here = context.getSystemService(ConnectivityManager.class).getActiveNetwork();
+        if (here == null || here.equals(signIn) || !Look.portal(context)) return false;
+        signIn = here;
+        return true;
     }
 
     /**
@@ -355,6 +362,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             visible = true;
             if (told) TunnelService.hidden(context); // the page says it now
             told = false;
+            if (search.reason().equals("clock") && Math.abs(offset() - wrong) > 60_000) chance = true; // it was put right
             changed();
             if (chance) main.post(this::again);
         }
@@ -420,7 +428,12 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         looking = Look.allowed(context, new Look.Answer<SiteCheck.Allowed>() {
             @Override public void done(SiteCheck.Allowed result) {
                 sight = new Queue.Sight(result.noDatagrams, sight.cuts);
-                seen(network, result.active, then);
+                // A wrong date is no word about the network, which is asked again at the next try.
+                seen(result.clock ? null : network, result.active, then);
+                if (result.clock && search.running() && !search.moving()) {
+                    search.finish("clock");
+                    refresh();
+                }
             }
             @Override public void failed(String code) { seen(null, null, then); }
         });
@@ -523,6 +536,8 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             if (TunnelService.health.state == Health.State.STOPPED || app != null && !app.failure.isEmpty())
                 search.finish("stopped");
             else search.cancel(); // Disconnect from the notification must not start another VPN.
+        } else if (search.running() && !search.recovering() && !search.moving() && portal()) {
+            search.finish("sign_in"); // Android finds such a page some seconds after the network
         } else if (!quiet || !returned()) {
             if (applied == null && !denied && !quiet && !search.hopping() && search.recovering() && TunnelService.health.state == Health.State.CONNECTED) {
                 cancelDownload();
@@ -625,7 +640,9 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
 
     /** A way that works needs no clock: the service tells every change of its state. */
     private void schedule() {
-        if (search.failed()) awaitNetwork();
+        if (!search.reason().equals("clock")) wrong = offset();
+        if (search.failed() || search.resting()) awaitNetwork();
+        else unwatch();
         long due = stopOnGrant ? 250 : search.due();
         main.removeCallbacks(pulse);
         if (due >= 0) main.postDelayed(pulse, due);
@@ -643,27 +660,43 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     private static final Set<String> NETWORK = new HashSet<>(java.util.Arrays.asList("no_network", "no_internet", "allowed_only", "no_key",
         "subscription_unreachable", "bypass_fails", "unclear", "country_silent", "sign_in"));
 
-    /** Another network, or the end of a sign-in, is a new chance that needs no press. Only for a page that is open. */
+    /**
+     * Another network, or the end of a sign-in, is a new chance that needs no press. A session whose traffic is closed takes
+     * it at once, and a new one starts only for a page that is open.
+     */
     private void awaitNetwork() {
         if (watcher != null || context == null || !NETWORK.contains(search.reason())) return;
         ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
         Network before = networks.getActiveNetwork();
-        boolean portal = Look.portal(context);
         ConnectivityManager.NetworkCallback mine = new ConnectivityManager.NetworkCallback() {
+            private boolean portal = Look.portal(context);
+
             @Override public void onCapabilitiesChanged(Network network, NetworkCapabilities caps) {
-                boolean open = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) && !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL);
-                if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) || network.equals(before) && !(portal && open)) return;
-                main.post(() -> {
-                    if (watcher != this) return;
+                if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return;
+                boolean open = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+                if (!open && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)) {
+                    if (portal) return;
+                    portal = true;
+                    if (TunnelService.changed != null) TunnelService.changed.run(); // the page offers the sign-in
+                    return;
+                }
+                if (network.equals(before) && !(portal && open)) return;
+                // Not in the first moment: Android needs some seconds to find such a page. But where its own test address is
+                // blocked, it never calls a network open, so nothing waits for that word alone.
+                main.postDelayed(() -> {
+                    if (watcher != this || Look.portal(context)) return;
                     chance = true;
                     again();
-                });
+                }, open ? 0 : SETTLED_MS);
             }
         };
-        try { networks.registerDefaultNetworkCallback(mine); }
+        try { networks.registerDefaultNetworkCallback(mine, main); }
         catch (RuntimeException full) { return; }
         watcher = mine;
     }
+
+    /** The clock on the wall against the one that nobody can change. */
+    private static long offset() { return System.currentTimeMillis() - SystemClock.elapsedRealtime(); }
 
     private void unwatch() {
         chance = false;
@@ -674,6 +707,12 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     }
 
     private void again() {
+        if (chance && search.resting()) {
+            unwatch();
+            search.nudge();
+            refresh();
+            return;
+        }
         MainActivity app = activity();
         if (!chance || !visible || app == null || !search.failed() || !app.idle() || app.starting()) return;
         unwatch();
@@ -708,7 +747,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         pending = null;
         applied = search.chosen();
         // The network itself is at fault otherwise, and no answer of a person would open anything.
-        if (hid && TunnelService.changed == null && Trouble.servers(search.reason())) {
+        if (hid && TunnelService.changed == null && Trouble.servers(search.reason()) && !Look.portal(context)) {
             told = true;
             TunnelService.closed(context, !saved.state.hide && wish() == null && !limited(context));
         }

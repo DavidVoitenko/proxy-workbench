@@ -78,6 +78,9 @@ func TestNetworkWithApprovedSites(t *testing.T) {
 		if got != tc.want {
 			t.Errorf("%s: %q instead of %q, %v", name, got, tc.want, found)
 		}
+		if found.clock() {
+			t.Error("the clock is right:", name)
+		}
 		if got == yes && reason(found, "keys") != "allowed_only" || tc.want == "" && name == "nothing opens" && reason(found, "keys") != "offline" {
 			t.Errorf("%s: %s", name, reason(found, "keys"))
 		}
@@ -85,6 +88,27 @@ func TestNetworkWithApprovedSites(t *testing.T) {
 	for want, net := range map[string]guarded{"open": {udp: "answered"}, "closed": {open: []string{"example.com", "1.1.1.1"}}, "unknown": {}} {
 		if got := look(net, "TR").UDP; got != want {
 			t.Error("datagrams:", got, "instead of", want)
+		}
+	}
+}
+
+// A wrong date of the phone is named, and one site that has let its certificate run out is not taken for it.
+func TestWrongClock(t *testing.T) {
+	old := map[string]string{}
+	for _, name := range controlSites {
+		old[name] = "expired"
+	}
+	for name, tc := range map[string]struct {
+		net  guarded
+		want bool
+	}{
+		"every certificate is too old":    {guarded{odd: old}, true},
+		"some of them live longer":        {guarded{open: []string{"github.com", "1.1.1.1"}, odd: map[string]string{"www.wikipedia.org": "expired", "8.8.8.8": "expired"}}, true},
+		"one site has forgotten to renew": {guarded{open: []string{"github.com"}, odd: map[string]string{"example.com": "expired"}}, false},
+	} {
+		found := look(tc.net, "TR")
+		if found.Clock != tc.want || (reason(found.allowedReport, "keys") == "clock") != tc.want {
+			t.Error(name, found.Clock, reason(found.allowedReport, "keys"))
 		}
 	}
 }

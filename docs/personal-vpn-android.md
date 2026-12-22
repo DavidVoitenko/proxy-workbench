@@ -40,7 +40,9 @@ you that.
 The same field takes a link to a server, such as `vless://…`, `ss://…` or `https://…`, and a whole list. The button with
 the scan sign reads a code, a picture with a code or a file. You can also open a link from another app, or send it
 to Workbench VPN with **Share**. Then a page shows what was found, and nothing is contacted or saved before
-**Add and connect**.
+**Add and connect**. A whole list is tested first. **Add those that work** leaves the silent ones out, **Add all**
+keeps them. For lines without `socks5://` or `http://` the app tries both kinds. A list holds up to 512 servers, and the page
+says how many did not fit.
 
 The app accepts VLESS (also with Reality), VMess, Trojan, Shadowsocks, Hysteria2,
 TUIC, AnyTLS, WireGuard and AmneziaWG, SOCKS5 and HTTP proxies as the seller wrote them, a subscription address, a QR picture and
@@ -97,14 +99,17 @@ and cannot come back, a separate notification says so. No app can close this gap
 completely. If it matters to you, allow the app to work in the background in the battery
 settings of the phone, and look for the notification of the VPN before you open a site.
 
-**After a restart of the phone** the VPN is off. If it was on before, a notification says so. Tap **Connect** in it.
-After an update of the app the VPN comes back by itself if it was on.
+**After a restart of the phone, or an update of the app,** the VPN comes back by itself if it was on. Until then, some
+seconds after you have unlocked the phone, sites see your own address. If the phone does not allow such a start, a
+notification says that the VPN is off: tap **Connect** in it.
 
 **Let Android start the VPN.** **More → Turn on automatically** opens the VPN settings of Android. Tap
 the gear next to Workbench VPN and turn on **Always-on VPN**. The VPN then starts after the phone is unlocked
 for the first time, with your saved servers and rules. **Block connections without VPN**, in the
 same place, closes the internet whenever the VPN is off, so no site sees your own
-address in between. With it, apps that you keep outside the VPN have no internet, and
+address in between. **Always hide my address** needs it for that: the app itself can close the internet only while it runs.
+The same page says when notifications of the app are off, and opens the battery settings for a phone that stops
+the VPN. To turn all of this off, open the same place. With **Block connections without VPN**, apps that you keep outside the VPN have no internet, and
 casting to a TV may stop working. The private pool never starts this way.
 
 ### When the usual places are closed
@@ -119,9 +124,12 @@ The big button does all of this by itself. Servers of strangers take part only a
   When this network does it to all of them, the page says that long downloads may stop.
 * **A slow line.** When every answer takes seconds, the app tests fewer servers at a time and waits longer.
 * **A hotel, a train, a cafe.** When the network wants you to sign in on its own page first, the app says so and offers
-  **Sign in**. **Try again** searches at once anyway.
+  **Sign in**, also while the VPN is on. The page opens inside the app and is the only one that goes past the VPN; the app
+  keeps no cookies of it. It closes by itself when the network lets you in. **Try again** searches at once anyway.
+* **A wrong date.** With a date that is far off, no site and no server can prove itself. The app says that the date of the
+  phone is wrong and offers **Open date settings**.
 * **Another network.** After a search in vain the app starts again by itself as soon as the phone gets another network
-  or you have signed in, while its page is open.
+  or you have signed in, while its page is open or while the VPN keeps the internet closed.
 
 ### When only approved sites open
 
@@ -263,13 +271,20 @@ phone, and every control has a name for TalkBack.
   свежий список через рабочий сервер. Сколько такие серверы живут, заранее сказать нельзя, поэтому новая версия надёжнее.
 * Сервер отвечает, но страницы не грузятся — приложение замечает это до слова **Подключено** и берёт другой.
 * Сеть медленная — серверов проверяется меньше сразу, а ждёт приложение дольше.
-* В гостинице или поезде сначала нужно войти — экран скажет об этом и предложит **Войти в сеть**. После входа
-  поиск начнётся сам. Так же он начнётся, когда телефон перейдёт в другую сеть, если страница приложения открыта.
+* В гостинице, кафе или поезде сначала нужно войти — экран скажет об этом и предложит **Войти в сеть**, даже если VPN
+  включён. Страница входа откроется внутри приложения. Мимо VPN идёт только она, и её cookie приложение не хранит. После
+  входа поиск начнётся сам. Так же он начнётся, когда телефон перейдёт в другую сеть, если страница приложения открыта.
+* На телефоне неверная дата — тогда не открывается ни один сайт. Экран так и скажет и предложит **Открыть настройки даты**.
+* Ночью или в кармане перестали отвечать все серверы — без сервера ничего не откроется. Приложение ищет дальше, а
+  уведомление спросит: **Открыть без сервера** или **Отключить**.
 * Открываются только разрешённые сайты — приложение узнаёт это в любой стране и пробует запас: до 100 серверов, которые
   отвечали раньше. Сработает ли хоть один, зависит от оператора, и часто не работает ни один. В мобильной сети иногда помогает
   один раз включить и выключить режим полёта.
 
 Серверы других людей при этом участвуют только с вашего согласия.
+
+После перезагрузки телефона VPN включится сам, если был включён. До этого момента сайты видят ваш адрес. Чтобы адрес не был
+виден ни секунды, откройте **Ещё → Включать автоматически** и включите там оба переключателя Android.
 
 Если телефону не хватает памяти, Android может остановить приложение в фоне. VPN при этом
 выключится, и до нового запуска сайты увидят ваш адрес. Приложение подключится снова само, а

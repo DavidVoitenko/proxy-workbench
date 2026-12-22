@@ -535,6 +535,24 @@ public final class AutoWayTest {
     }
 
     /** A way that hides the address gives way by itself only to another one that hides it, while there is any. */
+    /** With a wrong date no server passes a test, so nothing else is tried. */
+    private static void clock() {
+        Phone p = new Phone(true, true);
+        p.run.health(report(MINE, "\"why\":\"clock\""));
+        expect(p.run.failed() && p.run.reason().equals("clock") && !p.uses.contains(PUBLIC) && !p.uses.contains(WITHOUT_SERVER));
+        p = new Phone(true, false);
+        p.run.health(OWN_OK);
+        p.hides = true;
+        p.run.health(NO_KEY);
+        p.run.finish("clock"); // of a look at the network
+        p.resting(OWN, "clock");
+        expect(p.run.resting() && p.run.due() > 1_000);
+        p.run.nudge();
+        expect(p.run.running() && !p.run.resting());
+        p.run.nudge(); // nothing waits
+        expect(p.run.running());
+    }
+
     private static void hiding() {
         // Lost: every server has its turn before the way without one, the reserve too.
         Phone p = new Phone(true, true, false, null, it -> it.reserve = true);
@@ -898,6 +916,7 @@ public final class AutoWayTest {
         approvedOnly();
         better();
         hiding();
+        clock();
         afterRestart();
         System.out.println("Automatic ways OK");
     }

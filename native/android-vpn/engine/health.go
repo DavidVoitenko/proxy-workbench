@@ -192,6 +192,8 @@ func (r openRequest) why(names *ordered, usual string) string {
 
 func reason(report allowedReport, usual string) string {
 	switch {
+	case report.clock():
+		return "clock"
 	case report.Active != nil && *report.Active:
 		return "allowed_only"
 	case report.Active != nil:

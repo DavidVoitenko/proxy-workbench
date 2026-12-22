@@ -12,4 +12,21 @@
     <string name="note_closed_more">Застосунок шукає далі. Без сервера сайти побачать вашу адресу.</string>
     <string name="note_closed_search">Застосунок шукає далі.</string>
     <string name="note_open">Відкрити без сервера</string>
+    <string name="sign_in_past">Повз VPN іде лише ця сторінка</string>
+    <string name="trouble_clock">Дата або час на телефоні неправильні, тому сайти не відкриваються.</string>
+    <string name="help_date">Відкрити налаштування дати</string>
+    <string name="health_clock">На телефоні неправильна дата</string>
+    <string name="auto_step_block">Щоб адресу не було видно ні секунди, увімкніть і «Блокувати з’єднання без VPN»</string>
+    <string name="auto_block_hint">Застосунки, які ви залишили без VPN, тоді не матимуть інтернету. Щоб усе це вимкнути, відкрийте те саме місце.</string>
+    <string name="auto_is_on">«Постійна VPN» увімкнена</string>
+    <string name="auto_is_locked">«Постійна VPN» увімкнена, повз VPN нічого не йде</string>
+    <string name="auto_silent">Сповіщення вимкнено</string>
+    <string name="auto_silent_hint">Ви не дізнаєтеся, якщо VPN вимкнеться</string>
+    <string name="auto_battery">VPN вимикається сам?</string>
+    <string name="auto_battery_hint">Дозвольте застосунку працювати без обмежень батареї</string>
+    <string name="routes_lock">І коли застосунок не працює</string>
+    <string name="routes_lock_hint">Це вміє лише сам Android</string>
+    <string name="review_over">У списку вміщується до %1$s серверів. Не додано: %2$s.</string>
+    <string name="review_add_alive">Додати робочі: %1$s</string>
+    <string name="review_add_all">Додати всі: %1$s</string>
 </resources>

@@ -12,4 +12,21 @@
     <string name="note_closed_more">Aplikacja szuka dalej. Bez serwera strony zobaczą Twój adres.</string>
     <string name="note_closed_search">Aplikacja szuka dalej.</string>
     <string name="note_open">Otwórz bez serwera</string>
+    <string name="sign_in_past">Poza VPN idzie tylko ta strona</string>
+    <string name="trouble_clock">Data lub godzina w telefonie jest błędna, dlatego strony się nie otwierają.</string>
+    <string name="help_date">Otwórz ustawienia daty</string>
+    <string name="health_clock">Data w telefonie jest błędna</string>
+    <string name="auto_step_block">Aby adres nie był widoczny ani przez chwilę, włącz też „Blokuj połączenia bez VPN”</string>
+    <string name="auto_block_hint">Aplikacje pozostawione poza VPN nie będą wtedy miały internetu. Aby to wyłączyć, otwórz to samo miejsce.</string>
+    <string name="auto_is_on">„Stały VPN” jest włączony</string>
+    <string name="auto_is_locked">„Stały VPN” jest włączony i nic nie idzie poza VPN</string>
+    <string name="auto_silent">Powiadomienia są wyłączone</string>
+    <string name="auto_silent_hint">Nie dowiesz się, gdy VPN się wyłączy</string>
+    <string name="auto_battery">VPN sam się wyłącza?</string>
+    <string name="auto_battery_hint">Pozwól aplikacji działać bez ograniczeń baterii</string>
+    <string name="routes_lock">Także gdy aplikacja nie działa</string>
+    <string name="routes_lock_hint">Potrafi to tylko sam Android</string>
+    <string name="review_over">Na liście mieści się do %1$s serwerów. Nie dodano: %2$s.</string>
+    <string name="review_add_alive">Dodaj działające: %1$s</string>
+    <string name="review_add_all">Dodaj wszystkie: %1$s</string>
 </resources>

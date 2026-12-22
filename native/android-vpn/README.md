@@ -124,10 +124,9 @@ The service of this mode is therefore sticky: Android starts it again, and it op
 choice, unless the person has disconnected, the permission is gone or another VPN is on.
 The private pool is never started this way, because each of its sessions needs a review.
 When a session of either mode ends without the person and the app is not on the screen, a
-second notification tells it. After a restart of the phone a notification tells that the VPN
-is off and offers to connect. It appears once and only if a session was on. After an update of the
-app `Restarted` starts the saved choice again, because Android allows a service to an app that was just
-replaced. The private pool gets the notification.
+second notification tells it. After a restart of the phone and after an update of the app `Restarted` starts
+the saved choice again if a session was on: Android allows a service to an app in the background in both cases. For the
+private pool, or where a phone refuses the start, one notification tells that the VPN is off and offers to connect.
 
 ### Updates that come by themselves
 
@@ -187,6 +186,16 @@ goes into the APK unchanged, `Services` takes the rules out of it, and `engine/s
 * A tick alone starts nothing. After a search in vain a lost connection does not wait for the ticks.
 * The answers stay in memory and belong to one server. Through another one they are not shown.
 
+### The sign-in page of a network
+
+Before a sign-in no server can be reached, and a browser is inside the VPN. The app is outside of its own VPN, so
+`SignInScreen` opens the page in a `WebView` of its own: only http and https, no files, no location, and nothing is kept
+afterwards. That page is the only reason for `usesCleartextTraffic`, and `test_android_screens.py` lets no other class use the
+network classes of Android. After every loaded page the app asks Android to look at the network again
+(`reportNetworkConnectivity`), because by itself Android does so only after minutes. A new network gets six seconds to show such
+a page before a search starts by itself. The app never waits for the word "validated" alone: where the test address of Android is
+blocked, it never comes.
+
 ### What a server has to open
 
 A free server that answers may still open nothing that matters. A check opens the four often blocked sites of the desktop through
@@ -225,6 +234,7 @@ long downloads are cut.
 | The internet does not answer | There is a network, nothing answers in it |
 | Only a few sites open here | Sites of the operator's list open, foreign ones are silent |
 | No key answers | The internet works, the keys do not |
+| The date of this phone is wrong | At least two well-known sites showed a certificate that is good except for its dates |
 | The connection is not confirmed | Some addresses answered and that proves nothing |
 
 The status **On, without a server** appears with the first test site that opens. A silent one
@@ -316,9 +326,9 @@ servers of strangers. A way counts only when `Health` says that a page came thro
   sites see the phone, such as one at home, is refused. The way without a server comes last, after the
   reserve, and never when the address must stay hidden. It is tested while the traffic is still closed,
   and a server that has come back meanwhile stays. When it does take over, a notification says **Sites
-  see your address again** and offers to disconnect, because hardly anybody looks at the page then. Where
-  that notification cannot appear, because the person has refused notifications or its channel, this way is closed
-  while no page is on the screen: the VPN stays on, sites stay closed, and the search goes on. The
+  see your address again** and offers to disconnect. While no page of the app is on the screen this way is
+  closed (`AutoRun.hide`): the VPN stays on, sites stay closed, the search goes on, and a notification asks: **Open without a
+  server** or **Disconnect**. The first
   notification comes again when Android starts the VPN in that state after a restart of the phone. The core moves
   among several own servers by itself, and a move from one that was proven to hide the address to one that does not
   is told in the same way.
@@ -704,7 +714,8 @@ PWB_ANDROID_PASSWORD_FILE=/path/to/password.txt \
 ```
 
 **Servers for the first press.** `SEEDS=/path/to/seed_servers.json` puts servers of public lists into the package, for
-people whose network closes every host of the lists. Without it the app has none and the build says so. The release workflow makes the
+people whose network closes every host of the lists. Without it the build takes the
+servers of the desktop package, and without those too `--prepare-release` and `--release` stop. The release workflow makes the
 file on the day of the release in a job of its own, which has no signing key:
 
 ```sh
@@ -714,7 +725,7 @@ python3 release/seeds.py /path/to/seed_servers.json --engine /path/to/engine
 
 `seeds.py` takes only lists whose licence allows a copy, tests their servers with the core of the app from the computer that
 runs it, and keeps up to 240 of many kinds and places. This makes hundreds of short connections to servers of strangers.
-Without a network the file is empty and the build goes on.
+Without a network the file is empty.
 
 Outputs are `workbench-vpn-VERSION-android-arm64.apk` and `.apk.sha256`
 (six verified payload entries, v2/v3 signatures only, no

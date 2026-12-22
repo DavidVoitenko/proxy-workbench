@@ -44,7 +44,14 @@ class Manifest(unittest.TestCase):
         exported = [row.get(NS + 'name') for row in self.app if row.get(NS + 'exported') == 'true']
         self.assertEqual(exported, ['.MainActivity'])
         self.assertEqual(self.app.get(NS + 'allowBackup'), 'false')
-        self.assertEqual(self.app.get(NS + 'usesCleartextTraffic'), 'false')
+        # Only for the sign-in page of a cafe. No other class opens an address with Android or Java.
+        self.assertEqual(self.app.get(NS + 'usesCleartextTraffic'), 'true')
+        used = {path.name for path in (PHONE / 'src').glob('*.java')
+                if re.search(r'WebView|URLConnection|openStream\(|DownloadManager|MediaPlayer|\.http\.', path.read_text(encoding='utf-8'))}
+        self.assertEqual(used, {'SignInScreen.java'})
+        settings = {item.get(NS + 'name'): item.get(NS + 'value') for item in self.app.findall('meta-data')}
+        self.assertEqual(settings.get('android.webkit.WebView.MetricsOptOut'), 'true')
+        self.assertEqual(settings.get('android.webkit.WebView.EnableSafeBrowsing'), 'false')
 
     def test_the_first_window_is_dark_on_every_phone(self):
         # Android draws it from the manifest before any code runs, so a style for the night would be white by day.
@@ -156,8 +163,8 @@ class Manifest(unittest.TestCase):
     def test_notifications_have_the_sign_of_the_app(self):
         source = (PHONE / 'src/TunnelService.java').read_text(encoding='utf-8')
         self.assertNotIn('android.R.drawable', source)
-        self.assertEqual(source.count('setSmallIcon(icon('), 3)     # it runs, it has ended, and it shows the address
-        self.assertEqual(source.count('new Notification.Builder('), 3)
+        self.assertEqual(source.count('setSmallIcon(icon('), 4)     # it runs, it has ended, it shows the address, and it is closed
+        self.assertEqual(source.count('new Notification.Builder('), 4)
         self.assertIn('.setSmallIcon(TunnelService.icon(context))', (PHONE / 'src/AutoUpdate.java').read_text(encoding='utf-8'))
         picture = (PHONE / 'res/drawable/ic_sign.xml').read_text(encoding='utf-8')
         self.assertEqual(set(re.findall(r'(?:fill|stroke)Color="([^"]+)"', picture)), {'#ffffffff'})

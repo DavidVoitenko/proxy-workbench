@@ -98,6 +98,16 @@ final class AutoWay {
     /** A connection that has worked is lost, and another one is being looked for. After a round in vain it is a failure. */
     boolean recovering() { return held && (running() || chosen != null && badSince >= 0 && failures == 0); }
     boolean failed() { return failed; }
+    /** After a search in vain the traffic stays closed, and the next search waits for its time. */
+    boolean resting() { return chosen != null && badSince >= 0 && failures > 0; }
+
+    /** The network is another one now, so the next search need not wait. */
+    void nudge() {
+        if (!resting()) return;
+        again = phone.now() + AGAIN_MS;
+        begin(chosen);
+    }
+
     Way current() { return current; }
     Way chosen() { return chosen; }
     Mark mark(Way way) { return marks.getOrDefault(way, Mark.WAITING); }
@@ -409,6 +419,8 @@ final class AutoWay {
         } else if (health.state == Health.State.ALLOWED_ONLY) {
             restrict();
             fail("allowed_only");
+        } else if (health.state == Health.State.CLOCK) {
+            finish("clock"); // no other way does better
         } else if (health.state == Health.State.NO_KEY || health.state == Health.State.BYPASS_FAILS
                 || health.state == Health.State.NO_INTERNET || health.state == Health.State.UNCLEAR) {
             fail(health.state.name().toLowerCase(Locale.ROOT));

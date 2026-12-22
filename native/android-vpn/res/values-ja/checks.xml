@@ -12,4 +12,21 @@
     <string name="note_closed_more">アプリは引き続き探します。サーバーなしではサイトにアドレスが見えます。</string>
     <string name="note_closed_search">アプリは引き続き探します。</string>
     <string name="note_open">サーバーなしで開く</string>
+    <string name="sign_in_past">VPNを通らないのはこのページだけです</string>
+    <string name="trouble_clock">この端末の日付または時刻が正しくないため、サイトが開きません。</string>
+    <string name="help_date">日付の設定を開く</string>
+    <string name="health_clock">この端末の日付が正しくありません</string>
+    <string name="auto_step_block">アドレスを一瞬も見せないためには、「VPN 以外の接続のブロック」もオンにしてください</string>
+    <string name="auto_block_hint">VPNを通さないアプリはインターネットを使えなくなります。オフにするには同じ画面を開いてください。</string>
+    <string name="auto_is_on">「常時接続 VPN」はオンです</string>
+    <string name="auto_is_locked">「常時接続 VPN」はオンで、VPNを通らない通信はありません</string>
+    <string name="auto_silent">通知がオフです</string>
+    <string name="auto_silent_hint">VPNが切れても気づけません</string>
+    <string name="auto_battery">VPNが勝手に切れますか？</string>
+    <string name="auto_battery_hint">電池の制限なしでアプリが動くようにしてください</string>
+    <string name="routes_lock">アプリが動いていないときも</string>
+    <string name="routes_lock_hint">これはAndroid自身にしかできません</string>
+    <string name="review_over">リストに入るサーバーは%1$s件までです。追加されなかった数：%2$s</string>
+    <string name="review_add_alive">使えるものを追加：%1$s</string>
+    <string name="review_add_all">すべて追加：%1$s</string>
 </resources>

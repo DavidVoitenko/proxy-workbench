@@ -2,8 +2,10 @@
 package org.proxyworkbench.vpn;
 
 import android.content.Context;
+import android.content.Intent;
 import android.net.TrafficStats;
 import android.os.SystemClock;
+import android.provider.Settings;
 import java.util.List;
 
 /**
@@ -48,6 +50,7 @@ final class Model extends Moment {
         facts.readable = app.store != null;
         facts.starting = app.starting();
         facts.on = TunnelService.active >= 0;
+        facts.portal = !health.good() && Look.portal(app);
         if (facts.on && !TunnelService.openSession()) facts.pool = TunnelService.phase();
         long changing = health.since + CHANGE_MS - SystemClock.elapsedRealtime();
         facts.changing = facts.on && health.worked && health.state == Health.State.NO_NETWORK && changing > 0;
@@ -89,7 +92,8 @@ final class Model extends Moment {
                 if (AutoRun.unmet() != null) AutoRun.need(app, "", false);
                 else connect(app);
                 break;
-            case SIGN_IN: app.signIn(); break;
+            case SIGN_IN: app.open(new SignInScreen()); break;
+            case DATE: app.launch(new Intent(Settings.ACTION_DATE_SETTINGS), -1, "error_generic"); break;
             case OTHER_NETWORK: app.networks(); break;
             case SETTINGS: app.vpnSettings(); break;
             case OWN_SERVER: app.open(new AddScreen()); break;
@@ -227,5 +231,5 @@ final class Model extends Moment {
     static int apart(MainActivity app) { return app.state().outside.isEmpty() ? 0 : app.state().outside.split(",").length; }
 
     /** The person's own servers, for the page "own server". */
-    static int ownServers(MainActivity app) { return app.state().nodes.size() - app.state().strangers.size(); }
+    static int ownServers(MainActivity app) { return KeysScreen.own(app.state()).size(); }
 }

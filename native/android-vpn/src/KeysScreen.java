@@ -6,7 +6,9 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /** All saved servers: who is chosen, what works, and the tools for a long list. */
 final class KeysScreen extends Screen {
@@ -75,12 +77,12 @@ final class KeysScreen extends Screen {
     /** Asks and deletes one server. The last one of a running session stays: sites would see the person's address. */
     static void delete(MainActivity app, OpenNodes.Node node, Runnable then) {
         OpenNodes now = app.state();
-        if (TunnelService.openSession() && now.mode != OpenNodes.Mode.ALONE && now.nodes.size() == 1) {
+        if (TunnelService.openSession() && now.mode != OpenNodes.Mode.ALONE && now.without(node).nodes.isEmpty()) {
             app.say(Lang.t("disconnect_first"), Ui.WAIT);
             return;
         }
         app.confirm(Lang.t("key_delete_ask", Lang.quoted(node.name)), Lang.t("delete"), () -> {
-            if (app.save(app.state().remove(node.key))) then.run();
+            if (app.save(app.state().without(node))) then.run();
         });
     }
 
@@ -164,7 +166,7 @@ final class KeysScreen extends Screen {
         return result.size() == state.nodes.size() ? new ArrayList<>() : result; // all silent: rather a network without a way out
     }
 
-    /** The chosen one, then the fast ones, then those without a check, then the silent ones. */
+    /** The chosen one, then the fast ones, then those without a check, then the silent ones. A proxy in two readings is one. */
     private static List<Integer> order(OpenNodes state) {
         List<Integer> result = new ArrayList<>();
         int picked = state.index();
@@ -175,6 +177,8 @@ final class KeysScreen extends Screen {
             result.add(i);
         }
         result.sort(Comparator.comparingInt(i -> rank[i]));
+        Set<List<Object>> proxies = new HashSet<>();
+        result.removeIf(i -> state.nodes.get(i).proxy() && !proxies.add(state.nodes.get(i).account()));
         return result;
     }
 }
