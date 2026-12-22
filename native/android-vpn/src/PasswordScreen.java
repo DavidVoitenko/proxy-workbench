@@ -4,7 +4,7 @@ package org.proxyworkbench.vpn;
 import android.text.Editable;
 import android.widget.EditText;
 
-/** Opens protected keys from a file or from a series of codes. */
+/** Opens protected servers from a file or from a series of codes. */
 final class PasswordScreen extends Screen {
     private final PoolFile file;
     private EditText password;
@@ -16,9 +16,15 @@ final class PasswordScreen extends Screen {
     @Override String title() { return t("password_title"); }
 
     @Override void build() {
-        ui.label(page, t("password_hint"), 16);
-        password = ui.password(page, t("password"));
-        ui.button(page, t("password_open"), Ui.PRIMARY, this::open);
+        Parts p = new Parts(this);
+        p.head(title(), true, true);
+        p.emblem(page, "lock", Parts.AMBER);
+        p.lead(page, t("password_hint"), true);
+        Parts.Field field = p.new Field(page, "lock", t("password"), t("password"), false);
+        field.password();
+        password = field.edit;
+        p.main(page, t("password_open"), this::open);
+        p.calm();
     }
 
     /** The characters without a String that would stay in memory. The field is emptied. */

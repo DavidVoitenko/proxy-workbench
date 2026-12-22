@@ -128,7 +128,7 @@ public final class OpenNodesTest {
 
         String v = "vless://" + ID + "@a.example:443?";
         for (String[] bad : new String[][]{
-                {"unsupported_type", "ssr://abc"}, {"unsupported_type", "socks5://1.2.3.4:1080"}, {"invalid_link", "vless"},
+                {"unsupported_type", "ssr://abc"}, {"unsupported_type", "mieru://x@1.2.3.4:1080"}, {"invalid_link", "http://a.example/list"}, {"invalid_link", "https://a.example"}, {"invalid_port", "socks5://1.2.3.4:0"}, {"invalid_link", "vless"},
                 {"unsupported_transport", v + "type=kcp"}, {"unsupported_transport", "trojan://x@a.example:1?type=xhttp"},
                 {"unsupported_transport", v + "type=xhttp&mode=stream-one&extra=%7B%22downloadSettings%22%3A%7B%22port%22%3A1%7D%7D"},
                 {"unsupported_transport", v + "type=xhttp&mode=gun"}, {"unsupported_transport", v + "type=ws&security=reality&pbk=" + KEY.replace('+', '-')},
@@ -415,7 +415,7 @@ public final class OpenNodesTest {
         refuse("no_nodes", () -> OpenNodes.EMPTY.choose(OpenNodes.Mode.AUTO, null));
         String address = "https://sub.example/x";
         OpenNodes state = OpenNodes.EMPTY.subscribe(OpenNodes.parse(a + "\n" + b), address);
-        expect(state.mode == OpenNodes.Mode.AUTO && !state.everything && !state.quic && state.subscription.equals(address));
+        expect(state.mode == OpenNodes.Mode.AUTO && state.everything && !state.hide && !state.quic && state.subscription.equals(address));
         String key = state.nodes.get(1).key;
         refuse("no_nodes", () -> state.choose(OpenNodes.Mode.PICKED, "other"));
         OpenNodes picked = state.choose(OpenNodes.Mode.PICKED, key).rules(true, false).details(
@@ -435,6 +435,17 @@ public final class OpenNodesTest {
         OpenNodes refreshed = both.subscribe(OpenNodes.parse(a), address + "2");
         expect(refreshed.nodes.size() == 2 && refreshed.nodes.get(0).name.equals("c") && refreshed.nodes.get(1).name.equals("a")
             && refreshed.subscription.equals(address + "2"));
+        // Only what the person wants of the list, with everything else as it was.
+        OpenNodes some = both.only(node -> !node.name.equals("a"));
+        expect(some.nodes.size() == 2 && some.mode == OpenNodes.Mode.PICKED && some.picked.equals(key) && some.subscription.equals(address));
+        expect(both.only(node -> node.name.equals("a")).mode == OpenNodes.Mode.AUTO && both.only(node -> false).nodes.isEmpty());
+        // "Always hide my address" needs all sites on the server, and gives way when only the blocked ones go there.
+        OpenNodes hidden = state.rules(false, true).hide(true);
+        expect(hidden.everything && hidden.hide && hidden.quic && !hidden.rules(false, true).hide && hidden.rules(true, false).hide);
+        expect(OpenNodes.restore(hidden.save()).hide && !hidden.hide(false).hide && hidden.hide(false).everything);
+        expect(state.choose(OpenNodes.Mode.ALONE, null).hide(true).mode == OpenNodes.Mode.AUTO && OpenNodes.EMPTY.hide(true).mode == OpenNodes.Mode.ALONE);
+        String test = state.rules(false, false).save().replace("\"hide\":false,", "");
+        expect(!test.contains("hide") && OpenNodes.restore(test).everything && !OpenNodes.restore(test).hide);
         OpenNodes alone = picked.choose(OpenNodes.Mode.ALONE, key);
         expect(alone.picked == null && alone.add(OpenNodes.parse(c)).mode == OpenNodes.Mode.ALONE);
         expect(alone.withoutNodes().nodes.isEmpty() && alone.withoutNodes().everything && alone.withoutNodes().subscription == null);
@@ -472,7 +483,7 @@ public final class OpenNodesTest {
             "trojan://Example-Key1@t.example:443?type=grpc&serviceName=svc", "ss://" + encode("aes-256-gcm:pa:ss") + "@s.example:8388",
             "hy2://letmein@h.example:443,5000-6000?obfs=salamander&obfs-password=g&insecure=1",
             "tuic://" + ID + ":pass@t.example:443?congestion_control=bbr&alpn=h3", "anytls://pw@a.example:8443?sni=x.example");
-        OpenNodes state = with(all).add(OpenNodes.parse(CONF)).details("Mine.example", "");
+        OpenNodes state = with(all).add(OpenNodes.parse(CONF)).add(OpenNodes.parse("socks5://bob:word@p.example:1080\nhttp://bob:word@p.example:8080")).rules(false, false).details("Mine.example", "");
         String request = body(state.choose(OpenNodes.Mode.PICKED, state.nodes.get(7).key)
             .request(false, Arrays.asList("192.168.1.1", "2001:db8::53")));
         // engine/policy_test.go feeds this exact text to the core.
@@ -482,7 +493,7 @@ public final class OpenNodesTest {
             expect(golden.find());
             same(request, golden.group(1));
             String tables = new String(Files.readAllBytes(Paths.get("engine/policy.go")), StandardCharsets.UTF_8);
-            Matcher line = Pattern.compile("\"(vless|vmess|trojan|ss|hysteria2|tuic|wireguard|anytls)\": commonFields((?:[^,]|,(?!\n))*),\n").matcher(tables);
+            Matcher line = Pattern.compile("\"(vless|vmess|trojan|ss|hysteria2|tuic|wireguard|anytls|socks5|http)\": +commonFields((?:[^,]|,(?!\n))*),\n").matcher(tables);
             int kinds = 0;
             for (; line.find(); kinds++) {
                 Map<String, Object> fields = new HashMap<>();
@@ -500,6 +511,13 @@ public final class OpenNodesTest {
 
         OpenNodes.Report report = new OpenNodes.Report("{\"now\":2,\"rows\":[[0,-1],[1,0],[2,120],[5,90]]}");
         expect(report.now == 2 && report.alive() == 2 && report.delays.get(0) == -1 && report.delays.get(3) == null);
+        expect(report.exit == null);
+        // What sites see. The core says whether it is the phone itself, and never what the phone's own address is.
+        Exit seen = new OpenNodes.Report("{\"now\":0,\"rows\":[],\"exit\":{\"ip\":\"203.0.113.5\",\"country\":\"NL\"}}").exit;
+        expect(seen.country.equals("NL") && seen.address.equals("203.0.113.5") && seen.hidden == null);
+        expect(new OpenNodes.Report("{\"now\":0,\"rows\":[],\"exit\":{\"ip\":\"2001:db8::1\",\"country\":\"T1\",\"own\":false}}").exit.country == null);
+        expect(!new OpenNodes.Report("{\"now\":0,\"rows\":[],\"exit\":{\"ip\":\"203.0.113.5\",\"own\":true}}").exit.hidden);
+        refuse("invalid_json", () -> new OpenNodes.Report("{\"now\":0,\"rows\":[],\"exit\":{\"ip\":\"page\"}}"));
         expect(new OpenNodes.Report("{\"now\":-1,\"rows\":null}").delays.isEmpty());
         System.out.println("Engine request OK");
     }
@@ -579,20 +597,96 @@ public final class OpenNodesTest {
 
     private static String repeat(String text, int times) { return String.join("", java.util.Collections.nCopies(times, text)); }
 
+    /** Proxies of sellers. ProxyLinesTest compares the spellings, and here they become servers. */
+    private static void proxies() throws Exception {
+        // Without a scheme only the proxy knows its kind. Both readings go to the test, and the person sees one server.
+        OpenNodes.Import list = OpenNodes.parse("1.2.3.4:80:bob:word");
+        expect(list.nodes.size() == 1 && list.second.size() == 1 && list.skipped == 0);
+        OpenNodes.Node socks = list.nodes.get(0), http = list.second.get(0);
+        expect(socks.kind().equals("socks5") && http.kind().equals("http") && socks.twin(http) && http.twin(socks) && !socks.twin(socks) && socks.open());
+        expect(socks.name.equals("1.2.3.4:80") && socks.options.get("username").equals("bob") && socks.options.get("password").equals("word"));
+        OpenNodes both = OpenNodes.EMPTY.add(list);
+        expect(both.nodes.size() == 2 && both.mode == OpenNodes.Mode.AUTO);
+        OpenNodes.Report none = new OpenNodes.Report("{\"now\":-1,\"rows\":[[0,0],[1,0]]}"), second = new OpenNodes.Report("{\"now\":-1,\"rows\":[[0,0],[1,90]]}"),
+            first = new OpenNodes.Report("{\"now\":-1,\"rows\":[[0,70],[1,0]]}"), mixed = new OpenNodes.Report("{\"now\":-1,\"rows\":[[0,70],[1,90]]}");
+        expect(list.alive(both, none) == 0 && list.alive(both, second) == 1 && list.alive(both, first) == 1 && list.alive(both, mixed) == 1);
+        same(OpenNodes.EMPTY.add(list.settled(both, second)).nodes.get(0).kind() + OpenNodes.EMPTY.add(list.settled(both, second)).nodes.size(), "http1");
+        same(OpenNodes.EMPTY.add(list.settled(both, first)).nodes.get(0).kind() + OpenNodes.EMPTY.add(list.settled(both, mixed)).nodes.size(), "socks51");
+        expect(OpenNodes.EMPTY.add(list.settled(both, none)).nodes.size() == 2); // it may only be asleep
+        // Saved without a test: the connection itself settles it later, and nothing else is touched.
+        OpenNodes more = both.add(OpenNodes.parse("1.2.3.4:80:eve:word\n" + REALITY)).choose(OpenNodes.Mode.PICKED, http.key);
+        OpenNodes settled = more.settled(http.key);
+        expect(more.nodes.size() == 5 && settled.nodes.size() == 4 && settled.picked.equals(http.key) && settled.settled(http.key) == settled);
+        expect(more.settled(more.nodes.get(3).key) == more && more.settled("unknown") == more);
+
+        for (String[] row : new String[][]{{"socks5://bob:word@p.example:1080#Home", "socks5"}, {"SOCKS5 1.2.3.4 80 bob word", "socks5"},
+                {"http://1.2.3.4:80:bob:word", "http"}, {"IP: 1.2.3.4\nPort: 80\nLogin: bob\nPassword: word\nType: HTTP", "http"},
+                {"tg://socks?server=1.2.3.4&port=80&user=bob&pass=word", "socks5"}, {"socks5://Ym9iOndvcmQ=@1.2.3.4:80", "socks5"}}) {
+            OpenNodes.Import one = OpenNodes.parse(row[0]);
+            expect(one.nodes.size() == 1 && one.second.isEmpty());
+            same(one.nodes.get(0).kind() + one.nodes.get(0).options.get("username") + one.nodes.get(0).options.get("password"), row[1] + "bobword");
+        }
+        // "https://" is a proxy behind TLS, or an HTTP proxy for HTTPS sites.
+        OpenNodes.Import web = OpenNodes.parse("https://bob:word@p.example:8443");
+        expect(Boolean.TRUE.equals(web.nodes.get(0).options.get("tls")) && !web.nodes.get(0).open() && web.second.get(0).open() && web.nodes.get(0).twin(web.second.get(0)));
+        // The core leaves out a login without a password, so the header says it.
+        same(OpenNodes.parse("http://long-key@1.2.3.4:80").nodes.get(0).options.get("headers"), "{Proxy-Authorization=Basic bG9uZy1rZXk6}");
+        // The country that the seller names is the first guess, as with every other server.
+        same(Flag.code(OpenNodes.parse("1.2.3.4:80:bob:word Germany").nodes.get(0).name), "DE");
+        // Beside links, and a letter with other words in it.
+        OpenNodes.Import letter = OpenNodes.parse("Hello!\n" + REALITY + "\n1.2.3.4:80:bob:word\nThank you");
+        expect(letter.nodes.size() == 2 && letter.second.size() == 1 && letter.skipped == 0);
+        OpenNodes copy = OpenNodes.restore(both.save());
+        expect(copy.nodes.get(1).key.equals(http.key) && OpenNodes.parse(both.export()).nodes.size() == 2);
+        expect(socks.at("5.6.7.8").options.get("server").equals("5.6.7.8") && !socks.at("5.6.7.8").options.containsKey("sni"));
+
+        refuse("socks4_unsupported", () -> OpenNodes.parse("socks4://1.2.3.4:80"));
+        refuse("telegram_proxy", () -> OpenNodes.parse("https://t.me/proxy?server=1.2.3.4&port=443&secret=ab"));
+        refuse("ipv6_brackets", () -> OpenNodes.parse("2001:db8::1:1080"));
+        for (String text : new String[]{"hello world", "Meet at 12:30, room 5", "1.2.3.4:80:bob:", "login: bob\npassword: word", "root@1.2.3.4:22"})
+            refuse("nothing_recognized", () -> OpenNodes.parse(text));
+        // Nobody knows who runs a proxy of a public list, and the network could read along as well.
+        refuse("nothing_recognized", () -> OpenNodes.parse("1.2.3.4:80\n5.6.7.8:81").ofStrangers());
+        same(OpenNodes.parse("1.2.3.4:80\n" + REALITY).ofStrangers().nodes.size(), 1);
+        // The same when a computer hands it over with the mark of a stranger. An own one comes along.
+        String handed = "{\"pwbpool\":2,\"nodes\":[{\"type\":\"socks5\",\"server\":\"1.2.3.4\",\"port\":80,\"name\":\"A\"},"
+            + "{\"type\":\"http\",\"server\":\"5.6.7.8\",\"port\":81,\"username\":\"bob\",\"password\":\"word\",\"name\":\"B\"}]";
+        OpenNodes.Import given = OpenNodes.parse(handed + ",\"public\":[0]}");
+        expect(given.nodes.size() == 1 && given.nodes.get(0).kind().equals("http") && given.skipped == 1 && given.second.isEmpty());
+        same(OpenNodes.parse(handed + "}").nodes.size(), 2);
+        for (String text : new String[]{"1.2.3.4:80:bob:word", "IP: 1.2.3.4 Port: 80", "tg://socks?server=1.2.3.4&port=80"}) same(Incoming.of(text), "KEYS");
+        same(Incoming.of("https://sub.example/list?token=1"), "SUBSCRIPTION");
+        for (String code : new String[]{"socks4_unsupported", "telegram_proxy", "ipv6_brackets"}) expect(!Problem.name(code).equals("error_generic"));
+
+        // A long hostile text does not hold the application.
+        StringBuilder cards = new StringBuilder(), names = new StringBuilder("a");
+        for (int i = 0; i < 8000; i++) cards.append("IP: 1.2.").append(i / 250).append('.').append(i % 250).append("\nPort: 80\nLogin: b\nPassword: w\n");
+        for (int i = 0; i < 60000; i++) names.append(".a");
+        long begun = System.nanoTime();
+        for (String text : new String[]{"a" + repeat(" ", 60000) + "b", "password" + repeat("\t", 60000), "port" + repeat(" ", 60000) + "(", cards.toString(), names.toString(),
+                "host: " + names + ":80", repeat("ip:", 20000), repeat("1.2.3.4:80 ", 5000)}) {
+            try { OpenNodes.parse(text); }
+            catch (OpenNodes.Failure nothing) { /* no proxy, or too many */ }
+        }
+        expect(System.nanoTime() - begun < 8_000_000_000L);
+        System.out.println("Proxies OK");
+    }
+
     /** A session that uses a key never goes on without one, unless the person has chosen exactly that. */
     private static void keyLost() {
-        OpenNodes one = OpenNodes.EMPTY.add(OpenNodes.parse(REALITY)), all = one.rules(true, false);
+        OpenNodes one = OpenNodes.EMPTY.add(OpenNodes.parse(REALITY)), all = one.rules(true, false).hide(true);
         String key = one.nodes.get(0).key;
         expect(one.exposed(one.remove(key)) && one.exposed(one.withoutNodes()) && one.exposed(OpenNodes.EMPTY));
-        // With every site through the key even the chosen change would show the address to all of them.
+        // Whoever hides the address does not want the way without a server either, not even for a moment.
         expect(all.exposed(all.choose(OpenNodes.Mode.ALONE, null)) && !one.exposed(one.choose(OpenNodes.Mode.ALONE, null)));
         expect(!one.exposed(all) && !all.exposed(one) && !one.exposed(one.choose(OpenNodes.Mode.PICKED, key)));
         // Nothing was hidden before, so nothing is lost.
-        expect(!OpenNodes.EMPTY.exposed(OpenNodes.EMPTY.rules(true, true)) && !one.choose(OpenNodes.Mode.ALONE, null).exposed(OpenNodes.EMPTY));
+        expect(!OpenNodes.EMPTY.exposed(OpenNodes.EMPTY.hide(true)) && !one.choose(OpenNodes.Mode.ALONE, null).exposed(OpenNodes.EMPTY));
     }
 
     public static void main(String[] args) throws Exception {
         keyLost();
+        proxies();
         hostile();
         links();
         desktop();

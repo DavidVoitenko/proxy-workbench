@@ -279,22 +279,27 @@ func judged(chain []*x509.Certificate, name string, roots *x509.CertPool) error 
 	return nil
 }
 
+// publicRoots are those that came with Android, so a root installed on the phone is noticed. Mihomo has a
+// list of its own only in its official builds: the file in its Go module is empty.
 var publicRoots = sync.OnceValue(func() *x509.CertPool {
-	// Only the roots inside the core, so a root installed on the phone is noticed.
-	if settings, err := ca.GetTLSConfig(ca.Option{ZeroTrust: true}); err == nil {
+	if settings, err := ca.GetTLSConfig(ca.Option{ZeroTrust: true}); err == nil && settings.RootCAs != nil {
 		return settings.RootCAs
 	}
-	return x509.NewCertPool()
+	return installed("/apex/com.android.conscrypt/cacerts")
 })
 
 // systemRoots also holds the certificates that the owner of the phone or an
 // administrator has installed.
 var systemRoots = sync.OnceValue(func() *x509.CertPool {
+	return installed("/apex/com.android.conscrypt/cacerts", "/data/misc/user/0/cacerts-added")
+})
+
+func installed(folders ...string) *x509.CertPool {
 	pool, err := x509.SystemCertPool()
 	if err != nil {
 		pool = x509.NewCertPool()
 	}
-	for _, folder := range []string{"/apex/com.android.conscrypt/cacerts", "/data/misc/user/0/cacerts-added"} {
+	for _, folder := range folders {
 		files, _ := filepath.Glob(folder + "/*")
 		for _, file := range files {
 			if raw, err := os.ReadFile(file); err != nil {
@@ -307,14 +312,11 @@ var systemRoots = sync.OnceValue(func() *x509.CertPool {
 		}
 	}
 	return pool
-})
+}
 
 func (l live) handshake(m *meter, name string, roots *x509.CertPool) (*tls.Conn, string) {
 	conn := tls.Client(m, &tls.Config{ServerName: name, InsecureSkipVerify: true, NextProtos: []string{"http/1.1"},
 		VerifyConnection: func(state tls.ConnectionState) error {
-			if roots == nil {
-				return nil
-			}
 			return judged(state.PeerCertificates, name, roots)
 		}})
 	ctx, cancel := context.WithTimeout(context.Background(), l.wait)

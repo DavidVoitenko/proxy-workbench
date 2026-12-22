@@ -13,7 +13,7 @@ UI = ROOT / 'proxy_workbench/ui'
 
 def texts(language):
     folder = 'values' if language == 'en' else 'values-' + language
-    rows = ET.parse(PHONE / 'res' / folder / 'strings.xml').getroot().findall('string')
+    rows = [row for path in sorted((PHONE / 'res' / folder).glob('*.xml')) for row in ET.parse(path).getroot().findall('string')]
     return {row.get('name'): row.text.replace("\\'", "'").replace('\\"', '"') for row in rows}
 
 
@@ -120,7 +120,8 @@ class Manifest(unittest.TestCase):
     def test_notifications_have_the_sign_of_the_app(self):
         source = (PHONE / 'src/TunnelService.java').read_text(encoding='utf-8')
         self.assertNotIn('android.R.drawable', source)
-        self.assertEqual(source.count('setSmallIcon(icon('), 2)
+        self.assertEqual(source.count('setSmallIcon(icon('), 3)     # it runs, it has ended, and it shows the address
+        self.assertEqual(source.count('new Notification.Builder('), 3)
         picture = (PHONE / 'res/drawable/ic_layers.xml').read_text(encoding='utf-8')
         self.assertEqual(set(re.findall(r'(?:fill|stroke)Color="([^"]+)"', picture)), {'#ffffffff'})
 
@@ -148,10 +149,14 @@ class Texts(unittest.TestCase):
 
     def test_main_buttons_have_the_words_of_the_desktop(self):
         # A person who reads one guide must find the same words on both screens.
-        same = {'connect': 'connect', 'disconnect': 'disconnect', 'add_key': 'addKey', 'no_key': 'noKey', 'keys_title': 'keys.title',
-                'why_title': 'why.title', 'routes_title': 'routes.title', 'give_title': 'handoff.title', 'receive_title': 'receive.title',
-                'report_title': 'report.title', 'entry_title': 'entry.helpTitle', 'public_title': 'pub.title', 'public_risk': 'pub.risk',
-                'public_agree': 'pub.agree', 'password': 'handoff.password'}
+        # Every name here is on a page of the phone, or in a guide of the desktop that leads through these pages.
+        same = {'connect': 'connect', 'disconnect': 'disconnect', 'add_key': 'addKey', 'more': 'phone.app.more',
+                'own_yours': 'auto.w.own', 'add_file': 'own.openFile',
+                'review_add': 'addAndConnect', 'review_works': 'keys.works', 'keys_auto': 'keys.auto', 'routes_hide': 'auto.hideAlways',
+                'site_title': 'home.site', 'site_blocked': 'why.here', 'site_visit': 'entry.site',
+                'help_retry': 'home.again',
+                'step_network': 'step.network', 'step_servers': 'step.servers', 'step_sites': 'step.open', 'give_page': 'handoff.wifi', 'give_stop': 'handoff.stop', 'receive_title': 'receive.title',
+                'entry_title': 'entry.helpTitle', 'expert_title': 'ways.g.more', 'public_risk': 'pub.risk', 'password': 'handoff.password'}
         for language in self.languages():
             phone, computer = texts(language), desktop(language)
             for here, there in same.items():

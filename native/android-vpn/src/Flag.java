@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn;
 
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -23,6 +26,7 @@ final class Flag {
         + "us new+york los+angeles chicago dallas miami seattle ashburn san+jose usa;br sao+paulo;kz almaty astana;am yerevan;ge tbilisi;"
         + "rs belgrade;bg sofia;ro bucharest;hu budapest;no oslo;dk copenhagen;be brussels;ie dublin;pt lisbon;gr athens;id jakarta;"
         + "my kuala+lumpur;th bangkok;vn hanoi;za johannesburg;il tel+aviv;ru moscow;mx mexico";
+    private static final Set<String> CODES = new HashSet<>(Arrays.asList(Locale.getISOCountries()));
     private static final Map<String, Map<String, String>> PLACES = new HashMap<>();
 
     private Flag() { }
@@ -42,24 +46,39 @@ final class Flag {
         });
     }
 
-    /** Null when the name says nothing about a country. */
+    /** The flag, or null when the name says nothing about a country. */
     static String of(String name) {
         Matcher drawn = DRAWN.matcher(name);
         if (drawn.find()) return drawn.group();
-        Matcher code = CODE.matcher(name);
-        if (code.find()) for (String known : Locale.getISOCountries()) if (known.equals(code.group(1))) return draw(known);
+        String code = code(name);
+        return code == null ? null : draw(code);
+    }
+
+    static boolean country(String code) { return CODES.contains(code); }
+
+    /** Two capital letters of the country, or null when the name says nothing about it. */
+    static String code(String name) {
+        Matcher drawn = DRAWN.matcher(name);
+        if (drawn.find()) {
+            String flag = drawn.group(), code = "" + (char) (flag.codePointAt(0) - 0x1F1E6 + 'A') + (char) (flag.codePointAt(2) - 0x1F1E6 + 'A');
+            if (country(code)) return code;
+            name = plain(name); // the flag of the European Union is no country, and the words after it may name one
+        }
+        Matcher letters = CODE.matcher(name);
+        if (letters.find() && country(letters.group(1))) return letters.group(1);
         String[] words = name.toLowerCase(Locale.ROOT).split("[^\\p{L}\\p{M}]+");
         Map<String, String> places = places(Lang.t("language_code"));
         for (int size = 3; size > 0; size--) for (int i = 0; i + size <= words.length; i++) {
             StringBuilder text = new StringBuilder(words[i]);
             for (int j = 1; j < size; j++) text.append(' ').append(words[i + j]);
             String found = places.get(text.toString());
-            if (found != null) return draw(found);
+            if (found != null) return found;
         }
         return null;
     }
 
-    private static String draw(String code) {
+    /** The flag of a country as text. */
+    static String draw(String code) {
         return new StringBuilder().appendCodePoint(0x1F1E6 + code.charAt(0) - 'A').appendCodePoint(0x1F1E6 + code.charAt(1) - 'A').toString();
     }
 
