@@ -1473,7 +1473,7 @@ final class Parts {
     private static final class Floating extends ImageView {
         private final int height;
         private float offset;
-        private ValueAnimator move;
+        private ValueAnimator drift;
 
         Floating(Context context, int height) {
             super(context);
@@ -1481,20 +1481,20 @@ final class Parts {
         }
 
         private void run(boolean on) {
-            if (move != null) move.cancel();
-            move = null;
+            if (drift != null) drift.cancel();
+            drift = null;
             offset = 0;
             if (!on || !Ui.motion()) return;
-            move = ValueAnimator.ofFloat(height, -height);
-            move.setDuration(2600);
-            move.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
-            move.setRepeatMode(ValueAnimator.REVERSE);
-            move.setRepeatCount(ValueAnimator.INFINITE);
-            move.addUpdateListener(a -> {
+            drift = ValueAnimator.ofFloat(height, -height);
+            drift.setDuration(2600);
+            drift.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
+            drift.setRepeatMode(ValueAnimator.REVERSE);
+            drift.setRepeatCount(ValueAnimator.INFINITE);
+            drift.addUpdateListener(a -> {
                 offset = (Float) a.getAnimatedValue();
                 invalidate();
             });
-            move.start();
+            drift.start();
         }
 
         @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); run(getWindowVisibility() == VISIBLE); }
