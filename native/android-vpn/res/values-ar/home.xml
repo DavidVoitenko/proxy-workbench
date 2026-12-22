@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="face_home">الرئيسية</string>
+    <string name="face_countries">البلدان</string>
+    <string name="face_welcome">افتح المواقع المحجوبة</string>
+    <string name="face_free">مجاني. بلا تسجيل أو إعداد.</string>
+    <string name="face_tap">بلمسة واحدة</string>
+    <string name="face_auto">البحث تلقائيًا عن خادم</string>
+    <string name="face_switch">يبدّل الخادم تلقائيًا إذا توقف</string>
+    <string name="face_start">ابدأ</string>
+    <string name="face_off">VPN غير متصل</string>
+    <string name="face_fastest">الأسرع</string>
+    <string name="face_country">البلد</string>
+    <string name="face_home_connecting">جارٍ البحث عن خادم</string>
+    <string name="face_progress">%1$s من %2$s</string>
+    <string name="face_way_title">خوادم مجانية</string>
+    <string name="face_risk">هذه الخوادم يديرها أشخاص آخرون. تصلح للمواقع والفيديو، لا لكلمات المرور والخدمات المصرفية.</string>
+    <string name="face_way_fast">فهمت، اتصل</string>
+    <string name="face_way_own">دون خوادم الآخرين</string>
+    <string name="face_download">تنزيل</string>
+    <string name="face_upload">رفع</string>
+    <string name="face_exit">بالنسبة إلى المواقع أنت هنا: %1$s</string>
+    <string name="face_home_weak">الاتصال ضعيف، جارٍ إعادة الاتصال</string>
+    <string name="face_home_stopped">تعذر الاتصال حتى الآن</string>
+    <string name="face_home_own">خوادمي</string>
+    <string name="face_cut">تقطع هذه الشبكة التنزيلات الطويلة.</string>
+    <string name="face_find">ابحث عن بلد</string>
+    <string name="face_empty">لا توجد خوادم بعد</string>
+    <string name="face_discover">ابحث عن خوادم</string>
+    <string name="face_nothing">لا يوجد بلد مطابق</string>
+    <string name="face_route_all">تمر كل المواقع عبر الخادم.</string>
+    <string name="face_route_blocked">تمر المواقع المحجوبة فقط عبر الخادم.</string>
+    <string name="face_unknown">لم يتم التحقق من عنوان الخروج</string>
+</resources>

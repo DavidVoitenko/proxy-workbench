@@ -2,7 +2,7 @@
 
 Standalone GPL-3.0-only source project, package `org.proxyworkbench.vpn`.
 The app is for **arm64-v8a devices running Android 10 (API 29) or later** and
-speaks the 12 languages of the desktop app. It needs no desktop process, account
+speaks 18 languages, the 12 of the desktop app among them. It needs no desktop process, account
 or local proxy port. What a person does with it is described in
 [Workbench VPN for Android](../../docs/personal-vpn-android.md). It has three
 independent parts:
@@ -485,7 +485,7 @@ word about nodes, ways or modes. `MainActivity` refreshes the page after every c
 | The main page | `Model.now(app)`: `state`, and only the fields that belong to it |
 | The big button | `Model.press(app)`. It switches off while `now.on`, also after a failure. While `Model.asked(app)` is false, show the question and call `Model.agree(app, others)` |
 | The ring of a search | `now.step`, `now.done` of `now.total`, `now.fraction`, which never goes back |
-| "Sites see the Netherlands, not you" | only when `now.hidden`; the country is `Countries.name(now.country)`, the address `now.exit.address`. With `now.serverless` sites see this phone, and the page says so |
+| "For sites you are here: Netherlands" | only when `now.hidden`; the country is `Countries.name(now.country)`, the address `now.exit.address`. With `now.serverless` sites see this phone, and the page says so |
 | A failure | `now.reason.text()` and up to three buttons `now.help`: `help.text()`, `Model.take(app, help)`. Also in `CONNECTED`, when the country just chosen does not answer and the connection before goes on |
 | Countries | `Model.openCountries(app)` once, then `Model.countries(app)`, `Model.loading()`, `Model.choose(app, code)`. A null code is the fastest server |
 | Speed graphs | `Model.watch(app, drawn)` in `resumed()`, `Model.unwatch()` in `paused()` and `leave()`, `Model.rate()` in between |

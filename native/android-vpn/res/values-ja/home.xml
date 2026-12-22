@@ -20,7 +20,7 @@
     <string name="face_way_own">他の人のサーバーを使わない</string>
     <string name="face_download">受信</string>
     <string name="face_upload">送信</string>
-    <string name="face_exit">サイトにはあなたの代わりに %1$s が表示されます</string>
+    <string name="face_exit">サイトから見た場所：%1$s</string>
     <string name="face_home_weak">接続が不安定です。再接続中</string>
     <string name="face_home_stopped">接続できませんでした</string>
     <string name="face_home_own">自分のサーバー</string>
