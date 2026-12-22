@@ -25,6 +25,8 @@ OPTIONS = dict(mode='all', strategy='auto', domains=[], direct_domains=[], chain
 #: send every site past a key that is added later.
 WITHOUT_SERVER = dict(mode='blocked', strategy='auto', chain=[], use_desync=True, kill_switch=False, device=False,
                       without_server=True)
+#: What a person has asked for and the way without a server cannot keep: the setting -> why the way is left out.
+KEPT = dict(hide_address='address_visible', kill_switch='kill_switch_needs_server', device='device_needs_server')
 _PLATFORMS = {'darwin': 'macos', 'win32': 'windows'}
 _LIVE = 200                         # the longest list that a session keeps whole, see `runtime.LIVE_MAX`
 _PHASES = dict(off='stopped', on='connected', restarting='reconnecting', offline='reconnecting')
@@ -44,6 +46,11 @@ def _warp(node):
     return node.server.endswith('.cloudflareclient.com')
 
 
+def broken_promise(settings):
+    """Why the way without a server must not be chosen for these settings, or None. Only the person can take them back."""
+    return next((code for name, code in KEPT.items() if settings.get(name)), None)
+
+
 class Connection:
     """The one session of the service. The steps run one after another in the background."""
 
@@ -55,6 +62,7 @@ class Connection:
         self.code = self.reason = None              # Why the last start failed.
         self._refused = False                       # The system or the person said no to the proxy settings.
         self._helper = self._system = self._pinned = self._seen = None
+        self._left = None                           # the settings before the present ones
         self._why = self._asking = None             # Why every node of a running session stopped answering.
         self._used = frozenset()
         self._left_out = frozenset()                # Helpers that cannot be used now, as they were last told.
@@ -94,7 +102,7 @@ class Connection:
 
     def _allowed(self, settings):
         return self._service.usable(settings['allow_public'], ordered=settings['strategy'] == 'fallback',
-                                    only=settings.get('only'))
+                                    only=settings.get('only'), country=settings.get('country', ''))
 
     def candidates(self, settings):
         """Every node that these settings allow, whether it opens the sites or not."""
@@ -125,6 +133,8 @@ class Connection:
         if not nodes and settings.get('only') == 'found':
             raise UnblockError('public_nodes_need_consent' if self.candidates({**settings, 'allow_public': True})
                                else 'no_free_proxies')
+        if not nodes and settings.get('country') and self._service.usable(settings['allow_public'], country=''):
+            raise UnblockError('no_server_there')
         if not nodes and self._service.usable(True):
             raise UnblockError('public_nodes_need_consent')
         if not nodes and not without:
@@ -138,7 +148,7 @@ class Connection:
 
     def _stranger(self, *idents):
         """Whether one of these ids or keys belongs to a server of a stranger."""
-        return any({node.key, node.key[:16]} & {*idents} for node in self._service.usable(True)
+        return any({node.key, node.key[:16]} & {*idents} for node in self._service.usable(True, country='')
                    if node.source != 'personal')
 
     def _order(self, nodes, settings):
@@ -283,7 +293,7 @@ class Connection:
             try:
                 port = await self._bypass(settings['use_desync'], settings.get('plain'))
                 nodes, options = await blocking(self.prepare, settings, port)
-                self.settings, self._why = settings, None
+                self._left, self.settings, self._why = before, settings, None
                 self._used = frozenset(node.key for node in nodes) or self._keys(settings)
                 self._tell_left_out(settings)
                 sites, watch, self._opening = self._service.sites.wanted(settings), self._service.sites, first
@@ -375,7 +385,13 @@ class Connection:
         if system is not None and system.personal and public:
             await blocking(system.disable)      # It was turned on for the owner's nodes only.
         self.session.kill_switch = self.settings['kill_switch']
-        return await blocking(self.session.reload, nodes, options)
+        return await blocking(self.session.reload, nodes, options, finish=self._may_finish())
+
+    def _may_finish(self):
+        """Whether open pages may end on the servers that the search leaves, unless they are no longer wanted."""
+        now, before = self.settings, self._left
+        return bool(now.get('ladder') and before) and (before['hide_address'] or not now['hide_address']) and (
+            not before['allow_public'] or self._service.options()['allow_public'])
 
     async def _reason(self, state, constant=False):
         """The error of a start that found nothing. A short list is asked once more for the exact reasons."""
@@ -418,14 +434,15 @@ class Connection:
         if row is None and settings['strategy'] == 'manual' and not first:
             return                              # `select` has begun a session for it.
         if row is None:
-            node = next((node for node in self._service.usable(settings['allow_public'])
+            node = next((node for node in self._service.usable(settings['allow_public'], country='')
                          if node.key[:16] == chosen and self._fits(node, settings)), None)
             if node is None:
                 return self._service.private.forget('selected')
             # A long list was shortened to its working nodes, or a stranger was chosen while own nodes work.
             # Continue with those and the chosen one.
             kept = {row['id'] for row in state['nodes'][:_LIVE - 1]}
-            nodes = [node, *(item for item in self._service.usable(settings['allow_public']) if item.key[:16] in kept)]
+            nodes = [node, *(item for item in self._service.usable(settings['allow_public'], country='')
+                              if item.key[:16] in kept)]
             options = self.options(settings, self._helper and self._helper[1], nodes)
             if self._service.sites.wanted(settings):
                 try:

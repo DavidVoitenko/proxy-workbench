@@ -86,9 +86,9 @@ def wanted(service):
     return service.options()['country']
 
 
-def only(service, nodes):
-    """The servers of the chosen country. Without a choice all of them."""
-    country = wanted(service)
+def only(service, nodes, country=None):
+    """The servers of the chosen country, by default the saved one. Without a choice all of them."""
+    country = wanted(service) if country is None else country
     return [node for node in nodes if of(service, node) == country] if country else nodes
 
 

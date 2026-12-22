@@ -13,13 +13,13 @@ from dataclasses import dataclass
 import ipaddress
 import re
 import selectors
-import socket
 import ssl
 import threading
 import time
 from types import SimpleNamespace
 from urllib.parse import quote
 
+from .. import pace
 from .model import UnblockError
 
 
@@ -47,7 +47,7 @@ class Report:
 
 def _connect(host, port, timeout):
     try:
-        return socket.create_connection((host, port), timeout)
+        return pace.connect((host, port), timeout)
     except OSError:
         raise UnblockError('proxy_silent') from None        # Nobody is there, so another greeting is useless.
 
@@ -92,7 +92,7 @@ def kind_of(row, timeout=4.0, likely=None):
     time. SOCKS5 and HTTP are asked at once, and the rare kinds after half of the time, beside the first two.
     """
     def ask(greeting, size, secure):
-        with suppress(OSError, ValueError), socket.create_connection((row.host, row.port), timeout) as sock:
+        with suppress(OSError, ValueError), pace.connect((row.host, row.port), timeout) as sock:
             sock.settimeout(timeout)
             # Any certificate will do here: only a greeting without a login is sent.
             with _context(True).wrap_socket(sock, server_hostname=row.host) if secure else sock as line:
@@ -129,7 +129,7 @@ def _first(row, timeout, more):
     with selectors.DefaultSelector() as waiting, ExitStack() as opened:
         for kind, greeting, answer in (('socks5', b'\5\2\0\2', b'\5'), ('http', _head(TARGET), b'HTTP/')):
             try:
-                sock = opened.enter_context(socket.create_connection((row.host, row.port), timeout))
+                sock = opened.enter_context(pace.connect((row.host, row.port), timeout))
             except OSError:
                 if not waiting.get_map():
                     raise UnblockError('proxy_silent') from None    # Nobody is there.

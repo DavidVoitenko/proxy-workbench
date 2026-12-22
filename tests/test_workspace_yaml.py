@@ -36,7 +36,7 @@ schema: 1
 name: Default New Workbench Workspace
 description: Declarative initial installation with catalog sources, verified profiles, named pools, disabled schedules, and stopped group ports.
 sources:
-  catalog_revision: 2026092701
+  catalog_revision: 2026122201
   set: quick
   catalog_ids:
     - cur-01

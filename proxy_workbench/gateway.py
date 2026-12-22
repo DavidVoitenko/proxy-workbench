@@ -51,7 +51,7 @@ from collections import OrderedDict as OrderedDict
 from datetime import date as date
 from pathlib import Path as Path
 
-from . import personal_dial, route_policy, secrets as secretstore, socks4, tls
+from . import pace, personal_dial, route_policy, secrets as secretstore, socks4, tls
 from .api import is_loopback
 from .auth_backoff import AuthBackoff
 from .gateway_stats import GatewayStats
@@ -382,7 +382,8 @@ async def open_tunnel(proxy, host, port, forward=False, ssl_context=None, creden
             reader, writer = await connect_address.open_stream(int(proxy_port), limit=MAX_HEAD, **options)
         else:
             connect_host = proxy_host if connect_address is None else str(ipaddress.ip_address(connect_address))
-            reader, writer = await asyncio.open_connection(connect_host, int(proxy_port), limit=MAX_HEAD, **options)
+            async with pace.dialing(connect_host, own=True):
+                reader, writer = await asyncio.open_connection(connect_host, int(proxy_port), limit=MAX_HEAD, **options)
     except ConnectionRefusedError:
         # Only the private listener pins an already vetted proxy address.
         # Refusals during DNS or the later target handshake are ambiguous.
@@ -509,7 +510,7 @@ class Gateway(GatewayClientMixin, GatewayRelayMixin, RotationMixin):
     _domain_blocklist = None  # Installed only by an opted-in personal listener.
     _asset_cache = None  # Installed only by an explicit loopback opt-in.
 
-    def __init__(self, pool, token=None, attempts=4, connect_timeout=8, idle_timeout=300,
+    def __init__(self, pool, token=None, attempts=8, connect_timeout=8, idle_timeout=300,
                  allow_local_without_auth=False, *, handshake_timeout=30, response_timeout=15,
                  max_clients=MAX_CLIENTS, max_session=0, bind=None, token_origin=None,
                  drain_timeout=2.0, ssl_context=None, refresh_interval=2.0,
@@ -1121,7 +1122,7 @@ async def start(data, host=DEFAULT_HOST, port=DEFAULT_PORT, token=None, filters=
                 on_deny='keep', bindings=None, default_binding=None, binding=None,
                 credentials=None, traffic_budget=None, pool_factory=None,
                 handshake_timeout=30, max_clients=MAX_CLIENTS,
-                max_session=0, cache_limit=CACHE_LIMIT, attempts=4, connect_timeout=8,
+                max_session=0, cache_limit=CACHE_LIMIT, attempts=8, connect_timeout=8,
                 idle_timeout=300, refresh_interval=2.0, response_timeout=15,
                 max_failures=2, cooldown=300, asset_cache=None, lan_check=None, rotation=None):
     """Listen for proxy clients and spread their connections over the export.

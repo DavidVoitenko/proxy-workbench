@@ -34,12 +34,13 @@ class BundledCatalogTest(unittest.TestCase):
     def setUp(self):
         self.catalog = sc.load_bundled()
 
-    def test_the_catalog_is_the_extended_one_and_not_only_the_recommended_eight(self):
+    def test_the_catalog_is_the_extended_one_and_not_only_the_quick_set(self):
         self.assertEqual(self.catalog['catalog_id'], sc.CATALOG_ID)
         self.assertEqual(self.catalog['schema_version'], sc.CATALOG_SCHEMA_VERSION)
         self.assertGreaterEqual(len(self.catalog['sources']), 140)
         quick = next(item for item in self.catalog['sets'] if item['id'] == 'quick')
-        self.assertEqual(len(sc.set_members(quick)), 8)
+        self.assertEqual(sc.set_members(quick), list(sc.DEFAULT_QUICK))
+        self.assertLessEqual(len(sc.set_members(quick)), 16)
         self.assertLess(len(sc.set_members(quick)), len(self.catalog['sources']))
 
     def test_every_record_has_the_identity_the_catalog_is_about(self):
@@ -219,9 +220,10 @@ class ResearchFactsTest(unittest.TestCase):
         aggregator = self.by_id['new-043']
         self.assertEqual(aggregator['category'], 'aggregator')
         self.assertTrue(sc.collectable_source(aggregator))
-        # A 500k-address list is a budget question, not a claim. The catalog
-        # must not carry a freshness promise it did not establish itself.
-        self.assertIn('liveness', aggregator['priority_reason'].lower())
+        # A 500k-address list is a budget question, not a claim. It takes a minute
+        # to read and brought nothing new, so a person has to switch it on.
+        self.assertFalse(aggregator['enabled_by_default'])
+        self.assertIn('499', aggregator['priority_reason'])
         self.assertNotIn('verified', aggregator['name'].lower())
 
 

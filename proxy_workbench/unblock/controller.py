@@ -34,7 +34,7 @@ import time
 from types import SimpleNamespace
 from urllib.parse import urlencode, urlsplit
 
-from .. import vpn_core, vpn_distribution
+from .. import pace, vpn_core, vpn_distribution
 from ..vpn_exits import VpnError
 from .local_ports import LOOPBACK, Barrier, free_port as _free_port     # noqa: F401  (`Barrier` is used by `runtime`)
 from .model import SECRETS, UnblockError, unique
@@ -272,6 +272,14 @@ class Controller:
         for row in rows:
             self._done('DELETE', '/connections/' + row.id)
         return len(rows)
+
+    def others(self, group, keep):
+        """What goes through `group` and not through `keep` now, for `close_rows`."""
+        return tuple(row.id for row in self.connections() if group in row.chain and keep not in row.chain)
+
+    def close_rows(self, idents):
+        for ident in idents:
+            self._done('DELETE', '/connections/' + ident)
 
     def flush_dns(self):
         self._done('POST', '/cache/dns/flush')
@@ -740,6 +748,11 @@ def _explain(port, password, user, node, url, errors, timeout):
     return 'auth' if SECRETS & node.options.keys() else 'unknown'
 
 
+def _how(result):
+    """What the connection to the server came to. Whoever refuses an account or a certificate has answered."""
+    return {'refused': 'refused', 'timeout': 'silent', 'dns': 'silent'}.get(result.code, 'open')
+
+
 class _Scan:
     """One `check` call. Every batch has its own temporary core."""
 
@@ -843,8 +856,12 @@ class _Scan:
                 code = _explain(port, password, user, node, self.url, errors, min(self.timeout, 3))
             return Result(node, code=code)
 
+        def paced(user):
+            # A line that is too busy refuses for the servers: 3,003 of 5,609 were once called refused that way.
+            return pace.through_core(lambda: work(user), named[user].server, _how, self.stopped)
+
         try:
-            measure(list(named), work, parallel=self.parallel, stopped=self.stopped, found=self.found)
+            measure(list(named), paced, parallel=self.parallel, stopped=self.stopped, found=self.found)
         finally:
             errors.close()
 

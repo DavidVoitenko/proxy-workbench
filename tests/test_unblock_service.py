@@ -28,7 +28,7 @@ from types import SimpleNamespace
 import unittest
 from unittest import mock
 
-from proxy_workbench import system_proxy
+from proxy_workbench import pace, system_proxy
 from proxy_workbench.unblock import controller, runtime, server, service, service_jobs
 from proxy_workbench.unblock.model import UnblockError
 
@@ -95,7 +95,7 @@ class Session:
         if self.now:
             self.on_event(dict(event='node_found', name=self.now.name))
 
-    def reload(self, nodes, options):
+    def reload(self, nodes, options, finish=False):
         self.nodes, self.options = tuple(nodes), options
         self.log.append('reload')
         self.settle()
@@ -545,6 +545,21 @@ class ConnectionTests(Case):
         self.ok('stop')
         self.assertFalse(self.phase('stopped')['running'])
         self.assertTrue(self.ok('state')['nodes'][0]['last']['ok'], 'the result was not kept')
+
+    def test_a_search_steps_back_for_a_working_connection(self):
+        self.assertFalse(pace.CURRENT.quiet_here)
+        self.connect()
+        until(lambda: pace.CURRENT.quiet_here)
+        self.service.auto.running = True                    # The present way has died, and another one is looked for.
+        until(lambda: not pace.CURRENT.quiet_here)
+        self.service.auto.running = False
+        until(lambda: pace.CURRENT.quiet_here)
+        self.ok('stop')
+        until(lambda: not pace.CURRENT.quiet_here)
+        self.connect()
+        until(lambda: pace.CURRENT.quiet_here)
+        self.service.close()                                # Nobody would take it back later.
+        self.assertFalse(pace.CURRENT.quiet_here)
 
     def test_a_start_without_a_working_node_ends_with_its_reason(self):
         Session.alive, Session.answer = set(), 'timeout'

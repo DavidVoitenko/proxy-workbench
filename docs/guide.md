@@ -144,7 +144,7 @@ The interactive recheck accepts a selection, page or all matches, up to 50 disti
 
 Free proxy lists go stale quickly. Proxy Workbench turns candidates into a list measured against your own success criteria:
 
-1. **Collect:** choose from a catalog of **150 entries**; **106 supported feeds** are enabled by default for new installations. You can also import your own list. Addresses are normalized and deduplicated.
+1. **Collect:** choose from a catalog of **162 entries**; **80 of 112 supported feeds** are enabled by default for new installations. You can also import your own list. Addresses are normalized and deduplicated.
 2. **Check:** make real requests through each candidate to one or more target URLs. Set accepted HTTP status codes, body text or hash, retry threshold, timeouts, and optional reputation or anonymity checks.
 3. **Use:** filter and export the results, connect to the local rotating gateway at `127.0.0.1:8899`, or read the latest published list from the API. Pools and schedules can refresh it.
 
@@ -469,7 +469,11 @@ In the full Desktop form, **Check addresses while collecting** is on by default 
 
 If a run stops after reaching `--want` but before saving the final report, repeat the same command or use **Find and check** with the same settings. Workbench checks the saved results against current membership, freshness and filters. If enough matches still qualify, it finishes without opening lists or repeating checks, even when the final check used the last allowed request. The report shows `want_reached`, retains the check costs and counts unchecked addresses as pending. If the goal is still short, the remaining budget applies. [CLI recovery details](resume-collection.md)
 
-**Start checking while lists are loading.** Use `run --check-as-collected --want 5 --cancel-on-goal` with your configured lists and check profile. Existing members and local inputs can start the first batch. Later batches contain newly saved members of the selected collection. Each batch has a fixed job queue. The check request and byte limits, host spacing, rate and match count span all batches. The run deadline includes the wait for the first list and the gaps between batches. Source limits remain separate. When the goal is met, list downloads stop even while earlier checks are finishing. A redirect or retry waiting at that point cannot start another download. Add `--cancel-on-goal` to close unfinished checks too. Without `--check-as-collected`, `run` waits for collection to finish.
+**Start checking while lists are loading.** `run --want 5` does it by itself. Add `--cancel-on-goal` and use it with your configured lists and check profile. Existing members and local inputs can start the first batch. Later batches contain newly saved members of the selected collection. Each batch has a fixed job queue. The check request and byte limits, host spacing, rate and match count span all batches. The run deadline includes the wait for the first list and the gaps between batches. Source limits remain separate. When the goal is met, list downloads stop even while earlier checks are finishing. A redirect or retry waiting at that point cannot start another download. Add `--cancel-on-goal` to close unfinished checks too. Without `--want` add `--check-as-collected`. `--no-check-as-collected` loads every list first.
+
+**Your internet keeps working during a check.** A home router lets only so many new connections through. A faster check would lose them, call live proxies dead and slow down every other program. Workbench asks proxies that have already answered: while they answer, it speeds up; when they fall silent together, it stops, waits and tries again what seemed dead. You need not set anything. `--prefilter N` limits the quick connections beside the full checks, 512 by default.
+
+**A found proxy is asked twice, ten seconds apart.** With `--want` the last of the attempts waits until ten seconds after the first one. A proxy that lost one attempt gets one more, and it has to succeed. SOCKS4 comes last in every batch of addresses, but a list of SOCKS4 alone may still arrive first. Clash and many antidetect browsers do not support it: add `--protocol socks5` or `--protocol http` for them.
 
 Resuming a paused API collection skips lists that finished successfully in that job. Interrupted lists and changed source plans or local filtering rules require a fresh request. Starting a new job reads the selected lists again.
 
@@ -633,7 +637,7 @@ Set `history=true` for an optional recheck hint. For passing addresses the worke
 
 A JSON array of strings, one per source:
 
-Fresh installations select the **all-supported** set (106 feeds), including the new catalog sources. The unchanged old 55-source default is upgraded while preserving pauses. Custom selections stay unchanged. In the Sources catalog choose **all-supported**, or run `./run.sh source set all-supported`; **quick** selects 8 feeds for a shorter collection. Catalog visibility (117 public-free entries) is separate from readable HTTP/SOCKS feeds: documentation, Tor/MTProto data and unsupported or restricted formats are not downloaded as proxy lists.
+Fresh installations select 80 of the 112 supported feeds. On 2026-12-22 every feed was read once and 20,100 addresses were tried on two HTTPS sites. The other 32 feeds had no working proxy that the 80 lack, or take up to a minute to read. They are in the **experimental** set and can be switched on. A default selection of an earlier version (55 or 106 feeds) is upgraded if nobody changed it. Custom selections stay unchanged. In the Sources catalog choose **all-supported** for all 112, or run `./run.sh source set all-supported`; **quick** selects 13 feeds for a shorter collection. They named 71 of the 83 working proxies among 4,600 addresses. Catalog visibility (129 public-free entries) is separate from readable HTTP/SOCKS feeds: documentation, Tor/MTProto data and unsupported or restricted formats are not downloaded as proxy lists.
 
 - `https://…/list.txt` — plain HTTP/CONNECT list (`IP:port` or `scheme://IP:port`);
 - `socks4 https://…/list.txt` / `socks5 https://…/list.txt` — SOCKS lists without a scheme;
@@ -845,7 +849,7 @@ A *judge* is any page that echoes back the IP and headers it received — for ex
 Use an **`http://`** judge: through an HTTPS tunnel a proxy cannot add headers, so every proxy would look elite.
 
 **I only need a few proxies. Do I have to wait for the whole list?**
-No. Set **Stop after finding** in the GUI or `--want 20` in the CLI. Addresses that worked in earlier scans are tried first, the rest in random order, and the scan stops as soon as 20 match. Run it again later to continue where it stopped. The **Quick** preset (1 attempt, short timeouts) makes it even faster.
+No. Set **Stop after finding** in the GUI or `--want 20` in the CLI. Addresses that worked in earlier scans are tried first, then those that several lists of the last day name, then the rest in random order. In a check on 2026-12-22 one address in 35 worked when twelve lists or more had it, and one in 1,000 when only one list had it. The scan stops as soon as 20 match. A home router or a provider may refuse new connections when there are too many. The scan then slows down and tries those addresses again instead of calling them dead. The first finds can be neighbours: in one check 38 of 50 proxies stood in two networks, although they led out at different addresses. Run it again later to continue where it stopped. The **Quick** preset (1 attempt, short timeouts) makes it even faster.
 
 **Free proxies die quickly. How do I keep my list working?**
 Press **Re-check only matching proxies** (or `./run.sh scan --recheck-passing`): only the proxies that currently pass are measured again. `--watch 30` repeats this every 30 minutes and rewrites the export files each time. Sort by **uptime** to put the proxies that survived the most re-checks first.
