@@ -44,7 +44,7 @@ export default {
     'alltools.phone.title': "Connect a phone",
     'alltools.phone.line': "Android and iPhone, by a code on the screen",
     'alltools.phone.words': "smartphone iphone android tablet qr",
-    'alltools.devices.title': "Connect a TV or a console",
+    'alltools.devices.title': "TV and console",
     'alltools.devices.line': "Through this computer, or with our app on the TV",
     'alltools.devices.words': "television smart tv router playstation xbox switch tablet another computer laptop wi-fi local network",
     'alltools.program.title': "Only one program",
@@ -193,7 +193,7 @@ export default {
     'alltools.move.title': "Move to another computer",
     'alltools.move.line': "One file with a password: servers and settings",
     'alltools.move.words': "transfer new computer migrate copy",
-    'alltools.undo.title': "Remove it from this computer",
+    'alltools.undo.title': "Remove everything from this computer",
     'alltools.undo.line': "Puts the settings of the computer back, then deletes data",
     'alltools.undo.words': "uninstall remove delete app reset clean",
     // All tools end

@@ -59,7 +59,6 @@
   .try-more-tile { min-height: 76px; padding: 12px 16px; }
   .try-more-tile .shell-tile { width: 44px; height: 44px; border-radius: 14px; }
   #shell-scan .try-more { max-width: 620px; margin-inline: auto; }
-  #ob-home .try-more { max-width: 720px; margin: 26px auto 0; }
 
   /* ---------- The way back ---------- */
   #tool-return {

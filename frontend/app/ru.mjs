@@ -44,7 +44,7 @@ export default {
     'alltools.phone.title': "Подключить телефон",
     'alltools.phone.line': "Android и iPhone, по коду с экрана",
     'alltools.phone.words': "смартфон айфон андроид планшет qr",
-    'alltools.devices.title': "Подключить телевизор или приставку",
+    'alltools.devices.title': "Телевизор и приставка",
     'alltools.devices.line': "Через этот компьютер или нашим приложением на телевизоре",
     'alltools.devices.words': "тв смарт smart tv роутер playstation xbox switch планшет другой компьютер ноутбук wi-fi локальная сеть",
     'alltools.program.title': "Только одна программа",
@@ -193,7 +193,7 @@ export default {
     'alltools.move.title': "Перенести на другой компьютер",
     'alltools.move.line': "Один файл с паролем: серверы и настройки",
     'alltools.move.words': "перенос новый компьютер переезд скопировать",
-    'alltools.undo.title': "Убрать всё с компьютера",
+    'alltools.undo.title': "Убрать всё с этого компьютера",
     'alltools.undo.line': "Вернёт настройки компьютера, потом удалит данные",
     'alltools.undo.words': "удалить приложение деинсталляция стереть сбросить очистить",
     // All tools end

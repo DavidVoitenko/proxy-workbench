@@ -11,6 +11,8 @@ from tests.web_support import ROOT, folded, node_ok
 SOURCE = (ROOT / 'frontend' / 'app' / 'all-tools.js').read_text(encoding='utf-8')
 STATE = re.compile(r'/api/state(?:/stream)?(?:\?.*)?$')
 # These depend on the system, on the running service or on a panel that is not in every build.
+# One name for one thing: the tile and the switch or the panel it opens.
+SAME = dict(check='check.title', kill='routes.kill', blocklist='ads.title', move='move.title', undo='undo.title', devices='devices.tv')
 MAY_BE_MISSING = {'autostart', 'api', 'torrents', 'move', 'undo'}
 LANDED = """() => {
     const node = document.activeElement, box = node.getBoundingClientRect(), bar = document.getElementById('tool-return');
@@ -48,7 +50,16 @@ class Words(unittest.TestCase):
         for code in ('en', 'ru'):
             text = (ROOT / 'frontend' / 'app' / f'{code}.mjs').read_text(encoding='utf-8')
             for name, title in re.findall(r"^    'alltools\.(\w+)\.title': \"(.*)\",$", text, re.M):
-                self.assertLessEqual(len(title), 30, (code, name))
+                if name not in SAME:
+                    self.assertLessEqual(len(title), 30, (code, name))
+
+    def test_a_tile_has_the_name_that_the_thing_has_on_its_own_page(self):
+        for code in ('en', 'ru'):
+            text = (ROOT / 'frontend' / 'app' / f'{code}.mjs').read_text(encoding='utf-8')
+            words = dict(re.findall(r"^    '([\w.-]+)': [\"'](.*)[\"'],$", text, re.M))
+            for name, key in SAME.items():
+                with self.subTest(language=code, tile=name):
+                    self.assertEqual(words[f'alltools.{name}.title'], words['workspace.unblock.' + key])
 
 
 @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
@@ -114,7 +125,7 @@ class Tools(unittest.TestCase):
         self.page.locator('#tool-finder-query').fill('playstation')
         expect(self.page.locator('#tool-finder-results button')).to_have_count(1)
         self.page.locator('#tool-finder-query').press('Enter')
-        expect(self.page.locator('#tool-return')).to_contain_text('Connect a TV or a console')
+        expect(self.page.locator('#tool-return')).to_contain_text('TV and console')
 
     def test_everyday_words_find_the_tool(self):
         self.tools()
@@ -203,7 +214,9 @@ class Tools(unittest.TestCase):
     def test_two_more_things_to_try_on_each_simple_page(self):
         from playwright.sync_api import expect
         self.tools()
-        for tab in ('unblock', 'scan', 'results', 'gateway', 'sources'):
+        self.page.evaluate("showTab('unblock')")
+        self.assertEqual(self.page.locator('#page-unblock .try-more').count(), 0)        # The start page stays one button.
+        for tab in ('scan', 'results', 'gateway', 'sources'):
             with self.subTest(tab=tab):
                 self.page.evaluate('name => showTab(name)', tab)
                 expect(self.page.locator(f'#page-{tab} .try-more-tile:visible')).to_have_count(2)
