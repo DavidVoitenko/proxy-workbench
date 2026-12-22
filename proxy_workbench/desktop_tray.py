@@ -390,6 +390,7 @@ func signOfTheApp() -> NSImage {
             if let action = item["action"] as? String, let selector = self.selector(for: action) {
                 entry.action = selector
                 entry.target = self
+                entry.representedObject = action
                 if action == "quit" { entry.keyEquivalent = "q" }
             }
             menu.addItem(entry)
@@ -417,8 +418,13 @@ func signOfTheApp() -> NSImage {
         case "system-proxy-stop": return #selector(stopSystemProxy)
         case "autostart": return #selector(toggleAutostart)
         case "quit": return #selector(quit)
-        default: return nil
+        default: return #selector(press(_:))
         }
+    }
+
+    /// Every other entry sends the name that the application gave it.
+    @objc private func press(_ sender: NSMenuItem) {
+        if let action = sender.representedObject as? String { send(action) }
     }
 
     @objc private func activate() { send("activate") }
@@ -810,5 +816,6 @@ def tray_menu(status):
              dict(label=say('login'), action='autostart',
                   checked=bool(autostart.get('enabled')), enabled=bool(autostart.get('supported'))),
              dict(separator=True),
+             dict(label=say('project'), action='project'),
              dict(label=say('quit'), action='quit')]
     return menu
