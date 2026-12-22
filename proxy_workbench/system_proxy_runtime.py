@@ -69,6 +69,11 @@ def _code(exc):
     return 'switch_failed'
 
 
+#: Journals that a manager of this process is working with. The gateway page and the open-internet
+#: service have a manager each and share one journal: a record in use is not a record left by a crash.
+_working = {}
+
+
 class Manager:
     def __init__(self, app, directory, adapter, operations, *, enabled=True):
         self.app = app
@@ -91,13 +96,15 @@ class Manager:
 
     def status(self):
         with self._lock:
-            state = self._state
-            if self._thread is None and self.switch.journal.exists():
-                state = 'recovery'
+            state, code = self._state, self._code
+            available = self.enabled and not self._closed
+            if self._thread is None and _working.get(self.switch.journal) not in (None, self):
+                state, code, available = 'off', 'session_busy', False
+            elif self._thread is None and self.switch.journal.exists():
+                state, available = 'recovery', self.supported
             return dict(state=state, port=self._choice.port if self._choice else None,
                         personal_only=self.personal_only, personal=bool(self._choice and self._choice.personal),
-                        code=self._code,
-                        available=self.supported if state == 'recovery' else self.enabled and not self._closed)
+                        code=code, available=available)
 
     def _ready(self, recovery=False):
         if self._closed or self._thread or not self.supported or (not self.enabled and not recovery):
@@ -213,7 +220,8 @@ class Manager:
                 self._state = 'active'
 
     def _work(self, choice, reviewed):
-        code = ''
+        code, journal = '', self.switch.journal
+        holder = _working.setdefault(journal, self)
         try:
             check_storage(self.switch.directory)
             if isinstance(reviewed, sp.ReleasePlan):
@@ -233,6 +241,8 @@ class Manager:
             with self._lock:
                 self._thread = self._choice = None
                 self._state, self._code = ('error' if code else 'off'), code
+                if holder is self:
+                    del _working[journal]
 
     def stop(self):
         with self._lock:

@@ -45,26 +45,30 @@ final class QrReader {
     static String read(byte[] light, int width, int height, int stride) {
         if (width < 21 || height < 21 || stride < width || light.length < (long) stride * (height - 1) + width) return null;
         QrReader reader = new QrReader(light, width, height, stride);
-        // A window as large as a corner pattern follows shadows, a larger one keeps big modules whole.
-        for (int part : new int[]{8, 3, 16}) for (boolean inverted : new boolean[]{false, true}) {
-            reader.threshold(Math.max(width, height) / part, inverted);
+        // A window as large as a corner pattern follows shadows, a larger one keeps big modules whole. A soft
+        // picture has no speckles in bad light, a sharp one keeps small modules apart.
+        for (int[] way : new int[][]{{8, 1}, {8, 0}, {3, 1}, {16, 0}}) for (boolean inverted : new boolean[]{false, true}) {
+            reader.threshold(Math.max(width, height) / way[0], way[1], inverted);
             String text = reader.find();
             if (text != null) return text;
         }
         return null;
     }
 
-    private void threshold(int window, boolean inverted) {
+    private long sum(int left, int top, int right, int bottom) {
+        return sums[bottom * (width + 1) + right] - sums[top * (width + 1) + right] - sums[bottom * (width + 1) + left] + sums[top * (width + 1) + left];
+    }
+
+    private void threshold(int window, int soft, boolean inverted) {
         dark = new boolean[width * height];
         int half = Math.max(4, window / 2);
         for (int y = 0; y < height; y++) {
-            int top = Math.max(0, y - half), bottom = Math.min(height, y + half + 1);
+            int top = Math.max(0, y - half), bottom = Math.min(height, y + half + 1), near = Math.max(0, y - soft), end = Math.min(height, y + soft + 1);
             for (int x = 0; x < width; x++) {
-                int left = Math.max(0, x - half), right = Math.min(width, x + half + 1);
-                long sum = sums[bottom * (width + 1) + right] - sums[top * (width + 1) + right] - sums[bottom * (width + 1) + left]
-                    + sums[top * (width + 1) + left], value = (long) (light[y * stride + x] & 255) * (right - left) * (bottom - top);
+                int left = Math.max(0, x - half), right = Math.min(width, x + half + 1), from = Math.max(0, x - soft), to = Math.min(width, x + soft + 1);
+                long around = sum(left, top, right, bottom) * (to - from) * (end - near), value = sum(from, near, to, end) * (right - left) * (bottom - top);
                 // A flat surface is white, so its noise makes no patterns.
-                dark[y * width + x] = inverted ? value * 100 > sum * 107 : value * 100 < sum * 93;
+                dark[y * width + x] = inverted ? value * 100 > around * 107 : value * 100 < around * 93;
             }
         }
     }
@@ -163,7 +167,7 @@ final class QrReader {
                 longest = Math.max(ab, Math.max(bc, ca)), small = Math.min(a.module, Math.min(b.module, c.module)),
                 large = Math.max(a.module, Math.max(b.module, c.module));
             double shape = Math.abs(one - two) / Math.max(one, two) + Math.abs(longest * longest / (one * one + two * two) - 1);
-            if (small <= 0 || large > 2.2 * small || shape > 1 || Math.min(one, two) < 10 * small) continue;
+            if (small <= 0 || large > 2.5 * small || shape > 1.2 || Math.min(one, two) < 10 * small) continue;
             // Pictures have a downward axis, so a turn to the right is a positive product.
             boolean turned = (second.x - first.x) * (third.y - first.y) - (second.y - first.y) * (third.x - first.x) < 0;
             triples.add(new Object[]{shape + (large / small - 1) / 2, first, turned ? third : second, turned ? second : third});
@@ -177,74 +181,88 @@ final class QrReader {
         return null;
     }
 
-    /** The width of a module on the way between two corners. A turned code has wider runs along the rows. */
-    private double module(Corner from, Corner to) {
-        double length = Math.hypot(to.x - from.x, to.y - from.y), dx = (to.x - from.x) / length, dy = (to.y - from.y) / length;
-        double[] one = cross(from.x, from.y, dx, dy, from.module * 9), two = cross(to.x, to.y, dx, dy, to.module * 9);
-        return one != null && two != null ? (one[1] + two[1]) / 14 : one != null ? one[1] / 7 : two != null ? two[1] / 7 : (from.module + to.module) / 2;
+    /** The width of a module at a corner along one direction. A turned code has wider runs along the rows. */
+    private double module(Corner at, double dx, double dy) {
+        double length = Math.hypot(dx, dy);
+        double[] runs = cross(at.x, at.y, dx / length, dy / length, at.module * 9);
+        return runs == null ? at.module : runs[1] / 7;
     }
 
     private String read(Corner corner, Corner right, Corner below) {
-        double across = Math.hypot(right.x - corner.x, right.y - corner.y) / module(corner, right),
-            down = Math.hypot(below.x - corner.x, below.y - corner.y) / module(corner, below);
-        int guess = (int) Math.round(((across + down) / 2 + 7 - 17) / 4);
+        double ax = right.x - corner.x, ay = right.y - corner.y, bx = below.x - corner.x, by = below.y - corner.y;
+        double[] across = new double[3], down = new double[3], depth = new double[3];
+        Corner[] all = {corner, right, below};
+        for (int i = 0; i < 3; i++) {
+            across[i] = module(all[i], ax, ay);
+            down[i] = module(all[i], bx, by);
+            // The picture of a flat thing shrinks in area with the third power of its distance.
+            depth[i] = 1 / Math.cbrt(across[i] * down[i]);
+        }
+        double columns = Math.hypot(ax, ay) / Math.sqrt(across[0] * across[1]), rows = Math.hypot(bx, by) / Math.sqrt(down[0] * down[2]);
+        int guess = (int) Math.round(((columns + rows) / 2 + 7 - 17) / 4);
+        // Places times their distance lie on a parallelogram even when the paper is tilted.
+        double far = depth[1] + depth[2] - depth[0];
+        if (far <= 0) return null;
+        double[] tilted = {(right.x * depth[1] + below.x * depth[2] - corner.x * depth[0]) / far,
+            (right.y * depth[1] + below.y * depth[2] - corner.y * depth[0]) / far}, flat = {right.x + bx, right.y + by};
         for (int change : new int[]{0, 1, -1, 2, -2}) {
-            int version = guess + change;
+            int version = guess + change, size = version * 4 + 17;
             if (version < 1 || version > 40) continue;
-            int size = version * 4 + 17;
-            double far = size - 3.5, fourthX = right.x + below.x - corner.x, fourthY = right.y + below.y - corner.y, place = far;
-            double[][] marks = {null, {fourthX, fourthY, far}};
-            if (version > 1) {
-                // The mark near the fourth corner shows how the paper or the phone is tilted.
-                double share = 1 - 3.0 / (size - 7), x = corner.x + share * (fourthX - corner.x), y = corner.y + share * (fourthY - corner.y);
-                double[] mark = mark(x, y, (corner.module + right.module + below.module) / 3, corner, right, below);
-                if (mark != null) marks[0] = new double[]{mark[0], mark[1], size - 6.5};
-            }
-            for (double[] mark : marks) {
-                if (mark == null) continue;
-                double[] map = perspective(new double[][]{{3.5, 3.5}, {far, 3.5}, {3.5, far}, {mark[2], mark[2]}},
-                    new double[][]{{corner.x, corner.y}, {right.x, right.y}, {below.x, below.y}, {mark[0], mark[1]}});
+            for (double[] fourth : new double[][]{tilted, flat}) {
+                double[] map = grid(size, corner, right, below, fourth, size - 3.5);
                 if (map == null) continue;
-                String text = timed(map, size) ? Qr.text(sample(map, size)) : null;
-                if (text != null) return text;
+                double[] mark = version > 1 ? mark(map, size - 6.5, Math.min(Math.hypot(ax, ay), Math.hypot(bx, by))) : null;
+                double[] better = mark == null ? null : grid(size, corner, right, below, mark, size - 6.5);
+                for (double[] one : new double[][]{better, map}) {
+                    if (one == null || !timed(one, size)) continue;
+                    String text = Qr.text(sample(one, size));
+                    if (text != null) return text;
+                }
             }
         }
         return null;
     }
 
-    /** The small square nearest to the expected place. */
-    private double[] mark(double x, double y, double module, Corner corner, Corner right, Corner below) {
-        double span = Math.hypot(right.x - corner.x, right.y - corner.y), ax = (right.x - corner.x) / span, ay = (right.y - corner.y) / span;
-        double tall = Math.hypot(below.x - corner.x, below.y - corner.y), bx = (below.x - corner.x) / tall, by = (below.y - corner.y) / tall;
+    private static double[] grid(int size, Corner corner, Corner right, Corner below, double[] fourth, double place) {
+        double far = size - 3.5;
+        return perspective(new double[][]{{3.5, 3.5}, {far, 3.5}, {3.5, far}, {place, place}},
+            new double[][]{{corner.x, corner.y}, {right.x, right.y}, {below.x, below.y}, fourth});
+    }
+
+    private static double[] place(double[] map, double x, double y) {
+        double scale = map[6] * x + map[7] * y + 1;
+        return new double[]{(map[0] * x + map[1] * y + map[2]) / scale, (map[3] * x + map[4] * y + map[5]) / scale};
+    }
+
+    /** The small square nearest to its expected place. It shows how the paper or the phone is tilted. */
+    private double[] mark(double[] map, double at, double span) {
+        double[][] points = new double[25][];
+        for (int i = 0; i < 25; i++) points[i] = place(map, at + i % 5 - 2, at + i / 5 - 2);
+        double[] middle = points[12];
+        double module = Math.hypot(points[14][0] - points[10][0], points[14][1] - points[10][1]) / 4;
+        double step = Math.max(1, module / 3), reach = Math.max(5 * module, span * 0.12), lowest = 4.6; // of 25 modules
         double[] best = null;
-        double lowest = 3.6; // of 25 modules
-        double step = Math.max(1, module / 3), reach = Math.max(6 * module, Math.min(span, tall) * 0.16);
         for (double dy = -reach; dy <= reach; dy += step) for (double dx = -reach; dx <= reach; dx += step) {
-            if (!dark(x + dx, y + dy)) continue;
-            double misses = 0;
-            for (int row = -2; row <= 2 && misses < lowest; row++) for (int column = -2; column <= 2; column++) {
-                boolean wanted = Math.max(Math.abs(row), Math.abs(column)) != 1;
-                if (dark(x + dx + module * (column * ax + row * bx), y + dy + module * (column * ay + row * by)) != wanted) misses++;
+            if (!dark(middle[0] + dx, middle[1] + dy)) continue;
+            double misses = Math.hypot(dx, dy) / reach;
+            for (int i = 0; i < 25 && misses < lowest; i++) {
+                boolean wanted = Math.max(Math.abs(i % 5 - 2), Math.abs(i / 5 - 2)) != 1;
+                if (dark(points[i][0] + dx, points[i][1] + dy) != wanted) misses++;
             }
-            misses += Math.hypot(dx, dy) / reach * 0.5;
             if (misses < lowest) {
                 lowest = misses;
-                best = new double[]{x + dx, y + dy};
+                best = new double[]{middle[0] + dx, middle[1] + dy};
             }
         }
         if (best == null) return null;
-        for (int i = 0; i < 2; i++) { // to the middle of the dark square
-            double[] middle = {0, 0};
-            for (int axis = 0; axis < 2; axis++) {
-                double dx = axis == 0 ? ax : bx, dy = axis == 0 ? ay : by;
-                int forward = 0, back = 0;
-                while (dark(best[0] + dx * (forward + 1), best[1] + dy * (forward + 1)) && forward < 2 * module) forward++;
-                while (dark(best[0] - dx * (back + 1), best[1] - dy * (back + 1)) && back < 2 * module) back++;
-                middle[0] += dx * (forward - back) / 2;
-                middle[1] += dy * (forward - back) / 2;
-            }
-            best[0] += middle[0];
-            best[1] += middle[1];
+        double[][] axes = {{points[14][0] - points[10][0], points[14][1] - points[10][1]}, {points[22][0] - points[2][0], points[22][1] - points[2][1]}};
+        for (int turn = 0; turn < 2; turn++) for (double[] axis : axes) { // to the middle of the dark square
+            double length = Math.hypot(axis[0], axis[1]), dx = axis[0] / length, dy = axis[1] / length;
+            int forward = 0, back = 0;
+            while (dark(best[0] + dx * (forward + 1), best[1] + dy * (forward + 1)) && forward < 2 * module) forward++;
+            while (dark(best[0] - dx * (back + 1), best[1] - dy * (back + 1)) && back < 2 * module) back++;
+            best[0] += dx * (forward - back) / 2;
+            best[1] += dy * (forward - back) / 2;
         }
         return best;
     }
@@ -283,8 +301,8 @@ final class QrReader {
     }
 
     private boolean at(double[] map, double x, double y) {
-        double scale = map[6] * x + map[7] * y + 1;
-        return dark((map[0] * x + map[1] * y + map[2]) / scale, (map[3] * x + map[4] * y + map[5]) / scale);
+        double[] point = place(map, x, y);
+        return dark(point[0], point[1]);
     }
 
     /** The dotted lines between the corners tell a right size from a wrong one before the costly part. */

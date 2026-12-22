@@ -295,7 +295,8 @@ class MiniTurn:
             peer = stun.decode_address(message.get(stun.ATTR_PEER_ADDRESS), message.transaction)
         if allocation and peer and allocation.permissions.get(peer[0], 0) > now:
             self.log.append((kind, len(payload)))
-            allocation.transport.sendto(payload, peer)
+            # The Windows loop takes two items for IPv4 and four for IPv6.
+            allocation.transport.sendto(payload, (*peer, 0, 0) if ':' in peer[0] else peer)
 
     def respond(self, client, request, status, attributes=(), key=None):
         self.log.append((request.method, status))

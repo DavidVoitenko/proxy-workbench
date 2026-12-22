@@ -100,6 +100,25 @@ class DesktopRoute(unittest.TestCase):
             self.assertEqual(self.ops.state, self.original)
             self.assertFalse(self.manager.switch.journal.exists())
 
+    def test_a_session_of_another_part_of_the_application_is_not_a_failure(self):
+        """The open-internet page has a manager of its own and shares the journal with the gateway page."""
+        other = runtime.Manager(None, self.folder, sp.MacOS, self.ops)
+        other._launch(self.choice)
+        wait(other, 'active')
+        self.assertTrue(self.manager.switch.journal.exists())
+        status = self.send('status')
+        self.assertEqual((status['state'], status['code'], status['available']), ('off', 'session_busy', False))
+        self.send('prepare', 409, allow_public=False)
+        # What is left after a failed restore does need the person.
+        target, self.ops.state = self.ops.state, replace(self.ops.state, fields=sp.MacOS.target(model.PORT + 1))
+        wait(other, 'recovery')
+        self.assertEqual(self.send('status')['state'], 'recovery')
+        self.ops.state = target
+        self.send('recover', confirm=True)
+        wait(self.manager, 'off')
+        self.assertEqual(self.ops.state, self.original)
+        self.assertNotIn(self.manager.switch.journal, runtime._working)
+
     def test_conflict_requires_explicit_recovery_even_after_restart(self):
         self.send('start', **self.request())
         wait(self.manager, 'active')

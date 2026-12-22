@@ -45,6 +45,11 @@ public final class HealthTest {
         step(AUTO, works, "{\"now\":1,\"rows\":[[1,120]],\"real\":170,\"cut\":true}");
         expect(now.cut && now.line().contains("обрывает") && !now.detail().contains("Можно открывать"));
 
+        // The key stopped answering. Before another one is found nothing is connected.
+        same(step(AUTO, works, "{\"now\":-1,\"rows\":[[1,120]]}"), "SEARCHING");
+        same(step(AUTO, works, "{\"now\":0,\"rows\":[[0,70],[1,0]],\"real\":95}"), "CONNECTED");
+        same(now.server, "Home");
+
         // Another network. The key is looked for again, and all traffic waits.
         same(step(AUTO, Recovery.Phase.WAITING, null), "NO_NETWORK");
         expect(!now.ordinary && now.server == null && now.ms == 0);

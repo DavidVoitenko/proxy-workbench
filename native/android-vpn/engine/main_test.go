@@ -199,6 +199,67 @@ func TestCellularApproval(t *testing.T) {
 	}
 }
 
+// The app may ask at any time, and more than one question is not kept.
+func TestNudge(t *testing.T) {
+	parent, child := controlPair(t)
+	ended := make(chan struct{})
+	go func() {
+		watchParent(child, nil, nil)
+		close(ended)
+	}()
+	parent.Write([]byte("CCC"))
+	select {
+	case <-nudge:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the request was lost")
+	}
+	parent.Write([]byte{'D'}) // answers belong to a question about the network
+	select {
+	case <-ended:
+	case <-time.After(5 * time.Second):
+		t.Fatal("an unknown message was accepted")
+	}
+	select {
+	case <-nudge:
+	default:
+	}
+}
+
+// Only literal addresses of the app are used, whatever it sends.
+func TestDesk(t *testing.T) {
+	near, far := net.Pipe()
+	d := &desk{conn: near, waiting: map[int]chan answers{}}
+	reply := func(text string) answers {
+		found := make(chan answers)
+		go func() { found <- d.ask(t.Context(), "example.org") }()
+		var size [5]byte
+		io.ReadFull(far, size[:])
+		body := make([]byte, binary.BigEndian.Uint32(size[1:]))
+		io.ReadFull(far, body)
+		var question struct{ ID int }
+		json.Unmarshal(body, &question)
+		if !d.answer(bytes.NewReader(frame('D', map[string]any{"id": question.ID, "outcome": "ok", "addresses": strings.Fields(text)})[1:])) {
+			t.Fatal("refused")
+		}
+		return <-found
+	}
+	if got := reply("1.1.1.1 evil.example 1.1.1.1 ::1"); fmt.Sprint(got) != "{ok [1.1.1.1 ::1]}" {
+		t.Fatal(got)
+	}
+	if got := reply("evil.example"); got.Outcome != "no_data" || len(got.Addresses) != 0 {
+		t.Fatal(got)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Millisecond)
+	defer cancel()
+	go io.Copy(io.Discard, far)
+	if got := d.ask(ctx, "example.org"); got.Outcome != "timeout" || len(d.waiting) != 0 {
+		t.Fatal(got)
+	}
+	if d.answer(strings.NewReader("\x00\x00\x00\x02{]")) {
+		t.Fatal("broken answer accepted")
+	}
+}
+
 // Parse the actual TLS-protected Trojan wire header, then answer only the
 // expected TCP DNS request on this same connection. No packets leave loopback.
 func serve(conn net.Conn) {
@@ -494,7 +555,7 @@ func TestOpenPolicy(t *testing.T) {
 }
 
 // OpenNodesTest.java produces this text, so both sides of the socket are checked together.
-const phoneRequest = `{"Nodes":[{"name":"\ud83c\uddf3\ud83c\uddf1 \u0414\u043e\u043c","type":"vless","server":"203.0.113.7","port":443,"uuid":"b831381d-6324-4d53-ad4f-8cda48b30811","flow":"xtls-rprx-vision","servername":"www.example.com","tls":true,"reality-opts":{"public-key":"Z84J2IelR9ch3k8VtlVhhs5ycBUlXA7wHBWcBrjqnAw","short-id":"6ba85179e30d4fc2","spider-x":"/"},"client-fingerprint":"firefox","network":"tcp","udp":true},{"name":"vmess v.example","type":"vmess","server":"v.example","port":443,"uuid":"b831381d-6324-4d53-ad4f-8cda48b30811","servername":"s.example","tls":true,"client-fingerprint":"chrome","network":"ws","ws-opts":{"path":"/x","headers":{"Host":"s.example"}},"udp":true,"packet-encoding":"xudp","alterId":0,"cipher":"auto"},{"name":"trojan t.example","type":"trojan","server":"t.example","port":443,"password":"Example-Key1","client-fingerprint":"chrome","network":"grpc","grpc-opts":{"grpc-service-name":"svc"},"udp":true},{"name":"ss s.example","type":"ss","server":"s.example","port":8388,"cipher":"aes-256-gcm","password":"pa:ss","udp":true},{"name":"hysteria2 h.example","type":"hysteria2","server":"h.example","port":443,"ports":"443,5000-6000","password":"letmein","skip-cert-verify":true,"obfs":"salamander","obfs-password":"g"},{"name":"tuic t.example","type":"tuic","server":"t.example","port":443,"uuid":"b831381d-6324-4d53-ad4f-8cda48b30811","password":"pass","alpn":["h3"],"congestion-controller":"bbr"},{"name":"anytls a.example","type":"anytls","server":"a.example","port":8443,"password":"pw","sni":"x.example","client-fingerprint":"chrome","udp":true},{"name":"wireguard 2001:db8::5","type":"wireguard","udp":true,"server":"2001:db8::5","port":51820,"private-key":"eCtXsJZ27+4PbhDkHnB923tkUn2Gj59wZw5wFA75MnU=","public-key":"Cr8hWlKvtDt7nrvf+f0brNQQzabAqrjfBvas9pmowjo=","allowed-ips":["0.0.0.0/0","::/0"],"persistent-keepalive":25,"ip":"10.8.1.2","ipv6":"fd00::2","dns":["1.1.1.1"],"remote-dns-resolve":true,"amnezia-wg-option":{"i1":"<b 0xc0ff>","h1":"1","h2":"2-9","h3":"3","jmax":70,"h4":"4","jmin":40,"jc":4,"s1":86,"s2":574}}],"Pick":7,"Everything":false,"BlockQUIC":true,"Domains":["mine.example"],"Resolvers":["192.168.1.1","2001:db8::53"],"CellularOnly":false}`
+const phoneRequest = `{"Nodes":[{"name":"\ud83c\uddf3\ud83c\uddf1 \u0414\u043e\u043c","type":"vless","server":"203.0.113.7","port":443,"uuid":"b831381d-6324-4d53-ad4f-8cda48b30811","flow":"xtls-rprx-vision","servername":"www.example.com","tls":true,"reality-opts":{"public-key":"Z84J2IelR9ch3k8VtlVhhs5ycBUlXA7wHBWcBrjqnAw","short-id":"6ba85179e30d4fc2","spider-x":"/"},"client-fingerprint":"firefox","network":"tcp","udp":true},{"name":"vmess v.example","type":"vmess","server":"v.example","port":443,"uuid":"b831381d-6324-4d53-ad4f-8cda48b30811","servername":"s.example","tls":true,"client-fingerprint":"chrome","network":"ws","ws-opts":{"path":"/x","headers":{"Host":"s.example"}},"udp":true,"packet-encoding":"xudp","alterId":0,"cipher":"auto"},{"name":"trojan t.example","type":"trojan","server":"t.example","port":443,"password":"Example-Key1","client-fingerprint":"chrome","network":"grpc","grpc-opts":{"grpc-service-name":"svc"},"udp":true},{"name":"ss s.example","type":"ss","server":"s.example","port":8388,"cipher":"aes-256-gcm","password":"pa:ss","udp":true},{"name":"hysteria2 h.example","type":"hysteria2","server":"h.example","port":443,"ports":"443,5000-6000","password":"letmein","skip-cert-verify":true,"obfs":"salamander","obfs-password":"g"},{"name":"tuic t.example","type":"tuic","server":"t.example","port":443,"uuid":"b831381d-6324-4d53-ad4f-8cda48b30811","password":"pass","alpn":["h3"],"congestion-controller":"bbr"},{"name":"anytls a.example","type":"anytls","server":"a.example","port":8443,"password":"pw","sni":"x.example","client-fingerprint":"chrome","udp":true},{"name":"wireguard 2001:db8::5","type":"wireguard","udp":true,"server":"2001:db8::5","port":51820,"private-key":"eCtXsJZ27+4PbhDkHnB923tkUn2Gj59wZw5wFA75MnU=","public-key":"Cr8hWlKvtDt7nrvf+f0brNQQzabAqrjfBvas9pmowjo=","allowed-ips":["0.0.0.0/0","::/0"],"persistent-keepalive":25,"ip":"10.8.1.2","ipv6":"fd00::2","dns":["1.1.1.1"],"remote-dns-resolve":true,"amnezia-wg-option":{"i1":"<b 0xc0ff>","h1":"1","h2":"2-9","h3":"3","jmax":70,"h4":"4","jmin":40,"jc":4,"s1":86,"s2":574}}],"Pick":7,"Everything":false,"BlockQUIC":true,"Domains":["mine.example"],"Resolvers":["192.168.1.1","2001:db8::53"],"Country":"","CellularOnly":false}`
 
 func TestPhoneRequest(t *testing.T) {
 	var r openRequest
@@ -1825,6 +1886,36 @@ func TestOpenCheckProcess(t *testing.T) {
 	}
 	if f, _ = check(openRequest{Nodes: list[working:], Pick: -1}); f.result != '!' {
 		t.Fatal("dead nodes passed", f)
+	}
+	// The key of a minute ago stays, even when another one is faster now.
+	for prefer := 1; prefer <= 3; prefer++ {
+		f, _ = ask(openRequest{Nodes: list[:3], Pick: -1, Prefer: prefer}, true)
+		if last = f.reports[len(f.reports)-1]; last.Now != prefer-1 {
+			t.Fatal("the address changed without a reason", prefer, last)
+		}
+	}
+	// A node of a stranger is asked only when no own one answers, however fast it is.
+	mixed := []map[string]any{list[0], list[2], list[working]}
+	for _, tc := range []struct {
+		spare []int
+		first int
+		rows  string
+	}{{[]int{1, 2}, 0, "0"}, {[]int{0}, 1, "12"}, {[]int{0, 1}, 0, "012"}} {
+		f, _ = ask(openRequest{Nodes: mixed, Pick: -1, Spare: tc.spare}, true)
+		tested := ""
+		last = f.reports[len(f.reports)-1]
+		for at := range 3 {
+			if slices.ContainsFunc(last.Rows, func(row [2]int) bool { return row[0] == at }) {
+				tested += fmt.Sprint(at)
+			}
+		}
+		if slices.Contains(tc.spare, 0) && slices.Contains(tc.spare, 1) {
+			if last.Now == 2 || last.Now < 0 || tested != tc.rows {
+				t.Fatal("the reserve was not used", tc, last)
+			}
+		} else if last.Now != tc.first || tested != tc.rows {
+			t.Fatal("a stranger came first", tc, last)
+		}
 	}
 	// Without nodes the check looks at sites through the direct outbound. The first one needs no bypass.
 	f, _ = check(openRequest{Pick: -1})

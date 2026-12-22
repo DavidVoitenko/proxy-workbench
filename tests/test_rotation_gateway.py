@@ -45,6 +45,18 @@ class Exit:
         return f'http://127.0.0.1:{self.port}'
 
 
+def reset(writer):
+    """End a connection with RST.
+
+    The Windows loop shuts a socket down before it closes it, also in abort(), and then the other side
+    reads an ordinary end. So the socket itself goes first, and the transport finds it closed.
+    """
+    link = writer.get_extra_info('socket')
+    link.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack('ii', 1, 0))
+    link._sock.close()
+    writer.transport.abort()
+
+
 class RotationCase(GatewayCase):
     async def exit(self, answer=reply(200, b'fine')):
         up = Exit(answer)
@@ -320,6 +332,29 @@ class HttpTests(RotationCase):
         state = gate.rotation.snapshot()
         self.assertEqual((state['causes'], state['refusals']), ({'connect_error': 1}, {'connect_error': 1}))
 
+    async def test_an_exit_that_connects_too_slowly_rests_for_the_site(self):
+        # The same dead exit on Windows, where a refused connection is repeated for two seconds.
+        for policy, dials in (({}, 1), (dict(on_connect_error=False), 2)):
+            with self.subTest(policy=policy):
+                dead, good, dialled = await self.dead_upstream('http'), await self.exit(), []
+                gate = await self.gate([dead, good], policy)
+                real, gate.stagger = gate._tunnel, .05
+
+                async def tunnel(proxy, *args, **options):
+                    if proxy == dead.url:
+                        dialled.append(proxy)
+                        await asyncio.sleep(30)
+                    return await real(proxy, *args, **options)
+
+                with self.prefer(dead), mock.patch.object(gate, '_tunnel', tunnel):
+                    for _ in range(2):
+                        self.assertIn(b' 200 ', await self.ask())
+                self.assertEqual(len(dialled), dials, 'only the first request waits for it')
+                state, counted = gate.rotation.snapshot(), {} if policy else {'connect_error': 1}
+                self.assertEqual(state['refusals'], counted)
+                self.assertEqual(self.pool.report(dead.url)['failed'], dials)
+                await self.settled()
+
     async def test_a_client_that_leaves_during_a_switch_releases_everything(self):
         entered = asyncio.Event()
 
@@ -574,8 +609,7 @@ class TunnelTests(RotationCase):
 
     async def reset(self, up, reader, writer):
         up.hellos.append(await reader.read(65536))
-        writer.get_extra_info('socket').setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack('ii', 1, 0))
-        writer.transport.abort()
+        reset(writer)
 
     async def hole(self, up, reader, writer):
         up.hellos.append(await reader.read(65536))
@@ -620,8 +654,9 @@ class TunnelTests(RotationCase):
         """A local core accepts every tunnel and closes it when the route turns out to be dead."""
 
     async def early_reset(self, up, reader, writer):
-        writer.get_extra_info('socket').setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack('ii', 1, 0))
-        writer.transport.abort()
+        await writer.drain()
+        await asyncio.sleep(.05)        # A reset may overtake the answer to CONNECT.
+        reset(writer)
 
     async def test_a_tunnel_closed_before_the_client_spoke_is_replaced(self):
         for behaviour in (self.early, self.early_reset):

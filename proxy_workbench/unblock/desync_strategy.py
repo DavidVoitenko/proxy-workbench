@@ -22,6 +22,7 @@ import sys
 
 import h11
 
+from ..socket_address import socket_address
 from . import tls_hello
 from .model import UnblockError
 
@@ -262,7 +263,7 @@ async def _dial(address, port):
         sock.setblocking(False)
         sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
-        await asyncio.get_running_loop().sock_connect(sock, (address, port))
+        await asyncio.get_running_loop().sock_connect(sock, socket_address(address, port))
     except BaseException:
         sock.close()
         raise

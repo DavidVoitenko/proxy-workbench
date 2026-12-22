@@ -256,6 +256,9 @@ class JobTests(unittest.TestCase):
         self.assertEqual(service_jobs.failure(UnblockError('store_damaged')),
                          dict(ok=False, code='storage_failed', reason='store_damaged'))
         self.assertEqual(service_jobs.failure(system_proxy.ProxyError('settings_changed'))['code'], 'settings_changed')
+        # The network closes every encrypted resolver: the page has advice for that, not a request to report a bug.
+        self.assertEqual(service_jobs.failure(UnblockError('dns_failed')),
+                         dict(ok=False, code='no_working_resolver', reason='dns_failed'))
         with self.assertLogs('proxy_workbench.unblock', 'WARNING') as logs:
             self.assertEqual(service_jobs.failure(UnblockError('vless://secret'))['code'], 'unavailable')
         self.assertNotIn('secret', logs.output[0])
@@ -615,6 +618,25 @@ class SystemProxyTests(Case):
         self.assertEqual(len(calls), 1, 'a new key must not open the password window again')
         self.ok('start', system_proxy=True)
         until(lambda: len(calls) == 2)
+
+    def test_a_switch_that_still_waits_for_the_system_is_not_a_refusal(self):
+        """The page explained a failure while the system was only asking for a password."""
+        asked, answer, write = threading.Event(), threading.Event(), self.adapter.compare_exchange
+
+        def slow(*fields):
+            asked.set()
+            self.assertTrue(answer.wait(20))
+            return write(*fields)
+        self.addCleanup(answer.set)
+        self.adapter.compare_exchange = slow
+        self.connect('One', system_proxy=True)
+        self.assertTrue(asked.wait(20))
+        view = self.view()
+        self.assertEqual((view['phase'], view['system_proxy']), ('connected', None))
+        answer.set()
+        until(lambda: self.view()['system_proxy'])
+        self.ok('start', system_proxy=False)
+        until(lambda: self.view()['system_proxy'] is False)
 
     def test_a_desktop_without_a_proxy_switch(self):
         self.service.manager = runtime._Manager(None, self.data / 'system-proxy', None, None)
@@ -1000,9 +1022,13 @@ class ToolTests(Case):
         self.assertNotIn('key=secret', json.dumps(self.ok('state')))
         made = self.ok('handoff.create', ids=[self.ident('One')])
         self.assertEqual(self.act('handoff.open', path=made['path'], password='wrong')['ok'], False)
-        self.assertEqual(self.ok('handoff.open', path=made['path'], password=made['password'], keep=True)['added'], 1)
         codes = self.ok('handoff.codes', ids=[self.ident('One')])
-        self.assertEqual(self.ok('handoff.join', texts=codes['texts'][::-1])['added'], 1)
+        takes = (lambda: self.ok('handoff.open', path=made['path'], password=made['password'], keep=True),
+                 lambda: self.ok('handoff.join', texts=codes['texts'][::-1]))
+        for take in takes:
+            self.ok('remove', ids=[self.ident('One')])
+            # The same key given again is not a new one, and the person has to know that.
+            self.assertEqual([(reply['added'], reply['duplicates']) for reply in (take(), take())], [(1, 0), (0, 1)])
         self.assertNotIn(PASSWORD, json.dumps(self.ok('state')))
 
 

@@ -12,6 +12,8 @@ from typing import Callable, NamedTuple
 
 import httpcore
 
+from .socket_address import socket_address
+
 
 # Only unambiguous routing or address-family errors before the TCP handshake.
 # EINTR, timeouts, resets, refusals and local resource pressure are not eligible.
@@ -120,7 +122,7 @@ class Route:
             try:
                 sock = socket.socket(family, socket.SOCK_STREAM)
                 sock.setblocking(False)
-                await loop.sock_connect(sock, (str(ip), port))
+                await loop.sock_connect(sock, socket_address(str(ip), port))
             except OSError as error:
                 if sock is not None:
                     sock.close()

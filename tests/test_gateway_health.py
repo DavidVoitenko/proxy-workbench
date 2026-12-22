@@ -243,25 +243,35 @@ class RacingConnectTests(GatewayCase):
     async def test_a_slow_loser_rests_instead_of_delaying_every_request(self):
         fast = 'http://11.0.0.1:80'
         slow = 'http://11.0.0.2:80'
-        self.publish([fast, slow])
-        server, _ = await self.start(max_failures=1)
-        running = server.gateway
-        running.stagger = 0.01
+        # Windows refuses about two seconds after the dial, when the second exit has just won: the
+        # refusal and the cancellation can then meet, and it is still one failure.
+        for refused in (False, True):
+            with self.subTest(refused=refused):
+                self.publish([fast, slow])
+                server, _ = await self.start(max_failures=1)
+                running = server.gateway
+                running.stagger = 0.01
 
-        async def tunnel(proxy, *_args):
-            if proxy == slow:
-                await asyncio.Future()
-            return (None, None), None
+                async def tunnel(proxy, *_args):
+                    if proxy == slow:
+                        try:
+                            await asyncio.Future()
+                        except asyncio.CancelledError:
+                            if refused:
+                                raise ConnectionRefusedError from None
+                            raise
+                    return (None, None), None
 
-        running._tunnel = tunnel
-        lease, _stream = await running.connect('127.0.0.1', self.target)
-        try:
-            self.assertEqual(lease.proxy, fast)
-            self.assertIn(slow, running.pool.resting)
-            self.assertEqual(running.pool.report(slow)['failed'], 1)
-        finally:
-            lease.release()
-        self.assertFalse(running.pool.active)
+                running._tunnel = tunnel
+                with mock.patch.object(running.pool, '_choose', side_effect=lambda items, *_: max(items)):
+                    lease, _stream = await running.connect('127.0.0.1', self.target)
+                try:
+                    self.assertEqual(lease.proxy, fast)
+                    self.assertIn(slow, running.pool.resting)
+                    self.assertEqual(running.pool.report(slow)['failed'], 1)
+                finally:
+                    lease.release()
+                self.assertFalse(running.pool.active)
 
     async def test_simultaneous_failure_is_recorded_before_the_winner_returns(self):
         alive = 'http://11.0.0.1:80'

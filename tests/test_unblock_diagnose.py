@@ -982,12 +982,22 @@ class Sockets(unittest.IsolatedAsyncioTestCase):
         self.assertLess(max(map(len, requests)), 8000)          # common servers accept 8 KiB of headers
 
     async def test_a_server_that_closes_after_one_answer_is_not_throttled(self):
-        async def once(reader, writer):
-            await reader.readuntil(b'\r\n\r\n')
-            writer.write(b'HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok')
-            await writer.drain()
-        visit = await self.visit(once, self.site)
-        self.assertEqual((visit.http.outcome, visit.http.padded), ('complete', False))
+        async def leave(reader, writer):
+            writer.close()
+            await writer.wait_closed()
+
+        async def hang_up(reader, writer):      # without close_notify, and only when the answer has certainly arrived
+            await reader.read(1)
+            writer.transport.abort()
+        for end in (leave, hang_up):
+            async def once(reader, writer):
+                await reader.readuntil(b'\r\n\r\n')
+                writer.write(b'HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok')
+                await writer.drain()            # On Windows the answer can still be here, and `abort` would drop it.
+                await end(reader, writer)
+            with self.subTest(end.__name__):
+                visit = await self.visit(once, self.site)
+                self.assertEqual((visit.http.outcome, visit.http.padded), ('complete', False))
 
     async def test_framing(self):
         for response, outcome in (
@@ -1296,13 +1306,14 @@ class Sockets(unittest.IsolatedAsyncioTestCase):
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter('always', ResourceWarning)
             async with self.serve(hold) as (server, port):
+                idle = len(asyncio.all_tasks())     # On Windows a listening server has a task of its own.
                 network = self.local(((A, 443), port), (('1.1.1.1', 443), port), (('8.8.8.8', 443), port))
                 task = asyncio.create_task(d.diagnose(HOST, network=network, timeout=5))
                 await until(lambda: len(server.accepted) == 2)      # both DoH handshakes are waiting
                 task.cancel()
                 with self.assertRaises(asyncio.CancelledError):
                     await task
-                await until(lambda: len(server.finished) == 2 and len(asyncio.all_tasks()) == 1)
+                await until(lambda: len(server.finished) == 2 and len(asyncio.all_tasks()) == idle)
             gc.collect()
         self.assertEqual([str(item.message) for item in caught if 'transport' in str(item.message)], [])
 

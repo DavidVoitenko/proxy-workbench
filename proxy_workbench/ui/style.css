@@ -25108,7 +25108,7 @@ html[data-theme="light"] :is(.score.med, .badge.warn, .text-muted-warn) {
 :is(#ob-receive, #ob-entry-help, .ob-fold) > :not(summary) { margin-top: 12px; }
 .ob-fold > :is(p, div):empty, .ob-fold > div:has(> *):not(:has(> :not([hidden]))) { display: none; }
 .ob-fold { padding: 2px 0; }
-.ob-fold > .ob-review code { overflow-wrap: anywhere; font-size: 12px; user-select: text; }
+.ob-review > code { overflow-wrap: anywhere; font-family: var(--font-mono); font-size: 13px; user-select: text; }
 .ob-choices { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; border: 0; min-width: 0; }
 #page-unblock .ob-choices label { align-items: flex-start; gap: 10px; padding: 8px 0; cursor: pointer; }
 .ob-choices input { flex: none; width: 18px !important; height: 18px !important; margin: 1px 0 0; accent-color: var(--teal); }

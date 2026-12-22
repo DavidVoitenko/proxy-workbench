@@ -2,6 +2,8 @@
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import errno
+from pathlib import Path
+import tempfile
 import threading
 from types import SimpleNamespace
 import unittest
@@ -19,7 +21,7 @@ class GatewayRecoveryRaces(unittest.TestCase):
         self.opened, self.busy = [], set()
         self.app = app = gui.App.__new__(gui.App)
         app.mutex = threading.RLock()
-        app.data = object()
+        app.data = Path(self.enterContext(tempfile.TemporaryDirectory()))     # no saved rotation in it
         app.live_state = Mock()
         app.gateway = None
         app.gateway_bind = {'host': LOCAL, 'port': PORT}

@@ -35,6 +35,7 @@ final class CoreSession implements Runnable {
     private final Runnable ready;
     private final Consumer<Pool.Check> finished;
     private final long checkDeadline;
+    private final Context context;
     private final CoreProcess core;
     private String prefer; // key of the node that worked last
     private volatile boolean cancelled;
@@ -63,6 +64,7 @@ final class CoreSession implements Runnable {
                         FileDescriptor descriptor, Network network, boolean cellularOnly, Runnable ready,
                         Consumer<Pool.Check> finished, long deadline) {
         checkDeadline = deadline;
+        this.context = context.getApplicationContext();
         core = new CoreProcess(context);
         networks = context.getSystemService(ConnectivityManager.class);
         this.node = node;
@@ -119,7 +121,7 @@ final class CoreSession implements Runnable {
     }
 
     private byte[] request() throws Exception {
-        if (open != null) return open.request(descriptor == null, resolvers(), prefer);
+        if (open != null) return open.request(descriptor == null, resolvers(), prefer, Look.country(context));
         return new JSONObject().put("Server", node.ip).put("Port", node.port)
             .put("SNI", node.sni).put("Password", node.password).put("DNS", dns)
             .put("CellularOnly", cellularOnly).toString().getBytes(StandardCharsets.UTF_8);

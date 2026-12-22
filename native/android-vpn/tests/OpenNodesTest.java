@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -517,8 +513,8 @@ public final class OpenNodesTest {
         same(both.strangers, Collections.singleton(c)); // the person already trusts b
         expect(body(both.request(false, Collections.emptyList())).contains("\"Spare\":[2]"));
         expect(!body(both.choose(OpenNodes.Mode.PICKED, c).request(false, Collections.emptyList())).contains("Spare"));
-        expect(body(both.request(false, Collections.emptyList(), both.nodes.get(1).key)).contains("\"Prefer\":2"));
-        expect(!body(both.request(false, Collections.emptyList(), "gone")).contains("Prefer"));
+        expect(body(both.request(false, Collections.emptyList(), both.nodes.get(1).key, "IR")).contains("\"Prefer\":2"));
+        expect(!body(both.request(false, Collections.emptyList(), "gone", "IR")).contains("Prefer"));
         expect(both.add(OpenNodes.parse("trojan://x@c.example:1#c")).strangers.isEmpty()); // now it is their own
         OpenNodes less = both.choose(OpenNodes.Mode.PICKED, c).remove(c);
         expect(less.nodes.size() == 2 && less.strangers.isEmpty() && less.mode == OpenNodes.Mode.AUTO);
@@ -537,74 +533,26 @@ public final class OpenNodesTest {
         return value.group(1);
     }
 
-    /** One scripted reply per address. */
-    private static final class Reply extends HttpURLConnection {
-        final Map<String, String> sent = new HashMap<>();
-        final byte[] body;
-        final String location;
-        boolean closed;
-
-        Reply(URL url, int status, String location, byte[] body) {
-            super(url);
-            responseCode = status;
-            this.location = location;
-            this.body = body;
-        }
-
-        @Override public void setRequestProperty(String name, String value) { sent.put(name, value); }
-        @Override public int getResponseCode() { return responseCode; }
-        @Override public String getHeaderField(String name) { return "Location".equals(name) ? location : null; }
-        @Override public InputStream getInputStream() {
-            return body != null ? new ByteArrayInputStream(body) : new InputStream() { // a byte now and then, forever
-                @Override public int read() throws IOException {
-                    try { Thread.sleep(2); }
-                    catch (InterruptedException stopped) { throw new IOException(); }
-                    return 'a';
-                }
-                @Override public int read(byte[] target, int from, int size) throws IOException {
-                    target[from] = (byte) read();
-                    return 1;
-                }
-            };
-        }
-        @Override public void connect() { }
-        @Override public void disconnect() { closed = true; }
-        @Override public boolean usingProxy() { return false; }
-    }
-
+    /** The core downloads, see TestLookProcess. Here is what the app does with the result. */
     private static void subscription() throws Exception {
-        byte[] list = encode(REALITY).getBytes(StandardCharsets.US_ASCII);
-        List<Reply> opened = new ArrayList<>();
-        OpenNodes.Opener server = url -> {
-            String path = url.getPath();
-            if (path.equals("/offline")) throw new IOException("https://sub.example/secret");
-            Reply reply = path.equals("/list") ? new Reply(url, 200, null, list)
-                : path.equals("/move") ? new Reply(url, 302, "/list?x=1", null)
-                : path.equals("/plain") ? new Reply(url, 301, "http://sub.example/list", null)
-                : path.equals("/loop") ? new Reply(url, 302, "/loop", null)
-                : path.equals("/big") ? new Reply(url, 200, null, new byte[OpenNodes.MAX_BYTES + 1])
-                : path.equals("/slow") ? new Reply(url, 200, null, null)
-                : path.equals("/binary") ? new Reply(url, 200, null, new byte[]{(byte) 0xff, 1})
-                : new Reply(url, 403, null, list);
-            opened.add(reply);
-            return reply;
+        List<String> asked = new ArrayList<>();
+        Updates.Source server = new Updates.Source() {
+            @Override public String redirect(String address) { throw new AssertionError(); }
+            @Override public void download(String address, long limit, java.io.OutputStream target) throws IOException {
+                asked.add(address);
+                expect(limit == OpenNodes.MAX_BYTES);
+                if (address.endsWith("/offline")) throw new IOException("https://sub.example/secret");
+                if (address.endsWith("/other")) throw new OpenNodes.Failure("subscription_refused");
+                target.write(address.endsWith("/binary") ? new byte[]{(byte) 0xff, 1} : encode(REALITY).getBytes(StandardCharsets.US_ASCII));
+            }
         };
-        same(OpenNodes.fetch("https://sub.example/move", server).nodes.get(0).key, one(REALITY).key);
-        expect(opened.size() == 2 && opened.get(1).getURL().toString().equals("https://sub.example/list?x=1"));
-        for (Reply reply : opened) {
-            expect(reply.closed && !reply.getInstanceFollowRedirects() && reply.getConnectTimeout() > 0 && reply.getReadTimeout() > 0);
-            same(reply.sent, "{User-Agent=WorkbenchVPN}");
-        }
-        String[][] cases = {{"offline", "subscription_unreachable"}, {"plain", "invalid_link"}, {"loop", "subscription_refused"},
-            {"big", "too_large"}, {"binary", "invalid_text"}, {"other", "subscription_refused"}};
+        same(OpenNodes.fetch("https://sub.example/list#Work", server).nodes.get(0).key, one(REALITY).key);
+        same(asked, "[https://sub.example/list]"); // the name after # stays on the phone
+        String[][] cases = {{"offline", "subscription_unreachable"}, {"binary", "invalid_text"}, {"other", "subscription_refused"}};
         for (String[] pair : cases) refuse(pair[1], () -> OpenNodes.fetch("https://sub.example/" + pair[0], server));
-        long started = System.nanoTime();
-        refuse("subscription_unreachable", () -> OpenNodes.fetch("https://sub.example/slow", server, 100));
-        expect(System.nanoTime() - started < 5_000_000_000L);
-        int before = opened.size();
+        int before = asked.size();
         refuse("invalid_link", () -> OpenNodes.fetch("http://sub.example/list", server));
-        expect(opened.size() == before);
-        for (Reply reply : opened) expect(reply.closed);
+        expect(asked.size() == before);
         System.out.println("Subscription OK");
     }
 

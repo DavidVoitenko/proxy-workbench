@@ -133,7 +133,7 @@
   }
 
   function draw() {
-    if (!data) return;
+    if (!data?.settings) return;
     const settings = data.settings, live = data.state, lines = [];
     now.disabled = busy || !live;
     save.disabled = busy;

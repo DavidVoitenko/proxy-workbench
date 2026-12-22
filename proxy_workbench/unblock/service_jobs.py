@@ -43,7 +43,7 @@ ALIASES = {
     'sudo_without_password_required': 'ssh_auth_failed', 'private_identity_required': 'invalid_identity',
     'server_timeout': 'ssh_unavailable', 'tor_transport_missing': 'transport_missing',
     'archive_unavailable': 'download_failed', 'download_timeout': 'download_failed',
-    'invalid_core_config': 'invalid_config', 'port_closed': 'server_unavailable',
+    'invalid_core_config': 'invalid_config', 'port_closed': 'server_unavailable', 'dns_failed': 'no_working_resolver',
 }
 
 # Every code the interface can receive. A code outside this list becomes `unavailable`, and its

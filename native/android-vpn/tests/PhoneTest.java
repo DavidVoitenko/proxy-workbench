@@ -166,6 +166,16 @@ public final class PhoneTest {
             }
             expect(Arrays.equals(own.join(), wanted));
         }
+        // Every checksum is right, but the parts are not what the first code has announced.
+        QrSeries forged = new QrSeries();
+        for (String code : QrSeries.split("a series of somebody else".getBytes(StandardCharsets.US_ASCII))) {
+            String[] parts = code.split("/");
+            String head = "PWQ1/0123456789abcdef/" + parts[2] + "/" + parts[3] + "/";
+            java.util.zip.CRC32 sum = new java.util.zip.CRC32();
+            sum.update((head + parts[5]).getBytes(StandardCharsets.US_ASCII));
+            same(forged.add(head + String.format("%08x", sum.getValue()) + "/" + parts[5]), "NEW");
+        }
+        refuse("chunk_damaged", forged::join);
         QrSeries mixed = new QrSeries();
         mixed.add(Json.strings(rows("series").get(0), "codes").get(0));
         same(mixed.add(Json.strings(rows("series").get(2), "codes").get(1)), "OTHER_SERIES");
@@ -212,6 +222,8 @@ public final class PhoneTest {
         odd.put("sites", Arrays.asList("passed", "passed", "passed", "hacked"));
         refuse("invalid_result", () -> task.answer(odd, "mobile"));
         odd.put("sites", Arrays.asList("passed"));
+        refuse("invalid_result", () -> task.answer(odd, "mobile"));
+        odd.put("sites", Arrays.asList(null, null, null, null)); // nothing tried is not a silence
         refuse("invalid_result", () -> task.answer(odd, "mobile"));
         for (Map.Entry<String, Object> row : Json.object(desktop.get("public")).entrySet())
             if (EntryTask.isPublic(row.getKey()) != (Boolean) row.getValue()) throw new AssertionError(row.getKey());
@@ -397,6 +409,11 @@ public final class PhoneTest {
         // An old genuine file under a new name would bring back its mistakes.
         web.pages.put(own.file("3.4.0"), name + " 3.3.2 ours");
         refuse("unverified", () -> Updates.download(found, installed, target, web, web));
+        expect(!target.exists());
+        // Genuine and newer than the installed one, but not the version that the mirror has named.
+        web.pages.put(own.file("3.4.0"), name + " 3.3.9 ours");
+        web.pages.remove(gitlab.file("3.4.0"));
+        refuse("mirrors_failed", () -> Updates.download(found, installed, target, web, web));
         expect(!target.exists());
 
         Object[][] cases = {{apk(name, "3.4.0", "ours"), "NEWER"}, {installed, "SAME"}, {apk(name, "3.3.2", "ours"), "OLDER"}, {apk(name, "9.0.0", "theirs"), "OTHER_PUBLISHER"},

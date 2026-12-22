@@ -11,9 +11,12 @@ import android.net.Uri;
 import android.os.ParcelFileDescriptor;
 import android.provider.OpenableColumns;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.channels.FileChannel;
+import java.nio.channels.SeekableByteChannel;
 import java.util.List;
 import java.util.UUID;
 
@@ -53,6 +56,28 @@ public final class ShareFiles extends ContentProvider {
 
     static Uri uri(Context context, File file) {
         return address(context).appendPath("out").appendPath(file.getParentFile().getName()).appendPath(file.getName()).build();
+    }
+
+    /** A chosen document as a file with any position, for Handoff. A source that is only a stream is copied first. */
+    static SeekableByteChannel open(Context context, Uri document) throws IOException {
+        ParcelFileDescriptor file = context.getContentResolver().openFileDescriptor(document, "r");
+        if (file == null) throw new IOException();
+        FileChannel channel = new ParcelFileDescriptor.AutoCloseInputStream(file).getChannel();
+        try {
+            if (file.getStatSize() > 0 && channel.position(0).position() == 0) return channel;
+        } catch (IOException stream) { /* A pipe has no position. */ }
+        File copy = create(context, "received.bin");
+        try (FileOutputStream target = new FileOutputStream(copy)) {
+            long limit = 512L << 20, size = target.getChannel().transferFrom(channel, 0, limit + 1);
+            for (long more; size <= limit && (more = target.getChannel().transferFrom(channel, size, limit + 1 - size)) > 0;) size += more;
+            if (size > limit) throw new OpenNodes.Failure("bundle_too_large");
+        } catch (IOException | RuntimeException failed) {
+            copy.delete();
+            throw failed;
+        } finally {
+            channel.close();
+        }
+        return new FileInputStream(copy).getChannel();
     }
 
     static void clean(Context context, long olderMs) {

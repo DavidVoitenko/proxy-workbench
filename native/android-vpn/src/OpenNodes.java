@@ -2,10 +2,8 @@
 package org.proxyworkbench.vpn;
 
 import java.io.ByteArrayInputStream;
-import java.io.FilterInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
 import java.net.IDN;
 import java.net.URL;
 import java.nio.ByteBuffer;
@@ -540,10 +538,13 @@ final class OpenNodes {
     // ---- Messages of the engine ----
 
     /** The framed request of engine/policy.go. A check always covers the whole list. */
-    byte[] request(boolean check, List<String> resolvers) { return request(check, resolvers, null); }
+    byte[] request(boolean check, List<String> resolvers) { return request(check, resolvers, null, ""); }
 
-    /** prefer is the key of the node that worked last. It keeps the address that sites have already seen. */
-    byte[] request(boolean check, List<String> resolvers, String prefer) {
+    /**
+     * `prefer` is the key of the node that worked last. It keeps the address that sites have already seen.
+     * `country` has two letters or is empty. Approved sites of another country are then not contacted.
+     */
+    byte[] request(boolean check, List<String> resolvers, String prefer, String country) {
         Map<String, Object> request = new LinkedHashMap<>();
         List<Object> entries = new ArrayList<>();
         if (mode != Mode.ALONE) for (Node node : nodes) entries.add(node.outbound());
@@ -558,6 +559,7 @@ final class OpenNodes {
         request.put("BlockQUIC", !quic);
         request.put("Domains", sites);
         request.put("Resolvers", resolvers);
+        request.put("Country", country);
         request.put("CellularOnly", false);
         byte[] body = Json.text(request).getBytes(StandardCharsets.US_ASCII);
         return ByteBuffer.allocate(4 + body.length).putInt(body.length).put(body).array();
@@ -600,52 +602,13 @@ final class OpenNodes {
 
     // ---- Subscription ----
 
-    interface Opener { HttpURLConnection open(URL address) throws IOException; }
-
-    /** One bounded download over https. The address itself is a secret and never appears in an error. */
-    static Import fetch(String address, Opener opener) { return fetch(address, opener, 60_000); }
-
-    /** A server that sends one byte at a time must not hold the thread longer than this. */
-    static Import fetch(String address, Opener opener, long limitMs) {
-        long start = System.nanoTime();
-        try {
-            for (int hop = 0; hop < 4; hop++) {
-                require(subscription(address) != null, "invalid_link");
-                HttpURLConnection connection = opener.open(new URL(address));
-                try {
-                    connection.setInstanceFollowRedirects(false);
-                    connection.setConnectTimeout(15_000);
-                    connection.setReadTimeout(15_000);
-                    connection.setUseCaches(false);
-                    connection.setRequestProperty("User-Agent", "WorkbenchVPN");
-                    int status = connection.getResponseCode();
-                    if (status / 100 == 3) {
-                        String target = connection.getHeaderField("Location");
-                        require(target != null, "subscription_refused");
-                        address = new URL(new URL(address), target).toString();
-                        continue;
-                    }
-                    require(status == 200, "subscription_refused");
-                    byte[] body;
-                    try (InputStream input = new FilterInputStream(connection.getInputStream()) {
-                        @Override public int read(byte[] target, int from, int size) throws IOException {
-                            if (System.nanoTime() - start > limitMs * 1_000_000) throw new IOException();
-                            return super.read(target, from, size);
-                        }
-                    }) {
-                        body = Pool.readBytes(input, MAX_BYTES);
-                    } catch (IllegalArgumentException large) {
-                        throw new Failure("too_large");
-                    }
-                    return parse(OpenLinks.text(body));
-                } finally {
-                    connection.disconnect();
-                }
-            }
-            throw new Failure("subscription_refused");
-        } catch (IOException unreachable) {
-            throw new Failure("subscription_unreachable");
-        }
+    /** One download over https. The address itself is a secret and never appears in an error. */
+    static Import fetch(String address, Updates.Source network) {
+        require(subscription(address) != null, "invalid_link");
+        ByteArrayOutputStream body = new ByteArrayOutputStream();
+        try { network.download(subscription(address), MAX_BYTES, body); }
+        catch (IOException unreachable) { throw new Failure("subscription_unreachable"); }
+        return parse(OpenLinks.text(body.toByteArray()));
     }
 
     static String read(byte[] file) throws IOException {

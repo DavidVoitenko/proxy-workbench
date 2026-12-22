@@ -288,9 +288,9 @@ def _up(args):
         def computer(session):
             """Say what has just changed in the settings of the computer."""
             nonlocal whole
-            if session['system_proxy'] == whole:
+            if bool(session['system_proxy']) == whole:      # None while the system is still being asked.
                 return
-            whole = session['system_proxy']
+            whole = bool(session['system_proxy'])
             if not client.json:
                 print(tr(f'Настройки прокси этого компьютера изменены на 127.0.0.1:{session["port"]}. '
                          'Прежние вернутся при отключении.',
@@ -302,7 +302,7 @@ def _up(args):
         def tick(state):
             nonlocal shown
             session = state['session']
-            now = session['phase'], (session['current'] or {}).get('id'), session['system_proxy']
+            now = session['phase'], (session['current'] or {}).get('id'), bool(session['system_proxy'])
             for row in state['events']:
                 if json.dumps(row) not in seen:
                     seen.add(json.dumps(row))

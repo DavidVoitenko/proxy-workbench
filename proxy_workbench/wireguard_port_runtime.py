@@ -167,6 +167,8 @@ def start(core, port, config, reservation=None):
                 raise VpnError('core_start_failed')
             yield Member(guard, pid, Path(directory))
         finally:
+            with suppress(OSError):
+                os.write(writer, b'D')      # Without it the guard takes this process for dead and removes the files.
             os.close(writer)
             os.close(reader)
             if guard is not None:

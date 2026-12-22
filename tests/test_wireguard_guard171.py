@@ -5,12 +5,16 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
 from proxy_workbench import __main__, wireguard_port_guard as guard, wireguard_port_runtime as runtime
+
+guard_folder = str(Path(guard.__file__).parent)         # Some tests replace the name in the module.
 
 
 class GuardRoute(unittest.TestCase):
@@ -81,6 +85,33 @@ class Staged(unittest.TestCase):
         os.link(self.core,self.stage/'copy')
         with self.assertRaises(ValueError):
             guard._staged_core(self.folder)
+
+    def test_files_of_a_dead_owner_are_removed_and_those_of_a_living_one_are_left_to_it(self):
+        """After `kill -9` nobody else would delete the copy of the core and its cache."""
+        core = '#!/bin/sh\necho x > cache.db\nexec sleep 60\n'
+        script = ('import os, sys; sys.path.insert(0, sys.argv[1]); from pathlib import Path\n'
+                  'from proxy_workbench import wireguard_port_guard as guard\n'
+                  'guard._staged_core = lambda directory: directory.parent / "core"\n'
+                  'raise SystemExit(guard.main([sys.argv[2]]))')
+        self.core.chmod(0o700)
+        self.core.write_text(core)
+        self.core.chmod(0o500)
+        other = self.stage / 'member-87654321'
+        other.mkdir(mode=0o700)
+        for folder, alive, left in ((self.folder, True, {'core', self.folder.name, other.name}),
+                                    (self.folder, False, {'core', other.name}), (other, False, None)):
+            reader, writer = os.pipe()
+            child = subprocess.Popen([sys.executable, '-c', script, str(Path(guard_folder).parent), str(reader)],
+                                     cwd=folder, stdin=subprocess.PIPE, stdout=subprocess.PIPE, pass_fds=(reader,))
+            self.addCleanup(child.kill)
+            with child.stdin, child.stdout:
+                self.assertTrue(child.stdout.readline().strip().isdigit())
+                if alive:
+                    os.write(writer, b'D')
+                os.close(writer)
+                self.assertEqual(child.wait(30), 0)
+            os.close(reader)
+            self.assertEqual({item.name for item in self.stage.iterdir()} if self.stage.exists() else None, left)
 
     def test_foreign_directory_or_regular_file_instead_of_pipe_is_refused(self):
         self.folder.chmod(0o755)

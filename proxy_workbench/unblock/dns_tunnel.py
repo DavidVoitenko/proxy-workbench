@@ -147,7 +147,7 @@ def _check_upstream(target, node):
     if not isinstance(node, Node) or node.kind != {'socks': 'socks5', 'ssh': 'ssh'}.get(target, node.kind):
         raise UnblockError('invalid_upstream')
     leg = _section(_section(node.outbound(), 'xhttp-opts'), 'download-settings') if node.transport == 'xhttp' else {}
-    if (node.kind in ('hysteria2', 'tuic', 'wireguard') or node.transport in ('kcp', 'mkcp')
+    if (node.over_udp or node.transport in ('kcp', 'mkcp')
             or node.options.get('plugin') == 'kcptun'
             or node.transport == 'xhttp' and ['h3'] in (node.options.get('alpn'), leg.get('alpn'))):
         raise UnblockError('tcp_node_required')
@@ -667,10 +667,10 @@ async def _doh(resolver, context):
 async def _timed(ask, query, timeout, attempts=1):
     """(rcode, TXT payloads, seconds). Every other outcome is a _NoReply."""
     for left in reversed(range(attempts)):
-        begun = time.monotonic()
+        begun = time.perf_counter()     # monotonic() has steps of 16 ms on Windows before Python 3.13
         try:
             async with asyncio.timeout(timeout):
-                return *await ask(query), time.monotonic() - begun
+                return *await ask(query), time.perf_counter() - begun
         except _NoReply as exc:
             code = exc.args[0]
         except (OSError, EOFError, ValueError) as exc:
@@ -764,7 +764,7 @@ async def probe_resolvers(domain, candidates=None, *, timeout=4.0, rounds=3, par
     async with asyncio.TaskGroup() as group:
         tasks = [group.create_task(one(item)) for item in wanted]
     return sorted((task.result() for task in tasks),
-                  key=lambda r: (not r.tunnel, not r.usable, not r.alive, r.latency or float('inf')))
+                  key=lambda r: (not r.tunnel, not r.usable, not r.alive, r.latency is None, r.latency))
 
 
 # Server plan --------------------------------------------------------------

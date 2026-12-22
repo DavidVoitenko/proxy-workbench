@@ -726,7 +726,9 @@ class Gateway(GatewayClientMixin, GatewayRelayMixin, RotationMixin):
         holds = getattr(pool, 'service_holds', None)
 
         def failed(lease, kind, exc=None):
-            if attempt is not None and exc is not None:
+            if attempt is not None:
+                # Also without an error: Windows repeats a refused connection for two seconds,
+                # so a dead exit loses there by the stagger and never by its refusal.
                 attempt.dial_failed(lease.proxy)
             if tier is not None:
                 pool.outcome(lease.proxy, kind, detail=UNUSABLE)
@@ -827,14 +829,15 @@ class Gateway(GatewayClientMixin, GatewayRelayMixin, RotationMixin):
             finally:
                 for task, (lease, _) in pending.items():
                     lease.release()
-                    if winner is not None and task in unfinished and task in staggered:
+                    slow = winner is not None and task in unfinished and task in staggered
+                    if slow:
                         failed(lease, 'slow_connect')
                     if task.cancelled():
                         continue
                     try:
                         stream = task.result()[0]
                     except (OSError, UpstreamError, ValueError, UnicodeError) as exc:
-                        if winner is not None:
+                        if winner is not None and not slow:  # A refusal may meet the cancellation.
                             failed(lease, 'handshake_failed', exc)
                     except BaseException:
                         pass

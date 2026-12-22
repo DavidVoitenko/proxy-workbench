@@ -18,6 +18,7 @@ import sys
 import tempfile
 import threading
 import time
+from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
@@ -327,7 +328,7 @@ class Zone:
     """Answers like dnstt-server v1.20260501.0 behind a resolver with one configurable fault."""
 
     def __init__(self, fault=None, delay=0):
-        self.fault, self.delay, self.names, self.kinds = fault, delay, [], []
+        self.fault, self.delay, self.names, self.kinds, self.pending = fault, delay, [], [], set()
 
     def answer(self, query):
         labels, end = _labels(query)
@@ -375,7 +376,16 @@ class UdpZone(asyncio.DatagramProtocol):
             self.transport.sendto(reply[:13] + b'#' + reply[14:], addr)
             self.transport.sendto(b'\0', addr)
         if reply:
-            asyncio.get_running_loop().call_later(self.zone.delay, self.transport.sendto, reply, addr)
+            task = asyncio.get_running_loop().create_task(self.later(reply, addr))
+            self.zone.pending.add(task)
+            task.add_done_callback(self.zone.pending.discard)
+
+    async def later(self, reply, addr):
+        # Never early. A timer of asyncio may fire one step of its clock too soon, 15.6 ms on Windows.
+        due = time.perf_counter() + self.zone.delay
+        while (left := due - time.perf_counter()) > 0:
+            await asyncio.sleep(left)
+        self.transport.sendto(reply, addr)
 
 
 def certificate(folder):
@@ -567,18 +577,57 @@ class ProbeTest(unittest.IsolatedAsyncioTestCase, Codes):
         self.assertGreaterEqual(rows[1].latency, .08)
         self.assertEqual(rows[1].public()['ms'], round(rows[1].latency * 1000))
 
+    async def test_the_fastest_is_found_with_a_coarse_clock(self):
+        # On Windows before Python 3.13 time.monotonic() has steps of 15.6 ms, more than a good resolver takes.
+        real = time.monotonic
+        with patch.object(time, 'monotonic', lambda: real() * 64 // 1 / 64):
+            near, far = (await self.udp())[1], (await self.udp(delay=.01))[1]
+            found = {row.resolver.address: row.latency for row in await self.probe(far, near, timeout=1)}
+        self.assertGreater(found[near[1]], 0)
+        self.assertGreaterEqual(found[far[1]], .01)
+        known = {'127.0.0.1:1': .004, '127.0.0.1:2': None, '127.0.0.1:3': 0.0, '127.0.0.1:4': .002}
+
+        async def measure(resolver, *_):
+            return t.Probe(resolver, 'ok', True, True, True, True, known[resolver.address])
+        with patch.object(t, '_measure', measure):
+            rows = await self.probe(*(('udp', address) for address in known))
+        self.assertEqual([row.latency for row in rows], [0.0, .002, .004, None])    # 0.0 is a time as well
+
     async def test_limits_and_system_resolvers(self):
         for options in (dict(rounds=0), dict(parallel=0), dict(timeout=0)):
             with self.subTest(options=options), self.code('invalid_probe'):
                 await self.probe(('udp', '127.0.0.1'), **options)
         with self.code('domain_too_long'):
             await t.probe_resolvers('.'.join(['a' * 60] * 3), [('udp', '127.0.0.1')])
-        with tempfile.TemporaryDirectory() as folder, patch.object(t.os, 'name', 'posix'):
+        with tempfile.TemporaryDirectory() as folder, patch.object(t, 'os', SimpleNamespace(name='posix')):
             path = Path(folder) / 'resolv.conf'
             path.write_text('# nameserver 1.1.1.1\nnameserver 192.168.1.1\nnameserver fe80::1%en0\n'
                             'search lan\nnameserver 2001:db8::1\nnameserver 192.168.1.1\nnameserver broken\n')
             found = t.system_resolvers((str(path), str(path) + '.missing'))
         self.assertEqual([(r.transport, r.address) for r in found], [('udp', '192.168.1.1:53'), ('udp', '[2001:db8::1]:53')])
+        for resolver in t.system_resolvers():       # whatever this computer has, read for real
+            self.assertEqual((resolver.transport, resolver.endpoint[1]), ('udp', 53))
+
+    def test_windows_keeps_the_resolvers_in_the_registry(self):
+        # An address typed by hand uses commas, DHCP writes spaces, and most adapters have neither value.
+        adapters = {'{1}': {'NameServer': '', 'DhcpNameServer': '192.168.1.1 192.168.1.2'}, '{2}': {},
+                    '{3}': {'NameServer': '9.9.9.9,192.168.1.1', 'DhcpNameServer': '10.0.0.1'}}
+
+        def read(key, name):
+            if name not in key:
+                raise FileNotFoundError(2, name)
+            return key[name], 1
+
+        def opened(parent, name):
+            return contextlib.nullcontext(parent[name])
+        root = r'SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces'
+        registry = SimpleNamespace(
+            HKEY_LOCAL_MACHINE={root: adapters}, OpenKey=opened, EnumKey=lambda key, index: list(key)[index],
+            QueryInfoKey=lambda key: (len(key), 0, 0), QueryValueEx=read)
+        with patch.dict(sys.modules, winreg=registry), patch.object(t, 'os', SimpleNamespace(name='nt')):
+            found = t.system_resolvers()
+        self.assertEqual([item.address for item in found],
+                         ['192.168.1.1:53', '192.168.1.2:53', '9.9.9.9:53', '10.0.0.1:53'])
 
 
 # Client process ---------------------------------------------------------------
@@ -676,8 +725,17 @@ class TunnelTest(unittest.IsolatedAsyncioTestCase, Codes):
                 self.binary.chmod(mode)
                 with self.code(code):
                     await self.tunnel('ok', sha256='0' * 64).start()
-        with self.code('invalid_binary'):
-            t.binary_sha256(self.folder / 'modes' if os.name == 'nt' else '/dev/null')
+        empty = self.folder / 'empty.exe'
+        empty.touch(mode=0o700)
+        for place in (empty, *(['/dev/null'] if os.name != 'nt' else ())):
+            with self.code('invalid_binary'):
+                t.binary_sha256(place)
+        # Windows has no mode for programs. It starts only `.exe` itself and gives `.cmd` to an interpreter.
+        script = self.folder / 'client.cmd'
+        script.write_text('echo', encoding='utf-8')
+        script.chmod(0o700)
+        with patch.object(t, 'os', SimpleNamespace(**{**vars(os), 'name': 'nt'})), self.code('binary_not_executable'):
+            t.binary_sha256(script)
         self.binary.unlink()
         with self.code('binary_missing'):
             await tunnel.start()

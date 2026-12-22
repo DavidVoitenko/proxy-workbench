@@ -1432,6 +1432,29 @@ class VolunteerRules(Case):
             self.assertIs(volunteer.metered('win32', lambda *args: answer), result)
 
 
+class VolunteerCopyTests(Case):
+    def test_the_copy_of_the_last_run_can_be_removed_on_windows(self):
+        # Without the write bit os.chmod marks a file read-only there, and DeleteFile refuses it. The folder
+        # has a fixed name, so the bridge would never start a second time.
+        folder, source = self.folder(), self.folder() / 'snowflake-proxy'
+        source.write_bytes(b'program')
+        with patch.object(volunteer, 'os', SimpleNamespace(**dict(vars(os), name='nt'))):
+            copy, _ = volunteer.stage(source, folder)
+        self.assertEqual((copy.name, copy.read_bytes()), ('program.exe', b'program'))
+        self.assertTrue(copy.stat().st_mode & stat.S_IWRITE)
+        copy.unlink()
+        if os.name == 'posix':
+            self.assertEqual(stat.S_IMODE(volunteer.stage(source, folder)[0].stat().st_mode), 0o500)
+
+    def test_the_question_about_the_connection_opens_no_window(self):
+        # The Windows application has no console, so every PowerShell would show its own for a moment.
+        answer = SimpleNamespace(stdout='Fixed', returncode=0)
+        with (patch.object(volunteer.subprocess, 'CREATE_NO_WINDOW', 0x08000000, create=True),
+              patch.object(volunteer.subprocess, 'run', return_value=answer) as run):
+            self.assertIs(volunteer.metered('win32'), True)
+        self.assertEqual(run.call_args.kwargs['creationflags'], 0x08000000)
+
+
 @unittest.skipIf(os.name == 'nt', 'the stand-in program is a script')
 class VolunteerTests(Case):
     def setUp(self):

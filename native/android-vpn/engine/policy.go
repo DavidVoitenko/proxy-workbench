@@ -183,6 +183,7 @@ type openRequest struct {
 	BlockQUIC    bool
 	Domains      []string // more sites for the nodes
 	Resolvers    []string // DNS of the physical network, asked only when DoH is unreachable
+	Country      string   // two letters of the mobile network, or empty. Only for the reason of a failure
 	CellularOnly bool
 }
 
@@ -418,7 +419,7 @@ func framed(conn io.Reader, request any) bool {
 }
 
 func (r openRequest) valid() bool {
-	return len(r.Nodes) <= maxNodes && len(r.Domains) <= 256 && r.Pick < len(r.Nodes) && validDomains(r.Domains)
+	return len(r.Nodes) <= maxNodes && len(r.Domains) <= 256 && r.Pick < len(r.Nodes) && len(r.Country) <= 2 && validDomains(r.Domains)
 }
 
 func runOpen(conn *net.UnixConn, fd int) {

@@ -91,7 +91,8 @@ def stage(source, directory, digest=None):
                     raise UnblockError('not_a_program')
                 computed.update(block)
                 copy.write(block)
-        target.chmod(0o500)
+        if os.name != 'nt':         # There it only makes the copy read-only, and Windows does not delete such a file.
+            target.chmod(0o500)
     except (OSError, ValueError, TypeError):
         raise UnblockError('program_not_found') from None
     if digest is not None and not hmac.compare_digest(computed.hexdigest(), digest):
@@ -168,7 +169,8 @@ def ask(child, limit=4096, timeout=15.0):
 
 def _output(*args):
     try:
-        done = subprocess.run(args, capture_output=True, text=True, timeout=10, stdin=subprocess.DEVNULL)
+        done = subprocess.run(args, capture_output=True, text=True, timeout=10, stdin=subprocess.DEVNULL,
+                              creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
         return done.stdout if done.returncode == 0 else ''
     except (OSError, subprocess.SubprocessError, UnicodeError):
         return ''

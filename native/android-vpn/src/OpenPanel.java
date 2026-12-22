@@ -25,7 +25,6 @@ import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
-import java.net.HttpURLConnection;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -319,17 +318,20 @@ final class OpenPanel {
         int id = ++task;
         working = true;
         activity.refresh();
+        // The core goes around a block of the address by itself, and then tries the keys that are already here.
+        Look.Download network = new Look.Download(activity, store.state, 2 * 60_000L, null);
         AlertDialog window = open(new AlertDialog.Builder(activity).setMessage(t("Загрузка подписки…", "Loading the subscription…"))
             .setNegativeButton(t("Отмена", "Cancel"), null));
         window.setOnDismissListener(d -> {
             if (activity.preview == window) activity.preview = null;
+            network.cancel();
             if (id == task) stop();
             activity.refresh();
         });
         new Thread(() -> {
             OpenNodes.Import list = null;
             String failure = null;
-            try { list = OpenNodes.fetch(address, url -> (HttpURLConnection) url.openConnection()); }
+            try { list = OpenNodes.fetch(address, network); }
             catch (OpenNodes.Failure known) { failure = reason(known); }
             catch (RuntimeException unexpected) { failure = t("Подписка не прочитана", "The subscription was not read"); }
             OpenNodes.Import result = list;
