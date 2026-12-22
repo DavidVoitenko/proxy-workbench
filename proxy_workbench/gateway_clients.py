@@ -332,7 +332,7 @@ class GatewayClientMixin:
                 await self._refuse(writer, b'HTTP/1.1 403 Forbidden\r\n',
                                    tr('Адрес запрещён правилами группы.', 'Destination blocked by group policy.').encode())
                 return True
-            if not self._traffic.private and path is not None and header != target:
+            if self._public_pool and path is not None and header != target:
                 fields[:] = [field for field in fields if field[0] != b'host']
                 fields.append((b'host', b'Host: ' + authority.encode('ascii')))
         if self._domain_blocklist is not None and self._domain_blocklist.blocks_http(

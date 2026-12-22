@@ -68,6 +68,15 @@ class ContainerGatewayPolicyTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(report['proxies'], [])
         self.assertNotIn(marker, str(report))
 
+    async def test_ordinary_forwarding_normalizes_host_to_the_selected_authority(self):
+        peer = ScriptedClient(b'')
+        fields = [(b'host', b'Host: alternate.invalid')]
+        refused = await self.relay._http_policy_refusal(
+            peer, 'ordinary.invalid:8080', fields, 'ordinary.invalid', 8080, '/',
+            'http://ordinary.invalid:8080/')
+        self.assertFalse(refused)
+        self.assertEqual(fields, [(b'host', b'Host: ordinary.invalid:8080')])
+
     async def test_private_listener_keeps_its_personal_route_policy(self):
         self.relay = gateway.Gateway(self.pool, token=self.token, private=True)
         self.relay.connect = AsyncMock(side_effect=gateway.UpstreamError('NO_PROXIES'))
