@@ -5,17 +5,32 @@ The network is imitated by `Case` of the ladder tests: `active` says whether onl
 from __future__ import annotations
 
 import asyncio
+from contextlib import suppress
+from http.server import BaseHTTPRequestHandler
+import json
+from pathlib import Path
+import shutil
+import socket
+import socketserver
+import ssl
+import subprocess
+import tempfile
+import threading
 import time
 import unittest
 from unittest import mock
 
-from proxy_workbench.unblock import desync, entry_wizard, service_auto, service_sites, whitelist
+from proxy_workbench import system_proxy
+from proxy_workbench.unblock import (desync, diagnose, entry_wizard, runtime, server, service, service_auto, service_sites,
+                                     whitelist, whitelist_relay)
+from proxy_workbench.unblock.diagnose_net import DNS
 from proxy_workbench.unblock.model import Node, UnblockError
 from proxy_workbench.unblock.links import parse_link
 from proxy_workbench.unblock.profile import Options
 from tests import test_unblock_auto as ladder, test_unblock_service as base
 from tests.test_unblock_auto import stranger
 from tests.test_unblock_service import link, until
+from tests.test_unblock_whitelist import free_port
 
 
 class Case(ladder.Case):
@@ -265,6 +280,265 @@ class OwnEntry(Case):
         self.sessions[0].phase = 'no_node'
         until(lambda: self.view()['way'] == 'chain', 20)
         self.assertEqual(self.sessions[0].log.count('stop'), 0)
+
+
+class Operator:
+    """A mobile network on loopback: a resolver, and a door for every address that reads the first bytes.
+
+    Under limits a closed door takes the connection and stays silent, also for one that was open before. `names`
+    adds the second filter: an approved address then answers to approved TLS names only.
+    """
+    NAMES = ('ya.ru', 'vk.com', 'max.ru')
+
+    def __init__(self, test):
+        self.limited = self.names = False
+        self.first = []                                 # What the filter has read: (approved address, bytes).
+        self._test = test
+
+    def passes(self, approved, first):
+        return not self.limited or approved and (not self.names or any(name.encode() in first for name in self.NAMES))
+
+    def door(self, target, approved):
+        operator = self
+
+        class Handler(socketserver.BaseRequestHandler):
+            def handle(self):
+                with suppress(OSError), socket.create_connection(('127.0.0.1', target), 5) as far:
+                    self.request.settimeout(30)
+                    first = self.request.recv(65536)
+                    operator.first.append((approved, first))
+                    back = threading.Thread(target=self.copy, args=(far, self.request, first), daemon=True)
+                    back.start()
+                    self.copy(self.request, far, first, first)
+                    back.join(1)
+
+            def copy(self, source, sink, first, data=b''):
+                with suppress(OSError):
+                    while data or (data := source.recv(65536)):
+                        while not operator.passes(approved, first):
+                            time.sleep(.05)             # Lost in the network: neither an answer nor an end.
+                        sink.sendall(data)
+                        data = b''
+                    sink.shutdown(socket.SHUT_WR)
+        return self._test.serve(Handler)
+
+
+@unittest.skipUnless(base.LIVE, 'PROXY_WORKBENCH_TEST_CORE_DATA is not set')
+class LiveTests(unittest.TestCase):
+    """The real service, core and look at the network behind an imitated operator with an approved list.
+
+    Real here: both servers of the pair, Reality, the entry that dials only the exit, the greetings and what the
+    filter reads of them. Not real: which addresses and names an operator approves today. Only a phone there knows.
+    """
+
+    def serve(self, handler, context=None):
+        class Server(socketserver.ThreadingTCPServer):
+            daemon_threads, request_queue_size = True, 64
+        found = Server(('127.0.0.1', 0), handler)
+        if context:
+            found.socket = context.wrap_socket(found.socket, server_side=True, do_handshake_on_connect=False)
+        threading.Thread(target=found.serve_forever, args=(.02,), daemon=True).start()
+        self.addCleanup(found.server_close)
+        self.addCleanup(found.shutdown)
+        return found.server_address[1]
+
+    def setUp(self):
+        from proxy_workbench.vpn_distribution import resolve_pinned
+        self.folder = Path(self.enterContext(tempfile.TemporaryDirectory(ignore_cleanup_errors=True))).resolve()
+        self.binary = str(resolve_pinned(Path(base.LIVE))[0])
+        self.data = self.folder / 'data'
+        shutil.copytree(Path(base.LIVE) / 'vpn-core', self.data / 'vpn-core')
+        roots, contexts = [], {}
+        for name in (*Operator.NAMES, *diagnose.CONTROL[:3], 'target.test'):
+            text, key = server._certificate(name, time.time())
+            (self.folder / name).write_text(text + key)
+            contexts[name] = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            contexts[name].load_cert_chain(self.folder / name)
+            contexts[name].set_alpn_protocols(['h2', 'http/1.1'])
+            roots.append(text)
+
+        def chosen(connection, name, _):
+            connection.context = contexts.get(name, contexts['target.test'])
+        contexts['target.test'].sni_callback = chosen
+        self.roots = '\n'.join(roots)
+
+        class Page(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def do_GET(self):
+                body = b'' if self.path == '/generate_204' else b'x' * 90000
+                self.send_response(200 if body else 204)
+                self.send_header('Content-Length', str(len(body)))
+                self.end_headers()
+                if self.command == 'GET':
+                    self.wfile.write(body)
+            do_HEAD = do_GET
+        plain, self.web = self.serve(Page), self.serve(Page, contexts['target.test'])
+        self.operator = operator = Operator(self)
+        doors = {True: operator.door(self.web, True), False: operator.door(self.web, False)}
+        trust, web = ssl.create_default_context(cadata=self.roots), self.web
+
+        class Air(service_sites.Witness):
+            def _route(self, ip):
+                return True
+
+            def _context(self, kind):
+                return trust
+
+            def _address(self, ip, port):
+                return '127.0.0.1', doors[ip.startswith('5.255.')]
+
+            async def system_dns(self, host, *, timeout=5.0):
+                near = host in Operator.NAMES
+                if operator.limited and not near:
+                    return DNS('timeout')               # The resolver of the operator knows approved names only.
+                return DNS('ok', (f'{"5.255.255" if near else "93.184.216"}.{1 + sum(host.encode()) % 200}',))
+
+        class Through(service_sites.Through):
+            def _context(self, kind):
+                return trust
+
+            async def _open(self, ip, port, timeout):
+                return await super()._open(ip, web, timeout)
+
+        async def nobody(*args, **options):
+            return None
+
+        async def closed(auto, strategy, sites):
+            return dict.fromkeys(sites, 'site_unreachable')
+        for patch in (mock.patch.object(service_sites, 'Witness', Air), mock.patch.object(service_auto, 'TWICE', .5),
+                      mock.patch.object(service_sites.Sites, 'network', Through),
+                      mock.patch.object(service_auto, 'LOOK_AGAIN', 1.0), mock.patch.object(service_auto, 'PATIENCE', 1.0),
+                      mock.patch.object(service_auto, 'exit_address', nobody),
+                      mock.patch.object(service_auto.Auto, 'probe', closed)):
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.pair()
+        self.service = service.Service(
+            self.data, extra=dict(test_url=f'http://target.test:{plain}/generate_204'),
+            timing=runtime.Timing(probe=.5, retry=.1, timeout=2),
+            manager=runtime._Manager(None, self.data / 'system-proxy', system_proxy.MacOS, base.Adapter()))
+        self.addCleanup(self.service.close)
+        chain, relay = whitelist_relay.chain(self.relay), self.relay
+
+        class Wizard:
+            def connection(self):
+                return whitelist_relay.client_nodes(relay), Options(mode='except', chain=chain, direct_domains=('vk.com',))
+
+            async def watch(self):
+                return
+                yield
+        Wizard.relay = relay
+        self.service.wizard = Wizard()
+        self.service.folder.mkdir(parents=True, exist_ok=True)
+        (self.service.folder / 'entry.json').write_text('{}')
+
+    def core(self, name, config, port):
+        config['listeners'] = config['listeners'][:1]
+        config['listeners'][0].update(listen='127.0.0.1', port=port)
+        config['listeners'][0]['reality-config']['dest'] = f'127.0.0.1:{self.web}'
+        folder = self.folder / name
+        folder.mkdir()
+        (folder / 'config.yaml').write_text(json.dumps(config))
+        process = subprocess.Popen([self.binary, '-d', str(folder)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.addCleanup(process.wait, 10)
+        self.addCleanup(process.kill)
+
+        def ready():
+            with socket.socket() as probe:
+                return probe.connect_ex(('127.0.0.1', port)) == 0
+        until(ready)
+
+    def pair(self):
+        """The exit abroad, the entry at an approved address, and a key that leads to the exit without the entry."""
+        far, near = free_port(), free_port()
+        exit_ = server.create_plan('127.0.0.1', port=far, cover='github.com', hysteria=False)
+        config = json.loads(server.render_server(exit_)['config.yaml'])
+        self.core('exit', dict(config, rules=['MATCH,DIRECT'], hosts={'target.test': '127.0.0.1'}), far)
+        last = server.client_nodes(exit_)[0]
+        door = self.operator.door(near, True)
+        entry = server.create_plan('127.0.0.1', port=door, cover='max.ru', hysteria=False)
+        # Only the entry knows where the exit is: from the phone it is closed under limits.
+        self.relay = whitelist_relay.RelayPlan('reality', '127.0.0.1', door, last.replace(server='exit.test'), entry)
+        config = next(item.data for item in whitelist_relay.render(self.relay) if item.path == whitelist_relay.CONFIG)
+        self.core('entry', dict(json.loads(config), hosts={'exit.test': '127.0.0.1'}), near)
+        self.key = last.replace(port=self.operator.door(far, False))
+
+    def act(self, action, **fields):
+        reply = self.service.act({'action': action, **fields})
+        self.assertTrue(reply['ok'], reply)
+        return reply
+
+    def view(self):
+        return self.act('state')['session']
+
+    def connect(self):
+        ident = self.act('auto.start', must_open=['target.test'], system_proxy=False)['job']
+        ident = ident['id'] if type(ident) is dict else ident
+        rows = []
+
+        def done():
+            rows[:] = [row for row in self.act('state')['jobs'] if row['id'] == ident]
+            return rows and rows[0]['state'] != 'running'
+        until(done, 60)
+        return rows[0]
+
+    def page(self, timeout=3):
+        """A page as a browser asks for it, through the local port."""
+        try:
+            with socket.create_connection(('127.0.0.1', self.view()['port']), timeout) as raw:
+                raw.sendall(f'CONNECT target.test:{self.web} HTTP/1.1\r\nHost: target.test\r\n\r\n'.encode())
+                if b' 200 ' not in raw.recv(4096):
+                    return 0
+                with ssl.create_default_context(cadata=self.roots).wrap_socket(raw, server_hostname='target.test') as page:
+                    page.sendall(b'GET / HTTP/1.0\r\nHost: target.test\r\n\r\n')
+                    size = 0
+                    while part := page.recv(65536):
+                        size += len(part)
+                    return size
+        except OSError:
+            return 0
+
+    def test_the_look_tells_the_states_apart_by_real_greetings(self):
+        def look():
+            return asyncio.run(diagnose.whitelist(service_sites.Witness()))
+        self.assertIs(look().active, False)
+        self.operator.limited = True
+        found = look()
+        self.assertEqual((found.active, found.confidence, found.name_passes, found.address_passes),
+                         (True, 'high', False, True))
+        self.operator.names = True
+        self.assertEqual((look().active, look().address_passes), (True, False))
+
+    def test_the_limits_begin_and_end_during_a_connection(self):
+        self.service.save_nodes([self.key])
+        self.assertEqual(self.connect()['result'], dict(way='own'))
+        self.assertEqual(self.view()['way'], 'key', 'in an open network one server is enough')
+        self.assertGreater(self.page(), 90000)
+        self.operator.limited = self.operator.names = True
+        begun = time.monotonic()
+        self.assertEqual(self.page(), 0, 'the filter closes what was open')
+        until(lambda: self.view()['way'] == 'chain' and self.page() > 90000, 60)
+        lost = time.monotonic() - begun
+        port = self.view()['port']
+        self.assertTrue(any(approved and b'max.ru' in first for approved, first in self.operator.first))
+        self.assertFalse(any(b'target.test' in first for _, first in self.operator.first), 'the operator reads no site')
+        self.operator.limited = False
+        sizes, end = [], time.monotonic() + 40
+        while self.view()['way'] != 'key' and time.monotonic() < end:
+            sizes.append(self.page())
+        sizes += [self.page() for _ in range(5)]
+        self.assertEqual((self.view()['way'], self.view()['port']), ('key', port))
+        self.assertGreater(min(sizes), 90000, 'every page came during the way back')
+        print(f'\nlimits began: a page again after {lost:.1f} s; limits ended: {len(sizes)} pages, none lost')
+
+    def test_a_dead_entry_says_what_is_missing(self):
+        self.operator.limited = self.operator.names = True
+        self.operator.NAMES = ('ya.ru', 'vk.com')               # The name of the entry has left the list.
+        with mock.patch.dict(service_auto.BUDGET, own=5.0):
+            self.assertEqual(self.connect()['code'], 'entry_needed')
+        self.assertFalse(self.view()['running'])
 
 
 if __name__ == '__main__':

@@ -4,6 +4,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **Мобильный интернет то открыт, то пускает только на разрешённые сайты.** Программа замечает это сама, переходит на ваш вход из двух серверов или на запас, а когда ограничение снимают, возвращается к обычному способу без разрыва. / **Mobile internet that opens only approved sites now and then.** The application notices it, moves to your own entry of two servers or to the reserve, and returns to the ordinary way without a gap when the limits end.
+
 ## [4.0.0] — 2026-12-22
 
 - **Одна кнопка, ключ не нужен.** Нажмите **Подключиться**. Программа сама найдёт способ, который открывает нужные сайты: ваши ключи, обход без сервера, публичные серверы, проверенные бесплатные прокси или Tor. Если способ перестал работать, она перейдёт к следующему. Чужие серверы включаются только с вашего согласия.

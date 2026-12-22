@@ -7,6 +7,9 @@ What public measurements agree on, December 2026:
 * Many operators also compare the TLS name. With a foreign address no name helps.
 * Port 443 survives; other ports usually do not. UDP differs by operator and month.
 * Lists differ by operator, region and even base station, and change weekly.
+* Approved are the addresses of approved services, not the cloud they run in. On 10 December 35 phone
+  modems reached the storage of Yandex Cloud on 34 and a rented server of the same cloud on 4, while 2-5
+  of them let any address through. The name decided on about 8 of 33 (`MEASURED`, one author, one hour).
 
 So a published list is a hint. Only a handshake made here and now is a proof, and every
 answer says which of the two it is: `passed_here` against `listed_*`. The bundled lists keep
@@ -802,11 +805,20 @@ class Hosting:
     examples: tuple                     # blocks with the strongest evidence
     date: str                           # when the provider's networks were read
     lists_date: str | None
+    measured: dict | None = None        # see `MEASURED`
+
+    @property
+    def closed(self):
+        """Most phones did not reach a rented server there. Lists of its blocks promise what nobody gets."""
+        return self.measured is not None and self.measured['opened'] * 2 < self.measured['of']
 
     def public(self):
-        return dict(asdict(self), notes=HOSTING_NOTES)
+        return dict(asdict(self), closed=self.closed, notes=HOSTING_NOTES)
 
 
+#: Rented servers of a provider tried through many phones at once: modems that reached one, of how many.
+MEASURED = {'yandex-cloud': dict(opened=4, of=35, date='2026-12-10',
+                                 origin='https://habr.com/ru/companies/redatlas/articles/1119292/')}
 #: Texts belong to the interface. Each one is a documented finding, see the module docstring.
 HOSTING_NOTES = ('check_the_issued_address', 'neighbour_blocks_differ', 'lists_change', 'providers_split_networks')
 
@@ -864,8 +876,8 @@ def advise_hosting(lists, scan=None, *, kind=None):
         examples = tuple(_cidr(block) for block in best[::max(1, len(best) // 6)][:6])
         result.append(Hosting(row['id'], row['name'], row['kind'], row['site'], tuple(row['asns']), row['mixed'],
                               len(blocks), {key: len(value) for key, value in found.items()},
-                              len(blocks & closed), here, examples, date, lists.date))
-    return tuple(sorted(result, key=lambda item: (-len(item.passed_here), -item.listed.get('sim', 0),
+                              len(blocks & closed), here, examples, date, lists.date, MEASURED.get(row['id'])))
+    return tuple(sorted(result, key=lambda item: (-len(item.passed_here), item.closed, -item.listed.get('sim', 0),
                                                   -sum(item.listed.values()), item.id)))
 
 
