@@ -340,6 +340,8 @@ type fetchTask struct {
 	URL    string
 	Limit  int64
 	Follow bool // false returns the address of the first redirect
+	// Through asks by the nodes first, in their order. A session is on, so the site need not see this phone.
+	Through bool
 }
 
 type fetched struct {
@@ -387,19 +389,31 @@ func (t *fetchTask) run(r openRequest, conn io.Writer) fetched {
 	}
 	r.install()
 	result := fetched{Code: "unreachable"}
+	var proxies map[int]C.Proxy
+	if t.Through && len(r.Nodes) > 0 {
+		_, proxies, _ = r.prepare(-1)
+	}
+	for at := range r.Nodes {
+		if proxies[at] != nil && t.get(via(C.ProxyAdapter(proxies[at])), conn, &result, 2*nodeTimeout) {
+			result.Way = "node"
+			return result
+		}
+	}
 	bypass := &open{Direct: outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}), steps: append([]step{{}}, serverless[:3]...)}
-	if t.get(via(bypass), conn, &result) {
+	if t.get(via(bypass), conn, &result, 0) {
 		result.Way = sure(bypass.recall(site(address.Hostname())) == 0, "direct", "bypass")
 		return result
 	}
 	if len(r.Nodes) == 0 {
 		return result
 	}
-	_, proxies, _ := r.prepare(-1)
+	if proxies == nil {
+		_, proxies, _ = r.prepare(-1)
+	}
 	rows := survey(context.Background(), nodeTimeout, proxies, func(int) string { return testURL }, 3, func([]tested) {})
 	slices.SortFunc(rows, func(a, b tested) int { return a.delay - b.delay })
 	for _, row := range rows {
-		if row.delay > 0 && t.get(via(C.ProxyAdapter(proxies[row.at])), conn, &result) {
+		if row.delay > 0 && t.get(via(C.ProxyAdapter(proxies[row.at])), conn, &result, 0) {
 			result.Way = "node"
 			return result
 		}
@@ -408,9 +422,14 @@ func (t *fetchTask) run(r openRequest, conn io.Writer) fetched {
 }
 
 // get reports false only while nothing of the answer has reached the app, so another way may be tried.
-func (t *fetchTask) get(dial dialing, conn io.Writer, result *fetched) bool {
+// patience is the whole time until the answer begins. Zero leaves it to the limits of every step.
+func (t *fetchTask) get(dial dialing, conn io.Writer, result *fetched, patience time.Duration) bool {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 	defer cancel()
+	begun := func() bool { return true }
+	if patience > 0 {
+		begun = time.AfterFunc(patience, cancel).Stop
+	}
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, t.URL, nil)
 	if err != nil {
 		return false
@@ -421,6 +440,9 @@ func (t *fetchTask) get(dial dialing, conn io.Writer, result *fetched) bool {
 		return false
 	}
 	defer response.Body.Close()
+	if !begun() {
+		return false // too late, and nothing has reached the app
+	}
 	result.Status, result.Location, result.Code = response.StatusCode, response.Header.Get("Location"), ""
 	if response.StatusCode != http.StatusOK {
 		return true
