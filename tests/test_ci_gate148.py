@@ -51,6 +51,13 @@ class CIGateTests(unittest.TestCase):
         self.assertIn('    if: ${{ always() }}', GATE)
         self.assertIn('CHECKS: ${{ toJSON(needs) }}', GATE)
         self.assertIn('if: ${{ cancelled() }}\n        run: exit 1', GATE)
+        for job in JOBS.keys() - {'classify', 'docs-checks', 'pr-ready'}:
+            self.assertIn("    needs: classify\n    if: needs.classify.outputs.scope == 'full'", JOBS[job])
+        docs = JOBS['docs-checks']
+        self.assertIn("    needs: classify\n    if: needs.classify.outputs.scope == 'docs'", docs)
+        self.assertIn('    runs-on: ubuntu-latest', docs)
+        self.assertIn('--shard-index 0 --shard-count 1', docs)
+        self.assertIn("Require Windows launches from this run\n        if: needs.classify.outputs.scope == 'full'", GATE)
         self.assertNotIn('continue-on-error', CI + WINDOWS)
         for job in ('local-mock-unit-tests', 'package', 'macos-artifact', 'docker-image'):
             self.assertIn('fail-fast: false', JOBS[job])
@@ -89,8 +96,11 @@ class CIGateTests(unittest.TestCase):
         checks = {name: dict(result='success', outputs=dict.fromkeys(MATRIX_RESULTS.get(name, ()), 'success'))
                   for name in NEEDS}
 
+        checks['classify']['outputs']['scope'] = 'full'
+        checks['docs-checks']['result'] = 'skipped'
+
         def run(results):
-            with patch.dict(os.environ, CHECKS=json.dumps(results)), redirect_stdout(io.StringIO()):
+            with patch.dict(os.environ, CHECKS=json.dumps(results), GITHUB_EVENT_NAME='merge_group'), redirect_stdout(io.StringIO()):
                 exec(gate, {})
 
         def reject(results):
@@ -100,7 +110,9 @@ class CIGateTests(unittest.TestCase):
 
         run(checks)
         for name in checks:
-            for status in ('failure', 'cancelled', 'skipped', 'unknown', None):
+            for status in ('success', 'failure', 'cancelled', 'skipped', 'unknown', None):
+                if status == checks[name]['result']:
+                    continue
                 with self.subTest(job=name, status=status):
                     reject({**checks, name: {**checks[name], 'result': status}})
             with self.subTest(missing=name):
@@ -124,6 +136,30 @@ class CIGateTests(unittest.TestCase):
         with patch.dict(os.environ, GITHUB_RUN_ATTEMPT='2'):
             reject({**checks, job: dict(result='success', outputs=rows)})
             run(checks)
+
+    def test_docs_route_requires_docs_success_and_only_skips_full_jobs_on_a_pr(self):
+        gate = python_step(GATE)
+        checks = {name: dict(result='skipped', outputs={}) for name in NEEDS}
+        checks['classify'] = dict(result='success', outputs={'scope': 'docs'})
+        checks['docs-checks']['result'] = 'success'
+
+        def run(results, event='pull_request'):
+            with patch.dict(os.environ, CHECKS=json.dumps(results), GITHUB_EVENT_NAME=event):
+                with self.assertRaises(SystemExit) as outcome:
+                    exec(gate, {})
+                return outcome.exception.code
+
+        self.assertEqual(run(checks), 0)
+        for event in ('push', 'merge_group', 'workflow_dispatch'):
+            with self.subTest(event=event):
+                self.assertNotEqual(run(checks, event), 0)
+        for name, result in checks.items():
+            for status in ('failure', 'cancelled', 'skipped', 'success', None):
+                if status != result['result']:
+                    with self.subTest(job=name, status=status):
+                        self.assertNotEqual(run({**checks, name: {**result, 'result': status}}), 0)
+        for outputs in ({}, {'scope': 'unknown'}, {'scope': 'full'}):
+            self.assertNotEqual(run({**checks, 'classify': {**checks['classify'], 'outputs': outputs}}), 0)
 
     def test_each_native_runner_reports_after_its_own_launch(self):
         for name, targets in MATRIX_SMOKES.items():

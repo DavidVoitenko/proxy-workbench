@@ -23,7 +23,99 @@ env:
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
 
 jobs:
+  classify:
+    name: Classify CI scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      scope: ${{ steps.scope.outputs.scope }}
+    steps:
+      - name: Fetch complete PR history without retaining credentials
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check both the submitted changes and the tested merge tree
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: python
+        run: |
+          import os, re, subprocess
+
+          def git(*args):
+              return subprocess.check_output(("git", "--no-replace-objects", *args))
+
+          def docs_diff(before, after):
+              raw = git("diff", "--raw", "--no-abbrev", "-z", "--no-renames",
+                        "--no-ext-diff", "--no-textconv", before, after, "--")
+              if not raw or not raw.endswith(b"\0"):
+                  return False
+              fields = raw[:-1].split(b"\0")
+              if len(fields) % 2:
+                  return False
+              for header, path in zip(fields[::2], fields[1::2]):
+                  match = re.fullmatch(rb":([0-7]{6}) ([0-7]{6}) [0-9a-f]{40} [0-9a-f]{40} ([ADM])", header)
+                  if not match or not path.startswith(b"docs/") or not path.endswith(b".md"):
+                      return False
+                  old_mode, new_mode, status = match.groups()
+                  regular = (b"100644", b"100755")
+                  if not ((status == b"A" and old_mode == b"000000" and new_mode in regular)
+                          or (status == b"D" and old_mode in regular and new_mode == b"000000")
+                          or (status == b"M" and old_mode == new_mode and new_mode in regular)):
+                      return False
+              return True
+
+          scope = "full"
+          if os.environ["GITHUB_EVENT_NAME"] == "pull_request":
+              base, head, merged = (os.environ[key] for key in ("BASE_SHA", "HEAD_SHA", "GITHUB_SHA"))
+              if all(re.fullmatch(r"[0-9a-f]{40}", value) for value in (base, head, merged)):
+                  try:
+                      parents = git("rev-list", "--parents", "-n", "1", merged).decode().split()
+                      roots = git("merge-base", "--all", base, head).decode().split()
+                      if (parents == [merged, base, head] and len(roots) == 1
+                              and docs_diff(roots[0], head) and docs_diff(base, merged)):
+                          scope = "docs"
+                  except (subprocess.CalledProcessError, UnicodeError):
+                      print("Could not verify the complete PR diff; running full CI.")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              print(f"scope={scope}", file=output)
+
+  docs-checks:
+    name: Docs / Ubuntu Python 3.12
+    needs: classify
+    if: needs.classify.outputs.scope == 'docs'
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    permissions:
+      contents: read
+    env:
+      ALL_PROXY: ""
+      HTTP_PROXY: ""
+      HTTPS_PROXY: ""
+      NO_PROXY: "127.0.0.1,localhost"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install pinned dependencies
+        run: python -m pip install --requirement requirements.txt setuptools==84.0.0
+      - name: Check documentation and local links
+        run: python -m unittest -v tests.test_feature_map tests.test_privacy_docs
+      - name: Run the entire local mock Python suite
+        run: python packaging/run_tests.py --shard-index 0 --shard-count 1 --workers 4
+
   local-mock-unit-tests:
+    needs: classify
+    if: needs.classify.outputs.scope == 'full'
     name: Python ${{ matrix.python-version }} / ${{ matrix.os }}${{ matrix.shard-count > 1 && format(' / shard {0}', matrix.shard-index) || '' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 55
@@ -147,6 +239,8 @@ jobs:
         run: python packaging/run_tests.py --shard-index ${{ matrix.shard-index }} --shard-count ${{ matrix.shard-count }} --workers ${{ runner.os == 'Windows' && 3 || 4 }}
 
   client-matrix:
+    needs: classify
+    if: needs.classify.outputs.scope == 'full'
     name: Server × clients / Mihomo and sing-box
     # The pinned sing-box arm64 executable has LC_BUILD_VERSION minos 26.0.
     runs-on: macos-26
@@ -199,6 +293,8 @@ jobs:
         run: exit 1
 
   accessibility:
+    needs: classify
+    if: needs.classify.outputs.scope == 'full'
     name: Accessibility / Chrome
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -265,6 +361,8 @@ jobs:
 
   # Exercise the installed wheel and the source launcher on each OS.
   package:
+    needs: classify
+    if: needs.classify.outputs.scope == 'full'
     name: Package / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
@@ -331,6 +429,8 @@ jobs:
 
   # Reuse the two native Linux runners for the CLI image and the desktop AppImage.
   docker-image:
+    needs: classify
+    if: needs.classify.outputs.scope == 'full'
     name: Docker and AppImage / linux/${{ matrix.arch }}
     outputs:
       amd64: ${{ steps.smoke.outputs.amd64 }}
@@ -423,6 +523,8 @@ jobs:
   # by a run of packaging/build_macos.py without that flag, and the manifest
   # records "checked: false" rather than a claim.
   macos-artifact:
+    needs: classify
+    if: needs.classify.outputs.scope == 'full'
     name: macOS .app / ${{ matrix.arch }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
@@ -500,6 +602,8 @@ jobs:
             dist/proxy-workbench-*.manifest.json
 
   gallery-review:
+    needs: classify
+    if: needs.classify.outputs.scope == 'full'
     name: Gallery review
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -578,6 +682,8 @@ jobs:
         run: python -I -B packaging/check_gallery.py examples/gallery
 
   windows-artifact:
+    needs: classify
+    if: needs.classify.outputs.scope == 'full'
     name: Windows desktop
     uses: ./.github/workflows/windows.yml
     with:
@@ -588,6 +694,8 @@ jobs:
   pr-ready:
     name: PR ready
     needs:
+      - classify
+      - docs-checks
       - local-mock-unit-tests
       - client-matrix
       - accessibility
@@ -611,8 +719,22 @@ jobs:
           checks = json.loads(os.environ["CHECKS"])
           required = {"local-mock-unit-tests", "client-matrix", "accessibility", "package", "docker-image",
                       "macos-artifact", "gallery-review", "windows-artifact"}
-          if checks.keys() != required:
-              raise SystemExit(f"Unexpected or missing CI jobs: {checks.keys() ^ required}")
+          all_jobs = required | {"classify", "docs-checks"}
+          if checks.keys() != all_jobs:
+              raise SystemExit(f"Unexpected or missing CI jobs: {checks.keys() ^ all_jobs}")
+          classification = checks.pop("classify")
+          docs = checks.pop("docs-checks")
+          if classification.get("result") != "success":
+              raise SystemExit("CI scope classification did not succeed")
+          scope = classification.get("outputs", {}).get("scope")
+          if scope == "docs":
+              if (os.environ["GITHUB_EVENT_NAME"] != "pull_request"
+                      or docs.get("result") != "success"
+                      or any(check.get("result") != "skipped" for check in checks.values())):
+                  raise SystemExit("Docs CI results do not match the docs-only contract")
+              raise SystemExit(0)
+          if scope != "full" or docs.get("result") != "skipped":
+              raise SystemExit("CI results do not match the full CI contract")
           # A combined matrix result alone does not enumerate the runners.
           targets = {
               "local-mock-unit-tests": [
@@ -639,6 +761,7 @@ jobs:
               raise SystemExit("Required CI checks did not succeed: " + ", ".join(failures))
 
       - name: Require Windows launches from this run
+        if: needs.classify.outputs.scope == 'full'
         env:
           LAUNCHES: ${{ needs.windows-artifact.outputs.launches }}
         shell: bash

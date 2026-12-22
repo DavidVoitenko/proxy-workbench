@@ -70,20 +70,51 @@ class ParallelSite(unittest.TestCase):
         later = self._serve([(200, site.ECHO), (200, b'ok')])
         self.select(first, second, later)
         release = threading.Event()
+        waiting = threading.Event()
+        both_dispatched = asyncio.Event()
+        outgoing, paused_waiter = set(), []
         get = tls._EchoHandler.end_headers
+        dispatch = progress._CheckpointRun.dispatched
+        wait = progress._CheckpointRun._wait_until_ready
+        single = personal_check._single
 
         def retry(handler):
             if handler.server is first:
                 release.wait(4)
                 handler.send_header('Retry-After', '180')
             elif handler.server is second:
+                paused_waiter.append(waiting.wait(4))
                 handler.send_header('Retry-After', '120')
                 release.set()
             get(handler)
 
+        def record(limiter):
+            dispatch(limiter)
+            outgoing.add(limiter.slots[asyncio.current_task()][0]['line'])
+            if outgoing == {1, 2}:
+                # The third worker must still be paced when a response arrives.
+                # Give that synthetic wait a deadline beyond the fixture's reply
+                # window rather than racing the actual 250 ms spacing.
+                limiter.next = max(limiter.next, time.perf_counter() + 10)
+                both_dispatched.set()
+
+        async def hold_third(store, access, endpoint, config, limiter, *args, **kwargs):
+            if endpoint.port == later.server_port:
+                await both_dispatched.wait()
+            return await single(store, access, endpoint, config, limiter, *args, **kwargs)
+
+        async def observe(limiter, budget):
+            if limiter.slots[asyncio.current_task()][0]['line'] == 3:
+                waiting.set()
+            await wait(limiter, budget)
+
         start = time.time()
-        with patch.object(tls._EchoHandler, 'end_headers', retry):
+        with patch.object(tls._EchoHandler, 'end_headers', retry), \
+                patch.object(progress._CheckpointRun, 'dispatched', record), \
+                patch.object(progress._CheckpointRun, '_wait_until_ready', observe), \
+                patch.object(personal_check, '_single', hold_third):
             report = self.start(3, workers=3)
+        self.assertEqual(paused_waiter, [True])
         self.assertEqual(report['stop_reason'], 'RATE_LIMITED')
         self.assertGreaterEqual(report['progress']['retry_at'], start + 180)
         self.assertEqual(report['progress']['remaining'], 4)
