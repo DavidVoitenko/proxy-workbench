@@ -370,7 +370,7 @@ Native clients, optional dependencies and system services have separate installa
 | Migrate local tools | [proxy_pool HTTP API](proxy-pool.md) · [Redis snapshots](pool-redis.md) · [ProxyBroker queue](proxybroker.md) |
 | Monitor an owned service | [changedetection.io](change-monitor.md) · [Crawlee for Python and JavaScript](crawlee.md) · [n8n nodes](n8n.md) |
 | Prepare a device | [OpenWrt package](openwrt.md) · [Offline Android kit](mobile-kit.md) |
-| Connect an application | [Python clients](clients.md) · [Web Bot Auth for your own service](web-bot-auth.md) · [Gateway traffic and metrics](gateway-stats.md) |
+| Connect an application | [Python clients](clients.md) · [Other languages](clients-other-languages.md) · [Web Bot Auth for your own service](web-bot-auth.md) · [Gateway traffic and metrics](gateway-stats.md) |
 | Run a scheduled or on-demand check | [Command line](guide.md#-command-line) · [API examples](api.md) · [Guest keys](team-access.md) · [OpenAPI](../proxy_workbench/openapi.json) |
 | Host the service | [Docker and Compose](docker.md) · [Workload configuration](workload-proxy.md) · [Inspect unused data](orphans.md) |
 | Install or release the wheel | [Python packaging](python-package.md) |
