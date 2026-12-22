@@ -194,8 +194,11 @@ type openRequest struct {
 	SilentDNS    bool     // DoH did not answer in this very network a moment ago, so nobody waits for it now
 	Country      string   // two letters of the mobile network, or empty. Only for the reason of a failure
 	CellularOnly bool
-	Slow         bool // a check in this network a moment ago needed the patient pace
-	Whole        bool // of a check: a server that answers also has to carry more than the first kilobytes
+	Slow         bool     // a check in this network a moment ago needed the patient pace
+	Whole        bool     // of a check: a server that answers also has to carry more than the first kilobytes
+	Tor          *torTask // the only node is the Tor network, see tor.go
+	Form         int      // place in serverless of the first bytes that opened sites in this network the last time
+	gate         *gateway // into tor, once it runs
 }
 
 // report holds list positions and times. Names and addresses stay in the parent.
@@ -214,7 +217,10 @@ type report struct {
 	Why   string   `json:"why,omitempty"`   // offline, allowed_only, keys, blocked or unclear
 	Exit  *exit    `json:"exit,omitempty"`  // what sites see through the node in use
 	// The parent returns it as SilentDNS with the next request in the same network.
-	Silent bool `json:"silent,omitempty"`
+	Silent bool   `json:"silent,omitempty"`
+	Tor    int    `json:"tor,omitempty"`  // per cent of the start of the way through Tor
+	By     string `json:"by,omitempty"`   // the kind of the bridge that has answered
+	Form   int    `json:"form,omitempty"` // of a session without a server: what opens sites in this network
 }
 
 func (r report) send(conn io.Writer) error {
@@ -333,6 +339,9 @@ func (r openRequest) config(fd int, nodes []map[string]any) (*config.Config, err
 		proxies = append(proxies, item)
 		names = append(names, item["name"].(string))
 	}
+	if r.gate != nil {
+		proxies = append(proxies, map[string]any{"name": gateOut, "type": "reject"}) // its place is taken below
+	}
 	if len(nodes) > 0 {
 		groups = append(groups, map[string]any{"name": autoGroup, "type": "url-test", "proxies": names, "url": testURL,
 			// pilot makes its own requests, and these run only after refused connections.
@@ -386,7 +395,13 @@ func (r openRequest) config(fd int, nodes []map[string]any) (*config.Config, err
 	if err != nil {
 		return nil, err
 	}
+	if r.gate != nil {
+		cfg.Proxies[gateOut] = adapter.NewProxy(r.gate.passage)
+	}
 	direct := &open{Direct: outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}), steps: serverless}
+	if r.Form > 0 && r.Form < len(serverless) && serverless[r.Form].cut != nil {
+		direct.best = r.Form
+	}
 	if group := cfg.Proxies[autoGroup]; group != nil {
 		via := relay{group.Adapter(), new(atomic.Int32)}
 		cfg.Proxies[autoGroup] = adapter.NewProxy(via)
@@ -460,7 +475,7 @@ func framed(conn io.Reader, request any) bool {
 }
 
 func (r openRequest) valid() bool {
-	return len(r.Nodes) <= maxNodes && len(r.Domains) <= 256 && r.Pick < len(r.Nodes) && len(r.Country) <= 2 && validDomains(r.Domains)
+	return (r.Tor == nil || len(r.Nodes) == 1 && r.Tor.valid()) && len(r.Nodes) <= maxNodes && len(r.Domains) <= 256 && r.Pick < len(r.Nodes) && len(r.Country) <= 2 && validDomains(r.Domains)
 }
 
 func runOpen(conn *net.UnixConn, fd int) {
