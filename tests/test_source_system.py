@@ -829,16 +829,22 @@ class CatalogSetsTest(unittest.TestCase):
                                  f'{name}: {member} требует аккаунт или ключ')
 
     def test_experimental_members_are_the_unproven_collectable_tail(self):
-        # The experimental set is the opt-in tail: collectable, but a check found
-        # nothing there that the lists which are on do not have.
+        # Read like the others, but last: a check found nothing there that they do not have.
         quick = {member for member in self.sets.get('quick', {}).get('members') or []}
         for member in self.sets.get('experimental', {}).get('members') or []:
             source = self.sources[member]
             self.assertNotIn(member, quick, f'{member} уже входит в базовый набор')
-            self.assertFalse(source['enabled_by_default'], member)
+            self.assertTrue(source['enabled_by_default'], member)
             self.assertEqual(source.get('payload_role'), 'proxy_list')
             self.assertIn(source.get('priority'), ('low', 'experimental'),
                           f'{member} не относится к недоказанному хвосту')
+
+    def test_the_order_of_the_program_is_that_of_the_catalog(self):
+        self.assertEqual(tuple(self.sets['quick']['members']), source_catalog.DEFAULT_QUICK)
+        self.assertEqual(tuple(self.sets['experimental']['members']), source_catalog.DEFAULT_LAST)
+        order = self.sets['all-supported']['members']
+        self.assertEqual((len(order), tuple(order[:13]), tuple(order[-32:])),
+                         (112, source_catalog.DEFAULT_QUICK, source_catalog.DEFAULT_LAST))
 
     def test_source_sets_field_agrees_with_set_definitions(self):
         for member, source in self.sources.items():

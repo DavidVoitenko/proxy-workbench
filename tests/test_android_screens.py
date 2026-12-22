@@ -147,7 +147,7 @@ class Manifest(unittest.TestCase):
         self.assertNotIn('android.R.drawable', source)
         self.assertEqual(source.count('setSmallIcon(icon('), 3)     # it runs, it has ended, and it shows the address
         self.assertEqual(source.count('new Notification.Builder('), 3)
-        picture = (PHONE / 'res/drawable/ic_layers.xml').read_text(encoding='utf-8')
+        picture = (PHONE / 'res/drawable/ic_sign.xml').read_text(encoding='utf-8')
         self.assertEqual(set(re.findall(r'(?:fill|stroke)Color="([^"]+)"', picture)), {'#ffffffff'})
 
 

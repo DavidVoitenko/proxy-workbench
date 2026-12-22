@@ -214,7 +214,7 @@ class CommonSearches(unittest.TestCase):
         page.set_default_timeout(10000)
         requests, downloads, errors = [], [], []
         page.on('pageerror', lambda exc: errors.append(str(exc)))
-        page.on('download', downloads.append)
+        page.on('download', lambda item: downloads.append(item))
         page.on('request', lambda req: requests.append(req.post_data_json)
                 if req.url == base + 'api/collection-find' else None)
         page.goto(base)

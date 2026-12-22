@@ -189,7 +189,7 @@ class ErrorHelpBrowser(unittest.TestCase):
         self.page.goto(self.base + '#unblock')
         self.page.locator('#ob-text').fill('not a key')
         self.page.locator('#ob-add-run').click()
-        expect(self.page.locator('#ob-main-message')).to_contain_text('does not look like a key')
+        expect(self.page.locator('#ob-main-message')).to_contain_text('does not look like a link or a proxy')
         expect(self.page.locator('#recent-errors')).to_be_hidden()
         # What the shell can explain, it still collects.
         self.page.evaluate("pwbErrorHelp.record('/api/unblock', 'LOCAL_DISCONNECTED')")

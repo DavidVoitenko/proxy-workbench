@@ -17,6 +17,8 @@ import re
 
 MAX_NODES = 5000
 MAX_NAME = 128
+#: The longest text and the most items of a list or a table in the options of a node.
+MAX_TEXT, MAX_ITEMS = 8192, 64
 
 
 class UnblockError(Exception):
@@ -85,6 +87,8 @@ def host(value):
         return str(ipaddress.ip_address(text))
     except ValueError:
         pass
+    if len(text) > 253:
+        raise UnblockError('invalid_server')
     try:
         text = text.encode('idna').decode('ascii') if not text.isascii() else text
     except UnicodeError:
@@ -109,14 +113,14 @@ def _plain(value, depth=0):
     if value is None or type(value) in (bool, int):
         return
     if type(value) is str:
-        if len(value) > 8192 or _UNSAFE.search(value):
+        if len(value) > MAX_TEXT or _UNSAFE.search(value):
             raise UnblockError('invalid_field')
         return
-    if type(value) is list and len(value) <= 64:
+    if type(value) is list and len(value) <= MAX_ITEMS:
         for item in value:
             _plain(item, depth + 1)
         return
-    if type(value) is dict and len(value) <= 64 and all(type(k) is str for k in value):
+    if type(value) is dict and len(value) <= MAX_ITEMS and all(type(k) is str for k in value):
         for key, item in value.items():
             _plain(key, depth + 1)
             _plain(item, depth + 1)
@@ -143,7 +147,7 @@ class Node:
         clean['server'], clean['port'] = host(clean.get('server')), port(clean.get('port'))
         if source not in ('personal', 'public'):
             raise UnblockError('invalid_field')
-        label = ' '.join(''.join(c if c.isprintable() else ' ' for c in str(name)).split())[:MAX_NAME]
+        label = ' '.join(''.join(c if c.isprintable() else ' ' for c in str(name)[:8 * MAX_NAME]).split())[:MAX_NAME]
         return cls(label or f"{clean['type']} {clean['server']}", copy.deepcopy(clean), source)
 
     @property
@@ -222,16 +226,17 @@ class Node:
 
 def unique(nodes):
     """Keep the first copy of each endpoint and make labels distinct for a core config."""
-    result, seen, names = [], set(), set()
+    result, seen, names, numbers = [], set(), set(), {}
     for node in nodes:
         if node.key in seen:
             continue
         seen.add(node.key)
-        name, number = node.name, 2
+        name, number = node.name, numbers.get(node.name, 2)
         while name in names:
             suffix = f' ({number})'
             name, number = node.name[:MAX_NAME - len(suffix)] + suffix, number + 1
         names.add(name)
+        numbers[node.name] = number
         result.append(node if name == node.name else Node(name, node.options, node.source))
         if len(result) > MAX_NODES:
             raise UnblockError('too_many_nodes')

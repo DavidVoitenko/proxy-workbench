@@ -656,6 +656,32 @@ class Store:
                 self._disown(state, item.id)
             return before - len(state.nodes)
 
+    def give_way(self, nodes, worked):
+        """Delete own proxies that never worked where `nodes` bring a new line for the same address. Returns `{old id: new id}`.
+
+        The delay of a check stays when later ones fail, so it tells of every success in that network. A node that
+        nobody has checked may be good, and of a node with as many networks as are remembered an older success may be
+        forgotten: both stay. So does what `worked(node)` knows better, and what a subscription brings again.
+        """
+        fresh, places = {node.key for node in nodes}, {}
+        for node in nodes:
+            places.setdefault((node.server.casefold(), node.port), node.key[:16])
+
+        def replaced(state):
+            return {key: new for key, record in state.nodes.items()
+                    if key not in fresh and record.owners == [MANUAL] and record.node.kind in ('http', 'socks5')
+                    and (new := places.get((record.node.server.casefold(), record.node.port)))
+                    and 0 < len(record.checks) < NETWORKS and not worked(record.node)
+                    and not any('1' in check['history'] or check['delay'] is not None for check in record.checks.values())}
+        with self._mutex:
+            if not replaced(self._load()):
+                return {}
+        with self._edit() as state:
+            old = replaced(state)
+            for key in old:
+                del state.nodes[key]
+        return {key[:16]: new for key, new in old.items()}
+
     def enable(self, *references, enabled=True):
         """Switch nodes and subscriptions on or off by id."""
         with self._edit() as state:

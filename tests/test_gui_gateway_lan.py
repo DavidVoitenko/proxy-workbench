@@ -135,7 +135,7 @@ class GatewayLanTests(unittest.TestCase):
 
     def test_network_change_revokes_lan_in_all_tabs_and_updates_menu(self):
         host = SimpleNamespace(app=self.app, _network_reports=1, platform_state={'network':[HOST]},
-            url='', layout=SimpleNamespace(as_dict=lambda:{}), started_at=1, platform='darwin',
+            url='', layout=SimpleNamespace(as_dict=lambda:{}), started_at=1, platform='darwin', language=None,
             tray=None, notice=None, describe_vault=lambda: {},
             describe_run=lambda: dict(export={},running=False,phase='idle',job={},progress={},
                                       gateway=self.app.gateway_state()))

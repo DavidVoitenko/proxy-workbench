@@ -1,5 +1,7 @@
 <!-- Generated. Edit packaging/readme/ja.yml and run python packaging/readme/build.py -->
 
+<img src="docs/assets/icon.png" alt="" width="96" height="96">
+
 # Proxy Workbench
 
 **1 つの無料アプリで 2 つのことができます。お住まいの場所でブロックされているサイトを開くことと、本当に使えるプロキシを見つけることです。** お使いのパソコンで動き、応答するサーバーやプロキシを見つけて、ブラウザーやほかのプログラムの通信をそこに通します。オープンソースで、アカウントは要りません。
@@ -60,7 +62,7 @@
 
 ### 使えるプロキシを見つける
 
-- **[集める](docs/start/find-free-proxies.md)。** 80 件の公開リストが最初からオンになっています。[自分のリスト](docs/start/check-my-list.md)や有料プロキシも追加できます。
+- **[集める](docs/start/find-free-proxies.md)。** 112 件の公開リストが最初からオンになっています。[自分のリスト](docs/start/check-my-list.md)や有料プロキシも追加できます。
 - **チェックする。** テストしてもよいサイトに実際のリクエストを送り、応答時間と国、失敗したときは毎回その理由を表示します。パソコンや NAS で、スケジュールに沿ってチェックすることもできます。
 - **[使う](docs/start/one-address.md)。** 1 つのアドレス `127.0.0.1:8899` で HTTP と SOCKS5 を受け付け、プロキシを自動で入れ替えます。TXT、CSV、JSON に書き出せます。
 - **[自動化する](docs/start/api-mcp-n8n.md)。** スクリプト、AI エージェント、n8n から使えます。

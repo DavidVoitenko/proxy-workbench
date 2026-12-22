@@ -166,7 +166,7 @@ class Reload(unittest.TestCase):
         self.ports.pop()
         self.open_check()
         held = []
-        self.phone.route(self.urls[0], held.append)
+        self.phone.route(self.urls[0], lambda item: held.append(item))
         with self.phone.expect_request(self.urls[0]):
             self.button.tap()
         self.visibility(True)
@@ -227,7 +227,7 @@ class Reload(unittest.TestCase):
         self.button = phone.locator('#check')
         self.open_check()
         held = []
-        phone.route(self.finish, held.append, times=1)
+        phone.route(self.finish, lambda item: held.append(item), times=1)
         with phone.expect_request(self.finish):
             self.button.tap()
         other = phone.context.new_page()

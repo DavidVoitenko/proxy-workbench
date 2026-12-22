@@ -129,7 +129,7 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None):
     demo, shot = link('demo'), local(common['screenshot'])
     blocks = [
         f'<!-- Generated. Edit packaging/readme/{code}.yml and run python packaging/readme/build.py -->',
-        '# Proxy Workbench', f'{t("intro.next" if soon else "intro.one")} {t("intro.two")}', languages,
+        f'<img src="{common["icon"]}" alt="" width="96" height="96">', '# Proxy Workbench', f'{t("intro.next" if soon else "intro.one")} {t("intro.two")}', languages,
         '<table>\n<tr>',
         *both(entrance('open', link('start_key'), 'open.button.soon', t('open.soon')) if soon
               else entrance('open', '#download', 'open.button'),

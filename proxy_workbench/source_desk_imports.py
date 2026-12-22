@@ -331,7 +331,7 @@ def import_subscription(document, source_format, *, normalize=None, limits=None)
 # Bounded YAML subset reader
 # --------------------------------------------------------------------------
 
-_NUMBER_RE = re.compile(r"\A[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?\Z")
+_NUMBER_RE = re.compile(r"\A[-+]?(\d+(?:\.\d*)?|\.\d+)([eE][-+]?\d+)?\Z")
 _UNSUPPORTED_YAML_RE = re.compile(r"^\s*(?:&\S|\*\S|!\S|\||>|\?|:)\s|<<:")
 
 

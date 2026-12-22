@@ -298,6 +298,8 @@ class WorkspaceUpgradeTests(unittest.TestCase):
         # No lock files, WAL sidecars, or leftover staging directories in v2 or parent
         self.assertEqual(sorted(p.name for p in self.root.iterdir()), ['ws-v1', 'ws-v2'])
         self.assertNotIn('gui-instance.lock', os.listdir(v2_dir))
+        self.assertIn('gateway-password.json', os.listdir(v1_dir))
+        self.assertNotIn('gateway-password.json', os.listdir(v2_dir))
         self.assertNotIn(f'{db.DB_FILENAME}-wal', os.listdir(v2_dir))
 
         # Verify v2 works end-to-end with real gui.App and proxytool.Workbench
