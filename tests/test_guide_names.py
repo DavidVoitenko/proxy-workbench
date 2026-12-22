@@ -10,16 +10,16 @@ from proxy_workbench.workspace_yaml import loads_yaml
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / 'docs'
 STRING = r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\''
-#: Names on the screens of Windows, macOS, iOS, Android, Linux and Telegram, and numbers of an example.
+#: Names on the screens of Windows, macOS, iOS, Android, Linux and Telegram, names of products, and numbers of an example.
 ELSEWHERE = dict(
     en='''Settings|Network & internet|Proxy|Manual proxy setup|Use a proxy server|Quit Proxy Workbench|Yes|System Settings|Network
         |Details|Proxies|Web proxy (HTTP)|Secure web proxy (HTTPS)|OK|Personal Hotspot|Wi-Fi|Configure Proxy|Automatic|URL|Save
         |Off|Show Details|visit this website|Allow|Install|About phone|Workbench VPN|Android|iPhone|Debian|Ubuntu
-        |Advanced|Connection type|Disable proxy|Connect Proxy|Found 7 / 20|84 ms''',
+        |Advanced|Connection type|Disable proxy|Connect Proxy|Cloudflare WARP|Found 7 / 20|84 ms''',
     ru='''Параметры|Сеть и Интернет|Прокси-сервер|Настройка прокси вручную|Использовать прокси-сервер|Quit Proxy Workbench|Да
         |Системные настройки|Сеть|Подробнее|Прокси|Веб-прокси (HTTP)|Защищенный веб-прокси (HTTPS)|ОК|Настройки|Wi-Fi
         |Настройка прокси|Авто|URL|Сохранить|Выкл|Разрешить|Установить|О телефоне|Workbench VPN|Android
-        |iPhone|Debian|Ubuntu|Продвинутые настройки|Тип соединения|Отключить прокси|Подключить прокси|Найдено 7 / 20|84 мс''')
+        |iPhone|Debian|Ubuntu|Продвинутые настройки|Тип соединения|Отключить прокси|Подключить прокси|Cloudflare WARP|Найдено 7 / 20|84 мс''')
 
 
 def plain(text):
@@ -42,27 +42,33 @@ def shown(code):
     return {key: plain(text) for key, text in found.items()}
 
 
-def named(text):
+def named(line):
     """Bold words that name something on a screen. A bold sentence at the beginning of a line names nothing."""
-    for line in re.sub(r'\A---.*?^---$', '', text, flags=re.M | re.S).splitlines():
-        for match in re.finditer(r'\*\*(.+?)\*\*', line):
-            bold, begins = match[1], re.fullmatch(r'\s*(?:[->] |\d+\. )?', line[:match.start()])
-            if button := re.fullmatch(r'(?:The \w+ you need|Нужн\w+ \w+): (.+)', bold):
-                bold = button[1]
-            elif begins and bold[-1] in '.:,?”»':
-                continue
-            yield from map(plain, bold.split(' → '))
+    for match in re.finditer(r'\*\*(.+?)\*\*', line):
+        bold, begins = match[1], re.fullmatch(r'\s*(?:[->] |\d+\. )?', line[:match.start()])
+        if button := re.fullmatch(r'(?:The \w+ you need|Нужн\w+ \w+): (.+)', bold):
+            bold = button[1]
+        elif begins and bold[-1] in '.:,?”»':
+            continue
+        yield from map(plain, bold.split(' → '))
 
 
-def quoted(text):
+def quoted(line):
     """Messages that a bold sentence repeats, such as **“This is a guess.”**"""
-    return [plain(words) for bold in re.findall(r'^\s*- \*\*(.+?)\*\*', text, re.M) for words in re.findall(r'[“«](.+?)[”»]', bold)]
+    return [plain(words) for bold in re.findall(r'^\s*- \*\*(.+?)\*\*', line) for words in re.findall(r'[“«](.+?)[”»]', bold)]
+
+
+def meant(guide, line, pages):
+    """The pages that a line can mean: the application for Android has words of its own for the same things."""
+    phone = guide.startswith('phone-android')
+    computer = not phone or re.search('computer|компьютер', line)
+    return [text for key, text in pages.items() if (phone or 'Android' in line if str(key).startswith('phone.') else computer)]
 
 
 SHOWN = {code: shown(code) for code in ELSEWHERE}
 
 
-@unittest.skipUnless(all('workspace.unblock.why.here' in texts and 'phone.face_start' in texts for texts in SHOWN.values()),
+@unittest.skipUnless(all('workspace.unblock.own.check' in texts and 'phone.own_check' in texts for texts in SHOWN.values()),
                      'the new pages of the computer and of the phone are not in this tree yet')
 class GuideNames(unittest.TestCase):
     def texts(self, code):
@@ -76,11 +82,15 @@ class GuideNames(unittest.TestCase):
 
     def test_every_name_and_every_message_is_on_a_page(self):
         for code, pages in SHOWN.items():
-            known = {*pages.values(), *(name.strip() for name in ELSEWHERE[code].split('|'))}
+            elsewhere = {name.strip() for name in ELSEWHERE[code].split('|')}
             for guide, text in self.texts(code):
                 with self.subTest(language=code, guide=guide):
-                    self.assertEqual([name for name in named(text) if name not in known], [])
-                    self.assertEqual([words for words in quoted(text) if not any(words in page for page in pages.values())], [])
+                    unknown = []
+                    for line in text.splitlines():
+                        page = meant(guide, line, pages)
+                        unknown += [name for name in named(line) if name not in page and name not in elsewhere]
+                        unknown += [words for words in quoted(line) if not any(words in whole for whole in page)]
+                    self.assertEqual(unknown, [])
 
 
 if __name__ == '__main__':
