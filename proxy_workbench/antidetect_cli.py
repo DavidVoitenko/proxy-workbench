@@ -118,6 +118,9 @@ REASONS = {
     'rejected': ('браузер отклонил запрос', 'the browser refused the request'),
     'service_error': ('ошибка на стороне браузера', 'an error on the side of the browser'),
     'bad_response': ('непонятный ответ браузера', 'an unclear answer from the browser'),
+    'forbidden': ('браузер не разрешил это этому ключу API', 'the browser does not allow this to the API key'),
+    'row_skipped': ('его прокси пропущен', 'its proxy was skipped'),
+    'proxy_missing': ('его прокси не создан', 'its proxy was not created'),
 }
 ERRORS = {
     'data_required': ('Для --results и --groups укажите --data.', '--results and --groups need --data.'),
@@ -128,9 +131,13 @@ ERRORS = {
     'output_failed': ('Не удалось сохранить файл.', 'The file could not be saved.'),
     'key_required': ('Нужен ключ API этого браузера: --key-stdin.', 'This browser needs an API key: --key-stdin.'),
     'bad_key': ('Браузер не принял ключ API.', 'The browser did not accept the API key.'),
+    'invalid_key': ('В ключе API есть лишние знаки. Скопируйте его ещё раз.',
+                    'The API key has characters that do not belong there. Copy it again.'),
     'plan_required': ('Ваш тариф в браузере не даёт доступа к API.', 'Your plan in the browser has no API access.'),
     'not_running': ('Браузер не запущен или его локальный API выключен.',
                     'The browser is not running, or its local API is off.'),
+    'api_missing': ('В этой версии браузера нет нужного API. Обновите браузер.',
+                    'This version of the browser has no such API. Update the browser.'),
     'unreachable': ('Нет связи с сервером браузера.', 'The server of the browser cannot be reached.'),
     'confirm_changed': ('Список в браузере или прокси изменились. Сделайте предпросмотр ещё раз.',
                         'The list in the browser or the proxies have changed. Make the preview again.'),
@@ -138,11 +145,18 @@ ERRORS = {
                          'The confirmation code is not valid. Take it from the preview.'),
     'address_not_allowed': ('Адрес API должен быть на этом компьютере или официальным зеркалом.',
                             'The API address must be on this computer or an official mirror.'),
+    'invalid_port': ('Порт — это число от 1 до 65535.', 'A port is a number from 1 to 65535.'),
+    'invalid_via': ('Адрес прокси в --via неверный.', 'The proxy address in --via is not valid.'),
+    'invalid_profile': ('Неверный номер профиля.', 'The id of a profile is not valid.'),
+    'duplicate_profile': ('Один профиль указан дважды.', 'One profile is given twice.'),
+    'profile_without_proxy': ('Профилей больше, чем прокси.', 'There are more profiles than proxies.'),
+    'already_running': ('Это уже выполняется.', 'This is already running.'),
 }
 
 
-def _say(table, code):
-    return tr(*table[code]) if code in table else code
+def _say(code):
+    found = REASONS.get(code) or ERRORS.get(code)
+    return tr(*found) if found else code
 
 
 def _browsers():
@@ -159,7 +173,7 @@ def _file(args):
                              scheme=args.type)
     for item in made.skipped:
         print(tr(f'Пропущена строка {item["index"] + 1}: ', f'Row {item["index"] + 1} skipped: ')
-              + _say(REASONS, item['reason']), file=sys.stderr)
+              + _say(item['reason']), file=sys.stderr)
     if not made.lines:
         raise UnblockError('no_rows')
     try:
@@ -197,11 +211,11 @@ def _send(args):
         for item in found['items']:
             if item['action'] != 'create':
                 print(tr(f'Строка {item["index"] + 1}: ', f'Row {item["index"] + 1}: ')
-                      + _say(REASONS, item['reason'] or 'exists'), file=sys.stderr)
+                      + _say(item['reason'] or 'exists'), file=sys.stderr)
         for item in found['profiles']:
             if item['action'] == 'skip':
                 print(tr(f'Профиль {item["profile"]} пропущен: ', f'Profile {item["profile"]} skipped: ')
-                      + _say(REASONS, item['reason']), file=sys.stderr)
+                      + _say(item['reason']), file=sys.stderr)
         print(tr(f'Будет создано записей: {found["create"]}, назначено профилям: {found["assign"]}.',
                  f'Records to create: {found["create"]}, profiles to fill: {found["assign"]}.'))
         if found['cloud']:
@@ -216,8 +230,9 @@ def _send(args):
     for item in [*done['items'], *done['profiles']]:
         if item['status'] in ('failed', 'unknown', 'not_sent'):
             bad += 1
-            print(tr(f'Строка {item["index"] + 1}: ', f'Row {item["index"] + 1}: ') + _say(REASONS, item['reason'] or item['status']),
-                  file=sys.stderr)
+            maybe = tr(', посмотрите в браузере, выполнено ли это', ', look in the browser whether it was done')
+            print(tr(f'Строка {item["index"] + 1}: ', f'Row {item["index"] + 1}: ') + _say(item['reason'] or item['status'])
+                  + (maybe if item['status'] == 'unknown' else ''), file=sys.stderr)
     print(tr(f'Создано записей: {done["created"]}, назначено профилям: {done["assigned"]}.',
              f'Records created: {done["created"]}, profiles filled: {done["assigned"]}.'))
     return 1 if bad else 0
@@ -231,5 +246,5 @@ def main(argv=None):
             return _browsers() or 0
         return (_file if args.action == 'file' else _send)(args)
     except UnblockError as error:
-        print(tr('Ошибка:', 'Error:'), _say(REASONS | ERRORS, error.code), file=sys.stderr)
+        print(tr('Ошибка:', 'Error:'), _say(error.code), file=sys.stderr)
         return 2

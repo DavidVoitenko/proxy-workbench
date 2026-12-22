@@ -875,11 +875,12 @@ class ToolTests(Case):
             return desync.Result(None, (), 'direct')
         with mock.patch.object(diagnose, 'diagnose', new=measure), mock.patch.object(desync, 'find', new=find):
             for text in ('https://www.example.org/watch?v=1', 'Example.org/', 'example.org:8443', '192.0.2.1', '[2001:db8::1]:443',
-                         '2001:db8::1'):
+                         '2001:db8::1', 'example.org/login?next=https://other.example.net/'):
                 for name in ('diagnose', 'desync.find'):
                     self.assertEqual(self.job(name, host=text)['state'], 'done', text)
             self.assertEqual(self.job('diagnose', host='https://')['code'], 'invalid_server')
-        self.assertEqual(asked[::2], ['www.example.org', 'example.org', 'example.org', '192.0.2.1', '2001:db8::1', '2001:db8::1'])
+        self.assertEqual(asked[::2], ['www.example.org', 'example.org', 'example.org', '192.0.2.1', '2001:db8::1', '2001:db8::1',
+                                      'example.org'])
         self.assertEqual(asked[1::2], asked[::2])
 
     def test_a_found_strategy_is_remembered(self):

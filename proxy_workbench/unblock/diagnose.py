@@ -353,10 +353,13 @@ async def whitelist(network=Network(), allowed=None, control=CONTROL, *, timeout
         results = await _together(*(_reach(run, 'allowed', name) for name in allowed),
                                   *(_reach(run, 'control', name) for name in control))
         report = await _judge(run, results[:len(allowed)], results[len(allowed):])
-        if (pause is None or report.active is not None or report.addresses
-                or not any(outcome == 'refused' for _, _, outcome in results)):
+        # Refusals from everywhere at once come from a busy router, not from the sites. It may have let the first
+        # connections through, and those are the approved sites.
+        outcomes = [outcome for _, _, outcome in results]
+        busy = set(outcomes[len(allowed):]) == {'refused'} if report.addresses else 'refused' in outcomes
+        if pause is None or report.active is False or not busy:
             break
-        await asyncio.sleep(pause)      # Refusals from everywhere at once come from a busy router, not from the sites.
+        await asyncio.sleep(pause)
     return replace(report, evidence=run.evidence)
 
 

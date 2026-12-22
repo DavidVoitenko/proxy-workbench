@@ -461,7 +461,9 @@ def _status(args):
         lines += [f'{name}: {tool.get("port") or tr("работает", "running")}' for name, tool in state['tools'].items() if tool.get('running')]
         if state['recovery']:
             lines.append(say(TEXT, 'system_proxy_failed'))
-        lines.append(tr(f'Ключей: {len(state["nodes"])}', f'Keys: {len(state["nodes"])}'))
+        public = sum(row['source'] == 'public' for row in state['nodes'])
+        lines.append(tr(f'Ключей: {len(state["nodes"]) - public}', f'Keys: {len(state["nodes"]) - public}')
+                     + (tr(f', публичных серверов: {public}', f', public servers: {public}') if public else ''))
         client.show({key: value for key, value in state.items() if key not in ('ok', 'nodes', 'subscriptions')}, *lines)
 
 

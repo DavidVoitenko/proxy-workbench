@@ -977,8 +977,8 @@ def _dispatch(p, args, resources=None):
                     invalid = sum(row.get('invalid') or 0 for row in report.get('sources', ())
                                   if str(row.get('input', '')).startswith('local-input-'))
                     if invalid:
-                        print(tr(f'В вашем списке пропущено строк: {invalid}. Это не адреса прокси в интернете.',
-                                 f'Lines skipped in your list: {invalid}. They are not addresses of proxies on the internet.'),
+                        print(tr(f'В вашем списке пропущено строк: {invalid}. Здесь нужны адреса в интернете без логина и пароля.',
+                                 f'Lines skipped in your list: {invalid}. Internet addresses without a login are needed here.'),
                               file=sys.stderr, flush=True)
 
             if not args.check_as_collected or scan_workbench is None:

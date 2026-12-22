@@ -33,7 +33,7 @@ _TLS = frozenset({'untrusted', 'mismatch', 'expired', 'not_tls'})
 def typed(text):
     """The host in what a person typed or copied from a browser: `https://example.org/page` is `example.org`."""
     text = text.strip()
-    name = re.split('[/?#]', text.partition('://')[2] if '://' in text else text)[0].rpartition('@')[2]
+    name = re.split('[/?#]', re.sub('^[^/?#]*://', '', text))[0].rpartition('@')[2]
     return host(re.sub(r'^([^:]+|\[.+]):\d{1,5}$', r'\1', name))
 
 

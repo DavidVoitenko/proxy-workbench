@@ -58,11 +58,12 @@ class LocalInputParityTests(unittest.TestCase):
 
     def test_a_person_learns_what_happened_to_the_list(self):
         listed, out, err = self.home / 'own.txt', io.StringIO(), io.StringIO()
-        listed.write_text(f'{A}\nnot a proxy\n')
+        listed.write_text(f'{A}\nnot a proxy\nhttp://me:word@192.0.2.9:3128\n')
         with redirect_stdout(out), redirect_stderr(err):
             __main__.main(['collect', '--data', str(self.data), '--allow-private-endpoints', '--no-sources',
                            '--input', str(listed)])
-            self.assertRegex(err.getvalue(), '(Lines skipped in your list|пропущено строк): 1')
+            self.assertRegex(err.getvalue(), '(Lines skipped in your list|пропущено строк): 2')
+            self.assertRegex(err.getvalue(), '(without a login|без логина)')
             # `scan` does not read a list, and "0/0" alone does not say what to do instead.
             __main__.main(['scan', '--data', str(self.home / 'empty'), '--input', str(listed),
                            '--url', 'https://service.invalid/check'])
