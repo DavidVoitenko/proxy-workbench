@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 from email.utils import formatdate
+import os
 import socket
 import ssl
 import struct
@@ -12,6 +13,7 @@ from types import SimpleNamespace
 import unittest
 from unittest import mock
 
+from proxy_workbench import system_proxy
 from proxy_workbench.unblock import (desync, runtime, service, service_auto, service_connection, service_truth, stun)
 from proxy_workbench.unblock.model import UnblockError
 from tests import test_unblock_auto as auto
@@ -492,6 +494,63 @@ class ClockTests(auto.Case):
         with mock.patch.object(service_truth, 'open_clock') as opened:
             self.ok('clock.open')
         opened.assert_called_once_with()
+
+
+@unittest.skipUnless(base.LIVE, 'needs the folder of an installed core')
+class ClosedLiveTests(unittest.TestCase):
+    """The real core on both ends, 127.0.0.1 only, and the settings of an imaginary computer."""
+    setUpClass = classmethod(base.LiveTests.setUpClass.__func__)
+    setUp, mihomo, request = base.LiveTests.setUp, base.LiveTests.mihomo, base.LiveTests.request
+    children = staticmethod(base.LiveTests.children)
+
+    def test_from_a_dead_server_to_the_next_one_nothing_opens(self):
+        async def address(proxy=None):
+            return service_auto.Address('203.0.113.9' if proxy else '203.0.113.5')
+
+        async def clock(*args, **options):
+            return False
+        for name, value in dict(clock_wrong=clock, _other_vpn=lambda: False, _notice=lambda *args: None,
+                                datagrams=lambda *args: None).items():
+            self.enterContext(mock.patch.object(service_truth, name, value))
+        self.enterContext(mock.patch.object(service_auto, 'exit_address', address))
+        first, second = self.mihomo('First'), self.mihomo('Second')
+        adapter, before = base.Adapter(), set(self.children(os.getpid()))
+        found = service.Service(self.data, extra=self.extra, timing=runtime.Timing(probe=.5, retry=.1, timeout=2),
+                                manager=runtime._Manager(None, self.data / 'system-proxy', system_proxy.MacOS, adapter))
+        self.addCleanup(found.close)
+
+        def act(action, **fields):
+            reply = found.act({'action': action, **fields})
+            self.assertTrue(reply['ok'], reply)
+            return reply
+
+        def view():
+            return act('state')['session']
+
+        def closed():
+            self.assertTrue(adapter.fields)
+            with self.assertRaises((OSError, AssertionError)):
+                self.request(view()['port'])
+        act('add', text=first[1])
+        act('start', hide_address=True, system_proxy=True)
+        until(lambda: view()['phase'] == 'connected', 30)
+        self.assertEqual(self.request(view()['port']), b'the target')
+        first[0].kill()
+        until(lambda: view()['phase'] == 'blocked', 30)
+        closed()
+        ident = act('state')['nodes'][0]['id']
+        act('enable', ids=[ident], enabled=False)
+        until(lambda: view()['code'] == 'no_nodes', 20)
+        closed()
+        act('add', text=second[1])
+        until(lambda: view()['phase'] == 'connected', 30)
+        self.assertEqual(self.request(view()['port']), b'the target')
+        self.assertEqual(len(adapter.writes), 1, 'the settings of the computer were touched once')
+        act('stop')
+        until(lambda: view()['phase'] == 'stopped')
+        self.assertEqual(adapter.fields, {})
+        found.close()
+        until(lambda: not set(self.children(os.getpid())) - before)
 
 
 class QuestionTests(unittest.TestCase):
