@@ -217,6 +217,7 @@
     <string name="support_title">راهنما</string>
     <string name="trouble_no_network">شبکه‌ای نیست. Wi-Fi یا اینترنت همراه را روشن کنید.</string>
     <string name="trouble_no_internet">شبکه وصل است، اما اینترنت پاسخ نمی‌دهد.</string>
+    <string name="trouble_sign_in">این شبکه می‌خواهد اول در صفحهٔ خودش وارد شوید. بعد از آن جستجو خودکار شروع می‌شود.</string>
     <string name="trouble_only_approved">فعلاً در این شبکه فقط سایت‌های تأییدشده باز می‌شوند.</string>
     <string name="trouble_country_silent">فعلاً هیچ سروری در این کشور پاسخ نمی‌دهد.</string>
     <string name="trouble_servers_silent">فعلاً هیچ سروری پاسخ نمی‌دهد.</string>
@@ -228,6 +229,7 @@
     <string name="trouble_damaged">سرورهای ذخیره‌شده خوانده نمی‌شوند.</string>
     <string name="trouble_unknown">اتصال برقرار نشد.</string>
     <string name="help_retry">تلاش دوباره</string>
+    <string name="help_sign_in">ورود به شبکه</string>
     <string name="help_other_network">انتخاب شبکه دیگر</string>
     <string name="help_fastest">انتخاب سریع‌ترین سرور</string>
     <string name="help_ask_friend">از یکی از نزدیکانتان بخواهید به اشتراک بگذارد</string>
@@ -332,11 +334,11 @@
     <string name="pool_edit_first">این سرور را برای انتخاب در ابتدا بگذارید</string>
     <string name="pool_edit_remove">این سرور و رمز‌اش را از مجموعهٔ این گوشی بردارید</string>
     <string name="pool_empty">هنوز مجموعه‌ای ذخیره نشده است.</string>
-    <string name="pool_file_refused">فایل پذیرفته نشد. قالب (.pwb یا .txt)، اندازه و سرورهای تکراری را بررسی کنید.</string>
+    <string name="pool_file_refused">فایل پذیرفته نشد. قالب (‎.pwb‎ یا .txt)، اندازه و سرورهای تکراری را بررسی کنید.</string>
     <string name="pool_first">انتقال به ابتدا</string>
     <string name="pool_hint">تا هشت سرور Trojan متعلق به شما</string>
     <string name="pool_import">وارد کردن مجموعه</string>
-    <string name="pool_import_help">در Proxy Workbench روی رایانه، یک فایل رمزگذاری‌شدهٔ .pwb ذخیره و به گوشی منتقل کنید. «باز کردن فایل» را بزنید، عبارت را وارد کنید، سرورها را ببینید و DNS عمومی IPv4 خود را وارد کنید. وارد کردن فایل به اینترنت نیاز ندارد.</string>
+    <string name="pool_import_help">در Proxy Workbench روی رایانه، یک فایل رمزگذاری‌شدهٔ ‎.pwb‎ ذخیره و به گوشی منتقل کنید. «باز کردن فایل» را بزنید، عبارت را وارد کنید، سرورها را ببینید و DNS عمومی IPv4 خود را وارد کنید. وارد کردن فایل به اینترنت نیاز ندارد.</string>
     <string name="pool_limits">فایل PWB یا TXT می‌تواند ۱ تا ۸ سرور Trojan/TLS متعلق به شما داشته باشد. پیش از تغییر مجموعه، حالت شبکه یا سرور پشتیبان، اتصال را قطع کنید.</string>
     <string name="pool_loaded">سرورهای مجموعه: %1$s. یکی را انتخاب کنید، در صورت تمایل مجموعه را بدون VPN بررسی کنید و «اتصال» را بزنید.</string>
     <string name="pool_mobile_only">تا وقتی اتصال را قطع کنید، فقط از اینترنت همراه استفاده می‌شود. در Wi-Fi و شبکه‌های دیگر، برنامه‌های انتخاب‌شده مسدود می‌شوند و مستقیم وصل نمی‌شوند. وقتی اینترنت همراه شبکهٔ اصلی شود، VPN، DNS را بررسی و کار را ادامه می‌دهد. ممکن است هزینه داشته باشد.</string>

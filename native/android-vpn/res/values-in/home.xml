@@ -20,7 +20,7 @@
     <string name="face_way_own">Tanpa server orang lain</string>
     <string name="face_download">Unduh</string>
     <string name="face_upload">Unggah</string>
-    <string name="face_exit">Situs melihat %1$s, bukan alamat Anda</string>
+    <string name="face_exit">Bagi situs, Anda berada di: %1$s</string>
     <string name="face_home_weak">Koneksi lemah, menghubungkan ulang</string>
     <string name="face_home_stopped">Belum bisa terhubung</string>
     <string name="face_home_own">Server saya</string>

@@ -21,7 +21,7 @@ final class HomeScreen extends Screen {
     private Model.Now now;
     private TextView count;
     private StepMark mark;
-    private boolean compact, active, watching, landscape;
+    private boolean compact, low, active, watching, landscape;
     private LinearLayout control;
     private String content;
     private final Runnable tick = this::tick;
@@ -32,6 +32,7 @@ final class HomeScreen extends Screen {
         stop();
         active = app.top() == this;
         compact = ui.compact() || app.getResources().getConfiguration().screenHeightDp < 730;
+        low = app.getResources().getConfiguration().screenHeightDp < 700;
         now = null;
         content = null;
         FrameLayout stage = new FrameLayout(app);
@@ -172,7 +173,7 @@ final class HomeScreen extends Screen {
             if (!search && animate && heading.getVisibility()==View.VISIBLE) ui.enter(heading,0,false);
             if (!search) heading.show(on ? t("health_connected") : weak ? Face.word("home_weak") : Face.word("off"),
                 weak ? ui.warn() : ui.text());
-            lens.show(now.state,now.fraction,landscape ? 230 : on || weak ? (compact ? 176 : 219) : (compact ? 244 : 284));
+            lens.show(now.state,now.fraction,landscape ? 230 : on || weak ? (low ? 150 : compact ? 176 : 219) : low ? 192 : compact ? 244 : 284);
         }
         String code = on ? now.country : Model.country(app);
         String key = (pool ? TunnelService.status() : "") + now.state + ":" + code + ":" + now.step + ":" + now.reason + ":" + now.help + ":" +
@@ -243,12 +244,48 @@ final class HomeScreen extends Screen {
             steps();
             return;
         }
+        if (now.others || now.cut) caution(!now.cut ? t("way_risk") : !now.others ? Face.word("cut") : t("way_risk") + "\n" + Face.word("cut"));
+        // On a low screen, or below a warning, the graphs may lie below the edge. What sites see of the person may not.
+        boolean first = now.others || now.cut || app.getResources().getConfiguration().screenHeightDp < 730;
+        if (first) exit(code);
+        graphs();
+        if (!first) exit(code);
+        if (now.reason != null) {
+            ui.note(foot,now.reason.text()).setTextColor(ui.warn());
+            for (Trouble.Help help : now.help)
+                ui.button(foot,help.text(),Ui.SECONDARY,() -> Model.take(app,help));
+        }
+    }
+
+    /** Directly below the country, because nobody scrolls to a warning. */
+    private void caution(String text) {
+        LinearLayout row = ui.horizontal(foot,compact ? 8 : 10);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(ui.dp(14),ui.dp(9),ui.dp(14),ui.dp(9));
+        row.setBackground(ui.box(ui.warnSurface(),ui.warnBorder(),18));
+        android.widget.ImageView sign = new android.widget.ImageView(app);
+        android.graphics.drawable.Drawable lock = ui.line("lock");
+        lock.setTint(ui.warn());
+        sign.setImageDrawable(lock);
+        sign.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        row.addView(sign,new LinearLayout.LayoutParams(ui.dp(24),ui.dp(24)));
+        TextView words = ui.type(row,text,compact ? 15 : 16,550);
+        words.setTextColor(ui.warn());
+        words.setPaddingRelative(ui.dp(11),0,0,0);
+        words.setLayoutParams(Ui.share());
+    }
+
+    private void graphs() {
         pair = ui.horizontal(foot,compact ? 10 : 13);
         pair.setClipChildren(false);
         boolean vertical = ui.large() || app.getResources().getConfiguration().fontScale>1.13f;
         if (vertical) pair.setOrientation(LinearLayout.VERTICAL);
         down = new Traffic(ui,pair,false,vertical);
         up = new Traffic(ui,pair,true,vertical);
+    }
+
+    /** Where sites see the person, or that they see the phone itself. */
+    private void exit(String code) {
         boolean all = Model.everything(app) && Model.apart(app)==0 && TunnelService.apart()==0 && !now.serverless;
         boolean hidden = now.hidden && all;
         String who = hidden ? code == null ? t("address_hidden") : Face.word("exit",Countries.name(code))
@@ -264,16 +301,6 @@ final class HomeScreen extends Screen {
         line.setTooltipText(now.serverless ? t("bypass_hint") : Lang.join(Face.word(Model.everything(app) ? "route_all" : "route_blocked"),
             now.server == null ? "" : t("route_server",Lang.quoted(now.server))));
         Ui.hug(line);
-        if (now.reason != null) {
-            ui.note(foot,now.reason.text()).setTextColor(ui.warn());
-            for (Trouble.Help help : now.help)
-                ui.button(foot,help.text(),Ui.SECONDARY,() -> Model.take(app,help));
-        }
-        if (now.others || now.cut) {
-            TextView caution = ui.note(foot,Lang.join(now.others ? t("way_risk") : "",now.cut ? Face.word("cut") : ""));
-            caution.setGravity(Gravity.CENTER);
-            caution.setTextColor(ui.warn());
-        }
     }
 
     private void searching() {
@@ -330,6 +357,9 @@ final class HomeScreen extends Screen {
         return now.on && !TunnelService.health.ordinary && now.reason != Trouble.Reason.NO_NETWORK && now.reason != Trouble.Reason.NO_INTERNET;
     }
 
+    /** What helps most. Trying again is of no use in a network that wants a person to sign in on its page first. */
+    private static Trouble.Help bright(Trouble.Reason reason) { return reason == Trouble.Reason.SIGN_IN ? Trouble.Help.SIGN_IN : Trouble.Help.RETRY; }
+
     private void trouble() {
         foot.addView(Parts.picture(ui,"trouble"),new LinearLayout.LayoutParams(-1,ui.dp(landscape ? 124 : now.on ? (compact ? 132 : 176) : compact ? 171 : 224)));
         Face.title(ui,foot,Face.word("home_stopped"));
@@ -342,10 +372,11 @@ final class HomeScreen extends Screen {
             held.setGravity(Gravity.CENTER);
             held.setPadding(ui.dp(4),0,ui.dp(4),ui.dp(15));
         }
-        ui.button(foot,Trouble.Help.RETRY.text(),Ui.PRIMARY,() -> Model.take(app,Trouble.Help.RETRY));
+        Trouble.Help bright = bright(now.reason);
+        ui.button(foot,bright.text(),Ui.PRIMARY,() -> Model.take(app,bright));
         if (now.on) ui.button(foot,t("home_turn_off"),Ui.SECONDARY,app::disconnect);
-        for (Trouble.Help help : now.help) { // in this order, and trying again is the bright button above
-            if (help == Trouble.Help.RETRY) continue;
+        for (Trouble.Help help : now.help) { // in this order, without the bright one above
+            if (help == bright) continue;
             String icon = help == Trouble.Help.OTHER_NETWORK ? "wifi" : help == Trouble.Help.FASTEST ? "bolt" :
                 help == Trouble.Help.SETTINGS ? "shield" : help == Trouble.Help.RESET ? "trash" : help == Trouble.Help.OWN_SERVER ? "server" : "globe";
             Face.action(ui,ui.pane(foot,13,compact ? 68 : 79,() -> Model.take(app,help)),icon,help.text(),help == Trouble.Help.OWN_SERVER);

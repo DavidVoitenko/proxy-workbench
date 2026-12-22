@@ -20,7 +20,7 @@
     <string name="face_way_own">दूसरों के सर्वर के बिना</string>
     <string name="face_download">डाउनलोड</string>
     <string name="face_upload">अपलोड</string>
-    <string name="face_exit">साइटों को आपका पता नहीं, %1$s दिखता है</string>
+    <string name="face_exit">साइटों के लिए आप यहाँ हैं: %1$s</string>
     <string name="face_home_weak">कनेक्शन कमज़ोर है, फिर से कनेक्ट हो रहे हैं</string>
     <string name="face_home_stopped">अभी कनेक्ट नहीं हो पाया</string>
     <string name="face_home_own">मेरे सर्वर</string>

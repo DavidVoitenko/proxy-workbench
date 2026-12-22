@@ -116,10 +116,16 @@ final class Services {
         return result;
     }
 
-    /** What the core has to know about them, for a request. */
+    /** What the core has to know about them, for a request. A name with a dot is an ordinary site, which only has to open. */
     Map<String, Object> question(Collection<String> ids) {
         List<Object> list = new ArrayList<>();
         for (String id : known(ids)) list.add(rules.get(id).question);
+        for (String site : ids) if (site.indexOf('.') >= 0) {
+            Map<String, Object> open = new LinkedHashMap<>();
+            open.put("ID", site);
+            open.put("Site", site);
+            list.add(open);
+        }
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("Services", list);
         result.put("Trace", trace);

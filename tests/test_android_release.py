@@ -172,7 +172,8 @@ class InspectAndSignTests(unittest.TestCase):
                 else:
                     self.assertEqual(extended[0], 0x10)     # transparency and nothing else
                     width, height = (1 + int.from_bytes(extended[at:at + 3], 'little') for at in (4, 7))
-                self.assertEqual(width, ILLUSTRATIONS[name])
+                self.assertLessEqual(width, ILLUSTRATIONS[name])
+                self.assertGreaterEqual(max(width, height), ILLUSTRATIONS[name])        # sharp also when it is upright
                 self.assertLessEqual(height, 2 * width)
 
     def test_inspect_rejects_tampered_apk_entries(self):

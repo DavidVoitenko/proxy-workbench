@@ -217,6 +217,7 @@
     <string name="support_title">도움말</string>
     <string name="trouble_no_network">네트워크가 없어요. Wi-Fi나 모바일 데이터를 켜세요.</string>
     <string name="trouble_no_internet">네트워크는 연결됐지만 인터넷이 응답하지 않아요.</string>
+    <string name="trouble_sign_in">이 네트워크는 먼저 자체 페이지에서 로그인해야 해요. 그다음 검색이 자동으로 시작돼요.</string>
     <string name="trouble_only_approved">현재 이 네트워크에서는 허용된 사이트만 열려요.</string>
     <string name="trouble_country_silent">현재 이 국가의 서버가 응답하지 않아요.</string>
     <string name="trouble_servers_silent">응답하는 서버가 없어요.</string>
@@ -228,6 +229,7 @@
     <string name="trouble_damaged">저장된 서버를 읽을 수 없어요.</string>
     <string name="trouble_unknown">연결하지 못했어요.</string>
     <string name="help_retry">다시 시도</string>
+    <string name="help_sign_in">로그인</string>
     <string name="help_other_network">다른 네트워크 선택</string>
     <string name="help_fastest">가장 빠른 국가 선택</string>
     <string name="help_ask_friend">가까운 사람에게 공유 요청</string>
