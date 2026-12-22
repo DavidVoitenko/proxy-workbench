@@ -108,6 +108,20 @@ class Tools(unittest.TestCase):
     def test_every_tile_leads_to_its_place_and_back_in_a_narrow_window(self):
         self.every_tile(390, 844)
 
+    def test_the_tile_against_ads_leads_to_the_switch_where_there_is_one(self):
+        self.stub.state['saved'] = dict(rules=dict(programs=[], waits=None, names=0))
+        for width, height in ((1440, 900), (390, 844)):
+            with self.subTest(width=width):
+                self.tools(width, height)
+                self.until("toolFacts.ads")
+                self.tile('blocklist').click()
+                self.until("document.activeElement.id === 'ob-ads'")
+                self.page.wait_for_timeout(500)
+                there = self.page.evaluate(LANDED)
+                self.assertEqual((there['tab'], there['seen'], there['free'], there['bar']), ('unblock', True, True, True), there)
+                self.page.locator('#tool-return-back').click()
+                self.until("currentTab === 'tools' && document.activeElement.dataset.tool === 'blocklist'")
+
     def test_the_page_and_the_finder_know_the_same_tools(self):
         from playwright.sync_api import expect
         self.tools()

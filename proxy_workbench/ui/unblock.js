@@ -3281,9 +3281,10 @@
     page.querySelectorAll('.ob-tiles button').forEach(createTile);
     stateText = createStateText(el('headline'));
     if (pendingSection) {
-      const {id, focus} = pendingSection;
+      const {id, focus, ways} = pendingSection;
       pendingSection = null;
-      openSection(id, focus);
+      if (ways) goTo('', true);
+      else openSection(id, focus);
     } else restorePlace();
   }
 
@@ -3428,7 +3429,12 @@
     const {tab, target} = event.detail;
     if (tab !== 'unblock') return;
     const section = target.closest('.ob-section, .ob-group, .ob-fold, #ob-more-keys, #ob-connection');
-    if (!section) return;
+    // A switch that stands on the page of all ways itself, without a panel of its own.
+    if (!section && !el('ways').contains(target)) return;
+    if (!section) return queueMicrotask(() => {
+      if (homeReady) goTo('', true);
+      else if (!view) pendingSection = {ways: true};
+    });
     queueMicrotask(() => {
       if (homeReady) {
         const fold = target.closest('details');

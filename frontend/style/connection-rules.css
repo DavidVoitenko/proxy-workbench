@@ -21,5 +21,5 @@
 #ob-avoid .ob-line { min-height: 60px; }
 #ob-avoid .hint { margin: 14px 0; }
 /* The button stays in sight on a ground of its own, so that no country shines through under it. */
-#ob-avoid .ob-foot { position: sticky; bottom: 0; z-index: 2; margin: 0 -8px !important; padding: 18px 8px 14px; background: linear-gradient(to top, var(--bg-card) 72%, transparent); }
+#ob-panel-body > #ob-avoid > .ob-foot { position: sticky; bottom: 0; z-index: 2; margin: 0 -8px !important; padding: 18px 8px 14px; background: linear-gradient(to top, var(--bg-card) 72%, transparent); }
 #page-unblock #ob-avoid-done { width: 100%; }

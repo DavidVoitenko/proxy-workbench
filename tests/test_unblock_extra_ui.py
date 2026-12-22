@@ -49,7 +49,7 @@ class ExtraTests(Browser):
         from playwright.sync_api import expect
         for waits, paths, text, button in (('system', (), 'This Mac does not tell programs apart', False),
                                            ('hide', ('/gone',), 'Always hide my address', True),
-                                           ('chain', ('/gone',), 'two servers in a row', True)):
+                                           ('chain', ('/gone',), 'double protection is on', True)):
             self.rules(*paths, waits=waits)
             self.open_routes()
             expect(self.page.locator('#ob-programs-wait')).to_contain_text(text)

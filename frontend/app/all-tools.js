@@ -75,7 +75,7 @@ const TOOL_TILES = {
   },
 };
 // What only the service knows. Until it has answered these tiles are not shown.
-const toolFacts = {device: false, autostart: false};
+const toolFacts = {device: false, autostart: false, ads: false};
 let toolVisit = null;     // The place a tile has opened, for the way back.
 let toolsShown = '';      // The tiles that are on the page now.
 let toolLeft = null;      // Where the page with all tools stood when it was left.
@@ -94,7 +94,8 @@ function toolPageHere(node) {
 // counts. The parts of the Internet page are all put away until its service has answered.
 function toolControl(name, selector) {
   const nodes = [...(name ? document.querySelectorAll(`[data-tool-for~="${name}"]`) : []),
-    ...selector.split(' | ').flatMap(one => [...document.querySelectorAll(one)])].filter(toolPageHere);
+    ...selector.split(' | ').flatMap(one => [...document.querySelectorAll(one)])].filter(toolPageHere)
+    .filter(node => node.id !== 'ob-ads' || toolFacts.ads);      // Without the service of the computer the filter of the gateway does it.
   return nodes.find(node => { const away = node.closest('[hidden]'); return !away || away.hasAttribute('data-mode-hidden') || toolPage(node) === 'unblock'; }) || nodes[0];
 }
 
@@ -361,6 +362,7 @@ async function readToolFacts() {
     api('/api/desktop', undefined, {timeoutMs: 8000}).catch(() => null)]);
   toolFacts.device = open?.capabilities?.device === true && 'device' in (open.options || {});
   toolFacts.autostart = desktop?.autostart?.supported === true;
+  toolFacts.ads = Boolean(open?.saved?.rules);
   if (JSON.stringify(toolFacts) !== before && currentTab === 'tools') drawTools();
 }
 
