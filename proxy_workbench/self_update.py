@@ -90,12 +90,16 @@ class SelfUpdate:
             state['failed'] = None
 
     def _save(self, **changes):
+        """Returns whether it is on the disk. On a full one the state lives as long as the process."""
         with self._wake:
             self._state.update(changes)
-            with suppress(OSError):     # On a full disk the state lives as long as the process.
+            try:
                 desktop._write_json(self._path, self._state)
                 if os.name == 'posix':
                     os.chmod(self._path, 0o600)
+            except OSError:
+                return False
+            return True
 
     @property
     def auto(self):
@@ -104,9 +108,17 @@ class SelfUpdate:
             return False
         chosen = self._state['auto']
         if chosen is None:
-            old = self.data / version_notice.STATE_NAME
-            chosen = version_notice._load(old)['enabled'] if old.is_file() else self.place.kind != 'source'
+            path = self.data / version_notice.STATE_NAME
+            old = version_notice._load(path)
+            # The old question was off until somebody switched it on. So only a switch that was turned off again is
+            # a no, and that also cleared the date of the last check. One check by hand is none.
+            chosen = old['enabled'] or self.place.kind != 'source' and not (path.is_file() and old['checked_at'] is None)
         return chosen
+
+    def take_over(self):
+        """The person had the old daily question on. From now on there is one switch."""
+        if self._state['auto'] is None:
+            self._save(auto=True)
 
     def status(self):
         """For the page and the menu. Nothing is asked here."""
@@ -327,8 +339,9 @@ class SelfUpdate:
                 raise Problem('wrong_checksum')
             backup = install.copy_data(self.data, self.current)
             exchange.apply(file)
-        except (Problem, OSError) as exc:
-            code = exc.code if isinstance(exc, Problem) else 'no_space' if release._full(exc) else 'in_use'
+        except Exception as exc:        # Of whatever kind: the program that is there has to start again.
+            code = (exc.code if isinstance(exc, Problem) else
+                    'no_space' if isinstance(exc, OSError) and release._full(exc) else 'in_use')
             self._save(failed=dict(version=ready['version'], code=code, at=int(self.clock())),
                        ready=ready if file.is_file() else None)
             return False
@@ -381,8 +394,13 @@ class SelfUpdate:
         if self._crashed():
             return lambda arguments, environment: start_again(arguments, environment, self.place)
         if quiet and self.wanted() and self.hold():
-            self._now = True
-            return self.finish
+            # The try is written down before it begins. Otherwise a full disk or a computer that goes off in the
+            # middle would bring the same try with every start, and each of them starts the program again.
+            if self._save(failed=dict(version=self._state['ready']['version'], code='in_use', at=int(self.clock()))):
+                self._now = True
+                return self.finish
+            self._lock.close()
+            self.held = False
         return None
 
     def _crashed(self):
@@ -408,10 +426,12 @@ def start_program(place, arguments=(), environment=None):
         command += ['--args', *arguments] if arguments else []
     else:
         command = [place.target, *arguments]
+    home = env.get('HOME') if os.name == 'posix' else None      # That of the login, not the one inside of a profile.
     flags = 0x00000200 | 0x00000008 if sys.platform == 'win32' else 0       # A group of its own, without a console.
     try:
         child = subprocess.Popen([str(item) for item in command], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                 stderr=subprocess.DEVNULL, env=env, cwd=str(Path.home()), creationflags=flags,
+                                 stderr=subprocess.DEVNULL, env=env, cwd=home or str(Path.home()),
+                                 creationflags=flags,
                                  start_new_session=os.name == 'posix')
     except OSError:
         return None
@@ -440,10 +460,14 @@ def wait_for_install(layout):
     lock = Path(layout.cache) / FOLDER / LOCK
     waited, end = False, time.monotonic() + install.SETUP_SECONDS
     while lock.is_file() and time.monotonic() < end:
-        with suppress(DataBusy, OSError), exclusive_lock(lock):
+        try:
+            with exclusive_lock(lock):
+                return waited
+        except DataBusy:
+            waited = True
+            time.sleep(.2)
+        except OSError:                 # A folder that may not be written. Nobody installs from there.
             return waited
-        waited = True
-        time.sleep(.2)
     return waited
 
 
