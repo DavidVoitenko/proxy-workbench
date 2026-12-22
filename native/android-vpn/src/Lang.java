@@ -4,7 +4,7 @@ package org.proxyworkbench.vpn;
 import java.util.Locale;
 
 /**
- * Texts of the screen by name, from res/values and its 11 translations. Classes without Android use
+ * Texts of the screen by name, from res/values and its 17 translations. Classes without Android use
  * them too, so the source is set from outside: Locales on a phone, the XML files in a test on the JVM.
  */
 final class Lang {
@@ -14,16 +14,63 @@ final class Lang {
     }
 
     private static volatile Source source = name -> null;
+    private static volatile char zero = '0';
+    private static volatile boolean joined, leftwards;
 
     private Lang() { }
 
-    static void use(Source next) { source = next; }
+    static void use(Source next) {
+        String code = String.valueOf(next.find("language_code"));
+        zero = code.equals("fa") ? '\u06F0' : '0'; // phones in Arabic and Hindi mostly show the Latin ones
+        leftwards = code.equals("ar") || code.equals("fa");
+        joined = leftwards || code.equals("hi");
+        source = next;
+    }
+
+    /** A number of our own in the digits of the language. Addresses, versions and passwords keep theirs, because somebody types them. */
+    static String number(String latin) {
+        if (zero == '0') return latin;
+        StringBuilder text = new StringBuilder(latin);
+        for (int i = 0; i < text.length(); i++) if (text.charAt(i) >= '0' && text.charAt(i) <= '9') text.setCharAt(i, (char) (zero + text.charAt(i) - '0'));
+        return text.toString();
+    }
+
+    static String number(long value) { return number(String.valueOf(value)); }
+
+    /** What somebody has typed with the digits of any keyboard, in those that a computer reads. */
+    static String latin(String typed) {
+        StringBuilder text = new StringBuilder(typed);
+        for (int i = 0; i < text.length(); i++) if (text.charAt(i) > 127 && Character.isDigit(text.charAt(i))) text.setCharAt(i, (char) ('0' + Character.digit(text.charAt(i), 10)));
+        return text.toString();
+    }
+
+    /** Letters that hold hands. Space between them, or less of it, would tear them apart. */
+    static float spacing(float wanted) { return joined ? 0 : wanted; }
 
     /** A text without a source shows its name. TextsTest finds every name that has no text. */
     static String t(String name, Object... values) {
         String text = source.find(name);
         if (text == null) return name;
-        return values.length == 0 ? text : String.format(Locale.ROOT, text, values);
+        if (values.length == 0) return side(text);
+        Object[] ours = values.clone();
+        for (int i = 0; i < ours.length; i++) if (ours[i] instanceof Number) ours[i] = number(String.valueOf(ours[i]));
+        return side(String.format(Locale.ROOT, text, ours));
+    }
+
+    /**
+     * The first letter of a text decides from which side it is read. An Arabic sentence that begins with "VPN" would be laid out
+     * like an English one, so an invisible mark stands before it. A text without a letter of its own language stays as it is.
+     */
+    private static String side(String text) {
+        if (!leftwards) return text;
+        boolean foreign = false;
+        for (int i = 0; i < text.length(); i++) {
+            byte kind = Character.getDirectionality(text.charAt(i));
+            if (kind == Character.DIRECTIONALITY_LEFT_TO_RIGHT) foreign = true;
+            else if (kind == Character.DIRECTIONALITY_RIGHT_TO_LEFT || kind == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC)
+                return foreign ? '\u200F' + text : text;
+        }
+        return text;
     }
 
     /** Somebody else chose this name. Its direction marks must not reorder our sentence. */

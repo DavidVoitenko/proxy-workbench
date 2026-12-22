@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="face_home">خانه</string>
+    <string name="face_countries">کشورها</string>
+    <string name="face_welcome">سایت‌های مسدودشده را باز کنید</string>
+    <string name="face_free">رایگان؛ بدون ثبت‌نام و راه‌اندازی</string>
+    <string name="face_tap">با یک لمس</string>
+    <string name="face_auto">جست‌وجوی خودکار سرور</string>
+    <string name="face_switch">اگر سروری از کار بیفتد، برنامه خودکار سرور دیگری را انتخاب می‌کند</string>
+    <string name="face_start">شروع</string>
+    <string name="face_off">VPN قطع است</string>
+    <string name="face_fastest">سریع‌ترین</string>
+    <string name="face_country">کشور</string>
+    <string name="face_home_connecting">در حال پیدا کردن سرور</string>
+    <string name="face_progress">%1$s از %2$s</string>
+    <string name="face_way_title">سرورهای رایگان</string>
+    <string name="face_risk">این سرورها را افراد دیگری راه انداخته‌اند. برای سایت و ویدیو مناسب‌اند؛ رمز و اطلاعات بانکی وارد نکنید.</string>
+    <string name="face_way_fast">متوجه شدم، وصل شوید</string>
+    <string name="face_way_own">بدون سرورهای دیگران</string>
+    <string name="face_download">دریافت</string>
+    <string name="face_upload">ارسال</string>
+    <string name="face_exit">سایت‌ها به‌جای شما %1$s را می‌بینند</string>
+    <string name="face_home_weak">اتصال ضعیف است؛ اتصال دوباره</string>
+    <string name="face_home_stopped">هنوز اتصال برقرار نشد</string>
+    <string name="face_home_own">سرورهای من</string>
+    <string name="face_cut">این شبکه دانلودهای طولانی را قطع می‌کند.</string>
+    <string name="face_find">پیدا کردن کشور</string>
+    <string name="face_empty">هنوز سروری نیست</string>
+    <string name="face_discover">پیدا کردن سرور</string>
+    <string name="face_nothing">کشور موردنظر پیدا نشد</string>
+    <string name="face_route_all">همه سایت‌ها از سرور استفاده می‌کنند.</string>
+    <string name="face_route_blocked">فقط سایت‌های مسدودشده از سرور استفاده می‌کنند.</string>
+    <string name="face_unknown">آدرس خروجی تأیید نشده است</string>
+</resources>

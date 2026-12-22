@@ -116,7 +116,7 @@ final class HomeScreen extends Screen {
         long sec = ms/1000;
         String text = sec < 3600 ? String.format(Locale.ROOT,"%02d:%02d",sec/60,sec%60)
             : String.format(Locale.ROOT,"%d:%02d:%02d",sec/3600,sec/60%60,sec%60);
-        timer.show(text,ui.text());
+        timer.show(Lang.number(text),ui.text());
         timer.postDelayed(tick,1000-ms%1000+12);
     }
 

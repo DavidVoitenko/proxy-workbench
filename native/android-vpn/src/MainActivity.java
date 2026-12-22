@@ -72,6 +72,8 @@ public final class MainActivity extends Activity {
         root = new FrameLayout(this);
         light = new Parts.Backdrop(ui);
         root.setBackground(light);
+        // The language may be chosen here alone, and then the window still has the direction of the phone.
+        root.setLayoutDirection(getResources().getConfiguration().getLayoutDirection());
         root.setClipToPadding(false);
         root.setClipChildren(false);
         root.setOnApplyWindowInsetsListener((view, insets) -> {
@@ -220,7 +222,7 @@ public final class MainActivity extends Activity {
             scroll = sheet.scroll;
             TextView heading = ui.heading(page, screen.title(), ui.compact() ? 27 : 30);
             heading.setGravity(Gravity.CENTER);
-            heading.setLetterSpacing(-.025f);
+            heading.setLetterSpacing(Lang.spacing(-.025f));
             heading.setLineSpacing(0,1);
             heading.setPadding(ui.dp(4), 0, ui.dp(4), ui.dp(12));
         } else {

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="face_home">Beranda</string>
+    <string name="face_countries">Negara</string>
+    <string name="face_welcome">Buka situs yang diblokir</string>
+    <string name="face_free">Gratis. Tanpa daftar atau pengaturan.</string>
+    <string name="face_tap">Sekali ketuk</string>
+    <string name="face_auto">Mencari server otomatis</string>
+    <string name="face_switch">Beralih sendiri ke server lain jika server ini berhenti</string>
+    <string name="face_start">Mulai</string>
+    <string name="face_off">VPN mati</string>
+    <string name="face_fastest">Tercepat</string>
+    <string name="face_country">Negara</string>
+    <string name="face_home_connecting">Mencari server</string>
+    <string name="face_progress">%1$s dari %2$s</string>
+    <string name="face_way_title">Server gratis</string>
+    <string name="face_risk">Server ini dijalankan orang lain. Gunakan untuk membuka situs dan menonton video. Hindari memasukkan kata sandi dan data perbankan.</string>
+    <string name="face_way_fast">Mengerti, hubungkan</string>
+    <string name="face_way_own">Tanpa server orang lain</string>
+    <string name="face_download">Unduh</string>
+    <string name="face_upload">Unggah</string>
+    <string name="face_exit">Situs melihat %1$s, bukan alamat Anda</string>
+    <string name="face_home_weak">Koneksi lemah, menghubungkan ulang</string>
+    <string name="face_home_stopped">Belum bisa terhubung</string>
+    <string name="face_home_own">Server saya</string>
+    <string name="face_cut">Jaringan ini memutus unduhan yang lama.</string>
+    <string name="face_find">Cari negara</string>
+    <string name="face_empty">Belum ada server</string>
+    <string name="face_discover">Cari server</string>
+    <string name="face_nothing">Tidak ada negara yang cocok</string>
+    <string name="face_route_all">Semua situs menggunakan server.</string>
+    <string name="face_route_blocked">Hanya situs yang diblokir menggunakan server.</string>
+    <string name="face_unknown">Alamat keluar belum terverifikasi</string>
+</resources>
