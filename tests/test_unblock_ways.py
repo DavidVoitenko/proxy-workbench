@@ -362,6 +362,22 @@ class Bundle(unittest.TestCase):
             self.assertRegex(sha256, '[0-9a-f]{64}')
             self.assertGreater(size, 100)
 
+    def test_the_release_tool_renews_every_pin_and_refuses_a_wrong_file(self):
+        sys.path.insert(0, str(Path(tor_bundle.__file__).resolve().parents[2] / 'packaging'))
+        self.addCleanup(sys.path.pop, 0)
+        import pin_tor
+        names = {name for name, _, _ in tor_bundle.PINS.values()}
+        rows = {f'tor-expert-bundle-{name}-99.1.tar.gz': name.encode() for name in names}
+        sums = ''.join(f'{hashlib.sha256(body).hexdigest()}  {name}\n' for name, body in rows.items()).encode()
+        with mock.patch('builtins.print'):
+            found = pin_tor.pins('99.1', lambda url, limit=0: rows.get(url.rpartition('/')[2], sums))
+            with self.assertRaises(SystemExit):
+                pin_tor.pins('99.1', lambda url, limit=0: sums if url.endswith('.txt') else b'other')
+        text = pin_tor.rewrite(pin_tor.SOURCE.read_text('utf-8'), '99.1', found)
+        space = {}
+        exec(compile(text.partition('\ndef ')[0].replace('from .', 'from proxy_workbench.unblock.'), 'pins', 'exec'), space)
+        self.assertEqual((space['VERSION'], {row[0]: row[1:] for row in space['PINS'].values()}), ('99.1', found))
+
     @unittest.skipUnless(sys.platform == 'darwin', 'the signature of a Mac')
     def test_a_broken_signature_is_replaced_and_a_good_one_stays(self):
         folder = self.data / 'stage'
