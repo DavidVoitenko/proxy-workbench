@@ -14,7 +14,7 @@ import httpx
 from proxy_workbench import __main__, gui, proxytool as core, source_catalog, version_notice
 from proxy_workbench.gui_panels import OwnerPanelsMixin
 from tests.offline_guard import offline_network
-from tests.web_support import ServerFixture, unfold
+from tests.web_support import ServerFixture, folded, unfold
 
 
 ENDPOINTS = [f'http://192.0.2.{i}:8080' for i in range(1, 25)]
@@ -78,8 +78,12 @@ def fixture_worker(argv):
 
 @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
 class QuickStartFixture(unittest.TestCase):
+    newcomer = False    # True: the page as it opens for the first time, with its further tools folded
+
     def setUp(self):
         from playwright.sync_api import sync_playwright
+        if self.newcomer:
+            self.enterContext(folded())
         # Playwright may be supplied on a separate PYTHONPATH. The CLI needs
         # its own environment, this checkout and the guard's sitecustomize.
         self.enterContext(patch.dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parents[1])))
@@ -137,7 +141,8 @@ class QuickStartFixture(unittest.TestCase):
         # At first there is one field and one button. The other choices are one step away.
         expect(self.page.locator('#quick-url')).to_be_visible(timeout=15000)
         expect(self.run_button).to_be_visible()
-        expect(self.goal).to_be_hidden()
+        if self.newcomer:
+            expect(self.goal).to_be_hidden()
         unfold(self.page, 'scan')
         expect(self.goal).to_be_visible(timeout=15000)
         expect(self.page.locator('#quick-count')).to_have_value('20')
@@ -148,6 +153,8 @@ class QuickStartFixture(unittest.TestCase):
 
 
 class QuickStartBrowser(QuickStartFixture):
+    newcomer = True
+
     def setUp(self):
         super().setUp()
         self.commands = []

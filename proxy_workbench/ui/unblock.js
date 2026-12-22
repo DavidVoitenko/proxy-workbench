@@ -3698,7 +3698,7 @@
     let text = '';
     if (offline && !on) text = label('home.offlineHint');
     else if (reconnecting) text = nowText || label('note.reconnecting');
-    else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? wantedCountry() ? label('home.troubleCountry', {country: countryName(wantedCountry())}) : label('home.troubleWhy') : message ? '' : full;
+    else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? news?.key === 'recoverOurs' ? '' : label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? wantedCountry() ? label('home.troubleCountry', {country: countryName(wantedCountry())}) : label('home.troubleWhy') : message ? '' : full;
     else if (searching) text = [label('home.momentHint'), auto().running && !flow && nowText].filter(Boolean).join(' ');
     else if (on && nothingClosed) text = label('auto.open');
     else if (on && title === 'bypass') text = session().code ? full : bypassText();
@@ -3709,7 +3709,8 @@
     page.toggleAttribute('data-ob-told', pictured && Boolean(text));
     placeMainMessage();
     ring = renderSteps(searching);
-    el('helps').hidden = !pictured || offline;
+    const unrestored = Boolean(view?.recovery || view?.dns_recovery);
+    el('helps').hidden = !pictured || offline || unrestored;
     el('home-own').hidden = !el('helps').hidden;       // The same words are a card above.
     const limitedHere = auto().network === 'limited' || auto().code === 'entry_needed';
     el('help-few').hidden = !limitedHere;
@@ -3761,7 +3762,7 @@
     write(el('connect-size'), download ? label('plusDownload', {size: download}) : '');
     write(el('find-size'), downloadSize() ? label('plusDownload', {size: downloadSize()}) : '');
     el('again').hidden = !pictured;
-    write(el('again'), label('home.again') + (pictured && downloadSize() ? ' · ' + label('plusDownload', {size: downloadSize()}) : ''));
+    write(el('again'), unrestored ? label('recoverRun') : label('home.again') + (pictured && downloadSize() ? ' · ' + label('plusDownload', {size: downloadSize()}) : ''));
     const devOk = on && (view?.capabilities?.device === true || session().device === true) && !bypassing() && !busy;
     el('device-row').hidden = !devOk;
     if (devOk) {
@@ -3872,7 +3873,7 @@
       renderDesktopBits(session().phase === 'connected');
     }
   }
-  const active = () => running() || view?.auto?.running || working.size > 0 || waiters.size > 0 || jobs().some(job => job.state === 'running') ||
+  const active = () => running() || view?.recovery || view?.dns_recovery || view?.auto?.running || working.size > 0 || waiters.size > 0 || jobs().some(job => job.state === 'running') ||
     ['desync', 'telegram', 'tor', 'sharing'].some(name => tools()[name]?.running);
 
   async function read() {
@@ -4298,7 +4299,7 @@
         const last = error.reason || list(view?.events).filter(event => event.code === 'system_proxy_failed').at(-1)?.reason;
         if (last !== 'settings_changed') throw error;
         el('recover-keep').hidden = false;
-        notice('main', {key: 'recoverOurs', values: () => ({restore: label('recoverRun')}), tone: 'bad', code: last});
+        notice('main', {key: 'recoverOurs', values: () => ({restore: label('recoverRun')}), tone: 'bad', code: last, buttons: homeReady ? [['recoverKeep', () => recover(true)]] : []});
       }
     });
   }
@@ -5457,7 +5458,7 @@
       const none = !ids.length && !reserve;
       el('android-code').hidden = el('android-secret').hidden = none;
       el('android-turn').hidden = true;
-      write(el('android-how'), none ? label('phone.a2None') : label('phone.a2Hint', {more: quoted(label('phone.app.more'))}));
+      write(el('android-how'), none ? label('phone.a2None') : label('phone.a2Hint', {more: quoted(label('phone.app.more')), own: quoted(label('own.mine'))}));
       write(el('android-done'), label(none ? 'phone.goOn' : 'phone.scanned'));
       if (none) return;
       const reply = await act('share', {ids, client: app.id, ...(reserve && {reserve: true})}), codes = list(reply.codes).length ? list(reply.codes) : [reply.qr_svg];
@@ -6665,7 +6666,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('find-private', () => findWay(false));
   click('find-cancel', closeConsent);
   click('help-fastest', () => chooseCountry('', false));
-  click('again', () => findsWay() ? openAuto() : connect({}, true));
+  click('again', () => view?.recovery || view?.dns_recovery ? recover() : findsWay() ? openAuto() : connect({}, true));
   click('device-switch', async () => {
     deviceAsked = session().device !== true;
     await work('main', () => apply({device: deviceAsked, ...(!deviceAsked && {system_proxy: true})}));
