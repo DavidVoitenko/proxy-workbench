@@ -74,8 +74,10 @@ class Ports:
                     raise UnblockError('too_many_ports')
                 row = dict(id=ident, port=self._free({row['port'] for row in rows}))
                 self._service.private.set(ports=[*rows, row])
-            self._serve()
-        self.begin()
+            try:
+                self._serve()
+            finally:
+                self.begin()                    # A busy computer can miss the first start. The next one follows by itself.
         return row
 
     @staticmethod
@@ -257,8 +259,9 @@ def command(program, folder, number):
 
 def _start(argv):
     """The browser belongs to the person and stays open when the application ends."""
+    from ..self_update_install import clean_environment
     try:
-        subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        subprocess.Popen(argv, env=clean_environment(), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                          start_new_session=True)
     except OSError:
         raise UnblockError('browser_missing') from None

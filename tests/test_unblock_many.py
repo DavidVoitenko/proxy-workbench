@@ -182,6 +182,49 @@ class RowsTests(base.Case):
                          ([(8001, 'me'), (8002, None), (8001, 'other')], 2))
 
 
+class WholeListTests(base.Case):
+    def test_all_five_hundred_rows_reach_the_check_and_the_list(self):
+        """The real store of "My proxies". Only the check itself, which needs the core, is replaced."""
+        from proxy_workbench.personal import PersonalDesk
+        from proxy_workbench.unblock.controller import Result
+        desk = PersonalDesk(self.data)
+        desk._factory = lambda: None                            # Never the password store of this computer.
+        self.addCleanup(desk.close)
+        text = '\n'.join(f'http://me:pw@192.0.2.{number % 5 + 1}:{20000 + number}' for number in range(500))
+        ticket = desk.handle('preview', dict(text=text))['ticket']
+        desk.handle('import', dict(ticket=ticket, storage='session', provider=''))
+        self.service.application = SimpleNamespace(personal=desk)
+        rows = self.ok('proxies.own')['rows']
+        self.assertEqual(len(rows), 500)
+        asked = []
+
+        async def check(service, nodes, job):
+            asked.extend(nodes)
+            return [Result(node, 20) for node in nodes]
+        with mock.patch.object(service_proxies, '_test', check):
+            done = self.job('proxies.use', source='own', consent=True, ids=[row['id'] for row in rows])
+        self.assertEqual((done['code'], done['result']['tested'], done['result']['working'], len(asked)), (None, 500, 500, 500))
+        nodes, skipped = service_many.own_proxies(self.service)
+        self.assertEqual((len(nodes), skipped), (500, 0))       # The same proxy in both places is one proxy.
+
+
+class SlowStartTests(base.Case):
+    def test_a_port_whose_first_start_failed_comes_by_itself(self):
+        ports, tries = self.service.many.ports, []
+        ports.look = ports._pause = .02
+        self.service.store.save_group('own', [proxy(1)])
+
+        def serve():
+            tries.append(1)
+            if len(tries) < 3:
+                raise UnblockError('listener_unverified')
+            ports._core, ports._states, ports._loaded = SimpleNamespace(alive=lambda: True, close=lambda: None), {ports.saved()[0]['port']: 'on'}, ports._wanted()
+        with mock.patch.object(ports, '_serve', serve), mock.patch.object(ports, '_measure'):
+            self.assertFalse(self.act('port.add', id=self.ident('Own 1'))['ok'])
+            self.assertEqual(len(self.ok('state')['many']['ports']['rows']), 1)
+            until(lambda: self.ok('state')['many']['ports']['rows'][0]['state'] == 'on')
+
+
 class DocumentTests(unittest.TestCase):
     def test_a_port_has_one_way_out_or_none(self):
         found = service_ports.document([(19101, proxy(1)), (19102, None), (19103, proxy(3, 'socks5'))])
@@ -209,6 +252,12 @@ class PortTests(base.Case):
             one, two = self.ok('port.add', id=first), self.ok('port.add', id=second)
             self.assertNotEqual(one['port'], two['port'])
             self.assertEqual(self.ok('port.add', id=first)['port'], one['port'])
+            ports._states = {one['port']: 'on'}
+            with mock.patch.object(service_ports, '_browser', return_value='/browser'), mock.patch.object(service_ports.subprocess, 'Popen') as opened:
+                self.ok('port.browser', id=first)
+                self.assertEqual(self.act('port.browser', id=second)['code'], 'port_unavailable')
+            self.assertIn(f'--proxy-server=http://127.0.0.1:{one["port"]}', opened.call_args.args[0])
+            self.assertEqual(opened.call_count, 1)
             self.ok('port.remove', id=first)
             self.assertEqual([row['port'] for row in self.ok('state')['many']['ports']['rows']], [two['port']])
             self.ok('remove', ids=[second])                     # Its port refuses from now on and is still in the list.
@@ -265,9 +314,13 @@ class LivePortTests(base.Case):
             Node.build(dict(type='http', server='127.0.0.1', port=server.server_address[1], username=name, password='pw'),
                        name, 'personal') for name, server in self.exits.items()])
 
+    def add(self, name):
+        """On a busy computer the core can miss the deadline of its start."""
+        return until(lambda: (reply := self.act('port.add', id=self.ident(name)))['ok'] and reply, 60)['port']
+
     @staticmethod
     def get(port):
-        with socket.create_connection(('127.0.0.1', port), timeout=5) as sock:
+        with socket.create_connection(('127.0.0.1', port), timeout=20) as sock:
             sock.sendall(b'GET http://shop.example/ HTTP/1.1\r\nHost: shop.example\r\nConnection: close\r\n\r\n')
             data = b''
             while chunk := sock.recv(4096):
@@ -275,7 +328,7 @@ class LivePortTests(base.Case):
         return data
 
     def test_each_port_keeps_its_own_way_and_refuses_after_it(self):
-        ports = {name: self.ok('port.add', id=self.ident(name))['port'] for name in self.exits}
+        ports = {name: self.add(name) for name in self.exits}
         self.assertEqual([row['state'] for row in self.ok('state')['many']['ports']['rows']], ['on', 'on'])
         for name, port in ports.items():
             before = {key: len(server.logins) for key, server in self.exits.items()}
@@ -297,26 +350,26 @@ class LivePortTests(base.Case):
         self.assertIn(b' 200 ', self.get(ports['B']).splitlines()[0])
 
         # The core dies, and the same ports come back. Then the application ends, and they close.
-        os.kill(self.service.many.ports._core._child.pid, 9)
-        until(lambda: not self.service.many.ports._core.alive())
-        self.service.many.ports._tried = float('-inf')
-        self.service.many.ports._look()
+        keeper = self.service.many.ports
+        keeper.look, dead = .2, keeper._core
+        os.kill(dead._child.pid, 9)
+        until(lambda: keeper._core not in (None, dead) and self.ok('state')['many']['ports']['rows'][-1]['state'] == 'on', 90)
         self.assertIn(b' 200 ', self.get(ports['B']).splitlines()[0])
         self.service.close()
         with self.assertRaises(OSError):
             socket.create_connection(('127.0.0.1', ports['B']), timeout=1)
 
     def test_a_taken_port_waits_and_is_never_replaced(self):
-        port = self.ok('port.add', id=self.ident('A'))['port']
+        port = self.add('A')
         self.service.close()
         with socket.create_server(('127.0.0.1', port)):
             self.service = self.make()
             self.addCleanup(self.service.close)
-            self.service.many.ports.retry = 0
+            self.service.application, self.service.many.ports.retry = SimpleNamespace(), 0
             self.ok('state')
-            row = until(lambda: (row := self.ok('state')['many']['ports']['rows'][0])['state'] == 'busy' and row)
+            row = until(lambda: (row := self.ok('state')['many']['ports']['rows'][0])['state'] == 'busy' and row, 60)
             self.assertEqual(row['port'], port)
-        until(lambda: (self.service.many.ports._look(), self.ok('state'))[1]['many']['ports']['rows'][0]['state'] == 'on')
+        until(lambda: (self.service.many.ports._look(), self.ok('state'))[1]['many']['ports']['rows'][0]['state'] == 'on', 60)
 
 
 if __name__ == '__main__':

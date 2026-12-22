@@ -26,7 +26,7 @@ class Many:
     """The three helpers of one service, and the only thing the rest of the service calls."""
 
     def __init__(self, service):
-        self.turn, self.watch, self.ports = Turn(service), Watch(service), Ports(service)
+        self._service, self.turn, self.watch, self.ports = service, Turn(service), Watch(service), Ports(service)
 
     def wanted(self):
         """Whether the start of the application has something to go on with."""
@@ -34,7 +34,8 @@ class Many:
 
     def opened(self):
         self.watch.begin()
-        self.ports.begin()
+        if self._service.application is not None:       # A short command of the terminal opens nothing by itself.
+            self.ports.begin()
 
     async def tick(self):
         await self.turn.tick()
@@ -288,3 +289,9 @@ def own_proxies(service):
 def watch_every(service, minutes, least):
     """Check the person's own proxies every so many minutes, and say it on the screen when fewer than `least` work."""
     service.many.watch.set(minutes, least)
+
+
+@action('many.state')
+def many_state(service):
+    """Only this part of the state, for the page about schedules."""
+    return dict(many=service.many.view())

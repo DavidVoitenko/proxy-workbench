@@ -553,6 +553,8 @@ Test your own page from that application. If a browser cannot connect, check tha
 
 Under **Rotating Gateway → Change the exit automatically** the gateway can [move to another proxy](exit-rotation.md) when a site refuses or the connection breaks. While you have working proxies of your own and have not saved another choice, it uses only them, each new connection through the next one. Without own proxies the change is off by default. With HTTPS it cannot see the page, so press **Change now** when a site shows a refusal. In the CLI add `--auto-change` to `gateway`.
 
+With [many proxies of your own](own-proxies.md) the app can change the address of the connection every few minutes, give each browser profile a fixed address that never falls back to another one, and check your proxies by the clock with a message on the screen. The first two are under **Internet → All ways and settings**, the check is also under **Pools and schedules**. All three work while the app is running.
+
 If you rent a Linux server with its own IPv6 prefix, [prepare a personal proxy with many addresses](ipv6-prefix.md) under **Sources → Own proxy with many IPv6 addresses** or with `ipv6-prefix`. Workbench only saves the files. To test an application that you own, [connect Burp Suite, ZAP or mitmproxy](appsec-tools.md) with `appsec-tools`.
 
 <details markdown="1">
