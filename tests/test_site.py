@@ -25,7 +25,7 @@ PAGES = {'index': 'home', 'open': 'open', 'proxies': 'proxies', 'features': 'fea
          'download': 'download', 'guides': 'guides', 'try': 'try'}
 # Fields that name a page, a section or a picture. They are the same in every language.
 FIXED = {'id', 'path', 'also', 'shot', 'update_path', 'update_anchor'}
-OUTSIDE = re.compile(r'''(?:src|srcset|action)=["']\s*(?:https?:)?//|@import|url\(|'''
+OUTSIDE = re.compile(r'''(?:src|srcset|action)=["']\s*(?:https?:)?//|@import|url\((?!#|%23)|'''
                      r'''<link[^>]+rel=["'](?:stylesheet|preload|preconnect)[^>]+href=["']\s*(?:https?:)?//''', re.I)
 TYPES = {'.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png'}
 FEATURE_STATES = {'released', 'next', 'simulated_only'}

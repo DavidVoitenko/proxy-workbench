@@ -21,8 +21,9 @@ final class MoreScreen extends Screen {
         p.row(page, "server", Parts.BLUE, t("help_own_server"), "", own > 0 ? String.valueOf(own) : "", () -> app.open(new AddScreen()));
         p.row(page, "power", Parts.GREEN, t("auto_title"), () -> app.open(new AutoScreen()));
         p.row(page, "language", Parts.PINK, t("language"), "", LanguageScreen.name(Locales.chosen(app), t("language_code")), () -> app.open(new LanguageScreen()));
+        p.row(page, "theme", Parts.PURPLE, t("theme"), "", ThemeScreen.name(Theme.chosen(app)), () -> app.open(new ThemeScreen()));
         p.row(page, "help", Parts.AZURE, t("support_title"), () -> app.open(new SupportScreen()));
-        p.row(page, "update", Parts.AMBER, t("menu_update"), "", app.version(), () -> app.open(new UpdateScreen()));
+        p.row(page, "update", Parts.AMBER, t("menu_update"), "", AutoUpdate.known(app) != null ? t("update_badge") : app.version(), () -> app.open(new UpdateScreen()));
         p.quiet(page, t("expert_title"), () -> app.open(new ExpertScreen()));
     }
 
@@ -78,6 +79,7 @@ final class MoreScreen extends Screen {
             case "AppsScreen": return new AppsScreen();
             case "AutoScreen": return new AutoScreen();
             case "LanguageScreen": return new LanguageScreen();
+            case "ThemeScreen": return new ThemeScreen();
             case "SupportScreen": return new SupportScreen();
             case "ExpertScreen": return new ExpertScreen();
             case "PoolScreen": return new PoolScreen();

@@ -13,7 +13,7 @@ plugins:
 release:
   version: "4.0.0"
   next_since: "4.0.0"
-  sources: 80
+  sources: 112
   # Lines of the SHA256SUMS file of the release, for the check on the download page.
   # Copy them after publishing. While they belong to another version, the page
   # links to SHA256SUMS instead of showing them.

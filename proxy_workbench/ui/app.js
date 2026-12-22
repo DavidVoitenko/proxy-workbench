@@ -5077,6 +5077,34 @@ const messages = {
     'workspace.notice.downloadOnGithub': "Download on GitHub ↗",
     'workspace.notice.skipThisVersion': "Skip this version",
     'workspace.notice.checkGithubDaily': "Check GitHub daily",
+    'workspace.selfUpdate.title': "Updates",
+    'workspace.selfUpdate.auto': "Update automatically",
+    'workspace.selfUpdate.short': "Auto-update",
+    'workspace.selfUpdate.on': "On",
+    'workspace.selfUpdate.off': "Off",
+    'workspace.selfUpdate.news': "Tell me about new versions",
+    'workspace.selfUpdate.hint': "Once a day the app asks GitHub for a new version, downloads it and installs it when you quit the app.",
+    'workspace.selfUpdate.newsHint': "Once a day the app asks GitHub for a new version.",
+    'workspace.selfUpdate.downloading': "Downloading version {version}: {share}%",
+    'workspace.selfUpdate.ready': "Version {version} is downloaded and checked. It installs when you quit the app.",
+    'workspace.selfUpdate.readyOff': "Version {version} is downloaded and checked.",
+    'workspace.selfUpdate.now': "Update now",
+    'workspace.selfUpdate.nowTo': "Update to {version}",
+    'workspace.selfUpdate.byHand': "Version {version} is downloaded and checked. Quit the app and install the new one from the downloaded file.",
+    'workspace.selfUpdate.byHandMac': "Version {version} is downloaded and checked. Open the file, quit the app and drag the new one to Applications.",
+    'workspace.selfUpdate.open': "Open the file",
+    'workspace.selfUpdate.command': "To update, run this command:",
+    'workspace.selfUpdate.notes': "What is new",
+    'workspace.selfUpdate.restarting': "Updating to version {version}. This page reopens by itself and your connection comes back.",
+    'workspace.selfUpdate.slow': "The update takes longer than usual. Open the app again.",
+    'workspace.selfUpdate.done': "The app is updated to version {version}.",
+    'workspace.selfUpdate.offline': "Could not reach GitHub. The app will try again later.",
+    'workspace.selfUpdate.notReady': "The new version is still being prepared.",
+    'workspace.selfUpdate.cut': "The download was cut off. It will continue later from the same place.",
+    'workspace.selfUpdate.wrong': "The downloaded file did not pass the check, so it was deleted.",
+    'workspace.selfUpdate.space': "There is not enough disk space for the update.",
+    'workspace.selfUpdate.failed': "The update did not work. The old version keeps running as before.",
+    'workspace.selfUpdate.more': "Signed catalog and file check",
     'workspace.signedUpdate.mirrorPlan': "Review mirror download",
     'workspace.signedUpdate.mirrorFetch': "Download or resume from mirrors",
     'workspace.signedUpdate.mirrorFetchConfirm': "Download to the private cache? Providers see your IP and file paths. Check these values against your independent records. Installation and signature checks are separate.",
@@ -9500,6 +9528,9 @@ const messages = {
     'shell.gatewayIsOn': "On",
     'shell.gatewayIsOff': "Off",
     'shell.moreDetails': "More details",
+    'shell.resetFilters': "Show all again",
+    'shell.gatewayEmptyHint': "There are no working proxies now, so sites will not open",
+    'shell.noMatchTitle': "Nothing matches",
     'shell.lineSpeed': "Speed",
     'shell.lineHides': "Hides your address",
     'shell.hidesYes': "yes",
@@ -9754,6 +9785,7 @@ const messages = {
     'workspace.unblock.ways.w.tunnel': "Tunnels for strictly closed networks",
     'workspace.unblock.home.strangersOff': "You have not allowed free servers, and without them the sites did not open here.",
     'workspace.unblock.home.allowFree': "Allow free servers",
+    'workspace.unblock.err.siteRefusesAll': "This site refuses every server: {sites}. The network is fine, it is the site itself.",
     'tray.unreadable': "background: the state could not be read",
     'tray.stopping': "stopping…",
     'tray.scanning': "checking proxies",
@@ -9788,6 +9820,7 @@ const messages = {
     'tray.network': "the network changed",
     'tray.secrets': "the secret store is unavailable",
     'tray.version': "Version {version} available",
+    'tray.update': "Update to {version}",
     'tray.open': "Open the interface",
     'tray.gatewayPause': "Pause gateway",
     'tray.gatewayStart': "Start local gateway",
@@ -14857,6 +14890,34 @@ const messages = {
     'workspace.notice.downloadOnGithub': "Скачать на GitHub ↗",
     'workspace.notice.skipThisVersion': "Пропустить эту версию",
     'workspace.notice.checkGithubDaily': "Проверять GitHub раз в сутки",
+    'workspace.selfUpdate.title': "Обновления",
+    'workspace.selfUpdate.auto': "Обновлять автоматически",
+    'workspace.selfUpdate.short': "Автообновление",
+    'workspace.selfUpdate.on': "Включено",
+    'workspace.selfUpdate.off': "Выключено",
+    'workspace.selfUpdate.news': "Сообщать о новых версиях",
+    'workspace.selfUpdate.hint': "Раз в сутки программа спрашивает GitHub о новой версии, сама скачивает её и ставит, когда вы выходите из программы.",
+    'workspace.selfUpdate.newsHint': "Раз в сутки программа спрашивает GitHub о новой версии.",
+    'workspace.selfUpdate.downloading': "Скачиваем версию {version}: {share}%",
+    'workspace.selfUpdate.ready': "Версия {version} скачана и проверена. Она установится, когда вы выйдете из программы.",
+    'workspace.selfUpdate.readyOff': "Версия {version} скачана и проверена.",
+    'workspace.selfUpdate.now': "Обновить сейчас",
+    'workspace.selfUpdate.nowTo': "Обновить до {version}",
+    'workspace.selfUpdate.byHand': "Версия {version} скачана и проверена. Закройте программу и установите новую из скачанного файла.",
+    'workspace.selfUpdate.byHandMac': "Версия {version} скачана и проверена. Откройте файл, закройте программу и перетащите новую в папку «Программы».",
+    'workspace.selfUpdate.open': "Открыть файл",
+    'workspace.selfUpdate.command': "Чтобы обновить, выполните команду:",
+    'workspace.selfUpdate.notes': "Что нового",
+    'workspace.selfUpdate.restarting': "Обновляем до версии {version}. Страница откроется сама, подключение вернётся.",
+    'workspace.selfUpdate.slow': "Обновление длится дольше обычного. Откройте программу ещё раз.",
+    'workspace.selfUpdate.done': "Программа обновлена до версии {version}.",
+    'workspace.selfUpdate.offline': "Не удалось связаться с GitHub. Программа попробует позже.",
+    'workspace.selfUpdate.notReady': "Новая версия ещё готовится к выпуску.",
+    'workspace.selfUpdate.cut': "Загрузка прервалась. Позже она продолжится с того же места.",
+    'workspace.selfUpdate.wrong': "Скачанный файл не прошёл проверку, поэтому он удалён.",
+    'workspace.selfUpdate.space': "Не хватает места на диске для обновления.",
+    'workspace.selfUpdate.failed': "Обновиться не получилось. Старая версия работает как раньше.",
+    'workspace.selfUpdate.more': "Подписанный каталог и проверка файлов",
     'workspace.signedUpdate.mirrorPlan': "Проверить параметры загрузки",
     'workspace.signedUpdate.mirrorFetch': "Скачать или продолжить с зеркал",
     'workspace.signedUpdate.mirrorFetchConfirm': "Скачать в личный кэш? Провайдеры увидят ваш IP и пути запрошенных файлов. Сверьте данные с независимым источником. Установка и проверка подписи выполняются отдельно.",
@@ -19280,6 +19341,9 @@ const messages = {
     'shell.gatewayIsOn': "Включён",
     'shell.gatewayIsOff': "Выключен",
     'shell.moreDetails': "Подробнее",
+    'shell.resetFilters': "Показать все",
+    'shell.gatewayEmptyHint': "Сейчас нет рабочих прокси, поэтому сайты не откроются",
+    'shell.noMatchTitle': "Ничего не подходит",
     'shell.lineSpeed': "Скорость",
     'shell.lineHides': "Скрывает ваш адрес",
     'shell.hidesYes': "да",
@@ -19534,6 +19598,7 @@ const messages = {
     'workspace.unblock.ways.w.tunnel': "Туннели для сильно закрытых сетей",
     'workspace.unblock.home.strangersOff': "Бесплатные серверы вы не разрешили, а без них сайты здесь не открылись.",
     'workspace.unblock.home.allowFree': "Разрешить бесплатные серверы",
+    'workspace.unblock.err.siteRefusesAll': "Этот сайт отказывает всем серверам: {sites}. Сеть в порядке, дело в самом сайте.",
     'tray.unreadable': "фон: ошибка чтения состояния",
     'tray.stopping': "останавливается…",
     'tray.scanning': "проверка прокси",
@@ -19568,6 +19633,7 @@ const messages = {
     'tray.network': "сеть сменилась",
     'tray.secrets': "хранилище секретов недоступно",
     'tray.version': "Доступна версия {version}",
+    'tray.update': "Обновить до {version}",
     'tray.open': "Открыть интерфейс",
     'tray.gatewayPause': "Приостановить шлюз",
     'tray.gatewayStart': "Запустить локальный шлюз",
@@ -23037,6 +23103,112 @@ function pwIcon(name, size = 18, cls = '') {
 }
 globalThis.pwIcon = pwIcon;
 
+// Round flags for every page. Windows draws no flag signs, it shows two letters instead, so the
+// application brings simple drawings of its own. unblock.js uses the same ones.
+
+function flagShape(tag, attributes) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+  return node;
+}
+
+const flagColors = {w: '#f5f7f8', r: '#d8232f', b: '#1d3f94', g: '#128a4a', y: '#f7c325', k: '#17191c', l: '#6fb7e8', o: '#f08a24', n: '#0d2350', m: '#8a1538'};
+// Stripes: `h` across, `v` upright, with the share of each. `x` is a Nordic cross: ground, cross, inner cross.
+const flagTable = 'NL:h:rwb RU:h:wbr DE:h:kry PL:h:wr UA:h:by AT:h:rwr HU:h:rwg BG:h:wgr EE:h:bkw LT:h:ygr LV:h:mwm:212 LU:h:rwl AM:h:rbo ID:h:rw MC:h:rw SI:h:wbr SK:h:wbr RS:h:rbw ' +
+  'HR:h:rwb AZ:h:lrg IR:h:gwr IN:h:owg TH:h:rwbwr:11211 CO:h:ybr:211 EC:h:ybr:211 BO:h:ryg AR:h:lwl ES:h:ryr:121 EG:h:rwk VE:h:ybr YE:h:rwk UZ:h:lwg BY:h:rg:21 LI:h:br SG:h:rw SY:h:rwk IQ:h:rwk ' +
+  'FR:v:bwr IT:v:gwr IE:v:gwo BE:v:kyr RO:v:byr MD:v:byr MX:v:gwr PE:v:rwr NG:v:gwg CA:v:rwr:121 MT:v:wr PT:v:gr:23 PK:v:wg:13 GT:v:lwl ' +
+  'MM:h:ygr GH:h:ryg ET:h:gyr KE:h:krg:121 LY:h:rkg:121 SD:h:rwk:111 JO:h:kwg KW:h:gwr PS:h:kwg LB:h:rwr:121 HN:h:lwl NI:h:lwl SV:h:bwb CR:h:bwrwb:11211 ' +
+  'PY:h:rwb LA:h:rbr:121 KH:h:brb:121 TJ:h:rwg GA:h:gyb SL:h:gwl BF:h:rg AO:h:rk MU:h:rbyg MG:h:rg NE:h:owg GM:h:rbg CU:h:bwbwb PR:h:rwrwr UY:h:wbwbw OM:h:wrg:111 BA:h:by SM:h:wl HT:h:br ' +
+  'ML:v:gyr GN:v:ryg SN:v:gyr CI:v:owg CM:v:gry TD:v:byr AF:v:krg MN:v:rbr AD:v:byr BH:v:wr:12 QA:v:wm:12 DZ:v:gw VA:v:yw ' +
+  'KG:d:ry MK:d:ry SO:s:lw SE:x:by FI:x:wb DK:x:rw NO:x:rwb IS:x:bwr CH:c:rw GE:c:wr JP:d:wr KR:d:wr KZ:d:ly PW:d:ly BD:d:gr TR:s:rw TN:s:rw VN:s:ry CN:s:ry MA:s:rg HK:s:rw AL:s:rk SA:s:gw';
+const flagRows = new Map(flagTable.split(' ').map(row => {
+  const [code, kind, colors, shares] = row.split(':');
+  return [code, {kind, colors: [...colors].map(sign => flagColors[sign]), shares: shares ? [...shares].map(Number) : null}];
+}));
+function flagStar(x, y, r, fill) {
+  const points = Array.from({length: 10}, (_, at) => {
+    const angle = -Math.PI / 2 + at * Math.PI / 5, far = at % 2 ? r * 0.4 : r;
+    return `${(x + Math.cos(angle) * far).toFixed(2)},${(y + Math.sin(angle) * far).toFixed(2)}`;
+  }).join(' ');
+  return flagShape('polygon', {points, fill});
+}
+/** A flag in a circle of the size of its box. A country without a drawing shows its letters. */
+function drawFlag(code) {
+  const svg = flagShape('svg', {viewBox: '0 0 32 32', 'aria-hidden': 'true'}), add = (tag, attrs) => svg.append(flagShape(tag, attrs));
+  const {w, r, b, y, n, g} = flagColors, row = flagRows.get(code);
+  const bar = (x, top, width, height, fill) => add('rect', {x, y: top, width, height, fill});
+  if (row && 'hv'.includes(row.kind)) {
+    const shares = row.shares || row.colors.map(() => 1), sum = shares.reduce((a, c) => a + c, 0);
+    let at = 0;
+    row.colors.forEach((fill, index) => {
+      const part = shares[index] * 32 / sum;
+      if (row.kind === 'h') bar(0, at, 32, part + .3, fill); else bar(at, 0, part + .3, 32, fill);
+      at += part;
+    });
+    if (code === 'CA') add('path', {d: 'M16 8.5l1.6 3.2 1.9-.9-.7 4 2.3-1.9.5 1.3 2.3-.4-1 2.3 1 .7-4.2 3.2.4 1.5-3.4-.5V24h-1.4v-3.5l-3.4.5.4-1.5-4.2-3.2 1-.7-1-2.3 2.3.4.5-1.3 2.3 1.9-.7-4 1.9.9z', fill: r});
+    if (code === 'SG') { add('circle', {cx: 9, cy: 8, r: 4.2, fill: w}); add('circle', {cx: 10.8, cy: 8, r: 4, fill: r}); }
+    if (code === 'PT') add('circle', {cx: 12.8, cy: 16, r: 5, fill: y});
+    if (code === 'IN') add('circle', {cx: 16, cy: 16, r: 3.6, fill: 'none', stroke: b, 'stroke-width': 1.4});
+    if (code === 'PK') { add('circle', {cx: 20, cy: 16, r: 6.4, fill: w}); add('circle', {cx: 22, cy: 14.6, r: 5.6, fill: g}); }
+  } else if (row?.kind === 'x') {
+    const [ground, cross, inner] = row.colors;
+    bar(0, 0, 32, 32, ground); bar(9, 0, 7, 32, cross); bar(0, 12.5, 32, 7, cross);
+    if (inner) { bar(11, 0, 3, 32, inner); bar(0, 14.5, 32, 3, inner); }
+  } else if (row?.kind === 'c') { bar(0, 0, 32, 32, row.colors[0]); bar(13, 6, 6, 20, row.colors[1]); bar(6, 13, 20, 6, row.colors[1]); }
+  else if (row?.kind === 'd') {
+    bar(0, 0, 32, 32, row.colors[0]); add('circle', {cx: 16, cy: 16, r: 7.4, fill: row.colors[1]});
+    if (code === 'KR') add('path', {d: 'M8.6 16a7.4 7.4 0 0 0 14.8 0 3.7 3.7 0 0 0-7.4 0 3.7 3.7 0 0 1-7.4 0z', fill: b});
+  } else if (row?.kind === 's') {
+    bar(0, 0, 32, 32, row.colors[0]);
+    if (code === 'TR' || code === 'TN') { add('circle', {cx: 13.5, cy: 16, r: 7, fill: w}); add('circle', {cx: 15.4, cy: 16, r: 5.6, fill: r}); svg.append(flagStar(21, 16, 3.4, w)); }
+    else if (code === 'CN') svg.append(flagStar(11, 13, 5.6, y), flagStar(19.5, 7.6, 1.9, y), flagStar(22.6, 11, 1.9, y), flagStar(22.4, 15.6, 1.9, y), flagStar(19.2, 19, 1.9, y));
+    else svg.append(flagStar(16, 16.6, 8, row.colors[1]));
+  } else if (code === 'US') {
+    for (let at = 0; at < 7; at++) bar(0, at * 32 / 7, 32, 32 / 7 + .2, at % 2 ? w : r);
+    bar(0, 0, 17, 18.3, n);
+    for (const [x, top] of [[6, 7], [12.5, 7], [6, 13], [12.5, 13]]) svg.append(flagStar(x, top, 1.9, w));
+  } else if (code === 'GB' || code === 'AU' || code === 'NZ') {
+    bar(0, 0, 32, 32, n);
+    const part = flagShape('g', code === 'GB' ? {} : {transform: 'scale(.56)'}), line = (d, stroke, width) => part.append(flagShape('path', {d, stroke, 'stroke-width': width}));
+    line('M0 0 32 32M32 0 0 32', w, 6); line('M0 0 32 32M32 0 0 32', r, 2.2); line('M16 0v32M0 16h32', w, 10); line('M16 0v32M0 16h32', r, 5.6);
+    svg.append(part);
+    if (code !== 'GB') svg.append(flagStar(9, 25, 3, w), flagStar(24, 9, 2, w), flagStar(24, 25, 2, w), flagStar(20, 16, 2, w), flagStar(28, 15, 2, w));
+  } else if (code === 'BR') { bar(0, 0, 32, 32, g); add('path', {d: 'M16 5 29 16 16 27 3 16z', fill: y}); add('circle', {cx: 16, cy: 16, r: 5.4, fill: b}); }
+  else if (code === 'CZ' || code === 'PH') { bar(0, 0, 32, 16, code === 'CZ' ? w : b); bar(0, 16, 32, 16, r); add('path', {d: 'M0 0v32l17-16z', fill: code === 'CZ' ? b : w}); }
+  else if (code === 'IL') { bar(0, 0, 32, 32, w); bar(0, 5, 32, 4, b); bar(0, 23, 32, 4, b); add('path', {d: 'M16 10.6l4.7 8.1h-9.4zM16 21.4l-4.7-8.1h9.4z', fill: 'none', stroke: b, 'stroke-width': 1.3}); }
+  else if (code === 'GR') { for (let at = 0; at < 9; at++) bar(0, at * 32 / 9, 32, 32 / 9 + .2, at % 2 ? w : b); bar(0, 0, 17.8, 17.8, b); bar(7, 0, 3.6, 17.8, w); bar(0, 7.1, 17.8, 3.6, w); }
+  else if (code === 'AE') { bar(0, 0, 32, 10.7, g); bar(0, 10.7, 32, 10.7, w); bar(0, 21.4, 32, 10.7, flagColors.k); bar(0, 0, 9, 32, r); }
+  else if (code === 'TW') { bar(0, 0, 32, 32, r); bar(0, 0, 17, 16, b); add('circle', {cx: 8.6, cy: 8.4, r: 4, fill: w}); }
+  else if (code === 'CY') { bar(0, 0, 32, 32, w); add('path', {d: 'M7 17q3-4 9-4l8-3-4 6q-3 4-8 3z', fill: flagColors.o}); }
+  else if (code === 'MY') { for (let at = 0; at < 8; at++) bar(0, at * 4, 32, 4.1, at % 2 ? w : r); bar(0, 0, 17, 16, n); add('circle', {cx: 8, cy: 8, r: 4, fill: y}); add('circle', {cx: 9.4, cy: 8, r: 3.4, fill: n}); }
+  else if (code === 'ZA') { bar(0, 0, 32, 16, r); bar(0, 16, 32, 16, b); add('path', {d: 'M0 4l14 12L0 28M12 16h20', stroke: w, 'stroke-width': 9, fill: 'none'}); add('path', {d: 'M0 4l14 12L0 28M12 16h20', stroke: g, 'stroke-width': 5.6, fill: flagColors.k}); }
+  else if (code === 'CL') { bar(0, 0, 32, 16, w); bar(0, 16, 32, 16, r); bar(0, 0, 13, 16, b); svg.append(flagStar(6.5, 8, 3.6, w)); }
+  else {
+    bar(0, 0, 32, 32, '#24594b');
+    const text = flagShape('text', {x: 16, y: 21, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700, fill: '#d9fbea'});
+    text.textContent = code.slice(0, 2);
+    svg.append(text);
+  }
+  // What tells flags with the same stripes apart: a triangle or a band at the pole, a star, a disc.
+  const pole = {PS: r, JO: r, SD: g, CU: r, PR: b}[code], band = {OM: r, MG: w}[code];
+  if (pole) add('path', {d: 'M0 0v32l14-16z', fill: pole});
+  if (code === 'KW') add('path', {d: 'M0 0v32l9-10.7V10.7z', fill: flagColors.k});
+  if (code === 'BA') add('path', {d: 'M11 0h21v32z', fill: y});
+  if (band) bar(0, 0, 10, 32, band);
+  const marks = {MM: [w, 7], GH: [flagColors.k, 5], BF: [y, 6], AO: [y, 5], SN: [g, 4.6], CM: [y, 4.6], CU: [w, 3.6, 5], PR: [w, 3.6, 5]}[code];
+  if (marks) svg.append(flagStar(marks[2] || 16, 16.4, marks[1], marks[0]));
+  const disc = {LA: [w, 5.4], NE: [flagColors.o, 3.8], KH: [w, 4], LB: [g, 3.8], AF: [w, 4]}[code];
+  if (disc) add('circle', {cx: 16, cy: 16, r: disc[1], fill: disc[0]});
+  if (code === 'DZ') { add('circle', {cx: 16, cy: 16, r: 6.6, fill: r}); add('path', {d: 'M18 10.4a5.6 5.6 0 1 0 0 11.2 5 5 0 0 1 0-11.2z', fill: g}); }
+  return svg;
+}
+
+/** A flag for markup, as tall as the words beside it. An unknown country gets a small globe. */
+function getCountryFlag(code) {
+  const known = /^[A-Za-z]{2}$/.test(code || '');
+  return `<span class="flag-round${known ? '' : ' is-globe'}" aria-hidden="true">${known ? drawFlag(code.toUpperCase()).outerHTML : pwIcon('globe', 16)}</span>`;
+}
+
 // The first launch asks once what the person came for. The answer chooses the page
 // that opens at start and can be changed at the bottom of the window.
 const START_TAB_KEY = 'proxy-workbench-start-tab-v1';
@@ -23464,25 +23636,19 @@ const COUNTRIES_LIST = [
 
 const COUNTRIES_BY_CODE = new Map(COUNTRIES_LIST.map(c => [c.code, c]));
 
-function getCountryFlag(code) {
-  if (!code || typeof code !== 'string' || code.length !== 2) return '🌐';
-  const c = code.toUpperCase();
-  if (!/^[A-Z]{2}$/.test(c)) return '🌐';
-  return String.fromCodePoint(...[...c].map(ch => 127397 + ch.charCodeAt(0)));
-}
-
 function getCountryName(code) {
-  const item = COUNTRIES_BY_CODE.get(code.toUpperCase());
-  if (item) return lang === 'ru' ? item.nameRu : item.nameEn;
-  return code.toUpperCase();
+  const upper = String(code || '').toUpperCase();
+  try { return new Intl.DisplayNames([lang], {type: 'region'}).of(upper); } catch {}
+  const item = COUNTRIES_BY_CODE.get(upper);
+  return item ? (lang === 'ru' ? item.nameRu : item.nameEn) : upper;
 }
 
 function countryOption(c, isSelected) {
   const row = document.createElement('div');
   row.className = `country-item ${isSelected ? 'selected' : ''}`;
   const flag = getCountryFlag(c.code);
-  const name = lang === 'ru' ? c.nameRu : c.nameEn;
-  const secondaryName = lang === 'ru' ? c.nameEn : c.nameRu;
+  const name = getCountryName(c.code);
+  const secondaryName = lang === 'en' ? '' : c.nameEn;
   row.innerHTML = `
       <div class="country-checkbox ${isSelected ? 'checked' : ''}">
         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
@@ -23490,7 +23656,7 @@ function countryOption(c, isSelected) {
       <span class="country-flag">${flag}</span>
       <div class="country-info">
         <span class="country-name">${esc(name)}</span>
-        <span class="country-secondary">${esc(secondaryName)}</span>
+        ${secondaryName && secondaryName !== name ? `<span class="country-secondary">${esc(secondaryName)}</span>` : ''}
       </div>
       <span class="country-code-pill">${c.code}</span>
     `;
@@ -25850,7 +26016,7 @@ function renderCountryDistribution(data) {
   const percent = new Intl.NumberFormat(lang, {style: 'percent', maximumFractionDigits: 1});
   const share = count => percent.format(count / total);
   const title = code => code ? getCountryName(code) : t('regions.unlocated');
-  const label = code => code ? getCountryFlag(code) + ' ' + code : t('regions.unlocated');
+  const label = code => (code ? getCountryFlag(code) + ' ' : '') + esc(code || t('regions.unlocated'));
   const colors = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#64748b'];
   const segments = rows.slice(0, 10);
   if (rows.length > segments.length) {
@@ -25866,7 +26032,7 @@ function renderCountryDistribution(data) {
     segment.style.background = colors[index % colors.length];
   });
   $('country-bar-stats').innerHTML = rows.slice(0, 5).map(row =>
-    `<span class="country-stat-item" title="${esc(title(row.country))}"><b>${esc(label(row.country))}</b> <em>${share(row.total)}</em></span>`
+    `<span class="country-stat-item" title="${esc(title(row.country))}"><b>${label(row.country)}</b> <em>${share(row.total)}</em></span>`
   ).join(' ');
   $('region-scope').textContent = t('regions.scope', {total:fmt(total)});
   const picker = $('result-country');
@@ -30506,7 +30672,7 @@ if (themeBtn) {
     rootEl.classList.add('theme-anim');
     clearTimeout(rootEl._themeAnimTimer);
     rootEl._themeAnimTimer = setTimeout(() => rootEl.classList.remove('theme-anim'), 360);
-    document.documentElement.dataset.theme = theme;
+    pwbSetTheme(theme);
     try { localStorage.setItem('proxy-workbench-theme', theme); } catch {}
     renderTheme();
   };
@@ -33718,13 +33884,6 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     node.textContent = t(key);
   }
 
-  function ensureBrandMark() {
-    const brandIcon = document.querySelector('.brand-icon');
-    if (!brandIcon || brandIcon.dataset.pwBrand) return;
-    brandIcon.dataset.pwBrand = '1';
-    brandIcon.innerHTML = typeof pwIcon === 'function' ? pwIcon('layers', 26) : brandIcon.innerHTML;
-  }
-
   function ensureFocusRing() {
     if (!focusRing && globalThis.PWKit?.createFocusRing) {
       focusRing = PWKit.createFocusRing(document);
@@ -33859,7 +34018,6 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     const useShell = small || simpleWide;
 
     document.documentElement.dataset.shellLayout = mode;
-    ensureBrandMark();
     ensureFocusRing();
     wireFirstRunTiles();
 
@@ -33985,10 +34143,9 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     const langName = t('lang.currentName') || lang.toUpperCase();
     const chevron = typeof pwIcon === 'function' ? pwIcon('chevronRight', 16) : '';
     const rows = [
-      { id: 'shell-row-lang', icon: 'globe', label: t('shell.langLabel'), val: langName, run: () => {
-        const langBtn = $('shell-row-lang');
+      { id: 'shell-row-lang', icon: 'globe', label: t('shell.langLabel'), val: langName, run: langBtn => {
         const langMenu = $('lang-menu');
-        if (typeof openLangMenu === 'function' && langBtn && langMenu) {
+        if (typeof openLangMenu === 'function' && langMenu) {
           if (langMenu.classList.contains('hidden')) openLangMenu(langBtn);
           else closeLangMenu();
         } else {
@@ -34010,6 +34167,10 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
         }
       });
     }
+    const updates = globalThis.pwbSelfUpdate?.();
+    if (updates) {
+      rows.push({id: 'shell-row-update', icon: 'refresh', label: updates.label, val: updates.value, run: updates.toggle});
+    }
     const focused = box.contains(document.activeElement) && document.activeElement.id;
     box.replaceChildren(...rows.map(item => {
       const btn = document.createElement('button');
@@ -34026,7 +34187,10 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
         `<span class="shell-setting-label">${esc(item.label)}</span>` +
         `<span class="shell-setting-val">${esc(item.val)}</span>` +
         `<span class="shell-setting-chev">${chevron}</span>`;
-      btn.onclick = item.run;
+      btn.onclick = event => {
+        event.stopPropagation();      // The page closes the list of languages at any click it hears of.
+        item.run(btn);
+      };
       return btn;
     }));
     if (focused) $(focused)?.focus({preventScroll: true});
@@ -34039,6 +34203,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     dialog.scrollTop = 0;
     if (narrow.matches) document.documentElement.dataset.pwSheetOpen = 'bottom';
   }
+  document.addEventListener('pwb:self-update', () => { if (menu?.open) renderSettingsRows(); });
   $('shell-gear').onclick = () => openSheet(menu);
   $('shell-filter').onclick = () => openSheet(filters);
   for (const dialog of [menu, filters]) {
@@ -34151,7 +34316,8 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     if (!known) return;
     setupGatewaySwitch();
     const online = Boolean(state.gateway?.address);
-    const conns = Number(state?.gateway?.connections || 0);
+    const conns = Number(state.gateway?.active || 0);      // `connections` counts all since the start.
+    const empty = online && Number(state.gateway.available ?? state.gateway.proxies) === 0;
     if (gatewaySwitch) gatewaySwitch.set(online);
     const swBtn = $('shell-gateway-switch-row')?.querySelector('.pw-switch');
     if (swBtn) swBtn.setAttribute('aria-label', t('shell.gatewaySwitch'));
@@ -34162,7 +34328,9 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     }
     $('shell-gateway').classList.toggle('on', online);
     const hintEl = $('shell-gateway-hint');
-    if (hintEl) hintEl.textContent = t(online ? 'shell.gatewayOnHint' : 'shell.gatewayOffHint');
+    if (hintEl) hintEl.textContent = t(empty ? 'shell.gatewayEmptyHint' : online ? 'shell.gatewayOnHint' : 'shell.gatewayOffHint');
+    $('shell-gateway').classList.toggle('empty', empty);
+    $('shell-gateway-find').hidden = !empty;
     const usersText = $('shell-gateway-users-text');
     if (usersText) {
       usersText.textContent = conns > 0
@@ -34173,6 +34341,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     if (usersBtn) usersBtn.disabled = !online;
   }
 
+  $('shell-gateway-find').onclick = () => showTab('scan');
   if ($('shell-gateway-users-open')) {
     $('shell-gateway-users-open').onclick = () => {
       const more = $('shell-gateway-more');
@@ -34258,8 +34427,14 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     sourceSwitches = [];
     const defs = [
       { key: 'public', label: t('shell.groupPublic'), desc: publicOn ? t('shell.groupSummary', { on: fmt(activeCatCount), total: fmt(catRows.length || urls.length) }) : t('shell.sourcesPaused'), checked: publicOn, toggle: async next => {
-        const cb = $('use_sources');
-        if (cb) { cb.checked = next; cb.dispatchEvent(new Event('change')); }
+        // Only this field is saved. What else stands unsaved in the form below stays unsaved.
+        try {
+          settings = await api('/api/settings', {...await api('/api/settings'), use_sources: next});
+          $('use_sources').checked = next;
+          updateSourceCount();
+        } catch (error) {
+          toast(error.message, true);
+        }
         sources();
       }},
       { key: 'http', label: t('shell.groupHttp') },
@@ -34267,6 +34442,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       { key: 'socks4', label: t('shell.groupSocks4') },
       { key: 'other', label: t('shell.groupOther') },
     ];
+    const focused = host.contains(document.activeElement) && document.activeElement.closest('[data-group]')?.dataset.group;
     host.replaceChildren();
     for (const def of defs) {
       let checked = def.checked;
@@ -34290,6 +34466,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       }
       const row = document.createElement('div');
       row.className = 'shell-group-row';
+      row.dataset.group = def.key;
       const copy = document.createElement('div');
       copy.className = 'shell-group-copy';
       copy.innerHTML = `<strong>${esc(def.label)}</strong><small>${esc(desc)}</small>`;
@@ -34309,15 +34486,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
         checked,
         onChange: async next => {
           if (def.toggle) return def.toggle(next);
-          if (sourceGroupBusy || !catRows.length) {
-            // Without catalog loaded, toggle master public switch cleanly
-            if ($('use_sources') && next) {
-              $('use_sources').checked = true;
-              $('use_sources').dispatchEvent(new Event('change'));
-            }
-            sources();
-            return;
-          }
+          if (sourceGroupBusy) return sources();
           sourceGroupBusy = true;
           try {
             const ids = members.filter(row => isOn(row) !== next).map(row => row.id);
@@ -34337,7 +34506,10 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
         swBtn.setAttribute('aria-label', def.label);
         swBtn.querySelector('.pw-switch-label')?.setAttribute('hidden', '');
       }
+      // Without the public lists a group has nothing to switch.
+      if (swBtn && def.key !== 'public') swBtn.disabled = !publicOn;
       sourceSwitches.push(sw);
+      if (focused === def.key) swBtn?.focus({preventScroll: true});
     }
   }
   $('shell-address').onchange = event => { event.target.title = event.target.value; };
@@ -34374,13 +34546,8 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   // The side panel starts with what everybody looks for: the country, the speed, Copy and four
   // plain lines. The measurements stay unchanged below, folded in the simple view.
   const detailFold = $('shell-detail-more');
-  const countryNames = () => typeof Intl.DisplayNames === 'function' && new Intl.DisplayNames(lang, {type: 'region'});
   function countryText(code) {
-    return /^[A-Z]{2}$/.test(code) ? (countryNames() ? countryNames().of(code) : getCountryName(code)) : '';
-  }
-  function flagMarkup(code) {
-    const flag = getCountryFlag(code);
-    return flag === '🌐' ? pwIcon('globe', 18) : flag;
+    return /^[A-Z]{2}$/.test(code) ? getCountryName(code) : '';
   }
 
   function detailLines(row) {
@@ -34413,7 +34580,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     const latency = Number.isFinite(row.latency_ms) ? ms(Math.round(row.latency_ms)) : '';
     head.hidden = false;
     head.innerHTML = '<div class="shell-detail-top">' +
-      `<span class="shell-flag pw-proxy-flag" aria-hidden="true"><i>${flagMarkup(code)}</i></span>` +
+      `${getCountryFlag(code)}` +
       `<span class="shell-detail-copy"><strong>${esc(country)}</strong>` +
       `<small>${esc([speed.word, latency].filter(Boolean).join(' · '))}</small>` +
       (differs ? `<small>${esc(t('shell.exitSees', {country: countryText(exit)}))}</small>` : '') + '</span>' +
@@ -34464,8 +34631,11 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     $('shell-pages').classList.toggle('single-page', !data || data.total <= resultPageSize);
     $('shell-pages').classList.toggle('is-empty', !data || !data.total);
     const rows = data?.rows || [];
-    // Nothing was found yet, so there is nothing to search or to sort.
-    $('shell-results').classList.toggle('untouched', !rows.length && Boolean(data) && data.counts?.all === 0);
+    // The bar goes away only when nothing was found yet. The counts follow the search and the filters,
+    // so a search without a match looks the same in them.
+    const query = resultQuery();
+    const filtered = Object.keys(resultFilterDefaults).some(key => key !== 'min_success' && (query[key] ?? '') !== resultFilterDefaults[key]);
+    $('shell-results').classList.toggle('untouched', !rows.length && Boolean(data) && data.counts?.all === 0 && !filtered && !state.export?.available);
     $('shell-results-primary').hidden = !rows.length;
     $('shell-copy-bar').hidden = !rows.length || activeMode !== 'narrow';
 
@@ -34479,10 +34649,15 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
         list.replaceChildren(cardHost);
         PWKit.createStateCard(cardHost, {
           kind: retry ? 'error' : 'empty',
-          title: retry ? t('shell.errorTitle') : t('shell.emptyTitle'),
+          title: retry ? t('shell.errorTitle') : t(filtered ? 'shell.noMatchTitle' : 'shell.emptyTitle'),
           description: retry ? (errText || t('error.app')) : (errText || t('shell.emptyDesc')),
-          actionLabel: t(retry ? 'results.retry' : 'shell.title'),
-          onAction: () => retry ? loadResults() : showTab('scan'),
+          actionLabel: t(retry ? 'results.retry' : filtered ? 'shell.resetFilters' : 'shell.title'),
+          onAction: () => {
+            if (retry) return loadResults();
+            if (!filtered) return showTab('scan');
+            changeResultFilter('reset');
+            (narrow.matches ? $('shell-filter') : $('result-search')).focus({preventScroll: true});
+          },
         });
       } else {
         const empty = document.createElement('p');
@@ -34519,7 +34694,6 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       const speed = speedMeta(row.latency_ms);
       const country = String(row.country || row.exit_country || '').toUpperCase();
       const countryLabel = countryText(country) || t('regions.unlocated');
-      const flagHtml = flagMarkup(country);
 
       const mainBtn = document.createElement('button');
       mainBtn.type = 'button';
@@ -34527,7 +34701,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       mainBtn.setAttribute('aria-haspopup', 'dialog');
       mainBtn.setAttribute('aria-label', [t('results.details'), displayAddr, speed.word, valid ? latency : '', protocol, countryLabel].filter(Boolean).join(' · '));
       mainBtn.innerHTML =
-        `<span class="shell-flag pw-proxy-flag"><i>${flagHtml}</i></span>` +
+        getCountryFlag(country) +
           `<span class="shell-host pw-proxy-host">${esc(displayAddr)}</span>` +
           `<span class="pw-proxy-metric">` +
             `<span class="pw-proxy-track" aria-hidden="true" ${valid ? '' : 'hidden'}><span class="pw-proxy-bar" data-speed="${speed.band}"></span></span>` +

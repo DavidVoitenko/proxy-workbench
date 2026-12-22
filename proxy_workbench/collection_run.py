@@ -32,6 +32,8 @@ from .source_http import (
 
 #: Addresses ``collect`` buffers before one set-based write and commit.
 COLLECT_WRITE_BATCH = 10_000
+#: A list with more addresses is written between two batches of checks.
+LONG_LIST = 10_000
 #: Local rows retained while resolving an item limit. Independent of commits.
 LOCAL_ITEM_WINDOW = 256
 # Coalesce repeated addresses across lookahead windows in the same transaction.
@@ -605,6 +607,10 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
             for task in tasks:
                 if task is not current and not task.done():
                     task.cancel()
+
+    async def before_writing(count):
+        if _batches is not None and count > LONG_LIST:
+            await _batches.between_checks()
 
     def add_detected(value, source=None, public_only=True, seen=None):
         """Unlabeled addresses are tried as every protocol; the checks show which one works."""
@@ -1306,6 +1312,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                                     data = page_result
                                     if isinstance(exc, asyncio.CancelledError):
                                         interrupted = exc
+                                if interrupted is None:
+                                    await before_writing(len(seen['values']))
                                 publish_staged()
                                 page_url = candidate
                                 succeeded = True
@@ -1330,6 +1338,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                         if error == 'SOURCE_CANDIDATE_LIMIT' and seen['values']:
                             # A streamed page cut off by the candidate limit
                             # was read, and what it delivered is kept.
+                            await before_writing(len(seen['values']))
                             try:
                                 publish_staged()
                             except SourceFetchError as exc:
@@ -1404,6 +1413,8 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                         parse_state = str(result.get('state') or 'complete')
                         if parse_state != 'complete':
                             whole_feed = False
+                        if interrupted is None:
+                            await before_writing(len(result.get('records') or ()))
                         try:
                             consume_adapter_records(result)
                         except SourceFetchError as exc:

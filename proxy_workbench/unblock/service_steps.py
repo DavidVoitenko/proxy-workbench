@@ -113,7 +113,8 @@ class Steps:
             raise _Skip(reason)                 # However well it opens the sites: they see who asks, or nothing guards.
         if self.network == 'limited':
             raise _Skip('whitelist_only')
-        needed, sites = self._settings['needed'], self._service.sites
+        sites = self._service.sites
+        needed = sites.ours(self._settings)
         strategy, found = await (self._ready.pop('without_server', None) or self._bypass())
         settings = {**WITHOUT_SERVER, 'domains': domains([*needed, *BLOCKED])}
         if strategy is None and any(found.values()):
@@ -136,11 +137,15 @@ class Steps:
         All sites open and no strategy: nothing is closed here.
         """
         from .desync import DEFAULTS
-        needed, service, busy = self._settings['needed'], self._service, self._downloading
+        service, busy = self._service, self._downloading
+        needed = list(service.sites.ours(self._settings))
+
+        async def probe(strategy):
+            return service.sites.lenient(self._settings, await self.probe(strategy, needed))
         saved = service.strategy()
         order = [saved, *(item for item in DEFAULTS if item != saved)]
         chosen, found, opened = None, {}, False
-        plain = asyncio.ensure_future(self.probe(None, needed))
+        plain = asyncio.ensure_future(probe(None))
         self._ready['plain'] = plain            # Cancelled together with everything else.
         with suppress(TimeoutError):
             async with asyncio.timeout(BUDGET['without_server']):
@@ -149,7 +154,7 @@ class Steps:
                     if plain.done() and not any(plain.result().values()):
                         break
                     part = order[start:start + 4]
-                    rows = await asyncio.gather(*(self.probe(item, needed) for item in part))
+                    rows = await asyncio.gather(*map(probe, part))
                     found = found or rows[0]
                     opened = opened or any(code is None for row in rows for code in row.values())
                     chosen = next((item for item, row in zip(part, rows, strict=True) if not any(row.values())), None)
@@ -214,7 +219,7 @@ class Steps:
         service, generation = self._service, self._generation
         _, usable, _ = await blocking(service.proxies.rows)
         if not usable:
-            sites = self._settings['must_open'] or list(SITES[:1])
+            sites = self._settings['must_open'] or [SITES[2]]       # One that asks programs for nothing.
             await service_proxies.search(service, sites, self._settings['country'], 10,
                                          lambda: generation != self._generation, seconds=SEARCH)
         await service_proxies.take(service, None, 60, tested=False)

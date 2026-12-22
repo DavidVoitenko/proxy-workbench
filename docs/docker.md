@@ -134,6 +134,10 @@ data. The second run must use new container IDs. Discard the VM, including
 its local images and test volume, when finished. The public checker and
 upstream connections remain outside this offline test.
 
+## News about a new version
+
+`serve` asks GitHub once a day for the newest release and writes one line with the command to its log. It downloads nothing. Set `PROXY_WORKBENCH_UPDATES=off` in the environment of the container to stop the question. [Automatic updates of the installed app](auto-update.md).
+
 ## Platform checks
 
 CI builds and loads Linux AMD64 and ARM64 images on separate native runners. Release jobs smoke-test each architecture with networking disabled. Only after both jobs succeed does the index job verify both platforms and assign the version and `latest` tags. This requires an available GitHub ARM64 runner. Existing registry tags may predate that workflow. Inspect a published tag with `docker buildx imagetools inspect ghcr.io/davidvoitenko/proxy-workbench:VERSION` before using it. ARM64 requires a 64-bit OS, including on Raspberry Pi. There is no 32-bit ARM build.

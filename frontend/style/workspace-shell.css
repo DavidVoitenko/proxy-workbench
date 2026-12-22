@@ -926,16 +926,6 @@
     overflow-wrap: anywhere;
   }
   .shell-proxy-main::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
-  .shell-flag.pw-proxy-flag {
-    grid-area: flag;
-    width: 32px !important;
-    height: 30px !important;
-    border: 0 !important;
-    background: transparent !important;
-    font-size: 25px !important;
-    line-height: 1;
-    color: var(--shell-sub);
-  }
   .shell-host.pw-proxy-host {
     grid-area: host;
     font: 600 17px/1.35 var(--font) !important;
@@ -1402,7 +1392,6 @@
       .shell-proxy .pw-proxy-track { max-width: 100px !important; }
       .shell-proxy .pw-proxy-ms { font-size: 13px !important; }
       .shell-host.pw-proxy-host { font-size: 16px !important; }
-      .shell-flag.pw-proxy-flag { font-size: 21px !important; width: 26px !important; }
       .shell-country { display: none; }
       .shell-protocol { font-size: 11px !important; padding: 4px 6px !important; }
     }

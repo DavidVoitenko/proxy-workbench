@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "catalog_id": "proxy-workbench.sources",
-  "revision": 2026122201,
-  "published_at": "2026-12-22T17:45:00Z",
+  "revision": 2026122202,
+  "published_at": "2026-12-22T19:30:00Z",
   "minimum_app_version": "2.3.0",
   "sources": [
     {
@@ -63,10 +63,10 @@
         "experimental",
         "protocol:http"
       ],
-      "enabled_by_default": false,
+      "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Выключен для новых установок: 4 из 3641 проверенных адресов работают, и все они есть в других списках.",
+      "priority_reason": "Читается последним: 4 из 3641 проверенных адресов работают, и все они есть в других списках.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-01"
@@ -504,10 +504,10 @@
         "experimental",
         "protocol:http"
       ],
-      "enabled_by_default": false,
+      "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Выключен для новых установок: ни один из 409 проверенных адресов не работает.",
+      "priority_reason": "Читается последним: ни один из 409 проверенных адресов не работает.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-05"
@@ -1749,10 +1749,10 @@
         "experimental",
         "protocol:http"
       ],
-      "enabled_by_default": false,
+      "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Выключен для новых установок: 9 из 2248 проверенных адресов работают, и все они есть в других списках.",
+      "priority_reason": "Читается последним: 9 из 2248 проверенных адресов работают, и все они есть в других списках.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-16"
@@ -1856,10 +1856,10 @@
         "all-supported",
         "experimental"
       ],
-      "enabled_by_default": false,
+      "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Выключен для новых установок: 4 из 1982 проверенных адресов работают, и все они есть в других списках.",
+      "priority_reason": "Читается последним: 4 из 1982 проверенных адресов работают, и все они есть в других списках.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-17"
@@ -1968,10 +1968,10 @@
         "experimental",
         "protocol:http"
       ],
-      "enabled_by_default": false,
+      "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Выключен для новых установок: огромный архив: 264 тысячи адресов, 28 секунд чтения, ни одного рабочего, которого нет в других списках.",
+      "priority_reason": "Читается последним: огромный архив: 264 тысячи адресов, 28 секунд чтения, ни одного рабочего, которого нет в других списках.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-18"
@@ -2307,10 +2307,10 @@
         "experimental",
         "protocol:http"
       ],
-      "enabled_by_default": false,
+      "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Выключен для новых установок: 4 из 1343 проверенных адресов работают, и все они есть в других списках.",
+      "priority_reason": "Читается последним: 4 из 1343 проверенных адресов работают, и все они есть в других списках.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-21"
@@ -2751,10 +2751,10 @@
         "all-supported",
         "experimental"
       ],
-      "enabled_by_default": false,
+      "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Выключен для новых установок: ни один из 399 проверенных адресов не работает.",
+      "priority_reason": "Читается последним: ни один из 399 проверенных адресов не работает.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-25"
@@ -2863,10 +2863,10 @@
         "experimental",
         "protocol:http"
       ],
-      "enabled_by_default": false,
+      "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Выключен для новых установок: ни один из 525 проверенных адресов не работает.",
+      "priority_reason": "Читается последним: ни один из 525 проверенных адресов не работает.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-26"
@@ -3202,10 +3202,10 @@
         "experimental",
         "protocol:http"
       ],
-      "enabled_by_default": false,
+      "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Выключен для новых установок: ни один из 406 проверенных адресов не работает.",
+      "priority_reason": "Читается последним: ни один из 406 проверенных адресов не работает.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-29"
@@ -3644,10 +3644,10 @@
         "protocol:http",
         "protocol:https"
       ],
-      "enabled_by_default": false,
+      "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Выключен для новых установок: ни один из 385 проверенных адресов не работает.",
+      "priority_reason": "Читается последним: ни один из 385 проверенных адресов не работает.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-33"
@@ -4200,10 +4200,10 @@
         "experimental",
         "protocol:http"
       ],
-      "enabled_by_default": false,
+      "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Выключен для новых установок: огромный архив: 264 тысячи адресов, 28 секунд чтения, ни одного рабочего, которого нет в других списках.",
+      "priority_reason": "Читается последним: огромный архив: 264 тысячи адресов, 28 секунд чтения, ни одного рабочего, которого нет в других списках.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-38"
@@ -4537,10 +4537,10 @@
         "experimental",
         "protocol:socks5"
       ],
-      "enabled_by_default": false,
+      "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Выключен для новых установок: 6 из 1386 проверенных адресов работают, и все они есть в других списках.",
+      "priority_reason": "Читается последним: 6 из 1386 проверенных адресов работают, и все они есть в других списках.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-41"
@@ -4649,10 +4649,10 @@
         "experimental",
         "protocol:socks5"
       ],
-      "enabled_by_default": false,
+      "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Выключен для новых установок: 2 из 660 проверенных адресов работают, и все они есть в других списках.",
+      "priority_reason": "Читается последним: 2 из 660 проверенных адресов работают, и все они есть в других списках.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-42"
@@ -4762,10 +4762,10 @@
         "experimental",
         "protocol:socks5"
       ],
-      "enabled_by_default": false,
+      "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Выключен для новых установок: полная копия списка cur-41.",
+      "priority_reason": "Читается последним: полная копия списка cur-41.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-43"
@@ -5209,10 +5209,10 @@
         "experimental",
         "protocol:socks4"
       ],
-      "enabled_by_default": false,
+      "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Выключен для новых установок: 2 из 712 проверенных адресов работают, и все они есть в других списках.",
+      "priority_reason": "Читается последним: 2 из 712 проверенных адресов работают, и все они есть в других списках.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-47"
@@ -5762,10 +5762,10 @@
         "all-supported",
         "experimental"
       ],
-      "enabled_by_default": false,
+      "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Выключен для новых установок: сайт показывает открыто только пять адресов, остальные зашифрованы.",
+      "priority_reason": "Читается последним: сайт показывает открыто только пять адресов, остальные зашифрованы.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-52"
@@ -5974,10 +5974,10 @@
         "all-supported",
         "experimental"
       ],
-      "enabled_by_default": false,
+      "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Выключен для новых установок: сайт показывает открыто только пять адресов, остальные зашифрованы.",
+      "priority_reason": "Читается последним: сайт показывает открыто только пять адресов, остальные зашифрованы.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-54"
@@ -6099,10 +6099,10 @@
         "protocol:socks4",
         "protocol:socks5"
       ],
-      "enabled_by_default": false,
+      "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Выключен для новых установок: ни один из 416 проверенных адресов не работает.",
+      "priority_reason": "Читается последним: ни один из 416 проверенных адресов не работает.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-55"
@@ -7234,10 +7234,10 @@
         "protocol:socks4",
         "protocol:socks5"
       ],
-      "enabled_by_default": false,
+      "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Выключен для новых установок: сайт ответил ошибкой на чтение таблицы.",
+      "priority_reason": "Читается последним: сайт ответил ошибкой на чтение таблицы.",
       "relation_to_current": "needs_adapter",
       "research_refs": [
         "new-010"
@@ -8790,10 +8790,10 @@
         "protocol:socks4",
         "protocol:socks5"
       ],
-      "enabled_by_default": false,
+      "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Выключен для новых установок: 2 из 598 проверенных адресов работают, и все они есть в других списках.",
+      "priority_reason": "Читается последним: 2 из 598 проверенных адресов работают, и все они есть в других списках.",
       "relation_to_current": "new_source",
       "research_refs": [
         "new-024"
@@ -9066,10 +9066,10 @@
         "protocol:socks4",
         "protocol:socks5"
       ],
-      "enabled_by_default": false,
+      "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Выключен для новых установок: 2 из 1208 проверенных адресов работают, и все они есть в других списках.",
+      "priority_reason": "Читается последним: 2 из 1208 проверенных адресов работают, и все они есть в других списках.",
       "relation_to_current": "new_source",
       "research_refs": [
         "new-026"
@@ -10111,10 +10111,10 @@
         "experimental",
         "protocol:socks5"
       ],
-      "enabled_by_default": false,
+      "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Выключен для новых установок: ни один из 440 проверенных адресов не работает.",
+      "priority_reason": "Читается последним: ни один из 440 проверенных адресов не работает.",
       "relation_to_current": "new_source",
       "research_refs": [
         "new-035"
@@ -10225,10 +10225,10 @@
         "experimental",
         "protocol:https"
       ],
-      "enabled_by_default": false,
+      "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Выключен для новых установок: ни один из 402 проверенных адресов не работает.",
+      "priority_reason": "Читается последним: ни один из 402 проверенных адресов не работает.",
       "relation_to_current": "needs_adapter",
       "research_refs": [
         "new-036"
@@ -10452,10 +10452,10 @@
         "protocol:socks4",
         "protocol:socks5"
       ],
-      "enabled_by_default": false,
+      "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Выключен для новых установок: 4 из 2036 проверенных адресов работают, и все они есть в других списках.",
+      "priority_reason": "Читается последним: 4 из 2036 проверенных адресов работают, и все они есть в других списках.",
       "relation_to_current": "documented_mirror",
       "research_refs": [
         "new-038"
@@ -10569,10 +10569,10 @@
         "protocol:socks4",
         "protocol:socks5"
       ],
-      "enabled_by_default": false,
+      "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Выключен для новых установок: 1 из 885 проверенных адресов работают, и все они есть в других списках.",
+      "priority_reason": "Читается последним: 1 из 885 проверенных адресов работают, и все они есть в других списках.",
       "relation_to_current": "documented_mirror",
       "research_refs": [
         "new-039"
@@ -11051,10 +11051,10 @@
         "protocol:socks4",
         "protocol:socks5"
       ],
-      "enabled_by_default": false,
+      "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Выключен для новых установок: огромный архив: 499 тысяч адресов, 52 секунды чтения, ни одного рабочего, которого нет в других списках.",
+      "priority_reason": "Читается последним: огромный архив: 499 тысяч адресов, 52 секунды чтения, ни одного рабочего, которого нет в других списках.",
       "relation_to_current": "needs_adapter",
       "research_refs": [
         "new-043"
@@ -12605,10 +12605,10 @@
         "protocol:http",
         "protocol:https"
       ],
-      "enabled_by_default": false,
+      "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Выключен для новых установок: ни один из 439 проверенных адресов не работает.",
+      "priority_reason": "Читается последним: ни один из 439 проверенных адресов не работает.",
       "relation_to_current": "new_source",
       "research_refs": [
         "new-056"
@@ -13404,10 +13404,10 @@
         "all-supported",
         "experimental"
       ],
-      "enabled_by_default": false,
+      "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Выключен для новых установок: 60 секунд чтения, ни одного рабочего, которого нет в других списках.",
+      "priority_reason": "Читается последним: 60 секунд чтения, ни одного рабочего, которого нет в других списках.",
       "relation_to_current": "new_source",
       "research_refs": [
         "new-063"
@@ -13717,10 +13717,10 @@
         "experimental",
         "protocol:http"
       ],
-      "enabled_by_default": false,
+      "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Выключен для новых установок: страница закрыта проверкой браузера.",
+      "priority_reason": "Читается последним: страница закрыта проверкой браузера.",
       "relation_to_current": "new_source",
       "research_refs": [
         "new-066"
@@ -13842,10 +13842,10 @@
         "protocol:socks4",
         "protocol:socks5"
       ],
-      "enabled_by_default": false,
+      "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Выключен для новых установок: сайт показывает открыто только пять адресов, остальные зашифрованы.",
+      "priority_reason": "Читается последним: сайт показывает открыто только пять адресов, остальные зашифрованы.",
       "relation_to_current": "extra_format_of_existing",
       "research_refs": [
         "new-067"
@@ -14849,10 +14849,10 @@
         "protocol:socks4",
         "protocol:socks5"
       ],
-      "enabled_by_default": false,
+      "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Выключен для новых установок: 1 из 395 проверенных адресов работают, и все они есть в других списках.",
+      "priority_reason": "Читается последним: 1 из 395 проверенных адресов работают, и все они есть в других списках.",
       "relation_to_current": "extra_format_of_existing",
       "research_refs": [
         "new-076"
@@ -15476,10 +15476,10 @@
         "protocol:socks4",
         "protocol:socks5"
       ],
-      "enabled_by_default": false,
+      "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Выключен для новых установок: 2 из 1031 проверенных адресов работают, и все они есть в других списках.",
+      "priority_reason": "Читается последним: 2 из 1031 проверенных адресов работают, и все они есть в других списках.",
       "relation_to_current": "extra_format_of_existing",
       "research_refs": [
         "new-081"
@@ -18465,7 +18465,7 @@
       "id": "quick",
       "name": "Базовый быстрый",
       "kind": "system",
-      "catalog_revision": 2026122201,
+      "catalog_revision": 2026122202,
       "members": [
         "new-031",
         "new-055",
@@ -18487,120 +18487,120 @@
       "id": "all-supported",
       "name": "Все поддерживаемые",
       "kind": "system",
-      "catalog_revision": 2026122201,
+      "catalog_revision": 2026122202,
       "members": [
-        "cur-01",
-        "cur-02",
-        "cur-03",
-        "cur-04",
-        "cur-05",
-        "cur-06",
-        "cur-07",
-        "cur-08",
-        "cur-09",
-        "cur-10",
-        "cur-11",
-        "cur-12",
-        "cur-13",
-        "cur-14",
-        "cur-15",
-        "cur-16",
-        "cur-17",
-        "cur-18",
-        "cur-19",
-        "cur-20",
-        "cur-21",
-        "cur-22",
-        "cur-23",
-        "cur-24",
-        "cur-25",
-        "cur-26",
-        "cur-27",
-        "cur-28",
-        "cur-29",
-        "cur-30",
-        "cur-31",
-        "cur-32",
-        "cur-33",
-        "cur-34",
-        "cur-35",
-        "cur-36",
-        "cur-37",
-        "cur-38",
-        "cur-39",
-        "cur-40",
-        "cur-41",
-        "cur-42",
-        "cur-43",
-        "cur-44",
-        "cur-45",
-        "cur-46",
-        "cur-47",
-        "cur-48",
-        "cur-49",
-        "cur-50",
-        "cur-51",
-        "cur-52",
-        "cur-53",
-        "cur-54",
-        "cur-55",
-        "new-008",
-        "new-009",
-        "new-010",
-        "new-011",
-        "new-016",
-        "new-022",
-        "new-023",
-        "new-024",
-        "new-025",
-        "new-026",
-        "new-029",
         "new-031",
-        "new-032",
-        "new-033",
-        "new-034",
-        "new-035",
-        "new-036",
-        "new-038",
-        "new-039",
-        "new-040",
-        "new-041",
-        "new-042",
-        "new-043",
-        "new-044",
-        "new-048",
-        "new-051",
-        "new-052",
-        "new-054",
         "new-055",
-        "new-056",
-        "new-057",
-        "new-060",
-        "new-061",
-        "new-063",
-        "new-066",
-        "new-067",
-        "new-074",
-        "new-075",
-        "new-076",
-        "new-077",
-        "new-079",
-        "new-080",
-        "new-081",
-        "new-085",
-        "new-086",
-        "new-101",
-        "new-102",
+        "new-111",
+        "new-112",
+        "cur-32",
+        "new-023",
+        "new-110",
+        "cur-06",
         "new-103",
+        "new-086",
+        "new-109",
+        "new-101",
+        "cur-22",
+        "new-102",
         "new-104",
         "new-107",
         "new-108",
-        "new-109",
-        "new-110",
-        "new-111",
-        "new-112",
         "new-114",
-        "new-105"
+        "new-105",
+        "new-077",
+        "cur-24",
+        "new-041",
+        "new-048",
+        "new-044",
+        "cur-50",
+        "cur-37",
+        "cur-36",
+        "cur-39",
+        "new-008",
+        "cur-48",
+        "cur-04",
+        "cur-34",
+        "cur-51",
+        "cur-49",
+        "cur-30",
+        "new-060",
+        "new-075",
+        "cur-02",
+        "cur-23",
+        "cur-11",
+        "cur-14",
+        "cur-40",
+        "cur-46",
+        "new-079",
+        "cur-10",
+        "new-061",
+        "new-022",
+        "cur-09",
+        "cur-15",
+        "cur-19",
+        "new-009",
+        "cur-03",
+        "cur-13",
+        "cur-31",
+        "new-025",
+        "new-074",
+        "new-080",
+        "cur-20",
+        "cur-44",
+        "cur-45",
+        "new-032",
+        "cur-07",
+        "cur-08",
+        "cur-12",
+        "cur-27",
+        "cur-28",
+        "cur-35",
+        "cur-53",
+        "new-011",
+        "new-016",
+        "new-029",
+        "new-033",
+        "new-034",
+        "new-040",
+        "new-042",
+        "new-051",
+        "new-052",
+        "new-054",
+        "new-057",
+        "new-085",
+        "new-024",
+        "cur-42",
+        "new-076",
+        "cur-16",
+        "cur-01",
+        "cur-17",
+        "cur-21",
+        "cur-41",
+        "cur-47",
+        "new-026",
+        "new-038",
+        "new-039",
+        "new-081",
+        "cur-05",
+        "cur-25",
+        "cur-26",
+        "cur-29",
+        "cur-33",
+        "cur-55",
+        "new-035",
+        "new-036",
+        "new-056",
+        "cur-43",
+        "cur-52",
+        "cur-54",
+        "new-010",
+        "new-066",
+        "new-067",
+        "cur-18",
+        "cur-38",
+        "new-043",
+        "new-063"
       ],
       "auto_add_new": false
     },
@@ -18608,7 +18608,7 @@
       "id": "extended",
       "name": "Расширенный",
       "kind": "system",
-      "catalog_revision": 2026122201,
+      "catalog_revision": 2026122202,
       "members": [
         "cur-03",
         "cur-06",
@@ -18690,42 +18690,42 @@
     },
     {
       "id": "experimental",
-      "name": "Экспериментальные",
+      "name": "Читаются последними",
       "kind": "system",
-      "catalog_revision": 2026122201,
+      "catalog_revision": 2026122202,
       "members": [
-        "cur-41",
-        "cur-55",
-        "new-076",
-        "cur-43",
-        "cur-42",
-        "cur-47",
-        "cur-21",
-        "new-038",
-        "cur-25",
-        "new-039",
-        "cur-26",
-        "cur-33",
-        "cur-16",
-        "cur-17",
-        "new-036",
-        "cur-01",
-        "cur-29",
-        "new-035",
-        "cur-05",
         "new-024",
+        "cur-42",
+        "new-076",
+        "cur-16",
+        "cur-01",
+        "cur-17",
+        "cur-21",
+        "cur-41",
+        "cur-47",
         "new-026",
+        "new-038",
+        "new-039",
         "new-081",
+        "cur-05",
+        "cur-25",
+        "cur-26",
+        "cur-29",
+        "cur-33",
+        "cur-55",
+        "new-035",
+        "new-036",
         "new-056",
+        "cur-43",
+        "cur-52",
+        "cur-54",
+        "new-010",
+        "new-066",
+        "new-067",
         "cur-18",
         "cur-38",
         "new-043",
-        "new-063",
-        "cur-52",
-        "cur-54",
-        "new-067",
-        "new-066",
-        "new-010"
+        "new-063"
       ],
       "auto_add_new": false
     },
@@ -18733,7 +18733,7 @@
       "id": "protocol:http",
       "name": "HTTP",
       "kind": "protocol",
-      "catalog_revision": 2026122201,
+      "catalog_revision": 2026122202,
       "members": [
         "cur-01",
         "cur-02",
@@ -18827,7 +18827,7 @@
       "id": "protocol:https",
       "name": "HTTPS",
       "kind": "protocol",
-      "catalog_revision": 2026122201,
+      "catalog_revision": 2026122202,
       "members": [
         "cur-06",
         "cur-08",
@@ -18877,7 +18877,7 @@
       "id": "protocol:socks4",
       "name": "SOCKS4",
       "kind": "protocol",
-      "catalog_revision": 2026122201,
+      "catalog_revision": 2026122202,
       "members": [
         "cur-47",
         "cur-48",
@@ -18928,7 +18928,7 @@
       "id": "protocol:socks5",
       "name": "SOCKS5",
       "kind": "protocol",
-      "catalog_revision": 2026122201,
+      "catalog_revision": 2026122202,
       "members": [
         "cur-41",
         "cur-42",
@@ -18985,7 +18985,7 @@
       "id": "custom",
       "name": "Пользовательские",
       "kind": "custom",
-      "catalog_revision": 2026122201,
+      "catalog_revision": 2026122202,
       "members": [],
       "auto_add_new": false
     }

@@ -64,6 +64,7 @@ package-dir = {"proxy_workbench.demo" = "docs", "proxy_workbench.gallery" = "exa
 proxy_workbench = [
   "openapi.json", "source-catalog.json", "sources.json", "vpn-cores.json",
   "data/dns-regions.json", "data/exit-regions.json", "data/service_sets.json",
+  "tray/app-icon.png", "tray/tray-icon.png",
   "ui/api-keys.js",
   "ui/country-combobox.js",
   "ui/desktop-status.js",

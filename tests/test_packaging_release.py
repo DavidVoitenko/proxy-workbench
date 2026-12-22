@@ -140,7 +140,7 @@ class BuildDescriptorTests(unittest.TestCase):
         text = self.spec('windows-installer.iss')
         self.assertIn('Filename: "{app}\\{#AppExeName}"; Parameters: "--quit"', text)
         uninstall = text.split('[UninstallRun]', 1)[1].split('\n[', 1)[0]
-        self.assertIn('Parameters: "--quit"', uninstall)
+        self.assertIn('Parameters: "--quit --uninstall"', uninstall)
         self.assertIn('RunOnceId:', uninstall)
         from proxy_workbench import __main__ as entry
         self.assertEqual(entry.resolve(['--quit'])[0], 'desktop')
@@ -149,7 +149,7 @@ class BuildDescriptorTests(unittest.TestCase):
         uninstall = self.spec('windows-installer.iss').split('[UninstallRun]', 1)[1].split('\n[', 1)[0]
         steps = [line for line in uninstall.splitlines() if line.startswith('Filename:')]
         self.assertEqual(len(steps), 2, steps)
-        self.assertIn('Parameters: "--quit"', steps[0])         # A running program gives them back itself.
+        self.assertIn('Parameters: "--quit --uninstall"', steps[0])         # A running program gives them back itself.
         self.assertIn('Filename: "{app}\\{#AppCliExeName}"; Parameters: "unblock recover"', steps[1])
         self.assertIn('runhidden waituntilterminated', steps[1])
         self.assertEqual(len({line.split('RunOnceId:')[1] for line in steps}), 2)

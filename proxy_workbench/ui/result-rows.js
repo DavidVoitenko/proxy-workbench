@@ -101,8 +101,7 @@ function renderResultRows(rowsContainer, data, page, start) {
     const proxyCell = `<div class="proxy-cell">${protoBadge}<span class="proxy-text">${esc(addrText)}</span>${copies}${chooser}</div>`;
     const detailsBtn = `<button class="button chip details-btn" data-details="${index}"><span class="details-icon">↗</span> <span>${esc(t('results.details'))}</span></button>`;
     const isChecked = selectedProxies.has(row.proxy) ? 'checked' : '';
-    const rawFlag = getCountryFlag(row.country);
-    const flag = rawFlag === '🌐' && typeof pwIcon === 'function' ? pwIcon('globe', 14) : rawFlag;
+    const flag = getCountryFlag(row.country);
 
     const telegram = telegramResultLink(rawProxy);
     const tgBtn = telegram ? `<a href="${esc(telegram)}" class="button chip row-tg-btn" title="Telegram" target="_blank" rel="noopener">TG</a>` : '';
