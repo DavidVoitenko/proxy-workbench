@@ -118,10 +118,11 @@
 
   const programs = new Set(['app', 'installed', 'folder', 'file', 'source']);
   /** How this copy itself is deleted, what no application can delete, and what goes on costing money. */
-  function lastWords() {
+  function lastWords(closed = false) {
     const {node} = page, more = node('details'), cannot = node('ul'), parts = [];
     if (looked.rented) parts.push(node('div', 'ob-risk', text('undo.rented', {host: looked.rented})));
-    parts.push(node('h3', '', text('undo.app')), node('p', '', text('undo.p.' + (programs.has(looked.program) ? looked.program : 'source'))));
+    const how = 'undo.p.' + (programs.has(looked.program) ? looked.program : 'source');
+    parts.push(node('h3', '', text('undo.app')), node('p', '', [!closed && looked.program !== 'installed' && text('undo.quit'), text(how)].filter(Boolean).join(' ')));
     lines(cannot, ['download', 'browser', 'provider', 'others', 'telegram', 'phone'].map(name => text('undo.c.' + name)));
     more.append(node('summary', '', text('undo.cannot')), cannot);
     return [...parts, more];
@@ -161,7 +162,7 @@
     lines(strange, list(result?.strange));
     body.append(...[!result?.done && left, list(result?.strange).length && node('p', '', text('undo.strange')), list(result?.strange).length && strange,
       reply.passwords_left > 0 && node('div', 'ob-risk', text('undo.passwords', {count: reply.passwords_left})),
-      ...lastWords(), node('p', 'hint', text('undo.tab'))].filter(Boolean));
+      ...lastWords(true), node('p', 'hint', text('undo.tab'))].filter(Boolean));
     title.focus();
     ended = true;
   }

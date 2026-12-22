@@ -30,7 +30,7 @@
 .ob-days { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ob-days small { flex: 1 1 180px; }
 #page-unblock .ob-bye[open] {
-  display: flex; flex-direction: column; gap: 16px; width: min(560px, calc(100vw - 24px)); max-height: 94dvh; padding: 30px; overflow: auto;
+  display: flex; flex-direction: column; gap: 16px; width: min(560px, calc(100vw - 24px)); max-height: 94dvh; padding: 30px !important; overflow: auto;
   border: 1px solid var(--pw-border); border-radius: 28px; background: var(--bg-card); color: var(--ink);
 }
 #page-unblock .ob-bye::backdrop { background: var(--bg-page, #0b1613); opacity: .96; }

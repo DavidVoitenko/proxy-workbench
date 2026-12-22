@@ -61,8 +61,13 @@ def _dns_now(service):
     return ('waiting', 'profile') if found['state'] == 'waiting_for_user' and found.get('removing') else ('on', None)
 
 
+def _host(service):
+    """The desktop application around this service, see `service.Panel`. None in a terminal."""
+    return getattr(getattr(service.application, '_unblock', None), 'host', None)
+
+
 def _layout(service):
-    host = getattr(service.application, '_desktop_host', None)
+    host = _host(service)
     return host.layout if host is not None else removal.layout_of(service.data)
 
 
@@ -256,7 +261,7 @@ async def undo_erase(service, job, agree):
     Without the internet settings given back nothing is deleted: afterwards nobody would know how they were.
     """
     agreed(agree, 'confirm_required')
-    host = getattr(service.application, '_desktop_host', None)
+    host = _host(service)
     if host is None:
         raise UnblockError('not_allowed')       # A terminal deletes by itself, see `cli`.
     if not removal.recognized(host.layout):

@@ -457,7 +457,7 @@ class EraseTests(UndoCase):
         found = SimpleNamespace(layout=desktop_profile.Layout(self.data, self.data / 'cache', self.data / 'logs', 'environment', self.data, ''),
                                 server=SimpleNamespace(server_address=('127.0.0.1', 5)), farewell=None,
                                 quit=lambda reason: quits.append(reason))
-        self.service.application = SimpleNamespace(_desktop_host=found)
+        self.service.application = SimpleNamespace(_unblock=SimpleNamespace(host=found))
         return found, quits
 
     def test_passwords_go_first_and_the_folders_after_the_end(self):
@@ -501,6 +501,63 @@ class EraseTests(UndoCase):
         """`main` asks the host for the wish after it has let go of everything."""
         source = Path(desktop_commands.__file__).read_text('utf-8')
         self.assertLess(source.index('host.release()\n    # Only'), source.index('host.farewell.finish()'))
+
+
+@unittest.skipUnless(os.name == 'posix', 'a home folder of its own')
+class WholeTests(unittest.TestCase):
+    """The real application with an empty home folder: it deletes its data after its end and proves it to the page."""
+
+    def test_from_the_first_step_to_the_last_answer(self):
+        import http.client
+        import subprocess
+        import sys
+        home = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        data = home / 'chosen'
+        data.mkdir()
+        (data / 'letter.txt').write_text('mine')
+        environ = {name: value for name, value in os.environ.items() if not name.startswith(('PROXY_WORKBENCH', 'XDG_'))}
+        environ.update(HOME=str(home), PYTHONDONTWRITEBYTECODE='1', PYTHON_KEYRING_BACKEND='keyring.backends.null.Keyring')
+        app = subprocess.Popen([sys.executable, '-m', 'proxy_workbench.desktop', '--no-tray', '--no-browser', '--no-api', '--no-gateway',
+                                '--data', str(data)], env=environ, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                               cwd=Path(__file__).parents[1])
+        self.addCleanup(app.wait, 30)
+        self.addCleanup(app.terminate)
+        address = data / 'gui-address.json'
+        base.until(lambda: address.exists() or app.poll() is not None, 90)
+        port = json.loads(address.read_text())['port']
+        origin = f'http://127.0.0.1:{port}'
+        headers = {'Sec-Fetch-Site': 'same-origin', 'Sec-Fetch-Mode': 'same-origin', 'Sec-Fetch-Dest': 'empty',
+                   'X-Workbench-Request': 'gui', 'Origin': origin, 'Content-Type': 'application/json'}
+
+        def call(method, path, body=None):
+            with closing(http.client.HTTPConnection('127.0.0.1', port, timeout=30)) as line:
+                line.request(method, path, None if body is None else json.dumps(body).encode(), headers)
+                reply = line.getresponse()
+                return reply.status, json.loads(reply.read() or b'{}')
+        headers['X-Workbench-Session'] = call('POST', '/api/session', {})[1]['session']
+
+        def act(action, **fields):
+            status, reply = call('POST', '/api/unblock', dict(action=action, **fields))
+            self.assertTrue(reply['ok'], reply)
+            return reply
+        act('add', text=base.link('One'))
+        self.assertEqual(act('moving.create')['servers'], 1)
+        for step in service_undo.STEPS:
+            self.assertEqual(act('undo.step', step=step)['state'], 'done')
+        self.assertTrue((data / 'unblock' / 'nodes.json').exists())
+        receipt = act('undo.erase', agree=True)['receipt']
+
+        def answer():
+            try:
+                status, reply = call('GET', receipt)
+                return reply if status == 200 else None
+            except (OSError, http.client.HTTPException, ValueError):
+                return None
+        done = base.until(answer, 90)
+        self.assertEqual((done['done'], done['left'], [Path(path).name for path in done['strange']]), (True, [], ['letter.txt']))
+        self.assertEqual(app.wait(30), 0)
+        self.assertEqual([path.name for path in data.iterdir()], ['letter.txt'])
+        self.assertFalse((home / '.proxy-workbench').exists())
 
 
 class CommandTests(UndoCase):
