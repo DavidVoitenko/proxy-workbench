@@ -23,6 +23,8 @@ HOST = re.compile(r'(?:https?|wss?|socks[45][ah]?|tcp|udp)://(?:[^/\s@\x22\x27]+
                   r'(\[[0-9a-f:]+\]|(?:[a-z0-9-]+\.)+[a-z0-9-]+)', re.I)
 HOST_SETTING = re.compile(r'(?:^|_)(?:hosts?|address|domains?|zones?|servers?)$', re.I)
 BARE = re.compile(r'(?:[a-zA-Z0-9-]+\.)+[a-zA-Z0-9-]+(?::[0-9]+)?')
+#: The last labels that mark a word as a name of a host. `entry.json` and `cloud.rotate` are none.
+TLDS = frozenset('ae by com eu id io ir me mk net org ru su tv uk us uz'.split())
 NETWORK_CALLS = {'HTTPSConnection', 'HTTPConnection', 'getaddrinfo', 'gethostbyname', 'open_connection',
                  'create_connection', 'connect', 'connect_ex'}
 
@@ -70,6 +72,20 @@ def destinations(text):
         yield name
 
 
+def alone(text):
+    """Names and single addresses among the words of a literal, without their ports and paths."""
+    for word in text.split():
+        name = re.sub(r':[0-9]+$', '', word) if word.count(':') == 1 else word
+        try:
+            address = ipaddress.ip_address(name)
+            if address.is_global and not address.is_multicast and not name.endswith('::'):      # A bare prefix is a network.
+                yield name
+        except ValueError:
+            name = name.partition('/')[0].lower()
+            if BARE.fullmatch(name) and name.rpartition('.')[2] in TLDS:
+                yield name
+
+
 def file_destinations(path):
     text = path.read_text(encoding='utf-8')
     if path.suffix == '.py':
@@ -98,7 +114,10 @@ class PrivacyDocs(unittest.TestCase):
         missing = {}
         for page in PAGES:
             body = (ROOT / 'docs' / page).read_text(encoding='utf-8')
-            absent = hosts - set(re.findall(r'`([^`\n]+)`', body))
+            named = set(re.findall(r'`([^`\n]+)`', body))
+            networks = [ipaddress.ip_network(name) for name in named if re.fullmatch(r'[0-9.]+/[0-9]+', name)]
+            absent = {host for host in hosts - named if not (re.fullmatch(r'[0-9.]+', host) and any(
+                ipaddress.ip_address(host) in network for network in networks))}
             if absent:
                 missing[page] = sorted(absent)
         self.assertFalse(missing, f'Explain new destinations and controls: {missing}')
@@ -138,6 +157,20 @@ class PrivacyDocs(unittest.TestCase):
         files.extend(path for path in PACKAGE.rglob('*') if path.suffix in {'.py', '.js', '.html', '.json', '.css'}
                      and path != PACKAGE / 'source-catalog.json')
         self.assert_documented({name for path in files for name in file_destinations(path)})
+
+    def test_open_internet_names_also_the_hosts_that_stand_alone_in_its_code(self):
+        """A name in a list, beside a port or for TLS has no scheme, and an address may lie in a network of the page."""
+        found = set()
+        for path in (PACKAGE / 'unblock').glob('*.py'):
+            if path.name == 'blocked_sites.py':     # The pages name this file: its names only choose a way.
+                continue
+            tree = ast.parse(path.read_text(encoding='utf-8'))
+            documentation = {id(node.value) for node in ast.walk(tree) if isinstance(node, ast.Expr)}
+            found.update(name for node in ast.walk(tree) if isinstance(node, ast.Constant) and isinstance(node.value, str)
+                         and id(node) not in documentation for name in alone(node.value))
+        self.assertLessEqual({'stun.cloudflare.com', 'common.dot.dns.yandex.net', 'ozon.ru', '149.112.112.112'}, found)
+        # The name of an operator, the package of an application and examples of an address.
+        self.assert_documented(found - {'dom.ru', 'app.hiddify.com', 'turn.example.org'})
 
     def test_cli_gui_settings_and_actual_diagnostic_choices(self):
         defaults = gui.defaults()

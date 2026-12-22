@@ -22,7 +22,7 @@ Expect a positive integer. On failure, catch `proxy_workbench.clients.GatewayErr
 | `offline` | Start Proxy Workbench and the local gateway. Verify the port. |
 | `invalid_port` | Use a decimal port from 1 to 65535. |
 | `invalid_status` | Verify that this port serves the Workbench gateway and its status response. |
-| `authentication` | Check the current gateway password. It may have changed on restart. |
+| `authentication` | Check the current gateway password on the gateway page. It is another one while LAN access is on. |
 | `empty` | Run a scan. Check the active export, pool filters and available slots. |
 | `missing_requests` | Install Requests in the Python environment running your script. |
 | `missing_playwright` | Install the Playwright Python package for the signed request API. |
