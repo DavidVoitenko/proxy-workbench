@@ -60,7 +60,7 @@ class Service(unittest.TestCase):
         # Without keys the person's address may be shown only to somebody who has chosen that.
         self.assertRegex(self.method('private static boolean bare(Context context, OpenNodes state)'),
                          r'nodes\.isEmpty\(\) && \(state\.hide \|\| !"alone"\.equals')
-        self.assertRegex(self.method('private VpnRequest again(boolean killed)'), r'if \(bare\(this, saved\.state\)\) \{[^}]*return null;')
+        self.assertRegex(self.method('private VpnRequest again(boolean killed)'), r'if \(bare\(this, saved\.state\)\) \{\s+stopped = [^;]+;\s+return null;')
         # The button of the quick settings opens the window in the same case instead of ending without a word.
         self.assertIn('!bare(context, ', self.method('static boolean startable(Context context)'))
 
