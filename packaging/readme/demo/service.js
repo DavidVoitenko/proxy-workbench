@@ -24,11 +24,15 @@
     {country: 'FI', working: 2, latency_ms: 118}, {country: 'US', working: 3, latency_ms: 164}, {country: 'JP', working: 1, latency_ms: 236},
     {country: 'BR', working: 1, latency_ms: 341}
   ].map(item => ({...item, own: 0}));
-  const PROXIES = [
-    ['http', '192.0.2.11:8080', 'NL', 42, 48.2], ['https', '198.51.100.24:3128', 'DE', 64, 31], ['socks5', '203.0.113.8:1080', 'FI', 85, 26.4],
-    ['http', '192.0.2.95:3128', 'PL', 97, 18.9], ['socks5', '198.51.100.77:1080', 'US', 148, 22.7], ['https', '203.0.113.39:8443', 'FR', 170, 14.1],
-    ['socks5', '192.0.2.140:1080', 'JP', 215, 9.8], ['http', '198.51.100.17:8080', 'BR', 262, 7.3], ['socks4', '203.0.113.126:1080', 'IN', 340, 4.6]
-  ];
+  const PAGE = {address: 'https://192.0.2.10:8443/', url: 'https://example.org/', code: '482913', qr_svg: DEMO.codes.example};
+  const APP = {id: 'workbench-vpn', name: 'Workbench VPN', platform: 'android', kinds: [], install_url: DEMO.releases, install_qr: DEMO.codes.app};
+  const PHONE = {id: 'happ@ios', name: 'Happ', platform: 'ios', kinds: ['vless'], count: 1, skipped: [], one_tap: true, qr: true, updates: true, url: null, install_url: DEMO.releases, install_qr: null};
+  const HOMES = ['NL', 'DE', 'FI', 'PL', 'US', 'FR', 'JP', 'BR', 'IN', 'GB', 'SE', 'CA', 'IT', 'ES', 'CH', 'KR', 'SG', 'AU', 'ZA', 'MX'];
+  const KINDS = [['http', 8080], ['https', 3128], ['socks5', 1080]], NETS = ['192.0.2', '198.51.100', '203.0.113'];
+  const PROXIES = HOMES.map((country, at) => {
+    const [kind, port] = KINDS[at % 3];
+    return [kind, `${NETS[at % 3]}.${11 + at * 12}:${port}`, country, Math.round(42 + at * 9 + at * at * .7), +(48 - at * 2.1).toFixed(1)];
+  });
 
   // ---- Open internet ----------------------------------------------------------
 
@@ -55,7 +59,8 @@
   const end = (item, state, code = null, result = null) => { Object.assign(item, {state, code, result}); finish.delete(item.id); };
 
   function connect(node, way) {
-    Object.assign(session, {running: true, phase: 'connected', port: 17890, since: now(), up: 0, down: 0, way, sites: 'connection', address_hidden: true,
+    const same = session.phase === 'connected' && session.current?.id === node.id;
+    Object.assign(session, {running: true, phase: 'connected', port: 17890, ...(!same && {since: now(), up: 0, down: 0}), way, sites: 'connection', address_hidden: true,
       current: {id: node.id, name: node.name, country: node.country, latency_ms: node.last.latency_ms, source: node.source}});
     moved = now();
     view.events = [...view.events, {at: now(), code: 'connected', name: node.name}];
@@ -120,7 +125,9 @@
 
   /** What the person pasted is only counted and never kept. */
   function add(text) {
-    const lines = String(text || '').split('\n').map(line => line.trim()).filter(Boolean).slice(0, 20), rows = [], skipped = [];
+    // A card of a seller, "IP: … Port: …", is one proxy on several lines.
+    const card = !/:\/\//.test(text) && /\b(?:\d{1,3}\.){3}\d{1,3}\s*\n/.test(text) && /:\s/.test(text);
+    const lines = card ? ['http://card'] : String(text || '').split('\n').map(line => line.trim()).filter(Boolean).slice(0, 20), rows = [], skipped = [];
     lines.forEach((line, at) => {
       if (!/^[a-z0-9]+:\/\/|^[\w.-]+:\d+|@/i.test(line)) return skipped.push({line: at + 1, code: 'invalid_link'});
       const id = 'own-' + ++serial;
@@ -178,10 +185,46 @@
     test: () => job('test', 1.5, {}, () => view.nodes.forEach(item => { item.last = passed(item.last?.latency_ms || 58); })),
     recheck: () => job('recheck', 1, () => ({checks: options.must_open.map(site => ({site, ok: true, code: null}))})),
     countries: () => job('countries', 0, {countries: PLACES, usual: DEMO.places.filter(code => !place(code))}),
-    'ai.services': () => DEMO.ai,
+    'ai.services': () => ({ok: true, ...DEMO.ai}),
     'sites.check': body => job('sites.check', 1.2, () => ({through: session.phase === 'connected', country: session.current?.country || null,
       checks: DEMO.ai.services.filter(item => (body.sites || []).includes(item.id)).map((item, at) => (
         {site: item.site, service: item.id, ok: session.phase === 'connected' || at % 3 !== 0, code: session.phase === 'connected' || at % 3 !== 0 ? null : 'site_country'}))})),
+    // Phones, other people and the ways without a server. The codes lead to the download page or to example.org.
+    'share.clients': () => ({ok: true, clients: [APP, PHONE]}),
+    'share.advise': () => ({ok: true, clients: [PHONE]}),
+    share: () => ({ok: true, links: [], codes: [DEMO.codes.example], qr_svg: DEMO.codes.example, deeplink: null, file: null, count: 1, skipped: []}),
+    'share.page': body => {
+      if (body.updates) view.tools.feed = {running: true, asked: 0, asked_at: null, count: 15};
+      return {ok: true, client: 'happ', name: PHONE.name, count: 1, updates: Boolean(body.updates), strangers: Boolean(body.group), skipped: [], ...PAGE};
+    },
+    'share.page_stop': () => { delete view.tools.page; return {ok: true}; },
+    'share.updates_stop': () => { delete view.tools.feed; return {ok: true}; },
+    'share.find': () => job('share.find', 1.5, {count: 15}),
+    'share.wifi': () => { view.tools.wifi = {running: true, state: 'waiting', seconds: 7200, device: null}; return {ok: true, minutes: 120, address: 'http://192.0.2.10:8080/', qr_svg: PAGE.qr_svg, url: PAGE.url}; },
+    'share.wifi_stop': () => { delete view.tools.wifi; return {ok: true}; },
+    'handoff.platforms': () => ({ok: true, platforms: [{id: 'demo', bytes: 14200000}]}),
+    'handoff.download': body => job('handoff.download', 1, {path: body.name, mirror: 'github'}),
+    'handoff.page': () => { view.tools.page = {running: true, state: 'waiting', people: 3, used: 0, seconds: 840}; return {ok: true, fingerprint: 'demo', warnings: [], skipped: [], ...PAGE}; },
+    'sharing.preview': () => ({ok: true, ports: ['8443/tcp'], router: ['8443/tcp'], computer: ['8443/tcp'], warnings: [], confirm: 'demo'}),
+    'sharing.start': () => {
+      view.tools.sharing = {running: true, guests: 1, used: 0, list: [{id: 'guest', name: 'Guest 1', used: 0, expires: now() + 2592000, status: 'waiting'}]};
+      return {ok: true, invite: 'demo', invites: [{id: 'guest', name: 'Guest 1', links: [], expires: now() + 2592000}]};
+    },
+    'sharing.invite': () => ({ok: true, invite: 'demo', expires: now() + 2592000}),
+    'sharing.stop': () => { view.tools.sharing = {running: false, guests: 0, used: 0}; return {ok: true}; },
+    // No link comes back: a real one would change the settings of the visitor's Telegram.
+    'telegram.start': () => { view.tools.telegram = {running: true, port: 1443}; return {ok: true, link: ''}; },
+    'telegram.stop': () => { view.tools.telegram = {running: false, port: null}; return {ok: true}; },
+    'proxies.find': () => job('proxies.find', 2, {found: PROXIES.length}, () => { view.tools.proxies = {fresh: PROXIES.length, usable: PROXIES.length, checked_at: now(), used: 1, finding: null, low: false}; }),
+    'proxies.use': () => job('proxies.use', 2, {added: PROXIES.length, tested: PROXIES.length, working: PROXIES.length, skipped: {}}, () => { options.allow_public = true; }),
+    'proxies.own': () => ({ok: true, rows: []}),
+    'whitelist.check': () => job('whitelist.check', 1.5, {active: false, passed: ['example.org', 'example.com'], blocked: []}),
+    'desync.find': () => job('desync.find', 1.5, {strategy: 'demo', trials: 4, code: 'found'}),
+    'desync.start': () => { view.tools.desync = {running: true, port: 18080, strategy: 'demo'}; return {ok: true, port: 18080, strategy: 'demo'}; },
+    'desync.stop': () => { view.tools.desync = {running: false, port: null, strategy: null}; return {ok: true}; },
+    'dns.status': () => ({ok: true, state: 'off', method: null, choice: null}),
+    'entry.state': () => ({ok: true, entry: {step: null}}),
+    'cloud.unfinished': () => ({ok: true, records: []}),
     diagnose: () => job('diagnose', 1.6, {code: 'sni_blocked', confidence: .9, evidence: [{probe: 'tls_real_name', outcome: 'reset'}], advice: [{action: 'use_node'}, {action: 'desync'}]})
   };
 
@@ -280,7 +323,7 @@
     bar.className = 'demo-bar';
     bar.setAttribute('role', 'note');
     const link = document.createElement('a');
-    link.href = 'https://github.com/DavidVoitenko/proxy-workbench/releases/latest';
+    link.href = DEMO.releases;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     bar.append(document.createElement('span'), link);

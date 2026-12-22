@@ -62,8 +62,10 @@ class OfflineDemoTests(unittest.TestCase):
 
     def test_addresses_are_reserved_for_documentation(self):
         networks = [ipaddress.ip_network(cidr) for cidr in ('192.0.2.0/24', '198.51.100.0/24', '203.0.113.0/24', '127.0.0.0/8')]
-        addresses = re.findall(r'\b(?:\d{1,3}\.){3}\d{1,3}\b', SERVICE)
-        self.assertGreaterEqual(len(addresses), 10)
+        # The list of proxies puts its addresses together from the beginnings of these networks.
+        starts = re.search(r'NETS = \[([^]]+)\]', SERVICE)[1]
+        addresses = re.findall(r'\b(?:\d{1,3}\.){3}\d{1,3}\b', SERVICE) + [part + '.1' for part in re.findall(r"'([\d.]+)'", starts)]
+        self.assertGreaterEqual(len(addresses), 6)
         for address in addresses:
             self.assertTrue(any(ipaddress.ip_address(address) in net for net in networks), address)
 
@@ -119,7 +121,7 @@ class OfflineDemoTests(unittest.TestCase):
         expect(page.locator('#ob-place')).to_contain_text('Japan', timeout=20000)
         page.locator('.nav[data-tab=scan]').click()
         page.locator('#shell-submit button').first.click()
-        expect(page.locator('#shell-number')).to_have_text('9', timeout=20000)
+        expect(page.locator('#shell-number')).to_have_text('20', timeout=20000)
         self.assertEqual(errors, [])
         self.assertEqual([url for url in asked if not url.startswith((home, 'data:', 'blob:'))], [])
         self.assertEqual([url for url in asked if '/api/' in url], [])

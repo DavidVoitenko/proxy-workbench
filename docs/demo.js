@@ -1,4 +1,4 @@
-const DEMO = {"note":{"en":"This is a demo: there is no real connection, and all data is made up.","ru":"Это демонстрация: настоящего подключения нет, а данные вымышлены.","uk":"Це демонстрація: справжнього підключення немає, а дані вигадані.","pl":"To wersja pokazowa: nie ma prawdziwego połączenia, a dane są zmyślone.","de":"Das ist eine Demo: Es gibt keine echte Verbindung, und die Daten sind erfunden.","fr":"Ceci est une démo : il n’y a pas de vraie connexion et les données sont inventées.","es":"Esto es una demostración: no hay conexión real y los datos son inventados.","pt":"Isto é uma demonstração: não há conexão real e os dados são inventados.","it":"Questa è una demo: non c’è una vera connessione e i dati sono inventati.","tr":"Bu bir demo: gerçek bir bağlantı yok, veriler de uydurma.","ja":"これはデモです。実際の接続はなく、データは架空のものです。","zh":"这是演示：没有真实连接，数据均为虚构。"},"download":{"de":"Herunterladen","en":"Download","es":"Descargar","fr":"Télécharger","it":"Scarica","ja":"ダウンロード","pl":"Pobierz","pt":"Baixar","ru":"Скачать","tr":"İndir","uk":"Завантажити","zh":"下载"},"places":["GB","FR","IT","ES","SE","CH","CA","KR","SG","AU","IN","ZA"],"settings":{"settings_version":3,"targets":[{"name":"example.com","url":"https://example.com/","statuses":[200],"contains":"Example Domain","headers":{},"method":"GET"}],"sources":["https://raw.githubusercontent.com/MuRongPIG/Proxy-Master/main/http.txt","https://proxyspace.pro/http.txt","https://raw.githubusercontent.com/sunny9577/proxy-scraper/master/generated/http_proxies.txt","https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&protocol=http&proxy_format=ipport&format=text","https://raw.githubusercontent.com/rdavydov/proxy-list/main/proxies/http.txt","https://raw.githubusercontent.com/Zaeem20/FREE_PROXIES_LIST/master/https.txt","https://raw.githubusercontent.com/iplocate/free-proxy-list/main/protocols/http.txt","http-fields https://raw.githubusercontent.com/zloi-user/hideip.me/main/https.txt","https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/protocols/https/data.txt","https://raw.githubusercontent.com/relayglass/free-proxy-list/main/protocol/https/https.txt","https://raw.githubusercontent.com/dinoz0rg/proxy-list/main/checked_proxies/http.txt","https://raw.githubusercontent.com/databay-labs/free-proxy-list/master/http.txt","https://raw.githubusercontent.com/Vann-Dev/proxy-list/main/proxies/http.txt","https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/protocols/http/data.txt","https://raw.githubusercontent.com/Anonym0usWork1221/Free-Proxies/main/proxy_files/http_proxies.txt","https://raw.githubusercontent.com/ObcbO/getproxy/master/file/http.txt","https://raw.githubusercontent.com/casals-ar/proxy-list/main/http","https://raw.githubusercontent.com/zevtyardt/proxy-list/main/http.txt","https://raw.githubusercontent.com/hproxy-com/free-proxy-list/main/https.txt","https://raw.githubusercontent.com/hproxy-com/free-proxy-list/main/http.txt","https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/http.txt","https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/http.txt","https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/http/data.txt","https://raw.githubusercontent.com/ShiftyTR/Proxy-List/master/http.txt","https://raw.githubusercontent.com/clarketm/proxy-list/master/proxy-list-raw.txt","https://raw.githubusercontent.com/jetkai/proxy-list/main/online-proxies/txt/proxies-http.txt","https://raw.githubusercontent.com/roosterkid/openproxylist/main/HTTPS_RAW.txt","https://raw.githubusercontent.com/Zaeem20/FREE_PROXIES_LIST/master/http.txt","https://raw.githubusercontent.com/vakhov/fresh-proxy-list/master/http.txt","https://api.proxyscrape.com/v2/?request=getproxies&protocol=http&timeout=5000","https://raw.githubusercontent.com/sunny9577/proxy-scraper/master/proxies.txt","http-fields https://raw.githubusercontent.com/zloi-user/hideip.me/main/http.txt","https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/https/data.txt","https://api.proxyscrape.com/v2/?request=getproxies&protocol=http&timeout=10000&country=all&ssl=all&anonymity=all","https://raw.githubusercontent.com/prxchk/proxy-list/main/http.txt","https://raw.githubusercontent.com/elliottophellia/yakumo/master/results/http/global/http_checked.txt","https://raw.githubusercontent.com/gproxynet/free-proxy-list/main/http.txt","https://raw.githubusercontent.com/ErcinDedeoglu/proxies/main/proxies/http.txt","https://raw.githubusercontent.com/dpangestuw/Free-Proxy/main/http_proxies.txt","https://raw.githubusercontent.com/ALIILAPRO/Proxy/main/http.txt","socks5 https://raw.githubusercontent.com/hookzof/socks5_list/master/proxy.txt","socks5 https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/socks5.txt","socks5 https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/socks5/data.txt","socks5 https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks5.txt","socks5 https://raw.githubusercontent.com/iplocate/free-proxy-list/main/protocols/socks5.txt","socks5 https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&protocol=socks5&proxy_format=ipport&format=text","socks4 https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/socks4.txt","socks4 https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks4.txt","socks4 https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/socks4/data.txt","socks4 https://raw.githubusercontent.com/iplocate/free-proxy-list/main/protocols/socks4.txt","socks4 https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&protocol=socks4&proxy_format=ipport&format=text","text https://free-proxy-list.net/","text https://www.sslproxies.org/","text https://www.us-proxy.org/","geonode https://proxylist.geonode.com/api/proxy-list?limit=500&page=1&sort_by=lastChecked&sort_type=desc&protocols=http%2Chttps%2Csocks4%2Csocks5","json-records https://raw.githubusercontent.com/xyzs996/free-proxy-health-list/main/proxies/all/data.json","json-records https://raw.githubusercontent.com/proxio-io/proxy-list/main/all.json","html-table https://advanced.name/freeproxy?country=us","html-table https://www.proxynova.com/proxy-server-list/","json-records https://raw.githubusercontent.com/a2u/free-proxy-list/master/free-proxy-list.json","html-table https://www.freeproxy.world/","https://raw.githubusercontent.com/Moleway/Free-Proxy-List/main/all.txt","https://raw.githubusercontent.com/VMHeaven/VMHeaven.io-Free-Proxy-List/main/allproxy.txt","json-records https://raw.githubusercontent.com/themiralay/Proxy-List-World/master/data.json","json-records https://raw.githubusercontent.com/litportnet/free-proxy-list/live/proxies/countries/us/all.json","json-records https://huggingface.co/datasets/litportnet/free-proxy-observations/resolve/main/all.json","fields https://www.kaggle.com/api/v1/datasets/download/charles1995/free-public-proxies-2026/proxies.csv","https://raw.githubusercontent.com/SoliSpirit/proxy-list/main/Countries/http/Afghanistan.txt","https://raw.githubusercontent.com/watchttvv/free-proxy-list/main/proxy.txt","json-records https://raw.githubusercontent.com/proxygenerator1/ProxyGenerator/main/ALL/all.json","https://raw.githubusercontent.com/vmheaven/VMHeaven.io-Free-Proxy-List/main/Country/AE/http.txt","https://codeberg.org/dbarker/public-proxy-list/raw/branch/main/proxies.txt","https://codeberg.org/SirHowitzer/howitzer-socks5-proxies/raw/branch/main/data.txt","https://gitlab.com/dp0148475/ProxyList4/-/raw/main/all.txt","https://gitlab.com/dp0148475/ProxyList2/-/raw/main/all.txt","https://gitlab.com/selfinvestwarehouse/PROXY-List/-/raw/master/http.txt","https://gitea.com/vvon/openproxylist/raw/branch/main/HTTPS_RAW.txt","https://raw.githubusercontent.com/Ciara-12/PROXY-free/refs/heads/main/http.txt","https://raw.githubusercontent.com/TuanMinPay/live-proxy/master/all.txt","https://raw.githubusercontent.com/wiki/gfpcom/free-proxy-list/lists/http.txt","https://raw.githubusercontent.com/VPSLabCloud/VPSLab-Free-Proxy-List/main/http_all.txt","page-json https://databay.com/api/v1/proxy-list?protocol=socks5&country=US&anonymity=elite&limit=100&page=1&format=json","json-records https://raw.githubusercontent.com/Thordata/awesome-free-proxy-list/main/proxies/json/all.json","html-table https://list.proxylistplus.com/","html-table https://proxy-list.org/","https://raw.githubusercontent.com/r00tee/Proxy-List/main/Https.txt","json-records https://raw.githubusercontent.com/mauricegift/free-proxies/master/files/countries/US.json","https://raw.githubusercontent.com/saisuiu/Lionkings-Http-Proxys-Proxies/main/free.txt","json-records https://api.proxynova.com/proxylist","https://spys.me/proxy.txt","https://rootjazz.com/proxies/proxies.txt","https://api.openproxylist.xyz/http.txt","https://raw.githubusercontent.com/mmpx12/proxy-list/master/http.txt","page-json https://roundproxies.com/api/get-free-proxies/?limit=50&page=1&sort_by=lastChecked&sort_type=desc","html-table https://www.kuaidaili.com/free/inha/1/","https://free-proxy-list.net/en/us-proxy.html","json-records https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/all/data.json","json-records https://raw.githubusercontent.com/ProxyScrape/free-proxy-list/main/proxies/all/data.json","json-records https://raw.githubusercontent.com/relayglass/free-proxy-list/main/all.json","json-records https://raw.githubusercontent.com/monosans/proxy-list/main/proxies_pretty.json","json-records https://raw.githubusercontent.com/zevtyardt/proxy-list/main/output/all.json","json-records https://raw.githubusercontent.com/dinoz0rg/proxy-list/main/checked_proxies/http.json","json-records https://raw.githubusercontent.com/Anonym0usWork1221/Free-Proxies/main/proxy_files/proxies_dump.json","json-records https://raw.githubusercontent.com/jetkai/proxy-list/main/online-proxies/json/proxies.json","json-records https://raw.githubusercontent.com/Simatwa/free-proxies/main/files/metadata.json","json-records https://raw.githubusercontent.com/gproxynet/free-proxy-list/main/proxies.json"],"source_selection":{"schema_version":1,"catalog_revision":2026092701,"selected_ids":["cur-01","cur-02","cur-03","cur-04","cur-05","cur-06","cur-07","cur-08","cur-09","cur-10","cur-11","cur-12","cur-13","cur-14","cur-15","cur-16","cur-17","cur-18","cur-19","cur-20","cur-21","cur-22","cur-23","cur-24","cur-25","cur-26","cur-27","cur-28","cur-29","cur-30","cur-31","cur-32","cur-33","cur-34","cur-35","cur-36","cur-37","cur-38","cur-39","cur-40","cur-41","cur-42","cur-43","cur-44","cur-45","cur-46","cur-47","cur-48","cur-49","cur-50","cur-51","cur-52","cur-53","cur-54","cur-55","new-008","new-009","new-010","new-011","new-014","new-016","new-021","new-022","new-023","new-024","new-025","new-026","new-029","new-031","new-032","new-033","new-034","new-035","new-036","new-038","new-039","new-040","new-041","new-042","new-043","new-044","new-045","new-048","new-051","new-052","new-054","new-055","new-056","new-057","new-058","new-059","new-060","new-061","new-063","new-066","new-067","new-074","new-075","new-076","new-077","new-078","new-079","new-080","new-081","new-085","new-086"],"download_disabled_ids":[],"sets":[{"id":"all-supported","members":["cur-01","cur-02","cur-03","cur-04","cur-05","cur-06","cur-07","cur-08","cur-09","cur-10","cur-11","cur-12","cur-13","cur-14","cur-15","cur-16","cur-17","cur-18","cur-19","cur-20","cur-21","cur-22","cur-23","cur-24","cur-25","cur-26","cur-27","cur-28","cur-29","cur-30","cur-31","cur-32","cur-33","cur-34","cur-35","cur-36","cur-37","cur-38","cur-39","cur-40","cur-41","cur-42","cur-43","cur-44","cur-45","cur-46","cur-47","cur-48","cur-49","cur-50","cur-51","cur-52","cur-53","cur-54","cur-55","new-008","new-009","new-010","new-011","new-014","new-016","new-021","new-022","new-023","new-024","new-025","new-026","new-029","new-031","new-032","new-033","new-034","new-035","new-036","new-038","new-039","new-040","new-041","new-042","new-043","new-044","new-045","new-048","new-051","new-052","new-054","new-055","new-056","new-057","new-058","new-059","new-060","new-061","new-063","new-066","new-067","new-074","new-075","new-076","new-077","new-078","new-079","new-080","new-081","new-085","new-086"]}],"specs":{},"custom_sources":[]},"use_sources":true,"proxies":"","attempts":3,"timeout":8,"workers":128,"rate":100,"max_bytes":1048576,"source_timeout":60,"min_success":0.6666666666666666,"top":0,"sort":"recommended","request_profile":"workbench","denylist":"","reputation":{"local_enabled":true,"dnsbl_enabled":false,"dnsbl_zones":[],"timeout":2.5,"strict":false},"anonymity":{"judge_url":""},"min_anonymity":"any","connect_timeout":4,"fail_fast":true,"protocol":"all","max_latency":0,"countries":"","want":0,"detect_protocols":false,"watch":0,"prefilter":512,"exclude_hosting":false,"speedtest":{"url":"","max_bytes":5000000},"collection":""},"ai":{"all":"ai","services":[{"id":"chatgpt","name":"ChatGPT","site":"chatgpt.com","source":"https://help.openai.com/en/articles/7947663-chatgpt-supported-countries","terms":{"ru":"OpenAI пишет, что за доступ из страны вне её списка аккаунт могут заблокировать.","en":"OpenAI says that access from a country outside its list may get an account blocked."}},{"id":"claude","name":"Claude","site":"claude.ai","source":"https://www.anthropic.com/legal/supported-regions","terms":{"ru":"Anthropic разрешает пользоваться Claude только в странах из своего списка.","en":"Anthropic allows the use of Claude only in the countries on its list."}},{"id":"gemini","name":"Gemini","site":"gemini.google.com","source":"https://support.google.com/gemini/answer/13575153","terms":null},{"id":"copilot","name":"Copilot","site":"copilot.microsoft.com","source":"https://support.microsoft.com/en-us/microsoft-copilot/supported-regions-and-languages-in-microsoft-copilot","terms":null},{"id":"grok","name":"Grok","site":"grok.com","source":null,"terms":null},{"id":"perplexity","name":"Perplexity","site":"www.perplexity.ai","source":"https://www.perplexity.ai/hub/legal/terms-of-service","terms":null},{"id":"deepseek","name":"DeepSeek","site":"chat.deepseek.com","source":null,"terms":null},{"id":"midjourney","name":"Midjourney","site":"www.midjourney.com","source":null,"terms":null},{"id":"mistral","name":"Mistral","site":"chat.mistral.ai","source":"https://legal.mistral.ai/terms/row-consumer-terms","terms":null}],"notes":[{"id":"address","ru":"Приложение старается держать один адрес: при его смене такие сервисы завершают сеанс или просят войти снова.","en":"The app tries to keep one address: when it changes, such services end the session or ask you to sign in again."},{"id":"terms","ru":"Адрес в поддерживаемой стране не меняет условий сервиса: он может ограничить аккаунт.","en":"An address in a supported country does not change the terms of the service: it may limit an account."},{"id":"free","ru":"Бесплатные адреса эти сервисы часто блокируют. Свой ключ или сервер надёжнее.","en":"These services often block free addresses. A key or a server of your own is more reliable."}]},"catalog":{"revision":0,"published_at":null,"total":0,"sets":[],"access_groups":[],"facets":{},"supports":{},"sources":[]}};
+const DEMO = {"note":{"en":"This is a demo: there is no real connection, and all data is made up.","ru":"Это демонстрация: настоящего подключения нет, а данные вымышлены.","uk":"Це демонстрація: справжнього підключення немає, а дані вигадані.","pl":"To wersja pokazowa: nie ma prawdziwego połączenia, a dane są zmyślone.","de":"Das ist eine Demo: Es gibt keine echte Verbindung, und die Daten sind erfunden.","fr":"Ceci est une démo : il n’y a pas de vraie connexion et les données sont inventées.","es":"Esto es una demostración: no hay conexión real y los datos son inventados.","pt":"Isto é uma demonstração: não há conexão real e os dados são inventados.","it":"Questa è una demo: non c’è una vera connessione e i dati sono inventati.","tr":"Bu bir demo: gerçek bir bağlantı yok, veriler de uydurma.","ja":"これはデモです。実際の接続はなく、データは架空のものです。","zh":"这是演示：没有真实连接，数据均为虚构。"},"download":{"de":"Herunterladen","en":"Download","es":"Descargar","fr":"Télécharger","it":"Scarica","ja":"ダウンロード","pl":"Pobierz","pt":"Baixar","ru":"Скачать","tr":"İndir","uk":"Завантажити","zh":"下载"},"places":["GB","FR","IT","ES","SE","CH","CA","KR","SG","AU","IN","ZA"],"releases":"https://github.com/DavidVoitenko/proxy-workbench/releases/latest","codes":{"app":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 45 45\" class=\"qr-svg\" shape-rendering=\"crispEdges\"><path fill=\"#fff\" d=\"M0,0h45v45h-45z\"/><path fill=\"#000\" d=\"M4,4h7v1h-7zM12,4h1v1h-1zM15,4h1v1h-1zM19,4h1v1h-1zM21,4h1v1h-1zM23,4h5v1h-5zM29,4h2v1h-2zM34,4h7v1h-7zM4,5h1v1h-1zM10,5h1v1h-1zM12,5h2v1h-2zM19,5h1v1h-1zM22,5h2v1h-2zM25,5h4v1h-4zM30,5h1v1h-1zM32,5h1v1h-1zM34,5h1v1h-1zM40,5h1v1h-1zM4,6h1v1h-1zM6,6h3v1h-3zM10,6h1v1h-1zM12,6h1v1h-1zM14,6h2v1h-2zM18,6h1v1h-1zM20,6h1v1h-1zM22,6h2v1h-2zM25,6h3v1h-3zM29,6h2v1h-2zM34,6h1v1h-1zM36,6h3v1h-3zM40,6h1v1h-1zM4,7h1v1h-1zM6,7h3v1h-3zM10,7h1v1h-1zM13,7h1v1h-1zM15,7h1v1h-1zM19,7h1v1h-1zM21,7h1v1h-1zM25,7h1v1h-1zM27,7h1v1h-1zM29,7h1v1h-1zM31,7h2v1h-2zM34,7h1v1h-1zM36,7h3v1h-3zM40,7h1v1h-1zM4,8h1v1h-1zM6,8h3v1h-3zM10,8h1v1h-1zM12,8h2v1h-2zM16,8h1v1h-1zM19,8h2v1h-2zM23,8h1v1h-1zM25,8h1v1h-1zM27,8h1v1h-1zM29,8h2v1h-2zM32,8h1v1h-1zM34,8h1v1h-1zM36,8h3v1h-3zM40,8h1v1h-1zM4,9h1v1h-1zM10,9h1v1h-1zM14,9h1v1h-1zM16,9h2v1h-2zM19,9h2v1h-2zM24,9h1v1h-1zM26,9h3v1h-3zM30,9h1v1h-1zM32,9h1v1h-1zM34,9h1v1h-1zM40,9h1v1h-1zM4,10h7v1h-7zM12,10h1v1h-1zM14,10h1v1h-1zM16,10h1v1h-1zM18,10h1v1h-1zM20,10h1v1h-1zM22,10h1v1h-1zM24,10h1v1h-1zM26,10h1v1h-1zM28,10h1v1h-1zM30,10h1v1h-1zM32,10h1v1h-1zM34,10h7v1h-7zM17,11h1v1h-1zM19,11h1v1h-1zM21,11h2v1h-2zM26,11h1v1h-1zM29,11h4v1h-4zM4,12h1v1h-1zM7,12h7v1h-7zM16,12h1v1h-1zM25,12h2v1h-2zM30,12h1v1h-1zM32,12h2v1h-2zM36,12h1v1h-1zM38,12h3v1h-3zM4,13h2v1h-2zM9,13h1v1h-1zM11,13h1v1h-1zM17,13h2v1h-2zM20,13h1v1h-1zM22,13h1v1h-1zM25,13h1v1h-1zM28,13h5v1h-5zM35,13h5v1h-5zM4,14h4v1h-4zM10,14h2v1h-2zM14,14h1v1h-1zM16,14h1v1h-1zM19,14h2v1h-2zM22,14h3v1h-3zM26,14h2v1h-2zM29,14h1v1h-1zM31,14h2v1h-2zM34,14h3v1h-3zM40,14h1v1h-1zM4,15h1v1h-1zM9,15h1v1h-1zM12,15h1v1h-1zM15,15h1v1h-1zM17,15h1v1h-1zM20,15h5v1h-5zM27,15h2v1h-2zM30,15h3v1h-3zM35,15h1v1h-1zM37,15h4v1h-4zM5,16h1v1h-1zM7,16h5v1h-5zM14,16h1v1h-1zM19,16h1v1h-1zM24,16h1v1h-1zM27,16h2v1h-2zM31,16h2v1h-2zM34,16h2v1h-2zM37,16h1v1h-1zM40,16h1v1h-1zM4,17h2v1h-2zM8,17h1v1h-1zM11,17h2v1h-2zM14,17h1v1h-1zM16,17h2v1h-2zM19,17h2v1h-2zM22,17h1v1h-1zM24,17h2v1h-2zM27,17h1v1h-1zM29,17h3v1h-3zM36,17h2v1h-2zM4,18h2v1h-2zM8,18h4v1h-4zM19,18h1v1h-1zM22,18h3v1h-3zM29,18h1v1h-1zM31,18h3v1h-3zM36,18h5v1h-5zM6,19h1v1h-1zM8,19h1v1h-1zM11,19h1v1h-1zM14,19h1v1h-1zM16,19h1v1h-1zM19,19h1v1h-1zM23,19h1v1h-1zM25,19h2v1h-2zM28,19h1v1h-1zM31,19h2v1h-2zM34,19h2v1h-2zM37,19h2v1h-2zM5,20h2v1h-2zM8,20h3v1h-3zM13,20h1v1h-1zM16,20h2v1h-2zM21,20h3v1h-3zM25,20h2v1h-2zM28,20h2v1h-2zM31,20h2v1h-2zM34,20h1v1h-1zM38,20h3v1h-3zM5,21h3v1h-3zM11,21h1v1h-1zM13,21h1v1h-1zM16,21h1v1h-1zM18,21h1v1h-1zM25,21h3v1h-3zM29,21h3v1h-3zM33,21h1v1h-1zM35,21h1v1h-1zM37,21h1v1h-1zM7,22h1v1h-1zM10,22h1v1h-1zM12,22h1v1h-1zM15,22h4v1h-4zM20,22h1v1h-1zM23,22h1v1h-1zM25,22h2v1h-2zM28,22h2v1h-2zM31,22h1v1h-1zM33,22h1v1h-1zM35,22h1v1h-1zM37,22h1v1h-1zM40,22h1v1h-1zM5,23h1v1h-1zM8,23h1v1h-1zM12,23h1v1h-1zM14,23h2v1h-2zM18,23h3v1h-3zM23,23h2v1h-2zM26,23h2v1h-2zM29,23h1v1h-1zM32,23h6v1h-6zM40,23h1v1h-1zM5,24h1v1h-1zM10,24h2v1h-2zM13,24h3v1h-3zM17,24h1v1h-1zM20,24h2v1h-2zM23,24h1v1h-1zM27,24h2v1h-2zM31,24h7v1h-7zM4,25h1v1h-1zM6,25h4v1h-4zM11,25h2v1h-2zM16,25h1v1h-1zM19,25h1v1h-1zM21,25h1v1h-1zM23,25h1v1h-1zM27,25h1v1h-1zM30,25h2v1h-2zM33,25h1v1h-1zM36,25h1v1h-1zM38,25h1v1h-1zM5,26h1v1h-1zM8,26h1v1h-1zM10,26h1v1h-1zM12,26h2v1h-2zM15,26h1v1h-1zM17,26h1v1h-1zM19,26h2v1h-2zM25,26h1v1h-1zM27,26h2v1h-2zM31,26h2v1h-2zM34,26h2v1h-2zM37,26h1v1h-1zM40,26h1v1h-1zM4,27h2v1h-2zM11,27h3v1h-3zM16,27h1v1h-1zM19,27h1v1h-1zM22,27h2v1h-2zM34,27h5v1h-5zM4,28h1v1h-1zM6,28h1v1h-1zM8,28h1v1h-1zM10,28h1v1h-1zM12,28h1v1h-1zM14,28h1v1h-1zM18,28h2v1h-2zM21,28h1v1h-1zM24,28h5v1h-5zM31,28h2v1h-2zM34,28h1v1h-1zM39,28h1v1h-1zM4,29h1v1h-1zM6,29h1v1h-1zM8,29h1v1h-1zM12,29h2v1h-2zM15,29h2v1h-2zM18,29h1v1h-1zM21,29h3v1h-3zM26,29h1v1h-1zM28,29h1v1h-1zM30,29h3v1h-3zM36,29h1v1h-1zM4,30h2v1h-2zM8,30h1v1h-1zM10,30h2v1h-2zM14,30h2v1h-2zM17,30h3v1h-3zM22,30h1v1h-1zM25,30h1v1h-1zM28,30h1v1h-1zM30,30h2v1h-2zM33,30h2v1h-2zM36,30h1v1h-1zM39,30h2v1h-2zM4,31h1v1h-1zM7,31h1v1h-1zM12,31h3v1h-3zM16,31h1v1h-1zM20,31h1v1h-1zM22,31h2v1h-2zM26,31h1v1h-1zM31,31h2v1h-2zM34,31h2v1h-2zM37,31h2v1h-2zM40,31h1v1h-1zM4,32h1v1h-1zM6,32h1v1h-1zM10,32h4v1h-4zM15,32h6v1h-6zM23,32h2v1h-2zM26,32h2v1h-2zM31,32h10v1h-10zM12,33h8v1h-8zM21,33h1v1h-1zM23,33h4v1h-4zM31,33h2v1h-2zM36,33h1v1h-1zM38,33h2v1h-2zM4,34h7v1h-7zM12,34h1v1h-1zM14,34h1v1h-1zM17,34h3v1h-3zM21,34h4v1h-4zM27,34h1v1h-1zM29,34h1v1h-1zM32,34h1v1h-1zM34,34h1v1h-1zM36,34h1v1h-1zM40,34h1v1h-1zM4,35h1v1h-1zM10,35h1v1h-1zM12,35h1v1h-1zM15,35h1v1h-1zM20,35h1v1h-1zM25,35h1v1h-1zM28,35h2v1h-2zM31,35h2v1h-2zM36,35h1v1h-1zM4,36h1v1h-1zM6,36h3v1h-3zM10,36h1v1h-1zM12,36h2v1h-2zM15,36h4v1h-4zM20,36h1v1h-1zM22,36h1v1h-1zM24,36h2v1h-2zM30,36h7v1h-7zM40,36h1v1h-1zM4,37h1v1h-1zM6,37h3v1h-3zM10,37h1v1h-1zM12,37h1v1h-1zM14,37h5v1h-5zM21,37h1v1h-1zM24,37h1v1h-1zM26,37h2v1h-2zM32,37h3v1h-3zM40,37h1v1h-1zM4,38h1v1h-1zM6,38h3v1h-3zM10,38h1v1h-1zM13,38h1v1h-1zM15,38h3v1h-3zM21,38h2v1h-2zM25,38h3v1h-3zM31,38h3v1h-3zM36,38h2v1h-2zM40,38h1v1h-1zM4,39h1v1h-1zM10,39h1v1h-1zM15,39h5v1h-5zM21,39h1v1h-1zM28,39h1v1h-1zM31,39h1v1h-1zM33,39h2v1h-2zM36,39h1v1h-1zM38,39h3v1h-3zM4,40h7v1h-7zM12,40h1v1h-1zM14,40h3v1h-3zM18,40h1v1h-1zM20,40h1v1h-1zM22,40h3v1h-3zM27,40h2v1h-2zM32,40h1v1h-1zM34,40h2v1h-2zM37,40h1v1h-1zM40,40h1v1h-1z\"/></svg>","example":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 33 33\" class=\"qr-svg\" shape-rendering=\"crispEdges\"><path fill=\"#fff\" d=\"M0,0h33v33h-33z\"/><path fill=\"#000\" d=\"M4,4h7v1h-7zM13,4h2v1h-2zM18,4h1v1h-1zM20,4h1v1h-1zM22,4h7v1h-7zM4,5h1v1h-1zM10,5h1v1h-1zM15,5h1v1h-1zM17,5h1v1h-1zM19,5h2v1h-2zM22,5h1v1h-1zM28,5h1v1h-1zM4,6h1v1h-1zM6,6h3v1h-3zM10,6h1v1h-1zM12,6h1v1h-1zM16,6h1v1h-1zM20,6h1v1h-1zM22,6h1v1h-1zM24,6h3v1h-3zM28,6h1v1h-1zM4,7h1v1h-1zM6,7h3v1h-3zM10,7h1v1h-1zM12,7h7v1h-7zM22,7h1v1h-1zM24,7h3v1h-3zM28,7h1v1h-1zM4,8h1v1h-1zM6,8h3v1h-3zM10,8h1v1h-1zM12,8h2v1h-2zM20,8h1v1h-1zM22,8h1v1h-1zM24,8h3v1h-3zM28,8h1v1h-1zM4,9h1v1h-1zM10,9h1v1h-1zM12,9h1v1h-1zM14,9h1v1h-1zM17,9h3v1h-3zM22,9h1v1h-1zM28,9h1v1h-1zM4,10h7v1h-7zM12,10h1v1h-1zM14,10h1v1h-1zM16,10h1v1h-1zM18,10h1v1h-1zM20,10h1v1h-1zM22,10h7v1h-7zM12,11h1v1h-1zM14,11h1v1h-1zM18,11h1v1h-1zM20,11h1v1h-1zM4,12h1v1h-1zM6,12h5v1h-5zM16,12h2v1h-2zM22,12h5v1h-5zM4,13h1v1h-1zM13,13h1v1h-1zM15,13h1v1h-1zM17,13h1v1h-1zM21,13h1v1h-1zM23,13h1v1h-1zM27,13h1v1h-1zM5,14h1v1h-1zM8,14h3v1h-3zM14,14h2v1h-2zM17,14h4v1h-4zM23,14h1v1h-1zM25,14h1v1h-1zM27,14h2v1h-2zM7,15h2v1h-2zM11,15h1v1h-1zM18,15h3v1h-3zM22,15h2v1h-2zM28,15h1v1h-1zM4,16h1v1h-1zM7,16h2v1h-2zM10,16h1v1h-1zM13,16h1v1h-1zM19,16h1v1h-1zM21,16h2v1h-2zM24,16h1v1h-1zM26,16h3v1h-3zM4,17h1v1h-1zM6,17h2v1h-2zM9,17h1v1h-1zM12,17h1v1h-1zM16,17h2v1h-2zM20,17h1v1h-1zM23,17h1v1h-1zM25,17h1v1h-1zM27,17h1v1h-1zM4,18h1v1h-1zM6,18h3v1h-3zM10,18h1v1h-1zM12,18h2v1h-2zM17,18h3v1h-3zM22,18h4v1h-4zM27,18h2v1h-2zM4,19h1v1h-1zM8,19h2v1h-2zM12,19h1v1h-1zM14,19h1v1h-1zM16,19h2v1h-2zM19,19h6v1h-6zM28,19h1v1h-1zM4,20h1v1h-1zM6,20h6v1h-6zM13,20h1v1h-1zM16,20h1v1h-1zM18,20h1v1h-1zM20,20h5v1h-5zM26,20h1v1h-1zM12,21h3v1h-3zM19,21h2v1h-2zM24,21h2v1h-2zM4,22h7v1h-7zM14,22h3v1h-3zM20,22h1v1h-1zM22,22h1v1h-1zM24,22h1v1h-1zM26,22h3v1h-3zM4,23h1v1h-1zM10,23h1v1h-1zM12,23h1v1h-1zM15,23h1v1h-1zM18,23h1v1h-1zM20,23h1v1h-1zM24,23h2v1h-2zM28,23h1v1h-1zM4,24h1v1h-1zM6,24h3v1h-3zM10,24h1v1h-1zM12,24h4v1h-4zM19,24h6v1h-6zM26,24h3v1h-3zM4,25h1v1h-1zM6,25h3v1h-3zM10,25h1v1h-1zM12,25h1v1h-1zM14,25h1v1h-1zM16,25h4v1h-4zM21,25h2v1h-2zM24,25h5v1h-5zM4,26h1v1h-1zM6,26h3v1h-3zM10,26h1v1h-1zM12,26h2v1h-2zM17,26h3v1h-3zM25,26h2v1h-2zM28,26h1v1h-1zM4,27h1v1h-1zM10,27h1v1h-1zM13,27h2v1h-2zM16,27h2v1h-2zM20,27h2v1h-2zM23,27h3v1h-3zM28,27h1v1h-1zM4,28h7v1h-7zM12,28h1v1h-1zM16,28h1v1h-1zM18,28h1v1h-1zM21,28h8v1h-8z\"/></svg>"},"settings":{"settings_version":3,"targets":[{"name":"example.com","url":"https://example.com/","statuses":[200],"contains":"Example Domain","headers":{},"method":"GET"}],"sources":["https://proxyspace.pro/http.txt","https://raw.githubusercontent.com/sunny9577/proxy-scraper/master/generated/http_proxies.txt","https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&protocol=http&proxy_format=ipport&format=text","https://raw.githubusercontent.com/Zaeem20/FREE_PROXIES_LIST/master/https.txt","https://raw.githubusercontent.com/iplocate/free-proxy-list/main/protocols/http.txt","http-fields https://raw.githubusercontent.com/zloi-user/hideip.me/main/https.txt","https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/protocols/https/data.txt","https://raw.githubusercontent.com/relayglass/free-proxy-list/main/protocol/https/https.txt","https://raw.githubusercontent.com/dinoz0rg/proxy-list/main/checked_proxies/http.txt","https://raw.githubusercontent.com/databay-labs/free-proxy-list/master/http.txt","https://raw.githubusercontent.com/Vann-Dev/proxy-list/main/proxies/http.txt","https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/protocols/http/data.txt","https://raw.githubusercontent.com/Anonym0usWork1221/Free-Proxies/main/proxy_files/http_proxies.txt","https://raw.githubusercontent.com/hproxy-com/free-proxy-list/main/https.txt","https://raw.githubusercontent.com/hproxy-com/free-proxy-list/main/http.txt","https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/http.txt","https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/http/data.txt","https://raw.githubusercontent.com/ShiftyTR/Proxy-List/master/http.txt","https://raw.githubusercontent.com/roosterkid/openproxylist/main/HTTPS_RAW.txt","https://raw.githubusercontent.com/Zaeem20/FREE_PROXIES_LIST/master/http.txt","https://api.proxyscrape.com/v2/?request=getproxies&protocol=http&timeout=5000","https://raw.githubusercontent.com/sunny9577/proxy-scraper/master/proxies.txt","http-fields https://raw.githubusercontent.com/zloi-user/hideip.me/main/http.txt","https://api.proxyscrape.com/v2/?request=getproxies&protocol=http&timeout=10000&country=all&ssl=all&anonymity=all","https://raw.githubusercontent.com/prxchk/proxy-list/main/http.txt","https://raw.githubusercontent.com/elliottophellia/yakumo/master/results/http/global/http_checked.txt","https://raw.githubusercontent.com/gproxynet/free-proxy-list/main/http.txt","https://raw.githubusercontent.com/dpangestuw/Free-Proxy/main/http_proxies.txt","https://raw.githubusercontent.com/ALIILAPRO/Proxy/main/http.txt","socks5 https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks5.txt","socks5 https://raw.githubusercontent.com/iplocate/free-proxy-list/main/protocols/socks5.txt","socks5 https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&protocol=socks5&proxy_format=ipport&format=text","socks4 https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks4.txt","socks4 https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/socks4/data.txt","socks4 https://raw.githubusercontent.com/iplocate/free-proxy-list/main/protocols/socks4.txt","socks4 https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&protocol=socks4&proxy_format=ipport&format=text","text https://www.sslproxies.org/","json-records https://raw.githubusercontent.com/xyzs996/free-proxy-health-list/main/proxies/all/data.json","json-records https://raw.githubusercontent.com/proxio-io/proxy-list/main/all.json","html-table https://www.proxynova.com/proxy-server-list/","html-table https://www.freeproxy.world/","auto https://raw.githubusercontent.com/VMHeaven/VMHeaven.io-Free-Proxy-List/main/allproxy.txt","https://raw.githubusercontent.com/themiralay/Proxy-List-World/master/data.txt","json-records https://huggingface.co/datasets/litportnet/free-proxy-observations/resolve/main/all.json","https://raw.githubusercontent.com/SoliSpirit/proxy-list/main/Countries/http/Afghanistan.txt","text https://raw.githubusercontent.com/watchttvv/free-proxy-list/main/proxy.txt","json-records https://raw.githubusercontent.com/proxygenerator1/ProxyGenerator/main/ALL/all.json","https://raw.githubusercontent.com/vmheaven/VMHeaven.io-Free-Proxy-List/main/Country/AE/http.txt","https://codeberg.org/dbarker/public-proxy-list/raw/branch/main/proxies.txt","https://gitea.com/vvon/openproxylist/raw/branch/main/HTTPS_RAW.txt","https://raw.githubusercontent.com/Ciara-12/PROXY-free/refs/heads/main/http.txt","auto https://raw.githubusercontent.com/TuanMinPay/live-proxy/master/all.txt","https://raw.githubusercontent.com/VPSLabCloud/VPSLab-Free-Proxy-List/main/http_all.txt","json-records https://raw.githubusercontent.com/Thordata/awesome-free-proxy-list/main/proxies/json/all.json","html-table https://list.proxylistplus.com/","html-table https://proxy-list.org/","https://raw.githubusercontent.com/r00tee/Proxy-List/main/Https.txt","json-records https://raw.githubusercontent.com/mauricegift/free-proxies/master/files/proxies.json","json-records https://api.proxynova.com/proxylist","https://api.openproxylist.xyz/http.txt","https://raw.githubusercontent.com/mmpx12/proxy-list/master/http.txt","json-records https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/all/data.json","json-records https://raw.githubusercontent.com/ProxyScrape/free-proxy-list/main/proxies/all/data.json","json-records https://raw.githubusercontent.com/monosans/proxy-list/main/proxies_pretty.json","json-records https://raw.githubusercontent.com/dinoz0rg/proxy-list/main/checked_proxies/http.json","json-records https://raw.githubusercontent.com/Anonym0usWork1221/Free-Proxies/main/proxy_files/proxies_dump.json","json-records https://raw.githubusercontent.com/Simatwa/free-proxies/main/files/metadata.json","json-records https://raw.githubusercontent.com/gproxynet/free-proxy-list/main/proxies.json","https://raw.githubusercontent.com/iddono13/proxy-list/main/live.txt","auto https://raw.githubusercontent.com/stormsia/proxy-list/main/working_proxies.txt","auto https://raw.githubusercontent.com/bond2bill/free-proxies/main/proxies.txt","auto https://raw.githubusercontent.com/proxmint/free-proxy-list/main/proxies/all.txt","fields https://raw.githubusercontent.com/MrMarble/proxy-list/main/all.csv","json-records https://publicvpnlist.com/proxies/export.php?format=json","json-records https://justfreeproxies.com/socks5-proxy-list.json","text https://marcosbl.com/lab/proxies/","json-records https://myproxychecker.com/free-proxy-list/socks5/export.json","json-records https://myproxychecker.com/free-proxy-list/http/export.json","json-records https://raw.githubusercontent.com/MuhammadUsamaMX/Free-Proxy-Hunter/main/proxies/all.json","https://raw.githubusercontent.com/ShadowwwGod/free-proxy-list/main/proxies/http.txt"],"source_selection":{"schema_version":1,"catalog_revision":2026122201,"selected_ids":["cur-02","cur-03","cur-04","cur-06","cur-07","cur-08","cur-09","cur-10","cur-11","cur-12","cur-13","cur-14","cur-15","cur-19","cur-20","cur-22","cur-23","cur-24","cur-27","cur-28","cur-30","cur-31","cur-32","cur-34","cur-35","cur-36","cur-37","cur-39","cur-40","cur-44","cur-45","cur-46","cur-48","cur-49","cur-50","cur-51","cur-53","new-008","new-009","new-011","new-016","new-022","new-023","new-025","new-029","new-031","new-032","new-033","new-034","new-040","new-041","new-042","new-044","new-048","new-051","new-052","new-054","new-055","new-057","new-060","new-061","new-074","new-075","new-077","new-079","new-080","new-085","new-086","new-101","new-102","new-103","new-104","new-107","new-108","new-109","new-110","new-111","new-112","new-114","new-105"],"download_disabled_ids":[],"sets":[{"id":"default","members":["cur-02","cur-03","cur-04","cur-06","cur-07","cur-08","cur-09","cur-10","cur-11","cur-12","cur-13","cur-14","cur-15","cur-19","cur-20","cur-22","cur-23","cur-24","cur-27","cur-28","cur-30","cur-31","cur-32","cur-34","cur-35","cur-36","cur-37","cur-39","cur-40","cur-44","cur-45","cur-46","cur-48","cur-49","cur-50","cur-51","cur-53","new-008","new-009","new-011","new-016","new-022","new-023","new-025","new-029","new-031","new-032","new-033","new-034","new-040","new-041","new-042","new-044","new-048","new-051","new-052","new-054","new-055","new-057","new-060","new-061","new-074","new-075","new-077","new-079","new-080","new-085","new-086","new-101","new-102","new-103","new-104","new-107","new-108","new-109","new-110","new-111","new-112","new-114","new-105"]}],"specs":{},"custom_sources":[]},"use_sources":true,"proxies":"","attempts":3,"timeout":8,"workers":128,"rate":100,"max_bytes":1048576,"source_timeout":60,"min_success":0.6666666666666666,"top":0,"sort":"recommended","request_profile":"workbench","denylist":"","reputation":{"local_enabled":true,"dnsbl_enabled":false,"dnsbl_zones":[],"timeout":2.5,"strict":false},"anonymity":{"judge_url":""},"min_anonymity":"any","connect_timeout":4,"fail_fast":true,"protocol":"all","max_latency":0,"countries":"","want":0,"detect_protocols":false,"watch":0,"prefilter":512,"exclude_hosting":false,"speedtest":{"url":"","max_bytes":5000000},"collection":""},"ai":{"all":"ai","services":[{"id":"chatgpt","name":"ChatGPT","site":"chatgpt.com","source":"https://help.openai.com/en/articles/7947663-chatgpt-supported-countries","terms":{"ru":"OpenAI пишет, что за доступ из страны вне её списка аккаунт могут заблокировать.","en":"OpenAI says that access from a country outside its list may get an account blocked."}},{"id":"claude","name":"Claude","site":"claude.ai","source":"https://www.anthropic.com/legal/supported-regions","terms":{"ru":"Anthropic разрешает пользоваться Claude только в странах из своего списка.","en":"Anthropic allows the use of Claude only in the countries on its list."}},{"id":"gemini","name":"Gemini","site":"gemini.google.com","source":"https://support.google.com/gemini/answer/13575153","terms":null},{"id":"copilot","name":"Copilot","site":"copilot.microsoft.com","source":"https://support.microsoft.com/en-us/microsoft-copilot/supported-regions-and-languages-in-microsoft-copilot","terms":null},{"id":"grok","name":"Grok","site":"grok.com","source":null,"terms":null},{"id":"perplexity","name":"Perplexity","site":"www.perplexity.ai","source":"https://www.perplexity.ai/hub/legal/terms-of-service","terms":null},{"id":"deepseek","name":"DeepSeek","site":"chat.deepseek.com","source":null,"terms":null},{"id":"midjourney","name":"Midjourney","site":"www.midjourney.com","source":null,"terms":null},{"id":"mistral","name":"Mistral","site":"chat.mistral.ai","source":"https://legal.mistral.ai/terms/row-consumer-terms","terms":null}],"notes":[{"id":"address","ru":"Приложение старается держать один адрес: при его смене такие сервисы завершают сеанс или просят войти снова.","en":"The app tries to keep one address: when it changes, such services end the session or ask you to sign in again."},{"id":"terms","ru":"Адрес в поддерживаемой стране не меняет условий сервиса: он может ограничить аккаунт.","en":"An address in a supported country does not change the terms of the service: it may limit an account."},{"id":"free","ru":"Бесплатные адреса эти сервисы часто блокируют. Свой ключ или сервер надёжнее.","en":"These services often block free addresses. A key or a server of your own is more reliable."}]},"catalog":{"revision":0,"published_at":null,"total":0,"sets":[],"access_groups":[],"facets":{},"supports":{},"sources":[]}};
 'use strict';
 // The demo shows the real pages of the app. This file stands in for the program behind them:
 // it answers every request of the pages from memory, with invented data, and nothing leaves the browser.
@@ -25,11 +25,15 @@ const DEMO = {"note":{"en":"This is a demo: there is no real connection, and all
     {country: 'FI', working: 2, latency_ms: 118}, {country: 'US', working: 3, latency_ms: 164}, {country: 'JP', working: 1, latency_ms: 236},
     {country: 'BR', working: 1, latency_ms: 341}
   ].map(item => ({...item, own: 0}));
-  const PROXIES = [
-    ['http', '192.0.2.11:8080', 'NL', 42, 48.2], ['https', '198.51.100.24:3128', 'DE', 64, 31], ['socks5', '203.0.113.8:1080', 'FI', 85, 26.4],
-    ['http', '192.0.2.95:3128', 'PL', 97, 18.9], ['socks5', '198.51.100.77:1080', 'US', 148, 22.7], ['https', '203.0.113.39:8443', 'FR', 170, 14.1],
-    ['socks5', '192.0.2.140:1080', 'JP', 215, 9.8], ['http', '198.51.100.17:8080', 'BR', 262, 7.3], ['socks4', '203.0.113.126:1080', 'IN', 340, 4.6]
-  ];
+  const PAGE = {address: 'https://192.0.2.10:8443/', url: 'https://example.org/', code: '482913', qr_svg: DEMO.codes.example};
+  const APP = {id: 'workbench-vpn', name: 'Workbench VPN', platform: 'android', kinds: [], install_url: DEMO.releases, install_qr: DEMO.codes.app};
+  const PHONE = {id: 'happ@ios', name: 'Happ', platform: 'ios', kinds: ['vless'], count: 1, skipped: [], one_tap: true, qr: true, updates: true, url: null, install_url: DEMO.releases, install_qr: null};
+  const HOMES = ['NL', 'DE', 'FI', 'PL', 'US', 'FR', 'JP', 'BR', 'IN', 'GB', 'SE', 'CA', 'IT', 'ES', 'CH', 'KR', 'SG', 'AU', 'ZA', 'MX'];
+  const KINDS = [['http', 8080], ['https', 3128], ['socks5', 1080]], NETS = ['192.0.2', '198.51.100', '203.0.113'];
+  const PROXIES = HOMES.map((country, at) => {
+    const [kind, port] = KINDS[at % 3];
+    return [kind, `${NETS[at % 3]}.${11 + at * 12}:${port}`, country, Math.round(42 + at * 9 + at * at * .7), +(48 - at * 2.1).toFixed(1)];
+  });
 
   // ---- Open internet ----------------------------------------------------------
 
@@ -56,7 +60,8 @@ const DEMO = {"note":{"en":"This is a demo: there is no real connection, and all
   const end = (item, state, code = null, result = null) => { Object.assign(item, {state, code, result}); finish.delete(item.id); };
 
   function connect(node, way) {
-    Object.assign(session, {running: true, phase: 'connected', port: 17890, since: now(), up: 0, down: 0, way, sites: 'connection', address_hidden: true,
+    const same = session.phase === 'connected' && session.current?.id === node.id;
+    Object.assign(session, {running: true, phase: 'connected', port: 17890, ...(!same && {since: now(), up: 0, down: 0}), way, sites: 'connection', address_hidden: true,
       current: {id: node.id, name: node.name, country: node.country, latency_ms: node.last.latency_ms, source: node.source}});
     moved = now();
     view.events = [...view.events, {at: now(), code: 'connected', name: node.name}];
@@ -121,7 +126,9 @@ const DEMO = {"note":{"en":"This is a demo: there is no real connection, and all
 
   /** What the person pasted is only counted and never kept. */
   function add(text) {
-    const lines = String(text || '').split('\n').map(line => line.trim()).filter(Boolean).slice(0, 20), rows = [], skipped = [];
+    // A card of a seller, "IP: … Port: …", is one proxy on several lines.
+    const card = !/:\/\//.test(text) && /\b(?:\d{1,3}\.){3}\d{1,3}\s*\n/.test(text) && /:\s/.test(text);
+    const lines = card ? ['http://card'] : String(text || '').split('\n').map(line => line.trim()).filter(Boolean).slice(0, 20), rows = [], skipped = [];
     lines.forEach((line, at) => {
       if (!/^[a-z0-9]+:\/\/|^[\w.-]+:\d+|@/i.test(line)) return skipped.push({line: at + 1, code: 'invalid_link'});
       const id = 'own-' + ++serial;
@@ -179,10 +186,46 @@ const DEMO = {"note":{"en":"This is a demo: there is no real connection, and all
     test: () => job('test', 1.5, {}, () => view.nodes.forEach(item => { item.last = passed(item.last?.latency_ms || 58); })),
     recheck: () => job('recheck', 1, () => ({checks: options.must_open.map(site => ({site, ok: true, code: null}))})),
     countries: () => job('countries', 0, {countries: PLACES, usual: DEMO.places.filter(code => !place(code))}),
-    'ai.services': () => DEMO.ai,
+    'ai.services': () => ({ok: true, ...DEMO.ai}),
     'sites.check': body => job('sites.check', 1.2, () => ({through: session.phase === 'connected', country: session.current?.country || null,
       checks: DEMO.ai.services.filter(item => (body.sites || []).includes(item.id)).map((item, at) => (
         {site: item.site, service: item.id, ok: session.phase === 'connected' || at % 3 !== 0, code: session.phase === 'connected' || at % 3 !== 0 ? null : 'site_country'}))})),
+    // Phones, other people and the ways without a server. The codes lead to the download page or to example.org.
+    'share.clients': () => ({ok: true, clients: [APP, PHONE]}),
+    'share.advise': () => ({ok: true, clients: [PHONE]}),
+    share: () => ({ok: true, links: [], codes: [DEMO.codes.example], qr_svg: DEMO.codes.example, deeplink: null, file: null, count: 1, skipped: []}),
+    'share.page': body => {
+      if (body.updates) view.tools.feed = {running: true, asked: 0, asked_at: null, count: 15};
+      return {ok: true, client: 'happ', name: PHONE.name, count: 1, updates: Boolean(body.updates), strangers: Boolean(body.group), skipped: [], ...PAGE};
+    },
+    'share.page_stop': () => { delete view.tools.page; return {ok: true}; },
+    'share.updates_stop': () => { delete view.tools.feed; return {ok: true}; },
+    'share.find': () => job('share.find', 1.5, {count: 15}),
+    'share.wifi': () => { view.tools.wifi = {running: true, state: 'waiting', seconds: 7200, device: null}; return {ok: true, minutes: 120, address: 'http://192.0.2.10:8080/', qr_svg: PAGE.qr_svg, url: PAGE.url}; },
+    'share.wifi_stop': () => { delete view.tools.wifi; return {ok: true}; },
+    'handoff.platforms': () => ({ok: true, platforms: [{id: 'demo', bytes: 14200000}]}),
+    'handoff.download': body => job('handoff.download', 1, {path: body.name, mirror: 'github'}),
+    'handoff.page': () => { view.tools.page = {running: true, state: 'waiting', people: 3, used: 0, seconds: 840}; return {ok: true, fingerprint: 'demo', warnings: [], skipped: [], ...PAGE}; },
+    'sharing.preview': () => ({ok: true, ports: ['8443/tcp'], router: ['8443/tcp'], computer: ['8443/tcp'], warnings: [], confirm: 'demo'}),
+    'sharing.start': () => {
+      view.tools.sharing = {running: true, guests: 1, used: 0, list: [{id: 'guest', name: 'Guest 1', used: 0, expires: now() + 2592000, status: 'waiting'}]};
+      return {ok: true, invite: 'demo', invites: [{id: 'guest', name: 'Guest 1', links: [], expires: now() + 2592000}]};
+    },
+    'sharing.invite': () => ({ok: true, invite: 'demo', expires: now() + 2592000}),
+    'sharing.stop': () => { view.tools.sharing = {running: false, guests: 0, used: 0}; return {ok: true}; },
+    // No link comes back: a real one would change the settings of the visitor's Telegram.
+    'telegram.start': () => { view.tools.telegram = {running: true, port: 1443}; return {ok: true, link: ''}; },
+    'telegram.stop': () => { view.tools.telegram = {running: false, port: null}; return {ok: true}; },
+    'proxies.find': () => job('proxies.find', 2, {found: PROXIES.length}, () => { view.tools.proxies = {fresh: PROXIES.length, usable: PROXIES.length, checked_at: now(), used: 1, finding: null, low: false}; }),
+    'proxies.use': () => job('proxies.use', 2, {added: PROXIES.length, tested: PROXIES.length, working: PROXIES.length, skipped: {}}, () => { options.allow_public = true; }),
+    'proxies.own': () => ({ok: true, rows: []}),
+    'whitelist.check': () => job('whitelist.check', 1.5, {active: false, passed: ['example.org', 'example.com'], blocked: []}),
+    'desync.find': () => job('desync.find', 1.5, {strategy: 'demo', trials: 4, code: 'found'}),
+    'desync.start': () => { view.tools.desync = {running: true, port: 18080, strategy: 'demo'}; return {ok: true, port: 18080, strategy: 'demo'}; },
+    'desync.stop': () => { view.tools.desync = {running: false, port: null, strategy: null}; return {ok: true}; },
+    'dns.status': () => ({ok: true, state: 'off', method: null, choice: null}),
+    'entry.state': () => ({ok: true, entry: {step: null}}),
+    'cloud.unfinished': () => ({ok: true, records: []}),
     diagnose: () => job('diagnose', 1.6, {code: 'sni_blocked', confidence: .9, evidence: [{probe: 'tls_real_name', outcome: 'reset'}], advice: [{action: 'use_node'}, {action: 'desync'}]})
   };
 
@@ -281,7 +324,7 @@ const DEMO = {"note":{"en":"This is a demo: there is no real connection, and all
     bar.className = 'demo-bar';
     bar.setAttribute('role', 'note');
     const link = document.createElement('a');
-    link.href = 'https://github.com/DavidVoitenko/proxy-workbench/releases/latest';
+    link.href = DEMO.releases;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     bar.append(document.createElement('span'), link);
@@ -5244,7 +5287,7 @@ const messages = {
     'maint.restoreConflicts': 'The target folder is not empty: {names}. Choose another one.',
     'maint.restoreDone': 'Restored into {target}.',
     'maint.moveTitle': 'Move the data folder',
-    'maint.moveLead': "Copy the database, settings, saved views and staged TXT files to an empty folder. The copy includes a verified database backup. This app keeps using the original folder. Personal vaults stay there.",
+    'maint.moveLead': "Copy the database, settings, saved views and staged TXT files to an empty folder. The copy includes a verified database backup. This app keeps using the original folder. Personal vaults stay there. VPN links, your own servers and saved proxies are not copied either.",
     'maint.moveTarget': 'New data folder',
     'maint.moveNote': 'Would copy {size} into {target}. Nothing has been written yet.',
     'maint.moveDone': 'Copied into {target}. {note}',
@@ -5996,7 +6039,7 @@ const messages = {
     'gateway.accessAbove': "next to the address above",
     'gateway.accessHint': "Enter both in your app, otherwise it gets the error HTTP 407. The password changes at every start. To keep your own, start Workbench with --gateway-token PASSWORD or set the variable PROXY_WORKBENCH_GATEWAY_TOKEN.",
     'results.connectComputer': "Connect the computer through these",
-    'nav.unblock': "Open internet",
+    'nav.unblock': "Internet",
     'workspace.unblock.eyebrow': "Access without blocks",
     'workspace.unblock.lead': "Open news sites, messengers and other services that are blocked where you are.",
     'workspace.unblock.home.key': "I have a key or a proxy",
@@ -6028,7 +6071,7 @@ const messages = {
     'workspace.unblock.connect': "Connect",
     'workspace.unblock.connectDownload': "Download and connect ({size})",
     'workspace.unblock.disconnect': "Disconnect",
-    'workspace.unblock.coreNote': "The first time, the app downloads the component it needs to connect: {size}.",
+    'workspace.unblock.coreNote': "The first time, the app downloads one more part of itself: {size}.",
     'workspace.unblock.details': "Details",
     'workspace.unblock.copyAddress': "Copy address",
     'workspace.unblock.copyLink': "Copy link",
@@ -6077,7 +6120,7 @@ const messages = {
     'workspace.unblock.d.key': "Key",
     'workspace.unblock.d.passed': "Open",
     'workspace.unblock.d.blocked': "Closed",
-    'workspace.unblock.job.install': "Downloading the component…",
+    'workspace.unblock.job.install': "Downloading a part of the app…",
     'workspace.unblock.job.subscribe': "Loading the subscription…",
     'workspace.unblock.job.test': "Checking the servers…",
     'workspace.unblock.job.why': "Checking the site…",
@@ -6283,7 +6326,7 @@ const messages = {
     'workspace.unblock.err.insecure': "The subscription address must start with https://. Check it and paste again.",
     'workspace.unblock.err.noKeys': "First add a server or choose a way without one.",
     'workspace.unblock.err.noneWork': "No server answered. Take the fastest country or find out what the network blocks.",
-    'workspace.unblock.err.component': "The connection component did not download or does not start. Check the internet and try again.",
+    'workspace.unblock.err.component': "A part of the app did not download or does not start. Check the internet and try again.",
     'workspace.unblock.err.busy': "The previous action is still running. Wait for it or press “Cancel”.",
     'workspace.unblock.err.expired': "Something changed since the review. Look through it again and confirm.",
     'workspace.unblock.err.consent': "Only public servers are left. First read about the risk and agree to it.",
@@ -6766,7 +6809,7 @@ const messages = {
     'workspace.unblock.allSites': "Use my servers for all sites",
     'workspace.unblock.addedSome': "But now your servers are used only for {sites}. The rest opens directly.",
     'workspace.unblock.plusDownload': "download {size}",
-    'workspace.unblock.needCore': "The first connection needs a component of {size}. Download it now?",
+    'workspace.unblock.needCore': "The first connection needs one more part of the app, {size}. Download it now?",
     'workspace.unblock.err.noSite': "There is no site with this address. It is probably misspelled: check every letter.",
     'workspace.unblock.err.keyAddress': "The server of this key was not found by its name. The key may be out of date. Ask for a new one.",
     'workspace.unblock.err.systemBusy': "Another part of this app is already using the proxy settings of the computer. Turn it off there first.",
@@ -6786,9 +6829,9 @@ const messages = {
     'workspace.unblock.reload': "Reload the page",
     'workspace.unblock.err.reload': "The app was started again, and this page belongs to the earlier start. Reload the page.",
     'workspace.unblock.note.unknown': "The app does not answer, so it is not known whether the connection works",
-    'workspace.unblock.err.slow': "The connection component started too slowly. The computer may be busy. Wait a little and try again.",
+    'workspace.unblock.err.slow': "A part of the app started too slowly. The computer may be busy. Wait a little and try again.",
     'workspace.unblock.err.noDialog': "A file window cannot be opened here. Type the full path into the field.",
-    'workspace.unblock.phase.download': "Downloading the component…",
+    'workspace.unblock.phase.download': "Downloading a part of the app…",
     'workspace.unblock.security.own': "built into the key",
     'workspace.unblock.security.none': "none",
     'workspace.unblock.ev.restored': "The computer’s previous settings are back",
@@ -7023,15 +7066,13 @@ const messages = {
     'workspace.unblock.home.deviceAsk': "Answer in the window of the system",
     'workspace.unblock.home.deviceEnd': "Switching back to the browser and most programs…",
     'workspace.unblock.autostartOn': "Done: it will connect when the computer starts",
-    'workspace.unblock.phone.app.add': "Add a key",
-    'workspace.unblock.phone.app.scan': "Scan a QR code",
     'workspace.unblock.phone.which': "Which phone do you have?",
     'workspace.unblock.phone.a1': "Download the app",
     'workspace.unblock.phone.a1Hint': "Point the camera of the phone at this code.",
     'workspace.unblock.phone.page': "Open the download page here",
     'workspace.unblock.phone.installed': "The app is installed",
     'workspace.unblock.phone.a2': "Pass the servers",
-    'workspace.unblock.phone.a2Hint': "In the app press {add}, then {scan}, and point the camera at this code.",
+    'workspace.unblock.phone.a2Hint': "In the app open {more}, then {own}, press {friend} and point the camera at this code.",
     'workspace.unblock.phone.a2None': "Nothing has to be passed: the app on the phone finds a server by itself.",
     'workspace.unblock.phone.scanned': "Scanned, go on",
     'workspace.unblock.phone.goOn': "Go on",
@@ -7044,7 +7085,7 @@ const messages = {
     'workspace.unblock.phone.freeRisk': "Other people opened them. Sites and videos are fine. Passwords and the bank are better without them.",
     'workspace.unblock.phone.find': "Find servers and show the code",
     'workspace.unblock.phone.iPage': "Point the camera of the iPhone at the code and press the buttons on the page one after another: they install {app} and add the servers.",
-    'workspace.unblock.phone.iPlace': "The phone must be in the same Wi‑Fi. If the camera does not open the page, type {address} in Safari and the code {code}.",
+    'workspace.unblock.phone.iPlace': "The phone must be in the same Wi‑Fi. If the camera does not open the page, type {address} in Safari. If the page asks for a code, it is {code}.",
     'workspace.unblock.phone.iWifi': "Point the camera of the iPhone at the code and follow the three steps on the page.",
     'workspace.unblock.phone.iAddress': "The phone must be in the same Wi‑Fi. If the camera does not open the page, type {address} in Safari.",
     'workspace.unblock.phone.pageAlt': "Code with the address of the page for the phone",
@@ -7052,8 +7093,8 @@ const messages = {
     'workspace.unblock.phone.w.waiting': "Waiting for the phone. Closes in {time}.",
     'workspace.unblock.phone.w.opened': "The phone has opened the page. Do its three steps.",
     'workspace.unblock.phone.w.working': "The phone works through this computer. Closes in {time}.",
-    'workspace.unblock.phone.w.expired': "The time is over. Show a new code if you need it.",
-    'workspace.unblock.phone.w.lost': "The computer lost its connection. Connect it again.",
+    'workspace.unblock.phone.w.expired': "The time is over, and the iPhone goes online directly again. Show a new code if you need it.",
+    'workspace.unblock.phone.w.lost': "The computer lost its connection, and the iPhone goes online directly. Connect the computer again and show a new code.",
     'workspace.unblock.phone.w.closed': "Turned off.",
     'workspace.unblock.phone.feed': "The list renews itself while this computer is on.",
     'workspace.unblock.phone.feedTaken': "The phone takes the list from this computer. It renews itself.",
@@ -7177,6 +7218,14 @@ const messages = {
     'workspace.unblock.ways.share': "Share with somebody close",
     'workspace.unblock.ways.shareHint': "Give the app even without internet",
     'workspace.unblock.why.here': "Your network blocks this site",
+    'workspace.unblock.ev.addressOpen': "Sites now see your real address",
+    'workspace.unblock.home.findServer': "Find a server",
+    'workspace.unblock.phone.iSafari': "Safari warns that the page is not private. That is expected, because the page is on your own computer: open the details in the warning and go on to the page.",
+    'workspace.unblock.phone.iDirect': "After that, or if the computer loses its connection, the iPhone goes online directly without telling you, and sites see your own address.",
+    'workspace.unblock.phone.app.more': "More",
+    'workspace.unblock.auto.r.killSwitch': "cannot keep you offline if the connection drops",
+    'workspace.unblock.auto.r.device': "does not work for the whole computer",
+    'workspace.unblock.home.bypass': "Opens around the block: {sites}",
   },
   ru: {
     'shell.startNote': 'Стартовую страницу можно сменить в настройках.',
@@ -8997,7 +9046,7 @@ const messages = {
     'maint.restoreConflicts': 'Папка назначения не пуста: {names}. Выберите другую.',
     'maint.restoreDone': 'Восстановлено в {target}.',
     'maint.moveTitle': 'Перенести папку данных',
-    'maint.moveLead': "В пустую папку попадут база, настройки, представления, подготовленные TXT и проверенная резервная копия базы. Приложение продолжит работать в исходной папке. Личные хранилища останутся в ней.",
+    'maint.moveLead': "В пустую папку попадут база, настройки, представления, подготовленные TXT и проверенная резервная копия базы. Приложение продолжит работать в исходной папке. Личные хранилища останутся в ней. Ссылки VPN, свои серверы и сохранённые прокси тоже не копируются.",
     'maint.moveTarget': 'Новая папка данных',
     'maint.moveNote': 'Будет скопировано {size} в {target}. Пока ничего не записано.',
     'maint.moveDone': 'Скопировано в {target}. {note}',
@@ -9749,7 +9798,7 @@ const messages = {
     'gateway.accessAbove': "рядом с адресом выше",
     'gateway.accessHint': "Укажите в программе и логин, и пароль, иначе она получит ошибку HTTP 407. Пароль меняется при каждом запуске. Чтобы оставить свой, запускайте Workbench с параметром --gateway-token ПАРОЛЬ или задайте переменную PROXY_WORKBENCH_GATEWAY_TOKEN.",
     'results.connectComputer': "Подключить компьютер через эти прокси",
-    'nav.unblock': "Открытый интернет",
+    'nav.unblock': "Интернет",
     'workspace.unblock.eyebrow': "Доступ без блокировок",
     'workspace.unblock.lead': "Откройте новости, мессенджеры и другие сервисы, которые у вас заблокированы.",
     'workspace.unblock.home.key': "У меня есть ключ или прокси",
@@ -9781,7 +9830,7 @@ const messages = {
     'workspace.unblock.connect': "Подключить",
     'workspace.unblock.connectDownload': "Скачать и подключить ({size})",
     'workspace.unblock.disconnect': "Отключить",
-    'workspace.unblock.coreNote': "В первый раз приложение скачает компонент для подключения: {size}.",
+    'workspace.unblock.coreNote': "В первый раз приложение скачает ещё одну свою часть: {size}.",
     'workspace.unblock.details': "Подробности",
     'workspace.unblock.copyAddress': "Копировать адрес",
     'workspace.unblock.copyLink': "Копировать ссылку",
@@ -9830,7 +9879,7 @@ const messages = {
     'workspace.unblock.d.key': "Ключ",
     'workspace.unblock.d.passed': "Открываются",
     'workspace.unblock.d.blocked': "Не открываются",
-    'workspace.unblock.job.install': "Скачиваем компонент…",
+    'workspace.unblock.job.install': "Скачиваем часть приложения…",
     'workspace.unblock.job.subscribe': "Загружаем подписку…",
     'workspace.unblock.job.test': "Проверяем серверы…",
     'workspace.unblock.job.why': "Проверяем сайт…",
@@ -10036,7 +10085,7 @@ const messages = {
     'workspace.unblock.err.insecure': "Адрес подписки должен начинаться с https://. Проверьте его и вставьте снова.",
     'workspace.unblock.err.noKeys': "Сначала добавьте сервер или выберите способ без него.",
     'workspace.unblock.err.noneWork': "Ни один сервер не ответил. Выберите самую быструю страну или узнайте, что блокирует сеть.",
-    'workspace.unblock.err.component': "Компонент для подключения не скачался или не запускается. Проверьте интернет и повторите.",
+    'workspace.unblock.err.component': "Часть приложения не скачалась или не запускается. Проверьте интернет и попробуйте ещё раз.",
     'workspace.unblock.err.busy': "Предыдущее действие ещё не закончилось. Подождите или нажмите «Отмена».",
     'workspace.unblock.err.expired': "После просмотра что-то изменилось. Просмотрите ещё раз и подтвердите.",
     'workspace.unblock.err.consent': "Остались только публичные серверы. Сначала прочитайте о риске и согласитесь с ним.",
@@ -10519,7 +10568,7 @@ const messages = {
     'workspace.unblock.allSites': "Использовать мои серверы для всех сайтов",
     'workspace.unblock.addedSome': "Но сейчас ваши серверы работают только для {sites}. Остальное открывается напрямую.",
     'workspace.unblock.plusDownload': "скачать {size}",
-    'workspace.unblock.needCore': "Для первого подключения нужен компонент, {size}. Скачать его сейчас?",
+    'workspace.unblock.needCore': "Для первого подключения нужна ещё одна часть приложения, {size}. Скачать её сейчас?",
     'workspace.unblock.err.noSite': "Сайта с таким адресом нет. Скорее всего, в адресе опечатка: проверьте каждую букву.",
     'workspace.unblock.err.keyAddress': "Сервер этого ключа не нашёлся по имени. Возможно, ключ устарел. Попросите новый.",
     'workspace.unblock.err.systemBusy': "Настройки прокси компьютера уже использует другая часть приложения. Сначала выключите её там.",
@@ -10539,9 +10588,9 @@ const messages = {
     'workspace.unblock.reload': "Обновить страницу",
     'workspace.unblock.err.reload': "Приложение запустили заново, а эта страница осталась от прошлого запуска. Обновите страницу.",
     'workspace.unblock.note.unknown': "Приложение не отвечает, и неизвестно, работает ли подключение",
-    'workspace.unblock.err.slow': "Компонент для подключения запускался слишком долго. Возможно, компьютер занят. Немного подождите и повторите.",
+    'workspace.unblock.err.slow': "Часть приложения запускалась слишком долго. Возможно, компьютер занят. Немного подождите и попробуйте ещё раз.",
     'workspace.unblock.err.noDialog': "Окно выбора файла здесь не открывается. Впишите полный путь в поле.",
-    'workspace.unblock.phase.download': "Скачиваем компонент…",
+    'workspace.unblock.phase.download': "Скачиваем часть приложения…",
     'workspace.unblock.security.own': "встроена в ключ",
     'workspace.unblock.security.none': "нет",
     'workspace.unblock.ev.restored': "Прежние настройки компьютера вернулись",
@@ -10776,15 +10825,13 @@ const messages = {
     'workspace.unblock.home.deviceAsk': "Ответьте в окне системы",
     'workspace.unblock.home.deviceEnd': "Возвращаем на браузер и большинство программ…",
     'workspace.unblock.autostartOn': "Готово: подключится при включении компьютера",
-    'workspace.unblock.phone.app.add': "Добавить ключ",
-    'workspace.unblock.phone.app.scan': "Отсканировать QR-код",
     'workspace.unblock.phone.which': "Какой у вас телефон?",
     'workspace.unblock.phone.a1': "Скачайте приложение",
     'workspace.unblock.phone.a1Hint': "Наведите камеру телефона на этот код.",
     'workspace.unblock.phone.page': "Открыть страницу загрузки здесь",
     'workspace.unblock.phone.installed': "Приложение установлено",
     'workspace.unblock.phone.a2': "Передайте серверы",
-    'workspace.unblock.phone.a2Hint': "В приложении нажмите {add}, затем {scan} и наведите камеру на этот код.",
+    'workspace.unblock.phone.a2Hint': "В приложении откройте {more}, затем {own}, нажмите {friend} и наведите камеру на этот код.",
     'workspace.unblock.phone.a2None': "Передавать ничего не нужно: приложение на телефоне само найдёт сервер.",
     'workspace.unblock.phone.scanned': "Готово, дальше",
     'workspace.unblock.phone.goOn': "Дальше",
@@ -10797,7 +10844,7 @@ const messages = {
     'workspace.unblock.phone.freeRisk': "Их открыли другие люди. Сайты и видео смотреть можно. Пароли и банк лучше без них.",
     'workspace.unblock.phone.find': "Найти серверы и показать код",
     'workspace.unblock.phone.iPage': "Наведите камеру iPhone на код и нажимайте кнопки на странице по очереди: они установят {app} и добавят серверы.",
-    'workspace.unblock.phone.iPlace': "Телефон должен быть в том же Wi‑Fi. Если камера не открывает страницу, введите в Safari {address} и код {code}.",
+    'workspace.unblock.phone.iPlace': "Телефон должен быть в том же Wi‑Fi. Если камера не открывает страницу, введите в Safari {address}. Если страница спросит код, введите {code}.",
     'workspace.unblock.phone.iWifi': "Наведите камеру iPhone на код и сделайте три шага, которые покажет страница.",
     'workspace.unblock.phone.iAddress': "Телефон должен быть в том же Wi‑Fi. Если камера не открывает страницу, введите в Safari {address}.",
     'workspace.unblock.phone.pageAlt': "Код с адресом страницы для телефона",
@@ -10805,8 +10852,8 @@ const messages = {
     'workspace.unblock.phone.w.waiting': "Ждём телефон. Закроется через {time}.",
     'workspace.unblock.phone.w.opened': "Телефон открыл страницу. Сделайте три шага на ней.",
     'workspace.unblock.phone.w.working': "Телефон работает через этот компьютер. Закроется через {time}.",
-    'workspace.unblock.phone.w.expired': "Время вышло. Если нужно, покажите новый код.",
-    'workspace.unblock.phone.w.lost': "Компьютер потерял подключение. Подключите его снова.",
+    'workspace.unblock.phone.w.expired': "Время вышло, и iPhone снова выходит в интернет напрямую. Если нужно, покажите новый код.",
+    'workspace.unblock.phone.w.lost': "Компьютер потерял подключение, и iPhone выходит в интернет напрямую. Подключите компьютер снова и покажите новый код.",
     'workspace.unblock.phone.w.closed': "Выключено.",
     'workspace.unblock.phone.feed': "Список обновляется сам, пока этот компьютер включён.",
     'workspace.unblock.phone.feedTaken': "Телефон берёт список с этого компьютера. Он обновляется сам.",
@@ -10930,6 +10977,14 @@ const messages = {
     'workspace.unblock.ways.share': "Поделиться с близким",
     'workspace.unblock.ways.shareHint': "Передайте программу даже без интернета",
     'workspace.unblock.why.here': "Ваша сеть блокирует этот сайт",
+    'workspace.unblock.ev.addressOpen': "Сайты сейчас видят ваш настоящий адрес",
+    'workspace.unblock.home.findServer': "Найти сервер",
+    'workspace.unblock.phone.iSafari': "Safari предупредит, что страница не защищена. Так и должно быть: страница находится на вашем компьютере. Откройте подробности в предупреждении и перейдите на страницу.",
+    'workspace.unblock.phone.iDirect': "Потом, или если компьютер потеряет подключение, iPhone без предупреждения перейдёт на обычный интернет, и сайты увидят ваш адрес.",
+    'workspace.unblock.phone.app.more': "Ещё",
+    'workspace.unblock.auto.r.killSwitch': "не отключит интернет при обрыве связи",
+    'workspace.unblock.auto.r.device': "не работает для всего компьютера",
+    'workspace.unblock.home.bypass': "В обход блокировки открывается: {sites}",
   }
 };
 
@@ -13594,7 +13649,7 @@ function rsEncode(data, ecLen) {
 }
 
 function encodeQrMatrix(text) {
-  const bytes = new TextEncoder().encode(text || 'https://proxy.workbench');
+  const bytes = new TextEncoder().encode(text || '');
   let spec = QR_SPECS[4];
   for (let v = 1; v <= 4; v++) {
     if (bytes.length + 2 <= QR_SPECS[v].data) { spec = QR_SPECS[v]; break; }
@@ -28155,12 +28210,12 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     localHelper: 'local_helper_needs_bypass', wifiNone: 'no_home_network', notRunning: 'not_running',
     telegramProxy: 'telegram_proxy_link telegram_proxy', nothingWorked: 'nothing_worked', otherVpn: 'other_vpn', noReserve: 'reserve_empty', entryNeeded: 'entry_needed', otherApp: 'unsupported_by_client', noProxies: 'no_free_proxies nothing_usable no_sources check_failed', proxySilent: 'proxy_silent', unclearProxy: 'ambiguous_proxy', manySites: 'too_many_sites', ownProxies: 'own_proxies_unavailable vault_locked',
     badFile: 'bundle_damaged bundle_altered file_altered altered file_changed file_unreadable folder_missing keys_damaged invalid_file ' +
-      'empty_file invalid_manifest no_chunks chunks_missing chunk_damaged different_series unverified',
+      'empty_file invalid_manifest no_chunks chunks_missing chunk_damaged different_series',
     noFile: 'no_file', nothingToShare: 'nothing_to_share', bigCodes: 'too_large_for_qr qr_too_long keys_too_large bundle_too_large file_too_large',
     nothingToReport: 'nothing_to_report',
     noResolver: 'no_working_resolver no_answers resolver_failed resolver_no_answer dns_method_unavailable not_applied',
     admin: 'admin_required administrator_required root_required port_requires_admin',
-    mirrors: 'mirrors_failed no_mirrors wrong_checksum',
+    mirrors: 'mirrors_failed no_mirrors wrong_checksum unverified',
     offline: 'offline network_unavailable no_network',
     badSite: 'invalid_host invalid_domain invalid_target', noSite: 'dns_not_found nxdomain', keyAddress: 'dns',
     systemBusy: 'session_busy',
@@ -28206,7 +28261,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     connected: 'connected started', stopped: 'stopped disconnected', switched: 'switched selected',
     failed: 'node_failed node_rejected', network: 'network_changed online woke', restarted: 'core_restarted reloaded port_changed',
     restored: 'system_proxy_restored', offline: 'offline', siteStopped: 'site_stopped_opening', fewProxies: 'proxies_running_low', searching: 'looking_for_another_way',
-    recovered: 'keys_recovered', helper: 'local_helper_needs_bypass', deviceLost: 'device_lost'
+    recovered: 'keys_recovered', helper: 'local_helper_needs_bypass', deviceLost: 'device_lost', addressOpen: 'address_open'
   }).flatMap(([key, codes]) => codes.split(' ').map(code => [code, 'ev.' + key])));
   const codeText = value => typeof value === 'string' && /^[\w.:-]{1,64}$/.test(value) ? value : '';
 
@@ -31599,7 +31654,8 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   const countryName = code => new Intl.DisplayNames([lang], {type: 'region'}).of(code);
   const countryFlag = item => String.fromCodePoint(...[...countryOf(item)].map(c => c.charCodeAt(0) + 127397));
   /** Without a list of the person the service opens about eighty names. Their number says enough. */
-  const bypassText = () => listedSites().length > 3 ? label('home.bypassMany', {count: listedSites().length}) : label('note.bypass', {sites: siteNames(listedSites())});
+  const bypassText = () => listedSites().length > 3 ? label('home.bypassMany', {count: listedSites().length}) :
+    label(addressHidden() === false ? 'home.bypass' : 'note.bypass', {sites: siteNames(listedSites())});      // The line with the shield says the rest.
 
   // Russian and Ukrainian names change their ending in "sites see ...". Abbreviations such as США do not.
   const seenName = name => !['ru', 'uk'].includes(lang) ? name : name.split(/([\s-]+)/).map(word =>
@@ -31608,7 +31664,8 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   function searchSteps() {
     const rows = list(auto().steps), trying = rows.find(row => row.state === 'trying'), chosen = rows.some(row => row.state === 'chosen');
     const ended = row => ['failed', 'skipped', 'chosen'].includes(row.state);
-    const first = !trying || trying.way === 'without_server' || (trying.way === 'own' && !auto().network && !trying.total);
+    const servers = rows.some(row => ['public', 'proxies', 'reserve'].includes(row.way) && row.state === 'failed');
+    const first = !trying || (trying.way === 'without_server' && !servers) || (trying.way === 'own' && !auto().network && !trying.total);
     const network = first && !chosen ? 'active' : 'done', serving = network === 'done' && !chosen ? 'active' : chosen ? 'done' : 'waiting';
     const counted = serving === 'active' && trying?.total > 0 ? {done: Math.min(trying.done || 0, trying.total), total: trying.total} : null;
     const items = [{id: 'network', status: network, label: label('step.network')},
@@ -31657,7 +31714,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     show('picture', 'trouble', pictured);
     el('connect').inert = pictured;
     const headline = offline && !on ? label('home.offline') : reconnecting ? label('home.reconnecting') :
-      searching ? label(title === 'download' ? 'phase.download' : 'home.moment') :
+      searching ? label('home.moment') :
       on ? label(title === 'connected' ? 'home.on' : 'phase.' + title) : problem ? label('home.trouble') : label('home.hello');
     stateText.set(headline);
     el('headline').classList.toggle('ob-long', headline.length > 20);
@@ -31702,12 +31759,13 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     el('shield').hidden = seen === null;
     el('shield').classList.toggle('ob-open', seen === false);
     el('shield-mark').setAttribute('d', seen === false ? 'M12 7.5v5m0 3.4h.01' : 'm8.4 11.8 2.6 2.6 4.8-5');
-    write(el('address-state'), seen === null ? '' : seen === false ? label('home.visible') : code ? label('home.seen', {country: seenName(countryName(code))}) : label('home.hidden'));
+    write(el('address-state'), seen === null ? '' : seen === false ? label(addressOpen() ? 'ev.addressOpen' : 'home.visible') : code ? label('home.seen', {country: seenName(countryName(code))}) : label('home.hidden'));
     write(el('country-now'), wantedCountry() ? countryName(wantedCountry()) : label('home.fastest'));
     // While connected the card above already names the country, so its tile makes room for something else.
     const swap = on && Boolean(current) && sheets.has('ai');
     el('tile-country').hidden = swap;
     el('tile-ai').hidden = !swap;
+    el('home-ai').hidden = swap || !sheets.has('ai');
     write(el('country-title'), label(on && current ? 'home.changeCountry' : 'home.country'));
 
     if (connTimer) {
@@ -32279,11 +32337,13 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   const auto = () => view?.auto || {};
   /** Do sites see another address? true, false, or null when nobody has measured it. */
   const addressHidden = () => session().address_hidden ?? auto().address_hidden ?? null;
+  // The app itself had to go over to a way that does not hide the address. Nobody has pressed anything.
+  const addressOpen = () => auto().address_open === true;
   /** Only a newer service can look for a way. A key of the person, or a list of sites from before, needs no search.
       Servers of strangers are no key: most of those from yesterday are gone, and the search begins with the last good one. */
   const findsWay = () => Boolean(view && 'auto' in view) && !enabledKeys().some(item => item.source !== 'public') && !withoutServer();
   const autoWays = {own: 'own', without_server: 'bare', public: 'public', proxies: 'proxies', reserve: 'reserve', tor: 'tor'};
-  const autoReasons = {no_nodes: 'nokeys', sites_not_open: 'sites', address_visible: 'visible', not_needed: 'needless', whitelist_only: 'closed', tor_missing: 'absent', reserve_empty: 'none',
+  const autoReasons = {no_nodes: 'nokeys', sites_not_open: 'sites', address_visible: 'visible', kill_switch_needs_server: 'killSwitch', device_needs_server: 'device', not_needed: 'needless', whitelist_only: 'closed', tor_missing: 'absent', reserve_empty: 'none',
     no_free_proxies: 'none', consent_required: 'consent', auth: 'refused', timeout: 'silent', no_working_node: 'silent', tor_failed: 'silent',
     tor_bootstrap_timeout: 'silent', public_sources_unavailable: 'silent', no_sources: 'silent', check_failed: 'silent', offline: 'silent'};
   // Kept while the question is open: the same question comes before both buttons.
@@ -32332,6 +32392,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     if (!first && !(hiding && session().phase === 'connected' && !flow && !looking)) el('find').hidden = true;
     if (consent.hidden && consent.open) consent.close();
     write(el('find-hint'), label(hiding ? 'auto.hide' : 'free.ask'));
+    write(el('hide-address'), label(addressOpen() ? 'home.findServer' : 'auto.hide'));
     el('hide-address').hidden = !(session().phase === 'connected' && addressHidden() === false && !flow && !looking && el('find').hidden);
     // One thing at a time: the question, or the result of the last search with its next step, or the first choice.
     el('better').hidden = homeReady || !first || !el('find').hidden || Boolean(auto().code);
@@ -33413,7 +33474,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     el('ios-step').hidden = el('ios-other').hidden = !iosWay;
     const {feed, wifi} = tools(), shown = iosWay === 'wifi' ? wifi : iosWay === 'free' ? feed : null;
     el('ios-stop').hidden = !shown?.running;
-    write(el('ios-state'), iosWay === 'wifi' && wifi ? label('phone.w.' + (['waiting', 'opened', 'working', 'expired', 'lost'].includes(wifi.state) ? wifi.state : 'closed'), {time: span(Math.max(60, wifi.seconds || 60))}) :
+    write(el('ios-state'), iosWay === 'wifi' && wifi ? label('phone.w.' + (['waiting', 'opened', 'working', 'expired', 'lost'].includes(wifi.state) ? wifi.state : 'closed'), {time: span(Math.max(60, wifi.seconds || 60))}) + (wifi.running ? ' ' + label('phone.iDirect') : '') :
       iosWay === 'free' && feed?.running ? label(feed.asked ? 'phone.feedTaken' : 'phone.feed') : '');
     write(el('ios-find'), downloadSize() ? label('phone.find') + ' · ' + label('plusDownload', {size: downloadSize()}) : label('phone.find'));
     el('ios-find').disabled = working.has('phone');
@@ -33437,7 +33498,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       const none = !ids.length && !reserve;
       el('android-code').hidden = el('android-secret').hidden = none;
       el('android-turn').hidden = true;
-      write(el('android-how'), none ? label('phone.a2None') : label('phone.a2Hint', {add: quoted(label('phone.app.add')), scan: quoted(label('phone.app.scan'))}));
+      write(el('android-how'), none ? label('phone.a2None') : label('phone.a2Hint', {more: quoted(label('phone.app.more')), own: quoted(label('own.title')), friend: quoted(label('own.friend'))}));
       write(el('android-done'), label(none ? 'phone.goOn' : 'phone.scanned'));
       if (none) return;
       const reply = await act('share', {ids, client: app.id, ...(reserve && {reserve: true})}), codes = list(reply.codes).length ? list(reply.codes) : [reply.qr_svg];
@@ -33505,7 +33566,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       el('ios-code').hidden = false;
       el('ios-ask').hidden = true;
       write(el('ios-how'), label('phone.iPage', {app: quoted(page.name || app.name)}));
-      write(el('ios-place'), label('phone.iPlace', {address: page.address, code: page.code}));
+      write(el('ios-place'), [label('phone.iSafari'), label('phone.iPlace', {address: page.address, code: page.code})].join(' '));
       await refresh();
     });
   }
@@ -34677,6 +34738,14 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('own-open', () => openSection('receive', 'receive-file'));
   click('country-fastest', () => chooseCountry('', false));
   el('country-find').addEventListener('input', renderCountries);
+  // The browser keeps Escape for a search field. With words in it Escape clears them, without words it closes the panel.
+  el('country-find').addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || event.isComposing) return;
+    event.preventDefault();
+    if (!event.target.value) return closePanel();
+    event.target.value = '';
+    renderCountries();
+  });
   click('ai-run', connectAi);
   click('ai-check', () => work('ai', async () => { aiResult = await task('sites.check', {sites: [...aiChosen]}); }).then(renderAi));
   click('ios-find', iosFree);

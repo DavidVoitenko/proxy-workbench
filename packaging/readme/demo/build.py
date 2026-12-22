@@ -38,6 +38,7 @@ NOTE = {
     'ja': 'これはデモです。実際の接続はなく、データは架空のものです。',
     'zh': '这是演示：没有真实连接，数据均为虚构。',
 }
+RELEASES = 'https://github.com/DavidVoitenko/proxy-workbench/releases/latest'
 ENTRY = re.compile(r"""^\s+(['"])([\w.-]+)\1:\s""")
 #: The first layer of a style wins with !important, so this one stands before the style of the app.
 FIRST = '''@layer demo {
@@ -78,7 +79,7 @@ def collect(app):
     sys.path.insert(0, str(app))
     from proxy_workbench import gui, gui_http
     from proxy_workbench.branding import PRODUCT_VERSION
-    from proxy_workbench.unblock import service_actions
+    from proxy_workbench.unblock import service_actions, share
     from proxy_workbench.workspace_yaml import loads_yaml
 
     ui = app / 'proxy_workbench' / 'ui'
@@ -99,6 +100,7 @@ def collect(app):
     names = {path.stem: loads_yaml(path.read_bytes())['nav']['download'] for path in (ROOT / 'docs/_data/site').glob('*.yml')}
     data = {
         'note': NOTE, 'download': {code.split('-')[0]: name for code, name in sorted(names.items())}, 'places': PLACES,
+        'releases': RELEASES, 'codes': {'app': share.qr_svg(RELEASES), 'example': share.qr_svg('https://example.org/')},
         'settings': gui.defaults(), 'ai': service_actions.ai_services(None),
         'catalog': {'revision': 0, 'published_at': None, 'total': 0, 'sets': [], 'access_groups': [], 'facets': {}, 'supports': {}, 'sources': []},
     }
