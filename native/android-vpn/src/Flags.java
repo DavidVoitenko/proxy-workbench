@@ -58,8 +58,13 @@ final class Flags extends View {
     private final Path path = new Path();
     private final Shader light = new RadialGradient(42,35,65,new int[]{0x1CFFFFFF,0x00FFFFFF,0x31000000},null,Shader.TileMode.CLAMP);
 
+    private static boolean known(String code) { return code!=null && code.length()==2 && (BANDS.containsKey(code) || SPECIAL.contains(" "+code+" ")); }
+
+    /** Without a place of its own, for a picture. Null where the app has no drawing. */
+    static View view(Ui ui,String code) { return known(code) ? new Flags(ui,code) : null; }
+
     static void add(LinearLayout row,Ui ui,String code,int dp) {
-        if (code==null || code.length()!=2 || !(BANDS.containsKey(code) || SPECIAL.contains(" "+code+" "))) {
+        if (!known(code)) {
             ui.tile(row,"globe",dp,false);
             return;
         }
