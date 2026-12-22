@@ -635,12 +635,7 @@ def main(argv=None):
         return _cli_failure(exc, 'source check' if source_check else args.command)
 
 
-def _dispatch(p, args, resources=None):
-    if args.command == 'doctor':
-        from . import doctor
-        if args.items:
-            p.reject(tr('Уберите позиционные аргументы doctor.', 'doctor takes no positional arguments.'))
-        return doctor.run(data=args.data, port=args.port or 0, as_json=args.json)
+def _validate_command_options(p, args):
     if getattr(args, 'check_bundle', None) is not None and args.command not in ('test', 'scan', 'run'):
         p.reject(tr('--check-bundle доступен в test, scan и run.', '--check-bundle requires test, scan or run.'))
     if getattr(args, 'source_bundle', None) is not None and (args.command not in ('collect', 'run') or args.no_sources):
@@ -683,6 +678,40 @@ def _dispatch(p, args, resources=None):
         if args.speedtest_bytes < probes.SPEED_LIMITS.min_bytes:
             p.reject(tr(f'--speedtest-bytes должен быть не меньше {probes.SPEED_LIMITS.min_bytes}',
                        f'--speedtest-bytes must be at least {probes.SPEED_LIMITS.min_bytes}'))
+
+
+def _dispatch_before_workspace_lock(args, countries):
+    """Run commands that need no workspace lock; a handled result may be None."""
+    if args.command == 'test':
+        return True, test_proxies(args)
+    os.umask(0o077)
+    if args.command == 'schedule' and args.items[:1] == ['preview']:
+        # A proposed schedule never opens or locks the workspace.
+        return True, management_command(args)
+    if args.command == 'backup' and args.last_good:
+        # Reads only standalone backup pairs, including from read-only media.
+        # No live database, denylist or workspace lock. Recovery checks the
+        # selection again and publishes exclusively outside the workspace.
+        return True, management_command(args)
+    args.data.mkdir(parents=True, exist_ok=True)
+    if args.command == 'serve':
+        return True, serve(args)
+    if args.command == 'gateway':
+        return True, run_gateway(args, countries)
+    if args.command == 'get':
+        return True, print_proxies(args, countries)
+    if args.command == 'bench':
+        return True, bench_chain(args)
+    return False, None
+
+
+def _dispatch(p, args, resources=None):
+    if args.command == 'doctor':
+        from . import doctor
+        if args.items:
+            p.reject(tr('Уберите позиционные аргументы doctor.', 'doctor takes no positional arguments.'))
+        return doctor.run(data=args.data, port=args.port or 0, as_json=args.json)
+    _validate_command_options(p, args)
     try:
         countries = geoip.parse_countries(args.country)
         country_exclude = geoip.parse_countries(getattr(args, 'country_exclude', '') or '')
@@ -693,26 +722,9 @@ def _dispatch(p, args, resources=None):
     country_unknown = getattr(args, 'country_unknown', 'exclude') or 'exclude'
     export_now = cli_export.prepare_export(p, args, countries=countries, country_exclude=country_exclude,
                                            country_basis=country_basis, country_unknown=country_unknown)
-    if args.command == 'test':
-        return test_proxies(args)
-    os.umask(0o077)
-    if args.command == 'schedule' and args.items[:1] == ['preview']:
-        # A proposed schedule never opens or locks the workspace.
-        return management_command(args)
-    if args.command == 'backup' and args.last_good:
-        # Reads only standalone backup pairs, including from read-only media.
-        # No live database, denylist or workspace lock. Recovery checks the
-        # selection again and publishes exclusively outside the workspace.
-        return management_command(args)
-    args.data.mkdir(parents=True, exist_ok=True)
-    if args.command == 'serve':
-        return serve(args)
-    if args.command == 'gateway':
-        return run_gateway(args, countries)
-    if args.command == 'get':
-        return print_proxies(args, countries)
-    if args.command == 'bench':
-        return bench_chain(args)
+    handled, result = _dispatch_before_workspace_lock(args, countries)
+    if handled:
+        return result
     denylist = load_local_denylist(args.data, args.denylist_file)
     collect_denylist = Denylist.empty() if args.local_denylist is False else denylist
     # Exclusive OS lock is released even after a crash; read-only exports also lock.
