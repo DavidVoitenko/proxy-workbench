@@ -9,7 +9,8 @@ from unittest.mock import patch
 
 import httpx
 
-from proxy_workbench import file_vault, personal_check, version_notice
+# personal_schedule is imported here and not at the first use: its default clock would keep the patched time for all later tests.
+from proxy_workbench import file_vault, personal_check, personal_schedule, version_notice  # noqa: F401
 from tests.offline_guard import offline_network
 from tests.web_support import ServerFixture
 
