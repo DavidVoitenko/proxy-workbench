@@ -203,6 +203,8 @@ class Steps:
         self._prepare(['public'])
         budget = self._budget('public')
         lists, ready = self._ready.get('public'), bool(self._usable(True, only='public'))
+        if self._anew and lists is not None:
+            ready = False                       # Those of one country alone cannot show which is the fastest of all.
         if not ready and lists is not None:
             # Under limits the reserve has just tried them.
             ready = not lists.done() if await self._first(lists) else not self._limits and await self._packed()
@@ -242,8 +244,15 @@ class Steps:
         service, store, country = self._service, self._service.store, self._settings['country']
         stay = await blocking(service_countries.kept, service)
 
+        def listed():
+            # From here on the saved servers are mostly those of this country, or of all again.
+            with suppress(UnblockError):
+                service.private.set(listed=country or None)
+
         async def early(nodes):
             await blocking(store.save_public, nodes, replace=False)
+            if country:
+                listed()
             self._early.set()
 
         async def there():
@@ -259,6 +268,7 @@ class Steps:
                                                    exclude=away, early=early)
                 nodes, complete = found.nodes, found.complete
             await blocking(store.save_public, [*stay, *nodes], replace=complete)
+            listed()
         finally:
             self._early.clear()
 

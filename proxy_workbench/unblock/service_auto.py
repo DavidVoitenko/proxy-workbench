@@ -111,6 +111,7 @@ class Auto(Steps):
         self._peek, self._asked = 0.0, (0, 0, 0.0)  # The next look whether they have ended; signs of a new beginning.
         self.looked = None                      # What the last search has seen of a chosen country.
         self._before = None                     # The connection that stays until another country is proven.
+        self._anew = False                      # The fastest one is wanted, and the saved servers are those of one country.
         self._early = asyncio.Event()           # The servers of the first lists are saved, others are on their way.
         self._cause = self._vain = None         # Why nothing opened at all. After a press in vain: where it was.
         self._until = None                      # The end of the half hour in which another network is worth a search.
@@ -174,6 +175,7 @@ class Auto(Steps):
                     await _surely(self._keep_country(before.settings.get('country', '')))
                 raise asyncio.CancelledError
             self._before = before
+            self._anew = not base['country'] and bool(service.private.get('listed'))
             if saved:                           # The search before this one has just put its own choice back.
                 await self._keep_country(base['country'])
             self._base, self._settings, self._consent = base, _tuned(base), base['allow_public']
@@ -195,7 +197,7 @@ class Auto(Steps):
                     await _surely(connection.stop())
                 raise
             finally:
-                self._before, service.lists.skip = None, frozenset()
+                self._before, self._anew, service.lists.skip = None, False, frozenset()
             if code := self.code:
                 reason = connection.reason
                 if before is not None:
@@ -700,6 +702,8 @@ class Auto(Steps):
         nodes.sort(key=lambda node: (node.key[:16] not in stars, node.key[:16] != last))
         head = [node for node in nodes if node.key[:16] == last or node.key[:16] in stars
                 or (checks.get(node.key) or {}).get('ok')][:12]
+        if self._anew and only == 'public':
+            head = []                           # They have worked, and in one country only. All have the same chance now.
         options, end = service.connection.options(settings), time.monotonic() + budget
         first = service.connection.session is None
 

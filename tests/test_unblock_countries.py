@@ -323,6 +323,17 @@ class AnotherCountryTests(auto.Case):
         self.start(allow_public=True, country='')
         self.assertIsNone(self.service.private.get('selected'))
 
+    def test_after_a_country_the_fastest_one_is_looked_for_among_all(self):
+        self.assertEqual(self.service.private.get('listed'), 'NL')
+        self.lists.append(auto.stranger('🇫🇮 Fast', 448))
+        self.opens.add('🇫🇮 Fast')
+        self.asked.clear()
+        self.assertEqual(self.start(allow_public=True, country='')['result'], dict(way='public'))
+        looked = [item for item in self.asked if type(item) is list]
+        self.assertTrue(looked and all('🇫🇮 Fast' in item for item in looked), looked)
+        self.assertIsNone(self.service.private.get('listed'))
+        self.assertFalse(self.service.auto._anew, 'the next ordinary press begins with what worked here last, as before')
+
     def test_a_proven_server_takes_over(self):
         self.opens.add('🇫🇮 Far')
         self.assertEqual(self.start(allow_public=True, country='FI')['result'], dict(way='public'))
