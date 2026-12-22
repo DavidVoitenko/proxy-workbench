@@ -364,7 +364,9 @@ final class Known {
         if (loading || test != null) return;
         loading = true;
         Context context = app.getApplicationContext();
-        Look.Download task = download = new Look.Download(context, app.state(), 40_000, null);
+        OpenNodes state = app.state();
+        Look.Download task = download = new Look.Download(context, state, 40_000, null);
+        if (TunnelService.openSession() && TunnelService.health.state == Health.State.CONNECTED && state.index() >= 0) task.through(state.nodes.get(state.index()), state.hide);
         new Thread(() -> {
             boolean old = old(context);
             MAIN.post(() -> {

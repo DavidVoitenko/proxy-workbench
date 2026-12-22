@@ -33,7 +33,6 @@
     <string name="face_route_blocked">Only blocked sites use the server.</string>
     <string name="face_unknown">Exit address not verified</string>
     <string name="face_try">Servers: %1$s</string>
-    <string name="face_checked">Checked</string>
     <string name="face_unchecked">Not checked yet</string>
     <string name="face_unchecked_hint">Tap a country, and the app looks for a working server there.</string>
     <string name="face_none_there">%1$s: no servers right now</string>

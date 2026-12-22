@@ -33,7 +33,6 @@
     <string name="face_route_blocked">Только заблокированные сайты идут через сервер.</string>
     <string name="face_unknown">Адрес выхода не подтверждён</string>
     <string name="face_try">Серверов: %1$s</string>
-    <string name="face_checked">Проверены</string>
     <string name="face_unchecked">Ещё не проверены</string>
     <string name="face_unchecked_hint">Нажмите на страну, и приложение поищет там рабочий сервер.</string>
     <string name="face_none_there">%1$s: сейчас серверов нет</string>
