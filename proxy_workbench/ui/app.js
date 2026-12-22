@@ -22136,7 +22136,7 @@ function rsEncode(data, ecLen) {
 }
 
 function encodeQrMatrix(text) {
-  const bytes = new TextEncoder().encode(text || 'https://proxy.workbench');
+  const bytes = new TextEncoder().encode(text || '');
   let spec = QR_SPECS[4];
   for (let v = 1; v <= 4; v++) {
     if (bytes.length + 2 <= QR_SPECS[v].data) { spec = QR_SPECS[v]; break; }
