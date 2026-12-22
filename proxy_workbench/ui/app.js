@@ -9497,6 +9497,16 @@ const messages = {
     'shell.gatewayAddress': "Address for apps and browsers",
     'shell.gatewayIsOn': "On",
     'shell.gatewayIsOff': "Off",
+    'shell.moreDetails': "More details",
+    'shell.lineSpeed': "Speed",
+    'shell.lineHides': "Hides your address",
+    'shell.hidesYes': "yes",
+    'shell.hidesPartly': "partly",
+    'shell.hidesNo': "no",
+    'shell.notChecked': "not checked",
+    'shell.lineWorks': "Works for",
+    'shell.lineLast': "Last check",
+    'shell.exitSees': "Sites see: {country}",
     'shell.sourcesHint': "Free addresses that other people share",
     'shell.speedFast': "fast",
     'shell.speedNormal': "normal",
@@ -19007,6 +19017,16 @@ const messages = {
     'shell.gatewayAddress': "Адрес для программ и браузеров",
     'shell.gatewayIsOn': "Включён",
     'shell.gatewayIsOff': "Выключен",
+    'shell.moreDetails': "Подробнее",
+    'shell.lineSpeed': "Скорость",
+    'shell.lineHides': "Скрывает ваш адрес",
+    'shell.hidesYes': "да",
+    'shell.hidesPartly': "частично",
+    'shell.hidesNo': "нет",
+    'shell.notChecked': "не проверено",
+    'shell.lineWorks': "Работает для",
+    'shell.lineLast': "Последняя проверка",
+    'shell.exitSees': "Сайты видят: {country}",
     'shell.sourcesHint': "Бесплатные адреса, которыми делятся другие люди",
     'shell.speedFast': "быстро",
     'shell.speedNormal': "нормально",
@@ -26762,6 +26782,7 @@ async function details(summary, focusNote = false, context = null) {
     detailRow = row;
     renderDetails(row);
     openMarkEditor(row);
+    if (focusNote || Number.isInteger(context.service)) $('shell-detail-more').open = true;
     if (Number.isInteger(context.service)) {
       const field = $('attempt-service');
       (field.disabled ? $('attempt-view') : field).focus({preventScroll:true});
@@ -33320,6 +33341,8 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       address.removeAttribute('aria-label');
       goal.dispatchEvent(new Event('change'));
       for (const fold of document.querySelectorAll('.shell-fold')) fold.open = false;
+      detailFold.open = true;
+      $('shell-detail').hidden = true;
       document.documentElement.dataset.pwSheetOpen = '';
       return;
     }
@@ -33779,29 +33802,78 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     rowCopyTimers.set(btn, id);
   }
 
-  // The side panel starts with what everybody looks for: the country, the speed and Copy.
-  function detailHead(row, flag, country, speed, latency, full) {
-    const dialog = $('details-dialog');
-    let head = $('shell-detail');
-    if (!head) {
-      head = document.createElement('div');
-      head.id = 'shell-detail';
-      dialog.querySelector('.dialog-heading').after(head);
-      dialog.addEventListener('close', () => { head.hidden = true; });
+  // The side panel starts with what everybody looks for: the country, the speed, Copy and four
+  // plain lines. The measurements stay unchanged below, folded in the simple view.
+  const detailFold = $('shell-detail-more');
+  const countryNames = () => typeof Intl.DisplayNames === 'function' && new Intl.DisplayNames(lang, {type: 'region'});
+  function countryText(code) {
+    return /^[A-Z]{2}$/.test(code) ? (countryNames() ? countryNames().of(code) : getCountryName(code)) : '';
+  }
+  function flagMarkup(code) {
+    const flag = getCountryFlag(code);
+    return flag === '🌐' ? pwIcon('globe', 18) : flag;
+  }
+
+  function detailLines(row) {
+    const speed = row.speed && Number.isFinite(row.speed.mbps) && (!row.speed.state || row.speed.state === 'ok') && row.speed.partial !== true
+      ? new Intl.NumberFormat(lang, {maximumFractionDigits: row.speed.mbps < 10 ? 1 : 0}).format(row.speed.mbps) + ' ' + t('col.mbps')
+      : t('shell.notChecked');
+    const hides = {elite: 'hidesYes', anonymous: 'hidesPartly', transparent: 'hidesNo'}[row.anonymity?.level] || 'notChecked';
+    let sites = '…';
+    const targets = row.detailContext?.targets;
+    if (targets) {
+      const passed = new Set((Array.isArray(row.samples) ? row.samples : []).filter(item => item?.ok === true).map(item => item.target));
+      sites = targets.filter((_, index) => passed.has(index)).map(target => target.name || target.url).filter(Boolean).join(', ') || '—';
     }
+    const age = Number.isFinite(row.checked_at) ? Date.now() / 1000 - row.checked_at : row.age_seconds;
+    let last = t('shell.notChecked');
+    if (Number.isFinite(age)) {
+      const [unit, scale] = age >= 86400 ? ['day', 86400] : age >= 3600 ? ['hour', 3600] : ['minute', 60];
+      last = new Intl.RelativeTimeFormat(lang, {numeric: 'auto'}).format(-Math.max(age >= 60 ? 1 : 0, Math.floor(age / scale)), age < 60 ? 'second' : unit);
+    }
+    return [['lineSpeed', speed, ''], ['lineHides', t('shell.' + hides), hides], ['lineWorks', sites, ''], ['lineLast', last, '']];
+  }
+
+  function drawDetail(row) {
+    const head = $('shell-detail');
+    const own = String(row.country || '').toUpperCase(), exit = String(row.exit_country || '').toUpperCase();
+    const code = countryText(own) ? own : exit;
+    const country = countryText(code) || t('regions.unlocated');
+    const differs = countryText(own) && countryText(exit) && own !== exit;
+    const speed = speedMeta(row.latency_ms);
+    const latency = Number.isFinite(row.latency_ms) ? ms(Math.round(row.latency_ms)) : '';
     head.hidden = false;
-    head.innerHTML = `<span class="shell-flag pw-proxy-flag" aria-hidden="true"><i>${flag}</i></span>` +
+    head.innerHTML = '<div class="shell-detail-top">' +
+      `<span class="shell-flag pw-proxy-flag" aria-hidden="true"><i>${flagMarkup(code)}</i></span>` +
       `<span class="shell-detail-copy"><strong>${esc(country)}</strong>` +
-      `<small>${esc([speed.word, latency].filter(Boolean).join(' · '))}</small></span>` +
-      `<button type="button" class="pw-btn pw-btn-primary pw-copy-btn"><span class="pw-copy-icons" aria-hidden="true">${pwIcon('copy', 20)}${pwIcon('check', 20)}</span><span>${esc(t('shell.copyProxy'))}</span></button>`;
-    const button = head.querySelector('button');
+      `<small>${esc([speed.word, latency].filter(Boolean).join(' · '))}</small>` +
+      (differs ? `<small>${esc(t('shell.exitSees', {country: countryText(exit)}))}</small>` : '') + '</span>' +
+      `<button type="button" class="pw-btn pw-btn-primary pw-copy-btn" id="shell-detail-copy"><span class="pw-copy-icons" aria-hidden="true">${pwIcon('copy', 20)}${pwIcon('check', 20)}</span><span>${esc(t('shell.copyProxy'))}</span></button></div>` +
+      '<dl class="shell-detail-lines">' + detailLines(row).map(([key, value, mark]) =>
+        `<div><dt>${esc(t('shell.' + key))}</dt><dd data-mark="${mark}">${esc(value)}</dd></div>`).join('') + '</dl>';
+    const button = $('shell-detail-copy');
     button.onclick = async () => {
       try {
-        await navigator.clipboard.writeText(full);
+        await navigator.clipboard.writeText(row.proxy.includes('://') ? row.proxy : `${row.protocol || 'http'}://${row.proxy}`);
         showCopyFeedback(button);
       } catch { toast(t('toast.copyFailed'), true); }
     };
   }
+
+  // The body is filled in two steps: a spinner, then the full measurement or the reason why it is missing.
+  function detailChanged() {
+    if (activeMode === 'advanced' || !activeMode) return;
+    const body = $('details-body'), waiting = Boolean(body.querySelector('.details-loading'));
+    const name = $('details-title').textContent;
+    const row = !waiting && detailRow || resultData?.rows?.find(item => item.proxy === name);
+    if (waiting) detailFold.open = false;
+    else if (body.querySelector('#detail-retry')) detailFold.open = true;
+    if (row) drawDetail(row);
+    else $('shell-detail').hidden = true;
+  }
+  new MutationObserver(records => {
+    if (records.some(record => record.target.id === 'details-body')) detailChanged();
+  }).observe($('details-body'), {childList: true});
 
   let displayedOffset = 0;
   function results() {
@@ -33865,7 +33937,6 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     const copySvg = typeof pwIcon === 'function' ? pwIcon('copy', 17) : '';
     const checkSvg = typeof pwIcon === 'function' ? pwIcon('check', 17) : '';
 
-    const names = typeof Intl.DisplayNames === 'function' && new Intl.DisplayNames(lang, {type: 'region'});
     list.replaceChildren(...rows.map((row, idx) => {
       const item = document.createElement('div');
       item.className = 'shell-proxy';
@@ -33878,10 +33949,8 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       const latency = valid ? ms(Math.round(row.latency_ms)) : '—';
       const speed = speedMeta(row.latency_ms);
       const country = String(row.country || row.exit_country || '').toUpperCase();
-      const countryLabel = /^[A-Z]{2}$/.test(country)
-        ? (names ? names.of(country) : getCountryName(country)) : t('regions.unlocated');
-      const rawFlag = getCountryFlag(country);
-      const flagHtml = rawFlag === '🌐' && typeof pwIcon === 'function' ? pwIcon('globe', 18) : rawFlag;
+      const countryLabel = countryText(country) || t('regions.unlocated');
+      const flagHtml = flagMarkup(country);
 
       const mainBtn = document.createElement('button');
       mainBtn.type = 'button';
@@ -33899,7 +33968,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
         `<span class="shell-country">${esc(countryLabel)}</span>`;
       // The page's own policy refuses style attributes in markup, so the length is set here.
       mainBtn.querySelector('.pw-proxy-bar').style.transform = `scaleX(${speed.ratio.toFixed(3)})`;
-      mainBtn.onclick = () => { detailHead(row, flagHtml, countryLabel, speed, latency, fullAddr); details(row); };
+      mainBtn.onclick = () => details(row);
 
       const copyBtn = document.createElement('button');
       copyBtn.type = 'button';

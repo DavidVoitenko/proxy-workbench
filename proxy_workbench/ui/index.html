@@ -4782,6 +4782,9 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       <h2 id="details-title">Attempt results</h2>
       <button class="button light" id="close-details" aria-label="Close" data-i18n-aria-label="common.close"><svg class="pw-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
+    <div id="shell-detail" hidden></div>
+    <details class="shell-fold" id="shell-detail-more" open>
+    <summary><span data-i18n="shell.moreDetails">More details</span></summary>
     <details class="advanced-accordion" id="detail-editor" hidden>
       <summary><span data-i18n="edit.title">Personal marks</span> <span id="edit-summary" class="hint"></span></summary>
       <div class="accordion-content">
@@ -4817,6 +4820,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       </div>
     </details>
     <div id="details-body" aria-live="polite"></div>
+    </details>
   </dialog>
   <dialog id="recent-errors-dialog" aria-labelledby="recent-errors-title">
     <h2 id="recent-errors-title" data-i18n="workspace.helpErrors.title">Error details</h2>
