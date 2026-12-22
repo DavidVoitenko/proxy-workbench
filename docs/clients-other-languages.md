@@ -72,6 +72,55 @@ try {
 
 Expected output: `200 OK`.
 
+## Go
+
+Uses only the Go standard library (`net/http`, `net/url`, `os`, `time`). Save as `main.go` and run `go run main.go`.
+
+```go
+package main
+
+import (
+	"fmt"
+	"net/http"
+	"net/url"
+	"os"
+	"time"
+)
+
+func main() {
+	port := os.Getenv("PROXY_WORKBENCH_GATEWAY_PORT")
+	if port == "" {
+		port = "8899"
+	}
+
+	proxyURL := &url.URL{
+		Scheme: "http",
+		Host:   "127.0.0.1:" + port,
+	}
+	if token := os.Getenv("PROXY_WORKBENCH_GATEWAY_TOKEN"); token != "" {
+		proxyURL.User = url.UserPassword("workbench", token)
+	}
+
+	client := &http.Client{
+		Timeout: 15 * time.Second,
+		Transport: &http.Transport{
+			Proxy: http.ProxyURL(proxyURL),
+		},
+	}
+
+	resp, err := client.Get("https://example.org/")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	defer resp.Body.Close()
+
+	fmt.Println(resp.Status)
+}
+```
+
+Expected output: `200 OK`.
+
 ## If it fails
 
 - **Connection refused:** start the gateway (`./run.sh gateway`, or **Gateway** in the desktop app) and confirm that it listens on `127.0.0.1:8899` or on your `PROXY_WORKBENCH_GATEWAY_PORT`.
