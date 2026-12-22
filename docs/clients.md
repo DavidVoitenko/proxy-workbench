@@ -214,3 +214,6 @@ private gateway buttons passed. All five examples ran as copied from the interfa
 Example 4 used Chromium 160.0.8195.19 (Playwright build 1259). A separate
 run used the optional Chrome variant. The tests used local non-forwarding
 fixtures. They did not exercise public websites or paid accounts.
+
+For an async Python example with aiohttp, see [Clients in other languages](clients-other-languages.md).
+
