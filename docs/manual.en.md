@@ -44,6 +44,8 @@ proxy-workbench
 
 If the executable is missing after installation, run `pipx ensurepath`, then open a new terminal. In an existing source checkout use `Start.bat`, `Start.command` or `./run.sh`.
 
+**A new computer, or no longer needed?** One sealed file takes your servers, subscriptions and settings along. Another page puts the computer back as it was, with a tick after each checked step. [Move to another computer or remove the app](uninstall.md).
+
 **Updates install themselves.** The installed app asks GitHub for a new version once a day, downloads and checks it, and installs it when you quit. **Update now** under **How it works → Updates** does it at once, and your connection comes back. On a Mac you drag the new app to **Applications** yourself. With pip or pipx you see the command. [How updates work and how to turn them off](auto-update.md).
 
 <details markdown="1">

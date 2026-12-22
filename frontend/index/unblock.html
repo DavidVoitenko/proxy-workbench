@@ -199,6 +199,19 @@
             </button>
           </div>
         </div>
+        <div class="ob-ways-group">
+          <h3 data-i18n="workspace.unblock.ways.g.here">This computer</h3>
+          <div class="ob-tiles ob-ways-list">
+            <button type="button" data-ob-open="move">
+              <span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="13" height="10" rx="1.6"/><path d="M5.5 18h6M17 9h5m-2.4-2.6L22.2 9l-2.6 2.6"/></svg></span>
+              <span data-i18n="workspace.unblock.move.title">Move to another computer</span>
+            </button>
+            <button type="button" data-ob-open="undo">
+              <span class="ob-chip ob-rose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M9.5 6.5V4h5v2.5M6.5 6.5 7.6 21h8.8l1.1-14.5M10.3 10.5v6.5m3.4-6.5v6.5"/></svg></span>
+              <span data-i18n="workspace.unblock.undo.title">Remove everything from this computer</span>
+            </button>
+          </div>
+        </div>
         <details class="ob-ways-group" id="ob-experts">
           <summary><h3 data-i18n="workspace.unblock.ways.g.more">For experienced people</h3></summary>
           <div class="ob-tiles ob-ways-list">
@@ -282,6 +295,38 @@
         <div id="ob-ai-message" role="status"></div>
         <ul id="ob-ai-result" class="ob-tried" role="status"></ul>
         <div id="ob-ai-notes"></div>
+      </details>
+
+      <details class="card ob-group" id="ob-move" hidden>
+        <summary><span><b data-i18n="workspace.unblock.move.title">Move to another computer</b></span></summary>
+        <p class="ob-lead" data-i18n="workspace.unblock.move.lead">One file with a password. Your new computer will be set up like this one.</p>
+        <div class="ob-goes">
+          <section aria-labelledby="ob-move-goes-title"><h3 id="ob-move-goes-title" data-i18n="workspace.unblock.move.goes">Goes into the file</h3><ul id="ob-move-goes"></ul></section>
+          <section aria-labelledby="ob-move-stays-title"><h3 id="ob-move-stays-title" data-i18n="workspace.unblock.move.stays">Stays here</h3><ul id="ob-move-stays"></ul></section>
+        </div>
+        <button type="button" class="ob-go" id="ob-move-run" data-i18n="workspace.unblock.move.run">Make the file</button>
+        <div id="ob-move-message" role="status"></div>
+        <div id="ob-move-result" class="ob-review" hidden></div>
+        <button type="button" class="ob-quiet" id="ob-move-open" data-i18n="workspace.unblock.move.open">Open a file from the old computer</button>
+      </details>
+
+      <details class="card ob-group" id="ob-undo" hidden>
+        <summary><span><b data-i18n="workspace.unblock.undo.title">Remove everything from this computer</b></span></summary>
+        <p class="ob-lead" data-i18n="workspace.unblock.undo.lead">First the settings of the computer go back to how they were. Your servers and passwords stay for now.</p>
+        <ol class="ob-back" id="ob-undo-steps"></ol>
+        <p class="ob-soft" id="ob-undo-end" role="status"></p>
+        <button type="button" class="ob-go" id="ob-undo-run" data-i18n="workspace.unblock.undo.run">Put everything back</button>
+        <div id="ob-undo-message" role="status"></div>
+        <section class="ob-review" id="ob-undo-data" aria-labelledby="ob-undo-data-title" hidden>
+          <h3 id="ob-undo-data-title" data-i18n="workspace.unblock.undo.data">Delete my servers, passwords and results too?</h3>
+          <p id="ob-undo-facts"></p>
+          <div class="ob-risk" id="ob-undo-risk" data-i18n="workspace.unblock.undo.risk">They cannot be brought back. Files that the app made go too: copy the ones you need to another folder.</div>
+          <button type="button" class="button light" data-ob-open="move" data-i18n="workspace.unblock.move.title">Move to another computer</button>
+          <details><summary data-i18n="workspace.unblock.undo.list">What exactly goes</summary><ul id="ob-undo-list"></ul></details>
+          <label class="check-label"><input type="checkbox" id="ob-undo-agree" autocomplete="off" aria-describedby="ob-undo-risk"><span data-i18n="workspace.unblock.undo.agree">I understand that nothing can be brought back</span></label>
+          <button type="button" class="button danger" id="ob-undo-erase" disabled data-i18n="workspace.unblock.undo.erase">Delete everything and close the app</button>
+        </section>
+        <div id="ob-undo-app"></div>
       </details>
 
       <details class="card ob-group" id="ob-why">
@@ -786,6 +831,7 @@
             <div class="ob-fields three">
               <label><span data-i18n="workspace.unblock.help.limit">Traffic per day, MB</span><input id="ob-help-limit" type="number" required min="50" max="1000000" value="2000" autocomplete="off"></label>
               <label><span data-i18n="workspace.unblock.help.days">For how many days</span><input id="ob-help-days" type="number" required min="1" max="365" value="30" autocomplete="off"></label>
+              <div class="ob-days" role="group" aria-describedby="ob-help-ends"><button type="button" class="button light compact" data-ob-days="1" data-i18n="workspace.unblock.help.day1">1 day</button><button type="button" class="button light compact" data-ob-days="7" data-i18n="workspace.unblock.help.day7">7 days</button><button type="button" class="button light compact" data-ob-days="30" data-i18n="workspace.unblock.help.day30">30 days</button><small id="ob-help-ends" data-i18n="workspace.unblock.help.ends">After that the access ends by itself.</small></div>
               <label><span data-i18n="workspace.unblock.help.guests">Number of people</span><input id="ob-help-guests" type="number" required min="1" max="20" value="1" autocomplete="off"></label>
             </div>
             <div class="ob-actions"><button type="submit" class="button light" id="ob-help-preview" data-i18n="workspace.unblock.preview">See what will change</button></div>
@@ -811,6 +857,11 @@
           <p class="hint" data-i18n="workspace.unblock.handoff.hint">For somebody who cannot open the download page. Give a file, share it over Wi-Fi or show codes from the screen.</p>
           <form id="ob-handoff-form" autocomplete="off">
             <label><span data-i18n="workspace.unblock.handoff.keys">Which keys to give</span><select id="ob-handoff-key"></select></label>
+            <div class="ob-risk" id="ob-handoff-stays" hidden>
+              <p data-i18n="workspace.unblock.handoff.stays">The server stays with that person until you change the password on the server itself. It cannot be taken back from here.</p>
+              <p data-i18n="workspace.unblock.handoff.day">Only for a day? Share your internet instead: that access ends by itself.</p>
+              <div class="ob-actions"><button type="button" class="button light compact" data-ob-open="help" data-i18n="workspace.unblock.handoff.dayRun">Share for a time</button></div>
+            </div>
             <fieldset class="ob-choices" id="ob-handoff-apps">
               <legend data-i18n="workspace.unblock.handoff.apps">Add the app for</legend>
               <label><input type="checkbox" value="proxy-workbench-{v}-windows-x64-setup.exe" data-component="windows-amd64"><span>Windows</span></label>

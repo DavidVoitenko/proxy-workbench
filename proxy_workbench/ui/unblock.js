@@ -3273,7 +3273,7 @@
     for (const trigger of page.querySelectorAll('[data-ob-open]')) {
       if (trigger.dataset.obOpen && trigger.dataset.obOpen !== 'ways') trigger.setAttribute('aria-haspopup', 'dialog');
     }
-    for (const id of ['countries', 'ai']) el(id).hidden = false;
+    for (const id of ['countries', 'ai', 'move', 'undo']) el(id).hidden = false;
     page.querySelectorAll('.ob-tiles button').forEach(createTile);
     stateText = createStateText(el('headline'));
     if (pendingSection) {
@@ -3298,6 +3298,10 @@
     }
     displayPlace(id, ways, focus);
   }
+  /** Whoever wants to open a file sees only that form of the page "Give the app", under its own title. */
+  let opening = 'receive.title';
+  const receiving = () => el('handoff').hasAttribute('data-ob-receiving');
+  const titleOf = id => id === 'handoff' && receiving() ? label(opening) : sheets.get(id).title();
   function restorePlace() {
     if (!homeReady || currentTab !== 'unblock') return;
     if (consent.open) closeConsent();
@@ -3326,7 +3330,8 @@
       if (!panel.open) returnTo = page.contains(document.activeElement) ? document.activeElement : null;
       if (id !== 'connection') el(id).open = true;
       el('connection').hidden = id !== 'connection';
-      write(el('panel-title'), sheets.get(id).title());
+      if (id === 'handoff') el('handoff').toggleAttribute('data-ob-receiving', focus === 'receive-file');
+      write(el('panel-title'), titleOf(id));
       el('back').hidden = !history.state?.obParent && (!sheets.get(id).parent || (!ways && id === 'phone'));
       if (!panel.open) panel.showModal();
       panel.scrollTop = 0;
@@ -5999,6 +6004,14 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     el('handoff-public-agree').checked = false;
     el('handoff-public-run').disabled = true;
   }
+  /** What the pages "Move to another computer" and "Remove everything" (leave.js) need from this one. */
+  const leaveBridge = {act, task, work, notice, label, node, button, size, saveFile, copy,
+    why: code => errorKeys.has(code) ? label(errorKeys.get(code)) : '',
+    receive: () => openFile('move.open')};
+  function openFile(title = 'receive.title') {
+    opening = title;
+    openSection('receive', 'receive-file');
+  }
   /** Fetch the chosen installers. Files that were already checked stay in place for the next time. */
   async function installers() {
     const paths = [];
@@ -6115,6 +6128,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
       }
       el('receive-password').value = '';
       const fileList = list(found.files), hasWarnings = list(found.warnings).length > 0;
+      if (found.moving && !found.expired) return askMine(found.moving);
       if (!fileList.length && !found.expired && !hasWarnings) {
         const kept = await task('handoff.open', {upload, ...(password && {password}), keep: true});
         received = null;
@@ -6142,6 +6156,29 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
       parts.push(save);
       el('receive-result').replaceChildren(...parts);
       el('receive-result').hidden = false;
+    });
+  }
+  /** A file with settings is from another computer. Only the person knows whose it is. */
+  function askMine(inside) {
+    const row = node('div', 'ob-actions');
+    row.append(button('receive.mineYes', () => keepMoved(true), 'button primary'), button('receive.mineNo', () => keepMoved(false)));
+    el('receive-result').replaceChildren(node('h3', '', label('receive.mineTitle')), node('p', '', label('receive.mineText', inside)),
+      node('p', 'hint', label('receive.mineRisk')), row);
+    el('receive-result').hidden = false;
+    row.firstChild.focus({preventScroll: true});
+    el('receive-result').scrollIntoView({block: 'nearest', behavior: 'instant'});
+  }
+  function keepMoved(mine) {
+    return work('receive', async () => {
+      const {upload, password} = received;
+      const kept = await task('handoff.open', {upload, ...(password && {password}), keep: true, ...(mine && {mine: true})}), moved = kept.moved;
+      received = null;
+      el('receive-result').hidden = true;
+      el('receive-file').value = '';
+      const more = [moved?.proxies_in_list > 0 && ['receive.movedList', {count: moved.proxies_in_list}], list(moved?.kept).length && ['receive.movedKept'],
+        moved?.rented && ['receive.movedKey']].filter(Boolean);
+      notice('receive', {key: moved ? 'receive.moved' : 'keysReady', values: moved || {count: kept.added || 0}, tone: 'good',
+        ...(more.length && {lines: () => more.map(([key, values]) => node('li', '', label(key, values)))}), buttons: nodes().length ? [connectButton()] : []});
     });
   }
   function keepReceived(unverified) {
@@ -6566,14 +6603,17 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
       fillPhone();
       renderPhoneRoad();
     }
-    if (opened('handoff')) fillHandoff();
+    if (opened('handoff')) {
+      fillHandoff();
+      el('handoff-stays').hidden = !givenKeys().length;     // Said at that moment: a server that was given cannot be taken back.
+    }
     renderPageState();
     renderDns();
     const current = session().current;
     write(el('ip-now'), bypassing() ? label('ip.own') : running() && current ? label('ip.now', {name: quoted(routeName(current))}) : '');
     renderLog();
     for (const name of ['main', 'routes', 'keys', 'why', 'desync', 'tg', 'invite', 'tor', 'warp', 'public', 'own', 'phone', 'help', 'ip', 'entry', 'entry-help', 'dns',
-      'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy', 'reserve']) {
+      'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy', 'reserve', 'move', 'undo']) {
       el(name + '-message').parentElement.toggleAttribute('data-ob-busy', working.has(name));
     }
   }
@@ -6618,7 +6658,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('mine-use', useOwnProxies);
   submit('mine-form', () => work('mine-proxy', () => submitKeys('mine-text', 'mine-proxy')));
   click('no-key', () => openSection('free'));
-  for (const id of ['have-file', 'invite-file']) click(id, () => openSection('receive', 'receive-file'));
+  for (const id of ['have-file', 'invite-file', 'own-open', 'own-file']) click(id, () => openFile());
   click('connect', mainButton);
   click('find-agree', () => findWay(true));
   click('find-private', () => findWay(false));
@@ -6649,7 +6689,6 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('android-done', () => goAndroid(3));
   for (const step of [1, 2, 3]) el('android-' + step).querySelector('h3').addEventListener('click', () => goAndroid(step));
   for (const way of ['key', 'free', 'wifi']) click('ios-' + way, () => openIos(way));
-  click('own-open', () => openSection('receive', 'receive-file'));
   click('country-fastest', () => chooseCountry('', false));
   el('country-find').addEventListener('input', renderCountries);
   // The browser keeps Escape for a search field. With words in it Escape clears them, without words it closes the panel.
@@ -6684,7 +6723,6 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('hide-address', hideAddress);
   click('own-key', openAdd);
   click('own-proxy', () => openSection('mine-proxy', 'mine-text'));
-  click('own-file', () => openSection('receive', 'receive-file'));
   click('reserve-run', () => work('reserve', () => task('reserve.refresh')));
   click('recover-run', () => recover());
   click('recover-keep', () => recover(true));
@@ -6919,6 +6957,11 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   el('handoff-public-agree').addEventListener('change', () => { el('handoff-public-run').disabled = !el('handoff-public-agree').checked; });
   click('handoff-public-run', () => giveWifi(true));
   submit('receive-form', checkReceived);
+  el('handoff-key').addEventListener('change', () => { el('handoff-stays').hidden = !givenKeys().length; });
+  for (const choice of page.querySelectorAll('[data-ob-days]')) choice.addEventListener('click', () => {
+    el('help-days').value = choice.dataset.obDays;
+    forgetHelp();
+  });
   submit('report-form', previewReport);
   el('report-form').addEventListener('change', event => {
     forgetReport();
@@ -6938,7 +6981,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
       await findProgram('psiphon-program', 'psiphon');
       await findProgram('psiphon-config', 'psiphon_config');
     },
-    tunnel: () => findProgram('tunnel-program', 'tunnel'), volunteer: () => findProgram('volunteer-program', 'volunteer'), 'phone-other': loadClients, countries: loadCountries, ai: loadAi, entry: loadEntry, report: loadReport, dns: () => dns || working.has('dns') || work('dns', readDns)};
+    tunnel: () => findProgram('tunnel-program', 'tunnel'), volunteer: () => findProgram('volunteer-program', 'volunteer'), 'phone-other': loadClients, countries: loadCountries, ai: loadAi, entry: loadEntry, report: loadReport, move: () => window.pwbLeave?.move(leaveBridge), undo: () => window.pwbLeave?.undo(leaveBridge), dns: () => dns || working.has('dns') || work('dns', readDns)};
   for (const row of page.querySelectorAll('details.ob-group, details.ob-section, details.ob-fold, #ob-phone-other')) {
     row.addEventListener('toggle', () => {
       if (!opened('phone')) hideCode();
@@ -6981,7 +7024,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     forgetHandoff();
     closeDnsReview();
     render();
-    if (sheet) write(el('panel-title'), sheets.get(sheet).title());
+    if (sheet) write(el('panel-title'), titleOf(sheet));
     if (sheet === 'more-keys') loadOwnProxies();
     updatePasteBadge();
     if (opened('phone-other')) loadClients();

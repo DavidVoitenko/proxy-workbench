@@ -29629,3 +29629,46 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   /* The simple view takes the filters into its own sheet. An empty panel would stay behind. */
   .page:not(#page-unblock) .tool-panel:not(#_#_#_, :has(label, .tool-chips, .results-tb-downloads)) { display: none !important; }
 }
+
+/* Move to another computer, and remove everything from this one */
+.ob-goes { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.ob-goes section { padding: 16px 18px; border: 1px solid var(--pw-border); border-radius: 18px; background: var(--ob-tile); }
+#page-unblock :is(.ob-goes, #ob-undo-app, #ob-undo-data, #ob-receive-result) h3 { margin: 0 0 8px !important; font-size: 17px !important; font-weight: 640; color: var(--ink); }
+#page-unblock .ob-goes ul { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 15px; line-height: 1.4; }
+#page-unblock .ob-goes li { padding-inline-start: 20px; position: relative; overflow-wrap: anywhere; }
+.ob-goes li::before { position: absolute; inset-inline-start: 0; content: "✓"; color: var(--accent-text); }
+#ob-move-stays li::before { content: "–"; color: var(--pw-muted); }
+#page-unblock :is(#ob-move, #ob-undo) > :is(.ob-go, .ob-quiet) { width: 100%; }
+#page-unblock .ob-back { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.ob-back li { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid var(--pw-border); border-radius: 18px; background: var(--ob-tile); transition: border-color 220ms var(--pw-ease); }
+.ob-back li > div { min-width: 0; }
+.ob-back :is(b, small) { display: block; line-height: 1.35; overflow-wrap: anywhere; }
+.ob-back b { font-size: 16.5px; font-weight: 600; color: var(--ink); }
+#page-unblock .ob-back small { font-size: 14px !important; color: var(--pw-muted) !important; }
+.ob-back small:empty { display: none; }
+.ob-mark { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border: 2px solid var(--pw-border); border-radius: 50%; font-size: 17px; font-weight: 700; }
+.ob-is-done .ob-mark { border-color: var(--pw-accent); background: var(--pw-accent-soft); color: var(--accent-text); }
+.ob-is-done .ob-mark::before { content: "✓"; }
+.ob-is-waiting .ob-mark, .ob-is-failed .ob-mark { border-color: var(--pw-amber); color: var(--pw-amber); }
+.ob-is-waiting .ob-mark::before, .ob-is-failed .ob-mark::before { content: "!"; }
+.ob-is-working .ob-mark { border-color: var(--pw-accent) transparent var(--pw-accent) var(--pw-accent); animation: ob-back-turn 900ms linear infinite; }
+@keyframes ob-back-turn { to { transform: rotate(1turn); } }
+#ob-undo-end:empty, #ob-undo-app[hidden] { display: none; }
+#ob-undo-app { display: flex; flex-direction: column; gap: 10px; }
+#page-unblock #ob-undo-app p { font-size: 15.5px; line-height: 1.5; }
+:is(#ob-undo-list, #ob-undo-app ul, .ob-bye ul) { padding-inline-start: 20px; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+#ob-handoff-stays > p + p { margin-top: 6px; }
+#ob-handoff-stays[hidden] { display: none; }
+#ob-handoff[data-ob-receiving] > :not(summary, #ob-receive), #ob-handoff[data-ob-receiving] > #ob-receive > summary { display: none !important; }
+.ob-days { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ob-days small { flex: 1 1 180px; }
+#page-unblock .ob-bye[open] {
+  display: flex; flex-direction: column; gap: 16px; width: min(560px, calc(100vw - 24px)); max-height: 94dvh; padding: 30px !important; overflow: auto;
+  border: 1px solid var(--pw-border); border-radius: 28px; background: var(--bg-card); color: var(--ink);
+}
+#page-unblock .ob-bye::backdrop { background: var(--bg-page, #0b1613); opacity: .96; }
+#page-unblock .ob-bye h2 { margin: 0; font-size: 23px !important; font-weight: 700; line-height: 1.3; outline: none; text-wrap: balance; }
+#page-unblock .ob-bye.ob-good h2::before { content: "✓ "; color: var(--accent-text); }
+#page-unblock .ob-bye h3 { margin: 6px 0 0 !important; font-size: 17px !important; font-weight: 640; }
+.ob-bye > div { display: flex; flex-direction: column; gap: 12px; }
+@media (prefers-reduced-motion: reduce) { .ob-is-working .ob-mark { animation: none; } }
