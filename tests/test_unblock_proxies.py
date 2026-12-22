@@ -369,7 +369,7 @@ class PastedTests(base.Case):
                 return waiting.pop(0)
             return connect
         for first in ('closed', 'slow'):
-            with mock.patch.object(service_proxies.socket, 'create_connection', pairs(first)):
+            with mock.patch.object(socket, 'create_connection', pairs(first)):
                 self.assertEqual(service_proxies.kind_of(formats.plain('192.0.2.5:3128'), timeout=.4), 'http', first)
 
     def test_the_person_names_the_kind(self):

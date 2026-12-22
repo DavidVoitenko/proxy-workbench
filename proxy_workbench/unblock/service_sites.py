@@ -16,6 +16,7 @@ import secrets
 import threading
 import time
 
+from .. import pace
 from . import controller, diagnose_net
 from .model import Node, UnblockError, host
 from .service_jobs import Reported, blocking, job
@@ -161,10 +162,14 @@ class _Scan(controller._Scan):
         port = controller._free_port()
         core.listen(port)
 
-        def work(user):
-            node = named[user]
+        def look(user, node):
             return Seen(node, asyncio.run(visits(self.network(port, (user, password)), self.sites, self.timeout,
                                                  lambda site, code: self.on_site(node, site, code))))
+
+        def work(user):
+            # The core opens one connection to the server for each site.
+            node = named[user]
+            return pace.through_core(lambda: look(user, node), node.server, len(self.sites), self.stopped)
         controller.measure(list(named), work, parallel=self.parallel, stopped=self.stopped, found=self.found)
 
 
@@ -327,8 +332,10 @@ class Sites:
         with controller.Cores(self._service.data) as cores:
             if len(nodes) > MANY:
                 url = {'url': self._service.extra['test_url']} if 'test_url' in self._service.extra else {}
-                rows = controller.check(self._service.data, nodes, want=_ORDINARY, dns=dns, cancelled=stopped,
-                                        cores=cores, **url)
+                away = [node for node in nodes if pace.outside(node.server)]
+                with pace.CURRENT.batch(len(away), stopped):
+                    rows = controller.check(self._service.data, nodes, want=_ORDINARY, dns=dns, cancelled=stopped,
+                                            cores=cores, **url)
                 self._service.remember(rows)
                 # `check` keeps the order it got. For the reserve that says more than a delay.
                 nodes = [row.node for row in (rows if in_order else controller.rank(rows)) if row.ok]

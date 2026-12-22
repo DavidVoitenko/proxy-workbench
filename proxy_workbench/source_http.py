@@ -10,6 +10,7 @@ from urllib.parse import urljoin, urlsplit
 
 import httpx
 
+from . import pace
 
 # Source fetching is deliberately bounded before a response is handed to a parser.
 # These defaults are finite so a public list cannot consume unbounded memory or CPU.
@@ -64,7 +65,7 @@ class PinnedSourceTransport(httpx.AsyncBaseTransport):
 
         self.address = address
         self.hostname = hostname
-        self.transport = httpx.AsyncHTTPTransport(verify=TLS)
+        self.transport = pace.paced(httpx.AsyncHTTPTransport(verify=TLS))
 
     async def handle_async_request(self, request):
         # httpx keys headers in lower case; dropping every Host variant avoids sending two.

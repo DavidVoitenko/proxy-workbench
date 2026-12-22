@@ -27,6 +27,7 @@ import re
 import ssl
 import time
 
+from .. import pace
 from .model import Node, UnblockError, host as _host, port as _port
 
 
@@ -379,7 +380,7 @@ async def handshake(address, port, name=None, timeout=6.0):
     where a browser passes, so a failure is weaker evidence than a success.
     """
     try:
-        async with asyncio.timeout(timeout):
+        async with asyncio.timeout(timeout), pace.dialing(address):
             reader, writer = await asyncio.open_connection(address, port)
     except TimeoutError:
         return 'no_tcp'
@@ -499,6 +500,7 @@ class _Run:
         start = max(clock(), self.next)
         self.next = start + self.pause
         await asyncio.sleep(start - clock())
+        await (pace.CURRENT.turn() if self.connect is handshake and pace.outside(address) else asyncio.sleep(0))
         started = clock()
         outcome = await self.connect(address, self.port, name, timeout)
         if outcome not in OUTCOMES:

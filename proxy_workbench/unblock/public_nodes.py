@@ -24,6 +24,7 @@ import zlib
 
 import httpx
 
+from .. import pace
 from .model import MAX_NODES, Node, UnblockError, unique
 
 
@@ -198,9 +199,9 @@ class _Fetcher:
         raise UnblockError(code, detail)
 
     async def _follow(self, url):
-        async with httpx.AsyncClient(
+        async with pace.paced(httpx.AsyncClient(
                 proxy=self.proxy, verify=self.verify or _tls(), trust_env=False, follow_redirects=False,
-                timeout=httpx.Timeout(self.timeout, connect=CONNECT_TIMEOUT)) as client:
+                timeout=httpx.Timeout(self.timeout, connect=CONNECT_TIMEOUT))) as client:
             for _ in range(MAX_REDIRECTS + 1):
                 reply = await self._get(client, url)
                 if isinstance(reply, Fetched):

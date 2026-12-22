@@ -867,6 +867,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         nonlocal unreachable
         proxy = item.endpoint
         limiter.check()
+        limit.budget.before_request = limiter.check     # Also asked while the router has no room.
         denied = reject_local(proxy, stage)
         if denied is not None:
             return denied

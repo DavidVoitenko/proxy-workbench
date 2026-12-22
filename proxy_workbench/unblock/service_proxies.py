@@ -13,10 +13,10 @@ from datetime import datetime
 import json
 import re
 import selectors
-import socket
 import threading
 import time
 
+from .. import pace
 from .model import MAX_NAME, Node, UnblockError
 from .service_jobs import action, blocking, job
 from .service_tools import agreed, given
@@ -372,7 +372,7 @@ def kind_of(row, timeout=5.0):
     with selectors.DefaultSelector() as waiting, ExitStack() as opened:
         for kind, greeting, answer in (('socks5', b'\5\2\0\2', b'\5'), ('http', connect, b'HTTP/')):
             try:
-                sock = opened.enter_context(socket.create_connection((row.host, row.port), timeout))
+                sock = opened.enter_context(pace.connect((row.host, row.port), timeout))
             except OSError:
                 if not waiting.get_map():
                     raise UnblockError('proxy_silent') from None    # Nobody is there.

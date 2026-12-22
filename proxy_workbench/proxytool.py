@@ -131,6 +131,7 @@ from .saved_measurements import (
     record_observation as record_observation, reputation_status as reputation_status, row_fresh as row_fresh,
     row_history as row_history, stamp_freshness as stamp_freshness,
 )
+from . import pace
 from . import socks4 as socks4
 from . import source_catalog_settings
 # Keep existing CLI, API and job-runner imports of the source planning helpers.
@@ -647,6 +648,9 @@ def main(argv=None):
     # Parser errors still exit via SystemExit(2), outside this boundary.
     try:
         with contextlib.ExitStack() as resources:
+            if args.data:
+                pace.CURRENT.share(args.data)
+                resources.callback(pace.CURRENT.flush)
             return _dispatch(p, args, resources)
     except (KeyboardInterrupt, asyncio.CancelledError):
         print(tr('Остановлено. Проверьте состояние задания перед повтором.',

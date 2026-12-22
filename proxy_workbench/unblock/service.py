@@ -27,6 +27,7 @@ from types import SimpleNamespace
 from urllib.parse import urlsplit
 import weakref
 
+from .. import pace
 from .model import UnblockError
 from .portmap import load_private, save_private
 from .service_connection import OPTIONS, Connection
@@ -103,6 +104,7 @@ class Service:
     def __init__(self, data, *, manager=None, timing=None, extra=None, control=False):
         self.data = Path(data)
         self.folder = self.data / 'unblock'
+        pace.CURRENT.share(self.data)   # One account of the home router with the process that checks proxies.
         self.manager, self._timing, self.extra = manager, timing, dict(extra or {})
         self.private, self.marks = Private(self.folder / 'service.json'), Private(self.folder / 'running.json')
         self.loop, self.confirm = Loop(), Confirmations()
@@ -301,6 +303,7 @@ class Service:
             with suppress(Exception):
                 self.loop.run(self._shut(), 210 if self.essential else 60)
         self.loop.close()
+        pace.CURRENT.quiet_here = False     # The rest of the application has the network for itself again.
         if server is not None:
             with suppress(OSError):
                 (self.folder / 'owner.json').unlink()
@@ -662,6 +665,7 @@ class Service:
                         await blocking(tool.refresh)
             try:
                 await self.connection.tick()
+                self._yield()
                 self.sites.tick()
                 self.auto.tick()
                 await self.proxies.tick()
@@ -674,7 +678,13 @@ class Service:
                 if (not self.tools and self.connection.session is None and not self.connection.starting
                         and not self.auto.active):
                     self._watching = False
+                    pace.CURRENT.quiet_here = False
                     return
+
+    def _yield(self):
+        """A working connection keeps its room in the home router. A dead one is what the search has to replace."""
+        session = self.connection.session
+        pace.CURRENT.quiet_here = not self.auto.running and session is not None and session.state()['state'] == 'on'
 
     async def _renew_subscriptions(self):
         """While connected, download the subscriptions whose time has come."""
