@@ -3,7 +3,7 @@
 <resources>
     <string name="service_works">працює</string>
     <string name="service_human">просить підтвердити, що ви людина</string>
-    <string name="service_country">не працює в цій країні</string>
+    <string name="service_country">не працює в країні цієї адреси</string>
     <string name="service_refused">не приймає цю адресу</string>
     <string name="service_silent">не відповідає</string>
     <string name="trouble_services_silent">Не знайшлося сервера, з яким працюють вибрані сервіси</string>

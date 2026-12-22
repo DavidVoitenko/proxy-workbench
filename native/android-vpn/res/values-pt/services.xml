@@ -2,9 +2,9 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="service_works">funciona</string>
-    <string name="service_human">pede para confirmar que você é humano</string>
-    <string name="service_country">não neste país</string>
-    <string name="service_refused">não aceita este endereço</string>
+    <string name="service_human">pede para provar que você é humano</string>
+    <string name="service_country">não disponível no país deste endereço</string>
+    <string name="service_refused">recusa este endereço</string>
     <string name="service_silent">não responde</string>
     <string name="trouble_services_silent">Nenhum servidor foi encontrado com o qual os serviços escolhidos funcionem</string>
     <string name="help_any_server">Qualquer servidor serve</string>

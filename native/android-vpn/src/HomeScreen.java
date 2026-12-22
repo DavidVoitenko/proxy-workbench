@@ -178,7 +178,7 @@ final class HomeScreen extends Screen {
         String code = on ? now.country : Model.country(app);
         String key = (pool ? TunnelService.status() : "") + now.state + ":" + code + ":" + now.step + ":" + now.reason + ":" + now.help + ":" +
             (now.exit == null ? null : now.exit.hidden) + ":" + Model.apart(app) + ":" + TunnelService.apart() + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
-            Countries.Speed.of(now.ms) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut();
+            Countries.Speed.of(now.ms) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services);
         if (!key.equals(content)) {
             content = key;
             if (mark != null) mark.active(false);
@@ -245,6 +245,7 @@ final class HomeScreen extends Screen {
             return;
         }
         if (now.others || now.cut) caution(!now.cut ? t("way_risk") : !now.others ? Face.word("cut") : t("way_risk") + "\n" + Face.word("cut"));
+        if (!now.services.isEmpty()) services();
         // On a low screen, or below a warning, the graphs may lie below the edge. What sites see of the person may not.
         boolean first = now.others || now.cut || app.getResources().getConfiguration().screenHeightDp < 730;
         if (first) exit(code);
@@ -273,6 +274,23 @@ final class HomeScreen extends Screen {
         words.setTextColor(ui.warn());
         words.setPaddingRelative(ui.dp(11),0,0,0);
         words.setLayoutParams(Ui.share());
+    }
+
+    /** The AI services that the person has chosen: all of them work, or the first one that does not and why. */
+    private void services() {
+        java.util.List<String> names = new java.util.ArrayList<>();
+        Services.Row wrong = null;
+        for (Services.Row row : now.services) {
+            names.add(row.name);
+            if (wrong == null && row.answer != null && row.answer != Services.Answer.WORKS) wrong = row;
+            if (row.answer == null) return; // nobody has asked through this server yet
+        }
+        TextView line = ui.type(foot,wrong == null ? String.join(", ",names) + ": " + Services.Answer.WORKS.text() : wrong.name + ": " + wrong.answer.text(),compact ? 15 : 16,500);
+        line.setGravity(Gravity.CENTER);
+        line.setTextColor(wrong == null ? ui.good() : ui.warn());
+        line.setPadding(ui.dp(8),ui.dp(compact ? 9 : 12),ui.dp(8),0);
+        ui.touch(line,() -> app.open(new ServicesScreen()));
+        line.setMinimumHeight(ui.dp(48));
     }
 
     private void graphs() {
@@ -355,6 +373,12 @@ final class HomeScreen extends Screen {
      */
     private boolean shut() {
         return now.on && !TunnelService.health.ordinary && now.reason != Trouble.Reason.NO_NETWORK && now.reason != Trouble.Reason.NO_INTERNET;
+    }
+
+    private static String services(java.util.List<Services.Row> rows) {
+        StringBuilder text = new StringBuilder();
+        for (Services.Row row : rows) text.append(row.id).append(row.answer);
+        return text.toString();
     }
 
     /** What helps most. Trying again is of no use in a network that wants a person to sign in on its page first. */
