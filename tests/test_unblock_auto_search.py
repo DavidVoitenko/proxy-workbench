@@ -168,10 +168,14 @@ class NetworkLookTests(Case):
             await asyncio.sleep(.02)
             return diagnose_net.DNS('ok', ('192.0.2.1',))
         real = self.real_whitelist
+
+        async def quic(network, *_, **options):
+            return 'silent'
         with mock.patch.object(diagnose, 'whitelist', lambda network: real(network)), \
                 mock.patch.object(diagnose, 'BUSY', .05), mock.patch.object(diagnose, '_public', lambda ip: True), \
                 mock.patch.dict(service_auto.BUDGET, network=.3), \
                 mock.patch.object(diagnose_net.Network, 'system_dns', system_dns), \
+                mock.patch.object(diagnose_net.Network, 'quic', quic), \
                 mock.patch.object(diagnose_net, '_routed', lambda ip: ':' not in ip), \
                 mock.patch.object(diagnose_net.Network, 'visit', visit):
             self.service.finding = None
