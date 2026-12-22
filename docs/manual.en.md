@@ -1246,6 +1246,10 @@ Choose a local DB-IP Country Lite CSV or its gzip file in the country database s
 
 Yes. The [Docker guide](docker.md) covers the source checkout. Set different private credentials for the API and gateway and retain the data volume. For an existing export you can start only `api` and `gateway`. On an empty volume there are no results to serve yet. [Issue 4](https://github.com/DavidVoitenko/proxy-workbench/issues/4)
 
+### How do I hide the sites from the owner of a server?
+
+On the **Internet** page press the line with the shield and choose **Double**. The first server then knows you but not the sites, and the second one the sites but not you. [Double protection and its limits](double-protection.md).
+
 ### How do I suggest a source?
 
 A new installation reads all 112 lists that the app can read. 32 of them had no working proxy of their own in a check, or take up to a minute to read. They are read last and do not delay the first results. [How the search orders addresses](guide.md#-faq).

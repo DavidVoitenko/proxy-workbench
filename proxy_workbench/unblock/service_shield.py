@@ -129,9 +129,14 @@ class Seen:
 class _Look(controller._Scan):
     """Temporary cores. With `via` (key of a second server -> its first one) nothing here speaks to it directly."""
 
-    def __init__(self, cores, *, via, sites, network, address, judge, **options):
+    def __init__(self, cores, *, via, sites, network, address, judge, seconds=None, **options):
         super().__init__(cores, **options)
+        self.seconds, self.began = seconds, None
         self.via, self.sites, self.network, self.address, self.judge = via, sites, network, address, judge
+
+    def stopped(self):
+        # A busy computer needs many seconds to start a core. They do not count against the servers.
+        return super().stopped() or bool(self.seconds and self.began and time.monotonic() > self.began + self.seconds)
 
     def _proxies(self, users, nodes):
         rows = super()._proxies(users, nodes)
@@ -147,6 +152,7 @@ class _Look(controller._Scan):
         named = self._load(core, nodes, password)
         port = controller._free_port()
         core.listen(port)
+        self.began = self.began or time.monotonic()
         expected = controller.expected_status(self.url)
 
         def work(user):
@@ -233,7 +239,7 @@ class Search:
         with controller.Cores(service.data) as cores:
             self.shield.tell('first', 0, len(firsts))
             look = _Look(cores, via={}, sites=(), judge=self._first, timeout=5.0, want=FIRSTS, parallel=32,
-                         cancelled=late(min(end, time.monotonic() + FIRST)), on_result=self.shield.step, **options)
+                         seconds=FIRST, cancelled=late(end), on_result=self.shield.step, **options)
             for start in range(0, len(firsts), PART):
                 if look.stopped():
                     break
