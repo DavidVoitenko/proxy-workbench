@@ -721,6 +721,21 @@ html[data-theme="light"] #page-unblock .badge.fail { color: #be123c; }
 .ob-line-text b { font-size: 19px; font-weight: 640; line-height: 1.25; overflow-wrap: anywhere; }
 .ob-line-text small { font-size: 16px; line-height: 1.35; color: var(--pw-muted); }
 .ob-line .ob-flag { width: 48px; height: 48px; }
+.ob-lines:empty { display: none; }
+/* A checked server and its star: two buttons side by side */
+.ob-server { position: relative; }
+#page-unblock .ob-server .ob-line { padding-right: 74px; }
+#page-unblock .ob-server .ob-star { position: absolute; top: 50%; right: 12px; display: grid; place-items: center; width: 48px; height: 48px; min-height: 0; margin-top: -24px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.ob-star svg { width: 26px; height: 26px; fill: none; stroke: var(--pw-muted); stroke-width: 1.8; stroke-linejoin: round; transition: fill 180ms var(--pw-ease), stroke 180ms var(--pw-ease); }
+#page-unblock .ob-star:hover svg { stroke: var(--ink); }
+#page-unblock .ob-star[aria-pressed="true"] svg { fill: #f6c453; stroke: #f6c453; }
+[data-theme="light"] #page-unblock .ob-star[aria-pressed="true"] svg { fill: #d99200; stroke: #d99200; }
+#page-unblock #ob-country-hint { margin: 0 0 12px; font-size: 16px; }
+#ob-country-hint:empty { display: none; }
+#page-unblock #ob-country-lists .ob-nameless { margin: 18px 0 0; font-size: 16px; }
+#page-unblock #ob-country-lists .ob-actions { margin-top: 12px; }
+#ob-country-lists .ob-actions:empty { display: none; }
+#page-unblock #ob-country-lists .ob-actions .button { width: 100%; min-height: 56px !important; border-radius: 18px !important; font-size: 17px !important; }
 .ob-bars { flex: none; width: 34px; height: 25px; }
 .ob-bars rect { fill: var(--pw-muted); opacity: .32; }
 .ob-bars .ob-lit { fill: var(--pw-accent); opacity: 1; }

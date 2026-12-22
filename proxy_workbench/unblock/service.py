@@ -125,7 +125,7 @@ class Service:
         self.restoring = False          # The start is giving back the settings of a run that was cut off.
         self._cloud_environment = None
         self.application = None         # the proxy part of the desktop application, see `service_proxies`
-        self._sites = self._found = self._approved = self._auto = self._reserve = None
+        self._sites = self._found = self._approved = self._auto = self._reserve = self._lists = None
         self.essential = set()          # tasks that must end by themselves, such as a modem that comes back
         self._life, self._lock, self._server = threading.RLock(), None, None
         self._want_control, self._closed, self._watching = control, False, False
@@ -466,6 +466,14 @@ class Service:
                 self._reserve = Reserve(self)
             return self._reserve
 
+    @property
+    def lists(self):
+        with self._life:
+            if self._lists is None:
+                from .service_countries import Lists
+                self._lists = Lists(self)
+            return self._lists
+
     def reserve_wanted(self):
         """Whether the reserve is renewed by itself: only while the consent to public servers stands."""
         return self.options()['allow_public'] and bool(
@@ -557,12 +565,12 @@ class Service:
             rows.append(Attempt('telegram_ws', 1))
         return rows
 
-    def fetch(self, *, partial=False):
+    def fetch(self, *, partial=False, strict=False):
         """A download for subscriptions and lists: through the connection when there is one, else directly.
 
         A network that blocks the host by its name gets one more try through the bypass without a server. For a list,
         whose time is short, it begins beside a silent first one. A subscription is never asked for twice at once.
-        `partial` is for lists: it takes what came of one that was cut.
+        `partial` is for lists: it takes what came of one that was cut. `strict`: never past a connection that is on.
         """
         from . import desync, public_nodes
         view = self.connection.view()
@@ -603,6 +611,8 @@ class Service:
             try:
                 return await through(url)
             except UnblockError:
+                if strict:
+                    raise
                 return await direct(url)
         return fetch
 
@@ -799,7 +809,7 @@ class Service:
         from .store import exact
         health, result = self.connection.health(), []
         promised, seen = self.private.get('promised', {}), {**self.private.get('countries', {}), **self.private.get('seen', {})}
-        place = self.network()
+        place, stars = self.network(), self.private.get('stars', {})
         for entry, public in self.entries():
             row, check = health.get(public['id']), entry.check
             last = check and dict(ok=check['ok'], latency_ms=check['delay'], code=check['code'], at=check['at'])
@@ -809,7 +819,7 @@ class Service:
             result.append(dict(public, subscription=next(iter(entry.subscriptions), None), enabled=entry.enabled,
                                last=last, group=next((item for item in entry.groups if item != 'public'), None),
                                **{**_place(promised.get(public['id']), seen.get(public['id'])), 'country': service_countries.of(self, entry.node)},
-                               checks=self.sites.about(entry.node, place)))
+                               star=public['id'] in stars, checks=self.sites.about(entry.node, place)))
         for tool in list(self.tools.values()):
             if tool.node is not None:
                 row = health.get(tool.node.key[:16])

@@ -196,6 +196,8 @@ TEXT = {
                      'Sites see your real address again.'),
     'no_server_there': ('В этой стране сейчас нет работающего сервера. Выберите другую страну или самую быструю.',
                         'No server works in this country now. Choose another country or the fastest one.'),
+    'no_other_server': ('Другого проверенного сервера сейчас нет. Можно поискать ещё.',
+                        'There is no other checked server now. You can search for more.'),
     'sign_in_first': ('Эта сеть сначала просит войти или оплатить доступ. Откройте любой сайт в браузере и сделайте это: '
                       'поиск продолжится сам.',
                       'This network wants a sign-in or a payment first. Open any site in the browser and do that: '

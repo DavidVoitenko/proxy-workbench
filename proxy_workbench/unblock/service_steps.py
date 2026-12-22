@@ -16,14 +16,16 @@ from .service_jobs import blocking, report
 
 #: Seconds for the tests of one step. What the step needed to get ready ran before that, beside an earlier step.
 BUDGET = dict(network=15.0, own=20.0, without_server=20.0, public=25.0, proxies=60.0, reserve=45.0, tor=60.0)
+#: The same for public servers of one chosen country: most of them are silent, and nothing else will do.
+COUNTRY = 60.0
 #: Seconds of a search for proxies. What has been found by then is used.
 SEARCH = 45
 #: Under limits a step that needs a foreign address gets this long: somebody may be waiting at a bus stop.
 LIMITED = 20.0
 #: Seconds for the first public lists. After that the servers that came with the application are tried meanwhile.
 LISTS = 5.0
-#: Public servers that are read from the lists, and with a choice of a country, where most of them are elsewhere.
-LISTED, LISTED_FOR_COUNTRY = 600, 5000
+#: Public servers that are taken from the lists. With a choice of a country `Lists.portion` picks them.
+LISTED = 600
 
 
 class _Skip(Exception):
@@ -35,7 +37,10 @@ class _Limited(Exception):
 
 
 async def _surely(work):
-    """Finish a step that puts something back. A cancellation meanwhile is not lost: it is raised after that."""
+    """Finish a step that puts something back. A cancellation meanwhile is not lost: it is raised after that.
+
+    Returns what the step returns, None after a fault.
+    """
     task, cancelled = asyncio.ensure_future(work), False
     while not task.done():
         try:
@@ -46,6 +51,7 @@ async def _surely(work):
         report(task.exception(), 'auto')
     if cancelled:
         raise asyncio.CancelledError
+    return None if task.cancelled() or task.exception() else task.result()
 
 
 class Steps:
@@ -195,19 +201,23 @@ class Steps:
         """
         self._agreed()
         self._prepare(['public'])
+        budget = self._budget('public')
         lists, ready = self._ready.get('public'), bool(self._usable(True, only='public'))
         if not ready and lists is not None:
             # Under limits the reserve has just tried them.
             ready = not lists.done() if await self._first(lists) else not self._limits and await self._packed()
         if ready:
             with suppress(UnblockError):
-                return await self._test('public', BUDGET['public'] / 2, allow_public=True)
+                return await self._test('public', budget / 2, allow_public=True)
         try:
             await self._wait('public', 20)
         except UnblockError as exc:             # One dead list holds up all the others.
             if exc.code != 'timeout' or not self._early.is_set():
                 raise
-        return await self._test('public', BUDGET['public'], allow_public=True)
+        return await self._test('public', budget, allow_public=True, nameless=True)
+
+    def _budget(self, way):
+        return COUNTRY if way == 'public' and self._settings['country'] else BUDGET[way]
 
     async def _first(self, lists):
         """Whether the servers of some lists have come. Waits a moment for them."""
@@ -227,18 +237,28 @@ class Steps:
         return bool(nodes)
 
     async def _collect(self):
-        from . import public_nodes
-        store = self._service.store
-        away = await blocking(store.unwanted)
-        limit = LISTED_FOR_COUNTRY if self._settings['country'] else LISTED
+        """Read the lists. For a chosen country its next servers are taken from all of them."""
+        from . import public_nodes, service_countries
+        service, store, country = self._service, self._service.store, self._settings['country']
+        stay = await blocking(service_countries.kept, service)
 
         async def early(nodes):
             await blocking(store.save_public, nodes, replace=False)
             self._early.set()
+
+        async def there():
+            await early(await blocking(service.lists.portion, country))
         try:
-            found = await public_nodes.collect(self._service.fetch(partial=True), consent=True, limit=limit,
-                                               exclude=away, early=early)
-            await blocking(store.save_public, found.nodes, replace=found.complete)
+            if country:
+                await blocking(service_countries.known_places, service)
+                await service.lists.read(there)
+                nodes, complete = await blocking(service.lists.portion, country), True
+            else:
+                away = await blocking(store.unwanted)
+                found = await public_nodes.collect(service.fetch(partial=True), consent=True, limit=LISTED,
+                                                   exclude=away, early=early)
+                nodes, complete = found.nodes, found.complete
+            await blocking(store.save_public, [*stay, *nodes], replace=complete)
         finally:
             self._early.clear()
 
@@ -254,13 +274,13 @@ class Steps:
     async def _find_proxies(self):
         """The found proxies of a fresh publication, or of a new quick search."""
         from . import service_proxies
-        service, generation = self._service, self._generation
+        service, generation, country = self._service, self._generation, self._settings['country']
         _, usable, _ = await blocking(service.proxies.rows)
-        if not usable:
+        if not any(not country or row.get('country') == country for row in usable):
             sites = self._settings['must_open'] or [SITES[2]]       # One that asks programs for nothing.
-            await service_proxies.search(service, sites, self._settings['country'], 10,
+            await service_proxies.search(service, sites, country, 10,
                                          lambda: generation != self._generation, seconds=SEARCH)
-        await service_proxies.take(service, None, 60, tested=False)
+        await service_proxies.take(service, None, 60, tested=False, country=country)
 
     async def _wait(self, way, seconds):
         """Wait for what `_prepare` has begun. In a limited network nothing was begun."""

@@ -2025,9 +2025,14 @@ class Desktop(unittest.TestCase):
         self.page.locator('#ob-tile-country').click()
         area = self.page.locator('#ob-countries')
         expect(area.locator('#ob-country-fastest')).to_have_attribute('aria-pressed', 'true')
-        expect(area.locator('.ob-line')).to_contain_text(['Office', 'Netherlands', 'Japan', 'United Kingdom', 'France'])
-        expect(area.locator('.ob-line').nth(1)).to_contain_text('fast')
-        expect(area.locator('.ob-line').nth(4)).to_contain_text('We will look for a server there')
+        expect(area.locator('.ob-line')).to_contain_text(['Office', 'Netherlands', 'Japan', 'France', 'United Kingdom'])
+        expect(area.locator('.ob-line').nth(1)).to_contain_text('fast · working: 3')
+        # The others by name, with what the lists say and nothing that nobody has measured.
+        expect(area.locator('.ob-line').nth(3)).to_contain_text('We will look for a server there')
+        expect(area.locator('.ob-line').nth(4)).to_contain_text('Servers: 9, not checked yet')
+        for words, found in (('gb', 1), ('united k', 1), ('zz', 0)):
+            area.locator('#ob-country-find').fill(words)
+            expect(area.locator('.ob-line')).to_have_count(found)
         area.locator('#ob-country-find').fill('jap')
         expect(area.locator('.ob-line')).to_have_count(1)
         # Escape first clears the words and then closes the panel. The next click belongs to the page again.
@@ -2040,7 +2045,10 @@ class Desktop(unittest.TestCase):
         area.get_by_role('button', name='Netherlands').click()
         self.until("!document.querySelector('#ob-panel').open")
         self.assertEqual((self.last('save_options')['country'], self.last('save_options')['strategy']), ('NL', 'auto'))
-        self.assertIn('auto.start', self.stub.actions())
+        deadline = time.monotonic() + 8
+        while 'auto.start' not in self.stub.actions():
+            self.assertLess(time.monotonic(), deadline, 'the choice is the connection as well')
+            self.page.wait_for_timeout(50)
         # Without a working server there the way out is the fastest country.
         self.stub.state['options']['country'] = 'NL'
         self.stub.state['auto'].update(code='nothing_worked')
@@ -2051,6 +2059,117 @@ class Desktop(unittest.TestCase):
         self.until("true")
         self.page.wait_for_timeout(400)
         self.assertEqual(self.last('save_options')['country'], '')
+
+    def abroad(self, **auto):
+        """Connected through a stranger's server in the Netherlands."""
+        self.stub.state['nodes'] = [node(1, name='x', source='public', last=passed(195), country='NL'), node(2, name='y', source='public', last=passed(204), country='NL')]
+        self.stub.state['session'].update(running=True, phase='connected', way='public', current=dict(self.stub.state['nodes'][0], latency_ms=195), address_hidden=True)
+        rows = [dict(country='NL', count=5, own=0, working=2, latency_ms=195), dict(country='JP', count=20, own=0, working=0, latency_ms=None)]
+        self.stub.replies['countries'] = dict(ok=True, countries=rows, usual=['FR'], chosen='NL', unnamed=265, due=False)
+        self.stub.replies['countries.servers'] = dict(ok=True, country='NL', known=5, left=3, servers=[
+            dict(id=row['id'], name=None, own=False, star=False, ok=True, latency_ms=row['last']['latency_ms'], at=1, checked=number == 0) for number, row in enumerate(self.stub.state['nodes'])])
+        self.stub.state['auto'] = dict(dict(asked=True, running=False, steps=[], code=None), **auto)
+        self.stub.state['core'].update(installed=True)
+        self.stub.state['options'] = dict(country='NL', must_open=[], device=False, allow_public=True)
+        self.open()
+
+    def test_another_country_is_searched_beside_the_connection(self):
+        from playwright.sync_api import expect
+        self.needs('countries.servers', 'country')
+        self.needs('countries')
+
+        def fails(body):
+            self.stub.state['auto']['country'] = dict(country='JP', known=20, left=5, more=True)
+            return dict(ok=False, code='nothing_worked', reason='no_server_there')
+        self.stub.replies['auto.start'] = fails
+        self.abroad()
+        self.page.locator('#ob-place').click()
+        area = self.page.locator('#ob-countries')
+        expect(area.locator('h3').first).to_have_text('Servers: Netherlands')
+        expect(area.locator('.ob-server')).to_have_count(2)
+        expect(area.locator('.ob-server').nth(1)).to_contain_text('country not checked yet')
+        area.get_by_role('button', name='Japan').click()
+        # The choice is saved only by the search itself, after a server there has been proven.
+        message = self.page.locator('#ob-main-message')
+        expect(message).to_contain_text('No working server was found there now: Japan. Your previous connection is still on.')
+        self.assertEqual((self.last('save_options')['country'], self.last('auto.start')['country']), ('NL', 'JP'))
+        self.assertNotIn('stop', self.stub.actions())
+        expect(self.page.locator('#ob-headline')).to_have_text('You are connected')
+        message.get_by_role('button', name='Search for more').click()
+        self.until("true")
+        expect(message).to_contain_text('Japan')
+        self.assertEqual([call['country'] for call in self.stub.calls if call['action'] == 'auto.start'], ['JP', 'JP'])
+
+    def test_a_page_opened_during_a_search_beside_the_connection_tells_of_both(self):
+        from playwright.sync_api import expect
+        self.abroad(running=True, keeps=True, country=dict(country='JP', known=None, left=None, more=False))
+        expect(self.page.locator('#ob-headline')).to_have_text('You are connected')
+        expect(self.page.locator('#ob-note')).to_have_text('Looking for a working server: Japan. We check the real country before connecting. The present connection stays on until then.')
+        # An own server that nobody has looked at makes no checked country.
+        self.stub.replies['countries']['countries'].append(dict(country='SE', count=1, own=1, working=0, latency_ms=None))
+        self.page.locator('#ob-place').click()
+        area = self.page.locator('#ob-country-lists')
+        expect(area.locator('.ob-line').filter(has_text='Sweden')).to_contain_text('Servers: 1, not checked yet')
+        self.assertEqual(area.locator('h3').all_text_contents(), ['Servers: Netherlands', 'Checked countries', 'More countries'])
+        self.assertNotIn('Sweden', area.locator('h3', has_text='Checked countries').evaluate('item => item.nextElementSibling.textContent'))
+
+    def test_another_server_and_a_star(self):
+        from playwright.sync_api import expect
+        self.needs('countries.other')
+        self.needs('countries.star', 'id', 'on')
+        self.stub.replies['countries.other'] = dict(ok=True, id='n2', country='NL', latency_ms=204)
+        self.stub.replies['countries.star'] = dict(ok=True)
+        self.abroad()
+        self.page.locator('#ob-other').click()
+        expect(self.page.locator('#ob-main-message')).to_contain_text('Now you use another server.')
+        self.assertNotIn('auto.start', self.stub.actions())
+        self.page.locator('#ob-place').click()
+        star = self.page.locator('#ob-countries .ob-star').nth(1)
+        expect(star).to_have_attribute('aria-pressed', 'false')
+        star.click()
+        self.until("true")
+        self.page.wait_for_timeout(300)
+        self.assertEqual((self.last('countries.star')['id'], self.last('countries.star')['on']), (self.stub.state['nodes'][1]['id'], True))
+        # When no checked one is left, the search begins by itself and leaves the present one on.
+        self.stub.replies['countries.other'] = dict(ok=False, code='no_other_server')
+        self.stub.replies['auto.start'] = dict(ok=False, code='nothing_worked', reason='no_server_there')
+        self.page.locator('#ob-countries').get_by_role('button', name='Try another server').click()
+        expect(self.page.locator('#ob-main-message')).to_contain_text('No other working server was found now.')
+
+    def test_the_lists_are_read_when_the_countries_are_opened(self):
+        from playwright.sync_api import expect
+        self.needs('countries.read')
+        rows = [dict(country='KH', count=7, own=0, working=0, latency_ms=None)]
+        self.stub.replies['countries'] = dict(ok=True, countries=[], usual=['FR', 'KH'], chosen='', due=True)
+        self.stub.replies['countries.read'] = dict(ok=True, countries=rows, usual=['FR'], chosen='', unnamed=3, due=False)
+        self.home()
+        self.page.locator('#ob-tile-country').click()
+        area = self.page.locator('#ob-countries')
+        expect(area).to_contain_text('Servers: 7, not checked yet')
+        expect(area).to_contain_text('3 more servers name no country.')
+        # Without the consent nothing is read, and the page says what is missing.
+        self.stub.replies['countries'] = dict(ok=True, countries=[], usual=['FR', 'KH'], chosen='', due=False)
+        self.stub.state['options']['allow_public'] = False
+        count = self.stub.actions().count('countries.read')
+        self.page.goto('about:blank')
+        self.open()
+        self.page.locator('#ob-tile-country').click()
+        expect(area).to_contain_text('is shown after you allow free servers')
+        self.assertEqual(self.stub.actions().count('countries.read'), count)
+
+    def test_where_nothing_works_the_countries_that_do_are_offered(self):
+        from playwright.sync_api import expect
+        self.needs('countries')
+        self.stub.replies['countries'] = dict(ok=True, countries=[dict(country='DE', count=9, own=0, working=2, latency_ms=90), dict(country='NL', count=5, own=0, working=0, latency_ms=None)], usual=[], chosen='NL')
+        self.home(code='nothing_worked', country=dict(country='NL', known=5, left=0, more=True))
+        self.stub.state['options']['country'] = 'NL'
+        self.stub.state['session'].update(code='nothing_worked')
+        self.page.reload()
+        expect(self.page.locator('#ob-note')).to_contain_text('Checked 5 of 5.')
+        expect(self.page.locator('#ob-again')).to_have_text('Search for more')
+        works = self.page.locator('#ob-help-countries .ob-line')
+        expect(works).to_have_count(1)
+        expect(works).to_contain_text('Germany')
 
     def test_a_network_that_wants_something_first_is_named(self):
         from playwright.sync_api import expect
