@@ -2,7 +2,7 @@
 # The version comes from proxy_workbench/branding.py and the number of lists from source-catalog.json.
 
 # The first release with the "Open internet" tab. Older versions get a note instead of a promise.
-open_internet_since: "3.4.0"
+open_internet_since: "4.0.0"
 
 # In the order of the language line. The first one is README.md, the rest are README.<code>.md.
 languages:
@@ -168,7 +168,7 @@ downloads:
       - label: SHA-256
         name: "workbench-vpn-{version}-android-arm64.apk.sha256"
   - system: system.linux
-    since: "3.4.0"
+    since: "4.0.0"
     files:
       - label: AppImage x86_64
         name: "proxy-workbench-{version}-linux-x86_64.AppImage"

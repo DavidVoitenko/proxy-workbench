@@ -44,7 +44,7 @@
 </tr>
 </table>
 
-**[下载 3.4.0](#download)** · [用户手册](docs/manual.en.md) · [全部指南](docs/README.md) · [网站](https://davidvoitenko.github.io/proxy-workbench/)
+**[下载 4.0.0](#download)** · [用户手册](docs/manual.en.md) · [全部指南](docs/README.md) · [网站](https://davidvoitenko.github.io/proxy-workbench/)
 
 ## 它能做什么
 
@@ -71,11 +71,11 @@
 
 <a id="download"></a>
 
-## 下载 3.4.0
+## 下载 4.0.0
 
 在 Windows 和 Mac 上不需要再安装别的东西。 第一次连接被屏蔽的网站时，应用会从 GitHub 下载一个组件，大约 20 MB。 要更新？请先[保存一份您的数据](docs/storage.md#copy-a-workspace-in-desktop)。
 
-> **3.4.0 的 Mac 版和 Windows 版没有发布者签名。** Windows 和 macOS 会为此显示警告。 请先确认文件没有被人调换：它的 SHA-256（相当于文件的指纹，共 64 个字符）必须与 [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/SHA256SUMS) 中对应的那一行一致。 如果找不到校验和，或者校验和不一致，**不要打开文件**。 校验和一致，并不能证实发布者的身份。 [系统发出警告时怎么办](docs/download-warnings.md#if-your-system-warns-about-a-download)
+> **4.0.0 的 Mac 版和 Windows 版没有发布者签名。** Windows 和 macOS 会为此显示警告。 请先确认文件没有被人调换：它的 SHA-256（相当于文件的指纹，共 64 个字符）必须与 [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) 中对应的那一行一致。 如果找不到校验和，或者校验和不一致，**不要打开文件**。 校验和一致，并不能证实发布者的身份。 [系统发出警告时怎么办](docs/download-warnings.md#if-your-system-warns-about-a-download)
 
 <details>
 <summary>怎样核对 SHA-256</summary>
@@ -92,14 +92,14 @@ Linux · `sha256sum 'FILE'`
 
 | 系统 | 下载 |
 | --- | --- |
-| Windows（x64，几乎所有电脑） | [安装程序](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-windows-x64-setup.exe) · [便携版 ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-windows-x64-portable.zip) |
-| Mac，Apple 芯片（M1 及更新） | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-arm64.zip) |
-| Mac，Intel 处理器 | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-x86_64.zip) |
-| Android 10+（ARM64，大多数手机） | [Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/workbench-vpn-3.4.0-android-arm64.apk) · [SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/workbench-vpn-3.4.0-android-arm64.apk.sha256) |
-| Linux | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-linux-arm64.AppImage) |
-| Linux，Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy_workbench-3.4.0-py3-none-any.whl) · [安装方法](docs/manual.en.md#install) |
+| Windows（x64，几乎所有电脑） | [安装程序](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe) · [便携版 ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-portable.zip) |
+| Mac，Apple 芯片（M1 及更新） | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.zip) |
+| Mac，Intel 处理器 | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.zip) |
+| Android 10+（ARM64，大多数手机） | [Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) · [SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk.sha256) |
+| Linux | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-arm64.AppImage) |
+| Linux，Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy_workbench-4.0.0-py3-none-any.whl) · [安装方法](docs/manual.en.md#install) |
 
-[全部下载](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.4.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/SHA256SUMS) · [源代码](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-v3.4.0.tar.gz)
+[全部下载](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) · [源代码](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz)
 
 ## 它不能保证什么
 

@@ -2,15 +2,15 @@
 
 [На главную](../README.ru.md) · [English](guide.md) · [Все инструкции](README.md)
 
-[Выпуск 3.4.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.4.0) · [Быстрый старт](#-быстрый-старт) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/SHA256SUMS)
+[Выпуск 4.0.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [Быстрый старт](#-быстрый-старт) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS)
 
-**Установщики 3.4.0 выпущены без подписи издателя.** Сверьте SHA-256 перед запуском. Перед установкой сохраните резервную копию данных.
+**Установщики 4.0.0 выпущены без подписи издателя.** Сверьте SHA-256 перед запуском. Перед установкой сохраните резервную копию данных.
 
-**Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-arm64.zip)
+**Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.zip)
 
-**Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-x86_64.zip)
+**Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.zip)
 
-## Новое в 3.4.0
+## Новое в 4.0.0
 
 - **Открыть заблокированные сайты.** Новая вкладка **Открытый интернет**: вставьте ключ и нажмите **Подключить**. Программа сама выберет рабочий сервер и перейдёт на другой, если он перестанет отвечать. [С чего начать](start/i-have-a-key.ru.md).
 - **Нет ключа?** Откройте сайт или Telegram без сервера, примите приглашение близкого человека, включите Tor или публичные серверы. [Что выбрать](start/no-key.ru.md).
@@ -267,14 +267,14 @@
 
 ## 🚀 Быстрый старт
 
-**Установщики 3.4.0 выпущены без подписи издателя.** Проверьте SHA-256 перед запуском. [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy_workbench-3.4.0-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-v3.4.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/SHA256SUMS)
+**Установщики 4.0.0 выпущены без подписи издателя.** Проверьте SHA-256 перед запуском. [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy_workbench-4.0.0-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS)
 
 | Система | Установка или запуск | Что нужно |
 | --- | --- | --- |
-| **Mac с чипом M (Apple Silicon)** | Откройте [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-arm64.dmg) или распакуйте [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-arm64.zip) в отдельную папку. | Python не нужен |
-| **macOS, Intel** | **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-x86_64.zip) | [3.3.3](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.4.0) |
-| **Windows x64** | [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-windows-x64-setup.exe) или [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-windows-x64-portable.zip) | Python не нужен |
-| **Linux или любая ОС с Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v3.4.0`, затем `proxy-workbench`. | Python 3.11+, Git и [pipx](https://pypa.io/pipx/) |
+| **Mac с чипом M (Apple Silicon)** | Откройте [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.dmg) или распакуйте [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.zip) в отдельную папку. | Python не нужен |
+| **macOS, Intel** | **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.zip) | [3.3.3](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) |
+| **Windows x64** | [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe) или [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-portable.zip) | Python не нужен |
+| **Linux или любая ОС с Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.0.0`, затем `proxy-workbench`. | Python 3.11+, Git и [pipx](https://pypa.io/pipx/) |
 | **Папка с исходниками** | `Start.bat` на Windows, `Start.command` на macOS или `./run.sh` на Linux. | Python 3.11+ |
 | **Сервер/NAS с Docker** | Задайте разные `PROXY_WORKBENCH_API_TOKEN` и `PROXY_WORKBENCH_GATEWAY_TOKEN` и выполните `docker compose up -d --build` с готовым [`compose.yml`](../compose.yml). | Docker; CLI/API/шлюз без GUI |
 

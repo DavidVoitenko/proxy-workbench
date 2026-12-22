@@ -31,8 +31,8 @@ untested. See the
    (reachable from your servers over TCP and UDP port 53), and an
    arm64-v8a phone running Android 10 or newer. On the computer, install
    the [pinned desktop Mihomo](vpn-distribution.md) before checking nodes.
-2. **Get the app.** Download the [signed APK](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/workbench-vpn-3.4.0-android-arm64.apk)
-   and its [SHA-256 checksum](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/workbench-vpn-3.4.0-android-arm64.apk.sha256).
+2. **Get the app.** Download the [signed APK](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk)
+   and its [SHA-256 checksum](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk.sha256).
    Verify the checksum and build attestation, then check the v2/v3 signature against
    `native/android-vpn/release/certificate.sha256` (see
    [Android APK signing and verification](signing.md#sign-and-verify-the-android-apk)).

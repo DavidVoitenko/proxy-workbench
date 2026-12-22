@@ -44,7 +44,7 @@ Proxy, bir siteye gönderdiğiniz istekleri başka bir adresten iletir. Testler,
 </tr>
 </table>
 
-**[3.4.0 sürümünü indirin](#download)** · [Kullanım kılavuzu](docs/manual.en.md) · [Tüm kılavuzlar](docs/README.md) · [Web sitesi](https://davidvoitenko.github.io/proxy-workbench/)
+**[4.0.0 sürümünü indirin](#download)** · [Kullanım kılavuzu](docs/manual.en.md) · [Tüm kılavuzlar](docs/README.md) · [Web sitesi](https://davidvoitenko.github.io/proxy-workbench/)
 
 ## Neler yapabilir
 
@@ -71,11 +71,11 @@ Proxy, bir siteye gönderdiğiniz istekleri başka bir adresten iletir. Testler,
 
 <a id="download"></a>
 
-## 3.4.0 sürümünü indirin
+## 4.0.0 sürümünü indirin
 
 Windows ve Mac’te başka bir şey kurmanız gerekmez. Engellenen sitelere ilk bağlandığınızda uygulama GitHub’dan yaklaşık 20 MB’lık bir bileşen indirir. Güncelliyor musunuz? Önce [verilerinizin bir kopyasını kaydedin](docs/storage.md#copy-a-workspace-in-desktop).
 
-> **3.4.0 sürümünün Mac ve Windows dosyalarında yayıncı imzası yoktur.** Windows ve macOS bu konuda sizi uyarır. Önce dosyayı kimsenin değiştirmediğini kontrol edin: dosyanın SHA-256 değeri, yani 64 karakterlik parmak izi, [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/SHA256SUMS) içindeki satırıyla aynı olmalıdır. Sağlama değeri yoksa veya farklıysa **dosyayı açmayın**. Değerlerin aynı olması yayıncıyı doğrulamaz. [Sisteminiz uyarı verirse ne yapmalısınız](docs/download-warnings.md#if-your-system-warns-about-a-download)
+> **4.0.0 sürümünün Mac ve Windows dosyalarında yayıncı imzası yoktur.** Windows ve macOS bu konuda sizi uyarır. Önce dosyayı kimsenin değiştirmediğini kontrol edin: dosyanın SHA-256 değeri, yani 64 karakterlik parmak izi, [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) içindeki satırıyla aynı olmalıdır. Sağlama değeri yoksa veya farklıysa **dosyayı açmayın**. Değerlerin aynı olması yayıncıyı doğrulamaz. [Sisteminiz uyarı verirse ne yapmalısınız](docs/download-warnings.md#if-your-system-warns-about-a-download)
 
 <details>
 <summary>SHA-256 nasıl kontrol edilir</summary>
@@ -92,14 +92,14 @@ Kendi satırınızdaki ilk dosyayı alın. Çipin veya işlemcinin adı, Apple m
 
 | Sistem | İndir |
 | --- | --- |
-| Windows (x64, neredeyse tüm PC’ler) | [Yükleyici](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-windows-x64-setup.exe) · [Taşınabilir ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-windows-x64-portable.zip) |
-| Mac, Apple çipi (M1 ve sonrası) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-arm64.zip) |
-| Mac, Intel işlemci | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-x86_64.zip) |
-| Android 10+ (ARM64, çoğu telefon) | [Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/workbench-vpn-3.4.0-android-arm64.apk) · [SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/workbench-vpn-3.4.0-android-arm64.apk.sha256) |
-| Linux | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-linux-arm64.AppImage) |
-| Linux, Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy_workbench-3.4.0-py3-none-any.whl) · [Kurulum](docs/manual.en.md#install) |
+| Windows (x64, neredeyse tüm PC’ler) | [Yükleyici](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe) · [Taşınabilir ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-portable.zip) |
+| Mac, Apple çipi (M1 ve sonrası) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.zip) |
+| Mac, Intel işlemci | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.zip) |
+| Android 10+ (ARM64, çoğu telefon) | [Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) · [SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk.sha256) |
+| Linux | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-arm64.AppImage) |
+| Linux, Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy_workbench-4.0.0-py3-none-any.whl) · [Kurulum](docs/manual.en.md#install) |
 
-[Tüm dosyalar](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.4.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/SHA256SUMS) · [Kaynak kodu](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-v3.4.0.tar.gz)
+[Tüm dosyalar](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) · [Kaynak kodu](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz)
 
 ## Neleri vaat etmez
 

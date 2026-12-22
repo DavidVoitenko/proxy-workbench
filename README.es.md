@@ -44,7 +44,7 @@ Un proxy lleva sus peticiones a un sitio desde otra dirección. Sirve para prueb
 </tr>
 </table>
 
-**[Descargar 3.4.0](#download)** · [Guía del usuario](docs/manual.en.md) · [Todas las guías](docs/README.md) · [Sitio web](https://davidvoitenko.github.io/proxy-workbench/)
+**[Descargar 4.0.0](#download)** · [Guía del usuario](docs/manual.en.md) · [Todas las guías](docs/README.md) · [Sitio web](https://davidvoitenko.github.io/proxy-workbench/)
 
 ## Qué puede hacer
 
@@ -71,11 +71,11 @@ Un proxy lleva sus peticiones a un sitio desde otra dirección. Sirve para prueb
 
 <a id="download"></a>
 
-## Descargar 3.4.0
+## Descargar 4.0.0
 
 En Windows y Mac no hay que instalar nada más. La primera vez que se conecte a sitios bloqueados, la aplicación descargará de GitHub un componente de unos 20 MB. ¿Va a actualizar? Antes, [guarde una copia de sus datos](docs/storage.md#copy-a-workspace-in-desktop).
 
-> **Las versiones 3.4.0 para Mac y Windows no llevan la firma del editor.** Windows y macOS se lo advertirán. Primero compruebe que nadie ha cambiado el archivo: su SHA-256, una huella de 64 caracteres, debe coincidir con la línea de ese archivo en [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/SHA256SUMS). **No abra el archivo** si la suma de comprobación falta o es distinta. Que la suma coincida no confirma quién es el editor. [Qué hacer si su sistema muestra una advertencia](docs/download-warnings.md#if-your-system-warns-about-a-download)
+> **Las versiones 4.0.0 para Mac y Windows no llevan la firma del editor.** Windows y macOS se lo advertirán. Primero compruebe que nadie ha cambiado el archivo: su SHA-256, una huella de 64 caracteres, debe coincidir con la línea de ese archivo en [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS). **No abra el archivo** si la suma de comprobación falta o es distinta. Que la suma coincida no confirma quién es el editor. [Qué hacer si su sistema muestra una advertencia](docs/download-warnings.md#if-your-system-warns-about-a-download)
 
 <details>
 <summary>Cómo comprobar el SHA-256</summary>
@@ -92,14 +92,14 @@ Elija el primer archivo de su fila. En el menú Apple, **Acerca de este Mac** le
 
 | Sistema | Descargar |
 | --- | --- |
-| Windows (x64, casi cualquier PC) | [Instalador](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-windows-x64-setup.exe) · [ZIP portátil](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-windows-x64-portable.zip) |
-| Mac, chip de Apple (M1 y posteriores) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-arm64.zip) |
-| Mac, procesador Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-macos-x86_64.zip) |
-| Android 10+ (ARM64, la mayoría de los teléfonos) | [Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/workbench-vpn-3.4.0-android-arm64.apk) · [SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/workbench-vpn-3.4.0-android-arm64.apk.sha256) |
-| Linux | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-3.4.0-linux-arm64.AppImage) |
-| Linux, Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy_workbench-3.4.0-py3-none-any.whl) · [Instalación](docs/manual.en.md#install) |
+| Windows (x64, casi cualquier PC) | [Instalador](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe) · [ZIP portátil](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-portable.zip) |
+| Mac, chip de Apple (M1 y posteriores) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.zip) |
+| Mac, procesador Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.zip) |
+| Android 10+ (ARM64, la mayoría de los teléfonos) | [Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) · [SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk.sha256) |
+| Linux | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-arm64.AppImage) |
+| Linux, Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy_workbench-4.0.0-py3-none-any.whl) · [Instalación](docs/manual.en.md#install) |
 
-[Todas las descargas](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.4.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/SHA256SUMS) · [Código fuente](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.4.0/proxy-workbench-v3.4.0.tar.gz)
+[Todas las descargas](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) · [Código fuente](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz)
 
 ## Lo que no promete
 
