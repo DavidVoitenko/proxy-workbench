@@ -103,14 +103,25 @@ class Connection:
             self._service.save_options(changes or {})
             self._service.loop.submit(self._withdraw())
             return
+        self._ready(settings)
+        self._service.save_options(changes or {})
+        self._service.sites.forget(self._service.sites.wanted(settings))    # A click asks for a fresh look.
+        self.begin(settings)
+
+    def check(self, settings):
+        """The slow half of a start for the ladder: raises why it cannot be, and changes no connection. Blocks."""
+        self.prepare(settings)
+        self._ready(settings)
+
+    def _ready(self, settings):
         if not self._service.core()['installed']:
             raise UnblockError('core_missing')
         before = self._service.options() if self.session is None else self.settings
         if before['strategy'] == 'manual' != settings['strategy'] and not settings.get('without_server'):
             self._service.private.set(selected=None)
-        self._service.save_options(changes or {})
-        if not settings.get('ladder'):          # The ladder has just looked. A click asks for a fresh look.
-            self._service.sites.forget(self._service.sites.wanted(settings))
+
+    def begin(self, settings):
+        """The quick half. On the loop nothing can come between a cancellation and this, so it is either or."""
         self.code = self.reason = None
         self._refused = False
         if self.session is None:

@@ -160,9 +160,14 @@ class Sites:
     def __init__(self, service):
         self._service, self._lock = service, threading.Lock()
         self._known, self._sites = {}, ()       # (network, node key) -> (time, {site: code})
-        self._rows, self.busy = {}, False       # What the page shows: {site: [ok, code]}
+        self._rows, self._looks = {}, 0         # What the page shows: {site: [ok, code]}
         self.done = self.total = 0
         self._due, self._task = 0.0, None
+
+    @property
+    def busy(self):
+        """Whether servers are being looked at. A cancelled look may end beside the next one."""
+        return self._looks > 0
 
     # Rows for the page
 
@@ -260,13 +265,15 @@ class Sites:
         if captured and not good and settings.get('ladder'):
             good = rest[:20]                    # Nothing can be tested beside this VPN. The look through it follows.
         if need > 0 and rest and not captured:
-            self.busy = True
+            with self._lock:
+                self._looks += 1
             try:
                 end = None if budget is None else time.monotonic() + budget
                 good += self._look(rest, sites, options, lambda: stopped() or end and time.monotonic() > end, need,
                                    in_order=settings.get('only') == 'reserve')
             finally:
-                self.busy = False
+                with self._lock:
+                    self._looks -= 1
         if stopped():
             raise UnblockError('cancelled')
         if settings['strategy'] == 'manual' and chosen:

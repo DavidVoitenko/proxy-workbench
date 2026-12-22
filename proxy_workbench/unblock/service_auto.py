@@ -205,11 +205,13 @@ class Auto:
     def __init__(self, service):
         self._service = service
         self.running, self.way, self.network, self.code = False, None, None, None
-        self.steps, self._settings, self._consent, self._job = [], None, False, None
-        self._task, self._ready, self._generation = None, {}, 0
+        self.steps, self._settings, self._consent, self._last = [], None, False, None
+        self._ready, self._generation = {}, 0
+        #: One search or one look at a time. The next one begins only when the last has put everything back.
+        self._gate, self._task, self._climbing, self._changed = asyncio.Lock(), None, None, False
         self._dead, self._again, self._failures, self._note = 0.0, 0.0, 0, None
         self._own, self._place = frozenset(), None
-        self._base, self._relaunching = None, False
+        self._base = self._waiting = None
         self._direct, self._exit = None, (None, None)       # (network, address), (node id, whether it hides)
 
     # What the page shows
@@ -235,105 +237,126 @@ class Auto:
     # Commands
 
     async def work(self, job, settings):
-        """The job behind the button: from the press to a connection. Raises why there is none."""
+        """The job behind the button: from the press to a connection. Raises why there is none.
+
+        A cancelled job shows as such at once, while its connection and programs are still being ended here. The
+        gate keeps the next search out until then, or the end of this one would take that one down.
+        """
         from .service_files import install_core
         service, connection = self._service, self._service.connection
-        self._base = {**settings, 'chain': [], 'strategy': 'auto', 'ladder': True, 'only': None}
-        self._base['needed'] = list(settings['must_open'] or SITES)
-        settings = _tuned(self._base)
-        connection.options(settings)            # Refuses what the core would refuse later.
-        connection.code = connection.reason = self.code = None
-        service.sites.clear()
-        self._job, self.running, self.way, self.steps = job, True, None, _rows()
-        self._settings, self._consent, self._failures = settings, settings['allow_public'], 0
-        service.wake()
-        try:
-            if not service.core()['installed']:
-                await blocking(install_core, service, job)
-            await self._launch()
-            while (task := self._task) is not None:
-                try:
-                    await asyncio.shield(task)
-                    break
-                except asyncio.CancelledError:
-                    if job.stopped() or not self._relaunching and self._task is task:
-                        raise
-                while self._relaunching:        # The person has changed a setting: the search began anew.
-                    await asyncio.sleep(.05)
-        except asyncio.CancelledError:
-            await self._stop_task()
-            self.running = False
-            if self.way is None:
-                await connection.stop()         # A connection that was just being made.
-            raise
-        except UnblockError as exc:
-            self.running, self.code = False, code_of(exc, 'auto')[0]
-            raise
-        finally:
-            self._job = None
-        if self.code:
-            raise Reported(self.code, connection.reason)
-        return dict(way=self.way)
+        base = {**settings, 'chain': [], 'strategy': 'auto', 'ladder': True, 'only': None}
+        base['needed'] = list(settings['must_open'] or SITES)
+        connection.options(_tuned(base))        # Refuses what the core would refuse later.
+        self._waiting = base                    # A setting changed while we wait for the gate gets into it.
+        async with self._gate:
+            if self._waiting is base:
+                self._waiting = None
+            if job.stopped():                   # Pressed while the last search was still tidying up.
+                raise asyncio.CancelledError
+            self._base, self._settings, self._consent = base, _tuned(base), base['allow_public']
+            self._last, self._failures, self.running, self.way = job, 0, True, None
+            self.code, self.steps = None, _rows()
+            connection.code = connection.reason = None
+            service.sites.clear()
+            service.wake()
+            try:
+                if not service.core()['installed']:
+                    await blocking(install_core, service, job)
+                await self._search()
+                if job.stopped():               # The cancellation came with the very last step.
+                    raise asyncio.CancelledError
+            except BaseException as exc:
+                self._quiet(exc)
+                await _surely(connection.stop())
+                raise
+            if self.code:
+                raise Reported(self.code, connection.reason)
+            return dict(way=self.way)
 
-    async def _launch(self, first=None):
-        await self._stop_task()
-        self.running, self._again, self._dead, self.code, self.steps = True, 0.0, 0.0, None, _rows()
-        self.network = None
-        self._task = asyncio.ensure_future(self._run(first))
+    def _quiet(self, exc):
+        """The search is over for the page at once. What is still being put back here is no search any more."""
+        self.running, self.way = False, None
+        if isinstance(exc, UnblockError):
+            self.code = code_of(exc, 'auto')[0]
+        else:
+            self.steps = []
+
+    def _spawn(self, work):
+        """A search or a look of our own, without a job."""
+        async def alone():
+            async with self._gate:
+                try:
+                    await work()
+                except Exception as exc:        # Or the watch would wait for this search for ever.
+                    report(exc, 'auto')
+                    self.running = False
+        self._task = asyncio.ensure_future(alone())
 
     async def change(self, **changes):
         """A setting of the search has changed. Look again, unless the present way fits it already."""
+        if self._waiting is not None:
+            self._waiting.update(changes)
         if self._base is None or not self.active and not self._again:
             return
         self._base = {**self._base, **changes}
         self._settings = _tuned(self._base)
-        if not self.running and self._settings['hide_address'] and (
-                self._service.connection.view()['address_hidden']):
+        if self.running:
+            self._changed = True                # `_search` begins anew, and a job goes on with it.
+            if self._climbing is not None:
+                self._climbing.cancel()
             return
-        self._relaunching = True
-        try:
-            await self._launch()
-        finally:
-            self._relaunching = False
-
-    async def _stop_task(self):
-        self._generation += 1
-        task, self._task = self._task, None
-        for item in [*self._ready.values(), *([task] if task else [])]:
-            item.cancel()
-        self._ready = {}
-        if task is not None and task is not asyncio.current_task():
-            with suppress(asyncio.CancelledError, Exception):
-                await task
+        if self._settings['hide_address'] and self._service.connection.view()['address_hidden']:
+            return
+        if self._task is not None:
+            self._task.cancel()
+        self.running = True
+        self._spawn(self._search)
 
     async def leave(self):
-        """The person has stopped the connection or started another one."""
-        job, self._job = self._job, None
-        if job is not None:
-            with suppress(UnblockError):
-                self._service.jobs.cancel(job.id)
-        self.running, self.way, self._again = False, None, 0.0
-        await self._stop_task()
-        self.running, self.steps, self.code = False, [], None
+        """The person has stopped the connection or started another one. Returns when nothing of a search is left."""
+        self._service.jobs.cancel_all('auto')
+        if self._task is not None:
+            self._task.cancel()
+        self._generation += 1                   # Threads that are still looking see it.
+        self.running, self.way, self._again, self._base = False, None, 0.0, None
+        async with self._gate:
+            self.running, self.way, self.steps, self.code, self._task = False, None, [], None, None
 
     # The ladder
 
-    async def _run(self, first):
-        generation = self._generation
-        try:
-            code, reason = await self._climb(first)
-        except asyncio.CancelledError:
-            raise
-        except Exception as exc:
-            report(exc, 'auto')
-            code, reason = code_of(exc, 'auto')
-        finally:
-            for item in self._ready.values():
-                item.cancel()
-            self._ready = {}
-            if generation == self._generation:
-                self.running = False
+    async def _search(self, first=None):
+        """Climb until there is an answer. Whoever cancels this coroutine ends everything that it has begun."""
         connection = self._service.connection
+        had = connection.session is not None
+        while True:
+            self._changed = False
+            self.running, self.way, self.code, self.steps, self.network = True, None, None, _rows(), None
+            self._again = self._dead = 0.0
+            climb = self._climbing = asyncio.ensure_future(self._climb(first))
+            try:
+                await asyncio.wait({climb})     # Unlike `await climb`, this ends early only when we are cancelled.
+            except asyncio.CancelledError as exc:
+                self._quiet(exc)
+                raise
+            finally:
+                self._climbing = None
+                self._generation += 1
+                left = {climb, *self._ready.values()}
+                self._ready = {}
+                for task in left:
+                    task.cancel()
+                await _surely(asyncio.wait(left))
+                for task in left:               # Looked at, so that nothing complains about it later.
+                    task.cancelled() or task.exception()
+            code, reason = 'cancelled', None
+            if not climb.cancelled():
+                code, reason = code_of(climb.exception(), 'auto') if climb.exception() else climb.result()
+            if code is not None and not had:
+                await connection.stop()         # Nothing of a failed attempt stays on.
+            if not self._changed:
+                break
+            first = None
+        self.running = False
         if code is None:
             self._failures = 0
             return
@@ -423,7 +446,7 @@ class Auto:
 
     def _prepare(self, ways):
         """Get the coming steps ready, if the person has agreed to them and the network is not known to forbid it."""
-        jobs = dict(public=self._collect, proxies=self._search)
+        jobs = dict(public=self._collect, proxies=self._find_proxies)
         # A search for proxies is work for others too, so it begins only when it is the very next step.
         for way in ways[:1] + [way for way in ways[1:2] if way == 'public']:
             if way in jobs and self._consent and way not in self._ready and self.network not in ('limited', 'offline'):
@@ -556,7 +579,7 @@ class Auto:
         await self._wait('proxies', BUDGET['proxies'])
         return await self._test('found', BUDGET['proxies'] / 3, allow_public=True)
 
-    async def _search(self):
+    async def _find_proxies(self):
         """The found proxies of a fresh publication, or of a new quick search."""
         from . import service_proxies
         service, generation = self._service, self._generation
@@ -591,31 +614,40 @@ class Auto:
         service = self._service
         if not service.tor_available():
             raise _Skip('tor_missing')
-        mine = 'tor' not in service.tools
-        if mine:
-            await blocking(tor_start, service, country=None, path=None, approve=False,
-                           bridges='saved' if service.private.get('bridges') else None)
+        mine, began, good = 'tor' not in service.tools, None, False
         try:
+            if mine:
+                began = asyncio.ensure_future(blocking(
+                    tor_start, service, country=None, path=None, approve=False,
+                    bridges='saved' if service.private.get('bridges') else None))
+                await asyncio.shield(began)
             async with asyncio.timeout(BUDGET['tor']):
                 while (tool := service.tools.get('tor')) is not None and tool.node is None:
                     await asyncio.sleep(.2)
             if tool is None:
                 raise UnblockError('tor_failed')
-            return await self._test('tor', 30.0)
-        except (UnblockError, TimeoutError) as exc:
-            if mine:
-                await service.drop('tor')
-            if isinstance(exc, TimeoutError):
-                raise UnblockError('tor_bootstrap_timeout') from None
-            raise
+            found = await self._test('tor', 30.0)
+            good = True
+            return found
+        except TimeoutError:
+            raise UnblockError('tor_bootstrap_timeout') from None
+        finally:
+            if mine and not good:               # Also after a cancellation, and when the start was still under way.
+                await _surely(self._end_tor(began))
+
+    async def _end_tor(self, began):
+        await asyncio.wait({began}, timeout=30)
+        began.cancelled() or not began.done() or began.exception()
+        await self._service.drop('tor')
 
     async def _connect(self, way, extra):
         """Switch the connection on, or over to the new way. Until now nothing has been changed."""
         connection = self._service.connection
         settings = {**self._settings, 'without_server': False, **extra}
+        await blocking(connection.check, settings)      # A thread that outlives a cancellation has started nothing.
         if way == 'without_server' and connection._helper is not None:
             connection._helper[0].use(None if extra.get('plain') else self._service.strategy())
-        await blocking(connection.start, settings)
+        connection.begin(settings)
         while connection.starting or connection._turn.locked():
             await asyncio.sleep(.05)
         if connection.code or connection.session is None:
@@ -662,7 +694,7 @@ class Auto:
         if await self._measure() is False and self._settings['hide_address']:
             with suppress(UnblockError):
                 self._service.sites.drop([self._service.find(self._exit[0])], 'address_visible')
-            await self._launch(self.way)
+            await self._search(self.way)
 
     # Memory of networks
 
@@ -698,6 +730,11 @@ class Auto:
     def tick(self):
         """Once a second. Goes on with the ladder when the chosen way has died."""
         connection, now = self._service.connection, time.monotonic()
+        if self._last is not None and self._last.state != 'running':
+            last, self._last = self._last, None
+            if last.state == 'cancelled' and self.way is not None and not self.running:
+                generation = self._generation   # Pressed between the last step and the end of the job.
+                return self._spawn(lambda: self._undo(generation))
         if self.running or not self.active and not self._again:
             return
         if self._again:
@@ -723,22 +760,28 @@ class Auto:
         if self._dead and now - self._dead >= PATIENCE:
             return self._resume()
         busy = self._task is not None and not self._task.done()
-        current = connection.session.state()['current']
-        if not busy and state == 'on' and current and current['id'] != self._exit[0]:
+        current = connection.session.state()['current'] if state == 'on' else None
+        if not busy and current and current['id'] != self._exit[0]:
             self._exit = current['id'], None
-            self._task = asyncio.ensure_future(self._follow())
+            self._spawn(self._follow)
             return
         own = frozenset(node.key for node in self._service.usable(False, only='keys'))
         if own - self._own and self.way != 'own' and not busy:
             self._own = own
-            self._task = asyncio.ensure_future(self._prefer_own())
+            self._spawn(self._prefer_own)
 
     def _resume(self):
         self._service.sites.clear()             # What passed before may be exactly what has died.
         self.running, self._dead = True, 0.0
         self._service.connection.code = None
         self._service.event('looking_for_another_way')
-        self._service.loop.submit(self._launch(self.way))
+        way = self.way
+        self._spawn(lambda: self._search(way))
+
+    async def _undo(self, generation):
+        if generation == self._generation:      # Else a newer search or a stop has come first.
+            self.way, self.steps = None, []
+            await self._service.connection.stop()
 
     async def _prefer_own(self):
         """A key of the person has appeared. It takes over from a stranger's server if it opens everything."""
@@ -748,6 +791,20 @@ class Auto:
             self.steps = [dict(way=way, state='chosen' if way == 'own' else 'skipped', code=None) for way in WAYS]
             self._remember('own')
         self._service.connection.code = None
+
+
+async def _surely(work):
+    """Finish a step that puts something back. A cancellation meanwhile is not lost: it is raised after that."""
+    task, cancelled = asyncio.ensure_future(work), False
+    while not task.done():
+        try:
+            await asyncio.wait({task})
+        except asyncio.CancelledError:
+            cancelled = True
+    if not task.cancelled() and task.exception():
+        report(task.exception(), 'auto')
+    if cancelled:
+        raise asyncio.CancelledError
 
 
 def _tuned(settings):

@@ -2,17 +2,23 @@
 from __future__ import annotations
 
 import asyncio
+import itertools
 import json
 import os
 from pathlib import Path
+import random
 import re
+import subprocess
+import sys
+import threading
 import time
 from types import SimpleNamespace
 import unittest
 from unittest import mock
 
-from proxy_workbench.unblock import (controller, desync, diagnose, handoff, public_nodes, service, service_auto,
-                                     service_files, service_proxies, service_programs, service_sites, share)
+from proxy_workbench.unblock import (controller, desync, diagnose, handoff, public_nodes, service, service_actions,
+                                     service_auto, service_files, service_proxies, service_programs, service_sites,
+                                     share)
 from proxy_workbench.unblock.links import parse_link
 from proxy_workbench.unblock.model import Node, UnblockError
 from proxy_workbench.unblock.service_tools import Tool
@@ -260,6 +266,270 @@ class LadderTests(Case):
         self.assertEqual(sorted(name for names in tried for name in names), ['First', 'Second'])
 
 
+class CancelTests(Case):
+    """Cancel, stop and a new start at every moment: the job ends at once and nothing of the search stays on."""
+
+    def setUp(self):
+        super().setUp()
+        self.ok('save_options', allow_public=True, system_proxy=True)
+        self.opens.add('Public')
+        self.slow = .01
+
+    def press(self, how, ident):
+        """From the loop itself, so that it lands exactly between two steps."""
+        if how == 'cancel':
+            self.service.jobs.cancel(ident)
+        else:
+            asyncio.ensure_future(service_actions._stopped(self.service))
+
+    def quiet(self, note):
+        """Nothing runs, nothing is switched on, and the next search has the way free."""
+        auto, connection = self.service.auto, self.service.connection
+        end = time.monotonic() + 5
+        for again in (False, True):                             # A step that comes too late would show the second time.
+            while True:
+                state = self.ok('state')
+                found = dict(gate=auto._gate.locked(), turn=connection._turn.locked() or connection.stopping,
+                             auto=state['auto']['running'], session=state['session']['running'], way=auto.way,
+                             port=connection.session and 'open', computer=self.adapter.fields, ready=auto._ready,
+                             tor=state['tools']['tor']['running'], looking=self.service.sites.busy)
+                if not any(found.values()):
+                    break
+                self.assertFalse(again, f'{note}: it came back, {found}')
+                self.assertLess(time.monotonic(), end, f'{note}: {found}')
+                time.sleep(.005)
+            time.sleep(.02)
+
+    def test_between_any_two_steps(self):
+        real_work, real_climb = service_auto.Auto.work, service_auto.Auto._climb
+        moment = SimpleNamespace(left=0, how='', job=None, pressed=False)
+
+        class Counted:
+            """Passes a coroutine through and presses the button at one of the places where it waits."""
+
+            def __init__(self, work):
+                self.work = work
+
+            def __await__(self):
+                value = error = None
+                while True:
+                    try:
+                        waits = self.work.throw(error) if error else self.work.send(value)
+                    except StopIteration as end:
+                        return end.value
+                    moment.left -= 1
+                    if moment.left == 0:
+                        moment.pressed = True
+                        test.press(moment.how, moment.job)
+                    value = error = None
+                    try:
+                        value = yield waits
+                    except BaseException as exc:
+                        error = exc
+        test = self
+
+        async def work(auto, job, settings):
+            moment.job = job.id
+            return await Counted(real_work(auto, job, settings))
+
+        async def climb(auto, first):
+            return await Counted(real_climb(auto, first))
+        rounds = 0
+        with mock.patch.object(service_auto.Auto, 'work', work), mock.patch.object(service_auto.Auto, '_climb', climb):
+            for how, name in itertools.product(('cancel', 'stop'), ('Public', 'DE · 1.1.1.9')):
+                self.opens.clear()
+                self.opens.add(name)
+                for number in range(1, 200):
+                    # Always the whole ladder: nothing is remembered, saved or known about this network.
+                    self.service.private.set(auto_ways=None)
+                    self.service.store.save_public([])
+                    self.service.store.save_group('found', [])
+                    self.service.finding, self.publication = None, []
+                    moment.left, moment.how, moment.pressed = number, how, False
+                    note = f'{how} at wait {number} on the way to {name}'
+                    ident = self.ok('auto.start')['job']
+                    begun = time.monotonic()
+                    row = until(lambda ident=ident: next((row for row in self.ok('state')['jobs'] if row['id'] == ident
+                                                          and row['state'] != 'running'), None))
+                    if not moment.pressed:
+                        self.assertEqual(row['state'], 'done', note)
+                        self.ok('stop')
+                        self.quiet(note)
+                        break
+                    rounds += 1
+                    self.assertEqual(row['state'], 'cancelled', note)
+                    self.assertLess(time.monotonic() - begun, 5, note)
+                    self.quiet(note)
+        self.assertGreater(rounds, 40)
+
+    def test_at_random_moments_beside_other_load(self):
+        dice = random.Random(7)
+        # Processes, like other suites: a thread would hold our GIL. They end by themselves if this run is killed.
+        burn = 'import time\nend = time.monotonic() + 60\nwhile time.monotonic() < end: sum(range(9999))'
+        for _ in range(min(3, os.cpu_count() or 2)):
+            load = subprocess.Popen([sys.executable, '-I', '-c', burn])
+            self.addCleanup(load.wait)
+            self.addCleanup(load.kill)
+        for number in range(50):
+            how = dice.choice(('cancel', 'stop', 'again'))
+            ident = self.ok('auto.start')['job']
+            time.sleep(dice.random() * .25)
+            if how == 'stop':
+                self.ok('stop')
+            else:
+                self.ok('cancel', job=ident)
+            job = self.service.jobs.get(ident)
+            self.assertTrue(self.service.jobs.wait(job, 5), f'{how} {number}: still {job.state}')
+            if how == 'again' and job.state == 'cancelled':     # At once, while the first one may still be tidying up.
+                second = self.service.jobs.get(self.ok('auto.start')['job'])
+                self.assertTrue(self.service.jobs.wait(second, 20))
+                self.assertEqual((second.state, second.result), ('done', dict(way='public')), number)
+                until(lambda: self.view()['system_proxy'])
+            if job.state == 'cancelled' and how != 'again':
+                self.quiet(f'{how} {number}')
+            else:
+                self.ok('stop')
+                self.quiet(f'{how} {number}')
+
+    def test_the_next_search_is_not_ended_by_the_last_one(self):
+        self.slow, real = 30, self.service.connection.stop
+
+        async def slow_stop():                                  # What a busy computer does to it.
+            await asyncio.sleep(.3)
+            await real()
+        with mock.patch.object(self.service.connection, 'stop', slow_stop):
+            first = self.ok('auto.start')['job']
+            until(lambda: self.steps().get('public', ('',))[0] == 'trying')
+            self.ok('cancel', job=first)
+            self.slow = 0
+            self.assertEqual(self.job('auto.start')['result'], dict(way='public'))
+            time.sleep(.5)
+            self.assertEqual((self.view()['phase'], self.view()['way']), ('connected', 'public'))
+            self.assertEqual(len(self.sessions), 1)             # The watch would hide the damage by connecting again.
+            self.assertNotIn('looking_for_another_way', self.codes())
+            second = self.ok('auto.start')['job']
+            self.ok('stop')
+            until(lambda: self.service.jobs.get(second).state == 'cancelled')
+        self.quiet('after stop')
+
+    def test_a_thread_that_ends_too_late_switches_nothing_on(self):
+        gate, reached = threading.Event(), threading.Event()
+        real = self.service.connection.check
+
+        def check(settings):
+            reached.set()
+            gate.wait(5)
+            return real(settings)
+        with mock.patch.object(self.service.connection, 'check', check):
+            ident = self.ok('auto.start')['job']
+            self.assertTrue(reached.wait(5))
+            self.ok('cancel', job=ident)
+            self.quiet('while the thread still works')
+            gate.set()
+            time.sleep(.2)
+        self.assertEqual((self.sessions, self.adapter.writes), ([], []))
+
+    def test_a_tor_that_was_just_being_started_is_ended(self):
+        self.opens.clear()
+        gate, reached = threading.Event(), threading.Event()
+
+        def tor_start(found, **options):
+            reached.set()
+            gate.wait(5)
+
+            async def close():
+                closed.append(True)
+            found.loop.run(found.hold('tor', Tool(lambda: dict(progress=1), close)))
+        closed = []
+        with mock.patch.object(self.service, 'tor_available', return_value=True), \
+                mock.patch.object(service_programs, 'tor_start', tor_start):
+            ident = self.ok('auto.start')['job']
+            self.assertTrue(reached.wait(10))
+            self.ok('cancel', job=ident)
+            self.assertEqual(self.service.jobs.get(ident).state, 'cancelled')
+            gate.set()
+            self.quiet('after the start of Tor has ended')
+        self.assertEqual(closed, [True])
+
+    def test_the_page_sees_the_cancel_at_once(self):
+        self.slow, real = 30, self.service.connection.stop
+        gate = threading.Event()
+
+        async def slow_stop():
+            await service_auto.blocking(gate.wait, 5)
+            await real()
+        with mock.patch.object(self.service.connection, 'stop', slow_stop):
+            ident = self.ok('auto.start')['job']
+            until(lambda: self.steps().get('public', ('',))[0] == 'trying')
+            self.ok('cancel', job=ident)
+            until(lambda: not self.ok('state')['auto']['running'], 1)
+            self.assertTrue(self.service.auto._gate.locked())   # The end itself still takes its time.
+            self.assertEqual(self.ok('state')['auto']['steps'], [])
+            gate.set()
+        self.quiet('after the end')
+
+    def test_a_wish_to_hide_while_waiting_is_kept(self):
+        self.slow, real = 30, self.service.connection.stop
+        gate = threading.Event()
+
+        async def slow_stop():
+            await service_auto.blocking(gate.wait, 5)
+            await real()
+        auto = self.service.auto
+        with mock.patch.object(self.service.connection, 'stop', slow_stop):
+            first = self.ok('auto.start')['job']
+            until(lambda: self.steps().get('public', ('',))[0] == 'trying')
+            self.ok('cancel', job=first)
+            second = self.ok('auto.start')['job']
+            until(lambda: auto._waiting is not None)
+            self.ok('save_options', hide_address=True)
+            until(lambda: auto._waiting['hide_address'])
+            gate.set()
+            until(lambda: auto.running)
+            self.assertTrue(auto._settings['hide_address'])
+            self.ok('cancel', job=second)
+            self.quiet('at the end')
+
+    def test_a_cancel_after_the_last_step_is_put_right(self):
+        auto = self.service.auto
+        self.assertEqual(self.job('auto.start')['state'], 'done')
+        until(lambda: self.view()['system_proxy'])
+        until(lambda: auto._last is None)
+        auto._last = SimpleNamespace(state='cancelled')
+        self.quiet('the watch has ended it')
+
+    def test_a_failure_of_our_own_search_does_not_block_the_watch(self):
+        auto = self.service.auto
+
+        async def broken():
+            raise RuntimeError('broken')
+
+        async def spawn():
+            auto.running = True
+            auto._spawn(broken)
+        self.service.loop.run(spawn())
+        until(lambda: not auto.running)
+        self.assertEqual(self.job('auto.start')['state'], 'done')
+
+    def test_a_cancel_with_the_last_step_wins(self):
+        real = self.service.auto._search
+
+        async def search(first=None):
+            await real(first)
+            self.service.jobs.get(ident[0])._stop.set()         # Pressed now, delivered later.
+        ident = []
+        with mock.patch.object(self.service.auto, '_search', search):
+            start = self.service.jobs.start
+
+            def remember(*args, **options):
+                job = start(*args, **options)
+                ident.append(job.id)
+                return job
+            with mock.patch.object(self.service.jobs, 'start', remember):
+                self.assertEqual(self.job('auto.start')['state'], 'cancelled')
+        self.quiet('at the end')
+
+
 class AddressTests(Case):
     def hidden(self):
         return self.view()['address_hidden']
@@ -455,8 +725,10 @@ class WatchTests(Case):
             self.assertNotIn('looking_for_another_way', self.codes())
             answers.append({service_auto.SITES[0]: 'throttled'})
             self.ok('add', text=link('Mine'))
-            until(lambda: self.service.auto._task.done())
+            until(lambda: self.service.auto._task and self.service.auto._task.done())
+            self.assertEqual(self.view()['way'], 'without_server')      # The new key opens nothing yet.
             self.opens.add('Mine')
+            self.bypass.clear()
             self.job('recheck')
             until(lambda: self.view()['way'] == 'key', 20)
 
