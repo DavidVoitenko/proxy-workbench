@@ -101,7 +101,7 @@ class Catalog(Case):
         # The first press reads no more than before: what was added for a choice of a country comes last and is marked.
         late = [item.late for item in items]
         self.assertEqual(late, sorted(late))
-        self.assertLessEqual(late.count(False), 20)
+        self.assertLessEqual(late.count(False), 19)
 
     def test_the_lists_by_country_are_hidden_from_a_reader_that_does_not_know_them(self):
         data = json.loads(public_nodes.CATALOG.read_text(encoding='utf-8'))

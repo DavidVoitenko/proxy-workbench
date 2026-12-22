@@ -1,0 +1,90 @@
+# The free server lists
+
+The free VPN takes servers of other people from lists that their authors publish openly. Nothing is read before you agree to servers of other people. The app reads each list from its own address or from a copy of it, and it needs no account.
+
+This page is about versions newer than 4.0.0. You need none of it to [connect without a key](start/no-key.md).
+
+## What is read, and when
+
+| When | What | Size |
+| --- | --- | --- |
+| You press **Connect** on a computer | 19 lists, 8 at a time, in the order of the catalog | about 0.5 MB |
+| You choose a country on a computer | These 19, 5 more lists and one small file for each of 45 countries | about 0.9 MB |
+| The Android app needs new servers | One list. The next one only if the first does not answer | usually under 0.05 MB, 0.25 MB at most |
+
+The numbers are compressed sizes on 22 December 2026. Lists marked `late` in the catalog wait until many servers are wanted, so the first connection is not slower than before. From every list the app takes one server in turn. A list of four thousand servers cannot push out a list of forty.
+
+A list is only a list. The app opens your sites through a server first and connects after that.
+
+## A country in a title is a claim
+
+Titles of servers often name the wrong country. On 22 December 2026 we tried 445 servers for 24 countries from 16 lists that sort by country. 180 opened a page, and 114 of them came out in the country of their list.
+
+One list looks at the exit itself, and the app reads it by country: [Au1rxx/free-vpn-subscriptions](https://github.com/Au1rxx/free-vpn-subscriptions). Of 392 servers 287 opened a page, 286 of them in the promised country. If another list calls the same server by another country, the app believes this one. The country counts as checked only after your own app has seen it.
+
+## How many servers there are
+
+**In titles**: different servers whose title names the country, before and after the new lists. **Seen there**: servers through which a page opened and came out in that country, from one home connection at one moment. Free servers change every hour.
+
+| Country or region | In titles | Seen there |
+| --- | --- | --- |
+| Albania | 2 → 3 | 1 → 2 |
+| Argentina | 5 → 11 | 3 → 9 |
+| Armenia | 1 → 1 | 0 → 0 |
+| Australia | 24 → 33 | 15 → 24 |
+| Austria | 38 → 64 | 29 → 54 |
+| Bulgaria | 18 → 23 | 14 → 19 |
+| Chile | 2 → 6 | 2 → 6 |
+| Colombia | 4 → 6 | 4 → 6 |
+| Croatia | 5 → 9 | 6 → 9 |
+| Czechia | 12 → 16 | 6 → 10 |
+| Denmark | 8 → 13 | 4 → 8 |
+| Egypt | 3 → 4 | 0 → 0 |
+| Estonia | 40 → 44 | 7 → 10 |
+| Greece | 7 → 13 | 4 → 9 |
+| Hungary | 4 → 7 | 3 → 5 |
+| India | 18 → 23 | 3 → 3 |
+| Indonesia | 0 → 1 | 0 → 0 |
+| Ireland | 20 → 24 | 4 → 8 |
+| Israel | 13 → 15 | 8 → 10 |
+| Kazakhstan | 5 → 7 | 3 → 4 |
+| Lithuania | 27 → 29 | 17 → 18 |
+| Malaysia | 6 → 9 | 4 → 7 |
+| Mexico | 20 → 24 | 13 → 15 |
+| New Zealand | 4 → 9 | 4 → 9 |
+| Norway | 14 → 19 | 14 → 18 |
+| Peru | 3 → 9 | 3 → 9 |
+| Portugal | 10 → 12 | 9 → 10 |
+| Serbia | 4 → 6 | 0 → 0 |
+| Slovakia | 10 → 13 | 8 → 11 |
+| South Africa | 9 → 13 | 8 → 12 |
+| Taiwan | 21 → 32 | 6 → 10 |
+| Türkiye | 31 → 45 | 12 → 17 |
+| Ukraine | 7 → 13 | 7 → 11 |
+| Vietnam | 7 → 15 | 1 → 7 |
+
+All countries together: 5,454 different servers before, 6,078 after. In the 36 places we looked at, 222 working servers before, 350 after. No list had a working server in Armenia, Egypt, Georgia, Indonesia, Kenya or Serbia that day. In countries with hundreds of servers, such as the United States, Germany or the Netherlands, little has changed.
+
+## The new lists
+
+40 servers of each list that the app did not know yet, checked through its own core:
+
+| List | New servers | Opened a page |
+| --- | --- | --- |
+| [0xRadikal/Free-v2ray-Configs](https://github.com/0xRadikal/Free-v2ray-Configs), the checked part | 257 of 2,429 | 40 of 40, later 37 of 40 |
+| [HamoonSoleimani/Pr0xySh4rk](https://github.com/HamoonSoleimani/Pr0xySh4rk) | 57 of 168 | 38 of 40 |
+| [Mahdi0024/ProxyCollector](https://github.com/Mahdi0024/ProxyCollector) | 102 of 1,405 | 38 of 40, later 36 of 40 |
+| [chenzhihan1751-cyber/node-sub-zixf](https://github.com/chenzhihan1751-cyber/node-sub-zixf) | 163 of 1,344 | 22 of 40, twice |
+
+`fastnodes-hysteria2` opened a page through 4 of 98 servers, so it is now read last.
+
+## Add a list
+
+The catalog is `proxy_workbench/unblock/public_sources.json`. The computer and the phone use the same file.
+
+- `sources` are whole lists. `format` is `links`, `base64` or `clash`; the phone skips `clash`. `nodes` is the number of servers on the day in `checked`, and it goes up and down.
+- `late` means: read only when many servers are wanted.
+- `countries` are lists with one file for each country. `{CC}` in the address is the two-letter code, `places` names the countries to read.
+- Every list needs a second address on another host.
+
+Before you add one, check that it was updated within three days, that it has servers the others lack, and that a page opens through a sample of them.

@@ -40,6 +40,7 @@ Native clients, optional dependencies and system services have separate installa
 | --- | --- |
 | Edit Desktop sources | [Rebuild the four main scripts, HTML and CSS](../frontend/README.md) · [Карта исходников](code-layout.ru.md#где-редактировать-интерфейс) |
 | Find the implementation | [CLI, API and Desktop modules](code-layout.ru.md) · [Regional update sources](region-presets.md#automatic-remote-updates) |
+| See where free servers come from | [Lists, countries and how to add one](server-lists.md) · [Списки бесплатных серверов](server-lists.ru.md) |
 | Stop an active session | [Desktop and GUI shutdown on macOS and Linux](guide.md#stop-a-running-desktop-on-macos-and-linux) |
 | Check active device versions | [Recognize a local executable or official client archive](vpn-subscription.md#compare-core-versions-for-all-active-subscriptions-offline) |
 | Resume reviewing existing Webshare jobs | [Find unfinished requests from the last selection](provider-replacement.md#resume-an-interrupted-desktop-check) |
