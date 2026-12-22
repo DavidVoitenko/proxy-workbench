@@ -7,12 +7,23 @@ name: Native checks
 # with macOS, and contacts public servers. The tests that the ordinary suite skips, because they
 # need root on such a machine or the pinned core, run here too.
 #
+# One job is different. The whole-computer VPN runs a program as administrator, so a pull request
+# that changes it starts this one check and nothing else of this file.
+#
 # A red run is a finding about the program or about the system image, never about main as such.
 on:
   schedule:
     # Two hours after nightly.yml, which also needs the macOS machines.
     - cron: '23 3 * * *'
   workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/native-checks.yml
+      - packaging/native_checks/device_vpn.py
+      - proxy_workbench/unblock/elevated*.py
+      - proxy_workbench/unblock/profile.py
+      - proxy_workbench/unblock/runtime.py
+      - proxy_workbench/wireguard_port_guard.py
 
 permissions:
   contents: read
@@ -31,6 +42,7 @@ env:
 jobs:
   unix:
     name: ${{ matrix.check }} / ${{ matrix.os }}
+    if: github.event_name != 'pull_request'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
@@ -81,6 +93,7 @@ jobs:
 
   windows:
     name: ${{ matrix.check }} / ${{ matrix.os }}
+    if: github.event_name != 'pull_request'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     strategy:
@@ -115,6 +128,7 @@ jobs:
 
   windows-tunnel:
     name: Tunnel service and filter / ${{ matrix.os }}
+    if: github.event_name != 'pull_request'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     strategy:
@@ -164,6 +178,7 @@ jobs:
   # only root on a GitHub machine. The relay itself works in a network namespace of its own.
   linux-relay:
     name: Whitelist relay / ubuntu-24.04
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -191,9 +206,47 @@ jobs:
           # Skipped tests end with "OK (skipped=3)" and exit code 0.
           grep -qx OK "$RUNNER_TEMP/relay.log"
 
+  # The person confirms the administrator's process once per session. These machines already have the
+  # rights, so the check starts it directly. It cuts a machine off from GitHub for less than a minute.
+  device-vpn:
+    name: Whole computer VPN / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    concurrency:
+      group: device-vpn-${{ matrix.os }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+      cancel-in-progress: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {check: Whole computer VPN, os: ubuntu-24.04, script: device_vpn.py, root: true}
+          - {check: Whole computer VPN, os: macos-15, script: device_vpn.py, root: true}
+          - {check: Whole computer VPN, os: macos-26, script: device_vpn.py, root: true}
+          - {check: Whole computer VPN, os: windows-2025, script: device_vpn.py}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install pinned dependencies
+        run: python -m pip install --requirement requirements.txt
+
+      - name: Test the administrator's process without rights
+        run: python -B -m unittest tests.test_unblock_elevated
+
+      - name: Connect, look for leaks, kill both sides and restore the machine
+        run: ${{ matrix.root && 'sudo -E "$(command -v python)"' || 'python' }} -B packaging/native_checks/${{ matrix.script }}
+
   # The ordinary suite has no core and skips every test that starts one. They stay on loopback.
   pinned-core:
     name: Tests with the pinned core / ${{ matrix.os }}
+    if: github.event_name != 'pull_request'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     strategy:
@@ -227,6 +280,7 @@ jobs:
   # The images must stay equal to those of linux-appimage in release.yml.
   release-appimage:
     name: Release AppImage / ${{ matrix.arch }}
+    if: github.event_name != 'pull_request'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
@@ -260,7 +314,7 @@ jobs:
   # GitHub ends a night without free machines quietly as cancelled. One job gives one answer.
   native-ready:
     name: Native checks ready
-    needs: [unix, windows, windows-tunnel, linux-relay, pinned-core, release-appimage]
+    needs: [unix, windows, windows-tunnel, linux-relay, device-vpn, pinned-core, release-appimage]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     permissions: {}
@@ -269,6 +323,7 @@ jobs:
       - name: Require every native check
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
+          ONLY: ${{ github.event_name == 'pull_request' && needs.device-vpn.result || '' }}
         run: |
-          echo "unix, windows, windows-tunnel, linux-relay, pinned-core, release-appimage: $RESULTS"
-          test "$RESULTS" = "success success success success success success"
+          echo "unix, windows, windows-tunnel, linux-relay, device-vpn, pinned-core, release-appimage: $RESULTS"
+          test "${ONLY:-$RESULTS}" = "success" || test "$RESULTS" = "success success success success success success success"

@@ -263,6 +263,8 @@ def _incomplete_windows_copy(root):
 
 def prepare_windows(argv):
     """Return an exit code for adoption or refusal, None for normal routing."""
+    if argv[:2] == ['--wireguard-guard', 'device']:
+        return None     # The part for the administrator, see `unblock.elevated`. It must not write into this profile.
     root = desktop.portable_root()
     marker = desktop.portable_marker(root)
     try:

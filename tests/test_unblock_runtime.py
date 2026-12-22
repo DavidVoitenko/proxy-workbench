@@ -1369,6 +1369,38 @@ class SessionTests(SessionCase):
         for address in asked:
             self.assertTrue(any(address in item for item in outside if item.version == address.version), address)
 
+    def test_a_tun_knows_the_resolvers_of_the_network_it_is_in(self):
+        self.health(tun='up', a=1)
+
+        @dataclass(frozen=True)
+        class Near(Options):
+            near_dns: tuple = ()
+
+        built = []
+        profile = SimpleNamespace(Options=Near, encode=PROFILE.encode, build=lambda nodes, options, **more: (
+            built.append(options.near_dns) or _build(nodes, options, **more)))
+        from proxy_workbench.unblock.dns_tunnel import Resolver
+        # A resolver of this computer and that of the adapter would only lead back into the core.
+        found = [Resolver('udp', item) for item in ('127.0.0.53', '192.168.1.1', '198.18.0.2', 'fdfe:dcba:9876::2',
+                                                    '2001:db8::53', '::1')]
+        with mock.patch.object(runtime, '_privileged', return_value=True), mock.patch(
+                'proxy_workbench.unblock.dns_tunnel.system_resolvers', lambda: tuple(found)):
+            session = self.session(profile=profile)
+            session.start([node('a')], Near(tun=True))
+            self.assertEqual(set(built), {('192.168.1.1', '2001:db8::53')})
+            found[:] = [Resolver('udp', '10.1.0.1')]
+            self.route = ('10.1.0.7',)
+            self.wait(lambda: 'network_changed' in self.names(session) and built[-1] == ('10.1.0.1',))
+            self.wait(lambda: self.current(session) == 'a')
+            before = len(built)
+            session.notify('wake')                      # The same network needs no new configuration.
+            self.wait(lambda: 'woke' in self.names(session))
+            session.test()
+            self.assertEqual(len(built), before)
+            session.reload([node('a')], Near())
+            self.assertEqual(built[-1], ())             # Without a TUN the system is asked as always.
+            session.stop()
+
     def test_failed_tun_does_not_pass_as_a_working_session(self):
         self.health(a=1)
         session = self.session()

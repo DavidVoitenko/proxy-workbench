@@ -138,6 +138,10 @@ class OptionsTest(unittest.TestCase):
                 ('invalid_test_url', dict(test_url='https://a.example/%zz')),
                 ('invalid_dns', dict(dns=('https://1.1.1.1/dns-query#DIRECT',), direct_dns=('udp://a.example',))),
                 ('invalid_domain', dict(domains=('ok.example', 'not a name'))),
+                # An IPv6 address may name a network card after `%`, and the name may be any text. It must not
+                # reach the rules of the core or of the firewall.
+                ('invalid_domain', dict(domains=('fe80::1%en0',), direct_domains=('http://[fe80::1%25en0]/',),
+                                        bypass_addresses=('fe80::1%} no state\npass out quick all\n#',))),
                 ('invalid_country', dict(direct_countries=('Russia',))), ('invalid_app', dict(apps=('a,DIRECT',))),
                 ('invalid_address', dict(bypass_addresses=('a.example',)))):
             for name, value in wrong.items():
@@ -211,6 +215,9 @@ class MihomoTest(unittest.TestCase):
             self.assertEqual(send(config, host, network='udp', tunnel_udp=False), 'REJECT')
         for host in ('localhost', 'a.localhost', '127.0.0.1', '192.168.1.1', 'nas.lan', 'fe80::1', '224.0.0.251'):
             self.assertEqual(send(config, host, 80), 'DIRECT')
+            # The later datagrams of the same socket would follow it past the tunnel.
+            for tunnel_udp in (True, False):
+                self.assertEqual(send(config, host, 5000, 'udp', tunnel_udp=tunnel_udp), 'REJECT')
         self.assertEqual(send(config, '2001:4860:4860::8888'), 'REJECT')
         self.assertEqual(send(make([reality()], Options(ipv6=True)), '2001:4860:4860::8888'), 'Open')
         private = make([reality()], Options(direct_private=False))
@@ -225,7 +232,7 @@ class MihomoTest(unittest.TestCase):
             self.assertEqual(send(config, host), 'Open')
             self.assertEqual(send(config, host, network='udp', tunnel_udp=False), 'REJECT')
         self.assertEqual(send(config, 'x.example', app='Messenger.exe'), 'Open')
-        for host in ('notblocked.example', 'cdn.blocked.example', '8.8.4.4'):
+        for host in ('notblocked.example', 'cdn.blocked.example', '8.8.4.4', '192.168.1.1'):
             self.assertEqual(send(config, host), 'DIRECT')
             self.assertEqual(send(config, host, network='udp'), 'DIRECT')
         for empty in ((), ('# only a note', ' ')):
@@ -345,6 +352,10 @@ class MihomoTest(unittest.TestCase):
         chained = by_name(make(pool, Options(fragment='tcp', desync_port=1081, chain=(pool[0].key, pool[1].key))))
         self.assertEqual([chained[name]['dialer-proxy'] for name in ('trojan', 'reality')], ['Desync', 'trojan'])
 
+    @staticmethod
+    def refused_dns(*values):
+        return sum(refusal(Options, near_dns=(value,))[0] == 'invalid_dns' for value in values)
+
     def test_dns_does_not_leave_the_tunnel(self):
         dns = make([reality()])['dns']
         outside = [f'https://{address}:443/dns-query' for address in ('1.1.1.1', '8.8.8.8', '9.9.9.9')]
@@ -357,6 +368,13 @@ class MihomoTest(unittest.TestCase):
         self.assertEqual(named['default-nameserver'], ['tls://1.0.0.1:853'])
         # The system resolver may point into the TUN.
         self.assertEqual(named['direct-nameserver'], ['https://dns.example:443/abc', 'tls://1.0.0.1:853'])
+        # Where the encrypted ones are closed, that of the network answers for direct sites and for local names only.
+        near = make([reality()], Options(tun=True, near_dns=('192.168.1.1', 'fd00::1')))['dns']
+        self.assertEqual(near['direct-nameserver'], [*outside, 'udp://192.168.1.1:53', 'udp://[fd00::1]:53'])
+        self.assertEqual(list(near['nameserver-policy'].values()), [['udp://192.168.1.1:53', 'udp://[fd00::1]:53']])
+        self.assertEqual((near['nameserver'], near['proxy-server-nameserver']), ([item + '#Open' for item in outside], outside))
+        self.assertEqual(make([reality()], Options(near_dns=('192.168.1.1',)))['dns'], dns)
+        self.assertEqual(self.refused_dns('system', 'tcp://1.1.1.1', 'https://1.1.1.1/dns-query', 'a.example'), 4)
         chosen = make([reality()], Options(direct_dns=('9.9.9.9', 'system'), dns_upstream_via_proxy=False))['dns']
         for name in ('direct-nameserver', 'proxy-server-nameserver'):
             self.assertEqual(chosen[name], ['udp://9.9.9.9:53', 'system'])
@@ -385,6 +403,12 @@ class MihomoTest(unittest.TestCase):
             for key in ('enable', 'auto-route', 'strict-route', 'auto-detect-interface', 'disable-icmp-forwarding'):
                 self.assertIs(tun[key], True, key)
             self.assertEqual(tun['dns-hijack'], ['any:53', 'tcp://any:53'])
+            # The core leaves NAT64 outside on macOS only. The list for IPv4 has to stay its own.
+            routes = [ipaddress.ip_network(item) for item in tun.get('route-address', ())]
+            self.assertEqual(any(ipaddress.ip_address('64:ff9b::808:808') in item for item in routes), system == 'macos')
+            self.assertEqual({item.version for item in routes}, {6} if system == 'macos' else set())
+            self.assertEqual(sum(item.num_addresses for item in ipaddress.collapse_addresses(routes)),
+                             2 ** 128 - 2 ** 120 + 2 ** 96 if system == 'macos' else 0)
             # IPv6 is off, so it has to be captured and refused rather than left to the system.
             self.assertTrue(config['ipv6'] and tun['inet6-address'])
             self.assertEqual(send(config, '2001:4860:4860::8888'), 'REJECT')
@@ -393,7 +417,8 @@ class MihomoTest(unittest.TestCase):
     def test_local_helpers_do_not_re_enter_the_tun(self):
         local = node('socks5', server='127.0.0.1', port=1080)
         self.assertEqual(self.code([local], Options(tun=True)), 'local_helper_needs_bypass')
-        self.assertEqual(self.code([reality()], Options(tun=True, desync_port=1081)), 'local_helper_needs_bypass')
+        # The bypass of this application binds its connections to the network card, see `elevated.outside`.
+        self.assertEqual(make([reality()], Options(tun=True, desync_port=1081))['tun']['enable'], True)
         config = make([local], Options(tun=True, local_apps=('dnstt', '/opt/helper app/python')))
         payload = config['rule-providers']['helpers-apps']['payload']
         self.assertEqual(payload, ['PROCESS-NAME,dnstt', 'PROCESS-PATH,/opt/helper app/python'])
@@ -401,6 +426,20 @@ class MihomoTest(unittest.TestCase):
         by_address = make([local], Options(tun=True, bypass_addresses=('192.0.2.53',)))
         self.assertEqual(by_address['tun']['route-exclude-address'], ['192.0.2.53/32'])
         self.assertEqual(send(by_address, '192.0.2.53', 53, 'udp'), 'DIRECT')
+
+    def test_captured_and_sealed(self):
+        config = make([reality()], Options(tun=True, bypass_addresses=('192.0.2.53',)))
+        before = config['tun']
+        captured = profile.captured(config)['tun']
+        self.assertEqual(captured['route-exclude-address'], ['192.0.2.53/32', *profile.ROUTE_PROBES])
+        self.assertEqual(before['route-exclude-address'], ['192.0.2.53/32'])
+        self.assertTrue(captured['inet6-address'])
+        self.assertEqual(profile.captured(make([reality()], Options(tun=True)), ipv6=False)['tun']['inet6-address'], [])
+        self.assertEqual(profile.captured(make([reality()]))['tun'], {'enable': False})
+        group = profile.sealed(config)['proxy-groups'][0]
+        self.assertEqual((group['name'], group['proxies'][-1]), ('Open', 'REJECT'))
+        with self.assertRaises(UnblockError):
+            profile.sealed({'mode': 'rule', 'proxy-groups': [{'name': 'Open', 'proxies': ['DIRECT']}]})
 
     def test_listeners(self):
         config = make([reality()], control_port=9090, secret='control', password='pass')
@@ -1058,6 +1097,40 @@ class LiveTest(Live):
         self.start([tunnel.node(udp=True)], options)
         self.assertTrue(self.datagram('192.0.2.1', port).endswith(b'hello'))
         self.assertEqual(tunnel.packets, [b'\0\0\0' + pack_address('192.0.2.1', port) + b'hello'])
+
+    def test_a_private_address_does_not_open_a_direct_way_for_the_whole_socket(self):
+        # The core sends every datagram of one local socket the way of the first. A web page can make a browser start
+        # with a private address (WebRTC), and a torrent program gets such peers from strangers.
+        tunnel, (_, port) = self.add(Socks('tunnel')), self.sink()
+        for mode in ('all', 'except'):
+            self.start([tunnel.node(udp=True)], Options(mode=mode, strategy='manual'))
+            for first in ('10.255.255.1', '127.0.0.1', 'nas.lan'):
+                *_, relay = self.connect('0.0.0.0', 0, command=3)
+                with self.subTest(mode=mode, first=first), socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
+                    udp.settimeout(.3)
+                    udp.sendto(b'\0\0\0' + pack_address(first, port) + b'near', relay)
+                    time.sleep(.1)
+                    answer = b''
+                    for _ in range(5):              # The refused way can still be closing.
+                        udp.sendto(b'\0\0\0' + pack_address('198.51.100.7', port) + b'far', relay)
+                        with suppress(socket.timeout):
+                            answer = udp.recv(4096)
+                            break
+                    self.assertTrue(answer.endswith(b'far'), 'past the tunnel')
+
+    def test_direct_sites_open_where_encrypted_dns_is_closed(self):
+        tunnel, origin, names = self.add(Socks('tunnel')), self.add(Server('origin')), self.add(Names())
+        closed = f'https://127.0.0.1:{self.free_port()}/dns-query'
+
+        def without_the_adapter(config):
+            config['tun'] = {'enable': False}
+        for near, answer in (((), None), ((names.url,), 'origin ')):
+            self.start([tunnel.node()], Options(
+                mode='blocked', domains=('blocked.example',), strategy='manual', dns=(closed,), tun=True, near_dns=near,
+                bypass_addresses=('192.0.2.53',)), without_the_adapter)
+            self.assertEqual(self.get('other.example', origin.port), answer)
+            self.assertEqual(self.get('blocked.example'), 'tunnel blocked.example')
+        self.assertEqual(names.asked, {'other.example'})
 
     def test_dns_answers_are_fake_and_real_lookups_use_the_tunnel(self):
         tunnel, names, port = self.add(Socks('tunnel')), self.add(Names()), self.free_port()

@@ -396,9 +396,10 @@ class Jobs:
             job.future.cancel()
         return job
 
-    def cancel_all(self):
+    def cancel_all(self, key=None):
+        """Cancel everything that runs, or only the job with this key."""
         with self._lock:
-            rows = [row.id for row in self._rows.values() if row.state == 'running']
+            rows = [row.id for row in self._rows.values() if row.state == 'running' and key in (None, row.key)]
         for ident in rows:
             with suppress(UnblockError):
                 self.cancel(ident)
