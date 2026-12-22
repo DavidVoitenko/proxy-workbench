@@ -7,6 +7,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 import re
+import shlex
 import sys
 
 from ..i18n import tr
@@ -60,16 +61,20 @@ def unit(options, *, data, device, user=None):
         lines.append(f'User={user}')
     if folder:
         lines.append('WorkingDirectory=' + folder.replace('%', '%%'))
-    # Only the program itself is asked to stop: it gives the network back before it ends.
+    # Only the program itself is asked to stop: it gives the network back before it ends. When it was killed instead, the
+    # process of the administrator does that. `mixed` would kill that one as well, and the rules of the closed network
+    # would stay behind.
     lines += ['ExecStart=' + line, 'Restart=on-failure', 'RestartSec=15', 'SuccessExitStatus=130',
-              'KillMode=mixed', 'TimeoutStopSec=90', 'UMask=0077',
+              'KillMode=' + ('process' if device else 'mixed'), 'TimeoutStopSec=90', 'UMask=0077',
               '', '[Install]', 'WantedBy=multi-user.target']
     return '\n'.join(lines) + '\n'
 
 
 def steps(options):
     """What to do with the text, for the person and not for the file."""
-    tried = ' '.join(['proxy-workbench unblock up', *options, '--try-minutes 5'])
+    # Under sudo the keys are those of root, so a command without it would find none.
+    sudo = 'sudo ' if os.environ.get('SUDO_USER') and user() is None else ''
+    tried = f'{sudo}proxy-workbench unblock up {shlex.join([*options, "--try-minutes", "5"])}'
     return [
         tr('1. Сначала проверьте вручную. Через 5 минут всё вернётся само:',
            '1. Try it by hand first. After 5 minutes everything goes back by itself:'), '   ' + tried,

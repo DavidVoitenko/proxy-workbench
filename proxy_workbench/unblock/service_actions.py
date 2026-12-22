@@ -203,9 +203,12 @@ def start(service, remember, without_server, only, answer_ports, listen, **chang
     computer change only by an explicit `system_proxy` or by a choice saved earlier.
 
     `answer_ports` are TCP ports of this computer that stay reachable from the internet behind the kill switch of
-    Linux. `listen` is a port and a password for other devices of the network. Both last for this connection.
+    Linux. `listen` is a port and a password for other devices of the network. Both last for this connection, also
+    when it is changed by a later start that does not name them.
     """
-    changes, reached = given(changes), service_auto.reached(answer_ports, listen)
+    changes = given(changes)
+    reached = service_auto.reached(service, {**service.options(), **changes, **(WITHOUT_SERVER if without_server else {})},
+                                   answer_ports, listen)
     if 'must_open' in changes:
         changes['must_open'] = service.sites.clean(changes['must_open'])
     if 'country' in changes:

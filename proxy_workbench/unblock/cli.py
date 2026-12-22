@@ -384,13 +384,15 @@ def _reachable(args, saved):
     closed = saved['kill_switch'] if args.kill_switch is None else args.kill_switch
     if not device:
         return []
-    ports, refusal = remote_access.answers(args.open_port or ())
-    if refusal and (closed or refusal == 'remote_login_lost'):
-        raise Failed(refusal)
-    if closed and ports and not args.json:
+    ports = remote_access.kept(args.open_port or (), closed)
+    if closed and not args.json and sys.platform == 'linux':
         shown = ', '.join(map(str, ports))
         print(tr(f'Вход на этот компьютер остаётся открытым: порт {shown}. Его ответы идут мимо VPN.',
-                 f'The way into this computer stays open: port {shown}. Its answers go past the VPN.'), file=sys.stderr, flush=True)
+                 f'The way into this computer stays open: port {shown}. Its answers go past the VPN.') if ports else
+              tr('Сервер SSH здесь не найден, и из интернета на этот компьютер будет не войти. Если вход нужен, назовите '
+                 'порт: --open-port 22',
+                 'No SSH server was found here, and nobody will get into this computer from the internet. If you need a way '
+                 'in, name its port: --open-port 22'), file=sys.stderr, flush=True)
     return ports
 
 

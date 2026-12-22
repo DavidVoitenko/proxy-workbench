@@ -12,7 +12,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from proxy_workbench import container_health, container_vpn
+from proxy_workbench import container_health, container_vpn, personal_history   # noqa: F401  (before the tests name another system)
 from proxy_workbench.unblock import cli, remote_access, server_unit, service_auto, service_connection
 from proxy_workbench.unblock.model import Node, UnblockError
 from proxy_workbench.unblock.service import Service
@@ -82,6 +82,39 @@ class TheWayIn(unittest.TestCase):
         self.proc.process(502, 'nginx', 1, sockets=(5005,))
         self.assertEqual(self.answers(), ([22, 8022], None))
 
+    def test_the_usual_port_counts_also_where_systemd_waits_in_the_place_of_sshd(self):
+        self.proc.listen((22, '0A', 5001, True), (8080, '0A', 5002, False))
+        self.proc.process(1, 'systemd', 0, sockets=(5001, 5002))
+        self.assertEqual(self.answers(), ([22], None))
+
+    def test_a_login_through_another_vpn_is_refused(self):
+        """The packets of WireGuard or Tailscale themselves would not leave, whatever port of SSH stays open."""
+        login = {'SSH_CONNECTION': '100.64.0.7 50123 100.64.0.1 22'}
+        with mock.patch.object(remote_access, '_tunnelled', lambda address: str(address) == '100.64.0.1'):
+            self.assertEqual(self.answers(login, [22]), ([], 'remote_login_tunnel'))
+            self.assertEqual(self.answers({'SSH_CONNECTION': f'{AWAY} 50123 198.51.100.20 22'}), ([22], None))
+        self.assertEqual(self.answers(login), ([22], None))
+        for refusal, closed, refused in (('remote_login_tunnel', False, True), ('remote_login_lost', False, True),
+                                         ('remote_port_unknown', False, False), ('remote_port_unknown', True, True)):
+            with self.subTest(refusal=refusal, closed=closed), mock.patch.object(
+                    remote_access, 'answers', lambda chosen: ([], refusal)):
+                if refused:
+                    with self.assertRaises(UnblockError) as caught:
+                        remote_access.kept((), closed)
+                    self.assertEqual(caught.exception.code, refusal)
+                else:
+                    self.assertEqual(remote_access.kept((), closed), [])
+
+    def test_the_card_of_a_vpn_is_known_by_the_address_of_the_server(self):
+        from proxy_workbench.unblock import elevated
+        for card, tunnel in (('wg0', True), ('tailscale0', True), ('eth0', False), (None, False)):
+            with self.subTest(card=card), mock.patch.object(elevated, '_linux_link', lambda family, source: card), \
+                    mock.patch.object(Path, 'exists', lambda path: False), \
+                    mock.patch.object(Path, 'read_text', lambda path, **more: 'INTERFACE=eth0\n'):
+                self.assertIs(elevated.behind_tunnel('100.64.0.1'), tunnel)
+        with mock.patch.object(elevated, '_linux_link', side_effect=OSError):
+            self.assertFalse(elevated.behind_tunnel('fd00::1'))
+
     def test_an_unknown_port_is_a_refusal_and_not_a_guess(self):
         self.assertEqual(self.answers({'SSH_TTY': '/dev/pts/0'}), ([], 'remote_port_unknown'))
         self.assertEqual(self.answers({'SSH_CONNECTION': 'nonsense'}), ([], 'remote_port_unknown'))
@@ -129,6 +162,40 @@ class Commands(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn('--open-port 22', err)
 
+    def test_a_computer_without_ssh_says_that_nobody_gets_in(self):
+        self.add()
+        self.ports = []
+        with mock.patch.object(service_connection.Connection, 'start', side_effect=UnblockError('no_nodes')), \
+                mock.patch.object(Service, 'core', lambda self: dict(installed=True, download_bytes=1)):
+            self.assertIn('nobody will get into this computer', self.run_cli('up', '--device', '--kill-switch')[2])
+            self.assertNotIn('nobody will get', self.run_cli('up', '--device')[2])
+
+    def test_a_change_from_the_page_keeps_the_way_in(self):
+        """The page and other terminals send their wishes to the process that holds the connection."""
+        self.add()
+        service = Service(self.data)
+        self.addCleanup(service.close)
+        wish = dict(device=True, kill_switch=True)
+        listen = dict(port=7890, password=PASSWORD)
+        self.assertEqual(service_auto.reached(service, wish, None, None), dict(answer_ports=[22]))
+        self.assertEqual([(row['code'], row['name']) for row in service._events], [('way_in_open', '22')])     # Never in silence.
+        service._events.clear()
+        self.assertEqual(service_auto.reached(service, dict(device=False, kill_switch=True), None, None), {})
+        service.connection.session, service.connection.settings = object(), dict(answer_ports=[2222], listen=listen)
+        try:
+            self.assertEqual(service_auto.reached(service, wish, None, None), dict(answer_ports=[2222], listen=listen))
+            self.assertEqual(service_auto.reached(service, wish, ['443'], None)['answer_ports'], [443])
+            self.assertEqual(service_auto.reached(service, dict(wish, without_server=True, device=False), None, None), {})
+        finally:
+            service.connection.session = None
+        self.assertEqual(list(service._events), [])
+        self.ports, self.refusal = [], 'remote_port_unknown'
+        with mock.patch.object(service_connection.Connection, 'begin', side_effect=AssertionError('nothing may start')):
+            self.assertEqual(service.act(dict(action='start', **wish))['code'], 'remote_port_unknown')
+            search = service.jobs.get(service.act(dict(action='auto.start', **wish))['job'])
+            service.jobs.wait(search, 20)
+        self.assertEqual((search.state, search.code), ('failed', 'remote_port_unknown'))
+
     def test_the_ports_reach_the_connection_and_are_said(self):
         self.add()
 
@@ -167,8 +234,11 @@ class Commands(unittest.TestCase):
                          if (self.data / 'unblock' / 'service.json').exists() else out + err)
 
     def test_a_weak_password_or_port_is_refused(self):
-        self.assertEqual(service_auto.reached(None, None), {})
-        self.assertEqual(service_auto.reached(['22'], dict(port=7890, password=PASSWORD)),
+        service = Service(self.data)
+        self.addCleanup(service.close)
+        off = dict(device=False, kill_switch=False)
+        self.assertEqual(service_auto.reached(service, off, None, None), {})
+        self.assertEqual(service_auto.reached(service, off, ['22'], dict(port=7890, password=PASSWORD)),
                          dict(answer_ports=[22], listen=dict(port=7890, password=PASSWORD)))
         for ports, listen, code in ((['x'], None, 'invalid_port'), (['0'], None, 'invalid_port'),
                                     (None, dict(port=7890), 'lan_needs_password'),
@@ -176,7 +246,7 @@ class Commands(unittest.TestCase):
                                     (None, dict(port=7890, password='with a space inside'), 'weak_secret'),
                                     (None, dict(port=70000, password=PASSWORD), 'invalid_port')):
             with self.subTest(code=code), self.assertRaises(UnblockError) as caught:
-                service_auto.reached(ports, listen)
+                service_auto.reached(service, off, ports, listen)
             self.assertEqual(caught.exception.code, code)
 
     def test_the_unit_repeats_what_was_tried_and_names_the_port(self):
@@ -188,12 +258,16 @@ class Commands(unittest.TestCase):
         line = re.search('^ExecStart=(.*)$', unit, re.M)[1]
         self.assertTrue(line.endswith(
             f'-m proxy_workbench unblock --data {self.data} up --device --kill-switch --must-open site.example --open-port 22'), line)
-        for row in ('Type=exec', 'Restart=on-failure', 'KillMode=mixed', 'SuccessExitStatus=130', 'WantedBy=multi-user.target',
+        for row in ('Type=exec', 'Restart=on-failure', 'KillMode=process', 'SuccessExitStatus=130', 'WantedBy=multi-user.target',
                     f'WorkingDirectory={ROOT}', 'After=network-online.target'):
             self.assertIn(row + '\n', unit)
         self.assertNotIn('User=', unit)
         self.assertIn('works directly', unit)                       # What the kill switch of a service cannot promise.
         self.assertIn('--try-minutes 5', notes)
+        self.assertNotIn('sudo proxy-workbench unblock up', notes)
+        with mock.patch.dict(os.environ, SUDO_USER='admin'):        # Root has other keys than the person.
+            self.assertIn("sudo proxy-workbench unblock up --device --site 'a b' ",
+                          self.run_cli('service', '--device', '--site', 'a b')[2])
         self.assertIn('systemctl enable --now ' + server_unit.NAME, notes)
         self.assertEqual(json.loads(self.run_cli('service', '--json')[1])['name'], server_unit.NAME)
         with mock.patch.object(server_unit, 'user', lambda: 'admin'):
@@ -205,6 +279,7 @@ class Commands(unittest.TestCase):
     def test_words_of_a_unit_survive_systemd(self):
         with mock.patch.object(server_unit, 'program', lambda: (['/opt/My App/run'], None)):
             unit = server_unit.unit(['--site', 'a%b$c"d'], data='/var/lib/x', device=False, user='vpn')
+        self.assertIn('KillMode=mixed\n', unit)
         self.assertIn('ExecStart="/opt/My App/run" unblock --data /var/lib/x up --site "a%%b$$c\\"d"\n', unit)
         self.assertEqual(server_unit.words(['--data=/x', '--json', '--archive', '/a b', '--mode=all']),
                          ['--archive', str(Path('/a b').resolve()), '--mode', 'all'])
@@ -221,6 +296,9 @@ class Container(unittest.TestCase):
         for env, nodes in (({}, 1), (base, 0), ({**base, 'PW_VPN_STRANGERS': 'no'}, 0)):
             with self.assertRaises(ValueError):
                 container_vpn.command(env, nodes)
+        with self.assertRaises(ValueError) as caught:       # A silent subscription is no consent to strangers.
+            container_vpn.command({**base, 'PW_VPN_KEY': 'https://site.example/sub', 'PW_VPN_STRANGERS': 'yes'}, 0)
+        self.assertIn('PW_VPN_KEY', str(caught.exception))
         cli._parser().parse_args(up)
 
     def test_the_key_of_the_environment_is_saved_once(self):

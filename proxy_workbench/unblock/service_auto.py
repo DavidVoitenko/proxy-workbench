@@ -30,7 +30,7 @@ from types import SimpleNamespace
 
 from .blocked_sites import SITES
 from .model import UnblockError
-from .service_connection import broken_promise
+from .service_connection import REACHED, broken_promise
 from .service_countries import clean
 from .service_jobs import Reported, blocking, code_of, job, report
 from .service_steps import BUDGET, Steps, _Limited, _Skip, _surely
@@ -925,12 +925,23 @@ def _rows(order=WAYS):
     return [dict(way=way, state='waiting', code=None) for way in order]
 
 
-def reached(answer_ports, listen):
-    """How others may reach this computer during a connection, checked: see `start` in `service_actions`."""
+def reached(service, wish, answer_ports, listen):
+    """How others may reach this computer during a connection, checked: see `start` in `service_actions`.
+
+    A connection that runs keeps both when it is changed from elsewhere, for example on the page: the administrator
+    at the other end of SSH must not lose his terminal by that. `wish` are the settings of the new one.
+    """
+    from . import remote_access
     from .model import port
-    found = {}
+    running = service.connection.session is not None and not wish.get('without_server')
+    now = service.connection.settings if running else {}
+    found = {name: now[name] for name in REACHED if now.get(name)}
     if answer_ports:
         found['answer_ports'] = [port(item) for item in answer_ports]
+    elif 'answer_ports' not in found and wish['device'] and (ports := remote_access.kept((), wish['kill_switch'])):
+        found['answer_ports'] = ports
+        if wish['kill_switch']:                 # The terminal has said it. The page tells it in its list of events.
+            service.event('way_in_open', ', '.join(map(str, ports)))
     if listen is not None:
         password = listen.get('password')
         if listen.keys() != {'port', 'password'} or type(password) is not str:
@@ -950,7 +961,8 @@ async def auto_start(service, job, remember, answer_ports, listen, **changes):
     The component is installed when it is missing: the button says its size. With `hide_address` only a way
     counts that shows the sites another address, also where nothing is blocked.
     """
-    changes, others = given(changes), reached(answer_ports, listen)
+    changes = given(changes)
+    others = await blocking(reached, service, {**service.options(), **changes}, answer_ports, listen)
     if 'must_open' in changes:
         changes['must_open'] = service.sites.clean(changes['must_open'])
     if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:

@@ -158,6 +158,10 @@ TEXT = {
                           'Включите VPN за самим компьютером.',
                           'A VPN for the whole computer would cut your login from the internet: here it cannot be kept open. '
                           'Turn the VPN on at the computer itself.'),
+    'remote_login_tunnel': ('Вы вошли через другой VPN, например WireGuard или Tailscale. VPN для всего компьютера оборвал бы его, '
+                            'а с ним и ваш вход. Войдите по SSH напрямую и повторите.',
+                            'You came in through another VPN, such as WireGuard or Tailscale. A VPN for the whole computer would '
+                            'cut it, and your login with it. Come in over SSH directly and repeat.'),
     'lan_needs_password': ('Для --listen нужен пароль: --password-file ФАЙЛ', '--listen needs a password: --password-file FILE'),
     'listen_port_taken': ('Этот порт занят другой программой. Назовите другой: --listen ПОРТ',
                           'Another program uses this port. Name another one: --listen PORT'),

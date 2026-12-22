@@ -31,6 +31,10 @@ def command(env, nodes):
     words = ['up', '--install', '--no-system-proxy', '--kill-switch', '--listen', str(PORT)]
     if nodes:
         return words
+    if env.get('PW_VPN_KEY', '').strip():       # Never strangers in the place of one's own servers without a word.
+        raise ValueError(tr('PW_VPN_KEY не дал ни одного сервера: подписка или прокси не отвечают. Скоро будет новая попытка.',
+                            'PW_VPN_KEY gave no server: the subscription or the proxies do not answer. There will be another '
+                            'try soon.'))
     if env.get('PW_VPN_STRANGERS', '').strip().lower() in _YES:
         return [*words, '--auto', '--agree', '--hide-address']
     raise ValueError(tr(
