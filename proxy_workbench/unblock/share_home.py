@@ -357,8 +357,8 @@ class WifiProxy(_Port):
 
     def _asks(self, peer, headers=()):
         """Somebody wants to use the connection and may not."""
-        if peer in self._refused:
-            return
+        if peer in self._refused or peer == self.host and not ipaddress.ip_address(peer).is_loopback:
+            return                                          # A page in the browser of this very computer is no device.
         before = self.asking.pop(peer, None)
         self.asking[peer] = dict(at=self._clock(), says=_named(headers) or before and before['says'])
         while len(self.asking) > DEVICES:
