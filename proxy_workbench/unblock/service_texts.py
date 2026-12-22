@@ -199,6 +199,11 @@ TEXT = {
                       'поиск продолжится сам.',
                       'This network wants a sign-in or a payment first. Open any site in the browser and do that: '
                       'the search goes on by itself.'),
+    'clock_wrong': ('Дата или время на этом компьютере неверны. Поэтому сайты и серверы не отвечают. Исправьте их и повторите.',
+                    'The date or the time on this computer is wrong. That is why sites and servers do not answer. '
+                    'Correct it and try again.'),
+    'no_calls_server': ('Ни один из рабочих серверов не пропускает игры и звонки. Сервер остался прежним.',
+                        'None of the working servers lets games and calls through. The server stays the same.'),
     'names_only': ('Сеть отвечает, но не пропускает ни один сайт. Возможно, здесь открываются только разрешённые. '
                    'Подключитесь к другой сети, и поиск начнётся сам. Или возьмите ключ у того, у кого всё работает.',
                    'The network answers, but lets no site through. Perhaps only approved sites open here. '

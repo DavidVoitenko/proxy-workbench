@@ -1,6 +1,7 @@
 """The main page says only what was measured, in both languages and on both sizes. `PW_PICTURES` saves them."""
 from __future__ import annotations
 
+import itertools
 import os
 from pathlib import Path
 import time
@@ -16,6 +17,7 @@ OTHER = dict(SERVER, id='bbbbbbbbbbbbbbbb', name='Second')
 
 @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
 class TruthPage(unittest.TestCase):
+    shown = None
     setUp, route, open, until, section, last = (getattr(base.Desktop, name) for name in (
         'setUp', 'route', 'open', 'until', 'section', 'last'))
 
@@ -35,14 +37,15 @@ class TruthPage(unittest.TestCase):
             since=int(time.time()) - 65, stopping=False, selected=None,
             current=dict(id=SERVER['id'], name='Mine', latency_ms=90, tool=None, source='personal', country='DE')) | (session or {})
         self.page.set_viewport_size(dict(width=width, height=1000 if width > 500 else 844))
-        self.page.goto('about:blank')
-        self.page.goto(self.url + '?lang=' + lang + '#unblock')
-        self.until("document.querySelector('#ob-hero').dataset.phase !== 'loading'")
-        if self.page.evaluate('document.documentElement.lang') != lang:
-            self.page.evaluate("lang => { localStorage.setItem('proxy-workbench-lang', lang); }", lang)
+        if self.shown != lang:                  # The page asks for the state by itself, so one load for a language is enough.
             self.page.goto('about:blank')
+            self.page.add_init_script(f"localStorage.setItem('proxy-workbench-lang', '{lang}')")
             self.page.goto(self.url + '#unblock')
             self.until("document.querySelector('#ob-hero').dataset.phase !== 'loading'")
+            self.shown = lang
+        asked = len(self.stub.calls)
+        while not any(call['action'] == 'state' for call in self.stub.calls[asked + 1:]):
+            self.page.wait_for_timeout(50)
         self.page.wait_for_timeout(400)
         if folder := os.environ.get('PW_PICTURES'):
             self.page.wait_for_timeout(900)
@@ -69,12 +72,11 @@ class TruthPage(unittest.TestCase):
             clock=dict(session=dict(running=False, phase='stopped', sites='direct', address_hidden=None, current=None, port=None,
                                     system_proxy=False, system_proxy_wanted=False, since=None, code='nothing_worked',
                                     reason='clock_wrong'), auto=dict(code='nothing_worked'), nodes=()))
-        for name, case in cases.items():
-            for lang in ('en', 'ru'):
-                for width in (1440, 390):
-                    with self.subTest(name, lang=lang, width=width):
-                        self.show(name, lang=lang, width=width, **case)
-                        self.assertNotIn('workspace.unblock', self.page.locator('#page-unblock').inner_text())
+        for lang, (name, case) in itertools.product(('en', 'ru'), cases.items()):
+            for width in (1440, 390):
+                with self.subTest(name, lang=lang, width=width):
+                    self.show(name, lang=lang, width=width, **case)
+                    self.assertNotIn('workspace.unblock', self.page.locator('#page-unblock').inner_text())
 
     def test_hidden_is_said_only_after_a_look(self):
         nowhere = dict(id='c' * 16, name='Mine', latency_ms=90, tool=None, source='personal')
@@ -82,7 +84,7 @@ class TruthPage(unittest.TestCase):
                 ('checking', None, True, 'Checking whether sites see your address…'),
                 ('unknown', None, True, 'Could not find out whether sites see your address'),
                 (None, True, True, 'Your address is hidden'), (None, True, False, 'Sites in the browser do not see your address'),
-                (None, False, True, 'Sites see your address'), (None, None, True, None)):
+                (None, False, True, 'Sites see your own address'), (None, None, True, None)):
             self.show('shield', session=dict(address_hidden=seen, device=whole, current=nowhere), truth=dict(address=truth), nodes=())
             self.assertEqual(self.text('address-state'), said)
 

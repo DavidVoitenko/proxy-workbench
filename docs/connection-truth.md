@@ -1,0 +1,64 @@
+# What the Internet page says about your connection
+
+[Русский](connection-truth.ru.md)
+
+The page says only what the app has measured. If nobody could find something out, it says that too.
+
+## Is my address hidden?
+
+| On the page | What it means |
+| --- | --- |
+| **Sites see Germany, not you** or **Your address is hidden** | The app asked an outside service directly and through the server. The two addresses differ. |
+| **Sites in the browser do not see your address** | The same, but **Entire computer** is off. Calls in the browser and programs that do not follow the system setting go past the server. |
+| **Checking whether sites see your address…** | The answer takes up to 40 seconds. |
+| **Could not find out whether sites see your address** | The service did not answer, or the server is Cloudflare WARP, where its answer proves nothing. |
+| **Sites see your own address** | The server has the same address as you, or the connection works without a server. |
+
+## Always hide my address
+
+Open **All ways and settings → Choose which sites go through the connection**.
+
+With this tick no site opens in the browser without a working server: from the moment you press **Connect**, while
+another server is looked for, and after a search that found none. The page then says **The internet is closed**
+and goes on looking. **Disconnect: sites will see your address** opens the internet again.
+
+What it cannot do:
+
+- It works while the app is running. For the first seconds after the computer starts, sites see your address.
+- Calls in the browser and some programs go past the server until you turn on **Entire computer**.
+- On the very first start the app has to download a component. The internet closes only after that.
+- If the network wants a sign-in first, the app lets its page open. Until you have signed in, sites see your address.
+
+Without this tick, a search for another server also keeps the internet closed. If it finds none, sites open directly,
+and the page says so. A server that you added yourself and connected by hand has no such search: turn on
+**Stay offline if the connection drops** for it.
+
+## Games and calls
+
+Games and calls use another kind of traffic (UDP). After connecting, the app sends a small question through the server.
+
+- **They work**: an answer came back.
+- **They do not get through**: the server cannot carry them, or three services stayed silent twice.
+  **Another server** tries the other working servers and stays with the first that lets games and calls through.
+- **Could not find out**: the question could not be asked.
+
+Without **Entire computer** a game goes past the server, whatever this line says. The app does not change to a better
+server by itself while a call or a game is running through the present one. A dead server is replaced at once.
+
+## After the computer has started
+
+**Connect when the computer starts** brings the connection back. If you had **Entire computer** on, only the browser is
+protected at first, because the system asks for a password. The app shows a message, and the switch on the main page
+does the rest.
+
+## Another VPN, for example from work
+
+- For **Entire computer** only one VPN can be on. The app offers **Connect the browser only** and leaves the other one alone.
+- When only the browser is connected, the work sites go through the server too, and may not open. Press
+  **Name the work sites** and enter them: they then open directly. The app notices another VPN only if it takes all traffic.
+
+## The date or the time is wrong
+
+With a wrong date every site and most servers look broken. If several well-known sites agree that the clock is the
+reason, the page says so, shows what the clock says and offers **Open date and time**. The search goes on after you
+have corrected it.
