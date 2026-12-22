@@ -1,4 +1,8 @@
 kinds:open:all
-computer:open:all
-computer:names-and-freeze:all
-computer-with-core:names-and-freeze:closed
+kinds:reassembling:all
+kinds:entropy-and-poison:all
+kinds:names-and-freeze-mobile:all
+computer:reassembling:all
+computer:entropy-and-poison:all
+computer:names-and-freeze-mobile:all
+computer:reassembling-hard:all

@@ -263,6 +263,9 @@ class Lab:
             link.sendall(('\n'.join(lines) + '\n\n').encode())
             if 'errno=0' not in (answer := link.recv(4096).decode()):
                 raise SystemExit(f'{device}: {answer}')
+        # It answers from the first address of its machine. This rule gives the replies the address that was asked.
+        run(*inside('servers', 'iptables', '-t', 'nat', '-A', 'PREROUTING', '-p', 'udp', '-d', tunnel['listen'], '--dport', 51820 + tunnel['number'],
+                    '-j', 'DNAT', '--to-destination', places.EXIT))
         ip('-n', 'servers', 'addr', 'add', f'10.66.{tunnel["number"]}.1/24', 'dev', device)
         ip('-n', 'servers', 'link', 'set', device, 'mtu', 1280, 'up')
 
