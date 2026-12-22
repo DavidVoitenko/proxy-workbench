@@ -9763,6 +9763,7 @@
     'workspace.unblock.ways.w.tunnel': "Tunele do mocno ograniczonych sieci",
     'workspace.unblock.home.strangersOff': "Nie zezwolono na darmowe serwery, więc te strony się tutaj nie otworzyły.",
     'workspace.unblock.home.allowFree': "Zezwól na darmowe serwery",
+    'workspace.unblock.err.siteRefusesAll': "This site refuses every server: {sites}. The network is fine, it is the site itself.",
     'tray.unreadable': "w tle: nie udało się odczytać stanu",
     'tray.stopping': "zatrzymywanie…",
     'tray.scanning': "sprawdzanie proxy",

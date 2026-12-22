@@ -545,8 +545,13 @@ async def _body(stream, headers, body, limit):
     return 'sample', False
 
 
+#: Wikimedia asks programs for their name and a contact, and refuses nameless ones: https://w.wiki/4wJS
+_NAMED = {'wikipedia.org': 'ProxyWorkbench (https://github.com/DavidVoitenko/proxy-workbench)'}
+
+
 def _request(method, authority, extra='', path='/'):
-    return (f'{method} {path} HTTP/1.1\r\nHost: {authority}\r\nUser-Agent: Mozilla/5.0\r\nAccept: */*\r\n'
+    agent = _NAMED.get('.'.join(authority.split('.')[-2:]), 'Mozilla/5.0')
+    return (f'{method} {path} HTTP/1.1\r\nHost: {authority}\r\nUser-Agent: {agent}\r\nAccept: */*\r\n'
             f'Accept-Encoding: identity\r\n{extra}\r\n').encode('ascii')
 
 
@@ -590,6 +595,9 @@ def _context(trust):
         context = ssl.create_default_context()
     else:
         context = httpx.create_ssl_context(trust_env=False)
+    # Linux distributions replace Python's own list by a longer one. Sites tell the two apart, and Wikipedia refused
+    # every request of an Ubuntu: https://phabricator.wikimedia.org/T400119
+    context.set_ciphers('@SECLEVEL=2:ECDH+AESGCM:ECDH+CHACHA20:ECDH+AES:DHE+AES:!aNULL:!eNULL:!aDSS:!SHA1:!AESCCM')
     context.set_alpn_protocols(['http/1.1'])
     return context
 

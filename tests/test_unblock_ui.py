@@ -1569,6 +1569,11 @@ class Desktop(unittest.TestCase):
         expect(checks.nth(1)).to_have_class('ob-failed')
         error.get_by_role('button', name='Ways without my own server').click()
         expect(self.page.locator('#ob-free > summary')).to_be_focused()
+        # A site that refuses every server is no fault of the network, and another network would not help.
+        self.stub.state['session'].update(checks=[dict(site='news.test', ok=False, code='site_unreachable'), dict(site='mail.test', ok=False, code='site_refused')])
+        self.stub.replies['start'] = dict(ok=False, code='sites_not_open', reason='site_refuses_all')
+        self.page.locator('#ob-connect').click()
+        expect(error).to_contain_text('This site refuses every server: \u2068mail.test\u2069. The network is fine')
 
     def test_a_site_that_stopped_opening_is_checked_again(self):
         from playwright.sync_api import expect
@@ -2107,9 +2112,13 @@ class Desktop(unittest.TestCase):
 
     def test_after_a_crash_the_settings_of_the_computer_come_first(self):
         from playwright.sync_api import expect
-        self.stub.state['recovery'] = True
+        self.stub.state.update(recovery=False, restoring=True)
         self.stub.replies['recover'] = dict(ok=False, code='system_proxy_failed', reason='settings_changed')
         self.home()
+        # For its first seconds the application does this alone. Real computers were told of a failure meanwhile.
+        expect(self.page.locator('#ob-headline')).to_have_text('One moment, please')
+        self.assertNotIn('network settings are not back', self.page.locator('#ob-hero').inner_text())
+        self.stub.state.update(recovery=True, restoring=False)
         expect(self.page.locator('#ob-note')).to_contain_text('network settings are not back')
         # Neither another network nor a proxy helps here, so neither is offered.
         expect(self.page.locator('#ob-helps')).to_be_hidden()
@@ -2127,6 +2136,24 @@ class Desktop(unittest.TestCase):
         expect(restore).to_have_text('Restore the settings')
         self.stub.state['recovery'] = False
         expect(self.page.locator('#ob-headline')).to_have_text('Open blocked sites', timeout=6000)
+
+    def test_a_pasted_proxy_comes_before_a_country_chosen_earlier(self):
+        from playwright.sync_api import expect
+        self.home()
+        self.stub.state['options']['country'] = 'DE'
+        good = dict(id='n1', name='203.0.113.5:8080', ok=True, code=None, latency_ms=80, port=8080, kind='http', address=None, country='PL', promised=None, other_country=False)
+        self.stub.replies['add'] = lambda body: self.stub.state['nodes'].append(node(1, name='203.0.113.5:8080', kind='http')) or dict(ok=True, added=0, duplicates=0, skipped=[], subscriptions=[], detecting=self.stub.job('proxies.detect', lambda: None, dict(added=1, ids=['n1'], unknown=[]))['job'])
+        self.stub.replies['proxies.check'] = lambda body: self.stub.job('proxies.check', lambda: None, dict(rows=[good], working=1, mine=None))
+        self.page.reload()
+        expect(self.page.locator('#ob-country-now')).to_have_text('Germany')
+        self.page.locator('#ob-home-own').click()
+        self.page.locator('#ob-text').fill('203.0.113.5:8080:login:pass')
+        self.page.locator('#ob-add-run').click()
+        expect(self.page.locator('#ob-headline')).to_have_text('You are connected', timeout=15000)
+        # On a real computer a free server in Germany was used, and nobody asked the proxy that was paid for.
+        self.assertEqual(self.last('start')['country'], '')
+        # Everything is as promised, so no list pushes the headline out of the window.
+        expect(self.page.locator('#ob-main-message')).to_be_empty()
 
     def test_a_blocked_site_is_opened_through_a_server(self):
         from playwright.sync_api import expect

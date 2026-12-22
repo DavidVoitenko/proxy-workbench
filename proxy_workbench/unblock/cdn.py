@@ -721,7 +721,7 @@ async def _attempt(target, address, context, timeout):
     """(code, HTTP status, milliseconds) of one connection, which is closed on every way out."""
     loop, key = asyncio.get_running_loop(), base64.b64encode(os.urandom(16)).decode()
     if pace.outside(address):
-        await pace.CURRENT.turn()
+        await pace.CURRENT.turn(urgent=True)
     # The clock of the loop has steps of 16 ms on Windows before Python 3.13.
     began, stage, sock, writer = time.perf_counter(), 'unreachable', None, None
     # The Windows loop takes an IPv6 address only with its flow and scope.

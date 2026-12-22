@@ -9763,6 +9763,7 @@
     'workspace.unblock.ways.w.tunnel': "Túneles para redes muy restrictivas",
     'workspace.unblock.home.strangersOff': "No ha permitido los servidores gratuitos y, sin ellos, los sitios no se abrieron aquí.",
     'workspace.unblock.home.allowFree': "Permitir servidores gratuitos",
+    'workspace.unblock.err.siteRefusesAll': "This site refuses every server: {sites}. The network is fine, it is the site itself.",
     'tray.unreadable': "No se pudo leer el estado en segundo plano",
     'tray.stopping': "Deteniéndose…",
     'tray.scanning': "Comprobando proxies",

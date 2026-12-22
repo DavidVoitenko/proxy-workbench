@@ -18,7 +18,7 @@ from unittest.mock import patch
 import zipfile
 
 from proxy_workbench import db, desktop, desktop_updates, self_update, self_update_install as install
-from proxy_workbench import self_update_release as release, version_notice
+from proxy_workbench import portable_profile, self_update_release as release, version_notice
 from proxy_workbench.desktop_tray import tray_menu
 
 NEW, OLD = '9.1.0', '9.0.0'
@@ -337,9 +337,24 @@ class Updates(unittest.TestCase):
         path = self.data / version_notice.STATE_NAME
         path.write_text(json.dumps(dict(schema=1, enabled=False, checked_at=None, version='', notes='', skipped_version='')))
         self.assertFalse(self.updater().auto)
+        # One check by hand left the same file behind. That was no refusal.
+        path.write_text(json.dumps(dict(schema=1, enabled=False, checked_at=self.now, version=OLD, notes='', skipped_version='')))
+        self.assertTrue(self.updater().auto)
+        self.assertFalse(self.updater(place=install.Installation('source')).auto)
         path.unlink()
         self.assertTrue(self.updater().auto)
         self.assertFalse(self.updater(place=install.Installation('source')).auto)
+
+    def test_the_old_question_does_not_come_back_with_every_start(self):
+        path = self.data / version_notice.STATE_NAME
+        path.write_text(json.dumps(dict(schema=1, enabled=True, checked_at=None, version='', notes='', skipped_version='')))
+        updater = self.updater()
+        service = desktop_updates.DesktopUpdates(self.data, current_version=OLD)
+        self.addCleanup(service.close)
+        with patch.object(updater, 'run'):
+            service.bind(updater)
+        self.assertFalse(version_notice._load(path)['enabled'])
+        self.assertTrue(self.updater().auto)
 
     def test_how_often_it_asks(self):
         updater = self.updater()
@@ -395,6 +410,61 @@ class Updates(unittest.TestCase):
         self.assertEqual(self.version(), NEW)
         self.assertEqual([args[1] for args in self.started], [['--background']])
 
+    def test_a_full_disk_does_not_start_the_program_without_an_end(self):
+        self.updater().look()
+        before = self.updater().before_start(quiet=True)
+        with patch.object(install, 'copy_data', side_effect=release.Problem('no_space')), \
+                patch.object(desktop, '_write_json', side_effect=OSError(28, 'full')):
+            before(['--background'], {})
+            self.assertIsNone(self.updater().before_start(quiet=True))
+        self.assertEqual((self.version(), len(self.started)), (OLD, 1))
+        # Where nothing can be written from the beginning, nothing is tried, and the next one may.
+        self.now += self_update.DAY + 1
+        updater = self.updater()
+        with patch.object(desktop, '_write_json', side_effect=OSError(28, 'full')):
+            self.assertIsNone(updater.before_start(quiet=True))
+        self.assertFalse(updater.held)
+        self.assertIsNotNone(self.updater().before_start(quiet=True))
+
+    def test_an_unexpected_mistake_starts_the_old_program(self):
+        updater = self.updater(leave=lambda: True)
+        updater.look()
+        updater.install()
+        self.assertTrue(updater.hold())
+        with patch.object(install, 'copy_data', side_effect=RuntimeError('surprise')):
+            self.assertEqual(updater.finish(['--no-browser']), 0)
+        self.assertEqual((self.version(), len(self.started)), (OLD, 1))
+
+    def test_an_appimage_starts_again_in_the_home_of_the_login(self):
+        seen = {}
+        before, folder = dict(os.environ), tempfile.gettempdir()
+        layout = self.enterContext(patch.object(desktop, 'activate_portable'))
+        try:
+            os.environ.pop('XDG_CONFIG_HOME', None)
+            os.environ.update({'HOME': str(self.home), self_update.SWITCH: 'off', 'PROXY_WORKBENCH_DATA': '/another/copy'})
+            portable_profile.prepare(self.home / 'Workbench.AppImage.profile', [], linux=True)
+            self.assertNotEqual(os.environ['HOME'], str(self.home))
+            self.assertFalse(self.updater().auto)       # The word of an administrator counts here as well.
+            with patch.object(self_update.subprocess, 'Popen', side_effect=lambda command, **options: seen.update(options)):
+                self_update.start_program(self.place, [], dict(os.environ))
+        finally:
+            os.environ.clear()
+            os.environ.update(before)
+            tempfile.tempdir = folder
+            portable_profile.login.clear()
+        self.assertTrue(layout.called)
+        self.assertEqual((seen['env']['HOME'], seen['cwd']), (str(self.home), str(self.home)))
+        self.assertNotIn('XDG_CONFIG_HOME', seen['env'])
+        self.assertNotIn('PROXY_WORKBENCH_DATA', seen['env'])
+
+    def test_a_sealed_folder_stays_as_it_is(self):
+        package = self.home / 'sealed' / 'proxy_workbench'
+        package.mkdir(parents=True)
+        (package.parent / install.SEAL).write_text('{}')
+        with patch.object(desktop, 'PACKAGE', package):
+            place = install.detect()
+        self.assertEqual((place.kind, place.target, place.command(NEW)), ('other', None, ''))
+
     def test_a_start_in_the_middle_waits(self):
         layout = SimpleNamespace(cache=self.cache)
         self.assertFalse(self_update.wait_for_install(layout))
@@ -406,6 +476,12 @@ class Updates(unittest.TestCase):
         begin = time.monotonic()
         self.assertTrue(self_update.wait_for_install(layout))
         self.assertGreater(time.monotonic() - begin, .3)
+        lock = self.cache / self_update.FOLDER / self_update.LOCK
+        lock.chmod(0o400)               # Left behind by an administrator.
+        if not os.access(lock, os.W_OK):
+            begin = time.monotonic()
+            self.assertFalse(self_update.wait_for_install(layout))
+            self.assertLess(time.monotonic() - begin, 5)
 
     def test_the_portable_folder_of_windows(self):
         folder = self.home / 'portable'
