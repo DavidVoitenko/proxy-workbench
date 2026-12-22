@@ -168,6 +168,37 @@ public final class Taps {
     }
     void end() { System.out.println("TAPS " + taps + ", broken " + broken.size()); assertTrue(broken.size() + " different crashes", broken.isEmpty()); }
 
+    /** The grip of the sheet, in every way a finger can use it. Closing takes the sheet away in the middle of the touch. */
+    @Test public void grip() throws Exception {
+        for (int pull : new int[]{0, 40, 900, -1}) {                // a tap, a short pull, a long one, and one that Android ends
+            at = "grip " + pull;
+            state("bare");
+            app.open(new FirstScreen());
+            run(700);
+            View grip = null;
+            for (View view : all()) if (view.getParent() instanceof ViewGroup && ((View) view.getParent()).getParent() instanceof ScrollView && ((ViewGroup) view.getParent()).getChildAt(0) == view) grip = view;
+            assertNotNull(grip);
+            View decor = app.getWindow().getDecorView();
+            int[] place = new int[2];
+            grip.getLocationInWindow(place);
+            float x = place[0] + grip.getWidth() / 2f, y = place[1] + grip.getHeight() / 2f;
+            long begun = SystemClock.uptimeMillis();
+            try {
+                decor.dispatchTouchEvent(MotionEvent.obtain(begun, begun, MotionEvent.ACTION_DOWN, x, y, 0));
+                for (int i = 1; i <= 8; i++) {
+                    run(30);
+                    decor.dispatchTouchEvent(MotionEvent.obtain(begun, SystemClock.uptimeMillis(), MotionEvent.ACTION_MOVE, x, y + Math.max(0, pull) * i / 8f, 0));
+                }
+                run(pull == 40 ? 400 : 30);                         // a slow end, so that only the way counts
+                if (pull == 40) for (int i = 0; i < 3; i++) { decor.dispatchTouchEvent(MotionEvent.obtain(begun, SystemClock.uptimeMillis(), MotionEvent.ACTION_MOVE, x, y + 40, 0)); run(60); }
+                decor.dispatchTouchEvent(MotionEvent.obtain(begun, SystemClock.uptimeMillis(), pull < 0 ? MotionEvent.ACTION_CANCEL : MotionEvent.ACTION_UP, x, y + Math.max(0, pull), 0));
+            } catch (Throwable e) { note("main", e); }
+            run(900);
+            assertEquals(at, pull == 0 || pull == 900, app.top() instanceof HomeScreen);
+        }
+        end();
+    }
+
     @Test public void connected() throws Exception { every("on"); end(); }
     @Test public void off() throws Exception { every("off"); end(); }
     @Test public void bare() throws Exception { every("bare"); end(); }

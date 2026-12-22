@@ -2,6 +2,7 @@
 """Runs the app in Robolectric, with the real services, pages and touches. Only the core is missing.
 
     stand.py BUILD WORK TEST...      BUILD: a build.* folder of build.sh, WORK: an empty or used folder, TEST: Auto, Real or Taps
+    stand.py --fetch WORK            only the libraries
 
 The libraries come from Maven Central, each with a pinned SHA-256. TAPS_PAGE names the pages that Taps opens.
 """
@@ -24,21 +25,28 @@ def dependency(line, folder):
     path = folder / Path(artifact).name
     if not path.exists():
         part = path.with_suffix('.part')
-        subprocess.run(['curl', '-fsSL', '--proto', '=https', '--retry', '4', '--connect-timeout', '15', MAVEN + artifact, '-o', part], check=True)
+        subprocess.run(['curl', '-fsSL', '--proto', '=https', '--retry', '8', '--retry-all-errors', '--retry-max-time', '600', '--connect-timeout', '15', MAVEN + artifact, '-o', part], check=True)
         part.replace(path)
     if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
         sys.exit('SHA-256 mismatch: ' + path.name)
     return path
 
 
+def fetch(work):
+    folder = Path(work).resolve() / 'libraries'
+    folder.mkdir(parents=True, exist_ok=True)
+    with ThreadPoolExecutor(2) as pool:         # Maven Central refuses a client that asks for much at once
+        return folder, list(pool.map(lambda line: dependency(line, folder), (HERE / 'deps.lock').read_text().splitlines()))
+
+
 def main(build, work, *tests):
+    if build == '--fetch':
+        return fetch(work)
     build, work = Path(build).resolve(strict=True), Path(work).resolve()
-    libraries, job = work / 'libraries', work / 'job'
-    libraries.mkdir(parents=True, exist_ok=True)
+    job = work / 'job'
     if job.exists():
         sys.exit(f'{job} is there already, choose another folder')
-    with ThreadPoolExecutor(5) as pool:
-        jars = list(pool.map(lambda line: dependency(line, libraries), (HERE / 'deps.lock').read_text().splitlines()))
+    libraries, jars = fetch(work)
     android, aapt = build / 'android.jar', build / 'aapt2'
     classes, tmp = job / 'classes', job / 'tmp'
     for folder in (classes / 'com/android/tools', tmp, job / 'assets'):

@@ -6,10 +6,31 @@ on:
     branches: [ci/phone-tests]
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
+  libraries:
+    name: Android / test libraries
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Fetch them once, each with its SHA-256
+        run: python3 -I -B native/android-vpn/tests/stand/stand.py --fetch "$RUNNER_TEMP/stand"
+      - name: Hand them to the other jobs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: libraries
+          path: ${{ runner.temp }}/stand/libraries
+          retention-days: 5
+          compression-level: 0
+
   stand:
+    needs: libraries
     name: Android / ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -43,6 +64,12 @@ jobs:
           OUT_DIR=$(cd "$OUT_DIR" && pwd)
           echo "OUT_DIR=$OUT_DIR" >> "$GITHUB_ENV"
           native/android-vpn/build.sh
+      - name: Take the test libraries
+        run: |
+          mkdir -p "$OUT_DIR/stand/libraries"
+          gh run download "$GITHUB_RUN_ID" --name libraries --dir "$OUT_DIR/stand/libraries"
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: Use it
         env:
           TAPS_PAGE: ${{ matrix.pages }}
