@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "catalog_id": "proxy-workbench.sources",
-  "revision": 2026092701,
-  "published_at": "2026-09-26T21:10:29Z",
+  "revision": 2026122201,
+  "published_at": "2026-12-22T17:45:00Z",
   "minimum_app_version": "2.3.0",
   "sources": [
     {
@@ -60,13 +60,13 @@
       "metadata_fields": [],
       "sets": [
         "all-supported",
-        "extended",
+        "experimental",
         "protocol:http"
       ],
-      "enabled_by_default": true,
+      "enabled_by_default": false,
       "load_settings": {},
-      "priority": "high",
-      "priority_reason": "Существующий источник: сохранить индивидуальные enable/disable пользователя; enabled_by_default=true относится только к новому профилю. В 2026-09-25 наблюдался непустой ответ, liveness адресов не проверялась.",
+      "priority": "low",
+      "priority_reason": "Выключен для новых установок: 4 из 3641 проверенных адресов работают, и все они есть в других списках.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-01"
@@ -171,7 +171,6 @@
       "license_status": "Not independently established for this URL in this pass; consult matching discovery/source terms before redistribution.",
       "metadata_fields": [],
       "sets": [
-        "quick",
         "all-supported",
         "protocol:http"
       ],
@@ -391,7 +390,6 @@
       "license_status": "Not independently established for this URL in this pass; consult matching discovery/source terms before redistribution.",
       "metadata_fields": [],
       "sets": [
-        "quick",
         "all-supported"
       ],
       "enabled_by_default": true,
@@ -503,13 +501,13 @@
       "metadata_fields": [],
       "sets": [
         "all-supported",
-        "extended",
+        "experimental",
         "protocol:http"
       ],
-      "enabled_by_default": true,
+      "enabled_by_default": false,
       "load_settings": {},
-      "priority": "high",
-      "priority_reason": "Существующий источник: сохранить индивидуальные enable/disable пользователя; enabled_by_default=true относится только к новому профилю. В 2026-09-25 наблюдался непустой ответ, liveness адресов не проверялась.",
+      "priority": "low",
+      "priority_reason": "Выключен для новых установок: ни один из 409 проверенных адресов не работает.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-05"
@@ -616,6 +614,7 @@
       "license_status": "Not independently established for this URL in this pass; consult matching discovery/source terms before redistribution.",
       "metadata_fields": [],
       "sets": [
+        "quick",
         "all-supported",
         "extended",
         "protocol:http",
@@ -1747,13 +1746,13 @@
       "metadata_fields": [],
       "sets": [
         "all-supported",
-        "extended",
+        "experimental",
         "protocol:http"
       ],
-      "enabled_by_default": true,
+      "enabled_by_default": false,
       "load_settings": {},
-      "priority": "high",
-      "priority_reason": "Существующий источник: сохранить индивидуальные enable/disable пользователя; enabled_by_default=true относится только к новому профилю. В 2026-09-25 наблюдался непустой ответ, liveness адресов не проверялась.",
+      "priority": "low",
+      "priority_reason": "Выключен для новых установок: 9 из 2248 проверенных адресов работают, и все они есть в других списках.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-16"
@@ -1855,12 +1854,12 @@
       "metadata_fields": [],
       "sets": [
         "all-supported",
-        "extended"
+        "experimental"
       ],
-      "enabled_by_default": true,
+      "enabled_by_default": false,
       "load_settings": {},
-      "priority": "medium",
-      "priority_reason": "Только опционально после явных бюджетов, проверки прав и строгого пересчёта пересечений; крупный размер сам по себе не повышает приоритет и не доказывает качество адресов.",
+      "priority": "low",
+      "priority_reason": "Выключен для новых установок: 4 из 1982 проверенных адресов работают, и все они есть в других списках.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-17"
@@ -1966,13 +1965,13 @@
       "metadata_fields": [],
       "sets": [
         "all-supported",
-        "extended",
+        "experimental",
         "protocol:http"
       ],
-      "enabled_by_default": true,
+      "enabled_by_default": false,
       "load_settings": {},
-      "priority": "high",
-      "priority_reason": "Существующий источник: сохранить индивидуальные enable/disable пользователя; enabled_by_default=true относится только к новому профилю. В 2026-09-25 наблюдался непустой ответ, liveness адресов не проверялась.",
+      "priority": "low",
+      "priority_reason": "Выключен для новых установок: огромный архив: 264 тысячи адресов, 28 секунд чтения, ни одного рабочего, которого нет в других списках.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-18"
@@ -2305,13 +2304,13 @@
       "metadata_fields": [],
       "sets": [
         "all-supported",
-        "extended",
+        "experimental",
         "protocol:http"
       ],
-      "enabled_by_default": true,
+      "enabled_by_default": false,
       "load_settings": {},
-      "priority": "high",
-      "priority_reason": "Существующий источник: сохранить индивидуальные enable/disable пользователя; enabled_by_default=true относится только к новому профилю. В 2026-09-25 наблюдался непустой ответ, liveness адресов не проверялась.",
+      "priority": "low",
+      "priority_reason": "Выключен для новых установок: 4 из 1343 проверенных адресов работают, и все они есть в других списках.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-21"
@@ -2416,6 +2415,7 @@
       "license_status": "Not independently established for this URL in this pass; consult matching discovery/source terms before redistribution.",
       "metadata_fields": [],
       "sets": [
+        "quick",
         "all-supported",
         "extended",
         "protocol:http"
@@ -2749,12 +2749,12 @@
       "metadata_fields": [],
       "sets": [
         "all-supported",
-        "extended"
+        "experimental"
       ],
-      "enabled_by_default": true,
+      "enabled_by_default": false,
       "load_settings": {},
-      "priority": "high",
-      "priority_reason": "Существующий источник: сохранить индивидуальные enable/disable пользователя; enabled_by_default=true относится только к новому профилю. В 2026-09-25 наблюдался непустой ответ, liveness адресов не проверялась.",
+      "priority": "low",
+      "priority_reason": "Выключен для новых установок: ни один из 399 проверенных адресов не работает.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-25"
@@ -2860,13 +2860,13 @@
       "metadata_fields": [],
       "sets": [
         "all-supported",
-        "extended",
+        "experimental",
         "protocol:http"
       ],
-      "enabled_by_default": true,
+      "enabled_by_default": false,
       "load_settings": {},
-      "priority": "high",
-      "priority_reason": "Существующий источник: сохранить индивидуальные enable/disable пользователя; enabled_by_default=true относится только к новому профилю. В 2026-09-25 наблюдался непустой ответ, liveness адресов не проверялась.",
+      "priority": "low",
+      "priority_reason": "Выключен для новых установок: ни один из 525 проверенных адресов не работает.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-26"
@@ -3199,13 +3199,13 @@
       "metadata_fields": [],
       "sets": [
         "all-supported",
-        "extended",
+        "experimental",
         "protocol:http"
       ],
-      "enabled_by_default": true,
+      "enabled_by_default": false,
       "load_settings": {},
-      "priority": "high",
-      "priority_reason": "Существующий источник: сохранить индивидуальные enable/disable пользователя; enabled_by_default=true относится только к новому профилю. В 2026-09-25 наблюдался непустой ответ, liveness адресов не проверялась.",
+      "priority": "low",
+      "priority_reason": "Выключен для новых установок: ни один из 406 проверенных адресов не работает.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-29"
@@ -3524,6 +3524,7 @@
       "license_status": "Not independently established for this URL in this pass; consult matching discovery/source terms before redistribution.",
       "metadata_fields": [],
       "sets": [
+        "quick",
         "all-supported",
         "extended",
         "protocol:http"
@@ -3639,14 +3640,14 @@
       "metadata_fields": [],
       "sets": [
         "all-supported",
-        "extended",
+        "experimental",
         "protocol:http",
         "protocol:https"
       ],
-      "enabled_by_default": true,
+      "enabled_by_default": false,
       "load_settings": {},
-      "priority": "high",
-      "priority_reason": "Существующий источник: сохранить индивидуальные enable/disable пользователя; enabled_by_default=true относится только к новому профилю. В 2026-09-25 наблюдался непустой ответ, liveness адресов не проверялась.",
+      "priority": "low",
+      "priority_reason": "Выключен для новых установок: ни один из 385 проверенных адресов не работает.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-33"
@@ -4031,7 +4032,7 @@
     },
     {
       "id": "cur-37",
-      "name": "gproxynet free-proxy-list — пустой на момент проверки 2026-09-25T12:23:58Z",
+      "name": "gproxynet free-proxy-list",
       "publisher": {
         "id": "gproxynet",
         "name": "gproxynet"
@@ -4090,7 +4091,7 @@
       "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Существующий URL сохранён без смены пользовательского выбора, но не включён для нового профиля: в 2026-09-25T12:23:58Z тело было пустым. Нужен повторный запрос; окончательная недоступность не доказана.",
+      "priority_reason": "In a check of a fair sample on 2026-12-22, 3 of 175 addresses opened two HTTPS sites.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-37"
@@ -4196,13 +4197,13 @@
       "metadata_fields": [],
       "sets": [
         "all-supported",
-        "extended",
+        "experimental",
         "protocol:http"
       ],
-      "enabled_by_default": true,
+      "enabled_by_default": false,
       "load_settings": {},
-      "priority": "high",
-      "priority_reason": "Существующий источник: сохранить индивидуальные enable/disable пользователя; enabled_by_default=true относится только к новому профилю. В 2026-09-25 наблюдался непустой ответ, liveness адресов не проверялась.",
+      "priority": "low",
+      "priority_reason": "Выключен для новых установок: огромный архив: 264 тысячи адресов, 28 секунд чтения, ни одного рабочего, которого нет в других списках.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-38"
@@ -4533,13 +4534,13 @@
       "metadata_fields": [],
       "sets": [
         "all-supported",
-        "extended",
+        "experimental",
         "protocol:socks5"
       ],
-      "enabled_by_default": true,
+      "enabled_by_default": false,
       "load_settings": {},
-      "priority": "high",
-      "priority_reason": "Оставить только с учётом измеренного пересечения: набор из 21036 адресов совпал с cur-43 в срезе 2026-09-25, поэтому это не независимое наблюдение. Общее владение и происхождение не установлены.",
+      "priority": "low",
+      "priority_reason": "Выключен для новых установок: 6 из 1386 проверенных адресов работают, и все они есть в других списках.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-41"
@@ -4645,13 +4646,13 @@
       "metadata_fields": [],
       "sets": [
         "all-supported",
-        "extended",
+        "experimental",
         "protocol:socks5"
       ],
-      "enabled_by_default": true,
+      "enabled_by_default": false,
       "load_settings": {},
-      "priority": "high",
-      "priority_reason": "Существующий источник: сохранить индивидуальные enable/disable пользователя; enabled_by_default=true относится только к новому профилю. В 2026-09-25 наблюдался непустой ответ, liveness адресов не проверялась.",
+      "priority": "low",
+      "priority_reason": "Выключен для новых установок: 2 из 660 проверенных адресов работают, и все они есть в других списках.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-42"
@@ -4758,13 +4759,13 @@
       "metadata_fields": [],
       "sets": [
         "all-supported",
-        "extended",
+        "experimental",
         "protocol:socks5"
       ],
-      "enabled_by_default": true,
+      "enabled_by_default": false,
       "load_settings": {},
-      "priority": "high",
-      "priority_reason": "Оставить только с учётом измеренного пересечения: набор из 21036 адресов совпал с cur-41 в срезе 2026-09-25, поэтому это не независимое наблюдение. Общее владение и происхождение не установлены.",
+      "priority": "low",
+      "priority_reason": "Выключен для новых установок: полная копия списка cur-41.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-43"
@@ -5093,7 +5094,6 @@
       "license_status": "Not independently established for this URL in this pass; consult matching discovery/source terms before redistribution.",
       "metadata_fields": [],
       "sets": [
-        "quick",
         "all-supported",
         "protocol:socks5"
       ],
@@ -5206,13 +5206,13 @@
       "metadata_fields": [],
       "sets": [
         "all-supported",
-        "extended",
+        "experimental",
         "protocol:socks4"
       ],
-      "enabled_by_default": true,
+      "enabled_by_default": false,
       "load_settings": {},
-      "priority": "high",
-      "priority_reason": "Существующий источник: сохранить индивидуальные enable/disable пользователя; enabled_by_default=true относится только к новому профилю. В 2026-09-25 наблюдался непустой ответ, liveness адресов не проверялась.",
+      "priority": "low",
+      "priority_reason": "Выключен для новых установок: 2 из 712 проверенных адресов работают, и все они есть в других списках.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-47"
@@ -5653,7 +5653,6 @@
       "license_status": "Not independently established for this URL in this pass; consult matching discovery/source terms before redistribution.",
       "metadata_fields": [],
       "sets": [
-        "quick",
         "all-supported",
         "protocol:socks4"
       ],
@@ -5761,12 +5760,12 @@
       "metadata_fields": [],
       "sets": [
         "all-supported",
-        "extended"
+        "experimental"
       ],
-      "enabled_by_default": true,
+      "enabled_by_default": false,
       "load_settings": {},
-      "priority": "high",
-      "priority_reason": "Существующий источник: сохранить индивидуальные enable/disable пользователя; enabled_by_default=true относится только к новому профилю. В 2026-09-25 наблюдался непустой ответ, liveness адресов не проверялась.",
+      "priority": "low",
+      "priority_reason": "Выключен для новых установок: сайт показывает открыто только пять адресов, остальные зашифрованы.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-52"
@@ -5973,12 +5972,12 @@
       "metadata_fields": [],
       "sets": [
         "all-supported",
-        "extended"
+        "experimental"
       ],
-      "enabled_by_default": true,
+      "enabled_by_default": false,
       "load_settings": {},
-      "priority": "high",
-      "priority_reason": "Оставить только с учётом измеренного пересечения: набор из 328 адресов совпал с new-067 в срезе 2026-09-25, поэтому это не независимое наблюдение. Общее владение и происхождение не установлены.",
+      "priority": "low",
+      "priority_reason": "Выключен для новых установок: сайт показывает открыто только пять адресов, остальные зашифрованы.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-54"
@@ -6093,17 +6092,17 @@
         "protocols"
       ],
       "sets": [
-        "quick",
         "all-supported",
+        "experimental",
         "protocol:http",
         "protocol:https",
         "protocol:socks4",
         "protocol:socks5"
       ],
-      "enabled_by_default": true,
+      "enabled_by_default": false,
       "load_settings": {},
-      "priority": "high",
-      "priority_reason": "Существующий источник: сохранить индивидуальные enable/disable пользователя; enabled_by_default=true относится только к новому профилю. В 2026-09-25 наблюдался непустой ответ, liveness адресов не проверялась.",
+      "priority": "low",
+      "priority_reason": "Выключен для новых установок: ни один из 416 проверенных адресов не работает.",
       "relation_to_current": "already_used",
       "research_refs": [
         "cur-55"
@@ -7096,7 +7095,6 @@
         "google"
       ],
       "sets": [
-        "quick",
         "all-supported",
         "protocol:http",
         "protocol:https",
@@ -7232,10 +7230,10 @@
         "protocol:socks4",
         "protocol:socks5"
       ],
-      "enabled_by_default": true,
+      "enabled_by_default": false,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Не включать по умолчанию: проверка сохранённого тела подтвердила отдельный формат, но текущий collect не имеет вида html-table; нужен адаптер, budgets и отдельный тест. Liveness адресов не проверялась.",
+      "priority_reason": "Выключен для новых установок: сайт ответил ошибкой на чтение таблицы.",
       "relation_to_current": "needs_adapter",
       "research_refs": [
         "new-010"
@@ -7666,16 +7664,11 @@
       "update_claim": "README и описание репозитория заявляют «Updates every hour» и проверку скрытия IP, неизменности HTML/JS и поддержки HTTPS. Последний видимый коммит датирован 2023-05-05; автоматический hourly-цикл не подтверждён.",
       "license_status": "Репозиторий помечен GPL-3.0; это подтверждено для кода/репозитория. Отдельная лицензия на собранные публичные IP и метаданные не заявлена.",
       "metadata_fields": [],
-      "sets": [
-        "all-supported",
-        "experimental",
-        "protocol:http",
-        "protocol:https"
-      ],
-      "enabled_by_default": true,
+      "sets": [],
+      "enabled_by_default": false,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Формат подтверждён сохранённым публичным ответом через штатный адаптер. Заявления издателя о свежести и качестве не принимаются как результат проверки прокси.",
+      "priority_reason": "Не включать в текущем цикле: проверка 2026-12-22 не получила пригодного списка (the list has held the same two addresses since the first check). Это срез одной даты.",
       "relation_to_current": "rejected",
       "research_refs": [
         "new-014"
@@ -7701,11 +7694,11 @@
         },
         "url_reachable": {
           "state": "http_2xx_nonempty",
-          "checked_at": "2026-09-25T12:24:15Z"
+          "checked_at": "2026-12-22T17:45:00Z"
         },
         "format_confirmed": {
-          "state": "confirmed",
-          "checked_at": "2026-09-26T21:10:29Z"
+          "state": "no_valid_records",
+          "checked_at": "2026-12-22T17:45:00Z"
         },
         "data_looks_refreshable": {
           "state": "validator_present",
@@ -7720,7 +7713,7 @@
       "maturity": "unknown",
       "catalog_state": "listed",
       "tags": [],
-      "collection_allowed": true,
+      "collection_allowed": false,
       "checked_at": "2026-09-25T12:24:15Z",
       "verification_level": "documented"
     },
@@ -8402,18 +8395,11 @@
       "update_claim": "README говорит `independently checked and continuously revalidated`, `protocol-specific connectivity`, exit behavior, latency, regular rechecks и отдельный real-TLS test для HTTPS, но фиксированного интервала не называет. Snapshot commit и видимый заголовок датированы 2026-09-25 12:00 UTC.",
       "license_status": "LICENSE на repository page не показан; лицензия кода и данные не определены.",
       "metadata_fields": [],
-      "sets": [
-        "all-supported",
-        "experimental",
-        "protocol:http",
-        "protocol:https",
-        "protocol:socks4",
-        "protocol:socks5"
-      ],
-      "enabled_by_default": true,
+      "sets": [],
+      "enabled_by_default": false,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Формат подтверждён сохранённым публичным ответом через штатный адаптер. Заявления издателя о свежести и качестве не принимаются как результат проверки прокси.",
+      "priority_reason": "Не включать в текущем цикле: проверка 2026-12-22 не получила пригодного списка (the address answers HTTP 404). Это срез одной даты.",
       "relation_to_current": "rejected",
       "research_refs": [
         "new-021"
@@ -8438,12 +8424,12 @@
           ]
         },
         "url_reachable": {
-          "state": "http_2xx_nonempty",
-          "checked_at": "2026-09-25T12:24:16Z"
+          "state": "http_error",
+          "checked_at": "2026-12-22T17:45:00Z"
         },
         "format_confirmed": {
-          "state": "confirmed",
-          "checked_at": "2026-09-26T21:10:29Z"
+          "state": "no_valid_records",
+          "checked_at": "2026-12-22T17:45:00Z"
         },
         "data_looks_refreshable": {
           "state": "validator_present",
@@ -8458,7 +8444,7 @@
       "maturity": "unknown",
       "catalog_state": "listed",
       "tags": [],
-      "collection_allowed": true,
+      "collection_allowed": false,
       "checked_at": "2026-09-25T12:24:16Z",
       "verification_level": "documented"
     },
@@ -8641,6 +8627,7 @@
         "isp"
       ],
       "sets": [
+        "quick",
         "all-supported",
         "experimental",
         "protocol:http",
@@ -8784,17 +8771,17 @@
         "externalIp"
       ],
       "sets": [
-        "quick",
         "all-supported",
+        "experimental",
         "protocol:http",
         "protocol:https",
         "protocol:socks4",
         "protocol:socks5"
       ],
-      "enabled_by_default": true,
+      "enabled_by_default": false,
       "load_settings": {},
-      "priority": "high",
-      "priority_reason": "Не включать по умолчанию: проверка сохранённого тела подтвердила отдельный формат, но текущий collect не имеет вида json-records; нужен адаптер, budgets и отдельный тест. Liveness адресов не проверялась.",
+      "priority": "low",
+      "priority_reason": "Выключен для новых установок: 2 из 598 проверенных адресов работают, и все они есть в других списках.",
       "relation_to_current": "new_source",
       "research_refs": [
         "new-024"
@@ -9057,16 +9044,16 @@
       ],
       "sets": [
         "all-supported",
-        "extended",
+        "experimental",
         "protocol:http",
         "protocol:https",
         "protocol:socks4",
         "protocol:socks5"
       ],
-      "enabled_by_default": true,
+      "enabled_by_default": false,
       "load_settings": {},
-      "priority": "high",
-      "priority_reason": "Не включать по умолчанию: проверка сохранённого тела подтвердила отдельный формат, но текущий collect не имеет вида fields; нужен адаптер, budgets и отдельный тест. Liveness адресов не проверялась.",
+      "priority": "low",
+      "priority_reason": "Выключен для новых установок: 2 из 1208 проверенных адресов работают, и все они есть в других списках.",
       "relation_to_current": "new_source",
       "research_refs": [
         "new-026"
@@ -9628,6 +9615,7 @@
         "country"
       ],
       "sets": [
+        "quick",
         "all-supported",
         "experimental",
         "protocol:http",
@@ -10093,13 +10081,13 @@
       "metadata_fields": [],
       "sets": [
         "all-supported",
-        "extended",
+        "experimental",
         "protocol:socks5"
       ],
-      "enabled_by_default": true,
+      "enabled_by_default": false,
       "load_settings": {},
-      "priority": "medium",
-      "priority_reason": "Опциональный источник без авто включения: URL вернул непустое тело в зафиксированном срезе, подходящий формат распознан или требует явного выбора; liveness адресов не проверялась.",
+      "priority": "low",
+      "priority_reason": "Выключен для новых установок: ни один из 440 проверенных адресов не работает.",
       "relation_to_current": "new_source",
       "research_refs": [
         "new-035"
@@ -10208,10 +10196,10 @@
         "experimental",
         "protocol:https"
       ],
-      "enabled_by_default": true,
+      "enabled_by_default": false,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Опциональный источник без авто включения: URL вернул непустое тело в зафиксированном срезе, подходящий формат распознан или требует явного выбора; liveness адресов не проверялась.",
+      "priority_reason": "Выключен для новых установок: ни один из 402 проверенных адресов не работает.",
       "relation_to_current": "needs_adapter",
       "research_refs": [
         "new-036"
@@ -10433,10 +10421,10 @@
         "protocol:socks4",
         "protocol:socks5"
       ],
-      "enabled_by_default": true,
+      "enabled_by_default": false,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Опциональный источник без авто включения: URL вернул непустое тело в зафиксированном срезе, подходящий формат распознан или требует явного выбора; liveness адресов не проверялась.",
+      "priority_reason": "Выключен для новых установок: 4 из 2036 проверенных адресов работают, и все они есть в других списках.",
       "relation_to_current": "documented_mirror",
       "research_refs": [
         "new-038"
@@ -10548,10 +10536,10 @@
         "protocol:socks4",
         "protocol:socks5"
       ],
-      "enabled_by_default": true,
+      "enabled_by_default": false,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Опциональный источник без авто включения: URL вернул непустое тело в зафиксированном срезе, подходящий формат распознан или требует явного выбора; liveness адресов не проверялась.",
+      "priority_reason": "Выключен для новых установок: 1 из 885 проверенных адресов работают, и все они есть в других списках.",
       "relation_to_current": "documented_mirror",
       "research_refs": [
         "new-039"
@@ -11016,16 +11004,16 @@
       "metadata_fields": [],
       "sets": [
         "all-supported",
-        "extended",
+        "experimental",
         "protocol:http",
         "protocol:https",
         "protocol:socks4",
         "protocol:socks5"
       ],
-      "enabled_by_default": true,
+      "enabled_by_default": false,
       "load_settings": {},
-      "priority": "medium",
-      "priority_reason": "Только опционально после явных byte/line/candidate/time budgets, проверки лицензии и строгого пересчёта: 316 214 — верхняя оценка адресов, не встречавшихся у других в этом срезе, а не показатель liveness или качества.",
+      "priority": "low",
+      "priority_reason": "Выключен для новых установок: огромный архив: 499 тысяч адресов, 52 секунды чтения, ни одного рабочего, которого нет в других списках.",
       "relation_to_current": "needs_adapter",
       "research_refs": [
         "new-043"
@@ -11270,18 +11258,11 @@
         "ssl",
         "protocol"
       ],
-      "sets": [
-        "quick",
-        "all-supported",
-        "protocol:http",
-        "protocol:https",
-        "protocol:socks4",
-        "protocol:socks5"
-      ],
-      "enabled_by_default": true,
+      "sets": [],
+      "enabled_by_default": false,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Не включать по умолчанию: проверка сохранённого тела подтвердила отдельный формат, но текущий collect не имеет вида page-json; нужен адаптер, budgets и отдельный тест. Liveness адресов не проверялась.",
+      "priority_reason": "Не включать в текущем цикле: проверка 2026-12-22 не получила пригодного списка (the interface asks for an account now (HTTP 401)). Это срез одной даты.",
       "relation_to_current": "extra_format_of_existing",
       "research_refs": [
         "new-045"
@@ -11306,12 +11287,12 @@
           ]
         },
         "url_reachable": {
-          "state": "http_2xx_nonempty",
-          "checked_at": "2026-09-25T12:24:27Z"
+          "state": "http_error",
+          "checked_at": "2026-12-22T17:45:00Z"
         },
         "format_confirmed": {
-          "state": "not_run",
-          "checked_at": "2026-09-25T12:24:27Z"
+          "state": "no_valid_records",
+          "checked_at": "2026-12-22T17:45:00Z"
         },
         "data_looks_refreshable": {
           "state": "validator_present",
@@ -11326,7 +11307,7 @@
       "maturity": "unknown",
       "catalog_state": "listed",
       "tags": [],
-      "collection_allowed": true,
+      "collection_allowed": false,
       "checked_at": "2026-09-25T12:24:27Z",
       "verification_level": "documented"
     },
@@ -12402,13 +12383,13 @@
       "documentation_url": "https://github.com/mauricegift/free-proxies/blob/e6a2202df6a4eea927831f5ec85e175ffea4f9f8/README.md",
       "terms_url": "https://github.com/mauricegift/free-proxies/blob/e6a2202df6a4eea927831f5ec85e175ffea4f9f8/LICENSE",
       "data_urls": [
-        "https://raw.githubusercontent.com/mauricegift/free-proxies/master/files/countries/US.json"
+        "https://raw.githubusercontent.com/mauricegift/free-proxies/master/files/proxies.json"
       ],
       "fallback_urls": [],
       "endpoints": [
         {
           "id": "primary",
-          "url": "https://raw.githubusercontent.com/mauricegift/free-proxies/master/files/countries/US.json",
+          "url": "https://raw.githubusercontent.com/mauricegift/free-proxies/master/files/proxies.json",
           "role": "primary",
           "relation": "own_feed"
         }
@@ -12428,18 +12409,10 @@
       ],
       "adapter": {
         "kind": "json-records",
-        "profile": "mauricegift-v1",
+        "profile": "protocol-map-v1",
         "config": {
-          "host_fields": [
-            "query"
-          ],
-          "port_fields": [
-            "port"
-          ],
-          "default_protocol": "http",
-          "metadata": {
-            "country": "countryCode"
-          }
+          "map_url_keys": true,
+          "default_protocol": "http"
         }
       },
       "access": {
@@ -12458,6 +12431,7 @@
         "latency"
       ],
       "sets": [
+        "quick",
         "all-supported",
         "extended",
         "protocol:http",
@@ -12467,7 +12441,7 @@
       "enabled_by_default": true,
       "load_settings": {},
       "priority": "medium",
-      "priority_reason": "Не включать по умолчанию: проверка сохранённого тела подтвердила отдельный формат, но текущий collect не имеет вида json-records; нужен адаптер, budgets и отдельный тест. Liveness адресов не проверялась.",
+      "priority_reason": "In a check of a fair sample on 2026-12-22, 21 of 201 addresses opened two HTTPS sites.",
       "relation_to_current": "new_source",
       "research_refs": [
         "new-055"
@@ -12576,10 +12550,10 @@
         "protocol:http",
         "protocol:https"
       ],
-      "enabled_by_default": true,
+      "enabled_by_default": false,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Опциональный источник без авто включения: URL вернул непустое тело в зафиксированном срезе, подходящий формат распознан или требует явного выбора; liveness адресов не проверялась.",
+      "priority_reason": "Выключен для новых установок: ни один из 439 проверенных адресов не работает.",
       "relation_to_current": "new_source",
       "research_refs": [
         "new-056"
@@ -12815,18 +12789,11 @@
         "google_passed",
         "last_updated"
       ],
-      "sets": [
-        "all-supported",
-        "extended",
-        "protocol:http",
-        "protocol:https",
-        "protocol:socks4",
-        "protocol:socks5"
-      ],
-      "enabled_by_default": true,
+      "sets": [],
+      "enabled_by_default": false,
       "load_settings": {},
-      "priority": "medium",
-      "priority_reason": "Опциональный источник без авто включения: URL вернул непустое тело в зафиксированном срезе, подходящий формат распознан или требует явного выбора; liveness адресов не проверялась.",
+      "priority": "low",
+      "priority_reason": "Не включать в текущем цикле: проверка 2026-12-22 не получила пригодного списка (the page shows a browser check instead of the list). Это срез одной даты.",
       "relation_to_current": "new_source",
       "research_refs": [
         "new-058"
@@ -12852,11 +12819,11 @@
         },
         "url_reachable": {
           "state": "http_2xx_nonempty",
-          "checked_at": "2026-09-25T12:24:33Z"
+          "checked_at": "2026-12-22T17:45:00Z"
         },
         "format_confirmed": {
-          "state": "not_run",
-          "checked_at": "2026-09-25T12:24:33Z"
+          "state": "no_valid_records",
+          "checked_at": "2026-12-22T17:45:00Z"
         },
         "data_looks_refreshable": {
           "state": "validator_present",
@@ -12871,7 +12838,7 @@
       "maturity": "unknown",
       "catalog_state": "listed",
       "tags": [],
-      "collection_allowed": true,
+      "collection_allowed": false,
       "checked_at": "2026-09-25T12:24:33Z",
       "verification_level": "documented"
     },
@@ -12928,15 +12895,11 @@
       "update_claim": "No update claim was visible in the WebFetch response; the collector references below establish that it is treated as a source, not its refresh cadence.",
       "license_status": "No license or reuse terms were visible on the text page.",
       "metadata_fields": [],
-      "sets": [
-        "all-supported",
-        "experimental",
-        "protocol:http"
-      ],
-      "enabled_by_default": true,
+      "sets": [],
+      "enabled_by_default": false,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Опциональный источник без авто включения: URL вернул непустое тело в зафиксированном срезе, подходящий формат распознан или требует явного выбора; liveness адресов не проверялась.",
+      "priority_reason": "Не включать в текущем цикле: проверка 2026-12-22 не получила пригодного списка (the only line is 303.303.303:8888). Это срез одной даты.",
       "relation_to_current": "new_source",
       "research_refs": [
         "new-059"
@@ -12962,11 +12925,11 @@
         },
         "url_reachable": {
           "state": "http_2xx_nonempty",
-          "checked_at": "2026-09-25T12:24:34Z"
+          "checked_at": "2026-12-22T17:45:00Z"
         },
         "format_confirmed": {
-          "state": "not_run",
-          "checked_at": "2026-09-25T12:24:34Z"
+          "state": "no_valid_records",
+          "checked_at": "2026-12-22T17:45:00Z"
         },
         "data_looks_refreshable": {
           "state": "validator_present",
@@ -12981,7 +12944,7 @@
       "maturity": "unknown",
       "catalog_state": "listed",
       "tags": [],
-      "collection_allowed": true,
+      "collection_allowed": false,
       "checked_at": "2026-09-25T12:24:34Z",
       "verification_level": "documented"
     },
@@ -13378,10 +13341,10 @@
         "all-supported",
         "experimental"
       ],
-      "enabled_by_default": true,
+      "enabled_by_default": false,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Не включать по умолчанию: проверка сохранённого тела подтвердила отдельный формат, но текущий collect не имеет вида page-json; нужен адаптер, budgets и отдельный тест. Liveness адресов не проверялась.",
+      "priority_reason": "Выключен для новых установок: 60 секунд чтения, ни одного рабочего, которого нет в других списках.",
       "relation_to_current": "new_source",
       "research_refs": [
         "new-063"
@@ -13689,10 +13652,10 @@
         "experimental",
         "protocol:http"
       ],
-      "enabled_by_default": true,
+      "enabled_by_default": false,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Не включать по умолчанию: проверка сохранённого тела подтвердила отдельный формат, но текущий collect не имеет вида html-table; нужен адаптер, budgets и отдельный тест. Liveness адресов не проверялась.",
+      "priority_reason": "Выключен для новых установок: страница закрыта проверкой браузера.",
       "relation_to_current": "new_source",
       "research_refs": [
         "new-066"
@@ -13812,10 +13775,10 @@
         "protocol:socks4",
         "protocol:socks5"
       ],
-      "enabled_by_default": true,
+      "enabled_by_default": false,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Оставить только с учётом измеренного пересечения: набор из 328 адресов совпал с cur-54 в срезе 2026-09-25, поэтому это не независимое наблюдение. Общее владение и происхождение не установлены.",
+      "priority_reason": "Выключен для новых установок: сайт показывает открыто только пять адресов, остальные зашифрованы.",
       "relation_to_current": "extra_format_of_existing",
       "research_refs": [
         "new-067"
@@ -14807,16 +14770,16 @@
       ],
       "sets": [
         "all-supported",
-        "extended",
+        "experimental",
         "protocol:http",
         "protocol:https",
         "protocol:socks4",
         "protocol:socks5"
       ],
-      "enabled_by_default": true,
+      "enabled_by_default": false,
       "load_settings": {},
-      "priority": "medium",
-      "priority_reason": "Не включать по умолчанию: проверка сохранённого тела подтвердила отдельный формат, но текущий collect не имеет вида json-records; нужен адаптер, budgets и отдельный тест. Liveness адресов не проверялась.",
+      "priority": "low",
+      "priority_reason": "Выключен для новых установок: 1 из 395 проверенных адресов работают, и все они есть в других списках.",
       "relation_to_current": "extra_format_of_existing",
       "research_refs": [
         "new-076"
@@ -15055,18 +15018,11 @@
         "last_checked",
         "response_time_ms"
       ],
-      "sets": [
-        "all-supported",
-        "experimental",
-        "protocol:http",
-        "protocol:https",
-        "protocol:socks4",
-        "protocol:socks5"
-      ],
-      "enabled_by_default": true,
+      "sets": [],
+      "enabled_by_default": false,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Только опционально после явных бюджетов, проверки прав и строгого пересчёта пересечений; крупный размер сам по себе не повышает приоритет и не доказывает качество адресов.",
+      "priority_reason": "Не включать в текущем цикле: проверка 2026-12-22 не получила пригодного списка (the file has an empty list; its addresses are in new files of 100,000 each). Это срез одной даты.",
       "relation_to_current": "extra_format_of_existing",
       "research_refs": [
         "new-078"
@@ -15092,11 +15048,11 @@
         },
         "url_reachable": {
           "state": "http_2xx_nonempty",
-          "checked_at": "2026-09-25T12:24:39Z"
+          "checked_at": "2026-12-22T17:45:00Z"
         },
         "format_confirmed": {
-          "state": "not_run",
-          "checked_at": "2026-09-25T12:24:39Z"
+          "state": "no_valid_records",
+          "checked_at": "2026-12-22T17:45:00Z"
         },
         "data_looks_refreshable": {
           "state": "validator_present",
@@ -15111,7 +15067,7 @@
       "maturity": "unknown",
       "catalog_state": "listed",
       "tags": [],
-      "collection_allowed": true,
+      "collection_allowed": false,
       "checked_at": "2026-09-25T12:24:39Z",
       "verification_level": "documented"
     },
@@ -15433,16 +15389,16 @@
       ],
       "sets": [
         "all-supported",
-        "extended",
+        "experimental",
         "protocol:http",
         "protocol:https",
         "protocol:socks4",
         "protocol:socks5"
       ],
-      "enabled_by_default": true,
+      "enabled_by_default": false,
       "load_settings": {},
-      "priority": "medium",
-      "priority_reason": "Не включать по умолчанию: проверка сохранённого тела подтвердила отдельный формат, но текущий collect не имеет вида json-records; нужен адаптер, budgets и отдельный тест. Liveness адресов не проверялась.",
+      "priority": "low",
+      "priority_reason": "Выключен для новых установок: 2 из 1031 проверенных адресов работают, и все они есть в других списках.",
       "relation_to_current": "extra_format_of_existing",
       "research_refs": [
         "new-081"
@@ -15963,7 +15919,7 @@
     },
     {
       "id": "new-086",
-      "name": "gproxynet/free-proxy-list — proxies.json, пустой массив на момент проверки",
+      "name": "gproxynet/free-proxy-list — proxies.json",
       "publisher": {
         "id": "gproxynet",
         "name": "gproxynet"
@@ -16016,6 +15972,7 @@
       "license_status": "Лицензия не указана (SPDX none).",
       "metadata_fields": [],
       "sets": [
+        "quick",
         "all-supported",
         "experimental",
         "protocol:http",
@@ -16025,7 +15982,7 @@
       "enabled_by_default": true,
       "load_settings": {},
       "priority": "low",
-      "priority_reason": "Опционально и не по умолчанию: в 2026-09-25T12:24:45Z JSON был пустым массивом. Схема и последующее наполнение не наблюдались; это не доказательство постоянной пустоты.",
+      "priority_reason": "In a check of a fair sample on 2026-12-22, 5 of 200 addresses opened two HTTPS sites.",
       "relation_to_current": "extra_format_of_existing",
       "research_refs": [
         "new-086"
@@ -16974,6 +16931,1422 @@
       "collection_allowed": false,
       "checked_at": "2026-09-25T12:24:48Z",
       "verification_level": "documented"
+    },
+    {
+      "id": "new-101",
+      "name": "iddono13 — HTTP proxies checked every minute",
+      "publisher": {
+        "id": "iddono13",
+        "name": "iddono13"
+      },
+      "family_id": "github:iddono13/proxy-list",
+      "category": "txt-list",
+      "homepage": "https://github.com/iddono13/proxy-list",
+      "documentation_url": "https://github.com/iddono13/proxy-list",
+      "terms_url": "",
+      "data_urls": [
+        "https://raw.githubusercontent.com/iddono13/proxy-list/main/live.txt"
+      ],
+      "fallback_urls": [
+        "https://cdn.jsdelivr.net/gh/iddono13/proxy-list@main/live.txt"
+      ],
+      "endpoints": [
+        {
+          "id": "primary",
+          "url": "https://raw.githubusercontent.com/iddono13/proxy-list/main/live.txt",
+          "role": "primary",
+          "relation": "own_feed"
+        },
+        {
+          "id": "fallback-0",
+          "url": "https://cdn.jsdelivr.net/gh/iddono13/proxy-list@main/live.txt",
+          "role": "fallback",
+          "relation": "mirror"
+        }
+      ],
+      "protocols": [
+        "http"
+      ],
+      "protocol_hints": [
+        "http"
+      ],
+      "formats": [
+        "txt"
+      ],
+      "adapter": {
+        "kind": "line",
+        "profile": "http-v1",
+        "config": {
+          "legacy_kind": "http",
+          "default_protocol": "http"
+        },
+        "legacy_kind": "http"
+      },
+      "access": {
+        "kind": "fully_public_free",
+        "account_required": false,
+        "quota_text": "No quota is stated."
+      },
+      "access_note": "Public address without a sign-in, read once on 2026-12-22.",
+      "account_required": false,
+      "quota_text": "No quota is stated.",
+      "update_claim": "The readme says that every proxy is checked again each minute and removed at the first failure.",
+      "license_status": "No licence file; public repository.",
+      "metadata_fields": [],
+      "sets": [
+        "quick",
+        "all-supported",
+        "extended",
+        "protocol:http"
+      ],
+      "enabled_by_default": true,
+      "load_settings": {},
+      "priority": "medium",
+      "priority_reason": "In a check of a fair sample on 2026-12-22, 25 of 438 addresses opened two HTTPS sites.",
+      "relation_to_current": "new_source",
+      "research_refs": [
+        "new-101"
+      ],
+      "legacy_specs": [],
+      "payload_role": "proxy_list",
+      "rights": {
+        "terms_url": "",
+        "code_license": "unknown",
+        "data_license": "unknown",
+        "checked_at": "2026-12-22T17:45:00Z",
+        "attribution": ""
+      },
+      "rights_approved": false,
+      "rights_status": "unknown",
+      "evidence": {
+        "found_in_docs": {
+          "state": "supported",
+          "checked_at": "2026-12-22T17:45:00Z",
+          "refs": [
+            "new-101"
+          ]
+        },
+        "url_reachable": {
+          "state": "http_2xx_nonempty",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "format_confirmed": {
+          "state": "confirmed",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "data_looks_refreshable": {
+          "state": "body_change_observed",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "proxy_liveness": {
+          "state": "not_run",
+          "checked_at": null
+        }
+      },
+      "limits": {},
+      "maturity": "unknown",
+      "catalog_state": "listed",
+      "tags": [],
+      "collection_allowed": true,
+      "checked_at": "2026-12-22T17:45:00Z",
+      "verification_level": "documented"
+    },
+    {
+      "id": "new-102",
+      "name": "stormsia — proxies that passed its own checker",
+      "publisher": {
+        "id": "stormsia",
+        "name": "stormsia"
+      },
+      "family_id": "github:stormsia/proxy-list",
+      "category": "txt-list",
+      "homepage": "https://github.com/stormsia/proxy-list",
+      "documentation_url": "https://github.com/stormsia/proxy-list",
+      "terms_url": "",
+      "data_urls": [
+        "https://raw.githubusercontent.com/stormsia/proxy-list/main/working_proxies.txt"
+      ],
+      "fallback_urls": [
+        "https://cdn.jsdelivr.net/gh/stormsia/proxy-list@main/working_proxies.txt"
+      ],
+      "endpoints": [
+        {
+          "id": "primary",
+          "url": "https://raw.githubusercontent.com/stormsia/proxy-list/main/working_proxies.txt",
+          "role": "primary",
+          "relation": "own_feed"
+        },
+        {
+          "id": "fallback-0",
+          "url": "https://cdn.jsdelivr.net/gh/stormsia/proxy-list@main/working_proxies.txt",
+          "role": "fallback",
+          "relation": "mirror"
+        }
+      ],
+      "protocols": [
+        "http",
+        "https",
+        "socks4",
+        "socks5"
+      ],
+      "protocol_hints": [
+        "http",
+        "https",
+        "socks4",
+        "socks5"
+      ],
+      "formats": [
+        "txt"
+      ],
+      "adapter": {
+        "kind": "line",
+        "profile": "auto-v1",
+        "config": {
+          "legacy_kind": "auto"
+        },
+        "legacy_kind": "auto"
+      },
+      "access": {
+        "kind": "fully_public_free",
+        "account_required": false,
+        "quota_text": "No quota is stated."
+      },
+      "access_note": "Public address without a sign-in, read once on 2026-12-22.",
+      "account_required": false,
+      "quota_text": "No quota is stated.",
+      "update_claim": "Several commits an hour were seen on 2026-12-22.",
+      "license_status": "MIT licence file in the repository.",
+      "metadata_fields": [],
+      "sets": [
+        "all-supported",
+        "extended",
+        "protocol:http",
+        "protocol:https",
+        "protocol:socks4",
+        "protocol:socks5"
+      ],
+      "enabled_by_default": true,
+      "load_settings": {},
+      "priority": "medium",
+      "priority_reason": "In a check of a fair sample on 2026-12-22, 21 of 506 addresses opened two HTTPS sites.",
+      "relation_to_current": "new_source",
+      "research_refs": [
+        "new-102"
+      ],
+      "legacy_specs": [],
+      "payload_role": "proxy_list",
+      "rights": {
+        "terms_url": "",
+        "code_license": "MIT",
+        "data_license": "unknown",
+        "checked_at": "2026-12-22T17:45:00Z",
+        "attribution": ""
+      },
+      "rights_approved": false,
+      "rights_status": "unknown",
+      "evidence": {
+        "found_in_docs": {
+          "state": "supported",
+          "checked_at": "2026-12-22T17:45:00Z",
+          "refs": [
+            "new-102"
+          ]
+        },
+        "url_reachable": {
+          "state": "http_2xx_nonempty",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "format_confirmed": {
+          "state": "confirmed",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "data_looks_refreshable": {
+          "state": "body_change_observed",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "proxy_liveness": {
+          "state": "not_run",
+          "checked_at": null
+        }
+      },
+      "limits": {},
+      "maturity": "unknown",
+      "catalog_state": "listed",
+      "tags": [],
+      "collection_allowed": true,
+      "checked_at": "2026-12-22T17:45:00Z",
+      "verification_level": "documented"
+    },
+    {
+      "id": "new-103",
+      "name": "proxycheck.app — mirror of its checked list",
+      "publisher": {
+        "id": "bond2bill",
+        "name": "bond2bill"
+      },
+      "family_id": "github:bond2bill/free-proxies",
+      "category": "txt-list",
+      "homepage": "https://github.com/bond2bill/free-proxies",
+      "documentation_url": "https://github.com/bond2bill/free-proxies",
+      "terms_url": "",
+      "data_urls": [
+        "https://raw.githubusercontent.com/bond2bill/free-proxies/main/proxies.txt"
+      ],
+      "fallback_urls": [
+        "https://cdn.jsdelivr.net/gh/bond2bill/free-proxies@main/proxies.txt"
+      ],
+      "endpoints": [
+        {
+          "id": "primary",
+          "url": "https://raw.githubusercontent.com/bond2bill/free-proxies/main/proxies.txt",
+          "role": "primary",
+          "relation": "own_feed"
+        },
+        {
+          "id": "fallback-0",
+          "url": "https://cdn.jsdelivr.net/gh/bond2bill/free-proxies@main/proxies.txt",
+          "role": "fallback",
+          "relation": "mirror"
+        }
+      ],
+      "protocols": [
+        "http",
+        "socks4",
+        "socks5"
+      ],
+      "protocol_hints": [
+        "http",
+        "socks4",
+        "socks5"
+      ],
+      "formats": [
+        "txt"
+      ],
+      "adapter": {
+        "kind": "line",
+        "profile": "auto-v1",
+        "config": {
+          "legacy_kind": "auto"
+        },
+        "legacy_kind": "auto"
+      },
+      "access": {
+        "kind": "fully_public_free",
+        "account_required": false,
+        "quota_text": "No quota is stated for the repository."
+      },
+      "access_note": "Public address without a sign-in, read once on 2026-12-22.",
+      "account_required": false,
+      "quota_text": "No quota is stated for the repository.",
+      "update_claim": "Regenerated from the live list on every cycle, last seen 2026-12-22 17:17 UTC.",
+      "license_status": "CC0 1.0: the owner gave the list to the public domain.",
+      "metadata_fields": [],
+      "sets": [
+        "quick",
+        "all-supported",
+        "extended",
+        "protocol:http",
+        "protocol:socks4",
+        "protocol:socks5"
+      ],
+      "enabled_by_default": true,
+      "load_settings": {},
+      "priority": "medium",
+      "priority_reason": "In a check of a fair sample on 2026-12-22, 37 of 884 addresses opened two HTTPS sites.",
+      "relation_to_current": "new_source",
+      "research_refs": [
+        "new-103"
+      ],
+      "legacy_specs": [],
+      "payload_role": "proxy_list",
+      "rights": {
+        "terms_url": "",
+        "code_license": "unknown",
+        "data_license": "CC0-1.0",
+        "checked_at": "2026-12-22T17:45:00Z",
+        "attribution": ""
+      },
+      "rights_approved": false,
+      "rights_status": "unknown",
+      "evidence": {
+        "found_in_docs": {
+          "state": "supported",
+          "checked_at": "2026-12-22T17:45:00Z",
+          "refs": [
+            "new-103"
+          ]
+        },
+        "url_reachable": {
+          "state": "http_2xx_nonempty",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "format_confirmed": {
+          "state": "confirmed",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "data_looks_refreshable": {
+          "state": "body_change_observed",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "proxy_liveness": {
+          "state": "not_run",
+          "checked_at": null
+        }
+      },
+      "limits": {},
+      "maturity": "unknown",
+      "catalog_state": "listed",
+      "tags": [],
+      "collection_allowed": true,
+      "checked_at": "2026-12-22T17:45:00Z",
+      "verification_level": "documented"
+    },
+    {
+      "id": "new-104",
+      "name": "Proxmint — checked every 30 minutes",
+      "publisher": {
+        "id": "proxmint",
+        "name": "proxmint"
+      },
+      "family_id": "github:proxmint/free-proxy-list",
+      "category": "txt-list",
+      "homepage": "https://github.com/proxmint/free-proxy-list",
+      "documentation_url": "https://github.com/proxmint/free-proxy-list",
+      "terms_url": "",
+      "data_urls": [
+        "https://raw.githubusercontent.com/proxmint/free-proxy-list/main/proxies/all.txt"
+      ],
+      "fallback_urls": [
+        "https://cdn.jsdelivr.net/gh/proxmint/free-proxy-list@main/proxies/all.txt"
+      ],
+      "endpoints": [
+        {
+          "id": "primary",
+          "url": "https://raw.githubusercontent.com/proxmint/free-proxy-list/main/proxies/all.txt",
+          "role": "primary",
+          "relation": "own_feed"
+        },
+        {
+          "id": "fallback-0",
+          "url": "https://cdn.jsdelivr.net/gh/proxmint/free-proxy-list@main/proxies/all.txt",
+          "role": "fallback",
+          "relation": "mirror"
+        }
+      ],
+      "protocols": [
+        "http",
+        "https",
+        "socks4",
+        "socks5"
+      ],
+      "protocol_hints": [
+        "http",
+        "https",
+        "socks4",
+        "socks5"
+      ],
+      "formats": [
+        "txt"
+      ],
+      "adapter": {
+        "kind": "line",
+        "profile": "auto-v1",
+        "config": {
+          "legacy_kind": "auto"
+        },
+        "legacy_kind": "auto"
+      },
+      "access": {
+        "kind": "fully_public_free",
+        "account_required": false,
+        "quota_text": "No quota is stated for the repository."
+      },
+      "access_note": "Public address without a sign-in, read once on 2026-12-22.",
+      "account_required": false,
+      "quota_text": "No quota is stated for the repository.",
+      "update_claim": "The readme promises a new check every 30 minutes.",
+      "license_status": "CC BY 4.0, attribution needed.",
+      "metadata_fields": [],
+      "sets": [
+        "all-supported",
+        "extended",
+        "protocol:http",
+        "protocol:https",
+        "protocol:socks4",
+        "protocol:socks5"
+      ],
+      "enabled_by_default": true,
+      "load_settings": {},
+      "priority": "medium",
+      "priority_reason": "In a check of a fair sample on 2026-12-22, 31 of 849 addresses opened two HTTPS sites.",
+      "relation_to_current": "new_source",
+      "research_refs": [
+        "new-104"
+      ],
+      "legacy_specs": [],
+      "payload_role": "proxy_list",
+      "rights": {
+        "terms_url": "",
+        "code_license": "unknown",
+        "data_license": "CC-BY-4.0",
+        "checked_at": "2026-12-22T17:45:00Z",
+        "attribution": "Proxmint, https://proxmint.com/free-proxies, CC BY 4.0"
+      },
+      "rights_approved": false,
+      "rights_status": "unknown",
+      "evidence": {
+        "found_in_docs": {
+          "state": "supported",
+          "checked_at": "2026-12-22T17:45:00Z",
+          "refs": [
+            "new-104"
+          ]
+        },
+        "url_reachable": {
+          "state": "http_2xx_nonempty",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "format_confirmed": {
+          "state": "confirmed",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "data_looks_refreshable": {
+          "state": "body_change_observed",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "proxy_liveness": {
+          "state": "not_run",
+          "checked_at": null
+        }
+      },
+      "limits": {},
+      "maturity": "unknown",
+      "catalog_state": "listed",
+      "tags": [],
+      "collection_allowed": true,
+      "checked_at": "2026-12-22T17:45:00Z",
+      "verification_level": "documented"
+    },
+    {
+      "id": "new-107",
+      "name": "MrMarble — proxies with their success rate",
+      "publisher": {
+        "id": "mrmarble",
+        "name": "MrMarble"
+      },
+      "family_id": "github:mrmarble/proxy-list",
+      "category": "structured-export",
+      "homepage": "https://github.com/MrMarble/proxy-list",
+      "documentation_url": "https://github.com/MrMarble/proxy-list",
+      "terms_url": "",
+      "data_urls": [
+        "https://raw.githubusercontent.com/MrMarble/proxy-list/main/all.csv"
+      ],
+      "fallback_urls": [
+        "https://cdn.jsdelivr.net/gh/MrMarble/proxy-list@main/all.csv"
+      ],
+      "endpoints": [
+        {
+          "id": "primary",
+          "url": "https://raw.githubusercontent.com/MrMarble/proxy-list/main/all.csv",
+          "role": "primary",
+          "relation": "own_feed"
+        },
+        {
+          "id": "fallback-0",
+          "url": "https://cdn.jsdelivr.net/gh/MrMarble/proxy-list@main/all.csv",
+          "role": "fallback",
+          "relation": "mirror"
+        }
+      ],
+      "protocols": [
+        "http",
+        "https",
+        "socks4",
+        "socks5"
+      ],
+      "protocol_hints": [
+        "http",
+        "https",
+        "socks4",
+        "socks5"
+      ],
+      "formats": [
+        "csv"
+      ],
+      "adapter": {
+        "kind": "fields",
+        "profile": "generic-fields-v1",
+        "config": {
+          "header": true,
+          "delimiter": ",",
+          "required": [
+            "ip",
+            "port",
+            "scheme"
+          ],
+          "ip_field": "ip",
+          "port_field": "port",
+          "protocol_field": "scheme",
+          "metadata": {
+            "country": "country"
+          }
+        }
+      },
+      "access": {
+        "kind": "fully_public_free",
+        "account_required": false,
+        "quota_text": "No quota is stated."
+      },
+      "access_note": "Public address without a sign-in, read once on 2026-12-22.",
+      "account_required": false,
+      "quota_text": "No quota is stated.",
+      "update_claim": "Hourly by its commits, since 2023.",
+      "license_status": "No licence file; public repository.",
+      "metadata_fields": [],
+      "sets": [
+        "all-supported",
+        "extended",
+        "protocol:http",
+        "protocol:https",
+        "protocol:socks4",
+        "protocol:socks5"
+      ],
+      "enabled_by_default": true,
+      "load_settings": {},
+      "priority": "medium",
+      "priority_reason": "In a check of a fair sample on 2026-12-22, 20 of 610 addresses opened two HTTPS sites.",
+      "relation_to_current": "new_source",
+      "research_refs": [
+        "new-107"
+      ],
+      "legacy_specs": [],
+      "payload_role": "proxy_list",
+      "rights": {
+        "terms_url": "",
+        "code_license": "unknown",
+        "data_license": "unknown",
+        "checked_at": "2026-12-22T17:45:00Z",
+        "attribution": ""
+      },
+      "rights_approved": false,
+      "rights_status": "unknown",
+      "evidence": {
+        "found_in_docs": {
+          "state": "supported",
+          "checked_at": "2026-12-22T17:45:00Z",
+          "refs": [
+            "new-107"
+          ]
+        },
+        "url_reachable": {
+          "state": "http_2xx_nonempty",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "format_confirmed": {
+          "state": "confirmed",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "data_looks_refreshable": {
+          "state": "body_change_observed",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "proxy_liveness": {
+          "state": "not_run",
+          "checked_at": null
+        }
+      },
+      "limits": {},
+      "maturity": "unknown",
+      "catalog_state": "listed",
+      "tags": [],
+      "collection_allowed": true,
+      "checked_at": "2026-12-22T17:45:00Z",
+      "verification_level": "documented"
+    },
+    {
+      "id": "new-108",
+      "name": "PublicVPNList — proxy export",
+      "publisher": {
+        "id": "publicvpnlist",
+        "name": "PublicVPNList"
+      },
+      "family_id": "publicvpnlist.com/proxies/how-we-check/",
+      "category": "structured-export",
+      "homepage": "https://publicvpnlist.com/proxies/how-we-check/",
+      "documentation_url": "https://publicvpnlist.com/proxies/how-we-check/",
+      "terms_url": "",
+      "data_urls": [
+        "https://publicvpnlist.com/proxies/export.php?format=json"
+      ],
+      "fallback_urls": [],
+      "endpoints": [
+        {
+          "id": "primary",
+          "url": "https://publicvpnlist.com/proxies/export.php?format=json",
+          "role": "primary",
+          "relation": "own_feed"
+        }
+      ],
+      "protocols": [
+        "http",
+        "socks4",
+        "socks5"
+      ],
+      "protocol_hints": [
+        "http",
+        "socks4",
+        "socks5"
+      ],
+      "formats": [
+        "json"
+      ],
+      "adapter": {
+        "kind": "json-records",
+        "profile": "generic-v1",
+        "config": {}
+      },
+      "access": {
+        "kind": "fully_public_free",
+        "account_required": false,
+        "quota_text": "Free for personal and commercial use with attribution."
+      },
+      "access_note": "Public address without a sign-in, read once on 2026-12-22.",
+      "account_required": false,
+      "quota_text": "Free for personal and commercial use with attribution.",
+      "update_claim": "A new export was generated on 2026-12-22 16:55 UTC.",
+      "license_status": "Use with attribution is allowed.",
+      "metadata_fields": [],
+      "sets": [
+        "all-supported",
+        "extended",
+        "protocol:http",
+        "protocol:socks4",
+        "protocol:socks5"
+      ],
+      "enabled_by_default": true,
+      "load_settings": {},
+      "priority": "medium",
+      "priority_reason": "In a check of a fair sample on 2026-12-22, 17 of 454 addresses opened two HTTPS sites.",
+      "relation_to_current": "new_source",
+      "research_refs": [
+        "new-108"
+      ],
+      "legacy_specs": [],
+      "payload_role": "proxy_list",
+      "rights": {
+        "terms_url": "",
+        "code_license": "unknown",
+        "data_license": "unknown",
+        "checked_at": "2026-12-22T17:45:00Z",
+        "attribution": "PublicVPNList, https://publicvpnlist.com/proxies/"
+      },
+      "rights_approved": false,
+      "rights_status": "unknown",
+      "evidence": {
+        "found_in_docs": {
+          "state": "supported",
+          "checked_at": "2026-12-22T17:45:00Z",
+          "refs": [
+            "new-108"
+          ]
+        },
+        "url_reachable": {
+          "state": "http_2xx_nonempty",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "format_confirmed": {
+          "state": "confirmed",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "data_looks_refreshable": {
+          "state": "body_change_observed",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "proxy_liveness": {
+          "state": "not_run",
+          "checked_at": null
+        }
+      },
+      "limits": {},
+      "maturity": "unknown",
+      "catalog_state": "listed",
+      "tags": [],
+      "collection_allowed": true,
+      "checked_at": "2026-12-22T17:45:00Z",
+      "verification_level": "documented"
+    },
+    {
+      "id": "new-109",
+      "name": "JustFreeProxies — SOCKS5",
+      "publisher": {
+        "id": "justfreeproxies",
+        "name": "JustFreeProxies"
+      },
+      "family_id": "justfreeproxies.com/free-proxy-list",
+      "category": "structured-export",
+      "homepage": "https://justfreeproxies.com/free-proxy-list",
+      "documentation_url": "https://justfreeproxies.com/free-proxy-list",
+      "terms_url": "",
+      "data_urls": [
+        "https://justfreeproxies.com/socks5-proxy-list.json"
+      ],
+      "fallback_urls": [],
+      "endpoints": [
+        {
+          "id": "primary",
+          "url": "https://justfreeproxies.com/socks5-proxy-list.json",
+          "role": "primary",
+          "relation": "own_feed"
+        }
+      ],
+      "protocols": [
+        "socks5"
+      ],
+      "protocol_hints": [
+        "socks5"
+      ],
+      "formats": [
+        "json"
+      ],
+      "adapter": {
+        "kind": "json-records",
+        "profile": "generic-v1",
+        "config": {}
+      },
+      "access": {
+        "kind": "fully_public_free",
+        "account_required": false,
+        "quota_text": "No excessive automated load."
+      },
+      "access_note": "Public address without a sign-in, read once on 2026-12-22.",
+      "account_required": false,
+      "quota_text": "No excessive automated load.",
+      "update_claim": "Rows were checked within two hours on 2026-12-22.",
+      "license_status": "Lawful development and personal use is allowed.",
+      "metadata_fields": [],
+      "sets": [
+        "quick",
+        "all-supported",
+        "extended",
+        "protocol:socks5"
+      ],
+      "enabled_by_default": true,
+      "load_settings": {},
+      "priority": "medium",
+      "priority_reason": "In a check of a fair sample on 2026-12-22, 4 of 302 addresses opened two HTTPS sites.",
+      "relation_to_current": "new_source",
+      "research_refs": [
+        "new-109"
+      ],
+      "legacy_specs": [],
+      "payload_role": "proxy_list",
+      "rights": {
+        "terms_url": "",
+        "code_license": "unknown",
+        "data_license": "unknown",
+        "checked_at": "2026-12-22T17:45:00Z",
+        "attribution": ""
+      },
+      "rights_approved": false,
+      "rights_status": "unknown",
+      "evidence": {
+        "found_in_docs": {
+          "state": "supported",
+          "checked_at": "2026-12-22T17:45:00Z",
+          "refs": [
+            "new-109"
+          ]
+        },
+        "url_reachable": {
+          "state": "http_2xx_nonempty",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "format_confirmed": {
+          "state": "confirmed",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "data_looks_refreshable": {
+          "state": "body_change_observed",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "proxy_liveness": {
+          "state": "not_run",
+          "checked_at": null
+        }
+      },
+      "limits": {},
+      "maturity": "unknown",
+      "catalog_state": "listed",
+      "tags": [],
+      "collection_allowed": true,
+      "checked_at": "2026-12-22T17:45:00Z",
+      "verification_level": "documented"
+    },
+    {
+      "id": "new-110",
+      "name": "MarcosBL Proxy List",
+      "publisher": {
+        "id": "marcosbl",
+        "name": "MarcosBL"
+      },
+      "family_id": "marcosbl.com/lab/proxies/",
+      "category": "html-page",
+      "homepage": "https://marcosbl.com/lab/proxies/",
+      "documentation_url": "https://marcosbl.com/lab/proxies/",
+      "terms_url": "",
+      "data_urls": [
+        "https://marcosbl.com/lab/proxies/"
+      ],
+      "fallback_urls": [],
+      "endpoints": [
+        {
+          "id": "primary",
+          "url": "https://marcosbl.com/lab/proxies/",
+          "role": "primary",
+          "relation": "own_feed"
+        }
+      ],
+      "protocols": [
+        "http"
+      ],
+      "protocol_hints": [
+        "http"
+      ],
+      "formats": [
+        "html"
+      ],
+      "adapter": {
+        "kind": "line",
+        "profile": "text-v1",
+        "config": {
+          "legacy_kind": "text"
+        },
+        "legacy_kind": "text"
+      },
+      "access": {
+        "kind": "fully_public_free",
+        "account_required": false,
+        "quota_text": "No quota is stated."
+      },
+      "access_note": "Public address without a sign-in, read once on 2026-12-22.",
+      "account_required": false,
+      "quota_text": "No quota is stated.",
+      "update_claim": "Every row had been checked within minutes on 2026-12-22.",
+      "license_status": "No terms for the list were found.",
+      "metadata_fields": [],
+      "sets": [
+        "quick",
+        "all-supported",
+        "extended",
+        "protocol:http"
+      ],
+      "enabled_by_default": true,
+      "load_settings": {},
+      "priority": "medium",
+      "priority_reason": "In a check of a fair sample on 2026-12-22, 6 of 227 addresses opened two HTTPS sites.",
+      "relation_to_current": "new_source",
+      "research_refs": [
+        "new-110"
+      ],
+      "legacy_specs": [],
+      "payload_role": "proxy_list",
+      "rights": {
+        "terms_url": "",
+        "code_license": "unknown",
+        "data_license": "unknown",
+        "checked_at": "2026-12-22T17:45:00Z",
+        "attribution": ""
+      },
+      "rights_approved": false,
+      "rights_status": "unknown",
+      "evidence": {
+        "found_in_docs": {
+          "state": "supported",
+          "checked_at": "2026-12-22T17:45:00Z",
+          "refs": [
+            "new-110"
+          ]
+        },
+        "url_reachable": {
+          "state": "http_2xx_nonempty",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "format_confirmed": {
+          "state": "confirmed",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "data_looks_refreshable": {
+          "state": "body_change_observed",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "proxy_liveness": {
+          "state": "not_run",
+          "checked_at": null
+        }
+      },
+      "limits": {},
+      "maturity": "unknown",
+      "catalog_state": "listed",
+      "tags": [],
+      "collection_allowed": true,
+      "checked_at": "2026-12-22T17:45:00Z",
+      "verification_level": "documented"
+    },
+    {
+      "id": "new-111",
+      "name": "myProxyChecker — SOCKS5 with long history",
+      "publisher": {
+        "id": "myproxychecker",
+        "name": "myProxyChecker"
+      },
+      "family_id": "myproxychecker.com/api/proxy-list",
+      "category": "structured-export",
+      "homepage": "https://myproxychecker.com/api/proxy-list",
+      "documentation_url": "https://myproxychecker.com/api/proxy-list",
+      "terms_url": "",
+      "data_urls": [
+        "https://myproxychecker.com/free-proxy-list/socks5/export.json"
+      ],
+      "fallback_urls": [],
+      "endpoints": [
+        {
+          "id": "primary",
+          "url": "https://myproxychecker.com/free-proxy-list/socks5/export.json",
+          "role": "primary",
+          "relation": "own_feed"
+        }
+      ],
+      "protocols": [
+        "socks5"
+      ],
+      "protocol_hints": [
+        "socks5"
+      ],
+      "formats": [
+        "json"
+      ],
+      "adapter": {
+        "kind": "json-records",
+        "profile": "generic-v1",
+        "config": {}
+      },
+      "access": {
+        "kind": "fully_public_free",
+        "account_required": false,
+        "quota_text": "The export is documented for integration, 100 rows a call."
+      },
+      "access_note": "Public address without a sign-in, read once on 2026-12-22.",
+      "account_required": false,
+      "quota_text": "The export is documented for integration, 100 rows a call.",
+      "update_claim": "Checked on 2026-12-22 16:56 UTC.",
+      "license_status": "A visible link to the source is asked for when the list is published again.",
+      "metadata_fields": [],
+      "sets": [
+        "quick",
+        "all-supported",
+        "extended",
+        "protocol:socks5"
+      ],
+      "enabled_by_default": true,
+      "load_settings": {},
+      "priority": "medium",
+      "priority_reason": "In a check of a fair sample on 2026-12-22, 8 of 199 addresses opened two HTTPS sites.",
+      "relation_to_current": "new_source",
+      "research_refs": [
+        "new-111"
+      ],
+      "legacy_specs": [],
+      "payload_role": "proxy_list",
+      "rights": {
+        "terms_url": "",
+        "code_license": "unknown",
+        "data_license": "unknown",
+        "checked_at": "2026-12-22T17:45:00Z",
+        "attribution": "myProxyChecker, https://myproxychecker.com/free-proxy-list"
+      },
+      "rights_approved": false,
+      "rights_status": "unknown",
+      "evidence": {
+        "found_in_docs": {
+          "state": "supported",
+          "checked_at": "2026-12-22T17:45:00Z",
+          "refs": [
+            "new-111"
+          ]
+        },
+        "url_reachable": {
+          "state": "http_2xx_nonempty",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "format_confirmed": {
+          "state": "confirmed",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "data_looks_refreshable": {
+          "state": "body_change_observed",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "proxy_liveness": {
+          "state": "not_run",
+          "checked_at": null
+        }
+      },
+      "limits": {},
+      "maturity": "unknown",
+      "catalog_state": "listed",
+      "tags": [],
+      "collection_allowed": true,
+      "checked_at": "2026-12-22T17:45:00Z",
+      "verification_level": "documented"
+    },
+    {
+      "id": "new-112",
+      "name": "myProxyChecker — HTTP with long history",
+      "publisher": {
+        "id": "myproxychecker",
+        "name": "myProxyChecker"
+      },
+      "family_id": "myproxychecker.com/api/proxy-list",
+      "category": "structured-export",
+      "homepage": "https://myproxychecker.com/api/proxy-list",
+      "documentation_url": "https://myproxychecker.com/api/proxy-list",
+      "terms_url": "",
+      "data_urls": [
+        "https://myproxychecker.com/free-proxy-list/http/export.json"
+      ],
+      "fallback_urls": [],
+      "endpoints": [
+        {
+          "id": "primary",
+          "url": "https://myproxychecker.com/free-proxy-list/http/export.json",
+          "role": "primary",
+          "relation": "own_feed"
+        }
+      ],
+      "protocols": [
+        "http"
+      ],
+      "protocol_hints": [
+        "http"
+      ],
+      "formats": [
+        "json"
+      ],
+      "adapter": {
+        "kind": "json-records",
+        "profile": "generic-v1",
+        "config": {}
+      },
+      "access": {
+        "kind": "fully_public_free",
+        "account_required": false,
+        "quota_text": "The export is documented for integration, 100 rows a call."
+      },
+      "access_note": "Public address without a sign-in, read once on 2026-12-22.",
+      "account_required": false,
+      "quota_text": "The export is documented for integration, 100 rows a call.",
+      "update_claim": "Checked on 2026-12-22 16:56 UTC.",
+      "license_status": "A visible link to the source is asked for when the list is published again.",
+      "metadata_fields": [],
+      "sets": [
+        "quick",
+        "all-supported",
+        "extended",
+        "protocol:http"
+      ],
+      "enabled_by_default": true,
+      "load_settings": {},
+      "priority": "medium",
+      "priority_reason": "In a check of a fair sample on 2026-12-22, 8 of 199 addresses opened two HTTPS sites.",
+      "relation_to_current": "new_source",
+      "research_refs": [
+        "new-112"
+      ],
+      "legacy_specs": [],
+      "payload_role": "proxy_list",
+      "rights": {
+        "terms_url": "",
+        "code_license": "unknown",
+        "data_license": "unknown",
+        "checked_at": "2026-12-22T17:45:00Z",
+        "attribution": "myProxyChecker, https://myproxychecker.com/free-proxy-list"
+      },
+      "rights_approved": false,
+      "rights_status": "unknown",
+      "evidence": {
+        "found_in_docs": {
+          "state": "supported",
+          "checked_at": "2026-12-22T17:45:00Z",
+          "refs": [
+            "new-112"
+          ]
+        },
+        "url_reachable": {
+          "state": "http_2xx_nonempty",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "format_confirmed": {
+          "state": "confirmed",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "data_looks_refreshable": {
+          "state": "body_change_observed",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "proxy_liveness": {
+          "state": "not_run",
+          "checked_at": null
+        }
+      },
+      "limits": {},
+      "maturity": "unknown",
+      "catalog_state": "listed",
+      "tags": [],
+      "collection_allowed": true,
+      "checked_at": "2026-12-22T17:45:00Z",
+      "verification_level": "documented"
+    },
+    {
+      "id": "new-114",
+      "name": "Free Proxy Hunter",
+      "publisher": {
+        "id": "muhammadusamamx",
+        "name": "MuhammadUsamaMX"
+      },
+      "family_id": "github:muhammadusamamx/free-proxy-hunter",
+      "category": "structured-export",
+      "homepage": "https://github.com/MuhammadUsamaMX/Free-Proxy-Hunter",
+      "documentation_url": "https://github.com/MuhammadUsamaMX/Free-Proxy-Hunter",
+      "terms_url": "",
+      "data_urls": [
+        "https://raw.githubusercontent.com/MuhammadUsamaMX/Free-Proxy-Hunter/main/proxies/all.json"
+      ],
+      "fallback_urls": [
+        "https://cdn.jsdelivr.net/gh/MuhammadUsamaMX/Free-Proxy-Hunter@main/proxies/all.json"
+      ],
+      "endpoints": [
+        {
+          "id": "primary",
+          "url": "https://raw.githubusercontent.com/MuhammadUsamaMX/Free-Proxy-Hunter/main/proxies/all.json",
+          "role": "primary",
+          "relation": "own_feed"
+        },
+        {
+          "id": "fallback-0",
+          "url": "https://cdn.jsdelivr.net/gh/MuhammadUsamaMX/Free-Proxy-Hunter@main/proxies/all.json",
+          "role": "fallback",
+          "relation": "mirror"
+        }
+      ],
+      "protocols": [
+        "http",
+        "https",
+        "socks4",
+        "socks5"
+      ],
+      "protocol_hints": [
+        "http",
+        "https",
+        "socks4",
+        "socks5"
+      ],
+      "formats": [
+        "json"
+      ],
+      "adapter": {
+        "kind": "json-records",
+        "profile": "generic-v1",
+        "config": {}
+      },
+      "access": {
+        "kind": "fully_public_free",
+        "account_required": false,
+        "quota_text": "No quota is stated."
+      },
+      "access_note": "Public address without a sign-in, read once on 2026-12-22.",
+      "account_required": false,
+      "quota_text": "No quota is stated.",
+      "update_claim": "About every 10 hours by its commits.",
+      "license_status": "MIT licence file in the repository.",
+      "metadata_fields": [],
+      "sets": [
+        "all-supported",
+        "extended",
+        "protocol:http",
+        "protocol:https",
+        "protocol:socks4",
+        "protocol:socks5"
+      ],
+      "enabled_by_default": true,
+      "load_settings": {},
+      "priority": "medium",
+      "priority_reason": "In a check of a fair sample on 2026-12-22, 21 of 1615 addresses opened two HTTPS sites.",
+      "relation_to_current": "new_source",
+      "research_refs": [
+        "new-114"
+      ],
+      "legacy_specs": [],
+      "payload_role": "proxy_list",
+      "rights": {
+        "terms_url": "",
+        "code_license": "MIT",
+        "data_license": "unknown",
+        "checked_at": "2026-12-22T17:45:00Z",
+        "attribution": ""
+      },
+      "rights_approved": false,
+      "rights_status": "unknown",
+      "evidence": {
+        "found_in_docs": {
+          "state": "supported",
+          "checked_at": "2026-12-22T17:45:00Z",
+          "refs": [
+            "new-114"
+          ]
+        },
+        "url_reachable": {
+          "state": "http_2xx_nonempty",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "format_confirmed": {
+          "state": "confirmed",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "data_looks_refreshable": {
+          "state": "body_change_observed",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "proxy_liveness": {
+          "state": "not_run",
+          "checked_at": null
+        }
+      },
+      "limits": {},
+      "maturity": "unknown",
+      "catalog_state": "listed",
+      "tags": [],
+      "collection_allowed": true,
+      "checked_at": "2026-12-22T17:45:00Z",
+      "verification_level": "documented"
+    },
+    {
+      "id": "new-105",
+      "name": "ShadowwwGod — HTTP list",
+      "publisher": {
+        "id": "shadowwwgod",
+        "name": "ShadowwwGod"
+      },
+      "family_id": "github:shadowwwgod/free-proxy-list",
+      "category": "txt-list",
+      "homepage": "https://github.com/ShadowwwGod/free-proxy-list",
+      "documentation_url": "https://github.com/ShadowwwGod/free-proxy-list",
+      "terms_url": "",
+      "data_urls": [
+        "https://raw.githubusercontent.com/ShadowwwGod/free-proxy-list/main/proxies/http.txt"
+      ],
+      "fallback_urls": [
+        "https://cdn.jsdelivr.net/gh/ShadowwwGod/free-proxy-list@main/proxies/http.txt"
+      ],
+      "endpoints": [
+        {
+          "id": "primary",
+          "url": "https://raw.githubusercontent.com/ShadowwwGod/free-proxy-list/main/proxies/http.txt",
+          "role": "primary",
+          "relation": "own_feed"
+        },
+        {
+          "id": "fallback-0",
+          "url": "https://cdn.jsdelivr.net/gh/ShadowwwGod/free-proxy-list@main/proxies/http.txt",
+          "role": "fallback",
+          "relation": "mirror"
+        }
+      ],
+      "protocols": [
+        "http"
+      ],
+      "protocol_hints": [
+        "http"
+      ],
+      "formats": [
+        "txt"
+      ],
+      "adapter": {
+        "kind": "line",
+        "profile": "http-v1",
+        "config": {
+          "legacy_kind": "http",
+          "default_protocol": "http"
+        },
+        "legacy_kind": "http"
+      },
+      "access": {
+        "kind": "fully_public_free",
+        "account_required": false,
+        "quota_text": "No quota is stated."
+      },
+      "access_note": "Public address without a sign-in, read once on 2026-12-22.",
+      "account_required": false,
+      "quota_text": "No quota is stated.",
+      "update_claim": "About every 8 hours by its commits.",
+      "license_status": "No licence file; public repository.",
+      "metadata_fields": [],
+      "sets": [
+        "all-supported",
+        "extended",
+        "protocol:http"
+      ],
+      "enabled_by_default": true,
+      "load_settings": {},
+      "priority": "medium",
+      "priority_reason": "In a check of a fair sample on 2026-12-22, 22 of 1137 addresses opened two HTTPS sites.",
+      "relation_to_current": "new_source",
+      "research_refs": [
+        "new-105"
+      ],
+      "legacy_specs": [],
+      "payload_role": "proxy_list",
+      "rights": {
+        "terms_url": "",
+        "code_license": "unknown",
+        "data_license": "unknown",
+        "checked_at": "2026-12-22T17:45:00Z",
+        "attribution": ""
+      },
+      "rights_approved": false,
+      "rights_status": "unknown",
+      "evidence": {
+        "found_in_docs": {
+          "state": "supported",
+          "checked_at": "2026-12-22T17:45:00Z",
+          "refs": [
+            "new-105"
+          ]
+        },
+        "url_reachable": {
+          "state": "http_2xx_nonempty",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "format_confirmed": {
+          "state": "confirmed",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "data_looks_refreshable": {
+          "state": "body_change_observed",
+          "checked_at": "2026-12-22T17:45:00Z"
+        },
+        "proxy_liveness": {
+          "state": "not_run",
+          "checked_at": null
+        }
+      },
+      "limits": {},
+      "maturity": "unknown",
+      "catalog_state": "listed",
+      "tags": [],
+      "collection_allowed": true,
+      "checked_at": "2026-12-22T17:45:00Z",
+      "verification_level": "documented"
     }
   ],
   "sets": [
@@ -16981,16 +18354,21 @@
       "id": "quick",
       "name": "Базовый быстрый",
       "kind": "system",
-      "catalog_revision": 2026092701,
+      "catalog_revision": 2026122201,
       "members": [
-        "cur-02",
-        "cur-04",
-        "cur-46",
-        "cur-51",
-        "cur-55",
-        "new-024",
-        "new-009",
-        "new-045"
+        "new-031",
+        "new-055",
+        "new-111",
+        "new-112",
+        "cur-32",
+        "new-023",
+        "new-110",
+        "cur-06",
+        "new-103",
+        "new-086",
+        "new-109",
+        "new-101",
+        "cur-22"
       ],
       "auto_add_new": false
     },
@@ -16998,7 +18376,7 @@
       "id": "all-supported",
       "name": "Все поддерживаемые",
       "kind": "system",
-      "catalog_revision": 2026092701,
+      "catalog_revision": 2026122201,
       "members": [
         "cur-01",
         "cur-02",
@@ -17059,9 +18437,7 @@
         "new-009",
         "new-010",
         "new-011",
-        "new-014",
         "new-016",
-        "new-021",
         "new-022",
         "new-023",
         "new-024",
@@ -17081,7 +18457,6 @@
         "new-042",
         "new-043",
         "new-044",
-        "new-045",
         "new-048",
         "new-051",
         "new-052",
@@ -17089,8 +18464,6 @@
         "new-055",
         "new-056",
         "new-057",
-        "new-058",
-        "new-059",
         "new-060",
         "new-061",
         "new-063",
@@ -17100,12 +18473,23 @@
         "new-075",
         "new-076",
         "new-077",
-        "new-078",
         "new-079",
         "new-080",
         "new-081",
         "new-085",
-        "new-086"
+        "new-086",
+        "new-101",
+        "new-102",
+        "new-103",
+        "new-104",
+        "new-107",
+        "new-108",
+        "new-109",
+        "new-110",
+        "new-111",
+        "new-112",
+        "new-114",
+        "new-105"
       ],
       "auto_add_new": false
     },
@@ -17113,11 +18497,9 @@
       "id": "extended",
       "name": "Расширенный",
       "kind": "system",
-      "catalog_revision": 2026092701,
+      "catalog_revision": 2026122201,
       "members": [
-        "cur-01",
         "cur-03",
-        "cur-05",
         "cur-06",
         "cur-07",
         "cur-08",
@@ -17128,62 +18510,53 @@
         "cur-13",
         "cur-14",
         "cur-15",
-        "cur-16",
-        "cur-17",
-        "cur-18",
         "cur-19",
         "cur-20",
-        "cur-21",
         "cur-22",
         "cur-23",
         "cur-24",
-        "cur-25",
-        "cur-26",
         "cur-27",
         "cur-28",
-        "cur-29",
         "cur-30",
         "cur-31",
         "cur-32",
-        "cur-33",
         "cur-34",
         "cur-35",
         "cur-36",
-        "cur-38",
         "cur-39",
         "cur-40",
-        "cur-41",
-        "cur-42",
-        "cur-43",
         "cur-44",
         "cur-45",
-        "cur-47",
         "cur-48",
         "cur-49",
         "cur-50",
-        "cur-52",
         "cur-53",
-        "cur-54",
         "new-008",
-        "new-026",
         "new-032",
         "new-033",
-        "new-035",
         "new-041",
         "new-042",
-        "new-043",
         "new-044",
         "new-048",
         "new-054",
         "new-055",
-        "new-058",
         "new-060",
         "new-061",
         "new-075",
-        "new-076",
         "new-077",
         "new-080",
-        "new-081"
+        "new-101",
+        "new-102",
+        "new-103",
+        "new-104",
+        "new-107",
+        "new-108",
+        "new-109",
+        "new-110",
+        "new-111",
+        "new-112",
+        "new-114",
+        "new-105"
       ],
       "auto_add_new": false
     },
@@ -17191,7 +18564,7 @@
       "id": "experimental",
       "name": "Экспериментальные",
       "kind": "system",
-      "catalog_revision": 2026092701,
+      "catalog_revision": 2026122201,
       "members": [
         "cur-37",
         "new-010",
@@ -17205,23 +18578,43 @@
         "new-039",
         "new-040",
         "new-056",
-        "new-059",
         "new-063",
         "new-066",
         "new-067",
         "new-074",
-        "new-078",
         "new-079",
         "new-085",
         "new-086",
-        "new-014",
         "new-016",
-        "new-021",
         "new-022",
         "new-051",
         "new-011",
         "new-052",
-        "new-057"
+        "new-057",
+        "cur-41",
+        "cur-55",
+        "new-076",
+        "cur-43",
+        "cur-42",
+        "cur-47",
+        "cur-21",
+        "cur-25",
+        "cur-26",
+        "cur-33",
+        "cur-16",
+        "cur-17",
+        "cur-01",
+        "cur-29",
+        "new-035",
+        "cur-05",
+        "new-024",
+        "new-026",
+        "new-081",
+        "cur-18",
+        "cur-38",
+        "new-043",
+        "cur-52",
+        "cur-54"
       ],
       "auto_add_new": false
     },
@@ -17229,7 +18622,7 @@
       "id": "protocol:http",
       "name": "HTTP",
       "kind": "protocol",
-      "catalog_revision": 2026092701,
+      "catalog_revision": 2026122201,
       "members": [
         "cur-01",
         "cur-02",
@@ -17270,8 +18663,6 @@
         "new-009",
         "new-010",
         "new-011",
-        "new-014",
-        "new-021",
         "new-022",
         "new-023",
         "new-024",
@@ -17288,7 +18679,6 @@
         "new-042",
         "new-043",
         "new-044",
-        "new-045",
         "new-048",
         "new-051",
         "new-052",
@@ -17296,8 +18686,6 @@
         "new-055",
         "new-056",
         "new-057",
-        "new-058",
-        "new-059",
         "new-060",
         "new-061",
         "new-066",
@@ -17306,12 +18694,21 @@
         "new-075",
         "new-076",
         "new-077",
-        "new-078",
         "new-079",
         "new-080",
         "new-081",
         "new-085",
-        "new-086"
+        "new-086",
+        "new-101",
+        "new-102",
+        "new-103",
+        "new-104",
+        "new-107",
+        "new-108",
+        "new-110",
+        "new-112",
+        "new-114",
+        "new-105"
       ],
       "auto_add_new": false
     },
@@ -17319,7 +18716,7 @@
       "id": "protocol:https",
       "name": "HTTPS",
       "kind": "protocol",
-      "catalog_revision": 2026092701,
+      "catalog_revision": 2026122201,
       "members": [
         "cur-06",
         "cur-08",
@@ -17332,8 +18729,6 @@
         "new-008",
         "new-009",
         "new-010",
-        "new-014",
-        "new-021",
         "new-022",
         "new-023",
         "new-024",
@@ -17347,13 +18742,11 @@
         "new-042",
         "new-043",
         "new-044",
-        "new-045",
         "new-048",
         "new-051",
         "new-052",
         "new-054",
         "new-056",
-        "new-058",
         "new-060",
         "new-061",
         "new-067",
@@ -17361,9 +18754,12 @@
         "new-075",
         "new-076",
         "new-077",
-        "new-078",
         "new-080",
-        "new-081"
+        "new-081",
+        "new-102",
+        "new-104",
+        "new-107",
+        "new-114"
       ],
       "auto_add_new": false
     },
@@ -17371,7 +18767,7 @@
       "id": "protocol:socks4",
       "name": "SOCKS4",
       "kind": "protocol",
-      "catalog_revision": 2026092701,
+      "catalog_revision": 2026122201,
       "members": [
         "cur-47",
         "cur-48",
@@ -17382,7 +18778,6 @@
         "new-008",
         "new-009",
         "new-010",
-        "new-021",
         "new-022",
         "new-024",
         "new-025",
@@ -17397,10 +18792,8 @@
         "new-042",
         "new-043",
         "new-044",
-        "new-045",
         "new-048",
         "new-055",
-        "new-058",
         "new-060",
         "new-061",
         "new-067",
@@ -17408,11 +18801,16 @@
         "new-075",
         "new-076",
         "new-077",
-        "new-078",
         "new-079",
         "new-081",
         "new-085",
-        "new-086"
+        "new-086",
+        "new-102",
+        "new-103",
+        "new-104",
+        "new-107",
+        "new-108",
+        "new-114"
       ],
       "auto_add_new": false
     },
@@ -17420,7 +18818,7 @@
       "id": "protocol:socks5",
       "name": "SOCKS5",
       "kind": "protocol",
-      "catalog_revision": 2026092701,
+      "catalog_revision": 2026122201,
       "members": [
         "cur-41",
         "cur-42",
@@ -17432,7 +18830,6 @@
         "new-008",
         "new-009",
         "new-010",
-        "new-021",
         "new-022",
         "new-024",
         "new-025",
@@ -17449,11 +18846,9 @@
         "new-042",
         "new-043",
         "new-044",
-        "new-045",
         "new-048",
         "new-051",
         "new-055",
-        "new-058",
         "new-060",
         "new-061",
         "new-067",
@@ -17461,11 +18856,18 @@
         "new-075",
         "new-076",
         "new-077",
-        "new-078",
         "new-079",
         "new-081",
         "new-085",
-        "new-086"
+        "new-086",
+        "new-102",
+        "new-103",
+        "new-104",
+        "new-107",
+        "new-108",
+        "new-109",
+        "new-111",
+        "new-114"
       ],
       "auto_add_new": false
     },
@@ -17473,7 +18875,7 @@
       "id": "custom",
       "name": "Пользовательские",
       "kind": "custom",
-      "catalog_revision": 2026092701,
+      "catalog_revision": 2026122201,
       "members": [],
       "auto_add_new": false
     }

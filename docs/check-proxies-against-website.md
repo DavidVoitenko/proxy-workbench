@@ -50,7 +50,7 @@ An echo service reporting an address is not proof that your target serves the ri
 
 ## Start from a source feed instead of a proxy list
 
-The **all-supported** catalog in 3.3.3 contains 106 supported feeds, not 106 guaranteed working proxies. This example starts from a feed rather than a local list. Replace both reserved example hostnames with a credential-free HTTPS fixture you own and an **authorized feed containing only test upstreams you may use**. Do not run these placeholders as-is.
+The **all-supported** set contains 112 supported feeds, not 112 guaranteed working proxies. This example starts from a feed rather than a local list. Replace both reserved example hostnames with a credential-free HTTPS fixture you own and an **authorized feed containing only test upstreams you may use**. Do not run these placeholders as-is.
 
 Create `target.json`:
 
