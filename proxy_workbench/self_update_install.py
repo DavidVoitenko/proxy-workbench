@@ -29,6 +29,8 @@ from .self_update_release import Problem
 
 GUI, CLI, NOTE = 'proxy-workbench-gui.exe', 'proxy-workbench-cli.exe', 'portable-README.txt'
 APP = PRODUCT_NAME + '.app'
+#: Where Windows lists the program. The number is the AppId of packaging/windows-installer.iss.
+UNINSTALL = r'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6C0B2F1E-6C3B-4E3E-9E2B-7C7B1D0E5A21}_is1'
 OLD = 'old'
 SEAL = 'portable-sha256.json'
 SMOKE_SECONDS, SETUP_SECONDS = 120, 900
@@ -313,6 +315,18 @@ class Exchange:
         # The first start belongs to the person: the system may have a question about a downloaded program.
         _exchange(new, target)
         self.done.append(lambda: _exchange(new, target))
+
+
+def list_version(place, version):
+    """The list of programs in Windows still names the version whose installer ran last. Put the right number back."""
+    if place.kind != 'windows-setup' or sys.platform != 'win32' or not version:
+        return
+    import winreg
+    with suppress(OSError), winreg.OpenKey(winreg.HKEY_CURRENT_USER, UNINSTALL, 0,
+                                           winreg.KEY_READ | winreg.KEY_SET_VALUE) as key:
+        if os.path.samefile(winreg.QueryValueEx(key, 'InstallLocation')[0], place.target.parent):
+            winreg.SetValueEx(key, 'DisplayVersion', 0, winreg.REG_SZ, version)
+            winreg.SetValueEx(key, 'DisplayName', 0, winreg.REG_SZ, f'{PRODUCT_NAME} {version}')
 
 
 # -- macOS -----------------------------------------------------------------

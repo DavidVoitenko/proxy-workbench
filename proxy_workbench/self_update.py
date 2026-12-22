@@ -381,6 +381,7 @@ class SelfUpdate:
         row = _load(self._path)['installed'] or {}
         if exchange.restore():
             exchange.forget()
+            install.list_version(self.place, row.get('before'))
             install.give_data_back(self.data, row.get('backup'))
             self._state = _load(self._path)
             self._save(installed=None, failed=dict(version=exchange.version, code='does_not_start', at=int(self.clock())))

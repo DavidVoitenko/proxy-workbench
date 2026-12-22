@@ -360,7 +360,7 @@ class RequestTests(Case):
         self.ok('add', text=link('One'))
         self.service.store.add_subscription('https://sub.example.org/very-secret-token')
         state = self.ok('state')
-        self.assertEqual(state.keys() - {'recovery', 'restoring', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'reserve'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
+        self.assertEqual(state.keys() - {'recovery', 'restoring', 'returning', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'reserve'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
                                                                        'jobs', 'events', 'options'})
         self.assertLessEqual({'running', 'phase', 'mode', 'strategy', 'current', 'port', 'system_proxy',
                               'kill_switch', 'up', 'down', 'since'}, state['session'].keys())
@@ -1182,6 +1182,30 @@ class ReturnTests(Case):
         generation, place[0] = self.service.connection.generation, 'home'
         time.sleep(1.3)
         self.assertEqual(self.service.connection.generation, generation)
+
+    def test_the_page_never_loses_sight_of_a_connection_that_comes_back(self):
+        """Between the settings that were given back and the new connection one look saw neither. The page stopped to ask and
+        offered to connect, while the connection was already there."""
+        self.connect()
+        self.service.close()
+        self.service, place = self.make(), ['']
+        self.service.returns, self.service.application = (0,), SimpleNamespace()
+        self.service.network = lambda: place[0]
+        self.addCleanup(self.service.close)
+        self.service.marks.set(system_proxy=1)          # Something of the last run is to be given back first.
+        self.service.open()
+        seen = []
+
+        def look():
+            state = self.ok('state')
+            seen.append((state['restoring'], state['returning'], state['session']['running']))
+            if len(seen) == 20:
+                place[0] = 'home'
+            return state['session']['phase'] == 'connected'
+        until(look)
+        self.assertEqual([row for row in seen if not any(row)], [])
+        until(lambda: not self.ok('state')['returning'])
+        self.assertFalse(self.ok('state')['restoring'])
 
     def test_a_network_that_appears_later(self):
         self.connect()

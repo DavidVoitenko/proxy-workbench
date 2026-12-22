@@ -91,7 +91,7 @@ class GitHub:
 
 
 #: A new version as it should be: it answers on its own address with its version and the token of this update.
-COMES = '''import http.server, json, sys
+COMES = '''import http.server, json, socketserver, sys
 data, version, token = sys.argv[1:4]
 class Answer(http.server.BaseHTTPRequestHandler):
     def do_HEAD(self):
@@ -100,8 +100,8 @@ class Answer(http.server.BaseHTTPRequestHandler):
         self.send_header('X-Workbench-Update', token or json.load(open(data + '/self-update.json'))['installed']['token'])
         self.end_headers()
     log_message = print
-server = http.server.HTTPServer(('127.0.0.1', 0), Answer)
-json.dump(dict(port=server.server_port), open(data + '/gui-address.json', 'w'))
+server = socketserver.TCPServer(('127.0.0.1', 0), Answer)       # The other one asks for the name of this computer.
+json.dump(dict(port=server.server_address[1]), open(data + '/gui-address.json', 'w'))
 server.timeout = 20
 server.handle_request()'''
 
@@ -501,7 +501,7 @@ class Updates(unittest.TestCase):
         updater.look()
         self.assertIsNone(self.updater().before_start(quiet=False))
         before = self.updater().before_start(quiet=True)
-        with patch.object(self_update, 'COMES_UP', 0), patch.object(desktop, 'interface_holder', return_value=True):
+        with patch.object(self_update.SelfUpdate, '_came_up', return_value=True):
             before(['--background'], {})
         self.assertEqual(self.version(), NEW)
         self.assertEqual([args[1] for args in self.started], [['--background']])
@@ -552,6 +552,11 @@ class Updates(unittest.TestCase):
         self.assertEqual((seen['env']['HOME'], seen['cwd']), (str(self.home), str(self.home)))
         self.assertNotIn('XDG_CONFIG_HOME', seen['env'])
         self.assertNotIn('PROXY_WORKBENCH_DATA', seen['env'])
+
+    def test_the_list_of_windows_is_found_under_the_number_of_the_installer(self):
+        script = (Path(__file__).resolve().parents[1] / 'packaging/windows-installer.iss').read_text('utf-8')
+        number = install.UNINSTALL.rsplit('\\', 1)[1].removesuffix('_is1')
+        self.assertIn('AppId={' + number + '\n', script)
 
     def test_a_sealed_folder_stays_as_it_is(self):
         package = self.home / 'sealed' / 'proxy_workbench'
