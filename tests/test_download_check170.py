@@ -15,6 +15,7 @@ from proxy_workbench import portable_verify
 from tests import web_support as web
 from tests.offline_guard import offline_network
 from tests.test_check_download import checker
+from tests.test_package_files import SPECS, packed_by
 from tests.test_wheel_tools131 import sample_wheel
 
 
@@ -37,6 +38,8 @@ class DownloadChecks(unittest.TestCase):
         folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
         server = self.enterContext(closing(web.ServerFixture(folder)))
         wheel = self.enterContext(ZipFile(sample_wheel()))
+        packed = {spec: packed_by(spec) for spec in SPECS}
+        self.assertEqual({spec.stem for spec in (ROOT / 'packaging').glob('*.spec')}, set(SPECS))
         for version, count in RELEASES.items():
             name = f'checksums-v{version}.txt'
             original = snapshot(version)
@@ -48,8 +51,8 @@ class DownloadChecks(unittest.TestCase):
             self.assertIn(f"['{version}', '{pin}']", SCRIPT)
             self.assertIn(f'docs/{name}', portable_verify.STATIC)
             self.assertEqual(wheel.read(f'proxy_workbench/demo/{name}'), original)
-            for spec in (ROOT / 'packaging').glob('*.spec'):
-                self.assertIn(f"(str(root / 'docs' / '{name}'), 'proxy_workbench/demo')", spec.read_text())
+            for spec in SPECS:
+                self.assertEqual(packed[spec][f'proxy_workbench/demo/{name}'], ROOT / 'docs' / name)
             reply = server.client.get('/' + name, headers={'X-Workbench-Token': ''})
             self.assertEqual(reply.status_code, 200)
             self.assertEqual(reply.content, original)

@@ -22,7 +22,7 @@ import sys
 import time
 from urllib.parse import quote, unquote, urlencode
 
-from . import core, exportsvc, personal, route_policy, vpn_sensitive
+from . import core, exportsvc, personal, route_policy, telegram_probe, vpn_sensitive
 from .backup_guard import contains_credential
 from .corporate_bundle import local_path, publish_private_file
 from .secrets import Endpoint
@@ -30,6 +30,10 @@ from .vpn_conflicts import read_export
 
 
 MAX_BATCH = 32
+_MT_FIELDS = {'server', 'port', 'secret'}
+# Every spelling that Telegram apps open. Parsed as data, never requested.
+_MT_LINK = re.compile(r'(?:tg:(?://)?|(?:https?://)?(?:www\.)?(?:t\.me|telegram\.(?:me|dog))/)proxy/?'
+                      r'\?([^#]*)(?:#.*)?', re.I)
 
 
 class ProfileError(ValueError):
@@ -577,6 +581,10 @@ class _MTProto:
     def authority(self):
         return self.endpoint.authority
 
+    @property
+    def kind(self):
+        return telegram_probe.split_secret(self.secret).kind
+
 
 def _mtproto_link(line):
     # Parse data only. Require the exact wrapper and literal keys before
@@ -587,14 +595,14 @@ def _mtproto_link(line):
     fields = {}
     for part in query.split('&'):
         key, _, value = part.partition('=')
-        if key not in ('server', 'port', 'secret') or key in fields or not value:
+        if key not in _MT_FIELDS or key in fields or not value:
             raise ValueError
         fields[key] = unquote(value, encoding='ascii', errors='strict')
     if not re.fullmatch('[1-9][0-9]{0,4}', fields['port']):
         raise ValueError
     fields['port'] = int(fields['port'])
     secret = fields['secret']
-    if re.fullmatch(r'[A-Za-z0-9_-]{22}(?:==)?', secret):
+    if re.fullmatch(r'(?![0-9a-fA-F]+\Z)[A-Za-z0-9_-]{22}(?:==)?', secret):
         # Only a canonical encoding of exactly 16 bytes. Never strip a
         # transport prefix or truncate an extended secret to fit.
         padded = secret[:22] + '=='
@@ -605,37 +613,105 @@ def _mtproto_link(line):
     return fields
 
 
-def _mtproto_rows(raw, stamp, *, links=False):
+def _plain_mtproto(entry, links):
+    """The original contract of --mtproto and --mtproto-links: canonical plain entries."""
+    if links:
+        entry = _mtproto_link(entry)
+    if type(entry) is not dict or entry.keys() != _MT_FIELDS:
+        raise ValueError
+    server, port, secret = entry['server'], entry['port'], entry['secret']
+    host = route_policy._host(server)
+    if (str(host) != server or (type(host) is str and vpn_sensitive._name(host) != host)
+            or type(port) is not int or not 1 <= port <= 65535
+            or type(secret) is not str or not re.fullmatch('[0-9a-fA-F]{32}', secret)):
+        raise ValueError
+    return host, port, bytes.fromhex(secret)
+
+
+def _any_mtproto(entry):
+    """A link or JSON object with a plain, dd or ee secret. Fixed reasons only."""
+    if type(entry) is str:
+        match = _MT_LINK.fullmatch(entry.strip())
+        # Telegram ignores other parameters. None of them reach the output.
+        pairs = [part.partition('=') for part in match[1].split('&')] if match else []
+        pairs = [(key, unquote(value)) for key, _, value in pairs if key in _MT_FIELDS]
+        entry = dict(pairs)
+        if len(pairs) != 3 or entry.keys() != _MT_FIELDS:
+            raise ProfileError('invalid_link')
+        if re.fullmatch('[0-9]{1,5}', entry['port']):
+            entry['port'] = int(entry['port'])
+    if type(entry) is not dict or entry.keys() != _MT_FIELDS:
+        raise ProfileError('invalid_entry')
+    server, port = entry['server'], entry['port']
+    if type(server) is str and re.fullmatch(r'\[[0-9a-fA-F.]*:[0-9a-fA-F:.]*\]', server):
+        server = server[1:-1]
+    code = 'invalid_server'
+    try:
+        host = route_policy._host(server)
+        if type(host) is str and vpn_sensitive._name(host) != host:
+            raise ValueError
+        code = 'invalid_port'
+        if type(port) is not int or not 1 <= port <= 65535:
+            raise ValueError
+        code = 'invalid_secret'
+        return host, port, telegram_probe.decode_secret(entry['secret'])
+    except ValueError:
+        raise ProfileError(code) from None
+
+
+def _mtproto_entries(raw, links, plain):
+    if plain:
+        if not links:
+            return json.loads(raw.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
+        text = raw.decode('ascii').replace('\r\n', '\n').removesuffix('\n')
+        return text.split('\n', MAX_BATCH) if text else []
+    # An undecodable byte spoils its own line only.
+    text = raw.decode('utf-8-sig', errors='replace').replace('\r\n', '\n').rstrip()
+    if links is None:
+        # No line of a JSON file is a bare link. A first line like "[my list]" spoils only itself.
+        links = (text.lstrip()[:1] not in ('[', '{')
+                 or any(_MT_LINK.fullmatch(line.strip()) for line in text.split('\n')))
+    if links:
+        return text.split('\n', MAX_BATCH) if text else []
+
+    def fields(pairs):
+        return dict(pairs) if len(dict(pairs)) == len(pairs) else None
+
+    return json.loads(raw.decode('utf-8-sig'), object_pairs_hook=fields)
+
+
+def _mtproto_rows(raw, stamp, *, links=False, plain=False, skipped=None):
+    """Validated entries by selection token. `links=None` detects links or JSON.
+
+    One bad entry refuses the file, unless a `skipped` list is there to receive
+    its number and reason. `plain` accepts only canonical 16-byte secrets.
+    """
     invalid = 'invalid_mtproto_link' if links else 'invalid_mtproto'
     try:
-        if links:
-            text = raw.decode('ascii').replace('\r\n', '\n').removesuffix('\n')
-            entries = text.split('\n', MAX_BATCH) if text else []
-        else:
-            entries = json.loads(raw.decode('utf-8'), object_pairs_hook=route_policy.unique_fields)
+        entries = _mtproto_entries(raw, links, plain)
         if type(entries) is not list or not 1 <= len(entries) <= MAX_BATCH:
             raise ProfileError('invalid_batch_size')
         # Bind each selection to this entire file, including unselected rows.
         binding = hashlib.sha256(json.dumps(stamp).encode() + raw).digest()
         rows, seen = {}, set()
         for number, entry in enumerate(entries, 1):
-            if links:
-                entry = _mtproto_link(entry)
-            if type(entry) is not dict or entry.keys() != {'server', 'port', 'secret'}:
-                raise ProfileError(invalid)
-            server, port, secret = entry['server'], entry['port'], entry['secret']
-            host = route_policy._host(server)
-            if (str(host) != server or (type(host) is str and vpn_sensitive._name(host) != host)
-                    or type(port) is not int or not 1 <= port <= 65535
-                    or type(secret) is not str or not re.fullmatch('[0-9a-fA-F]{32}', secret)):
-                raise ProfileError(invalid)
-            if (server, port) in seen:
-                raise ProfileError('duplicate_endpoint')
+            if skipped is not None and type(entry) is str and not entry.strip():
+                continue
+            try:
+                host, port, secret = _plain_mtproto(entry, links) if plain else _any_mtproto(entry)
+                server = str(host)
+                if (server, port) in seen:
+                    raise ProfileError('duplicate_endpoint')
+                link = _link('proxy', dict(server=server, port=port, secret=telegram_probe.encode_secret(secret)))
+            except ProfileError as error:
+                if skipped is None:
+                    raise
+                skipped.append(dict(file_row=number, reason=str(error)))
+                continue
             seen.add((server, port))
             endpoint = Endpoint('mtproto', server, port, getattr(host, 'version', None))
-            link = _link('proxy', dict(server=server, port=port, secret=secret.lower()))
             token = 'mt-' + hashlib.sha256(binding + bytes([number])).hexdigest()[:32]
-            rows[token] = _MTProto(number, endpoint, bytes.fromhex(secret), link)
+            rows[token] = _MTProto(number, endpoint, secret, link)
         return rows
     except ProfileError:
         raise
@@ -809,8 +885,6 @@ def _mtproto_source(source):
 
 
 async def _check_mtproto(entries, current, repeat):
-    from . import telegram_probe
-
     first = await telegram_probe.check(entries, current)
     passed = [item for item, code, _, _ in first if code == 'response_received']
     checked = sum(code != 'not_started' for _, code, _, _ in first)
@@ -892,7 +966,8 @@ def _saved_checks(raw, snapshot, entries):
 
 def _mtproto_evidence(path, checks_path, *, links):
     source = _mtproto_source(path)
-    entries = {item.number: item for item in _mtproto_rows(*source, links=links).values()}
+    # The checks file names its rows. Entries that never passed do not matter here.
+    entries = {item.number: item for item in _mtproto_rows(*source, links=links, skipped=[]).values()}
     saved = _private_source(checks_path)
     checks = _saved_checks(saved[0], source, entries)
     receipt = hashlib.sha256(json.dumps(saved[1]).encode() + saved[0]).hexdigest()
@@ -919,9 +994,15 @@ def _checked_mtproto(path, checks_path, *, links):
     return receipt, results
 
 
+def _mtproto_input(args):
+    """The selected option and its form. None means links or JSON, detected from the file."""
+    return (args.mtproto or args.mtproto_links or args.mtproto_any,
+            None if args.mtproto_any else bool(args.mtproto_links))
+
+
 def _combined_rows(args, desk):
-    receipt, mt = _checked_mtproto((args.mtproto or args.mtproto_links)[0], args.mtproto_checks[0],
-                                   links=bool(args.mtproto_links))
+    paths, links = _mtproto_input(args)
+    receipt, mt = _checked_mtproto(paths[0], args.mtproto_checks[0], links=links)
     rows = {}
     now = time.time()
 
@@ -1015,9 +1096,10 @@ def _refresh_vault(desk, previous, rows, binding):
 
 
 def _refresh_plan(args, desk):
+    paths, links = _mtproto_input(args)
     return _refresh_page(args.refresh_page[0], args.file and args.file[0], desk,
-                         args.mtproto_checks and (args.mtproto or args.mtproto_links)[0],
-                         args.mtproto_checks and args.mtproto_checks[0], bool(args.mtproto_links))
+                         args.mtproto_checks and paths[0],
+                         args.mtproto_checks and args.mtproto_checks[0], links)
 
 
 def _refresh_page(path, fresh, desk, source, checks_path, links, *, desktop=False):
@@ -1174,13 +1256,19 @@ def _mtproto_command(args):
     from . import workspace_transfer
     if args.passphrase_stdin:
         raise ProfileError('invalid_arguments')
-    paths = args.mtproto or args.mtproto_links
+    paths, links = _mtproto_input(args)
     _check_selection(args, paths, 'mt-[a-f0-9]{32}')
     try:
         source = paths[0]
         snapshot = _mtproto_source(source)
-        rows = _mtproto_rows(*snapshot, links=bool(args.mtproto_links))
+        skipped = [] if args.mtproto_any else None
+        rows = _mtproto_rows(*snapshot, links=links, plain=skipped is None, skipped=skipped)
         status = dict(protocol='mtproto', handshake_tested=False, telegram_tested=False)
+        if skipped is not None:
+            status['skipped'] = skipped
+            if not args.select:
+                return dict(status, rows=[dict(file_row=item.number, token=token, secret_kind=item.kind)
+                                          for token, item in rows.items()])
         if not args.select:
             return dict(status, rows=[dict(file_row=i, token=token) for i, token in enumerate(rows, 1)])
         if not set(args.select) <= rows.keys():
@@ -1245,6 +1333,9 @@ def _parser() -> argparse.ArgumentParser:
                     help='Preview your private MTProto JSON file offline (no handshake or app test)')
     mt.add_argument('--mtproto-links', action='append', metavar='PATH',
                     help='Preview a private local file with one personal tg://proxy or https://t.me/proxy link per line')
+    mt.add_argument('--mtproto-any', action='append', metavar='PATH',
+                    help='Preview private links or JSON with plain, dd (random padding) and ee (fake TLS) secrets. '
+                         'Unusable rows are listed in "skipped" and do not refuse the file')
     parser.add_argument('--refresh-page', action='append', metavar='HTML',
                         help='Preview current matches for your private Workbench page offline. '
                              'Use --select with the single preview token to approve all current rows')
@@ -1276,7 +1367,7 @@ def _parser() -> argparse.ArgumentParser:
 def main(argv=None):
     try:
         args = _parser().parse_args(argv)
-        mt = args.mtproto or args.mtproto_links
+        mt, _ = _mtproto_input(args)
         socks = args.file or args.data
         if args.refresh_page:
             if (not (mt or socks) or bool(args.mtproto_checks) != bool(mt)
@@ -1306,7 +1397,7 @@ def main(argv=None):
             result = _vault_command(args) if args.data else _socks_import(args)
         elif args.data:
             result = _vault_command(args)
-        elif args.mtproto or args.mtproto_links:
+        elif mt:
             result = _mtproto_command(args)
         else:
             if (len(args.file) != 1 or len(args.output or ()) != 1 or args.select

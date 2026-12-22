@@ -69,8 +69,8 @@ def wheel(folder, name, version, files, metadata=()):
 def application(folder):
     config = tomllib.loads((ROOT / 'pyproject.toml').read_text('utf-8'))
     setup = config['tool']['setuptools']
-    files = {'proxy_workbench/' + path.name: path.read_bytes()
-             for path in (ROOT / 'proxy_workbench').glob('*.py')}
+    files = {path.relative_to(ROOT).as_posix(): path.read_bytes()
+             for path in (ROOT / 'proxy_workbench').rglob('*.py')}
     for package, names in setup['package-data'].items():
         target = package.replace('.', '/')
         for name in names:

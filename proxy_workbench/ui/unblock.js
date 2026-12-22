@@ -1,0 +1,1884 @@
+// The Open internet tab. Server names and addresses come from strangers: they
+// reach the page only as text. Pasted keys, invitations and phone links stay in
+// this closure and never return to the document.
+(() => {
+  'use strict';
+  const page = $('page-unblock');
+  if (!page) return;
+  const PORTION = 50, POLL_MS = 2000;
+  const el = id => $('ob-' + id);
+  const label = (key, values) => uiLabel('unblock.' + key, values);
+  const list = value => Array.isArray(value) ? value : [];
+
+  let view = null, failed = false, revision = 0, reading = null, timer, flow = null, stopping = false;
+  let order = [], limit = PORTION, routesDirty = false, finding = null, shared = null, clients = null;
+  let bypassed = '', telegramLink = '', invitation = '', helpConfirm = '', ownConfirm = '';
+  const waiters = new Map(), rows = new Map(), notices = new Map(), working = new Set(), visited = [];
+
+  // ---- Small DOM helpers ------------------------------------------------------
+
+  function node(tag, cls = '', text = '') {
+    const item = document.createElement(tag);
+    if (cls) item.className = cls;
+    if (text) item.textContent = text;
+    return item;
+  }
+  function write(item, text) {
+    // An unchanged live region must stay silent on every poll.
+    if (item.textContent !== text) item.textContent = text;
+  }
+  function button(key, action, cls = 'button light') {
+    const item = node('button', cls, key && label(key));
+    item.type = 'button';
+    item.addEventListener('click', action);
+    return item;
+  }
+  // Isolate a stranger's name so that its direction marks cannot reorder our sentence.
+  const quoted = name => '\u2068' + name + '\u2069';
+  const nameOf = item => item?.name || item?.server || '—';
+
+  /** A control that disappears hands its focus to the section it belongs to. */
+  function keepFocus(change) {
+    const focused = page.contains(document.activeElement) ? document.activeElement : null;
+    const home = focused?.closest('.ob-section')?.querySelector('summary') || el('connect');
+    change();
+    if (focused && (!focused.isConnected || focused.closest('[hidden]'))) home.focus({preventScroll: true});
+  }
+
+  function facts(target, entries) {
+    target.replaceChildren(...entries.filter(([, value]) => value !== null && value !== undefined && value !== '')
+      .flatMap(([key, value]) => {
+        const text = node('dd', '', String(value));
+        text.dir = 'auto';
+        return [node('dt', '', label('d.' + key)), text];
+      }));
+  }
+  function technical(entries) {
+    const box = node('details'), body = node('dl', 'ob-facts');
+    box.dataset.toolExclude = '';
+    box.append(node('summary', '', label('details')), body);
+    facts(body, entries);
+    return box;
+  }
+
+  // ---- Numbers and time -------------------------------------------------------
+
+  const unit = (value, name, digits = 0) => new Intl.NumberFormat(lang, {
+    style: 'unit', unit: name, unitDisplay: 'short', maximumFractionDigits: digits}).format(value);
+  const speed = ms => Number.isFinite(ms) ? unit(Math.round(ms), 'millisecond') : '';
+  function size(bytes) {
+    const names = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'];
+    let value = Math.max(0, Number(bytes) || 0), step = 0;
+    while (value >= 1000 && step < names.length - 1) { value /= 1000; step += 1; }
+    return unit(value, names[step], step > 1 && value < 10 ? 1 : 0);
+  }
+  function span(seconds) {
+    const minutes = Math.max(0, Math.round(seconds / 60)), hours = Math.floor(minutes / 60);
+    return [hours && unit(hours, 'hour'), (minutes % 60 || !hours) && unit(minutes % 60, 'minute')].filter(Boolean).join(' ');
+  }
+  const day = stamp => new Date(stamp * 1000).toLocaleDateString(lang);
+  // A calendar date has no time zone, so noon keeps it on the same day everywhere.
+  const plainDay = text => /^\d{4}-\d\d-\d\d$/.test(text || '') ? new Date(text + 'T12:00').toLocaleDateString(lang) : '—';
+  const moment = stamp => new Date(stamp * 1000).toLocaleString(lang, {dateStyle: 'short', timeStyle: 'short'});
+
+  // ---- Codes. Each group has one message: what happened and what to do --------
+
+  const groups = {
+    badKey: 'invalid_link invalid_key invalid_server invalid_port invalid_field invalid_credentials invalid_security ' +
+      'invalid_reality invalid_dns invalid_text invalid_format invalid_address invalid_ech invalid_encryption invalid_pin ' +
+      'invalid_plugin empty empty_input no_links nothing_found nothing_recognized',
+    badKind: 'unsupported_link unsupported_type unsupported_transport unsupported_plugin unsupported_field unsupported_format ' +
+      'unsupported_node unsupported unsupported_amnezia unsupported_chain unsupported_cipher unsupported_ech ' +
+      'unsupported_encryption unsupported_flow unsupported_key_file unsupported_obfs unsupported_pin unsupported_protocol ' +
+      'unsupported_security unsupported_tls unsupported_version nothing_supported not_eligible cdn_not_eligible ' +
+      'local_key_file local_only key_passphrase_required',
+    tooMany: 'too_many_files too_many_guests too_many_nodes too_large too_many too_many_subscriptions too_many_domains',
+    subscription: 'subscription_failed subscription_empty subscription_changed invalid_subscription empty_subscription ' +
+      'subscription_inactive fetch_failed source_failed source_timeout source_empty source_invalid',
+    insecure: 'https_required insecure_url invalid_url not_encrypted',
+    noKeys: 'no_nodes no_keys no_usable_nodes unknown_node unknown_id node_missing not_found',
+    noneWork: 'no_working_node no_working_nodes all_failed node_unavailable nodes_failed no_node',
+    component: 'not_installed core_missing core_not_installed binary_mismatch hash_mismatch download_failed core_failed ' +
+      'core_unavailable core_crashed core_start_failed invalid_config invalid_core_config controller_unavailable ' +
+      'controller_failed controller_denied archive_unavailable restart_failed interrupted core_check_failed core_download_failed ' +
+      'core_mismatch core_timeout archive_mismatch start_failed',
+    busy: 'busy already_running already_started already_on job_running in_use',
+    expired: 'review_expired review_changed stale_review confirm_expired confirm_required invalid_confirm confirmation_used ' +
+      'confirmation_required preview_required confirm_mismatch review_required stale_preview wizard_changed address_changed wrong_step',
+    consent: 'public_nodes_need_consent consent_required',
+    terms: 'terms_required',
+    carrierNat: 'carrier_nat port_map_failed no_public_address no_gateway no_router router_refused no_port_control',
+    ssh: 'ssh_failed ssh_unavailable ssh_auth ssh_auth_failed host_key_changed host_key_mismatch invalid_host_key invalid_identity ' +
+      'invalid_login private_identity_required openssh_required unsupported_system unsupported_server server_unavailable ' +
+      'server_timeout install_failed debian_or_ubuntu_required systemd_required',
+    cover: 'no_cover_name no_names invalid_cover cover_failed cover_unsuitable cover_unavailable bad_cover',
+    tor: 'tor_missing tor_unavailable tor_not_found tor_failed tor_start_failed tor_start_timeout tor_invalid tor_outdated ' +
+      'tor_already_running tor_running tor_config_rejected tor_changed tor_not_ready tor_not_running tor_control_refused tor_signature_invalid',
+    bridges: 'invalid_bridge invalid_bridges unsupported_bridge transport_missing tor_transport_missing no_bridges too_many_bridges',
+    system: 'system_proxy_failed system_proxy_unavailable system_proxy_changed system_proxy_needs_open_port system_proxy_unsupported ' +
+      'authorization_denied recovery_pending write_failed read_failed switch_failed restore_failed settings_changed pac_in_use',
+    port: 'port_busy port_unavailable port_in_use port_conflict listener_failed listener_unverified address_in_use',
+    storage: 'storage_failed storage_unavailable store_failed store_locked store_busy file_unwritable wizard_file_damaged ' +
+      'wizard_file_newer identity_unavailable ssh_storage telegram_storage_failed private_storage_unavailable unsafe_storage',
+    vpnOn: 'vpn_is_on', badAddress: 'address_required public_address_required invalid_price invalid_provider invalid_user',
+    exitPlain: 'exit_not_encrypted', sameServer: 'same_server',
+    badAnswer: 'invalid_result newer_result unknown_task invalid_task newer_task wrong_answer', taskExpired: 'task_expired',
+    notSame: 'fingerprint_mismatch fingerprint_required',
+    wrongPassword: 'wrong_password password_required password_error weak_password',
+    badFile: 'bundle_damaged bundle_altered file_altered altered file_changed file_unreadable folder_missing keys_damaged invalid_file ' +
+      'invalid_manifest no_chunks chunks_missing chunk_damaged different_series unverified',
+    nothingToShare: 'nothing_to_share', bigCodes: 'too_large_for_qr qr_too_long keys_too_large bundle_too_large file_too_large',
+    nothingToReport: 'nothing_to_report',
+    noResolver: 'no_working_resolver no_answers resolver_failed resolver_no_answer dns_method_unavailable not_applied',
+    admin: 'admin_required administrator_required root_required port_requires_admin',
+    mirrors: 'mirrors_failed no_mirrors wrong_checksum',
+    offline: 'offline network_unavailable no_network',
+    badSite: 'invalid_host invalid_domain invalid_target dns dns_not_found',
+    disabled: 'disabled forbidden local_policy lan_enabled',
+    chain: 'chain_too_short chain_repeats chain_unknown_node chain_unsupported chain_local_not_first chain_needs_udp',
+    timeout: 'timeout connect_timeout connection_timeout deadline no_answer warp_unreachable warp_no_endpoint',
+    refused: 'refused unreachable reset connect_refused connect_failed connection_refused connection_reset connection_closed connection_failed',
+    tls: 'tls tls_failed', auth: 'auth auth_failed',
+    lost: 'job_lost job_missing', cancelled: 'cancelled'
+  };
+  const errorKeys = new Map(Object.entries(groups).flatMap(([key, codes]) => codes.split(' ').map(code => [code, 'err.' + key])));
+  // These have a better message elsewhere on the page.
+  for (const [code, key] of [['whitelist_unclear', 'why.unknown'], ['public_sources_unavailable', 'pub.none'], ['domains_required', 'routes.needSite'],
+    ['tor_bootstrap_timeout', 'tor.bridges'], ['plan_not_found', 'own.hint']]) errorKeys.set(code, key);
+  const findings = new Set(('ok dns_poisoned ip_blocked sni_blocked throttled tls_intercepted block_page quic_blocked ' +
+    'whitelist_only site_refused site_rate_limited offline unknown').split(' '));
+  const phases = new Set(['stopped', 'starting', 'checking', 'connected', 'reconnecting', 'blocked']);
+  const eventKeys = new Map(Object.entries({
+    connected: 'connected started', stopped: 'stopped disconnected', switched: 'switched selected',
+    failed: 'node_failed node_rejected', network: 'network_changed online woke', restarted: 'core_restarted reloaded port_changed'
+  }).flatMap(([key, codes]) => codes.split(' ').map(code => [code, 'ev.' + key])));
+  const codeText = value => typeof value === 'string' && /^[\w.:-]{1,64}$/.test(value) ? value : '';
+
+  function fault(code, reason) {
+    return Object.assign(new Error('unblock'), {code: codeText(code) || 'unknown_error', reason: codeText(reason)});
+  }
+
+  // ---- Messages ---------------------------------------------------------------
+
+  function notice(area, content) {
+    // `content` is kept without texts so that a language switch can repeat it.
+    if (content) notices.set(area, content);
+    else notices.delete(area);
+    keepFocus(() => fillNotice(el(area + '-message'), content));
+  }
+  function fillNotice(box, content) {
+    if (!content) return box.replaceChildren();
+    const {key, values, text, tone = '', code, rows: extra = [], buttons = []} = content;
+    const line = node('p', 'ob-message' + (tone && ' ob-' + tone));
+    line.textContent = text || label(key, typeof values === 'function' ? values() : values);
+    box.replaceChildren(line);
+    if (code || extra.length) box.append(technical([...extra, ['code', code]]));
+    if (buttons.length) {
+      const row = node('div', 'ob-actions');
+      row.append(...buttons.map(([name, run]) => button(name, run)));
+      box.append(row);
+    }
+  }
+  function report(area, error) {
+    const code = error?.code;
+    if (code === 'cancelled') return notice(area, {key: 'err.cancelled'});
+    // The shared API client already translated its own transport messages.
+    if (!code && error?.message) return notice(area, {text: error.message, tone: 'bad'});
+    const key = errorKeys.get(code) || 'err.generic';
+    const buttons = {
+      'err.noKeys': [['addKey', openAdd], ['free.title', () => openSection('free')]],
+      'err.noneWork': [['why.title', () => openSection('why')]],
+      'err.consent': [['pub.title', () => openSection('free', 'public-agree')]]
+    }[key] || [];
+    notice(area, {key, tone: 'bad', code: [code, error.reason].filter(Boolean).join(' · '), buttons});
+  }
+  // One action per lock. A long check has its own lock, so the list stays usable meanwhile.
+  async function work(area, run, lock = area) {
+    if (working.has(lock)) return;
+    working.add(lock);
+    notice(area);
+    render();
+    schedule();
+    try { await run(); } catch (error) { report(area, error); } finally {
+      working.delete(lock);
+      render();
+    }
+  }
+
+  /** A row counts as open only together with every group around it. */
+  function opened(id) {
+    for (let row = el(id); row; row = row.parentElement.closest('details')) if (!row.open) return false;
+    return true;
+  }
+  function openSection(id, focus) {
+    const section = el(id), target = focus ? el(focus) : section.querySelector('summary');
+    for (let row = focus ? target.closest('details') : section; row; row = row.parentElement.closest('details')) row.open = true;
+    target.focus({preventScroll: true});
+    target.scrollIntoView({block: focus ? 'center' : 'start', behavior: 'instant'});
+  }
+  function openAdd() {
+    if (nodes().length) el('more-keys').open = true;
+    el('text').focus();
+  }
+
+  // ---- State: one request at a time, and never an answer older than an action --
+
+  const nodes = () => list(view?.nodes);
+  const session = () => view?.session || {};
+  const tools = () => view?.tools || {};
+  const jobs = () => list(view?.jobs);
+  const running = () => Boolean(session().running || (session().phase && session().phase !== 'stopped'));
+  const present = () => document.visibilityState === 'visible' && currentTab === 'unblock';
+  const active = () => running() || working.size > 0 || waiters.size > 0 || jobs().some(job => job.state === 'running') ||
+    ['desync', 'telegram', 'tor', 'sharing'].some(name => tools()[name]?.running);
+
+  async function read() {
+    for (;;) {
+      const stamp = revision;
+      const reply = await api('/api/unblock', {action: 'state'}, {timeoutMs: 15000});
+      if (stamp !== revision) continue;
+      if (reply?.ok !== true) throw fault(reply?.code);
+      return reply;
+    }
+  }
+  function refresh() {
+    clearTimeout(timer);
+    reading ??= read().then(accept, error => {
+      failed = !view;
+      const key = error.code ? errorKeys.get(error.code) || 'err.generic' : '';
+      notice('main', {key, text: key ? '' : error.message, tone: 'bad', code: error.code, state: true, buttons: [['why.again', refresh]]});
+      render();
+    }).finally(() => {
+      reading = null;
+      schedule();
+    });
+    return reading;
+  }
+  function schedule() {
+    clearTimeout(timer);
+    if (!reading && present() && active()) timer = setTimeout(refresh, POLL_MS);
+  }
+  function accept(reply) {
+    const before = session().phase, old = new Set(list(view?.events).map(event => JSON.stringify(event)));
+    if (!view) {
+      // A consent given earlier is shown as given, so that it can be withdrawn.
+      el('public-agree').checked = reply.options?.allow_public === true;
+      el('public-run').disabled = !el('public-agree').checked;
+    }
+    view = reply;
+    failed = false;
+    if (notices.get('main')?.state) notice('main');
+    // The reason of a failed start stays in the session, a later failure is in the events.
+    if (session().phase === 'stopped' && !stopping && (before ? before !== 'stopped' : session().code)) {
+      const last = session().code ? session() : list(view.events).filter(event => errorKeys.has(event.code) && !old.has(JSON.stringify(event))).at(-1);
+      if (last || ['starting', 'checking'].includes(before)) report('main', fault(last?.code || 'no_working_node', last?.reason));
+    }
+    if (session().phase === 'stopped') stopping = false;
+    settle();
+    render();
+  }
+  function settle() {
+    for (const [id, waiter] of waiters) {
+      const job = jobs().find(item => item.id === id);
+      if (!job && ++waiter.missed < 3) continue;
+      if (job?.state === 'running') continue;
+      waiters.delete(id);
+      if (job?.state === 'done') waiter.resolve(job.result || {});
+      else waiter.reject(fault(!job ? 'job_lost' : job.state === 'cancelled' ? 'cancelled' : job.code, job?.reason));
+    }
+  }
+  async function act(action, fields = {}) {
+    let reply;
+    try {
+      reply = await api('/api/unblock', {action, ...fields}, {timeoutMs: 60000});
+    } finally {
+      revision += 1;
+      await refresh();
+    }
+    if (reply?.ok !== true) throw fault(reply?.code, reply?.reason);
+    return reply;
+  }
+  async function task(action, fields) {
+    const reply = await act(action, fields);
+    if (!reply.job) return reply;
+    if (flow) flow.job = reply.job;
+    return new Promise((resolve, reject) => {
+      waiters.set(reply.job, {resolve, reject, missed: 0});
+      settle();
+      schedule();
+    });
+  }
+
+  // ---- Settings of a connection -----------------------------------------------
+
+  const defaults = {mode: 'all', strategy: 'auto', domains: [], direct_domains: [], chain: [],
+    system_proxy: true, kill_switch: false, allow_public: false, use_desync: false};
+  function options() {
+    const saved = view?.options || {}, result = {};
+    for (const [key, fallback] of Object.entries(defaults)) {
+      const value = saved[key];
+      if (Array.isArray(fallback)) result[key] = list(value).filter(item => typeof item === 'string');
+      else result[key] = typeof value === typeof fallback ? value : fallback;
+    }
+    if (result.chain.length < 2 || result.chain.some(id => !nodes().some(item => item.id === id))) result.chain = [];
+    return result;
+  }
+  // While connected, `start` replaces the settings of the running session.
+  const apply = changes => act(running() ? 'start' : 'save_options', {...options(), ...changes});
+
+  /** The host name of an address, or an empty string. */
+  function siteName(text) {
+    const value = text.trim();
+    if (!value || /\s/.test(value)) return '';
+    try {
+      const host = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(value) ? value : 'https://' + value).hostname;
+      return /^[a-z0-9_-]+(\.[a-z0-9_-]+)+$/i.test(host) || host.startsWith('[') ? host : '';
+    } catch { return ''; }
+  }
+
+  // ---- Keys: adding -----------------------------------------------------------
+
+  const isSubscription = line => /^\s*https?:\/\/[^\s/@]+(\/|\?)\S+\s*$/i.test(line);
+  async function submitKeys(name = 'text', area = 'main') {
+    const field = el(name);
+    if (!field.value.trim()) {
+      notice(area, {key: area === 'main' ? 'err.noKeys' : 'err.badKey', tone: 'bad'});
+      field.focus();
+      return false;
+    }
+    const lines = field.value.split(/\r?\n/);
+    const addresses = lines.filter(isSubscription).map(line => line.trim()), other = lines.some(line => line.trim() && !isSubscription(line));
+    const known = nodes().length;
+    let added = 0, duplicates = 0, skipped = [];
+    if (other) {
+      // Blank the subscription lines so that reported line numbers match the field.
+      const reply = await act('add', {text: lines.map(line => isSubscription(line) ? '' : line).join('\n')});
+      added = reply.added || 0;
+      duplicates = reply.duplicates || 0;
+      skipped = list(reply.skipped);
+      // An import link of another application may carry a subscription.
+      for (const id of list(reply.subscriptions)) await task('refresh', {id});
+    }
+    for (const url of addresses) await task('subscribe', {url});
+    added = Math.max(added, nodes().length - known);
+    if (!added && !duplicates && !addresses.length) throw fault(skipped[0]?.code || 'invalid_link');
+    field.value = '';
+    const lost = skipped.map(item => [Number.isInteger(item.line) ? 'line' : 'code',
+      [item.line, codeText(item.code)].filter(value => value || value === 0).join(' · ')]);
+    if (skipped.length) notice(area, {key: 'addedPart', values: {count: added, skipped: skipped.length}, rows: lost.slice(0, 50)});
+    else notice(area, added ? {key: 'added', values: {count: added}, tone: 'good', buttons: area === 'main' ? [] : [['connect', () => connect()]]} : {key: 'addedDuplicate'});
+    renderHero();
+    if (area === 'main') el('connect').focus({preventScroll: true});
+    return true;
+  }
+  function placeForm() {
+    const home = el(nodes().length ? 'later' : 'first'), form = el('add');
+    if (form.parentElement === home) return;
+    const focused = form.contains(document.activeElement);
+    // A half-typed key must not disappear into a closed disclosure.
+    if (nodes().length && el('text').value) el('more-keys').open = true;
+    home.append(form);
+    if (focused) el(el('text').value ? 'text' : 'connect').focus({preventScroll: true});
+  }
+
+  // ---- Connection -------------------------------------------------------------
+
+  async function connect(changes = {}) {
+    notice('main');
+    const mine = flow = {stopped: false, job: null};
+    render();
+    try {
+      await refresh();
+      if (el('text').value.trim() && !await submitKeys()) return;
+      if (mine.stopped) return;
+      const usable = nodes().filter(item => item.enabled !== false), next = {...options(), ...changes};
+      // Listed sites can also go without any server, see the ways without a key.
+      if (!usable.length && !(next.use_desync && next.mode === 'blocked' && next.domains.length)) {
+        report('main', fault('no_nodes'));
+        if (!nodes().length) el('text').focus();
+        return;
+      }
+      if (usable.length && !next.allow_public && usable.every(item => item.source === 'public')) throw fault('consent_required');
+      if (!view.core?.installed) await task('core.install', {confirm: true});
+      if (mine.stopped) return;
+      stopping = false;
+      await act('start', next);
+      if (!mine.stopped) {
+        // The status line now says it all. Lines that were not recognized stay listed.
+        if (notices.get('main')?.key !== 'addedPart') notice('main');
+        return true;
+      }
+      stopping = true;
+      await act('stop');
+    } catch (error) { report('main', error); } finally {
+      flow = null;
+      render();
+    }
+  }
+  async function mainButton() {
+    if (!view) return refresh();
+    if (working.has('main')) return;
+    if (flow) {
+      flow.stopped = true;
+      if (flow.job && waiters.has(flow.job)) await act('cancel', {job: flow.job}).catch(error => report('main', error));
+      return;
+    }
+    if (!running()) return connect();
+    notice('main');
+    stopping = true;
+    try { await act('stop'); } catch (error) {
+      stopping = false;
+      report('main', error);
+    }
+  }
+  /** Send one site through the server, whatever the current mode is. */
+  function through(host) {
+    const current = options(), changes = {};
+    if (!nodes().length) return openAdd();
+    const covers = item => host === item || host.endsWith('.' + item);
+    if (current.mode === 'blocked' && !current.domains.some(covers)) changes.domains = [...current.domains, host.replace(/^www\./, '')];
+    if (current.mode === 'except' && current.direct_domains.some(covers)) {
+      changes.direct_domains = current.direct_domains.filter(item => !covers(item));
+    }
+    return work('why', async () => {
+      if (!running()) {
+        await connect(changes);
+        showState();
+      } else {
+        if (Object.keys(changes).length) await apply(changes);
+        notice('why', {key: 'why.already', tone: 'good'});
+      }
+    });
+  }
+  const showState = () => el('state').scrollIntoView({block: 'center', behavior: 'instant'});
+  async function useKey(id) {
+    await act('select', {id});
+    if (running()) return true;
+    if (await connect({strategy: 'manual'})) showState();
+    return false;
+  }
+
+  function renderHero() {
+    const {phase: raw, current, ...live} = session();
+    const phase = !view ? failed ? 'error' : 'loading' : phases.has(raw) ? raw : running() ? 'checking' : 'stopped';
+    el('hero').dataset.phase = phase;
+    // Without a key there is nothing to connect: the form and "I have no key" are the next step.
+    el('hero').hidden = Boolean(view) && !nodes().length && !running() && !flow;
+    write(el('state'), label('phase.' + phase));
+    const usable = nodes().filter(item => item.enabled !== false).length;
+    const address = live.port ? '127.0.0.1:' + live.port : '';
+    const notes = {
+      loading: '', error: '', starting: label('note.wait'), checking: label('note.wait'), reconnecting: label('note.reconnecting'),
+      blocked: label('note.blocked'), stopped: usable ? label('note.ready', {count: usable}) : label('note.noKeys'),
+      connected: current ? [label('note.server', {name: quoted(nameOf(current))}), speed(current.latency_ms)].filter(Boolean).join(' · ') : ''
+    };
+    const appsOnly = phase === 'connected' && live.system_proxy === false && address;
+    // The person asked for the whole computer, and the system refused.
+    const refused = appsOnly && options().system_proxy && label('err.system');
+    write(el('note'), [notes[phase], refused, appsOnly && label('note.appsOnly', {address})].filter(Boolean).join('. ').replace(/\.\. /g, '. '));
+    const button = el('connect'), first = view && !view.core?.installed && !running();
+    const download = first && view.core?.download_bytes ? size(view.core.download_bytes) : '';
+    write(button, flow ? t('common.cancel') : running() ? label('disconnect') :
+      download ? label('connectDownload', {size: download}) : label('connect'));
+    button.classList.toggle('primary', !running() && !flow);
+    button.classList.toggle('light', running() || Boolean(flow));
+    button.setAttribute('aria-busy', String(Boolean(flow)));
+    el('core-note').hidden = !download || Boolean(flow) || el('hero').hidden;
+    write(el('core-note'), download ? label('coreNote', {size: download}) : '');
+    el('whole').hidden = !appsOnly;
+    el('main-actions').hidden = !appsOnly;
+    el('facts').hidden = !running();
+    if (running()) {
+      const row = nodes().find(item => item.id === current?.id);
+      write(el('traffic'), label('traffic', {down: size(live.down), up: size(live.up),
+        time: live.since ? span(Date.now() / 1000 - live.since) : span(0)}));
+      facts(el('facts-list'), [['address', address], ['server', row && row.server + ':' + row.port],
+        ['kind', row?.kind], ['transport', row?.transport], ['security', row?.security], ['sni', row?.sni],
+        ['version', view.core?.version]]);
+    }
+    el('recover').hidden = view?.recovery !== true;
+    el('more-keys').hidden = !nodes().length;
+    el('no-key').hidden = nodes().length > 0;
+    placeForm();
+  }
+
+  // ---- Jobs in progress. Drawn from the state, so a reload keeps them ----------
+
+  const jobKeys = {'core.install': 'install', subscribe: 'subscribe', refresh: 'subscribe', test: 'test', diagnose: 'why',
+    'whitelist.check': 'why', 'desync.find': 'desync', 'public.collect': 'public', 'warp.register': 'wait', 'cdn.scan': 'scan',
+    'server.install': 'server', 'server.remove': 'server', 'server.status': 'server', 'server.preview': 'server', 'server.host_key': 'server', 'entry.act': 'wait', 'entry.answer_task': 'wait', 'handoff.download': 'download'};
+  const slots = [...page.querySelectorAll('[data-ob-job]')].map(box => {
+    const text = node('span'), bar = node('progress'), stop = button('', () => {
+      if (stop.dataset.job) act('cancel', {job: stop.dataset.job}).catch(error => report('main', error));
+    });
+    box.append(text, bar, stop);
+    return {box, text, bar, stop, actions: box.dataset.obJob.split(' ')};
+  });
+  function renderJobs() {
+    for (const {box, text, bar, stop, actions} of slots) {
+      const job = jobs().findLast(item => item.state === 'running' && actions.includes(item.action));
+      box.hidden = !job;
+      if (!job) continue;
+      const total = Number(job.total) || 0, done = Math.max(0, Number(job.done) || 0);
+      const amount = job.action === 'core.install' ? size : String;
+      write(text, label('job.' + (jobKeys[job.action] || 'wait')) +
+        (total ? ' ' + label('progress', {done: amount(done), total: amount(total)}) : ''));
+      if (total) { bar.max = total; bar.value = Math.min(done, total); } else bar.removeAttribute('value');
+      bar.setAttribute('aria-label', label('job.' + (jobKeys[job.action] || 'wait')));
+      stop.dataset.job = job.id;
+      write(stop, t('common.cancel'));
+    }
+  }
+
+  // ---- Which sites ------------------------------------------------------------
+
+  const mode = () => el('routes-form').elements['ob-mode'].value;
+  function showDomainFields() {
+    el('domains-box').hidden = mode() !== 'blocked';
+    el('direct-box').hidden = mode() !== 'except';
+  }
+  function fillKeys(select, first, chosen) {
+    const signature = lang + JSON.stringify([first, nodes().map(item => [item.id, item.name, item.enabled])]);
+    if (select.dataset.signature === signature) return;
+    if (document.activeElement === select) return;
+    const value = chosen ?? select.value;
+    select.dataset.signature = signature;
+    select.replaceChildren(...first.map(([id, text]) => new Option(text, id)),
+      ...nodes().filter(item => item.enabled !== false).map(item => new Option(nameOf(item), item.id)));
+    select.value = value;
+    if (select.selectedIndex < 0) select.selectedIndex = 0;
+  }
+  function renderRoutes() {
+    const saved = options();
+    write(el('routes-now'), view ? label('routes.' + (['all', 'blocked', 'except'].includes(saved.mode) ? saved.mode : 'all')) : '');
+    if (opened('routes')) {
+      const none = [['', label('chain.none')]];
+      fillKeys(el('chain-first'), none, routesDirty ? null : saved.chain[0] || '');
+      fillKeys(el('chain-second'), none, routesDirty ? null : saved.chain.at(-1) || '');
+    }
+    el('chain').hidden = nodes().length < 2;
+    if (routesDirty || !view) return;
+    el('routes-form').elements['ob-mode'].value = saved.mode;
+    el('domains').value = saved.domains.join('\n');
+    el('direct').value = saved.direct_domains.join('\n');
+    el('system').checked = saved.system_proxy;
+    el('kill').checked = saved.kill_switch;
+    el('use-desync').checked = saved.use_desync;
+    el('strategy').value = saved.strategy;
+    el('chain-first').value = saved.chain[0] || '';
+    el('chain-second').value = saved.chain.at(-1) || '';
+    showDomainFields();
+  }
+  function saveRoutes() {
+    const sites = {};
+    for (const [field, box] of [['domains', 'domains'], ['direct_domains', 'direct']]) {
+      const lines = el(box).value.split(/[\s,;]+/).filter(Boolean);
+      const wrong = lines.find(line => !siteName(line));
+      if (wrong && !el(box + '-box').hidden) {
+        el(box).focus();
+        return notice('routes', {key: 'routes.badSite', values: {value: quoted(wrong.slice(0, 80))}, tone: 'bad'});
+      }
+      // A rule covers subdomains, so `www.` would only narrow it.
+      sites[field] = [...new Set(lines.map(line => siteName(line).replace(/^www\./, '')).filter(Boolean))];
+    }
+    if (mode() === 'blocked' && !sites.domains.length) {
+      el('domains').focus();
+      return notice('routes', {key: 'routes.needSite', tone: 'bad'});
+    }
+    const pair = [el('chain-first').value, el('chain-second').value];
+    return work('routes', async () => {
+      await apply({mode: mode(), ...sites, system_proxy: el('system').checked, kill_switch: el('kill').checked,
+        use_desync: el('use-desync').checked, strategy: el('strategy').value,
+        chain: pair[0] && pair[1] && pair[0] !== pair[1] ? pair : []});
+      routesDirty = false;
+      notice('routes', {key: 'saved', tone: 'good'});
+    });
+  }
+
+  // ---- My keys ----------------------------------------------------------------
+
+  const testing = () => jobs().some(job => job.action === 'test' && job.state === 'running');
+  const latency = item => Number.isFinite(item.last?.latency_ms) ? item.last.latency_ms : Infinity;
+  function rank(item) {
+    if (item.id === session().current?.id) return 0;
+    if (item.enabled === false) return 4;
+    return !item.last ? 2 : item.last.ok ? 1 : 3;
+  }
+  function arrange() {
+    const byId = new Map(nodes().map((item, index) => [item.id, {item, index}]));
+    if (testing()) {
+      // Rows must not jump under the pointer while results are arriving.
+      const kept = order.filter(id => byId.has(id)), known = new Set(kept);
+      order = [...kept, ...[...byId.keys()].filter(id => !known.has(id))];
+    } else {
+      order = [...byId.values()].sort((a, b) => rank(a.item) - rank(b.item) ||
+        latency(a.item) - latency(b.item) || a.index - b.index).map(entry => entry.item.id);
+    }
+    return byId;
+  }
+  function badge(kind, text) { return node('span', 'badge ' + kind, text); }
+  function removeKeys(ids, question) {
+    if (!window.confirm(question)) return;
+    const next = rows.get(ids[0])?.root.nextElementSibling?.querySelector('button');
+    return work('keys', async () => {
+      await act('remove', {ids});
+      (next?.isConnected ? next : el('test-all')).focus({preventScroll: true});
+    });
+  }
+
+  function makeRow(id) {
+    const root = node('li', 'ob-node'), name = node('strong', 'ob-name'), marks = node('span', 'ob-marks');
+    const use = node('button', 'button light compact'), more = node('details'), title = node('summary');
+    name.dir = 'auto';
+    use.type = 'button';
+    use.addEventListener('click', () => work('keys', () => useKey(id), 'use'));
+    const row = {root, name, marks, use, more, title, item: null, signature: '', body: null};
+    more.append(title);
+    more.addEventListener('toggle', () => {
+      if (more.open && !row.body) {
+        row.body = makeBody(row);
+        more.append(row.body.box);
+        fillBody(row);
+      }
+    });
+    root.append(name, marks, use, more);
+    return row;
+  }
+  function makeBody(row) {
+    const box = node('div'), reason = node('p', 'hint'), list = node('dl', 'ob-facts'), actions = node('div', 'ob-actions');
+    const id = () => row.item.id;
+    const check = button('keys.check', () => work('keys', () => task('test', {ids: [id()]}), 'test'), 'button light compact');
+    const toggle = button('turnOff', () => work('keys', () => act('enable', {ids: [id()], enabled: row.item.enabled === false})),
+      'button light compact');
+    const phone = button('keys.toPhone', () => {
+      openSection('phone', 'phone-app');
+      fillPhone();
+      el('phone-key').value = id();
+    }, 'button light compact');
+    const route = button('keys.route', () => findRoute(row), 'button light compact');
+    const remove = button('keys.remove', () => removeKeys([id()], label('keys.removeOne', {name: nameOf(row.item)})),
+      'button light compact');
+    const form = node('form', 'ob-inline'), field = node('label'), input = node('input'), save = node('button', 'button light compact');
+    const edit = button('keys.rename', () => {
+      form.hidden = !form.hidden;
+      if (!form.hidden) { input.value = row.item.name || ''; input.focus(); }
+    }, 'button light compact');
+    form.hidden = true;
+    input.type = 'text';
+    input.maxLength = 128;
+    input.autocomplete = 'off';
+    input.dir = 'auto';
+    save.type = 'submit';
+    save.textContent = label('save');
+    field.append(node('span', '', label('keys.newName')), input);
+    form.append(field, save);
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const value = input.value.trim();
+      if (value) work('keys', async () => {
+        await act('rename', {id: id(), name: value});
+        form.hidden = true;
+        edit.focus({preventScroll: true});
+      });
+    });
+    const edges = node('div');
+    actions.append(check, edit, toggle, phone, route, remove);
+    box.append(reason, list, actions, form, edges);
+    return {box, reason, list, toggle, route, edges};
+  }
+  const routable = item => item.security === 'tls' && ['ws', 'grpc', 'xhttp', 'httpupgrade', 'h2', 'http'].includes(item.transport);
+  function fillBody(row) {
+    const {item, body} = row;
+    const failed = item.last && !item.last.ok;
+    body.reason.hidden = !failed;
+    write(body.reason, failed ? label(errorKeys.get(item.last.code) || 'err.keyFailed') : '');
+    facts(body.list, [['kind', item.kind], ['server', item.server && item.server + ':' + item.port], ['transport', item.transport],
+      ['security', item.security], ['sni', item.sni], ['checked', item.last?.at && moment(item.last.at)],
+      ['code', failed && codeText(item.last.code)]]);
+    write(body.toggle, label(item.enabled === false ? 'turnOn' : 'turnOff'));
+    body.route.hidden = !routable(item);
+  }
+  function updateRow(row, item) {
+    const current = item.id === session().current?.id && running();
+    const signature = JSON.stringify([lang, item, current]);
+    row.item = item;
+    if (row.signature === signature) return;
+    row.signature = signature;
+    write(row.name, nameOf(item));
+    const marks = [];
+    if (current) marks.push(badge('pass', label('keys.current')));
+    if (item.enabled === false) marks.push(badge('subtle', label('keys.off')));
+    else if (!item.last) marks.push(badge('subtle', label('keys.untested')));
+    else marks.push(item.last.ok ? badge('pass', speed(item.last.latency_ms) || label('keys.works')) : badge('fail', label('keys.failed')));
+    if (item.source === 'public') marks.push(badge('warn', label('keys.public')));
+    row.marks.replaceChildren(...marks);
+    row.use.hidden = current || item.enabled === false;
+    write(row.use, label('keys.use'));
+    row.use.setAttribute('aria-label', label('keys.use') + ' · ' + nameOf(item));
+    write(row.title, label('details'));
+    row.title.setAttribute('aria-label', label('details') + ' · ' + nameOf(item));
+    if (row.body) fillBody(row);
+  }
+  function renderKeys() {
+    const byId = arrange(), items = nodes();
+    write(el('key-count'), String(items.length));
+    if (!opened('keys')) return;
+    const query = el('search').value.trim().toLocaleLowerCase(lang);
+    const matching = query ? order.filter(id => nameOf(byId.get(id).item).toLocaleLowerCase(lang).includes(query)) : order;
+    for (const id of rows.keys()) if (!byId.has(id)) rows.delete(id);
+    const shown = matching.slice(0, limit).map(id => {
+      if (!rows.has(id)) rows.set(id, makeRow(id));
+      const row = rows.get(id);
+      updateRow(row, byId.get(id).item);
+      return row.root;
+    });
+    const area = el('nodes');
+    if (shown.length !== area.children.length || shown.some((row, index) => row !== area.children[index])) {
+      const focused = area.contains(document.activeElement) ? document.activeElement : null;
+      area.replaceChildren(...shown);
+      if (focused?.isConnected) focused.focus({preventScroll: true});
+    }
+    el('keys-empty').hidden = items.length > 0;
+    el('search').hidden = items.length < 10 && !query;
+    el('test-all').hidden = !items.length;
+    el('show-more').hidden = matching.length <= limit;
+    el('shown').hidden = matching.length > 0 && matching.length <= shown.length && !query;
+    write(el('shown'), !items.length ? '' : !matching.length ? label('keys.none') :
+      matching.length > shown.length || query ? label('keys.shown', {shown: shown.length, total: matching.length}) : '');
+    const bad = items.filter(item => item.last && !item.last.ok).length;
+    el('remove-bad').hidden = !bad || testing();
+    write(el('remove-bad'), bad ? label('keys.removeBad', {count: bad}) : '');
+    el('auto').hidden = !session().selected && (running() && session().strategy || options().strategy) !== 'manual';
+    renderSubscriptions();
+  }
+  let subscriptionSignature = '';
+  function renderSubscriptions() {
+    const items = list(view?.subscriptions), signature = lang + JSON.stringify(items);
+    if (signature === subscriptionSignature) return;
+    subscriptionSignature = signature;
+    const box = el('subs');
+    box.replaceChildren();
+    if (!items.length) return;
+    box.append(node('h3', '', label('subs.title')));
+    for (const item of items) {
+      const row = node('div', 'ob-sub'), name = node('strong', 'ob-name', item.host || '—');
+      const late = item.expires && item.expires * 1000 < Date.now();
+      const text = [label('subs.count', {count: item.count || 0}), item.updated && label('subs.updated', {time: moment(item.updated)}),
+        item.total && label('subs.traffic', {used: size(item.used), total: size(item.total)}),
+        item.expires && label(late ? 'subs.expired' : 'subs.expires', {date: day(item.expires)})].filter(Boolean).join(' · ');
+      const actions = node('div', 'ob-actions');
+      const again = button('', () => work('keys', () => task('refresh', {id: item.id}), 'refresh'), 'button light compact');
+      again.textContent = t('common.refresh');
+      again.setAttribute('aria-label', again.textContent + ' · ' + name.textContent);
+      const remove = button('keys.remove', () => {
+        if (!window.confirm(label('subs.remove', {host: item.host || ''}))) return;
+        work('keys', async () => {
+          await act('remove', {subscription: item.id});
+          el('test-all').focus({preventScroll: true});
+        });
+      }, 'button light compact');
+      remove.setAttribute('aria-label', remove.textContent + ' · ' + name.textContent);
+      actions.append(again, remove);
+      row.append(name, node('p', 'hint', text));
+      if (item.error || late) row.append(node('p', 'ob-message ob-bad', label(item.error ? 'err.subscription' : 'subs.renew')));
+      row.append(actions);
+      box.append(row);
+    }
+  }
+  async function findRoute(row) {
+    const id = row.item.id;
+    await work('keys', async () => {
+      const result = await task('cdn.scan', {id, count: 200});
+      const edges = list(result.edges).slice(0, 5);
+      if (!edges.length) return notice('keys', {key: 'keys.routeNone'});
+      row.body.edges.replaceChildren(node('p', 'hint', label('keys.routeFound')), ...edges.map(edge => {
+        const line = node('div', 'ob-actions'), use = button('keys.use', () => work('keys', async () => {
+          await act('cdn.apply', {id, address: edge.address});
+          row.body.edges.replaceChildren();
+          notice('keys', {key: 'saved', tone: 'good'});
+        }), 'button light compact');
+        use.setAttribute('aria-label', use.textContent + ' · ' + edge.address);
+        line.append(node('code', '', edge.address), node('span', 'hint', speed(edge.latency_ms)), use);
+        return line;
+      }));
+    }, 'scan');
+  }
+
+  // ---- Why does this site not open --------------------------------------------
+
+  const viaTcp = item => !['quic', 'udp'].includes(item.transport);
+  function usableKey(test) {
+    return nodes().filter(item => item.enabled !== false && test(item))
+      .sort((a, b) => rank(a) - rank(b) || latency(a) - latency(b))[0];
+  }
+  const pick = test => () => {
+    const item = usableKey(test);
+    if (!item) return openAdd();
+    return work('why', async () => {
+      if (await useKey(item.id)) notice('why', {key: 'ip.done', values: {name: quoted(nameOf(item))}, tone: 'good'});
+    });
+  };
+  const pickLabel = test => usableKey(test) ? 'a.pick' : 'addKey';
+  // One button for each suggestion of the backend: [label, action].
+  const advice = {
+    encrypted_dns: host => nodes().length ? ['a.through', () => through(host)] : ['desync.title', () => tryDesync(host)],
+    desync: host => ['desync.title', () => tryDesync(host)],
+    use_node: host => nodes().length ? ['a.through', () => through(host)] : ['addKey', openAdd],
+    use_tcp_node: () => [pickLabel(viaTcp), pick(viaTcp)],
+    use_reality: () => [pickLabel(item => item.security === 'reality'), pick(item => item.security === 'reality')],
+    cdn_front: () => {
+      const item = usableKey(routable);
+      if (!item) return ['addKey', openAdd];
+      return ['keys.route', () => {
+        openSection('keys');
+        el('search').value = '';
+        limit = Math.max(limit, order.indexOf(item.id) + 1);
+        renderKeys();
+        const row = rows.get(item.id);
+        row.more.open = true;
+        row.body ??= makeBody(row);
+        row.more.append(row.body.box);
+        fillBody(row);
+        return findRoute(row);
+      }];
+    },
+    chain: () => ['a.chainOpen', () => {
+      el('routes-more').open = true;
+      openSection('routes', nodes().length < 2 ? undefined : 'chain-first');
+    }],
+    dns_tunnel: () => ['addKey', openAdd],
+    turn_relay: () => ['addKey', openAdd],
+    change_exit_ip: () => ['ip.title', () => {
+      openSection('ip');
+      return changeAddress();
+    }],
+    wait_retry_after: () => ['why.again', () => diagnose()]
+  };
+  function adviceRow(item, host, primary) {
+    const box = node('div', 'ob-fix'), [key, run] = advice[item.action](host);
+    const wait = item.action === 'wait_retry_after' && item.seconds > 0;
+    box.append(node('p', '', wait ? label('a.wait_seconds', {time: span(Math.max(60, item.seconds))}) : label('a.' + item.action)),
+      button(key, run, primary ? 'button primary' : 'button light'));
+    return box;
+  }
+  function renderFinding() {
+    const box = el('why-result');
+    if (!finding) return box.replaceChildren();
+    const {host, result} = finding, code = findings.has(result.code) ? result.code : 'unknown';
+    const title = node('h3', '', host), text = node('p', code === 'ok' ? 'ob-message ob-good' : 'ob-message', label('why.' + code));
+    title.dir = 'ltr';
+    box.replaceChildren(title, text);
+    const low = result.confidence === 'low' || (typeof result.confidence === 'number' && result.confidence < 0.6);
+    if (low && !['ok', 'unknown'].includes(code)) box.append(node('p', 'hint', label('why.unsure')));
+    const fixes = list(result.advice).filter(item => Object.hasOwn(advice, item?.action));
+    if (fixes.length) box.append(adviceRow(fixes[0], host, true));
+    if (fixes.length > 1) {
+      const other = node('details');
+      other.dataset.toolExclude = '';
+      other.append(node('summary', '', label('why.other')), ...fixes.slice(1).map(item => adviceRow(item, host, false)));
+      box.append(other);
+    }
+    box.append(technical([['code', codeText(result.code)], ['confidence', result.confidence],
+      ...list(result.evidence).slice(0, 40).map(item => ['probe', [item?.probe, item?.stage, item?.outcome, item?.target, item?.detail].filter(Boolean).map(String).join(' · ')])]));
+  }
+  function diagnose() {
+    const host = siteName(el('host').value);
+    finding = null;
+    renderFinding();
+    if (!host) {
+      el('host').focus();
+      return notice('why', {key: 'err.badSite', tone: 'bad'});
+    }
+    return work('why', async () => {
+      finding = {host, result: await task('diagnose', {host})};
+      renderFinding();
+    });
+  }
+
+  // ---- Ways without a key -----------------------------------------------------
+
+  function tryDesync(host) {
+    openSection('free', 'desync-host');
+    el('desync-host').value = host;
+    return findDesync();
+  }
+  function findDesync() {
+    const host = siteName(el('desync-host').value);
+    if (!host) {
+      el('desync-host').focus();
+      return notice('desync', {key: 'err.badSite', tone: 'bad'});
+    }
+    bypassed = host;
+    return work('desync', async () => {
+      const result = await task('desync.find', {host});
+      // Nothing to work around: say so instead of switching something on.
+      if (result.code === 'direct') return notice('desync', {key: 'why.ok', tone: 'good'});
+      if (!result.strategy) return notice('desync', {key: 'desync.none', buttons: [['addKey', openAdd]]});
+      await act('desync.start', {strategy: result.strategy});
+    });
+  }
+  /** Send the site around the block for every program, not only for a browser with a proxy address. */
+  async function bypassEverywhere() {
+    if (nodes().length) return through(bypassed);
+    const domains = [...new Set([...options().domains, bypassed.replace(/^www\./, '')])];
+    if (await connect({mode: 'blocked', use_desync: true, system_proxy: true, domains})) showState();
+  }
+  function toolNotice(area, on, content) {
+    // A running tool describes itself; an error of the last action stays visible.
+    const shown = notices.get(area);
+    if (on && !shown) notice(area, {...content, tool: true});
+    else if (!on && shown?.tool) notice(area);
+  }
+  function openLink(link) {
+    if (!/^(tg:\/\/proxy\?|https:\/\/t\.me\/proxy\?)/.test(link)) throw fault('invalid_link');
+    const anchor = document.createElement('a');
+    anchor.href = link;
+    if (link.startsWith('https:')) { anchor.target = '_blank'; anchor.rel = 'noopener noreferrer'; }
+    anchor.click();
+  }
+  async function telegram() {
+    if (telegramLink) return openLink(telegramLink);
+    const reply = await act('telegram.start');
+    telegramLink = typeof reply.link === 'string' ? reply.link : '';
+    notice('tg', {key: 'tg.on', tone: 'good', tool: true});
+  }
+  async function copy(area, text, key = 'copied') {
+    try {
+      await navigator.clipboard.writeText(text);
+      notice(area, {key, tone: 'good'});
+    } catch { notice(area, {key: 'copyFailed', tone: 'bad'}); }
+  }
+  function renderTools() {
+    const {desync = {}, telegram: tg = {}, tor = {}, sharing = {}} = tools();
+    const address = desync.running && desync.port ? '127.0.0.1:' + desync.port : '';
+    toolNotice('desync', Boolean(address), {key: 'desync.on', values: {address}, tone: 'good',
+      buttons: bypassed ? [['routes.system', bypassEverywhere]] : []});
+    el('desync-copy').hidden = !address;
+    el('desync-stop').hidden = !desync.running;
+    write(el('tg-open'), label(tg.running ? 'tg.open' : 'tg.start'));
+    el('tg-copy').hidden = !tg.running || !telegramLink;
+    el('tg-stop').hidden = !tg.running;
+    if (!tg.running && view && !working.has('tg')) telegramLink = '';
+    toolNotice('tg', Boolean(tg.running), {key: 'tg.on', tone: 'good'});
+    el('tor-missing').hidden = !view || tor.available !== false;
+    el('tor-form').hidden = tor.available === false || Boolean(tor.running);
+    el('tor-stop').hidden = !tor.running;
+    const percent = Math.min(100, Math.max(0, Number(tor.progress) || 0)), ready = tor.running && percent >= 100;
+    el('tor-progress').hidden = !tor.running || ready;
+    el('tor-progress').value = percent;
+    toolNotice('tor', Boolean(ready), {key: 'tor.on', tone: 'good'});
+    el('public-remove').hidden = !nodes().some(item => item.source === 'public');
+    el('help-stop').hidden = !sharing.running;
+    el('help-form').hidden = Boolean(sharing.running);
+    if (sharing.running) el('help-review').hidden = true;
+    if (!sharing.running && view && !working.has('help')) invitation = '';
+    el('help-copy').hidden = !invitation;
+    renderGuests(list(sharing.list));
+    write(el('help-now'), sharing.running ? label('help.on', {guests: sharing.guests || 0, used: size(sharing.used)}) : '');
+  }
+  function renderGuests(guests) {
+    const area = el('help-list'), signature = lang + JSON.stringify(guests);
+    if (area.dataset.signature === signature) return;
+    area.dataset.signature = signature;
+    area.replaceChildren(...guests.map(guest => {
+      const line = node('li', 'ob-guest'), name = node('strong', 'ob-name', guest.name || '—');
+      const invite = button('help.copy', () => work('help', async () => {
+        await copy('help', (await act('sharing.invite', {guest: guest.id})).invite || '', 'help.inviteHint');
+      }), 'button light compact');
+      const off = button('turnOff', () => work('help', () => act('sharing.revoke', {guest: guest.id})), 'button light compact');
+      for (const item of [invite, off]) item.setAttribute('aria-label', item.textContent + ' · ' + name.textContent);
+      line.append(name, node('span', 'hint', size(guest.used)), invite, off);
+      return line;
+    }));
+  }
+  function countries() {
+    const names = new Intl.DisplayNames([lang], {type: 'region'}), select = el('tor-country'), value = select.value;
+    select.replaceChildren(new Option(label('tor.any'), ''), ...['AT', 'CA', 'CH', 'CZ', 'DE', 'FI', 'FR', 'GB', 'NL', 'NO', 'PL', 'RO', 'SE', 'US']
+      .map(code => new Option(names.of(code), code)));
+    select.value = value;
+  }
+
+  // ---- Change the address -----------------------------------------------------
+
+  function nextAddress() {
+    const now = nodes().find(item => item.id === session().current?.id);
+    const others = nodes().filter(item => item.enabled !== false && item.id !== now?.id && item.server !== now?.server &&
+      item.last?.ok !== false && (item.source !== 'public' || options().allow_public));
+    others.sort((a, b) => visited.lastIndexOf(a.id) - visited.lastIndexOf(b.id) || rank(a) - rank(b) || latency(a) - latency(b));
+    return others[0];
+  }
+  function changeAddress() {
+    if (!running() || !session().current) return notice('ip', {key: 'ip.off', buttons: [['connect', () => connect()]]});
+    const next = nextAddress();
+    if (!next) return notice('ip', {key: 'ip.none', buttons: [['addKey', openAdd]]});
+    return work('ip', async () => {
+      if (session().current?.id) visited.push(session().current.id);
+      await act('select', {id: next.id});
+      visited.push(next.id);
+      notice('ip', {key: 'ip.done', values: {name: quoted(nameOf(next))}, tone: 'good'});
+    });
+  }
+
+  // ---- Phone ------------------------------------------------------------------
+
+  function hideCode() {
+    shared = null;
+    el('phone-result').hidden = true;
+    el('phone-qr').hidden = true;
+    el('phone-qr').removeAttribute('src');
+  }
+  const chosenClient = () => list(clients).find(item => item.id === el('phone-app').value);
+  function clientChanged() {
+    hideCode();
+    const url = chosenClient()?.install_url, link = el('phone-install');
+    link.hidden = typeof url !== 'string' || !url.startsWith('https://');
+    if (link.hidden) link.removeAttribute('href');
+    else link.href = url;
+  }
+  async function loadClients() {
+    if (clients || working.has('phone')) return;
+    await work('phone', async () => {
+      clients = list((await act('share.clients')).clients);
+      const platforms = [['ios', 'iPhone'], ['android', 'Android'], ['desktop', label('phone.computer')]];
+      el('phone-app').replaceChildren(...platforms.map(([id, title]) => {
+        const group = node('optgroup');
+        group.label = title;
+        group.append(...clients.filter(item => item.platform === id).map(item => new Option(item.name, item.id)));
+        return group;
+      }).filter(group => group.childElementCount));
+      clientChanged();
+    });
+  }
+  const workingKeys = () => nodes().filter(item => item.enabled !== false && item.last?.ok).map(item => item.id);
+  function fillPhone() {
+    const good = workingKeys();
+    fillKeys(el('phone-key'), good.length > 1 ? [['*', label('phone.all', {count: good.length})]] : [],
+      el('phone-key').value || session().current?.id || nodes()[0]?.id);
+  }
+  function showCode() {
+    const app = chosenClient(), choice = el('phone-key').value, ids = choice === '*' ? workingKeys() : [choice];
+    if (!nodes().length || !ids[0]) return report('phone', fault('no_nodes'));
+    if (!app) return report('phone', fault('unknown_client'));
+    hideCode();
+    return work('phone', async () => {
+      const reply = await act('share', {ids, client: app.id});
+      const skipped = list(reply.skipped), links = list(reply.links).filter(link => typeof link === 'string');
+      shared = {text: links.join('\n') || reply.deeplink || '', file: reply.file?.content ? reply.file : null};
+      if (!shared.text && !shared.file && !reply.qr_svg) throw fault(skipped[0]?.code || 'unsupported_node');
+      const drawing = typeof reply.qr_svg === 'string' && /^\s*<(svg|\?xml)/.test(reply.qr_svg) ? reply.qr_svg : '';
+      const image = el('phone-qr');
+      image.hidden = !drawing;
+      image.alt = label('phone.alt');
+      if (drawing) image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(drawing);
+      write(el('phone-step'), drawing ? label('phone.scan', {app: quoted(app.name)}) : label('phone.noQr'));
+      el('phone-copy').hidden = !shared.text;
+      el('phone-file').hidden = !shared.file;
+      el('phone-result').hidden = false;
+      if (skipped.length) notice('phone', {key: 'phone.skipped', values: {count: skipped.length},
+        rows: skipped.slice(0, 20).map(item => ['key', [nameOf(nodes().find(row => row.id === item.id)), codeText(item.code)].join(' · ')])});
+    });
+  }
+  function saveFile({name, content, encoding}) {
+    const body = encoding === 'base64' ? Uint8Array.from(atob(content), sign => sign.charCodeAt(0)) : content;
+    const url = URL.createObjectURL(new Blob([body], {type: 'application/octet-stream'})), anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = String(name || 'workbench.txt').replace(/[^\w.-]+/g, '_').slice(0, 80);
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+
+  // ---- Help someone close, and an own server ------------------------------------
+
+  function forgetHelp() {
+    helpConfirm = '';
+    el('help-review').hidden = true;
+    el('help-agree').checked = false;
+    el('help-start').disabled = true;
+  }
+  // The text above the form already says these. Anything else asks to read the details.
+  const explained = new Set(['you_answer_for_guests', 'provider_terms', 'computer_must_stay_on', 'router_rule',
+    'traffic_counts_twice', 'system_firewall_prompt', 'destinations_not_recorded']);
+  function previewHelp() {
+    forgetHelp();
+    return work('help', async () => {
+      const reply = await act('sharing.preview', {limit_mb: Number(el('help-limit').value), days: Number(el('help-days').value),
+        guests: Number(el('help-guests').value)});
+      helpConfirm = reply.confirm;
+      const ports = list(reply.ports).map(port => String(port?.port ?? port)), codes = list(reply.warnings).map(codeText).filter(Boolean);
+      write(el('help-ports'), ports.length ? label('help.ports', {ports: ports.join(', ')}) : label('help.noPorts'));
+      el('help-warnings').replaceChildren(...codes.filter(code => errorKeys.has(code)).map(code => node('li', '', label(errorKeys.get(code)))));
+      const other = codes.filter(code => !errorKeys.has(code) && !explained.has(code));
+      if (other.length) notice('help', {key: 'help.checkMore', rows: other.map(code => ['code', code])});
+      el('help-review').hidden = false;
+      el('help-agree').focus({preventScroll: true});
+    });
+  }
+  function forgetOwn() {
+    ownConfirm = '';
+    el('own-review').hidden = true;
+  }
+  function previewOwn() {
+    forgetOwn();
+    const domain = el('own-domain').value.trim();
+    return work('own', async () => {
+      const host = el('own-host').value.trim(), port = Number(el('own-port').value);
+      let key = el('own-host-key').value.trim(), fingerprint = '';
+      if (!key) ({host_key: key, fingerprint} = await task('server.host_key', {host, ssh_port: port}));
+      const reply = await task('server.preview', {host, user: el('own-user').value.trim(),
+        ssh_port: port, identity: el('own-identity').value.trim(), host_key: key,
+        cover: siteName(el('own-cover').value) || el('own-cover').value.trim(), ...(domain && {domain: siteName(domain) || domain}),
+        hysteria: el('own-extra').checked});
+      // A preview that outlived its request has lost the confirmation, which never enters the shared state.
+      if (!reply.confirm) throw fault('timeout');
+      ownConfirm = reply.confirm;
+      fingerprint = reply.fingerprint || fingerprint;
+      write(el('own-compare'), fingerprint ? label('own.compare', {fingerprint}) : '');
+      el('own-changes').replaceChildren(...changeRows(reply.details || reply.changes));
+      el('own-review').hidden = false;
+      el('own-install').focus({preventScroll: true});
+    });
+  }
+
+  // ---- Encrypted DNS: one switch, and nothing changes before the preview is confirmed ----
+
+  let dns = null, dnsConfirm = '';
+  function renderDns() {
+    const state = dns?.state || 'off', toggle = el('dns-switch');
+    // `waiting_for_user` belongs to a change that only the system settings can finish.
+    toggle.checked = ['on', 'changed', 'waiting_for_user', 'working'].includes(state);
+    toggle.setAttribute('aria-busy', String(working.has('dns')));
+    el('dns-restore').hidden = !['changed', 'recovery'].includes(state);
+  }
+  function closeDnsReview() {
+    dnsConfirm = '';
+    el('dns-review').hidden = true;
+  }
+  async function readDns(after = '') {
+    dns = await task('dns.status');
+    const key = {waiting_for_user: after === 'off' ? 'dns.removeInSettings' : 'dns.confirmInSettings', changed: 'dns.changed',
+      recovery: 'dns.recovery'}[dns.state] || (after && 'dns.' + after);
+    if (key) notice('dns', {key, tone: ['changed', 'recovery'].includes(dns.state) ? 'bad' : dns.state === 'waiting_for_user' ? '' : 'good'});
+    renderDns();
+  }
+  function switchDns() {
+    const on = el('dns-switch').checked;
+    renderDns();                                    // The switch follows the computer, not the click.
+    closeDnsReview();
+    if (!on) return work('dns', async () => {
+      await task('dns.restore');
+      await readDns('off');
+    });
+    return work('dns', async () => {
+      const plan = await task('dns.preview');
+      if (!plan.confirm) throw fault('timeout');
+      dnsConfirm = plan.confirm;
+      write(el('dns-name'), label('dns.name', {name: quoted(plan.choice?.name || '')}));
+      const notes = list(plan.notes).filter(code => ['confirm_in_settings', 'lasts_while_running', 'stays_after_restart',
+        'this_connection_only'].includes(code)).map(code => 'dns.note.' + code);
+      if (plan.admin) notes.push('dns.note.admin');
+      el('dns-notes').replaceChildren(...notes.map(key => node('li', '', label(key))));
+      el('dns-commands').replaceChildren(technical([...list(plan.commands).map(text => ['command', text]),
+        ...list(plan.choice?.addresses).map(text => ['address', text])]));
+      el('dns-review').hidden = false;
+      el('dns-apply').focus({preventScroll: true});
+    });
+  }
+
+  // ---- What a server change does, in the words of the reader ------------------
+
+  const changes = new Set(['create_user', 'install_core', 'backup', 'replace', 'create', 'enable_service', 'start_service',
+    'restart_service', 'firewall']);
+  function changeText(row) {
+    if (typeof row === 'string') return row;
+    const code = row?.action || row?.code, values = {...row?.params, ...row};
+    if (!changes.has(code)) return String(row?.text || code || '');
+    const detail = values.command || values.path || values.name || '';
+    return [label('change.' + code), detail, list(values.ports).join(', ')].filter(Boolean).join(' · ');
+  }
+  const changeRows = rows => list(rows).map(row => node('li', '', changeText(row)));
+
+  // ---- An entry for networks with a list of allowed sites. One step at a time ------
+
+  const entryStages = {check_network: 1, need_exit: 2, owner_identified: 3, choose_hosting: 4, address_check: 5, address_rejected: 5,
+    address_passed: 6, install_entry: 6, verify_chain: 7, ready: 7, degraded: 7};
+  const entryCodes = new Set(('network_not_checked entry_not_needed whitelist_off network_unclear offline exit_needed owner_identified ' +
+    'choose_hosting address_not_checked whitelist_off_now server_silent greeting_lost address_silent entry_blocked address_passed ' +
+    'address_answers compare_fingerprint review_needed review_changes chain_not_checked check_from_limited_network entry_passes ' +
+    'chain_works entry_down exit_down name_rejected ready waiting_for_phone').split(' '));
+  const entryTodo = new Set(('connect_hotspot turn_off_vpn send_task_privately rent_by_the_hour paste_ssh_key copy_address ' +
+    'get_new_before_delete use_ordinary_network open_port_in_panel open_a_site_on_the_phone ordinary_key_is_enough ' +
+    'check_server_in_panel replace_exit').split(' '));
+  const entryButtons = new Set(('check_by_computer check_by_phone check_by_friend prepare_anyway add_exit i_understand address_is_ready ' +
+    'another_address another_hosting begin_installation look_at_server it_is_the_same show_changes install answer back connect ' +
+    'change_name').split(' '));
+  const entryWarnings = new Set(['exit_is_public', 'exit_not_verified', 'exit_looks_local', 'clock_skew', 'firewall_failed']);
+  let entry = null;
+
+  function pressEntry(step, values, trigger) {
+    return work('entry', async () => {
+      if (step === 'connect') {
+        await act('entry.use');
+        if (await connect()) showState();
+        return;
+      }
+      entry = await task('entry.act', {step, values});
+      renderEntry();
+      const target = entry.problem ? trigger : el('entry-body').querySelector('h3');
+      if (target?.isConnected) target.focus({preventScroll: true});
+      if (!entry.problem) el('entry').scrollIntoView({block: 'start', behavior: 'instant'});
+    });
+  }
+  function entryField(need, button, screen) {
+    const field = node('label'), text = node('span', '', label('entry.f.' + need));
+    let input;
+    if (need === 'provider') {
+      input = node('select');
+      input.append(new Option(label('entry.otherProvider'), ''), ...list(screen.data?.hostings).map(item => new Option(item.name, item.id)));
+    } else if (need === 'text' || need === 'link') {
+      input = node('textarea');
+      input.rows = 3;
+      input.spellcheck = false;
+    } else {
+      input = node('input');
+      input.type = need === 'port' ? 'number' : 'text';
+      if (need === 'port') { input.min = 1; input.max = 65535; }
+      if (need === 'price') input.inputMode = 'decimal';
+      input.value = button.values?.[need] ?? '';
+    }
+    input.name = need;
+    input.autocomplete = 'off';
+    input.required = !['provider', 'price', 'link'].includes(need);
+    field.append(text, input);
+    return field;
+  }
+  /** The form of a button that needs an answer, or the button alone. */
+  function entryAction(button, screen, primary) {
+    // The list is already on screen there, so the same button only reads it again.
+    const name = screen.code === 'review_changes' && button.label === 'show_changes' ? t('common.refresh') :
+      label(entryButtons.has(button.label) ? 'entry.b.' + button.label : 'why.again');
+    const needs = list(button.needs), cls = primary ? 'button primary' : 'button light';
+    const run = node('button', cls, name);
+    run.type = needs.length ? 'submit' : 'button';
+    if (!needs.length) {
+      run.addEventListener('click', () => pressEntry(button.action, {...button.values}, run));
+      return run;
+    }
+    const form = node('form');
+    form.append(...needs.map(need => entryField(need, button, screen)));
+    if (needs.includes('link')) {
+      const own = nodes().filter(item => item.source !== 'public'), choice = node('label'), select = node('select');
+      select.name = 'id';
+      select.append(new Option(label('entry.pasteLink'), ''), ...own.map(item => new Option(nameOf(item), item.id)));
+      choice.append(node('span', '', label('entry.chooseKey')), select);
+      const pasted = form.elements.link.closest('label');
+      select.addEventListener('change', () => { pasted.hidden = Boolean(select.value); });
+      if (own.length) form.prepend(choice);
+    }
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const values = {...button.values};
+      for (const need of needs) {
+        const value = form.elements[need].value.trim();
+        if (value) values[need] = need === 'port' ? Number(value) : value;
+        else if (['provider', 'price', 'link'].includes(need)) delete values[need];
+      }
+      if (form.elements.id?.value) { values.id = form.elements.id.value; delete values.link; }
+      else if (needs.includes('link') && !values.link) return form.elements.link.focus();
+      pressEntry(button.action, values, run).then(() => { if (form.elements.link && !entry?.problem) form.elements.link.value = ''; });
+    });
+    const actions = node('div', 'ob-actions');
+    actions.append(run);
+    form.append(actions);
+    return form;
+  }
+  function copyLine(text, key) {
+    const box = node('div', 'ob-copy'), code = node('code', '', text);
+    code.dir = 'ltr';
+    box.append(code, button(key, () => copy('entry', text), 'button light compact'));
+    return box;
+  }
+  function picture(svg, alt) {
+    const image = node('img', 'ob-code');
+    image.alt = alt;
+    if (typeof svg === 'string' && /^\s*<(svg|\?xml)/.test(svg)) image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    else image.hidden = true;
+    return image;
+  }
+  /** A list only gives a hint. Whether an address opens is known after a check in this network. */
+  function addressFacts(screen) {
+    const {data} = screen, listed = data.listed?.hint || '', date = data.listed?.date || '';
+    const box = node('div', 'ob-evidence');
+    const add = (cls, title, mark, text) => {
+      const line = node('div', cls);
+      line.append(node('b', '', title), node('span', 'badge ' + mark, text));
+      box.append(line);
+    };
+    const known = listed.startsWith('listed_') ? 'listedYes' : listed === 'withdrawn' ? 'listedWithdrawn' : 'listedNo';
+    add('ob-hinted', label('entry.listed'), 'subtle', label('entry.' + known, {date: plainDay(date)}));
+    const time = data.at ? moment(data.at) : '';
+    if (screen.state === 'address_rejected') add('ob-proven', label('entry.opens'), 'fail', label('entry.opensNo', {time}));
+    else if (screen.state === 'address_passed') add('ob-proven', label('entry.opens'), 'pass', label('entry.opensYes', {time}));
+    else add('ob-proven', label('entry.opens'), 'subtle', label('entry.opensUnknown'));
+    return box;
+  }
+  function entryData(screen) {
+    const {state, data = {}} = screen, parts = [];
+    if (data.task) {
+      parts.push(picture(data.task.qr_svg, label('entry.taskAlt')), node('p', 'hint', label('entry.until', {time: moment(data.task.until)})),
+        button('copyLink', () => copy('entry', data.task.link)));
+      return parts;
+    }
+    if (data.address && data.listed) parts.push(node('p', 'ob-address', data.address), addressFacts(screen));
+    if (state === 'choose_hosting') {
+      parts.push(node('p', 'hint', label('entry.hostings', {date: plainDay(data.lists_date)})));
+      const places = node('ul', 'ob-nodes');
+      places.append(...list(data.hostings).slice(0, 6).map(item => {
+        const line = node('li', 'ob-guest'), name = node('strong', 'ob-name', item.name || item.id);
+        line.append(name);
+        if (/^[a-z0-9.-]+\.[a-z]{2,}$/.test(item.site || '')) {
+          const link = node('a', 'button light compact', label('entry.site'));
+          Object.assign(link, {href: 'https://' + item.site + '/', target: '_blank', rel: 'noopener noreferrer'});
+          link.setAttribute('aria-label', link.textContent + ' · ' + name.textContent);
+          line.append(link);
+        }
+        return line;
+      }));
+      parts.push(places);
+    }
+    if (data.ssh_key && state === 'choose_hosting') parts.push(node('p', '', label('entry.sshKey')), copyLine(data.ssh_key, 'entry.copyKey'));
+    if (screen.code === 'compare_fingerprint') parts.push(copyLine(data.fingerprint, 'entry.copyFingerprint'));
+    if (list(data.changes).length) {
+      const rows = node('ul');
+      rows.append(...changeRows(data.changes));
+      parts.push(node('p', '', label('own.changes')), rows);
+    }
+    if (data.tries?.count) parts.push(node('p', 'hint', label('entry.tries', {count: data.tries.count}) +
+      (data.tries.spent ? ' · ' + label('entry.spent', {sum: data.tries.spent}) : '')));
+    if (state === 'ready') parts.push(node('p', 'hint', label(data.proof === 'one_network' ? 'entry.proofOne' : 'entry.proofTwo')));
+    return parts;
+  }
+  function renderEntry() {
+    const box = el('entry-body'), screen = entry;
+    if (!screen) return box.replaceChildren();
+    const stage = entryStages[screen.state] || 1, steps = 7, bar = node('progress');
+    const title = node('h3', '', label('entry.stage' + stage)), progress = node('div', 'ob-steps');
+    const place = label('entry.step', {step: stage, steps});
+    title.tabIndex = -1;
+    bar.max = steps;
+    bar.value = screen.state === 'ready' ? steps : stage - 1;
+    bar.setAttribute('aria-label', place);
+    progress.append(node('span', 'hint', place), bar);
+    const parts = [progress, title,
+      node('p', 'ob-message' + (screen.state === 'ready' ? ' ob-good' : ''), label(entryCodes.has(screen.code) ? 'entry.c.' + screen.code : 'err.generic'))];
+    const todo = list(screen.todo).filter(code => entryTodo.has(code));
+    if (todo.length) {
+      const steps = node('ol');
+      steps.append(...todo.map(code => node('li', '', label('entry.t.' + code))));
+      parts.push(steps);
+    }
+    const warnings = [...new Set(list(screen.data?.warnings).filter(code => entryWarnings.has(code)))];
+    if (warnings.length) parts.push(...warnings.map(code => node('div', 'ob-risk', label('entry.w.' + code))));
+    parts.push(...entryData(screen));
+    if (screen.problem) {
+      const text = node('p', 'ob-message ob-bad', label(errorKeys.get(screen.problem) || 'err.generic'));
+      text.setAttribute('role', 'alert');
+      parts.push(text);
+    }
+    if (screen.button) {
+      const main = entryAction(screen.button, screen, true);
+      if (screen.button.action === 'confirm_owner_identified') {
+        // Nothing gets installed for a person who has not read whose name the server carries.
+        const agree = node('label', 'check-label'), check = node('input');
+        check.type = 'checkbox';
+        check.autocomplete = 'off';
+        main.disabled = true;
+        check.addEventListener('change', () => { main.disabled = !check.checked; });
+        agree.append(check, node('span', '', label('entry.agree')));
+        parts.push(node('div', 'ob-risk', label('entry.ownerRisk')), agree);
+      }
+      parts.push(main);
+    }
+    const more = list(screen.more);
+    if (more.length) {
+      const direct = node('div', 'ob-actions'), forms = [];
+      for (const item of more) {
+        const control = entryAction(item, screen, false);
+        if (control.tagName === 'FORM') {
+          const fold = node('details');
+          fold.dataset.toolExclude = '';
+          fold.append(node('summary', '', control.querySelector('button').textContent), control);
+          forms.push(fold);
+        } else direct.append(control);
+      }
+      parts.push(direct, ...forms);
+    }
+    const facts = [['code', codeText(screen.code)], ['code', codeText(screen.problem)], ['user', screen.data?.user], ['port', screen.data?.port],
+      ['command', screen.data?.key_command], ['command', screen.data?.fingerprint_command], ['sni', screen.data?.name]];
+    parts.push(technical(facts));
+    if (stage > 1) {
+      parts.push(button('entry.restart', event => {
+        if (window.confirm(label('entry.restartAsk'))) pressEntry('restart', {confirm: true}, event.target);
+      }, 'button light compact'));
+    }
+    keepFocus(() => box.replaceChildren(...parts));
+  }
+  let entryAnswer = '';
+  function answerTask() {
+    const field = el('entry-task');
+    entryAnswer = '';
+    el('entry-answer').hidden = true;
+    return work('entry-help', async () => {
+      entryAnswer = (await task('entry.answer_task', {task: field.value.trim()})).answer || '';
+      field.value = '';
+      notice('entry-help', {key: 'entry.helpDone', tone: 'good'});
+      el('entry-answer').hidden = !entryAnswer;
+      el('entry-answer').focus({preventScroll: true});
+    });
+  }
+  async function loadEntry() {
+    if (entry || working.has('entry')) return;
+    await work('entry', async () => {
+      entry = (await act('entry.state')).entry?.step || null;
+      renderEntry();
+    });
+  }
+
+  // ---- The app and keys for somebody without internet ----------------------------
+
+  let handed = null, series = null, received = null;
+  const givenKeys = () => {
+    const choice = el('handoff-key').value;
+    return choice === '*' ? workingKeys() : choice ? [choice] : [];
+  };
+  function fillHandoff() {
+    const good = workingKeys();
+    fillKeys(el('handoff-key'), [...(good.length ? [['*', label('phone.all', {count: good.length})]] : []), ['', label('handoff.noKeys')]],
+      el('handoff-key').value || (good.length ? '*' : session().current?.id || nodes()[0]?.id || ''));
+  }
+  function forgetHandoff() {
+    handed = series = null;
+    el('handoff-result').hidden = true;
+    el('handoff-result').replaceChildren();
+    el('handoff-public').hidden = true;
+    el('handoff-public-agree').checked = false;
+    el('handoff-public-run').disabled = true;
+  }
+  /** Fetch the chosen installers. Files that were already checked stay in place for the next time. */
+  async function installers() {
+    const paths = [];
+    for (const box of el('handoff-apps').querySelectorAll('input:checked')) {
+      paths.push((await task('handoff.download', {name: box.value.replace('{v}', PRODUCT_VERSION)})).path);
+    }
+    return paths;
+  }
+  function secretLine(password) {
+    const box = node('div', 'ob-copy');
+    box.append(node('span', '', label('handoff.password')), node('code', '', password), button('copy', () => copy('handoff', password), 'button light compact'));
+    return [box, node('div', 'ob-risk', label('handoff.passwordHint'))];
+  }
+  function showHandoff(...parts) {
+    el('handoff-result').replaceChildren(...parts);
+    el('handoff-result').hidden = false;
+  }
+  function giveFile() {
+    forgetHandoff();
+    const ids = givenKeys();
+    return work('handoff', async () => {
+      const files = await installers();
+      if (!ids.length && !files.length) throw fault('nothing_to_share');
+      const made = await task('handoff.create', {ids, files});
+      showHandoff(node('p', '', label('handoff.fileReady', {size: size(made.size)})), copyPath(made.path),
+        ...(made.password ? secretLine(made.password) : []));
+    });
+  }
+  function copyPath(path) {
+    const box = node('div', 'ob-copy'), text = node('code', '', path);
+    text.dir = 'ltr';
+    box.append(text, button('copy', () => copy('handoff', path), 'button light compact'));
+    return box;
+  }
+  function giveWifi(accept = false) {
+    if (accept !== true) forgetHandoff();
+    const ids = givenKeys();
+    return work('handoff', async () => {
+      const files = await installers();
+      if (!ids.length && !files.length) throw fault('nothing_to_share');
+      try {
+        const page = await act('handoff.page', {ids, files, people: 3, ...(accept === true && {accept_public: true})});
+        forgetHandoff();
+        handed = page;
+        const code = node('p', 'ob-secret', page.code), warnings = list(page.warnings).filter(item => ['network_unknown', 'unverified_file'].includes(item));
+        showHandoff(node('p', '', label('handoff.wifiStep')), picture(page.qr_svg, label('handoff.wifiAlt')), copyPath(page.address),
+          node('p', '', label('handoff.code')), code, node('p', 'hint', label('handoff.browserWarning')),
+          ...warnings.map(item => node('div', 'ob-risk', label('handoff.' + item))), node('p', 'hint ob-page-state'),
+          technical([['fingerprint', page.fingerprint]]),
+          button('handoff.stop', () => work('handoff', async () => {
+            await act('share.page_stop');
+            forgetHandoff();
+          })));
+      } catch (error) {
+        if (error.code !== 'public_network') throw error;
+        el('handoff-public').hidden = false;
+        el('handoff-public-agree').focus({preventScroll: true});
+      }
+    });
+  }
+  function renderPageState() {
+    const line = el('handoff-result').querySelector('.ob-page-state'), page = tools().page;
+    if (!line || !handed) return;
+    write(line, page?.running ? label('handoff.waiting', {people: page.used || 0, time: span(Math.max(60, page.seconds || 60))}) : label('handoff.closed'));
+  }
+  function giveCodes() {
+    forgetHandoff();
+    const ids = givenKeys();
+    return work('handoff', async () => {
+      if (!ids.length) throw fault('no_nodes');
+      const made = await task('handoff.codes', {ids, password: true});
+      if (!list(made.codes).length) throw fault('timeout');
+      series = {codes: made.codes, at: 0};
+      const place = node('p', 'ob-place'), holder = node('div'), controls = node('div', 'ob-actions');
+      place.setAttribute('role', 'status');
+      const turn = step => {
+        series.at = (series.at + step + series.codes.length) % series.codes.length;
+        write(place, label('handoff.place', {number: series.at + 1, total: series.codes.length}));
+        holder.replaceChildren(picture(series.codes[series.at], label('handoff.place', {number: series.at + 1, total: series.codes.length})));
+      };
+      controls.append(button('handoff.previous', () => turn(-1)), button('handoff.next', () => turn(1), 'button primary'),
+        button('phone.hide', () => { forgetHandoff(); el('handoff-codes').focus({preventScroll: true}); }));
+      controls.children[0].hidden = controls.children[1].hidden = series.codes.length < 2;
+      showHandoff(node('p', '', label('handoff.codesStep')), place, holder, controls, ...(made.password ? secretLine(made.password) : []));
+      turn(0);
+    });
+  }
+  function checkReceived() {
+    const path = el('receive-path').value.trim(), password = el('receive-password').value;
+    received = null;
+    el('receive-result').hidden = true;
+    return work('receive', async () => {
+      const found = await task('handoff.open', {path, ...(password && {password})});
+      received = {path, password};
+      el('receive-password').value = '';
+      const files = node('ul'), odd = list(found.files).filter(item => !item.verified);
+      files.append(...list(found.files).map(item => node('li', '', item.name + ' · ' + size(item.size) + ' · ' +
+        label(item.verified ? 'receive.genuine' : 'receive.unknown'))));
+      const save = button('receive.save', () => keepReceived(odd.length > 0), 'button primary'), parts = [];
+      parts.push(node('p', '', label('receive.keys', {count: list(found.nodes).length})), files);
+      if (found.expired) parts.push(node('div', 'ob-risk', label('receive.expired')));
+      if (odd.length) {
+        const agree = node('label', 'check-label'), check = node('input');
+        check.type = 'checkbox';
+        check.autocomplete = 'off';
+        save.disabled = true;
+        check.addEventListener('change', () => { save.disabled = !check.checked; });
+        agree.append(check, node('span', '', label('receive.anyway')));
+        parts.push(node('div', 'ob-risk', label('receive.risk')), agree);
+      }
+      parts.push(save);
+      el('receive-result').replaceChildren(...parts);
+      el('receive-result').hidden = false;
+    });
+  }
+  function keepReceived(unverified) {
+    return work('receive', async () => {
+      const {path, password} = received;
+      const kept = await task('handoff.open', {path, ...(password && {password}), keep: true, ...(unverified && {allow_unverified: true})});
+      received = null;
+      el('receive-result').hidden = true;
+      el('receive-path').value = '';
+      const folder = list(kept.saved)[0];
+      notice('receive', {key: 'keysReady', values: {count: kept.added || 0}, tone: 'good', rows: folder ? [['folder', folder]] : [],
+        buttons: kept.added ? [['connect', () => connect()]] : []});
+    });
+  }
+
+  // ---- What works with an operator -------------------------------------------------
+
+  let reportChoices = null, reportText = null;
+  const isOther = id => /-other$/.test(id);
+  function fillReport() {
+    if (!reportChoices) return;
+    const country = el('report-country'), names = new Intl.DisplayNames([lang], {type: 'region'}), chosen = country.value;
+    const rows = reportChoices.map(item => [names.of(item.id.toUpperCase()) || item.name, item.id]).sort((a, b) => a[0].localeCompare(b[0], lang));
+    country.replaceChildren(new Option('—', ''), ...rows.map(([name, id]) => new Option(name, id)));
+    country.value = chosen || {ru: 'ru', tr: 'tr', zh: 'cn'}[lang] || '';
+    fillOperators();
+  }
+  function fillOperators() {
+    const country = reportChoices?.find(item => item.id === el('report-country').value);
+    const operator = el('report-operator').value, region = el('report-region').value;
+    el('report-operator').replaceChildren(new Option('—', ''), ...list(country?.operators)
+      .map(item => new Option(isOther(item.id) ? label('report.other') : item.name, item.id)));
+    const places = list(country?.regions);
+    el('report-region').replaceChildren(new Option(label('report.noRegion'), ''), ...places.map(item => {
+      const key = 'region.' + item.id;
+      return new Option(Object.hasOwn(messages.en, 'workspace.unblock.' + key) ? label(key) : item.name, item.id);
+    }));
+    el('report-operator').value = operator;
+    el('report-region').value = region;
+    for (const select of [el('report-operator'), el('report-region')]) if (select.selectedIndex < 0) select.selectedIndex = 0;
+    el('report-region-field').hidden = !places.length;
+  }
+  function forgetReport() {
+    reportText = null;
+    el('report-result').hidden = true;
+    el('report-image').hidden = true;
+    el('report-image').removeAttribute('src');
+    el('report-github').removeAttribute('href');
+  }
+  async function loadReport() {
+    if (reportChoices || working.has('report')) return;
+    await work('report', async () => {
+      reportChoices = list((await act('report.choices')).countries);
+      fillReport();
+    });
+  }
+  function previewReport() {
+    forgetReport();
+    return work('report', async () => {
+      const region = el('report-region').value;
+      const found = await act('report.preview', {operator: el('report-operator').value, network: el('report-network').value, ...(region && {region})});
+      reportText = found;
+      write(el('report-text'), found.text);
+      el('report-notes').replaceChildren(...list(found.notes).filter(code => ['region_narrows_the_circle', 'nothing_worked'].includes(code))
+        .map(code => node('li', '', label('report.' + code))));
+      const url = found.github?.url;
+      el('report-risk').hidden = typeof url !== 'string' || !url.startsWith('https://github.com/');
+      if (!el('report-risk').hidden) el('report-github').href = url;
+      el('report-result').hidden = false;
+      el('report-text').focus({preventScroll: true});
+    });
+  }
+
+  // ---- The log and the whole page ----------------------------------------------
+
+  function renderLog() {
+    if (!opened('log')) return;
+    const events = list(view?.events).slice(-30).reverse(), area = el('log-list'), signature = lang + JSON.stringify(events);
+    el('log-empty').hidden = events.length > 0;
+    if (area.dataset.signature === signature) return;
+    area.dataset.signature = signature;
+    area.replaceChildren(...events.map(event => {
+      const line = node('li'), time = node('time', 'hint', moment(event.at));
+      const text = label(eventKeys.get(event.code) || errorKeys.get(event.code) || 'ev.other');
+      line.append(time, node('span', '', [text, event.name && quoted(event.name)].filter(Boolean).join(' · ')));
+      return line;
+    }));
+  }
+  function render() { keepFocus(renderAll); }
+  function renderAll() {
+    renderHero();
+    renderJobs();
+    renderRoutes();
+    renderKeys();
+    renderTools();
+    if (opened('phone')) fillPhone();
+    if (opened('handoff')) fillHandoff();
+    renderPageState();
+    renderDns();
+    const current = session().current;
+    write(el('ip-now'), running() && current ? label('ip.now', {name: quoted(nameOf(current))}) : '');
+    renderLog();
+    for (const name of ['main', 'routes', 'keys', 'why', 'desync', 'tg', 'invite', 'tor', 'warp', 'public', 'own', 'phone', 'help', 'ip', 'entry', 'entry-help', 'dns',
+      'handoff', 'receive', 'report']) {
+      el(name + '-message').parentElement.toggleAttribute('data-ob-busy', working.has(name));
+    }
+  }
+
+  // ---- Events -----------------------------------------------------------------
+
+  const click = (id, run) => el(id).addEventListener('click', run);
+  const submit = (id, run) => el(id).addEventListener('submit', event => {
+    event.preventDefault();
+    run();
+  });
+  submit('add', () => work('main', () => submitKeys()));
+  submit('invite-form', () => work('invite', () => submitKeys('invite-text', 'invite')));
+  click('no-key', () => openSection('free'));
+  click('connect', mainButton);
+  click('recover-run', () => work('main', () => task('recover')));
+  click('whole', () => work('main', () => apply({system_proxy: true})));
+  submit('routes-form', saveRoutes);
+  el('routes-form').addEventListener('input', () => {
+    routesDirty = true;
+    notice('routes');
+    showDomainFields();
+  });
+  click('test-all', () => work('keys', () => task('test'), 'test'));
+  click('auto', () => work('keys', async () => {
+    if (session().selected) await act('select', {id: 'auto'});
+    if (options().strategy === 'manual' || session().strategy === 'manual') await apply({strategy: 'auto'});
+  }));
+  click('remove-bad', () => {
+    const ids = nodes().filter(item => item.last && !item.last.ok).map(item => item.id);
+    if (ids.length) removeKeys(ids, label('keys.removeMany', {count: ids.length}));
+  });
+  el('search').addEventListener('input', () => {
+    limit = PORTION;
+    renderKeys();
+  });
+  click('show-more', () => {
+    const first = limit;
+    limit += PORTION;
+    renderKeys();
+    if (el('show-more').hidden) el('nodes').children[first]?.querySelector('button, summary').focus({preventScroll: true});
+  });
+  submit('why-form', diagnose);
+  click('whitelist', () => work('why', async () => {
+    finding = null;
+    renderFinding();
+    const result = await task('whitelist.check');
+    notice('why', {key: result.active ? 'why.whitelistYes' : 'why.whitelistNo', tone: result.active ? '' : 'good',
+      buttons: result.active ? [['addKey', openAdd]] : [],
+      rows: [['passed', list(result.passed).join(', ')], ['blocked', list(result.blocked).join(', ')]]});
+  }));
+  submit('desync-form', findDesync);
+  click('desync-copy', () => copy('desync', '127.0.0.1:' + tools().desync?.port));
+  click('desync-stop', () => work('desync', () => act('desync.stop')));
+  click('tg-open', () => work('tg', telegram));
+  click('tg-copy', () => copy('tg', telegramLink));
+  click('tg-stop', () => work('tg', async () => {
+    await act('telegram.stop');
+    telegramLink = '';
+  }));
+  submit('tor-form', () => work('tor', async () => {
+    const country = el('tor-country').value, bridges = el('tor-bridges').value.trim();
+    await act('tor.start', {...(country && {country}), ...(bridges && {bridges})});
+    el('tor-bridges').value = '';
+  }));
+  click('tor-stop', () => work('tor', () => act('tor.stop')));
+  el('warp-agree').addEventListener('change', () => { el('warp-run').disabled = !el('warp-agree').checked; });
+  click('warp-run', () => work('warp', async () => {
+    await task('warp.register', {accept_terms: true});
+    notice('warp', {key: 'keyReady', tone: 'good', buttons: [['connect', () => connect()]]});
+  }));
+  el('public-agree').addEventListener('change', () => {
+    const agreed = el('public-agree').checked;
+    el('public-run').disabled = !agreed;
+    // Withdrawing the consent also stops the use of servers that were already found.
+    if (!agreed && options().allow_public) work('public', () => apply({allow_public: false}));
+  });
+  click('public-run', () => work('public', async () => {
+    const before = nodes().filter(item => item.source === 'public').length;
+    await task('public.collect', {consent: true});
+    await apply({allow_public: true});
+    const count = nodes().filter(item => item.source === 'public').length;
+    notice('public', count ? {key: 'pub.done', values: {count}, tone: 'good', buttons: [['connect', () => connect()]]} :
+      {key: 'pub.none', tone: before ? '' : 'bad'});
+  }));
+  click('public-remove', () => {
+    const ids = nodes().filter(item => item.source === 'public').map(item => item.id);
+    if (ids.length && window.confirm(label('keys.removeMany', {count: ids.length}))) work('public', () => act('remove', {ids}));
+  });
+  submit('phone-form', showCode);
+  el('phone-app').addEventListener('change', clientChanged);
+  el('phone-key').addEventListener('change', hideCode);
+  click('phone-copy', () => copy('phone', shared?.text || ''));
+  click('phone-file', () => shared?.file && saveFile(shared.file));
+  click('phone-hide', () => {
+    hideCode();
+    el('phone-run').focus({preventScroll: true});
+  });
+  submit('help-form', previewHelp);
+  el('help-form').addEventListener('input', forgetHelp);
+  el('help-agree').addEventListener('change', () => { el('help-start').disabled = !el('help-agree').checked || !helpConfirm; });
+  click('help-start', () => work('help', async () => {
+    const reply = await task('sharing.start', {confirm: helpConfirm});
+    invitation = typeof reply.invite === 'string' ? reply.invite : '';
+    forgetHelp();
+    notice('help', {key: 'help.inviteHint', tone: 'good'});
+  }));
+  click('help-copy', () => copy('help', invitation, 'help.inviteHint'));
+  click('help-stop', () => work('help', () => act('sharing.stop')));
+  submit('own-form', previewOwn);
+  el('own-form').addEventListener('input', forgetOwn);
+  click('own-install', () => work('own', async () => {
+    const result = await task('server.install', {confirm: ownConfirm});
+    forgetOwn();
+    notice('own', {key: 'keysReady', values: {count: result.nodes || 0}, tone: 'good', buttons: [['connect', () => connect()]]});
+  }));
+  click('own-status', () => work('own', async () => {
+    await task('server.status');
+    notice('own', {key: 'own.ok', tone: 'good'});
+  }));
+  click('own-remove', () => {
+    if (window.confirm(label('own.removeAsk'))) work('own', async () => {
+      await task('server.remove');
+      notice('own', {key: 'own.removed', tone: 'good'});
+    });
+  });
+  click('ip-run', changeAddress);
+  el('dns-switch').addEventListener('change', switchDns);
+  click('dns-apply', () => work('dns', async () => {
+    const confirm = dnsConfirm;
+    closeDnsReview();
+    const done = await task('dns.apply', {confirm});
+    await readDns(done.state === 'waiting_for_user' ? '' : 'on');
+  }));
+  click('dns-cancel', () => {
+    closeDnsReview();
+    el('dns-switch').focus({preventScroll: true});
+  });
+  click('dns-restore', () => work('dns', async () => {
+    await task('dns.restore');
+    await readDns('off');
+  }));
+  submit('entry-help-form', answerTask);
+  click('entry-answer', () => copy('entry-help', entryAnswer));
+  submit('handoff-form', giveFile);
+  click('handoff-wifi', () => giveWifi());
+  click('handoff-codes', giveCodes);
+  el('handoff-public-agree').addEventListener('change', () => { el('handoff-public-run').disabled = !el('handoff-public-agree').checked; });
+  click('handoff-public-run', () => giveWifi(true));
+  submit('receive-form', checkReceived);
+  submit('report-form', previewReport);
+  el('report-form').addEventListener('change', event => {
+    forgetReport();
+    if (event.target === el('report-country')) fillOperators();
+  });
+  click('report-save', () => reportText?.file && saveFile(reportText.file));
+  click('report-qr', () => {
+    const image = el('report-image'), svg = reportText?.qr?.svg;
+    if (typeof svg !== 'string' || !/^\s*<(svg|\?xml)/.test(svg)) return;
+    image.alt = label('report.title');
+    image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    image.hidden = false;
+  });
+  // What a row needs is read when it is first seen, whichever of the two folds was opened last.
+  const loaders = {phone: loadClients, entry: loadEntry, report: loadReport, dns: () => dns || working.has('dns') || work('dns', readDns)};
+  for (const row of page.querySelectorAll('details.ob-group, details.ob-section')) {
+    row.addEventListener('toggle', () => {
+      if (!opened('phone')) hideCode();
+      if (!opened('handoff')) forgetHandoff();
+      render();
+      for (const [id, load] of Object.entries(loaders)) if (opened(id)) load();
+    });
+  }
+  document.addEventListener('pwb:tab', () => {
+    if (present()) return refresh();
+    clearTimeout(timer);
+    hideCode();
+    forgetHandoff();
+    forgetReport();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (present()) refresh();
+    else clearTimeout(timer);
+  });
+  document.addEventListener('pwb:language', () => {
+    rows.clear();
+    subscriptionSignature = '';
+    clients = null;
+    countries();
+    for (const [area, content] of notices) notice(area, content);
+    renderFinding();
+    renderEntry();
+    fillReport();
+    forgetHandoff();
+    closeDnsReview();
+    render();
+    if (opened('phone')) loadClients();
+  });
+  countries();
+  render();
+  if (present()) refresh();
+})();

@@ -34,10 +34,20 @@ class DesktopTests(LocalPage, unittest.TestCase):
         self.changes = {}
         self.reads = 0
         self.access = ACCESS
+        # The client closes a refused reply without reading its body, so a slow
+        # handler thread can fail to finish it. The standard server prints that
+        # to the process-wide stderr, in the middle of the output under test.
+        self.disconnects = []
+        self.addCleanup(self.assert_only_disconnects)
+        for server in (self.server, self.desktop):
+            server.handle_error = lambda *_: self.disconnects.append(sys.exc_info()[1])
         worker = threading.Thread(target=self.desktop.serve_forever, args=(.02,), daemon=True)
         worker.start()
         self.addCleanup(worker.join, 2)
         self.addCleanup(self.desktop.shutdown)
+
+    def assert_only_disconnects(self):
+        self.assertEqual([exc for exc in self.disconnects if not isinstance(exc, ConnectionError)], [])
 
     def select(self, app, *, allow_public):
         self.assertIs(app, self.desktop.app)

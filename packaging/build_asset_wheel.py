@@ -12,10 +12,15 @@ import subprocess
 import sys
 import tarfile
 import tempfile
-import tomllib
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'packaging'))
+try:
+    import package_files
+finally:
+    sys.path.pop(0)
+
 MODULE = 'proxy_workbench/asset_catalog.py'
 DESKTOP_MODULE = 'proxy_workbench/update_preflight.py'
 MARKER = b'\n_BUILTIN_PUBLISHER = None\n'
@@ -24,9 +29,9 @@ DESKTOP_FILES = {
     'proxy_workbench/__init__.py', 'proxy_workbench/__main__.py',
     'proxy_workbench/ui/index.html', 'proxy_workbench/ui/app.js', MODULE, DESKTOP_MODULE,
     *('packaging/' + name for name in (
-        'build_macos.py', 'build_windows.py', 'tray_helper.py', 'desktop_launcher.py', 'cli_launcher.py',
-        'build_portable.py', 'portable_windows_upgrade.py', 'windows_kit_format.py',
-        'launcher.py', 'release_manifest.py', 'verify_delivery.py', 'verify_release.py', 'windows_signing.py',
+        'build_macos.py', 'build_windows.py', 'package_files.py', 'tray_helper.py',
+        'desktop_launcher.py', 'cli_launcher.py', 'build_portable.py', 'portable_windows_upgrade.py',
+        'windows_kit_format.py', 'launcher.py', 'release_manifest.py', 'verify_delivery.py', 'verify_release.py', 'windows_signing.py',
         'signpath_windows.py', 'package_managers.py', 'windows-installer.iss', 'proxy-workbench.spec',
         'proxy-workbench-macos.spec', 'proxy-workbench-windows-gui.spec', 'proxy-workbench-windows-cli.spec')),
 }
@@ -76,13 +81,8 @@ def _validate(public, desktop):
 def stage(folder, public, *, desktop=None):
     _validate(public, desktop)
     # Start clean even if build/, dist/ or an egg-info tree exists in the checkout.
-    setup = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf-8'))['tool']['setuptools']
-    files = [ROOT / name for name in ('pyproject.toml', 'README.md', 'LICENSE')]
-    files.extend((ROOT / 'proxy_workbench').glob('*.py'))
-    for package, names in setup['package-data'].items():
-        directory = ROOT / setup['package-dir'].get(package, package)
-        files.extend(directory / name for name in names)
-    for source in files:
+    for source in (*(ROOT / name for name in ('pyproject.toml', 'README.md', 'LICENSE')),
+                   *package_files.files().values()):
         target = folder / source.relative_to(ROOT)
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)

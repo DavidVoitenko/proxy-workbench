@@ -15,7 +15,7 @@ class TabNavigationTests(unittest.TestCase):
         html = ws.INDEX_HTML.read_text(encoding='utf-8')
         navs = re.findall(r'<button\b[^>]*\bdata-tab="([^"]+)"', html)
         pages = re.findall(r'<section\b[^>]*\bclass="page(?: [^"]*)?"[^>]*\bid="page-([^"]+)"', html)
-        expected = ['scan', 'results', 'gateway', 'mobile', 'sources', 'pools', 'keys', 'help']
+        expected = ['unblock', 'scan', 'results', 'gateway', 'mobile', 'sources', 'pools', 'keys', 'help']
         self.assertEqual(navs, expected)
         self.assertEqual(pages, expected)
 
@@ -24,6 +24,7 @@ class TabNavigationTests(unittest.TestCase):
 let currentTab = 'scan';
 const t = key => key;
 const calls = [];
+const savedStartTab = () => '';
 const assert = require('node:assert/strict');
 const pageNames = """ + json.dumps(expected) + r""";
 const mkClassList = () => {
@@ -73,10 +74,11 @@ for (const nav of navs) {
     label: label.textContent, hash: window.location.hash, loaders: [...calls]});
 }
 navs.at(-1).onclick();
-assert.deepEqual(entries, pageNames.map(name => '#' + name));
+// The first page is not the one that was open, so the start stays in the history.
+assert.deepEqual(entries, ['', ...pageNames.map(name => '#' + name)]);
 // The browser can emit both events for a single traversal.
 calls.length = 0;
-window.location.hash = entries[1];
+window.location.hash = '#results';
 listeners.popstate();
 listeners.hashchange();
 assert.deepEqual(calls, ['results']);
@@ -90,11 +92,11 @@ assert.equal(currentTab, 'help');
 window.location.hash = '#unknown';
 listeners.hashchange();
 assert.equal(currentTab, 'scan');
-assert.equal(entries.length, pageNames.length);
+assert.equal(entries.length, pageNames.length + 1);
 process.stdout.write(JSON.stringify(results));
 """
         results = json.loads(ws.node_ok(script))
-        loaders = {'scan': [], 'results': ['results'], 'gateway': [], 'mobile': [],
+        loaders = {'unblock': [], 'scan': [], 'results': ['results'], 'gateway': [], 'mobile': [],
                    'sources': ['catalog'],
                    'pools': ['pools', 'schedules', 'jobs', 'gatewayOptions'],
                    'keys': ['keys'], 'help': ['diagnostics', 'desktop']}

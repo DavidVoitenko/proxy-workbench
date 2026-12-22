@@ -33,7 +33,7 @@ class WorkspaceToolsTests(unittest.TestCase):
             '/developer-export.js', '/region-options.js', '/allowlist-from-usage.js', '/attempt-report.js',
             '/asset-review.js', '/device-bundle.js', '/collection-find.js', '/desktop-batch.js',
             '/scrapoxy-import.js', '/archive-panel.js', '/workspace-panel.js', '/outage-retry.js',
-            '/renewal-panel.js', '/purchase-claim.js',
+            '/renewal-panel.js', '/purchase-claim.js', '/unblock.js',
         ]
         if self.server.app.system_proxy is not None:
             expected.append('/system-proxy.js')

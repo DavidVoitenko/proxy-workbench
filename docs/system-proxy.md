@@ -45,6 +45,17 @@ application exit or loss of gateway readiness ends the session and triggers
 a guarded restore. This includes an empty pool or a listener that stops
 responding. If the tray shows **Proxy!**, open the app to review the state.
 
+On Windows, **Automatically detect settings** may stay on. The session turns it
+off and gives it back. Turn off a setup script (PAC) yourself before you start:
+the app refuses with the code `pac_in_use` and changes nothing.
+
+macOS changes the settings for an administrator without a question. It asks for
+an administrator's name and password if the account is an ordinary one or if the
+Mac requires a password for system settings. The window can appear at the start
+and again at the end. After **Cancel** at the start nothing has changed. After
+**Cancel** at the end the previous settings are not back yet, and the app offers
+recovery.
+
 ## If the session was interrupted
 
 The confirmation for a session also authorizes an attempt to restore
@@ -70,6 +81,31 @@ service available. The private directory is
 `~/.proxy-workbench/system-proxy`. Do not delete the journal or post its
 contents. It can contain the previous manual proxy host and port.
 
+### When somebody else changed the proxy
+
+Another program or you may change the proxy while a session is active. The
+session ends, and Workbench never writes over the new settings. Its own record
+would refuse every later start, so it can give up the session instead:
+
+- The current system settings stay exactly as they are.
+- The journal is renamed to `system-proxy-released-<time>.json` in the same
+  private directory. The last five are kept. They hold the settings from before
+  the session, in case you need them.
+- A new session can start. It returns to the settings found at that moment.
+
+What this needs depends on what is left of the session in the settings.
+
+| Left in the settings | Example | What it takes |
+| --- | --- | --- |
+| `none` | Another program saved its own proxy | Nothing. **Open internet** closes the record by itself. |
+| `saved` | You turned the proxy off and the address stayed, or automatic detection in Windows is still off | Your request, such as the recovery button in **Open internet** |
+| `active` | Only one of the two protocols was changed | Turn the proxy off in the system settings and ask again, or confirm that the address may stay |
+| `unknown` | Another network service or account, unreadable settings, a damaged journal | Return to the original network or account, or confirm that everything may stay |
+
+Settings that can still be restored are never given up. If the address of a
+closed gateway stays in use, sites do not open until the proxy is turned off in
+the system settings.
+
 ### Review recovery on macOS and Windows
 
 1. In the banner, choose **Check recovery**. Opening the app only checks
@@ -90,7 +126,8 @@ contents. It can contain the previous manual proxy host and port.
 | The gateway is saved, but the original route is active | Restore the original stored fields and verify the route. |
 | The original fields are saved, but the gateway is active | Ask the OS to apply the saved fields without rewriting them. |
 | The original settings are saved and active | Finish recovery by closing the journal with no proxy change. |
-| A newer route, different scope, busy session or unverified state | No approval is offered. Keep the journal and review the conflict. |
+| The session gateway is active and automatic detection in Windows is on again | Restore the original fields. Detection stays on. |
+| A newer route, different scope, busy session or unverified state | No recovery is offered. Resolve the conflict or [give up the session](#when-somebody-else-changed-the-proxy). |
 
 On macOS, if the original fields were saved during shutdown but applying
 them failed, Workbench leaves them saved. The next check can offer to
@@ -98,15 +135,16 @@ apply them without saving the stopped gateway again.
 
 If Workbench reports a different proxy, check both the saved settings and
 the route currently in use. A conflict in either view stops recovery, even
-if the other view still shows the session gateway. Keep the journal. Once
-you have resolved the conflict, choose **Check recovery** again and review
-the new plan. You can do this even if new sessions are disabled.
+if the other view still shows the session gateway. Once you have resolved the
+conflict, choose **Check recovery** again and review the new plan. You can do
+this even if new sessions are disabled.
 
 ### How the recovery checks work
 
 - Workbench holds a session lock through restoration. Before switching it
   writes, flushes and checks `system-proxy-recovery.json`. The journal
-  contains the original manual fields, platform, local port, scope digest,
+  contains the original manual fields, whether Windows detected settings
+  automatically, platform, local port, scope digest,
   checksum and, for watched sessions, a digest of a one-use session value.
   Earlier journals are still accepted for confirmed recovery.
   The checksum detects corruption but cannot authenticate
@@ -143,24 +181,25 @@ the new plan. You can do this even if new sessions are disabled.
 - A different service, a conflicting user edit, unsupported settings or an
   unverified restore blocks automatic replacement. The journal remains
   available for review and prevents a new session. Check the current
-  connection and resolve the conflict before retrying recovery. Never
-  force an old snapshot onto a different connection. If another desktop
+  connection and resolve the conflict before retrying recovery, or give up
+  the session. Never force an old snapshot onto a different connection. If another desktop
   instance is still using the session, stop the proxy in that instance first.
 
 ## Platform limits
 
 | Platform | Scope and verification |
 | --- | --- |
-| [macOS](system-proxy-macos.md) | SystemConfiguration preferences for one unambiguous primary service. Only the six HTTP and HTTPS enable, host and port keys are edited. |
-| [Windows](system-proxy-windows.md) | The current user's default LAN connection. A registry transaction covers `ProxyEnable` and `ProxyServer`. WinINet notifications and read-back follow commit. There is no nontransactional fallback. |
+| [macOS](system-proxy-macos.md) | One unambiguous primary network service. Only the six HTTP and HTTPS enable, host and port keys are edited, with Apple's `networksetup` or after the system password window. |
+| [Windows](system-proxy-windows.md) | The current user's default LAN connection. A registry transaction covers `ProxyEnable` and `ProxyServer`. WinINet itself turns automatic detection off and on. Notifications and read-back follow. There is no nontransactional fallback. |
 | [Linux GNOME](system-proxy-gnome.md) | Personal gateway only. Uses PyGObject, Gio.Settings and the current user's default dconf profile. Requires the proxy to be off. Publishes mode and both host/port pairs together. GNOME cannot lock out concurrent edits between the last check and commit. |
 
-Exclusions and unrelated settings stay outside the write set. Automatic
-discovery, PAC, policy restrictions, credential markers, ambiguous state
-and unsupported values can prevent switching. The adapters cannot detect
-every configuration manager. Native permissions, notification propagation
-and exact recovery after forcibly closing the app still need verification
-on isolated macOS, Windows and GNOME systems.
+Exclusions and unrelated settings stay outside the write set. PAC, automatic
+discovery on macOS and GNOME, policy restrictions, credential markers,
+ambiguous state and unsupported values can prevent switching. The adapters
+cannot detect every configuration manager. The scripts in
+`packaging/native_checks` check native permissions, notifications and recovery
+after a forced exit on disposable macOS and Windows machines. GNOME still needs
+verification on an isolated system.
 
 ## Local owner interface
 
@@ -177,6 +216,8 @@ This interface does not accept a replacement settings dictionary.
 | Check pending recovery on macOS or Windows | `{"action":"inspect"}` |
 | Approve the checked plan | `{"action":"recover","confirm":true,"review":"<review>"}` |
 | Approve pending recovery on GNOME or with older clients | `{"action":"recover","confirm":true}` |
+| Check what giving up the session would leave | `{"action":"inspect_release"}` |
+| Give up the session and keep the current settings | `{"action":"release","confirm":true,"review":"<review>"}` |
 
 Use the returned `port` for review and pass the returned `review` value
 back unchanged before expiry. For a separately approved public pool on macOS or Windows,
@@ -194,6 +235,14 @@ an approval. Neither response includes the previous proxy, account or
 service identifier. Older clients can still request a guarded recovery
 without a preview. Only the reviewed form binds confirmation to the exact
 plan the user saw.
+
+`inspect_release` returns `plan: "release"`, the reason `code` why recovery is
+refused, the `port`, a `review` value and `remains`: `none`, `saved`, `active`
+or `unknown`, as in [this table](#when-somebody-else-changed-the-proxy). Show it
+before asking for confirmation. While recovery is still possible, the check
+returns `plan: "blocked"` with the code `recovery_available`. A release always
+needs the review, writes no system settings and is refused if anything changed
+after the check.
 
 Start, stop and recovery run asynchronously. Read `status` until the
 transition finishes. Only `active` confirms activation. After stopping,
@@ -233,4 +282,5 @@ edits, listener replacement and recovery after a simulated crash.
 python -m unittest tests.test_system_proxy tests.test_system_proxy_recovery136 tests.test_system_proxy_gateway136
 python -m unittest tests.test_system_proxy_macos136 tests.test_system_proxy_tray136
 python -m unittest tests.test_system_proxy_windows136 tests.test_system_proxy_windows195
+python -m unittest tests.test_system_proxy_windows_detect tests.test_system_proxy_release tests.test_system_proxy_unblock
 ```

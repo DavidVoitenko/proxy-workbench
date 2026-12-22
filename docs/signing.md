@@ -311,11 +311,14 @@ The macOS builder checks the Swift helper in `Contents/MacOS`. If PyInstaller al
 
 With no macOS signing configuration the workflow requests an unsigned build. A local ad-hoc signature may be present. The manifest records `signed: false`.
 
-For a signed release, each macOS runner must already have an unlocked keychain containing a working Apple notarytool profile. A fresh GitHub-hosted runner has no such profile by default. This workflow does not provision one. Setting only its name cannot enable notarization.
+A signed release works on a fresh GitHub-hosted runner. The workflow makes a temporary keychain, imports the certificate and gives notarytool an App Store Connect API key. Both are deleted after the build. A saved notarytool profile is no longer needed.
 
-* Configure repository secrets `MACOS_CERTIFICATE` (single-line base64 of the Developer ID Application PKCS#12), `MACOS_CERTIFICATE_PASSWORD` and `MACOS_KEYCHAIN_PASSWORD`. The latter protects the temporary build keychain. The import helper rejects double quotes, backslashes and line breaks in passwords.
-* Set the public repository variable `NOTARYTOOL_PROFILE` to the saved profile name. The optional public variable `MACOS_SIGNING_IDENTITY` must match the full certificate common name exactly. Without it the build requires exactly one valid Developer ID Application identity.
-* Legacy `APPLE_ID`, `APPLE_PASSWORD` and `APPLE_TEAM_ID` secrets alone cannot enable signing. Partial configuration, an inaccessible profile, an expired or ambiguous certificate, failed verification or a rejected submission stops the macOS job before its artifacts are attached. Other release jobs run separately.
+* Configure repository secrets `MACOS_CERTIFICATE` (base64 of the Developer ID Application PKCS#12) and `MACOS_CERTIFICATE_PASSWORD`. The import helper rejects double quotes, backslashes and line breaks in passwords. `MACOS_KEYCHAIN_PASSWORD` is optional. Without it the build keychain gets a random password.
+* Create a **team** key in App Store Connect. Store the downloaded `.p8` file, or its base64 text, in the secret `MACOS_NOTARY_KEY`, the key ID in `MACOS_NOTARY_KEY_ID` and the issuer UUID in `MACOS_NOTARY_ISSUER`. The key is checked against Apple before the build starts.
+* A runner that already keeps a notarytool profile can use the public repository variable `NOTARYTOOL_PROFILE` with its name instead. Setting both the key and the profile stops the build.
+* The optional public variable `MACOS_SIGNING_IDENTITY` must match the full certificate common name exactly. Without it the build requires exactly one valid Developer ID Application identity.
+* Each submission waits for Apple for up to two hours. The first submissions of a new team can take longer. If one is still in progress, the job says so and can be run again later.
+* Legacy `APPLE_ID`, `APPLE_PASSWORD` and `APPLE_TEAM_ID` secrets alone cannot enable signing. Partial configuration, a refused API key or profile, an expired or ambiguous certificate, failed verification or a rejected submission stops the macOS job before its artifacts are attached. Other release jobs run separately.
 
 On a prepared Mac, set the same public variables in the environment. With the signing identity already installed, run `python3 packaging/build_macos.py --sign --notarize`. The build signs nested code before the outer bundle, submits an intermediate ZIP, validates the stapled application ticket and then creates the distribution ZIP. It separately signs, submits and staples the DMG. Check the final files with the verification command above. These checks do not certify a clean-machine launch or guarantee the absence of operating system warnings.
 

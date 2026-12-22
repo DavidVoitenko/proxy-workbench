@@ -1,4 +1,5 @@
 data/
+!/proxy_workbench/data/
 .venv/
 __pycache__/
 *.pyc

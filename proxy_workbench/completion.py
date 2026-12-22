@@ -239,6 +239,8 @@ def _grammar(names):
     flags(ssh_port_batch._parser(), 'ssh-port/check-saved')
     from . import node_port
     flags(node_port._parser(), 'node-port')
+    from .unblock import cli as unblock_cli
+    flags(unblock_cli._parser(), 'unblock')
     flags(wireguard_port._parser(), 'wireguard-port')
     table['value/wireguard-port/--group'] = group_ids
     flags(provider_replacement._parser(), 'provider-replacement')

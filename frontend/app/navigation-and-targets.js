@@ -16,7 +16,7 @@ function showTab(name) {
 
 function tabFromLocation() {
   const name = window.location.hash.slice(1);
-  return Array.from(document.querySelectorAll('.nav')).some(node => node.dataset.tab === name) ? name : 'scan';
+  return Array.from(document.querySelectorAll('.nav')).some(node => node.dataset.tab === name) ? name : savedStartTab() || 'scan';
 }
 
 function restoreTabFromLocation() {

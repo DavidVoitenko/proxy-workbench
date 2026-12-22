@@ -645,7 +645,9 @@ python3 -I -B portable_verify.py --verify-zip "Proxy Workbench.zip" --sha256 ZIP
 The standalone verifier requires the digest and reads no Git checkout. It
 extracts and executes no archive code. Keep the verifier outside the delivery
 folder. Using a script from the ZIP under review would require trusting it
-before verification. For a transfer with pinned core archives see
+before verification. Take the verifier of the same release or a later one.
+Verifiers up to 3.3.3 do not know the files added since then and refuse a
+newer ZIP. For a transfer with pinned core archives see
 [offline delivery with a portable ZIP](offline-kit.md#verify-a-portable-source-zip).
 
 The builder reads the same committed files as `--into`, including the

@@ -15,22 +15,17 @@
 # check a single proxy.
 from pathlib import Path
 import os
+import runpy
 
 root = Path(SPECPATH).parent
-package = root / 'proxy_workbench'
+# run_path keeps this folder out of sys.path, where PyInstaller would look for modules.
+package_files = runpy.run_path(str(root / 'packaging' / 'package_files.py'))
 
 analysis = Analysis(
     [str(root / 'packaging' / 'desktop_launcher.py')],
     pathex=[str(root)],
-    datas=[(str(root / 'docs' / 'demo.*'), 'proxy_workbench/demo'),
-           (str(root / 'examples' / 'gallery' / '*.json'), 'proxy_workbench/gallery'),
-           (str(root / 'docs' / 'assets' / 'social-preview.png'), 'docs/assets'),
-           (str(root / 'docs' / 'checksums-v3.2.0.txt'), 'proxy_workbench/demo'),
-           (str(root / 'docs' / 'checksums-v3.1.0.txt'), 'proxy_workbench/demo'),
-           (str(root / 'docs' / 'privacy*.md'), 'proxy_workbench/demo'),
-           (str(package / 'ui'), 'proxy_workbench/ui'), (str(package / 'data'), 'proxy_workbench/data'), (str(package / 'sources.json'), 'proxy_workbench'), (str(package / 'source-catalog.json'), 'proxy_workbench'), (str(package / 'openapi.json'), 'proxy_workbench'), (str(package / 'vpn-cores.json'), 'proxy_workbench')],
-    hiddenimports=['socksio', 'keyring', 'tzdata', 'proxy_workbench.desktop', 'proxy_workbench.gui', 'proxy_workbench.proxytool',
-                   'proxy_workbench.__main__', 'pystray._win32', 'PIL.PngImagePlugin'],
+    datas=package_files['frozen_data'](),
+    hiddenimports=[*package_files['frozen_imports'](), 'pystray._win32', 'PIL.PngImagePlugin'],
     excludes=['tkinter', 'unittest', 'pydoc'],
 )
 pyz = PYZ(analysis.pure)

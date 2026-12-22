@@ -165,6 +165,9 @@ def main(argv=None):
     if argv == ['--system-proxy-watch']:
         from .system_proxy_watch import main as watch_main
         return watch_main()
+    if argv == ['--system-dns-guard']:
+        from .system_dns_apply import main as dns_main
+        return dns_main(['_guard'])
     if argv[:1] == ['asset-catalog']:
         from . import asset_catalog
         return asset_catalog.main(argv[1:])
@@ -189,6 +192,9 @@ def main(argv=None):
     if argv[:1] == ['node-port']:
         from . import node_port
         return node_port.main(argv[1:])
+    if argv[:1] == ['unblock']:
+        from .unblock import cli
+        return cli.main(argv[1:])
     if argv[:1] == ['wireguard-port']:
         from . import wireguard_port
         return wireguard_port.main(argv[1:])

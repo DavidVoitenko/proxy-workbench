@@ -69,12 +69,16 @@ class OpenWrtPackage(unittest.TestCase):
         self.assertTrue((lib / 'proxy_workbench/data/service_sets.json').is_file())
         self.assertTrue((lib / 'proxy_workbench/gallery/demo-public-api.json').is_file())
         self.assertTrue((lib / 'proxy_workbench/ui/index.html').is_file())
+        for folder in ('', 'data', 'unblock'):
+            self.assertEqual({path.name for path in (lib / 'proxy_workbench' / folder).iterdir() if path.is_file()},
+                             {path.name for path in (ROOT / 'proxy_workbench' / folder).iterdir()
+                              if path.suffix in ('.py', '.json')})
         runtime = json.loads((lib / 'runtime.json').read_text())
         self.assertEqual(runtime['version'], __version__)
         requirements = tomllib.loads((ROOT / 'pyproject.toml').read_text())['project']['dependencies']
         self.assertIn('cryptography==' + runtime['cryptography'], requirements)
         self.assertIn('httpx[socks]==' + runtime['packages']['httpx'], requirements)
-        for package in ('httpx', 'socksio', 'certifi', 'tzdata', 'httpcore', 'anyio'):
+        for package in ('httpx', 'socksio', 'certifi', 'tzdata', 'httpcore', 'anyio', 'h11'):
             self.assertTrue((lib / package / '__init__.py').is_file())
         self.assertFalse((lib / 'cryptography').exists())
         self.assertFalse((lib / 'keyring').exists())

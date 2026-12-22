@@ -566,11 +566,24 @@ The optional **Prepare desktop update catalog** workflow runs manually in the of
 4. Only the offline signing step receives the seed. It rechecks the three inputs, signs through the generator's standard input mode, reopens the saved catalog and verifies every signature and entry against the expected files and schemas. A failure prevents artifact upload.
 5. Download `updates.json` from the successful run's `desktop-update-catalog-…` artifact within seven days. Treat the signed file as accessible to anyone with artifact access. Run the local preview on each target before distribution. Preparation does not test a user's data, check native platform signatures, attach anything to a release or install an update.
 
+### Build the public keys into official programs
+
+An official program trusts a signed catalog without a key file only if the release built the public keys into it. The release reads four **repository** variables. Set all of them or none. An incomplete set stops the release before anything is published.
+
+| Variable | Value |
+| --- | --- |
+| `UPDATE_PUBLIC_KEY` | The Desktop public key, 64 hex digits, equal to the variable of both environments on this page |
+| `UPDATE_PUBLIC_KEY_SHA256` | SHA-256 of its 32 raw bytes |
+| `ASSET_PUBLIC_KEY` | A separate public key for the [asset catalog](asset-catalog.md) |
+| `ASSET_PUBLIC_KEY_SHA256` | SHA-256 of its 32 raw bytes |
+
+A signing seed looks exactly like a public key, and GitHub prints variables in public logs. The fingerprints stop the release if a seed was pasted by mistake, but by then the log may already show it. Replace that seed. The official Docker image has no built-in update keys.
+
 ### Attach a reviewed catalog to a stable release
 
 **Disabled by default.** The separate **Attach desktop update catalog** workflow can add one public `updates.json` to an existing stable GitHub release. It cannot replace a file or change the attested `SHA256SUMS`. Never attach the catalog through the release editor. Desktop requires the `github-actions[bot]` uploader.
 
-1. Before enabling attachment, create the separate GitHub environment `desktop-update-attachment`. Restrict it to the trusted default branch, require approval and disable bypass. Set its `UPDATE_PUBLIC_KEY` variable to the independently verified Ed25519 public key. Keep all signing secrets out of this environment. The workflow checks approval history before accessing the artifact.
+1. Before enabling attachment, create the separate GitHub environment `desktop-update-attachment`. Restrict it to the trusted default branch, require approval and disable bypass. Set its `UPDATE_PUBLIC_KEY` variable to the independently verified Ed25519 public key. Keep all signing secrets out of this environment. Use the same key as in the [preparation environment](#prepare-a-catalog-for-review-in-ci) and in the [repository variables of the release](#build-the-public-keys-into-official-programs). The workflow checks approval history before accessing the artifact.
 2. Review the [preparation](#prepare-a-catalog-for-review-in-ci) that succeeded on its first attempt. Record the numeric run ID from the URL ending in `/actions/runs/<id>`. Download the artifact before expiry and verify the three targets locally. Compute SHA-256 over the **exact extracted file** with `shasum -a 256 updates.json` or `sha256sum updates.json`. The ZIP digest and the run number shown after `#` are different values.
 3. Ensure the stable tag, preparation run and default branch still refer to the same commit, with the same stable product version. Stop if the release is immutable, already contains a catalog, or another writer might modify it. Set the repository Actions variable `ATTACH_UPDATE_CATALOG` to `true` only for this operation. As the repository owner, choose **Actions → Attach desktop update catalog → Run workflow** on the default branch. Confirm the tag including `v`, the preparation run ID and the 64 lowercase hex digits of the file hash. Check those values and the commit before approving the environment.
 4. The job checks the official preparation workflow, owner, run and sole artifact, its ZIP digest and single member, the confirmed file hash, the catalog and three Ed25519 signatures, schema and package metadata. It downloads the two DMGs, Windows setup EXE and index to verify GitHub attestations against `release.yml` and the commit. It rechecks the run, tag and release before one upload to that release ID. Success requires matching GitHub asset ID, uploader, size and digest in the response and a fresh release listing. Check the reported hash and turn off `ATTACH_UPDATE_CATALOG` again.

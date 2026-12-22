@@ -5,6 +5,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import runpy
 import subprocess
 import sys
@@ -16,6 +17,7 @@ from unittest.mock import patch
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from proxy_workbench import asset_catalog, update_preflight
+from tests.test_package_files import package_files
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILDER = runpy.run_path(str(ROOT / 'packaging/build_asset_wheel.py'))
@@ -120,12 +122,31 @@ class BuildPins(unittest.TestCase):
             self.assertNotIn(other.hex().encode(), data)
             self.assertNotIn(BUILDER['MARKER'], data)
             self.assertIn(BUILDER['MARKER'], (ROOT / BUILDER[module]).read_bytes())
+        # The staged folder builds alone, so it needs every script that another one imports.
+        staged = {path.stem for path in (self.target / 'packaging').glob('*.py')}
+        for script in (self.target / 'packaging').iterdir():
+            code = script.read_text(encoding='utf-8')
+            used = {*re.findall(r'^ *(?:import|from) (\w+)', code, re.M), *re.findall(r"'packaging' / '(\w+)\.py'", code)}
+            self.assertEqual({name for name in used - staged if (ROOT / f'packaging/{name}.py').is_file()}, set(), script.name)
         self.assertFalse((self.target / 'proxy_workbench/private.env').exists())
         self.assertFalse((self.target / 'docs/demo.secret').exists())
         self.assertFalse((self.target / 'other.py').exists())
         self.assertEqual(list(self.home.iterdir()), [self.target])
         if os.name == 'posix':
             self.assertEqual(self.target.stat().st_mode & 0o077, 0)
+
+    def test_every_module_and_data_file_reaches_the_desktop_portable_and_wheel_sources(self):
+        from proxy_workbench.portable_verify import SOURCE, STATIC
+
+        files = {path.relative_to(ROOT).as_posix() for path in package_files.files().values()}
+        self.assertIn('proxy_workbench/unblock/formats.py', files)
+        self.assertEqual({name for name in files if not SOURCE.fullmatch(name) and name not in STATIC}, set())
+        # The launcher, its note and the requirements belong to the portable archive alone.
+        self.assertEqual(STATIC - files, {'LICENSE', 'requirements.txt', 'packaging/linux_portable.py',
+                                          'packaging/portable-source.md'})
+        staged = self.home / 'wheel'
+        BUILDER['stage'](staged, self.assets, desktop=self.desktop)
+        self.assertLessEqual(files, {path.relative_to(staged).as_posix() for path in staged.rglob('*')})
 
     def test_no_partial_output_from_incomplete_or_linked_sources(self):
         for case in (dict(omit='native/local-explanation/main.swift'), dict(extra_link='proxy_workbench/test.py')):

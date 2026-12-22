@@ -591,6 +591,9 @@ class App(
             with self._vpn_session_lock:
                 self._vpn_session_start = None
                 self._tun_session = None
+        if getattr(self, '_unblock', None) is not None:
+            # First of all: the system proxy must not outlive the port it points to.
+            self._unblock.close()
         if getattr(self, "home_maintenance", None) is not None:
             self.home_maintenance.close()
         if getattr(self, 'replacement_schedule', None) is not None:

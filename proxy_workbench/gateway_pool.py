@@ -6,11 +6,12 @@ import dataclasses
 import random
 import threading
 import time
-from collections import OrderedDict
+from collections import Counter, OrderedDict
 from pathlib import Path
 
-from . import exit_screen, gateway_quarantine, reputation
+from . import exit_screen, gateway_quarantine, geoip, reputation, secrets as secretstore
 from .api import Exports, select
+from .unblock.model import UnblockError
 
 #: Every upstream transport the gateway can speak.  ``socks5h`` resolves the
 #: name at the proxy, ``socks4a`` carries a hostname to a SOCKS4 proxy and
@@ -85,7 +86,7 @@ class Lease:
     rides along only until the request that needs it has been written.
     """
 
-    __slots__ = ('pool', 'proxy', 'taken_at', 'credentials', 'exchange', '_released')
+    __slots__ = ('pool', 'proxy', 'taken_at', 'credentials', 'exchange', 'attempt', 'session', '_released')
 
     def __init__(self, pool, proxy, now=None):
         self.pool = pool
@@ -93,6 +94,9 @@ class Lease:
         self.taken_at = time.monotonic() if now is None else now
         self.credentials = None
         self.exchange = None
+        #: Set by :mod:`proxy_workbench.rotation` while this exit may still change.
+        self.attempt = None
+        self.session = None
         self._released = False
 
     @property
@@ -242,7 +246,7 @@ class Pool:
             self._screen_seen = blocked
             return self.denied
         denied = {row['proxy'] for row in self.source_rows
-                  if self.denylist.match(row['proxy']) is not None}
+                  if self._rule(row['proxy']) is not None}
         added = denied - self.denied
         if added:
             self.revoked += len(added)
@@ -277,7 +281,10 @@ class Pool:
             with self.lock:
                 self._apply_denylist()
         return (proxy not in self._deferred and proxy not in self.denied and proxy not in self._screened
-                and self.denylist.match(proxy) is None)
+                and self._rule(proxy) is None)
+
+    def _rule(self, proxy):
+        return self.denylist.match(proxy)
 
     def revoke_streams(self, force=None):
         """The proxies whose open streams the caller should close, or an empty list.
@@ -519,10 +526,16 @@ class Pool:
             self._take(choice)
             return Lease(self, choice)
 
-    def bind_session(self, session, proxy):
+    def bind_session(self, session, proxy, seconds=0):
         """Pin a session only after its upstream tunnel has won the race."""
         with self.lock:
-            self.sessions[session] = (proxy, time.monotonic() + self.session_ttl)
+            self.sessions[session] = (proxy, time.monotonic() + max(self.session_ttl, seconds))
+
+    def unbind_session(self, session):
+        """Forget the address of a session. Returns it, or None when nothing was pinned."""
+        with self.lock:
+            proxy, expires = self.sessions.pop(session, (None, 0))
+            return proxy if expires > time.monotonic() else None
 
     def _resting_fallback(self, request, now, binding, exclude):
         """Resting proxies that could serve this request, soonest back first."""
@@ -659,3 +672,74 @@ class Pool:
                         profile=self.status.get('profile') if self.status else None,
                         export_state=(self.status or {}).get('state'),
                         export_valid_until=(self.status or {}).get('valid_until'))
+
+
+class FixedPool(Pool):
+    """Exits the owner already has: personal servers, their local ports, paid proxies.
+
+    `exits` holds `scheme://[user:password@]host:port` strings, or objects with
+    `proxy` and an optional two-letter `country`. Nothing reads the public export.
+
+    Paid providers often sell one address with many logins, and each login is another
+    exit. The second and later logins of an address are named `scheme://host:port#2`.
+    """
+
+    def __init__(self, data, exits, **options):
+        from .proxytool import normalize_custom
+        # Local rules may name these exits by hostname or by a private address.
+        super().__init__(data, **{'max_failures': 3, 'cooldown': 30, 'denylist_normalizer': normalize_custom,
+                                  **options})
+        self._logins = {}
+        rows, names, count = {}, {}, Counter()
+        for item in exits:
+            item = item if type(item) is dict else dict(proxy=item)
+            try:
+                bare, user, password = secretstore.split_userinfo(item.get('proxy')) or (None, None, None)
+                endpoint = secretstore.parse_endpoint(bare)
+                mode = secretstore.auth_mode_for(endpoint.scheme, username=user, password=password)
+                countries = geoip.parse_countries(item.get('country') or '')
+            except (secretstore.SecretError, ValueError, TypeError, AttributeError):
+                raise UnblockError('rotation_exit') from None
+            if endpoint.scheme not in SUPPORTED or len(countries) > 1:
+                raise UnblockError('rotation_exit')
+            login = mode, user, password
+            proxy = names.get((endpoint.canonical, login))
+            if proxy is None:
+                count[endpoint.canonical] += 1
+                number = count[endpoint.canonical]
+                proxy = endpoint.canonical if number == 1 else f'{endpoint.canonical}#{number}'
+                names[endpoint.canonical, login] = proxy
+            rows[proxy] = dict(proxy=proxy, protocol=endpoint.scheme, host=endpoint.host, port=endpoint.port,
+                               country=countries[0] if countries else None)
+            if mode != secretstore.MODE_NONE:
+                self._logins[proxy] = login
+        if not rows:
+            raise UnblockError('rotation_exit')
+        self.source_rows = list(rows.values())
+        self.load_denylist()
+
+    def _rule(self, proxy):
+        return self.denylist.match(proxy.partition('#')[0])
+
+    def refresh(self):
+        with self._refresh_lock:
+            self.load_denylist()
+            return self.matching()
+
+    def matching(self, request=None, binding=None):
+        request = request or {}
+        if request.get('max_latency') or request.get('anonymity', 'any') != 'any':
+            return []  # These exits were never measured, so they cannot promise either.
+        protocol, countries = request.get('protocol', 'all'), request.get('countries') or ()
+        with self.lock:
+            return [row['proxy'] for row in self.rows if protocol in ('all', row['protocol'])
+                    and (not countries or row['country'] in countries)]
+
+    def credentials_for(self, row, scheme):
+        login = self._logins.get(row['proxy'])
+        if login is None:
+            return None
+        mode, user, password = login
+        access = secretstore.Access('rotation', '', mode, None, 1, 0.0)
+        with secretstore.ResolvedAccess(access, mode, user, password) as resolved:
+            return secretstore.transport_credentials(access, resolved, scheme=scheme)

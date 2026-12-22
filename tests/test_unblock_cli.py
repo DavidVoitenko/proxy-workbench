@@ -1,0 +1,277 @@
+"""`proxy-workbench unblock`: private input, answers for people and programs, the foreground and its end."""
+from __future__ import annotations
+
+from contextlib import redirect_stderr, redirect_stdout
+import io
+import json
+import os
+from pathlib import Path
+import re
+import signal
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from unittest import mock
+
+from proxy_workbench import __main__ as entry, completion, i18n
+from proxy_workbench.unblock import cli, service, service_actions, service_jobs  # noqa: F401
+from tests import test_unblock_service as base
+
+
+ONE, TWO = base.link('One'), base.link('Two', 444)
+
+
+class Case(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.data = Path(folder.name).resolve()
+        base.Session.alive, base.Session.gate = {'One', 'Two'}, None
+        self.sessions, make = [], service.Service.__init__
+
+        def init(found, *args, **options):
+            make(found, *args, **options)
+            found.tick = .02
+            found.core = lambda: dict(installed=True, version='v1', download_bytes=20_000_000)
+            found.tor_available = lambda: False
+
+            def session(settings):
+                self.sessions.append(base.Session(settings['kill_switch'], found._session_event))
+                return self.sessions[-1]
+            found.session = session
+        for target, name, value in ((service.Service, '__init__', init), (i18n, 'LANG', 'en'), (cli, '_POLL', .02)):
+            patch = mock.patch.object(target, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def run_cli(self, *arguments, stdin='', code=0):
+        out, err, source = io.StringIO(), io.StringIO(), io.StringIO(stdin)
+        source.isatty = lambda: False
+        with redirect_stdout(out), redirect_stderr(err), mock.patch.object(sys, 'stdin', source):
+            try:
+                found = entry.main(['unblock', *arguments, '--data', str(self.data)])
+            except SystemExit as exc:
+                found = exc.code
+        self.assertEqual(found, code, out.getvalue() + err.getvalue())
+        return out.getvalue(), err.getvalue()
+
+    def json(self, *arguments, **options):
+        return json.loads(self.run_cli(*arguments, '--json', **options)[0].splitlines()[-1])
+
+
+class CommandTests(Case):
+    def test_keys_come_from_a_pipe_or_a_file_and_never_from_an_argument(self):
+        out, _ = self.run_cli('add', stdin=f'{ONE}\nnot a key\n')
+        self.assertIn('Keys added: 1', out)
+        self.assertIn('Line 2', out)
+        path = self.data / 'keys.txt'
+        path.write_text(TWO)
+        self.assertEqual(self.json('add', '--file', str(path))['added'], 1)
+        for arguments in (('add', ONE), ('subscribe', 'https://sub.example.org/secret-token'), ('add', '--key', ONE)):
+            out, err = self.run_cli(*arguments, code=2)
+            self.assertNotIn('ss://', out + err)
+            self.assertNotIn('secret-token', out + err)
+
+    def test_list_is_for_people_and_for_programs(self):
+        self.assertIn('unblock add', self.run_cli('list')[0])
+        self.run_cli('add', stdin=ONE)
+        self.assertIn('ss/tcp/none  One', self.run_cli('list')[0])
+        found = self.json('list')
+        self.assertEqual([row['name'] for row in found['nodes']], ['One'])
+        self.assertNotIn(base.PASSWORD, json.dumps(found))
+        self.assertEqual(self.json('remove', found['nodes'][0]['id'])['removed'], 1)
+
+    def test_the_language_follows_the_application(self):
+        with mock.patch.object(i18n, 'LANG', 'ru'):
+            self.assertIn('Нет ключей', self.run_cli('up', code=1)[1])
+            self.assertIn('подключиться', self.run_cli('--help')[0])
+        self.assertIn('No keys yet', self.run_cli('up', code=1)[1])
+
+    def test_a_failure_is_one_json_object_with_the_code(self):
+        self.assertEqual(self.json('up', code=1), dict(ok=False, code='no_nodes'))
+        self.assertEqual(self.json('warp', code=1), dict(ok=False, code='terms_required'))
+        self.assertEqual(self.json('share', '0' * 16, '--client', 'happ', code=1), dict(ok=False, code='unknown_node'))
+
+    def test_a_change_needs_a_yes(self):
+        shown = dict(ok=True, changes=['create the file /etc/x'], warnings=[], fingerprint='SHA256:x', confirm='token')
+        calls = []
+
+        def act(found, payload):
+            calls.append(payload['action'])
+            return shown if payload['action'] == 'server.preview' else dict(ok=False, code='unavailable')
+        fields = ('--host', '192.0.2.1', '--identity', '/key', '--host-key', 'ssh-ed25519 A', '--cover', 'example.org')
+        with mock.patch.object(service.Service, 'act', act):
+            out, err = self.run_cli('server', 'install', *fields, code=1)
+            self.assertEqual(calls, ['server.preview'])
+            self.assertIn('/etc/x', out)
+            self.run_cli('server', 'remove', code=1)
+            self.assertEqual(calls, ['server.preview'])
+            self.run_cli('server', 'install', *fields, '--yes', code=1)
+            self.assertEqual(calls[1:], ['server.preview', 'server.install'])
+
+    def test_the_component_is_not_downloaded_silently(self):
+        self.run_cli('add', stdin=ONE)
+        make = service.Service.__init__
+
+        def init(found, *args, **options):
+            make(found, *args, **options)
+            found.core = lambda: dict(installed=False, version=None, download_bytes=20_000_000)
+        with mock.patch.object(service.Service, '__init__', init), \
+                mock.patch('proxy_workbench.vpn_distribution.install', return_value=dict(ok=False, code='x')) as install:
+            self.assertEqual(self.json('up', code=1)['code'], 'core_missing')
+            install.assert_not_called()
+            self.run_cli('up', '--install', code=1)
+            install.assert_called_once()
+
+    def test_share_writes_a_private_file_and_never_replaces_one(self):
+        self.run_cli('add', stdin=ONE)
+        ident = self.json('list')['nodes'][0]['id']
+        self.assertIn('ss://', self.run_cli('share', ident, '--client', 'hiddify')[0])
+        path = self.data / 'phone.txt'
+        self.assertNotIn('ss://', self.run_cli('share', ident, '--client', 'hiddify', '--output', str(path))[0])
+        self.assertIn('ss://', path.read_text())
+        if os.name == 'posix':
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+        self.assertIn('file_exists', self.run_cli('share', ident, '--client', 'hiddify', '--output', str(path), code=1)[1])
+
+    def test_the_wizard_shows_its_buttons(self):
+        out, _ = self.run_cli('relay', 'status')
+        self.assertIn('relay step check_network', out)
+        self.assertEqual(self.json('relay', 'step', 'review', code=1)['entry']['state'], 'check_network')
+
+    def test_every_action_of_the_command_line_exists(self):
+        source = Path(cli.__file__).read_text('utf-8')
+        used = set(re.findall(r"client\.(?:act|job)\('([a-z_.]+)'", source))
+        self.assertGreater(len(used), 25)
+        self.assertLessEqual(used, service_jobs.ACTIONS.keys())
+
+    def test_a_packaged_application_can_start_the_guard_of_the_dns_settings(self):
+        from proxy_workbench import paths, system_dns_apply
+        with mock.patch.object(paths, 'FROZEN', True):
+            command = system_dns_apply._guard_command()
+        with mock.patch.object(system_dns_apply.dns, 'guard_main', return_value=7) as guard:
+            self.assertEqual(entry.main(command[1:]), 7)
+        guard.assert_called_once()
+
+    def test_completion_knows_the_commands(self):
+        _, table = completion._grammar({})
+        self.assertLessEqual({'add', 'up', 'down', 'server', 'report'}, set(table['after/unblock']))
+        self.assertIn('--system-proxy', table['flags/unblock/up'])
+
+
+class ForegroundTests(Case):
+    def in_background(self, action):
+        thread = threading.Thread(target=action, daemon=True)
+        thread.start()
+        self.addCleanup(thread.join, 10)
+
+    def connected(self):
+        base.until(lambda: self.sessions and self.sessions[-1].phase == 'on')
+
+    def test_up_stays_until_ctrl_c_and_cleans_up(self):
+        self.run_cli('add', stdin=ONE)
+
+        def interrupt():
+            self.connected()
+            time.sleep(.2)
+            signal.raise_signal(signal.SIGINT)
+        self.in_background(interrupt)
+        out, _ = self.run_cli('up', '--mode', 'blocked', '--site', 'example.org', '--kill-switch')
+        self.assertIn('Connected: One 20 ms', out)
+        self.assertIn('127.0.0.1:41234', out)
+        self.assertTrue(out.endswith('Disconnected\n'))
+        session, = self.sessions
+        self.assertEqual((session.phase, session.kill_switch, session.options.domains), ('off', True, ('example.org',)))
+
+    def test_the_computer_is_changed_only_by_an_explicit_flag(self):
+        adapter, make = base.Adapter(), service.Service.__init__
+        adapter.fields = {'HTTPEnable': 0}
+
+        def init(found, *args, **options):
+            make(found, *args, **options)
+            found.manager = base.runtime._Manager(None, self.data / 'proxy', base.system_proxy.MacOS, adapter)
+        self.run_cli('add', stdin=ONE)
+
+        def interrupt():
+            self.connected()
+            time.sleep(.5)
+            signal.raise_signal(signal.SIGINT)
+        with mock.patch.object(service.Service, '__init__', init):
+            self.in_background(interrupt)
+            out, _ = self.run_cli('up')
+            self.assertEqual(adapter.writes, [])
+            self.assertNotIn('proxy settings', out)
+            self.sessions.clear()
+            self.in_background(interrupt)
+            out, _ = self.run_cli('up', '--system-proxy')
+        self.assertEqual(len(adapter.writes), 2)
+        self.assertEqual(adapter.fields, {'HTTPEnable': 0})
+        self.assertIn('were changed to 127.0.0.1:41234', out)
+        self.assertIn('are back', out)
+
+    def test_down_and_status_work_from_another_terminal(self):
+        self.run_cli('add', stdin=ONE)
+        seen = {}
+
+        def other():
+            self.connected()
+            time.sleep(.2)
+            found = service.Service(self.data)
+            seen['phase'] = found.act({'action': 'state'})['session']['phase']
+            seen['stop'] = found.act({'action': 'stop'})['ok']
+            found.close()
+        self.in_background(other)
+        out, _ = self.run_cli('up', '--json')
+        phases = [json.loads(line)['session']['phase'] for line in out.splitlines()]
+        self.assertEqual((phases[-1], 'connected' in phases), ('stopped', True))
+        self.assertEqual(seen, dict(phase='connected', stop=True))
+        self.assertIn('There is no connection', self.run_cli('down')[0])
+
+    def test_up_explains_why_nothing_works(self):
+        base.Session.alive = set()
+        self.run_cli('add', stdin=ONE)
+        out, err = self.run_cli('up', code=1)
+        self.assertIn('No key answered', err)
+        self.assertNotIn('Connected', out)
+
+
+@unittest.skipUnless(base.LIVE and sys.platform != 'win32', 'PROXY_WORKBENCH_TEST_CORE_DATA is not set')
+class LiveTests(base.LiveTests):
+    """The same road with the real core and separate processes."""
+    test_from_a_pasted_key_to_the_second_node = test_no_core_survives_a_killed_owner = None
+
+    def program(self, *arguments):
+        code = ('import json, os, sys\nfrom proxy_workbench.unblock import cli, service\nmake = service.Service.__init__\n'
+                'def init(self, *a, **o):\n    make(self, *a, extra=json.loads(os.environ["EXTRA"]), **o)\n'
+                'service.Service.__init__ = init\nsys.exit(cli.main(sys.argv[1:]))\n')
+        return dict(args=[sys.executable, '-c', code, *arguments, '--data', str(self.data)], text=True,
+                    cwd=base.ROOT.parent.parent, env=dict(os.environ, EXTRA=json.dumps(self.extra),
+                                                         PROXY_WORKBENCH_LANG='en'))
+
+    def test_up_status_and_a_termination_from_the_system(self):
+        node = self.mihomo('First')[1]
+        subprocess.run(**self.program('add'), input=node, check=True, capture_output=True, timeout=60)
+        up = subprocess.Popen(**self.program('up', '--json'), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.addCleanup(up.stderr.close)
+        self.addCleanup(up.stdout.close)
+        self.addCleanup(up.wait)
+        self.addCleanup(up.kill)
+        for line in up.stdout:
+            view = json.loads(line)['session']
+            if view['phase'] == 'connected' and view['port']:
+                break
+        self.assertEqual(self.request(view['port']), b'the target')
+        shown = subprocess.run(**self.program('status'), capture_output=True, check=True, timeout=60).stdout
+        self.assertIn('Connected First', shown)
+        children = self.children(up.pid)
+        up.send_signal(signal.SIGTERM)
+        self.assertEqual(up.wait(30), 0, up.stderr.read())
+        self.assertTrue(children)
+        self.assertFalse(any(self.alive(pid) for pid in children))
+
+
+if __name__ == '__main__':
+    unittest.main()

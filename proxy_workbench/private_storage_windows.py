@@ -35,6 +35,7 @@ def _private(descriptor, sid, *, directory):
 
 
 _ADMINISTRATORS_SID = 'S-1-5-32-544'
+_JOURNAL_CHECKS = 8
 
 
 def _elevated_admin_auxiliary(descriptor, sid, *, directory, auxiliary, staged):
@@ -164,9 +165,9 @@ class _Windows:
                 raise VpnError('unsafe_permissions')
         return info
 
-    def _verify(self, stack, handle, *, directory, private, staged=False, auxiliary=False):
+    def _verify(self, stack, handle, *, directory, private, staged=False):
         stack.callback(self.kernel.CloseHandle, handle)
-        self._inspect(handle, directory=directory, private=private, staged=staged, auxiliary=auxiliary)
+        self._inspect(handle, directory=directory, private=private, staged=staged)
 
     def directory(self, stack, path, *, create, private, staged=False):
         try:
@@ -189,12 +190,32 @@ class _Windows:
             handle = self._open(path, directory=False, private=True)
         self._verify(stack, handle, directory=False, private=True)
         for suffix in ('-journal', '-wal', '-shm'):
+            self._journal(str(path) + suffix)
+
+    def _named(self, handle):
+        # NTFS counts only links that are not deleted. A file that no longer
+        # answers has no proven name either.
+        info = _FileInfo()
+        return bool(self.kernel.GetFileInformationByHandle(handle, c.byref(info)) and info.links)
+
+    def _journal(self, name):
+        # Another connection creates and deletes this file on every commit. A
+        # file deleted after we opened it can no longer be found by SQLite, so
+        # look at the name again. Any file still there must pass every check.
+        for _ in range(_JOURNAL_CHECKS):
             try:
-                journal = self._open(str(path) + suffix, directory=False, private=True, auxiliary=True)
+                handle = self._open(name, directory=False, private=True, auxiliary=True)
             except FileNotFoundError:
-                continue
-            with ExitStack() as check:
-                self._verify(check, journal, directory=False, private=True, auxiliary=True)
+                return
+            with ExitStack() as stack:
+                stack.callback(self.kernel.CloseHandle, handle)
+                try:
+                    self._inspect(handle, directory=False, private=True, auxiliary=True)
+                    return
+                except (VpnError, OSError):
+                    if self._named(handle):
+                        raise
+        raise VpnError('store_unavailable')
 
     def input_file(self, stack, path, size, content, *, consume=None):
         # Pin every component without write or delete sharing. Only the

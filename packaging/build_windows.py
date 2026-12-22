@@ -1,6 +1,7 @@
 """Build the Windows desktop artifacts: a windowed GUI exe, a console CLI exe, an installer, a zip.
 
     python packaging/build_windows.py --dist dist --installer
+    python packaging/build_windows.py --dist dist --installer --portable-kit   # files of a stable release
 
 The GUI executable has no console (``console=False``), so the CLI is a second
 binary: a windowed process has nowhere to print.  The installer is per-user
@@ -38,6 +39,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from proxy_workbench import desktop, vpn_distribution
+import build_portable
 from package_managers import CLI_EXE, GUI_EXE, PE_MACHINE_AMD64, pe_info
 from release_manifest import ProvenanceError, build_manifest, write_manifest
 import windows_signing
@@ -353,6 +355,8 @@ def main(argv=None):
                       help='verify the signed programs and build the unsigned SignPath setup input')
     mode.add_argument('--signpath-release', type=Path, metavar='INPUTS',
                       help='verify both SignPath responses and package the final release')
+    parser.add_argument('--portable-kit', action='store_true',
+                        help='also pack the portable kit ZIP from the launched and signed programs')
     parser.add_argument('--channel', default=None)
     parser.add_argument('--notes-url', default=None)
     parser.add_argument('--pyinstaller', default=None, help='path to the pyinstaller entry point')
@@ -363,9 +367,15 @@ def main(argv=None):
     remote = args.signpath_setup or args.signpath_release
     if remote and (not args.installer or args.no_verify or args.channel or args.pyinstaller):
         parser.error('SignPath requires --installer and standard release verification')
+    if args.portable_kit and (args.no_verify or args.signpath_setup):
+        parser.error('--portable-kit needs the final programs and their launch check')
     dist = Path(args.dist).resolve()
 
     from proxy_workbench.branding import PRODUCT_VERSION
+    kit_name, _ = build_portable.kit_names(PRODUCT_VERSION)
+    if args.portable_kit and any(os.path.lexists(dist / name) for name in (kit_name, kit_name + '.sha256')):
+        print(f'refusing to replace {kit_name}: choose a new output folder', file=sys.stderr)
+        return 3
     signed_build = args.sign or args.sign_local or bool(remote)
     timestamp = not args.sign_local
     sdk = dict(finder=windows_signing.find_sdk, runner=windows_signing.sdk_runner) if signed_build else {}
@@ -438,12 +448,17 @@ def main(argv=None):
             expected = thumbprint if timestamp and args.installer else None
             windows_signing.verify_signed_set(manifest, dist, expected, platform='win32')
         path = write_manifest(dist / f'proxy-workbench-{PRODUCT_VERSION}-windows-x64.manifest.json', manifest)
-    except (BuildError, ProvenanceError, windows_signing.SigningError, zipfile.BadZipFile,
-            OSError, subprocess.SubprocessError) as exc:
+        # The kit reads the finished manifest and is not one of its artifacts:
+        # package managers accept only the fixed list written above.
+        kit = build_portable.build_kit(dist, manifest=path) if args.portable_kit else None
+    except (BuildError, ProvenanceError, windows_signing.SigningError, build_portable.PortableError,
+            zipfile.BadZipFile, OSError, subprocess.SubprocessError) as exc:
         print(f'build failed: {exc}', file=sys.stderr)
         return 2
 
     print(f'manifest: {path}')
+    if kit:
+        print(f'portable kit: {kit.path.name} sha256={kit.sha256}')
     if skipped:
         print(f'installer skipped: {skipped}', file=sys.stderr)
     if launch:

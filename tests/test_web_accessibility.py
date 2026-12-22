@@ -151,8 +151,13 @@ class KeyboardBrowserTests(unittest.TestCase):
 
         context.route('**/*', handle)
         page.goto('http://127.0.0.1:31789/')
-        page.wait_for_selector('#quick-start[open]:not([hidden])')
         press = page.keyboard.press
+        # The first launch asks one question. Its second answer is the proxy part.
+        page.wait_for_selector('#first-run h1:focus')
+        for key in ('Tab', 'Tab', 'Enter'):
+            press(key)
+        self.assertTrue(page.locator('#page-scan h1:focus').count())
+        page.wait_for_selector('#quick-start[open]:not([hidden])')
 
         def tab_to(selector, steps=32, backwards=False):
             for _ in range(steps):
@@ -161,7 +166,7 @@ class KeyboardBrowserTests(unittest.TestCase):
                 press('Shift+Tab' if backwards else 'Tab')
             self.fail('Could not reach ' + selector)
 
-        tab_to('[data-tab="scan"]')
+        tab_to('[data-tab="scan"]', backwards=True)
         press('Enter')
         self.assertTrue(page.locator('#page-scan h1:focus').count())
         tab_to('#lang-toggle', backwards=True)

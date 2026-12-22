@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 
 from tests.test_build_portable import pe, sha
-from tests.test_ci_gate148 import GATE, JOBS, WINDOWS
+from tests.test_ci_gate148 import CI, GATE, JOBS, NIGHTLY, WINDOWS
 
 ROOT = Path(__file__).resolve().parents[1]
 with patch.object(sys, 'path', [str(ROOT / 'packaging'), *sys.path]):
@@ -31,6 +31,31 @@ class GateTests(unittest.TestCase):
                       '        run: python packaging/ci_windows.py dist', WINDOWS)
         self.assertLess(WINDOWS.index('python packaging/verify_release.py'), WINDOWS.index('id: delivery'))
         self.assertIn('LAUNCHES: ${{ needs.windows-artifact.outputs.launches }}', GATE)
+
+    def test_a_running_main_check_never_loses_its_windows_job(self):
+        # windows.yml has a group of its own even when CI calls it. Runs of one
+        # branch must therefore wait for each other in CI as well.
+        cancel = "  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n"
+        self.assertIn('\nconcurrency:\n  group: ci-${{ github.ref }}\n' + cancel, CI)
+        self.assertNotIn('windows.yml', NIGHTLY)
+        slot, = re.findall(r'^concurrency:\n  group: windows-\$\{\{ (.+) \}\}\n' + re.escape(cancel), WINDOWS, re.M)
+
+        def group(event, run, ref='refs/heads/main'):
+            scope = {'github.event_name': event, 'github.run_id': run, 'github.ref': ref}
+            code = re.sub(r'github\.\w+', lambda name: repr(scope[name[0]]), slot)
+            return eval(code.replace('&&', 'and').replace('||', 'or'))
+
+        # GitHub also drops the older of two waiting runs, so a manual run needs its own group.
+        manual = {group('workflow_dispatch', run) for run in ('7', '8')}
+        self.assertEqual(len(manual | {group('push', '9')}), 3)
+        # A newer commit still replaces the build of the same PR.
+        self.assertEqual(*(group('pull_request', run, 'refs/pull/5/merge') for run in ('1', '2')))
+
+    def test_only_a_docs_run_may_finish_without_windows_launches(self):
+        self.assertIn("    needs: classify\n    if: needs.classify.outputs.scope == 'full'\n", JOBS['windows-artifact'])
+        self.assertIn("      - name: Require Windows launches from this run\n"
+                      "        if: needs.classify.outputs.scope == 'full'\n", GATE)
+        self.assertLess(GATE.index('Require every CI result'), GATE.index('Require Windows launches from this run'))
 
     def test_isolated_inno_uses_the_same_files_without_registration_or_shortcuts(self):
         script = ci.ISS_PATH.read_text(encoding='utf-8')

@@ -3,6 +3,12 @@ package org.proxyworkbench.vpn;
 
 import java.io.ByteArrayInputStream;
 import java.io.FileInputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class PoolTest {
     private static final String LINK = "trojan://Example_Key-123@8.8.8.8:443?sni=server.example";
@@ -117,9 +123,47 @@ public class PoolTest {
         System.out.println("Foreground pool checks OK");
     }
 
+    private static final Pattern RUSSIAN = Pattern.compile("[А-Яа-яЁё]");
+
+    /** Every status is composed in Russian. English must cover each part of it. */
+    private static void languages() throws Exception {
+        String waiting = "Ожидание сети. Трафик заблокирован";
+        if (!Lang.status(waiting).equals(waiting) || !Lang.t("да", "yes").equals("да")) throw new AssertionError("Russian changed");
+        Lang.english = true;
+        try {
+            Pool.Checks pass = new Pool.Checks(3, 0);
+            pass.claim(0);
+            pass.claim(0);
+            pass.record(1, Pool.Check.FAILED, 7);
+            Pool pool = new Pool(LINK + "\n" + LINK.replace(":443", ":444"));
+            for (String text : new String[]{pass.row(0), pass.row(1), pass.row(2), pool.new Change(1, Pool.Edit.REMOVE).preview,
+                    pool.new Change(1, Pool.Edit.MOVE_FIRST).preview})
+                if (RUSSIAN.matcher(text).find()) throw new AssertionError("Not translated: " + text);
+            if (!pass.row(1).equals("№2  ·  DNS not confirmed  ·  7 ms")) throw new AssertionError(pass.row(1));
+            int found = 0;
+            for (String name : new String[]{"Recovery", "TunnelService", "OpenNodes"}) {
+                Path source = Paths.get("src", name + ".java");
+                if (!Files.exists(source)) continue;
+                String code = new String(Files.readAllBytes(source), StandardCharsets.UTF_8)
+                    .replaceAll("Lang\\.t\\(\"(?:[^\"\\\\]|\\\\.)*\"", "");
+                Matcher literal = Pattern.compile("\"((?:[^\"\\\\\n]|\\\\.)*)\"").matcher(code);
+                while (literal.find()) {
+                    if (!RUSSIAN.matcher(literal.group(1)).find()) continue;
+                    found++;
+                    if (RUSSIAN.matcher(Lang.status(literal.group(1))).find())
+                        throw new AssertionError(name + " has no English for: " + literal.group(1));
+                }
+            }
+            System.out.println("Languages OK, statuses checked: " + found);
+        } finally {
+            Lang.english = false;
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         edits();
         checks();
+        languages();
         // A failure probes each consented exit once. A local process
         // failure must not move traffic to another endpoint.
         for (int size = 1; size <= 8; size++) {

@@ -20,6 +20,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / 'packaging'))
 sys.path.insert(0, str(ROOT))
+import package_files
 import verify_wheel
 from proxy_workbench import __version__, portable_wheels
 
@@ -30,11 +31,7 @@ def project_wheel(work):
     if project['project']['version'] != __version__ or not re.fullmatch(r'\d+\.\d+\.\d+(?:(?:a|b|rc)\d+)?', __version__):
         raise ValueError('inconsistent version')
     files = [ROOT / name for name in ('pyproject.toml', 'LICENSE', 'README.md')]
-    files.extend((ROOT / 'proxy_workbench').glob('*.py'))
-    setup = project['tool']['setuptools']
-    for package, names in setup['package-data'].items():
-        folder = ROOT / setup['package-dir'].get(package, package.replace('.', '/'))
-        files.extend(folder / name for name in names)
+    files.extend(package_files.files().values())
     source = work / 'source'
     for path in files:
         dest = source / path.relative_to(ROOT)

@@ -1,4 +1,11 @@
-"""One primary macOS service, accessed only on explicit Operations calls."""
+"""One primary macOS service, accessed only on explicit Operations calls.
+
+Reading needs neither the preferences lock nor any right. For writing,
+`Operations(directory)` first runs networksetup, which asks an administrator
+for nothing. If macOS refuses that, the same change goes through SystemConfiguration
+as one commit after the system password window. `Operations()` always writes that
+way, without a window, and succeeds only in a process that may take the lock.
+"""
 from __future__ import annotations
 
 from contextlib import ExitStack, contextmanager
@@ -10,6 +17,7 @@ import time
 from types import SimpleNamespace
 
 from .system_proxy import MacOS, ProxyError, RecoveryReadError, Snapshot, pending_peer
+from .system_proxy_networksetup import NetworkSetup, Refused, Trail, View, active as _active, canonical
 
 
 _OWNED = frozenset(MacOS.target(1))
@@ -19,6 +27,10 @@ _PRESERVE = {'ExceptionsList', 'ExcludeSimpleHostnames', 'FTPPassive'} | {
     prefix + suffix for prefix in ('FTP', 'Gopher', 'RTSP', 'SOCKS') for suffix in ('Enable', 'Proxy', 'Port')
 }
 _GLOBALS = ['State:/Network/Global/IPv4', 'State:/Network/Global/IPv6']
+# The dynamic store follows a commit with a short delay.
+_LAG = (0, 0.05, 0.1, 0.2)
+_RIGHT = b'system.services.systemconfiguration.network'
+_ASK = 0x01 | 0x02 | 0x10  # InteractionAllowed, ExtendRights, PreAuthorize
 
 
 def _require(value):
@@ -41,9 +53,13 @@ def _bindings():
             'CFDictionaryGetCount': (n, p), 'CFDictionaryGetKeysAndValues': (None, p, p, p),
             'CFDictionaryCreateMutableCopy': (p, p, n, p), 'CFDictionaryRemoveValue': (None, p, p),
             'CFDictionarySetValue': (None, p, p, p), 'CFPreferencesAppValueIsForced': (b, p, p),
+            'CFArrayGetCount': (n, p), 'CFArrayGetValueAtIndex': (p, p, n),
         },
         'SystemConfiguration': {
             'SCPreferencesCreate': (p, p, p, p), 'SCPreferencesLock': (b, p, b),
+            'SCPreferencesCreateWithAuthorization': (p, p, p, p, p),
+            'SCNetworkSetCopyCurrent': (p, p), 'SCNetworkSetCopyServices': (p, p),
+            'SCNetworkServiceGetName': (p, p),
             'SCPreferencesUnlock': (b, p), 'SCPreferencesSynchronize': (None, p),
             'SCPreferencesCommitChanges': (b, p), 'SCPreferencesApplyChanges': (b, p),
             'SCPreferencesPathGetValue': (p, p, p), 'SCDynamicStoreCopyMultiple': (p, p, p, p),
@@ -64,13 +80,54 @@ def _bindings():
     return SimpleNamespace(**api)
 
 
+class _Item(ct.Structure):
+    _fields_ = [('name', ct.c_char_p), ('length', ct.c_size_t), ('value', ct.c_void_p), ('flags', ct.c_uint32)]
+
+
+class _Rights(ct.Structure):
+    _fields_ = [('count', ct.c_uint32), ('items', ct.POINTER(_Item))]
+
+
+def _security():
+    library = ct.CDLL('/System/Library/Frameworks/Security.framework/Security')
+    p, u = ct.c_void_p, ct.c_uint32
+    for name, args in (('AuthorizationCreate', (p, p, u, p)), ('AuthorizationCopyRights', (p, p, p, u, p)),
+                       ('AuthorizationFree', (p, u))):
+        function = getattr(library, name)
+        function.restype, function.argtypes = ct.c_int32, args
+    return library
+
+
+@contextmanager
+def _authorization(flags=_ASK):
+    """Show the system password window. Nothing is locked while it is open.
+
+    The right is never shared with other programs, and macOS forgets the
+    password after 30 seconds, so every later change asks again.
+    """
+    api, ref = _security(), ct.c_void_p()
+    _require(api.AuthorizationCreate(None, None, 0, ct.byref(ref)) == 0)
+    try:
+        item = _Item(_RIGHT, 0, None, 0)
+        rights = _Rights(1, ct.pointer(item))
+        if api.AuthorizationCopyRights(ref, ct.byref(rights), None, flags, None) != 0:
+            raise ProxyError('authorization_denied')
+        yield ref
+    finally:
+        api.AuthorizationFree(ref, 0x08)  # DestroyRights
+
+
 class _Native:
     """One short-lived preferences session. Never query the keychain."""
 
-    def __init__(self, api, resources):
+    def __init__(self, api, resources, authorization=None, known=None):
         self.api = api
         self.resources = resources
-        self.prefs = self._own(api.SCPreferencesCreate(None, self._cf('Proxy Workbench'), None))
+        self.known, self.online = known, True
+        name = self._cf('Proxy Workbench')
+        self.prefs = self._own(
+            api.SCPreferencesCreate(None, name, None) if authorization is None
+            else api.SCPreferencesCreateWithAuthorization(None, name, None, authorization))
 
     def _own(self, ref):
         self.resources.callback(self.api.CFRelease, _require(ref))
@@ -104,6 +161,9 @@ class _Native:
         for value in self._items(state).values():
             fields = self._items(value)
             pairs.add((self._scalar(fields.get('PrimaryService')), self._scalar(fields.get('PrimaryInterface'))))
+        self.online = bool(pairs)
+        if not pairs and self.known:
+            return self.known
         if len(pairs) != 1:
             raise ProxyError('ambiguous_service')
         scope, interface = pairs.pop()
@@ -111,6 +171,22 @@ class _Native:
                 or type(interface) is not str or not interface):
             raise ProxyError('ambiguous_service')
         return scope, interface
+
+    def labels(self, scope):
+        """The names of the service, as this process shows it and as it is saved, and of the whole set."""
+        api = self.api
+        shown = self._scalar(api.SCNetworkServiceGetName(
+            self._own(api.SCNetworkServiceCopy(self.prefs, self._cf(scope)))))
+        entry = self._items(api.SCPreferencesPathGetValue(self.prefs, self._cf('/NetworkServices/' + scope)))
+        saved = self._scalar(entry['UserDefinedName']) if 'UserDefinedName' in entry else shown
+        services = self._own(api.SCNetworkSetCopyServices(self._own(api.SCNetworkSetCopyCurrent(self.prefs))))
+        refs = [api.SCNetworkServiceGetName(api.CFArrayGetValueAtIndex(services, index))
+                for index in range(api.CFArrayGetCount(services))]
+        every = tuple(sorted(self._scalar(ref) for ref in refs if ref))
+        # networksetup takes the first match and ignores case.
+        if not shown or '\0' in shown or [name.casefold() for name in every].count(shown.casefold()) != 1:
+            raise ProxyError('ambiguous_service')
+        return (shown, saved), every
 
     def managed(self, scope):
         service = self.api.SCPreferencesPathGetValue(self.prefs, self._cf('/NetworkServices/' + scope))
@@ -135,6 +211,7 @@ class _Native:
         _require(api.SCNetworkServiceGetEnabled(service))
         device = _require(api.SCNetworkServiceGetInterface(service))
         _require(self._scalar(api.SCNetworkInterfaceGetBSDName(device)) == interface)
+        self.interface = interface
         self.protocol = self._own(api.SCNetworkServiceCopyProtocol(service, self._cf('Proxies')))
         _require(api.SCNetworkProtocolGetEnabled(self.protocol))
         self.config = _require(api.SCNetworkProtocolGetConfiguration(self.protocol))
@@ -144,8 +221,9 @@ class _Native:
         proxies = self._items(self._own(self.api.SCDynamicStoreCopyProxies(None)))
         result = [self._project({k: v for k, v in proxies.items() if k != '__SCOPED__'})]
         if '__SCOPED__' in proxies:
+            # Every active network has an entry here, used only by connections bound to it.
             scoped = self._items(proxies['__SCOPED__'])
-            if scoped.keys() != {interface}:
+            if interface not in scoped:
                 raise ProxyError('ambiguous_service')
             result.append(self._project(self._items(scoped[interface])))
         return result
@@ -171,10 +249,14 @@ class _Native:
 
 
 @contextmanager
-def _session():
+def _session(*, write=False, authorization=None, known=None):
+    """`known` is the service to use while the computer has no active network."""
     with ExitStack() as resources:
         api = _bindings()
-        native = _Native(api, resources)
+        native = _Native(api, resources, authorization, known)
+        if not write:
+            yield native
+            return
         _require(api.SCPreferencesLock(native.prefs, False))
         try:
             native.sync()
@@ -183,39 +265,48 @@ def _session():
             _require(api.SCPreferencesUnlock(native.prefs))
 
 
-def _manual(config):
+def _manual(config, *, complete=True):
     if type(config) is not dict or config.keys() - _OWNED - _AUTOMATIC - _PRESERVE:
         raise ProxyError('unsupported_settings')
     for key in _AUTOMATIC:
         if key in config and (type(config[key]) is not int or config[key] != 0):
             raise ProxyError('unsupported_settings')
-    fields = {key: config[key] for key in _OWNED if key in config}
-    MacOS.validate(fields)
+    fields = canonical(config)
+    if complete:
+        MacOS.validate(fields)
     return fields
 
 
-def _active(fields):
-    # The dynamic store can omit disabled keys that must be restored on disk.
-    return {scheme: (fields[scheme + 'Proxy'], fields[scheme + 'Port'])
-            for scheme in ('HTTP', 'HTTPS') if fields.get(scheme + 'Enable')}
-
-
 def _live(session, interface):
-    active = [_active(_manual(item)) for item in session.effective(interface)]
+    # The dynamic store can omit disabled keys that must be restored on disk.
+    active = [_active(_manual(item, complete=False)) for item in session.effective(interface)]
     if not active or any(item != active[0] for item in active):
         raise ProxyError('settings_changed')
     return active[0]
 
 
-def _views(session):
+def _views(session, *, complete=True):
+    """Only an exchange in progress may look at fields that are not a complete setting."""
     scope, interface = session.primary()
     if session.managed(scope) is not False:
         raise ProxyError('unsupported_settings')
-    fields = _manual(session.configured(scope, interface))
-    live = _live(session, interface)
-    if session.primary() != (scope, interface):
+    fields = _manual(session.configured(scope, interface), complete=complete)
+    # Without a network no application has a route. The saved one is used on return.
+    online = session.online
+    live = _live(session, interface) if online else _active(fields)
+    if session.primary() != (scope, interface) or session.online != online:
         raise ProxyError('scope_changed')
     return Snapshot(scope, fields, False, False, False, False), live
+
+
+def _observe(writer, known=None):
+    with _session(known=known) as session:
+        state, live = _views(session, complete=False)
+        return View(state.scope, _name(writer, session, state.scope), state.fields, live)
+
+
+def _name(writer, session, scope):
+    return writer.service(*session.labels(scope), session.interface)
 
 
 def _snapshot(session):
@@ -272,29 +363,82 @@ def _publish(session, before, replacement, live, *, rollback):
         raise ProxyError('write_unverified') from None
 
 
+def _recovery(state, live, before, target):
+    """Match one of the two settings of an interrupted commit, or refuse."""
+    if live == _active(state.fields):
+        return state, False
+    if live != _active(pending_peer(state.fields, before, target)):
+        raise ProxyError('settings_changed')
+    return state, True
+
+
+def _resume(writer, guard, before, target, known):
+    """Describe what a killed session left. A half-written pair still has to be restored."""
+    view = _observe(writer, known)
+    trail = Trail(before, target)
+    if not guard.holds(trail.mark(view.scope)):
+        with _session(known=known) as session:
+            return _recovery(*_views(session), before, target)
+    for delay in _LAG:
+        if delay:
+            time.sleep(delay)
+            view = _observe(writer, known)
+        if not guard.holds(trail.mark(view.scope)):
+            raise ProxyError('scope_changed')
+        if not trail.covers(view):
+            raise ProxyError('settings_changed')
+        if view.live == _active(view.stored):
+            break
+    fields = before if view.stored == before else target
+    pending = fields == before and view.live != _active(before)
+    return Snapshot(view.scope, fields.copy(), False, False, False, False), pending
+
+
 class Operations:
     """Native operations for Switch. Construction performs no I/O."""
 
     watch_required = True
 
+    def __init__(self, directory=None):
+        self.writer = None if directory is None else NetworkSetup(directory)
+        self.denied = False
+        self._known = None
+
     def read(self) -> Snapshot:
         try:
-            with _session() as session:
-                return _snapshot(session)
+            previous = None
+            for delay in _LAG:
+                if delay:
+                    time.sleep(delay)
+                with _session(known=self._known) as session:
+                    state, live = _views(session)
+                    if self.writer is not None:
+                        # Refuse now what could not be put back later.
+                        _name(self.writer, session, state.scope)
+                        Trail(state.fields, state.fields)
+                        # Sleep or lost Wi-Fi must not keep this service from being restored.
+                        self._known = state.scope, session.interface
+                if previous not in (None, state):
+                    break
+                if live == _active(state.fields):
+                    return state
+                previous = state
+            raise ProxyError('settings_changed')
         except Exception:
             raise ProxyError('read_failed') from None
 
     def read_for_restore(self, before, port):
         entered = False
+        target = MacOS.target(port)
         try:
-            with _session() as session:
+            # Both ways in wait for a write that a killed process left behind.
+            if self.writer is None:
+                with _session(write=True) as session:
+                    entered = True
+                    return _recovery(*_views(session), before, target)
+            with self.writer.exclusive() as guard:
                 entered = True
-                state, live = _views(session)
-                if live == _active(state.fields):
-                    return state, False
-                if live != _active(pending_peer(state.fields, before, MacOS.target(port))):
-                    raise ProxyError('settings_changed')
-                return state, True
+                return _resume(self.writer, guard, before, target, self._known)
         except Exception as exc:
             if entered:
                 raise RecoveryReadError(exc) from None
@@ -304,6 +448,7 @@ class Operations:
         return self.compare_exchange(expected, replacement, pending_port=pending_port, rollback=False)
 
     def compare_exchange(self, expected: Snapshot, replacement: dict, *, pending_port=None, rollback=True) -> bool:
+        self.denied = False
         try:
             if (type(expected) is not Snapshot or type(expected.scope) is not str or not expected.scope
                     or any(flag is not False for flag in
@@ -311,21 +456,60 @@ class Operations:
                 raise ProxyError('unsupported_settings')
             if type(expected.fields) is not dict or type(replacement) is not dict:
                 raise ProxyError('unsupported_settings')
-            expected = Snapshot(expected.scope, expected.fields.copy(), False, False, False, False)
-            replacement = replacement.copy()
             MacOS.validate(expected.fields)
             MacOS.validate(replacement)
-            with _session() as session:
-                current, live = _views(session)
-                if current != expected:
-                    return False
-                if pending_port is None:
-                    _require(live == _active(current.fields))
-                    if current.fields == replacement:
-                        return True
-                else:
-                    peer = pending_peer(current.fields, replacement, MacOS.target(pending_port))
-                    _require(live != _active(current.fields) and live == _active(peer))
-                return _publish(session, current, replacement, live, rollback=rollback and pending_port is None)
-        except Exception:
+            expected = Snapshot(expected.scope, canonical(expected.fields), False, False, False, False)
+            replacement = canonical(replacement)
+            if self.writer is None:
+                with _session(write=True) as session:
+                    return self._locked(session, expected, replacement, pending_port, rollback)
+            with self.writer.exclusive() as guard:
+                return self._staged(guard, expected, replacement, pending_port, rollback)
+        except Exception as exc:
+            self.denied = isinstance(exc, ProxyError) and str(exc) == 'authorization_denied'
             raise ProxyError('write_failed') from None
+
+    @staticmethod
+    def _ready(current, live, replacement, pending_port):
+        """True if nothing is left to do. Raise if the route in use is unexpected."""
+        if pending_port is None:
+            _require(live == _active(current))
+            return current == replacement
+        peer = pending_peer(current, replacement, MacOS.target(pending_port))
+        _require(live != _active(current) and live == _active(peer))
+        return False
+
+    def _locked(self, session, expected, replacement, pending_port, rollback):
+        current, live = _views(session)
+        if current != expected:
+            return False
+        if self._ready(current.fields, live, replacement, pending_port):
+            return True
+        return _publish(session, current, replacement, live, rollback=rollback and pending_port is None)
+
+    def _staged(self, guard, expected, replacement, pending_port, rollback):
+        other = expected.fields if pending_port is None else MacOS.target(pending_port)
+        # A new route is never set without a network.
+        known = None if rollback else self._known
+        view, trail = _observe(self.writer, known), Trail(other, replacement)
+        if view.scope != expected.scope:
+            return False
+        # Only a restoration continues an exchange that was cut short.
+        if rollback or not guard.holds(trail.mark(view.scope)) or not trail.covers(view):
+            if view.stored != expected.fields:
+                return False
+            if self._ready(view.stored, view.live, replacement, pending_port):
+                return True
+        try:
+            return self.writer.exchange(guard, lambda: _observe(self.writer, known), view, replacement, trail)
+        except Refused:
+            _observe(self.writer)  # Without a network, fail before the window opens.
+        # No command ran, and one commit changes both protocols. A mark of its own is not needed.
+        with _authorization() as authorization, _session(write=True, authorization=authorization) as session:
+            current, live = _views(session, complete=False)
+            if (current.scope, current.fields, live) != (view.scope, view.stored, view.live):
+                return False
+            if not _publish(session, current, replacement, live, rollback=rollback):
+                return False
+        guard.write(b'')
+        return True

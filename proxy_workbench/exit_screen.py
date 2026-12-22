@@ -78,37 +78,45 @@ async def _body(client, url, *, ip=None):
         return bytes(data)
 
 
-def _current_evidence(history, last_seen):
-    """Reject inconsistent observation times and expiry in either v3 history format."""
+def _stamp(value):
+    stamp = datetime.fromisoformat(value) if isinstance(value, str) else None
+    if stamp is None or stamp.tzinfo is None:
+        raise ValueError
+    return stamp
+
+
+def _listing_ended(history, last_seen):
+    """Whether either v3 history format describes a listing that is over.
+
+    An ended listing cannot support a positive flag. It says nothing against
+    two negative ones, which are the provider's current answer. Raise ValueError
+    if a time cannot be used or the two formats disagree.
+    """
     now = datetime.now(timezone.utc)
-    if last_seen is not None:
-        try:
-            seen = datetime.fromisoformat(last_seen)
-        except (TypeError, ValueError):
-            return False
-        if seen.tzinfo is None or seen > now:
-            return False
+    if last_seen is not None and _stamp(last_seen) > now:
+        raise ValueError
     if history is None:
-        return True
-    if type(history) is not dict:
         return False
+    if type(history) is not dict:
+        raise ValueError
+    answers = set()
     # The console uses delisted/delist_datetime, OpenAPI uses anonymous.delisted/date.
     for entry, field in ((history, 'delist_datetime'), (history.get('anonymous'), 'date')):
         if entry is None:
             continue
-        if type(entry) is not dict or entry.get('delisted', False) is not False:
-            return False
-        deadline = entry.get(field)
-        if deadline is not None:
-            if not isinstance(deadline, str):
-                return False
-            try:
-                stamp = datetime.fromisoformat(deadline)
-            except ValueError:
-                return False
-            if stamp.tzinfo is None or stamp <= now:
-                return False
-    return True
+        if type(entry) is not dict or type(entry.get('delisted', False)) is not bool:
+            raise ValueError
+        delisted, deadline = entry.get('delisted', False), entry.get(field)
+        past = deadline is not None and _stamp(deadline) <= now
+        if delisted and deadline is not None and not past:
+            raise ValueError
+        if delisted or past:
+            answers.add(True)
+        elif 'delisted' in entry or deadline is not None:
+            answers.add(False)
+    if len(answers) > 1:
+        raise ValueError
+    return True in answers
 
 
 def _classify(raw, ip):
@@ -132,15 +140,20 @@ def _classify(raw, ip):
     # can accompany a detection that has already reached its delist date.
     if result.get('detections_modified_by') not in (None, {}, []):
         return 'unknown'
-    if not _current_evidence(row.get('detection_history'), result.get('last_seen')):
+    try:
+        ended = _listing_ended(row.get('detection_history'), result.get('last_seen'))
+    except ValueError:
+        return 'unknown'
+    if proxy is False and compromised is False:
+        # Well-known clean addresses often carry an old listing that is over.
+        return 'cleared' if ended else 'clear'
+    if ended:
         return 'unknown'
     if proxy and compromised:
         return 'flagged'
     if proxy:
         return 'proxy'
-    if compromised:
-        return 'compromised'
-    return 'clear' if proxy is False and compromised is False else 'unknown'
+    return 'compromised' if compromised else 'unknown'
 
 
 async def _lookup(ip):
@@ -352,6 +365,10 @@ class Screen:
                 self._pause(ip)
         blocked = self.snapshot() if not own else None
         paused = not own and ip in blocked
+        # The older listing is a remark beside the same finding: an interface
+        # that ignores it still reports a clean address, never missing data.
+        seen_before = verdict == 'cleared'
+        verdict = 'clear' if seen_before else verdict
         result = dict(ok=True, finding=verdict, family=6 if ':' in ip else 4, paused=paused)
         exit_ip2proxy.annotate(app.data, [(ip, result)])
         if paused and blocked.manual(ip):
@@ -361,6 +378,8 @@ class Screen:
                 result['conflict'] = True
             if paused or result.get('conflict'):
                 result['finding'] = 'unknown'
+            elif seen_before:
+                result['seen_before'] = True
         return result
 
     def check(self, app, payload):

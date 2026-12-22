@@ -32,6 +32,7 @@ package = root / 'proxy_workbench'
 # instead of repeating how the menu bar program is compiled.
 sys.path.insert(0, str(root))
 sys.path.insert(0, str(Path(SPECPATH)))
+import package_files
 import tray_helper
 from build_macos import cryptography_binaries
 from proxy_workbench import local_explanation
@@ -63,18 +64,9 @@ analysis = Analysis(
     [str(root / 'packaging' / 'desktop_launcher.py')],
     pathex=[str(root)],
     binaries=cryptography_binaries(),
-    datas=[(str(root / 'docs' / 'demo.*'), 'proxy_workbench/demo'),
-           (str(root / 'examples' / 'gallery' / '*.json'), 'proxy_workbench/gallery'),
-           (str(root / 'docs' / 'checksums-v3.2.0.txt'), 'proxy_workbench/demo'),
-           (str(root / 'docs' / 'checksums-v3.1.0.txt'), 'proxy_workbench/demo'),
-           (str(root / 'docs' / 'privacy*.md'), 'proxy_workbench/demo'),
-           (str(package / 'ui'), 'proxy_workbench/ui'),
-           (str(package / 'data'), 'proxy_workbench/data'),
-           (str(package / 'sources.json'), 'proxy_workbench'), (str(package / 'source-catalog.json'), 'proxy_workbench'), (str(package / 'openapi.json'), 'proxy_workbench'), (str(package / 'vpn-cores.json'), 'proxy_workbench'),
-           (str(tray), tray_helper.BUNDLE_SUBFOLDER)],
+    datas=[*package_files.frozen_data(), (str(tray), tray_helper.BUNDLE_SUBFOLDER)],
     # Hooks collect keyring backends and tzdata's IANA files and resource packages.
-    hiddenimports=['socksio', 'keyring', 'tzdata', 'proxy_workbench.desktop', 'proxy_workbench.gui', 'proxy_workbench.proxytool',
-                   'proxy_workbench.local_explanation', 'proxy_workbench.__main__'],
+    hiddenimports=package_files.frozen_imports(),
     excludes=['tkinter', 'unittest', 'pydoc'],
 )
 pyz = PYZ(analysis.pure)

@@ -294,7 +294,8 @@ class AndroidCompatibilityTests(unittest.TestCase):
                 apk = f'workbench-vpn-{tag[1:]}-android-arm64.apk'
                 expected_android = {apk, apk + '.sha256'}
                 names = origin.asset_names(tag)
-                self.assertEqual(len(names), 24)
+                # 3.3.4 adds the Windows portable kit and two AppImages.
+                self.assertEqual(len(names), 30 if origin.includes_portable(tag) else 24)
                 self.assertTrue(expected_android <= names)
                 self.assertEqual(origin.asset_names(tag, ('android-arm64',)), expected_android)
         for bad in ('3.3.3', 'v3.3', 'v3.3.3-dev'):

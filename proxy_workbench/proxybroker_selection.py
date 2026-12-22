@@ -22,6 +22,11 @@ from .route_policy import unique_fields
 
 _TYPES = ('HTTP', 'HTTPS', 'SOCKS5', 'SOCKS5H')
 _REPORT_TYPES = frozenset((*_TYPES, 'SOCKS4', 'CONNECT:80', 'CONNECT:25'))
+#: The 0.3.2 protocol names in its display order, with the scheme that reaches each one.
+_LIVE_SCHEMES = {'HTTP': 'http', 'HTTPS': 'http', 'SOCKS4': 'socks4', 'SOCKS5': 'socks5',
+                 'CONNECT:80': 'http', 'CONNECT:25': 'http'}
+#: A list of the user's own to check now, for example a report of `grab --public`. 0.3.2 has no cap.
+_LIVE_ROWS = 100_000
 _HTTP_LEVELS = {'transparent': 'Transparent', 'anonymous': 'Anonymous', 'elite': 'High'}
 _REPORT_HTTP_LABELS = frozenset(f'HTTP: {level}' for level in _HTTP_LEVELS.values())
 _STRICT_TYPES = frozenset(('HTTP', 'HTTPS', 'SOCKS5'))
@@ -62,7 +67,7 @@ def _valid_metadata(country, checked, until, latency):
             and (latency is None or _number(latency)))
 
 
-def _codes(values, *, countries=False):
+def _codes(values, *, countries=False, allowed=_TYPES):
     if values is None:
         return None
     if type(values) is str:
@@ -79,18 +84,18 @@ def _codes(values, *, countries=False):
         if type(value) is not str or not value.isascii():
             raise BrokerError('invalid_filter')
         code = value.upper()
-        if not (_COUNTRY.fullmatch(code) if countries else code in _TYPES):
+        if not (_COUNTRY.fullmatch(code) if countries else code in allowed):
             raise BrokerError('invalid_filter')
         result.add(code)
     return result
 
 
-def _find_types(types, judges):
-    """Split only find's HTTP level pairs. Address hints and serve still use _codes."""
+def _find_types(types, judges, allowed=_TYPES):
+    """Split only HTTP level pairs. Address hints and account schemes still use _codes."""
     if type(types) is dict:
         types = list(types.items())
     if type(types) not in (list, tuple, set, frozenset):
-        return _codes(types), None
+        return _codes(types, allowed=allowed), None
     names, levels = [], None
     for item in types:
         if type(item) in (list, tuple) and len(item) == 2 and item[1] is not None:
@@ -106,10 +111,25 @@ def _find_types(types, judges):
                 raise BrokerError('invalid_filter')
             levels = frozenset(v.title() for v in values)
         names.append(item)
-    requested = _codes(names)
+    requested = _codes(names, allowed=allowed)
     if levels and len(names) != len(requested):
         raise BrokerError('invalid_filter')
     return requested, levels
+
+
+def _serve_levels(types, prefer_connect):
+    """Split a level that must be measured from the schemes of the stored account.
+
+    A CONNECT listener never sends the absolute-form request that a level
+    describes, so prefer_connect keeps the older reading of these pairs.
+    """
+    if type(types) is dict:
+        types = list(types.items())
+    if (prefer_connect is True or type(types) not in (list, tuple, set, frozenset)
+            or not any(type(item) in (list, tuple) and len(item) == 2 and item[1] is not None for item in types)):
+        return types, None
+    requested, levels = _find_types(types, ())
+    return sorted(requested), levels
 
 
 def _post_scheme(post, verify_ssl):
@@ -205,29 +225,37 @@ def _check_defaults(timeout, max_conn, max_tries, judges, verify_ssl, *, persona
         raise BrokerError('unsupported_mode')
 
 
-def _judges(values, source):
-    """Keep the caller's exact URL choices out of Broker objects and diagnostics."""
+def _judge_urls(values, *, smtp=False):
+    """Validate exact judge URLs. Only a live check of CONNECT:25 can use smtp://host."""
     from . import anonymity
 
-    if values is None:
-        return None
-    if source is None:
-        raise BrokerError('unsupported_mode')
     if type(values) is str:
         values = [values]
     if type(values) not in (list, tuple, set, frozenset) or not 1 <= len(values) <= 64:
         raise BrokerError('invalid_arguments')
-    selected = set()
     for url in values:
         try:
-            if (type(url) is not str or not anonymity.validate_judge(dict(judge_url=url))
-                    or any(c.isspace() or not c.isprintable() for c in url)
+            if (type(url) is not str or any(c.isspace() or not c.isprintable() for c in url)
                     or '#' in url or '\\' in url or urlsplit(url).username is not None or contains_credential(url)):
                 raise ValueError
-            selected.add(hashlib.sha256(url.encode()).hexdigest())
+            if smtp and url.lower().startswith('smtp://'):
+                parts = urlsplit(url)
+                if not parts.hostname or parts.port not in (None, 25) or parts.path not in ('', '/') or parts.query:
+                    raise ValueError
+            elif not anonymity.validate_judge(dict(judge_url=url)):
+                raise ValueError
         except (ValueError, RecursionError):
             raise BrokerError('invalid_arguments') from None
-    return frozenset(selected)
+    return tuple(dict.fromkeys(values))
+
+
+def _judges(values, source):
+    """Keep the caller's exact URL choices out of Broker objects and diagnostics."""
+    if values is None:
+        return None
+    if source is None:
+        raise BrokerError('unsupported_mode')
+    return frozenset(hashlib.sha256(url.encode()).hexdigest() for url in _judge_urls(values))
 
 
 def _dnsbl(values, source, *, cli=False):
@@ -399,19 +427,23 @@ def _report_pair(row):
     return row['host'], row['port']
 
 
-def _report_uri(row):
+def _report_uri(row, live=False):
     """Keep the Workbench queue's exact endpoint, never its past measurements."""
     fields = {'host', 'port', 'scheme', 'country', 'avg_resp_time', 'checked_at', 'valid_until'}
     if type(row) is not dict or row.keys() - {'types'} != fields:
         raise BrokerError('invalid_filter')
     host, port, scheme = row['host'], row['port'], row['scheme']
+    stamps = row['checked_at'], row['valid_until']
+    if live and stamps == (None, None) and row['avg_resp_time'] is None:
+        stamps = 1, 2  # An unchecked grab makes no claim about time.
     if (type(host) is not str or len(host) > 4096 or type(port) is not int or not 1 <= port <= 65535
-            or type(scheme) is not str or scheme not in ('http', 'https', 'socks5', 'socks5h')
-            or not _valid_metadata(row['country'], row['checked_at'], row['valid_until'], row['avg_resp_time'])):
+            or type(scheme) is not str
+            or scheme not in ('http', 'https', 'socks5', 'socks5h', *(('socks4',) if live else ()))
+            or not _valid_metadata(row['country'], *stamps, row['avg_resp_time'])):
         raise BrokerError('invalid_filter')
     if 'types' in row:
-        types = row['types']
-        if (type(types) is not dict or not types or not types.keys() <= _STRICT_TYPES
+        types, known = row['types'], _LIVE_SCHEMES.keys() if live else _STRICT_TYPES
+        if (type(types) is not dict or not types or not types.keys() <= known
                 or any(level is not None and (name != 'HTTP' or type(level) is not str
                                               or level not in _HTTP_LEVELS.values()) for name, level in types.items())):
             raise BrokerError('invalid_filter')
@@ -420,10 +452,11 @@ def _report_uri(row):
     return f'{scheme}://{address}:{port}'
 
 
-def _addresses(data, *, required=None, verified=False, launch=False, personal_port=False):
-    """Legacy data only narrows a saved selection. Never treat it as a source."""
+def _addresses(data, *, required=None, verified=False, launch=False, personal_port=False, live=False):
+    """Legacy data only narrows a saved selection. A live search alone checks it as its own list."""
     if data is None:
         return None
+    most = _LIVE_ROWS if live else personal.MAX_ROWS
     if type(data) in _ADDRESS_STREAMS:
         data = _address_stream(data)
     if type(data) is str:
@@ -443,7 +476,7 @@ def _addresses(data, *, required=None, verified=False, launch=False, personal_po
             # A scalar is inline text, never a path or a URL to fetch.
             if data and ':' not in data and not re.search(r'[ \t,;]', data):
                 raise BrokerError('unsupported_mode')
-            data = data.replace('\r\n', '\n').removesuffix('\n').split('\n', personal.MAX_ROWS) if data else []
+            data = data.replace('\r\n', '\n').removesuffix('\n').split('\n', most) if data else []
     if type(data) is dict:
         # A saved page is a filter for just the rows shown. Never follow its cursor.
         items, cursor = data.get('items'), data.get('next_cursor')
@@ -454,13 +487,15 @@ def _addresses(data, *, required=None, verified=False, launch=False, personal_po
         data = items
     if type(data) not in (list, tuple, set, frozenset):
         raise BrokerError('unsupported_mode')
-    if len(data) > personal.MAX_ROWS:
+    if len(data) > most:
         raise BrokerError('invalid_filter')
     if type(data) is list and data and type(data[0]) is dict:
         # Select one schema for the whole report. A legacy pair inside a
         # scheme-specific report could otherwise admit a different endpoint.
-        parse = _report_uri if not personal_port and 'scheme' in data[0] else _report_pair
-        data = [parse(row) for row in data]
+        if not personal_port and 'scheme' in data[0]:
+            data = [_report_uri(row, live) for row in data]
+        else:
+            data = [_report_pair(row) for row in data]
     addresses = set()
     hints_by_address = {}
     for item in data:
@@ -469,10 +504,11 @@ def _addresses(data, *, required=None, verified=False, launch=False, personal_po
             host, port = item[:2]
             if len(item) == 3:
                 hints = item[2]
-                if (type(hints) not in (tuple, list, set, frozenset) or len(hints) > len(_TYPES)
+                allowed = _LIVE_SCHEMES if live else _TYPES
+                if (type(hints) not in (tuple, list, set, frozenset) or len(hints) > len(allowed)
                         or any(type(hint) is not str for hint in hints)):
                     raise BrokerError('invalid_filter')
-                expected = _codes(hints)
+                expected = _codes(hints, allowed=allowed)
                 if verified and not launch and not expected <= _STRICT_TYPES:
                     raise BrokerError('unsupported_mode')
             if type(host) is not str or len(host) > 4096:
@@ -506,6 +542,9 @@ def _addresses(data, *, required=None, verified=False, launch=False, personal_po
                 raise BrokerError('invalid_filter') from None
             item = f'{host}:{port}'
         uri = item if '://' in item else 'http://' + item
+        if live and uri.startswith('socks4://'):
+            # A personal account cannot use SOCKS4. The same address rules apply.
+            uri = item.replace('socks4', 'http', 1)
         try:
             entry = personal.parse_entry(uri)
         except personal.PersonalError:
@@ -519,6 +558,9 @@ def _addresses(data, *, required=None, verified=False, launch=False, personal_po
         elif verified:
             # Preserve each triple separately. Two hints cannot satisfy one strict request.
             hints_by_address.setdefault(item, []).append(expected)
+        elif live:
+            # A 0.3.2 hint names a protocol to test, not the scheme of the endpoint.
+            addresses.update(f'{_LIVE_SCHEMES[name]}://{item}' for name in expected)
         elif required is None:
             addresses.update(f'{scheme.lower()}://{item}' for scheme in expected)
         elif required <= expected:
@@ -532,6 +574,31 @@ def _selected(row, addresses):
 
 def _selected_uri(uri, addresses):
     return addresses is None or uri in addresses or uri.partition('://')[2] in addresses
+
+
+def _live_providers(providers):
+    """Separate the directory URLs of a live search from its local .txt and .list filters."""
+    from . import source_catalog_settings as settings
+
+    if providers is None:
+        return (), None
+    if type(providers) not in (tuple, list) or not 1 <= len(providers) <= 64:
+        raise BrokerError('invalid_arguments')
+    urls, files = [], []
+    for value in providers:
+        if type(value) is not str or '://' not in value:
+            files.append(value)
+            continue
+        # An unnamed format reads every address on the page, as 0.3.2 did.
+        spec = value if len(value.split()) > 1 else 'text ' + value
+        try:
+            settings.source_spec(spec)
+            if contains_credential(value):
+                raise ValueError
+        except ValueError:
+            raise BrokerError('invalid_arguments') from None
+        urls.append(spec)
+    return tuple(dict.fromkeys(urls)), _provider_lists(files, cli=True) if files else None
 
 
 def _provider_lists(providers, *, cli=False, reader=None):

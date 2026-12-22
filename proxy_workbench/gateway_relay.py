@@ -2,12 +2,17 @@
 from __future__ import annotations
 
 import asyncio
+import codecs
 import contextlib
+from datetime import timezone
+from email.utils import parsedate_to_datetime
 import ipaddress
 import logging
+import math
 import re
 import secrets
 import time
+import zlib
 
 from . import route_policy
 from .gateway_pool import HEALTH_GOOD, SUPPORTED
@@ -19,6 +24,11 @@ MAX_HEAD = 64 * 1024
 HOP_HEADERS = {b'proxy-authorization', b'proxy-connection', b'connection', b'keep-alive'}
 SENSITIVE_HEADERS = {b'cookie', b'authorization'}
 BODY_HEADERS = {b'content-length', b'transfer-encoding'}
+#: How much of a page a rotation policy searches for the marks of a refusal, and for how long.
+TEXT_BYTES = 64 * 1024
+TEXT_SECONDS = 5.0
+MAX_HELLO = 64 * 1024
+MAX_RETRY_AFTER = 86400
 
 
 class UpstreamError(Exception):
@@ -37,14 +47,41 @@ class DestinationDenied(UpstreamError):
     """A destination policy rejected this request before an upstream was selected."""
 
 
+class RetryLater(UpstreamError):
+    """The site asked every exit to wait, and the rotation policy respects that."""
+
+    def __init__(self, seconds):
+        super().__init__('RETRY_LATER')
+        self.seconds = seconds
+
+
+class SilentExit(ConnectionError):
+    """A tunnel closed without a single byte of an answer."""
+
+
+class PrefixedReader:
+    """A stream whose first bytes were already read to judge the answer."""
+
+    def __init__(self, reader, data):
+        self.reader = reader
+        self.data = data
+
+    async def read(self, size=-1):
+        if self.data:
+            data, self.data = self.data, b''
+            return data
+        return await self.reader.read(size)
+
+
 class ReplayGuard:
-    """One client request is written to at most one upstream.
+    """One attempt writes a client request to at most one upstream.
 
     A gateway may try several upstreams while nothing of the request has been
     sent.  The moment the first byte of the request goes out, the request
     belongs to that upstream: a non-idempotent request is never repeated on
-    another one.  The guard makes that structural - there is no
-    code path that can write the same request twice.
+    another one.  The guard makes that structural for one relay.  Only an
+    enabled rotation policy starts a second relay for the same client, and only
+    for a body-free GET, HEAD or OPTIONS or for a lone TLS hello.
     """
 
     __slots__ = ('sent_to', 'bytes_written')
@@ -130,6 +167,140 @@ async def response_head(reader, timeout):
     if not data:
         return None, b'', 'closed'
     return http_status(data), data, 'head'
+
+
+# --- what a rotation policy may read ---
+
+def head_fields(head):
+    fields = {}
+    for line in head.split(b'\r\n')[1:]:
+        name, separator, value = line.partition(b':')
+        if separator:
+            fields.setdefault(name.strip().lower().decode('latin-1'), value.strip().decode('latin-1'))
+    return fields
+
+
+def retry_after(value, now=None):
+    """Seconds from a Retry-After value, which is a number or an HTTP date. Zero without one."""
+    if not value:
+        return 0
+    if value.isascii() and value.isdigit():
+        return min(int(value[:9]), MAX_RETRY_AFTER)
+    try:
+        moment = parsedate_to_datetime(value)
+    except (TypeError, ValueError, OverflowError):
+        return 0
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return min(max(0, math.ceil(moment.timestamp() - (time.time() if now is None else now))), MAX_RETRY_AFTER)
+
+
+def _unchunk(data):
+    parts, at = [], 0
+    while (end := data.find(b'\r\n', at)) >= 0:
+        size = re.fullmatch(rb'([0-9a-fA-F]{1,8})(?:;.*)?', data[at:end])
+        count = int(size[1], 16) if size else 0
+        if not count:
+            break
+        parts.append(data[end + 2:end + 2 + count])
+        at = end + 4 + count
+    return b''.join(parts)
+
+
+def _decoded(data, charset):
+    # These three are names, not page encodings. Decoding a page as punycode takes quadratic time.
+    if codecs.lookup(charset).name in ('idna', 'punycode', 'undefined'):
+        raise LookupError
+    return data.decode(charset, 'replace')
+
+
+def page_text(fields, data):
+    """Every plausible reading of the start of a page. Refusal pages often declare no charset."""
+    if 'chunked' in fields.get('transfer-encoding', '').lower():
+        data = _unchunk(data)
+    coding = fields.get('content-encoding', 'identity').lower()
+    if coding in ('gzip', 'x-gzip', 'deflate'):
+        for bits in (47, -15) if coding == 'deflate' else (47,):
+            with contextlib.suppress(zlib.error):
+                data = zlib.decompressobj(bits).decompress(data, 4 * TEXT_BYTES)
+                break
+        else:
+            return ()
+    elif coding not in ('', 'identity'):
+        return ()  # br and zstd have no reader in the standard library
+    declared = re.search(r'charset\s*=\s*"?([A-Za-z0-9._-]{1,40})', fields.get('content-type', ''))
+    readings = []
+    for charset in dict.fromkeys((declared.group(1).lower() if declared else 'utf-8', 'utf-8', 'cp1251')):
+        with contextlib.suppress(LookupError, ValueError):
+            readings.append(_decoded(data, charset).casefold())
+    return readings
+
+
+def readable(fields):
+    kind = fields.get('content-type', 'text/html').partition(';')[0].strip().lower()
+    return kind != 'text/event-stream' and (kind.startswith('text/') or 'json' in kind or 'xml' in kind)
+
+
+async def body_start(reader, fields, timeout):
+    """At most the first 64 KiB. A slow page is delivered as it is after a short wait."""
+    size = fields.get('content-length', '')
+    limit = min(TEXT_BYTES, int(size)) if re.fullmatch('[0-9]{1,18}', size) else TEXT_BYTES
+    chunked = 'chunked' in fields.get('transfer-encoding', '').lower()
+    data = b''
+    # An interrupted body repeats its error on the next read, in the relay.
+    with contextlib.suppress(OSError):
+        async with asyncio.timeout(min(timeout, TEXT_SECONDS)):
+            while len(data) < limit and not (chunked and data.endswith(b'0\r\n\r\n')):
+                part = await reader.read(limit - len(data))
+                if not part:
+                    break
+                data += part
+    return data
+
+
+def _early_data(message):
+    """Whether a ClientHello announces 0-RTT data. A malformed one counts as yes."""
+    try:
+        at = 4 + 2 + 32
+        at += 1 + message[at]
+        at += 2 + int.from_bytes(message[at:at + 2], 'big')
+        at += 1 + message[at]
+        end = at + 2 + int.from_bytes(message[at:at + 2], 'big')
+        at += 2
+        if end != len(message):
+            return at < len(message)
+        while at < end:
+            if message[at:at + 2] == b'\x00\x2a':
+                return True
+            at += 4 + int.from_bytes(message[at + 2:at + 4], 'big')
+        return at != end
+    except IndexError:
+        return True
+
+
+def lone_hello(data):
+    """True for exactly one complete TLS ClientHello, None while it is incomplete, else False.
+
+    Such a flight carries no request, so another exit may repeat it.
+    """
+    message, at = b'', 0
+    while True:
+        if len(data) > MAX_HELLO or data[at:at + 1] not in (b'', b'\x16') or data[at + 1:at + 2] not in (b'', b'\x03'):
+            return False
+        size = int.from_bytes(data[at + 3:at + 5], 'big')
+        if len(data) - at < 5 or len(data) - at - 5 < size:
+            return None
+        if not size:
+            return False
+        message += data[at + 5:at + 5 + size]
+        at += 5 + size
+        if message[0] != 1:
+            return False
+        need = 4 + int.from_bytes(message[1:4], 'big')
+        if need > MAX_HELLO:
+            return False
+        if len(message) >= max(4, need):
+            return at == len(data) and len(message) == need and not _early_data(message)
 
 
 def _abort_writer(writer):
@@ -307,6 +478,55 @@ class GatewayRelayMixin:
     def _relay_health(self, exchange, proxy, kind, status):
         self.pool.outcome(proxy, kind)
 
+    def _shared(self, lease):
+        """Whether an exit belongs to this listener's own pool and may be shown."""
+        return lease.attempt is None or lease.pool is self.pool
+
+    async def _replace_exit(self, lease, cause, client_reader, client_writer):
+        """Secure another exit for the same client request. False keeps the answer that came."""
+        attempt, loop = lease.attempt, asyncio.get_running_loop()
+        rotation = attempt.rotation
+        if attempt.method is None and (not (attempt.sent or attempt.unused) or client_reader.at_eof()
+                                       or not rotation.policy.on_connect_error):
+            return False  # The client left, or it never spoke to an exit that was ready.
+        if client_writer.is_closing() or client_reader.exception() is not None:
+            return False
+        rotation.refused(attempt, lease.proxy, cause)
+        left = attempt.deadline - loop.time()
+        if self.shutting_down or left <= 0 or not attempt.can_switch():
+            return False
+        attempt.tried.add(lease.proxy)
+        attempt.advance()
+        try:
+            async with asyncio.timeout(left):
+                replacement, stream = await self._connect_rotating(
+                    attempt.host, attempt.port, attempt=attempt, **attempt.options)
+        except (OSError, UpstreamError, ValueError, TrafficLimit):
+            return False
+        exchange = lease.exchange
+        with exchange.stats._lock:
+            # The client's request goes on, but the exit it leaves has one error more.
+            if exchange.row is not None:
+                exchange.row['errors'] += 1
+            exchange.stats._count_quality('failed_attempts')
+        exchange.select(replacement.proxy if self._shared(replacement) else None)
+        replacement.exchange = exchange
+        rotation.switched(cause)
+        attempt.replacement = replacement, stream
+        return True
+
+    async def _relay_plan(self, reader, writer, plan):
+        attempt = getattr(plan[0], 'attempt', None)
+        if attempt is None:
+            return await self.relay(reader, writer, *plan)
+        destination = plan[5]
+        try:
+            while plan is not None:
+                await self.relay(reader, writer, *plan)
+                plan = attempt.next_plan(destination)
+        finally:
+            attempt.abandon()
+
     async def relay(self, client_reader, client_writer, lease, upstream, first=b'', kind='tunnel', body_size=0,
                     destination=None, cache_capture=None, cache_stamp=None):
         """Carry one client exchange over one upstream, and report what it proved.
@@ -318,6 +538,7 @@ class GatewayRelayMixin:
         upstream_reader, upstream_writer = upstream
         proxy = lease.proxy
         exchange = lease.exchange or self._traffic.begin(kind, proxy)
+        attempt = lease.attempt
         budget = None
         outcome = 'error'
         state = {'scored': False, 'eof': False}
@@ -337,15 +558,28 @@ class GatewayRelayMixin:
                 return
             state['scored'] = True
             outcome = 'ok' if kind in HEALTH_GOOD else 'error'
-            self._relay_health(exchange, proxy, kind, status)
+            if self._shared(lease):
+                self._relay_health(exchange, proxy, kind, status)
+            else:
+                lease.pool.outcome(proxy, kind)
 
         def saw_bytes(total):
             if not received:
                 received.append(total)
+                if attempt is not None:
+                    attempt.seal()
                 score('tunnel_bytes')
 
         def sent_bytes(total):
             state['sent'] = True
+
+        async def download_from(reader):
+            if attempt is not None and not first:
+                reader = await attempt.opening(reader, client_reader, proxy, self.response_timeout, self.idle_timeout)
+            await pipe(reader, downstream, self.idle_timeout,
+                       on_bytes=saw_bytes, state=state,
+                       half_close_if=lambda: not first and not upload.done(),
+                       on_chunk=(cache_capture.feed if cache_capture is not None else None))
 
         try:
             if self.traffic_budget is not None:
@@ -356,7 +590,8 @@ class GatewayRelayMixin:
             downstream = CountedWriter(client_writer, exchange, 'bytes_down', budget)
             if task is not None and destination is not None:
                 connection_id = secrets.token_hex(16)
-                fields = dict(destination, exit=None if self._traffic.private else _relay_exit(proxy))
+                hidden = self._traffic.private or not self._shared(lease)
+                fields = dict(destination, exit=None if hidden else _relay_exit(proxy))
                 self._live[connection_id] = (task, time.monotonic(), fields, exchange)
             if first:
                 guard = ReplayGuard()
@@ -378,6 +613,8 @@ class GatewayRelayMixin:
                     if cache_capture is not None:
                         cache_capture.abort()
                         cache_capture = None
+                    if attempt is not None:
+                        attempt.seal()
                     downstream.write(head)
                     await _drain_relay(client_writer, self.idle_timeout)
                     # Only the final response supplies the health verdict.
@@ -416,6 +653,12 @@ class GatewayRelayMixin:
                     self.pool.stats['upstream_5xx'] += 1
                 else:
                     score('response', status)
+                if attempt is not None:
+                    # Nothing of the final answer has reached the client yet.
+                    cause, body = await attempt.inspect(status, head, reason, upstream_reader, self.response_timeout)
+                    if cause and await self._replace_exit(lease, cause, client_reader, client_writer):
+                        return
+                    upstream_reader = PrefixedReader(upstream_reader, body)
                 if head and status is not None:
                     if self._broker_quality is not None and not self._broker_quality.accepts(status):
                         # A single final reply. Do not send the refused head or body,
@@ -448,18 +691,20 @@ class GatewayRelayMixin:
                     # late upstream reply or keep uploading after that error.
                     return
             if not transfers:
+                if attempt is not None and attempt.flight:
+                    # The previous exit took this TLS hello and never answered it.
+                    state['sent'] = True
+                    upstream_writer.write(attempt.flight)
+                    await _drain_relay(upstream_writer, self.idle_timeout)
                 transfers.append(asyncio.create_task(
                     pipe(client_reader, upstream_writer, self.idle_timeout,
-                         on_bytes=sent_bytes, state=state)))
+                         on_bytes=sent_bytes, state=state,
+                         on_chunk=attempt.uploaded if attempt is not None else None)))
             # Only a tunnel with an ongoing upload needs a client half-close.
             # For the final EOF let handle() close the client after the relay
             # has released its slot and finished accounting.
             upload = transfers[0]
-            download = asyncio.create_task(
-                pipe(upstream_reader, downstream, self.idle_timeout,
-                     on_bytes=saw_bytes, state=state,
-                     half_close_if=lambda: not first and not upload.done(),
-                     on_chunk=(cache_capture.feed if cache_capture is not None else None)))
+            download = asyncio.create_task(download_from(upstream_reader))
             transfers.append(download)
             # Forward requests ask the upstream to close after its response.
             # Its EOF therefore ends the exchange even if an upload is still
@@ -496,8 +741,19 @@ class GatewayRelayMixin:
             # the two are counted apart and visible in the snapshot.
             self.pool.stats['capped'] += 1
             outcome = 'stopped'
-        except OSError:
+        except OSError as exc:
             outcome = 'error'
+            if attempt is not None and not first and not received:
+                # Stop reading the client before its hello may go elsewhere.
+                with contextlib.suppress(OSError, RuntimeError):
+                    upstream_writer.close()
+                for transfer in transfers:
+                    transfer.cancel()
+                await asyncio.gather(*transfers, return_exceptions=True)
+                if isinstance(exc, SilentExit) and attempt.sent:
+                    score('closed_empty')
+                if await self._replace_exit(lease, 'tls_error', client_reader, client_writer):
+                    return
             self.pool.stats['closed_idle'] += 1
         finally:
             if cache_capture is not None:
@@ -518,14 +774,17 @@ class GatewayRelayMixin:
             # way it leaves with the slot.
             lease.credentials = None
             lease.release()
-            self.closed_sessions += 1
+            replaced = attempt is not None and attempt.replacement is not None
+            self.closed_sessions += not replaced
             # Release synchronously before another cancellation can interrupt
             # waiting for the child tasks to finish unwinding.
             try:
                 await asyncio.gather(*transfers, return_exceptions=True)
             finally:
                 # Use the validated client target, never the selected exit or a Host header.
-                if destination and destination['host'] is not None:
+                if replaced:
+                    pass  # The same client exchange goes on over the next exit.
+                elif destination and destination['host'] is not None:
                     exchange.finish(outcome, protocol=destination['transport'],
                                     target_kind=classify_target_host(destination['host']))
                 else:

@@ -1,10 +1,10 @@
 """A real direct HTTPS body check on loopback and subsequent offline CLI review."""
+import asyncio
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import ssl
 import tempfile
 import threading
-import time
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -28,8 +28,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.server.gets.append((self.headers['host'], self.path))
         self.wfile.write(self.server.response)
-        if self.server.delay:
-            time.sleep(self.server.delay)
+        self.server.hold.wait(10)
 
 
 class DirectBody(unittest.TestCase):
@@ -59,7 +58,8 @@ class DirectBody(unittest.TestCase):
         context.load_cert_chain(cert)
         self.server = self.enterContext(ThreadingHTTPServer(('127.0.0.1', 0), Handler))
         self.server.socket = context.wrap_socket(self.server.socket, server_side=True)
-        self.server.gets, self.server.delay = [], 0
+        self.server.gets, self.server.hold = [], threading.Event()
+        self.server.hold.set()
         self.server.response = b'HTTP/1.1 200 OK\r\nContent-Length: 512\r\n\r\n' + b'PRIVATE!' * 64
         worker = threading.Thread(target=self.server.serve_forever, args=(.02,), daemon=True)
         worker.start()
@@ -169,11 +169,30 @@ class DirectBody(unittest.TestCase):
 
     def test_deadline_keeps_counter_but_cannot_confirm_an_interruption(self):
         self.job()
-        self.server.delay = 1
+        self.server.hold.clear()  # the body never ends by itself
+        self.addCleanup(self.server.hold.set)
         self.server.response = b'HTTP/1.1 200 OK\r\nContent-Length: 400\r\n\r\nabc'
-        limits = diagnostics.ControlLimits
-        with patch.object(diagnostics, 'ControlLimits', lambda **kw: limits(per_check_timeout_s=.4, **kw)):
+        limits, timeout, read = diagnostics.ControlLimits, asyncio.timeout, httpx.Response.aiter_raw
+        deadlines = []
+
+        def limited(delay):
+            deadlines.append((delay, timeout(delay)))
+            return deadlines[-1][1]
+
+        async def expire_after_first_bytes(response, *args):
+            # A real short deadline can also pass during the TLS handshake of a
+            # busy machine. Move the same deadline once the bytes are counted.
+            async for chunk in read(response, *args):
+                yield chunk
+                (delay, deadline), = deadlines
+                self.assertTrue(0 < delay <= 4, delay)
+                deadline.reschedule(asyncio.get_running_loop().time())
+
+        with (patch.object(diagnostics, 'ControlLimits', lambda **kw: limits(per_check_timeout_s=4, **kw)),
+              patch.object(asyncio, 'timeout', limited),
+              patch.object(httpx.Response, 'aiter_raw', expire_after_first_bytes)):
             self.assertEqual(self.cli(*self.args)['direct_body'], dict(state='unknown', bytes=3, limit_bytes=512))
+        self.assertTrue(deadlines[0][1].expired())
         self.assertEqual(self.review()['reason'], 'direct_unconfirmed')
 
     def test_untrusted_certificate_never_reaches_get(self):

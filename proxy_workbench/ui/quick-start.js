@@ -20,7 +20,7 @@
     ja: ['クイックスタート', '詳細モード', 'プロキシの用途', 'ウェブデータ収集', '自分のサイト', '有効なすべての取得元', '検出数', '国や取得元を追加するか、現在の結果を使ってください。', '詳細設定', '詳細モードに切り替えますか？', 'すべての国', '許可された URL のみ確認してください。保存済みの設定は変わりません。', 'サービスを利用できません。URL を確認して、しばらくしてからもう一度お試しください。', '未保存の変更を置き換えますか？']
   };
   const modeKey = 'proxy-workbench-advanced-v1';
-  const basic = new Set(['scan', 'results', 'sources', 'gateway']);
+  const basic = new Set(['scan', 'results', 'sources', 'gateway', 'unblock']);
   const mode = $('workspace-mode'), goal = $('quick-goal'), form = $('quick-form');
   const status = $('quick-status'), address = $('quick-url'), count = $('quick-count');
   const country = $('quick-countries'), output = $('quick-output'), list = $('quick-list');

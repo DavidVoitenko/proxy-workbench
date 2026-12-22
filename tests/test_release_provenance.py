@@ -4,7 +4,8 @@ import re
 import unittest
 
 
-RELEASE = (Path(__file__).resolve().parents[1] / '.github/workflows/release.yml').read_text(encoding='utf8')
+WORKFLOWS = Path(__file__).resolve().parents[1] / '.github/workflows'
+RELEASE = (WORKFLOWS / 'release.yml').read_text(encoding='utf8')
 
 
 class ProvenanceTests(unittest.TestCase):
@@ -22,7 +23,7 @@ class ProvenanceTests(unittest.TestCase):
                 self.assertTrue(any('sha256' in s or 'SHA256SUMS' in s for s in subjects))
         # No source upload or tag creation until all disjoint workers passed.
         tests = jobs['release-tests']
-        self.assertIn('    needs: release-tests\n', jobs['source-archive'])
+        self.assertIn('    needs: [release-tests, full-tests]\n', jobs['source-archive'])
         self.assertNotIn('    if:', jobs['source-archive'].split('    steps:', 1)[0])
         self.assertIn('shard: [0, 1, 2, 3, 4, 5]', tests)
         self.assertIn('run: python packaging/run_tests.py --shard-index ${{ matrix.shard }} '
@@ -31,6 +32,13 @@ class ProvenanceTests(unittest.TestCase):
         self.assertIn('persist-credentials: false', tests)
         self.assertNotIn('continue-on-error', tests)
         self.assertNotIn('secrets.', tests)
+        # The complete macOS run is nightly.yml itself, so the two cannot differ.
+        self.assertRegex(jobs['full-tests'], r'^ +name: .+\n +uses: \./\.github/workflows/nightly\.yml\n'
+                                             r' +permissions:\n +contents: read\n$')
+        nightly = (WORKFLOWS / 'nightly.yml').read_text(encoding='utf-8')
+        self.assertIn('\n  workflow_call:\n', nightly)
+        self.assertEqual(set(re.findall(r'os: macos-latest, python-version: "([\d.]+)"', nightly)),
+                         {'3.11', '3.12', '3.14'})
 
     def test_unsigned_release_still_requires_all_packages_and_attested_checksums(self):
         join = RELEASE.split('\n  python-package-and-desktop-release:\n', 1)[1].split('\n  release-checksums:', 1)[0]

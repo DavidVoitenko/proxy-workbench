@@ -10,10 +10,17 @@ proxy_workbench/**
 !proxy_workbench/openapi.json
 !proxy_workbench/source-catalog.json
 !proxy_workbench/sources.json
+!proxy_workbench/vpn-cores.json
 !proxy_workbench/data/
 proxy_workbench/data/**
 !proxy_workbench/data/service_sets.json
+!proxy_workbench/data/dns-regions.json
 !proxy_workbench/data/exit-regions.json
+!proxy_workbench/unblock/
+proxy_workbench/unblock/**
+!proxy_workbench/unblock/*.py
+!proxy_workbench/unblock/public_sources.json
+!proxy_workbench/unblock/whitelist_data.json
 !examples/
 examples/**
 !examples/gallery/
