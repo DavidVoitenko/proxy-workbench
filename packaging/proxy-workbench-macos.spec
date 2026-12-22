@@ -99,6 +99,7 @@ coll = COLLECT(
 app = BUNDLE(
     coll,
     name='Proxy Workbench.app',
+    icon=str(Path(SPECPATH) / 'icon' / 'workbench.icns'),
     bundle_identifier='org.proxyworkbench.app',
     version=version,
     info_plist={

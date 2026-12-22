@@ -208,6 +208,33 @@ extension NSCondition {
 
 // MARK: - Menu bar item
 
+/// The sign of the app in one colour: a power symbol in a ring. The menu bar tints a template
+/// image for its light and dark looks. The lines are those of packaging/icon/workbench-mono.svg,
+/// in units of 24 with y pointing down.
+func signOfTheApp() -> NSImage {
+    let image = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { bounds in
+        let ring = NSBezierPath(ovalIn: NSRect(x: 0.8, y: 0.8, width: 22.4, height: 22.4))
+        ring.lineWidth = 1.6
+        let power = NSBezierPath()
+        power.appendArc(withCenter: NSPoint(x: 12, y: 12.59), radius: 5.3, startAngle: -42.6, endAngle: 222.6,
+                        clockwise: false)
+        power.move(to: NSPoint(x: 12, y: 5.8))
+        power.line(to: NSPoint(x: 12, y: 11.4))
+        power.lineWidth = 2.6
+        power.lineCapStyle = .round
+        let scale = NSAffineTransform()
+        scale.scale(by: bounds.width / 24)
+        scale.concat()
+        NSColor.black.setStroke()
+        ring.stroke()
+        power.stroke()
+        return true
+    }
+    image.isTemplate = true
+    image.accessibilityDescription = "Proxy Workbench"
+    return image
+}
+
 @objc final class Tray: NSObject, NSApplicationDelegate, CWEventDelegate {
     private let channel: Channel
     private let statusItem: NSStatusItem
@@ -230,10 +257,8 @@ extension NSCondition {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
-        if let image = NSImage(systemSymbolName: "network", accessibilityDescription: "Proxy Workbench") {
-            image.isTemplate = true
-            statusItem.button?.image = image
-        }
+        statusItem.button?.image = signOfTheApp()
+        statusItem.button?.imagePosition = .imageLeading
         statusItem.button?.title = "PW"
         let menu = NSMenu()
         menu.autoenablesItems = false

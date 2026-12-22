@@ -31,6 +31,9 @@ languages:
   - code: zh-CN
     name: 简体中文
 
+# Made by packaging/icon/build.py.
+icon: docs/assets/icon.png
+
 screenshot:
   default: docs/assets/screenshots/results-dark.png
   ru: docs/assets/screenshots/ru/results-dark.png

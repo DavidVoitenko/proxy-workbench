@@ -12,6 +12,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
+import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -1178,6 +1179,21 @@ class BrowserExtensionPackagingTests(unittest.TestCase):
             with self.assertRaises(builder.ExtensionBuildError) as ctx:
                 builder.verify_sources(src_img)
             self.assertEqual(ctx.exception.code, 'image_file_refused')
+
+            # The four pictures of the application icon are the only ones, and nothing travels inside them
+            icon = (src_img / 'shared' / 'icon-16.png')
+            (src_img / 'shared' / 'icon.png').unlink()
+            plain = icon.read_bytes()
+            self.assertEqual(set(builder.verify_sources(src_img)['chrome']) & set(builder.ICONS.values()),
+                             set(builder.ICONS.values()))
+            note = b'tEXtComment\0hello'
+            chunk = (len(note) - 4).to_bytes(4, 'big') + note + zlib.crc32(note).to_bytes(4, 'big')
+            for bad in (plain + b'more', plain[:-12] + chunk + plain[-12:], b'<svg/>', b'',
+                        (src_img / 'shared' / 'icon-32.png').read_bytes()):
+                icon.write_bytes(bad)
+                with self.subTest(icon=bad[:8]), self.assertRaises(builder.ExtensionBuildError) as ctx:
+                    builder.verify_sources(src_img)
+                self.assertEqual(ctx.exception.code, 'invalid_icon')
 
             # Forbidden external URL or fetch in JS
             src_js = _copy_sources(root / 'js')

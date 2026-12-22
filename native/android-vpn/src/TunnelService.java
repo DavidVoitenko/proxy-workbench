@@ -137,7 +137,7 @@ public final class TunnelService extends VpnService {
     }
 
     /** The white sign of the app. The build has no generated class with numbers of resources. */
-    private static int icon(Context context) { return context.getResources().getIdentifier("ic_layers", "drawable", context.getPackageName()); }
+    private static int icon(Context context) { return context.getResources().getIdentifier("ic_sign", "drawable", context.getPackageName()); }
 
     private static PendingIntent screen(Context context) {
         return PendingIntent.getActivity(context, 0, new Intent(context, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);

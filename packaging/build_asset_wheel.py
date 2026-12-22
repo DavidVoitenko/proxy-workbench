@@ -33,7 +33,8 @@ DESKTOP_FILES = {
         'desktop_launcher.py', 'cli_launcher.py', 'build_portable.py', 'portable_windows_upgrade.py',
         'windows_kit_format.py', 'launcher.py', 'release_manifest.py', 'verify_delivery.py', 'verify_release.py', 'windows_signing.py',
         'signpath_windows.py', 'package_managers.py', 'windows-installer.iss', 'proxy-workbench.spec',
-        'proxy-workbench-macos.spec', 'proxy-workbench-windows-gui.spec', 'proxy-workbench-windows-cli.spec')),
+        'proxy-workbench-macos.spec', 'proxy-workbench-windows-gui.spec', 'proxy-workbench-windows-cli.spec',
+        'icon/workbench.ico', 'icon/workbench.icns', 'icon/wizard-small.bmp')),
 }
 
 

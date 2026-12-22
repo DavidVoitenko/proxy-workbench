@@ -394,7 +394,7 @@ class OptionTests(TrayTestCase):
         with self.assertRaises(pt.TrayUnavailable):
             pt.resolve_icon(self.root / 'missing.png')
         with mock.patch.object(desktop, 'resource_root', return_value=self.root / 'bundle'), \
-                mock.patch.object(pt, 'CHECKOUT_ICON', self.root / 'no-checkout.png'):
+                mock.patch.object(pt, 'PACKAGE_ICON', self.root / 'no-package.png'):
             with self.assertRaises(pt.TrayUnavailable) as caught:
                 pt.resolve_icon()
             self.assertIn(pt.ICON_FLAG, str(caught.exception))
@@ -402,8 +402,10 @@ class OptionTests(TrayTestCase):
             packaged.parent.mkdir(parents=True)
             packaged.write_bytes(b'x')
             self.assertEqual(pt.resolve_icon(), packaged)
-        # A source checkout has an image already; it is used as-is, nothing is drawn.
-        self.assertTrue(pt.CHECKOUT_ICON.is_file())
+        # Every build has the sign of the app beside its modules, a frozen one too.
+        with mock.patch.object(desktop, 'resource_root', return_value=self.root / 'empty'):
+            self.assertEqual(pt.resolve_icon(), pt.PACKAGE_ICON)
+        self.assertTrue(pt.PACKAGE_ICON.is_file())
 
     def test_title_respects_windows_tooltip_limit(self):
         self.assertEqual(pt.tray_title(dict(headline='h', badge='—')), 'Proxy Workbench — h')
