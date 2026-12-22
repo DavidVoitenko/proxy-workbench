@@ -9,6 +9,10 @@ The format follows Keep a Changelog and semantic versioning.
 - Commands `antidetect`, `ipv6-prefix` and `appsec-tools`, with their sections in the app. Команды `antidetect`, `ipv6-prefix` и `appsec-tools` и их разделы в приложении.
 - The phone check page also opens on a spare port when the main one is blocked. Страница проверки телефона открывается и на запасном порту, если основной недоступен.
 
+- The interface opens on the same local port at the next start when it is free, so the browser keeps the language, the theme and the start page. Интерфейс при следующем запуске открывается на том же порту, если он свободен, и браузер помнит язык, тему и стартовую страницу.
+- The rotating gateway tries its own port again for two seconds after a network change instead of staying off. После смены сети ротирующий шлюз две секунды повторяет попытку занять свой порт, а не остаётся выключенным.
+- An export with a protocol filter is no longer shown as empty, and a finished check shows its real total. Экспорт с фильтром по протоколу больше не показан как пустой, а завершённая проверка показывает настоящее число адресов.
+
 - The Docker gateway applies sensitive-destination restrictions to its public pool without changing authentication or redacted statistics. Шлюз Docker ограничивает доступ к чувствительным сервисам через публичные прокси, сохраняя прежнюю авторизацию и скрытие адресов.
 - Merged "Keep private access current" links into a single row on docs/README.md.
 - Merged "Verify local data" links into a single row on docs/README.md.

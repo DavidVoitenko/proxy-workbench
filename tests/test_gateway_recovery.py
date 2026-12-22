@@ -145,7 +145,18 @@ class RecoveryTests(unittest.TestCase):
         self.app.gateway_woke()
         self.assertEqual(self.opened[-1], (LOCAL,FREE))
 
+    def test_port_that_is_released_late_is_taken_again_without_the_owner(self):
+        self.app.start_gateway()
+        self.occupied.add(PORT)
+        release = threading.Timer(.4, self.occupied.clear)
+        release.start()
+        self.addCleanup(release.join)
+        self.app.gateway_network_changed()
+        self.assertEqual(self.app.gateway.port, PORT)
+        self.assertEqual(self.app._gateway_recovery['code'], 'network')
+
     def test_interrupted_rebind_stays_off_until_same_port_retry(self):
+        self.enterContext(patch.object(gateway_recovery, 'REBIND_SECONDS', .1))
         self.app.start_gateway()
         self.occupied.add(PORT)
         self.app.gateway_network_changed()

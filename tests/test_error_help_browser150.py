@@ -174,6 +174,24 @@ class ErrorHelpBrowser(unittest.TestCase):
         self.assertEqual(calls, ['POST', 'POST'])
 
     @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
+    def test_a_mistyped_key_is_explained_on_its_page_and_not_here(self):
+        from playwright.sync_api import expect
+
+        self.open_desk('chrome')
+        state = dict(ok=True, core=dict(installed=True), session=dict(running=False, phase='stopped'), nodes=[],
+                     subscriptions=[], tools={}, jobs=[], events=[], options={})
+        self.page.route(self.base + 'api/unblock', lambda route: route.fulfill(
+            json=state if route.request.post_data_json['action'] == 'state' else dict(ok=False, code='invalid_link')))
+        self.page.goto(self.base + '#unblock')
+        self.page.locator('#ob-text').fill('not a key')
+        self.page.locator('#ob-add-run').click()
+        expect(self.page.locator('#ob-main-message')).to_contain_text('does not look like a key')
+        expect(self.page.locator('#recent-errors')).to_be_hidden()
+        # What the shell can explain, it still collects.
+        self.page.evaluate("pwbErrorHelp.record('/api/unblock', 'LOCAL_DISCONNECTED')")
+        expect(self.page.locator('#recent-errors')).to_have_text('Recent errors (1)')
+
+    @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
     def test_chrome_error_locales(self):
         self.open_desk('chrome')
         self.check_error_locales()

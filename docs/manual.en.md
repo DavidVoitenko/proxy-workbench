@@ -534,7 +534,7 @@ In [provider schedules](provider-adapters.md#retry-failed-accounts), retry faile
 
 ## Connect an application
 
-Open **Gateway**, start the local listener and copy its displayed address. Enter it in your application's proxy settings. Typical values are `http://127.0.0.1:8899` and `socks5h://127.0.0.1:8899`. Use the actual port shown in the app. Keep LAN access off unless you explicitly intend to share access.
+Open **Gateway**, start the local listener and copy its displayed address. Enter it in your application's proxy settings. Typical values are `http://127.0.0.1:8899` and `socks5h://127.0.0.1:8899`. Use the actual port shown in the app. The copied address already contains the login `workbench` and a password. If your application has separate fields, take both from that address: without them the gateway answers HTTP 407. The password changes at every start. To keep one, start the app with `--gateway-token` or set `PROXY_WORKBENCH_GATEWAY_TOKEN`. Keep LAN access off unless you explicitly intend to share access.
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 

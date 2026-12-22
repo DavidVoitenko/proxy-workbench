@@ -57,7 +57,7 @@ final class OpenLinks {
         return text(Arrays.copyOf(out.array(), out.position()));
     }
 
-    private static Map<String, Object> map(Object... pairs) {
+    static Map<String, Object> map(Object... pairs) {
         Map<String, Object> result = new LinkedHashMap<>();
         for (int i = 0; i < pairs.length; i += 2) result.put((String) pairs[i], pairs[i + 1]);
         return result;
@@ -71,7 +71,7 @@ final class OpenLinks {
 
     private static boolean has(Map<String, String> q, String key) { return q.get(key) != null && !q.get(key).isEmpty(); }
 
-    private static String first(Map<String, String> q, String... keys) {
+    static String first(Map<String, String> q, String... keys) {
         for (String key : keys) if (has(q, key)) return q.get(key);
         return null;
     }
@@ -82,7 +82,7 @@ final class OpenLinks {
 
     // ---- Types of the options ----
 
-    private static final class Shape extends HashMap<String, Object> {
+    static final class Shape extends HashMap<String, Object> {
         Shape of(String kind, String names) {
             for (String name : names.split(" ")) put(name, kind);
             return this;
@@ -131,7 +131,7 @@ final class OpenLinks {
         PLUGINS.put("restls", new Shape().of("text",
             "host password version-hint restls-script fingerprint name-cert-verify").of("flag", "skip-cert-verify"));
     }
-    private static final Shape AMNEZIA = new Shape()
+    static final Shape AMNEZIA = new Shape()
         .of("text", "h1 h2 h3 h4 i1 i2 i3 i4 i5 j1 j2 j3 header-protection-key content-padding-addition rekey-after-time"
             + " rekey-timeout reject-after-time keepalive-timeout max-handshake-attempts")
         .of("number", "version jc jmin jmax s1 s2 s3 s4 itime").of("flag", "random-trailers disable-cookies");
@@ -433,7 +433,7 @@ final class OpenLinks {
         if (bytes.stream().anyMatch(item -> (Long) item > 0)) o.put("reserved", bytes);
     }
 
-    private static OpenNodes.Node make(Map<String, Object> raw, String name) {
+    static OpenNodes.Node make(Map<String, Object> raw, String name) {
         String kind = (String) raw.get("type");
         raw.values().removeIf(value -> value == null || value.equals("")); // `false` is kept only for UDP
         Object udp = raw.get("udp");
@@ -866,58 +866,15 @@ final class OpenLinks {
     }
 
     /** The other entries of this line are search domains. The core asks these servers inside the tunnel. */
-    private static void resolvers(Map<String, Object> o, String text) {
+    static void resolvers(Map<String, Object> o, String text) {
         List<Object> servers = new ArrayList<>();
         for (String item : text.split("[,\\s]+")) if (OpenNodes.literal(item)) servers.add(item);
         o.put("dns", servers);
         o.put("remote-dns-resolve", !servers.isEmpty());
     }
 
-    private static void addresses(Map<String, Object> o, String text) {
+    static void addresses(Map<String, Object> o, String text) {
         for (String address : text.split("[,\\s]+"))
             if (!address.isEmpty()) o.putIfAbsent(address.indexOf(':') < 0 ? "ip" : "ipv6", address);
-    }
-
-    /** One node for every peer with an address: the core gives an outbound one server. */
-    static List<OpenNodes.Node> wireguard(String file) {
-        try {
-            Map<String, String> own = new HashMap<>(), section = own;
-            List<Map<String, String>> peers = new ArrayList<>();
-            for (String line : file.split("[\r\n]+")) {
-                line = line.replaceFirst("^\\s*[#;].*$", "").trim();
-                if (line.isEmpty()) continue;
-                if (line.startsWith("[")) {
-                    if (line.equalsIgnoreCase("[peer]")) peers.add(section = new HashMap<>());
-                    else section = own;
-                    continue;
-                }
-                int equal = line.indexOf('=');
-                String key = line.substring(0, equal).trim().toLowerCase(Locale.ROOT), value = line.substring(equal + 1).trim();
-                section.merge(key, value, (old, more) -> old + "," + more);
-            }
-            List<OpenNodes.Node> nodes = new ArrayList<>();
-            for (Map<String, String> peer : peers) {
-                Matcher endpoint = Pattern.compile("(\\[[^\\]]*\\]|[^:]*)(?::([0-9]+))?").matcher(peer.getOrDefault("endpoint", ""));
-                if (!endpoint.matches() || endpoint.group(1).isEmpty()) continue;
-                Map<String, Object> o = map("type", "wireguard", "udp", true, "server", endpoint.group(1),
-                    "port", endpoint.group(2) == null ? "51820" : endpoint.group(2), "private-key", own.get("privatekey"),
-                    "public-key", peer.get("publickey"), "pre-shared-key", peer.get("presharedkey"), "mtu", own.get("mtu"),
-                    "allowed-ips", peer.get("allowedips"), "reserved", first(peer, "reserved"),
-                    "persistent-keepalive", peer.getOrDefault("persistentkeepalive", "").replace("off", ""));
-                if (o.get("reserved") == null) o.put("reserved", own.get("reserved"));
-                addresses(o, own.getOrDefault("address", ""));
-                resolvers(o, own.getOrDefault("dns", ""));
-                Map<String, String> hidden = new HashMap<>(own);
-                hidden.keySet().retainAll(AMNEZIA.keySet());
-                o.put("amnezia-wg-option", hidden);
-                nodes.add(make(o, ""));
-            }
-            if (nodes.isEmpty()) throw bad("invalid_server");
-            return nodes;
-        } catch (OpenNodes.Failure known) {
-            throw known;
-        } catch (RuntimeException broken) {
-            throw bad("invalid_file");
-        }
     }
 }

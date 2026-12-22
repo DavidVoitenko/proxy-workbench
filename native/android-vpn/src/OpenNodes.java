@@ -297,7 +297,7 @@ final class OpenNodes {
             return document(document);
         }
         if (text.toLowerCase(Locale.ROOT).contains("[interface]"))
-            return unique(OpenLinks.wireguard(text), 0, null);
+            return unique(WireGuardFile.nodes(text), 0, null);
         if (text.contains("://")) return lines(text);
         require(!Pattern.compile("(?m)^proxies:").matcher(text).find(), "unsupported_format");
         String decoded;

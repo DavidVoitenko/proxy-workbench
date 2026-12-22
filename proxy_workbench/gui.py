@@ -987,12 +987,26 @@ def make_server(data, port=0, *, execute_jobs=False):
     return server
 
 
+def _last_port(data):
+    """The port of the previous start, or 0.
+
+    A browser keeps the language, the theme and the start page for one address.
+    A new port at every start would silently forget them.
+    """
+    try:
+        port = json.loads((data / 'gui-address.json').read_text(encoding='utf-8'))['port']
+    except (OSError, ValueError, KeyError, TypeError, RecursionError):
+        return 0
+    return port if type(port) is int and 1024 <= port <= 65535 else 0
+
+
 def _start_gui(args):
     from . import desktop
     port = args.port
+    previous = 0 if port else _last_port(args.data)
     while True:
         try:
-            return make_server(args.data, port, execute_jobs=True)
+            return make_server(args.data, previous or port, execute_jobs=True)
         except OSError as exc:
             # An old gui-address.json alone does not establish that a failed
             # bind belongs to this user or even to this application.
@@ -1005,6 +1019,9 @@ def _start_gui(args):
                 if not args.no_browser:
                     webbrowser.open(url)
                 return None
+            if previous:
+                previous = 0  # Somebody else uses it now. Nobody asked for this port.
+                continue
             reserved = getattr(exc, 'winerror', None) == 10013
             if not reserved and not gateway_recovery.port_busy(exc):
                 raise SystemExit(tr(f'Не удалось запустить интерфейс на 127.0.0.1, порт {port}. '

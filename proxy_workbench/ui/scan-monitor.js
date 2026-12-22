@@ -64,8 +64,10 @@ function renderScanMonitor(value, progress, job, exportReport, snapshot) {
     }
   }
   if ($('checked')) animateNumber($('checked'), progress.checked);
-  if ($('candidates')) $('candidates').textContent = fmt(progress.candidates);
-  const percent = progress.candidates ? Math.min(100, 100 * (progress.checked || 0) / progress.candidates) : 0;
+  // A finished check of saved addresses collected nothing. Its queue is the scope it measured.
+  const candidates = progress.candidates || (value.running ? 0 : progress.scope_candidates) || 0;
+  if ($('candidates')) $('candidates').textContent = fmt(candidates);
+  const percent = candidates ? Math.min(100, 100 * (progress.checked || 0) / candidates) : 0;
   if ($('percent')) $('percent').textContent = percent.toFixed(1) + '%';
   if (progBar) progBar.style.width = percent + '%';
 
@@ -96,7 +98,7 @@ function renderScanMonitor(value, progress, job, exportReport, snapshot) {
 
   if ($('speed')) $('speed').textContent = value.running && progress.phase === 'scanning' ? String(progress.speed ?? '—') : '—';
   if ($('eta')) $('eta').textContent = value.running && progress.phase === 'scanning' ? duration(progress.eta_seconds) : '—';
-  if ($('progress-text')) $('progress-text').textContent = progress.phase === 'waiting' && progress.next_check_at ? t('progress.nextCheck', {time:new Date(progress.next_check_at * 1000).toLocaleTimeString()}) : progress.phase === 'collecting' ? t('progress.sources', {done:progress.sources_done || 0, total:progress.sources_total || 0}) : progress.candidates ? t('progress.remaining', {count:fmt(Math.max(0, progress.candidates - (progress.checked || 0)))}) : t('progress.allQueued');
+  if ($('progress-text')) $('progress-text').textContent = progress.phase === 'waiting' && progress.next_check_at ? t('progress.nextCheck', {time:new Date(progress.next_check_at * 1000).toLocaleTimeString()}) : progress.phase === 'collecting' ? t('progress.sources', {done:progress.sources_done || 0, total:progress.sources_total || 0}) : candidates ? t('progress.remaining', {count:fmt(Math.max(0, candidates - (progress.checked || 0)))}) : t('progress.allQueued');
   if ($('job-detail')) $('job-detail').textContent = job.id ? `${t('job.summary', {action:t(actions.includes(job.action) ? 'action.' + job.action : 'action.fallback'), count:job.targets?.length || 0})}${job.request_profile ? t('job.profile', {profile:profileLabel(job.request_profile)}) : ''}${progress.phase === 'error' ? t('job.seeLog') : ''}` : t('job.idle');
   const logEl = $('log');
   if (logEl) {

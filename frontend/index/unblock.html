@@ -28,7 +28,7 @@
         <div class="ob-hero" id="ob-hero" data-phase="loading" hidden>
           <span class="ob-light" aria-hidden="true"></span>
           <div class="ob-hero-text">
-            <h2 id="ob-state" role="status" aria-live="polite"></h2>
+            <h2><span id="ob-state" role="status" aria-live="polite"></span> <span class="badge warn" id="ob-public-mark" hidden data-i18n="workspace.unblock.keys.public">Public</span></h2>
             <p id="ob-note"></p>
           </div>
           <button type="button" class="button primary large" id="ob-connect" data-i18n="workspace.unblock.connect">Connect</button>
@@ -47,6 +47,9 @@
         </div>
         <div class="ob-actions" id="ob-main-actions">
           <button type="button" class="button light" id="ob-whole" hidden data-i18n="workspace.unblock.routes.system">Use for the whole computer</button>
+          <button type="button" class="button light" id="ob-all-sites" hidden data-i18n="workspace.unblock.allSites">Use the keys for all sites</button>
+          <button type="button" class="button light" id="ob-lost-add" hidden data-i18n="workspace.unblock.addKey">Add a key</button>
+          <button type="button" class="button light" id="ob-lost-why" hidden data-i18n="workspace.unblock.why.title">Why does this site not open?</button>
         </div>
         <details id="ob-facts" hidden>
           <summary data-i18n="workspace.unblock.details" data-tool-exclude>Details</summary>
@@ -179,7 +182,14 @@
         <details class="ob-section" id="ob-tor">
           <summary><span data-i18n="workspace.unblock.tor.title">Tor</span></summary>
           <p class="hint" data-i18n="workspace.unblock.tor.hint">Free and private, but slow. Some sites refuse visitors from Tor.</p>
-          <p class="hint" id="ob-tor-missing" hidden data-i18n="workspace.unblock.tor.missing">Tor is not installed. Install Tor Browser from torproject.org, then come back here.</p>
+          <div id="ob-tor-missing" hidden>
+            <p class="hint" data-i18n="workspace.unblock.tor.missing">Tor is not installed. Install Tor Browser from torproject.org, then come back here.</p>
+            <p class="hint" data-i18n="workspace.unblock.tor.mail">Is that site blocked? Send an email to gettor@torproject.org with one word: windows, osx (for a Mac) or linux. A robot answers with links.</p>
+            <p class="hint"><span data-i18n="workspace.unblock.tor.mirrors">The Tor Project also keeps it here:</span>
+              <a href="https://github.com/torproject/torbrowser-releases/releases" target="_blank" rel="noopener noreferrer">github.com/torproject</a> ·
+              <a href="https://archive.org/details/@gettor" target="_blank" rel="noopener noreferrer">archive.org/details/@gettor</a> ·
+              <a href="https://tor.eff.org/" target="_blank" rel="noopener noreferrer">tor.eff.org</a></p>
+          </div>
           <form id="ob-tor-form" autocomplete="off">
             <div class="ob-inline">
               <label><span data-i18n="workspace.unblock.tor.country">Exit country</span><select id="ob-tor-country"></select></label>
@@ -436,6 +446,7 @@
           <div id="ob-help-message" role="status"></div>
           <div class="ob-actions">
             <button type="button" class="button primary" id="ob-help-copy" hidden data-i18n="workspace.unblock.help.copy">Copy invitation</button>
+            <button type="button" class="button primary" id="ob-help-again" hidden data-i18n="workspace.unblock.help.again">Invite somebody new</button>
             <button type="button" class="button light" id="ob-help-stop" hidden data-i18n="workspace.unblock.help.stop">Stop sharing</button>
           </div>
         </details>

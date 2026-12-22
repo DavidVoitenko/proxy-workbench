@@ -7,12 +7,13 @@
   if (!page) return;
   const PORTION = 50, POLL_MS = 2000;
   const el = id => $('ob-' + id);
-  const label = (key, values) => uiLabel('unblock.' + key, values);
+  // A value may end with its own full stop, as the German "Min." does.
+  const label = (key, values) => values ? uiLabel('unblock.' + key, values).replace(/([^.])\.\.(?!\.)/g, '$1.') : uiLabel('unblock.' + key);
   const list = value => Array.isArray(value) ? value : [];
 
   let view = null, failed = false, revision = 0, reading = null, timer, flow = null, stopping = false;
   let order = [], limit = PORTION, routesDirty = false, finding = null, shared = null, clients = null;
-  let bypassed = '', telegramLink = '', invitation = '', helpConfirm = '', ownConfirm = '';
+  let bypassed = '', telegramLink = '', invitation = '', invited = [], helpConfirm = '', ownConfirm = '';
   const waiters = new Map(), rows = new Map(), notices = new Map(), working = new Set(), visited = [];
 
   // ---- Small DOM helpers ------------------------------------------------------
@@ -28,14 +29,25 @@
     if (item.textContent !== text) item.textContent = text;
   }
   function button(key, action, cls = 'button light') {
-    const item = node('button', cls, key && label(key));
+    const item = node('button', cls, typeof key === 'function' ? key() : key && label(key));
     item.type = 'button';
     item.addEventListener('click', action);
     return item;
   }
   // Isolate a stranger's name so that its direction marks cannot reorder our sentence.
   const quoted = name => '\u2068' + name + '\u2069';
-  const nameOf = item => item?.name || item?.server || '—';
+  // Names that the application itself gives, in the language of the reader.
+  const ownNames = {Friend: 'friend', 'Friend UDP': 'friendUdp', 'DNS tunnel': 'tunnel'};
+  const named = name => {
+    const guest = /^Guest (\d{1,3})$/.exec(name || '');
+    return guest ? label('name.guest', {number: guest[1]}) : Object.hasOwn(ownNames, name) ? label('name.' + ownNames[name]) : name;
+  };
+  const nameOf = item => named(item?.name) || item?.server || '—';
+  /** The owner of a public server chose its name, so the name proves nothing and is not shown as an address. */
+  const routeName = item => {
+    const row = nodes().find(other => other.id === item?.id) || item;
+    return row?.source === 'public' ? label('name.public') : nameOf(row);
+  };
 
   /** A control that disappears hands its focus to the section it belongs to. */
   function keepFocus(change) {
@@ -141,7 +153,8 @@
     admin: 'admin_required administrator_required root_required port_requires_admin',
     mirrors: 'mirrors_failed no_mirrors wrong_checksum',
     offline: 'offline network_unavailable no_network',
-    badSite: 'invalid_host invalid_domain invalid_target dns dns_not_found',
+    badSite: 'invalid_host invalid_domain invalid_target', noSite: 'dns_not_found nxdomain', keyAddress: 'dns',
+    systemBusy: 'session_busy',
     disabled: 'disabled forbidden local_policy lan_enabled',
     chain: 'chain_too_short chain_repeats chain_unknown_node chain_unsupported chain_local_not_first chain_needs_udp',
     timeout: 'timeout connect_timeout connection_timeout deadline no_answer warp_unreachable warp_no_endpoint',
@@ -204,7 +217,7 @@
     const line = node('p', 'ob-message' + (tone && ' ob-' + tone));
     line.textContent = text || label(key, typeof values === 'function' ? values() : values);
     box.replaceChildren(line);
-    if (also) box.append(node('p', 'ob-message', label(...also)));
+    if (also) box.append(node('p', 'ob-message', label(...(typeof also === 'function' ? also() : also))));
     if (code || extra.length) box.append(technical([...extra, ['code', code]]));
     if (buttons.length) {
       const row = node('div', 'ob-actions');
@@ -217,7 +230,9 @@
     if (code === 'cancelled') return notice(area, {key: 'err.cancelled'});
     // The shared API client already translated its own transport messages.
     if (!code && error?.message) return notice(area, {text: error.message, tone: 'bad'});
-    const key = errorKey(error);
+    const known = errorKey(error), tried = nodes().filter(item => item.enabled !== false && item.last);
+    // Servers that answered and refused say something else than silence.
+    const key = known === 'err.noneWork' && tried.length && tried.every(item => !item.last.ok && errorKeys.get(item.last.code) === 'err.auth') ? 'err.auth' : known;
     const buttons = {
       'err.noKeys': [['addKey', openAdd], ['free.title', () => openSection('free')]],
       'err.noneWork': [['why.title', () => openSection('why')]],
@@ -250,7 +265,7 @@
     target.scrollIntoView({block: focus ? 'center' : 'start', behavior: 'instant'});
   }
   function openAdd() {
-    if (nodes().length) el('more-keys').open = true;
+    if (el('add').closest('#ob-more-keys')) el('more-keys').open = true;
     el('text').focus();
   }
 
@@ -394,7 +409,12 @@
     return result;
   }
   // While connected, `start` replaces the settings of the running session.
-  const apply = changes => act(running() ? 'start' : 'save_options', {...options(), ...changes});
+  async function apply(changes) {
+    if (!running() || enabledKeys().length) return act(running() ? 'start' : 'save_options', {...options(), ...changes});
+    // Running without a server: the choice is saved, and the session keeps its own mode.
+    await act('save_options', {...options(), ...changes});
+    return act('start', {...options(), ...(withoutServer() && {mode: 'blocked', remember: false})});
+  }
 
   /** The host name of an address, or an empty string. */
   function siteName(text) {
@@ -435,25 +455,52 @@
     field.value = '';
     const lost = skipped.map(item => [Number.isInteger(item.line) ? 'line' : 'code',
       [item.line, codeText(item.code)].filter(value => value || value === 0).join(' · ')]);
-    if (skipped.length) notice(area, {key: 'addedPart', values: {count: added, skipped: skipped.length}, rows: lost.slice(0, 50)});
-    else notice(area, added ? {key: 'added', values: {count: added}, tone: 'good', buttons: area === 'main' ? [] : [['connect', () => connect()]]} : {key: 'addedDuplicate'});
+    // A key that most sites go past would not be used, whatever the message says.
+    const some = limited(), next = {buttons: [...(some ? [['allSites', allSites]] : []), ...(area === 'main' || running() ? [] : [connectButton()])],
+      also: some ? () => ['addedSome', {sites: siteNames(options().domains)}] : null};
+    if (skipped.length) notice(area, {key: 'addedPart', values: {count: added, skipped: skipped.length}, rows: lost.slice(0, 50), ...(added || duplicates ? next : {})});
+    else notice(area, added ? {key: 'added', values: {count: added}, tone: 'good', ...next} : {key: 'addedDuplicate', ...next});
     renderHero();
     if (area === 'main') el('connect').focus({preventScroll: true});
     return true;
   }
   function placeForm() {
-    const home = el(nodes().length ? 'later' : 'first'), form = el('add');
+    const home = el(el('hero').hidden ? 'first' : 'later'), form = el('add');
     if (form.parentElement === home) return;
     const focused = form.contains(document.activeElement);
     // A half-typed key must not disappear into a closed disclosure.
-    if (nodes().length && el('text').value) el('more-keys').open = true;
+    if (!el('hero').hidden && el('text').value) el('more-keys').open = true;
     home.append(form);
     if (focused) el(el('text').value ? 'text' : 'connect').focus({preventScroll: true});
   }
 
   // ---- Connection -------------------------------------------------------------
 
-  async function connect(changes = {}) {
+  const enabledKeys = () => nodes().filter(item => item.enabled !== false);
+  /** Sites that open without any server, chosen earlier. They wait on the main card while there is no key. */
+  const withoutServer = () => options().use_desync && options().domains.length > 0 && !enabledKeys().length;
+  const bypassing = () => running() && session().mode === 'blocked' && !enabledKeys().length;
+  /** Only the listed sites use a key: the rest goes directly, with the address of the reader. */
+  const limited = () => nodes().length > 0 && (running() ? session().mode : options().mode) === 'blocked';
+  const siteNames = sites => quoted(sites.slice(0, 3).join(', ') + (sites.length > 3 ? ' + ' + (sites.length - 3) : ''));
+  function allSites() {
+    return work('main', () => apply({mode: 'all'}));
+  }
+  const downloadSize = () => view && !view.core?.installed && !running() && view.core?.download_bytes ? size(view.core.download_bytes) : '';
+  /** The size of a download stands on the very button that starts it. */
+  const withSize = key => () => {
+    const download = downloadSize();
+    return !download ? label(key) : key === 'connect' ? label('connectDownload', {size: download}) : label(key) + ' · ' + label('plusDownload', {size: download});
+  };
+  const connectButton = (changes = {}) => [withSize('connect'), () => connect(changes, true)];
+  let wanted = {};
+  async function connect(changes = {}, sizeShown = false) {
+    if (view && !view.core?.installed && !sizeShown) {
+      // Pressed on a button that did not mention the download, so this is only a question.
+      notice('main', {key: 'needCore', values: () => ({size: downloadSize() || '—'}), buttons: [connectButton(changes)]});
+      showState();
+      return false;
+    }
     notice('main');
     const mine = flow = {stopped: false, job: null};
     render();
@@ -461,8 +508,9 @@
       await refresh();
       if (el('text').value.trim() && !await submitKeys()) return;
       if (mine.stopped) return;
-      const usable = nodes().filter(item => item.enabled !== false), next = {...options(), ...changes};
-      // Listed sites can also go without any server, see the ways without a key.
+      // Without a key the listed sites go around the block by themselves. This is not saved as the mode:
+      // a key that is added later must serve every site.
+      const usable = enabledKeys(), next = {...options(), ...(withoutServer() && {mode: 'blocked', remember: false}), ...changes};
       if (!usable.length && !(next.use_desync && next.mode === 'blocked' && next.domains.length)) {
         report('main', fault('no_nodes'));
         if (!nodes().length) el('text').focus();
@@ -470,9 +518,12 @@
       }
       if (usable.length && !next.allow_public && usable.every(item => item.source === 'public')) throw fault('consent_required');
       if (!view.core?.installed) {
+        wanted = changes;
         try { await task('core.install', {confirm: true}); } catch (error) {
-          if (error.code !== 'cancelled') el('core-file').hidden = false;
-          throw error;
+          if (error.code === 'cancelled') throw error;
+          el('core-file').hidden = false;
+          report('main', error);
+          return void notice('main', {...notices.get('main'), buttons: [connectButton(changes)]});
         }
       }
       if (mine.stopped) return;
@@ -500,7 +551,7 @@
       }
       el('core-file-form').reset();
       el('core-file').hidden = true;
-      if (nodes().length) queueMicrotask(() => connect());
+      if (nodes().length || withoutServer()) queueMicrotask(() => connect(wanted));
     });
   }
   function recover(keep = false) {
@@ -524,7 +575,7 @@
       if (flow.job && waiters.has(flow.job)) await act('cancel', {job: flow.job}).catch(error => report('main', error));
       return;
     }
-    if (!running()) return connect();
+    if (!running()) return connect({}, true);
     notice('main');
     stopping = true;
     try { await act('stop'); } catch (error) {
@@ -535,7 +586,7 @@
   /** Send one site through the server, whatever the current mode is. */
   function through(host) {
     const current = options(), changes = {};
-    if (!nodes().length) return openAdd();
+    if (!nodes().length) return openSection('free');
     const covers = item => host === item || host.endsWith('.' + item);
     if (current.mode === 'blocked' && !current.domains.some(covers)) changes.domains = [...current.domains, host.replace(/^www\./, '')];
     if (current.mode === 'except' && current.direct_domains.some(covers)) {
@@ -562,32 +613,46 @@
   function renderHero() {
     const {phase: raw, current, ...live} = session();
     const phase = !view ? failed ? 'error' : 'loading' : phases.has(raw) ? raw : running() ? 'checking' : 'stopped';
-    el('hero').dataset.phase = phase;
-    // Without a key there is nothing to connect: the form and "I have no key" are the next step.
-    el('hero').hidden = Boolean(view) && !nodes().length && !running() && !flow;
-    write(el('state'), label('phase.' + phase));
-    const usable = nodes().filter(item => item.enabled !== false).length;
-    const address = live.port ? '127.0.0.1:' + live.port : '';
+    // Without a key and without a chosen way there is nothing to connect: the form is the next step.
+    el('hero').hidden = Boolean(view) && !nodes().length && !running() && !flow && !withoutServer();
+    const usable = enabledKeys().length, bare = bypassing(), some = limited(), address = live.port ? '127.0.0.1:' + live.port : '';
+    const saved = options(), sites = siteNames(saved.domains), on = phase === 'connected', name = quoted(routeName(current));
+    const lost = ['reconnecting', 'blocked'].includes(phase) && !current;
+    // `system_proxy` is null while the system still decides, and false once our settings are gone.
+    const appsOnly = on && live.system_proxy === false && address, direct = live.system_proxy === false && saved.system_proxy;
+    const title = on ? bare ? 'bypass' : some ? 'limited' : appsOnly ? 'apps' : 'connected' : phase === 'blocked' && direct ? 'reconnecting' : phase;
+    el('hero').dataset.phase = title === 'reconnecting' ? title : phase;
+    write(el('state'), label('phase.' + title));
+    const offline = list(view?.events).findLast(event => ['offline', 'online', 'no_node', 'connected', 'switched'].includes(event.code))?.code === 'offline';
+    const nowText = live.system_proxy === true ? label('now.closed') : direct ? label('now.direct') : live.system_proxy === false && address ? label('now.apps', {address}) : '';
+    const route = !current ? '' : some ? label('note.limited', {name, sites}) :
+      live.mode === 'except' && saved.direct_domains.length ? label('note.except', {name, sites: siteNames(saved.direct_domains)}) : label('note.server', {name});
+    const stranger = nodes().find(item => item.id === current?.id)?.source === 'public';
     const notes = {
-      loading: '', error: '', starting: label('note.wait'), checking: label('note.wait'), reconnecting: label('note.reconnecting'),
-      blocked: label('note.blocked'), stopped: usable ? label('note.ready', {count: usable}) : label('note.noKeys'),
-      connected: current ? [label('note.server', {name: quoted(nameOf(current))}), speed(current.latency_ms)].filter(Boolean).join(' · ') : ''
+      loading: [], error: [], starting: [label(usable ? 'note.wait' : 'note.waitBare')], checking: [label(usable ? 'note.wait' : 'note.waitBare')],
+      reconnecting: offline ? [label('note.offline')] : [label(usable > 1 ? 'note.reconnecting' : 'note.lost'), nowText],
+      blocked: [direct ? label('note.lost') : label('note.blocked'), direct && nowText],
+      stopped: usable ? [label('note.ready', {count: usable}), some && label('note.limitedReady', {sites})] :
+        withoutServer() ? [label('note.bareReady', {sites})] : [label('note.noKeys')],
+      connected: bare ? [label('note.bypass', {sites})] : current ? [[route, speed(current.latency_ms)].filter(Boolean).join(' · '), stranger && label('note.public')] : []
     };
-    const appsOnly = phase === 'connected' && live.system_proxy === false && address;
     // The person asked for the whole computer, and the system refused.
-    const refused = appsOnly && options().system_proxy && label('err.system');
-    write(el('note'), [notes[phase], refused, appsOnly && label('note.appsOnly', {address})].filter(Boolean).join('. ').replace(/\.\. /g, '. '));
-    const button = el('connect'), first = view && !view.core?.installed && !running();
-    const download = first && view.core?.download_bytes ? size(view.core.download_bytes) : '';
-    write(button, flow ? t('common.cancel') : running() ? label('disconnect') :
-      download ? label('connectDownload', {size: download}) : label('connect'));
+    const refused = appsOnly && saved.system_proxy && label('err.system');
+    write(el('note'), [...notes[phase], refused, appsOnly && label('note.appsOnly', {address})].filter(Boolean)
+      .map(text => text.replace(/\.$/, '')).join('. ') + (notes[phase].filter(Boolean).length > 1 || refused ? '.' : ''));
+    el('public-mark').hidden = !(on && stranger);
+    const button = el('connect'), download = downloadSize();
+    write(button, flow ? t('common.cancel') : running() ? label('disconnect') : withSize('connect')());
     button.classList.toggle('primary', !running() && !flow);
     button.classList.toggle('light', running() || Boolean(flow));
     button.setAttribute('aria-busy', String(Boolean(flow)));
     el('core-note').hidden = !download || Boolean(flow) || el('hero').hidden;
     write(el('core-note'), download ? label('coreNote', {size: download}) : '');
     el('whole').hidden = !appsOnly;
-    el('main-actions').hidden = !appsOnly;
+    // One button for the one thing that keeps the keys from being used.
+    el('all-sites').hidden = !some || Boolean(flow);
+    el('lost-add').hidden = el('lost-why').hidden = !lost || offline;
+    el('main-actions').hidden = !appsOnly && el('all-sites').hidden && el('lost-add').hidden;
     el('facts').hidden = !running();
     if (running()) {
       const row = nodes().find(item => item.id === current?.id);
@@ -600,7 +665,8 @@
     el('recover').hidden = view?.recovery !== true && view?.dns_recovery !== true;
     if (view?.core?.installed) el('core-file').hidden = true;
     write(el('core-file-name'), /^[\w-]+$/.test(view?.core?.platform || '') ? 'mihomo-' + view.core.platform : '');
-    el('more-keys').hidden = !nodes().length;
+    el('more-keys').hidden = el('hero').hidden;
+    write(el('more-keys-summary'), label(nodes().length ? 'addMore' : 'addKey'));
     el('no-key').hidden = nodes().length > 0;
     placeForm();
   }
@@ -795,7 +861,8 @@
     const {item, body} = row;
     const failed = item.last && !item.last.ok;
     body.reason.hidden = !failed;
-    write(body.reason, failed ? label(errorKeys.get(item.last.code) || 'err.keyFailed') : '');
+    const code = item.last?.code === 'dns_not_found' ? 'dns' : item.last?.code;
+    write(body.reason, failed ? label(errorKeys.get(code) || 'err.keyFailed') : '');
     facts(body.list, [['kind', item.kind], ['server', item.server && item.server + ':' + item.port], ['transport', item.transport],
       ['security', item.security], ['sni', item.sni], ['checked', item.last?.at && moment(item.last.at)],
       ['code', failed && codeText(item.last.code)]]);
@@ -923,20 +990,22 @@
     const item = usableKey(test);
     if (!item) return openAdd();
     return work('why', async () => {
-      if (await useKey(item.id)) notice('why', {key: 'ip.done', values: {name: quoted(nameOf(item))}, tone: 'good'});
+      if (await useKey(item.id)) notice('why', switched(item));
     });
   };
   const pickLabel = test => usableKey(test) ? 'a.pick' : 'addKey';
-  // One button for each suggestion of the backend: [label, action].
+  const waysWithoutKey = ['free.title', () => openSection('free')];
+  // One button for each suggestion of the backend: [label, action], and a text of its own where the
+  // usual one assumes a server. Null: this advice needs a server that the reader does not have.
   const advice = {
-    encrypted_dns: host => nodes().length ? ['a.through', () => through(host)] : ['desync.title', () => tryDesync(host)],
+    encrypted_dns: host => enabledKeys().length ? ['a.through', () => through(host)] : ['desync.title', () => tryDesync(host)],
     desync: host => ['desync.title', () => tryDesync(host)],
-    use_node: host => nodes().length ? ['a.through', () => through(host)] : ['addKey', openAdd],
-    use_tcp_node: () => [pickLabel(viaTcp), pick(viaTcp)],
-    use_reality: () => [pickLabel(item => item.security === 'reality'), pick(item => item.security === 'reality')],
+    use_node: host => enabledKeys().length ? ['a.through', () => through(host)] : [...waysWithoutKey, 'a.noKey'],
+    use_tcp_node: () => enabledKeys().length ? [pickLabel(viaTcp), pick(viaTcp)] : null,
+    use_reality: () => enabledKeys().length ? [pickLabel(item => item.security === 'reality'), pick(item => item.security === 'reality')] : null,
     cdn_front: () => {
       const item = usableKey(routable);
-      if (!item) return ['addKey', openAdd];
+      if (!item) return null;
       return ['keys.route', () => {
         openSection('keys');
         el('search').value = '';
@@ -950,40 +1019,51 @@
         return findRoute(row);
       }];
     },
-    chain: () => ['a.chainOpen', () => {
+    chain: () => nodes().length < 2 ? null : ['a.chainOpen', () => {
       el('routes-more').open = true;
-      openSection('routes', nodes().length < 2 ? undefined : 'chain-first');
+      openSection('routes', 'chain-first');
     }],
-    dns_tunnel: () => ['addKey', openAdd],
-    turn_relay: () => ['addKey', openAdd],
-    change_exit_ip: () => ['ip.title', () => {
+    dns_tunnel: () => enabledKeys().length ? ['last.title', () => openSection('tunnel')] : null,
+    turn_relay: () => enabledKeys().length ? ['last.title', () => openSection('turn')] : null,
+    change_exit_ip: () => enabledKeys().length ? ['ip.title', () => {
       openSection('ip');
       return changeAddress();
-    }],
+    }] : [...waysWithoutKey, 'a.noKeyAddress'],
     wait_retry_after: () => ['why.again', () => diagnose()]
   };
-  function adviceRow(item, host, primary) {
-    const box = node('div', 'ob-fix'), [key, run] = advice[item.action](host);
+  /** What a reader can really do: no advice twice, and always at least one way out for somebody without a key. */
+  function fixesFor(result, host) {
+    const seen = new Set();
+    const fixes = list(result.advice).filter(item => Object.hasOwn(advice, item?.action)).map(item => ({item, how: advice[item.action](host)}))
+      .filter(({how}) => how && !seen.has(how[0] + (how[2] || '')) && seen.add(how[0] + (how[2] || '')));
+    if (list(result.advice).length && !fixes.length) fixes.push({item: {action: 'use_node'}, how: advice.use_node(host)});
+    return fixes;
+  }
+  function adviceRow({item, how: [key, run, text]}, primary) {
+    const box = node('div', 'ob-fix');
     const wait = item.action === 'wait_retry_after' && item.seconds > 0;
-    box.append(node('p', '', wait ? label('a.wait_seconds', {time: span(Math.max(60, item.seconds))}) : label('a.' + item.action)),
+    box.append(node('p', '', wait ? label('a.wait_seconds', {time: span(Math.max(60, item.seconds))}) : label(text || 'a.' + item.action)),
       button(key, run, primary ? 'button primary' : 'button light'));
     return box;
   }
+  /** Both the network and an encrypted resolver say that the name does not exist. */
+  const noSuchSite = result => ['dns_not_found', 'nxdomain', 'no_such_site'].includes(result.code) || (result.code === 'unknown' &&
+    ['nxdomain', 'not_found'].every(word => list(result.evidence).some(item => item?.outcome === word)));
   function renderFinding() {
     const box = el('why-result');
     if (!finding) return box.replaceChildren();
-    const {host, result} = finding, code = findings.has(result.code) ? result.code : 'unknown';
-    const title = node('h3', '', host), text = node('p', code === 'ok' ? 'ob-message ob-good' : 'ob-message', label('why.' + code));
+    const {host, result} = finding, absent = noSuchSite(result), code = findings.has(result.code) ? result.code : 'unknown';
+    const title = node('h3', '', host), text = node('p', code === 'ok' ? 'ob-message ob-good' : 'ob-message', label(absent ? 'err.noSite' : 'why.' + code));
     title.dir = 'ltr';
     box.replaceChildren(title, ...(typeof result.redirect === 'string' && result.redirect ? [node('p', 'hint', label('why.redirect', {host: quoted(result.redirect)}))] : []), text);
     const low = result.confidence === 'low' || (typeof result.confidence === 'number' && result.confidence < 0.6);
     if (low && !['ok', 'unknown'].includes(code)) box.append(node('p', 'hint', label('why.unsure')));
-    const fixes = list(result.advice).filter(item => Object.hasOwn(advice, item?.action));
-    if (fixes.length) box.append(adviceRow(fixes[0], host, true));
+    const fixes = absent ? [] : fixesFor(result, host);
+    if (fixes.length) box.append(adviceRow(fixes[0], true));
     if (fixes.length > 1) {
       const other = node('details');
       other.dataset.toolExclude = '';
-      other.append(node('summary', '', label('why.other')), ...fixes.slice(1).map(item => adviceRow(item, host, false)));
+      other.append(node('summary', '', label('why.other')), ...fixes.slice(1).map(item => adviceRow(item, false)));
       box.append(other);
     }
     box.append(technical([['code', codeText(result.code)], ['confidence', result.confidence],
@@ -1021,7 +1101,7 @@
       const result = await task('desync.find', {host});
       // Nothing to work around: say so instead of switching something on.
       if (result.code === 'direct') return notice('desync', {key: 'why.ok', tone: 'good'});
-      if (!result.strategy) return notice('desync', {key: 'desync.none', buttons: [['addKey', openAdd]]});
+      if (!result.strategy) return notice('desync', {key: 'desync.none', buttons: enabledKeys().length ? [['a.through', () => through(host)]] : [['addKey', openAdd]]});
       await act('desync.start', {strategy: result.strategy});
     });
   }
@@ -1029,7 +1109,9 @@
   async function bypassEverywhere() {
     if (nodes().length) return through(bypassed);
     const domains = [...new Set([...options().domains, bypassed.replace(/^www\./, '')])];
-    if (await connect({mode: 'blocked', use_desync: true, system_proxy: true, domains})) showState();
+    // Remember the site, not the mode: after a restart the main card can switch this way on again.
+    try { await act('save_options', {...options(), use_desync: true, domains}); } catch (error) { return report('desync', error); }
+    if (await connect({system_proxy: true}, true)) showState();
   }
   function toolNotice(area, on, content) {
     // A running tool describes itself; an error of the last action stays visible.
@@ -1059,8 +1141,10 @@
   function renderTools() {
     const {desync = {}, telegram: tg = {}, tor = {}, sharing = {}} = tools();
     const address = desync.running && desync.port ? '127.0.0.1:' + desync.port : '';
-    toolNotice('desync', Boolean(address), {key: 'desync.on', values: {address}, tone: 'good',
-      buttons: bypassed ? [['routes.system', bypassEverywhere]] : []});
+    const whole = bypassing() && session().system_proxy === true;
+    if (notices.get('desync')?.tool && notices.get('desync').key !== (whole ? 'desync.whole' : 'desync.on')) notice('desync');
+    toolNotice('desync', whole || Boolean(address), whole ? {key: 'desync.whole', tone: 'good'} : {key: 'desync.on', values: {address}, tone: 'good',
+      buttons: bypassed ? [[withSize('routes.system'), bypassEverywhere]] : []});
     el('desync-copy').hidden = !address;
     el('desync-stop').hidden = !desync.running;
     write(el('tg-open'), label(tg.running ? 'tg.open' : 'tg.start'));
@@ -1079,23 +1163,28 @@
     el('help-stop').hidden = !sharing.running;
     el('help-form').hidden = Boolean(sharing.running);
     if (sharing.running) el('help-review').hidden = true;
-    if (!sharing.running && view && !working.has('help')) invitation = '';
+    // An invitation dies together with any guest in it.
+    const present = new Set(list(sharing.list).map(guest => guest.id));
+    if (view && !working.has('help') && (!sharing.running || invited.some(id => !present.has(id)))) { invitation = ''; invited = []; }
+    const nobody = sharing.running === true && !sharing.guests;
+    el('help-again').hidden = !nobody;
     el('help-copy').hidden = !invitation;
     renderGuests(list(sharing.list));
-    write(el('help-now'), sharing.running ? label('help.on', {guests: sharing.guests || 0, used: size(sharing.used)}) : '');
+    write(el('help-now'), sharing.running ? nobody ? label('help.nobody') : label('help.on', {guests: sharing.guests || 0, used: size(sharing.used)}) : '');
   }
   function renderGuests(guests) {
     const area = el('help-list'), signature = lang + JSON.stringify(guests);
     if (area.dataset.signature === signature) return;
     area.dataset.signature = signature;
     area.replaceChildren(...guests.map(guest => {
-      const line = node('li', 'ob-guest'), name = node('strong', 'ob-name', guest.name || '—');
+      const line = node('li', 'ob-guest'), name = node('strong', 'ob-name', named(guest.name) || '—');
       const invite = button('help.copy', () => work('help', async () => {
         await copy('help', (await act('sharing.invite', {guest: guest.id})).invite || '', 'help.inviteHint');
       }), 'button light compact');
       const off = button('turnOff', () => work('help', () => act('sharing.revoke', {guest: guest.id})), 'button light compact');
       for (const item of [invite, off]) item.setAttribute('aria-label', item.textContent + ' · ' + name.textContent);
       line.append(name, node('span', 'hint', size(guest.used)), invite, off);
+      if (guest.outdated) line.append(node('p', 'hint', label('help.outdated')));
       return line;
     }));
   }
@@ -1118,15 +1207,19 @@
     others.sort((a, b) => visited.lastIndexOf(a.id) - visited.lastIndexOf(b.id) || rank(a) - rank(b) || latency(a) - latency(b));
     return others[0];
   }
+  const switched = item => limited() ? {key: 'ip.doneSome', values: () => ({name: quoted(routeName(item)), sites: siteNames(options().domains)})} :
+    {key: 'ip.done', values: () => ({name: quoted(routeName(item))}), tone: 'good'};
   function changeAddress() {
-    if (!running() || !session().current) return notice('ip', {key: 'ip.off', buttons: [['connect', () => connect()]]});
+    // Without a server sites see the reader's own address, and connecting again would not change that.
+    if (!enabledKeys().length) return notice('ip', {key: 'ip.noKeys', buttons: [['addKey', openAdd], waysWithoutKey]});
+    if (!running() || !session().current) return notice('ip', {key: 'ip.off', buttons: [connectButton()]});
     const next = nextAddress();
     if (!next) return notice('ip', {key: 'ip.none', buttons: [['addKey', openAdd]]});
     return work('ip', async () => {
       if (session().current?.id) visited.push(session().current.id);
       await act('select', {id: next.id});
       visited.push(next.id);
-      notice('ip', {key: 'ip.done', values: {name: quoted(nameOf(next))}, tone: 'good'});
+      notice('ip', switched(next));
     });
   }
 
@@ -1731,7 +1824,7 @@
       el('receive-file').value = '';
       const folder = list(kept.saved)[0];
       notice('receive', {key: 'keysReady', values: {count: kept.added || 0}, tone: 'good', rows: folder ? [['folder', folder]] : [],
-        buttons: [...(kept.added ? [['connect', () => connect()]] : []), ...(folder ? [['reveal', () => work('receive', () => reveal(folder))]] : [])]});
+        buttons: [...(kept.added ? [connectButton()] : []), ...(folder ? [['reveal', () => work('receive', () => reveal(folder))]] : [])]});
     });
   }
 
@@ -2071,7 +2164,7 @@
     area.replaceChildren(...events.map(event => {
       const line = node('li'), time = node('time', 'hint', moment(event.at));
       const text = label(eventKeys.get(event.code) || errorKeys.get(event.code) || 'ev.other');
-      line.append(time, node('span', '', [text, event.name && quoted(event.name)].filter(Boolean).join(' · ')));
+      line.append(time, node('span', '', [text, event.name && quoted(named(event.name))].filter(Boolean).join(' · ')));
       return line;
     }));
   }
@@ -2089,7 +2182,7 @@
     renderPageState();
     renderDns();
     const current = session().current;
-    write(el('ip-now'), running() && current ? label('ip.now', {name: quoted(nameOf(current))}) : '');
+    write(el('ip-now'), bypassing() ? label('ip.own') : running() && current ? label('ip.now', {name: quoted(routeName(current))}) : '');
     renderLog();
     for (const name of ['main', 'routes', 'keys', 'why', 'desync', 'tg', 'invite', 'tor', 'warp', 'public', 'own', 'phone', 'help', 'ip', 'entry', 'entry-help', 'dns',
       'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer']) {
@@ -2112,6 +2205,9 @@
   click('recover-run', () => recover());
   click('recover-keep', () => recover(true));
   click('whole', () => work('main', () => apply({system_proxy: true})));
+  click('all-sites', allSites);
+  click('lost-add', openAdd);
+  click('lost-why', () => openSection('why', 'host'));
   submit('routes-form', saveRoutes);
   el('routes-form').addEventListener('input', () => {
     routesDirty = true;
@@ -2166,7 +2262,7 @@
   el('warp-agree').addEventListener('change', () => { el('warp-run').disabled = !el('warp-agree').checked; });
   click('warp-run', () => work('warp', async () => {
     await task('warp.register', {accept_terms: true});
-    notice('warp', {key: 'keyReady', tone: 'good', buttons: [['connect', () => connect()]]});
+    notice('warp', {key: 'keyReady', tone: 'good', buttons: [connectButton()]});
   }));
   el('public-agree').addEventListener('change', () => {
     const agreed = el('public-agree').checked;
@@ -2180,7 +2276,7 @@
     const back = !restore && removed > 0 ? [['pub.restore', () => collectPublic(true)]] : [];
     await apply({allow_public: true});
     const count = nodes().filter(item => item.source === 'public').length;
-    notice('public', count ? {key: 'pub.done', values: {count}, tone: 'good', buttons: [['connect', () => connect()], ...back]} :
+    notice('public', count ? {key: 'pub.done', values: {count}, tone: 'good', buttons: [connectButton(), ...back]} :
       {key: 'pub.none', tone: before ? '' : 'bad', buttons: back});
   });
   click('public-run', () => collectPublic());
@@ -2203,17 +2299,23 @@
   click('help-start', () => work('help', async () => {
     const reply = await task('sharing.start', {confirm: helpConfirm});
     invitation = typeof reply.invite === 'string' ? reply.invite : '';
+    invited = list(reply.invites).map(item => item.id);
     forgetHelp();
     notice('help', {key: 'help.inviteHint', tone: 'good'});
   }));
   click('help-copy', () => copy('help', invitation, 'help.inviteHint'));
   click('help-stop', () => work('help', () => act('sharing.stop')));
+  // The service gives new guests only at a start, so this shows the review once more.
+  click('help-again', async () => {
+    await work('help', () => act('sharing.stop'));
+    if (!tools().sharing?.running) await previewHelp();
+  });
   submit('own-form', previewOwn);
   el('own-form').addEventListener('input', forgetOwn);
   click('own-install', () => work('own', async () => {
     const result = await task('server.install', {confirm: ownConfirm});
     forgetOwn();
-    notice('own', {key: 'keysReady', values: {count: result.nodes || 0}, tone: 'good', buttons: [['connect', () => connect()]]});
+    notice('own', {key: 'keysReady', values: {count: result.nodes || 0}, tone: 'good', buttons: [connectButton()]});
   }));
   click('own-status', () => work('own', async () => {
     await task('server.status');

@@ -32,6 +32,10 @@ RUNTIME_FILES = (
 RUNTIME_DIRS = ("exports",)
 
 
+class DataBusy(RuntimeError):
+    """Another part of Workbench holds the data folder. Nothing was changed."""
+
+
 @contextmanager
 def exclusive_lock(path, *, blocking=False):
     path = Path(path)
@@ -59,7 +63,7 @@ def exclusive_lock(path, *, blocking=False):
     except OSError as exc:
         if blocking:
             raise
-        raise RuntimeError('Данные уже используются другим процессом.') from exc
+        raise DataBusy('Данные уже используются другим процессом.') from exc
     finally:
         if acquired:
             try:

@@ -111,3 +111,16 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   #first-run > div { grid-template-columns: minmax(0, 1fr); }
   #first-run button { min-height: 150px; }
 }
+
+/* A row of named actions wraps. In one line the main button shrank to a few letters. */
+#page-sources :is(.card, .card-title) > .button-row { flex-wrap: wrap !important; min-width: 0; }
+#page-sources :is(.card, .card-title) > .button-row > .button { flex: 0 1 auto !important; width: auto !important; max-width: 100% !important; }
+
+/* Measurements keep the height of their text. The list scrolls instead of squeezing them. */
+#live-ticker-list { overflow-y: auto; }
+#live-ticker-list .ticker-item { flex: none; }
+
+/* The button that adds a service lay under the first service. */
+@media (max-width: 680px) {
+  #step-targets-card .targets-header-actions { height: auto !important; max-height: none !important; }
+}

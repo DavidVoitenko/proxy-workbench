@@ -102,6 +102,25 @@ class GuiPortConflictTests(unittest.TestCase):
             make.assert_not_called()
         self.dialog.assert_not_called()
 
+    def test_next_start_returns_to_the_same_address_only_while_it_is_free(self):
+        # The browser keeps the language, the theme and the start page for one address.
+        winner = SimpleNamespace(server_port=CHOSEN, serve_forever=Mock(), server_close=Mock(), app=Mock())
+        self.marker.write_text(json.dumps(dict(port=CHOSEN, instance='a'*32)))
+        with patch.object(gui, 'make_server', return_value=winner) as make:
+            self.launch('--no-browser', port=0)
+            self.launch('--no-browser')
+        self.assertEqual([call.args[1] for call in make.call_args_list], [CHOSEN, PORT])
+        self.marker.write_text(json.dumps(dict(port=CHOSEN, instance='a'*32)))
+        with patch.object(gui, 'make_server', side_effect=[OSError(errno.EADDRINUSE, 'busy'), winner]) as make:
+            self.launch('--no-browser', port=0)
+        self.assertEqual([call.args[1] for call in make.call_args_list], [CHOSEN, 0])
+        for text in ('', '[]', '{"port": true}', '{"port": 80}', '{"port": 70000}'):
+            with self.subTest(marker=text), patch.object(gui, 'make_server', return_value=winner) as make:
+                self.marker.write_text(text)
+                self.launch('--no-browser', port=0)
+                self.assertEqual([call.args[1] for call in make.call_args_list], [0])
+        self.dialog.assert_not_called()
+
     def test_only_the_lock_holder_with_a_matching_public_instance_is_reused(self):
         # The only real HTTP server is an ephemeral, loopback-only test fixture.
         fixture = ws.ServerFixture(self.home)

@@ -411,6 +411,7 @@ no requests to them.
 The desktop writes its loopback port and an instance identifier to the
 local file `gui-address.json`. A managed workspace upgrade checks that file
 and leaves it behind. The new instance writes its own discovery record.
+The next start uses the recorded port again if it is free.
 
 A guest key grants read-only access to the selected public lists. Keep
 the one-time key file private and revoke the key when it is no longer

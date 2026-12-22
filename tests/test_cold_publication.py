@@ -41,6 +41,17 @@ class ColdPublicationTests(unittest.TestCase):
         self.assertNotIn('SENSITIVE-SAMPLE', repr(actual))
         return actual
 
+    def test_protocol_filter_reads_the_protocol_from_the_address(self):
+        # A published row names its protocol in the address only.
+        rows = [{key: value for key, value in row.items() if key != 'protocol'} for row in self.rows]
+        for protocol, state in (('http', 'complete'), ('socks5', 'empty')):
+            with self.subTest(protocol=protocol):
+                scope = dict(protocol=protocol, countries=[], exclude_hosting=False)
+                ws.publish_generation(self.home, rows, ws.profile_id(), now=self.now, extra=dict(scope=scope),
+                                      name='.generation-' + protocol)
+                status = self.app.export_status(now=self.now)
+                self.assertEqual((status['state'], status['available']), (state, 20 if state == 'complete' else 0))
+
     def test_complete_selection_keeps_scope_deadlines_and_all_policy_checks(self):
         strict = dataclasses.replace(self.policy, strict=True, min_anonymity='elite',
                                      max_latency_ms=120, required_capabilities=frozenset({'http'}),

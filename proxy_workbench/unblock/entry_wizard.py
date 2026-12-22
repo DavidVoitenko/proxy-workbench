@@ -835,11 +835,12 @@ class Wizard:
         return self._facts.notice or 'address_not_checked', _HOTSPOT, here, more, self._about_address()
 
     def _address_rejected_screen(self):
-        verdict, (button, other) = self._facts.verdict, self._other_address()
+        verdict, checks, ways = self._facts.verdict, _checks('check_address'), self._other_address()
         data = dict(self._about_address(), certain=verdict['certain'], at=verdict['at'], hostings=self.hostings()[:5])
         unsure = verdict['code'] == 'address_silent' and not verdict['certain']     # off or closed is cheaper to fix
         todo = ['check_server_in_panel', 'open_port_in_panel'] * unsure + ['get_new_before_delete']
-        return self._facts.notice or verdict['code'], todo, button, [other, *_checks('check_address')], data
+        button, *more = [*checks, *ways] if unsure else [*ways, *checks]        # look again before another payment
+        return self._facts.notice or verdict['code'], todo, button, more, data
 
     def _address_passed_screen(self):
         verdict, button = self._facts.verdict, dict(_LOOK, label='begin_installation')
