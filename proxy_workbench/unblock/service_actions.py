@@ -18,7 +18,7 @@ import threading
 
 from . import (service_auto, service_countries, service_files, service_network,        # noqa: F401  (they register more)
                service_programs, service_proxies, service_servers, service_sites)
-from .model import MAX_NAME, MAX_NODES, UnblockError
+from .model import MAX_NAME, UnblockError
 from .service_jobs import action, answer, blocking, job
 from .service_connection import WITHOUT_SERVER
 from .service_tools import Tool, agreed, given, stopper
@@ -35,45 +35,38 @@ def state(service):
 def add(service, text, kind):
     """Save keys, links and proxies. A plain `host:port` does not say its kind: `detecting` is the job that asks it.
 
-    Proxies are read in the spelling of the seller, see `pasted`, and a kind that is named there is not asked for.
+    Proxies are read in the spelling of the seller, see `proxy_lines`, and a kind that is named there is not asked for.
     What stays unclear is sent again with `kind`: `socks5`, `http` or `https`.
     """
-    from . import formats, pasted
+    from .proxy_lines import split_plain
     if kind not in (None, 'socks5', 'http', 'https'):
         raise UnblockError('invalid_request')
-    rows, refused, rest = pasted.split(text)
-    plain, unclear, rest = formats.split_plain(rest)
-    rows, refused = rows + plain, refused + unclear
-    reply = dict(added=0, duplicates=0, subscriptions=[], detecting=None, skipped=[])
+    rows, refused, rest = split_plain(text)
+    reply = dict(added=0, duplicates=0, subscriptions=[], detecting=None,
+                 skipped=[dict(line=item.line, code=item.code) for item in refused])
     if rest.strip() or not rows and not refused:
         try:
             found = service.store.add_text(rest)
         except UnblockError as exc:
-            if exc.code != 'nothing_recognized':
-                raise
-            more, unclear = pasted.rescue(rest)
-            if not (rows or refused or more or unclear):
+            if exc.code != 'nothing_recognized' or not rows and not refused:
                 raise
         else:
             repeated = [item for item in found.skipped if item.code == 'duplicate']
             reply.update(added=found.added, duplicates=found.known + len(repeated),
                          subscriptions=list(found.subscriptions))
-            unread = [item for item in found.skipped if item not in repeated]
-            more, unclear = pasted.rescue(rest, {item.line for item in unread}) if (
-                found.kind in ('links', 'subscription')) else ([], [])
-            read = {row.line for row in (*more, *unclear)}
-            reply['skipped'] = [dict(line=item.line, code=item.code) for item in unread if item.line not in read]
-        rows, refused = rows + more, refused + unclear
-    reply['skipped'] = [dict(line=row.line, code=row.code) for row in refused] + reply['skipped']
-    rows = list(dict.fromkeys(rows))[:MAX_NODES]
-    known = [row for row in rows if row.kind or kind]
-    if known:
-        nodes = [service_proxies.plain_node(row, row.kind or kind) for row in known]
-        saved = {node.key for node in service.store.nodes(enabled=None)}
-        reply['added'] += len({node.key for node in nodes} - saved)
-        reply['duplicates'] += len({node.key for node in nodes} & saved)
+            reply['skipped'] += [dict(line=item.line, code=item.code) for item in found.skipped if item not in repeated]
+    # What the line itself says needs no question. "https" does: people write it for proxies that open HTTPS sites.
+    clear = lambda row: bool(kind) or row.kind not in (None, 'https')       # noqa: E731
+    sure, rows = [row for row in rows if clear(row)], [row for row in rows if not clear(row)]
+    if sure:
+        pairs = [(row, service_proxies.plain_node(row, kind if row.kind in (None, 'https') else row.kind)) for row in sure]
+        nodes = [node for _, node in pairs]
+        known = {node.key for node in service.store.nodes(enabled=None)}
+        reply['added'] += len({node.key for node in nodes} - known)
+        reply['duplicates'] += len({node.key for node in nodes} & known)
         service.save_nodes(nodes)
-    if rows := [row for row in rows if not (row.kind or kind)]:
+        service_proxies.promised(service, pairs)
+    if rows:
         found = service.jobs.start('proxies.detect', lambda job: service_proxies.detect(service, job, rows))
         reply['detecting'] = found.id
     service.connection.renew()
@@ -94,8 +87,8 @@ _NO_SUBSCRIPTION = ('nothing_recognized', 'source_not_found', 'source_invalid', 
 @job('subscribe', url=str)
 async def subscribe(service, job, url):
     """Save the address of a subscription and load it. A proxy in a link of Telegram looks like one and is no address."""
-    from . import pasted
-    if row := pasted.telegram(url):
+    from .proxy_lines import telegram
+    if row := telegram(url):
         known = len(service.entries())
         await blocking(service.save_nodes, [service_proxies.plain_node(row, row.kind)])
         service.connection.renew()
@@ -129,8 +122,11 @@ def remove(service, ids, subscription):
         raise UnblockError('invalid_request')
     count = service.store.remove(*([subscription] if ids is None else ids))
     kept = {public['id'] for _, public in service.entries()}
-    names = {ident: name for ident, name in service.private.get('names', {}).items() if ident in kept}
-    service.private.set(names=names)
+    for name in ('names', 'promised', 'seen'):
+        if values := service.private.get(name, {}):
+            service.private.set(**{name: {ident: value for ident, value in values.items() if ident in kept}})
+    if ids and service.private.get('selected') in ids:
+        service.private.forget('selected')
     service.connection.renew()
     return dict(removed=count)
 
@@ -181,6 +177,8 @@ async def test(service, job, ids):
     finally:
         task.cancel()
         await blocking(flush)
+    exact = await service_proxies.explain(service, rows, job.stopped)
+    await blocking(service.remember, [row for row, old in zip(exact, rows) if row is not old])
     return dict(ok=sum(row.ok for row in rows), failed=sum(not row.ok for row in rows))
 
 
@@ -265,7 +263,9 @@ async def _stopped(service):
 def select(service, id):
     if id != 'auto':
         service.find(id)
-        if service.connection.health().get(id, {}).get('code') == 'invalid':
+        saved = next((entry.check for entry, public in service.entries() if public['id'] == id), None)
+        if service.connection.session is not None and 'invalid' in (
+                service.connection.health().get(id, {}).get('code'), saved and saved['code']):
             raise UnblockError('invalid_node')      # The core refused this key. The earlier choice stays.
     service.connection.select(None if id == 'auto' else id)
 
