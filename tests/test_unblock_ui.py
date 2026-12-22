@@ -474,7 +474,7 @@ class Source(unittest.TestCase):
         parts = {'renew': 'changed unchanged unverified wait busy refused unreachable', 'cloud.n': 'restarts drops setup noReturn stays',
                  'cloud': 'monthPrice hourPrice idlePrice noPrice left now', 'handoff.why': 'open_wifi managed_network large_network marked_public',
                  'volunteer.n': 'sees strangers_traffic encrypted_not_readable not_an_exit upload_is_used starts_with_application',
-                 'auto.w': 'own bare public proxies reserve tor other', 'auto.s': 'waiting trying failed chosen skipped', 'auto.r': 'none silent consent refused sites nokeys needless closed absent', 'auto': 'open run hint hideHint hide ownAddress',
+                 'auto.w': 'own bare public proxies reserve tor other', 'auto.s': 'waiting trying failed chosen skipped', 'auto.r': 'killSwitch device none silent consent refused sites nokeys needless closed absent', 'auto': 'open run hint hideHint hide ownAddress',
                  'reserve': 'saved both none refresh', 'must': 'title any hint tooMany used ok failed wait recheck allOpen', 'reach': 'use onSystem onDevice refused',
                  'proxies': 'run reuse checked through low s.search s.check s.counted s.connect', 'name': 'guest friend friendUdp tunnel public', 'note': 'wait waitBare offline lost limited except public limitedReady bareReady bypass server',
                  'now': 'closed direct apps', 'volunteer.p': 'running battery metered schedule daily_limit waiting', 'phone.s': 'send copyThere karing karingName karingFile paste any connect'}
@@ -1137,7 +1137,7 @@ class Desktop(unittest.TestCase):
         self.page.reload()
         self.stub.calls.clear()
         self.section('keys').get_by_role('button', name='Use · Mine').click()
-        expect(message).to_contain_text('needs a component of 14 MB')
+        expect(message).to_contain_text('needs one more part of the app, 14 MB')
         self.assertNotIn('core.install', self.stub.actions())
         message.get_by_role('button', name='Download and connect (14 MB)').click()
         expect(self.page.locator('#ob-state')).to_have_text('Connected. You can open sites')
@@ -1312,7 +1312,7 @@ class Desktop(unittest.TestCase):
         self.stub.steps = 5
         self.open()
         self.page.locator('#ob-connect').click()
-        expect(self.page.locator('#ob-state')).to_have_text('Downloading the component…')
+        expect(self.page.locator('#ob-state')).to_have_text('Downloading a part of the app…')
         expect(self.page.locator('#ob-main').get_by_role('button', name='Cancel')).to_have_count(1)
         expect(self.page.locator('#ob-state')).to_have_text('Connected. You can open sites', timeout=20000)
         self.stub.state['session'].update(running=False, phase='stopped', current=None)
@@ -1745,6 +1745,13 @@ class Desktop(unittest.TestCase):
         session['address_hidden'] = False
         expect(shield).to_have_text('Sites see your own address')
         expect(button).to_be_visible()                       # visible right on the hero
+        # The application itself had to leave the server: one calm sentence, and the way back.
+        self.stub.state['auto']['address_open'] = True
+        self.stub.state['events'].append(dict(at=1790000400, code='address_open', name=None))
+        expect(shield).to_have_text('Sites now see your real address')
+        expect(button).to_have_text('Find a server')
+        self.stub.state['auto']['address_open'] = False
+        expect(button).to_have_text('Connect through a server')
         button.click()
         # Another address is a stranger's server here, so the consent comes first and the connection stays.
         sheet = self.page.locator('#ob-find')
@@ -1999,8 +2006,8 @@ class Desktop(unittest.TestCase):
         self.stub.replies['sites.check'] = dict(ok=True, through=False, country='PL', checks=[dict(site='chatgpt.com', ok=True, code=None, service='chatgpt'), dict(site='gemini.com', ok=False, code='site_country', service='gemini')])
         self.stub.replies['auto.start'] = dict(ok=True, way='public')
         self.home()
-        self.page.locator('#ob-home-ways').click()
-        self.page.locator('#ob-ways [data-ob-open=ai]').click()
+        # Somebody who only wants ChatGPT finds it before any connection.
+        self.page.get_by_role('button', name='For AI services: ChatGPT, Claude, Gemini').click()
         area = self.page.locator('#ob-ai')
         area.get_by_role('button', name='Claude').click()
         area.locator('#ob-ai-check').click()
@@ -2032,7 +2039,9 @@ class Desktop(unittest.TestCase):
         # One code at a time: two at once would confuse a camera.
         expect(area.locator('.ob-qr-stage img:visible')).to_have_count(1)
         area.get_by_role('button', name='The app is installed').click()
-        expect(area.locator('#ob-android-how')).to_contain_text('Scan a QR code')
+        # The very words that stand on the pages of the phone.
+        for word in ('More', 'My own server', 'Got it from a friend?'):
+            expect(area.locator('#ob-android-how')).to_contain_text(word)
         expect(area.locator('#ob-android-place')).to_have_text('Code 1 of 2')
         area.locator('#ob-android-done').click()
         expect(area.locator('#ob-android-3')).to_contain_text('Allow VPN')
@@ -2042,7 +2051,9 @@ class Desktop(unittest.TestCase):
         expect(message).to_contain_text('This Wi-Fi has no password')
         message.get_by_role('button', name='Share here anyway').click()
         expect(area.locator('#ob-ios-how')).to_contain_text('install \u2068Happ')
-        expect(area.locator('#ob-ios-place')).to_contain_text('4821')
+        # Safari warns about the page of this computer, and the scanned code fills itself in.
+        expect(area.locator('#ob-ios-place')).to_contain_text('Safari warns')
+        expect(area.locator('#ob-ios-place')).to_contain_text('If the page asks for a code, it is 4821')
         area.get_by_role('button', name='Another way').click()
         area.locator('#ob-ios-wifi').click()
         expect(message).to_contain_text('First connect this computer')

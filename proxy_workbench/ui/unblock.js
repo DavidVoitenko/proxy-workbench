@@ -218,7 +218,7 @@
     connected: 'connected started', stopped: 'stopped disconnected', switched: 'switched selected',
     failed: 'node_failed node_rejected', network: 'network_changed online woke', restarted: 'core_restarted reloaded port_changed',
     restored: 'system_proxy_restored', offline: 'offline', siteStopped: 'site_stopped_opening', fewProxies: 'proxies_running_low', searching: 'looking_for_another_way',
-    recovered: 'keys_recovered', helper: 'local_helper_needs_bypass', deviceLost: 'device_lost'
+    recovered: 'keys_recovered', helper: 'local_helper_needs_bypass', deviceLost: 'device_lost', addressOpen: 'address_open'
   }).flatMap(([key, codes]) => codes.split(' ').map(code => [code, 'ev.' + key])));
   const codeText = value => typeof value === 'string' && /^[\w.:-]{1,64}$/.test(value) ? value : '';
 
@@ -3611,7 +3611,8 @@
   const countryName = code => new Intl.DisplayNames([lang], {type: 'region'}).of(code);
   const countryFlag = item => String.fromCodePoint(...[...countryOf(item)].map(c => c.charCodeAt(0) + 127397));
   /** Without a list of the person the service opens about eighty names. Their number says enough. */
-  const bypassText = () => listedSites().length > 3 ? label('home.bypassMany', {count: listedSites().length}) : label('note.bypass', {sites: siteNames(listedSites())});
+  const bypassText = () => listedSites().length > 3 ? label('home.bypassMany', {count: listedSites().length}) :
+    label(addressHidden() === false ? 'home.bypass' : 'note.bypass', {sites: siteNames(listedSites())});      // The line with the shield says the rest.
 
   // Russian and Ukrainian names change their ending in "sites see ...". Abbreviations such as США do not.
   const seenName = name => !['ru', 'uk'].includes(lang) ? name : name.split(/([\s-]+)/).map(word =>
@@ -3620,7 +3621,8 @@
   function searchSteps() {
     const rows = list(auto().steps), trying = rows.find(row => row.state === 'trying'), chosen = rows.some(row => row.state === 'chosen');
     const ended = row => ['failed', 'skipped', 'chosen'].includes(row.state);
-    const first = !trying || trying.way === 'without_server' || (trying.way === 'own' && !auto().network && !trying.total);
+    const servers = rows.some(row => ['public', 'proxies', 'reserve'].includes(row.way) && row.state === 'failed');
+    const first = !trying || (trying.way === 'without_server' && !servers) || (trying.way === 'own' && !auto().network && !trying.total);
     const network = first && !chosen ? 'active' : 'done', serving = network === 'done' && !chosen ? 'active' : chosen ? 'done' : 'waiting';
     const counted = serving === 'active' && trying?.total > 0 ? {done: Math.min(trying.done || 0, trying.total), total: trying.total} : null;
     const items = [{id: 'network', status: network, label: label('step.network')},
@@ -3669,7 +3671,7 @@
     show('picture', 'trouble', pictured);
     el('connect').inert = pictured;
     const headline = offline && !on ? label('home.offline') : reconnecting ? label('home.reconnecting') :
-      searching ? label(title === 'download' ? 'phase.download' : 'home.moment') :
+      searching ? label('home.moment') :
       on ? label(title === 'connected' ? 'home.on' : 'phase.' + title) : problem ? label('home.trouble') : label('home.hello');
     stateText.set(headline);
     el('headline').classList.toggle('ob-long', headline.length > 20);
@@ -3714,12 +3716,13 @@
     el('shield').hidden = seen === null;
     el('shield').classList.toggle('ob-open', seen === false);
     el('shield-mark').setAttribute('d', seen === false ? 'M12 7.5v5m0 3.4h.01' : 'm8.4 11.8 2.6 2.6 4.8-5');
-    write(el('address-state'), seen === null ? '' : seen === false ? label('home.visible') : code ? label('home.seen', {country: seenName(countryName(code))}) : label('home.hidden'));
+    write(el('address-state'), seen === null ? '' : seen === false ? label(addressOpen() ? 'ev.addressOpen' : 'home.visible') : code ? label('home.seen', {country: seenName(countryName(code))}) : label('home.hidden'));
     write(el('country-now'), wantedCountry() ? countryName(wantedCountry()) : label('home.fastest'));
     // While connected the card above already names the country, so its tile makes room for something else.
     const swap = on && Boolean(current) && sheets.has('ai');
     el('tile-country').hidden = swap;
     el('tile-ai').hidden = !swap;
+    el('home-ai').hidden = swap || !sheets.has('ai');
     write(el('country-title'), label(on && current ? 'home.changeCountry' : 'home.country'));
 
     if (connTimer) {
@@ -4291,11 +4294,13 @@
   const auto = () => view?.auto || {};
   /** Do sites see another address? true, false, or null when nobody has measured it. */
   const addressHidden = () => session().address_hidden ?? auto().address_hidden ?? null;
+  // The app itself had to go over to a way that does not hide the address. Nobody has pressed anything.
+  const addressOpen = () => auto().address_open === true;
   /** Only a newer service can look for a way. A key of the person, or a list of sites from before, needs no search.
       Servers of strangers are no key: most of those from yesterday are gone, and the search begins with the last good one. */
   const findsWay = () => Boolean(view && 'auto' in view) && !enabledKeys().some(item => item.source !== 'public') && !withoutServer();
   const autoWays = {own: 'own', without_server: 'bare', public: 'public', proxies: 'proxies', reserve: 'reserve', tor: 'tor'};
-  const autoReasons = {no_nodes: 'nokeys', sites_not_open: 'sites', address_visible: 'visible', not_needed: 'needless', whitelist_only: 'closed', tor_missing: 'absent', reserve_empty: 'none',
+  const autoReasons = {no_nodes: 'nokeys', sites_not_open: 'sites', address_visible: 'visible', kill_switch_needs_server: 'killSwitch', device_needs_server: 'device', not_needed: 'needless', whitelist_only: 'closed', tor_missing: 'absent', reserve_empty: 'none',
     no_free_proxies: 'none', consent_required: 'consent', auth: 'refused', timeout: 'silent', no_working_node: 'silent', tor_failed: 'silent',
     tor_bootstrap_timeout: 'silent', public_sources_unavailable: 'silent', no_sources: 'silent', check_failed: 'silent', offline: 'silent'};
   // Kept while the question is open: the same question comes before both buttons.
@@ -4344,6 +4349,7 @@
     if (!first && !(hiding && session().phase === 'connected' && !flow && !looking)) el('find').hidden = true;
     if (consent.hidden && consent.open) consent.close();
     write(el('find-hint'), label(hiding ? 'auto.hide' : 'free.ask'));
+    write(el('hide-address'), label(addressOpen() ? 'home.findServer' : 'auto.hide'));
     el('hide-address').hidden = !(session().phase === 'connected' && addressHidden() === false && !flow && !looking && el('find').hidden);
     // One thing at a time: the question, or the result of the last search with its next step, or the first choice.
     el('better').hidden = homeReady || !first || !el('find').hidden || Boolean(auto().code);
@@ -5425,7 +5431,7 @@
     el('ios-step').hidden = el('ios-other').hidden = !iosWay;
     const {feed, wifi} = tools(), shown = iosWay === 'wifi' ? wifi : iosWay === 'free' ? feed : null;
     el('ios-stop').hidden = !shown?.running;
-    write(el('ios-state'), iosWay === 'wifi' && wifi ? label('phone.w.' + (['waiting', 'opened', 'working', 'expired', 'lost'].includes(wifi.state) ? wifi.state : 'closed'), {time: span(Math.max(60, wifi.seconds || 60))}) :
+    write(el('ios-state'), iosWay === 'wifi' && wifi ? label('phone.w.' + (['waiting', 'opened', 'working', 'expired', 'lost'].includes(wifi.state) ? wifi.state : 'closed'), {time: span(Math.max(60, wifi.seconds || 60))}) + (wifi.running ? ' ' + label('phone.iDirect') : '') :
       iosWay === 'free' && feed?.running ? label(feed.asked ? 'phone.feedTaken' : 'phone.feed') : '');
     write(el('ios-find'), downloadSize() ? label('phone.find') + ' · ' + label('plusDownload', {size: downloadSize()}) : label('phone.find'));
     el('ios-find').disabled = working.has('phone');
@@ -5449,7 +5455,7 @@
       const none = !ids.length && !reserve;
       el('android-code').hidden = el('android-secret').hidden = none;
       el('android-turn').hidden = true;
-      write(el('android-how'), none ? label('phone.a2None') : label('phone.a2Hint', {add: quoted(label('phone.app.add')), scan: quoted(label('phone.app.scan'))}));
+      write(el('android-how'), none ? label('phone.a2None') : label('phone.a2Hint', {more: quoted(label('phone.app.more')), own: quoted(label('own.title')), friend: quoted(label('own.friend'))}));
       write(el('android-done'), label(none ? 'phone.goOn' : 'phone.scanned'));
       if (none) return;
       const reply = await act('share', {ids, client: app.id, ...(reserve && {reserve: true})}), codes = list(reply.codes).length ? list(reply.codes) : [reply.qr_svg];
@@ -5517,7 +5523,7 @@
       el('ios-code').hidden = false;
       el('ios-ask').hidden = true;
       write(el('ios-how'), label('phone.iPage', {app: quoted(page.name || app.name)}));
-      write(el('ios-place'), label('phone.iPlace', {address: page.address, code: page.code}));
+      write(el('ios-place'), [label('phone.iSafari'), label('phone.iPlace', {address: page.address, code: page.code})].join(' '));
       await refresh();
     });
   }
