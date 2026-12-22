@@ -19,6 +19,7 @@ import json
 from pathlib import Path
 import random
 import sys
+from unittest import mock
 import zipfile
 import zlib
 
@@ -210,6 +211,7 @@ class Invented(Replay):
         return outcome
 
 
+@mock.patch.object(diagnose, 'BUSY', 0)     # A recorded router needs no time to recover.
 def measured(case, network):
     """What the desktop says about one example."""
     if case['kind'] == 'allowed':
