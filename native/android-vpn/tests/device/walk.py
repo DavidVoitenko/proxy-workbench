@@ -583,7 +583,7 @@ class Walk:
             self.tap(self.size()[0] // 2, self.size()[1] // 8)  # Android 10 may give the window its focus only now
             self.shut()  # the app then runs without a reader of the screen, as for most people
             out = self.sh(f'monkey -p {APP} -s {seed} --throttle 40 --pct-syskeys 0 --pct-nav 0 --pct-majornav 0 --pct-appswitch 2 '
-                          f'--pct-anyevent 0
+                          f'--pct-anyevent 0 '
                           f'--ignore-crashes --ignore-timeouts --ignore-security-exceptions {events}', timeout=300)
             (self.out / f'monkey-{seed}.txt').write_text(out, encoding='utf-8')
             self.sh('settings put system user_rotation 0')
