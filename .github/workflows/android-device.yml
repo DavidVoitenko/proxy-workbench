@@ -83,7 +83,7 @@ jobs:
       - name: Open every page and connect
         run: |
           python3 -I -B native/android-vpn/tests/device/walk.py "$OUT_DIR/test.apk" "$OUT_DIR/first" \
-            --adb "$ANDROID_HOME/platform-tools/adb" --eyes "$OUT_DIR/eyes.jar" --api "${{ matrix.api }}" --scenes install,pages,connect,countries
+            --adb "$ANDROID_HOME/platform-tools/adb" --eyes "$OUT_DIR/eyes.jar" --api "${{ matrix.api }}" --scenes install,pages,connect,countries,looks
       - name: Keep the first pictures
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2

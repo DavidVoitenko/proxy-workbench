@@ -486,16 +486,8 @@ class Walk:
             if self.press('review_add', nodes=nodes, scroll=False):
                 self.step(f'own proxy {name}: added', wait=6)
 
-    def life(self):
-        """What the phone does around the app."""
-        for page in (0, 1, 2):
-            self.fresh() if page == 0 else None
-            self.tab(page)
-            time.sleep(.5)
-            self.sh('settings put system user_rotation 1')
-            self.step(f'turned, tab {page}', wait=2)
-            self.sh('settings put system user_rotation 0')
-            self.step(f'turned back, tab {page}', wait=1.5)
+    def looks(self):
+        """The other theme, and languages with long words, with other signs and from right to left."""
         for theme in ('theme_light', 'language_phone', 'theme_dark'):
             self.go(['theme'])
             if not self.press(theme):
@@ -511,6 +503,35 @@ class Walk:
                 for name in ('share_title', 'more_apps', 'menu_sites', 'help_own_server', 'support_title', 'menu_update', 'expert_title'):
                     self.page(name, ', light')
         self.sh('cmd uimode night no')
+        self.go(['language'])
+        for word in ('English', 'Deutsch', '中文', 'العربية', 'Русский'):
+            if not self.press(word):
+                continue
+            self.step('language ' + word, wait=1.8)
+            self.back()  # the page of the languages has no tabs
+            time.sleep(.8)
+            for page in (0, 1, 2):  # the tabs of Arabic run the other way
+                self.tab(page)
+                self.step(f'language {word}, tab {page}', wait=1.2)
+            self.tab(0 if word == 'العربية' else 2)
+            time.sleep(1)
+            nodes = self.dump()
+            if not self.press('language', nodes=nodes):
+                self.fresh()
+                self.go(['language'])
+            time.sleep(1)
+        self.fresh()
+
+    def life(self):
+        """What the phone does around the app."""
+        for page in (0, 1, 2):
+            self.fresh() if page == 0 else None
+            self.tab(page)
+            time.sleep(.5)
+            self.sh('settings put system user_rotation 1')
+            self.step(f'turned, tab {page}', wait=2)
+            self.sh('settings put system user_rotation 0')
+            self.step(f'turned back, tab {page}', wait=1.5)
         for scale in ('1.3', '1.0'):
             self.sh(f'settings put system font_scale {scale}')
             for page in (0, 2):
@@ -527,22 +548,6 @@ class Walk:
             self.sh(f'am kill {APP}')
             self.start()
             self.step(f'{name}, back after Android ended the app', wait=1.5)
-        self.go(['language'])
-        for word in ('English', 'Deutsch', '中文', 'العربية', 'Русский'):
-            if not self.press(word):
-                continue
-            self.step('language ' + word, wait=1.8)
-            for page in (0, 1, 2):  # the tabs of Arabic run the other way
-                self.tab(page)
-                self.step(f'language {word}, tab {page}', wait=1.2)
-            self.tab(0 if word == 'العربية' else 2)
-            time.sleep(1)
-            nodes = self.dump()
-            if not self.press('language', nodes=nodes):
-                self.fresh()
-                self.go(['language'])
-            time.sleep(1)
-        self.sh(f'am force-stop {APP}')
         self.tab(0)
         self.sh('input keyevent 223')
         time.sleep(3)
@@ -628,6 +633,7 @@ def main():
     args = parser.parse_args()
     walk = Walk(args.apk, args.out.resolve(), args.adb, args.api, args.eyes)
     scenes = {'install': (walk.install,), 'pages': (walk.pages,), 'connect': (walk.connect,), 'countries': (walk.countries,),
+              'looks': (walk.looks,),
               'proxies': (walk.proxies,), 'everything': (walk.crawl, args.crawl), 'life': (walk.life,),
               'outside': (walk.outside,), 'monkey': (walk.monkey, (11, 42, 2026), args.events)}
     for name in args.scenes.split(',') if args.scenes else scenes:
