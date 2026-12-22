@@ -17,7 +17,7 @@ import threading
 
 from . import (service_auto, service_files, service_network, service_programs,      # noqa: F401  (they register more)
                service_proxies, service_servers, service_sites)
-from .model import MAX_NAME, UnblockError
+from .model import MAX_NAME, MAX_NODES, UnblockError
 from .service_jobs import action, answer, blocking, job
 from .service_connection import WITHOUT_SERVER
 from .service_tools import Tool, agreed, given, stopper
@@ -34,32 +34,45 @@ def state(service):
 def add(service, text, kind):
     """Save keys, links and proxies. A plain `host:port` does not say its kind: `detecting` is the job that asks it.
 
-    What stays unclear there is sent again with `kind`: `socks5`, `http` or `https`.
+    Proxies are read in the spelling of the seller, see `pasted`, and a kind that is named there is not asked for.
+    What stays unclear is sent again with `kind`: `socks5`, `http` or `https`.
     """
-    from . import formats
+    from . import formats, pasted
     if kind not in (None, 'socks5', 'http', 'https'):
         raise UnblockError('invalid_request')
-    rows, refused, rest = formats.split_plain(text)
-    reply = dict(added=0, duplicates=0, subscriptions=[], detecting=None,
-                 skipped=[dict(line=row.line, code=row.code) for row in refused])
+    rows, refused, rest = pasted.split(text)
+    plain, unclear, rest = formats.split_plain(rest)
+    rows, refused = rows + plain, refused + unclear
+    reply = dict(added=0, duplicates=0, subscriptions=[], detecting=None, skipped=[])
     if rest.strip() or not rows and not refused:
         try:
             found = service.store.add_text(rest)
         except UnblockError as exc:
-            if exc.code != 'nothing_recognized' or not rows:
+            if exc.code != 'nothing_recognized':
+                raise
+            more, unclear = pasted.rescue(rest)
+            if not (rows or refused or more or unclear):
                 raise
         else:
             repeated = [item for item in found.skipped if item.code == 'duplicate']
             reply.update(added=found.added, duplicates=found.known + len(repeated),
                          subscriptions=list(found.subscriptions))
-            reply['skipped'] += [dict(line=item.line, code=item.code) for item in found.skipped if item not in repeated]
-    if rows and kind:
-        nodes = [service_proxies.plain_node(row, kind) for row in rows]
-        known = {node.key for node in service.store.nodes(enabled=None)}
-        reply['added'] += len({node.key for node in nodes} - known)
-        reply['duplicates'] += len({node.key for node in nodes} & known)
+            unread = [item for item in found.skipped if item not in repeated]
+            more, unclear = pasted.rescue(rest, {item.line for item in unread}) if (
+                found.kind in ('links', 'subscription')) else ([], [])
+            read = {row.line for row in (*more, *unclear)}
+            reply['skipped'] = [dict(line=item.line, code=item.code) for item in unread if item.line not in read]
+        rows, refused = rows + more, refused + unclear
+    reply['skipped'] = [dict(line=row.line, code=row.code) for row in refused] + reply['skipped']
+    rows = list(dict.fromkeys(rows))[:MAX_NODES]
+    known = [row for row in rows if row.kind or kind]
+    if known:
+        nodes = [service_proxies.plain_node(row, row.kind or kind) for row in known]
+        saved = {node.key for node in service.store.nodes(enabled=None)}
+        reply['added'] += len({node.key for node in nodes} - saved)
+        reply['duplicates'] += len({node.key for node in nodes} & saved)
         service.save_nodes(nodes)
-    elif rows:
+    if rows := [row for row in rows if not (row.kind or kind)]:
         found = service.jobs.start('proxies.detect', lambda job: service_proxies.detect(service, job, rows))
         reply['detecting'] = found.id
     service.connection.renew()

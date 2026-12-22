@@ -910,6 +910,7 @@ class Plain:
     port: int
     username: str | None = field(default=None, repr=False)
     password: str | None = field(default=None, repr=False)
+    kind: str | None = None                 # Only when the text names it.
 
 
 #: An address, or a name with a real last label: "12:30", "v1.2:80" and "note:5" are ordinary text.
@@ -940,7 +941,10 @@ def plain(line, number=1):
         address = found['host'].strip('[]')
         if not re.search('[A-Za-z]', address) or ':' in address:
             address = str(ipaddress.ip_address(address))        # "300.1.1.1" is neither an address nor a name.
-        return Plain(number, host(address), port(int(found['port'])), found['user'], found['word'])
+        word, kind = found['word'], None
+        if word and found is tail and (named := re.fullmatch('(.+):(http|socks5)', word, re.I)):
+            word, kind = named[1], named[2].lower()         # Some sellers write the kind after the password.
+        return Plain(number, host(address), port(int(found['port'])), found['user'], word, kind)
     except (UnblockError, ValueError):
         return None
 

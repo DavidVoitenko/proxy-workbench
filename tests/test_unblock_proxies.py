@@ -188,6 +188,59 @@ class PlainTests(unittest.TestCase):
                          ([2], [(4, 'ambiguous_proxy')], 'hello\n\nss://x\n'))
 
 
+class SpellingTests(base.Case):
+    """What sellers and friends really send. The kind is found by the proxy itself, here always `socks5`."""
+
+    def pasted(self, text):
+        with mock.patch('proxy_workbench.unblock.service_proxies.kind_of', lambda row: 'socks5'):
+            reply = self.ok('add', text=text)
+            until(lambda: all(row['state'] != 'running' for row in self.ok('state')['jobs']))
+        nodes = [entry.node.options for entry, _ in self.service.entries()]
+        self.service.store.remove(*[public['id'] for _, public in self.service.entries()])
+        return [(row['type'], row['server'], row['port'], row.get('username'), row.get('password')) for row in nodes], reply
+
+    def test_every_usual_spelling_becomes_the_same_proxy(self):
+        for text in (
+                '1.2.3.4:80:bob:word', 'bob:word@1.2.3.4:80', '1.2.3.4:80@bob:word', 'bob:word:1.2.3.4:80',
+                '1.2.3.4 80 bob word', '1.2.3.4\t80\tbob\tword', '1.2.3.4;80;bob;word', '1.2.3.4,80,bob,word',
+                '1.2.3.4|80|bob|word', '1.2.3.4:80 bob:word', '1.2.3.4:80;bob;word', '1.2.3.4:80/bob:word',
+                '1.2.3.4 : 80 : bob : word', '"1.2.3.4:80:bob:word"', '1. 1.2.3.4:80:bob:word', '1.2.3.4:80:bob:word # home',
+                '1.2.3.4:80:bob:word[https://change.test/key]', 'socks5://1.2.3.4:80:bob:word', 'SOCKS5 1.2.3.4:80:bob:word',
+                '1.2.3.4:80:bob:word:socks5', 'tg://socks?server=1.2.3.4&port=80&user=bob&pass=word',
+                'https://t.me/socks?server=1.2.3.4&port=80&user=bob&pass=word',
+                '1.2.3.4\n80\nbob\nword', '1.2.3.4:80\nbob\nword', '1.2.3.4:80\nbob:word',
+                'IP: 1.2.3.4\nPort: 80\nLogin: bob\nPassword: word', 'Host: 1.2.3.4 Port: 80 User: bob Pass: word',
+                'Адрес: 1.2.3.4\nПорт: 80\nЛогин: bob\nПароль: word\nТип: SOCKS5',
+                'Прокси: 1.2.3.4:80\nЛогин: bob\nПароль: word', '{"ip": "1.2.3.4", "port": "80", "login": "bob", "password": "word"}',
+                'Ваш прокси 1.2.3.4:80:bob:word работает до 1.1.2027'):
+            nodes, reply = self.pasted(text)
+            self.assertEqual((nodes, reply['skipped'], reply['subscriptions']),
+                             ([('socks5', '1.2.3.4', 80, 'bob', 'word')], [], []), text)
+
+    def test_a_kind_in_the_text_is_not_asked(self):
+        for text in ('http://1.2.3.4:80:bob:word', 'HTTP 1.2.3.4 80 bob word', '1.2.3.4:80:bob:word:http',
+                     'curl -x http://bob:word@1.2.3.4:80 https://example.test', 'Прокси: http://bob:word@1.2.3.4:80'):
+            nodes, reply = self.pasted(text)
+            self.assertEqual((nodes, reply['detecting'], reply['added']),
+                             ([('http', '1.2.3.4', 80, 'bob', 'word')], None, 1), text)
+        nodes, _ = self.pasted('IP: 1.2.3.4\nПорт HTTP/HTTPS: 80\nПорт SOCKS5: 81\nЛогин: bob\nПароль: word')
+        self.assertEqual(sorted(nodes), [('http', '1.2.3.4', 80, 'bob', 'word'), ('socks5', '1.2.3.4', 81, 'bob', 'word')])
+
+    def test_a_row_of_a_public_list_has_no_login(self):
+        self.assertEqual(self.pasted('1.2.3.4 80 US elite 120ms')[0], [('socks5', '1.2.3.4', 80, None, None)])
+
+    def test_keys_beside_proxies_and_what_cannot_work(self):
+        nodes, reply = self.pasted('the key\n' + link('One') + '\n1.2.3.4;80;bob;word')
+        self.assertEqual(([node[0] for node in nodes], reply['skipped']), (['ss', 'socks5'], [dict(line=1, code='not_a_link')]))
+        for text in ('socks4://1.2.3.4:80', 'https://t.me/proxy?server=1.2.3.4&port=443&secret=ab'):
+            nodes, reply = self.pasted(text)
+            self.assertEqual((nodes, [row['code'] for row in reply['skipped']], reply['subscriptions']),
+                             ([], ['unsupported_type'], []), text)
+        for text in ('hello world', 'Meet at 12:30, room 5', 'server: 1.2.3.4\nport: 443\ntype: ss\npassword: x',
+                     'login: bob\npassword: word', '1.2.3.4:80:bob:'):
+            self.assertEqual(self.act('add', text=text)['reason'], 'nothing_recognized', text)
+
+
 class JudgeTests(unittest.TestCase):
     def test_what_counts_as_open(self):
         for visit, code in ((page(), None), (page(outcome='complete', status=404), None),
