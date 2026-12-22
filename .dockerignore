@@ -8,6 +8,7 @@
 proxy_workbench/**
 !proxy_workbench/*.py
 !proxy_workbench/scrapoxy/
+proxy_workbench/scrapoxy/**
 !proxy_workbench/scrapoxy/__init__.py
 !proxy_workbench/scrapoxy/group.py
 !proxy_workbench/scrapoxy/migration.py

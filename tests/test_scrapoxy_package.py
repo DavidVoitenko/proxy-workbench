@@ -1,9 +1,11 @@
 """Public imports and artifact integrity across flat and grouped installations."""
 import hashlib
+from io import BytesIO
 import importlib
 from pathlib import Path
 import tempfile
 import unittest
+from zipfile import ZipFile
 
 from proxy_workbench import pipx_update, portable_verify
 from tests.test_wheel_tools131 import sample_wheel, verify
@@ -67,7 +69,23 @@ class ScrapoxyPackage(unittest.TestCase):
             inspect({**files, 'proxy_workbench/scrapoxy/extra.py': b'no'})
 
     def test_wheel_refuses_missing_and_unlisted_nested_modules(self):
-        for name in portable_verify.SCRAPOXY:
+        # Reconstruct the legacy flat layout; turning a single legacy module
+        # into its shim must make this previously valid artifact fail closed.
+        def flat_wheel(shim):
+            out = BytesIO()
+            alias = 'proxy_workbench/scrapoxy_import.py'
+            with ZipFile(sample_wheel()) as src, ZipFile(out, 'w') as dst:
+                for name in src.namelist():
+                    if name not in portable_verify.SCRAPOXY:
+                        data = src.read(name)
+                        if name == alias and shim:
+                            data = (Path(pipx_update.__file__).parent / 'scrapoxy_import.py').read_bytes()
+                        dst.writestr(name, data)
+            return out
+        self.assertTrue(verify(flat_wheel(False)))
+        with self.assertRaisesRegex(ValueError, 'absent'):
+            verify(flat_wheel(True))
+        for name in portable_verify.SCRAPOXY | {'proxy_workbench/scrapoxy_import.py'}:
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'absent'):
                 verify(sample_wheel(omit=name))
         with self.assertRaisesRegex(ValueError, 'unexpected'):

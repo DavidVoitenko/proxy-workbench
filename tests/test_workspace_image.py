@@ -37,6 +37,8 @@ class WorkspaceImage(unittest.TestCase):
                         if '!' + source.relative_to(ROOT).as_posix() not in included:
                             continue
                     shutil.copyfile(source, folder / source.name)
+        self.assertEqual({p.name for p in (app / 'proxy_workbench/scrapoxy').glob('*.py')},
+                         {name + '.py' for name in ('__init__', 'group', 'inventory', 'migration', 'port', 'profiles', 'saved')})
         self.assertFalse((app / 'examples').exists())
         self.assertFalse((app / 'pyproject.toml').exists())
         self.assertTrue((app / 'proxy_workbench/gallery/service-basic.json').is_file())

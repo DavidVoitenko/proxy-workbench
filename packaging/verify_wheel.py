@@ -147,10 +147,21 @@ def verify(path):
                        'host_vpn_macos', 'wireguard_profile', 'wireguard_nm', 'wireguard_register', 'wireguard_service'):
             if not resource(f'proxy_workbench/{module}.py'):
                 raise ValueError(f'{module}.py is empty')
-        for module in ('__init__', 'group', 'migration', 'inventory', 'port', 'profiles', 'saved'):
-            name = f'proxy_workbench/scrapoxy/{module}.py'
-            if not resource(name):
-                raise ValueError(f'{name} is empty')
+        # Older flat wheels have no nested modules. A shimmed wheel must include
+        # every implementation even if an incomplete build omitted the entire folder.
+        aliases = {f'proxy_workbench/scrapoxy_{name}.py' for name in
+                   ('group', 'import', 'inventory', 'port', 'profiles', 'saved')}
+        members = set(wheel.namelist())
+        if (any(name.startswith('proxy_workbench/scrapoxy/') for name in members)
+                or any(wheel.read(name).startswith(b'"""Compatibility alias for proxy_workbench.scrapoxy.')
+                       for name in members & aliases)):
+            for name in sorted(aliases):
+                if not resource(name):
+                    raise ValueError(f'{name} is empty')
+            for module in ('__init__', 'group', 'migration', 'inventory', 'port', 'profiles', 'saved'):
+                name = f'proxy_workbench/scrapoxy/{module}.py'
+                if not resource(name):
+                    raise ValueError(f'{name} is empty')
         for filename in ('sources.json', 'source-catalog.json', 'openapi.json', 'vpn-cores.json'):
             value = json.loads(resource(f'proxy_workbench/{filename}'))
             if not value:
