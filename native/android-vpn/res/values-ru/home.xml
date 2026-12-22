@@ -46,7 +46,7 @@
     <string name="face_seek">Найти сервер</string>
     <string name="face_seek_more">Искать ещё</string>
     <string name="face_silent">Проверено серверов: %1$s. Рабочего здесь сейчас нет.</string>
-    <string name="face_near">Рядом работают</string>
+    <string name="face_near">Работают сейчас</string>
     <string name="face_server">Сервер %1$s</string>
     <string name="face_star">Проверять первым</string>
     <string name="face_unstar">Больше не проверять первым</string>

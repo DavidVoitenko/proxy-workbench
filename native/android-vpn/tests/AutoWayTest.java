@@ -476,13 +476,13 @@ public final class AutoWayTest {
         for (boolean country : new boolean[]{true, false}) {
             Phone p = new Phone(false, true, false, null, it -> it.country = country);
             p.trying(PUBLIC);
-            p.now += 60_000;
+            p.clock += 60_000;
             p.run.tick();
             expect(p.run.running() == country || !country && p.run.current() != PUBLIC);
             if (!country) continue;
             p.run.collected(150);
             p.trying(PUBLIC);
-            p.now += 45_000;
+            p.clock += 45_000;
             p.run.tick();
             p.failed("country_silent");
         }

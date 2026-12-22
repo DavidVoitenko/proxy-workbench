@@ -169,6 +169,11 @@ final class Known {
         return result.size() > most ? new ArrayList<>(result.subList(0, most)) : result;
     }
 
+    /** The same for whoever only wants servers of a country, such as a search for one service. Never on the main thread. */
+    static OpenNodes there(Context context, String country) {
+        return OpenNodes.strangers(there(context, country, PORTION, node -> false, Queue.Sight.NOTHING));
+    }
+
     /** Servers through which this country was seen, those with a star first. */
     static List<OpenNodes.Node> proven(Context context, String country) {
         load(context);

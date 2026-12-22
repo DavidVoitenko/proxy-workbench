@@ -46,7 +46,7 @@
     <string name="face_seek">Find a server</string>
     <string name="face_seek_more">Keep looking</string>
     <string name="face_silent">Servers checked: %1$s. None works here right now.</string>
-    <string name="face_near">Working nearby</string>
+    <string name="face_near">Working now</string>
     <string name="face_server">Server %1$s</string>
     <string name="face_star">Try this one first</string>
     <string name="face_unstar">Don’t try first any more</string>

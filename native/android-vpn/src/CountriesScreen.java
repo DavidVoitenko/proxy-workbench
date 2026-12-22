@@ -18,7 +18,7 @@ import java.util.Locale;
 /** Only the tab is restored by the shell. Search text and server names never go into a Bundle. */
 final class CountriesScreen extends Screen {
     /** Rows of the first frame, and of every frame behind it: a hundred at once would hold the page for too long. */
-    private static final int AT_ONCE = 9, LATER = 6;
+    private static final int AT_ONCE = 7, LATER = 6;
     private LinearLayout rows;
     private Runnable rest = () -> { };
     private EditText search;
@@ -77,7 +77,7 @@ final class CountriesScreen extends Screen {
         search.setVisibility(empty ? View.GONE : View.VISIBLE);
         if (empty) {
             if (Model.loading()) {
-                ui.note(rows,Face.word("home_connecting")).setGravity(Gravity.CENTER);
+                ui.note(rows,Face.word("reading")).setGravity(Gravity.CENTER);
                 return;
             }
             rows.addView(Parts.picture(ui,"empty"),new LinearLayout.LayoutParams(-1,ui.dp(ui.compact() ? 232 : 300)));
@@ -116,10 +116,9 @@ final class CountriesScreen extends Screen {
             ui.arrow(row);
             row.setContentDescription(Lang.join(label,detail));
         }
-        if (Model.loading()) ui.note(rows,Face.word("reading")).setGravity(Gravity.CENTER);
         List<Countries.Country> found = new ArrayList<>();
         for (Countries.Country item : list) if (Countries.matches(item.code,query)) found.add(item);
-        if (found.isEmpty() && !filter.isEmpty() && rows.getChildCount()==(Model.loading() ? 2 : 1)) {
+        if (found.isEmpty() && !filter.isEmpty() && rows.getChildCount()==1) {
             String known = Countries.known(query);
             ui.note(rows,known == null ? Face.word("nothing") : Face.word("none_there",Countries.name(known))).setGravity(Gravity.CENTER);
         }
