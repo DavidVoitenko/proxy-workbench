@@ -503,7 +503,7 @@ function show(data) {
     status(good ? say.w_ok : say.w_no);
   }, 'main');
   at('steps').replaceChildren(step(say.w_copy_step, copied, address), step(say.w_set), step(say.w_check_step, check));
-  at('notes').replaceChildren(element('p', say.w_limits), link(say.w_telegram, data.telegram),
+  at('notes').replaceChildren(element('p', say.w_direct), element('p', say.w_limits), link(say.w_telegram, data.telegram),
     element('p', say.w_telegram_note), element('p', say.w_end));
 }
 

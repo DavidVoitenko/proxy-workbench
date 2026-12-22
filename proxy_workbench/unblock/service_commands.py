@@ -5,8 +5,11 @@ or a provider's link comes from a file, a hidden prompt or standard input, never
 """
 from __future__ import annotations
 
+import sys
+
+from .. import ai_services
 from ..i18n import tr
-from .service_terminal import Client, agree, foreground, hold, latency, say, secret
+from .service_terminal import Client, Failed, agree, foreground, hold, latency, say, secret
 from .service_texts import TEXT
 
 
@@ -27,6 +30,13 @@ def add_parsers(command, group):
     item.add_argument('--own', nargs='+', metavar='ID', help=tr('взять свои прокси по id, вместе с сохранённым логином',
                                                                 'take your own proxies by id, with their saved login'))
     item.add_argument('--agree', action='store_true', help=risk)
+    command('check', 'проверить свои прокси и назвать причину, если не работают',
+            'check your own proxies and say why one does not work', sub).add_argument('id', nargs='*')
+    item = command('copy', 'адреса рабочих прокси, чтобы вставить в другую программу',
+                   'addresses of working proxies to paste into another program', sub)
+    item.add_argument('--own', action='store_true', help=tr('свои прокси вместо найденных', 'your own proxies instead of the found ones'))
+    item.add_argument('--with-logins', action='store_true', help=tr('вместе с логинами и паролями своих прокси',
+                                                                     'together with the logins and passwords of your own proxies'))
     command('own', 'показать «Мои прокси»', 'show "My proxies"', sub)
     command('clear', 'убрать найденные прокси из списка', 'take the found proxies out of the list', sub).add_argument(
         '--own', action='store_true', help=tr('убрать свои', 'take out your own'))
@@ -159,8 +169,49 @@ def stranger(client, args):
     agree(args, tr('Продолжить?', 'Continue?'))
 
 
+def proxy_rows(result):
+    """One line for each checked proxy: the time and the country, or what to do."""
+    for row in result['rows']:
+        name = row['name'] if f':{row["port"]}' in row['name'] else f'{row["name"]}, ' + tr('порт', 'port') + f' {row["port"]}'
+        if not row['ok']:
+            yield f'  {name}: {say(TEXT, row["code"])}'
+            continue
+        line = f'  {name}: ' + tr('работает', 'works') + f', {latency(row["latency_ms"])}'
+        if row['country']:
+            line += tr(', сайты видят страну ', ', sites see the country ') + row['country']
+        if row['other_country']:
+            line += f'. {say(TEXT, "other_country")}: {row["promised"]}'
+        yield line
+    if result['mine']:
+        yield tr(f'Ваш адрес для списка у продавца: {result["mine"]}', f'Your address for the list of the seller: {result["mine"]}')
+    yield tr(f'Работают: {result["working"]} из {len(result["rows"])}.', f'Working: {result["working"]} of {len(result["rows"])}.')
+
+
+def why(client, ids=None):
+    """After a failed connection: ask its proxies one by one, or all own ones. Keys of other kinds have no such answer."""
+    if not client.json:
+        try:
+            print('\n'.join(proxy_rows(client.job('proxies.check', ids=ids or None))), file=sys.stderr, flush=True)
+        except Failed:
+            return
+
+
 def _proxies(args):
     with Client(args) as client:
+        if args.what == 'check':
+            result = client.job('proxies.check', ids=args.id or None)
+            client.show(result, *proxy_rows(result))
+            return 0 if result['working'] else 1
+        if args.what == 'copy':
+            args.own = args.own or args.with_logins     # Only own proxies have a login.
+            reply = client.act('proxies.addresses', source='own' if args.own else 'found', with_logins=args.with_logins)
+            rows, secret = reply['addresses'], reply['with_login']
+            if secret and not client.json:
+                print(tr(f'С логином: {secret}. Показать и их вместе с паролями: --with-logins',
+                         f'With a login: {secret}. To show them too, with their passwords: --with-logins'), file=sys.stderr)
+            if not rows and not secret:
+                raise Failed('no_own_proxies' if args.own else 'no_free_proxies')
+            return client.show(dict(addresses=rows, with_login=secret), *rows)
         if args.what == 'own':
             rows = client.act('proxies.own')['rows']
             return client.show(dict(rows=rows), *(f'{row["id"]}  {row["proxy"]}  {row["status"]}' for row in rows))
@@ -169,9 +220,12 @@ def _proxies(args):
             return client.show({}, tr('Убрано.', 'Done.'))
         if args.what == 'find':
             stranger(client, args)
-            result = client.job('proxies.find', consent=True, site=args.site, country=args.country, want=args.want)
-            return client.show(result, tr(f'Найдено рабочих: {result["found"]}. Дальше: unblock proxies use',
-                                          f'Working proxies found: {result["found"]}. Next: unblock proxies use'))
+            try:
+                result = client.job('proxies.find', consent=True, site=args.site, country=args.country, want=args.want)
+            except Failed as exc:
+                raise Failed('no_proxies_there') if args.country and exc.code == 'no_free_proxies' else exc
+            return client.show(result, tr(f'Найдено: {result["found"]}. Проверить их и взять рабочие: unblock proxies use',
+                                          f'Found: {result["found"]}. Check them and take the working ones: unblock proxies use'))
         if args.own:
             if not args.agree:
                 agree(args, tr('Взять эти прокси вместе с сохранёнными логинами?', 'Take these proxies with their saved logins?'))
@@ -179,8 +233,10 @@ def _proxies(args):
         else:
             stranger(client, args)
             result = client.job('proxies.use', consent=True)
-        client.show(result, tr(f'Проверено: {result["tested"]}, работает: {result["working"]}. Подключиться: unblock up --found',
-                               f'Checked: {result["tested"]}, working: {result["working"]}. Connect: unblock up --found'))
+        client.show(result, tr(f'Проверено: {result["tested"]}, работает: {result["working"]}.',
+                               f'Checked: {result["tested"]}, working: {result["working"]}.'), *([] if args.own else [tr(
+                                   'Подключиться: unblock up --found. Адреса для других программ: unblock proxies copy',
+                                   'Connect: unblock up --found. Addresses for other programs: unblock proxies copy')]))
         return 0 if result['working'] else 1
 
 
@@ -214,6 +270,19 @@ def checks(rows):
     """Lines about the sites the person needs."""
     return [f'  {row["site"]}: ' + (tr('открывается', 'opens') if row['ok'] else tr('проверяется', 'being checked')
                                     if row['ok'] is None else say(TEXT, row['code'])) for row in rows]
+
+
+def _check(args):
+    """The sites as this computer gets them now. Changes nothing."""
+    with Client(args) as client:
+        result = client.job('sites.check', sites=args.site)
+        where = f' ({result["country"]})' if result['country'] else ''
+        lines = [tr('Через соединение', 'Through the connection') + where if result['through'] else
+                 tr('Напрямую, без соединения', 'Directly, without a connection') + where, *checks(result['checks'])]
+        if ai_services.chosen(row['site'] for row in result['checks']):
+            lines += [tr(*ai_services.NOTES[name]) for name in ('terms', 'free')]
+        client.show(result, *lines)
+        return 0 if all(row['ok'] for row in result['checks']) else 1
 
 
 def _recheck(args):
@@ -429,5 +498,5 @@ def _volunteer(args):
         hold(client, lambda state: 'volunteer' in state['tools'], lambda: None)     # Closing stops the bridge.
 
 
-COMMANDS = dict(reserve=_reserve, proxies=_proxies, recheck=_recheck, address=_address, modem=_modem, cloud=_cloud, cdn=_cdn, turn=_turn, tunnel=_tunnel, psiphon=_psiphon,
+COMMANDS = dict(reserve=_reserve, proxies=_proxies, recheck=_recheck, check=_check, address=_address, modem=_modem, cloud=_cloud, cdn=_cdn, turn=_turn, tunnel=_tunnel, psiphon=_psiphon,
                 volunteer=_volunteer)

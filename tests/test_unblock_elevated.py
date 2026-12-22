@@ -234,6 +234,10 @@ class SessionTests(DeviceCase):
         # Sites past the VPN are the purpose here.
         session.reload([node('a')], profile.Options(tun=True, mode='blocked', desync_port=1081, domains=('a.example',)))
         self.assertEqual(self.wall()[-1][0], 'open')
+        # In the other modes no site uses the bypass, even when it is on.
+        for mode, sites in (('all', ()), ('except', ('a.example',))):
+            session.reload([node('a')], profile.Options(tun=True, mode=mode, desync_port=1081, direct_domains=sites))
+            self.assertEqual(self.wall()[-1][0], 'opened', mode)
 
     def test_killed_administrator_process_leaves_nothing_and_ends_the_session(self):
         self.health(tun='up', a=1)

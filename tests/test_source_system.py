@@ -45,7 +45,7 @@ class CatalogTests(unittest.TestCase):
     def test_corrected_catalog_is_versioned_and_legacy_aliases_survive(self):
         catalog = source_catalog.load_bundled()
         self.assertEqual(catalog['schema_version'], 1)
-        self.assertEqual(len(catalog['sources']), 150)
+        self.assertEqual(len(catalog['sources']), 162)
         self.assertGreaterEqual(catalog['revision'], 2026092502)
         self.assertEqual(len(catalog['sources'][0]['legacy_specs']), 1)
         aliases = source_catalog.legacy_aliases(catalog)
@@ -106,7 +106,8 @@ class CatalogTests(unittest.TestCase):
                                                                url='https://mine.example/list.txt',
                                                                adapter={'kind': 'line', 'profile': 'custom-v1', 'config': {}})]
         applied = source_catalog.apply_set(settings, 'quick')
-        self.assertEqual(applied['source_selection']['selected_ids'][:2], ['cur-02', 'cur-04'])
+        self.assertEqual(applied['source_selection']['selected_ids'][:2],
+                         list(source_catalog.DEFAULT_QUICK[:2]))
         self.assertIn('custom-' + '0' * 16, applied['source_selection']['selected_ids'])
         self.assertNotIn('cur-01', applied['source_selection']['selected_ids'])
 
@@ -828,12 +829,13 @@ class CatalogSetsTest(unittest.TestCase):
                                  f'{name}: {member} требует аккаунт или ключ')
 
     def test_experimental_members_are_the_unproven_collectable_tail(self):
-        # The experimental set is the opt-in tail: collectable, but with nothing
-        # in this project having measured what it is worth yet.
+        # The experimental set is the opt-in tail: collectable, but a check found
+        # nothing there that the lists which are on do not have.
         quick = {member for member in self.sets.get('quick', {}).get('members') or []}
         for member in self.sets.get('experimental', {}).get('members') or []:
             source = self.sources[member]
             self.assertNotIn(member, quick, f'{member} уже входит в базовый набор')
+            self.assertFalse(source['enabled_by_default'], member)
             self.assertEqual(source.get('payload_role'), 'proxy_list')
             self.assertIn(source.get('priority'), ('low', 'experimental'),
                           f'{member} не относится к недоказанному хвосту')

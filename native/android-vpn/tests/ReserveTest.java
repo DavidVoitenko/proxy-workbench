@@ -105,9 +105,10 @@ public final class ReserveTest {
         expect(kinds > 50);
 
         List<PublicLists.Source> lists = PublicLists.read(read("../../proxy_workbench/unblock/public_sources.json"));
-        // The catalog alone names the same lists as the desktop, and none where no list was made for such networks.
-        String desktop = read("../../proxy_workbench/unblock/service_auto.py");
-        expect(desktop.contains("RESERVE_SOURCES = ('" + String.join("', '", names(lists, "")) + "')"));
+        // The desktop reads every list that the catalog names for the phone, and maybe one more: a phone tests fewer servers a day.
+        String desktop = read("../../proxy_workbench/unblock/service_reserve.py").split("RESERVE_SOURCES = ")[1].split("\\)")[0];
+        expect(names(lists, "").size() > 2);
+        for (String name : names(lists, "")) expect(desktop.contains("'" + name + "'"));
         for (PublicLists.Source source : lists) if (source.region.matches("[a-z]{2}")) {
             boolean made = lists.stream().anyMatch(other -> other.region.equals(source.region) && other.purpose.equals("whitelist"));
             expect(names(lists, source.region).isEmpty() != made);

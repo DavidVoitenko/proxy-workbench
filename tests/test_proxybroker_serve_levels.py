@@ -239,6 +239,9 @@ class LiveTypes(Loopback, unittest.IsolatedAsyncioTestCase):
         row, = await rows(broker, broker.find(['CONNECT:25'], data=listed))
         self.assertEqual((row.port, row.types, row.schemes), (good.port, {'CONNECT:25': None}, ()))
         self.assertEqual(good.lines()[0], 'CONNECT mx.test:25 HTTP/1.1')
+        async with asyncio.timeout(10):
+            while len(good.seen) < 2:           # The farewell travels after the answer is known.
+                await asyncio.sleep(.01)
         self.assertEqual(good.seen[1], b'QUIT\r\n')
         row, = await rows(broker, broker.find(['CONNECT:25', 'HTTP'], data=listed, strict=True))
         self.assertEqual((row.port, row.types), (good.port, {'HTTP': 'High', 'CONNECT:25': None}))

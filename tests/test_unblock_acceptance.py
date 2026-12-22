@@ -154,6 +154,25 @@ class TruthTests(Case):
         self.sessions[0].phase = 'no_node'
         until(lambda: self.see('phase', 'sites', 'system_proxy') == ('blocked', 'closed', True))
 
+    def test_the_whole_computer_while_the_core_starts_again(self):
+        for options, sites in ((dict(), 'direct'), (dict(kill_switch=True), 'closed'),
+                               (dict(kill_switch=True, mode='blocked', use_desync=True, domains=['blocked.test']), 'direct')):
+            with self.subTest(options=options):
+                self.connect('One', device=True, **options)
+                self.assertEqual(self.see('sites', 'device'), ('connection', True))
+                self.sessions[-1].phase = 'restarting'
+                self.assertEqual(self.see('phase', 'sites'), ('reconnecting', sites))
+                self.sessions[-1].phase = 'no_node'     # The core is there again and refuses everything.
+                self.assertEqual(self.see('sites'), ('closed',))
+                self.ok('stop')
+                self.phase('stopped')
+        self.ok('start', device=True, kill_switch=True, mode='blocked', use_desync=True, domains=['blocked.test'])
+        self.phase('connected')
+        self.ok('start', use_desync=False)              # The helper lives on, but nothing goes through it any more.
+        until(lambda: self.sessions[-1].options.desync_port is None)
+        self.sessions[-1].phase = 'restarting'
+        self.assertEqual(self.see('phase', 'sites'), ('reconnecting', 'closed'))
+
     def test_a_key_revoked_during_a_connection(self):
         self.connect('One')
         self.assertIsNone(self.view()['code'])

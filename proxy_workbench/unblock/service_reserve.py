@@ -1,0 +1,174 @@
+"""The reserve for a network that lets only approved sites through: public servers collected while it is open."""
+from __future__ import annotations
+
+import asyncio
+from contextlib import suppress
+import ipaddress
+import json
+import time
+
+from .model import MAX_NODES, Node, UnblockError
+from .service_jobs import blocking
+
+
+RESERVE_SOURCES = ('igareck-ru-whitelist', 'zieng2-ru-whitelist', 'myappvpn-mobile', 'linspisok-lte', 'igareck-ru-mobile')
+RESERVE_SIZE, DAY = 200, 86400
+
+
+def _likely(nodes):
+    """The nodes in the order in which they may pass under an approved list, and the keys at approved addresses.
+
+    The address decides, then the TLS name and the port. Lists err by whole subnets, and a test has only seconds,
+    so the best node of every subnet comes before the second one of any.
+    """
+    from . import whitelist
+    turn, seen, approved, given = [], {}, set(), {node.key: index for index, node in enumerate(nodes)}
+    for number, row in enumerate(whitelist.rank(nodes, whitelist.Lists())):
+        likely = row.address.code.startswith('listed_')
+        if likely:
+            approved.add(row.node.key)
+            near = row.node.server.rpartition('.')[0]
+            seen[near] = seen.get(near, 0) + 1
+            turn.append((0, seen[near], number, row.node))
+        else:                                   # A few operators look at the name only.
+            named = row.name is not None and row.name.code.startswith('listed_')
+            turn.append((1, not named, given[row.node.key], row.node))
+    return [row[-1] for row in sorted(turn, key=lambda row: row[:3])], approved
+
+
+async def _pinned(nodes, resolver=None):
+    """The nodes with the address in the place of a server name, looked up while the network is still open.
+
+    Under limits the resolver of the operator may know approved names only, and the encrypted ones are closed. An
+    address can also be compared with the lists. A name that is not found keeps its node as it is.
+    """
+    from .desync import Resolver
+    from .whitelist_relay import through
+    resolver, gate = resolver or Resolver(), asyncio.Semaphore(16)
+
+    async def one(node):
+        with suppress(ValueError):
+            ipaddress.ip_address(node.server)
+            return node
+        with suppress(UnblockError):
+            async with gate:
+                found = await resolver.resolve(node.server)
+            address = next((item for item in found if ':' not in item), None)
+            if address and ipaddress.ip_address(address).is_global:
+                return through(node, address, node.port)
+        return node
+    try:
+        return list({node.key: node for node in await asyncio.gather(*map(one, nodes))}.values())
+    finally:
+        await resolver.close()
+
+
+class Reserve:
+    """Public servers for a network that lets only approved sites through, collected while downloads still work.
+
+    An approved address is the best sign that a server will open there, but not the only one: some pass for a
+    reason nobody here knows. So every live server is kept, and the likely ones only come first.
+    """
+
+    def __init__(self, service):
+        self._service, self.path, self._cache = service, service.folder / 'reserve.json', (None, ({}, ()))
+        self._due = 0.0
+
+    def _read(self):
+        """The saved document and its rows as (node, approved)."""
+        try:
+            info = self.path.stat()
+            stamp = info.st_mtime_ns, info.st_size, info.st_ino
+        except OSError:
+            return {}, ()
+        if self._cache[0] != stamp:
+            body, rows = {}, []
+            with suppress(OSError, ValueError, KeyError, TypeError):
+                body = json.loads(self.path.read_text('utf-8'))
+                for row in body['nodes'][:MAX_NODES]:
+                    with suppress(UnblockError):
+                        rows.append((Node.build(row['options'], row['name'], 'public'), row.get('approved') is True))
+            self._cache = stamp, (body if type(body) is dict else {}, tuple(rows))
+        return self._cache[1]
+
+    def nodes(self):
+        """In the order to try them."""
+        return [node for node, _ in self._read()[1]]
+
+    def _worked(self):
+        found = self._read()[0].get('worked')
+        return [item for item in found if type(item) is str] if type(found) is list else []
+
+    def view(self):
+        body, rows = self._read()
+        at = body.get('checked_at')
+        return dict(count=len(rows), approved=sum(approved for _, approved in rows),
+                    checked_at=at if type(at) is int else None) if rows else None
+
+    def save(self, nodes, at, worked=None):
+        """Keep the first ones: approved addresses, then those that have worked, then the given order. Blocks."""
+        from .portmap import save_private
+        worked = self._worked() if worked is None else worked
+        (rows, approved), known = _likely(nodes), set(worked)
+        rows = sorted(rows, key=lambda node: (node.key not in approved, node.key[:16] not in known))[:RESERVE_SIZE]
+        self._service.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+        save_private(self.path, dict(checked_at=int(at), worked=worked[-RESERVE_SIZE:], nodes=[
+            dict(name=node.name, options=node.options, approved=node.key in approved) for node in rows]))
+
+    def mark(self, ident):
+        """This server has carried a connection. It goes before the unknown ones from now on. Blocks."""
+        body, rows = self._read()
+        worked = self._worked()
+        if ident not in worked and any(node.key[:16] == ident for node, _ in rows):
+            self.save([node for node, _ in rows], body.get('checked_at') or 0, [*worked, ident])
+
+    def merge(self, nodes, at):
+        """Take servers from a hand-off file. What is here already stays. Returns the number of new ones."""
+        body, rows = self._read()
+        mine = [node for node, _ in rows]
+        known = {node.key for node in mine}
+        fresh = [node for node in nodes if node.source == 'public' and node.key not in known]
+        if fresh:
+            self.save([*mine, *fresh], body.get('checked_at') or at)
+        return len(fresh)
+
+    async def refresh(self, job=None):
+        """Collect the lists made for such networks. Raises, and keeps the old reserve, when that is impossible."""
+        from . import controller, public_nodes
+        service = self._service
+        if service.limits():
+            raise UnblockError('whitelist_only')        # Nothing can be downloaded or judged in this network.
+        found = await public_nodes.collect(service.fetch(), consent=True, sources=RESERVE_SOURCES)
+        if not found.nodes:
+            raise UnblockError('public_sources_unavailable')
+        nodes = await _pinned(found.nodes)
+        if job is not None:
+            job.progress(0, len(nodes))
+        url = {'url': service.extra['test_url']} if 'test_url' in service.extra else {}
+        rows = await blocking(controller.check, service.data, nodes, timeout=5.0,
+                              on_result=None if job is None else lambda row: job.progress(job.done + 1),
+                              cancelled=None if job is None else job.stopped, **url)
+        if job is not None and job.stopped():
+            raise UnblockError('cancelled')
+        alive = [row.node for row in sorted((row for row in rows if row.ok), key=lambda row: row.delay)]
+        if not alive:
+            raise UnblockError('no_working_node')
+        await blocking(self.save, alive, time.time())
+        return dict(count=self.view()['count'])
+
+    def due(self):
+        """Whether a day has passed and the person still agrees."""
+        service, now = self._service, time.time()
+        if not service.reserve_wanted() or service.auto.running or time.monotonic() < self._due:
+            return False
+        at = (self.view() or {}).get('checked_at')
+        return at is None or not 0 <= now - at < DAY
+
+    async def keep(self):
+        """The daily refresh of a running application. A failure is not an event: the old reserve is still there."""
+        while True:
+            await asyncio.sleep(60)
+            if self.due() and not self._service.connection.captured():
+                self._due = time.monotonic() + 3600
+                with suppress(UnblockError):
+                    await self.refresh()

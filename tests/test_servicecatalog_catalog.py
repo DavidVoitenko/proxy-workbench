@@ -33,7 +33,7 @@ LEGACY_PRESETS = {
 RESEARCHED_PRESETS = ('reddit-home', 'x-home', 'tiktok-home', 'steam-store-home',
                       'microsoft-oidc-discovery')
 
-REQUIRED_SETS = ('basic', 'search', 'messengers', 'social', 'video', 'development', 'api')
+REQUIRED_SETS = ('basic', 'search', 'messengers', 'social', 'video', 'development', 'api', 'ai')
 
 
 def manifest():
@@ -115,7 +115,7 @@ class ShippedManifestTest(unittest.TestCase):
             self.assertTrue(preset.limitations_ru, preset.preset_id)
             self.assertGreater(preset.cost.max_bytes, -1, preset.preset_id)
 
-    def test_seven_required_sets_exist(self):
+    def test_required_sets_exist(self):
         self.assertEqual(tuple(item.set_id for item in self.catalog.service_sets), REQUIRED_SETS)
         for set_id in REQUIRED_SETS:
             service_set = self.catalog.service_set(set_id)
@@ -283,10 +283,12 @@ class SearchAndSelectTest(unittest.TestCase):
         with self.assertRaises(sc.CatalogError):
             sc.select_presets(self.catalog, [])
 
-    def test_multiselect_accepts_the_whole_shipped_catalog(self):
-        selected = sc.select_presets(self.catalog, [preset.preset_id for preset in self.catalog.presets])
-        self.assertEqual(len(selected), len(self.catalog.presets))
-        self.assertLessEqual(len(selected), sc.MAX_TARGETS_PER_SELECTION)
+    def test_multiselect_accepts_everything_but_ai_services_and_all_ai_services(self):
+        for ai in (False, True):
+            wanted = [preset.preset_id for preset in self.catalog.presets if bool(preset.access) is ai]
+            selected = sc.select_presets(self.catalog, wanted)
+            self.assertEqual(len(selected), len(wanted))
+            self.assertLessEqual(len(sc.build_targets(selected)), sc.MAX_TARGETS_PER_SELECTION)
 
     def test_multiselect_caps_at_the_target_limit_the_surfaces_store(self):
         with self.assertRaises(sc.CatalogError) as caught:

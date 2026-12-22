@@ -40,6 +40,7 @@ class PersonalBrowser(unittest.TestCase):
         self.page.on('response', lambda response: failures.append(response.status) if response.status >= 400 else None)
         self.addCleanup(self.assertEqual, failures, [])
         self.page.goto(url + '#sources')
+        web_support.unfold(self.page, 'sources')        # The own lists stand behind "More settings".
 
     @staticmethod
     def button(root, name):

@@ -30,6 +30,7 @@ from urllib.parse import parse_qsl, quote, unquote, urlencode
 
 import httpx
 
+from .. import pace
 from .model import UnblockError, host as _host
 
 
@@ -719,6 +720,8 @@ class _Pace:
 async def _attempt(target, address, context, timeout):
     """(code, HTTP status, milliseconds) of one connection, which is closed on every way out."""
     loop, key = asyncio.get_running_loop(), base64.b64encode(os.urandom(16)).decode()
+    if pace.outside(address):
+        await pace.CURRENT.turn()
     # The clock of the loop has steps of 16 ms on Windows before Python 3.13.
     began, stage, sock, writer = time.perf_counter(), 'unreachable', None, None
     # The Windows loop takes an IPv6 address only with its flow and scope.
@@ -727,7 +730,8 @@ async def _attempt(target, address, context, timeout):
         sock = socket.socket(family, socket.SOCK_STREAM)
         sock.setblocking(False)
         async with asyncio.timeout(timeout) as limit:
-            await loop.sock_connect(sock, (address, target.port, *more))
+            async with pace.dialing(address):
+                await loop.sock_connect(sock, (address, target.port, *more))
             stage = 'tls'
             reader, writer = await asyncio.open_connection(
                 sock=sock, ssl=context, server_hostname=target.sni, limit=_HEAD_BYTES)

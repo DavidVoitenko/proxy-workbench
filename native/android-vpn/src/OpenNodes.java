@@ -473,8 +473,10 @@ final class OpenNodes {
             try {
                 Map<String, Object> raw = Json.object(item);
                 Node node = Node.build(raw, raw.get("name") instanceof String ? (String) raw.get("name") : "");
+                boolean stranger = ((List<?>) strangers).contains(position);
+                require(!stranger || !node.proxy(), "unsupported_type"); // the same rule as ofStrangers()
                 nodes.add(node);
-                if (((List<?>) strangers).contains(position)) marked.add(node.key);
+                if (stranger) marked.add(node.key);
             } catch (Failure unsupported) {
                 skipped++;
             }

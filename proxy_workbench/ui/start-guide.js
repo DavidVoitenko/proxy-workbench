@@ -410,6 +410,7 @@
     }
     if (!target) return;
     if (target.id === 'result-table') target = target.querySelector('.proxy-select-box') || target;
+    if (typeof revealToolTarget === 'function') revealToolTarget(target);
     if (!target.matches('button, input, select, summary, [tabindex]')) target.tabIndex = -1;
     target.focus({preventScroll: true});
     target.scrollIntoView({block: 'center', behavior: 'instant'});

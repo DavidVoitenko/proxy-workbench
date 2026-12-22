@@ -504,7 +504,8 @@ def inspect(data, receipt):
         try:
             before = path.lstat()
         except FileNotFoundError:
-            return 'missing'
+            # A damaged one may just have been put aside by the start of the application.
+            return 'unavailable' if any(path.parent.glob(f'{path.stem}.damaged-*{path.suffix}')) else 'missing'
         vpn_distribution._safe(before, private=False)
         stamp = check._file_stamp(before)
         # An idle WAL-mode DB would acquire new sidecars even on a read-only

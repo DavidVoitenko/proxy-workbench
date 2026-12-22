@@ -60,7 +60,7 @@ def tree(*suffixes):
 class PackageFiles(unittest.TestCase):
     def test_the_list_has_every_module_and_every_data_file_of_the_tree(self):
         listed = package_files.files()
-        self.assertLessEqual(tree('.py', '.json', '.js', '.css', '.html'), set(listed))
+        self.assertLessEqual(tree('.py', '.json', '.js', '.css', '.html', '.webp'), set(listed))
         self.assertEqual({name for name, path in listed.items() if not path.is_file()}, set())
         for name in ('rotation', 'rotation_mobile', 'rotation_modem', 'antidetect', 'antidetect_push', 'system_dns',
                      'system_dns_apply', 'appsec_tools', 'ipv6_prefix', 'ipv6_prefix_server', 'unblock/service',

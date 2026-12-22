@@ -131,8 +131,10 @@ class SecondLaunchTests(unittest.TestCase):
             # With a tray icon the page of the first copy still answers for a while.
             with mock.patch.object(desktop, 'published_url', return_value='http://127.0.0.1:5/'):
                 self.assertEqual(second.forward(), -1)
-            self.addCleanup(second.release)
-            self.assertEqual(second.running_instance().token, second.token)
+            try:
+                self.assertEqual(second.running_instance().token, second.token)
+            finally:
+                second.release()                # Windows removes no folder with an open lock in it.
 
 
 if __name__ == '__main__':

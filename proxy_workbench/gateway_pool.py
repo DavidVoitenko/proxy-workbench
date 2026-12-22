@@ -32,6 +32,8 @@ HEALTH_FAULT = frozenset({'handshake_failed', 'slow_connect', 'upstream_refused'
 HEALTH_OUTCOMES = HEALTH_GOOD | HEALTH_TARGET | HEALTH_FAULT
 #: Half-life of a gateway health observation, seconds.
 HEALTH_DECAY = 300.0
+#: A proxy whose last exchange failed waits this long behind the others.
+SUSPECT_S = 60
 #: Laplace prior, so a proxy nobody tried yet is neither praised nor punished.
 HEALTH_PRIOR = 1.0
 CACHE_LIMIT = 256
@@ -518,6 +520,11 @@ class Pool:
                     return None
                 choice = candidates[0]
             else:
+                # One that has just failed waits a minute behind the others. Free
+                # lists lose half their proxies within minutes, and clients
+                # would otherwise meet each dead one twice in a row.
+                candidates = [proxy for proxy in candidates if proxy not in self.failures
+                              or now - self.health[proxy]['at'] >= SUSPECT_S] or candidates
                 choice = self._choose(candidates, self._strategy(binding), now)
             if session and commit_session:
                 self.sessions[session] = (choice, now + self.session_ttl)

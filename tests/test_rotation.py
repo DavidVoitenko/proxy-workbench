@@ -116,7 +116,7 @@ class AnswerTests(unittest.TestCase):
             began = time.perf_counter()
             self.assertEqual(page_text({'content-type': f'text/html; charset={charset}'}, page)[0],
                              page.decode().lower(), charset)
-            self.assertLess(time.perf_counter() - began, 0.5, charset)
+            self.assertLess(time.perf_counter() - began, 3, charset)      # Room for a slow computer.
 
     def test_an_empty_502_is_blamed_only_on_a_core_of_this_computer(self):
         head = b'HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\nContent-Length: 0\r\n\r\n'

@@ -6,6 +6,7 @@ from unittest import mock
 
 from proxy_workbench.gui_panels import OwnerPanelsMixin
 from tests import test_personal_browser as browser
+from tests.web_support import unfold
 
 
 @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
@@ -26,6 +27,9 @@ class AdvancedToolsBrowser(unittest.TestCase):
         expect(mode).to_be_visible()
         expect(mode).to_have_attribute('aria-pressed', 'false')
         expect(visible_tabs).to_have_count(5)
+        page.locator('#shell-sources-more > summary').click()
+        expect(self.button(page.locator('#personal-proxies'), 'My proxies')).to_be_hidden()
+        unfold(page, 'sources')
         expect(self.button(page.locator('#personal-proxies'), 'My proxies')).to_be_visible()
         expect(self.button(page.locator('#provider-comparison'), 'Review a purchase')).to_be_visible()
         expect(page.locator('#collection-comparison')).to_be_hidden()
@@ -40,6 +44,7 @@ class AdvancedToolsBrowser(unittest.TestCase):
         find('Compare my providers')
         expect(page.locator('#provider-comparison')).to_be_focused()
         page.locator('.nav[data-tab=results]').click()
+        unfold(page, 'results')
         hidden = ('open-target-health', 'report-comparison', 'redirect-review-panel', 'activity-open')
         for control in hidden:
             expect(page.locator('#' + control)).to_be_hidden()

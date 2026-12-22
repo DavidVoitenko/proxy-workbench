@@ -11,13 +11,14 @@ import random
 import sqlite3
 import sys
 
-from . import core, diagnostics
+from . import core, diagnostics, pace
 from . import db as schema
 from .i18n import tr
 from .pipeline import MeasurementDeferred
 from .probe_results import check_proxy
 from .probe_runtime import _CheckRun
 from .reputation import Denylist
+from .saved_measurements import _often_listed
 from .workbench import WorkbenchError
 
 
@@ -54,6 +55,12 @@ def as_access(value):
         return core.Access(str(value[0]), int(value[1] or 0))
     raise ValueError('Не удалось прочитать идентичность доступа: ожидается Access, '
                      '(access_id, access_revision) или None')
+
+
+def _unanswered(row):
+    """Whether the last request of a check got no HTTP status at all."""
+    samples = row.get('samples') if isinstance(row, dict) else None
+    return bool(samples) and not samples[-1].get('ok') and samples[-1].get('status') is None
 
 
 # The measurement row is written with every key column named:
@@ -93,7 +100,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                collection_id=None, profile_revision=1, max_age_seconds=None, profile_id=None,
                access=None, job_id=None, job_store=None, deadline_s=None,
                max_requests=None, max_bytes=None, count_what='endpoint', cancel_on_goal=False,
-               max_per_host=1, min_host_interval_s=0.0, target_inflight=2, expensive_probe=None,
+               max_per_host=1, more_ports=0, settle_s=0.0, min_host_interval_s=0.0, target_inflight=2, expensive_probe=None,
                open_job=None, service_limits=None, include_finished=False, on_checkpoint=None,
                _batches=None, _gui_progress=False, _finished_only=False, _after_item_rowid=None,
                _scheduled_quarantine=False, site_guard=None, _recovery_run=None):
@@ -113,9 +120,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
 
     * ``cheap`` — a TCP connect, when ``prefilter`` is on.  Most public
       addresses are dead, and dropping them there is far faster than a full
-      request with its own connect timeout.  ``prefilter`` says *whether* the
-      stage runs; how many connects it makes at once is a consequence of the
-      budgets like everything else.
+      request with its own connect timeout.  ``prefilter`` is how many connects
+      may wait at once, beside the full checks and as far as the descriptors go.
     * ``basic`` — the reputation screen and then one request through every
       target of the profile.  This is ``probe``, unchanged, so a caller that
       injects its own probe still gets exactly the measurements it injected.
@@ -162,6 +168,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         _batches.limiter = limiter
     limiter.max_latency = max_latency
     limiter.site_guard = site_guard
+    limiter.settle_s = settle_s if want else 0.0
     denylist = denylist or Denylist.empty()
     policy = config.get('reputation', {})
     strict = bool(policy.get('strict', False))
@@ -521,7 +528,8 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
     pending_count = total - initial if needs_more else 0
     workers = _check_workers(workers, pending_count, config.get('targets') or (), max_per_host, min_host_interval_s)
     budgets = _check_budgets(config, workers, source_bytes=source_bytes,
-                             max_requests=max_requests, max_bytes=max_bytes, deadline_s=deadline_s)
+                             max_requests=max_requests, max_bytes=max_bytes, deadline_s=deadline_s,
+                             connects=max(0, min(int(prefilter), pending_count)))
     # One target: the expensive stage's.  The judge is somebody else's service
     # and the bandwidth test reads a body, so the share it may take is bounded
     # separately from the run's own total.
@@ -613,7 +621,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
 
     # One queue, the same number parked on busy hosts, plus the active
     # workers. Unfinished attempts must not grow the history cache forever.
-    history_capacity = 2 * budgets.max_queue_items + workers
+    history_capacity = 2 * budgets.max_queue_items + workers + budgets.cheap_inflight
     unread = set()
     ready = {}
 
@@ -758,7 +766,9 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         # Proven addresses first, so the first results of a run are the ones
         # most likely to work.  With an empty known-good index the order is the
         # address order, which is also the cheapest order to insert into SQLite.
-        phases = (True, False) if proven else (None,)
+        # After them the addresses that the most lists name, which work far more often than the rest.
+        listed = _often_listed(db, collection_id, window, time.time()) if want else {}
+        phases = sorted({2, *listed.values(), *((-1,) if proven else ())})
         for phase in phases:
             # Pages come in address order, so the thousands of ports some lists
             # publish for one IP arrive together and every worker queued behind
@@ -768,7 +778,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             # parallel and the per-host limit still holds.
             spread = HostSpread()
             for page in _candidate_batches(db, collection_id, CANDIDATE_PAGE, job_window=job_window):
-                if phase and paged_priority:
+                if phase == -1 and paged_priority:
                     # Restrict lookups by the indexed endpoint key. Retain the
                     # matches for the second pass so no address is sent twice.
                     for start in range(0, len(page), lookup_size):
@@ -781,6 +791,9 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                     # subnet or source.  Per page, so the shuffle is still spread
                     # over the corpus without materialising the corpus to do it.
                     random.shuffle(page)
+                    # Clash, Playwright and most antidetect browsers do not
+                    # know SOCKS4. It comes last unless it was asked for.
+                    page.sort(key=lambda proxy: proxy.startswith('socks4'))
                 body = []
                 for proxy in page:
                     if (only is not None and proxy not in only) or not selected(proxy):
@@ -790,7 +803,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                         # measure it again — the same rule the whole continuation
                         # is built on, applied where the addresses are read.
                         continue
-                    if phase is not None and (proxy in proven) is not phase:
+                    if len(phases) > 1 and (-1 if proxy in proven else listed.get(proxy, 2)) != phase:
                         continue
                     if spread.admit(proxy):
                         body.append(proxy)
@@ -806,6 +819,9 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
                 if limiter._interrupted.is_set():
                     return
                 yield b''
+            # Only a few hosts are left, and a slow one with many ports would
+            # hold the end of the batch, and with it the next one, for minutes.
+            engine._hosts.more_ports = more_ports if min_host_interval_s <= 0 else 0
             for batch in spread.rounds(page_size=chunk_size):
                 yield candidate_chunk(batch)
 
@@ -867,6 +883,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
         nonlocal unreachable
         proxy = item.endpoint
         limiter.check()
+        limit.budget.before_request = limiter.check     # Also asked while the router has no room.
         denied = reject_local(proxy, stage)
         if denied is not None:
             return denied
@@ -943,8 +960,15 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             limiter.check()
         try:
             with limit.budget:
+                began = time.monotonic()
                 row = await probe(proxy, config, limiter)
                 limit.budget.check()
+                if (_unanswered(row) and not result_allowed(row, min_success) and pace.proxy_outside(proxy)
+                        and pace.CURRENT.lost_since(began)):
+                    # The network dropped connections meanwhile. It says
+                    # nothing about a proxy that has just accepted one.
+                    row = await probe(proxy, config, limiter)
+                    limit.budget.check()
         except (chain.BudgetExhausted, MeasurementDeferred):
             raise
         except Exception as exc:
@@ -1062,6 +1086,7 @@ async def scan(db, config, *, workers=128, rate=100, recheck=False, probe=_HTTP_
             _batches.hosts = chain.HostLimiter(max_per_host=limits.max_per_host,
                                               min_interval_s=limits.min_host_interval_s)
         _batches.flush_items = flush_items
+        _batches.hosts.more_ports = 0
     clock = chain.SystemClock()
     deadline_at = None
     if _batches is not None and _batches.deadline is not None and not _finished_only:

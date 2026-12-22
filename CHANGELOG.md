@@ -4,6 +4,24 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- **Нейросети.** Программа проверяет, действительно ли ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney и Mistral пускают ваш адрес и страну, и находит способ, с которым пускают. Страница «недоступно в вашей стране» больше не считается открытой. В терминале: `unblock check`, `unblock up --auto --for chatgpt`, `run --service ai`. [Как это сделать](docs/start/ai-services.ru.md).
+- **Исправлено:** `gemini.google.com` в списке нужных сайтов никогда не считался открытым из-за длинных заголовков ответа.
+- **Бесплатные прокси находятся намного быстрее.** Быстрый поиск читает 13 списков, где чаще всего есть рабочие прокси, и начинает с адресов, которые назвали сразу несколько списков. В четырёх пробах из пяти 50 рабочих прокси нашлись за 4–10 секунд, в пятой — за 67. Раньше уходило больше минуты.
+- **Проверка почти не теряет рабочие прокси**, когда роутер или провайдер отклоняет слишком частые подключения: она замедляется и пробует ещё раз. Из 191 живого адреса она сохранила 187, а раньше — 89.
+- **Списки прокси проверены заново.** Включены 80, добавлены 12 новых, закрыты 6 мёртвых, 32 без собственных находок ждут в экспериментальных. Ваш выбор не меняется, если вы его правили.
+- **Поиск прокси находит живые и не отключает интернет.** Программа подбирает темп новых соединений под вашу сеть. Раньше быстрая проверка забивала роутер: живые прокси считались мёртвыми, а сайты на компьютере переставали открываться. На одном и том же списке прежняя версия нашла 8 прокси из 20 за 181 секунду, новая — 20 за 42 секунды.
+- **`run --want N` сразу проверяет первые списки** и не ждёт загрузки всех. Найденный прокси спрашивается ещё раз через десять секунд. В каждой партии адресов SOCKS4 идёт последним.
+- **Мобильный интернет то открыт, то пускает только на разрешённые сайты.** Программа на компьютере замечает это сама и переходит на ваш вход из двух серверов или на запас. Обычно около минуты страницы при этом не открываются. Когда ограничение снимают, она за несколько минут возвращается к обычному способу. На это время интернет не пропадает, но загрузка в сам момент перехода может оборваться. Пропустит ли сеть ваш вход или запас, зависит от оператора.
+
+- **AI services.** The app checks whether ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney and Mistral really let your address and country in, and finds a way through which they do. A page “not available in your country” no longer counts as open. In a terminal: `unblock check`, `unblock up --auto --for chatgpt`, `run --service ai`. [How to do it](docs/start/ai-services.md).
+- **Fixed:** `gemini.google.com` among the sites that must open never counted as open because of its long response headers.
+- **Free proxies are found much faster.** The quick search reads the 13 lists that most often have working proxies and starts with the addresses that several lists name. In four trials of five 50 working proxies took 4 to 10 seconds, in the fifth 67. Before it was more than a minute.
+- **The check hardly loses working proxies** when a router or provider refuses too many connections: it slows down and tries again. Of 191 live addresses it kept 187, before it was 89.
+- **The lists of proxies were checked again.** 80 are on, 12 are new, 6 dead ones are closed, 32 without finds of their own wait among the experimental ones. Your own selection stays as it is.
+- **The proxy search finds live proxies and leaves your internet alone.** It fits the pace of new connections to your network. A fast check used to jam the router: live proxies counted as dead, and sites stopped opening on the computer. On the same list the previous version found 8 of 20 proxies in 181 seconds, the new one 20 in 42 seconds.
+- **`run --want N` checks the first lists at once** and does not wait for all of them. A found proxy is asked again ten seconds later. SOCKS4 comes last in every batch of addresses.
+- **Mobile internet that opens only approved sites now and then.** The application on a computer notices it and moves to your own entry of two servers or to the reserve. For about a minute pages usually do not open. When the limits end, it returns to the ordinary way within a few minutes. The internet stays on meanwhile, but a download may be cut at the very moment of the change. Whether the network lets your entry or the reserve through depends on the operator.
+
 ## [4.0.0] — 2026-12-22
 
 - **Одна кнопка, ключ не нужен.** Нажмите **Подключиться**. Программа сама найдёт способ, который открывает нужные сайты: ваши ключи, обход без сервера, публичные серверы, проверенные бесплатные прокси или Tor. Если способ перестал работать, она перейдёт к следующему. Чужие серверы включаются только с вашего согласия.
@@ -15,7 +33,8 @@ The format follows Keep a Changelog and semantic versioning.
 - **Поделиться:** подключить телефон, дать интернет близкому, передать приложение и ключи без интернета.
 - **Ротирующий шлюз:** автоматическая смена выхода, когда сайт отказывает, выгрузка в антидетект-браузеры, прокси с множеством адресов IPv6 своего сервера.
 - **Подключается сама после перезапуска.** Если компьютер перезагрузился или программа закрылась, пока вы были подключены, при следующем запуске она вернёт подключение. Состояние и кнопка отключения есть и в меню у часов.
-- **Прокси в любом виде.** Вставьте то, что прислал продавец: строку, таблицу, карточку «Логин: … Пароль: …» или ссылку Telegram.
+- **Прокси в любом виде.** Вставьте то, что прислал продавец: строку, таблицу, карточку «Логин: … Пароль: …» или ссылку Telegram. Если прокси не работает, программа назовёт причину: неверный логин, закончился срок, ваш адрес не в списке продавца.
+- **Свои серверы и прокси всегда первые.** Чужие помогают, только пока не отвечает ни один ваш. Постоянный сервер проверяется до надписи «Подключено».
 - **Компонент скачивается и в плохой сети:** видно, сколько осталось, обрыв не начинает всё сначала, а блокировку GitHub программа пробует обойти.
 - **Быстрее:** следующие страницы рабочих прокси в списке на 100 000 адресов открываются почти сразу, приложение в покое почти не занимает процессор, проверка 200 ключей заняла 7 секунд вместо 11. Поиск бесплатных прокси больше не заканчивается теми, через которые нельзя подключиться.
 - **Исправлено:** защита банков и почты в шлюзе Docker, системный прокси на macOS и Windows, несколько ошибок Windows.
@@ -31,7 +50,8 @@ The format follows Keep a Changelog and semantic versioning.
 - **Share it:** connect a phone, share your internet with a relative, hand over the app and keys without internet.
 - **Rotating gateway:** change the exit automatically when a site refuses, export to antidetect browsers, a proxy with many IPv6 addresses of your server.
 - **Connects again after a restart.** If the computer restarted or the app was closed while you were connected, the next start brings the connection back. Its state and the button to disconnect are also in the menu next to the clock.
-- **Proxies in any spelling.** Paste what the seller sent: a line, a table, a card with “Login: … Password: …” or a Telegram link.
+- **Proxies in any spelling.** Paste what the seller sent: a line, a table, a card with “Login: … Password: …” or a Telegram link. If a proxy does not work, the app names the reason: a wrong login, an expired term, your address is not on the seller's list.
+- **Your own servers and proxies always go first.** Those of strangers help only while none of yours answers. A constant server is measured before the app says “Connected”.
 - **The component downloads in a bad network too:** you see how much is left, a break does not start it all over, and the app tries to get around a block of GitHub.
 - **Faster:** the next pages of working proxies in a list of 100,000 results open almost at once, an idle app hardly uses the processor, and checking 200 keys took 7 seconds instead of 11. The search for free proxies no longer ends with ones that cannot be used to connect.
 - **Fixed:** protection of banking and mail sites in the Docker gateway, the system proxy on macOS and Windows, several Windows failures.
@@ -60,6 +80,7 @@ The new part was tested with a real core, a real Ubuntu and the real Tor network
 - A contributing section with Discussions and contributors in both READMEs, and a default pull request template. Раздел для участников в обоих README и шаблон pull request.
 - A short Simplified Chinese README (`README.zh-CN.md`), linked from the language lines of the English and Russian READMEs.
 - Issue forms for bugs, feature requests and questions, a Russian contributing guide and first-pull-request steps. Формы для ошибок, предложений и вопросов, руководство для участников на русском.
+- English Home Assistant notification example, with the Russian version kept as  `automation.ru.yaml`.
 
 ## [3.3.3] — 2026-12-20
 

@@ -648,6 +648,12 @@ public final class OpenNodesTest {
         // Nobody knows who runs a proxy of a public list, and the network could read along as well.
         refuse("nothing_recognized", () -> OpenNodes.parse("1.2.3.4:80\n5.6.7.8:81").ofStrangers());
         same(OpenNodes.parse("1.2.3.4:80\n" + REALITY).ofStrangers().nodes.size(), 1);
+        // The same when a computer hands it over with the mark of a stranger. An own one comes along.
+        String handed = "{\"pwbpool\":2,\"nodes\":[{\"type\":\"socks5\",\"server\":\"1.2.3.4\",\"port\":80,\"name\":\"A\"},"
+            + "{\"type\":\"http\",\"server\":\"5.6.7.8\",\"port\":81,\"username\":\"bob\",\"password\":\"word\",\"name\":\"B\"}]";
+        OpenNodes.Import given = OpenNodes.parse(handed + ",\"public\":[0]}");
+        expect(given.nodes.size() == 1 && given.nodes.get(0).kind().equals("http") && given.skipped == 1 && given.second.isEmpty());
+        same(OpenNodes.parse(handed + "}").nodes.size(), 2);
         for (String text : new String[]{"1.2.3.4:80:bob:word", "IP: 1.2.3.4 Port: 80", "tg://socks?server=1.2.3.4&port=80"}) same(Incoming.of(text), "KEYS");
         same(Incoming.of("https://sub.example/list?token=1"), "SUBSCRIPTION");
         for (String code : new String[]{"socks4_unsupported", "telegram_proxy", "ipv6_brackets"}) expect(!Problem.name(code).equals("error_generic"));

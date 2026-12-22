@@ -8,7 +8,7 @@
           <p data-i18n="scan.lead">One or more services. The result is proxies that work with every one of them.</p>
         </div>
         <button class="button light save-settings-btn" id="save-settings" title="Save current settings to local store">
-          <span class="save-icon">💾</span>
+          <span class="save-icon"><svg class="pw-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg></span>
           <span data-i18n="common.saveSettings">Save settings</span>
         </button>
       </div>
@@ -36,12 +36,12 @@
             </label>
           </div>
           <label id="quick-address" hidden><span data-i18n="target.url">URL to check</span>
-            <input id="quick-url" aria-describedby="quick-hint" type="url" autocomplete="off" spellcheck="false" maxlength="2048">
+            <input id="quick-url" form="quick-form" aria-describedby="quick-hint" type="url" autocomplete="off" spellcheck="false" maxlength="2048">
           </label>
           <p class="hint" id="quick-hint"></p>
           <label class="check-label"><input type="checkbox" id="quick-all"><span id="quick-all-label">Use all enabled sources</span></label>
           <div class="button-row">
-            <button type="submit" class="button primary" id="quick-run" aria-controls="quick-output" data-i18n="monitor.start" disabled>Find and check</button>
+            <button type="submit" class="button primary" id="quick-run" form="quick-form" aria-controls="quick-output" data-i18n="monitor.start" disabled>Find and check</button>
             <button type="button" class="button light" id="quick-customize">Configure in Scan</button>
             <button type="button" class="button danger" id="quick-stop" data-i18n="monitor.stop" hidden>Stop</button>
           </div>
@@ -65,7 +65,7 @@
         </div>
         <div class="scenarios-grid one-line-grid card-stagger">
           <div class="scenario-card" data-scenario="telegram" data-i18n-title="scenario.telegramHint" title="Checks that the public web page of the service answers through the proxy. Calls and the app protocol are not measured.">
-            <span class="scenario-icon">✈️</span>
+            <span class="scenario-icon"><svg class="pw-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 3-9.5 9.5"/><path d="M21 3 14.5 21l-3.5-8-8-3.5z"/></svg></span>
             <div class="scenario-meta">
               <strong data-i18n="scenario.telegram">Telegram web page</strong>
             </div>
@@ -73,7 +73,7 @@
           </div>
 
           <div class="scenario-card" data-scenario="youtube" data-i18n-title="scenario.youtubeHint" title="Checks that the page answers and measures a separate download sample in Mbit/s. Video quality is not guaranteed by this number.">
-            <span class="scenario-icon">🎬</span>
+            <span class="scenario-icon"><svg class="pw-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5.5 18 12 7 18.5z"/></svg></span>
             <div class="scenario-meta">
               <strong data-i18n="scenario.youtube">YouTube page + speed</strong>
             </div>
@@ -81,7 +81,7 @@
           </div>
 
           <div class="scenario-card" data-scenario="anon" data-i18n-title="scenario.anonHint" title="Screens the exit address with a judge and DNSBL zones and keeps only the rows you asked for.">
-            <span class="scenario-icon">🛡️</span>
+            <span class="scenario-icon"><svg class="pw-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5C4.5 16.5 7.7 20 12 21c4.3-1 7.5-4.5 7.5-9.5V6z"/></svg></span>
             <div class="scenario-meta">
               <strong data-i18n="scenario.anon">Anonymity screening</strong>
             </div>
@@ -89,7 +89,7 @@
           </div>
 
           <div class="scenario-card" data-scenario="scrape" data-i18n-title="scenario.scrapeHint" title="256 workers, 2s connect timeout, prefiltering for big lists. No anonymity judge and no speed test.">
-            <span class="scenario-icon">⚡</span>
+            <span class="scenario-icon"><svg class="pw-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.5 5 13h6l-1 8.5 8-10.5h-6z"/></svg></span>
             <div class="scenario-meta">
               <strong data-i18n="scenario.scrape">High-throughput sweep</strong>
             </div>
@@ -97,7 +97,7 @@
           </div>
 
           <div class="scenario-card active" data-scenario="custom" data-i18n-title="scenario.customHint" title="Manual control over all check, identity and export parameters">
-            <span class="scenario-icon">⚙️</span>
+            <span class="scenario-icon"><svg class="pw-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg></span>
             <div class="scenario-meta">
               <strong data-i18n="scenario.custom">Custom Pro</strong>
             </div>
@@ -217,9 +217,9 @@
               <div class="presets-segmented-wrapper">
                 <div class="segmented-control" role="group" aria-label="Presets">
                   <div class="segmented-glider" aria-hidden="true"></div>
-                  <button type="button" class="button chip segmented-btn" data-preset="quick" data-i18n="preset.quick">⚡ Quick</button>
-                  <button type="button" class="button chip segmented-btn active" data-preset="balanced" data-i18n="preset.balanced">⚖️ Balanced</button>
-                  <button type="button" class="button chip segmented-btn" data-preset="thorough" data-i18n="preset.thorough">🔬 Thorough</button>
+                  <button type="button" class="button chip segmented-btn" data-preset="quick" data-i18n="preset.quick">Quick</button>
+                  <button type="button" class="button chip segmented-btn active" data-preset="balanced" data-i18n="preset.balanced">Balanced</button>
+                  <button type="button" class="button chip segmented-btn" data-preset="thorough" data-i18n="preset.thorough">Thorough</button>
                 </div>
               </div>
             </div>
@@ -318,7 +318,7 @@
                     <div class="country-chips-list" id="countries-chips"></div>
                     <input type="text" class="country-typeahead-input" id="countries-typeahead" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-controls="countries-dropdown" aria-label="Countries" data-i18n-aria-label="geo.countries" placeholder="DE, NL, US or select…" autocomplete="off" spellcheck="false" data-i18n-placeholder="geo.inputPlaceholder">
                     <div class="country-input-actions">
-                      <button type="button" class="country-clear-btn hidden" id="countries-clear-btn" data-i18n-aria-label="geo.clearAll" title="Clear all" aria-label="Clear all" data-i18n-title="geo.clearAll">✕</button>
+                      <button type="button" class="country-clear-btn hidden" id="countries-clear-btn" data-i18n-aria-label="geo.clearAll" title="Clear all" aria-label="Clear all" data-i18n-title="geo.clearAll"><svg class="pw-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
                       <button type="button" class="country-toggle-btn" id="countries-toggle-btn" aria-controls="countries-dropdown" aria-expanded="false" aria-haspopup="dialog" data-i18n-aria-label="geo.openDropdown" title="Open country list" aria-label="Open country list" data-i18n-title="geo.openDropdown">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
                       </button>
@@ -329,9 +329,9 @@
                   <div class="country-dropdown hidden" id="countries-dropdown" aria-label="Select or type countries" data-i18n-aria-label="geo.selectTitle" role="dialog" aria-modal="false">
                     <div class="country-dropdown-header">
                       <div class="country-search-field">
-                        <span class="country-search-icon">🔍</span>
+                        <span class="country-search-icon"><svg class="pw-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
                         <input type="search" class="country-search-input" id="countries-search" aria-label="Search country by name or ISO code" data-i18n-aria-label="geo.searchPlaceholder" placeholder="Search country by name or ISO code…" autocomplete="off" spellcheck="false" data-i18n-placeholder="geo.searchPlaceholder">
-                        <button type="button" class="country-search-clear hidden" id="countries-search-clear" aria-label="Clear" data-i18n-aria-label="chip.clear">✕</button>
+                        <button type="button" class="country-search-clear hidden" id="countries-search-clear" aria-label="Clear" data-i18n-aria-label="chip.clear"><svg class="pw-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
                       </div>
                       <div class="country-dropdown-stats">
                         <span class="country-count-label" id="countries-stat-label">0</span>
@@ -341,11 +341,11 @@
                     <div class="country-regions-bar">
                       <span class="regions-label" data-i18n="geo.quickRegions">Quick regions:</span>
                       <div class="regions-chips-list">
-                        <button type="button" class="region-chip" data-reg="top" data-i18n="geo.regionTop">⭐ Top 5</button>
-                        <button type="button" class="region-chip" data-reg="eu" data-i18n="geo.regionEu">🇪🇺 Europe</button>
-                        <button type="button" class="region-chip" data-reg="na" data-i18n="geo.regionNa">🇺🇸 N. America</button>
-                        <button type="button" class="region-chip" data-reg="asia" data-i18n="geo.regionAsia">🌏 Asia</button>
-                        <button type="button" class="region-chip" data-reg="cis" data-i18n="geo.regionCis">🌐 CIS</button>
+                        <button type="button" class="region-chip" data-reg="top" data-i18n="geo.regionTop">Top 5</button>
+                        <button type="button" class="region-chip" data-reg="eu" data-i18n="geo.regionEu">Europe</button>
+                        <button type="button" class="region-chip" data-reg="na" data-i18n="geo.regionNa">N. America</button>
+                        <button type="button" class="region-chip" data-reg="asia" data-i18n="geo.regionAsia">Asia</button>
+                        <button type="button" class="region-chip" data-reg="cis" data-i18n="geo.regionCis">CIS</button>
                       </div>
                     </div>
                     <div class="country-list-scroll" id="countries-list-scroll"></div>
@@ -361,7 +361,7 @@
             <details class="advanced-accordion scan-advanced" id="check-advanced-accordion">
               <summary class="advanced-accordion-summary scan-advanced-summary">
                 <div class="summary-title-wrap">
-                  <span class="summary-badge-icon">⚙</span>
+                  <span class="summary-badge-icon"><svg class="pw-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg></span>
                   <span class="summary-heading" data-i18n="check.advanced">Advanced network, limits &amp; speeds</span>
                 </div>
                 <span class="accordion-arrow" aria-hidden="true"></span>
@@ -559,14 +559,14 @@
             <div class="metrics metrics-grid">
               <div class="metric-card">
                 <div class="metric-header">
-                  <span class="metric-icon" aria-hidden="true">⚡</span>
+                  <span class="metric-icon" aria-hidden="true"><svg class="pw-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.5 5 13h6l-1 8.5 8-10.5h-6z"/></svg></span>
                   <small data-i18n="monitor.speed">Speed</small>
                 </div>
                 <strong id="speed" class="metric-value">—</strong>
               </div>
               <div class="metric-card">
                 <div class="metric-header">
-                  <span class="metric-icon" aria-hidden="true">⏱️</span>
+                  <span class="metric-icon" aria-hidden="true"><svg class="pw-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>
                   <small data-i18n="monitor.eta">Remaining</small>
                 </div>
                 <strong id="eta" class="metric-value">—</strong>
@@ -575,7 +575,7 @@
 
             <div class="source-summary live-passed">
               <div class="live-passed-info">
-                <span class="live-passed-icon" aria-hidden="true">🎯</span>
+                <span class="live-passed-icon" aria-hidden="true"><svg class="pw-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg></span>
                 <span data-i18n="monitor.passed">Matching proxies</span>
               </div>
               <b id="live-passed">0</b>
@@ -610,7 +610,7 @@
             <!-- Balanced 2-Button Recheck Row (Never Blows Out) -->
             <div class="recheck-actions-row">
               <button type="button" class="button text recheck-btn" id="recheck-passing" data-i18n-title="monitor.recheckPassingTitle" title="Recheck only matching proxies">
-                <span class="recheck-btn-icon">⚡</span>
+                <span class="recheck-btn-icon"><svg class="pw-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.5 5 13h6l-1 8.5 8-10.5h-6z"/></svg></span>
                 <span data-i18n="monitor.recheckPassingShort">Matching</span>
               </button>
               <button type="button" class="button text recheck-btn" id="recheck" data-i18n-title="monitor.recheckTitle" title="Recheck all database addresses">

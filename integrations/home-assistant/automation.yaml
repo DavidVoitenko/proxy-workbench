@@ -1,5 +1,5 @@
-alias: "Proxy Workbench · Состояние заданий и пула"
-description: "Одно местное уведомление при нехватке, остановке или потере данных."
+alias: "Proxy Workbench · Task and pool status"
+description: "One local notification when there is a shortage, a stop, or data loss."
 mode: queued
 triggers:
   - trigger: event
@@ -23,12 +23,12 @@ actions:
           title: "Proxy Workbench"
           message: >-
             {% if trigger.event.data.state == 'stale' %}
-              Сводка устарела. Проверьте подключение к Workbench.
+            The summary is stale. Check the connection to Workbench.
             {% elif trigger.event.data.state == 'unavailable' %}
-              Новые данные не получены. Проверьте доступ к API и настройки наблюдения.
+            No new data was received. Check API access and the monitoring settings.
             {% else %}
-              Не хватает в пуле {{ trigger.event.data.shortfall | int(0) }}.
-              На паузе {{ trigger.event.data.paused | int(0) }}.
-              Остановлены или завершены с проблемой {{ trigger.event.data.stopped | int(0) }}.
-              Недоступны {{ trigger.event.data.hidden | int(0) }}.
+            Pool shortfall: {{ trigger.event.data.shortfall | int(0) }}.
+            Paused: {{ trigger.event.data.paused | int(0) }}.
+            Stopped or finished with a problem: {{ trigger.event.data.stopped | int(0) }}.
+            Unavailable: {{ trigger.event.data.hidden | int(0) }}.
             {% endif %}
