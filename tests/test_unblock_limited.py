@@ -22,7 +22,8 @@ from unittest import mock
 
 from proxy_workbench import system_proxy
 from proxy_workbench.unblock import (desync, diagnose, entry_wizard, runtime, server, service, service_auto,
-                                     service_programs, service_sites, whitelist, whitelist_relay)
+                                     service_programs, service_reserve, service_sites, service_steps, whitelist,
+                                     whitelist_relay)
 from proxy_workbench.unblock.diagnose_net import DNS
 from proxy_workbench.unblock.model import Node, UnblockError
 from proxy_workbench.unblock.links import parse_link
@@ -284,7 +285,7 @@ class Flapping(Case):
             found.loop.run(found.hold('tor', Tool(lambda: dict(progress=5), close)))
         with mock.patch.object(self.service, 'tor_available', return_value=True), \
                 mock.patch.object(service_programs, 'tor_start', tor_start), \
-                mock.patch.object(service_auto, 'LIMITED', .2), mock.patch.dict(service_auto.BUDGET, tor=1.0):
+                mock.patch.object(service_steps, 'LIMITED', .2), mock.patch.dict(service_auto.BUDGET, tor=1.0):
             for bridges in (None, ['bridge']):
                 self.service.private.set(bridges=bridges)
                 begun = time.monotonic()
@@ -469,7 +470,7 @@ class ReserveOrder(Case):
         nodes = [Node.build(dict(type='vless', server=server, port=port, uuid='u', tls=True, servername=name), label)
                  for label, server, port, name in rows]
         with mock.patch.object(whitelist, 'Lists', return_value=lists):
-            found, approved = service_auto._likely(nodes)
+            found, approved = service_reserve._likely(nodes)
         return [node.name for node in found], len(approved)
 
     def test_evidence_first_then_one_of_each_subnet(self):
@@ -491,7 +492,7 @@ class ReserveOrder(Case):
                 pass
         rows = [Node.build(dict(type='vless', server=server, port=443, uuid='u', tls=True, network='ws'), server)
                 for server in ('known.example.org', 'lost.example.org', '8.8.4.4')]
-        found = asyncio.run(service_auto._pinned(rows, Resolver()))
+        found = asyncio.run(service_reserve._pinned(rows, Resolver()))
         self.assertEqual([node.server for node in found], ['8.8.8.8', 'lost.example.org', '8.8.4.4'])
         self.assertEqual((found[0].sni, found[0].options['ws-opts']['headers'], found[0].source),
                          ('known.example.org', {'Host': 'known.example.org'}, rows[0].source))

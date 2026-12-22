@@ -453,7 +453,7 @@ class Service:
     def reserve(self):
         with self._life:
             if self._reserve is None:
-                from .service_auto import Reserve
+                from .service_reserve import Reserve
                 self._reserve = Reserve(self)
             return self._reserve
 

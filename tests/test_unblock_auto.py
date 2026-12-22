@@ -13,8 +13,8 @@ import unittest
 from unittest import mock
 
 from proxy_workbench.unblock import (blocked_sites, controller, desync, diagnose, handoff, public_nodes, service,
-                                     service_auto, service_files, service_proxies, service_programs, service_sites,
-                                     share, whitelist)
+                                     service_auto, service_files, service_proxies, service_programs,
+                                     service_reserve, service_sites, share, whitelist)
 from proxy_workbench.unblock.links import parse_link
 from proxy_workbench.unblock.model import Node, UnblockError
 from proxy_workbench.unblock.service_tools import Tool
@@ -657,7 +657,7 @@ class ReserveTests(Case):
         with self.approved('5.'):
             self.assertEqual(self.refresh(nodes, delays)['result'], dict(count=4))
             self.assertEqual(self.names(), ['Approved', 'Fast', 'Name', 'Slow'])
-            self.assertIn(('collect', True, service_auto.RESERVE_SOURCES), self.asked)
+            self.assertIn(('collect', True, service_reserve.RESERVE_SOURCES), self.asked)
             shown = self.ok('state')
             self.assertEqual((shown['reserve']['count'], shown['reserve']['approved']), (4, 1))
             self.assertLess(abs(shown['reserve']['checked_at'] - time.time()), 60)
@@ -679,7 +679,7 @@ class ReserveTests(Case):
         with self.approved('5.'):
             self.service.reserve.save([*(stranger(f'N{number}', 1000 + number) for number in range(250)),
                                        stranger('Approved', 4, '5.255.255.71')], 1000)
-        self.assertEqual((len(self.names()), self.names()[0]), (service_auto.RESERVE_SIZE, 'Approved'))
+        self.assertEqual((len(self.names()), self.names()[0]), (service_reserve.RESERVE_SIZE, 'Approved'))
 
     def test_a_limited_network_tries_them_in_that_order(self):
         self.active = True
@@ -724,7 +724,7 @@ class ReserveTests(Case):
 
     def test_the_known_sources_exist(self):
         rows = {item.id: item for item in public_nodes.catalog()}
-        self.assertLessEqual(set(service_auto.RESERVE_SOURCES), rows.keys())
+        self.assertLessEqual(set(service_reserve.RESERVE_SOURCES), rows.keys())
 
     def test_it_is_renewed_once_a_day_while_the_consent_stands(self):
         reserve = self.service.reserve
