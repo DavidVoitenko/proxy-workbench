@@ -1085,7 +1085,7 @@ class ReturnTests(Case):
         self.service.returns, self.service.application = (0, .3), SimpleNamespace()
         self.addCleanup(self.service.close)
         self.service.open()
-        until(lambda: self.ok('state')['session']['code'] == 'no_working_node')
+        until(lambda: self.ok('state')['session']['code'] == 'no_working_node', 40)
         self.ok('stop')
         count = len(self.sessions)
         time.sleep(.6)

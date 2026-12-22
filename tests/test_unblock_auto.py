@@ -442,6 +442,7 @@ class ExitAddressTests(unittest.TestCase):
 
 class WatchTests(Case):
     def test_the_next_start_begins_with_what_worked_here(self):
+        self.service.network = lambda: 'this network'           # A computer of a test run may not know its own.
         self.opens.add('Public')
         self.start(allow_public=True)
         self.ok('stop')
