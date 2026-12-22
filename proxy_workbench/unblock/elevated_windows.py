@@ -240,6 +240,7 @@ class Elevation:
 
     def __init__(self, command, administrator=False):
         self.failed, self.passed, self._process, self._answered = None, False, None, threading.Event()
+        self.detail = None
         self._command, self._verb = command, 'open' if administrator else 'runas'
         threading.Thread(target=self._ask, name='unblock-uac', daemon=True).start()
 
@@ -251,7 +252,8 @@ class Elevation:
                                lpParameters=subprocess.list2cmdline(self._command[1:]), nShow=0,
                                lpDirectory=str(system()))
             if not _dll('shell32').ShellExecuteExW(c.byref(request)):
-                self.failed = 'device_refused' if c.get_last_error() == 1223 else 'device_unavailable'
+                error = c.get_last_error()
+                self.failed, self.detail = 'device_refused' if error == 1223 else 'device_unavailable', f'error {error}'
             elif not request.hProcess:
                 self.failed = 'device_unavailable'
             else:
@@ -266,6 +268,9 @@ class Elevation:
     def poll(self):
         """An error code when nothing will come any more."""
         if self._process is not None and _dll('kernel32').WaitForSingleObject(self._process, 0) == 0:
+            code = w.DWORD()
+            _dll('kernel32').GetExitCodeProcess(self._process, c.byref(code))
+            self.detail = f'exit {code.value}'
             return 'device_failed'
         return self.failed
 

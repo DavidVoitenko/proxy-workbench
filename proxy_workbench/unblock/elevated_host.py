@@ -851,7 +851,11 @@ def _host():
 
 
 def main(argv, host=None):
-    """`PROTOCOL CHANNEL USER PROOF`. Nothing here is a secret, and a wrong word ends it at once."""
+    """`PROTOCOL CHANNEL USER PROOF`. Nothing here is a secret, and a wrong word ends it at once.
+
+    Before there is a channel only the exit code can tell the reason: 2 wrong words, 3 a refusal, 6 no answer of the
+    application, and 1000 with the error number of the system.
+    """
     if len(argv) != 4 or argv[0] != PROTOCOL or not re.fullmatch('[0-9a-f]{64}', argv[3]):
         return 2
     _, endpoint, owner, proof = argv
@@ -865,7 +869,11 @@ def main(argv, host=None):
         token = first.get('token') if type(first) is dict else None
         if type(token) is not str or not hmac.compare_digest(hashlib.sha256(token.encode()).hexdigest(), proof):
             return 3
-    except (UnblockError, OSError, EOFError, ValueError):
+    except (EOFError, TimeoutError, ValueError):
+        return 6
+    except OSError as exc:
+        return 1000 + (getattr(exc, 'winerror', None) or exc.errno or 0)
+    except UnblockError:
         return 3
     code = 0
     try:

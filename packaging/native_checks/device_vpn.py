@@ -19,6 +19,7 @@ import argparse
 import asyncio
 import base64
 from contextlib import ExitStack, contextmanager, nullcontext, suppress
+import faulthandler
 import ipaddress
 import json
 import os
@@ -350,7 +351,12 @@ def nodes(server, exit_):
 def session(data, **more):
     from proxy_workbench.unblock import runtime
     events = []
-    found = runtime.Session(data, on_event=lambda row: events.append((row['event'], row.get('code'))), **more)
+
+    def happened(row):
+        events.append((row['event'], row.get('code')))
+        say(' '.join(('  ', row['event'], row.get('name') or '', row.get('code') or '')).rstrip())
+
+    found = runtime.Session(data, on_event=happened, **more)
     try:
         yield found
     except CheckFailed as exc:
@@ -385,6 +391,7 @@ def diagnose(data, rows, **more):
 
 def begin(found, rows, **more):
     from proxy_workbench.unblock.model import UnblockError
+    say('starting')
     try:
         state = found.start(rows, options(**more))
     except UnblockError as exc:
@@ -710,6 +717,7 @@ def limited(seconds):
 
 def run(archive=None):
     from proxy_workbench.unblock import elevated
+    faulthandler.dump_traceback_later(150, repeat=True)     # Where it hangs, if it does.
     require(elevated.administrator(), 'administrator_required')
     require(elevated.available() == dict(platform=elevated.PLATFORM, how='direct'), 'wrong_way')
     with tempfile.TemporaryDirectory(prefix='pwb-device-check-') as work, ExitStack() as stack:

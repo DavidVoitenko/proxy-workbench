@@ -372,6 +372,15 @@ class HostTests(DeviceCase):
         self.addCleanup(listener.close)
         return listener
 
+    def test_a_silent_administrator_process_is_no_endless_wait(self):
+        self.enterContext(mock.patch.object(elevated, 'HAND', .5))
+        silent = ('import socket, sys\ns = socket.socket(socket.AF_UNIX)\ns.connect(sys.argv[2])\n'
+                  's.sendall(%r)\nwhile s.recv(65536): pass')
+        word = json.dumps(dict(open=host.PROTOCOL)).encode()
+        for answer, step in ((b'', 'greeting'), (len(word).to_bytes(4, 'big') + word, 'approval')):
+            with mock.patch.object(elevated, '_command', lambda *rest: [sys.executable, '-c', silent % answer, *rest]):
+                self.assertEqual(self.fails('device_failed', self.device().__enter__).detail, step + ': EOFError')
+
     def test_core_must_be_a_pinned_one(self):
         self.digest = PINNED                    # The size is right, the content is not.
         self.pin(self.binary.stat().st_size, PINNED)
@@ -1158,11 +1167,19 @@ class WindowsTests(unittest.TestCase):
         body = base64.b64encode(os.urandom(3 << 20)).decode()
         receiver = threading.Thread(target=lambda: found.append(theirs.receive(30)))
         receiver.start()                        # Reading and writing at the same time on one side.
+        big = []
+        reader = threading.Thread(target=lambda: big.append(ours.receive(30)))
+        reader.start()                          # A message that has no room waits for its reader.
         theirs.send(dict(body=body))
-        self.assertEqual(ours.receive(30), dict(body=body))
+        reader.join(30)
+        self.assertEqual(big, [dict(body=body)])
         ours.send(b'\0\1')
         receiver.join(30)
         self.assertEqual(found[1], b'\0\1')
+        # Without a reader the end of the conversation frees the one who waits.
+        threading.Timer(.5, theirs.end).start()
+        with self.assertRaises(EOFError):
+            theirs.send(dict(body=body))
         ours.close()
         with self.assertRaises(EOFError):
             theirs.receive(10)

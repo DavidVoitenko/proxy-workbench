@@ -482,7 +482,9 @@ class Session:
             except UnblockError as exc:
                 bad, silent = self._culprits(exc, config, nodes), exc.code == 'controller_unavailable'
                 if not bad:
-                    raise UnblockError('invalid_core_config' if exc.code == 'invalid_node' else exc.code) from None
+                    if exc.code == 'invalid_node':
+                        raise UnblockError('invalid_core_config') from None
+                    raise
             self._refuse(bad)
             nodes = tuple(node for node in nodes if node not in bad)
             if chain or not nodes and not bypass:
