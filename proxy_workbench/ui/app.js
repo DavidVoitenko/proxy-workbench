@@ -22054,9 +22054,11 @@ function createToaster(containerEl, opts = {}) {
   }
 
   function show({ message, tone = 'default', duration = 3600, actionLabel, onAction } = {}) {
-    while (active.length >= maxVisible) {
-      dismiss(active[0]);
-    }
+    // A toast that is fading out is still in `active`: waiting for its place froze the page.
+    const open = active.filter(item => !item.closed);
+    const same = open.filter(item => item.message === message);
+    const others = open.filter(item => item.message !== message);
+    for (const item of [...same, ...others.slice(0, Math.max(0, others.length - maxVisible + 1))]) dismiss(item);
 
     const node = document.createElement('div');
     node.className = 'pw-toast';
@@ -22072,7 +22074,7 @@ function createToaster(containerEl, opts = {}) {
 
     node.append(dot, msg);
 
-    const item = { node, remaining: duration, duration, paused: false, closed: false, dragX: 0, cancelRaf: null };
+    const item = { node, message, remaining: duration, duration, paused: false, closed: false, dragX: 0, cancelRaf: null };
 
     if (actionLabel) {
       const act = document.createElement('button');
@@ -33655,7 +33657,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     for (const sw of sourceSwitches) sw.destroy?.();
     sourceSwitches = [];
     const defs = [
-      { key: 'public', label: t('shell.groupPublic'), desc: publicOn ? t('shell.sourcesOn', { count: fmt(activeCatCount) }) : t('shell.sourcesPaused'), checked: publicOn, toggle: async next => {
+      { key: 'public', label: t('shell.groupPublic'), desc: publicOn ? t('shell.groupSummary', { on: fmt(activeCatCount), total: fmt(catRows.length || urls.length) }) : t('shell.sourcesPaused'), checked: publicOn, toggle: async next => {
         const cb = $('use_sources');
         if (cb) { cb.checked = next; cb.dispatchEvent(new Event('change')); }
         sources();
@@ -33784,7 +33786,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     if (!head) {
       head = document.createElement('div');
       head.id = 'shell-detail';
-      $('details-body').before(head);
+      dialog.querySelector('.dialog-heading').after(head);
       dialog.addEventListener('close', () => { head.hidden = true; });
     }
     head.hidden = false;
@@ -33821,6 +33823,8 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     $('shell-pages').classList.toggle('single-page', !data || data.total <= resultPageSize);
     $('shell-pages').classList.toggle('is-empty', !data || !data.total);
     const rows = data?.rows || [];
+    // Nothing was found yet, so there is nothing to search or to sort.
+    $('shell-results').classList.toggle('untouched', !rows.length && Boolean(data) && data.counts?.all === 0);
     $('shell-results-primary').hidden = !rows.length;
     $('shell-copy-bar').hidden = !rows.length || activeMode !== 'narrow';
 
@@ -34012,6 +34016,17 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     }
   });
   narrow.addEventListener('change', layout);
+  // A browser unfolds whatever holds the element an address names, and #sources is also a field.
+  function keepFolded() {
+    if (activeMode === 'advanced' || window.location.hash !== '#sources') return;
+    requestAnimationFrame(() => {
+      if (!$('shell-sources-more').open) return;
+      $('shell-sources-more').open = false;
+      window.scrollTo({top: 0, behavior: 'instant'});
+    });
+  }
+  window.addEventListener('load', keepFolded);
+  window.addEventListener('hashchange', keepFolded);
   document.addEventListener('DOMContentLoaded', layout, { once: true });
 }
 

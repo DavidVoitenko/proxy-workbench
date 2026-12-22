@@ -2342,9 +2342,11 @@ function createToaster(containerEl, opts = {}) {
   }
 
   function show({ message, tone = 'default', duration = 3600, actionLabel, onAction } = {}) {
-    while (active.length >= maxVisible) {
-      dismiss(active[0]);
-    }
+    // A toast that is fading out is still in `active`: waiting for its place froze the page.
+    const open = active.filter(item => !item.closed);
+    const same = open.filter(item => item.message === message);
+    const others = open.filter(item => item.message !== message);
+    for (const item of [...same, ...others.slice(0, Math.max(0, others.length - maxVisible + 1))]) dismiss(item);
 
     const node = document.createElement('div');
     node.className = 'pw-toast';
@@ -2360,7 +2362,7 @@ function createToaster(containerEl, opts = {}) {
 
     node.append(dot, msg);
 
-    const item = { node, remaining: duration, duration, paused: false, closed: false, dragX: 0, cancelRaf: null };
+    const item = { node, message, remaining: duration, duration, paused: false, closed: false, dragX: 0, cancelRaf: null };
 
     if (actionLabel) {
       const act = document.createElement('button');
