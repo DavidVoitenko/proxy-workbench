@@ -39,7 +39,7 @@ const (
 var (
 	proxyConnect = 3 * time.Second // the proxy itself has to answer
 	proxyTime    = 7 * time.Second // and a page has to come
-	proxyPause   = 3 * time.Second // before the second page
+	proxyPause   = 5 * time.Second // before the second page
 	proxyGlobal  = public
 	// The same page under a name, for the networks that close the address of traceURL.
 	proxyTrace = "https://www.cloudflare.com/cdn-cgi/trace"

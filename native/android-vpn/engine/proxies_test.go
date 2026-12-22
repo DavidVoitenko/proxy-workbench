@@ -409,9 +409,10 @@ func TestProxiesOfToday(t *testing.T) {
 		}
 		return &counted{&held{conn, gone}, &bytesIn}, nil
 	}
-	began := time.Now()
+	began, working := time.Now(), []string{}
 	news := writer(func(row proxyNews) {
 		for _, found := range row.Found {
+			working = append(working, found.Kind+"://"+found.Address)
 			t.Logf("%5.1f s  %-6s %-22s %2s  %5d ms  exit %s", time.Since(began).Seconds(), found.Kind, found.Address, found.Country, found.Ms, found.Exit)
 		}
 		if row.Checked%200 < 20 {
@@ -419,7 +420,25 @@ func TestProxiesOfToday(t *testing.T) {
 		}
 	})
 	end := task.search(context.Background(), openRequest{}, count, news)
-	t.Logf("%.1f s: %+v, %d connections, at most %d at the same time, %d kB through proxies", time.Since(began).Seconds(), end, all.Load(), most.Load(), bytesIn.Load()>>10)
+	took := time.Since(began).Seconds()
+	t.Logf("%.1f s: %+v, %d connections, at most %d at the same time, %d kB through proxies", took, end, all.Load(), most.Load(), bytesIn.Load()>>10)
+	if os.Getenv("PWB_PROXY_AGAIN") == "" {
+		return
+	}
+	// How many of them still answer some time later.
+	time.Sleep(30 * time.Second)
+	swap(t, &proxyPause, 0)
+	var group sync.WaitGroup
+	var alive atomic.Int32
+	for _, address := range working {
+		group.Go(func() {
+			if (&proxyTask{Check: address}).search(context.Background(), openRequest{}, direct, io.Discard).(map[string]any)["proxy"].(*proxyFound) != nil {
+				alive.Add(1)
+			}
+		})
+	}
+	group.Wait()
+	t.Logf("%.0f s after the first one %d of %d work", time.Since(began).Seconds(), alive.Load(), len(working))
 }
 
 type counted struct {

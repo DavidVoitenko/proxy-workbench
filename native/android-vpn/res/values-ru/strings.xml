@@ -259,7 +259,7 @@
     <string name="proxies_working">Работают: %1$s</string>
     <string name="proxies_checked">Проверено %1$s из %2$s</string>
     <string name="proxies_country">Страна</string>
-    <string name="proxies_any">Любая</string>
+    <string name="proxies_any">Любая страна</string>
     <string name="proxies_unknown">Страна неизвестна</string>
     <string name="proxies_kinds">Все</string>
     <string name="proxies_seconds">%1$s с</string>

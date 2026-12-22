@@ -259,7 +259,7 @@
     <string name="proxies_working">Working: %1$s</string>
     <string name="proxies_checked">Checked %1$s of %2$s</string>
     <string name="proxies_country">Country</string>
-    <string name="proxies_any">Any</string>
+    <string name="proxies_any">Any country</string>
     <string name="proxies_unknown">Country unknown</string>
     <string name="proxies_kinds">All</string>
     <string name="proxies_seconds">%1$s s</string>

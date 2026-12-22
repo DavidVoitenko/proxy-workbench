@@ -5,7 +5,6 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
@@ -64,7 +63,7 @@ final class ProxiesScreen extends Screen {
     private void choice() {
         LinearLayout row = p.bare(page, this::countries);
         p.flag(row, FINDER.country, p.narrow() ? 40 : 44);
-        p.text(row, FINDER.country == null ? t("proxies_any") : Countries.name(FINDER.country), t("proxies_country"));
+        p.text(row, FINDER.country == null ? t("proxies_any") : Countries.name(FINDER.country), "");
         p.arrow(row);
         Parts.Flow kinds = p.chips(page);
         for (String kind : new String[]{"", "http", "socks5"})
@@ -81,7 +80,7 @@ final class ProxiesScreen extends Screen {
         List<String> codes = new ArrayList<>(here.keySet()), names = new ArrayList<>();
         codes.addAll(FINDER.others(here.keySet()));
         names.add(t("proxies_any"));
-        for (String code : codes) names.add(Flag.draw(code) + "  " + Countries.name(code) + (here.containsKey(code) ? " · " + here.get(code) : ""));
+        for (String code : codes) names.add(Flag.draw(code) + "  " + Countries.name(code) + (here.containsKey(code) ? "\u00A0· " + here.get(code) : ""));
         app.choose(t("proxies_country"), names, FINDER.country == null ? 0 : codes.indexOf(FINDER.country) + 1, index -> {
             String code = index == 0 ? null : codes.get(index - 1);
             if (code == null ? FINDER.country == null : code.equals(FINDER.country)) return;
@@ -246,13 +245,15 @@ final class ProxiesScreen extends Screen {
             if (before != proxy) fill(proxy);
         });
         p.flag(row, proxy.country, p.narrow() ? 40 : 44);
-        String state = asked == proxy ? t("proxies_checking") : proxy.silent ? t("proxies_silent") : proxy.type() + " · " + Lang.quoted(proxy.address);
-        p.text(row, proxy.place(), state);
-        if (!proxy.silent && asked != proxy) {
-            TextView pace = p.words(row, proxy.pace(), 17, 600, proxy.ms < 1000 ? ui.good() : ui.muted());
-            pace.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
-            pace.setGravity(Gravity.END);
-        }
+        boolean works = !proxy.silent && asked != proxy;
+        p.text(row, proxy.place(), works ? Lang.quoted(proxy.address) : t(asked == proxy ? "proxies_checking" : "proxies_silent"));
+        LinearLayout side = new LinearLayout(app);
+        side.setOrientation(LinearLayout.VERTICAL);
+        row.addView(side, new LinearLayout.LayoutParams(-2, -2));
+        if (works) p.words(side, proxy.pace(), 17, 600, proxy.ms < 1000 ? ui.good() : ui.muted()).setGravity(Gravity.END);
+        TextView type = p.words(side, proxy.type(), 14, 500, ui.muted());
+        type.setGravity(Gravity.END);
+        type.setPadding(0, p.dp(works ? 4 : 0), 0, 0);
         if (opened == proxy) actions(place, proxy);
     }
 
@@ -263,7 +264,7 @@ final class ProxiesScreen extends Screen {
         p.row(box, "copy", Parts.AZURE, t("proxies_copy"), () -> copy(proxy.address));
         p.row(box, "link", Parts.BLUE, t("proxies_link"), () -> copy(proxy.url()));
         p.row(box, "share", Parts.PURPLE, t("share"), () -> app.shareText(proxy.url()));
-        p.row(box, "update", Parts.AMBER, t("again"), () -> check(proxy));
+        p.row(box, "check", Parts.AMBER, t("again"), () -> check(proxy));
     }
 
     /** Not MainActivity.copy(): its message is at the top of the page, far from the finger. */
