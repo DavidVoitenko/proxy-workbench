@@ -1,7 +1,7 @@
 # Workbench VPN for Android
 
-[Workbench VPN](../native/android-vpn/README.md) opens blocked sites on a phone
-with **Android 10 or later and an ARM64 processor**. It works with your own
+[Workbench VPN](../native/android-vpn/README.md) opens blocked sites on a phone, a tablet, a television or a Chromebook
+with **Android 10 or later**. [Which file to take](#which-file-to-take). It works with your own
 key, without any server, or with your
 [private pool of Trojan servers](#quick-start-transfer-and-run-on-android-10-arm64).
 The app has no account and no advertising, sends no statistics and works
@@ -14,6 +14,36 @@ The app speaks the language of the phone: English, Russian, German, Spanish,
 French, Italian, Japanese, Polish, Portuguese, Turkish, Ukrainian or Chinese.
 **More → Language** changes it for this app alone. The app is dark on every phone. **More → Theme** also has
 **Light** and **As on the phone**.
+
+## Which file to take
+
+| Your device | File |
+| --- | --- |
+| Nearly every phone and tablet | [android-arm64.apk](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) |
+| An older or very small phone, most television boxes and sticks, many televisions | [android-armv7.apk](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-armv7.apk) |
+| A Chromebook with an Intel or AMD processor, an emulator on a computer | [android-x86_64.apk](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-x86_64.apk) |
+
+Not sure? Take the first one. If it is the wrong one, Android says that the app is not compatible or was not
+installed, and nothing happens to the device. Then take the second one. All three are the same app with the same signature. Later the app
+updates itself and always takes the file of its own kind.
+
+Android 8 and 9 are not supported. There the app could not tell whether Android itself blocks traffic outside the VPN, and could not ask the
+network for a name past the VPN, so it could not keep its promises.
+
+## On a television
+
+The app is for televisions and boxes with Android TV or Google TV too. It stands on the start screen among the other apps.
+
+1. Put the file on the box, for example with an app that downloads by an address, and allow that app to install others.
+2. Open Workbench VPN. A bright line shows where you are. The big button has it first, so press **OK**.
+3. Agree to the shared servers or not, and allow the VPN when Android asks.
+
+The arrows reach every control, and **Back** returns to the row from which you came. Below the last row the arrow down leads to
+**Home**, **Countries** and **More**. A television has no camera: open a picture of a code or a file instead. Some boxes
+come without the window in which Android asks about a VPN. The app then says so, and no VPN app can work there.
+
+The packages for television boxes and Chromebooks are new. They were not tried on real devices yet. The walk with the keys
+was tested on a computer, page by page.
 
 ## Open blocked sites
 
@@ -302,7 +332,7 @@ Open it with **More → For experienced people → Your own server pool**. It ha
 DNS check and blocks all covered traffic when that check fails. In Russian the
 same path is **Ещё → Для опытных → Пул своих серверов**.
 
-The source supports an unsigned local arm64 build (`./build.sh`), an optional
+The source supports an unsigned local build (`./build.sh`, by default for arm64), an optional
 [disposable test build](../native/android-vpn/README.md#build-a-disposable-test-apk)
 (`org.proxyworkbench.vpn.test`, one-time key), and signed release
 packaging for stable `v3.3.3+` tags (requires the owner's keystore

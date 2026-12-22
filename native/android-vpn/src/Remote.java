@@ -162,6 +162,7 @@ final class Remote implements ViewTreeObserver.OnPreDrawListener {
             radius = half;
         } else if (now.getBackground() != null) {
             Outline outline = new Outline();
+            if (now.getBackground().getBounds().isEmpty()) now.getBackground().setBounds(0, 0, now.getWidth(), now.getHeight()); // not drawn yet
             now.getBackground().getOutline(outline);
             if (outline.getRadius() > 0) radius = outline.getRadius();
         }

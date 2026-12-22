@@ -79,7 +79,7 @@ To verify one file from a complete proof, use `verify-release check vVERSION --f
 
 Before installing Windows TUN, [check the local kit and host](vpn-windows-service.md#offline-preflight) with `Test-WindowsTunnel.ps1` in ordinary 64-bit PowerShell. Stop on a blocked or incomplete result. This step does not install or start the service.
 
-[Workbench VPN for Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) runs on ARM64 devices with Android 10 or later. [Import an encrypted pool](personal-vpn-android.md) from Desktop and connect to your own Trojan/TLS servers. We tested on virtual Android 13. Physical phones and cellular service still need testing.
+[Workbench VPN for Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) runs on devices with Android 10 or later: phones, tablets, Android TV and Chromebooks. The link is the file for nearly every phone. [Television boxes, older phones and Chromebooks need another one](personal-vpn-android.md#which-file-to-take). [Import an encrypted pool](personal-vpn-android.md) from Desktop and connect to your own Trojan/TLS servers. We tested on virtual Android 13. Physical phones and cellular service still need testing.
 
 To [download for another computer](update-mirrors.md#fetch-for-another-computer), use `--fetch-target` with a separate cache. This does not start installation. [Check what Hiddify Core imports](device-bundle.md#check-a-hiddify-core-import) before distributing a profile.
 
