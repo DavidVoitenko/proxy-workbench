@@ -8,7 +8,7 @@
     <string name="site_direct">Vérifier sans serveur</string>
     <string name="site_direct_opens">Il s’ouvre aussi sans serveur</string>
     <string name="trouble_site_silent">Ce site ne s’est ouvert par aucun serveur essayé. Un proxy à vous avec une adresse domestique aide souvent.</string>
-    <string name="note_closed">Aucun serveur ne répond, internet est fermé</string>
+    <string name="note_closed">Aucun serveur ne répond, internet est coupé</string>
     <string name="note_closed_more">L’appli continue de chercher. Sans serveur, les sites voient votre adresse.</string>
     <string name="note_closed_search">L’appli continue de chercher.</string>
     <string name="note_open">Ouvrir sans serveur</string>

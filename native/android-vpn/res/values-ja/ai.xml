@@ -5,11 +5,11 @@
     <string name="ai_few">必要なものだけ選んでください。多いほど、全部に合うサーバーが見つかりにくくなります。</string>
     <string name="ai_from">あなたのアドレスから</string>
     <string name="ai_through">接続経由</string>
-    <string name="ai_seek">Find a server and connect</string>
-    <string name="ai_move">Find a server for them</string>
-    <string name="ai_ready">All that you chose work</string>
-    <string name="ai_free">These services often block free addresses. Your own proxy is more reliable.</string>
-    <string name="ai_account">An address in a supported country does not change the terms of a service: it may restrict the account.</string>
-    <string name="ai_means">“Works” means that the service lets this address in. The app does not sign in to your account.</string>
-    <string name="ai_asking">Asking the services…</string>
+    <string name="ai_seek">サーバーを探して接続します</string>
+    <string name="ai_move">相手用のサーバーを探します</string>
+    <string name="ai_ready">選んだものはすべて使えます</string>
+    <string name="ai_free">こうしたサービスは無料のアドレスをブロックすることがあります。自分のプロキシのほうが安定します。</string>
+    <string name="ai_account">対応国のアドレスを使っても、サービスの利用条件は変わりません。アカウントが制限される場合があります。</string>
+    <string name="ai_means">「使える」とは、そのサービスがこのアドレスからのアクセスを許可するという意味です。アプリがあなたのアカウントにログインすることはありません。</string>
+    <string name="ai_asking">サービスに問い合わせ中…</string>
 </resources>

@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="shows_address">Siteler gerçek adresinizi görecek. Yine de kontrol edilsin mi?</string>
+    <string name="shows_address">Siteler gerçek adresinizi görecek. Yine de denetleyelim mi?</string>
     <string name="site_server_opens">Bu sunucu üzerinden açılıyor</string>
     <string name="site_server_refuses">Site bu sunucunun adresini kabul etmiyor</string>
     <string name="site_find">Bu siteyi açan bir sunucu bul</string>
-    <string name="site_direct">Sunucusuz kontrol et</string>
+    <string name="site_direct">Sunucu olmadan denetle</string>
     <string name="site_direct_opens">Sunucu olmadan da açılıyor</string>
-    <string name="trouble_site_silent">Bu site denenen hiçbir sunucuyla açılmadı. Ev adresli kendi proxyniz çoğu zaman işe yarar.</string>
+    <string name="trouble_site_silent">Bu site denenen hiçbir sunucuyla açılmadı. Ev adresli kendi proxy’niz çoğu zaman işe yarar.</string>
     <string name="note_closed">Hiçbir sunucu yanıt vermiyor, internet kapalı</string>
     <string name="note_closed_more">Uygulama aramayı sürdürüyor. Sunucu olmadan siteler adresinizi görür.</string>
     <string name="note_closed_search">Uygulama aramayı sürdürüyor.</string>
-    <string name="note_open">Sunucusuz aç</string>
+    <string name="note_open">Sunucu olmadan aç</string>
 </resources>

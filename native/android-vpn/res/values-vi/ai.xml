@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="ai_title">Cho dịch vụ AI</string>
-    <string name="ai_few">Chỉ chọn những gì bạn cần: càng nhiều thì càng khó tìm một máy chủ cho tất cả.</string>
+    <string name="ai_title">Dành cho dịch vụ AI</string>
+    <string name="ai_few">Chỉ chọn dịch vụ bạn cần: càng nhiều dịch vụ thì càng khó tìm một máy chủ dùng được cho tất cả.</string>
     <string name="ai_from">Từ địa chỉ của bạn</string>
     <string name="ai_through">Qua kết nối</string>
-    <string name="ai_seek">Find a server and connect</string>
-    <string name="ai_move">Find a server for them</string>
-    <string name="ai_ready">All that you chose work</string>
-    <string name="ai_free">These services often block free addresses. Your own proxy is more reliable.</string>
-    <string name="ai_account">An address in a supported country does not change the terms of a service: it may restrict the account.</string>
-    <string name="ai_means">“Works” means that the service lets this address in. The app does not sign in to your account.</string>
-    <string name="ai_asking">Asking the services…</string>
+    <string name="ai_seek">Tìm máy chủ và kết nối</string>
+    <string name="ai_move">Tìm máy chủ cho các dịch vụ này</string>
+    <string name="ai_ready">Tất cả dịch vụ bạn đã chọn đều hoạt động</string>
+    <string name="ai_free">Các dịch vụ này thường chặn địa chỉ miễn phí. Proxy riêng đáng tin cậy hơn.</string>
+    <string name="ai_account">Địa chỉ ở quốc gia được hỗ trợ không thay đổi điều khoản dịch vụ; tài khoản của bạn vẫn có thể bị hạn chế.</string>
+    <string name="ai_means">“Hoạt động” nghĩa là dịch vụ cho phép địa chỉ này truy cập. Ứng dụng không đăng nhập vào tài khoản của bạn.</string>
+    <string name="ai_asking">Đang hỏi các dịch vụ…</string>
 </resources>

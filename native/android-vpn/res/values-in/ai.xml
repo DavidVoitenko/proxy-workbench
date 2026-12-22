@@ -5,11 +5,11 @@
     <string name="ai_few">Pilih yang Anda perlukan saja: makin banyak, makin sulit menemukan satu server untuk semuanya.</string>
     <string name="ai_from">Dari alamat Anda</string>
     <string name="ai_through">Melalui koneksi</string>
-    <string name="ai_seek">Find a server and connect</string>
-    <string name="ai_move">Find a server for them</string>
-    <string name="ai_ready">All that you chose work</string>
-    <string name="ai_free">These services often block free addresses. Your own proxy is more reliable.</string>
-    <string name="ai_account">An address in a supported country does not change the terms of a service: it may restrict the account.</string>
-    <string name="ai_means">“Works” means that the service lets this address in. The app does not sign in to your account.</string>
-    <string name="ai_asking">Asking the services…</string>
+    <string name="ai_seek">Cari server dan hubungkan</string>
+    <string name="ai_move">Cari server untuk layanan itu</string>
+    <string name="ai_ready">Semua pilihan Anda berfungsi</string>
+    <string name="ai_free">Layanan ini sering memblokir alamat gratis. Proxy pribadi lebih andal.</string>
+    <string name="ai_account">Alamat di negara yang didukung tidak mengubah ketentuan layanan: akun Anda mungkin dibatasi.</string>
+    <string name="ai_means">“Berfungsi” berarti layanan mengizinkan alamat ini masuk. Aplikasi tidak masuk ke akun Anda.</string>
+    <string name="ai_asking">Menghubungi layanan…</string>
 </resources>
