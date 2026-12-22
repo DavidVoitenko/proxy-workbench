@@ -42,9 +42,18 @@
           </div>
           <button type="button" class="button primary large" id="ob-connect" data-i18n="workspace.unblock.connect">Connect</button>
         </div>
-        <ul id="ob-must-checks" hidden aria-live="polite"></ul>
+        <ul id="ob-find-steps" class="ob-tried" hidden aria-live="polite"></ul>
+        <ul id="ob-must-checks" class="ob-tried" hidden aria-live="polite"></ul>
+        <div class="ob-review" id="ob-find" hidden>
+          <p id="ob-find-hint" data-i18n="workspace.unblock.auto.hint">The app will look for a working way by itself: first without a server, then through public servers and free proxies that it checks.</p>
+          <form id="ob-find-form" autocomplete="off">
+            <label class="check-label"><input type="checkbox" id="ob-find-agree" autocomplete="off" aria-describedby="ob-find-risk"><span data-i18n="workspace.unblock.auto.agree">Also use servers and proxies of strangers</span></label>
+            <p class="hint" id="ob-find-risk" data-i18n="workspace.unblock.auto.risk">Their owners see which sites you open. Do not enter passwords or open your bank through them. Without the tick, only your own keys and the way without a server are tried.</p>
+            <div class="ob-actions"><button type="submit" class="button primary" id="ob-find-run" data-i18n="workspace.unblock.auto.run">Find a way and connect</button><button type="button" class="button light" id="ob-find-cancel" data-i18n="common.cancel">Cancel</button></div>
+          </form>
+        </div>
         <p class="hint" id="ob-core-note" hidden></p>
-        <div class="ob-job" data-ob-job="core.install subscribe" hidden></div>
+        <div class="ob-job" data-ob-job="core.install subscribe auto.start" hidden></div>
         <div id="ob-main-message" role="alert"></div>
         <div class="ob-review" id="ob-core-file" hidden>
           <p data-i18n="workspace.unblock.coreFile.hint">If the download is blocked, somebody with internet can send you the file. The archive of the component and a .pwopen file both fit.</p>
@@ -58,11 +67,17 @@
         </div>
         <div class="ob-actions" id="ob-main-actions">
           <button type="button" class="button light" id="ob-whole" hidden data-i18n="workspace.unblock.reach.use">Use for the browser and most programs</button>
+          <button type="button" class="button light" id="ob-hide-address" hidden data-i18n="workspace.unblock.auto.hide">Connect through a server</button>
           <button type="button" class="button light" id="ob-recheck" hidden data-i18n="workspace.unblock.must.recheck">A site stopped opening</button>
+          <button type="button" class="button light" id="ob-reach-open" hidden data-i18n="workspace.unblock.reach.title">Where the connection applies</button>
           <button type="button" class="button light" id="ob-all-sites" hidden data-i18n="workspace.unblock.allSites">Use the keys for all sites</button>
           <button type="button" class="button light" id="ob-lost-add" hidden data-i18n="workspace.unblock.addKey">Add a key</button>
           <button type="button" class="button light" id="ob-lost-why" hidden data-i18n="workspace.unblock.why.title">Why does this site not open?</button>
           <button type="button" class="button light" id="ob-more-proxies" hidden data-i18n="workspace.unblock.proxies.again">Find more free proxies</button>
+        </div>
+        <div id="ob-better" hidden>
+          <p class="hint" data-i18n="workspace.unblock.own.better">With a key or a proxy of your own it is faster and safer:</p>
+          <div class="ob-actions"><button type="button" class="button light" id="ob-own-key" data-i18n="workspace.unblock.addKey">Add a key</button><button type="button" class="button light" id="ob-own-proxy" data-i18n="workspace.unblock.mine.title">I have a proxy of my own</button><button type="button" class="button light" id="ob-own-file" data-i18n="workspace.unblock.receive.title">I was given a file</button></div>
         </div>
         <details id="ob-facts" hidden>
           <summary data-i18n="workspace.unblock.details" data-tool-exclude>Details</summary>
@@ -89,6 +104,13 @@
           <summary><span data-i18n="workspace.unblock.entry.title">Only a few sites open here</span></summary>
           <p class="hint" data-i18n="workspace.unblock.entry.hint">In some networks only approved sites open, and ordinary keys do not work. These steps lead to a pair of servers: one inside the country and one abroad.</p>
           <div id="ob-entry-body"></div>
+          <div id="ob-reserve" hidden>
+            <p id="ob-reserve-now"></p>
+            <p class="hint" id="ob-reserve-note" data-i18n="workspace.unblock.reserve.note">A reserve for the day when only approved sites open. Nothing can be downloaded then, so the app collects working public servers in advance and tries those at approved addresses first.</p>
+            <div class="ob-actions"><button type="button" class="button light compact" id="ob-reserve-run" data-i18n="workspace.unblock.reserve.refresh">Refresh</button></div>
+            <div class="ob-job" data-ob-job="reserve.refresh" hidden></div>
+            <div id="ob-reserve-message" role="status"></div>
+          </div>
           <div class="ob-job" data-ob-job="entry.act" hidden></div>
           <div id="ob-entry-message" role="alert"></div>
           <details id="ob-entry-help">
@@ -205,7 +227,7 @@
             <label class="check-label"><input type="checkbox" id="ob-proxies-agree" autocomplete="off" aria-describedby="ob-proxies-risk"><span data-i18n="workspace.unblock.pub.agree">I understand the risk and will not enter passwords</span></label>
             <div class="ob-actions">
               <button type="submit" class="button primary" id="ob-proxies-run" disabled data-i18n="workspace.unblock.proxies.run">Find and connect</button>
-              <button type="button" class="button light" id="ob-proxies-reuse" hidden disabled></button>
+              <button type="button" class="button light" id="ob-proxies-reuse" hidden disabled data-i18n="workspace.unblock.proxies.reuseShort">Connect through the checked ones</button>
               <button type="button" class="button light" id="ob-proxies-clear" hidden data-i18n="workspace.unblock.proxies.clear">Delete the found proxies</button>
             </div>
           </form>
@@ -324,6 +346,8 @@
             </fieldset>
             <div class="ob-choices">
               <label><input type="checkbox" id="ob-kill"><span><b data-i18n="workspace.unblock.routes.kill">Stay offline if the connection drops</b><small data-i18n="workspace.unblock.routes.killHint">So that sites never open without protection by accident.</small></span></label>
+              <label><input type="checkbox" id="ob-strangers"><span><b data-i18n="workspace.unblock.auto.agree">Also use servers and proxies of strangers</b><small data-i18n="workspace.unblock.auto.riskShort">Their owners see which sites you open. Do not enter passwords or open your bank through them.</small></span></label>
+              <label id="ob-hide-box" hidden><input type="checkbox" id="ob-hide"><span><b data-i18n="workspace.unblock.auto.hideAlways">Always hide my address</b><small data-i18n="workspace.unblock.auto.hideAlwaysHint">Slower and needs a server: the ways without one are not used.</small></span></label>
             </div>
             <details id="ob-routes-more">
               <summary data-i18n="workspace.unblock.more">More settings</summary>
@@ -466,9 +490,12 @@
           <p class="hint" id="ob-phone-store" hidden data-i18n="workspace.unblock.phone.store">Of the free iPhone apps in this list, the Russian App Store has only Karing (December 2026).</p>
           <div id="ob-phone-message" role="status"></div>
           <div id="ob-phone-result" class="ob-review" hidden>
+            <div id="ob-phone-get" hidden></div>
             <p id="ob-phone-step"></p>
             <ol id="ob-phone-steps"></ol>
             <img id="ob-phone-qr" hidden alt="">
+            <div class="ob-actions" id="ob-phone-turn" hidden><button type="button" class="button light" id="ob-phone-previous" data-i18n="workspace.unblock.handoff.previous">Previous</button><button type="button" class="button primary" id="ob-phone-next" data-i18n="workspace.unblock.handoff.next">Next</button><span class="hint" id="ob-phone-place" role="status"></span></div>
+            <p id="ob-phone-last"></p>
             <div class="ob-risk" data-i18n="workspace.unblock.phone.secret">This code is your key. Do not show it to strangers.</div>
             <div class="ob-actions">
               <button type="button" class="button light" id="ob-phone-copy" data-i18n="workspace.unblock.copyLink">Copy link</button>
@@ -517,6 +544,7 @@
               <label><input type="checkbox" value="proxy-workbench-{v}-macos-x86_64.dmg" data-component="darwin-amd64"><span>Mac (Intel)</span></label>
               <label><input type="checkbox" value="workbench-vpn-{v}-android-arm64.apk"><span>Android</span></label>
             </fieldset>
+            <label class="check-label" id="ob-handoff-reserve-box" hidden><input type="checkbox" id="ob-handoff-reserve" autocomplete="off"><span data-i18n="workspace.unblock.handoff.reserve">Add the reserve: servers for restricted networks</span></label>
             <p class="hint" data-i18n="workspace.unblock.handoff.appsHint">The app downloads each chosen file first and checks that it comes from the developers.</p>
             <div class="ob-actions">
               <button type="submit" class="button primary" id="ob-handoff-file" data-i18n="workspace.unblock.handoff.file">Make a file</button>

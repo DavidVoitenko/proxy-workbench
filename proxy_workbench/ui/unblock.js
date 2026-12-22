@@ -149,7 +149,7 @@
     badAnswer: 'invalid_result newer_result unknown_task invalid_task newer_task wrong_answer', taskExpired: 'task_expired',
     notSame: 'fingerprint_mismatch fingerprint_required',
     wrongPassword: 'wrong_password password_error weak_password', needPassword: 'password_required',
-    otherApp: 'unsupported_by_client', noProxies: 'no_free_proxies nothing_usable no_sources check_failed', proxySilent: 'proxy_silent', unclearProxy: 'ambiguous_proxy', manySites: 'too_many_sites', ownProxies: 'own_proxies_unavailable vault_locked',
+    nothingWorked: 'nothing_worked', otherVpn: 'other_vpn', noReserve: 'reserve_empty', entryNeeded: 'entry_needed', otherApp: 'unsupported_by_client', noProxies: 'no_free_proxies nothing_usable no_sources check_failed', proxySilent: 'proxy_silent', unclearProxy: 'ambiguous_proxy', manySites: 'too_many_sites', ownProxies: 'own_proxies_unavailable vault_locked',
     badFile: 'bundle_damaged bundle_altered file_altered altered file_changed file_unreadable folder_missing keys_damaged invalid_file ' +
       'empty_file invalid_manifest no_chunks chunks_missing chunk_damaged different_series unverified',
     noFile: 'no_file', nothingToShare: 'nothing_to_share', bigCodes: 'too_large_for_qr qr_too_long keys_too_large bundle_too_large file_too_large',
@@ -201,7 +201,7 @@
   const eventKeys = new Map(Object.entries({
     connected: 'connected started', stopped: 'stopped disconnected', switched: 'switched selected',
     failed: 'node_failed node_rejected', network: 'network_changed online woke', restarted: 'core_restarted reloaded port_changed',
-    restored: 'system_proxy_restored', offline: 'offline', siteStopped: 'site_stopped_opening', fewProxies: 'proxies_running_low'
+    restored: 'system_proxy_restored', offline: 'offline', siteStopped: 'site_stopped_opening', fewProxies: 'proxies_running_low', searching: 'looking_for_another_way'
   }).flatMap(([key, codes]) => codes.split(' ').map(code => [code, 'ev.' + key])));
   const codeText = value => typeof value === 'string' && /^[\w.:-]{1,64}$/.test(value) ? value : '';
 
@@ -254,7 +254,8 @@
     const key = known === 'err.noneWork' && tried.length && tried.every(item => !item.last.ok && errorKeys.get(item.last.code) === 'err.auth') ? 'err.auth' : known;
     const buttons = {
       'err.noKeys': [['addKey', openAdd], ['free.title', () => openSection('free')]],
-      'err.noneWork': [['why.title', () => openSection('why')]],
+      'err.noneWork': [...(view && 'auto' in view ? [[withSize('auto.run'), openAuto]] : []), ['why.title', () => openSection('why')]],
+      'err.nothingWorked': [['addKey', openAdd]], 'err.entryNeeded': [['entry.title', () => openSection('entry')]],
       'err.consent': [['pub.title', () => openSection('free', 'public-agree')]]
     }[key] || [];
     notice(area, {key, tone: 'bad', code: [code, error.reason].filter(Boolean).join(' · '), buttons});
@@ -284,7 +285,10 @@
     target.scrollIntoView({block: focus ? 'center' : 'start', behavior: 'instant'});
   }
   function openAdd() {
-    if (el('add').closest('#ob-more-keys')) el('more-keys').open = true;
+    if (el('add').closest('#ob-more-keys')) {
+      el('more-keys').hidden = false;
+      el('more-keys').open = true;
+    }
     el('text').focus();
   }
 
@@ -296,7 +300,7 @@
   const jobs = () => list(view?.jobs);
   const running = () => Boolean(session().running || (session().phase && session().phase !== 'stopped'));
   const present = () => document.visibilityState === 'visible' && currentTab === 'unblock';
-  const active = () => running() || working.size > 0 || waiters.size > 0 || jobs().some(job => job.state === 'running') ||
+  const active = () => running() || view?.auto?.running || working.size > 0 || waiters.size > 0 || jobs().some(job => job.state === 'running') ||
     ['desync', 'telegram', 'tor', 'sharing'].some(name => tools()[name]?.running);
 
   async function read() {
@@ -346,6 +350,8 @@
       if (last || ['starting', 'checking'].includes(before)) report('main', fault(last?.code || 'no_working_node', last?.reason));
     }
     if (session().phase === 'stopped') stopping = false;
+    // A search that ended while no page was open still tells its result once.
+    if (before === undefined && auto().code && !auto().running && !running() && !notices.get('main')) report('main', fault(auto().code));
     // Tor starts in the background, so what went wrong there arrives as an event.
     const news = before === undefined ? null : list(view.events).filter(event => /^tor_/.test(event.code) && !old.has(JSON.stringify(event))).at(-1);
     if (news?.code === 'tor_changed') notice('tor', {key: 'tor.changed', buttons: [['tor.approve', () => work('tor', () => act('tor.start', {approve: true}))]]});
@@ -378,7 +384,10 @@
     const reply = await act(action, fields);
     if (!reply.job) return reply;
     if (flow) flow.job = reply.job;
-    return follow(reply.job);
+    const end = follow(reply.job);
+    // "Cancel" was pressed before the job had a number.
+    if (flow?.stopped) act('cancel', {job: reply.job}).catch(() => {});
+    return end;
   }
   const follow = job => new Promise((resolve, reject) => {
     waiters.set(job, {resolve, reject, missed: 0});
@@ -432,6 +441,7 @@
     }
     if (Array.isArray(saved.must_open)) result.must_open = saved.must_open.filter(item => typeof item === 'string');
     if (typeof saved.device === 'boolean') result.device = saved.device;
+    if (typeof saved.hide_address === 'boolean') result.hide_address = saved.hide_address;
     if (result.chain.length < 2 || result.chain.some(id => !nodes().some(item => item.id === id))) result.chain = [];
     return result;
   }
@@ -671,6 +681,78 @@
       }
     });
   }
+  // ---- A way without a key: the application looks for one by itself ----------------
+
+  const auto = () => view?.auto || {};
+  /** Only a newer service can look for a way. A key of the person, or a list of sites from before, needs no search.
+      Servers of strangers are no key: most of those from yesterday are gone, and the search begins with the last good one. */
+  const findsWay = () => Boolean(view && 'auto' in view) && !enabledKeys().some(item => item.source !== 'public') && !withoutServer();
+  const autoWays = {own: 'own', without_server: 'bare', public: 'public', proxies: 'proxies', reserve: 'reserve', tor: 'tor'};
+  const autoReasons = {no_nodes: 'nokeys', sites_not_open: 'sites', not_needed: 'needless', whitelist_only: 'closed', tor_missing: 'absent', reserve_empty: 'none',
+    no_free_proxies: 'none', consent_required: 'consent', auth: 'refused', timeout: 'silent', no_working_node: 'silent', tor_failed: 'silent',
+    tor_bootstrap_timeout: 'silent', public_sources_unavailable: 'silent', no_sources: 'silent', check_failed: 'silent', offline: 'silent'};
+  // Kept while the question is open: the same question comes before both buttons.
+  let hiding = false;
+  /** Another address needs a server, and without a key that is a stranger's one, so the consent comes first. */
+  function hideAddress() {
+    hiding = true;
+    if (options().allow_public || enabledKeys().some(item => item.source !== 'public')) return findWay(options().allow_public);
+    return askStrangers();
+  }
+  function openAuto() {
+    hiding = false;
+    return auto().asked ? findWay(options().allow_public) : askStrangers();
+  }
+  function askStrangers() {
+    el('find-agree').checked = options().allow_public;
+    el('find').hidden = false;
+    render();
+    el('find-agree').focus({preventScroll: true});
+    el('find').scrollIntoView({block: 'center', behavior: 'instant'});
+  }
+  async function findWay(strangers) {
+    if (flow || mustDirty && !await saveMust()) return;
+    el('find').hidden = true;
+    notice('main');
+    const mine = flow = {stopped: false, job: null};
+    render();
+    showState();
+    try {
+      await task('auto.start', {allow_public: strangers, ...(hiding && {hide_address: true})});
+      if (mine.stopped) await act('stop');
+    } catch (error) {
+      if (error.code !== 'cancelled' && !view?.core?.installed) el('core-file').hidden = false;
+      report('main', error);
+    } finally {
+      flow = null;
+      render();
+    }
+  }
+  function renderAuto() {
+    const {steps, running: looking} = auto(), rows = list(steps), first = findsWay() && !running() && !flow && !looking;
+    // The question also stays while a connection without another address is on.
+    if (!first && !(hiding && session().phase === 'connected' && !flow && !looking)) el('find').hidden = true;
+    write(el('find-hint'), label(hiding ? 'auto.hideHint' : 'auto.hint'));
+    el('hide-address').hidden = !(session().phase === 'connected' && auto().address_hidden === false && !flow && !looking && el('find').hidden);
+    // One thing at a time: the question, or the result of the last search with its next step, or the first choice.
+    el('better').hidden = !first || !el('find').hidden || Boolean(auto().code);
+    el('connect').hidden = !el('find').hidden && !running();
+    write(el('find-run'), withSize('auto.run')());
+    // What was tried stays in sight only until something works.
+    const show = rows.length && (looking || Boolean(auto().code) && session().phase !== 'connected');
+    el('find-steps').hidden = !show;
+    const signature = lang + JSON.stringify(rows);
+    if (!show || el('find-steps').dataset.signature === signature) return;
+    el('find-steps').dataset.signature = signature;
+    el('find-steps').replaceChildren(...rows.map(({way, state, code, done, total}) => {
+      const line = node('li', state === 'chosen' ? 'ob-done' : state === 'failed' ? 'ob-failed' : state === 'trying' ? 'ob-now' : '');
+      const reason = ['failed', 'skipped'].includes(state) && autoReasons[code];
+      line.append(node('span', '', label('auto.w.' + (autoWays[way] || 'other'))), node('span', 'hint', label(reason ? 'auto.r.' + reason :
+        'auto.s.' + (['trying', 'failed', 'chosen', 'skipped'].includes(state) ? state : 'waiting')) +
+        (state === 'trying' && total > 0 ? ' ' + label('progress', {done: Math.min(done || 0, total), total}) : '')));
+      return line;
+    }));
+  }
   async function mainButton() {
     if (!view || failed) return refresh();
     if (working.has('main')) return;
@@ -679,7 +761,13 @@
       if (flow.job && waiters.has(flow.job)) await act('cancel', {job: flow.job}).catch(error => report('main', error));
       return;
     }
-    if (!running()) return connect({}, true);
+    if (auto().running && session().phase !== 'connected') {
+      // The page was opened in the middle, or the application looks for another way by itself.
+      stopping = true;
+      await act('stop').catch(error => report('main', error));
+      return;
+    }
+    if (!running()) return findsWay() && !el('text').value.trim() ? openAuto() : connect({}, true);
     notice('main');
     stopping = true;
     try { await act('stop'); } catch (error) {
@@ -718,7 +806,7 @@
     const {phase: raw, current, ...live} = session();
     const phase = failed ? 'error' : !view ? 'loading' : phases.has(raw) ? raw : running() ? 'checking' : 'stopped';
     // Without a key and without a chosen way there is nothing to connect: the form is the next step.
-    el('hero').hidden = Boolean(view) && !nodes().length && !running() && !flow && !withoutServer();
+    el('hero').hidden = Boolean(view) && !('auto' in view) && !nodes().length && !running() && !flow && !withoutServer();
     const usable = enabledKeys().length, bare = bypassing(), some = limited(), address = live.port ? '127.0.0.1:' + live.port : '';
     const saved = options(), sites = siteNames(bare || withoutServer() ? (running() ? listedSites() : bareSites()) : listedSites()), on = phase === 'connected', name = quoted(routeName(current));
     const lost = ['reconnecting', 'blocked'].includes(phase) && !current;
@@ -726,9 +814,10 @@
     // The service knows what a site in the browser meets right now: our connection, a direct way or nothing.
     const now = live.sites || (live.system_proxy === true ? on ? 'connection' : 'closed' : live.system_proxy === false ? 'direct' : '');
     const appsOnly = on && now === 'direct' && address, direct = now === 'direct' && saved.system_proxy;
-    const loading = flow && jobs().some(job => job.action === 'core.install' && job.state === 'running');
-    const title = loading ? 'download' : on ? bare ? 'bypass' : some ? 'limited' : appsOnly ? 'apps' : 'connected' : phase === 'blocked' && direct ? 'reconnecting' : phase;
-    el('hero').dataset.phase = title === 'reconnecting' ? title : phase;
+    const loading = auto().running && !view.core?.installed || flow && jobs().some(job => job.action === 'core.install' && job.state === 'running');
+    const looking = auto().running && !on;
+    const title = loading ? 'download' : looking ? 'auto' : on ? bare ? 'bypass' : some ? 'limited' : appsOnly ? 'apps' : 'connected' : phase === 'blocked' && direct ? 'reconnecting' : phase;
+    el('hero').dataset.phase = title === 'reconnecting' ? title : looking ? 'checking' : phase;
     write(el('state'), label('phase.' + title));
     const offline = list(view?.events).findLast(event => ['offline', 'online', 'no_node', 'connected', 'switched'].includes(event.code))?.code === 'offline';
     const nowText = now === 'closed' ? label('now.closed') : direct ? label('now.direct') : now === 'direct' && address ? label('now.apps', {address}) : '';
@@ -741,25 +830,33 @@
       loading: [], error: [label('note.unknown')], starting: [label(usable ? 'note.wait' : 'note.waitBare')], checking: [label(usable ? 'note.wait' : 'note.waitBare')],
       reconnecting: offline ? [label('note.offline')] : [silent, nowText],
       blocked: [direct ? label('note.lost') : label('note.blocked'), direct && nowText],
-      stopped: usable ? [label('note.ready', {count: usable}), some && label('note.limitedReady', {sites})] :
+      stopped: findsWay() ? [!auto().code && label('note.auto')] : usable ? [label('note.ready', {count: usable}), some && label('note.limitedReady', {sites})] :
         withoutServer() ? [label('note.bareReady', {sites})] : [label('note.noKeys')],
       // A key was added and does not work, so the sites go on without a server.
-      connected: bare ? [label('note.bypass', {sites}), live.code && usable && label(errorKeys.get(live.code) || 'err.generic')] : current ? [[route, speed(current.latency_ms)].filter(Boolean).join(' · '), stranger && label('note.public'), fewProxies() && label('proxies.low'),
+      connected: bare ? [label('note.bypass', {sites}), live.code && usable && label(errorKeys.get(live.code) || 'err.generic')] : current ? [[route, !some && speed(current.latency_ms)].filter(Boolean).join(' · '), stranger && label('note.public'), fewProxies() && label('proxies.low'),
         live.code === 'sites_not_open' && failedSites().length && label('err.sitesNotOpen', {sites: siteNames(failedSites())})] : []
     };
     // Which of the two ways is on: every program, or those that follow the settings of the system.
     if (on && now === 'connection') notes.connected.push(label(live.device ? 'reach.onDevice' : 'reach.onSystem'));
     // The person asked for the whole computer, and the system refused.
     const refused = appsOnly && saved.system_proxy && label(live.system_proxy_holder === 'gateway' ? 'err.systemBusy' : 'err.system');
+    if (looking) notes[phase] = [label('note.looking'), nowText];
+    // The sites were tried without any help first, and nothing was in their way.
+    const nothingClosed = on && bare && list(auto().steps).some(item => item.state === 'chosen' && item.code === 'already_open');
+    if (nothingClosed) notes.connected = [label('auto.open')];
+    // Opening is not the same as hiding. Somebody who wanted another address must learn that it is the old one.
+    // The text about the way without a server says so already.
+    if (on && auto().address_hidden === false && (!bare || nothingClosed)) notes.connected.push(label('auto.ownAddress'));
     write(el('note'), [...notes[phase], refused, appsOnly && label('note.appsOnly', {address})].filter(Boolean)
       .map(text => text.replace(/\.$/, '')).join('. ') + (notes[phase].filter(Boolean).length > 1 || refused ? '.' : ''));
     el('public-mark').hidden = !(on && stranger);
     const button = el('connect'), download = downloadSize();
-    write(button, flow ? t('common.cancel') : failed ? label('why.again') : running() ? label('disconnect') : withSize('connect')());
-    button.classList.toggle('primary', !running() && !flow);
-    button.classList.toggle('light', running() || Boolean(flow));
-    button.setAttribute('aria-busy', String(Boolean(flow)));
-    el('core-note').hidden = !download || Boolean(flow) || el('hero').hidden;
+    const busy = Boolean(flow) || Boolean(looking);
+    write(button, busy ? t('common.cancel') : failed ? label('why.again') : running() ? label('disconnect') : withSize('connect')());
+    button.classList.toggle('primary', !running() && !busy);
+    button.classList.toggle('light', running() || busy);
+    button.setAttribute('aria-busy', String(busy));
+    el('core-note').hidden = !download || busy || el('hero').hidden || !el('find').hidden;
     write(el('core-note'), download ? label('coreNote', {size: download}) : '');
     el('whole').hidden = !appsOnly;
     // One button for the one thing that keeps the keys from being used.
@@ -784,15 +881,17 @@
     write(el('core-file-name'), /^[\w.-]+$/.test(archive || '') ? archive : exact ? `mihomo-${platform}-${version}${platform.startsWith('windows') ? '.zip' : '.gz'}` : '');
     el('core-file-where').hidden = !exact;
     if (exact) el('core-file-link').href = 'https://github.com/MetaCubeX/mihomo/releases/tag/' + version;
-    el('more-keys').hidden = el('hero').hidden;
+    renderAuto();
+    // On the first screen a button opens the form, so its closed line would only repeat that button.
+    el('more-keys').hidden = el('hero').hidden || !el('better').hidden && !el('more-keys').open;
     write(el('more-keys-summary'), label(nodes().length ? 'addMore' : 'addKey'));
-    el('no-key').hidden = el('have-file').hidden = nodes().length > 0;
+    el('no-key').hidden = el('have-file').hidden = nodes().length > 0 || !el('hero').hidden;
     placeForm();
   }
 
   // ---- Jobs in progress. Drawn from the state, so a reload keeps them ----------
 
-  const jobKeys = {'core.install': 'install', subscribe: 'subscribe', refresh: 'subscribe', test: 'test', diagnose: 'why',
+  const jobKeys = {'core.install': 'install', 'auto.start': 'install', subscribe: 'subscribe', refresh: 'subscribe', test: 'test', diagnose: 'why',
     'whitelist.check': 'why', 'desync.find': 'desync', 'public.collect': 'public', 'warp.register': 'wait', 'cdn.scan': 'scan',
     'server.install': 'server', 'server.remove': 'server', 'server.status': 'server', 'server.preview': 'server', 'server.host_key': 'server', 'entry.act': 'wait', 'entry.answer_task': 'wait', 'handoff.download': 'download',
     'proxies.find': 'wait', 'proxies.use': 'test', 'address.change': 'wait', 'modem.change': 'wait', 'cloud.rotate': 'wait', 'cloud.recover': 'wait'};
@@ -805,18 +904,19 @@
   });
   function renderJobs() {
     for (const {box, text, bar, stop, actions} of slots) {
-      const job = jobs().findLast(item => item.state === 'running' && actions.includes(item.action));
+      // A search has its own list of steps. Only the download inside it is shown as a bar.
+      const job = jobs().findLast(item => item.state === 'running' && actions.includes(item.action) && (item.action !== 'auto.start' || !view.core?.installed));
       box.hidden = !job;
       if (!job) continue;
       const total = Number(job.total) || 0, done = Math.max(0, Number(job.done) || 0);
-      const amount = job.action === 'core.install' ? size : String;
+      const amount = ['core.install', 'auto.start'].includes(job.action) ? size : String;
       write(text, label('job.' + (jobKeys[job.action] || 'wait')) +
         (total ? ' ' + label('progress', {done: amount(done), total: amount(total)}) : ''));
       if (total) { bar.max = total; bar.value = Math.min(done, total); } else bar.removeAttribute('value');
       bar.setAttribute('aria-label', label('job.' + (jobKeys[job.action] || 'wait')));
       stop.dataset.job = job.id;
       write(stop, t('common.cancel'));
-      stop.hidden = Boolean(flow) && job.action === 'core.install';
+      stop.hidden = Boolean(flow) && job.action === 'core.install' || job.action === 'auto.start';
     }
   }
 
@@ -847,14 +947,19 @@
       fillKeys(el('chain-second'), none, routesDirty ? null : saved.chain.at(-1) || '');
     }
     el('chain').hidden = nodes().length < 2;
+    el('hide-box').hidden = !('hide_address' in saved);
     el('reach-device').hidden = !('device' in saved) || view?.capabilities?.device === false;
     el('reach-best').hidden = view?.capabilities?.device !== true;
+    // The way without a password is on, and this computer can do more.
+    el('reach-open').hidden = !(saved.device === false && view?.capabilities?.device === true && session().phase === 'connected' && !bypassing());
     if (routesDirty || !view) return;
     el('routes-form').elements['ob-mode'].value = saved.mode;
     el('domains').value = saved.domains.join('\n');
     el('direct').value = saved.direct_domains.join('\n');
     el('routes-form').elements['ob-reach'].value = saved.device ? 'device' : saved.system_proxy ? 'system' : 'apps';
     el('kill').checked = saved.kill_switch;
+    el('strangers').checked = saved.allow_public;
+    el('hide').checked = saved.hide_address === true;
     el('use-desync').checked = saved.use_desync;
     el('strategy').value = saved.strategy;
     el('chain-first').value = saved.chain[0] || '';
@@ -880,7 +985,8 @@
     const pair = [el('chain-first').value, el('chain-second').value];
     return work('routes', async () => {
       const reach = el('routes-form').elements['ob-reach'].value;
-      await apply({mode: mode(), ...sites, system_proxy: reach !== 'apps', ...('device' in options() && {device: reach === 'device'}), kill_switch: el('kill').checked,
+      await apply({mode: mode(), ...sites, system_proxy: reach !== 'apps', ...('device' in options() && {device: reach === 'device'}), kill_switch: el('kill').checked, allow_public: el('strangers').checked,
+        ...('hide_address' in options() && {hide_address: el('hide').checked}),
         use_desync: el('use-desync').checked, strategy: el('strategy').value,
         chain: pair[0] && pair[1] && pair[0] !== pair[1] ? pair : []});
       routesDirty = false;
@@ -1272,6 +1378,14 @@
       } finally { proxyStep = 0; }
     });
   }
+  function renderReserve() {
+    const known = Boolean(view && 'reserve' in view), {count, approved, checked_at: at} = view?.reserve || {};
+    el('reserve').hidden = !known;
+    write(el('reserve-now'), label(!count ? 'reserve.none' : Number.isInteger(approved) ? 'reserve.both' : 'reserve.saved', {count, approved, date: at ? moment(at) : '—'}));
+    el('reserve-run').disabled = working.has('reserve');
+    el('handoff-reserve-box').hidden = !count || !options().allow_public;
+  }
+  const givesReserve = () => el('handoff-reserve').checked && !el('handoff-reserve-box').hidden;
   let ownRows = null;
   async function loadOwnProxies() {
     // Only a service that knows found proxies also gives the rows of "My proxies".
@@ -1449,11 +1563,13 @@
     await work('phone', async () => {
       clients = list((await act('share.clients')).clients);
       const platforms = [['ios', 'iPhone'], ['android', 'Android'], ['desktop', label('phone.computer')]];
+      // Our own application is the shortest way, so its system comes first.
+      platforms.sort(([a], [b]) => clients.some(item => isOwnApp(item) && item.platform === b) - clients.some(item => isOwnApp(item) && item.platform === a));
       el('phone-app').replaceChildren(...platforms.map(([id, title]) => {
         const group = node('optgroup');
         group.label = title;
         // The one free iPhone app that the Russian App Store still has comes first.
-        group.append(...clients.filter(item => item.platform === id).sort((a, b) => id === 'ios' ? isKaring(b) - isKaring(a) : 0).map(item => new Option(item.name, item.id)));
+        group.append(...clients.filter(item => item.platform === id).sort((a, b) => isOwnApp(b) - isOwnApp(a) || (id === 'ios' ? isKaring(b) - isKaring(a) : 0)).map(item => new Option(item.name, item.id)));
         return group;
       }).filter(group => group.childElementCount));
       clientChanged();
@@ -1467,24 +1583,41 @@
   }
   function showCode() {
     const app = chosenClient(), choice = el('phone-key').value, ids = choice === '*' ? workingKeys() : [choice];
-    if (!nodes().length || !ids[0]) return report('phone', fault('no_nodes'));
+    const withReserve = isOwnApp(app) && Boolean(view.reserve?.count) && options().allow_public;
+    if (!withReserve && (!nodes().length || !ids[0])) return report('phone', fault('no_nodes'));
     if (!app) return report('phone', fault('unknown_client'));
     hideCode();
     return work('phone', async () => {
-      const reply = await act('share', {ids, client: app.id});
+      // Only our own application takes the reserve as well.
+      const own = isOwnApp(app), reply = await act('share', {ids: ids.filter(Boolean), client: app.id, ...(withReserve && {reserve: true})}), codes = list(reply.codes);
       const skipped = list(reply.skipped), links = list(reply.links).filter(link => typeof link === 'string');
       const file = reply.file?.content ? reply.file : null, plain = file && file.encoding !== 'base64' ? file.content : '';
       // A computer cannot scan its own screen, so it gets the text.
-      const desk = app.platform === 'desktop', drawn = !desk && typeof reply.qr_svg === 'string' && reply.qr_svg.trim();
+      const desk = app.platform === 'desktop', drawn = !desk && (codes.length > 0 || typeof reply.qr_svg === 'string' && reply.qr_svg.trim());
       // Without a code the settings themselves can travel as text.
       shared = {text: links.join('\n') || reply.deeplink || (drawn ? '' : plain), file};
-      if (!shared.text && !shared.file && !reply.qr_svg) throw fault(skipped[0]?.code || 'unsupported_node');
-      const drawing = typeof reply.qr_svg === 'string' && /^\s*<(svg|\?xml)/.test(reply.qr_svg) ? reply.qr_svg : '';
-      const image = el('phone-qr');
+      if (!shared.text && !shared.file && !reply.qr_svg && !codes.length) throw fault(skipped[0]?.code || 'unsupported_node');
+      const isSvg = svg => typeof svg === 'string' && /^\s*<(svg|\?xml)/.test(svg);
+      const drawing = isSvg(codes[0] ?? reply.qr_svg), get = !desk && isSvg(app.install_qr), image = el('phone-qr');
+      const draw = svg => { image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); };
       image.hidden = !drawing || desk;
       image.alt = label('phone.alt');
-      if (drawing && !desk) image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(drawing);
-      write(el('phone-step'), desk ? label('phone.desk', {app: quoted(app.name)}) : drawing ? label('phone.scan', {app: quoted(app.name)}) : label('phone.noQr'));
+      if (drawing && !desk) draw(codes[0] ?? reply.qr_svg);
+      // Many keys need several codes. They change by hand, so that a slow camera keeps up.
+      let at = 0;
+      const turn = step => {
+        at = (at + step + codes.length) % codes.length;
+        draw(codes[at]);
+        write(el('phone-place'), label('handoff.place', {number: at + 1, total: codes.length}));
+      };
+      el('phone-turn').hidden = codes.length < 2;
+      el('phone-previous').onclick = () => turn(-1);
+      el('phone-next').onclick = () => turn(1);
+      if (codes.length > 1) turn(0);
+      el('phone-get').hidden = !get;
+      el('phone-get').replaceChildren(...(get ? [node('p', '', '1. ' + label('phone.get', {app: quoted(app.name)})), picture(app.install_qr, label('phone.getAlt', {app: quoted(app.name)}))] : []));
+      write(el('phone-last'), get && drawing ? '3. ' + label(own ? 'phone.press' : 'phone.s.connect', {app: quoted(app.name)}) : '');
+      write(el('phone-step'), desk ? label('phone.desk', {app: quoted(app.name)}) : (get ? '2. ' : '') + (drawing ? label('phone.scan', {app: quoted(app.name)}) : label('phone.noQr')));
       const steps = desk ? [label('phone.s.deskCopy'), label('phone.s.' + (links.length || reply.deeplink ? 'paste' : 'any'), {app: quoted(app.name)})] : drawing ? [] : phoneSteps(app, links.length > 0 || Boolean(reply.deeplink));
       el('phone-steps').replaceChildren(...steps.map(text => node('li', '', text)));
       el('phone-copy').hidden = !shared.text;
@@ -1495,6 +1628,7 @@
         rows: skipped.slice(0, 20).map(item => ['key', [nameOf(nodes().find(row => row.id === item.id)), codeText(item.code)].join(' · ')])});
     });
   }
+  const isOwnApp = app => app?.id.split('@')[0] === 'workbench-vpn';
   const isKaring = app => app.id.split('@')[0] === 'karing';
   /** What to press when the keys cannot be scanned. The names of Karing's buttons come from its own translations. */
   function phoneSteps(app, asLink) {
@@ -1929,10 +2063,10 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     const ids = givenKeys();
     return work('handoff', async () => {
       const files = await installers();
-      if (!ids.length && !files.length) throw fault('nothing_to_share');
+      if (!ids.length && !files.length && !givesReserve()) throw fault('nothing_to_share');
       // With the component inside, the receiver connects for the first time without any download.
       const components = [...el('handoff-apps').querySelectorAll('input:checked')].map(box => box.dataset.component).filter(Boolean);
-      const made = await task('handoff.create', {ids, files, ...(components.length && {components})});
+      const made = await task('handoff.create', {ids, files, ...(components.length && {components}), ...(givesReserve() && {reserve: true})});
       showHandoff(node('p', '', label('handoff.fileReady', {size: size(made.size)})), copyPath(made.path, true),
         ...(made.password ? secretLine(made.password) : []));
     });
@@ -1949,9 +2083,9 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     const ids = givenKeys();
     return work('handoff', async () => {
       const files = await installers();
-      if (!ids.length && !files.length) throw fault('nothing_to_share');
+      if (!ids.length && !files.length && !givesReserve()) throw fault('nothing_to_share');
       try {
-        const page = await act('handoff.page', {ids, files, people: 3, ...(accept === true && {accept_public: true})});
+        const page = await act('handoff.page', {ids, files, people: 3, ...(givesReserve() && {reserve: true}), ...(accept === true && {accept_public: true})});
         forgetHandoff();
         handed = page;
         const code = node('p', 'ob-secret', page.code), warnings = list(page.warnings).filter(item => ['network_unknown', 'unverified_file'].includes(item));
@@ -2043,7 +2177,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
       el('receive-result').hidden = true;
       el('receive-file').value = '';
       const folder = list(kept.saved)[0];
-      notice('receive', {key: 'keysReady', values: {count: kept.added || 0}, tone: 'good', rows: folder ? [['folder', folder]] : [],
+      notice('receive', {key: 'keysReady', values: {count: kept.added || 0}, also: kept.reserve ? () => ['receive.reserve', {count: kept.reserve}] : null, tone: 'good', rows: folder ? [['folder', folder]] : [],
         buttons: [...(kept.added ? [connectButton()] : []), ...(folder ? [['reveal', () => work('receive', () => reveal(folder))]] : [])]});
     });
   }
@@ -2221,10 +2355,10 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   const savedPath = program => saved().programs?.[program]?.path || '';
   /** Look for an installed program once, when its empty field is first seen. */
   const looked = new Set();
-  function findProgram(field, program) {
+  async function findProgram(field, program) {
     if (looked.has(program) || !remembers() || savedPath(program) || el(field).value) return;
     looked.add(program);
-    task('programs.find', {program}).then(({found}) => {
+    await task('programs.find', {program}).then(({found}) => {
       if (!el(field).value && list(found)[0]) {
         el(field).value = found[0];
         el(field).dispatchEvent(new Event('input', {bubbles: true}));
@@ -2447,6 +2581,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     renderBridge();
     renderSaved();
     renderProxies();
+    renderReserve();
     renderMust();
     el('main-actions').hidden = [...el('main-actions').children].every(item => item.hidden);
     if (opened('phone')) fillPhone();
@@ -2457,7 +2592,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     write(el('ip-now'), bypassing() ? label('ip.own') : running() && current ? label('ip.now', {name: quoted(routeName(current))}) : '');
     renderLog();
     for (const name of ['main', 'routes', 'keys', 'why', 'desync', 'tg', 'invite', 'tor', 'warp', 'public', 'own', 'phone', 'help', 'ip', 'entry', 'entry-help', 'dns',
-      'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy']) {
+      'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy', 'reserve']) {
       el(name + '-message').parentElement.toggleAttribute('data-ob-busy', working.has(name));
     }
   }
@@ -2477,12 +2612,29 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('no-key', () => openSection('free'));
   for (const id of ['have-file', 'invite-file']) click(id, () => openSection('receive', 'receive-file'));
   click('connect', mainButton);
+  submit('find-form', () => findWay(el('find-agree').checked));
+  click('find-cancel', () => {
+    hiding = false;
+    el('find').hidden = true;
+    render();
+    el('connect').focus({preventScroll: true});
+  });
+  click('hide-address', hideAddress);
+  click('own-key', openAdd);
+  click('own-proxy', () => openSection('mine-proxy', 'mine-text'));
+  click('own-file', () => openSection('receive', 'receive-file'));
+  click('reserve-run', () => work('reserve', () => task('reserve.refresh')));
   click('recover-run', () => recover());
   click('recover-keep', () => recover(true));
   click('whole', () => work('main', () => apply({system_proxy: true})));
   submit('must-form', () => work('must', saveMust));
   el('must-list').addEventListener('input', () => { mustDirty = true; notice('must'); });
   click('recheck', recheck);
+  click('reach-open', () => {
+    openSection('routes');
+    el('reach-device').querySelector('input').focus({preventScroll: true});
+    el('reach-device').scrollIntoView({block: 'center', behavior: 'instant'});
+  });
   click('all-sites', allSites);
   click('lost-add', openAdd);
   click('lost-why', () => openSection('why', 'host'));
@@ -2714,7 +2866,11 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     image.hidden = false;
   });
   // What a row needs is read when it is first seen, whichever of the two folds was opened last.
-  const loaders = {cloud: () => cloudSeen || loadCloud(), 'mine-proxy': loadOwnProxies, psiphon: () => { findProgram('psiphon-program', 'psiphon'); findProgram('psiphon-config', 'psiphon_config'); },
+  const loaders = {cloud: () => cloudSeen || loadCloud(), 'mine-proxy': loadOwnProxies, psiphon: async () => {
+      // The service looks for one program at a time.
+      await findProgram('psiphon-program', 'psiphon');
+      await findProgram('psiphon-config', 'psiphon_config');
+    },
     tunnel: () => findProgram('tunnel-program', 'tunnel'), volunteer: () => findProgram('volunteer-program', 'volunteer'), phone: loadClients, entry: loadEntry, report: loadReport, dns: () => dns || working.has('dns') || work('dns', readDns)};
   for (const row of page.querySelectorAll('details.ob-group, details.ob-section, details.ob-fold')) {
     row.addEventListener('toggle', () => {
