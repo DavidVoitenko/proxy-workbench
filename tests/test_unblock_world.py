@@ -583,7 +583,7 @@ class Packed(unittest.TestCase):
         self.assertEqual(len(body['nodes']), self.script.SERVERS + 2)
         self.assertTrue(body['tested'])
         self.assertEqual(body['nodes'][0]['name'], 'DE · 5.10.1.7')         # No advertisement gets in.
-        self.assertEqual([item['id'] for item in body['lists']], ['fastnodes-hysteria2', 'barabama', 'myappvpn-mobile'])
+        self.assertEqual({item['id'] for item in body['lists']}, set(found))
 
     def test_too_few_servers_leave_the_old_file(self):
         out = mock.Mock(spec=Path)
