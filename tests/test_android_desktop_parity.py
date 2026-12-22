@@ -56,6 +56,12 @@ class RecordedExamples(unittest.TestCase):
             with self.subTest(text=row['text']):
                 self.assertEqual(row, fresh, HINT.replace('golden.py', 'proxies.py'))
 
+    def test_ai_services(self):
+        spec = importlib.util.spec_from_file_location('android_services', PHONE / 'tests/desktop/services.py')
+        services = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(services)
+        self.assertEqual(json.loads(services.FILE.read_text(encoding='utf-8')), plain(services.table()), HINT.replace('golden.py', 'services.py'))
+
     def test_everything_else(self):
         saved, fresh = json.loads(golden.PHONE.read_text(encoding='utf-8')), plain(golden.phone())
         for name in ('qr', 'reports', 'ways', 'public', 'approved', 'pinned', 'weeks', 'words', 'mirrors', 'tasks'):
@@ -114,7 +120,7 @@ class FilesOfThePhone(unittest.TestCase):
     def test_protected_keys_open_on_the_desktop(self):
         tools = Path(os.environ['JAVA_HOME'], 'bin')
         names = ('Json', 'Lang', 'Pool', 'PoolFile', 'OpenNodes', 'OpenLinks', 'WireGuardFile', 'SiteCheck', 'EntryTask', 'QrSeries', 'Handoff', 'Updates',
-                 'FieldReport', 'PublicLists', 'Incoming', 'LocalPage', 'Health', 'Recovery')
+                 'FieldReport', 'PublicLists', 'Incoming', 'LocalPage', 'Health', 'Recovery', 'ProxyLines', 'Exit', 'Flag')
         with tempfile.TemporaryDirectory() as work:
             sealed = Path(work, 'keys.pwb')
             subprocess.run([tools / 'javac', '-nowarn', '-encoding', 'UTF-8', '-d', work, *(f'src/{name}.java' for name in names),

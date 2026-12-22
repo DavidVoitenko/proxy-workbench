@@ -822,9 +822,53 @@ jobs:
             dist/proxy-workbench-*.AppImage
             dist/proxy-workbench-*.AppImage.sha256
 
+  # Servers of public lists for the first press of the app where nothing can be downloaded. A job of its own, because it
+  # reads texts of strangers and the next one holds the signing key. Without its file the app is built without them.
+  android-seeds:
+    name: Android / servers for the first press
+    needs: source-archive
+    if: >-
+      !cancelled() && needs.source-archive.result == 'success' &&
+      needs.source-archive.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - name: Choose the servers that answer today
+        run: |
+          set -eu
+          choose() {
+            python -m pip install --requirement requirements.txt &&
+              (cd native/android-vpn/engine && CGO_ENABLED=0 go build -mod=readonly -trimpath \
+                -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -o "$RUNNER_TEMP/engine" .) &&
+              timeout 1080 python native/android-vpn/release/seeds.py "$RUNNER_TEMP/seed_servers.json" --engine "$RUNNER_TEMP/engine"
+          }
+          if ! choose; then
+            echo '::warning::No servers for the first press in this release'
+            python native/android-vpn/release/seeds.py "$RUNNER_TEMP/seed_servers.json" --empty
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: android-seeds
+          retention-days: 1
+          if-no-files-found: error
+          overwrite: true
+          path: ${{ runner.temp }}/seed_servers.json
+
   android-apk:
     name: Android / signed ARM64 package
-    needs: source-archive
+    needs: [source-archive, android-seeds]
     if: >-
       !cancelled() && needs.source-archive.result == 'success' &&
       needs.source-archive.outputs.android == 'true'
@@ -864,9 +908,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Fetch the servers for the first press
+        if: needs.android-seeds.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: android-seeds
+          path: ${{ runner.temp }}/seeds
       - name: Build and verify unsigned Android input without credentials
         env:
           OUT_DIR: ${{ runner.temp }}/android
+          SEEDS: ${{ runner.temp }}/seeds/seed_servers.json
         run: native/android-vpn/build.sh --prepare-release "$TAG"
       - name: Sign, verify both schemes and compare APK entries
         env:

@@ -24,15 +24,18 @@ final class Texts {
         Lang.use(texts::get);
     }
 
+    /** From all files of the language, so that a part of the app can keep its texts in one of its own. */
     static Map<String, String> load(String language) throws Exception {
+        File[] files = new File("res/values" + (language.equals("en") ? "" : "-" + language)).listFiles((folder, name) -> name.endsWith(".xml"));
+        if (files == null) throw new AssertionError("No texts in " + language);
+        Arrays.sort(files);
         Map<String, String> result = new LinkedHashMap<>();
-        for (String name : new String[]{"home.xml", "strings.xml"}) { // the main page has a file of its own
-            File file = new File("res/values" + (language.equals("en") ? "" : "-" + language), name);
+        for (File file : files) {
             NodeList rows = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).getElementsByTagName("string");
             for (int i = 0; i < rows.getLength(); i++) {
                 Element row = (Element) rows.item(i);
                 if (result.put(row.getAttribute("name"), plain(row.getTextContent())) != null)
-                    throw new AssertionError("Twice in " + file + ": " + row.getAttribute("name"));
+                    throw new AssertionError("Twice, now in " + file + ": " + row.getAttribute("name"));
             }
         }
         return result;

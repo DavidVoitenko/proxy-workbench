@@ -217,6 +217,7 @@
     <string name="support_title">Hilfe</string>
     <string name="trouble_no_network">Kein Netz. Schalten Sie WLAN oder mobile Daten ein.</string>
     <string name="trouble_no_internet">Das Netz ist da, aber das Internet antwortet nicht.</string>
+    <string name="trouble_sign_in">Dieses Netz möchte, dass Sie sich zuerst auf seiner eigenen Seite anmelden. Danach startet die Suche von selbst.</string>
     <string name="trouble_only_approved">In diesem Netz öffnen sich gerade nur erlaubte Seiten.</string>
     <string name="trouble_country_silent">Kein Server in diesem Land antwortet gerade.</string>
     <string name="trouble_servers_silent">Gerade antwortet kein Server.</string>
@@ -228,6 +229,7 @@
     <string name="trouble_damaged">Die gespeicherten Server sind nicht lesbar.</string>
     <string name="trouble_unknown">Verbindung nicht möglich.</string>
     <string name="help_retry">Erneut versuchen</string>
+    <string name="help_sign_in">Anmelden</string>
     <string name="help_other_network">Anderes Netz wählen</string>
     <string name="help_fastest">Schnellstes Land nehmen</string>
     <string name="help_ask_friend">Jemand Vertrauten um Hilfe bitten</string>
