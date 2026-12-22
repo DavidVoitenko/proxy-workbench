@@ -15,7 +15,7 @@ from unittest import mock
 import httpcore
 import httpx
 
-from proxy_workbench import pace, pace_http, pipeline, probe_http, probe_transport
+from proxy_workbench import pace, pace_http, pipeline, probe_http, probe_transport, socks4
 from proxy_workbench.unblock import controller
 
 
@@ -566,7 +566,8 @@ class ReachTests(Case):
         with socket.create_server(('127.0.0.1', 0)) as server, socket.create_server(('127.0.0.1', 0)) as gone:
             closed = gone.getsockname()
             gone.close()
-            found = self.real_knock([server.getsockname(), closed], 2)
+            # Windows asks a closed port three times, half a second apart, before it says so.
+            found = self.real_knock([server.getsockname(), closed], 5)
             self.assertEqual([found[server.getsockname()][0], found[closed][0]], ['open', 'refused'])
 
 
@@ -701,7 +702,8 @@ class LeakTests(Case):
                 await reader.readexactly((await reader.readexactly(1))[0] + 2)
                 writer.write(b'\5\0\0\1\0\0\0\0\0\0')
             elif head == b'\4':
-                await reader.readuntil(b'example.org\0')
+                await reader.readexactly(7)
+                await reader.readuntil(b'\0')
                 writer.write(b'\0\x5a\0\0\0\0\0\0')
             else:
                 await reader.readuntil(b'\r\n\r\n')
@@ -724,7 +726,8 @@ class LeakTests(Case):
                 item = pace.Pace()
                 item._watch = lambda: None
                 with self.subTest(scheme, forged=self.forged), mock.patch.object(pace, 'CURRENT', item), \
-                        mock.patch.object(pace_http, 'outside', lambda host: True):
+                        mock.patch.object(pace_http, 'outside', lambda host: True), \
+                        mock.patch.object(socks4, 'resolve_ipv4', mock.AsyncMock(return_value=bytes((192, 0, 2, 1)))):
                     asyncio.run(ask(scheme))
                     state = item.state()
                     self.assertEqual((item.open, item.half, state['rows']), (0, 0, 1))
