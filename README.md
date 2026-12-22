@@ -249,7 +249,7 @@ Python 3.11 and later, a local web interface and a native Android app. [How the 
 
 ## How to help
 
-Tell us what works in your country and what does not: [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions), in English or Russian. Want to write code? Take a [good first issue](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue), each one names the files and how to check the result. The steps are in [CONTRIBUTING.md](CONTRIBUTING.md).
+Tell us what works in your country and what does not: [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions), in any language. Want to write code? Take a [good first issue](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue), each one names the files and how to check the result. The steps are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Thanks to everyone who has helped:
 

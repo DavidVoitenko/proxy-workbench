@@ -199,7 +199,7 @@ developers.title: "Разработчикам"
 developers.text: "Python 3.11 и новее, локальный веб-интерфейс и отдельное приложение для Android. [Как устроен и проверяется код](@contributing) · [API](@api) · [MCP](@mcp) · [Планы](@plans) · [История версий](@changelog)"
 
 contributing.title: "Как помочь"
-contributing.text: "Расскажите, что в вашей стране работает, а что нет: [Discussions](@discussions), по-русски или по-английски. Хотите писать код? Возьмите задачу с меткой [good first issue](@issues), в каждой названы файлы и способ проверить результат. Порядок действий описан в [CONTRIBUTING.ru.md](@contributing)."
+contributing.text: "Расскажите, что в вашей стране работает, а что нет: [Discussions](@discussions), на любом языке. Хотите писать код? Возьмите задачу с меткой [good first issue](@issues), в каждой названы файлы и способ проверить результат. Порядок действий описан в [CONTRIBUTING.ru.md](@contributing)."
 contributing.thanks: "Спасибо всем, кто помогает:"
 contributing.alt: "Участники"
 

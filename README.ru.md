@@ -249,7 +249,7 @@ Python 3.11 и новее, локальный веб-интерфейс и от�
 
 ## Как помочь
 
-Расскажите, что в вашей стране работает, а что нет: [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions), по-русски или по-английски. Хотите писать код? Возьмите задачу с меткой [good first issue](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue), в каждой названы файлы и способ проверить результат. Порядок действий описан в [CONTRIBUTING.ru.md](CONTRIBUTING.ru.md).
+Расскажите, что в вашей стране работает, а что нет: [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions), на любом языке. Хотите писать код? Возьмите задачу с меткой [good first issue](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue), в каждой названы файлы и способ проверить результат. Порядок действий описан в [CONTRIBUTING.ru.md](CONTRIBUTING.ru.md).
 
 Спасибо всем, кто помогает:
 

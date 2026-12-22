@@ -200,7 +200,7 @@ developers.title: "For developers"
 developers.text: "Python 3.11 and later, a local web interface and a native Android app. [How the code is laid out and tested](@contributing) · [API](@api) · [MCP](@mcp) · [Plans](@plans) · [Changelog](@changelog)"
 
 contributing.title: "How to help"
-contributing.text: "Tell us what works in your country and what does not: [Discussions](@discussions), in English or Russian. Want to write code? Take a [good first issue](@issues), each one names the files and how to check the result. The steps are in [CONTRIBUTING.md](@contributing)."
+contributing.text: "Tell us what works in your country and what does not: [Discussions](@discussions), in any language. Want to write code? Take a [good first issue](@issues), each one names the files and how to check the result. The steps are in [CONTRIBUTING.md](@contributing)."
 contributing.thanks: "Thanks to everyone who has helped:"
 contributing.alt: "Contributors"
 
