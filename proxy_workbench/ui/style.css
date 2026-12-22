@@ -24975,6 +24975,9 @@ html[data-theme="light"] #page-unblock .badge.fail { color: #be123c; }
 #page-unblock .ob-shield { display: flex; align-items: center; gap: 11px; font-size: 18px; line-height: 1.35; color: var(--ob-white); }
 .ob-shield svg { flex: none; width: 27px; height: 27px; fill: none; stroke: #34d399; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ob-shield.ob-open svg { stroke: #fbbf24; }
+.ob-shield.ob-asks svg { stroke: var(--ob-soft); }
+#page-unblock .ob-calls { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin: 0; font-size: 17px; line-height: 1.35; color: var(--ob-soft); }
+#page-unblock .ob-calls .ob-link { min-height: 40px; padding: 0; font-size: 17px; color: var(--ob-white); text-decoration: underline; text-underline-offset: 4px; }
 .ob-device-row { display: flex; align-items: center; gap: 14px; }
 .ob-device-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .ob-device-text b { font-size: 18px; font-weight: 620; line-height: 1.25; color: var(--ob-white); }
@@ -25345,7 +25348,7 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
   .ob-flow > div { padding-top: 11px; }
   .ob-flow canvas { height: 36px; }
   .ob-flow > div { text-align: start; padding-inline: 16px; }
-  .ob-shield, .ob-device-row { margin-bottom: 14px; }
+  .ob-shield, .ob-device-row, #page-unblock .ob-calls { margin-bottom: 14px; }
   .ob-device-row { justify-self: stretch; text-align: start; }
   #ob-progress { margin-bottom: 16px; text-align: start; max-width: none !important; }
   #page-unblock #ob-next { width: 100%; }

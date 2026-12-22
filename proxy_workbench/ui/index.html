@@ -311,6 +311,7 @@
                 <small id="ob-device-sub"></small>
               </span>
             </div>
+            <p class="ob-calls" id="ob-calls" hidden><span id="ob-calls-state" role="status"></span> <button type="button" class="ob-link" id="ob-calls-other" hidden data-i18n="workspace.unblock.calls.other">Another server</button></p>
             <button type="button" class="ob-go" id="ob-again" hidden data-i18n="workspace.unblock.home.again">Try again</button>
             <div class="ob-helps" id="ob-helps" hidden>
               <button type="button" class="ob-glass ob-place" id="ob-help-fastest"><span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.8 22 19 10h-6.6z"/></svg></span><span class="ob-place-text"><b data-i18n="workspace.unblock.help.fastest">Take the fastest country</b></span></button>
@@ -320,6 +321,7 @@
             </div>
             <div id="ob-next" hidden>
               <button type="button" id="ob-cancel" class="button light" data-i18n="workspace.unblock.home.cancelSearch" hidden>Cancel search</button>
+              <button type="button" id="ob-open-anyway" class="button light" data-i18n="workspace.unblock.home.openAnyway" hidden>Disconnect: sites will see your address</button>
               <button type="button" id="ob-review" class="button light" data-ob-open="connection" data-i18n="workspace.unblock.details" hidden>Details</button>
             </div>
           </div>
@@ -790,9 +792,9 @@
               <label><input type="radio" name="ob-reach" value="apps"><span><b data-i18n="workspace.unblock.reach.apps">Only programs that I set up myself</b><small data-i18n="workspace.unblock.reach.appsHint">The app shows the address to enter in them.</small></span></label>
             </fieldset>
             <div class="ob-choices">
-              <label><input type="checkbox" id="ob-kill"><span><b data-i18n="workspace.unblock.routes.kill">Stay offline if the connection drops</b><small data-i18n="workspace.unblock.routes.killHint">So that sites never open without protection by accident.</small></span></label>
+              <label><input type="checkbox" id="ob-kill"><span><b data-i18n="workspace.unblock.routes.kill">Stay offline if the connection drops</b><small data-i18n="workspace.unblock.routes.killHintNow">Sites do not open without protection while the app is running. Right after the computer starts this does not work yet.</small></span></label>
               <label><input type="checkbox" id="ob-strangers"><span><b data-i18n="workspace.unblock.auto.agree">Also use servers and proxies of strangers</b><small data-i18n="workspace.unblock.auto.riskShort">Their owners see which sites you open. Do not enter passwords or open your bank through them.</small></span></label>
-              <label id="ob-hide-box" hidden><input type="checkbox" id="ob-hide"><span><b data-i18n="workspace.unblock.auto.hideAlways">Always hide my address</b><small data-i18n="workspace.unblock.auto.hideAlwaysHint">Slower and needs a server: the ways without one are not used.</small></span></label>
+              <label id="ob-hide-box" hidden><input type="checkbox" id="ob-hide"><span><b data-i18n="workspace.unblock.auto.hideAlways">Always hide my address</b><small data-i18n="workspace.unblock.auto.hideAlwaysClosed">Without a working server no site opens. Calls in the browser and some programs are hidden only by “Entire computer”.</small></span></label>
             </div>
             <details id="ob-routes-more">
               <summary data-i18n="workspace.unblock.more">More settings</summary>
@@ -817,6 +819,7 @@
               </fieldset>
             </details>
             <label class="check-label ob-autostart" id="ob-autostart-box" hidden><input type="checkbox" id="ob-autostart" autocomplete="off"><span data-i18n="workspace.unblock.autostart">Connect when the computer starts</span></label>
+            <p class="hint" id="ob-autostart-hint" hidden></p>
             <div class="ob-actions"><button type="submit" class="button primary" id="ob-routes-save" data-i18n="workspace.unblock.save">Save</button></div>
             <div id="ob-routes-message" role="status"></div>
           </form>
