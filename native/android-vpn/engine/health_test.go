@@ -218,6 +218,18 @@ func (s *session) until(what string, match func(any) bool) any {
 	return nil
 }
 
+// excuse is the reason why nothing works. No result may come before it.
+func (s *session) excuse() report {
+	s.t.Helper()
+	return s.until("the reason", func(event any) bool {
+		r, ok := event.(report)
+		if !ok {
+			s.t.Fatal("a result without a reason", event)
+		}
+		return r.Why != ""
+	}).(report)
+}
+
 func working(at int) func(any) bool {
 	return func(event any) bool { r, ok := event.(report); return ok && r.Now == at && r.Real > 0 }
 }
@@ -322,6 +334,61 @@ func TestSessionNoticesSilence(t *testing.T) {
 	}
 }
 
+// Every request wakes the radio of the phone. Pages that arrive prove the same for free, and a phone at rest asks nothing.
+func TestSessionInUseMakesNoRequests(t *testing.T) {
+	var tests, pages atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/page" {
+			pages.Add(1)
+			w.Write(make([]byte, 3000))
+			return
+		}
+		tests.Add(1)
+		w.WriteHeader(204)
+	}))
+	t.Cleanup(server.Close)
+	swap(t, &testURL, server.URL+"/generate_204")
+	swap(t, &checkup, 300*time.Millisecond)
+	list, _ := lines(t, 1)
+	s := start(t, openRequest{Nodes: list, Pick: -1, Everything: true})
+	s.until("the result", func(event any) bool { return event == byte('+') })
+	s.until("the sample", working(0))
+	before := tests.Load()
+	for until := time.Now().Add(2 * time.Second); time.Now().Before(until); time.Sleep(50 * time.Millisecond) {
+		if trip(throughCore(""), server.URL+"/page", nodeTimeout, false) == 0 {
+			t.Fatal("the session does not work")
+		}
+	}
+	time.Sleep(time.Second)
+	if tests.Load() != before || pages.Load() < 5 {
+		t.Fatal("requests beside the traffic: ", tests.Load()-before, pages.Load())
+	}
+}
+
+// With one key there is no other node to move to, and a refused connection leaves no bytes
+// to count. The word "connected" must not stay until the next regular request.
+func TestSessionNoticesRefusal(t *testing.T) {
+	server := origin(t)
+	swap(t, &nodeTimeout, time.Second)
+	list, roads := lines(t, 1)
+	s := start(t, openRequest{Nodes: list, Pick: 0})
+	s.until("the first node", working(0))
+	s.until("the result", func(event any) bool { return event == byte('+') })
+	s.next()
+	roads[0].mode.Store(closed)
+	address, _ := url.Parse(server.URL)
+	for range 3 { // an app that tries again
+		if conn, err := throughCore(autoGroup)(t.Context(), address.Hostname(), roadPort(address)); err == nil {
+			conn.SetReadDeadline(time.Now().Add(time.Second))
+			conn.Read(make([]byte, 1))
+			conn.Close()
+		}
+	}
+	s.until("the loss", func(event any) bool { r, ok := event.(report); return ok && r.Now == -1 && r.Real == 0 })
+	roads[0].mode.Store(passing)
+	s.until("a new selection", func(event any) bool { return event == byte('!') })
+}
+
 func roadPort(address *url.URL) (port int) {
 	fmt.Sscan(address.Port(), &port)
 	return
@@ -355,7 +422,7 @@ func TestSessionWithoutWorkingNodes(t *testing.T) {
 		road.mode.Store(closed)
 	}
 	s := start(t, openRequest{Nodes: list, Pick: -1, Everything: true})
-	if r := s.next().(report); r.Now != -1 || r.Real != 0 || r.Why != "offline" {
+	if r := s.excuse(); r.Now != -1 || r.Real != 0 || r.Why != "offline" {
 		t.Fatal(r)
 	}
 	if event := s.next(); event != byte('!') {
@@ -364,7 +431,7 @@ func TestSessionWithoutWorkingNodes(t *testing.T) {
 	// Otherwise ordinary sites keep working, the state is honest, and a node that returns starts a new selection.
 	s.stop()
 	s = start(t, openRequest{Nodes: list, Pick: -1})
-	if r := s.next().(report); r.Now != -1 || r.Real != 0 || r.Why == "" {
+	if r := s.excuse(); r.Now != -1 || r.Real != 0 {
 		t.Fatal(r)
 	}
 	if event := s.next(); event != byte('+') {

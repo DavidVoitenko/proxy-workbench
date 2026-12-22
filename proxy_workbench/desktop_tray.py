@@ -715,6 +715,25 @@ def _headline(run, available):
     return tr('готов, проверок ещё не было', 'ready, no check has run yet')
 
 
+def _open_internet(state):
+    """The connection of "Open internet": with the page closed this menu is the only place that shows it."""
+    if not state or state['phase'] == 'stopped' and not state['ready']:
+        return []
+    if state['phase'] == 'stopped':
+        why = [dict(label=tr('Не удалось подключиться. Причина — в интерфейсе.',
+                             'Could not connect. The interface tells why.'), enabled=False)] if state['failed'] else []
+        return [*why, dict(label=tr('Подключить открытый интернет', 'Connect to the open internet'),
+                           action='open-internet-start', enabled=True)]
+    if state['stopping']:
+        return [dict(label=tr('Открытый интернет: отключение…', 'Open internet: disconnecting…'), enabled=False)]
+    now = {'connected': tr('подключён', 'connected'), 'starting': tr('подключение…', 'connecting…'),
+           'checking': tr('ищем рабочий способ…', 'looking for a working way…')}.get(
+        state['phase'], tr('связь пропала, восстанавливаем…', 'connection lost, restoring…'))
+    return [dict(label=tr('Открытый интернет: ', 'Open internet: ') + now, enabled=False),
+            dict(label=tr('Отключить открытый интернет', 'Disconnect from the open internet'),
+                 action='open-internet-stop', enabled=True)]
+
+
 def tray_menu(status):
     """The menu, built here so the helper has no product knowledge at all."""
     run, pool = status['run'], status['pool']
@@ -723,6 +742,7 @@ def tray_menu(status):
     vault = status['vault'] or {}
     notice = status.get('migration')
     lines = [dict(label=status['headline'], enabled=False)]
+    lines += _open_internet(status.get('open_internet'))
     proxy = status.get('system_proxy') or {}
     phase = proxy.get('state')
     if phase == 'active':

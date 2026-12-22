@@ -7,13 +7,17 @@ A login goes to its own proxy only, and no answer of a proxy is stored or shown:
 from __future__ import annotations
 
 import base64
-from contextlib import suppress
+from concurrent.futures import Future
+from contextlib import ExitStack, suppress
 from dataclasses import dataclass
 import ipaddress
 import re
+import selectors
 import socket
 import ssl
+import threading
 import time
+from types import SimpleNamespace
 from urllib.parse import quote
 
 from .model import UnblockError
@@ -60,32 +64,91 @@ def _head(target, login=''):
     return f'CONNECT {target}:443 HTTP/1.1\r\nHost: {target}:443\r\n{login}\r\n'.encode()
 
 
-def kind_of(row, timeout=5.0, likely=None):
-    """`socks5`, `http`, `https` or `socks4`, asked from the proxy itself. No login is sent. None if unclear."""
-    def ask(greeting, size, secure=False):
-        with _connect(row.host, row.port, timeout) as sock:
-            with suppress(OSError, ValueError):     # An HTTP proxy waits for the rest of another greeting or hangs up.
-                sock.settimeout(timeout)
-                # Any certificate will do here: only a greeting without a login is sent.
-                with _context(True).wrap_socket(sock, server_hostname=row.host) if secure else sock as line:
-                    line.sendall(greeting)
-                    return line.recv(size)
+def _aside(work, *args):
+    """Run a blocking call in a thread of its own. Returns its future."""
+    future = Future()
+
+    def run():
+        try:
+            future.set_result(work(*args))
+        except BaseException as exc:            # The one who waits for it gets it.
+            future.set_exception(exc)
+    threading.Thread(target=run, name='unblock-proxy', daemon=True).start()
+    return future
+
+
+def _said(future, end, default=None):
+    """The answer of `_aside` when it comes before `end`, a moment of the monotonic clock."""
+    try:
+        return future.result(max(0.0, end - time.monotonic()))
+    except Exception:
+        return default
+
+
+def kind_of(row, timeout=4.0, likely=None):
+    """`socks5`, `http`, `https` or `socks4`, asked from the proxy itself. No login is sent. None if unclear.
+
+    Most proxies wait for the rest of a greeting they do not know, so asking in turn costs all of `timeout` each
+    time. SOCKS5 and HTTP are asked at once, and the rare kinds after half of the time, beside the first two.
+    """
+    def ask(greeting, size, secure):
+        with suppress(OSError, ValueError), socket.create_connection((row.host, row.port), timeout) as sock:
+            sock.settimeout(timeout)
+            # Any certificate will do here: only a greeting without a login is sent.
+            with _context(True).wrap_socket(sock, server_hostname=row.host) if secure else sock as line:
+                line.sendall(greeting)
+                return line.recv(size)
         return b''
 
-    def secure():
-        return ask(_head(TARGET), 5, secure=True) == b'HTTP/'
-    if likely == 'https' and secure():
-        return 'https'
-    if ask(b'\5\2\0\2', 2)[:1] == b'\5':
-        return 'socks5'
-    if ask(_head(TARGET), 5) == b'HTTP/':
-        # A web server behind TLS also answers a plain request, with "400 plain HTTP request sent to HTTPS port".
-        return 'http'
-    if likely != 'https' and secure():
-        return 'https'
-    # An address out of the documentation range: the proxy only has to answer in its own form.
-    reply = ask(b'\4\1\1\xbb\0\0\0\1\0' + TARGET.encode() + b'\0', 8)
-    return 'socks4' if len(reply) >= 2 and reply[0] == 0 and 0x5a <= reply[1] <= 0x5d else None
+    def tls():
+        return ask(_head(TARGET), 5, True) == b'HTTP/'
+
+    def old():
+        # An address out of the documentation range: the proxy only has to answer in its own form.
+        reply = ask(b'\4\1\1\xbb\0\0\0\1\0' + TARGET.encode() + b'\0', 8, False)
+        return len(reply) >= 2 and reply[0] == 0 and 0x5a <= reply[1] <= 0x5d
+
+    rare = [_aside(tls)] if likely == 'https' else []
+
+    def more():
+        if len(rare) < 2:
+            rare[len(rare):] = [_aside(work) for work in (tls, old)[len(rare):]]
+    found = _first(row, timeout, more)
+    if found == 'http' and likely == 'https':   # A web server behind TLS also answers a plain request, with "400".
+        return 'https' if _said(rare[0], time.monotonic() + min(timeout, 2)) else 'http'
+    if found:
+        return found
+    more()
+    end = time.monotonic() + timeout / 2
+    return 'https' if _said(rare[0], end) else 'socks4' if _said(rare[1], end) else None
+
+
+def _first(row, timeout, more):
+    """The SOCKS5 greeting and the HTTP one at once. After half of `timeout` in silence `more()` is called."""
+    with selectors.DefaultSelector() as waiting, ExitStack() as opened:
+        for kind, greeting, answer in (('socks5', b'\5\2\0\2', b'\5'), ('http', _head(TARGET), b'HTTP/')):
+            try:
+                sock = opened.enter_context(socket.create_connection((row.host, row.port), timeout))
+            except OSError:
+                if not waiting.get_map():
+                    raise UnblockError('proxy_silent') from None    # Nobody is there.
+                continue                        # Only one connection at a time is allowed.
+            sock.settimeout(timeout)
+            with suppress(OSError):             # Hung up at once: reading tells it again below.
+                sock.sendall(greeting)
+            waiting.register(sock, selectors.EVENT_READ, (kind, answer))
+        begin, asked = time.monotonic(), False
+        while waiting.get_map() and (left := begin + timeout - time.monotonic()) > 0:
+            if not asked and left <= timeout / 2:
+                asked = True
+                more()
+            for key, _ in waiting.select(left if asked else left - timeout / 2):
+                kind, answer = key.data
+                waiting.unregister(key.fileobj)
+                with suppress(OSError):
+                    if key.fileobj.recv(5).startswith(answer):
+                        return kind
+    return None
 
 
 def _read(sock, size):
@@ -156,7 +219,7 @@ def _http(sock, user, word, again):
     return ('proxy_forbids' if user else 'proxy_address_refused') if status in (401, 403) else 'proxy_no_way'
 
 
-def greet(node, timeout=8.0):
+def greet(node, timeout=6.0):
     """The code of the first refusal between this computer and an open way to a site, or None. Blocks."""
     o = node.options
     user, word = o.get('username'), o.get('password')
@@ -207,27 +270,40 @@ def trace(client):
     return None, None
 
 
-def examine(node, timeout=8.0):
+def _otherwise(node, timeout):
+    """The kind of a proxy that is not of the kind it was saved with, or None."""
+    with suppress(UnblockError):
+        named = 'https' if node.options.get('tls') else node.kind
+        kind = kind_of(SimpleNamespace(host=node.server, port=node.port), timeout, likely=named)
+        return kind if kind != named else None
+    return None
+
+
+def examine(node, timeout=6.0):
     """What is wrong with one HTTP or SOCKS5 proxy, or how it works. Blocks up to a few timeouts."""
     import httpx
+    asked, code, other = _aside(greet, node, timeout), None, None
     try:
-        code = greet(node, timeout)
+        try:
+            code = asked.result(min(2.5, timeout / 2))
+            if code in ('proxy_other_kind', 'proxy_closed'):
+                other = _otherwise(node, min(timeout, 4.0))
+        except TimeoutError:
+            # An HTTP proxy that is taken for SOCKS5 waits for more and says nothing. It is asked beside the first try.
+            other = _otherwise(node, timeout / 2)
+            code = None if other else asked.result(timeout * 3)
     except UnblockError as exc:
         return Report(exc.code)                     # Nobody is there.
-    if code in ('proxy_other_kind', 'proxy_closed', 'proxy_silent'):
-        # An HTTP proxy that is taken for SOCKS5 waits for more and says nothing.
-        from types import SimpleNamespace
-        with suppress(UnblockError):
-            kind = kind_of(SimpleNamespace(host=node.server, port=node.port), min(timeout, 2.5 if code == 'proxy_silent' else 5.0))
-            named = 'https' if node.options.get('tls') else node.kind
-            if kind not in (None, named):
-                return Report('socks4_unsupported' if kind == 'socks4' else 'proxy_other_kind', kind=kind)
+    except TimeoutError:
+        return Report('proxy_silent')
+    if other:
+        return Report('socks4_unsupported' if other == 'socks4' else 'proxy_other_kind', kind=other)
     if code:
         return Report(code)
     start = time.monotonic()
     try:
         way = httpx.Proxy(address(node), ssl_context=_context(node.options.get('skip-cert-verify')) if node.options.get('tls') else None)
-        with httpx.Client(proxy=way, verify=_context(False), trust_env=False, timeout=timeout) as client:
+        with httpx.Client(proxy=way, verify=_context(False), trust_env=False, timeout=timeout + 2) as client:
             reply = client.get(TEST_URL)
             if reply.status_code != 204:            # A login page or an advertisement instead of the test page.
                 return Report('tls_intercepted')

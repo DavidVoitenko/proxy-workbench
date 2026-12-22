@@ -1,5 +1,10 @@
 # Private subscriptions in FlClash for Android
 
+A Clash profile keeps routing rules and proxy groups, which this guide is about.
+To open blocked sites with a key, a QR code or without any server use
+[Workbench VPN](personal-vpn-android.md#open-blocked-sites) instead. It refuses
+Clash files and says so.
+
 ## Import a Clash profile
 
 1. Install [FlClash from the publisher](https://github.com/concord-net/FlClash/releases/tag/v0.9.6).
@@ -39,6 +44,12 @@ for **all** originally approved exits less than 15 minutes old. A phone
 refresh does not run those checks. If the server refuses the request,
 check the original selection, access deadline and revocation status.
 Issue a fresh invitation if the old access has ended.
+
+## With Workbench VPN on the same phone
+
+Android runs one VPN at a time. Starting FlClash stops Workbench VPN, and
+connecting there stops FlClash. Turn FlClash off before you check a site or a
+server address in Workbench VPN.
 
 ## Stop downloads
 

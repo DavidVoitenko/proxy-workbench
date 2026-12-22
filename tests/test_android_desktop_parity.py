@@ -102,12 +102,12 @@ class SharedConstants(unittest.TestCase):
 class FilesOfThePhone(unittest.TestCase):
     def test_protected_keys_open_on_the_desktop(self):
         tools = Path(os.environ['JAVA_HOME'], 'bin')
-        names = ('Json', 'Pool', 'PoolFile', 'OpenNodes', 'OpenLinks', 'WireGuardFile', 'SiteCheck', 'EntryTask', 'QrSeries', 'Handoff', 'Updates',
+        names = ('Json', 'Lang', 'Pool', 'PoolFile', 'OpenNodes', 'OpenLinks', 'WireGuardFile', 'SiteCheck', 'EntryTask', 'QrSeries', 'Handoff', 'Updates',
                  'FieldReport', 'PublicLists', 'Incoming', 'LocalPage', 'Health', 'Recovery')
         with tempfile.TemporaryDirectory() as work:
             sealed = Path(work, 'keys.pwb')
             subprocess.run([tools / 'javac', '-nowarn', '-encoding', 'UTF-8', '-d', work, *(f'src/{name}.java' for name in names),
-                            'tests/PhoneTest.java'], cwd=PHONE, check=True, timeout=120, stderr=subprocess.DEVNULL)
+                            'tests/Texts.java', 'tests/PhoneTest.java'], cwd=PHONE, check=True, timeout=120, stderr=subprocess.DEVNULL)
             subprocess.run([tools / 'java', '-cp', work, 'org.proxyworkbench.vpn.PhoneTest'], cwd=PHONE, check=True, timeout=300,
                            stdout=subprocess.DEVNULL, env=dict(os.environ, PWB_SEALED=str(sealed)))
             password = Path(work, 'keys.pwb.password').read_text('ascii')

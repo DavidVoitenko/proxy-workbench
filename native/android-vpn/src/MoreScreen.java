@@ -55,6 +55,10 @@ final class MoreScreen extends Screen {
             case "GiveScreen": return new GiveScreen(null);
             case "ReportScreen": return new ReportScreen();
             case "UpdateScreen": return new UpdateScreen();
+            case "ReceiveScreen": return new ReceiveScreen(null);
+            case "EntryScreen": return new EntryScreen(null);
+            case "ScanScreen": return new ScanScreen(null);
+            case "AppsScreen": return new AppsScreen();
             case "ExpertScreen": return new ExpertScreen();
             case "PoolScreen": return new PoolScreen();
             default: return null;

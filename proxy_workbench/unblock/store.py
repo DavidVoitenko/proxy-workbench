@@ -60,6 +60,9 @@ _PACKED = re.compile(r'(?:shadowrocket://add/)?sub://([\w+/-]+)', re.I | re.A)
 _PROXY_FIELDS = frozenset('sni peer insecure allowinsecure allow-insecure skip-cert-verify pcs pinsha256 hpkp fp alpn '
                           'ech tls security udp tfo mptcp ip-version remark remarks'.split())
 
+#: The beginning of a saved node or subscription, for a damaged file.
+_ROW = re.compile(r'\{\s*"(?:name|id)"\s*:')
+
 #: A line of a paste that was not read, with the same names as `formats.Skip`.
 Skipped = namedtuple('Skipped', 'line code')
 
@@ -363,6 +366,33 @@ class Store:
             except (UnblockError, KeyError, TypeError, ValueError, AttributeError, OverflowError):
                 state.unreadable.append(row)
         return state
+
+    def repair(self):
+        """Put a damaged file aside and go on with what can be read in it. True when that was necessary.
+
+        The damaged file stays next to the new one, because it may be the only copy of somebody's keys.
+        """
+        with self._mutex, self._locked():
+            try:
+                self._load()
+                return False
+            except UnblockError as exc:
+                if exc.code != 'store_damaged':
+                    raise
+            try:
+                with open(self.path, 'rb') as stream:
+                    raw = stream.read(MAX_FILE)
+                aside = self.folder / f'nodes.damaged-{secrets.token_hex(4)}.json'
+                _patiently(lambda: os.replace(self.path, aside))
+            except OSError:
+                raise UnblockError('store_unwritable') from None
+            try:
+                self._save(_salvage(raw))
+            except UnblockError:
+                with suppress(OSError):
+                    os.replace(aside, self.path)        # The next start tries again.
+                raise
+            return True
 
     def _save(self, state):
         document = dict(schema=SCHEMA, salt=state.salt, subscriptions=[asdict(s) for s in state.subscriptions.values()],
@@ -824,6 +854,24 @@ class Store:
                 skipped.append((node.key[:16], exc.code))
         data = ''.join(line + '\n' for line in lines).encode()
         return Exported(base64.b64encode(data) if kind == 'base64' else data, len(lines), tuple(skipped))
+
+
+def _salvage(raw):
+    """The complete rows of a cut or changed file."""
+    text, state, decoder, end = raw.decode('utf-8', 'replace'), _State(secrets.token_hex(16)), json.JSONDecoder(), 0
+    for found in _ROW.finditer(text):
+        if found.start() < end:
+            continue                        # A part of the row before.
+        with suppress(UnblockError, KeyError, TypeError, ValueError, AttributeError, OverflowError, RecursionError):
+            row, end = decoder.raw_decode(text, found.start())
+            if 'url' in row:
+                item = _Subscription(**row)
+                state.subscriptions[item.id] = item
+                continue
+            node, owners = Node.build(row['options'], row['name']), row['owners']
+            owners = [item for item in owners if item in GROUPS or item in state.subscriptions]
+            state.nodes[node.key] = _Record(node, owners or [MANUAL], row.get('enabled') is not False)
+    return state
 
 
 def _listed(state, owner):

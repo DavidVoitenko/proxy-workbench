@@ -20,6 +20,7 @@ import time
 from .model import MAX_NAME, Node, UnblockError
 from .proxy_lines import Unreadable
 from .service_jobs import action, blocking, job
+from .service_texts import PROXIES as TEXT               # noqa: F401  (a code -> what to do about it)
 from .service_tools import agreed, given
 
 
@@ -231,11 +232,13 @@ def _begin(app, sites, country, want, seconds=180, kind='all'):
     targets = [dict(name=site, url=f'https://{site}/', statuses=OPENED) for site in sites] or [
         dict(name='HTTPS', url=controller.TEST_URL, statuses=[204])]
     targets = [dict(target, method='GET', headers={}) for target in targets]
-    settings.update(QUICK, targets=targets, countries=country or '', want=want, top=want, protocol=kind,
+    settings.update(QUICK, targets=targets, countries=country or '', want=want, top=0, protocol=kind,
                     sources=_useful(settings['sources']),
                     source_timeout=min(15, settings['source_timeout']))
     try:
-        return app.start(dict(action='run', settings=settings, quick_start=True, quick_deadline=seconds))['id']
+        # The core speaks no SOCKS4. Such a proxy would only use up the goal, also with a result from before.
+        return app.start(dict(action='run', settings=settings, quick_start=True, quick_deadline=seconds,
+                              quick_no_socks4=True))['id']
     except ValueError:
         raise UnblockError('busy' if app.running() else 'no_sources') from None
 
@@ -372,10 +375,9 @@ def plain_node(row, kind):
         # The core leaves a login without a password out, but sellers with one long key use exactly that.
         token = base64.b64encode(f'{row.username}:'.encode()).decode()
         options['headers'] = {'Proxy-Authorization': f'Basic {token}'}
-    label = f'[{row.host}]' if ':' in row.host else row.host
-    label = f'{row.country} · {label}:{row.port}' if row.country else f'{label}:{row.port}'
+    label = f'[{row.host}]' if ':' in row.host else row.host    # Without the country, which is only a promise.
     return Node.build(dict(type='http' if kind == 'https' else kind, server=row.host, port=row.port, **options),
-                      label[:MAX_NAME], 'personal')
+                      f'{label}:{row.port}'[:MAX_NAME], 'personal')
 
 
 def _found_out(row):
@@ -407,21 +409,32 @@ def promised(service, rows):
         service.private.merge('promised', **found)
 
 
+class _Gate:
+    """Many proxies side by side, and only a few at one address, so a seller with a limit is not flooded."""
+
+    def __init__(self, host):
+        self._all, self._hosts, self._host = asyncio.Semaphore(32), {}, host
+
+    async def each(self, rows, work, stopped):
+        async def one(row):
+            async with self._hosts.setdefault(self._host(row), asyncio.Semaphore(8)), self._all:
+                if not stopped():
+                    await work(row)
+        await asyncio.gather(*map(one, rows))
+
+
 async def detect(service, job, rows):
     """Find the kind of pasted proxies and save them. What stays unclear is for the person to say."""
-    gate, nodes, unknown = asyncio.Semaphore(16), [], []
+    nodes, unknown = [], []
     job.progress(0, len(rows))
 
     async def one(row):
-        async with gate:
-            if job.stopped():
-                return
-            try:
-                nodes.append((row, await blocking(_found_out, row)))
-            except UnblockError as exc:
-                unknown.append(dict(line=row.line, code=exc.code))
-            job.progress(job.done + 1)
-    await asyncio.gather(*map(one, rows))
+        try:
+            nodes.append((row, await blocking(_found_out, row)))
+        except UnblockError as exc:
+            unknown.append(dict(line=row.line, code=exc.code, **given(dict(last=row.last))))
+        job.progress(job.done + 1)
+    await _Gate(lambda row: row.host).each(rows, one, job.stopped)
     if job.stopped():
         raise UnblockError('cancelled')
     nodes.sort(key=lambda item: item[0].line)
@@ -434,16 +447,14 @@ async def detect(service, job, rows):
 # Why a proxy does not work ----------------------------------------------------
 
 async def _examine(service, nodes, progress=lambda: None, stopped=lambda: False):
-    """`proxy_check.examine` for many nodes, a few at a time, so a seller with a limit is not flooded."""
+    """`proxy_check.examine` for many nodes."""
     from . import proxy_check
-    gate, found = asyncio.Semaphore(8), {}
+    found = {}
 
     async def one(node):
-        async with gate:
-            if not stopped():
-                found[node.key] = await blocking(proxy_check.examine, node)
-                progress()
-    await asyncio.gather(*map(one, nodes))
+        found[node.key] = await blocking(proxy_check.examine, node)
+        progress()
+    await _Gate(lambda node: node.server).each(nodes, one, stopped)
     return found
 
 
@@ -485,6 +496,8 @@ async def proxies_check(service, job, ids):
         from .service_auto import exit_address
         mine = await exit_address()
     await blocking(service.remember, [dict(id=row['id'], delay=row['latency_ms'], code=row['code']) for row in rows])
+    if places := {row['id']: row['country'] for row in rows if row['country']}:
+        await blocking(service.private.merge, 'seen', **places)     # The list shows this one and not the promise.
     return dict(rows=rows, working=sum(row['ok'] for row in rows), mine=mine)
 
 
@@ -505,52 +518,3 @@ def proxies_addresses(service, source, with_logins):
     shown = rows if with_logins else [entry for entry in rows if entry not in secret]
     return dict(addresses=[address(entry.node).replace('socks5h:', 'socks5:', 1) for entry in shown],
                 with_login=0 if with_logins else len(secret))
-
-
-#: What to tell a person: the reason and what to do about it.
-TEXT = {
-    'proxy_silent': ('Прокси не отвечает. Проверьте адрес и порт; возможно, срок закончился.',
-                     'The proxy does not answer. Check the address and the port; it may have expired.'),
-    'proxy_closed': ('Прокси сразу обрывает связь. Обычно закончился срок или ваш адрес не добавлен у продавца.',
-                     'The proxy hangs up at once. Usually it has expired, or your address is not on the seller\'s list.'),
-    'proxy_login_needed': ('Прокси просит логин и пароль. Вставьте строку вместе с ними.',
-                           'The proxy asks for a login and a password. Paste the line together with them.'),
-    'proxy_login_wrong': ('Прокси не принял логин или пароль. Скопируйте их у продавца заново.',
-                          'The proxy did not accept the login or the password. Copy them from the seller again.'),
-    'proxy_address_refused': ('Прокси не пускает этот компьютер. Добавьте свой адрес в кабинете продавца.',
-                              'The proxy does not let this computer in. Add your address in the account of the seller.'),
-    'proxy_paid_out': ('Срок или трафик прокси закончились. Продлите у продавца.',
-                       'The term or the traffic of the proxy is used up. Renew it with the seller.'),
-    'proxy_busy': ('Слишком много соединений сразу. Подождите или закройте другие программы с этим прокси.',
-                   'Too many connections at once. Wait, or close other programs that use this proxy.'),
-    'proxy_no_https': ('Прокси открывает только страницы без HTTPS. Для сайтов он не подходит.',
-                       'The proxy opens only pages without HTTPS. It is no use for today\'s sites.'),
-    'proxy_forbids': ('Прокси запрещает открывать этот сайт.', 'The proxy forbids this site.'),
-    'proxy_no_way': ('Прокси отвечает, но сам не выходит в интернет. Возьмите другой.',
-                     'The proxy answers but has no way to the internet itself. Take another one.'),
-    'proxy_other_kind': ('Прокси другого вида, чем указано. Удалите его и вставьте строку без http:// или socks5://.',
-                         'The proxy is of another kind than written. Delete it and paste the line without http:// or socks5://.'),
-    'proxy_certificate': ('Сертификат самого прокси не подходит. Спросите у продавца адрес без шифрования.',
-                          'The certificate of the proxy itself is wrong. Ask the seller for an address without encryption.'),
-    'proxy_kind_needed': ('Непонятно, какой это прокси. Повторите с --kind socks5 или --kind http.',
-                          'It is unclear what kind of proxy this is. Repeat with --kind socks5 or --kind http.'),
-    'socks4_unsupported': ('Это SOCKS4, он здесь не работает. Попросите у продавца SOCKS5 или HTTP.',
-                           'This is SOCKS4, it does not work here. Ask the seller for SOCKS5 or HTTP.'),
-    'telegram_proxy': ('Это прокси только для Telegram. Откройте ссылку в самом Telegram.',
-                       'This is a proxy only for Telegram. Open the link in Telegram itself.'),
-    'ipv6_brackets': ('Адрес IPv6 возьмите в скобки: [2001:db8::1]:1080.',
-                      'Put the IPv6 address in brackets: [2001:db8::1]:1080.'),
-    'no_own_proxies': ('Своих прокси пока нет. Добавить: unblock add', 'There are no proxies of your own yet. Add them: unblock add'),
-    'no_proxies_there': ('Рабочих прокси этой страны сейчас не нашлось. Попробуйте без --country.',
-                         'No working proxies of this country were found now. Try without --country.'),
-    'invalid_minutes': ('Для --change-every укажите минуты от 0.05 до 1440, без --node и --chain.',
-                        'Give --change-every minutes from 0.05 to 1440, without --node and --chain.'),
-    'chain_unknown_node': ('В --chain есть id, которого нет в списке. Посмотрите id: unblock list',
-                           '--chain has an id that is not in the list. See the ids: unblock list'),
-    'chain_too_short': ('Для --chain нужны хотя бы два id через запятую.', '--chain needs at least two ids with a comma between them.'),
-    'chain_repeats': ('Один сервер стоит в --chain дважды.', 'One server is in --chain twice.'),
-    'chain_local_not_first': ('Сервер на этом компьютере может быть только первым.', 'A server on this computer can only be the first.'),
-    'chain_needs_udp': ('Этому ключу нужен UDP, а сервер перед ним его не передаёт. Поставьте ключ первым.',
-                        'This key needs UDP, and the server before it does not carry it. Put the key first.'),
-    'other_country': ('Страна не та, что указана', 'The country is not the promised one'),
-}

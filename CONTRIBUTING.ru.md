@@ -1,6 +1,6 @@
 # Как помочь Proxy Workbench
 
-[English](CONTRIBUTING.md) · **Русский** · [Українська](CONTRIBUTING.uk.md)
+[English](CONTRIBUTING.md) · **Русский** · [Українська](CONTRIBUTING.uk.md) · [Deutsch](CONTRIBUTING.de.md) · [Español](CONTRIBUTING.es.md) · [Français](CONTRIBUTING.fr.md) · [Italiano](CONTRIBUTING.it.md) · [Polski](CONTRIBUTING.pl.md) · [Português](CONTRIBUTING.pt.md) · [Türkçe](CONTRIBUTING.tr.md) · [日本語](CONTRIBUTING.ja.md) · [简体中文](CONTRIBUTING.zh-CN.md)
 
 Спасибо, что помогаете. Нужны сообщения об ошибках, новые публичные источники прокси, переводы, документация и код. Писать можно по-русски или по-английски.
 

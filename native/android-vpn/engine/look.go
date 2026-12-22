@@ -322,6 +322,10 @@ func (t *fetchTask) client(dial dialing) *http.Client {
 			if err != nil {
 				return nil, err
 			}
+			// An address that swallows packets would hold the kernel for two minutes, longer than the
+			// person waits. The next way needs that time.
+			ctx, cancel := context.WithTimeout(ctx, 2*nodeTimeout)
+			defer cancel()
 			return dial(ctx, host, number)
 		}},
 		CheckRedirect: func(next *http.Request, via []*http.Request) error {

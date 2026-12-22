@@ -85,6 +85,16 @@ class CommandTests(Case):
         self.assertNotIn(base.PASSWORD, json.dumps(found))
         self.assertEqual(self.json('remove', found['nodes'][0]['id'])['removed'], 1)
 
+    def test_status_does_not_count_the_servers_of_strangers_as_keys(self):
+        from proxy_workbench.unblock.links import parse_link
+        found = service.Service(self.data)
+        node = parse_link(ONE)
+        found.store.save_public([type(node)(node.name, node.options, 'public')])
+        found.close()
+        self.assertIn('Keys: 0, public servers: 1', self.run_cli('status')[0])
+        self.run_cli('add', stdin=TWO)
+        self.assertIn('Keys: 1, public servers: 1', self.run_cli('status')[0])
+
     def test_the_language_follows_the_application(self):
         with mock.patch.object(i18n, 'LANG', 'ru'):
             self.assertIn('Нет ключей', self.run_cli('up', code=1)[1])
@@ -138,6 +148,22 @@ class CommandTests(Case):
             self.assertEqual(path.stat().st_mode & 0o777, 0o600)
         self.assertIn('file_exists', self.run_cli('share', ident, '--client', 'hiddify', '--output', str(path), code=1)[1])
 
+    def test_a_phone_without_a_key_needs_a_yes_to_strangers(self):
+        self.assertEqual(self.json('share', '--find', code=1)['code'], 'consent_required')
+        for more in ((), ('--page',), ('--advise',)):       # the text of this code names `--agree`
+            self.assertEqual(self.json('share', '--group', 'strangers', *more, code=1)['code'], 'consent_required')
+        self.assertEqual(self.json('share', '--group', 'proxies', '--agree', code=1)['code'], 'no_free_proxies')
+        self.assertFalse(self.json('status')['options']['allow_public'])
+        self.assertEqual(self.json('share', code=1)['code'], 'no_nodes')
+        self.run_cli('add', stdin=ONE)
+        ident = self.json('list')['nodes'][0]['id']
+        self.assertEqual(self.json('share', ident, '--advise', '--country', 'ru')['clients'][0]['id'], 'karing')
+        self.assertIn('ss://', self.run_cli('share', '--group', 'own')[0])
+        out, _ = self.run_cli('share')              # the applications and the next step, never the keys
+        self.assertIn('Karing', out)
+        self.assertIn('--page', out)
+        self.assertNotIn('ss://', out)
+
     def test_the_wizard_shows_its_buttons(self):
         out, _ = self.run_cli('relay', 'status')
         self.assertIn('relay step check_network', out)
@@ -189,6 +215,36 @@ class ForegroundTests(Case):
         self.assertTrue(out.endswith('Disconnected\n'))
         session, = self.sessions
         self.assertEqual((session.phase, session.kill_switch, session.options.domains), ('off', True, ('example.org',)))
+
+    def test_a_page_for_a_phone_stays_until_ctrl_c(self):
+        from proxy_workbench.unblock import share_page
+        self.run_cli('add', stdin=ONE)
+        made, page = [], share_page.SharePage.start
+
+        def interrupt():
+            base.until(lambda: made)
+            time.sleep(.2)
+            signal.raise_signal(signal.SIGINT)
+        self.in_background(interrupt)
+        with mock.patch.object(share_page, 'addresses', return_value=[
+                dict(host='127.0.0.1', name='lo', network='127.0.0.0/24')]), mock.patch.object(
+                share_page.SharePage, 'start', lambda found: made.append(page(found)) or found):
+            out, _ = self.run_cli('share', '--page', '--country', 'ru')     # without a group: the own keys
+        self.assertIn('https://127.0.0.1:', out)
+        self.assertIn('Application for the phone: Karing, servers: 1.', out)
+        self.assertEqual('closed', made[0].status()['state'])
+        made.clear()
+
+        def receive():
+            base.until(lambda: made)
+            made[0]._received = True
+            made[0].close()
+        self.in_background(receive)
+        with mock.patch.object(share_page, 'addresses', return_value=[
+                dict(host='127.0.0.1', name='lo', network='127.0.0.0/24')]), mock.patch.object(
+                share_page.SharePage, 'start', lambda found: made.append(page(found)) or found):
+            self.assertIn('The phone has received everything.', self.run_cli('share', '--page')[0])
+        self.assertEqual(self.json('share', '--wifi', code=1)['code'], 'not_running')
 
     def test_the_computer_is_changed_only_by_an_explicit_flag(self):
         adapter, make = base.Adapter(), service.Service.__init__

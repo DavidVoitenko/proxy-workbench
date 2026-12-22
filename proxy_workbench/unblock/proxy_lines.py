@@ -1,8 +1,9 @@
-"""Proxies as sellers write them: lines, tables, labelled letters, JSON and links with the login behind the port.
+"""Proxies as sellers write them: lines, tables, cards with labels, cells below each other, JSON and links.
 
-`split_plain` takes what it understands out of a text and leaves the rest, such as keys and
-subscriptions, for `formats.parse`. Nothing is fetched or executed. What cannot be read is reported
-by its line and a code, never by its text, because it may hold a password.
+This is the only reader of proxies. `split_plain` takes what it understands out of a text and leaves the rest,
+such as keys and subscriptions, for `formats.parse`. Nobody should have to learn one spelling and rewrite what
+they were given. Nothing is fetched or executed. What cannot be read is reported by its line and a code, never
+by its text, because it may hold a password. A proxy is never saved without a login that stands beside it.
 """
 from __future__ import annotations
 
@@ -34,7 +35,7 @@ class Plain:
     """One proxy. Without `kind` the proxy itself has to be asked.
 
     `other` is a second reading of the same line, for a login that looks like an address.
-    `country` is what the seller promises, an ISO code.
+    `country` is what the seller promises, an ISO code. `last` is the last line of a proxy written in several.
     """
 
     line: int
@@ -45,6 +46,7 @@ class Plain:
     kind: str | None = None
     country: str | None = None
     other: 'Plain | None' = field(default=None, repr=False)
+    last: int | None = None
 
 
 _CODES = frozenset('''AD AE AF AG AL AM AO AR AT AU AZ BA BD BE BF BG BH BI BJ BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CL CM CN
@@ -80,13 +82,17 @@ _FORMS = tuple(re.compile(text) for text in (
     _ADDRESS + r'(?::(?P<user>[^\s:]+)(?::(?P<word>\S*))?)?',
     r'(?P<user>[^\s:@]+)(?::(?P<word>\S*))?@' + _ADDRESS,
     _ADDRESS + r'@(?P<user>[^\s:]+)(?::(?P<word>\S*))?',
-    r'(?P<user>[^\s:]+):(?P<word>\S+):' + _ADDRESS))
+    r'(?P<user>[^\s:]+):(?P<word>\S+):' + _ADDRESS,
+    _ADDRESS + r'/(?P<user>[^\s:/]+):(?P<word>\S+)'))
+#: "1.2.3.4:80:bob:word:socks5" and "socks5:1.2.3.4:80:bob:word".
+_KIND_BEHIND = re.compile(rf'(?P<proxy>{_HOST}:\d{{1,5}}(?::\S+)?|\S+@{_HOST}:\d{{1,5}})[:,;|](?P<kind>https?|socks[45]?[ah]?)', re.I)
+_KIND_BEFORE = re.compile(r'(?P<kind>https?|socks[45]?[ah]?)[:,;|](?P<proxy>[^\s/]\S*)', re.I)
 _LITERAL = re.compile(r'(?:\d{1,3}\.){3}\d{1,3}(?!\d)|\[')
 _BULLET = re.compile(r'(?:[-*•–—]|\d{1,5}[.)])\s+')
 _LINK = re.compile(r'(https?|socks(?:4a?|5h?)?)://', re.I)
 #: A profile of a client. Its fields look like a letter with an address and a port, but `formats` has to read it whole.
-_FILE = re.compile(r'^[ \t]*(?:["\']?(?:proxies|Proxy|outbounds|port|mixed-port)["\']?[ \t]*:|\[(?:Interface|Peer)\]|'
-                   r'-[ \t]+(?:\{[ \t]*)?["\']?(?:name|type|server)["\']?[ \t]*:)', re.M)
+_FILE = re.compile(r'\A\s*(?:\{|\[\s*[{"])|^[ \t]*(?:["\']?(?:proxies|Proxy|proxy-providers|outbounds|mixed-port)["\']?[ \t]*:[ \t]*(?:[\[{]|$)|'
+                   r'\[(?:Interface|Peer)\]|-[ \t]+(?:\{[ \t]*)?["\']?(?:name|type|server)["\']?[ \t]*:)', re.M)
 _COMMAND = re.compile(r'(?:(?:^|\s)(?:-x|--proxy|--socks5(?:-hostname)?)[ =]|\b[a-z_]*proxy\s*[=:])\s*["\']?'
                       r'((?:https?|socks(?:4a?|5h?)?)://[^\s"\']+)', re.I)
 #: `curl -x address:port -U login:password`, the example in the account of many sellers.
@@ -94,7 +100,7 @@ _CURL = re.compile(r'\bcurl\b(?=.*\s(?:-x|--proxy)[ =]\s*["\']?(?P<place>[^\s"\'
 #: The link of a mobile proxy that changes its address: behind the proxy, alone or in brackets.
 _CHANGE = re.compile(r'(?<=.)\s*[\[(<]?\s*https?://[^\s/?]+[/?][^\s]+$')
 _FLAG = re.compile('[\U0001f1e6-\U0001f1ff]{2}')
-_CIPHER = re.compile(r'^\W*(?:method|cipher|encryption|метод|шифрование)\b[^:=\n]*[:=]', re.I | re.M)
+_CIPHER = re.compile(r'^\W*(?:method|cipher|encryption|uuid|sni|метод|шифрование)\b[^:=\n]*[:=]', re.I | re.M)
 _LABELS = {'host': 'ip|host|hostname|address|server|proxy|proxy ip|proxy address|proxy host|ip address|ip адрес|ip-адрес|адрес|хост|'
                    'сервер|айпи|прокси',
            'port': 'port|proxy port|порт', 'http': 'http port|port http|https port|port https|порт http|порт https|http порт|'
@@ -105,8 +111,21 @@ _LABELS = {'host': 'ip|host|hostname|address|server|proxy|proxy ip|proxy address
            'kind': 'type|protocol|scheme|proxy type|тип|протокол|тип прокси',
            'country': 'country|country code|country_code|geo|location|страна|гео|локация'}
 _LABELS = {name.replace(' ', gap): key for key, names in _LABELS.items() for name in names.split('|') for gap in ' _'}
-_LABEL = re.compile(r'(?<![^\s,;|(])(' + '|'.join(sorted(map(re.escape, _LABELS), key=len, reverse=True))
-                    + r')\s*[:=]\s*', re.I)
+#: The labels of a card. A value ends at a space, at its closing quote, or where the next label begins.
+_ALONE = rf'(?<![\w.:@/-])(?:(?:https?|socks[45]?[ah]?)(?:://|[ \t]+))?{_HOST}:\d{{1,5}}(?=/?[,;.)]*(?:\s|$))'
+_CARD = re.compile(r'''(?<![\w.:/@?&])["']?(?:
+    (?P<port>(?:(?:https?|socks5?|proxy)[ /_-]*)?(?:port|порт)(?:[ ]*\(?(?:https?(?:/https?|\(s\))?|socks5?)\)?)?)
+    |(?P<host>(?:proxy[ _](?:ip|address|host))|ip(?:[ -]?(?:address|адрес))?|host(?:name)?|server|address|proxy|айпи|хост|сервер|адреса?|прокс[иі])
+    |(?P<username>(?:proxy[ _]?)?(?:login|user(?:[ _-]?name)?)|логин|логін|имя[ ]пользователя|пользователь|користувач)
+    |(?P<password>(?:proxy[ _]?)?(?:pass(?:word|wd)?|pwd)|пароль)
+    |(?P<kind>(?:proxy[ _])?type|protocol|scheme|тип(?:[ ]прокси)?|протокол)
+    |(?P<country>country(?:[ _]code)?|geo|location|страна|країна|гео|локация))["']?[ \t]{0,9}(?:[:=\t]\s{0,99}|[ ][–—-][ ]\s{0,9}|(?P<space>[ ])(?=\S{1,1024}[ \t]{0,9}$))
+    (?:(?P<quote>["'])(?P<quoted>[^\n]{1,1024}?)(?P=quote)(?=[\s,;}\]]|$)
+    |(?P<value>\S{1,1024}?)(?=[,;|]*(?:\s|$)|[,;]["']?\w{1,20}["']?[:=]))|(?P<alone>''' + _ALONE + ')', re.I | re.X | re.M)
+_PARTS = ('host', 'port', 'username', 'password', 'kind', 'country', 'alone')
+#: Words about a login. Where it cannot be read, the proxy is refused and not saved without it.
+_LOGIN = re.compile('login|passw|pwd|логин|логін|парол', re.I)
+_SENTENCE = ' \t"\'`«»“”<>()[],;.!'
 
 
 def _country(text):
@@ -131,11 +150,16 @@ def _make(number, name, given, user=None, word=None, kind=None, country=None):
 
 
 def _joined(text, number):
-    """An address with an optional login in one word, in each of the usual orders."""
+    """An address with an optional login in one word, in each of the usual orders, also with the kind beside it."""
+    for form in (_KIND_BEHIND, _KIND_BEFORE):
+        if (match := form.fullmatch(text)) and (row := _joined(match['proxy'], number)):
+            return replace(row, kind=row.kind or _KINDS.get(match['kind'].lower()))
     found = []
     for form in _FORMS:
         if match := form.fullmatch(text):
             parts = match.groupdict()
+            if parts['word'] == '' and form in (_FORMS[0], _FORMS[2]):
+                return None                                 # "1.2.3.4:80:bob:" was cut off, and the password is lost.
             if parts['word'] is None and parts['user'] and parts['port'] == '22':
                 continue                                    # "root@host:22" is a server for SSH.
             try:
@@ -169,6 +193,9 @@ def _comment(word):
 def _described(words, row, kind):
     """What stands behind an address: a login in one or two words, then a kind, a country or noise."""
     words = ' '.join(words).split()
+    if len(words) > 3 and row.username is None and (match := re.match(      # "1.2.3.4:80 login bob password word"
+            r'(?:login|user(?:name)?|логин|логін):? (\S+) (?:pass(?:word)?|pwd|пароль):? (\S+)', ' '.join(words), re.I)):
+        row, words = replace(row, username=match[1], password=match[2]), words[4:]
     while words and words[0].lower() in _KINDS:
         kind, words = kind or _KINDS[words[0].lower()], words[1:]
     if words and row.username is None and not _says(words[0]) and not re.match(r'[#(\[{<–—-]|//', words[0]):
@@ -187,7 +214,7 @@ def _described(words, row, kind):
 
 
 def _is_kind(word):
-    return word.lower() in _KINDS
+    return word.strip('[]():').lower() in _KINDS
 
 
 def _words(words, number):
@@ -196,7 +223,7 @@ def _words(words, number):
     while words and (_is_kind(words[0]) or _BULLET.fullmatch(words[0] + ' ')
                      or len(words) > 1 and words[0].upper() == words[0] and words[0] in _CODES):
         if _is_kind(words[0]):
-            kind = _KINDS[words[0].lower()] or kind
+            kind = _KINDS[words[0].strip('[]():').lower()] or kind
         else:
             country = _country(words[0])
         words = words[1:]
@@ -215,14 +242,18 @@ def _words(words, number):
     return replace(row, country=country or row.country)
 
 
-def _telegram(text, number):
-    match = re.match(r'(?:tg://|https?://(?:t|telegram)\.me/)(socks|proxy)\?(\S+)', text, re.I)
+def telegram(text, number=1):
+    """The proxy inside a link of Telegram, or None. Raises for the kind that carries nothing but Telegram."""
+    match = re.search(r'(?:tg://|(?<![\w./-])(?:https?://)?(?:t|telegram)\.me/)(socks|proxy)\?(\S+)', text, re.I)
     if not match:
         return None
     if match[1].lower() == 'proxy':
         raise Unreadable('telegram_proxy')
-    q = {key: values[0] for key, values in parse_qs(match[2]).items()}
-    return _make(number, q['server'], q['port'], q.get('user'), q.get('pass'), 'socks5')
+    q = {key: values[0] for key, values in parse_qs(match[2].strip(_SENTENCE)).items()}
+    try:
+        return _make(number, q['server'], q['port'], q.get('user'), q.get('pass'), 'socks5')
+    except (KeyError, ValueError):
+        raise Unreadable('invalid_link') from None
 
 
 def _linked(line, number):
@@ -264,12 +295,14 @@ def plain(line, number=1):
     if not line or not line.replace('\t', ' ').isprintable():
         return None
     try:
-        if (found := _telegram(line, number)) or (found := _COMMAND.search(line)) is None and (found := _linked(line, number)):
+        if (found := telegram(line, number)) or (found := _COMMAND.search(line)) is None and (found := _linked(line, number)):
             return _known(found)
         if found is not None:                               # `curl -x http://...`, `https_proxy=...`
             return _known(_linked(found[1], number) or _made(links.parse_link(found[1]), number))
         if '://' in line:                                   # An ordinary link is read by `links`, but only when it is alone.
             return _known(_made(links.parse_link(line), number)) if line != given and _LINK.match(line) else None
+        if re.match(rf'{_HOST}(?::\s|\s+:)', line):
+            line = re.sub(r'\s*:\s*', ':', line)            # "1.2.3.4 : 80 : bob : word"
         if (found := _joined(line, number)) is not None:
             return _known(found)
         line = re.sub(r'''^["'`(<]+|["'`)>]+$''', '', _BULLET.sub('', line, count=1)) if line[0] in '"\'`(<-*•–—0123456789' else line
@@ -285,9 +318,20 @@ def plain(line, number=1):
         if (match := re.match(r'([0-9A-Fa-f:]+):\d{1,5}(?:\s|$)', line)) and match[1].count(':') > 1:
             ipaddress.IPv6Address(match[1])
             raise Unreadable('ipv6_brackets')
+        if (found := _sentence(line, number)) is not None:
+            return _known(found)
     except (KeyError, ValueError, IndexError):
         return None
     return None
+
+
+def _sentence(line, number):
+    """The only proxy between other words: with its login, or an address in digits when nothing is said about a login."""
+    rows = [row for word in line.split() if (row := _joined(word.strip(_SENTENCE), number))]
+    if len(rows) != 1 or rows[0].username is None and (not _LITERAL.match(rows[0].host) or _LOGIN.search(line)):
+        return None
+    kinds = {_KINDS[word] for word in map(str.lower, re.findall(r'[\w/]+', line)) if word in _KINDS} - {None}
+    return replace(rows[0], kind=rows[0].kind or (kinds.pop() if len(kinds) == 1 else None))
 
 
 def _known(row):
@@ -351,40 +395,117 @@ def _table(lines):
     return rows, refused, used
 
 
+def _cards(text, whole):
+    """Labels with their values, one dictionary for each address. `whole` tells whether a line is one proxy by itself."""
+    cards, line, at, labels = [], 0, 0, list(_CARD.finditer(text))
+    if any((found['username'] or found['password']) and not found['space'] for found in labels):
+        labels = [found for found in labels if not found['space']]          # "Login details" is a heading then.
+    for index, found in enumerate(labels):
+        if found['space'] and found.start() and text[found.start() - 1] != '\n':
+            continue                            # "Port 80" is a label only on a line of its own.
+        line, at = line + text.count('\n', at, found.start()), found.start()
+        label = next(name for name in _PARTS if found[name])
+        if label != 'alone' and whole(line):
+            continue                            # "proxy:word@1.2.3.4:80" is a login and not a label.
+        value = found['alone'] or found['quoted'] or found['value']
+        if label == 'host' and not (re.fullmatch(_HOST, value) or _address(value, line + 1)):
+            if not cards or not (place := _country(value)):
+                continue
+            label, value = 'country', place     # "Host: Germany"
+        elif label == 'country':                # Its name may have several words.
+            end = labels[index + 1].start() if index + 1 < len(labels) else len(text)
+            value = text[found.start('quoted' if found['quoted'] else 'value'):end].partition('\n')[0]
+        if label in ('host', 'alone') or not cards:
+            cards.append(dict(line=line, ports=[], used=set()))
+        card, last = cards[-1], line + found[0].count('\n')
+        card['last'] = last
+        card['used'].update(range(line, last + 1))
+        if label == 'port':
+            kind = re.search('https?|socks5?', found['port'], re.I)
+            card['ports'].append((re.match(r'\d*', value)[0], kind and kind[0].lower()))
+        else:
+            card.setdefault(label, value)
+    if len(cards) > 1 and not {'host', 'alone'} & set(cards[0]):
+        for label in ('username', 'password', 'kind', 'country'):           # Here the login stands before its address.
+            if label in cards[0] and label not in cards[-1]:
+                for card, above in zip(cards[:0:-1], cards[-2::-1]):
+                    if label in above:
+                        card[label] = above.pop(label)
+                    if above is cards[0]:
+                        card['line'], card['used'] = min(card['line'], above['line']), card['used'] | above['used']
+    return cards
+
+
+def _address(text, number):
+    """`host:port` with everything around it, as the value of a label. None when it is something else."""
+    if len(text) > 1024:
+        return None
+    try:
+        if re.fullmatch(rf'(?:https?|socks5?h?)://(?:[^\s@/]*@)?{_HOST}:\d{{1,5}}/?', text, re.I):
+            return _made(links.parse_link(text), number)
+        return plain(text, number)
+    except UnblockError:
+        return None
+
+
 def _letter(lines):
-    """`IP: ... Port: ... Login: ...` in one line or below each other, as sellers send it by mail."""
-    rows, refused, used, given, start = [], [], set(), {}, None
+    """`IP: ... Port: ... Login: ...` in one line or below each other, also with the address alone in its line."""
+    rows, refused, used, whole = [], [], set(), {}
+
+    def one(index):
+        if index not in whole:
+            whole[index] = bool(_joined(lines[index].strip(), 1))
+        return whole[index]
+    for card in _cards('\n'.join(lines), one):
+        named, first = ('username' in card, 'password' in card), card.get('alone') or card.get('host', '')
+        if 'alone' in card and not (any(named) or card['ports'] or 'kind' in card):
+            continue                            # Nothing is said about it, so its own line tells more.
+        kind = card.get('kind', '').strip('.').lower()
+        kind = kind if kind in _KINDS else re.split('[/,]', kind)[0]
+        if kind and kind not in _KINDS:
+            continue                            # A server of another kind, described with the same words.
+        try:
+            place = card.get('country', '')
+            place = place if place in _CODES else _country(place)
+            found = []
+            for port_, own in [(None, None)] if ':' in first.strip('[]') and _address(first, 1) else card['ports']:
+                row = _address(f'{first}:{port_}' if port_ else first, card['line'] + 1)
+                if row is None or row.username is None and named == (False, True):
+                    continue                    # A password alone belongs to Shadowsocks, Trojan and the like.
+                if row.username is None and named[0]:
+                    row = replace(row, username=card['username'], password=card.get('password', ''))
+                found.append(_known(replace(row, kind=(_KINDS[own or kind] if own or kind else None) or row.kind,
+                                            country=place or row.country, last=card['last'] + 1)))
+        except UnblockError as exc:
+            refused.append(Skip(card['line'] + 1, exc.code))
+        else:
+            if not found:
+                continue
+            rows += found
+        used |= card['used']
+    return rows, refused, used
+
+
+def _stacks(lines, used):
+    """Cells one below another, as a page copies them: an address, a port, a login and a password."""
+    rows, block = [], []
 
     def done():
-        if {'host'} <= given.keys() and ({'port', 'http', 'socks5'} & given.keys() or ':' in given['host']):
-            try:
-                if not (found := _record(start + 1, given)):
-                    return                                  # Not a proxy after all: the lines are reported as they are.
-                rows.extend(map(_known, found))
-            except UnblockError as exc:
-                refused.append(Skip(start + 1, exc.code))
-            except ValueError:
-                refused.append(Skip(start + 1, 'invalid_entry'))
-            used.update(taken)
-    taken = set()
+        words = [lines[index].strip() for index in block]
+        if 2 <= len(words) <= 6 and re.fullmatch(rf'{_HOST}(?::\d{{1,5}})?', words[0]) and not any(
+                re.search(r'\s|://', word) or _joined(word, 1) for word in words[1:]):
+            row = _words(words, block[0] + 1)
+            if row and (row.username or all(re.fullmatch(r'\d{1,5}', word) or _says(word) for word in words[1:])):
+                rows.append(replace(_known(row), last=block[-1] + 1))
+                used.update(block)
+        block.clear()
     for index, line in enumerate(lines):
-        if '://' in line or not (found := list(_LABEL.finditer(line))) or _joined(line.strip(), 1):
-            continue                                        # "proxy:word@1.2.3.4:80" is a login and not a label.
-        for match, after in zip(found, [*found[1:], None]):
-            key, value = _LABELS[re.sub(r'\s+', ' ', match[1].lower())], line[match.end():after.start() if after else None]
-            value = value.strip(' \t,;|"\'')
-            if key in ('host', 'port', 'http', 'socks5', 'username', 'password', 'kind') and value:
-                value = value.split()[0].strip(',;|')
-            if key == 'host' and 'host' in given:
-                done()
-                given, taken = {}, set()
-            if not value:
-                continue
-            start = index if not given else start
-            given[key] = value
-            taken.add(index)
+        if not line.strip() or index in used or re.match(r'\s*(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?\s*$', line):
+            done()
+        if line.strip() and index not in used:
+            block.append(index)
     done()
-    return rows, refused, used
+    return rows
 
 
 def _objects(text):
@@ -433,13 +554,14 @@ def split_plain(text):
     text = re.sub(r'\r\n?', '\n', text.lstrip('\ufeff'))
     if (found := _objects(text)) is not None:
         return found[0][:MAX_NODES], found[1], ''
-    if text.lstrip()[:1] == '{' or _FILE.search(text) or _CIPHER.search(text) and not _LINK.search(text):
+    if _FILE.search(text) or _CIPHER.search(text) and not _LINK.search(text):
         return [], [], text
     lines = text.split('\n')
     if (found := _table(lines)) is not None and found[0]:
         rows, skipped, used = found
     else:
         rows, skipped, used = _letter(lines)
+        rows += _stacks(lines, used)
     rest = []
     for index, line in enumerate(lines):
         rest.append('' if index in used else line)

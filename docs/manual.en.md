@@ -1325,6 +1325,10 @@ Under **Results → Local check failures**, select the latest job and choose [Di
 
 </details>
 
+### Keys, results or settings are missing after a power failure
+
+A file was damaged, so the application put it aside and started a new one. Every key that could still be read is back in the list. The old files stay in the data folder: `gui-settings.damaged-…json`, `proxies.damaged-…sqlite3` and `unblock/nodes.damaged-….json`. They can contain keys and passwords, so do not send them to anyone. Delete them when nothing is missing.
+
 ### Progress stalls when I measure speed
 
 Leave the speed URL blank for the first pass. Measure only a small selection against a file you own. In a source checkout, cap both the bytes and total download time, for example `--speedtest-bytes 5000000 --speedtest-timeout 12`. The timer covers the entire download, including slow, continuous transfers. [Speed limits](speed-test.md) · [Issue 33](https://github.com/DavidVoitenko/proxy-workbench/issues/33)

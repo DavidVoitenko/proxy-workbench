@@ -139,7 +139,7 @@ final class SiteCheck {
 
     static String button(Step step) {
         switch (step) {
-            case TURN_ON_BYPASS: return Lang.t("bypass_title");
+            case TURN_ON_BYPASS: return Lang.t("bypass_on");
             case CONNECT: return Lang.t("connect");
             case ADD_KEY: return Lang.t("add_key");
             case OTHER_KEY: return Lang.t("other_address");

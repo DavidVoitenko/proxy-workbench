@@ -16,8 +16,11 @@ import hmac
 import ipaddress
 import json
 import secrets
+import threading
 import time
+from types import SimpleNamespace
 
+from .blocked_sites import BLOCKED, SITES, domains
 from .model import MAX_NODES, Node, UnblockError
 from .service_connection import WITHOUT_SERVER
 from .service_jobs import Reported, blocking, code_of, job, report
@@ -26,34 +29,13 @@ from .service_tools import agreed, given
 
 WAYS = ('own', 'without_server', 'public', 'proxies', 'reserve', 'tor')
 #: Seconds for the tests of one step. What the step needed to get ready ran before that, beside an earlier step.
-BUDGET = dict(own=20.0, without_server=20.0, public=25.0, proxies=60.0, reserve=45.0, tor=60.0)
-#: Often blocked, and open to an address of a data centre. The last one is the check address of the core.
-SITES = ('www.wikipedia.org', 'www.youtube.com', 'telegram.org', 'www.bbc.com', 'www.gstatic.com')
-#: Without a server only listed names take the bypass, and these sites do not work without their other names.
-COMPANIONS = {
-    'youtube.com': ('googlevideo.com', 'ytimg.com', 'ggpht.com', 'youtu.be', 'youtube-nocookie.com'),
-    'instagram.com': ('cdninstagram.com', 'fbcdn.net'), 'facebook.com': ('fbcdn.net', 'facebook.net'),
-    'x.com': ('twitter.com', 'twimg.com', 't.co'), 'twitter.com': ('x.com', 'twimg.com', 't.co'),
-    'discord.com': ('discord.gg', 'discordapp.com', 'discordapp.net', 'discord.media'),
-    'wikipedia.org': ('wikimedia.org',), 'telegram.org': ('t.me', 'telegram.me', 'cdn-telegram.org'),
-    'bbc.com': ('bbci.co.uk', 'bbc.co.uk'), 'signal.org': ('whispersystems.org',),
-}
+BUDGET = dict(network=15.0, own=20.0, without_server=20.0, public=25.0, proxies=60.0, reserve=45.0, tor=60.0)
 RESERVE_SOURCES = ('igareck-ru-whitelist', 'zieng2-ru-whitelist', 'igareck-ru-mobile')
 RESERVE_SIZE, DAY = 200, 86400
 #: Seconds of a search for proxies. What has been found by then is used.
 SEARCH = 45
 PATIENCE, PAUSE = 10.0, (60.0, 180.0, 600.0)
 _NETWORKS = 20
-
-
-def domains(sites):
-    """The names that have to take the bypass so that the listed sites work."""
-    found = {}
-    for site in sites:
-        base = site.removeprefix('www.')
-        for name in (base, *COMPANIONS.get('.'.join(base.split('.')[-2:]), ())):
-            found[name] = None
-    return list(found)
 
 
 def _approved(nodes):
@@ -213,6 +195,7 @@ class Auto:
         self._own, self._place = frozenset(), None
         self._base = self._waiting = None
         self._direct, self._exit = None, (None, None)       # (network, address), (node id, whether it hides)
+        self._installing, self._halt, self._waited = None, threading.Event(), 0.0   # The download of the component.
 
     # What the page shows
 
@@ -223,7 +206,11 @@ class Auto:
                 if row['state'] == 'trying':    # An honest count: how many servers have been looked at.
                     row.update(done=self._service.sites.done, total=self._service.sites.total)
         return dict(asked=bool(self._service.private.get('auto_asked')), running=self.running, steps=steps,
-                    code=self.code, network=self.network)
+                    code=self.code, network=self.network, installing=self.running and self._downloading)
+
+    @property
+    def _downloading(self):
+        return self._installing is not None and not self._installing.done()
 
     @property
     def active(self):
@@ -242,7 +229,6 @@ class Auto:
         A cancelled job shows as such at once, while its connection and programs are still being ended here. The
         gate keeps the next search out until then, or the end of this one would take that one down.
         """
-        from .service_files import install_core
         service, connection = self._service, self._service.connection
         base = {**settings, 'chain': [], 'strategy': 'auto', 'ladder': True, 'only': None}
         base['needed'] = list(settings['must_open'] or SITES)
@@ -261,7 +247,7 @@ class Auto:
             service.wake()
             try:
                 if not service.core()['installed']:
-                    await blocking(install_core, service, job)
+                    self._install()
                 await self._search()
                 if job.stopped():               # The cancellation came with the very last step.
                     raise asyncio.CancelledError
@@ -280,6 +266,39 @@ class Auto:
             self.code = code_of(exc, 'auto')[0]
         else:
             self.steps = []
+            self._drop_install()
+
+    def _install(self):
+        """Download the component beside the first looks, which do without it.
+
+        A search that has found nothing leaves the download running, and the next press goes on with it.
+        """
+        from .service_files import install_core
+        if self._downloading:
+            return
+        self._halt = halt = threading.Event()
+        self._installing = asyncio.ensure_future(
+            blocking(install_core, self._service, SimpleNamespace(stopped=halt.is_set)))
+        self._installing.add_done_callback(self._installed)
+
+    def _installed(self, task):
+        if not task.cancelled() and task.exception() and self._climbing is not None:
+            self._climbing.cancel()             # No way works without it. `_search` tells why.
+
+    def _drop_install(self):
+        self._halt.set()                        # Whatever its thread still brings is not installed.
+        if self._installing is not None:
+            self._installing.cancel()
+            self._installing = None
+
+    async def _component(self):
+        """Wait for the download. Only a step that is about to use the component comes here."""
+        if self._installing is not None:
+            begun = time.monotonic()
+            try:
+                await asyncio.shield(self._installing)
+            finally:
+                self._waited += time.monotonic() - begun
 
     def _spawn(self, work):
         """A search or a look of our own, without a job."""
@@ -318,6 +337,7 @@ class Auto:
         if self._task is not None:
             self._task.cancel()
         self._generation += 1                   # Threads that are still looking see it.
+        self._drop_install()
         self.running, self.way, self._again, self._base = False, None, 0.0, None
         async with self._gate:
             self.running, self.way, self.steps, self.code, self._task = False, None, [], None, None
@@ -348,6 +368,10 @@ class Auto:
                 await _surely(asyncio.wait(left))
                 for task in left:               # Looked at, so that nothing complains about it later.
                     task.cancelled() or task.exception()
+            if self._installing is not None and self._installing.done():
+                install, self._installing = self._installing, None
+                if not install.cancelled() and install.exception():
+                    raise install.exception()
             code, reason = 'cancelled', None
             if not climb.cancelled():
                 code, reason = code_of(climb.exception(), 'auto') if climb.exception() else climb.result()
@@ -425,14 +449,14 @@ class Auto:
 
     async def _try(self, way):
         """One step up to a connection. A stranger's server can die right after its test: then take the next ones."""
-        end = time.monotonic() + BUDGET[way]
+        begun, waited = time.monotonic(), self._waited
         while True:
             extra = await getattr(self, '_step_' + way)()
             try:
                 return await self._connect(way, extra)
             except UnblockError as exc:
                 if exc.code not in ('no_working_node', 'auth', 'sites_not_open', 'address_visible') or (
-                        not extra.get('only') or time.monotonic() > end):
+                        not extra.get('only') or time.monotonic() - begun - self._waited + waited > BUDGET[way]):
                     raise
                 nodes = self._service.usable(True, only=extra['only'])
                 if exc.code == 'address_visible':       # Only this one is in the person's own network.
@@ -456,11 +480,15 @@ class Auto:
     async def _look(self):
         """What kind of network this is: `open`, `limited` to approved sites, `offline` or `unknown`."""
         from . import diagnose
+        from .service_sites import Witness
         if self._service.limits() is None:
+            witness = Witness()
             try:
-                async with asyncio.timeout(15):
-                    found = await diagnose.whitelist()
-            except (TimeoutError, UnblockError):
+                async with asyncio.timeout(BUDGET['network']):
+                    found = await diagnose.whitelist(witness)
+            except TimeoutError:                # A busy router gets a second look, and that may not end in time.
+                return 'unknown' if witness.answered else 'offline'
+            except UnblockError:
                 return 'unknown'
             if found.active is not None:
                 self._service.found(found)
@@ -474,6 +502,9 @@ class Auto:
         service, generation = self._service, self._generation
         settings = {**self._settings, 'only': only, 'allow_public': allow_public}
         nodes = service.usable(allow_public, ordered=False, only=only)
+        if nodes and self._installing is not None:
+            await self._component()
+            nodes = service.usable(allow_public, ordered=False, only=only)      # A minute can have passed.
         if not nodes:
             raise UnblockError('no_nodes')
         last = self._memory().get('node')
@@ -508,10 +539,13 @@ class Auto:
             raise _Skip('address_visible')      # However well it opens the sites, they see who asks.
         if self.network == 'limited':
             raise _Skip('whitelist_only')
-        needed, service = self._settings['needed'], self._service
+        needed, service, busy = self._settings['needed'], self._service, self._downloading
         saved = service.strategy()
         order = [saved, *(item for item in DEFAULTS if item != saved)]
-        settings, chosen, found = {**WITHOUT_SERVER, 'domains': domains(needed)}, None, {}
+        # Only listed names take the bypass. The sites that must open are the test: nobody who has named
+        # Instagram expects YouTube to stay closed because of that.
+        names = domains([*needed, *BLOCKED])
+        settings, chosen, found, opened = {**WITHOUT_SERVER, 'domains': names}, None, {}, False
         plain = asyncio.ensure_future(self.probe(None, needed))
         self._ready['plain'] = plain            # Cancelled together with everything else.
         with suppress(TimeoutError):
@@ -523,6 +557,7 @@ class Auto:
                     part = order[start:start + 4]
                     rows = await asyncio.gather(*(self.probe(item, needed) for item in part))
                     found = found or rows[0]
+                    opened = opened or any(code is None for row in rows for code in row.values())
                     chosen = next((item for item, row in zip(part, rows, strict=True) if not any(row.values())), None)
                     if chosen is not None:
                         break
@@ -530,7 +565,11 @@ class Auto:
             self._note = 'already_open'         # Nothing is closed here. No stranger has to see anything.
             service.sites.show(needed, dict.fromkeys(needed))
             return {**settings, 'plain': True}
+        opened = opened or plain.done() and not plain.cancelled() and None in plain.result().values()
         plain.cancel()
+        if chosen is None and busy and not opened:
+            await self._component()             # Not even an open site came: the download has filled a slow line.
+            return await self._step_without_server()
         if chosen is None:
             service.sites.show(needed, found or dict.fromkeys(needed, 'site_unreachable'))
             raise UnblockError('sites_not_open')
@@ -644,6 +683,7 @@ class Auto:
         """Switch the connection on, or over to the new way. Until now nothing has been changed."""
         connection = self._service.connection
         settings = {**self._settings, 'without_server': False, **extra}
+        await self._component()
         await blocking(connection.check, settings)      # A thread that outlives a cancellation has started nothing.
         if way == 'without_server' and connection._helper is not None:
             connection._helper[0].use(None if extra.get('plain') else self._service.strategy())
@@ -719,7 +759,8 @@ class Auto:
         rows = {**self._service.private.get('auto_ways', {}),
                 self._hash(): dict(way=way, at=int(time.time()), node=current and current['id'])}
         keep = sorted(rows, key=lambda name: rows[name]['at'])[-_NETWORKS:]
-        self._service.private.set(auto_ways={name: rows[name] for name in keep})
+        with suppress(UnblockError):            # A full disk must not end a connection that works.
+            self._service.private.set(auto_ways={name: rows[name] for name in keep})
 
     # The watch
 

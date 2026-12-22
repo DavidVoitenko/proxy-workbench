@@ -23,11 +23,7 @@ from ..i18n import tr, utf8_output
 from .model import UnblockError
 from . import service_commands
 from .service_terminal import Client, Failed, Parser, agree, foreground, hold, latency, pause, private_input, say, secret
-from .service_proxies import TEXT as PROXIES
-from .service_texts import ADVICE, FINDINGS, PHASES, STEPS, TEXT as _TEXT
-
-
-TEXT = {**_TEXT, **PROXIES}
+from .service_texts import ADVICE, FINDINGS, PHASES, STEPS, TEXT
 
 
 def _parser():
@@ -149,6 +145,26 @@ def _parser():
     item.add_argument('id', nargs='*')
     item.add_argument('--client', help=tr('приложение из --clients', 'an application from --clients'))
     item.add_argument('--clients', action='store_true', help=tr('показать приложения', 'show the applications'))
+    item.add_argument('--group', choices=('own', 'strangers', 'servers', 'proxies', 'reserve'),
+                      help=tr('вместо ключей: свои, рабочие чужие серверы, бесплатные прокси или резерв',
+                              'instead of keys: your own, working servers of strangers, free proxies or the reserve'))
+    item.add_argument('--subscription', metavar='ID', help=tr('передать адрес подписки: телефон обновит её сам',
+                                                              'hand over the address of a subscription: the phone renews it'))
+    item.add_argument('--country', metavar='CC', help=tr('страна App Store телефона, например ru', 'the App Store country of the phone, for example us'))
+    item.add_argument('--advise', action='store_true', help=tr('какое приложение поставить на iPhone', 'which application to install on an iPhone'))
+    item.add_argument('--find', action='store_true', help=tr('найти рабочие чужие серверы. Согласие: --agree', 'find working servers of strangers. Consent: --agree'))
+    item.add_argument('--agree', action='store_true', help=tr(
+        'согласиться на чужие серверы для телефона: их владельцам видно, какие сайты вы открываете',
+        'agree to servers of strangers for the phone: their owners see which sites you open'))
+    item.add_argument('--page', action='store_true', help=tr('показать код и страницу для телефона в этой сети Wi-Fi',
+                                                             'show a code and a page for a phone in this Wi-Fi'))
+    item.add_argument('--updates', action='store_true', help=tr('чужие серверы списком, который обновляется, пока компьютер включён',
+                                                                'servers of strangers as a list that renews while the computer is on'))
+    item.add_argument('--wifi', action='store_true', help=tr('дать iPhone подключение этого компьютера без приложения',
+                                                             'lend the connection of this computer to an iPhone without an application'))
+    item.add_argument('--dns', nargs='?', const='cloudflare', metavar='NAME', help=tr('зашифрованный DNS для iPhone', 'encrypted DNS for an iPhone'))
+    item.add_argument('--minutes', type=int, help=tr('сколько ждать телефон', 'how long to wait for the phone'))
+    item.add_argument('--accept-public', action='store_true', help=tr('разрешить общую сеть Wi-Fi', 'allow a shared Wi-Fi network'))
     item.add_argument('--output', metavar='FILE', help=tr('сохранить в файл вместо вывода', 'save to a file instead of printing'))
 
     sub = group('handoff', 'передать приложение и ключи без интернета', 'hand over the application and keys without internet')
@@ -407,6 +423,8 @@ def _up(args):
                     elif row['code'] == 'site_stopped_opening' and not client.json:
                         print(tr(f'{row["site"]} перестал открываться, пробую другой сервер.',
                                  f'{row["site"]} stopped opening, trying another server.'), flush=True)
+                    elif row['code'] == 'local_helper_needs_bypass' and not client.json:
+                        print(f'{row["name"]}: {say(TEXT, row["code"])}', flush=True)
                     elif row['code'] == 'proxies_running_low' and not client.json:
                         print(tr('Рабочих прокси почти не осталось. Найти новые: unblock proxies find',
                                  'Few working proxies are left. Find new ones: unblock proxies find'), flush=True)
@@ -485,6 +503,9 @@ def _handoff(args):
             if reply['password']:
                 lines.append(tr(f'Пароль: {reply["password"]}. Передайте его отдельно от файла.',
                                 f'Password: {reply["password"]}. Pass it on separately from the file.'))
+            if reply['skipped']:
+                lines.append(tr(f'Не вошли ключи, которые работают только на этом компьютере: {len(reply["skipped"])}.',
+                                f'Left out, because they work only on this computer: {len(reply["skipped"])}.'))
             return client.show({key: value for key, value in reply.items() if key != 'ok'}, *lines)
         if args.what == 'join':
             texts = private_input(args.file, tr('Вставьте тексты кодов и нажмите Ctrl+D.', 'Paste the texts of the codes and press Ctrl+D.')).split()
@@ -517,7 +538,9 @@ def _status(args):
         lines += [f'{name}: {tool.get("port") or tr("работает", "running")}' for name, tool in state['tools'].items() if tool.get('running')]
         if state['recovery']:
             lines.append(say(TEXT, 'system_proxy_failed'))
-        lines.append(tr(f'Ключей: {len(state["nodes"])}', f'Keys: {len(state["nodes"])}'))
+        public = sum(row['source'] == 'public' for row in state['nodes'])
+        lines.append(tr(f'Ключей: {len(state["nodes"]) - public}', f'Keys: {len(state["nodes"]) - public}')
+                     + (tr(f', публичных серверов: {public}', f', public servers: {public}') if public else ''))
         client.show({key: value for key, value in state.items() if key not in ('ok', 'nodes', 'subscriptions')}, *lines)
 
 
@@ -644,13 +667,56 @@ def _relay(args):
 
 
 def _share(args):
+    try:
+        return _to_phone(args)
+    except Failed as exc:
+        if exc.code == 'public_nodes_need_consent':     # The same yes, and here `--agree` gives it.
+            raise Failed('consent_required') from None
+        raise
+
+
+def _to_phone(args):
+    if args.wifi:
+        return _shown(args, 'wifi', lambda client: client.act('share.wifi', minutes=args.minutes, accept_public=args.accept_public),
+                      tr('Откройте код камерой iPhone в этой же сети Wi-Fi. Первый телефон, который его откроет, и получит доступ.',
+                         'Open the code with the camera of the iPhone in the same Wi-Fi. The first phone that opens it gets the access.'))
+    if args.dns:
+        return _shown(args, 'page', lambda client: client.act('share.dns_page', resolver=args.dns, minutes=args.minutes),
+                      tr('Откройте код камерой iPhone. Сайт предупредит о сертификате: это ваш компьютер.',
+                         'Open the code with the camera of the iPhone. The browser warns about the certificate: it is your computer.'))
+    named = args.id or args.group or args.subscription
+    group = args.group if named else 'strangers' if args.updates else 'own'
+    chosen = dict(ids=args.id, group=group, country=args.country)
+
+    def asked(client):
+        if args.agree:
+            client.act('share.agree', consent=True)
+        return client
+    if args.page or args.updates:
+        return _shown(args, 'feed' if args.updates else 'page', lambda client: asked(client).act(
+            'share.page', **chosen, client=args.client, subscription=args.subscription, updates=args.updates,
+            minutes=args.minutes, accept_public=args.accept_public),
+            tr('Откройте код камерой телефона в этой же сети Wi-Fi. Сайт предупредит о сертификате: это ваш компьютер.',
+               'Open the code with the camera of the phone in the same Wi-Fi. The browser warns about the certificate: it is your computer.'))
     with Client(args) as client:
         if args.clients:
             rows = client.act('share.clients')['clients']
             return client.show(dict(clients=rows), *(f'{row["id"]:24} {row["platform"]:8} {row["name"]}  {row["install_url"]}' for row in rows))
-        if not args.id or not args.client:
-            raise Failed('unknown_client' if args.id else 'no_nodes')
-        reply = client.act('share', ids=args.id, client=args.client)
+        if args.find:
+            if not args.agree:
+                raise Failed('consent_required')
+            found = client.job('share.find', consent=True)
+            return client.show(found, tr(f'Рабочих чужих серверов: {found["count"]}.', f'Working servers of strangers: {found["count"]}.'), tr(
+                'Показать их телефону: proxy-workbench unblock share --group strangers --page',
+                'Show them to the phone: proxy-workbench unblock share --group strangers --page'))
+        if args.advise or not named and not args.client:        # keys are not printed without a question about them
+            rows = asked(client).act('share.advise', **chosen)['clients']
+            return client.show(dict(clients=rows), *(
+                f'{row["id"]:14} {row["name"]:14} ' + tr(f'ключей: {row["count"]}', f'keys: {row["count"]}') + f'  {row["url"]}' for row in rows),
+                tr('Показать телефону код и страницу: добавьте --page', 'Show a code and a page to the phone: add --page'))
+        if not args.client and args.id:
+            raise Failed('unknown_client')
+        reply = asked(client).act('share', **chosen, client=args.client, subscription=args.subscription)
         text = (reply['file'] or {}).get('content') or '\n'.join(reply['links'] or ())
         if not text:
             raise Failed((reply['skipped'] or [{'code': 'unsupported_node'}])[0]['code'])
@@ -658,6 +724,38 @@ def _share(args):
             _write(Path(args.output).expanduser(), text, (reply['file'] or {}).get('encoding'))
             return client.show(dict(path=args.output, skipped=reply['skipped']), args.output)
         client.show({key: value for key, value in reply.items() if key != 'ok'}, text.rstrip('\n'))
+
+
+def _shown(args, tool, start, text):
+    """A code for the camera of the phone, until the delivery, the end of the time or Ctrl+C."""
+    from .share import qr_matrix
+    stop = dict(page='share.page_stop', wifi='share.wifi_stop', feed='share.updates_stop')[tool]
+    with Client(args, control=True) as client:
+        reply = start(client)
+        lines = [*(_picture(qr_matrix(reply['url'])) if sys.stdout.isatty() else ()), reply['url'], text]
+        if reply.get('name'):
+            lines.append(tr(f'Приложение для телефона: {reply["name"]}, серверов: {reply["count"]}.',
+                            f'Application for the phone: {reply["name"]}, servers: {reply["count"]}.'))
+        client.show({key: value for key, value in reply.items() if key not in ('ok', 'qr_svg')}, *lines,
+                    tr('Остановить: Ctrl+C.', 'Stop: Ctrl+C.'))
+        ended = hold(client, lambda state: state['tools'].get(tool, {}).get('running'), lambda: client.act(stop))
+        words = dict(
+            delivered=('Телефон всё получил.', 'The phone has received everything.'),
+            expired=('Время вышло. Повторите команду, если телефон не успел.', 'The time is over. Repeat the command if the phone was late.'),
+            locked=('Слишком много неверных кодов. Повторите команду.', 'Too many wrong codes. Repeat the command.'),
+            lost=('Подключение компьютера пропало, телефону больше нечего дать.', 'The connection of the computer is gone, nothing is left to lend.'))
+        if ended and not args.json:             # Whoever holds the connection takes the tool along when it ends.
+            state = (ended['tools'].get(tool) or {}).get('state', 'lost' if tool == 'wifi' else None)
+            if state in words:
+                print(tr(*words[state]), flush=True)
+
+
+def _picture(rows):
+    """Black on white in every terminal, two rows of the code in one line."""
+    width = len(rows) + 8
+    rows = [[False] * width] * 4 + [[False] * 4 + row + [False] * 4 for row in rows] + [[False] * width] * 5
+    for upper, lower in zip(rows[::2], rows[1::2]):
+        yield '\033[30;107m' + ''.join(' \u2584\u2580\u2588'[2 * a + b] for a, b in zip(upper, lower)) + '\033[0m'
 
 
 def _write(path, text, encoding):

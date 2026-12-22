@@ -21,6 +21,7 @@ import zipfile
 import zlib
 
 from proxy_workbench.unblock import ios_profile, links, profile, share, share_page
+from proxy_workbench.unblock.share_words import WORDS
 from proxy_workbench.unblock.model import FIELDS, Node, UnblockError
 
 
@@ -67,6 +68,10 @@ def mieru(name='M', **options):
     return node('mieru', name, username='u', password='p/w', transport='UDP', **options)
 
 
+def node_of_a_proxy():
+    return node('http', 'Proxy', username='u', password='p')
+
+
 def codes(export):
     return [item.code for item in export.skipped]
 
@@ -97,9 +102,14 @@ class ClientTests(unittest.TestCase):
         self.assertEqual('hiddify://import/' + url + '#Workbench', share.deeplink('hiddify', url))
 
     def test_a_client_without_a_documented_scheme_gets_none(self):
-        for identifier in ('streisand', 'shadowrocket', 'amneziawg', 'amneziavpn'):
+        for identifier in ('amneziawg', 'amneziavpn', 'wireguard'):
             self.assertIsNone(share.deeplink(identifier, 'https://a.example/s'))
             self.assertNotIn('install-config', str(share.client(identifier).direct))
+        # Known only from other people's pages, and said so.
+        for identifier, start in (('streisand', 'streisand://import/'), ('shadowrocket', 'shadowrocket://add/')):
+            self.assertEqual(start + 'https://a.example/s', share.deeplink(identifier, 'https://a.example/s'))
+            self.assertTrue(share.client(identifier).hearsay.startswith('https://'))
+        self.assertIsNone(share.export([reality()], 'streisand').deeplink)
 
     def test_an_address_that_would_break_the_link_is_refused(self):
         for url in ('ftp://a.example/', 'https:///x', 'https://a.example/#x', 'https://a.example/ b', 'x', None,
@@ -291,7 +301,26 @@ class ExportTests(unittest.TestCase):
         self.assertEqual('\n'.join(pair.links), unquote(value))
         self.assertIsNone(share.export([reality(), vless('b')], 'hiddify').deeplink)
         self.assertIsNone(share.export([reality(), vless('b')], 'hiddify').qr)
-        self.assertIsNone(share.export([reality()], 'happ').deeplink)
+        self.assertEqual('happ://add/' + share.export([reality()], 'happ').links[0],
+                         share.export([reality()], 'happ').deeplink)
+
+    def test_karing_takes_links_beside_its_profile(self):
+        pair = share.export([reality(), vless('b')], 'karing', title='Моё 22.12')
+        query = parse_qs(urlsplit(pair.deeplink).query)
+        self.assertEqual((list(pair.links), ['Моё 22.12']), (unquote(query['url'][0]).split('\n'), query['name']))
+        self.assertEqual('profile.json', pair.file.name)
+        self.assertEqual('profile.json', pair.subscription().name)
+        self.assertTrue(share.export([reality()], 'karing').qr.startswith('vless://'))
+        # A link would lose something here, so the whole profile goes as a file.
+        for node in (tunnel(awg=False), node_of_a_proxy()):
+            export = share.export([reality(), node], 'karing')
+            self.assertEqual((2, (), None, None), (export.count, export.links, export.deeplink, export.qr))
+
+    def test_wireguard_takes_only_plain_tunnels(self):
+        self.assertIn('[Interface]', share.export([tunnel(awg=False)], 'wireguard').qr)
+        with self.assertRaisesRegex(UnblockError, 'nothing_supported') as caught:
+            share.export([tunnel()], 'wireguard')
+        self.assertEqual('unsupported_amnezia', caught.exception.detail)
 
     def test_ipv6_brackets_do_not_go_into_a_raw_deep_link(self):
         for identifier, one_tap in (('hiddify', False), ('v2raytun', False), ('v2rayng', True)):
@@ -979,20 +1008,45 @@ class PageTests(unittest.TestCase):
             share_page.SharePage(share.export([reality()], 'happ'))
 
     @unittest.skipUnless(shutil.which('node'), 'needs Node.js')
-    def test_the_script_on_the_phone(self):
+    def phone(self, **changes):
+        """What the phone shows and sends for one answer of the computer."""
         from tests.web_support import node_ok
 
-        answer = dict(title='W', client='Happ', token='t', last=True, files=[], links=['vless://a', 'vless://b'],
-                      deeplink=dict(url='happ://add/x', systems=None), install=[['ios', 'https://apps.apple.com/x']])
+        answer = dict(dict(title='W', client='Happ', token='t', last=True, files=[], links=['vless://a', 'vless://b'],
+                           deeplink=dict(url='happ://add/x', systems=None), strangers=False, updates=False,
+                           install=[['ios', 'https://apps.apple.com/x']]), **changes)
         script = share_page._ASSETS['/page.js'][1].decode()
-        out = json.loads(node_ok(DOM.replace('ANSWER', json.dumps(answer)) + script + DOM_END))
-        self.assertEqual([['/open', {'code': 'AB12', 'retry': out['retry']}], ['/done', {'token': 't'}]], out['calls'])
+        return json.loads(node_ok(DOM.replace('ANSWER', json.dumps(answer)) + script + DOM_END))
+
+    def test_the_script_on_the_phone(self):
+        words = WORDS['ru']
+        out = self.phone()
+        # The page stays until the person comes back from the store, and closes with the button.
+        self.assertEqual([['/open', {'code': 'AB12', 'retry': out['retry']}]], out['calls'])
         self.assertRegex(out['retry'], r'\A[0-9a-f]{32}\Z')
         self.assertEqual(['', '/'], out['replaced'][1:])            # the code leaves the address bar
-        self.assertIn('Получено.', out['status'])
-        self.assertIn('https://apps.apple.com/x', out['hrefs'])
-        self.assertIn('happ://add/x', out['hrefs'])
+        self.assertEqual({'https://apps.apple.com/x', 'happ://add/x'}, set(out['hrefs']))
         self.assertIn('vless://a\nvless://b', out['texts'])
+        for text in (words['install'], words['add'], words['confirm'], words['copy'], words['connect'], words['keep'],
+                     words['done']):
+            self.assertIn(text.replace('{app}', 'Happ'), out['texts'])
+        self.assertNotIn(words['strangers'], out['texts'])
+        self.assertEqual(2, out['main'])                            # one large button per step
+        # Nothing to install or to fetch: the page may close at once.
+        self.assertEqual(['/open', '/done'], [path for path, _ in self.phone(install=[])['calls']])
+        out = self.phone(strangers=True, updates=True)
+        self.assertIn(words['strangers'], out['texts'])
+        self.assertIn(words['updates'].replace('{app}', 'Happ'), out['texts'])
+        self.assertNotIn(words['keep'], out['texts'])
+
+    def test_a_profile_on_the_phone(self):
+        words = WORDS['ru']
+        out = self.phone(client=None, install=[], links=[], deeplink=None, last=False,
+                         files=[dict(name='encrypted-dns.mobileconfig', url='/f/t/0/encrypted-dns.mobileconfig')])
+        self.assertEqual(['/f/t/0/encrypted-dns.mobileconfig'], out['hrefs'])
+        for name in ('profile_get', 'profile_set', 'profile_note'):
+            self.assertIn(words[name], out['texts'])
+        self.assertNotIn(words['connect'].replace('{app}', ''), out['texts'])
 
 
 DOM = r"""
@@ -1016,6 +1070,7 @@ globalThis.fetch = async (path, options) => { calls.push([path, JSON.parse(optio
 DOM_END = r"""
 setTimeout(() => process.stdout.write(JSON.stringify({calls, replaced, retry: store.retry,
   status: byId.status.textContent, hrefs: made.map(item => item.href).filter(Boolean),
+  main: made.filter(item => / main$|^main$/.test(item.className || '')).length,
   texts: made.map(item => item.textContent)})), 20);
 """
 

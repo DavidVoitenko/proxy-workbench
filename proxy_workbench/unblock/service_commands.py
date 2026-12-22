@@ -9,11 +9,7 @@ import sys
 
 from ..i18n import tr
 from .service_terminal import Client, Failed, agree, foreground, hold, latency, say, secret
-from .service_proxies import TEXT as PROXIES
-from .service_texts import TEXT as _TEXT
-
-
-TEXT = {**_TEXT, **PROXIES}
+from .service_texts import TEXT
 
 
 def add_parsers(command, group):

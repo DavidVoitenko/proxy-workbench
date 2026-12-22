@@ -11,6 +11,7 @@ import socket
 import ssl
 import tempfile
 import threading
+import time
 from types import SimpleNamespace
 import unittest
 from unittest import mock
@@ -21,7 +22,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
 
 from proxy_workbench import gui, paths, personal, system_proxy
-from proxy_workbench.unblock import controller, formats, runtime, service, service_proxies, service_sites
+from proxy_workbench.unblock import controller, formats, proxy_check, runtime, service, service_proxies, service_sites
 from proxy_workbench.unblock.diagnose_net import HTTP, Visit
 from proxy_workbench.unblock.model import Node, UnblockError
 from tests import test_unblock_service as base
@@ -188,6 +189,107 @@ class PlainTests(unittest.TestCase):
                          ([2], [(4, 'socks4_unsupported')], 'hello\n\nss://x\n'))
 
 
+class SpellingTests(base.Case):
+    """What sellers and friends really send. The kind is found by the proxy itself, here always `socks5`."""
+
+    def pasted(self, text):
+        with mock.patch.object(proxy_check, 'kind_of', lambda row, likely=None: 'socks5'):
+            reply = self.ok('add', text=text)
+            until(lambda: all(row['state'] != 'running' for row in self.ok('state')['jobs']))
+        nodes = [entry.node.options for entry, _ in self.service.entries()]
+        self.service.store.remove(*[public['id'] for _, public in self.service.entries()])
+        return [(row['type'], row['server'], row['port'], row.get('username'), row.get('password')) for row in nodes], reply
+
+    def test_every_usual_spelling_becomes_the_same_proxy(self):
+        for text in (
+                '1.2.3.4:80:bob:word', 'bob:word@1.2.3.4:80', '1.2.3.4:80@bob:word', 'bob:word:1.2.3.4:80',
+                '1.2.3.4 80 bob word', '1.2.3.4\t80\tbob\tword', '1.2.3.4;80;bob;word', '1.2.3.4,80,bob,word',
+                '1.2.3.4|80|bob|word', '1.2.3.4:80 bob:word', '1.2.3.4:80;bob;word', '1.2.3.4:80/bob:word',
+                '1.2.3.4 : 80 : bob : word', '"1.2.3.4:80:bob:word"', '1. 1.2.3.4:80:bob:word', '1.2.3.4:80:bob:word # home',
+                '1.2.3.4:80:bob:word[https://change.test/key]', 'socks5://1.2.3.4:80:bob:word', 'SOCKS5 1.2.3.4:80:bob:word',
+                '1.2.3.4:80:bob:word:socks5', 'tg://socks?server=1.2.3.4&port=80&user=bob&pass=word',
+                'https://t.me/socks?server=1.2.3.4&port=80&user=bob&pass=word',
+                '1.2.3.4\n80\nbob\nword', '1.2.3.4:80\nbob\nword', '1.2.3.4:80\nbob:word',
+                'IP: 1.2.3.4\nPort: 80\nLogin: bob\nPassword: word', 'Host: 1.2.3.4 Port: 80 User: bob Pass: word',
+                'Адрес: 1.2.3.4\nПорт: 80\nЛогин: bob\nПароль: word\nТип: SOCKS5',
+                'Прокси: 1.2.3.4:80\nЛогин: bob\nПароль: word', '{"ip": "1.2.3.4", "port": "80", "login": "bob", "password": "word"}',
+                'Ваш прокси 1.2.3.4:80:bob:word работает до 1.1.2027',
+                '1.2.3.4:80\nЛогин: bob\nПароль: word', 'Ваш прокси\n\nsocks5://1.2.3.4:80\nlogin: bob\npassword: word\nСпасибо!',
+                'Login: bob\nPassword: word\n1.2.3.4:80', 'user: bob\npass: word\nip: 1.2.3.4\nport: 80',
+                'Прокси 1.2.3.4:80 логин: bob пароль: word', '1.2.3.4:80\nЛогин bob\nПароль word',
+                'IP 1.2.3.4\nPort 80\nLogin bob\nPassword word', 'IP: 1.2.3.4\nPort: 80\nHost: Germany\nLogin: bob\nPassword: word',
+                'ip:1.2.3.4,port:80,login:bob,password:word'):
+            nodes, reply = self.pasted(text)
+            self.assertEqual((nodes, reply['skipped'], reply['subscriptions']),
+                             ([('socks5', '1.2.3.4', 80, 'bob', 'word')], [], []), text)
+
+    def test_a_kind_in_the_text_is_not_asked(self):
+        for text in ('http://1.2.3.4:80:bob:word', 'HTTP 1.2.3.4 80 bob word', '1.2.3.4:80:bob:word:http',
+                     'curl -x http://bob:word@1.2.3.4:80 https://example.test', 'Прокси: http://bob:word@1.2.3.4:80'):
+            nodes, reply = self.pasted(text)
+            self.assertEqual((nodes, reply['detecting'], reply['added']),
+                             ([('http', '1.2.3.4', 80, 'bob', 'word')], None, 1), text)
+        nodes, _ = self.pasted('IP: 1.2.3.4\nПорт HTTP/HTTPS: 80\nПорт SOCKS5: 81\nЛогин: bob\nПароль: word')
+        self.assertEqual(sorted(nodes), [('http', '1.2.3.4', 80, 'bob', 'word'), ('socks5', '1.2.3.4', 81, 'bob', 'word')])
+
+    def test_the_page_takes_a_link_of_telegram_for_a_subscription(self):
+        with mock.patch.object(self.service, 'fetch', side_effect=AssertionError('nobody is asked')):
+            row = self.job('subscribe', url='https://t.me/socks?server=1.2.3.4&port=80&user=bob&pass=word')
+            self.assertEqual(row['result'], dict(id=None, added=1, total=1))
+            self.assertEqual(self.job('subscribe', url='https://t.me/proxy?server=1.2.3.4&port=443&secret=ab')['code'],
+                             'telegram_proxy')
+        state = self.ok('state')
+        self.assertEqual(([node['kind'] for node in state['nodes']], state['subscriptions']), (['socks5'], []))
+
+    def test_an_unclear_kind_names_all_lines_of_the_proxy(self):
+        with mock.patch.object(proxy_check, 'kind_of', lambda row, likely=None: None):
+            reply = self.ok('add', text='\nIP: 1.2.3.4\nPort: 80\nLogin: bob\nPassword: word')
+            row = until(lambda: next((row for row in self.ok('state')['jobs'] if row['id'] == reply['detecting']
+                                      and row['state'] != 'running'), None))
+        self.assertEqual(row['result']['unknown'], [dict(line=2, last=5, code='proxy_kind_needed')])
+
+    def test_two_cards_are_two_proxies(self):
+        nodes, _ = self.pasted('IP: 1.2.3.4\nPort: 80\nLogin: bob\nPassword: word\n\nIP: 1.2.3.5\nPort: 81\nLogin: eve\nPassword: more')
+        self.assertEqual(nodes, [('socks5', '1.2.3.4', 80, 'bob', 'word'), ('socks5', '1.2.3.5', 81, 'eve', 'more')])
+
+        for text in ('1.2.3.4:80\nbob:word\n\n1.2.3.5:81\neve:more', '1.2.3.4:80\nLogin: bob\nPassword: word\n1.2.3.5:81\nLogin: eve\nPassword: more',
+                     'Login: bob\nPassword: word\n1.2.3.4:80\n\nLogin: eve\nPassword: more\n1.2.3.5:81'):
+            self.assertEqual(self.pasted(text)[0], nodes, text)
+
+    def test_a_password_is_kept_whole(self):
+        for text, word in (('IP: 1.2.3.4\nPort: 80\nLogin: bob\nPassword: wo,rd;x', 'wo,rd;x'), ('1.2.3.4:80 bob wo:rd', 'wo:rd'),
+                           ('{"ip": "1.2.3.4", "port": 80, "login": "bob", "password": "wo, r\'d"}', "wo, r'd"),
+                           ('IP: 1.2.3.4; Port: 80; Login: bob; Password: wo"rd;', 'wo"rd'), ('1.2.3.4:80;bob;wo:rd', 'wo:rd')):
+            self.assertEqual(self.pasted(text)[0], [('socks5', '1.2.3.4', 80, 'bob', word)], text)
+
+    def test_keys_stay_beside_a_card(self):
+        nodes, reply = self.pasted(link('One') + '\n\n1.2.3.4:80\nLogin: bob\nPassword: word')
+        self.assertEqual((sorted(node[0] for node in nodes), nodes[-1][3:], reply['skipped']), (['socks5', 'ss'], ('bob', 'word'), []))
+
+    def test_a_long_text_does_not_hold_the_application(self):
+        cards = ''.join(f'IP: 1.2.{i // 250}.{i % 250}\nPort: 80\nLogin: b\nPassword: w\n' for i in range(8000))
+        begin = time.monotonic()
+        for text in ('a' + ' ' * 60000 + 'b', 'password' + '\t' * 60000, 'port' + ' ' * 60000 + '(', cards):
+            formats.split_plain(text)
+        self.assertLess(time.monotonic() - begin, 5)
+
+    def test_a_row_of_a_public_list_has_no_login(self):
+        self.assertEqual(self.pasted('1.2.3.4 80 US elite 120ms')[0], [('socks5', '1.2.3.4', 80, None, None)])
+
+    def test_keys_beside_proxies_and_what_cannot_work(self):
+        nodes, reply = self.pasted('the key\n' + link('One') + '\n1.2.3.4;80;bob;word')
+        self.assertEqual(([node[0] for node in nodes], reply['skipped']), (['ss', 'socks5'], [dict(line=1, code='not_a_link')]))
+        for text, code in (('socks4://1.2.3.4:80', 'socks4_unsupported'),
+                           ('https://t.me/proxy?server=1.2.3.4&port=443&secret=ab', 'telegram_proxy')):
+            nodes, reply = self.pasted(text)
+            self.assertEqual((nodes, [row['code'] for row in reply['skipped']], reply['subscriptions']),
+                             ([], [code], []), text)
+        for text in ('hello world', 'Meet at 12:30, room 5', 'server: 1.2.3.4\nport: 443\ntype: ss\npassword: x',
+                     'type: ss\nserver: 1.2.3.4\nport: 443\npassword: x', 'Server: 1.2.3.4\nPort: 443\nPassword: x\nMethod: aes-256-gcm',
+                     'login: bob\npassword: word', '1.2.3.4:80:bob:'):
+            self.assertEqual(self.act('add', text=text)['reason'], 'nothing_recognized', text)
+
+
 class JudgeTests(unittest.TestCase):
     def test_what_counts_as_open(self):
         for visit, code in ((page(), None), (page(outcome='complete', status=404), None),
@@ -239,6 +341,38 @@ class PastedTests(base.Case):
         self.assertNotIn('se:cret', json.dumps(self.ok('state')))
         found = {entry.node.options.get('password') for entry, _ in self.service.entries() if entry.node.kind != 'ss'}
         self.assertEqual((found, self.lab.hits), ({'se:cret'}, {'one': ['www.gstatic.com']}))    # No login was sent.
+
+    def test_an_http_proxy_that_waits_for_more_is_known_at_once(self):
+        async def patient(reader, writer):
+            if (await reader.read(1)) == b'C':
+                await reader.readuntil(b'\r\n\r\n')
+                writer.write(b'HTTP/1.1 407 Proxy Authentication Required\r\n\r\n')
+            await reader.read()
+            writer.close()
+        waits = self.lab.run(asyncio.wait_for(asyncio.start_server(patient, '127.0.0.1', 0), 5))
+        self.lab._servers['patient'] = waits
+        begin = time.monotonic()
+        row = formats.plain('127.0.0.1:%d' % waits.sockets[0].getsockname()[1])
+        self.assertEqual(proxy_check.kind_of(row), 'http')
+        self.assertLess(time.monotonic() - begin, 2)
+
+    def test_a_slow_or_a_closed_connection_leaves_time_for_the_other_greeting(self):
+        def pairs(first):
+            near, far = zip(socket.socketpair(), socket.socketpair())
+            for sock in (*near, *far):
+                self.addCleanup(sock.close)
+            far[0].close() if first == 'closed' else None
+            waiting = list(near)
+
+            def connect(address, timeout):
+                time.sleep(.2 if first == 'slow' else 0)
+                if len(waiting) == 1:
+                    threading.Timer(.1, far[1].sendall, [b'HTTP/1.1 407 No\r\n\r\n']).start()
+                return waiting.pop(0)
+            return connect
+        for first in ('closed', 'slow'):
+            with mock.patch.object(proxy_check.socket, 'create_connection', pairs(first)):
+                self.assertEqual(proxy_check.kind_of(formats.plain('192.0.2.5:3128'), timeout=.4), 'http', first)
 
     def test_the_person_names_the_kind(self):
         reply = self.ok('add', text='192.0.2.5:3128:bob:pw', kind='https')

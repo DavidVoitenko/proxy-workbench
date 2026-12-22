@@ -123,12 +123,31 @@ links:
   plans:
     default: "docs/next.md#en"
     ru: "docs/next.md#ru"
+    uk: docs/next.uk.md
+    de: docs/next.de.md
+    es: docs/next.es.md
+    fr: docs/next.fr.md
+    it: docs/next.it.md
+    pl: docs/next.pl.md
+    pt: docs/next.pt.md
+    tr: docs/next.tr.md
+    ja: docs/next.ja.md
+    zh-CN: docs/next.zh-CN.md
   changelog:
     default: CHANGELOG.md
   contributing:
     default: CONTRIBUTING.md
     ru: CONTRIBUTING.ru.md
     uk: CONTRIBUTING.uk.md
+    de: CONTRIBUTING.de.md
+    es: CONTRIBUTING.es.md
+    fr: CONTRIBUTING.fr.md
+    it: CONTRIBUTING.it.md
+    pl: CONTRIBUTING.pl.md
+    pt: CONTRIBUTING.pt.md
+    tr: CONTRIBUTING.tr.md
+    ja: CONTRIBUTING.ja.md
+    zh-CN: CONTRIBUTING.zh-CN.md
   license:
     default: LICENSE
   license_android:

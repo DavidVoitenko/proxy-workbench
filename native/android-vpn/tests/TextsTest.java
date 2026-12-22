@@ -16,6 +16,7 @@ import java.util.regex.Pattern;
 public final class TextsTest {
     private static final Pattern LITERAL = Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\""), NAME = Pattern.compile("[a-z][a-z0-9]*(?:_[a-z0-9]+)*"),
         CYRILLIC = Pattern.compile("[А-Яа-яЁёІіЇїЄєҐґ]");
+    private static final Pattern HELPER = Pattern.compile("(?<![\\w.])(?:main|more|also|row|choice)\\(\"(\\w+)\"");
     /** Texts of buttons, which must stay readable in three lines of a button on a screen of 320 dp. */
     private static final int BUTTON = 70, HEADING = 60;
 
@@ -72,6 +73,17 @@ public final class TextsTest {
                     expect(part || english.containsKey(name), "No text " + name + " for " + file);
                 }
             }
+            // Pages also hand names to their own helpers, so every name-like word there is checked.
+            Matcher words = LITERAL.matcher(code), helpers = HELPER.matcher(code);
+            while (file.getName().matches("(?:\\w*Screen|MainActivity|Recovery|TunnelService)\\.java") && words.find()) {
+                String word = words.group(1);
+                expect(!word.matches("[a-z]+(?:_[a-z0-9]+)+") || english.containsKey(word) || SiteCheck.CODES.contains(word)
+                    || SiteCheck.ACTIONS.contains(word) || !Problem.name(word).equals("error_generic"), "No text " + word + " for " + file);
+            }
+            while (helpers.find()) {
+                expect(english.containsKey(helpers.group(1)), "No text " + helpers.group(1) + " for " + file);
+                shown(helpers.group(1), BUTTON);
+            }
             Matcher buttons = button.matcher(code);
             while (buttons.find()) {
                 Matcher names = LITERAL.matcher(argument(code, buttons.end() + 1));
@@ -84,7 +96,7 @@ public final class TextsTest {
 
     private static void shown(String name, int limit) throws Exception {
         for (String language : Texts.LANGUAGES) {
-            String text = Texts.load(language).get(name);
+            String text = Texts.load(language).getOrDefault(name, "");
             int wide = 0;
             for (char c : text.toCharArray()) wide += c > 0x2E80 ? 2 : 1;
             expect(wide <= limit, "Too long for a small screen, " + language + " " + name + ": " + text);
@@ -92,11 +104,12 @@ public final class TextsTest {
     }
 
     /** Names that the code puts together from the codes of other classes. */
-    private static void parts(Map<String, String> english) {
+    private static void parts(Map<String, String> english) throws Exception {
         for (Health.State state : Health.State.values()) {
             String name = "health_" + state.name().toLowerCase(java.util.Locale.ROOT);
             expect(english.containsKey(name), "No text " + name);
         }
+        for (Offer offer : Offer.values()) shown(offer.label, BUTTON);
         for (String code : SiteCheck.CODES) expect(english.containsKey("why_" + code), "No text for " + code);
         for (String action : SiteCheck.ACTIONS) expect(english.containsKey("advice_" + action), "No text for " + action);
         for (String region : FieldReport.REGIONS.keySet()) expect(english.containsKey("region_" + region.replace('-', '_')), "No text for " + region);
@@ -125,6 +138,7 @@ public final class TextsTest {
         code(english);
         parts(english);
         codes();
+        Map<String, String> russian = Texts.load("ru");
         for (String language : Texts.LANGUAGES) {
             Map<String, String> texts = Texts.load(language);
             expect(texts.keySet().equals(english.keySet()), "Other names in " + language);
@@ -138,6 +152,7 @@ public final class TextsTest {
                 expect(cyrillic || !CYRILLIC.matcher(text).find(), "Russian words in " + language + " " + row.getKey());
                 expect(!language.equals("uk") || !text.matches("(?s).*[ыэъёЫЭЪЁ].*"), "Russian letters in uk " + row.getKey());
                 if (text.equals(original) && text.length() > 12) same++;
+                expect(!language.equals("uk") || text.length() < 25 || !text.equals(russian.get(row.getKey())), "Russian text in uk " + row.getKey());
             }
             expect(language.equals("en") || same < 12, "Not translated in " + language + ": " + same);
             expect(texts.get("language_code").equals(language), "Wrong language code in " + language);

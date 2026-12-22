@@ -127,7 +127,7 @@ Os sites, servidores e proxies aos quais você se conecta veem os seus pedidos. 
 
 ## Como contribuir
 
-É a sua primeira vez aqui? Escolha uma [tarefa boa para começar](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue). Cada uma indica os arquivos envolvidos e como conferir o resultado. Perguntas e ideias são bem-vindas em [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions), em inglês ou russo. Os passos estão em [CONTRIBUTING.md](CONTRIBUTING.md).
+É a sua primeira vez aqui? Escolha uma [tarefa boa para começar](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue). Cada uma indica os arquivos envolvidos e como conferir o resultado. Perguntas e ideias são bem-vindas em [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions), em inglês ou russo. Os passos estão em [CONTRIBUTING.md](CONTRIBUTING.pt.md).
 
 Obrigado a todos que ajudaram:
 
@@ -137,4 +137,4 @@ Obrigado a todos que ajudaram:
 
 [MIT](LICENSE). O aplicativo para Android tem licença própria, [GPL-3.0](native/android-vpn/LICENSE).
 
-[Histórico de mudanças](CHANGELOG.md) · [Planos](docs/next.md#en)
+[Histórico de mudanças](CHANGELOG.md) · [Planos](docs/next.pt.md)

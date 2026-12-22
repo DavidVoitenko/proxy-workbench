@@ -120,8 +120,8 @@ def _base(service, address):
     """The default address, another loopback port, or a documented host of a cloud API."""
     if address is None:
         return service.base
-    if type(address) is int:
-        address = f'http://127.0.0.1:{model.port(address)}'
+    if type(address) is int or type(address) is str and address.strip().isdecimal():
+        address = f'http://127.0.0.1:{model.port(str(address).strip())}'
     if type(address) is not str:
         raise UnblockError('address_not_allowed')
     text = address if '://' in address else ('https://' if address in service.hosts else 'http://') + address

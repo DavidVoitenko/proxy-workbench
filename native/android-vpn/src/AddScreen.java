@@ -23,7 +23,7 @@ final class AddScreen extends Screen {
         typed = ui.field(page, t("add_typed"), "vless://…", 2);
         ui.button(page, t("add"), Ui.SECONDARY, () -> {
             String text = typed.getText().toString();
-            if (text.trim().isEmpty()) typed.requestFocus();
+            if (text.trim().isEmpty()) Ui.missing(typed);
             else app.take(text, true);
         });
         ui.divider(page);

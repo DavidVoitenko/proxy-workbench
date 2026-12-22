@@ -13,6 +13,7 @@ programs and the network around are in the modules imported below.
 from __future__ import annotations
 
 import asyncio
+import re
 import threading
 
 from . import (service_auto, service_files, service_network, service_programs,      # noqa: F401  (they register more)
@@ -34,19 +35,20 @@ def state(service):
 def add(service, text, kind):
     """Save keys, links and proxies. A plain `host:port` does not say its kind: `detecting` is the job that asks it.
 
-    What stays unclear there is sent again with `kind`: `socks5`, `http` or `https`.
+    Proxies are read in the spelling of the seller, see `proxy_lines`, and a kind that is named there is not asked for.
+    What stays unclear is sent again with `kind`: `socks5`, `http` or `https`.
     """
-    from . import formats
+    from .proxy_lines import split_plain
     if kind not in (None, 'socks5', 'http', 'https'):
         raise UnblockError('invalid_request')
-    rows, refused, rest = formats.split_plain(text)
+    rows, refused, rest = split_plain(text)
     reply = dict(added=0, duplicates=0, subscriptions=[], detecting=None,
-                 skipped=[dict(line=row.line, code=row.code) for row in refused])
+                 skipped=[dict(line=item.line, code=item.code) for item in refused])
     if rest.strip() or not rows and not refused:
         try:
             found = service.store.add_text(rest)
         except UnblockError as exc:
-            if exc.code != 'nothing_recognized' or not rows:
+            if exc.code != 'nothing_recognized' or not rows and not refused:
                 raise
         else:
             repeated = [item for item in found.skipped if item.code == 'duplicate']
@@ -78,11 +80,28 @@ async def _refresh(service, only):
     return rows
 
 
+#: The address answers and will not become a subscription later. A new one is not kept as a dead row.
+_NO_SUBSCRIPTION = ('nothing_recognized', 'source_not_found', 'source_invalid', 'source_too_large')
+
+
 @job('subscribe', url=str)
 async def subscribe(service, job, url):
-    ident = await blocking(service.store.add_subscription, url)
+    """Save the address of a subscription and load it. A proxy in a link of Telegram looks like one and is no address."""
+    from .proxy_lines import telegram
+    if row := telegram(url):
+        known = len(service.entries())
+        await blocking(service.save_nodes, [service_proxies.plain_node(row, row.kind)])
+        service.connection.renew()
+        return dict(id=None, added=len(service.entries()) - known, total=1)
+    before = {item['id'] for item in service.store.subscriptions()}
+    address = re.sub(r'^\s*http://', 'https://', url, flags=re.I)   # Many sites answer both, and only one is private.
+    ident = await blocking(service.store.add_subscription, address)
     row, = await _refresh(service, [ident])
     if row.state == 'failed':
+        if ident not in before and (row.code in _NO_SUBSCRIPTION or address != url):
+            await blocking(service.store.remove, ident)
+        if address != url:
+            raise UnblockError('https_required')
         raise UnblockError(row.code)
     return dict(id=ident, added=row.added, total=row.total)
 
@@ -103,8 +122,9 @@ def remove(service, ids, subscription):
         raise UnblockError('invalid_request')
     count = service.store.remove(*([subscription] if ids is None else ids))
     kept = {public['id'] for _, public in service.entries()}
-    names = {ident: name for ident, name in service.private.get('names', {}).items() if ident in kept}
-    service.private.set(names=names)
+    for name in ('names', 'promised', 'seen'):
+        if values := service.private.get(name, {}):
+            service.private.set(**{name: {ident: value for ident, value in values.items() if ident in kept}})
     service.connection.renew()
     return dict(removed=count)
 
@@ -146,7 +166,7 @@ async def test(service, job, ids):
         service.remember(rows)
 
     options = {'url': service.extra['test_url']} if 'test_url' in service.extra else {}
-    task = asyncio.ensure_future(blocking(controller.check, service.data, nodes, on_result=found,
+    task = asyncio.ensure_future(blocking(controller.check, service.data, nodes, parallel=96, on_result=found,
                                           cancelled=job.stopped, **options))
     try:
         while not (await asyncio.wait({task}, timeout=1))[0]:
@@ -187,7 +207,7 @@ def start(service, remember, without_server, only, **changes):
     if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:
         changes['system_proxy'] = False
     service.loop.run(service.auto.leave())
-    asked = {**service.options(), **changes}
+    asked = {**service.options(), **changes, 'once': not remember}
     if asked['auto'] and not (without_server or only or asked['chain'] or service.usable(False)):
         if remember:
             service.save_options(changes)
@@ -197,9 +217,11 @@ def start(service, remember, without_server, only, **changes):
         without_server = not service.usable(True)       # The same wish in the words of the settings.
     if without_server:
         domains = changes.get('domains') or (service.private.get('without_server') or {}).get('domains', [])
-        service.connection.start({**service.options(), **changes, **WITHOUT_SERVER, 'domains': domains})
+        service.connection.start({**service.options(), **changes, **WITHOUT_SERVER, 'domains': domains,
+                                  'once': not remember})
         return service.private.set(without_server=dict(domains=domains))
-    service.connection.start({**service.options(), **changes, 'only': only}, changes if remember else None)
+    service.connection.start({**service.options(), **changes, 'only': only, 'once': not remember},
+                             changes if remember else None)
 
 
 @action('save_options', **_SETTINGS)
@@ -217,8 +239,10 @@ def stop(service):
 
 
 async def _stopped(service):
+    service.returning = None
     await service.auto.leave()
     await service.connection.stop()
+    service.private.set(resume=None)        # Also when the application is being closed at the same moment.
     return True
 
 
@@ -226,7 +250,9 @@ async def _stopped(service):
 def select(service, id):
     if id != 'auto':
         service.find(id)
-        if service.connection.health().get(id, {}).get('code') == 'invalid':
+        saved = next((entry.check for entry, public in service.entries() if public['id'] == id), None)
+        if service.connection.session is not None and 'invalid' in (
+                service.connection.health().get(id, {}).get('code'), saved and saved['code']):
             raise UnblockError('invalid_node')      # The core refused this key. The earlier choice stays.
     service.connection.select(None if id == 'auto' else id)
 
@@ -261,7 +287,8 @@ async def recover(service, job, keep):
 async def diagnose(service, job, host, country):
     """`country` is a two-letter code. Without it only the Russian list of approved sites is tried."""
     from . import diagnose as module
-    report = await module.diagnose(host, country=country)
+    from .service_sites import typed
+    report = await module.diagnose(typed(host), country=country)
     service.found(report)
     server = service.private.get('server')
     advice = module.advise(report, has_nodes=bool(service.usable(True)), has_own_server=bool(server),
@@ -311,6 +338,8 @@ def _strategy(value):
 @job('desync.find', host=str)
 async def desync_find(service, job, host):
     from . import desync
+    from .service_sites import typed
+    host = typed(host)
     result = await desync.find(host)
     if result.strategy is not None:
         service.private.set(desync=result.strategy.to_dict())

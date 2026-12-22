@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
-from contextlib import suppress
+from contextlib import contextmanager, suppress
 from functools import lru_cache
 import hashlib
 import os
@@ -58,6 +58,36 @@ def share_clients(service):
                               install_qr=_install_qr(row['install_url'])) for row in rows])
 
 
+def _chosen(service, ids, spare=()):
+    """What to hand over, `spare` servers included, and the keys left out as `share` names them.
+
+    A running Tor or tunnel answers only on this computer. Alone it is refused, unless something else goes along.
+    """
+    from .profile import is_local
+    nodes = [service.find(ident) for ident in dict.fromkeys(ids)]
+    local = [node for node in nodes if is_local(node.server)]
+    if local and len(local) == len(nodes) and not spare:
+        raise UnblockError('local_only', local[0].key[:16])
+    return ([node for node in nodes if not is_local(node.server)] + list(spare),
+            [dict(id=node.key[:16], code='local_only') for node in local])
+
+
+def _strangers(service):
+    """Whether the person agreed to servers of strangers: for everything, or with `share.agree` for a phone only."""
+    return service.options()['allow_public'] or service.private.get('phone_public') is True
+
+
+@action('share.agree', consent=(bool, False))
+def share_agree(service, consent):
+    """The yes to servers and proxies of strangers on a phone.
+
+    The option `allow_public` stays as it is: with it the computer itself, which may have a key of its own,
+    would begin to connect through strangers.
+    """
+    agreed(consent)
+    service.private.set(phone_public=True)
+
+
 def _reserved(service, wanted, limit=None):
     """Servers of the reserve for somebody else. They are strangers' servers there too, and are marked as such."""
     if not wanted:
@@ -71,10 +101,11 @@ def _reserved(service, wanted, limit=None):
 
 def _for_phone(service, ids, reserve):
     """Codes that our Android application joins. They are readable keys: only for a screen shown face to face."""
-    from . import handoff, share
-    allowed, nodes, skipped = service.options()['allow_public'], [], []
+    from . import handoff, profile, share
+    allowed, nodes, skipped = _strangers(service), [], []
     for node in (service.find(ident) for ident in dict.fromkeys(ids)):
         code = ('public_nodes_need_consent' if node.source == 'public' and not allowed else
+                'local_only' if profile.is_local(node.server) else
                 None if node.kind in _PHONE_KINDS else 'unsupported_node')
         if code:
             skipped.append(dict(id=node.key[:16], code=code))
@@ -86,35 +117,195 @@ def _for_phone(service, ids, reserve):
                 qr_svg=codes[0] if len(codes) == 1 else None, codes=codes if len(codes) > 1 else None)
 
 
-def _export(service, ids, client):
+# Whose servers a phone can get. `strangers` are the next three together, the best first.
+GROUPS = ('own', 'strangers', 'servers', 'proxies', 'reserve')
+_FIXED, _RENEWED = 15, 40                       # servers in one tap, and in a list that an application downloads
+_HOUR = 3600                                    # servers of strangers die fast: an older test says little
+
+
+def _title():
+    """Karing and Clash Mi refuse a second list with the name of the first."""
+    return time.strftime('Workbench %d.%m %H:%M')
+
+
+def _group(service, group):
+    """Nodes of one group, the best first. Strangers' servers only after the consent, and only those that answered."""
+    if group not in GROUPS:
+        raise UnblockError('invalid_request')
+    if group == 'own':
+        nodes = service.usable(False, ordered=False)
+        if not nodes:
+            raise UnblockError('no_nodes')
+        return nodes
+    agreed(_strangers(service), 'public_nodes_need_consent')
+    live, current, now = [], (service.connection.view()['current'] or {}).get('id'), time.time()
+    for row in service.rows() if group != 'reserve' else ():
+        if (row['source'] == 'public' and row['enabled'] and row['last'] and row['last']['ok']
+                and group in ('strangers', 'proxies' if row['group'] == 'found' else 'servers')):
+            live.append((row['id'] != current, now - row['last']['at'] > _HOUR, row['last']['latency_ms'] or 1e9,
+                         row['id']))
+    nodes = [service.find(ident) for *_, ident in sorted(live)]
+    if group in ('strangers', 'reserve'):
+        nodes += service.reserve.nodes()
+    if not nodes:
+        raise UnblockError({'proxies': 'no_free_proxies', 'reserve': 'reserve_empty'}.get(group, 'no_working_node'))
+    return nodes
+
+
+def _advice(nodes, system='ios', country=None):
+    """Applications for these nodes, the best first. For several nodes that is one that takes them with one tap."""
+    from . import ios_profile, share
+    nodes = nodes[:_FIXED]
+
+    def slow(row):
+        item = share.client(row['id'])
+        return not (item.many and sum(share.tappable(item, node) if item.taps else True for node in nodes) > 1)
+    rows = ios_profile.recommend(nodes, system, country=country)
+    return sorted(rows, key=slow) if len(nodes) > 1 else rows
+
+
+def _best(nodes, country=None, takes=lambda item: True):
+    """The application to begin with on an iPhone."""
     from . import share
-    nodes, client = [service.find(ident) for ident in dict.fromkeys(ids)], client.partition('@')[0]
+    for row in _advice(nodes, country=country):
+        if takes(share.client(row['id'])):
+            return row['id']
+    raise UnblockError('nothing_supported')
+
+
+def _taken(item, nodes, limit):
+    """The first servers that the application can use, or the first ones when it can use none, for the reason."""
+    from . import share
+    found = [node for node in nodes if share.refusal(item, node) is None][:limit] or nodes[:limit]
+    if item.taps and limit == _FIXED:       # Fewer servers with one tap are worth more than a file with all of them.
+        links = [node for node in nodes if share.tappable(item, node)]
+        for size in range(min(limit, len(links)), max(0, min(2, len(links) - 1)), -1):
+            if share.export(links[:size], item.id, allow_public=True).deeplink:
+                return links[:size]
+    return found
+
+
+def _export(service, ids, client, *, group=None, subscription=None, country=None, limit=_FIXED):
+    """The chosen nodes and what one application needs: keys by id, a group, or the address of a subscription."""
+    from . import share
+    if bool(ids) + (group is not None) + (subscription is not None) > 1:
+        raise UnblockError('invalid_request')
+    if subscription is not None:
+        address = service.store.secret_url(subscription)
+        nodes = service.store.nodes(subscription=subscription)
+        name = client.partition('@')[0] if client else _best(nodes, country, share.reads_any_list)
+        return nodes, share.export_address(address, name, title=_title(), count=len(nodes))
+    nodes = _group(service, group) if group else [service.find(ident) for ident in dict.fromkeys(ids)]
     if not nodes:
         raise UnblockError('no_nodes')
-    return nodes, share.export(nodes, client, allow_public=service.options()['allow_public'])
+    name = client.partition('@')[0] if client else _best(nodes, country)
+    if group and name in share.CLIENTS:
+        nodes = _taken(share.client(name), nodes, limit) if group != 'own' else nodes
+    return nodes, share.export(nodes, name, allow_public=_strangers(service), title=_title())
 
 
-@action('share', ids=(list, []), client=str, reserve=(bool, False))
-def share_nodes(service, ids, client, reserve):
-    """Keys for one application on a phone. The reply holds them, because the person asked for exactly that."""
+@job('share.find', key='proxies', consent=(bool, False), want=(int, _FIXED))
+async def share_find(service, job, consent, want):
+    """Working servers of strangers for a phone, when the person has no key. What was tested lately is enough."""
+    from .service_actions import public_collect
+    agreed(consent)
+    if not 1 <= want <= 100:
+        raise UnblockError('invalid_limit')
+    share_agree(service, consent)
+    if (fresh := _fresh(service, _HOUR // 2)) >= want:
+        return dict(count=fresh)
+    if service.limits():                    # Nothing new can be downloaded here. The reserve is for this network.
+        if not service.reserve.nodes():
+            raise UnblockError('whitelist_only')
+        return dict(count=len(service.reserve.nodes()))
+    if not service.core()['installed']:
+        await blocking(install_core, service, job)
+    await public_collect(service, job, True, False)
+    if not (count := await _tested(service, job, want)):
+        raise UnblockError('no_working_node')
+    return dict(count=count)
+
+
+def _fresh(service, seconds):
+    """How many servers of strangers have answered lately."""
+    return sum(entry.node.source == 'public' and entry.enabled and bool(entry.check) and entry.check['ok']
+               and time.time() - entry.check['at'] < seconds for entry, _ in service.entries())
+
+
+async def _tested(service, job, want, only='public'):
+    """Test the saved servers of strangers, those that worked before first, until `want` of them work."""
+    from . import controller
+    nodes = await blocking(service.usable, True, ordered=False, only=only)
+    job.progress(0, len(nodes))
+    url = {'url': service.extra['test_url']} if 'test_url' in service.extra else {}
+    rows = await blocking(controller.check, service.data, nodes, want=want, cancelled=job.stopped,
+                          on_result=lambda row: job.progress(job.done + 1), **url)
+    await blocking(service.remember, [row for row in rows if row.ok or row.code != 'not_checked'])
+    return sum(row.ok for row in rows)
+
+
+def _keep_fresh(service, tool):
+    """An address alone renews nothing, so the servers behind it are tested every hour while the list is on."""
+    from .service_actions import public_collect
+    if time.monotonic() < tool.due or service.connection.captured() or service.limits():
+        return
+
+    async def again(job):
+        count = await _tested(service, job, _RENEWED, 'found')      # Free proxies are found by another search.
+        if service.usable(True, only='public'):
+            servers = await _tested(service, job, _RENEWED)
+            if servers < _FIXED:                # The saved ones have died out.
+                await public_collect(service, job, True, False)
+                servers = await _tested(service, job, _RENEWED)
+            count += servers
+        tool.due = time.monotonic() + _HOUR
+        return dict(count=count)
+    tool.due = time.monotonic() + _HOUR // 6    # for a failure and for another search that runs now
+    with suppress(UnblockError):
+        service.jobs.start('share.find', again, key='proxies')
+
+
+@action('share.advise', ids=(list, []), group=(str, None), system=(str, 'ios'), country=(str, None))
+def share_advise(service, ids, group, system, country):
+    """Applications for these keys, the best first. `country` is the store of the phone, two letters."""
+    from . import ios_profile
+    if system not in ('ios', 'android', 'desktop') or country is not None and not (len(country) == 2 and country.isalpha()):
+        raise UnblockError('invalid_request')
+    nodes = _group(service, group) if group else [service.find(ident) for ident in dict.fromkeys(ids)]
+    if not nodes:
+        raise UnblockError('no_nodes')
+    return dict(clients=[dict(row, install_qr=_install_qr(row['url']), updates=ios_profile.renews(row['id']))
+                         for row in _advice(nodes, system, country)])
+
+
+@action('share', ids=(list, []), client=(str, None), reserve=(bool, False), group=(str, None), subscription=(str, None),
+        country=(str, None))
+def share_nodes(service, ids, client, reserve, group, subscription, country):
+    """Keys for one application on a phone. The reply holds them, because the person asked for exactly that.
+
+    `subscription` gives the address itself: the phone then renews the keys without this computer.
+    """
     from . import share
-    if client.partition('@')[0] == PHONE:
+    if client and client.partition('@')[0] == PHONE:
+        if group is not None or subscription is not None:
+            raise UnblockError('invalid_request')
         return _for_phone(service, ids, reserve)
     if reserve:
-        raise UnblockError('invalid_request')   # Other applications could not say whose servers these are.
+        raise UnblockError('invalid_request')   # Use `group`, which says whose servers these are.
     try:
-        return _export(service, ids, client)[1].as_dict()
+        nodes, export = _export(service, ids, client, group=group, subscription=subscription, country=country)
+        return dict(export.as_dict(), strangers=any(node.source == 'public' for node in nodes))
     except UnblockError as exc:
-        if exc.code != 'nothing_supported':
+        if exc.code != 'nothing_supported' or not ids or not client:
             raise
-        item, allowed = share.client(client.partition('@')[0]), service.options()['allow_public']
+        item, allowed = share.client(client.partition('@')[0]), _strangers(service)
         skipped = []
         for node in (service.find(ident) for ident in dict.fromkeys(ids)):
             hidden = node.source == 'public' and not allowed
             code = 'public_nodes_need_consent' if hidden else share.refusal(item, node) or exc.detail
             skipped.append(dict(id=node.key[:16], code=code or 'unsupported_node'))
         return dict(client=item.id, format=item.format, count=0, links=None, deeplink=None, qr_svg=None, file=None,
-                    skipped=skipped)
+                    skipped=skipped, strangers=False)
 
 
 async def _show(service, page):
@@ -132,15 +323,70 @@ async def _show(service, page):
                 fingerprint=page.fingerprint)
 
 
-@action('share.page', ids=list, client=str, minutes=(int, 10))
-def share_page(service, ids, client, minutes):
-    """Hand the keys to one phone over a short-lived page with a code."""
+def _place(accept_public):
+    """The home network to listen in. A network that strangers share needs a decision first."""
+    from . import share_page
+    from .handoff_page import network_state
+    found = share_page.addresses()
+    if not found:
+        raise UnblockError('no_home_network')
+    state = network_state(found[0]['host'], found[0]['network'], found[0]['name'])
+    if state['kind'] == 'public' and not accept_public:
+        raise UnblockError('public_network', ', '.join(state['reasons']))
+    return dict(host=found[0]['host'], network=found[0]['network'])
+
+
+async def _renewing(service, place):
+    """The address of the list that renews itself. It stays the same for the next time."""
+    from .share_home import Feed
+    tool = service.tools.get('feed')
+    if tool is not None and tool.feed.open and tool.feed.host == place['host']:
+        return tool.feed
+
+    def make(client, group):
+        if group not in GROUPS[1:]:
+            raise UnblockError('invalid_request')       # The person's own keys never travel without TLS.
+        return _export(service, [], client, group=group, limit=_RENEWED)[1]
+    saved = service.private.get('feed', {})
+    port = saved.get('port') if type(saved.get('port')) is int and 1024 <= saved['port'] <= 65535 else 0
+    feed = Feed(make, token=saved.get('token'), port=port, **place)
+    await service.drop('feed')
+    await feed.start()
+    service.private.set(feed=dict(token=feed.token, port=feed.port))
+    tool = Tool(feed.view, feed.close, refresh=lambda: _keep_fresh(service, tool))
+    tool.feed, tool.due = feed, time.monotonic() + (_HOUR if _fresh(service, _HOUR) else 0)
+    await service.hold('feed', tool)
+    return feed
+
+
+@action('share.page', ids=(list, []), client=(str, None), minutes=(int, 10), group=(str, None), subscription=(str, None),
+        country=(str, None), updates=(bool, False), accept_public=(bool, False))
+def share_page(service, ids, client, minutes, group, subscription, country, updates, accept_public):
+    """Hand the keys to one phone over a short-lived page with a code.
+
+    With `updates` the application takes an address instead of the servers, and renews them while this
+    computer is on. Only strangers' servers may travel that way: the address has no TLS.
+    """
+    from . import ios_profile
     from .share_page import SharePage
-    page = SharePage(_export(service, ids, client)[1], minutes=minutes)
-    return service.loop.run(_show(service, page), 20)
+    place = _place(accept_public) if updates or accept_public or group else {}
+    if updates and group not in GROUPS[1:]:
+        raise UnblockError('invalid_request')
+    if updates and not client:
+        client = _best(_group(service, group), country, lambda item: ios_profile.renews(item.id))
+    nodes, export = _export(service, ids, client, group=group, subscription=subscription, country=country)
+    if updates and not ios_profile.renews(export.client.id):
+        raise UnblockError('no_subscription')
+    feed = service.loop.run(_renewing(service, place), 20).url(export.client.id, group) if updates else None
+    page = SharePage(export, minutes=minutes, title=_title(), feed=feed,
+                     strangers=any(node.source == 'public' for node in nodes), **place)
+    return dict(service.loop.run(_show(service, page), 20), client=export.client.id, name=export.client.name,
+                count=export.count, updates=updates, skipped=[dict(id=item.id, code=item.code) for item in export.skipped],
+                strangers=any(node.source == 'public' for node in nodes))
 
 
 stopper('page', 'share.page_stop')
+stopper('feed', 'share.updates_stop')
 
 
 @action('share.dns_profile', resolver=(str, 'cloudflare'))
@@ -150,6 +396,40 @@ def share_dns_profile(service, resolver):
     body = ios_profile.dns_profile(resolver)
     return dict(file=dict(name='encrypted-dns.mobileconfig', content=body.decode('utf-8')),
                 steps=ios_profile.profile_steps())
+
+
+@action('share.dns_page', resolver=(str, 'cloudflare'), minutes=(int, 10))
+def share_dns_page(service, resolver, minutes):
+    """The same profile on a page that the iPhone opens with its camera, because only Safari installs it."""
+    from . import ios_profile
+    from .share_page import SharePage
+    file = ios_profile.as_file(ios_profile.dns_profile(resolver), 'encrypted dns')
+    page = SharePage(files=[file], minutes=minutes, title=f'{ios_profile.RESOLVERS[resolver]["name"]} DNS')
+    return dict(service.loop.run(_show(service, page), 20), steps=ios_profile.profile_steps())
+
+
+@action('share.wifi', minutes=(int, 120), accept_public=(bool, False))
+def share_wifi(service, minutes, accept_public):
+    """Lend the connection of this computer to one iPhone in the same Wi-Fi, without an application on it."""
+    from . import share
+    from .share_home import WifiProxy
+
+    def upstream():
+        view = service.connection.view()
+        return (view['port'], view['mode'] == 'all' and view['way'] != 'without_server') if (
+            view['phase'] == 'connected' and view['port']) else None
+    if upstream() is None:
+        raise UnblockError('not_running')
+    proxy = WifiProxy(upstream, minutes=minutes, **_place(accept_public))
+
+    async def begin():
+        await proxy.start()
+        await service.hold('wifi', Tool(proxy.view, proxy.close))
+    service.loop.run(begin(), 20)
+    return dict(url=proxy.url, qr_svg=share.qr_svg(proxy.url), minutes=minutes, address=f'{proxy.host}:{proxy.port}')
+
+
+stopper('wifi', 'share.wifi_stop')
 
 
 # Files from the page ----------------------------------------------------------
@@ -329,6 +609,29 @@ async def core_install(service, job, confirm, archive, upload, password):
     return dict(version=version)
 
 
+@contextmanager
+def _detours(service):
+    """Ways to a download where the network blocks its host by name: the bypass that opens sites without a server."""
+    from . import desync
+    started = []
+
+    def way(strategy):
+        def port():
+            if not started:
+                proxy = desync.Proxy(strategy)
+                service.loop.run(proxy.start())
+                started.append(proxy)
+            started[0].use(strategy)
+            return started[0].port
+        return port
+    try:
+        yield [way(item) for item in dict.fromkeys((service.strategy(), *desync.DEFAULTS[::2]))][:4]
+    finally:
+        for proxy in started:
+            with suppress(UnblockError):
+                service.loop.run(proxy.close())
+
+
 def install_core(service, job, path=None):
     """Install the pinned core from GitHub or from a file, and return its version. Blocks."""
     from .. import vpn_distribution
@@ -336,9 +639,15 @@ def install_core(service, job, path=None):
     def guard(pin):
         if job.stopped():
             raise UnblockError('cancelled')
+
+    def progress(done, total):
+        guard(None)             # A cancelled download ends at the next piece of it.
+        job.progress(done, total)
     guard(None)                 # A job that was cancelled before it began contacts nobody.
     if path is None:
-        result = vpn_distribution.install(service.data, guard=guard, download=True)
+        with _detours(service) as detours:
+            result = vpn_distribution.install(service.data, guard=guard, download=True, progress=progress,
+                                              detours=detours)
     else:
         service.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix='core-', dir=service.folder) as folder:
@@ -346,6 +655,8 @@ def install_core(service, job, path=None):
             result = vpn_distribution.install(service.data, guard=guard, archive=source.resolve(), cpu=cpu)
     if not result['ok']:
         raise UnblockError(result['code'])
+    if job.action != 'core.install':
+        job.done, job.total = 0, None       # The bytes are not the progress of what comes after them.
     return result['version']
 
 
@@ -405,7 +716,7 @@ async def handoff_create(service, job, ids, files, components, days, reserve):
     servers for a network that lets only approved sites through. The password is only in this reply.
     """
     from . import handoff
-    nodes = [service.find(ident) for ident in dict.fromkeys(ids)] + _reserved(service, reserve)
+    nodes, skipped = _chosen(service, ids, _reserved(service, reserve))
     password = handoff.new_password() if nodes else None
 
     def make():
@@ -416,7 +727,7 @@ async def handoff_create(service, job, ids, files, components, days, reserve):
         return handoff.save_bundle(data, path), len(data)
     path, size = await blocking(make)
     job.answer = dict(password=password)
-    return dict(path=str(path), size=size, nodes=len(nodes))
+    return dict(path=str(path), size=size, nodes=len(nodes), skipped=skipped)
 
 
 async def _receive(service, nodes):
@@ -463,10 +774,11 @@ async def handoff_open(service, job, path, upload, password, keep, allow_unverif
 async def handoff_codes(service, job, ids, password):
     """Keys as a series of QR codes. With `password` other people may see the screen."""
     from . import handoff, share
-    nodes, secret = [service.find(ident) for ident in dict.fromkeys(ids)], handoff.new_password() if password else None
+    (nodes, skipped), secret = _chosen(service, ids), handoff.new_password() if password else None
     texts = await blocking(lambda: handoff.qr_chunks(handoff.pack_nodes(nodes, secret)))
     job.answer = dict(codes=await blocking(lambda: [share.qr_svg(text) for text in texts]), texts=texts,
                       password=secret)
+    return dict(skipped=skipped)
 
 
 @job('handoff.join', wait=True, key='handoff', texts=list, password=(str, None))
@@ -482,25 +794,30 @@ async def handoff_page(service, job, ids, client, files, minutes, people, accept
     """Give installers and keys to devices in the same Wi-Fi or behind a phone's hotspot.
 
     With keys the page also has `pool.pwb`, which the Android application of this project opens
-    with the password of the reply.
+    with the password of the reply. `skipped` are the keys that `client` will not get.
     """
     from . import handoff, share
     from .handoff_page import HandoffPage
-    export, password = _export(service, ids, client or 'hiddify')[1] if ids else None, None
+    spare = _reserved(service, reserve)
+    nodes, skipped = _chosen(service, ids, spare)
+    export = password = None
+    if len(nodes) > len(spare):
+        export = _export(service, ids, client or 'hiddify')[1]
+        skipped = export.as_dict()['skipped']
 
     def make():
         nonlocal password
         sources = [local_path(item) for item in files]
-        if ids or reserve:
+        if nodes:
             password = handoff.new_password()
-            packed = handoff.pack_nodes([*map(service.find, dict.fromkeys(ids)), *_reserved(service, reserve)], password)
+            packed = handoff.pack_nodes(nodes, password)
             sources.append(share.File(handoff.KEYS, handoff.MIME, packed))
         return HandoffPage(sources, export=export, minutes=minutes, people=people, accept_public=accept_public)
     page = await blocking(make)             # It reads every installer to the end.
     if 'public_network' in page.warnings and not accept_public:
         raise UnblockError('public_network', ', '.join(page.network['reasons']))
     job.answer = dict(await _show(service, page), password=password)
-    return dict(warnings=list(page.warnings))
+    return dict(warnings=list(page.warnings), skipped=skipped)
 
 
 @job('handoff.download', key='handoff', name=str, version=(str, None), gitlab=(str, None), archive=(str, None),

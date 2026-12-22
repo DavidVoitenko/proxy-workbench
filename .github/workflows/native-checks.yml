@@ -237,10 +237,13 @@ jobs:
       - name: Install pinned dependencies
         run: python -m pip install --requirement requirements.txt
 
+      # The names of the tests and the time limits show what hangs.
       - name: Test the administrator's process without rights
-        run: python -B -m unittest tests.test_unblock_elevated
+        timeout-minutes: 5
+        run: python -B -m unittest -v tests.test_unblock_elevated
 
       - name: Connect, look for leaks, kill both sides and restore the machine
+        timeout-minutes: 13
         run: ${{ matrix.root && 'sudo -E "$(command -v python)"' || 'python' }} -B packaging/native_checks/${{ matrix.script }}
 
   # The ordinary suite has no core and skips every test that starts one. They stay on loopback.

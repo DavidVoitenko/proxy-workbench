@@ -1,6 +1,6 @@
 # Внесок у Proxy Workbench
 
-[English](CONTRIBUTING.md) · [Русский](CONTRIBUTING.ru.md) · **Українська**
+[English](CONTRIBUTING.md) · [Русский](CONTRIBUTING.ru.md) · **Українська** · [Deutsch](CONTRIBUTING.de.md) · [Español](CONTRIBUTING.es.md) · [Français](CONTRIBUTING.fr.md) · [Italiano](CONTRIBUTING.it.md) · [Polski](CONTRIBUTING.pl.md) · [Português](CONTRIBUTING.pt.md) · [Türkçe](CONTRIBUTING.tr.md) · [日本語](CONTRIBUTING.ja.md) · [简体中文](CONTRIBUTING.zh-CN.md)
 
 Дякуємо за вашу допомогу! Ми вітаємо повідомлення про помилки, нові публічні джерела проксі, переклади, документацію та код.
 

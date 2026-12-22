@@ -148,10 +148,13 @@ final class Ui {
         return view;
     }
 
+    /** Changes a text that is read aloud, once for every new wording. */
+    static void put(TextView view, String text) { if (!text.contentEquals(view.getText())) view.setText(text); }
+
     /** Changes a message. An empty one takes no place. */
     void tell(TextView view, String text, int tone) {
         view.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
-        if (!text.contentEquals(view.getText())) view.setText(text);
+        put(view, text);
         view.setTextColor(tone(tone));
         paint(view, tone);
     }
@@ -323,6 +326,12 @@ final class Ui {
         return field;
     }
 
+    /** A button that needs this field says so, instead of doing nothing. */
+    static void missing(EditText field) {
+        field.setError(Lang.t("field_empty"));
+        field.requestFocus();
+    }
+
     static void guard(EditText field) {
         field.setImeOptions(EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         field.setSaveEnabled(false);
@@ -353,7 +362,10 @@ final class Ui {
         words.setGravity(Gravity.CENTER_HORIZONTAL);
         words.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         box.setTag(words);
-        if (cancel != null) button(box, Lang.t("cancel"), SECONDARY, cancel);
+        if (cancel != null) {
+            note(box, Lang.t("stay")).setGravity(Gravity.CENTER_HORIZONTAL); // Screen.leave() ends the work
+            button(box, Lang.t("cancel"), SECONDARY, cancel);
+        }
         return box;
     }
 

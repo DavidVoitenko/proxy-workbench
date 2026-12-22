@@ -19,6 +19,7 @@ import argparse
 import asyncio
 import base64
 from contextlib import ExitStack, contextmanager, nullcontext, suppress
+import faulthandler
 import ipaddress
 import json
 import os
@@ -101,8 +102,8 @@ def free_port():
 class Server:
     """The pinned core as a VPN server on 127.0.0.1."""
 
-    def __init__(self, binary, exit_, work):
-        self._binary, self._home, self._child = str(binary), Path(work) / 'server', None
+    def __init__(self, binary, exit_, work, name='server'):
+        self._binary, self._home, self._child = str(binary), Path(work) / name, None
         self._home.mkdir()
         self.ports, self.password = {kind: free_port() for kind in ('ss', 'socks5')}, secrets.token_hex(16)
         listeners = [
@@ -143,6 +144,15 @@ class Server:
         return (self._home / 'core.log').read_text(encoding='utf-8', errors='replace')[-2000:]
 
 
+class Helper(Server):
+    """A program like Tor: a local port, and its own connections go to the internet as those of any program."""
+
+    def __init__(self, binary, exit_, work):
+        super().__init__(binary, exit_, work, 'helper')
+        rules = [f'DOMAIN,{PROBE},via-ss', 'MATCH,DIRECT']      # The address of the test exists only at the exit.
+        self._config = json.dumps(dict(json.loads(self._config), rules=rules)).encode()
+
+
 # ---------------------------------------------------------------- what the machine looks like
 
 def powershell(script):
@@ -169,7 +179,8 @@ def observe():
     elif sys.platform == 'linux':
         seen.update(links=sorted(os.listdir('/sys/class/net')), rules4=output('ip', '-4', 'rule'),
                     rules6=output('ip', '-6', 'rule'), routes4=output('ip', '-4', 'route'),
-                    resolvers=output('resolvectl', 'dns'), domains=output('resolvectl', 'domain'))
+                    resolvers=output('resolvectl', 'dns'), domains=output('resolvectl', 'domain'),
+                    filters='proxy-workbench' in output('nft', 'list', 'tables'))
     else:
         seen.update(
             links=powershell('(Get-NetAdapter -IncludeHidden | Sort-Object Name).Name -join ","'),
@@ -261,9 +272,12 @@ class Sniffer:
         wanted = [LABEL.encode(), ipaddress.ip_address(TARGET).packed, ipaddress.ip_address(TARGET6).packed]
         while not self._stop.is_set():
             with suppress(TimeoutError):
-                data, (link, _, kind, *_) = self._sock.recvfrom(65535)
-                if kind == 4 and link not in ('lo', 'pwbopen0') and any(item in data for item in wanted):   # Outgoing.
-                    self.leaks.append(f'{link} {data[:60].hex()}')
+                data, (link, _, kind, hardware, *_) = self._sock.recvfrom(65535)
+                # A packet that went into the adapter just before its end: the card has no name any more, but its type
+                # came with the packet, and no real card is of this one (ARPHRD_NONE).
+                gone = not link and hardware == 65534
+                if kind == 4 and link not in ('lo', 'pwbopen0') and not gone and any(item in data for item in wanted):
+                    self.leaks.append(f'{link or hardware} {data[:60].hex()}')      # 4 is outgoing.
 
     def _mac(self):
         for row in self._tool.stdout:
@@ -304,12 +318,17 @@ def reply(host, exit_, root, label):
     raise CheckFailed('no_answer', f'{host}: {problem}')
 
 
-def lookup(server, name):
+def ask_the_system(name):
+    with suppress(OSError):
+        socket.gethostbyname(name)
+
+
+def lookup(server, name, seconds=5):
     """One DNS question to a chosen server, as a program with a resolver of its own asks. Returns an address."""
     body = struct.pack('!6H', 7, 0x0100, 1, 0, 0, 0) + b''.join(
         bytes([len(part)]) + part.encode() for part in name.split('.')) + b'\0' + struct.pack('!2H', 1, 1)
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
-        sock.settimeout(5)
+        sock.settimeout(seconds)
         sock.sendto(body, (server, 53))
         answer = sock.recv(2048)
     require(answer[:2] == body[:2] and struct.unpack('!H', answer[6:8])[0], 'dns_without_answer')
@@ -344,7 +363,12 @@ def nodes(server, exit_):
 def session(data, **more):
     from proxy_workbench.unblock import runtime
     events = []
-    found = runtime.Session(data, on_event=lambda row: events.append((row['event'], row.get('code'))), **more)
+
+    def happened(row):
+        events.append((row['event'], row.get('code')))
+        say(' '.join(('  ', row['event'], row.get('name') or '', row.get('code') or '')).rstrip())
+
+    found = runtime.Session(data, on_event=happened, **more)
     try:
         yield found
     except CheckFailed as exc:
@@ -379,6 +403,7 @@ def diagnose(data, rows, **more):
 
 def begin(found, rows, **more):
     from proxy_workbench.unblock.model import UnblockError
+    say('starting')
     try:
         state = found.start(rows, options(**more))
     except UnblockError as exc:
@@ -439,6 +464,11 @@ def check_connection(data, rows, exit_, root, before, sniffer):
                 for address in filter(None, (first, TARGET, TARGET, TARGET)):
                     sock.sendto(b'near' if address == first else LABEL.encode(), (address, 4433))
                     time.sleep(.2)
+        if sys.platform == 'linux':     # A program that asks the router over the card itself, as systemd-resolved does.
+            for past in (elevated.outside, bound_to_the_card):
+                with suppress(OSError), socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+                    past(sock)
+                    sock.sendto(LABEL.encode(), (near, 53))
         require(not reaches_outside(), 'traffic_past_the_exit')
         sniffer.check('packets_past_the_vpn')
         say('no leaks')
@@ -488,6 +518,89 @@ def check_lists(data, rows, exit_, root, before):
         say(f'one site through the server, the others past it through the {name}')
 
 
+def bound_to_the_card(sock):
+    """Every program may do that on Linux."""
+    from proxy_workbench.unblock import elevated
+    card = elevated._linux_link(socket.AF_INET, elevated._source(socket.AF_INET, ('192.0.2.1', 9)))
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_BINDTODEVICE, card.encode() + b'\0')
+
+
+def check_insistent_programs(sniffer, seconds):
+    """A program that chooses the real card itself gets nothing either."""
+    from proxy_workbench.unblock import elevated
+    for past in (elevated.outside, *([bound_to_the_card] if sys.platform == 'linux' else ())):
+        require(not reaches_outside(seconds=seconds, past=past), 'leak_of_an_insistent_program')
+        with suppress(OSError), socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            past(sock)
+            sock.sendto(LABEL.encode(), (TARGET, 4433))
+    sniffer.check('packets_of_an_insistent_program')
+
+
+@contextmanager
+def names_like_networkmanager():
+    """On a desktop NetworkManager lets systemd-resolved ask the servers of the real card about every name."""
+    card = re.search(r'^default via \S+ dev (\S+)', output('ip', 'route'), re.M) if sys.platform == 'linux' else None
+    before = output('resolvectl', 'domain', card[1]) if card else ''
+    if before:
+        output('resolvectl', 'domain', card[1], '~.')
+    try:
+        yield
+    finally:
+        if before:
+            output('resolvectl', 'domain', card[1], *(before.partition(': ')[2].split() or ['']))
+
+
+@contextmanager
+def pushed_routes():
+    """Routes that a router hands out (DHCP option 121) to see the traffic of somebody with a VPN: TunnelVision.
+
+    They are narrower than those of any adapter. Here they lead where the default route leads too, so the machine
+    notices nothing. macOS and Windows close the way by a filter that does not look at routes.
+    """
+    if sys.platform != 'linux':
+        yield False
+        return
+    added = []
+    try:
+        for family, networks in (('-4', ('0.0.0.0/1', '128.0.0.0/1', '1.1.1.0/24', TARGET + '/32')),
+                                 ('-6', ('2000::/3', TARGET6 + '/128'))):
+            way = re.search(r'^default (via \S+ dev \S+)', output('ip', family, 'route'), re.M)
+            for network in networks if way else ():
+                added.append((family, network))
+                done = output('ip', family, 'route', 'add', network, *way[1].split())
+                require(not done, 'route_not_added', done)
+        require(added, 'machine_without_a_router')
+        yield True
+    finally:
+        for family, network in added:
+            output('ip', family, 'route', 'del', network)
+
+
+def check_pushed_routes(data, rows, exit_, root, sniffer):
+    """The kill switch keeps the traffic in the adapter whatever routes the network hands out."""
+    before = observe()
+    with session(data, kill_switch=True) as found:
+        begin(found, rows[:1])
+        for address in (TARGET, PUBLIC[0], *([TARGET6] if before['source6'] else ())):
+            seen = source(address)
+            require(inside(seen) or str(seen).startswith('fdfe:'), 'pushed_route_leads_past_the_vpn',
+                    f'{address} {seen}')
+        reply(TARGET, exit_, root, rows[0].name)
+        reply(SERVICE, exit_, root, rows[0].name)
+        for address in (TARGET, TARGET6):
+            with suppress(OSError), socket.socket(socket.AF_INET6 if ':' in address else socket.AF_INET,
+                                                  socket.SOCK_DGRAM) as sock:
+                sock.sendto(LABEL.encode(), (address, 4433))
+        require(not reaches_outside(), 'leak_over_a_pushed_route')
+        sniffer.check('packets_over_a_pushed_route')
+        # Without the kill switch these routes win. That shows that the check above has checked something.
+        found.kill_switch = False
+        require(found.reload(rows[:1], options())['state'] == 'on', 'reload_failed')
+        require(source(PUBLIC[0]) == before['source4'], 'pushed_route_without_effect', str(source(PUBLIC[0])))
+    restored(before, 'not_restored_after_pushed_routes')
+    say('routes of the router lead nowhere')
+
+
 def check_kill_switch(data, rows, server, exit_, root, before, sniffer):
     """Nothing leaves without a core and without a working server. A normal end opens the network."""
     from proxy_workbench.unblock import runtime
@@ -496,15 +609,21 @@ def check_kill_switch(data, rows, server, exit_, root, before, sniffer):
         begin(found, rows[:2])
         reply(TARGET, exit_, root, found.state()['current']['name'])
         require(not reaches_outside(), 'traffic_past_the_exit')
+        check_insistent_programs(sniffer, 2)
         kill(core_pid())
         end, tries = time.monotonic() + 5, 0
+        # The resolver of the system tries again and again, longer than this loop lasts.
+        for number in range(4):
+            threading.Thread(target=ask_the_system, args=(f'{number}.{SERVICE}',), daemon=True).start()
+        check_insistent_programs(sniffer, .5)
         while time.monotonic() < end:
             require(not reaches_outside(seconds=1), 'leak_without_a_core')
             with suppress(OSError):
                 socket.create_connection((TARGET, 443), timeout=.5).close()
-            with suppress(OSError):
-                socket.gethostbyname(f'{tries}.{SERVICE}')
+            with suppress(OSError, CheckFailed):
+                lookup('8.8.8.8', f'{tries}.{SERVICE}', .2)
             tries += 1
+            time.sleep(.01)
         sniffer.check('packets_without_a_core')
         say(f'no core for a moment, {tries} attempts, nothing left')
         wait(lambda: found.state()['restarts'] == 1 and found.state()['state'] == 'on', 'core_did_not_return', 40)
@@ -518,6 +637,30 @@ def check_kill_switch(data, rows, server, exit_, root, before, sniffer):
         wait(lambda: found.state()['state'] == 'on', 'server_not_found_again', 40)
     restored(before, 'not_restored_after_kill_switch')
     require(reaches_outside(), 'network_lost_after_kill_switch')
+
+
+def check_local_helper(data, binary, exit_, before, work):
+    """The only server is a program of this computer. Its own connections must not come back to it for ever."""
+    from proxy_workbench.unblock import elevated
+    from proxy_workbench.unblock.model import Node
+    if not elevated.sees_programs():
+        return say('this system does not tell programs apart, so helpers stay out')
+    helper = Helper(binary, exit_, work)
+    helper.start()
+    try:
+        node = Node.build(dict(type='socks5', server=LOCAL, port=helper.ports['socks5'], username='tester',
+                               password=helper.password, udp=False), 'helper')
+        with session(data, kill_switch=True) as found:
+            begin(found, [node], local_apps=(os.path.realpath(binary),))
+            require(inside(source(PUBLIC[0])), 'traffic_not_captured')
+            wait(reaches_outside, 'helper_without_a_way_out', 20)
+        restored(before, 'not_restored_after_helper')
+    except CheckFailed as exc:
+        exc.detail += '\nhelper: ' + helper.log()
+        raise
+    finally:
+        helper.stop()
+    say('a local helper carries the traffic of the computer')
 
 
 def check_killed_application(data, rows, before):
@@ -589,7 +732,7 @@ def rescue(pid, seconds):
         for family in ('-4', '-6'):
             for row in output('ip', family, 'rule').splitlines():
                 number = row.partition(':')[0]
-                if number.isdigit() and 9000 <= int(number) < 9400:
+                if number.isdigit() and 8700 <= int(number) <= 9010:
                     output('ip', family, 'rule', 'del', 'pref', number)
     return 0
 
@@ -610,11 +753,13 @@ def limited(seconds):
 
 def run(archive=None):
     from proxy_workbench.unblock import elevated
+    faulthandler.dump_traceback_later(150, repeat=True)     # Where it hangs, if it does.
     require(elevated.administrator(), 'administrator_required')
     require(elevated.available() == dict(platform=elevated.PLATFORM, how='direct'), 'wrong_way')
     with tempfile.TemporaryDirectory(prefix='pwb-device-check-') as work, ExitStack() as stack:
         data, (binary, _, version) = split_tun.prepare_core(work, archive)
         authority = split_tun.Authority(work, (SERVICE,))
+        stack.enter_context(names_like_networkmanager())
         before = observe()
         require(reaches_outside(), 'machine_without_network')
         exit_ = stack.enter_context(Exit(authority.server, ('ss', 'socks5', 'http')))
@@ -627,9 +772,14 @@ def run(archive=None):
         try:
             check_connection(data, rows, exit_, authority.root, before, sniffer)
             check_lists(data, rows, exit_, authority.root, before)
+            check_local_helper(data, binary, exit_, before, work)
             check_killed_application(data, rows, before)
             check_killed_administrator(data, rows, before)
-            check_kill_switch(data, rows, server, exit_, authority.root, before, sniffer)
+            with pushed_routes() as pushed:
+                if pushed:
+                    check_pushed_routes(data, rows, exit_, authority.root, sniffer)
+                check_kill_switch(data, rows, server, exit_, authority.root, observe(), sniffer)
+            restored(before, 'not_restored_at_the_end')
         except CheckFailed as exc:
             exc.detail += '\nserver: ' + server.log()
             raise

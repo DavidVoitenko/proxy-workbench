@@ -42,7 +42,7 @@
     <string name="apps_title">VPN を使わないアプリ</string>
     <string name="back">戻る</string>
     <string name="bypass_check">先に確認する</string>
-    <string name="bypass_hint">ネットワークがサイト名で見分けている場合に役立ちます。あなたのアドレスは隠れません。</string>
+    <string name="bypass_hint">ブロックされたサイトの一部を、無料ですぐに開けることがあります。どのネットワークでも役立つわけではなく、あなたを隠しません。サイトにはあなた自身のアドレスが見えます。</string>
     <string name="bypass_on">サーバーなしでオンにする</string>
     <string name="bypass_test">サーバーなしでサイトを確認</string>
     <string name="bypass_test_hint">YouTube、Discord、Instagram を開いて、使えるか確かめます。</string>
@@ -50,7 +50,7 @@
     <string name="bypass_worked">確認済み：このサイトはサーバーなしで開けました。</string>
     <string name="cancel">キャンセル</string>
     <string name="check">確認</string>
-    <string name="clipboard_empty">クリップボードは空です。先にキーをコピーしてください。</string>
+    <string name="clipboard_empty">クリップボードは空です。先にキーかリンクをコピーしてから、ここに戻ってください。</string>
     <string name="close">閉じる</string>
     <string name="connect">接続</string>
     <string name="copied">コピーしました。</string>
@@ -66,7 +66,7 @@
     <string name="entry_done">結果ができました。依頼してきた人に送ってください。</string>
     <string name="entry_expired">この依頼は期限が切れているようです。まだ必要か確認してください。</string>
     <string name="entry_hint">送られてきたリンクを貼り付けるか、コードを読み取ってください。このスマホのネットワークを確認し、返送する結果を作ります。</string>
-    <string name="entry_link">作業のリンク</string>
+    <string name="entry_link">依頼のリンク</string>
     <string name="entry_network">このスマホが、お使いのネットワークからいくつかの有名なサイトに接続します。続けますか？</string>
     <string name="entry_row">ほかの人のために、モバイル回線からサーバーのアドレスを確認します</string>
     <string name="entry_show">または、このコードを相手のカメラに見せてください。</string>
@@ -83,7 +83,7 @@
     <string name="error_mirrors">どこからもアプリをダウンロードできませんでした。先に接続するか、後でお試しください。</string>
     <string name="error_newer">新しいバージョンで作られています。アプリを更新してください。</string>
     <string name="error_no_network">ネットワークがないか、確認中に切り替わりました。もう一度お試しください。</string>
-    <string name="error_nothing_to_report">まだ伝えることがありません。先にキーを確認してください。</string>
+    <string name="error_nothing_to_report">まだ伝えることがありません。先に確認を実行してください。</string>
     <string name="error_nothing_to_share">渡すものを選んでください（キーまたはアプリ）。</string>
     <string name="error_other_app">別のプログラムのファイルです。普通のキーかリンクをもらってください。</string>
     <string name="error_password">パスワードが違います。確認してもう一度お試しください。</string>
@@ -93,9 +93,10 @@
     <string name="error_task">依頼ではないか、壊れています。リンク全体をもう一度コピーしてください。</string>
     <string name="error_too_many">一度に追加するキーが多すぎます。分けて追加するか、不要なキーを削除してください。</string>
     <string name="error_unverified">このアプリの開発者のファイルではないため、削除しました。</string>
-    <string name="error_vpn_on">VPN がオンなので、正しく確認できません。オフにしてもう一度お試しください。</string>
+    <string name="error_vpn_on">オンになっている VPN が妨げています。オフにしてもう一度お試しください。</string>
     <string name="expert_hint">自分のサーバープール、USB 経由のプロキシ、QUIC</string>
     <string name="expert_title">詳しい人向け</string>
+    <string name="field_empty">先にこの欄に入力してください。</string>
     <string name="give_app">このアプリ</string>
     <string name="give_app_hint">インストール用ファイルを Bluetooth、Quick Share、メッセンジャーで送れます。Android 10 以降で ARM64 のスマホが必要です。</string>
     <string name="give_app_share">アプリを送る</string>
@@ -149,8 +150,8 @@
     <string name="health_unclear">接続を確認できていません</string>
     <string name="health_unclear_more">アプリが自動でもう一度確認します。</string>
     <string name="home_connecting">接続しています…</string>
-    <string name="home_no_keys">キーを貼り付けるか、コードを読み取るか、ファイルを開いてください。キーなしの方法もあります。</string>
-    <string name="home_ready">使えるキー：%1$s</string>
+    <string name="home_no_keys">接続にはキーが必要です。VPN サービスや知人からもらうリンク、コード、ファイルのことです。キーなしの方法もあります。</string>
+    <string name="home_ready">保存したキー：%1$s</string>
     <string name="home_stopped">接続が停止しました</string>
     <string name="interrupted">アプリを離れたため作業が止まりました。もう一度始めてください。</string>
     <string name="invite_hint">サイトが自由に開ける場所にいる人に頼んで、パソコンに Proxy Workbench を入れ、「スマホとほかの人」から「身近な人を助ける：インターネットを共有」を選んでもらってください。送られてきたものをここに貼り付けます。</string>
@@ -170,7 +171,7 @@
     <string name="keys_automatic">使えるキーをアプリが自動で選びます。</string>
     <string name="keys_check">すべて確認</string>
     <string name="keys_delete_all">すべてのキーを削除</string>
-    <string name="keys_delete_all_ask">このスマホからすべてのキーと購読アドレスを削除しますか？元に戻せません。</string>
+    <string name="keys_delete_all_ask">このスマホからすべてのキーとサブスクリプションのアドレスを削除しますか？元に戻せません。</string>
     <string name="keys_deleted">キーを削除しました。</string>
     <string name="keys_empty">キーはまだありません。</string>
     <string name="keys_not_used">今はキーを使っていません。サーバーなしの方法が選ばれています。</string>
@@ -178,6 +179,7 @@
     <string name="keys_remove_ask">%1$s 個のキーを削除しますか？元に戻せません。</string>
     <string name="keys_remove_dead">使えないキーを削除（%1$s）</string>
     <string name="keys_show_more">さらに表示</string>
+    <string name="keys_test">キーを確認</string>
     <string name="keys_title">マイキー</string>
     <string name="keys_unreadable">保存したキーを読み取れません</string>
     <string name="keys_unreadable_more">削除してから、もう一度追加してください。</string>
@@ -189,6 +191,7 @@
     <string name="more">その他</string>
     <string name="ms">%1$s ms</string>
     <string name="next">次へ</string>
+    <string name="next_code">次のコード</string>
     <string name="no_file_app">このスマホにはファイルを開くアプリがありません。</string>
     <string name="no_key">キーを持っていません</string>
     <string name="note_apps_stale">アプリの選択が古くなっています。トンネルを停止しました。切断して選び直してください。</string>
@@ -211,7 +214,7 @@
     <string name="note_not_started">VPN を開始できませんでした。</string>
     <string name="note_off">VPN はオフです。</string>
     <string name="note_only_apps">選んだアプリのみ（%1$s）</string>
-    <string name="note_revoked">Android が VPN の許可を取り消しました。</string>
+    <string name="note_revoked">Android がこの VPN をオフにしました。別の VPN がオンになった可能性があります。</string>
     <string name="note_server">サーバー %1$s</string>
     <string name="note_switch_cancelled">切り替えを取り消しました。</string>
     <string name="note_unconfirmed">接続を確認できませんでした。</string>
@@ -325,7 +328,7 @@
     <string name="pool_unlock">復号する</string>
     <string name="pool_unlocked">保護されたファイルを復号しました。</string>
     <string name="pool_unreadable">保存したプールを読み取れません。「プールを削除」をタップしてから、ファイルを開き直してください。</string>
-    <string name="previous">前へ</string>
+    <string name="previous">前のコード</string>
     <string name="public_agree">リスクを理解し、パスワードを入力しません</string>
     <string name="public_done">見つかったサーバー：%1$s。「接続」を押してください。</string>
     <string name="public_find">公開サーバーを探す</string>
@@ -378,7 +381,7 @@
     <string name="report_home">自宅</string>
     <string name="report_mobile">モバイル</string>
     <string name="report_narrow">地域を伝えると、書いた人の範囲が狭まります。</string>
-    <string name="report_need_operator">先に通信会社を選んでください。</string>
+    <string name="report_need_operator">先に通信事業者を選んでください。</string>
     <string name="report_network">回線の種類</string>
     <string name="report_no_region">伝えない</string>
     <string name="report_nothing">この文章では何も使えなかったことになります。まず普通のサイトを開き、インターネット自体が使えるか確認してください。</string>
@@ -404,6 +407,7 @@
     <string name="route_server">%1$s 経由</string>
     <string name="routes_all">すべて</string>
     <string name="routes_all_hint">サイトにはあなたのではなくキー側のアドレスが見えます。応答するキーがなければサイトは開きません。</string>
+    <string name="routes_alone">キーを使っていない間は、ここで選んでも何も変わりません。すべてのサイトにあなた自身のアドレスが見えます。</string>
     <string name="routes_blocked">ブロックされたサイトのみ</string>
     <string name="routes_blocked_hint">それ以外は直接、より速く開き、あなた自身のアドレスが見えます。</string>
     <string name="routes_sites">常にキーを通すサイト</string>
@@ -429,6 +433,7 @@
     <string name="share">共有</string>
     <string name="size_kb">%1$s KB</string>
     <string name="size_mb">%1$s MB</string>
+    <string name="stay">終わるまでアプリを開いたままにしてください。</string>
     <string name="subscription_ask">%1$s からキーを読み込みますか？そのサーバーにあなたの IP アドレスが見えます。</string>
     <string name="subscription_done">サブスクリプションを更新しました。キー：%1$s。</string>
     <string name="subscription_load">キーを読み込む</string>
@@ -497,9 +502,9 @@
     <string name="usb_usage">送信 %1$s バイト\n受信 %2$s バイト\n残り %3$s バイト・%4$s 秒</string>
     <string name="usb_waiting">Android によるモバイルデータの確認を待っています…</string>
     <string name="use_keys">自分のキーを使う</string>
-    <string name="vpn_no_window">このスマホでは VPN の許可画面が表示されません。設定で VPN が禁止されている可能性があります。</string>
+    <string name="vpn_no_window">Android の許可画面が表示されませんでした。別の VPN が「常時接続」に設定されているか、このスマホで VPN が禁止されている可能性があります。Android の設定を確認してください。</string>
     <string name="vpn_not_started">VPN を開始できませんでした。もう一度お試しください。だめならスマホを再起動してください。</string>
-    <string name="vpn_permission">Android が VPN の許可を求めます。「OK」をタップしてください。</string>
+    <string name="vpn_permission">Android が VPN の許可を求めます。「OK」をタップしてください。この警告はどの VPN でも表示されます。</string>
     <string name="vpn_refused">VPN が許可されませんでした。もう一度ボタンをタップし、Android の画面で許可してください。</string>
     <string name="wait_time">サイトが待つよう求めています：%1$s。</string>
     <string name="why_added">%1$s はこれからキーを通ります。サイトのページを再読み込みしてください。</string>
@@ -513,9 +518,9 @@
     <string name="why_ip_blocked">ネットワークがこのサイトのアドレスをブロックしています。海外のサーバー経由で開けます。</string>
     <string name="why_likely">おそらくそうですが、1 台のスマホでは証明できません。</string>
     <string name="why_offline">インターネットにつながっていません。Wi-Fi、モバイルデータ、残高を確認して、もう一度お試しください。</string>
-    <string name="why_ok">ここからサイトを開けます。ブラウザーにエラーが出る場合は、ページを再読み込みするか拡張機能をオフにしてください。</string>
+    <string name="why_ok">ここからサイトは開けます。ブラウザにエラーが出る場合は、ページを再読み込みするか、別のブラウザをお試しください。</string>
     <string name="why_other">ほかの方法</string>
-    <string name="why_quic_blocked">動画や一部のキーが使う高速な接続がブロックされています。別の種類のキーを選んでください。</string>
+    <string name="why_quic_blocked">サイトは開けますが、ネットワークが高速な QUIC 接続をブロックしています。動画や通話の開始が遅くなることがあります。</string>
     <string name="why_redirect">このサイトは %1$s に移動するため、結果はそのアドレスのものです。</string>
     <string name="why_site_rate_limited">ネットワークに問題はありません。このアドレスからのアクセスが多すぎました。待つか IP アドレスを変えてください。</string>
     <string name="why_site_refused">ネットワークに問題はありません。サイトがあなたのアドレスを拒否しています。IP アドレスを変えてください。</string>

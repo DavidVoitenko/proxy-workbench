@@ -61,6 +61,12 @@ abstract class Recovery<N> {
     long settleMs() { return SETTLE_MS; }
     long resumeLimitMs() { return RESUME_LIMIT_MS; }
 
+    /**
+     * Android has confirmed the same network again. True when the running session has checked itself, so its
+     * connections stay. In a network that blocks Android's test page now and then every change would cut them.
+     */
+    boolean revalidated() { return false; }
+
     final boolean checkingManually() { return manual == Manual.CHECKING; }
 
     final boolean canSelect() {
@@ -211,7 +217,7 @@ abstract class Recovery<N> {
         if (cellularOnly) usable = usable && cellular && isValidated;
         // A private server may work even if Android's own validation cannot.
         // Revalidation signals a possible recovery on an unchanged network.
-        if (wasOnline && usable && isValidated && !validated && (validationLost || pending != null)) {
+        if (wasOnline && usable && isValidated && !validated && (validationLost || pending != null) && !revalidated()) {
             pause();
             wasOnline = false;
         }

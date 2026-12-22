@@ -9,6 +9,7 @@ from pathlib import Path
 import stat
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 import zipfile
@@ -131,6 +132,65 @@ class Distribution(unittest.TestCase):
         for marker in ('PRIVATE', str(self.home), sha(BODY)):
             self.assertNotIn(marker, output.getvalue())
         return body
+
+    def watched(self, *replies, detours=()):
+        """Install with somebody watching. Each reply is (status, begin, end of the body), or None for a blocked host."""
+        self.release(binary=os.urandom(4000))
+        body, asked, seen, self.ways = self.archive.read_bytes(), [], [], []
+        ways = self.ways
+
+        class Connection:
+            def __init__(self, host, port=None, timeout=None):
+                self.sock, self.way = SimpleNamespace(shutdown=lambda how: None), (host, port)
+
+            def set_tunnel(self, host, port):
+                self.way += (host, port)
+
+            def connect(self):
+                ways.append(self.way)
+                if replies[len(ways) - 1] is None:
+                    raise ConnectionResetError
+
+            def close(self):
+                pass
+
+            def request(self, method, path, headers):
+                asked.append(headers.get('Range'))
+
+            def getresponse(self):
+                status, start, end = replies[len(ways) - 1]
+                headers = {'Content-Length': str(len(body) - start)}
+                if status == 206:
+                    headers['Content-Range'] = f'bytes {start}-{len(body) - 1}/{len(body)}'
+                return Response(body[start:end], status=status, **headers)
+        with patch.object(dist, 'HTTPSConnection', Connection), patch.object(dist, 'sleep'), \
+                patch.object(dist, '_CHUNK', 700):
+            result = dist.install(self.data, download=True, progress=lambda done, total: seen.append((done, total)),
+                                  detours=detours)
+        return result, asked, seen, len(body)
+
+    def test_a_watched_download_tells_its_bytes_and_goes_on_after_a_cut(self):
+        result, asked, seen, size = self.watched((200, 0, 1000), (206, 1000, 2500), (206, 2500, None))
+        self.assertTrue(result['ok'])
+        self.assertEqual(asked, [None, 'bytes=1000-', 'bytes=2500-'])
+        self.assertEqual((seen[0], seen[-1]), ((0, size), (size, size)))
+        self.assertEqual([done for done, _ in seen], sorted(done for done, _ in seen))
+
+    def test_a_blocked_host_is_reached_through_a_detour_that_stays_in_use(self):
+        result, asked, _, _ = self.watched(None, None, (200, 0, 1000), (206, 1000, None),
+                                           detours=[lambda: 1111, lambda: 2222])
+        self.assertTrue(result['ok'])
+        self.assertEqual(self.ways, [('github.com', None), ('127.0.0.1', 1111, 'github.com', 443),
+                                     *[('127.0.0.1', 2222, 'github.com', 443)] * 2])
+        self.assertEqual(asked, [None, 'bytes=1000-'])
+        with self.assertRaisesRegex(dist.VpnError, 'download_failed'):
+            self.watched(*[None] * 4, detours=[lambda: 1, lambda: 2, lambda: 3])
+        self.assertEqual(len(self.ways), 4)
+
+    def test_a_server_that_begins_again_and_one_that_sends_nothing(self):
+        self.assertTrue(self.watched((200, 0, 1000), (200, 0, None))[0]['ok'])
+        with self.assertRaisesRegex(dist.VpnError, 'download_failed'):
+            self.watched(*[(200, 0, 0)] * 3)
 
     def test_cli_status_install_resolution_and_integrity_without_network(self):
         self.assertEqual(self.cli('--status')['code'], 'not_installed')

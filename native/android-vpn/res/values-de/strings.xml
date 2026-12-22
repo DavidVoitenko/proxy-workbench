@@ -42,7 +42,7 @@
     <string name="apps_title">Apps ohne VPN</string>
     <string name="back">Zurück</string>
     <string name="bypass_check">Erst prüfen</string>
-    <string name="bypass_hint">Hilft, wenn das Netz eine Website am Namen erkennt. Ihre Adresse wird nicht verborgen.</string>
+    <string name="bypass_hint">Kann einige gesperrte Webseiten sofort und kostenlos öffnen. Das hilft nicht in jedem Netz und verbirgt Sie nicht: Webseiten sehen Ihre eigene Adresse.</string>
     <string name="bypass_on">Ohne Server einschalten</string>
     <string name="bypass_test">Webseiten ohne Server prüfen</string>
     <string name="bypass_test_hint">Öffnet YouTube, Discord und Instagram und zeigt, was funktioniert.</string>
@@ -50,7 +50,7 @@
     <string name="bypass_worked">Geprüft: Diese Website hat sich ohne Server geöffnet.</string>
     <string name="cancel">Abbrechen</string>
     <string name="check">Prüfen</string>
-    <string name="clipboard_empty">Die Zwischenablage ist leer. Kopieren Sie zuerst den Schlüssel.</string>
+    <string name="clipboard_empty">Die Zwischenablage ist leer. Kopieren Sie zuerst den Schlüssel oder den Link und kommen Sie dann hierher zurück.</string>
     <string name="close">Schließen</string>
     <string name="connect">Verbinden</string>
     <string name="copied">Kopiert.</string>
@@ -83,7 +83,7 @@
     <string name="error_mirrors">Die App ließ sich von nirgendwo laden. Verbinden Sie sich zuerst oder versuchen Sie es später.</string>
     <string name="error_newer">Das wurde mit einer neueren Version erstellt. Aktualisieren Sie die App.</string>
     <string name="error_no_network">Es gibt kein Netz, oder es hat während der Prüfung gewechselt. Versuchen Sie es erneut.</string>
-    <string name="error_nothing_to_report">Es gibt noch nichts mitzuteilen. Prüfen Sie zuerst Ihre Schlüssel.</string>
+    <string name="error_nothing_to_report">Es gibt noch nichts mitzuteilen. Starten Sie zuerst eine Prüfung.</string>
     <string name="error_nothing_to_share">Wählen Sie Schlüssel oder eine App zum Weitergeben.</string>
     <string name="error_other_app">Diese Datei gehört zu einem anderen Programm. Bitten Sie um einen gewöhnlichen Schlüssel oder Link.</string>
     <string name="error_password">Das Passwort passt nicht. Prüfen Sie es und versuchen Sie es erneut.</string>
@@ -93,9 +93,10 @@
     <string name="error_task">Das ist keine Aufgabe oder sie ist beschädigt. Kopieren Sie den Link noch einmal vollständig.</string>
     <string name="error_too_many">Zu viele Schlüssel auf einmal. Fügen Sie sie in Teilen hinzu oder löschen Sie überflüssige.</string>
     <string name="error_unverified">Die Datei stammt nicht von den Entwicklern dieser App. Sie wurde gelöscht.</string>
-    <string name="error_vpn_on">Ein VPN ist an, die Prüfung wäre falsch. Schalten Sie es aus und versuchen Sie es erneut.</string>
+    <string name="error_vpn_on">Ein eingeschaltetes VPN stört dabei. Schalten Sie es aus und versuchen Sie es erneut.</string>
     <string name="expert_hint">Eigener Serverpool, Proxy über USB, QUIC</string>
     <string name="expert_title">Für Erfahrene</string>
+    <string name="field_empty">Füllen Sie zuerst dieses Feld aus.</string>
     <string name="give_app">Diese App</string>
     <string name="give_app_hint">Senden Sie die Installationsdatei per Bluetooth, Quick Share oder Messenger. Nötig ist ein Handy mit Android 10 oder neuer und ARM64-Prozessor.</string>
     <string name="give_app_share">App senden</string>
@@ -106,7 +107,7 @@
     <string name="give_file">Datei erstellen</string>
     <string name="give_file_share">Datei senden</string>
     <string name="give_hint">Für alle, die die Download-Seite nicht öffnen können. Geben Sie eine Datei weiter, teilen Sie über WLAN oder zeigen Sie Codes auf dem Bildschirm.</string>
-    <string name="give_hotspot">Netzwerkeinstellungen</string>
+    <string name="give_hotspot">Netzwerk-Einstellungen</string>
     <string name="give_keys">Welche Schlüssel weitergeben</string>
     <string name="give_keys_hint">Wer einen Schlüssel bekommt, nutzt denselben Server wie Sie.</string>
     <string name="give_no_network">Kein Handy in der Nähe könnte dieses erreichen. Schalten Sie den Hotspot oder das WLAN ein.</string>
@@ -149,8 +150,8 @@
     <string name="health_unclear">Die Verbindung ist nicht bestätigt</string>
     <string name="health_unclear_more">Die App prüft von selbst noch einmal.</string>
     <string name="home_connecting">Verbindung wird aufgebaut…</string>
-    <string name="home_no_keys">Fügen Sie einen Schlüssel ein, scannen Sie einen Code oder öffnen Sie eine Datei. Es geht auch ohne Schlüssel.</string>
-    <string name="home_ready">Schlüssel bereit: %1$s</string>
+    <string name="home_no_keys">Zum Verbinden brauchen Sie einen Schlüssel: einen Link, einen Code oder eine Datei von einem VPN-Dienst oder von Bekannten. Es geht auch ohne Schlüssel.</string>
+    <string name="home_ready">Gespeicherte Schlüssel: %1$s</string>
     <string name="home_stopped">Die Verbindung wurde beendet</string>
     <string name="interrupted">Der Vorgang wurde beendet, weil Sie die App verlassen haben. Starten Sie ihn erneut.</string>
     <string name="invite_hint">Bitten Sie jemanden, bei dem Webseiten frei zugänglich sind, Proxy Workbench auf einem Computer zu installieren, „Handy und andere Menschen“ zu öffnen und „Nahestehenden helfen: eigenes Internet teilen“ zu wählen. Fügen Sie hier ein, was Sie bekommen.</string>
@@ -178,6 +179,7 @@
     <string name="keys_remove_ask">Schlüssel löschen: %1$s? Das lässt sich nicht rückgängig machen.</string>
     <string name="keys_remove_dead">Nicht funktionierende löschen (%1$s)</string>
     <string name="keys_show_more">Mehr anzeigen</string>
+    <string name="keys_test">Schlüssel prüfen</string>
     <string name="keys_title">Meine Schlüssel</string>
     <string name="keys_unreadable">Die gespeicherten Schlüssel sind nicht lesbar</string>
     <string name="keys_unreadable_more">Löschen Sie sie und fügen Sie sie neu hinzu.</string>
@@ -189,6 +191,7 @@
     <string name="more">Mehr</string>
     <string name="ms">%1$s ms</string>
     <string name="next">Weiter</string>
+    <string name="next_code">Nächster Code</string>
     <string name="no_file_app">Auf diesem Handy gibt es keine App zum Öffnen von Dateien.</string>
     <string name="no_key">Ich habe keinen Schlüssel</string>
     <string name="note_apps_stale">Die App-Auswahl ist veraltet. Der Tunnel ist angehalten. Trennen Sie und wählen Sie neu.</string>
@@ -211,7 +214,7 @@
     <string name="note_not_started">Das VPN ist nicht gestartet.</string>
     <string name="note_off">Das VPN ist aus.</string>
     <string name="note_only_apps">Nur ausgewählte Apps (%1$s)</string>
-    <string name="note_revoked">Android hat die VPN-Erlaubnis zurückgenommen.</string>
+    <string name="note_revoked">Android hat dieses VPN ausgeschaltet. Vielleicht wurde ein anderes VPN eingeschaltet.</string>
     <string name="note_server">Server %1$s</string>
     <string name="note_switch_cancelled">Der Wechsel ist abgebrochen.</string>
     <string name="note_unconfirmed">Die Verbindung ist nicht bestätigt.</string>
@@ -325,7 +328,7 @@
     <string name="pool_unlock">Entsperren</string>
     <string name="pool_unlocked">Die geschützte Datei ist entsperrt.</string>
     <string name="pool_unreadable">Der gespeicherte Pool ist nicht lesbar. Tippen Sie auf „Pool löschen“ und öffnen Sie die Datei erneut.</string>
-    <string name="previous">Zurück</string>
+    <string name="previous">Vorheriger Code</string>
     <string name="public_agree">Ich verstehe das Risiko und gebe keine Passwörter ein</string>
     <string name="public_done">Server gefunden: %1$s. Tippen Sie auf „Verbinden“.</string>
     <string name="public_find">Öffentliche Server suchen</string>
@@ -378,7 +381,7 @@
     <string name="report_home">Zu Hause</string>
     <string name="report_mobile">Mobil</string>
     <string name="report_narrow">Mit einer Region kommen weniger Menschen als Verfasser infrage.</string>
-    <string name="report_need_operator">Wählen Sie zuerst den Anbieter.</string>
+    <string name="report_need_operator">Wählen Sie zuerst den Netzbetreiber.</string>
     <string name="report_network">Art des Internets</string>
     <string name="report_no_region">Nicht nennen</string>
     <string name="report_nothing">Laut diesem Text hat nichts funktioniert. Öffnen Sie zuerst eine gewöhnliche Website, um sicher zu sein, dass das Internet überhaupt geht.</string>
@@ -404,6 +407,7 @@
     <string name="route_server">Verbindung: %1$s</string>
     <string name="routes_all">Alle</string>
     <string name="routes_all_hint">Webseiten sehen statt Ihrer Adresse die des Schlüssels. Antwortet kein Schlüssel, öffnen sich keine Webseiten.</string>
+    <string name="routes_alone">Solange kein Schlüssel verwendet wird, ändert diese Auswahl nichts: Alle Webseiten sehen Ihre eigene Adresse.</string>
     <string name="routes_blocked">Nur gesperrte</string>
     <string name="routes_blocked_hint">Der Rest öffnet sich direkt und schneller und sieht Ihre eigene Adresse.</string>
     <string name="routes_sites">Immer über den Schlüssel</string>
@@ -429,6 +433,7 @@
     <string name="share">Teilen</string>
     <string name="size_kb">%1$s KB</string>
     <string name="size_mb">%1$s MB</string>
+    <string name="stay">Bleiben Sie in der App, bis das fertig ist.</string>
     <string name="subscription_ask">Schlüssel von %1$s laden? Dieser Server sieht dann Ihre IP-Adresse.</string>
     <string name="subscription_done">Das Abo ist aktualisiert. Schlüssel: %1$s.</string>
     <string name="subscription_load">Schlüssel laden</string>
@@ -497,9 +502,9 @@
     <string name="usb_usage">Gesendet %1$s Bytes\nEmpfangen %2$s Bytes\nÜbrig %3$s Bytes · %4$s s</string>
     <string name="usb_waiting">Warten, bis Android die mobilen Daten bestätigt…</string>
     <string name="use_keys">Meine Schlüssel verwenden</string>
-    <string name="vpn_no_window">Dieses Handy zeigt die VPN-Abfrage nicht. Vielleicht verbieten seine Einstellungen ein VPN.</string>
+    <string name="vpn_no_window">Android hat das Fenster für die Erlaubnis nicht gezeigt. Vielleicht ist ein anderes VPN als „durchgehend aktiv“ eingestellt, oder das Handy verbietet VPNs. Sehen Sie in den Android-Einstellungen nach.</string>
     <string name="vpn_not_started">Das VPN ist nicht gestartet. Versuchen Sie es erneut. Hilft das nicht, starten Sie das Handy neu.</string>
-    <string name="vpn_permission">Android fragt nach der VPN-Erlaubnis. Tippen Sie auf „OK“.</string>
+    <string name="vpn_permission">Android fragt nach der VPN-Erlaubnis. Tippen Sie auf „OK“. Dieselbe Warnung erscheint bei jedem VPN.</string>
     <string name="vpn_refused">Android hat keine Erlaubnis für das VPN erhalten. Tippen Sie noch einmal auf die Taste und stimmen Sie im Fenster von Android zu.</string>
     <string name="wait_time">Die Website bittet um Wartezeit: %1$s.</string>
     <string name="why_added">%1$s läuft jetzt über den Schlüssel. Laden Sie die Seite neu.</string>
@@ -513,9 +518,9 @@
     <string name="why_ip_blocked">Das Netz sperrt die Adresse dieser Website. Über einen Server im Ausland lässt sie sich öffnen.</string>
     <string name="why_likely">Das ist wahrscheinlich, aber mit einem Handy nicht zu beweisen.</string>
     <string name="why_offline">Kein Internet. Prüfen Sie WLAN, mobile Daten oder Guthaben und versuchen Sie es erneut.</string>
-    <string name="why_ok">Die Website lässt sich von hier öffnen. Zeigt der Browser einen Fehler, laden Sie die Seite neu oder schalten Sie Erweiterungen aus.</string>
+    <string name="why_ok">Von hier aus öffnet sich die Website. Zeigt der Browser einen Fehler, laden Sie die Seite neu oder versuchen Sie einen anderen Browser.</string>
     <string name="why_other">Andere Wege</string>
-    <string name="why_quic_blocked">Das Netz sperrt die schnelle Verbindung, die Videos und manche Schlüssel nutzen. Wählen Sie eine andere Art von Schlüssel.</string>
+    <string name="why_quic_blocked">Die Website öffnet sich, aber das Netz sperrt die schnelle QUIC-Verbindung. Videos und Anrufe starten vielleicht langsamer.</string>
     <string name="why_redirect">Die Website führt zu %1$s, daher gilt das Ergebnis für diese Adresse.</string>
     <string name="why_site_rate_limited">Am Netz liegt es nicht: Die Website hat zu viele Anfragen von dieser Adresse erhalten. Warten Sie oder wechseln Sie die IP-Adresse.</string>
     <string name="why_site_refused">Am Netz liegt es nicht: Die Website selbst lehnt Ihre Adresse ab. Wechseln Sie die IP-Adresse.</string>

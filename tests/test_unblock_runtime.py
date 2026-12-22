@@ -37,7 +37,7 @@ URL = 'http://127.0.0.1:9/generate_204'
 FAST = runtime.Timing(tick=.02, probe=.05, retry=.02, timeout=1, failures=3, rescan=(.05,), restart=(.15,))
 
 FAKE_CORE = r'''
-import json, os, re, socket, sys, threading, time
+import json, os, re, socket, socketserver, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlsplit
 
@@ -226,6 +226,8 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(204)
 
 class Server(ThreadingHTTPServer):
+    # That of HTTPServer asks the system for the name of 127.0.0.1. Some Macs answer after half a minute.
+    server_bind = socketserver.TCPServer.server_bind
     daemon_threads = True
     request_queue_size = 128
 

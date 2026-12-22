@@ -177,7 +177,8 @@ class GuiPortConflictTests(unittest.TestCase):
         with patch.object(desktop,'interface_holder',return_value=True), \
                 patch.object(httpx,'head',return_value=httpx.Response(200,headers={'Server':'Proxy Workbench'})) as head:
             self.assertEqual(desktop.DesktopHost.defer_to_interface(host),2)
-            self.assertEqual(desktop.DesktopHost.forward(host),2)
+            with patch.object(desktop, 'START_WAIT_S', 0):
+                self.assertEqual(desktop.DesktopHost.forward(host),2)
             self.assertFalse(head.call_args.kwargs['follow_redirects'])
             self.assertFalse(head.call_args.kwargs['trust_env'])
             self.assertEqual(head.call_args.args[0],f'http://127.0.0.1:{PORT}/')

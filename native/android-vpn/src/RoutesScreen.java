@@ -14,6 +14,8 @@ final class RoutesScreen extends Screen {
 
     @Override void build() {
         OpenNodes state = app.state();
+        // Without a server no choice here hides anybody.
+        if (state.mode == OpenNodes.Mode.ALONE) ui.message(page, t("routes_alone"), Ui.WAIT);
         RadioGroup ways = ui.choices(page);
         ui.choice(ways, BLOCKED, t("routes_blocked"));
         ui.note(ways, t("routes_blocked_hint"));
@@ -22,7 +24,9 @@ final class RoutesScreen extends Screen {
         ways.check(state.everything ? ALL : BLOCKED);
         ways.setOnCheckedChangeListener((group, id) -> {
             boolean everything = id == ALL;
-            if (id > 0 && everything != app.state().everything && app.save(app.state().rules(everything, app.state().quic))) app.say(t("saved"), Ui.GOOD);
+            if (id < 0 || everything == app.state().everything) return;
+            if (app.save(app.state().rules(everything, app.state().quic))) app.say(t("saved"), Ui.GOOD);
+            else group.check(app.state().everything ? ALL : BLOCKED); // never show a choice that was not saved
         });
 
         LinearLayout more = ui.card(page);
