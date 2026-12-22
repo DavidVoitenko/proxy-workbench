@@ -744,7 +744,7 @@
       stopped: usable ? [label('note.ready', {count: usable}), some && label('note.limitedReady', {sites})] :
         withoutServer() ? [label('note.bareReady', {sites})] : [label('note.noKeys')],
       // A key was added and does not work, so the sites go on without a server.
-      connected: bare ? [label('note.bypass', {sites}), live.code && usable && label(errorKeys.get(live.code) || 'err.generic')] : current ? [[route, speed(current.latency_ms)].filter(Boolean).join(' · '), stranger && label('note.public'), fewProxies() && label('proxies.low'),
+      connected: bare ? [label('note.bypass', {sites}), live.code && usable && label(errorKeys.get(live.code) || 'err.generic')] : current ? [[route, !some && speed(current.latency_ms)].filter(Boolean).join(' · '), stranger && label('note.public'), fewProxies() && label('proxies.low'),
         live.code === 'sites_not_open' && failedSites().length && label('err.sitesNotOpen', {sites: siteNames(failedSites())})] : []
     };
     // Which of the two ways is on: every program, or those that follow the settings of the system.
@@ -849,6 +849,8 @@
     el('chain').hidden = nodes().length < 2;
     el('reach-device').hidden = !('device' in saved) || view?.capabilities?.device === false;
     el('reach-best').hidden = view?.capabilities?.device !== true;
+    // The way without a password is on, and this computer can do more.
+    el('reach-open').hidden = !(saved.device === false && view?.capabilities?.device === true && session().phase === 'connected' && !bypassing());
     if (routesDirty || !view) return;
     el('routes-form').elements['ob-mode'].value = saved.mode;
     el('domains').value = saved.domains.join('\n');
@@ -2221,10 +2223,10 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   const savedPath = program => saved().programs?.[program]?.path || '';
   /** Look for an installed program once, when its empty field is first seen. */
   const looked = new Set();
-  function findProgram(field, program) {
+  async function findProgram(field, program) {
     if (looked.has(program) || !remembers() || savedPath(program) || el(field).value) return;
     looked.add(program);
-    task('programs.find', {program}).then(({found}) => {
+    await task('programs.find', {program}).then(({found}) => {
       if (!el(field).value && list(found)[0]) {
         el(field).value = found[0];
         el(field).dispatchEvent(new Event('input', {bubbles: true}));
@@ -2483,6 +2485,11 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   submit('must-form', () => work('must', saveMust));
   el('must-list').addEventListener('input', () => { mustDirty = true; notice('must'); });
   click('recheck', recheck);
+  click('reach-open', () => {
+    openSection('routes');
+    el('reach-device').querySelector('input').focus({preventScroll: true});
+    el('reach-device').scrollIntoView({block: 'center', behavior: 'instant'});
+  });
   click('all-sites', allSites);
   click('lost-add', openAdd);
   click('lost-why', () => openSection('why', 'host'));
@@ -2714,7 +2721,11 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     image.hidden = false;
   });
   // What a row needs is read when it is first seen, whichever of the two folds was opened last.
-  const loaders = {cloud: () => cloudSeen || loadCloud(), 'mine-proxy': loadOwnProxies, psiphon: () => { findProgram('psiphon-program', 'psiphon'); findProgram('psiphon-config', 'psiphon_config'); },
+  const loaders = {cloud: () => cloudSeen || loadCloud(), 'mine-proxy': loadOwnProxies, psiphon: async () => {
+      // The service looks for one program at a time.
+      await findProgram('psiphon-program', 'psiphon');
+      await findProgram('psiphon-config', 'psiphon_config');
+    },
     tunnel: () => findProgram('tunnel-program', 'tunnel'), volunteer: () => findProgram('volunteer-program', 'volunteer'), phone: loadClients, entry: loadEntry, report: loadReport, dns: () => dns || working.has('dns') || work('dns', readDns)};
   for (const row of page.querySelectorAll('details.ob-group, details.ob-section, details.ob-fold')) {
     row.addEventListener('toggle', () => {

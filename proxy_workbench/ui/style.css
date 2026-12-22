@@ -25175,7 +25175,7 @@ html[data-theme="light"] :is(.score.med, .badge.warn, .text-muted-warn) {
 .ob-choices b { font-size: 14px; font-weight: 600; }
 .ob-choices small, .ob-fields small { font-size: 13px !important; line-height: 1.45; color: var(--ink-secondary) !important; }
 .ob-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0; padding: 0; border: 0; min-width: 0; }
-.ob-fields legend { padding: 0; margin-bottom: 4px; font-size: 14px; font-weight: 600; }
+:is(.ob-fields, .ob-choices) legend:not(.ob-sr) { padding: 0; margin-bottom: 4px; font-size: 14px; font-weight: 600; }
 .ob-review { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); }
 .ob-review ul { padding-left: 20px; font-size: 13px; overflow-wrap: anywhere; }
 .ob-review > :is(p, ul, div):empty { display: none; }

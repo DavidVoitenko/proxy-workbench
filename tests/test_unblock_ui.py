@@ -1352,6 +1352,9 @@ class Desktop(unittest.TestCase):
         self.open()
         psiphon = self.section('psiphon')
         expect(psiphon.locator('#ob-psiphon-program')).to_have_value('/opt/ConsoleClient')
+        # One search after the other: the service refuses two at once.
+        self.page.wait_for_timeout(300)
+        self.assertEqual([call['program'] for call in self.stub.calls if call['action'] == 'programs.find'][:2], ['psiphon', 'psiphon_config'])
         psiphon.locator('#ob-psiphon-config-choose').click()
         expect(psiphon.locator('#ob-psiphon-config')).to_have_value('/opt/psiphon.json')
         self.assertEqual(self.last('programs.choose')['program'], 'psiphon_config')
@@ -1581,6 +1584,8 @@ class Desktop(unittest.TestCase):
         self.stub.replies['start'] = lambda body: plain(body) or dict(ok=True)
         message.get_by_role('button', name='Connect').click()
         expect(self.page.locator('#ob-note')).to_contain_text('Works for the browser and most programs')
+        self.page.get_by_role('button', name='Where the connection applies').click()
+        expect(routes.locator('input[name=ob-reach][value=device]')).to_be_focused()
         self.stub.state['session'].update(device=True)
         expect(self.page.locator('#ob-note')).to_contain_text('Works for every program on this computer')
 
