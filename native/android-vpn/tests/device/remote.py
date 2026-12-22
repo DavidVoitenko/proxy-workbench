@@ -46,6 +46,11 @@ class Device:
             self.shell("input", "dpad" if "DPAD" in name else "keyboard", "keyevent", name)
             time.sleep(pause)     # longer than the time in which a page ignores a second press of OK
 
+    def twice(self, name, pause=1.2):
+        """The same key two times at once. Many people press again when a slow box does not answer."""
+        self.shell("input", "dpad", "keyevent", name, name)
+        time.sleep(pause)
+
     def nodes(self):
         for _ in range(5):
             self.shell("uiautomator", "dump", "/data/local/tmp/window.xml", check=False)
@@ -104,8 +109,8 @@ def main():
         device.key(OK)
         device.wait("Connect")
         print("The big button has the focus first")
-        device.key(OK)
-        device.wait("Got it, connect")
+        device.twice(OK)
+        device.wait("Got it, connect")   # and not the answer to it
         device.key(DOWN)
         device.wait("Skip shared servers")
         device.key(BACK)
@@ -120,7 +125,7 @@ def main():
         device.key(OK)
         device.wait("Check")
         device.key(UP)                   # one of the known sites
-        device.key(OK, pause=5)          # the core starts, asks and ends
+        device.twice(OK, pause=5)        # the core starts, asks and ends. The second press must not cancel it
         for _ in range(20):
             found = [answer for answer in ANSWERS if device.visible(answer)]
             if found:

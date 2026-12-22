@@ -411,7 +411,7 @@ OUT_DIR="$(mktemp -d)" PWB_ANDROID_KEYSTORE_FILE=/path/to/workbench.p12 PWB_ANDR
   native/android-vpn/build.sh --release v3.3.3 # single-step ($OUT_DIR/build.*/dist)
 ```
 
-`release.py sign` refuses to overwrite outputs, enforces the manifest (no `testOnly`/`debuggable`) and exact five-entry payload (`AndroidManifest.xml`, `classes.dex`, `libowned.so` of exactly one processor, `resources.arsc`, `assets/LICENSE`), checks identical entry digests before/after signing, and signs with v2/v3 only. Never commit or log the keystore or password. CI (`android-apk` in `.github/workflows/release.yml`) accepts only a real `refs/tags/v*` push by the repository owner (no manual `workflow_dispatch`), builds without credentials, signs with secrets `PWB_ANDROID_KEYSTORE_BASE64` and `PWB_ANDROID_STORE_PASSWORD`, optionally runs `PWB_VT_REVIEW`, and attests all outputs.
+`release.py sign` refuses to overwrite outputs, enforces the manifest (no `testOnly`/`debuggable`) and exact payload (`AndroidManifest.xml`, `classes.dex`, `libowned.so` of exactly one processor, `resources.arsc`, `assets/LICENSE`, the three lists in `assets/` and the pictures of `res/`), checks identical entry digests before/after signing, and signs with v2/v3 only. Never commit or log the keystore or password. CI (`android-apk` in `.github/workflows/release.yml`) accepts only a real `refs/tags/v*` push by the repository owner (no manual `workflow_dispatch`), builds without credentials, signs with secrets `PWB_ANDROID_KEYSTORE_BASE64` and `PWB_ANDROID_STORE_PASSWORD`, optionally runs `PWB_VT_REVIEW`, and attests all outputs.
 
 ### Check the release key validity period
 

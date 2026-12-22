@@ -522,8 +522,9 @@ an ARM64 phone can also run the 32-bit package. `Updates.judge()` compares the f
 mirror cannot hand out another kind.
 
 **The remote control.** `Remote.java` draws the light around the control that has the focus, gives it to the bright button of a page
-first (`setFocusedByDefault`), returns it to the same row after Back or when a list is filled again, and ignores OK in the first 450 ms of
-a page, so a double press never answers the question about shared servers. With a finger on the screen it does nothing. New controls need no code for
+first (`setFocusedByDefault`), returns it to the same row after Back or when a list is filled again, and ignores OK for 450 ms
+after a new page or after the light had to move to another control by itself, so a double press never answers the question about shared
+servers and never cancels the search that it has started. With a finger on the screen it does nothing. New controls need no code for
 this as long as they come from `Ui` or `Parts`. On a television the window has margins of 48 and 27 dp.
 
 `tests/device/remote.py` walks through the app with keys on an emulator. The workflow `android-tv.yml` does it on images of

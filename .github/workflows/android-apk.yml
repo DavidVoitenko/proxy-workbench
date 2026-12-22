@@ -15,7 +15,7 @@ jobs:
   android-apk-prepare:
     name: Android / unsigned release input
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45  # three cores, each compiled from nothing
     env:
       TAG: v3.3.3
     steps:

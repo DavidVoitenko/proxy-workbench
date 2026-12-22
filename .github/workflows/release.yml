@@ -873,7 +873,7 @@ jobs:
       !cancelled() && needs.source-archive.result == 'success' &&
       needs.source-archive.outputs.android == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45  # three cores, each compiled from nothing
     outputs:
       android: ${{ steps.review.outputs.android }}
     env:

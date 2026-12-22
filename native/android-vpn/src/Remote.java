@@ -82,11 +82,19 @@ final class Remote implements ViewTreeObserver.OnPreDrawListener {
     void arrive(Screen screen, boolean again, boolean back) {
         Place before = again ? place : back ? places.get(screen) : null;
         last = null;
-        place = null;
         tries = 0;
-        if (!again) shown = SystemClock.uptimeMillis();
-        if (root.isInTouchMode()) return; // Android asks for the same button itself when the first key is pressed
+        if (!again) {
+            place = null; // of a page that is drawn twice in one frame it is still the right one
+            shown = SystemClock.uptimeMillis();
+        }
+        if (!root.isInTouchMode()) move(before); // else Android asks for the same button itself when the first key is pressed
+    }
+
+    /** Gives the focus back. Where that is another control now, like Cancel after Connect, a second press of OK was not meant for it. */
+    private void move(Place before) {
         if (!find(before)) first();
+        View now = root.findFocus();
+        if (before == null || now == null || !before.name.equals(name(now))) shown = SystemClock.uptimeMillis();
     }
 
     /** The bright button, else the first control that is neither the way back nor a field that would open a keyboard. */
@@ -127,23 +135,28 @@ final class Remote implements ViewTreeObserver.OnPreDrawListener {
         for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++) collect(((ViewGroup) view).getChildAt(i), all);
     }
 
-    /** Whether this press of OK comes too early to be meant for this page. */
+    /**
+     * Whether this press of OK comes too early to be meant for what has the focus now. It counts when the person pressed, because
+     * a slow box may handle two presses at once.
+     */
     boolean early(KeyEvent event) {
         int key = event.getKeyCode();
         return (key == KeyEvent.KEYCODE_DPAD_CENTER || key == KeyEvent.KEYCODE_ENTER || key == KeyEvent.KEYCODE_NUMPAD_ENTER
-            || key == KeyEvent.KEYCODE_BUTTON_A) && SystemClock.uptimeMillis() - shown < EARLY_MS;
+            || key == KeyEvent.KEYCODE_BUTTON_A) && (event.getEventTime() - shown < EARLY_MS || lost(root.findFocus()));
     }
+
+    /** The control with the light has gone, and no picture has shown yet which one has the focus instead. */
+    private boolean lost(View now) { return last != null && now != last && !(last.isAttachedToWindow() && last.isShown() && last.isFocusable()); }
 
     // ---- The light around it ----
 
     @Override public boolean onPreDraw() {
         View now = root.isInTouchMode() ? null : root.findFocus();
         boolean nobody = !root.isInTouchMode() && (now == null || now instanceof ScrollView);
-        boolean lost = last != null && now != last && !(last.isAttachedToWindow() && last.isShown() && last.isFocusable());
-        if (nobody || lost) {
+        if (nobody || lost(now)) {
             // A part of the page was drawn again or has gone, and Android has taken the next best place. The same control may be back.
             Place before = place;
-            if (tries++ < 5) root.post(() -> { if (!root.isInTouchMode() && !find(before)) first(); });
+            if (tries++ < 5) root.post(() -> { if (!root.isInTouchMode()) move(before); });
         } else if (now != null && now != last) {
             place = place(now);
             tries = 0;
