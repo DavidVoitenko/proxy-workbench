@@ -29144,6 +29144,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   color: var(--ob-white); font: inherit; font-size: 17px; font-weight: 600; line-height: 1.2; cursor: pointer;
   box-shadow: inset 0 1px 0 rgb(214 255 240 / 16%); transition: border-color 220ms var(--pw-ease), background-color 220ms var(--pw-ease), transform 120ms var(--pw-ease);
 }
+#page-unblock .ob-check-text { display: flex; align-items: center; gap: 11px; text-align: start; }
 #page-unblock .ob-check-open small { padding-inline-start: 11px; border-inline-start: 1px solid rgb(168 226 207 / 30%); font-size: 15.5px; font-weight: 560; color: var(--ob-soft); }
 #page-unblock .ob-check-open small:empty { display: none; }
 #page-unblock .ob-check-open:hover { border-color: #34d399; background: rgb(14 52 46 / 72%); }
@@ -29195,6 +29196,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
 .ob-dial { position: relative; width: min(100%, 270px); margin: 2px auto -10px; }
 .ob-dial svg { display: block; width: 100%; height: auto; overflow: visible; }
 .ob-dial-glass { fill: rgb(6 26 24 / 72%); stroke: rgb(168 226 207 / 16%); }
+[data-theme="light"] .ob-dial-glass { fill: #0a2f29; }
 .ob-dial path { fill: none; stroke-linecap: round; }
 .ob-dial-track { stroke: rgb(148 190 178 / 20%); stroke-width: 13; }
 .ob-dial-line { stroke: url("#ob-dial-paint"); stroke-width: 13; }
@@ -29210,6 +29212,8 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
 }
 @media (width < 768px) {
   .ob-hero-text > .ob-check-open { justify-self: center; align-self: center; margin-bottom: 14px; }
+  #page-unblock .ob-check-text { flex-direction: column; align-items: flex-start; gap: 1px; }
+  #page-unblock .ob-check-open small { padding: 0; border: 0; font-size: 14.5px; }
 }
 @media (prefers-reduced-motion: reduce) { .ob-check-card[data-state="running"] .ob-check-word { animation: none; } }
 
