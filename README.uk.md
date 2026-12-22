@@ -10,6 +10,8 @@
 
 Натисніть **Підключити**: застосунок сам знайде спосіб відкрити заблоковані сайти й підключиться.
 
+<a href="#download"><img src="docs/assets/readme/download.uk.svg" alt="Завантажити" height="56"></a>
+
 Windows · macOS · Linux · Android · iPhone із застосунком з App Store
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%D0%B2%D0%B5%D1%80%D1%81%D1%96%D1%8F&amp;color=0f9d6b" alt="версія" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%D0%B7%D0%B0%D0%B2%D0%B0%D0%BD%D1%82%D0%B0%D0%B6%D0%B5%D0%BD%D1%8C&amp;color=0f9d6b" alt="завантажень" height="20"></a> <a href="LICENSE"><img src="https://img.shields.io/static/v1?label=%D0%BB%D1%96%D1%86%D0%B5%D0%BD%D0%B7%D1%96%D1%8F&amp;message=MIT&amp;color=0f9d6b" alt="ліцензія" height="20"></a>
@@ -123,6 +125,10 @@ GitHub не відкривається? [Передайте застосунок
 | Підключитися знову після перезапуску | ✓ | ✓ |
 | Оновлюватися самостійно | ✓ | ✓ |
 | API, MCP, n8n і Docker | ✓ |  |
+
+Застосунок вам допоміг? Поставте зірочку вгорі цієї сторінки, щоб його знайшли й інші.
+
+<a href="https://github.com/DavidVoitenko/proxy-workbench"><img src="docs/assets/readme/star.svg" alt="Star" height="44"></a>
 
 ### VPN на комп’ютері
 
@@ -248,6 +254,14 @@ GitHub не відкривається? [Передайте застосунок
 
 Щоб почати, нічого з цього не потрібно. Спершу спробуйте одну кнопку.
 
+<a id="where-it-works"></a>
+
+## Where it works
+
+There is no table yet. It appears when at least five people have written about the same kind of network in one country.
+
+**[Tell whether it works in your network](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml)**: four choices, two minutes. What you post on GitHub is public and shows your GitHub name. If that can harm you, do not post: everything in the app works without it.
+
 ## Інструкції для різних потреб
 
 Не знаєте, з чого почати? [Чотири запитання підкажуть потрібну сторінку](docs/start/choose.uk.md).
@@ -281,15 +295,39 @@ Python 3.11 або новіший, локальний вебінтерфейс �
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
-## Як допомогти
+<a id="help"></a>
 
-Застосунок вам допоміг? Поставте зірочку вгорі цієї сторінки, щоб його знайшли й інші.
+## Help in 5 minutes
+
+What you post on GitHub is public and shows your GitHub name. If that can harm you, do not post: everything in the app works without it.
+
+- **1 minute.** [Vote for what comes next](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas?discussions_q=category%3AIdeas+sort%3Atop): press the arrow beside an idea.
+- **2 minutes.** [Tell whether it works in your network](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml): the country, the kind of network and what helped.
+- **5 minutes.** [Correct a clumsy phrase](https://github.com/DavidVoitenko/proxy-workbench/edit/main/proxy_workbench/ui/i18n/uk.js) in your language.
+- **5 minutes.** [Send a list](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=list.yml) of free proxies or servers that you have found or keep yourself.
+- **Without a GitHub account.** Send the [link to the website](https://davidvoitenko.github.io/proxy-workbench/) to somebody who needs it. Votes and answers on GitHub need an account, the app does not.
 
 Розкажіть, що працює у вашій країні, а що ні: [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions), будь-якою мовою. Хочете писати код? Виберіть завдання з міткою [good first issue](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue): у кожному вказано файли й спосіб перевірки. Кроки описано в [CONTRIBUTING.md](CONTRIBUTING.uk.md).
 
 Дякуємо всім, хто допоміг:
 
-[![Учасники](https://contrib.rocks/image?repo=DavidVoitenko/proxy-workbench)](https://github.com/DavidVoitenko/proxy-workbench/graphs/contributors)
+<a href="https://github.com/olaf6630"><img src="https://avatars.githubusercontent.com/u/218727472?s=96&amp;v=4" alt="olaf6630" title="olaf6630" width="48" height="48"></a>
+<a href="https://github.com/MuhammadArsalanSiddique"><img src="https://avatars.githubusercontent.com/u/354846928?s=96&amp;v=4" alt="MuhammadArsalanSiddique" title="MuhammadArsalanSiddique" width="48" height="48"></a>
+<a href="https://github.com/offline20"><img src="https://avatars.githubusercontent.com/u/125842988?s=96&amp;v=4" alt="offline20" title="offline20" width="48" height="48"></a>
+<a href="https://github.com/nextammy"><img src="https://avatars.githubusercontent.com/u/211279635?s=96&amp;v=4" alt="nextammy" title="nextammy" width="48" height="48"></a>
+<a href="https://github.com/Thejas10042001"><img src="https://avatars.githubusercontent.com/u/124007430?s=96&amp;v=4" alt="Thejas10042001" title="Thejas10042001" width="48" height="48"></a>
+<a href="https://github.com/sapeyasapeya-create"><img src="https://avatars.githubusercontent.com/u/369740036?s=96&amp;v=4" alt="sapeyasapeya-create" title="sapeyasapeya-create" width="48" height="48"></a>
+<a href="https://github.com/Ayuush2444"><img src="https://avatars.githubusercontent.com/u/100771119?s=96&amp;v=4" alt="Ayuush2444" title="Ayuush2444" width="48" height="48"></a>
+<a href="https://github.com/m7wr"><img src="https://avatars.githubusercontent.com/u/191619217?s=96&amp;v=4" alt="m7wr" title="m7wr" width="48" height="48"></a>
+<a href="https://github.com/gravion-ux"><img src="https://avatars.githubusercontent.com/u/257365443?s=96&amp;v=4" alt="gravion-ux" title="gravion-ux" width="48" height="48"></a>
+<a href="https://github.com/epangar"><img src="https://avatars.githubusercontent.com/u/27685802?s=96&amp;v=4" alt="epangar" title="epangar" width="48" height="48"></a>
+<a href="https://github.com/techkayacodes"><img src="https://avatars.githubusercontent.com/u/74741855?s=96&amp;v=4" alt="techkayacodes" title="techkayacodes" width="48" height="48"></a>
+<a href="https://github.com/Preethikka12"><img src="https://avatars.githubusercontent.com/u/228422776?s=96&amp;v=4" alt="Preethikka12" title="Preethikka12" width="48" height="48"></a>
+<a href="https://github.com/sapeya-dev"><img src="https://avatars.githubusercontent.com/u/371130022?s=96&amp;v=4" alt="sapeya-dev" title="sapeya-dev" width="48" height="48"></a>
+<a href="https://github.com/vishwajeetbedse"><img src="https://avatars.githubusercontent.com/u/224478983?s=96&amp;v=4" alt="vishwajeetbedse" title="vishwajeetbedse" width="48" height="48"></a>
+<a href="https://github.com/wilsonccccc"><img src="https://avatars.githubusercontent.com/u/6146503?s=96&amp;v=4" alt="wilsonccccc" title="wilsonccccc" width="48" height="48"></a>
+<a href="https://github.com/dantebo3010"><img src="https://avatars.githubusercontent.com/u/307646199?s=96&amp;v=4" alt="dantebo3010" title="dantebo3010" width="48" height="48"></a>
+<a href="https://github.com/ds0008"><img src="https://avatars.githubusercontent.com/u/174370393?s=96&amp;v=4" alt="ds0008" title="ds0008" width="48" height="48"></a>
 
 ## Ліцензія
 

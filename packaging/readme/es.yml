@@ -248,11 +248,9 @@ privacy.others: "Los sitios, servidores y proxies a los que se conecta ven sus s
 developers.title: "Para desarrolladores"
 developers.text: "Python 3.11 o posterior, una interfaz web local y una aplicación nativa para Android. [Cómo se organiza y prueba el código](@contributing) · [API](@api) · [MCP](@mcp) · [Planes](@plans) · [Cambios](@changelog)"
 
-contributing.title: "Cómo ayudar"
 contributing.star: "¿Le ha servido la aplicación? Deje una estrella en la parte superior de esta página para que otras personas también la encuentren."
 contributing.text: "Cuéntenos qué funciona en su país y qué no: [Debates](@discussions), en cualquier idioma. ¿Quiere programar? Elija una [tarea sencilla para empezar](@issues); cada una indica los archivos y cómo comprobar el resultado. Los pasos están en [CONTRIBUTING.md](@contributing)."
 contributing.thanks: "Gracias a todas las personas que han ayudado:"
-contributing.alt: "Colaboradores"
 
 license.title: "Licencia"
 license.text: "[MIT](@license). La aplicación de Android tiene su propia licencia, [GPL-3.0](@license_android)."

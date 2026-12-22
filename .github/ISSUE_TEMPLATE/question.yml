@@ -16,4 +16,4 @@ body:
     id: version
     attributes:
       label: App version and system / Версия и система
-      placeholder: "3.3.2, Windows x64"
+      placeholder: "4.0.0, Windows x64"

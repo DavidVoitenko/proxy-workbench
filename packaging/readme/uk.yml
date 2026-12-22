@@ -248,11 +248,9 @@ privacy.others: "Сайти, сервери й проксі, до яких ви 
 developers.title: "Для розробників"
 developers.text: "Python 3.11 або новіший, локальний вебінтерфейс і окремий застосунок для Android. [Як влаштовано й перевіряється код](@contributing) · [API](@api) · [MCP](@mcp) · [Плани](@plans) · [Історія змін](@changelog)"
 
-contributing.title: "Як допомогти"
 contributing.star: "Застосунок вам допоміг? Поставте зірочку вгорі цієї сторінки, щоб його знайшли й інші."
 contributing.text: "Розкажіть, що працює у вашій країні, а що ні: [Discussions](@discussions), будь-якою мовою. Хочете писати код? Виберіть завдання з міткою [good first issue](@issues): у кожному вказано файли й спосіб перевірки. Кроки описано в [CONTRIBUTING.md](@contributing)."
 contributing.thanks: "Дякуємо всім, хто допоміг:"
-contributing.alt: "Учасники"
 
 license.title: "Ліцензія"
 license.text: "[MIT](@license). Застосунок для Android має власну ліцензію, [GPL-3.0](@license_android)."

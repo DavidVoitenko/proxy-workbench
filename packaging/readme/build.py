@@ -13,6 +13,7 @@ languages and downloads are in common.yml, text is in <language>.yml with en.yml
 as the reference. A string that a language does not have yet appears in English.
 """
 import argparse
+from html import escape
 import json
 from pathlib import Path
 import re
@@ -20,10 +21,11 @@ import sys
 from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT), str(ROOT / 'packaging' / 'community')]
 from proxy_workbench.branding import PRODUCT_VERSION
 from proxy_workbench.release_provenance import asset_names
 from proxy_workbench.workspace_yaml import loads_yaml
+from report_form import countries
 
 
 HERE = Path(__file__).resolve().parent
@@ -31,8 +33,17 @@ REPOSITORY = 'https://github.com/DavidVoitenko/proxy-workbench'
 WEBSITE = 'https://davidvoitenko.github.io/proxy-workbench/'
 BADGES = 'https://img.shields.io'
 SITE = 'docs/_data/front.json'
+#: The two drawn buttons: one word for a language, and the word that GitHub itself writes on its button.
+BUTTONS = 'docs/assets/readme'
+STAR = f'{BUTTONS}/star.svg'
+#: What people reported, written by packaging/community/where_it_works.py, and who has helped, by thanks.py.
+WORKS, PEOPLE = 'works.json', 'people.json'
+WAYS = ('direct', 'server', 'tor')
+#: More rows than these make the page long. The rest is behind the link to all reports.
+MAX_COUNTRIES = 12
 #: Strings of the README that the website has no place for or says in its own words.
-README_ONLY = ('badge', 'can', 'table', 'system', 'asset', 'unsigned', 'download', 'developers', 'contributing', 'license')
+README_ONLY = ('badge', 'can', 'table', 'system', 'asset', 'unsigned', 'download', 'developers', 'contributing', 'license',
+               'works', 'help')
 FIELD = re.compile(r'\{([^{}]*)\}')
 LINK = re.compile(r'\]\(@([a-z0-9_]+)\)')
 # The parts of "Everything it can do" in their order. The lines of a part and their order come from en.yml.
@@ -81,6 +92,26 @@ def problems(code, own, english, links):
     return [f'{code}.yml: {line}' for line in found]
 
 
+def button(word, icon, color):
+    """A rounded button as an SVG file: no foreign server, no script, the same on every theme."""
+    width = 96 + round(sum(24 if ord(char) > 0x2e80 else 13.5 for char in word))
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="56" viewBox="0 0 {width} 56" role="img" '
+            f'aria-label="{escape(word)}"><rect x="1" y="1" width="{width - 2}" height="54" rx="27" fill="{color}" '
+            f'stroke="#fff" stroke-opacity=".28" stroke-width="2"/>'
+            f'<path d="{icon}" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'
+            f'<text x="{(width + 32) // 2}" y="36" text-anchor="middle" fill="#fff" font-size="23" font-weight="700" '
+            f'font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Noto Sans,Helvetica,Arial,sans-serif">{escape(word)}</text></svg>\n')
+
+
+def buttons(texts):
+    """The files of both buttons. The word Download is the head of the table below it."""
+    down = 'M34 16v18m-8-8 8 8 8-8M24 41h20'
+    star = 'm34 15 4 8.4 9.2 1.2-6.7 6.4 1.6 9.1-8.1-4.4-8.1 4.4 1.6-9.1-6.7-6.4 9.2-1.2z'
+    files = {f'{BUTTONS}/download.{code}.svg': button(own.get('table.download', texts['en']['table.download']), down, '#0b7d53')
+             for code, own in texts.items()}
+    return files | {STAR: button('Star', star, '#24292f')}
+
+
 def default_sources():
     catalog = json.loads((ROOT / 'proxy_workbench' / 'source-catalog.json').read_text(encoding='utf-8'))
     return sum(source['enabled_by_default'] for source in catalog['sources'])
@@ -110,7 +141,7 @@ def reader(code, own, english, common, version=PRODUCT_VERSION):
 
 def lines(part, english):
     """The keys of a part of the page in the order of en.yml, without its title and its closing note."""
-    return [key for key in english if key.startswith(part + '.') and key not in (f'{part}.title', f'{part}.note')]
+    return [key for key in english if key.startswith(part + '.') and key not in (f'{part}.title', f'{part}.note', 'help.public')]
 
 
 def site_address(path, code):
@@ -149,7 +180,7 @@ def front(common, texts, version=PRODUCT_VERSION):
     return json.dumps(data, ensure_ascii=False, indent=1) + '\n'
 
 
-def render(code, own, english, common, version=PRODUCT_VERSION, assets=None):
+def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, facts=None):
     assets = asset_names('v' + version) if assets is None else assets
     download = f'{REPOSITORY}/releases/download/v{version}/'
     link, t = reader(code, own, english, common, version)
@@ -182,6 +213,28 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None):
     def table(head, rows):
         return '\n'.join('| ' + ' | '.join(row) + ' |' for row in (head, ['---'] * len(head), *rows))
 
+    def where():
+        """What people wrote about their networks, or the plain truth that nobody has written yet."""
+        rows = facts['works']['rows'][:MAX_COUNTRIES]
+        ask = f'{t("works.link")} {t("help.public")}'
+        if not rows:
+            return [t('works.none'), ask]
+        names = countries() if code == 'ru' else {}
+        shares = [[' / '.join(map(str, row[place])) if row.get(place) else '' for place in ('mobile', 'home')] for row in rows]
+        return [t('works.text'),
+                table([t(f'works.{name}') for name in ('country', 'mobile', 'home', 'way')],
+                      [[names.get(row['country'], row['country']), *share, t(f'works.way.{row["way"]}') if row.get('way') else '']
+                       for row, share in zip(rows, shares)]),
+                f'{ask} [{t("works.all")}]({link("reports")}) · {facts["works"]["updated"]}']
+
+    def faces():
+        """Everybody who has helped, with the picture of the profile. Served by GitHub, not by a third party."""
+        return '\n'.join(f'<a href="https://github.com/{person["login"]}"><img src="https://avatars.githubusercontent.com/u/'
+                         f'{person["id"]}?s=96&amp;v=4" alt="{person["login"]}" title="{person["login"]}" width="48" height="48"></a>'
+                         for person in facts['people'])
+
+    facts = dict(works=json.loads((HERE / WORKS).read_text(encoding='utf-8')),
+                 people=json.loads((HERE / PEOPLE).read_text(encoding='utf-8'))['people']) if facts is None else facts
     languages = ' · '.join(f'<b>{item["name"]}</b>' if item['code'] == code
                            else f'<a href="{readme_name(item["code"])}">{item["name"]}</a>'
                            for item in common['languages'])
@@ -200,7 +253,10 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None):
         f'<!-- Generated. Edit packaging/readme/{code}.yml and run python packaging/readme/build.py -->',
         f'<div align="center">\n\n<picture><source media="(prefers-color-scheme: dark)" srcset="{hero["dark"]}">'
         f'<img src="{hero["light"]}" alt="{t("intro.alt")}" width="100%"></picture>',
-        '# Proxy Workbench', f'**{t("intro.line")}**', t('intro.press'), t('intro.systems'), badges, f'<sub>{languages}</sub>', '</div>',
+        '# Proxy Workbench', f'**{t("intro.line")}**', t('intro.press'),
+        # The first thing to press. It leads to the files of the release, which begin right below.
+        f'<a href="#download"><img src="{BUTTONS}/download.{code}.svg" alt="{t("table.download")}" height="56"></a>',
+        t('intro.systems'), badges, f'<sub>{languages}</sub>', '</div>',
         '<a id="download"></a>', f'## {t("download.title")}', f'{t("download.first")} {t("download.component")}',
         # The way to check a file stands before the first file.
         f'<details>\n<summary>{t("unsigned.title")}</summary>',
@@ -225,16 +281,18 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None):
         table([t('can.what'), t('can.computer'), t('can.phone')],
               [[t(f'can.{name}'), *('✓' if place in places.split() else '' for place in ('computer', 'phone'))]
                for name, places in common['can'].items() if places != 'later']),
+        # Asked once, after everything it can do and never before.
+        f'{t("contributing.star")}\n\n<a href="{REPOSITORY}"><img src="{STAR}" alt="Star" height="44"></a>',
         *(block for part in FEATURES for block in (f'### {t(f"{part}.title")}', *items(part), *shown.get(part, []))),
+        '<a id="where-it-works"></a>', f'## {t("works.title")}', *where(),
         f'## {t("guides.title")}', t('guides.text'),
         '\n'.join(f'- {t(f"guides.{name}")}' for name in ('open', 'proxies', 'people', 'trouble', 'expert')),
         t('guides.line'),
         f'## {t("limits.title")}', *items('limits'),
         f'## {t("privacy.title")}', f'{t("privacy.local")}<br>\n{t("privacy.others")}',
         f'## {t("developers.title")}', t('developers.text'), MCP_BADGE,
-        f'## {t("contributing.title")}', t('contributing.star'), t('contributing.text'), t('contributing.thanks'),
-        f'[![{t("contributing.alt")}](https://contrib.rocks/image?repo=DavidVoitenko/proxy-workbench)]'
-        f'({REPOSITORY}/graphs/contributors)',
+        '<a id="help"></a>', f'## {t("help.title")}', t('help.public'), '\n'.join(f'- {t(name)}' for name in lines('help', english)),
+        t('contributing.text'), t('contributing.thanks'), faces(),
         f'## {t("license.title")}', t('license.text'),
     ]
     if code == 'en':
@@ -266,6 +324,7 @@ def main(argv=None):
         common, texts = catalog()
         pages = {readme_name(code): render(code, own, texts['en'], common) for code, own in texts.items()}
         pages[SITE] = front(common, texts)
+        pages |= buttons(texts)
     except (OSError, ValueError) as exc:
         print(exc, file=sys.stderr)
         return 1
@@ -277,6 +336,7 @@ def main(argv=None):
     stale = [name for name, text in pages.items()
              if not (ROOT / name).is_file() or (ROOT / name).read_text(encoding='utf-8') != text]
     if not args.check:
+        (ROOT / BUTTONS).mkdir(parents=True, exist_ok=True)
         for name in stale:
             (ROOT / name).write_text(pages[name], encoding='utf-8', newline='\n')
         print(f'Written: {", ".join(stale) or "nothing, all files are current"}')

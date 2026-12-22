@@ -252,11 +252,9 @@ privacy.others: "接続先のサイト、サーバー、プロキシにはリク
 developers.title: "開発者の方へ"
 developers.text: "Python 3.11 以降、ローカルのウェブ画面、Android ネイティブアプリを使っています。[コードの構成とテスト方法](@contributing) · [API](@api) · [MCP](@mcp) · [開発計画](@plans) · [変更履歴](@changelog)"
 
-contributing.title: "協力する"
 contributing.star: "アプリが役に立ちましたか？このページの上にある星を付けてください。ほかの人にも見つけてもらいやすくなります。"
 contributing.text: "お住まいの国で使えるもの、使えないものを教えてください：[ディスカッション](@discussions)（どの言語でもかまいません）。コードを書きたい方は[はじめやすい課題](@issues)をご覧ください。必要なファイルと確認方法が書かれています。手順は[CONTRIBUTING.md](@contributing)にあります。"
 contributing.thanks: "協力してくださったすべての方に感謝します："
-contributing.alt: "協力してくださった方々"
 
 license.title: "ライセンス"
 license.text: "[MIT](@license)。Android アプリには、別のライセンス [GPL-3.0](@license_android) が適用されます。"

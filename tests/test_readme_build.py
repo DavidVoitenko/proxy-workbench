@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 from runpy import run_path
 import unittest
+from xml.etree import ElementTree
 
 from proxy_workbench.branding import PRODUCT_VERSION
 from proxy_workbench.release_provenance import asset_names
@@ -14,10 +15,11 @@ ROOT = Path(__file__).resolve().parents[1]
 BUILD = run_path(str(ROOT / 'packaging' / 'readme' / 'build.py'))
 COMMON, TEXTS = BUILD['catalog']()
 ENGLISH = TEXTS['en']
+AVATARS = 'https://avatars.githubusercontent.com/u/'
 
 
-def page(code, version, assets=None):
-    return BUILD['render'](code, TEXTS[code], ENGLISH, COMMON, version, assets)
+def page(code, version, assets=None, facts=None):
+    return BUILD['render'](code, TEXTS[code], ENGLISH, COMMON, version, assets, facts)
 
 
 class ReadmeBuild(unittest.TestCase):
@@ -40,8 +42,39 @@ class ReadmeBuild(unittest.TestCase):
                 # The folded warning, downloads, two ways to begin, the choice, all functions, guides, limits.
                 order = [rest.index(part) for part in ('<details>', '-setup.exe)', '<table>', '| --- | --- | --- | --- |')]
                 texts = {**ENGLISH, **TEXTS[code]}
-                order += [rest.index(f'## {texts[f"{part}.title"]}\n') for part in ('features', 'guides', 'limits')]
+                order += [rest.index(f'## {texts[f"{part}.title"]}\n') for part in ('features', 'works', 'guides', 'limits', 'help')]
                 self.assertEqual(order, sorted(order))
+
+    def test_the_first_button_leads_to_the_files_and_the_star_is_asked_once_after_the_functions(self):
+        for code in TEXTS:
+            text, texts = page(code, PRODUCT_VERSION), {**ENGLISH, **TEXTS[code]}
+            with self.subTest(language=code):
+                first, rest = text.split('<a id="download"></a>')
+                self.assertRegex(first, rf'<a href="#download"><img src="docs/assets/readme/download\.{code}\.svg"')
+                self.assertNotIn(texts['contributing.star'], first)
+                self.assertEqual((text.count(texts['contributing.star']), text.count(BUILD['STAR'])), (1, 1))
+                last_function = max(rest.index(texts[f'can.{name}']) for name, places in COMMON['can'].items() if places != 'later')
+                self.assertLess(last_function, rest.index(BUILD['STAR']))
+        for path, drawing in BUILD['buttons'](TEXTS).items():
+            self.assertTrue(ElementTree.fromstring(drawing).tag.endswith('svg'), path)
+
+    def test_the_table_of_networks_shows_only_what_people_reported(self):
+        def show(code, rows):
+            return page(code, PRODUCT_VERSION, facts=dict(works=dict(updated='2027-01-04', rows=rows), people=[]))
+
+        empty, form = show('ru', []), 'issues/new?template=where-it-works.yml'
+        self.assertIn(TEXTS['ru']['works.none'], empty)
+        self.assertNotIn(TEXTS['ru']['works.mobile'], empty)
+        rows = [dict(country='Kenya', mobile=[7, 9], way='direct'), dict(country='Peru', home=[0, 5], way=None)]
+        for code, names in (('en', ('Kenya', 'Peru')), ('ru', ('Кения', 'Перу'))):
+            text = show(code, rows)
+            self.assertIn(f'| {names[0]} | 7 / 9 |  | {TEXTS[code]["works.way.direct"]} |', text)
+            self.assertIn(f'| {names[1]} |  | 0 / 5 |  |', text)
+            self.assertIn('2027-01-04', text)
+            self.assertNotIn(TEXTS[code]['works.none'], text)
+        for text in (empty, show('en', rows)):
+            self.assertIn(form, text)
+            self.assertIn('public' if 'Kenya' in text else 'видно всем', text)
 
     def test_both_columns_have_three_steps_and_one_target(self):
         for code in TEXTS:
@@ -58,7 +91,7 @@ class ReadmeBuild(unittest.TestCase):
             with self.subTest(language=code):
                 pictures = re.findall(r'(?:src|srcset)="([^"]+)"', text)
                 for picture in pictures:
-                    if not picture.startswith(BUILD['BADGES'] + '/'):
+                    if not picture.startswith((BUILD['BADGES'] + '/', AVATARS)):
                         self.assertTrue((ROOT / picture).is_file(), picture)
                 self.assertEqual(sum(picture.startswith(BUILD['BADGES'] + '/') for picture in pictures), 3)
                 top = text[:text.index('<table>')].rsplit('\n\n', 2)[1]
