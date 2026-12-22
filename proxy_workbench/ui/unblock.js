@@ -4357,6 +4357,10 @@
       render();
     }
   }
+  /** The way to the other end, in the words of its buttons. */
+  function renderInvite() {
+    write(el('invite-hint'), label('invite.hint', {ways: label('home.ways'), experts: label('ways.g.more'), share: label('ways.w.help')}));
+  }
   function renderAuto() {
     const {steps, running: looking} = auto(), rows = list(steps), first = findsWay() && !running() && !flow && !looking;
     // The question also stays while a connection without another address is on.
@@ -4537,6 +4541,7 @@
     el('core-file-where').hidden = !exact;
     if (exact) el('core-file-link').href = 'https://github.com/MetaCubeX/mihomo/releases/tag/' + version;
     renderAuto();
+    renderInvite();
     // On the first screen a button opens the form, so its closed line would only repeat that button.
     el('more-keys').hidden = el('hero').hidden || !el('better').hidden && !el('more-keys').open;
     write(el('more-keys-summary'), label(nodes().length ? 'addMore' : 'addKey'));

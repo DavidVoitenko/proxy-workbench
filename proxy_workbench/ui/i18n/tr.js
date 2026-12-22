@@ -8860,7 +8860,7 @@
     'workspace.unblock.group.more': "Daha fazla",
     'workspace.unblock.group.moreHint': "Kendi sunucunuz, Cloudflare anahtarı, neler oldu",
     'workspace.unblock.invite.title': "Bir yakınınızdan davet",
-    'workspace.unblock.invite.hint': "Sitelerin serbestçe açıldığı yerde yaşayan bir yakınınızdan bu uygulamayı kurup “Telefon ve diğer kişiler”, ardından “Bir yakınınıza yardım edin” bölümünü açmasını isteyin. Gönderdiğini buraya yapıştırın.",
+    'workspace.unblock.invite.hint': "Ask someone who lives where sites open freely to install this app and open “{ways}”, then “{experts}” and “{share}”. Paste what they send you here.",
     'workspace.unblock.invite.label': "Davet",
     'workspace.unblock.copy': "Kopyala",
     'workspace.unblock.job.download': "Uygulama indiriliyor…",

@@ -8861,7 +8861,7 @@ export default {
     'workspace.unblock.group.more': "Дополнительно",
     'workspace.unblock.group.moreHint': "Свой сервер, ключ Cloudflare, что происходило",
     'workspace.unblock.invite.title': "Приглашение от близкого человека",
-    'workspace.unblock.invite.hint': "Попросите близкого, у которого сайты открываются свободно, установить это приложение и открыть «Телефон и другие люди», затем «Помочь близкому». Вставьте сюда то, что он пришлёт.",
+    'workspace.unblock.invite.hint': "Попросите того, у кого сайты открываются свободно, установить это приложение и открыть «{ways}», затем «{experts}» и «{share}». Вставьте сюда то, что он пришлёт.",
     'workspace.unblock.invite.label': "Приглашение",
     'workspace.unblock.copy': "Копировать",
     'workspace.unblock.job.download': "Скачиваем приложение…",

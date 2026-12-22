@@ -8860,7 +8860,7 @@
     'workspace.unblock.group.more': "その他",
     'workspace.unblock.group.moreHint': "自分のサーバー、Cloudflare のキー、これまでの出来事",
     'workspace.unblock.invite.title': "身近な人からの招待",
-    'workspace.unblock.invite.hint': "サイトを自由に開ける地域の人に、このアプリを入れて「スマホとほかの人」、続いて「身近な人を助ける」を開いてもらってください。送られてきたものをここに貼り付けます。",
+    'workspace.unblock.invite.hint': "Ask someone who lives where sites open freely to install this app and open “{ways}”, then “{experts}” and “{share}”. Paste what they send you here.",
     'workspace.unblock.invite.label': "招待",
     'workspace.unblock.copy': "コピー",
     'workspace.unblock.job.download': "アプリをダウンロードしています…",

@@ -1997,6 +1997,10 @@ class Desktop(unittest.TestCase):
         for name, title in (('own', 'My own server'), ('invite', 'An invitation from someone close'), ('tor', 'Tor'), ('last', 'When nothing else gets through')):
             group.locator(f'[data-ob-open={name}]').click()
             expect(self.page.locator('#ob-panel-title')).to_contain_text(title)
+            if name == 'invite':        # The way for the other person, in the words that stand on the buttons now.
+                way = [self.page.locator('#ob-home-ways'), group.locator('h3'), group.locator('[data-ob-open=help]')]
+                for step in way:
+                    expect(self.page.locator('#ob-invite-hint')).to_contain_text(step.text_content().strip())
             self.page.keyboard.press('Escape')
             self.until("!document.querySelector('#ob-panel').open")
 

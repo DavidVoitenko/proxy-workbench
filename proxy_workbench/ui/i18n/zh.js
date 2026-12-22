@@ -8860,7 +8860,7 @@
     'workspace.unblock.group.more': "更多",
     'workspace.unblock.group.moreHint': "自己的服务器、Cloudflare 密钥、发生了什么",
     'workspace.unblock.invite.title': "来自亲友的邀请",
-    'workspace.unblock.invite.hint': "请一位所在地可以自由打开网站的亲友安装此应用，打开“手机和其他人”，再打开“帮助亲友”。将对方发来的内容粘贴到这里。",
+    'workspace.unblock.invite.hint': "Ask someone who lives where sites open freely to install this app and open “{ways}”, then “{experts}” and “{share}”. Paste what they send you here.",
     'workspace.unblock.invite.label': "邀请",
     'workspace.unblock.copy': "复制",
     'workspace.unblock.job.download': "正在下载应用…",

@@ -8860,7 +8860,7 @@
     'workspace.unblock.group.more': "Mais",
     'workspace.unblock.group.moreHint': "Seu próprio servidor, uma chave da Cloudflare, o que aconteceu",
     'workspace.unblock.invite.title': "Um convite de alguém próximo",
-    'workspace.unblock.invite.hint': "Peça a alguém que more onde os sites abrem livremente para instalar este aplicativo e abrir “O celular e outras pessoas” e depois “Ajudar alguém próximo”. Cole aqui o que essa pessoa enviar.",
+    'workspace.unblock.invite.hint': "Ask someone who lives where sites open freely to install this app and open “{ways}”, then “{experts}” and “{share}”. Paste what they send you here.",
     'workspace.unblock.invite.label': "Convite",
     'workspace.unblock.copy': "Copiar",
     'workspace.unblock.job.download': "Baixando o aplicativo…",

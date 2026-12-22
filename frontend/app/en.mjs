@@ -8861,7 +8861,7 @@ export default {
     'workspace.unblock.group.more': "More",
     'workspace.unblock.group.moreHint': "Your own server, a Cloudflare key, what happened",
     'workspace.unblock.invite.title': "An invitation from someone close",
-    'workspace.unblock.invite.hint': "Ask someone who lives where sites open freely to install this app and open “Phone and other people”, then “Help someone close”. Paste what they send you here.",
+    'workspace.unblock.invite.hint': "Ask someone who lives where sites open freely to install this app and open “{ways}”, then “{experts}” and “{share}”. Paste what they send you here.",
     'workspace.unblock.invite.label': "Invitation",
     'workspace.unblock.copy': "Copy",
     'workspace.unblock.job.download': "Downloading the app…",
