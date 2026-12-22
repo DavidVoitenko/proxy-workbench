@@ -88,7 +88,9 @@ function renderScanMonitor(value, progress, job, exportReport, snapshot) {
   const tickerBadge = $('ticker-status-badge');
   if (tickerBadge) {
     const isLive = value.running && ['scanning', 'collecting'].includes(currentPhase);
-    tickerBadge.textContent = isLive ? 'LIVE' : (currentPhase === 'ready' ? 'READY' : (t('phase.' + currentPhase) || currentPhase).toUpperCase());
+    tickerBadge.textContent = isLive ? t('badge.live') : (currentPhase === 'ready' ? t('badge.ready') : (t('phase.' + currentPhase) || currentPhase).toUpperCase());
+    if (isLive || currentPhase === 'ready') tickerBadge.dataset.i18n = isLive ? 'badge.live' : 'badge.ready';
+    else delete tickerBadge.dataset.i18n;
     tickerBadge.classList.toggle('live', isLive);
   }
 
