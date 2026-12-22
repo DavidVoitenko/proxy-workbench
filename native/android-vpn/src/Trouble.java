@@ -15,6 +15,7 @@ final class Trouble {
         ONLY_APPROVED,      // the network opens only sites from a list
         COUNTRY_SILENT,     // no server of the chosen country works now. Another country is never taken silently
         SERVICES_SILENT,    // no server was found with which all chosen AI services work
+        SITE_SILENT,        // no server was found through which one wanted site opens
         SERVERS_SILENT,     // the internet works, no server answers
         BLOCKED,            // the internet works, this network closes every way that was tried
         OTHER_VPN,          // another VPN is on
@@ -54,6 +55,7 @@ final class Trouble {
             case "allowed_only": return Reason.ONLY_APPROVED;
             case "country_silent": return Reason.COUNTRY_SILENT;
             case AutoWay.SERVICES: return Reason.SERVICES_SILENT;
+            case AutoWay.SITE: return Reason.SITE_SILENT;
             case "no_key": case "subscription_unreachable": return Reason.SERVERS_SILENT;
             case "bypass_fails": return Reason.BLOCKED;
             case "vpn_is_on": return Reason.OTHER_VPN;
@@ -65,10 +67,17 @@ final class Trouble {
         }
     }
 
-    /** After a country that does not answer, while the previous connection goes on. */
-    static final List<Help> MISSED = Arrays.asList(Help.FASTEST, Help.RETRY);
-    /** The same after a search for a server with which the chosen services work. */
-    static final List<Help> UNMET = Arrays.asList(Help.ANY_SERVER, Help.RETRY);
+    /** After a wish in vain, while the previous connection goes on. */
+    /** Whether the servers are at fault, and not the network, which no other way would open. */
+    static boolean servers(String code) {
+        Reason reason = of(code);
+        return reason != Reason.NO_NETWORK && reason != Reason.NO_INTERNET && reason != Reason.SIGN_IN;
+    }
+
+    static List<Help> kept(Reason reason) {
+        return reason == Reason.SERVICES_SILENT ? Arrays.asList(Help.ANY_SERVER, Help.RETRY)
+            : reason == Reason.SITE_SILENT ? Arrays.asList(Help.OWN_SERVER, Help.RETRY) : Arrays.asList(Help.FASTEST, Help.RETRY);
+    }
 
     /**
      * `country`: the person wants one country. `others`: servers of other people are allowed. `locked`: Android has refused
@@ -81,6 +90,7 @@ final class Trouble {
             case ONLY_APPROVED: return country || !others ? Arrays.asList(country ? Help.FASTEST : Help.ALLOW_OTHERS, Help.OTHER_NETWORK, Help.OWN_SERVER)
                 : Arrays.asList(Help.OTHER_NETWORK, Help.OWN_SERVER);
             case COUNTRY_SILENT: return Arrays.asList(Help.FASTEST, Help.RETRY, Help.OWN_SERVER);
+            case SITE_SILENT: return Arrays.asList(others ? Help.RETRY : Help.ALLOW_OTHERS, Help.OWN_SERVER);
             case SERVICES_SILENT: return others ? Arrays.asList(Help.ANY_SERVER, Help.RETRY, Help.OWN_SERVER) : Arrays.asList(Help.ALLOW_OTHERS, Help.ANY_SERVER, Help.OWN_SERVER);
             case OTHER_VPN: return Arrays.asList(Help.SETTINGS, Help.RETRY);
             case NOT_ALLOWED: return locked ? Arrays.asList(Help.SETTINGS, Help.RETRY) : Arrays.asList(Help.RETRY, Help.SETTINGS);

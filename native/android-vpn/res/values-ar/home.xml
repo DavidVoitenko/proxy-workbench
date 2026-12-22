@@ -20,7 +20,7 @@
     <string name="face_way_own">دون خوادم الآخرين</string>
     <string name="face_download">تنزيل</string>
     <string name="face_upload">رفع</string>
-    <string name="face_exit">ترى المواقع %1$s بدلًا منك</string>
+    <string name="face_exit">بالنسبة إلى المواقع أنت هنا: %1$s</string>
     <string name="face_home_weak">الاتصال ضعيف، جارٍ إعادة الاتصال</string>
     <string name="face_home_stopped">تعذر الاتصال حتى الآن</string>
     <string name="face_home_own">خوادمي</string>

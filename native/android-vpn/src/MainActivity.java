@@ -53,7 +53,7 @@ public final class MainActivity extends Activity {
     private VpnRequest pending;
     private long asked;     // when Android was told to show its window
     private int refusals;   // one after another
-    private boolean interrupted;
+    private boolean interrupted, typing;
     AlertDialog preview;
     OpenStore store;        // null when the saved list cannot be read
     String failure = "";    // why the last start did not work, for the main page
@@ -81,6 +81,9 @@ public final class MainActivity extends Activity {
             cover();
             return insets;
         });
+        // Below the bars of the system, as Android 15 does for every app. Before it, the light of the page ended there in a straight line.
+        if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
+        else root.setSystemUiVisibility(root.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
         setContentView(root);
         load();
         stack.add(new HomeScreen());
@@ -98,7 +101,7 @@ public final class MainActivity extends Activity {
         root.post(() -> { if (!isFinishing() && !isDestroyed() && preview == null) Crash.ask(this); });
     }
 
-    private static WindowInsets fit(View view, WindowInsets insets) {
+    private WindowInsets fit(View view, WindowInsets insets) {
         int left, top, right, bottom;
         if (Build.VERSION.SDK_INT >= 30) {
             Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
@@ -106,11 +109,13 @@ public final class MainActivity extends Activity {
             top = bars.top;
             right = bars.right;
             bottom = bars.bottom;
+            keyboard(insets.getInsets(WindowInsets.Type.ime()).bottom > 0);
         } else {
             left = insets.getSystemWindowInsetLeft();
             top = insets.getSystemWindowInsetTop();
             right = insets.getSystemWindowInsetRight();
             bottom = insets.getSystemWindowInsetBottom();
+            keyboard(bottom > ui.dp(160)); // no bar of the system is as high
             DisplayCutout cutout = insets.getDisplayCutout();
             if (cutout != null) {
                 left = Math.max(left, cutout.getSafeInsetLeft());
@@ -121,6 +126,30 @@ public final class MainActivity extends Activity {
         }
         view.setPadding(left, top, right, bottom);
         return insets;
+    }
+
+    /**
+     * The keyboard takes half of the screen. Pictures step aside for it, and the page shows the field together with the button
+     * below it, or somebody types a line and sees nothing to press.
+     */
+    private void keyboard(boolean open) {
+        if (typing == open) return;
+        typing = open;
+        root.post(() -> {
+            if (scroll == null || top().page == null) return;
+            Parts.pictures(top().page, !typing);
+            View field = getCurrentFocus();
+            if (!typing || field == null) return;
+            // Only the next layout knows how much room is left and where the field stands without the pictures.
+            root.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+                @Override public boolean onPreDraw() {
+                    root.getViewTreeObserver().removeOnPreDrawListener(this);
+                    field.requestRectangleOnScreen(new android.graphics.Rect(0, -ui.dp(44), field.getWidth(), field.getHeight() + ui.dp(116)), true);
+                    return true;
+                }
+            });
+            root.requestLayout();
+        });
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
@@ -251,7 +280,12 @@ public final class MainActivity extends Activity {
                 page.setPadding(ui.dp(16), ui.top(), ui.dp(16), ui.dp(24));
         }
         banner = ui.message(page, "", Ui.IDLE);
+        if (screen instanceof HomeScreen) { // the only page without a margin of its own
+            LinearLayout.LayoutParams place = (LinearLayout.LayoutParams) banner.getLayoutParams();
+            place.leftMargin = place.rightMargin = ui.dp(16);
+        }
         screen.build();
+        if (typing) Parts.pictures(page, false);
         if (animate && overlay) sheet.present();
         if (animate && !overlay && !closing) {
             if (destination >= 0 && previous >= 0 && Ui.motion()) {

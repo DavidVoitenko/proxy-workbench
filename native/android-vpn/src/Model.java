@@ -75,7 +75,8 @@ final class Model extends Moment {
     static void take(MainActivity app, Trouble.Help help) {
         switch (help) {
             case RETRY:
-                if (AutoRun.unmet()) seekServices(app);
+                if (AutoRun.site() != null && (AutoRun.unmet() == Trouble.Reason.SITE_SILENT || AutoRun.view().reason().equals(AutoWay.SITE))) seekSite(app, AutoRun.site());
+                else if (AutoRun.unmet() != null) seekServices(app);
                 else if (AutoRun.missed() == null) connect(app);
                 else choose(app, AutoRun.missed());
                 break;
@@ -85,7 +86,7 @@ final class Model extends Moment {
                 break;
             case ANY_SERVER:
                 ServiceDesk.untick(app);
-                if (AutoRun.unmet()) AutoRun.need(app, "", false);
+                if (AutoRun.unmet() != null) AutoRun.need(app, "", false);
                 else connect(app);
                 break;
             case SIGN_IN: app.signIn(); break;
@@ -162,8 +163,17 @@ final class Model extends Moment {
         AutoRun.seek(app);
     }
 
+    /** The same for a server through which one site opens. It is a wish for this search alone. */
+    static void seekSite(MainActivity app, String host) {
+        app.say("", Ui.IDLE);
+        AutoRun.seek(app, host);
+    }
+
     /** Asks all of them now, through the server in use or as this phone itself. The page is refreshed when they have answered. */
     static void askServices(MainActivity app) { ServiceDesk.ask(app); }
+
+    /** Whether askServices() would show the address of this phone, although the person never wants that. It asks first then. */
+    static boolean servicesWouldShow(MainActivity app) { return ServiceDesk.shows(app); }
 
     static boolean askingServices() { return ServiceDesk.asking(); }
 

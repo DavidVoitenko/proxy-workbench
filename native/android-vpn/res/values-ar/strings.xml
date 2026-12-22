@@ -217,6 +217,7 @@
     <string name="support_title">المساعدة</string>
     <string name="trouble_no_network">لا توجد شبكة. شغّل Wi-Fi أو بيانات الهاتف.</string>
     <string name="trouble_no_internet">الشبكة تعمل، لكن لا يوجد رد من الإنترنت.</string>
+    <string name="trouble_sign_in">تطلب هذه الشبكة أن تسجّل الدخول في صفحتها أولًا. بعد ذلك يبدأ البحث تلقائيًا.</string>
     <string name="trouble_only_approved">لا تفتح الآن على هذه الشبكة إلا المواقع المسموح بها.</string>
     <string name="trouble_country_silent">لا يستجيب أي خادم في هذا البلد الآن.</string>
     <string name="trouble_servers_silent">لا يستجيب أي خادم الآن.</string>
@@ -228,6 +229,7 @@
     <string name="trouble_damaged">تعذرت قراءة الخوادم المحفوظة.</string>
     <string name="trouble_unknown">تعذر الاتصال.</string>
     <string name="help_retry">حاول مجددًا</string>
+    <string name="help_sign_in">تسجيل الدخول</string>
     <string name="help_other_network">اختر شبكة أخرى</string>
     <string name="help_fastest">اختر أسرع بلد</string>
     <string name="help_ask_friend">اطلب من شخص قريب أن يشارك</string>
@@ -332,11 +334,11 @@
     <string name="pool_edit_first">اجعله أول خادم للاختيار</string>
     <string name="pool_edit_remove">إزالته من المجموعة على هذا الهاتف مع كلمة مروره</string>
     <string name="pool_empty">لم تُحفظ أي مجموعة بعد.</string>
-    <string name="pool_file_refused">لم يُقبل الملف. تحقق من تنسيقه (.pwb أو .txt) وحجمه والخوادم المكررة.</string>
+    <string name="pool_file_refused">لم يُقبل الملف. تحقق من تنسيقه (‎.pwb‎ أو .txt) وحجمه والخوادم المكررة.</string>
     <string name="pool_first">نقله إلى الأعلى</string>
     <string name="pool_hint">حتى 8 خوادم Trojan خاصة بك</string>
     <string name="pool_import">استيراد مجموعة</string>
-    <string name="pool_import_help">في Proxy Workbench على الكمبيوتر، احفظ ملف .pwb مشفرًا وانقله إلى الهاتف. اضغط «فتح الملف»، وأدخل العبارة، وراجع الخوادم ثم أدخل DNS بعنوان IPv4 العام. يعمل الاستيراد دون إنترنت.</string>
+    <string name="pool_import_help">في Proxy Workbench على الكمبيوتر، احفظ ملف ‎.pwb‎ مشفرًا وانقله إلى الهاتف. اضغط «فتح ملف»، وأدخل العبارة، وراجع الخوادم ثم أدخل DNS بعنوان IPv4 العام. يعمل الاستيراد دون إنترنت.</string>
     <string name="pool_limits">يحتوي ملف PWB أو TXT على 1 إلى 8 خوادم Trojan/TLS خاصة بك. افصل الاتصال قبل تغيير المجموعة أو وضع الشبكة أو الخادم الاحتياطي.</string>
     <string name="pool_loaded">الخوادم في المجموعة: %1$s. اختر واحدًا، وافحص المجموعة دون VPN إن شئت، ثم اضغط «اتصال».</string>
     <string name="pool_mobile_only">بيانات الهاتف فقط حتى تفصل الاتصال. تُحظر التطبيقات المحددة على Wi-Fi والشبكات الأخرى ولا تتصل مباشرة أبدًا. عندما تصبح بيانات الهاتف الشبكة الرئيسية، يفحص VPN الـDNS ويتابع. قد تُحتسب رسوم بيانات.</string>

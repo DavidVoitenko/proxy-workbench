@@ -20,7 +20,7 @@
     <string name="face_way_own">Başkalarının sunucuları olmadan</string>
     <string name="face_download">İndirme</string>
     <string name="face_upload">Yükleme</string>
-    <string name="face_exit">Siteler adresiniz yerine %1$s görüyor</string>
+    <string name="face_exit">Sitelere göre buradasınız: %1$s</string>
     <string name="face_home_weak">Bağlantı zayıf, yeniden bağlanılıyor</string>
     <string name="face_home_stopped">Henüz bağlanamadık</string>
     <string name="face_home_own">Sunucularım</string>

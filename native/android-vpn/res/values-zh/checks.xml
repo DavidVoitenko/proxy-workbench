@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="shows_address">网站会看到您的真实地址。仍要检查吗？</string>
+    <string name="site_server_opens">可通过此服务器打开</string>
+    <string name="site_server_refuses">该网站不接受此服务器的地址</string>
+    <string name="site_find">寻找能打开此网站的服务器</string>
+    <string name="site_direct">不经服务器检查</string>
+    <string name="site_direct_opens">不经服务器也能打开</string>
+    <string name="trouble_site_silent">已试过的服务器都打不开此网站。使用带有家庭地址的自有代理通常有帮助。</string>
+    <string name="note_closed">服务器均无响应，网络已关闭</string>
+    <string name="note_closed_more">应用会继续寻找。不经服务器时，网站会看到您的地址。</string>
+    <string name="note_closed_search">应用会继续寻找。</string>
+    <string name="note_open">不经服务器打开</string>
+</resources>
