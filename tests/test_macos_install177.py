@@ -229,7 +229,7 @@ class MacHandoff(unittest.TestCase):
 
     def test_staged_signature_failure(self):
         finish = self.shutdown()
-        self.fail = 18
+        self.failing = 18
         self.assertEqual(finish(), 1)
         self.assertIn('macos_signature_failed', self.prompt.call_args.args[0])
         self.assertFalse(self.opened())

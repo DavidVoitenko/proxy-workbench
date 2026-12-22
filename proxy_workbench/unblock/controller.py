@@ -701,10 +701,11 @@ def measure(names, work, *, parallel, stopped, found):
     """Run `work(name)` for every name, at most `parallel` at once, and report in this thread."""
     pool = ThreadPoolExecutor(max(1, min(parallel, len(names))), thread_name_prefix='unblock-test')
     try:
-        waiting = {pool.submit(work, name) for name in names}
+        places = {pool.submit(work, name): place for place, name in enumerate(names)}
+        waiting = set(places)
         while waiting and not stopped():
             done, waiting = wait(waiting, timeout=.1, return_when=FIRST_COMPLETED)
-            for future in done:
+            for future in sorted(done, key=places.get):     # Of those that are ready the first of the list count.
                 try:
                     result = future.result()
                 except InterruptedError:        # It still waited for its turn when the others had found enough.
