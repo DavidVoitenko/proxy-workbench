@@ -57,8 +57,8 @@ if '--gnome' in sys.argv:
     # The switch of an AppImage, which has no bindings: the same bytes as GLib, then one real change and the way back.
     from gi.repository import GLib
     target = {'/system/proxy/' + key.replace('.', '/'): value for key, value in gnome.DesktopGNOME.target(40123).items()}
-    for changes in (target, dict.fromkeys(target), {'/a': 'x'}, {'/a': True, '/b': None, '/c': -1}, {f'/key/{number}': 'x' * number for number in range(300)}):
-        theirs = GLib.Variant('a{smv}', {key: value if value is None else GLib.Variant({bool: 'b', int: 'i', str: 's'}[type(value)], value) for key, value in changes.items()})
+    for changes in (target, dict.fromkeys(target), {'/a': 'x'}, {'/a': True, '/b': None, '/c': 70000}, {f'/key/{number}': 'x' * number for number in range(300)}):
+        theirs = GLib.Variant('a{smv}', {key: value if value is None else GLib.Variant({bool: 'b', int: 'i', str: 's'}[type(value)], value) for key, value in sorted(changes.items())})
         print('GNOME changeset of', len(changes), 'keys as GLib packs it:', gnome._changeset(changes) == theirs.get_data_as_bytes().get_data())
     commands = gnome.CommandOperations()
     print('GNOME commands: supported', commands.write_supported)
