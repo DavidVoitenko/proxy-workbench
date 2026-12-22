@@ -18,6 +18,18 @@
     return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || match[1] === '127.0.0.1';
   }
 
+  // One link per port, all with the same ticket and the order to try them.
+  function portLinks({url, links, entries}) {
+    if (!validLink(url)) throw new Error();
+    if (links === undefined) return [{url}];
+    const order = entries.map(row => row.port);
+    const [page, ticket] = url.split('#');
+    const host = page.slice(0, page.lastIndexOf(':') + 1);
+    const expected = order.map(port => ({port, url:host + port + '/check#' + [ticket, ...order].join('.')}));
+    if (page !== host + order[0] + '/check' || !matches(links, expected)) throw new Error();
+    return expected;
+  }
+
   function node(tag, name = '', text = '') {
     const element = document.createElement(tag);
     element.className = name;
@@ -52,7 +64,7 @@
         return {rtt_ms:null, results:null};
       }
       if (!Number.isSafeInteger(rtt_ms) || rtt_ms < 0 || rtt_ms > 20000 ||
-          !Array.isArray(results) || results.length !== ports.length || results[0] !== 'confirmed' ||
+          !Array.isArray(results) || results.length !== ports.length || !results.includes('confirmed') ||
           results.some(key => typeof key !== 'string' || !Object.hasOwn(outcomes, key))) throw new Error();
       results.forEach((key, index) => ports[index][key]++);
       reports++;
@@ -355,6 +367,13 @@
     const controls = node('div', 'button-row');
     const issue = button('issue', () => update('issue'));
     const variants = button('variants', () => update('issue', true));
+    const allow = node('input');
+    allow.type = 'checkbox';
+    allow.autocomplete = 'off';
+    const allowText = node('span');
+    const allowRow = node('label', 'hint');
+    allowRow.id = 'reach-networks';
+    allowRow.append(allow, allowText);
     const details = node('ul', 'hint');
     details.id = 'reach-entries';
     const history = node('section', 'hint');
@@ -367,10 +386,10 @@
     const feedback = node('span', 'hint');
     feedback.setAttribute('role', 'status');
     controls.append(issue, variants, refresh, revoke, copy, feedback);
-    panel.append(node('h3', '', label('name')), node('p', 'hint', label('hint')), status, details, qr, controls, history);
+    panel.append(node('h3', '', label('name')), node('p', 'hint', label('hint')), status, details, qr, allowRow, controls, history);
 
     let report = null, reportId = null;
-    let configured = [], entries = [], previous = [], checking = false;
+    let configured = [], networks = [], entries = [], previous = [], checking = false;
     let phase = 'idle', id = null, link = null, until = 0, interval = null;
     let poll, expiry, writing = false, reading = false, sequence = 0, missed = 0;
     const open = () => !events.signal.aborted && panel.isConnected && !document.hidden;
@@ -453,7 +472,8 @@
       const message = missed ? 'retryStatus' : checking ? 'checking' : phase;
       status.dataset.state = message;
       const seconds = Math.max(0, Math.ceil((until - Date.now()) / 1000));
-      const summary = [label(message, {seconds})];
+      const spare = message === 'partial' && entries[0]?.state === 'failed';
+      const summary = [label(spare ? 'partialSpare' : message, {seconds})];
       if (['confirmed', 'partial'].includes(phase)) {
         if (entries.length) summary.push(label('lastReport', {
           confirmed:entries.filter(row => row.state === 'confirmed').length, total:entries.length
@@ -471,7 +491,9 @@
         }
         return item;
       }));
-      issue.disabled = variants.disabled = writing;
+      issue.disabled = variants.disabled = allow.disabled = writing;
+      allowRow.hidden = !networks.length;
+      allowText.textContent = label('allowNetworks', {networks:networks.join(', ')});
       variants.hidden = !configured.length;
       variants.textContent = label('variants') + (configured.length ? ' (' + configured.join(', ') + ')' : '');
       refresh.disabled = writing || reading;
@@ -501,8 +523,8 @@
         if (open() && owner === id && link) feedback.textContent = label('copyFailed');
       }
     }
-    function showQR(value) {
-      if (!validLink(value)) throw new Error();
+    function showQR(links, index = 0) {
+      const value = links[index].url;
       const template = document.createElement('template');
       template.innerHTML = makeQR(value);
       const svg = template.content.firstElementChild;
@@ -511,7 +533,22 @@
       svg.setAttribute('height', '352');
       svg.setAttribute('role', 'img');
       svg.setAttribute('aria-label', label('scan'));
-      qr.replaceChildren(node('p', 'hint', label('scan')), svg);
+      const choices = node('div', 'button-row');
+      if (links.length > 1) {
+        links.forEach(({port}, i) => {
+          const choice = node('button', 'button light', 'HTTPS ' + port);
+          choice.type = 'button';
+          choice.setAttribute('aria-pressed', String(i === index));
+          choice.addEventListener('click', () => {
+            if (!open() || writing || link !== value) return;
+            feedback.textContent = '';
+            showQR(links, i);
+          }, options);
+          choices.append(choice);
+        });
+        choices.append(node('span', 'hint', label('trySpare')));
+      }
+      qr.replaceChildren(node('p', 'hint', label('scan')), choices, svg);
       link = value;
     }
     function accept(result, action, sentAt) {
@@ -524,6 +561,10 @@
         const ports = result.configured_ports ?? [];
         if (!Array.isArray(ports) || (ports.length && !validPorts(ports))) throw new Error();
         configured = ports;
+        const ranges = result.configured_networks ?? [];
+        if (!Array.isArray(ranges) || ranges.length > 8 ||
+            ranges.some(range => typeof range !== 'string' || !/^\d{1,3}(\.\d{1,3}){3}\/\d{1,2}$/.test(range))) throw new Error();
+        networks = ranges;
       }
       const rows = result.entries ?? [];
       if (!Array.isArray(rows) || (rows.length && rows.length !== configured.length) ||
@@ -533,7 +574,8 @@
       if (prior !== undefined || result.state === 'partial' || (result.state === 'confirmed' && rows.length)) {
         const valid = list => Array.isArray(list) && list.length === configured.length &&
           list.every((row, i) => row?.port === configured[i] && (row.state === 'confirmed' ||
-            (i > 0 && row.state === 'failed' && typeof row.request_received === 'boolean')));
+            (row.state === 'failed' && typeof row.request_received === 'boolean'))) &&
+          list.some(row => row.state === 'confirmed');
         if (action !== 'status' || !result.id || !configured.length || !result.session ||
             !valid(rows) || (prior !== undefined && !valid(prior)) ||
             result.state !== (rows.some(row => row.state === 'failed') ? 'partial' : 'confirmed')) throw new Error();
@@ -560,20 +602,25 @@
       until = until ? Math.min(until, deadline) : deadline;
       clearTimeout(expiry);
       if (until <= Date.now()) return expire();
-      if (action === 'issue') showQR(result.url);
+      if (action === 'issue') showQR(portLinks(result));
       expiry = setTimeout(expire, until - Date.now());
       poll = setTimeout(() => update('status'), 2000);
     }
     async function update(action, allPorts = false) {
       if (!open() || writing || (action === 'status' && reading)) return;
       const body = {action:'reach-' + action};
+      // Another network is approved for one link, together with its list.
+      const extra = action === 'issue' && allow.checked && networks.length ? networks : null;
+      const notice = extra ? ' ' + label('allowNetworks', {networks:extra.join(', ')}) : '';
       if (action !== 'status') {
         if (action === 'revoke' && (!id || phase !== 'pending')) return;
         if (allPorts) {
           if (!configured.length || !window.confirm(label('askVariants', {ports:configured.join(', ')}) +
-              ' ' + label('seriesNotice'))) return;
+              ' ' + label('seriesNotice') + notice)) return;
           body.confirm_variants = true;
-        } else if (!window.confirm(label(action === 'issue' ? 'confirm' : 'askRevoke'))) return;
+        } else if (!window.confirm(label(action === 'issue' ? 'confirm' : 'askRevoke') + notice)) return;
+        if (extra) body.confirm_networks = extra;
+        allow.checked = false;
         if (action === 'revoke') body.id = id;
         if (action === 'issue' && deliveryRevision) body.delivery_revision = deliveryRevision;
         body.confirm = true;

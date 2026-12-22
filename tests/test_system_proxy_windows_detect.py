@@ -1,6 +1,9 @@
 """Automatic proxy detection of Windows around a session, with a model of WinINet instead of the real one."""
+from contextlib import nullcontext
 import ctypes as c
+import importlib
 from pathlib import Path
+import sys
 import tempfile
 import threading
 import time
@@ -8,7 +11,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from proxy_workbench import system_proxy as sp, system_proxy_runtime as runtime
+from proxy_workbench import paths, system_proxy as sp, system_proxy_runtime as runtime
 from proxy_workbench import system_proxy_watch as watch, system_proxy_windows as win
 from tests import test_sysrestore199 as native
 from tests.test_system_proxy_windows136 import GATEWAY, PORT, TARGET, SyntheticDLLs, encode
@@ -373,6 +376,37 @@ class Detection(unittest.TestCase):
                 dll = WinINet(auto=auto, manual=values)
                 operations = self.use(dll).operations
                 self.assertEqual(operations.remains(before, PORT), (f'windows:{dll.scope}:default-lan', found))
+
+    def test_the_last_part_of_the_check_for_a_real_windows(self):
+        """It runs only on a disposable machine, so its own mistakes have to show here."""
+        class Machine(WinINet):
+            def get_option(self, handle, option, pointer, size):
+                options = pointer._obj
+                if options.count != 1:
+                    return super().get_option(handle, option, pointer, size)
+                enabled = self.values.get('ProxyEnable') == encode(1)
+                options.items[0].value.number = (3 if enabled else 1) | self.auto
+                return 1
+
+        def value(key, name):
+            if name not in dll.values:
+                raise FileNotFoundError
+            kind, raw = dll.values[name]
+            return (int.from_bytes(raw, 'little') if kind == 4 else raw.decode('utf-16-le')[:-1]), kind
+
+        registry = SimpleNamespace(HKEY_CURRENT_USER=1, REG_DWORD=4, QueryValueEx=value,
+                                   OpenKey=lambda *_: nullcontext())
+        folder = str(paths.PACKAGE.parent / 'packaging' / 'native_checks')
+        with patch.object(sys, 'path', [folder, *sys.path]):
+            check = importlib.import_module('system_proxy_windows').Windows
+        self.enterContext(patch.dict(sys.modules, winreg=registry))
+        for build, during in (('separate', False), ('mirror', True), ('reader', False)):
+            with self.subTest(build=build):
+                dll = Machine(build, None, MANUAL[3])
+                self.use(dll)
+                before = dll.seen()
+                self.assertEqual(check.extra(PORT), dict(detection=True, detection_entry=[False, during, False]))
+                self.assertEqual(dll.seen(), before)
 
 
 if __name__ == '__main__':

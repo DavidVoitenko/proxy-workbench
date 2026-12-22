@@ -4,18 +4,13 @@ package org.proxyworkbench.vpn;
 import android.content.Context;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
-import android.net.LocalServerSocket;
 import android.net.LocalSocket;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
-import android.system.Os;
-import android.system.OsConstants;
-import android.system.StructPollfd;
 import java.io.DataInputStream;
-import java.io.File;
 import java.io.FileDescriptor;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -23,13 +18,11 @@ import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import java.util.function.Consumer;
 import org.json.JSONObject;
 
 /** One same-UID core process. A null descriptor requests exactly one check without a TUN. */
 final class CoreSession implements Runnable {
-    private final Context context;
     private final ConnectivityManager networks;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Pool.Node node;
@@ -42,8 +35,10 @@ final class CoreSession implements Runnable {
     private final Runnable ready;
     private final Consumer<Pool.Check> finished;
     private final long checkDeadline;
+    private final CoreProcess core;
+    private String prefer; // key of the node that worked last
     private volatile boolean cancelled;
-    private volatile Process child;
+    private OutputStream control; // set while a tunnel works, guarded by this
 
     CoreSession(Context context, Vault account, int index, FileDescriptor descriptor, Network network,
                 boolean cellularOnly, Runnable ready, Consumer<Pool.Check> finished) {
@@ -68,7 +63,7 @@ final class CoreSession implements Runnable {
                         FileDescriptor descriptor, Network network, boolean cellularOnly, Runnable ready,
                         Consumer<Pool.Check> finished, long deadline) {
         checkDeadline = deadline;
-        this.context = context.getApplicationContext();
+        core = new CoreProcess(context);
         networks = context.getSystemService(ConnectivityManager.class);
         this.node = node;
         this.dns = dns;
@@ -81,11 +76,23 @@ final class CoreSession implements Runnable {
         this.finished = finished;
     }
 
+    CoreSession prefer(String key) {
+        prefer = key;
+        return this;
+    }
+
     void cancel() {
         cancelled = true;
-        Process process = child;
-        if (process != null) process.destroyForcibly();
+        core.kill();
     }
+
+    /** Asks the core to make a request now. The answer is a report. */
+    synchronized void look() {
+        try { if (control != null && !cancelled) control.write('C'); }
+        catch (IOException ended) { control = null; }
+    }
+
+    private synchronized void control(OutputStream output) { control = output; }
 
     static boolean eligible(NetworkCapabilities caps, boolean cellularOnly) {
         return TunnelService.usable(caps) && (!cellularOnly ||
@@ -101,22 +108,6 @@ final class CoreSession implements Runnable {
         return cancelled || descriptor == null && SystemClock.elapsedRealtime() >= checkDeadline;
     }
 
-    // Bind the child's unconnected socket before it can dial, even if the
-    // default changes before Android delivers the callback on main.
-    private void bind(LocalSocket channel) throws Exception {
-        FileDescriptor[] sockets = channel.getAncillaryFileDescriptors();
-        if (sockets == null) throw new IOException();
-        try {
-            if ((descriptor != null && !cellularOnly) || sockets.length != 1
-                    || expired() || !current(networks, network, cellularOnly)) throw new IOException();
-            network.bindSocket(sockets[0]);
-            if (expired() || !current(networks, network, cellularOnly)) throw new IOException();
-        } finally {
-            for (FileDescriptor socket : sockets) Os.close(socket);
-        }
-        channel.getOutputStream().write('B');
-    }
-
     /** The core has no access to the system resolver. It asks these servers only after its encrypted ones fail. */
     private List<String> resolvers() {
         List<String> result = new ArrayList<>();
@@ -128,7 +119,7 @@ final class CoreSession implements Runnable {
     }
 
     private byte[] request() throws Exception {
-        if (open != null) return open.request(descriptor == null, resolvers());
+        if (open != null) return open.request(descriptor == null, resolvers(), prefer);
         return new JSONObject().put("Server", node.ip).put("Port", node.port)
             .put("SNI", node.sni).put("Password", node.password).put("DNS", dns)
             .put("CellularOnly", cellularOnly).toString().getBytes(StandardCharsets.UTF_8);
@@ -145,7 +136,7 @@ final class CoreSession implements Runnable {
     @Override public void run() {
         if (expired()) return;
         Pool.Check result = Pool.Check.ERROR;
-        try (LocalSocket channel = launch()) {
+        try (LocalSocket channel = core.launch()) {
             if (expired() || !current(networks, network, cellularOnly)) throw new IOException();
             OutputStream output = channel.getOutputStream();
             int kind = open == null ? 1 : 3;
@@ -166,7 +157,8 @@ final class CoreSession implements Runnable {
                 if (channel.getInputStream().read(signal) != 1) break;
                 int tag = signal[0];
                 if (tag == 'B') {
-                    bind(channel);
+                    if (descriptor != null && !cellularOnly) throw new IOException();
+                    CoreProcess.bind(channel, networks, network, cellularOnly, this::expired);
                     continue;
                 }
                 if (tag == 'S' && open != null) {
@@ -185,54 +177,18 @@ final class CoreSession implements Runnable {
                     result = Pool.Check.PASSED;
                     break;
                 }
-                Process process = child;
-                main.post(() -> {
-                    if (!cancelled && process.isAlive()) ready.run();
-                });
+                if (open != null) control(output);
+                main.post(() -> { if (!cancelled && core.alive()) ready.run(); });
                 deadline = SystemClock.elapsedRealtime() + 16 * 60 * 1000;
             }
         } catch (Exception ignored) {
             // No config, exceptions containing URIs, or native output in logcat.
         } finally {
-            if (child != null) {
-                child.destroyForcibly();
-                try {
-                    child.waitFor();
-                } catch (InterruptedException stopped) {
-                    Thread.currentThread().interrupt();
-                    cancelled = true;
-                }
-                child = null;
-            }
+            control(null);
+            if (!core.end()) cancelled = true;
         }
         if (cancelled) return;
         Pool.Check outcome = result;
         main.post(() -> { if (!cancelled) finished.accept(outcome); });
-    }
-
-    private LocalSocket launch() throws Exception {
-        String address = "workbench-" + UUID.randomUUID();
-        try (LocalServerSocket server = new LocalServerSocket(address)) {
-            File binary = new File(context.getApplicationInfo().nativeLibraryDir, "libowned.so");
-            ProcessBuilder builder = new ProcessBuilder(binary.getPath(), address)
-                .directory(context.getNoBackupFilesDir()).redirectErrorStream(true)
-                .redirectOutput(new File("/dev/null"));
-            child = builder.start();
-            if (cancelled) throw new IOException();
-            StructPollfd poll = new StructPollfd();
-            poll.fd = server.getFileDescriptor();
-            poll.events = (short) OsConstants.POLLIN;
-            if (Os.poll(new StructPollfd[]{poll}, 8000) != 1
-                    || (poll.revents & OsConstants.POLLIN) == 0) throw new IOException();
-            LocalSocket peer = server.accept();
-            try {
-                if (cancelled || peer.getPeerCredentials().getUid() != android.os.Process.myUid())
-                    throw new IOException();
-                return peer;
-            } catch (Exception error) {
-                peer.close();
-                throw error;
-            }
-        }
     }
 }

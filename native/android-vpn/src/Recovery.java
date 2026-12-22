@@ -46,6 +46,20 @@ abstract class Recovery<N> {
     abstract void probe(Pool.Selection attempt, N network);
     abstract void status(int index, String message);
 
+    /** What the tunnel does now, for a screen that must not compare texts. Set before status() is called. */
+    enum Phase { WAITING, SETTLING, CHECKING, WORKS, FAILED, HELD, HALTED }
+    private Phase phase = Phase.WAITING;
+    final Phase phase() { return phase; }
+
+    private void tell(Phase next, String message) {
+        phase = next;
+        status(choice.index, message);
+    }
+
+    /** A new network must settle, and one that comes and goes must not start a check every time. */
+    long settleMs() { return SETTLE_MS; }
+    long resumeLimitMs() { return RESUME_LIMIT_MS; }
+
     final boolean checkingManually() { return manual == Manual.CHECKING; }
 
     final boolean canSelect() {
@@ -74,7 +88,7 @@ abstract class Recovery<N> {
     final void invalidateApps() {
         if (stopped) return;
         stop();
-        status(choice.index, "Выбор приложений устарел. Туннель приостановлен. Отключите VPN и повторите выбор");
+        tell(Phase.HALTED, "Выбор приложений устарел. Туннель приостановлен. Отключите VPN и повторите выбор");
     }
 
     final boolean appsCurrent() {
@@ -90,6 +104,7 @@ abstract class Recovery<N> {
 
     private boolean startProbe() {
         if (!appsCurrent()) return false;
+        phase = Phase.CHECKING;
         probe(choice, network);
         return true;
     }
@@ -102,7 +117,7 @@ abstract class Recovery<N> {
         choice = choice.restart();
         manual = Manual.HELD;
         cancel();
-        status(choice.index, reason + ". Трафик заблокирован. Повторите вручную или отключите VPN");
+        tell(Phase.HELD, reason + ". Трафик заблокирован. Повторите вручную или отключите VPN");
     }
 
     // A default callback may describe this app's own VPN even when its
@@ -203,14 +218,14 @@ abstract class Recovery<N> {
         if (!online()) {
             pause();
         } else if (manual == Manual.HELD) {
-            status(choice.index, "Сеть доступна. Трафик заблокирован до ручного подключения");
+            tell(Phase.HELD, "Сеть доступна. Трафик заблокирован до ручного подключения");
         } else if (immediateStart) {
             // Initial connection, including a request made while offline.
             startProbe();
             immediateStart = false;
         } else {
-            later(Math.max(SETTLE_MS, nextResume - now()), true);
-            status(choice.index, "Сеть доступна. Трафик заблокирован до проверки DNS");
+            later(Math.max(settleMs(), nextResume - now()), true);
+            tell(Phase.SETTLING, "Сеть доступна. Трафик заблокирован до проверки DNS");
         }
     }
 
@@ -227,7 +242,7 @@ abstract class Recovery<N> {
     }
 
     final void waiting() {
-        status(choice.index, cellularOnly
+        tell(Phase.WAITING, cellularOnly
             ? "Пауза до появления мобильного интернета. Трафик заблокирован"
             : "Ожидание сети. Трафик заблокирован");
     }
@@ -250,7 +265,7 @@ abstract class Recovery<N> {
             @Override public void run() {
                 if (stopped || pending != this || !online()) return;
                 pending = null;
-                if (resumed) nextResume = now() + RESUME_LIMIT_MS;
+                if (resumed) nextResume = now() + resumeLimitMs();
                 choice = choice.restart();
                 startProbe();
             }
@@ -269,7 +284,7 @@ abstract class Recovery<N> {
         }
         manual = Manual.NONE;
         verified = true;
-        status(choice.index, "DNS через туннель работает");
+        tell(Phase.WORKS, "DNS через туннель работает");
     }
 
     final void failed(Pool.Selection attempt, boolean pathFailed) {
@@ -282,7 +297,7 @@ abstract class Recovery<N> {
         verified = false;
         if (choice.waitBeforeRetry) {
             later(RETRY_MS, false);
-            status(choice.index, "Соединение не подтверждено. Трафик заблокирован, повтор через 15 мин");
+            tell(Phase.FAILED, "Соединение не подтверждено. Трафик заблокирован, повтор через 15 мин");
         } else {
             startProbe();
         }

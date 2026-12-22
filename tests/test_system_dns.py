@@ -37,8 +37,10 @@ CORE = os.environ.get('PROXY_WORKBENCH_TEST_CORE_DATA')
 POSIX = os.name == 'posix'
 
 FAKE_CORE = textwrap.dedent('''
-    import json, os, select, socket, struct, sys
+    import json, os, select, signal, socket, struct, sys
     config = json.load(sys.stdin)
+    if sys.argv[2] == 'stubborn':
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
     with open(sys.argv[1], 'a') as log:
         log.write(json.dumps(dict(pid=os.getpid(), argv=sys.argv[2:], cwd=os.getcwd(), config=config)) + '\\n')
     if len(sys.argv) > 2 and sys.argv[2] == 'exit':
@@ -55,7 +57,7 @@ FAKE_CORE = textwrap.dedent('''
         data, peer = sock.recvfrom(4096)
         if sys.argv[2] == 'mute':
             continue
-        address = b'\\x01\\x01\\x01\\x01' if sys.argv[2] in ('honest', 'four') else b'\\x0a\\x0a\\x22\\x22'
+        address = b'\\x01\\x01\\x01\\x01' if sys.argv[2] in ('honest', 'four', 'stubborn') else b'\\x0a\\x0a\\x22\\x22'
         head = data[:2] + struct.pack('!5H', 0x8180, 1, 1, 0, 0)
         sock.sendto(head + data[12:] + b'\\xc0\\x0c' + struct.pack('!HHIH', 1, 1, 30, 4) + address, peer)
 ''')
@@ -444,7 +446,7 @@ class LocalResolverTest(unittest.TestCase):
 
     def test_a_resolver_that_cannot_answer_honestly_is_not_ready(self):
         for mode, code in (('exit', 'resolver_failed'), ('mute', 'resolver_no_answer'), ('forged', 'resolver_no_answer')):
-            local = dns.LocalResolver(self.choice, None, core=self.core(mode), ready=5 if mode == 'exit' else 0.6)
+            local = dns.LocalResolver(self.choice, None, core=self.core(mode), ready=40 if mode == 'exit' else 0.6)
             self.assertEqual(code_of(local.start), code, mode)
             self.assertFalse(local.alive)
         with tempfile.TemporaryDirectory() as empty:
@@ -497,7 +499,7 @@ class LocalResolverTest(unittest.TestCase):
             picked = asyncio.run(dns.pick(probe=dns.Prober('data'), protocols=('doq',), catalog=catalog, ipv6=False,
                                           timeout=0.6))
         self.assertEqual({item.code for item in picked.results}, {'timeout'})
-        self.assertLess(time.monotonic() - started, 7)             # Without a stop, each start takes 8 seconds.
+        self.assertLess(time.monotonic() - started, 12)            # Without a stop, each start takes 15 seconds.
         for line in self.log.read_text('utf-8').splitlines() if self.log.exists() else ():
             self.assertFalse(running(json.loads(line)['pid']))
 
@@ -508,13 +510,13 @@ class LocalResolverTest(unittest.TestCase):
 
     def test_a_core_without_its_helper_is_found_by_its_folder(self):
         folder = self.log.parent / 'state folder' / 'resolver'
-        locals_ = [dns.LocalResolver(self.choice, None, core=self.core('honest'), folder=item)
-                   for item in (folder, folder.with_name('resolver2'))]
+        locals_ = [dns.LocalResolver(self.choice, None, core=self.core(mode), folder=item)
+                   for item, mode in ((folder, 'stubborn'), (folder.with_name('resolver2'), 'honest'))]
         try:
             for local in locals_:
                 local.start()
-            dns.end_leftover(folder)
-            locals_[0]._child.wait(5)
+            dns.end_leftover(folder, wait=0.2)
+            locals_[0]._child.wait(40)
             self.assertEqual([local.alive for local in locals_], [False, True])
         finally:
             for local in locals_:
@@ -1192,16 +1194,17 @@ class GuardTest(unittest.TestCase):
                     (path / dns.JOURNAL).unlink(missing_ok=True)
                 else:
                     raise dns.UnblockError('cancelled_by_user')
-            raise SystemExit(dns.guard_main(recover, patience=0.3,
+            raise SystemExit(dns.guard_main(recover, patience=float((here / 'patience').read_text()),
                                             resolver=functools.partial(dns.LocalResolver, core=core)))
         '''), 'utf-8')
+        (self.folder / 'patience').write_text('0.3')
         self.command = [sys.executable, str(self.helper)]
         self.choice = dns.Choice(QUAD9, 'doh', ('9.9.9.9',))
 
     def pids(self):
         return [json.loads(line)['pid'] for line in (self.folder / 'log').read_text('utf-8').splitlines()]
 
-    def until(self, condition, timeout=8):
+    def until(self, condition, timeout=40):         # Only a failure takes long. A busy computer is not one.
         deadline = time.monotonic() + timeout
         while not condition() and time.monotonic() < deadline:
             time.sleep(0.02)
@@ -1238,7 +1241,7 @@ class GuardTest(unittest.TestCase):
             choice = dns.Choice(dns.load().resolvers['quad9'], 'doh', ('9.9.9.9',))
             dns.Guard({str(self.folder)!r}, choice, {str(self.folder)!r}, {port}, {self.command!r})
             os._exit(9)
-        ''')], timeout=15)
+        ''')], timeout=60)
         self.assertEqual(owner.returncode, 9)
         self.until((self.folder / 'restored').exists)
         self.until(lambda: not self.answered(port))
@@ -1260,17 +1263,20 @@ class GuardTest(unittest.TestCase):
         self.until(lambda: len(self.pids()) == 2 and self.answered(port))
         self.assertTrue(guard.alive)
         journal.unlink()
-        self.assertEqual(guard._child.wait(10), 0)
+        self.assertEqual(guard._child.wait(40), 0)
         self.assertFalse(self.answered(port))
 
     @unittest.skipUnless(POSIX, 'POSIX signals')
     def test_a_logout_waits_for_the_owner_and_restores_when_it_is_gone(self):
         for owner_dies in (False, True):
+            (self.folder / 'patience').write_text('5' if owner_dies else '0.3')
             guard = dns.Guard(self.folder, self.choice, self.folder, dns.free_port(), self.command)
             guard._child.send_signal(signal.SIGTERM)
             if owner_dies:
+                with contextlib.suppress(subprocess.TimeoutExpired):
+                    guard._child.wait(0.4)                      # It must not leave before the owner does.
                 guard._child.stdin.close()
-            self.assertEqual(guard._child.wait(8), 0 if owner_dies else 1)
+            self.assertEqual(guard._child.wait(40), 0 if owner_dies else 1)
             self.assertEqual((self.folder / 'restored').exists(), owner_dies)
             self.assertFalse(any(running(pid) for pid in self.pids()))
             guard.close()

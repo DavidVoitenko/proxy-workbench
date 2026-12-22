@@ -1,0 +1,198 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.proxyworkbench.vpn;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * A new version of this app, only when the person asks. No request runs in the background.
+ *
+ * A mirror may lie about versions and files. That only wastes a download: an APK counts when Android
+ * confirms its signature and the certificate equals the one of the installed app. The checksum of
+ * a mirror is not used, because whoever changed the file could change it too.
+ */
+final class Updates {
+    static final String PACKAGE = "org.proxyworkbench.vpn", PROJECT = "https://github.com/DavidVoitenko/proxy-workbench";
+    static final long MAX_APK = 200L << 20;
+    private static final int MAX_CATALOG = 64 << 10;
+    private static final Pattern VERSION = Pattern.compile("([1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,2})\\.(0|[1-9][0-9]{0,2})"),
+        TAG = Pattern.compile("/releases/(?:tag/)?v([0-9.]{5,12})/?$");
+
+    /** A place with releases. `latest` redirects to the newest one, or is null for a plain folder with updates.json. */
+    static final class Mirror {
+        final String name, latest, folder;
+        private Mirror(String name, String latest, String folder) {
+            this.name = name;
+            this.latest = latest;
+            this.folder = folder;
+        }
+
+        String file(String version) { return folder.replace("{version}", version) + fileName(version); }
+        String catalog() { return folder + "updates.json"; }
+    }
+
+    static final Mirror GITHUB = new Mirror("github.com", PROJECT + "/releases/latest", PROJECT + "/releases/download/v{version}/");
+
+    /** The address of a GitLab project, as in mirrors() of proxy_workbench/unblock/handoff.py. */
+    static Mirror gitlab(String project) {
+        String base = folder(project);
+        return new Mirror(java.net.URI.create(base).getHost(), base + "-/releases/permalink/latest", base + "-/releases/v{version}/downloads/");
+    }
+
+    /** Any https folder with updates.json and the APK of one version. */
+    static Mirror own(String address) {
+        String base = folder(address);
+        return new Mirror(java.net.URI.create(base).getHost(), null, base);
+    }
+
+    private static String folder(String address) {
+        String text = address.trim();
+        if (text.length() > 2048 || !text.matches("https://[A-Za-z0-9.-]+(?::[0-9]{1,5})?(?:/[\\x21-\\x7e&&[^?#{}\\\\\"<>^`|]]*)?")
+                || Arrays.asList(text.split("/")).contains("..")) throw new OpenNodes.Failure("invalid_link");
+        return text.replaceFirst("/+$", "") + "/";
+    }
+
+    static String fileName(String version) { return "workbench-vpn-" + version + "-android-arm64.apk"; }
+
+    /** versionCode of release.py, or -1. */
+    static long code(String version) {
+        Matcher parts = VERSION.matcher(version);
+        return !parts.matches() ? -1 : Long.parseLong(parts.group(1)) * 1_000_000 + Long.parseLong(parts.group(2)) * 1000
+            + Long.parseLong(parts.group(3));
+    }
+
+    /** The network. On a phone the core downloads, because it can go around a block. */
+    interface Source {
+        /** The address of the first redirect, or null. */
+        String redirect(String address) throws IOException;
+        void download(String address, long limit, OutputStream target) throws IOException;
+    }
+
+    static final class Found {
+        final String version;           // null: every mirror that answered has nothing newer
+        final List<Mirror> mirrors;     // that offer it, in their order
+        final int answered;             // mirrors that named a version. Zero: nothing is known
+        private Found(String version, List<Mirror> mirrors, int answered) {
+            this.version = version;
+            this.mirrors = Collections.unmodifiableList(mirrors);
+            this.answered = answered;
+        }
+    }
+
+    /** Asks every mirror, so one that hides a new version is not believed alone. */
+    static Found check(long installed, List<Mirror> mirrors, Source source) {
+        String best = null;
+        List<Mirror> places = new ArrayList<>();
+        int answered = 0;
+        for (Mirror mirror : mirrors) {
+            String version = newest(mirror, source);
+            if (version == null) continue;
+            answered++;
+            if (code(version) <= installed) continue;
+            if (best == null || code(version) > code(best)) {
+                best = version;
+                places.clear();
+            }
+            if (version.equals(best)) places.add(mirror);
+        }
+        return new Found(best, places, answered);
+    }
+
+    private static String newest(Mirror mirror, Source source) {
+        try {
+            String version = null;
+            if (mirror.latest != null) {
+                String target = source.redirect(mirror.latest);
+                Matcher tag = TAG.matcher(target == null ? "" : target);
+                if (tag.find()) version = tag.group(1);
+            } else {
+                java.io.ByteArrayOutputStream text = new java.io.ByteArrayOutputStream();
+                source.download(mirror.catalog(), MAX_CATALOG, text);
+                Object value = Json.read(OpenLinks.text(text.toByteArray())).get("version");
+                if (value instanceof String) version = (String) value;
+            }
+            return version == null || code(version) < 0 ? null : version;
+        } catch (IOException | OpenNodes.Failure unreachable) {
+            return null;
+        }
+    }
+
+    // ---- The file ----
+
+    /** What Android read from an APK whose signature it has verified. */
+    static final class Apk {
+        final String name;
+        final long code;
+        final String version;
+        final Set<String> signers;      // SHA-256 of the certificates
+        final boolean test;
+        Apk(String name, long code, String version, Set<String> signers, boolean test) {
+            this.name = name;
+            this.code = code;
+            this.version = version;
+            this.signers = signers;
+            this.test = test;
+        }
+    }
+
+    interface Inspector {
+        /** null for a file that is not an APK or whose signature is wrong. */
+        Apk inspect(File file);
+    }
+
+    enum Verdict {
+        NEWER,              // of the same publisher: Android will offer to update
+        SAME, OLDER,        // of the same publisher, nothing to install
+        OTHER_PUBLISHER,    // the name of this app and another certificate: never install it
+        OTHER_APP,          // some other app, nothing is known about it
+        DAMAGED             // not an APK, or changed after it was signed
+    }
+
+    static Verdict judge(Apk own, Apk file) {
+        if (file == null || file.signers.isEmpty()) return Verdict.DAMAGED;
+        // The disposable test build looks like this app and has another name and key.
+        if (!file.name.equals(own.name)) return file.name.startsWith(PACKAGE) ? Verdict.OTHER_PUBLISHER : Verdict.OTHER_APP;
+        if (own.signers.isEmpty() || !file.signers.equals(own.signers) || file.test != own.test) return Verdict.OTHER_PUBLISHER;
+        return file.code > own.code ? Verdict.NEWER : file.code == own.code ? Verdict.SAME : Verdict.OLDER;
+    }
+
+    /**
+     * Takes the file from the first mirror that has a genuine one. `target` then holds exactly the
+     * judged bytes. Any other file is deleted. Throws Failure: unverified when some mirror gave
+     * a file of a stranger, else mirrors_failed.
+     */
+    static Apk download(Found found, Apk own, File target, Source source, Inspector inspector) {
+        boolean strange = false;
+        for (Mirror mirror : found.mirrors) {
+            boolean kept = false;
+            try {
+                try (FileOutputStream file = new FileOutputStream(target)) {
+                    source.download(mirror.file(found.version), MAX_APK, file);
+                    file.getFD().sync();
+                }
+                Apk apk = inspector.inspect(target);
+                Verdict verdict = judge(own, apk);
+                if (verdict == Verdict.NEWER && apk.code == code(found.version)) {
+                    kept = true;
+                    return apk;
+                }
+                strange |= verdict == Verdict.OTHER_PUBLISHER || verdict == Verdict.OTHER_APP;
+            } catch (IOException unreachable) {
+                // The next mirror may work.
+            } finally {
+                if (!kept) target.delete();
+            }
+        }
+        throw new OpenNodes.Failure(strange ? "unverified" : "mirrors_failed");
+    }
+}

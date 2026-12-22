@@ -1,0 +1,119 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""The phone repeats the words, files and conclusions of the desktop.
+
+The Go and Java tests of native/android-vpn compare the phone with recorded examples. These tests
+compare the examples with the present desktop modules. After an intended change of a module run
+native/android-vpn/tests/desktop/golden.py and bring the phone in line.
+"""
+import base64
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+from proxy_workbench.unblock import entry_wizard, field_report, handoff
+
+ROOT = Path(__file__).resolve().parents[1]
+PHONE = ROOT / 'native/android-vpn'
+SPEC = importlib.util.spec_from_file_location('android_golden', PHONE / 'tests/desktop/golden.py')
+golden = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(golden)
+HINT = 'The desktop answers differently now. Run native/android-vpn/tests/desktop/golden.py and update the phone.'
+
+
+def plain(value):
+    return json.loads(json.dumps(value))
+
+
+class RecordedExamples(unittest.TestCase):
+    def test_diagnosis(self):
+        cases = json.loads((golden.ENGINE / 'diagnose.json').read_text(encoding='utf-8'))
+        self.assertGreater(len(cases), 100)
+        for number, case in enumerate(cases):
+            with self.subTest(number=number, code=case['report'].get('code')):
+                network = golden.Replay(case['calls'], case['six'])
+                try:
+                    found = plain(golden.measured(case, network))
+                except (KeyError, IndexError):          # it asked for something that was not recorded
+                    self.fail(HINT)
+                self.assertEqual(found, {name: case[name] for name in found}, HINT)
+                self.assertEqual({key: count for (_, key), count in network.used.items()},
+                                 {key: len(rows) for calls in case['calls'].values() for key, rows in calls.items()}, HINT)
+
+    def test_everything_else(self):
+        saved, fresh = json.loads(golden.PHONE.read_text(encoding='utf-8')), plain(golden.phone())
+        for name in ('reports', 'ways', 'public', 'weeks', 'words', 'mirrors', 'tasks'):
+            with self.subTest(name=name):
+                self.assertEqual(saved[name], fresh[name], HINT)
+        self.assertEqual(json.loads((golden.ENGINE / 'tasks.json').read_text(encoding='utf-8')), plain(golden.tasks()), HINT)
+        # Seals and nonces are random, so the saved files are opened instead.
+        for case in saved['bundles']:
+            with self.subTest(bundle=case['name']):
+                found = golden.opened(base64.b64decode(case['data']), case['password'] or None, case['now'])
+                self.assertEqual(found, {key: case[key] for key in found}, HINT)
+        for case in saved['series']:
+            self.assertEqual(handoff.join_chunks(case['codes']), base64.b64decode(case['data']))
+
+    def test_answers_of_the_phone(self):
+        for case in json.loads(golden.PHONE.read_text(encoding='utf-8'))['tasks']:
+            answer = entry_wizard._unpack('result', case['result'])
+            self.assertEqual({key: answer[key] for key in ('sites', 'control', 'target')}, case['answer'])
+            self.assertFalse(answer['vpn'])
+
+
+class SharedConstants(unittest.TestCase):
+    """The lists in the Go code. The Java ones are compared by PhoneTest with `words` of phone.json."""
+
+    def source(self, name):
+        return (PHONE / 'engine' / name).read_text(encoding='utf-8')
+
+    def test_entry_sites(self):
+        look = self.source('look.go')
+        self.assertEqual(tuple(re.search(r'entrySites\s*= strings\.Fields\("([^"]+)"\)', look)[1].split()), entry_wizard.SITES)
+        block = look[look.index('entryControl = '):look.index('func (t *entryTask) valid')]
+        self.assertEqual(tuple(re.findall(r'\{"([^"]+)", "([^"]+)"\}', block)), entry_wizard.CONTROL)
+
+    def test_block_pages(self):
+        net, probes = golden.net, self.source('probes.go')
+        def words(name):
+            return tuple(re.search(name + r'\s*= strings\.Fields\(`([^`]+)`\)', probes)[1].split())
+        self.assertEqual(words('blockHosts'), net._BLOCK_HOSTS)
+        self.assertEqual(words('blockPaths'), net._BLOCK_PATHS)
+        block = probes[probes.index('blockTexts = []string{'):probes.index('captchaTexts = ')]
+        found = [a or b for a, b in re.findall(r'"((?:[^"\\]|\\.)*)"|`([^`]*)`', block)]
+        self.assertEqual(tuple(found), net._BLOCK_TEXT)
+        self.assertEqual(int(re.search(r'enough\s*= (\d+) << 10', probes)[1]) << 10, net.SAMPLE)
+
+    def test_forms_of_the_bypass_have_honest_names(self):
+        source = (PHONE / 'src/FieldReport.java').read_text(encoding='utf-8')
+        names = re.findall(r'"(desync:[a-z-]+)"', re.search(r'FORMS = \{([^}]+)\}', source)[1])
+        self.assertEqual(len(names), 3)
+        self.assertLessEqual(set(names), set(field_report.METHODS))
+        self.assertEqual(self.source('hello.go').count('{cut: '), 3)
+
+
+@unittest.skipUnless(os.environ.get('JAVA_HOME') and shutil.which('javac', path=str(Path(os.environ.get('JAVA_HOME', '.'), 'bin'))),
+                     'JAVA_HOME with a JDK is needed')
+class FilesOfThePhone(unittest.TestCase):
+    def test_protected_keys_open_on_the_desktop(self):
+        tools = Path(os.environ['JAVA_HOME'], 'bin')
+        names = ('Json', 'Pool', 'PoolFile', 'OpenNodes', 'OpenLinks', 'SiteCheck', 'EntryTask', 'QrSeries', 'Handoff', 'Updates',
+                 'FieldReport', 'PublicLists', 'Incoming', 'LocalPage', 'Health', 'Recovery')
+        with tempfile.TemporaryDirectory() as work:
+            sealed = Path(work, 'keys.pwb')
+            subprocess.run([tools / 'javac', '-nowarn', '-encoding', 'UTF-8', '-d', work, *(f'src/{name}.java' for name in names),
+                            'tests/PhoneTest.java'], cwd=PHONE, check=True, timeout=120, stderr=subprocess.DEVNULL)
+            subprocess.run([tools / 'java', '-cp', work, 'org.proxyworkbench.vpn.PhoneTest'], cwd=PHONE, check=True, timeout=300,
+                           stdout=subprocess.DEVNULL, env=dict(os.environ, PWB_SEALED=str(sealed)))
+            password = Path(work, 'keys.pwb.password').read_text('ascii')
+            found = handoff.unpack_nodes(sealed.read_bytes(), password)
+        self.assertEqual([(node.name, node.server) for node in found.nodes], [('a', 'a.example')])
+
+
+if __name__ == '__main__':
+    unittest.main()

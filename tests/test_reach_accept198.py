@@ -90,8 +90,9 @@ class RecipientLink(unittest.TestCase):
         expect(qr).to_be_visible()
         link = web_support.decode_qr(qr.evaluate('svg => svg.outerHTML'))
         self.assertEqual(link.partition('#')[0], self.tls.origin + '/check')
-        ticket = urlsplit(link).fragment
+        ticket, _, order = urlsplit(link).fragment.partition('.')
         self.assertEqual(len(ticket), 43)
+        self.assertEqual(order.split('.'), [str(port) for port in self.ports])
 
         # Only the last listener presents a different, untrusted key. No request
         # failures are simulated. The CA-verifying client and Chrome must agree.
@@ -117,7 +118,8 @@ class RecipientLink(unittest.TestCase):
         phone = mobile.new_page()
         phone.set_default_timeout(9000)
         posts, finish = [], []
-        phone.on('request', lambda r: posts.append(r.url) if r.method == 'POST' else None)
+        phone.on('request', lambda r: posts.append(r.url) if r.method == 'POST' and (
+            r.url.startswith(self.tls.origin + '/') or r.url in self.urls) else None)
         phone.route(self.tls.origin + '/check/finish', finish.append)
         phone.goto(message)
         with phone.expect_response(self.tls.origin + '/check') as landing:

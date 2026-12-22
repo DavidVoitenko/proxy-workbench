@@ -1,0 +1,322 @@
+"""Commands for own hardware, servers and programs: `address`, `modem`, `cloud`, `cdn`, `turn`, `tunnel`, ...
+
+What costs money or interrupts a connection is shown first and asked about. A password, a token
+or a provider's link comes from a file, a hidden prompt or standard input, never from an argument.
+"""
+from __future__ import annotations
+
+from ..i18n import tr
+from .service_terminal import Client, agree, foreground, hold, latency, say, secret
+
+
+def add_parsers(command, group):
+    yes = tr('не спрашивать подтверждение', 'do not ask for a confirmation')
+    where = tr('файл с секретом вместо ввода', 'a file with the secret instead of typing it')
+    node = tr('id ключа из list', 'id of a key from list')
+
+    sub = group('address', 'сменить адрес мобильного прокси ссылкой провайдера', 'change the address of a mobile proxy by the provider\'s link')
+    item = command('save', 'сохранить ссылку смены адреса. Она секретна', 'save the change link. It is a secret', sub)
+    item.add_argument('--file', metavar='FILE', help=where)
+    item.add_argument('--method', choices=('GET', 'POST', 'PUT', 'PATCH'), default='GET')
+    item.add_argument('--interval', type=int, default=60, help=tr('пауза между сменами, секунд', 'pause between changes, seconds'))
+    item.add_argument('--allow-http', action='store_true', help=tr('разрешить ссылку без шифрования', 'allow a link without encryption'))
+    command('change', 'взять новый адрес', 'take a new address', sub).add_argument('--yes', action='store_true', help=yes)
+
+    sub = group('modem', 'переподключить свой модем, телефон или роутер', 'reconnect your own modem, phone or router')
+    for name, ru, en in (('preview', 'показать, что прервётся', 'show what will be interrupted'),
+                         ('change', 'переподключить и сравнить адрес', 'reconnect and compare the address')):
+        item = command(name, ru, en, sub)
+        item.add_argument('kind', choices=('modemmanager', 'hilink', 'zte', 'android', 'keenetic', 'openwrt'))
+        item.add_argument('--url', help=tr('страница устройства', 'page of the device'))
+        item.add_argument('--username')
+        item.add_argument('--password-file', metavar='FILE', help=where)
+        item.add_argument('--ask-password', action='store_true', help=tr('спросить пароль устройства', 'ask for the password of the device'))
+        item.add_argument('--interface', help=tr('интерфейс роутера, например wan', 'interface of the router, for example wan'))
+        item.add_argument('--serial', help=tr('серийный номер телефона', 'serial number of the phone'))
+        item.add_argument('--modem', help=tr('номер модема в ModemManager', 'number of the modem in ModemManager'))
+        item.add_argument('--method', help=tr('способ: data, airplane, network, power', 'way: data, airplane, network, power'))
+        item.add_argument('--allow-main', action='store_true',
+                          help=tr('даже если это единственный выход в сеть', 'even if this is the only way to the internet'))
+        if name == 'change':
+            item.add_argument('--yes', action='store_true', help=yes)
+
+    sub = group('cloud', 'новый адрес для своего облачного сервера', 'a new address for your own cloud server')
+    providers = ('hetzner', 'digitalocean', 'vultr', 'lightsail', 'scaleway')
+
+    def cloud(name, ru, en):
+        item = command(name, ru, en, sub)
+        item.add_argument('--provider', required=True, choices=providers)
+        return item
+
+    item = cloud('token', 'сохранить ключ доступа в связке ключей системы', 'save the access key in the system keyring')
+    item.add_argument('--file', metavar='FILE', help=where)
+    item.add_argument('--key-id', help=tr('id ключа, только для lightsail', 'id of the key, only for lightsail'))
+    item.add_argument('--forget', action='store_true', help=tr('удалить сохранённый ключ', 'delete the saved key'))
+    for name, ru, en in (('preview', 'показать, что изменится и сколько стоит', 'show what will change and what it costs'),
+                         ('rotate', 'сменить адрес после согласия', 'change the address after a yes')):
+        item = cloud(name, ru, en)
+        item.add_argument('--server', required=True, help=tr('id или имя сервера', 'id or name of the server'))
+        item.add_argument('--address', help=tr('заблокированный адрес, если их несколько', 'the blocked address if there are several'))
+        item.add_argument('--place', help=tr('регион или зона для lightsail и scaleway', 'region or zone for lightsail and scaleway'))
+        item.add_argument('--keep-old', action='store_true', help=tr('не удалять прежний адрес', 'do not delete the old address'))
+        item.add_argument('--max-tries', type=int, default=3)
+        if name == 'rotate':
+            item.add_argument('--yes', action='store_true', help=yes)
+    item = cloud('recover', 'закончить прерванную смену адреса', 'finish an interrupted change of the address')
+    item.add_argument('--place', help=tr('регион или зона', 'region or zone'))
+    item.add_argument('--yes', action='store_true', help=yes)
+    item = command('unfinished', 'показать прерванные смены', 'show interrupted changes', sub)
+    item.add_argument('--forget', metavar='ID', help=tr('закрыть запись, которую закончить нельзя', 'close a record that cannot be finished'))
+
+    item = command('cdn', 'найти другой адрес для ключа за CDN', 'find another address for a key behind a CDN')
+    item.add_argument('id', help=node)
+    item.add_argument('--count', type=int, default=200, help=tr('сколько адресов проверить', 'how many addresses to check'))
+    item.add_argument('--add', action='store_true', help=tr('добавить ключ с лучшим адресом', 'add the key with the best address'))
+    item.add_argument('--reveal-name', action='store_true',
+                      help=tr('проверить, даже если сеть увидит скрытое имя сайта', 'check even if the network sees the hidden site name'))
+
+    item = command('turn', 'провести ключ на UDP через свой сервер TURN, до Ctrl+C', 'carry a UDP key through your TURN server, until Ctrl+C')
+    item.add_argument('id', help=node)
+    item.add_argument('--url', required=True, help='turn:host:port?transport=tcp, turns:host')
+    item.add_argument('--username', default='')
+    item.add_argument('--secret-file', metavar='FILE', help=where)
+    item.add_argument('--shared-secret', action='store_true', help=tr('это общий секрет coturn, а не пароль', 'this is the shared secret of coturn, not a password'))
+    item.add_argument('--streams', type=int, default=1, help=tr('сколько соединений сразу, до 8', 'how many connections at once, up to 8'))
+    item.add_argument('--fingerprint', help=tr('SHA-256 своего сертификата', 'SHA-256 of your own certificate'))
+
+    sub = group('tunnel', 'туннель через DNS для сетей, где работает только он', 'a tunnel through DNS for networks where only that works')
+    command('resolvers', 'найти подходящие серверы DNS', 'find suitable DNS servers', sub).add_argument('domain')
+    item = command('plan', 'показать настройку сервера и домена', 'show the setup of the server and the domain', sub)
+    item.add_argument('domain')
+    item.add_argument('address', help=tr('адрес сервера', 'server address'))
+    item.add_argument('--kind', choices=('ssh', 'socks', 'node'), default='ssh')
+    item = command('run', 'держать туннель до Ctrl+C', 'keep the tunnel until Ctrl+C', sub)
+    item.add_argument('domain')
+    item.add_argument('--program', required=True, metavar='FILE', help=tr('ваш dnstt-client', 'your dnstt-client'))
+    item.add_argument('--sha256', help=tr('проверенная сумма программы', 'the checksum of the program you have checked'))
+    item.add_argument('--public-key', required=True, help=tr('открытый ключ сервера туннеля', 'public key of the tunnel server'))
+    item.add_argument('--resolver', required=True, help=tr('сервер DNS из tunnel resolvers', 'a DNS server from tunnel resolvers'))
+    item.add_argument('--transport', choices=('doh', 'dot', 'udp'), default='doh')
+    item.add_argument('--kind', choices=('ssh', 'socks', 'node'), default='socks')
+    item.add_argument('--node', metavar='ID', help=tr('ключ сервера за туннелем', 'the key of the server behind the tunnel'))
+    item.add_argument('--yes', action='store_true', help=yes)
+
+    item = command('psiphon', 'запустить свой клиент Psiphon до Ctrl+C', 'run your own Psiphon client until Ctrl+C')
+    item.add_argument('--program', required=True, metavar='FILE')
+    item.add_argument('--config', required=True, metavar='FILE', help=tr('ваш файл настроек Psiphon', 'your Psiphon configuration file'))
+    item.add_argument('--sha256', help=tr('проверенная сумма программы', 'the checksum of the program you have checked'))
+    item.add_argument('--region', help=tr('страна выхода, например DE', 'exit country, for example DE'))
+    item.add_argument('--yes', action='store_true', help=yes)
+
+    sub = group('volunteer', 'помочь людям за цензурой попасть в Tor', 'help people behind censorship reach Tor')
+    item = command('start', 'показать условия и помогать до Ctrl+C', 'show the terms and help until Ctrl+C', sub)
+    item.add_argument('--program', metavar='FILE', help=tr('ваш snowflake-proxy, нужен в первый раз', 'your snowflake-proxy, needed the first time'))
+    item.add_argument('--capacity', type=int, default=5, help=tr('скольким людям сразу', 'how many people at once'))
+    item.add_argument('--hours', metavar='HH:MM-HH:MM')
+    item.add_argument('--daily-mb', type=int)
+    item.add_argument('--on-battery', action='store_true')
+    item.add_argument('--on-metered', action='store_true')
+    item.add_argument('--yes', action='store_true', help=yes)
+    command('stop', 'отозвать согласие', 'withdraw the consent', sub)
+
+
+def _changed(client, result):
+    texts = dict(changed=tr('Адрес сменился', 'The address has changed'),
+                 unchanged=tr('Адрес прежний', 'The address is the same'),
+                 same_ip=tr('Оператор дал тот же адрес', 'The operator gave the same address'),
+                 other_exit=tr('Проверка идёт не через это устройство', 'The check does not go through this device'),
+                 unverified=tr('Новый адрес проверить не удалось', 'The new address could not be checked'),
+                 wait=tr('Нужно подождать', 'It is necessary to wait'), busy=tr('Смена уже идёт', 'A change is already running'),
+                 refused=tr('Провайдер отказал', 'The provider refused'),
+                 unreachable=tr('Провайдер не отвечает', 'The provider does not answer'))
+    parts = [texts.get(result['state'], result['state'])]
+    if result['old'] or result['new']:
+        parts.append(f'{result["old"] or "?"} -> {result["new"] or "?"}')
+    if result['retry_after']:
+        parts.append(tr(f'повторить через {result["retry_after"]} с', f'repeat in {result["retry_after"]} s'))
+    client.show(result, ', '.join(parts))
+    return 0 if result['state'] in ('changed', 'unverified') else 1
+
+
+def _address(args):
+    with Client(args) as client:
+        if args.what == 'save':
+            client.act('address.save_link', url=secret(args.file, tr('Ссылка смены адреса:', 'The change link:')),
+                       method=args.method, interval=args.interval, allow_http=args.allow_http)
+            return client.show({}, tr('Ссылка сохранена. Сменить адрес: unblock address change',
+                                      'The link is saved. Change the address: unblock address change'))
+        agree(args, tr('Соединения через этот прокси прервутся. Сменить адрес?',
+                       'Connections through this proxy will break. Change the address?'))
+        return _changed(client, client.job('address.change'))
+
+
+def _modem(args):
+    options = {name: value for name in ('url', 'username', 'interface', 'serial', 'modem', 'method')
+               if (value := getattr(args, name)) is not None}
+    if args.password_file or args.ask_password:
+        options['password'] = secret(args.password_file, tr('Пароль устройства:', 'Password of the device:'))
+    with Client(args) as client:
+        shown = client.act('modem.preview', kind=args.kind, options=options, allow_main=args.allow_main)
+        confirm = shown.pop('confirm')
+        losses = dict(connections=tr('открытые соединения', 'open connections'), internet=tr('интернет', 'the internet'),
+                      everyone=tr('интернет у всех за этим роутером', 'the internet of everybody behind this router'),
+                      phone=tr('звонки и сообщения телефона', 'calls and messages of the phone'),
+                      modem=tr('страница модема', 'the page of the modem'))
+        low, high = shown['seconds']
+        lines = [tr('Прервутся: ', 'Will be interrupted: ') + ', '.join(losses.get(code, code) for code in shown['loses']),
+                 tr(f'Обычно на {low}–{high} с.', f'Usually for {low}-{high} s.')]
+        if shown['needs_allow_main']:
+            lines.append(tr('Другого выхода в сеть нет или он не виден. Чтобы продолжить, нужен --allow-main.',
+                            'There is no other way to the internet, or it is not visible. To go on, add --allow-main.'))
+        if args.what == 'preview':
+            return client.show({key: value for key, value in shown.items() if key != 'ok'}, *lines)
+        if not client.json:
+            print('\n'.join(lines), flush=True)
+        agree(args, tr('Переподключить?', 'Reconnect?'))
+        return _changed(client, client.job('modem.change', confirm=confirm))
+
+
+def _price(plan):
+    price = plan['price']
+    return tr('цена неизвестна', 'the price is unknown') if price is None else f'{price["amount"]} {price["currency"]} / {price["per"]}'
+
+
+def _cloud(args):
+    with Client(args) as client:
+        if args.what == 'token':
+            if args.forget:
+                client.act('cloud.forget_token', provider=args.provider)
+                return client.show({}, tr('Ключ доступа удалён.', 'The access key is deleted.'))
+            token = secret(args.file, tr('Ключ доступа к API:', 'The API access key:'))
+            client.act('cloud.save_token', provider=args.provider, token=token, key_id=args.key_id)
+            return client.show({}, tr('Ключ доступа сохранён в связке ключей.', 'The access key is saved in the keyring.'))
+        if args.what == 'unfinished':
+            if args.forget:
+                client.act('cloud.forget', id=args.forget)
+            rows = client.act('cloud.unfinished')['records']
+            return client.show(dict(records=rows), *([f'{row["id"]}  {row["provider"]}' for row in rows] or [
+                tr('Прерванных смен нет.', 'There are no interrupted changes.')]))
+        if args.what == 'recover':
+            agree(args, tr('Закончить прерванную смену? Лишние адреса будут удалены.',
+                           'Finish the interrupted change? Extra addresses will be deleted.'))
+            results = client.job('cloud.recover', provider=args.provider, place=args.place)['results']
+            return client.show(dict(results=results), *([_rotated(row) for row in results] or [
+                tr('Заканчивать нечего.', 'There is nothing to finish.')]))
+        plan = client.act('cloud.preview', provider=args.provider, server=args.server, address=args.address,
+                          place=args.place, keep_old=args.keep_old, max_tries=args.max_tries)
+        confirm = plan.pop('confirm')
+        lines = [tr(f'Сервер {plan["server"]["name"]}, адрес {plan["old"]}.', f'Server {plan["server"]["name"]}, address {plan["old"]}.'),
+                 tr(f'Будет создано адресов: до {plan["creates"]["at_most"]}, останется один. Стоимость: {_price(plan)}.',
+                    f'Addresses to create: up to {plan["creates"]["at_most"]}, one stays. Cost: {_price(plan)}.')]
+        if plan['deletes']:
+            lines.append(tr('Будет удалён без возврата: ', 'Will be deleted for good: ') + ', '.join(plan['deletes']))
+        lines += ['! ' + say(_NOTES, code) for code in plan['notes']]
+        if args.what == 'preview':
+            return client.show({key: value for key, value in plan.items() if key != 'ok'}, *lines)
+        if not client.json:
+            print('\n'.join(lines), flush=True)
+        agree(args, tr('Сменить адрес?', 'Change the address?'))
+        result = client.job('cloud.rotate', confirm=confirm)
+        client.show(result, _rotated(result), *(tr(
+            f'Остался платный адрес {row["ip"]}. Удалите его в панели.', f'The paid address {row["ip"]} is left. Delete it in the panel.')
+            for row in result['leftovers']))
+        return 0 if result['ok'] else 1
+
+
+_NOTES = {
+    'server_restarts': ('сервер будет перезапущен', 'the server will restart'),
+    'address_needs_os_setup': ('новый адрес нужно прописать внутри сервера', 'the new address has to be set up inside the server'),
+    'address_may_need_os_setup': ('возможно, новый адрес нужно прописать внутри сервера', 'the new address may need a setup inside the server'),
+    'connections_drop': ('соединения с сервером прервутся', 'connections to the server will break'),
+    'old_address_belongs_to_server': ('прежний адрес останется у сервера', 'the old address stays with the server'),
+    'old_address_cannot_return': ('прежний адрес вернуть нельзя', 'the old address cannot come back'),
+    'old_address_protected': ('прежний адрес защищён от удаления', 'the old address is protected from deletion'),
+    'old_address_stays': ('прежний адрес останется и может стоить денег', 'the old address stays and may cost money'),
+    'price_unknown': ('провайдер не сообщает цену', 'the provider does not tell the price'),
+}
+
+
+def _rotated(result):
+    if result['ok']:
+        return tr(f'Готово: {result["old"]} -> {result["active"]}. Ключи обновлены.',
+                  f'Done: {result["old"]} -> {result["active"]}. The keys are updated.')
+    return tr(f'Не получилось ({result["code"]}). Сейчас адрес: {result["active"] or "неизвестен"}.',
+              f'It did not work ({result["code"]}). The address now: {result["active"] or "unknown"}.')
+
+
+def _cdn(args):
+    with Client(args) as client:
+        result = client.job('cdn.scan', id=args.id, count=args.count, reveal_name=args.reveal_name)
+        edges = result['edges']
+        lines = [f'{row["address"]:40} {latency(row["latency_ms"])}' for row in edges] or [
+            tr('Ни один адрес не ответил.', 'No address answered.')]
+        if args.add and edges:
+            result['id'] = client.act('cdn.apply', id=args.id, address=edges[0]['address'])['id']
+            lines.append(tr(f'Добавлен ключ {result["id"]}.', f'The key {result["id"]} is added.'))
+        client.show(result, *lines)
+        return 0 if edges else 1
+
+
+def _started(reply):
+    return tr(f'Ключ {reply["id"]} добавлен, пока это работает. Подключиться: unblock up в другом терминале. Остановить: Ctrl+C.',
+              f'The key {reply["id"]} is in the list while this runs. Connect: unblock up in another terminal. Stop: Ctrl+C.')
+
+
+def _turn(args):
+    value = secret(args.secret_file, tr('Пароль или секрет TURN:', 'Password or secret of TURN:'))
+    kind = 'secret' if args.shared_secret else 'password'
+    return foreground(args, 'turn', lambda client: client.job(
+        'turn.start', id=args.id, url=args.url, username=args.username, streams=args.streams,
+        fingerprint=args.fingerprint, **{kind: value}), _started)
+
+
+def _approved(client, args, action, **fields):
+    """Start a program of the person. The first time its checksum is shown and asked about."""
+    reply = client.job(action, sha256=args.sha256, **fields)
+    if reply['started']:
+        return reply
+    if not client.json:
+        print(tr(f'SHA-256 программы: {reply["sha256"]}', f'SHA-256 of the program: {reply["sha256"]}'), flush=True)
+    agree(args, tr('Сверьте сумму с источником программы. Запустить её?', 'Compare it with the source of the program. Run it?'))
+    return client.job(action, sha256=reply['sha256'], **fields)
+
+
+def _tunnel(args):
+    if args.what == 'run':
+        return foreground(args, 'tunnel', lambda client: _approved(
+            client, args, 'tunnel.start', domain=args.domain, public_key=args.public_key, resolver=args.resolver,
+            transport=args.transport, kind=args.kind, program=args.program, id=args.node), _started)
+    with Client(args) as client:
+        if args.what == 'plan':
+            reply = client.act('tunnel.server_plan', domain=args.domain, address=args.address, kind=args.kind)
+            return client.show(dict(text=reply['text']), reply['text'])
+        rows = client.job('tunnel.resolvers', domain=args.domain)['resolvers']
+        client.show(dict(resolvers=rows), *(' '.join(str(value) for value in row.values()) for row in rows))
+
+
+def _psiphon(args):
+    return foreground(args, 'psiphon', lambda client: _approved(
+        client, args, 'psiphon.start', program=args.program, config=args.config, region=args.region), _started)
+
+
+def _volunteer(args):
+    with Client(args, control=True) as client:
+        if args.what == 'stop':
+            client.job('volunteer.stop')
+            return client.show({}, tr('Согласие отозвано.', 'The consent is withdrawn.'))
+        shown = client.act('volunteer.preview', program=args.program, capacity=args.capacity, hours=args.hours,
+                           daily_mb=args.daily_mb, on_battery=args.on_battery, on_metered=args.on_metered)
+        if not client.json:
+            print(tr('Незнакомые люди попадут в Tor через этот компьютер. Они увидят ваш адрес, сайты увидят не его, а выход '
+                     'Tor. Расходуется ваш трафик. Помощь продолжится при следующем запуске приложения, пока вы её не остановите.',
+                     'Strangers will reach Tor through this computer. They see your address, sites see the exit of Tor instead. '
+                     'Your traffic is used. The help goes on with the next start of the application until you stop it.'), flush=True)
+        agree(args, tr('Начать?', 'Start?'))
+        client.job('volunteer.start', confirm=shown['confirm'])
+        client.show({}, tr('Работает. Остановить сейчас: Ctrl+C. Отозвать согласие: unblock volunteer stop',
+                           'Running. Stop now: Ctrl+C. Withdraw the consent: unblock volunteer stop'))
+        hold(client, lambda state: 'volunteer' in state['tools'], lambda: None)     # Closing stops the bridge.
+
+
+COMMANDS = dict(address=_address, modem=_modem, cloud=_cloud, cdn=_cdn, turn=_turn, tunnel=_tunnel, psiphon=_psiphon,
+                volunteer=_volunteer)

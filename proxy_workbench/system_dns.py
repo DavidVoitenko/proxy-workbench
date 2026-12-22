@@ -615,9 +615,9 @@ class LocalResolver:
     working folder, by which `end_leftover` finds it after its owner was killed.
     """
 
-    def __init__(self, choice, data, *, port=None, core=None, ready=8.0, stop=None, folder=None, six=None):
+    def __init__(self, choice, data, *, port=None, core=None, ready=15.0, stop=None, folder=None, six=None):
         self.choice, self.data, self.core, self.ready = choice, data, core, ready
-        self.port, self.stop, self.folder = port or free_port(), stop or threading.Event(), folder
+        self.port, self.stop, self.folder = port, stop or threading.Event(), folder
         self.six = loopback_six() if six is None else six
         self._child = self._temporary = None
 
@@ -637,7 +637,10 @@ class LocalResolver:
     def start(self):
         if self._child is not None:
             raise UnblockError('already_running')
-        check_port(self.port, self.six)
+        # Without a given port, take a free one only now: under load it does not stay free for long.
+        given, self.port = self.port, self.port or free_port()
+        if given or self.six:
+            check_port(self.port, self.six)
         try:
             folder = self._temporary = str(self.folder or tempfile.mkdtemp(prefix='pwb-dns-'))
             os.makedirs(folder, mode=0o700, exist_ok=True)
@@ -705,7 +708,7 @@ Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and $_.CommandLin
 '''
 
 
-def end_leftover(folder, runner=None):
+def end_leftover(folder, runner=None, wait=1.5):
     """Stop a core that outlived its killed helper. Its working folder on the command line identifies it."""
     runner, tail = runner or run, ['-d', str(folder), '-f', '-']
     if os.name == 'nt':
@@ -716,7 +719,7 @@ def end_leftover(folder, runner=None):
         rows = runner(['/bin/ps', '-axww', '-o', 'pid=,command=']).out.splitlines()
         return [int(row.split(None, 1)[0]) for row in rows if row.rstrip().endswith(' ' + ' '.join(tail))]
     for number in (signal.SIGTERM,) * 2 + (signal.SIGKILL,) * 2:
-        found, deadline = left(), time.monotonic() + 1.5
+        found, deadline = left(), time.monotonic() + wait
         for pid in found:
             with contextlib.suppress(OSError):
                 os.kill(pid, number)
@@ -754,7 +757,8 @@ def system_answers(timeout=10.0, lookup=None):
 class Guard:
     """A helper that runs the resolver. If this process dies, it restores the settings and exits."""
 
-    def __init__(self, directory, choice, data, port, command, *, timeout=25.0):
+    # A one-file application unpacks itself first, which a slow disk or an antivirus stretches.
+    def __init__(self, directory, choice, data, port, command, *, timeout=60.0):
         order = dict(directory=str(directory), data=str(Path(data).resolve()), port=port, id=choice.resolver.id,
                      protocol=choice.protocol, addresses=list(choice.addresses))
         options = (dict(creationflags=subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP)
@@ -812,7 +816,7 @@ class Guard:
             self._child.stdin.close()
         if restored:
             try:
-                self._child.wait(10)
+                self._child.wait(15)
             except subprocess.TimeoutExpired:
                 self._child.kill()
                 self._child.wait(3)

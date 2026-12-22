@@ -23,14 +23,14 @@ Workbench записывает файлы настроек и читает со�
 Укажите программу, порт, свой сервис и новую папку:
 
 ```sh
-python -m proxy_workbench.appsec_tools --tool zap --port 18181 \
+proxy-workbench appsec-tools --tool zap --port 18181 \
     --target https://app.example.test --output ./appsec-zap
 ```
 
 Для сохранённой группы вместо порта можно указать её имя или ID:
 
 ```sh
-python -m proxy_workbench.appsec_tools --tool burp --data ./data --group "Own DE" \
+proxy-workbench appsec-tools --tool burp --data ./data --group "Own DE" \
     --target https://app.example.test --output ./appsec-burp
 ```
 
@@ -52,11 +52,11 @@ python -m proxy_workbench.appsec_tools --tool burp --data ./data --group "Own DE
 Передайте пароль через стандартный ввод. Тогда он не попадёт в командную строку и историю терминала:
 
 ```sh
-python -m proxy_workbench.appsec_tools --tool mitmproxy --port 17890 --password-stdin \
+proxy-workbench appsec-tools --tool mitmproxy --port 17890 --password-stdin \
     --target https://app.example.test --output ./appsec-mitm < port-password.txt
 ```
 
-В PowerShell вместо `<` используйте `Get-Content port-password.txt | python -m proxy_workbench.appsec_tools …`.
+В PowerShell вместо `<` используйте `Get-Content port-password.txt | proxy-workbench appsec-tools …`.
 
 Логин — `workbench`, другой можно задать через `--username`. Пароль хранится в созданных файлах, а ZAP копирует его в свои настройки в `zap-home`. Не публикуйте эту папку. Логин и пароль должны состоять из печатных символов ASCII. У портов групп пароля нет.
 
@@ -119,7 +119,7 @@ python -m proxy_workbench.appsec_tools --tool mitmproxy --port 17890 --password-
 ## Как разобрать редиректы в записи
 
 ```sh
-python -m proxy_workbench.appsec_tools --har ./appsec-zap/zap.har --target app.example.test
+proxy-workbench appsec-tools --har ./appsec-zap/zap.har --target app.example.test
 ```
 
 Получится [отчёт о редиректах](redirect-report.md): цепочки, петли, переход с HTTPS на HTTP и ошибки в конце. В нём нет адресов, заголовков, cookie и текста страниц. Код завершения `0` — проблем нет, `1` — проблемы есть, `2` — файл не прочитан.

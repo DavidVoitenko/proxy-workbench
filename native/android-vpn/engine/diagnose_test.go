@@ -161,6 +161,29 @@ func TestInquiryTogether(t *testing.T) {
 	}
 }
 
+// A step inside a step must not wait for itself.
+func TestInquiryNested(t *testing.T) {
+	ended := make(chan siteReport)
+	go func() { ended <- newInquiry(sleepy{openNetwork{}}).diagnose("example.org", 443, "") }()
+	select {
+	case report := <-ended:
+		if report.Code != "ok" || report.Confidence != "high" || report.UDP != "open" || len(report.Evidence) != 6 {
+			t.Fatal(report)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("the probes wait for each other")
+	}
+}
+
+type openNetwork struct{ silentNetwork }
+
+func (openNetwork) systemDNS(string) answers   { return answers{"ok", []string{"93.184.216.34"}} }
+func (openNetwork) doh(string, string) answers { return answers{"ok", []string{"93.184.216.34"}} }
+func (openNetwork) quic(string, string) string { return "answered" }
+func (openNetwork) visit(string, int, string, manner) visit {
+	return visit{TCP: "ok", TLS: "ok", HTTP: &page{Status: 200, Size: 50000, Outcome: "sample"}}
+}
+
 type silentNetwork struct{}
 
 func (silentNetwork) services() []service                         { return services }

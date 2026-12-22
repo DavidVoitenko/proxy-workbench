@@ -1,0 +1,443 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+package main
+
+import (
+	"encoding/binary"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"slices"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	C "github.com/metacubex/mihomo/constant"
+	"github.com/metacubex/mihomo/hub/executor"
+)
+
+// line is the way to one server. It can close, fall silent or stop every
+// connection after its first kilobytes, as filters do with foreign addresses.
+type line struct {
+	net.Listener
+	mode  atomic.Int32
+	count atomic.Int32
+}
+
+const (
+	passing = iota
+	closed
+	mute
+	halfWay
+)
+
+func newLine(t *testing.T, target string) *line {
+	l, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	road := &line{Listener: l}
+	t.Cleanup(func() { l.Close() })
+	go func() {
+		for {
+			conn, err := l.Accept()
+			if err != nil {
+				return
+			}
+			road.count.Add(1)
+			go road.carry(conn, target)
+		}
+	}()
+	return road
+}
+
+func (l *line) carry(near net.Conn, target string) {
+	defer near.Close()
+	if l.mode.Load() == closed {
+		near.(*net.TCPConn).SetLinger(0)
+		return
+	}
+	far, err := net.Dial("tcp4", target)
+	if err != nil {
+		return
+	}
+	defer far.Close()
+	var total atomic.Int64
+	copy := func(to, from net.Conn, done chan<- struct{}) {
+		defer func() { done <- struct{}{} }()
+		block := make([]byte, 4096)
+		for {
+			n, err := from.Read(block)
+			if err != nil {
+				return
+			}
+			if total.Add(int64(n)); l.mode.Load() == mute || l.mode.Load() == halfWay && total.Load() > 16<<10 {
+				continue // the bytes are lost, nobody is told
+			}
+			if _, err = to.Write(block[:n]); err != nil {
+				return
+			}
+		}
+	}
+	done := make(chan struct{}, 2)
+	go copy(far, near, done)
+	go copy(near, far, done)
+	<-done
+}
+
+func (l *line) port() int { return l.Addr().(*net.TCPAddr).Port }
+
+// session flies the pilot of the shipped configuration. Only the TUN is missing.
+type session struct {
+	t      *testing.T
+	conn   net.Conn
+	events chan any // report or byte
+}
+
+func start(t *testing.T, r openRequest) *session {
+	swap(t, &glance, 100*time.Millisecond)
+	swap(t, &retry, 200*time.Millisecond)
+	swap(t, &approvedSites, map[string][]string{"RU": {"127.0.0.1"}})
+	swap(t, &controlSites, []string{"127.0.0.1"})
+	t.Chdir(t.TempDir())
+	C.SetHomeDir(".")
+	near, far := net.Pipe()
+	s := &session{t: t, conn: near, events: make(chan any, 100)}
+	go func() {
+		defer close(s.events)
+		for {
+			var tag [1]byte
+			if _, err := io.ReadFull(near, tag[:]); err != nil {
+				return
+			}
+			if tag[0] != 'S' {
+				s.events <- tag[0]
+				continue
+			}
+			var size [2]byte
+			io.ReadFull(near, size[:])
+			body := make([]byte, binary.BigEndian.Uint16(size[:]))
+			io.ReadFull(near, body)
+			var found report
+			json.Unmarshal(body, &found)
+			s.events <- found
+		}
+	}()
+	stopped := make(chan struct{})
+	go func() {
+		defer close(stopped)
+		defer far.Close()
+		r.fly(far)
+	}()
+	t.Cleanup(func() {
+		near.Close()
+		// The process ends with its parent. Here a question makes the pilot notice it.
+		for deadline := time.Now().Add(30 * time.Second); ; {
+			select {
+			case nudge <- struct{}{}:
+			case <-stopped:
+			}
+			select {
+			case <-stopped:
+			case <-time.After(100 * time.Millisecond):
+				if time.Now().Before(deadline) {
+					continue
+				}
+				t.Error("the session outlived its parent")
+			}
+			break
+		}
+		select {
+		case <-nudge:
+		default:
+		}
+		quiet, _ := openRequest{}.config(checkOnly, nil)
+		executor.ApplyConfig(quiet, true)
+	})
+	return s
+}
+
+// fly is serve without a TUN.
+func (r openRequest) fly(conn io.Writer) {
+	names, sites := r.install()
+	var members []map[string]any
+	var rows []tested
+	nodes, _, _ := r.prepare(r.Pick)
+	for _, at := range order(nodes) {
+		members = append(members, nodes[at])
+		rows = append(rows, tested{at: at, delay: 1 + at})
+	}
+	cfg, err := r.config(checkOnly, members)
+	if err != nil {
+		return
+	}
+	r.begin(cfg, names, sites)
+	r.pilot(conn, cfg, rows, func(now int, rows []tested) report {
+		result := report{Now: now}
+		for _, row := range rows {
+			result.Rows = append(result.Rows, [2]int{row.at, row.delay})
+		}
+		return result
+	}).fly(names)
+}
+
+func (s *session) next() any {
+	s.t.Helper()
+	select {
+	case event, ok := <-s.events:
+		if !ok {
+			s.t.Fatal("the session has ended")
+		}
+		return event
+	case <-time.After(30 * time.Second):
+		s.t.Fatal("no message")
+	}
+	return nil
+}
+
+// until skips messages that do not matter.
+func (s *session) until(what string, match func(any) bool) any {
+	s.t.Helper()
+	var seen []any
+	for range 20 {
+		event := s.next()
+		if match(event) {
+			return event
+		}
+		seen = append(seen, event)
+	}
+	s.t.Fatal("never saw: ", what, seen)
+	return nil
+}
+
+func working(at int) func(any) bool {
+	return func(event any) bool { r, ok := event.(report); return ok && r.Now == at && r.Real > 0 }
+}
+
+func origin(t *testing.T) *httptest.Server {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(204) }))
+	t.Cleanup(server.Close)
+	swap(t, &testURL, server.URL+"/generate_204")
+	return server
+}
+
+// lines puts a road with a switch in front of several real servers.
+func lines(t *testing.T, count int) (list []map[string]any, roads []*line) {
+	all := nodes(t)[:count]
+	for _, node := range all {
+		raw, _ := json.Marshal(node)
+		copied := parsed(t, string(raw))
+		road := newLine(t, fmt.Sprint("127.0.0.1:", node["port"]))
+		copied["port"] = float64(road.port())
+		list, roads = append(list, copied), append(roads, road)
+	}
+	return
+}
+
+func TestSessionProvesTheWholeWay(t *testing.T) {
+	origin(t)
+	list, _ := lines(t, 2)
+	s := start(t, openRequest{Nodes: list, Pick: -1, Prefer: 2, Everything: true})
+	// The answer of a request comes before the app may say that it is connected.
+	first := s.next().(report)
+	if first.Now != 1 || first.Real < 1 || first.Why != "" {
+		t.Fatal("no proof before the result, or another key than the last one", first)
+	}
+	if event := s.next(); event != byte('+') {
+		t.Fatal(event)
+	}
+	if whole := s.next().(report); whole.Cut || whole.Now != 1 {
+		t.Fatal("whole connections were judged as cut", whole)
+	}
+	// Without traffic and questions nothing is sent.
+	select {
+	case event := <-s.events:
+		t.Fatal("an idle session made a request", event)
+	case <-time.After(500 * time.Millisecond):
+	}
+}
+
+func TestSessionLeavesClosedServer(t *testing.T) {
+	origin(t)
+	list, roads := lines(t, 3)
+	s := start(t, openRequest{Nodes: list, Pick: -1, Prefer: 1, Everything: true})
+	s.until("the first node", working(0))
+	s.until("the result", func(event any) bool { return event == byte('+') })
+	s.next()
+	roads[0].mode.Store(closed)
+	nudge <- struct{}{} // the person opens the app
+	r := s.until("another node", func(event any) bool { r, ok := event.(report); return ok && r.Now > 0 && r.Real > 0 }).(report)
+	if slices.ContainsFunc(r.Rows, func(row [2]int) bool { return row[0] == 0 && row[1] > 0 }) {
+		t.Fatal("the closed server is still shown as working", r)
+	}
+}
+
+// Bytes leave and nothing comes back. No connection fails, so only the counters show it.
+func TestSessionNoticesSilence(t *testing.T) {
+	server := origin(t)
+	swap(t, &nodeTimeout, 2*time.Second)
+	list, roads := lines(t, 2)
+	s := start(t, openRequest{Nodes: list, Pick: -1, Prefer: 1, Everything: true})
+	s.until("the first node", working(0))
+	s.until("the result", func(event any) bool { return event == byte('+') })
+	s.next()
+	address, _ := url.Parse(server.URL)
+	conn, err := throughCore(autoGroup)(t.Context(), address.Hostname(), roadPort(address))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	io.WriteString(conn, "GET / HTTP/1.1\r\nHost: a\r\n\r\n")
+	conn.SetReadDeadline(time.Now().Add(10 * time.Second))
+	if _, err = conn.Read(make([]byte, 100)); err != nil {
+		t.Fatal("the app has no way out", err)
+	}
+	roads[0].mode.Store(mute)
+	ended := make(chan struct{})
+	go func() {
+		io.Copy(io.Discard, conn)
+		close(ended)
+	}()
+	for range 20 {
+		if _, err = io.WriteString(conn, "GET / HTTP/1.1\r\nHost: a\r\n\r\n"); err != nil {
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	s.until("the other node", working(1))
+	select {
+	case <-ended: // the app learns at once and connects again
+	case <-time.After(5 * time.Second):
+		t.Fatal("a connection through the dead node was left open")
+	}
+}
+
+func roadPort(address *url.URL) (port int) {
+	fmt.Sscan(address.Port(), &port)
+	return
+}
+
+func TestSessionAvoidsCutConnections(t *testing.T) {
+	origin(t)
+	swap(t, &nodeTimeout, 2*time.Second)
+	list, roads := lines(t, 2)
+	roads[0].mode.Store(halfWay)
+	s := start(t, openRequest{Nodes: list, Pick: -1, Prefer: 1, Everything: true})
+	s.until("the first node", working(0))
+	if r := s.until("the node with whole connections", working(1)).(report); r.Cut {
+		t.Fatal(r)
+	}
+	// When every node is cut, the app says so instead of a plain success.
+	roads[1].mode.Store(halfWay)
+	s = start(t, openRequest{Nodes: list, Pick: 1, Everything: true})
+	s.until("the first answer", working(1))
+	if r := s.until("the warning", func(event any) bool { r, ok := event.(report); return ok && r.Cut }).(report); r.Now != 1 || r.Real < 1 {
+		t.Fatal(r)
+	}
+}
+
+func TestSessionWithoutWorkingNodes(t *testing.T) {
+	origin(t)
+	swap(t, &nodeTimeout, time.Second)
+	list, roads := lines(t, 2)
+	for _, road := range roads {
+		road.mode.Store(closed)
+	}
+	s := start(t, openRequest{Nodes: list, Pick: -1, Everything: true})
+	if r := s.next().(report); r.Now != -1 || r.Real != 0 || r.Why != "offline" {
+		t.Fatal(r)
+	}
+	if event := s.next(); event != byte('!') {
+		t.Fatal("traffic that must use a node was let out", event)
+	}
+	// Otherwise ordinary sites keep working, the state is honest, and a node that returns starts a new selection.
+	s = start(t, openRequest{Nodes: list, Pick: -1})
+	if r := s.next().(report); r.Now != -1 || r.Real != 0 || r.Why == "" {
+		t.Fatal(r)
+	}
+	if event := s.next(); event != byte('+') {
+		t.Fatal(event)
+	}
+	roads[1].mode.Store(passing)
+	s.until("a new selection", func(event any) bool { return event == byte('!') })
+}
+
+func TestSessionWithoutServer(t *testing.T) {
+	secure, settings := secureServer(t)
+	swap(t, &testRoots, settings.RootCAs)
+	swap(t, &answerTime, time.Second)
+	network := newCensor(t, secure, false, inOneRecord)
+	strict := newCensor(t, secure, false, func([][]byte) bool { return true })
+	swap(t, &siteURLs, []string{fmt.Sprintf("https://%s:%d/", domain, network.port()), fmt.Sprintf("https://%s:%d/", domain, strict.port())})
+	names := &ordered{Resolver: fixed{domain: "127.0.0.1"}, gate: new(gate)}
+	fly := func() report {
+		s := start(t, openRequest{})
+		if event := s.next(); event != byte('+') {
+			t.Fatal("the start waited", event)
+		}
+		if r := s.next().(report); r.Real != 0 || len(r.Sites) != 0 {
+			t.Fatal("a claim before the first request", r)
+		}
+		return s.next().(report)
+	}
+	swap(t, &pinnedNames, names)
+	if r := fly(); r.Sites[0][1] < 1 || r.Sites[1][1] != 0 || r.Real != r.Sites[0][1] || r.Why != "" {
+		t.Fatal(r)
+	}
+	// The mode is on, but it does not help here.
+	network.blocked = func([][]byte) bool { return true }
+	if r := fly(); r.Real != 0 || r.Why != "offline" {
+		t.Fatal(r)
+	}
+}
+
+// A silent network needs the third form. One request waits for all of them.
+func TestSiteTestIsPatient(t *testing.T) {
+	swap(t, &answerTime, 300*time.Millisecond)
+	secure, settings := secureServer(t)
+	swap(t, &testRoots, settings.RootCAs)
+	attempts := new(atomic.Int32)
+	network := newCensor(t, secure, true, func([][]byte) bool { return attempts.Add(1) < 4 })
+	swap(t, &pinnedNames, &ordered{Resolver: fixed{domain: "127.0.0.1"}, gate: new(gate)})
+	r := openRequest{}
+	r.install()
+	delay, form := r.openSite(fmt.Sprintf("https://%s:%d/", domain, network.port()))
+	if delay < 1 || form != 3 {
+		t.Fatal(delay, form, attempts.Load())
+	}
+	// Ordinary bytes come first, so a network without a block needs no bypass.
+	network.blocked = func([][]byte) bool { return false }
+	if delay, form = r.openSite(fmt.Sprintf("https://%s:%d/", domain, network.port())); delay < 1 || form != 0 {
+		t.Fatal(delay, form)
+	}
+}
+
+func TestReason(t *testing.T) {
+	yes, no := true, false
+	for want, report := range map[string]allowedReport{
+		"allowed_only": {Active: &yes, Names: []string{"ya.ru"}},
+		"keys":         {Active: &no},
+		"offline":      {Blocked: controlSites},
+		"unclear":      {Blocked: controlSites, Names: []string{"ya.ru"}},
+	} {
+		if got := reason(report, "keys"); got != want {
+			t.Error(want, got)
+		}
+	}
+	if got := reason(allowedReport{Blocked: controlSites[1:]}, "keys"); got != "unclear" {
+		t.Error(got)
+	}
+}
+
+func TestDenied(t *testing.T) {
+	_, err := net.DialTimeout("tcp4", fmt.Sprint("127.0.0.1:", freePort(t)), time.Second)
+	if !denied(err) || denied(nil) || denied(fmt.Errorf("x509: certificate signed by unknown authority")) ||
+		!strings.Contains(err.Error(), "refused") {
+		t.Fatal(err)
+	}
+}

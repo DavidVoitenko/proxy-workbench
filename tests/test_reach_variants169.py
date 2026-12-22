@@ -107,7 +107,8 @@ class Variants(unittest.TestCase):
             self.assertIn(url, landing.headers['Content-Security-Policy'])
             self.assertIn(url, landing.text)
             self.assertNotIn(ticket, landing.text)
-            for path in ('/check', '/invite', '/api/state', '/sub/' + 'a' * 43, '/phone'):
+            self.assertEqual(self.remote.get(url.replace('/check/proof', '/check')).status_code, 200)
+            for path in ('/invite', '/api/state', '/sub/' + 'a' * 43, '/phone', '/claim'):
                 self.assertEqual(self.remote.get(url.replace('/check/proof', path)).status_code, 403)
             headers = dict(self.origin, **{'Access-Control-Request-Method': 'POST',
                                            'Access-Control-Request-Headers': 'content-type'})

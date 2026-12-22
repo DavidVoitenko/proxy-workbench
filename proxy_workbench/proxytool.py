@@ -430,11 +430,18 @@ def run_gateway(args, countries):
                  'the gateway password must not equal the API token: set --gateway-token'),
               file=sys.stderr)
         return 2
+    from . import rotation_cli
+    from .unblock.model import UnblockError
+    try:
+        rotation = rotation_cli.from_args(args)
+    except UnblockError as exc:
+        print(rotation_cli.message(exc.code, tr), file=sys.stderr)
+        return 2
 
     async def run():
         server = await gateway.start(args.data, args.host, port, gateway_token, filters, args.rotate,
                                      max(0, args.max_per_proxy), max(0.0, args.session_ttl) * 60,
-                                     lan=args.lan)
+                                     lan=args.lan, rotation=rotation)
         pool = server.gateway.pool
         shown_host = server.bind.published_host if args.lan and gateway.is_loopback(args.host) else args.host
         shown = f'[{shown_host}]' if ':' in shown_host else shown_host
@@ -454,10 +461,20 @@ def run_gateway(args, countries):
         else:
             print(f'  curl -x http://{address} https://example.org/', flush=True)
             print(f'  curl http://{address}/status', flush=True)
+        if rotation is not None:
+            print(tr('Выход меняется автоматически. В HTTPS шлюз не видит страницу, поэтому замечает только обрыв '
+                     'соединения. Если сайт показал отказ, смените выход сами:',
+                     'The exit changes automatically. Inside HTTPS the gateway cannot see the page, so it notices '
+                     'only a broken connection. When a site shows a refusal, change the exit yourself:'), flush=True)
+            login = '-u workbench:PASSWORD ' if server.gateway.token else ''
+            print(f"  curl {login}-d '{{\"close\":true}}' http://{address}/rotate", flush=True)
         async with server:
             await server.serve_forever()
     try:
         asyncio.run(run())
+    except UnblockError as exc:
+        print(rotation_cli.message(exc.code, tr), file=sys.stderr)
+        return 2
     except (ValueError, OSError) as exc:
         print(tr(f'Шлюз не запущен: {exc}', f'Gateway not started: {exc}'), file=sys.stderr)
         return 2

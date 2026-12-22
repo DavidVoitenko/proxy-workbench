@@ -157,7 +157,8 @@ class ReportDelivery(unittest.TestCase):
         button = phone.locator('#check')
         status = phone.locator('#status')
         reports, posts = [], []
-        phone.on('request', lambda r: posts.append(r.url) if r.method == 'POST' else None)
+        phone.on('request', lambda r: posts.append(r.url) if r.method == 'POST' and (
+            r.url.startswith(self.tls.origin + '/') or r.url in self.urls) else None)
 
         def interrupt(route):
             reports.append(route.request.post_data)

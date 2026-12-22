@@ -408,6 +408,8 @@ class GatewayMixin:
             self.stop_gateway()
             self._gateway_notice('failed', bind['port'])
             raise ValueError('Не удалось запустить наблюдение за сетью.') from None
+        from .rotation_settings import desk
+        desk(self).opened(runner)
         self.live_state.wake()
 
     def start_gateway(self):

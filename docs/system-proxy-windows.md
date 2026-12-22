@@ -44,6 +44,9 @@ so a session turns detection off and gives it back afterwards.
   older programs. The flag therefore changes only while the session's own
   proxy is saved: after the transaction at the start and before it at the end.
   The transaction comes last and restores the values as they were.
+- The same call replaces the whole connection. The adapter therefore reads the
+  settings again right before it. If another program has answered the change with
+  a proxy of its own, the session ends and that proxy stays.
 - The journal records that detection was on and the registry value `AutoDetect`
   as it was, including its absence. Microsoft does not document that value.
   If Windows adds it again to repeat the flag, the restoration still counts as

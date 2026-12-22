@@ -238,6 +238,9 @@ class Make(unittest.TestCase):
         self.assertEqual((got['reality-opts'], got['tls'], got['client-fingerprint']),
                          ({'public-key': PBK, 'short-id': '12345678'}, True, 'chrome'))
         self.assertNotIn('reality-opts', self.make(reality_opts={'public-key': '', 'short-id': ''}))
+        self.assertEqual(self.make(reality_opts={'public-key': PBK}, client_fingerprint='none')['client-fingerprint'], 'chrome')
+        self.assertEqual(parse_link(f'vless://{UUID}@a.example:1?security=reality&pbk={PBK}&fp=none').options[
+            'client-fingerprint'], 'chrome')
 
     def test_early_data_in_a_path_works_like_in_xray(self):
         for name, path, options in (
@@ -371,6 +374,12 @@ class Make(unittest.TestCase):
         self.assertEqual(got['xhttp-opts']['download-settings'], {name: down[name] for name in down if name != 'reality-opts'})
         got = self.make(network='xhttp', tls=True, xhttp_opts={'download-settings': down})
         self.assertEqual(got['xhttp-opts']['download-settings'], {'server': 'd.example', 'tls': True})
+        # Without TLS the upload checks nothing, so there is nothing to deny.
+        got = self.make(network='xhttp', fingerprint=PIN, name_cert_verify='c.example', xhttp_opts={'download-settings': down})
+        self.assertEqual(got['xhttp-opts']['download-settings'], {'server': 'd.example', 'tls': True})
+        self.assertEqual(self.make(**got), got)
+        for opts in ({'download-settings': {'fingerprint': ''}}, {'session-table': 'a'}):
+            self.assertNotIn('xhttp-opts', self.make(network='xhttp', xhttp_opts=opts))
 
     def test_half_of_a_character_is_an_ordinary_error(self):
         """A lone surrogate has no bytes. `Node.key`, a file and the core would all fail on it."""

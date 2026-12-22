@@ -23,14 +23,14 @@ Workbench writes settings files and reads saved traffic. It does not start the t
 Name the tool, the port, your service and a new folder:
 
 ```sh
-python -m proxy_workbench.appsec_tools --tool zap --port 18181 \
+proxy-workbench appsec-tools --tool zap --port 18181 \
     --target https://app.example.test --output ./appsec-zap
 ```
 
 With a saved group you can give its name or ID instead of the port:
 
 ```sh
-python -m proxy_workbench.appsec_tools --tool burp --data ./data --group "Own DE" \
+proxy-workbench appsec-tools --tool burp --data ./data --group "Own DE" \
     --target https://app.example.test --output ./appsec-burp
 ```
 
@@ -52,11 +52,11 @@ Repeat `--target` for several hosts. ZAP starts from a page of each host, so nam
 Pass the password through standard input. It then stays out of the command line and the shell history:
 
 ```sh
-python -m proxy_workbench.appsec_tools --tool mitmproxy --port 17890 --password-stdin \
+proxy-workbench appsec-tools --tool mitmproxy --port 17890 --password-stdin \
     --target https://app.example.test --output ./appsec-mitm < port-password.txt
 ```
 
-In PowerShell use `Get-Content port-password.txt | python -m proxy_workbench.appsec_tools …` instead of `<`.
+In PowerShell use `Get-Content port-password.txt | proxy-workbench appsec-tools …` instead of `<`.
 
 The login is `workbench` unless you add `--username`. The password is stored in the created files, and ZAP copies it to its own settings in `zap-home`. Do not publish this folder. A login and password must consist of printable ASCII characters. Group ports have no password.
 
@@ -119,7 +119,7 @@ Browsers usually open `localhost` without a proxy. To see such requests in the t
 ## Review redirects in the recorded traffic
 
 ```sh
-python -m proxy_workbench.appsec_tools --har ./appsec-zap/zap.har --target app.example.test
+proxy-workbench appsec-tools --har ./appsec-zap/zap.har --target app.example.test
 ```
 
 This gives the [redirect report](redirect-report.md): chains, loops, a step from HTTPS to HTTP and errors at the end. It holds no addresses, headers, cookies or page text. The exit code is `0` without problems, `1` with problems and `2` when the file cannot be read.

@@ -538,6 +538,10 @@ Open **Gateway**, start the local listener and copy its displayed address. Enter
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 
+Under **Rotating Gateway → Change the exit automatically** the gateway can [move to another proxy](exit-rotation.md) when a site refuses or the connection breaks. It is off by default. With HTTPS it cannot see the page, so press **Change now** when a site shows a refusal. In the CLI add `--auto-change` to `gateway`.
+
+If you rent a Linux server with its own IPv6 prefix, [prepare a personal proxy with many addresses](ipv6-prefix.md) under **Sources → Own proxy with many IPv6 addresses** or with `ipv6-prefix`. Workbench only saves the files. To test an application that you own, [connect Burp Suite, ZAP or mitmproxy](appsec-tools.md) with `appsec-tools`.
+
 <details markdown="1">
 <summary>Profiles, networks and device setup</summary>
 
@@ -1092,6 +1096,8 @@ To export existing measurements again without a new check, use the same director
 ```sh
 proxy-workbench export --data ./my-run --top 20 --sort quality
 ```
+
+The button **To an antidetect browser** [prepares proxies for AdsPower, Dolphin{anty}, Octo Browser and others](antidetect.md): as a file or through the browser's API. In the CLI use `antidetect`.
 
 <details markdown="1">
 <summary>Other formats and sharing settings</summary>

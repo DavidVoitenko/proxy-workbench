@@ -16,7 +16,8 @@ HERE = Path(__file__).resolve().parent
 NS = 'http://schemas.android.com/apk/res/android'
 PACKAGE = 'org.proxyworkbench.vpn'
 APKSIG = 'c070ed1394629d74641aa0906f60b2ffa1ee77e6366a1f93437f59717b1aeb89'
-PAYLOAD = {'AndroidManifest.xml', 'classes.dex', 'lib/arm64-v8a/libowned.so', 'resources.arsc', 'assets/LICENSE'}
+PAYLOAD = {'AndroidManifest.xml', 'classes.dex', 'lib/arm64-v8a/libowned.so', 'resources.arsc', 'assets/LICENSE',
+           'assets/public_sources.json'}
 
 
 def version(tag):

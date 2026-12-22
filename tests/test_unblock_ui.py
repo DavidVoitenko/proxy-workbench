@@ -22,6 +22,7 @@ LANGUAGES = 'en ru uk de es fr pt it pl tr zh ja'.split()
 SECRET = 'vless://11111111-2222-3333-4444-555555555555@secret-host.test:443?security=reality#Mine'
 SUBSCRIPTION = 'https://provider.test/sub/very-secret-token'
 INVITE = 'vless://invite-secret@home.test:8443#Home'
+CORE = bytes(range(256)) * 20
 QR = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29"><path fill="#fff" d="M0 0h29v29H0z"/>'
       '<path d="M2 2h7v7H2zM20 2h7v7h-7zM2 20h7v7H2zM12 4h3v5h-3zM12 13h9v3h-9zM21 20h5v6h-5z"/></svg>')
 HOSTILE = '<img src=x onerror="window.pwned=1"> \u202eevil ' + 'long-name-' * 11
@@ -92,9 +93,11 @@ class Stub:
         self.lock = threading.Lock()
         self.finish = {}
         self.wizard = self.dns = None
-        self.public_network = False
+        self.public_network = self.blocked = False
+        self.records = []
+        self.files, self.sizes, self.refused = {}, {}, []
         self.state = dict(
-            ok=True, core=dict(installed=True, version='v1.19.35', download_bytes=14_200_000),
+            ok=True, core=dict(installed=True, version='v1.19.35', download_bytes=14_200_000, platform='darwin-arm64'),
             session=dict(running=False, phase='stopped', mode='all', strategy='auto', current=None, port=None,
                          system_proxy=True, kill_switch=False, up=0, down=0, since=None),
             nodes=[], subscriptions=[], tools=dict(
@@ -121,8 +124,14 @@ class Stub:
                     job.update(state='failed' if code else 'done', code=code, result=result)
 
     def handle(self, body):
+        from proxy_workbench.unblock import service_actions, service_jobs  # noqa: F401  (registers every action)
+        from proxy_workbench.unblock.model import UnblockError
         action = body['action']
         self.calls.append(body)
+        try:
+            service_jobs.read(body)
+        except UnblockError as exc:             # The real service would refuse this request of the page.
+            self.refused.append((body, exc.code))
         if action in self.replies:
             reply = self.replies[action]
             return reply(body) if callable(reply) else reply
@@ -159,7 +168,23 @@ class Stub:
         return self.job('subscribe', done, dict(added=3))
 
     def do_core_install(self, body):
+        if self.blocked and not body.get('upload'):
+            return self.job('core.install', lambda: None, code='download_failed')
+        if body.get('upload') and self.files[body['upload']] != CORE:
+            return self.job('core.install', lambda: None, code='component_not_in_file')
         return self.job('core.install', lambda: self.state['core'].update(installed=True))
+
+    def do_upload_begin(self, body):
+        ident = f'upload{len(self.files) + 1}'
+        self.files[ident], self.sizes[ident] = b'', body['size']
+        return dict(ok=True, upload=ident)
+
+    def do_upload_part(self, body):
+        ident, raw = body['upload'], base64.b64decode(body['data'], validate=True)
+        if body['offset'] != len(self.files[ident]) or not 0 < len(raw) <= 4 << 20:
+            return dict(ok=False, code='upload_out_of_order')
+        self.files[ident] += raw
+        return dict(ok=True, received=len(self.files[ident]))
 
     def do_start(self, body):
         self.state['options'] = {key: value for key, value in body.items() if key != 'action'}
@@ -275,15 +300,16 @@ class Stub:
 
     def do_handoff_page(self, body):
         if self.public_network and not body.get('accept_public'):
-            return dict(ok=False, code='public_network')
+            return dict(ok=False, code='public_network', reason='open_wifi, large_network')
         self.state['tools']['page'] = dict(running=True, state='waiting', people=3, used=0, seconds=840)
         return dict(ok=True, address='https://192.168.1.5:41234/', code='482913', url='https://192.168.1.5:41234/?c=1', qr_svg=QR,
-                    fingerprint='SHA256:page', warnings=['network_unknown'])
+                    fingerprint='SHA256:page', warnings=['network_unknown'], password='page-pass-word')
 
     def do_share_page_stop(self, body):
         self.state['tools'].pop('page', None)
 
     def do_handoff_open(self, body):
+        assert len(self.files[body['upload']]) == self.sizes[body['upload']] and 'path' not in body
         if body.get('password') != 'maple-river-stone':
             return dict(ok=False, code='wrong_password')
         files = [dict(name='setup.exe', size=20_000_000, sha256='0' * 64, status='unverified', verified=False, version=None)]
@@ -299,6 +325,81 @@ class Stub:
         tries = [field_report.Attempt('reality_tcp', 9, 10, 210.0, 'a'), field_report.Attempt('hysteria2', 0, 6, None, 'b')]
         found = field_report.build(tries, operator=body['operator'], region=body.get('region'), network=body['network'], whitelist=False)
         return dict(ok=True, **field_report.preview(found), skipped={})
+
+    def do_address_change(self, body):
+        return self.job('address.change', lambda: None, dict(state='changed', changed=True, old='198.51.100.7', new='198.51.100.9', retry_after=0))
+
+    def do_modem_preview(self, body):
+        return dict(ok=True, kind=body['kind'], method='data', steps=['disconnect', 'connect'], loses=['connections', 'internet', 'everyone'],
+                    seconds=[10, 60], hold=5, min_interval=60, exit='only', needs_allow_main=True, wait=0, address='198.51.100.7',
+                    confirm='alone' if body.get('allow_main') else 'spare')
+
+    def do_modem_change(self, body):
+        return self.job('modem.change', lambda: None, dict(state='wait', changed=False, old=None, new=None, retry_after=90))
+
+    def do_cloud_unfinished(self, body):
+        return dict(ok=True, records=self.records)
+
+    def do_cloud_preview(self, body):
+        return dict(ok=True, provider=body['provider'], server=dict(id='1', name=body['server']), old='203.0.113.5', old_kind='primary',
+                    creates=dict(kind='primary', at_most=3, keeps=1), detaches=[], deletes=['203.0.113.5'], confirm='confirm-cloud',
+                    price=dict(amount='0.50', currency='EUR', per='month', idle_only=False, source='api'), notes=['server_restarts'])
+
+    def do_cloud_rotate(self, body):
+        left = [dict(ip='203.0.113.6', kind='primary', reason='not_released', price=None)]
+        return self.job('cloud.rotate', lambda: None, dict(ok=True, code=None, old='203.0.113.5', active='203.0.113.8', restored=None,
+                                                           tried=['203.0.113.6', '203.0.113.8'], leftovers=left, steps=[]))
+
+    def do_cloud_recover(self, body):
+        def done():
+            self.records = []
+        return self.job('cloud.recover', done, dict(results=[dict(ok=True, active='203.0.113.8', leftovers=[])]))
+
+    def program(self, name, body, ready):
+        if 'sha256' not in body:
+            return self.job(name + '.start', lambda: None, dict(started=False, sha256='ab' * 32))
+        assert body['sha256'] == 'ab' * 32
+
+        def done():
+            self.state['tools'][name] = dict(running=True, **ready)
+            self.state['nodes'].append(node(700, name=name))
+        return self.job(name + '.start', done, dict(started=True, id='n700'))
+
+    def do_psiphon_start(self, body):
+        return self.program('psiphon', body, dict(connected=True, tunnels=1, code=None))
+
+    def do_tunnel_resolvers(self, body):
+        rows = [dict(transport='udp', resolver='8.8.8.8', usable=False), dict(transport='doh', resolver='1.1.1.1', usable=True)]
+        return self.job('tunnel.resolvers', lambda: None, dict(resolvers=rows))
+
+    def do_tunnel_start(self, body):
+        return self.program('tunnel', body, dict(state='ready', port=4000, restarts=0, error=None))
+
+    def do_tunnel_server_plan(self, body):
+        return dict(ok=True, text='NS t.example.org <script>')
+
+    def do_turn_start(self, body):
+        def done():
+            self.state['tools']['turn'] = dict(running=True, code='turn_credentials_required', connected=0, streams=[])
+        return self.job('turn.start', done, dict(id='n701'))
+
+    def do_tunnel_stop(self, body):
+        self.state['tools'].pop('tunnel')
+
+    def do_turn_stop(self, body):
+        self.state['tools'].pop('turn')
+
+    def do_volunteer_preview(self, body):
+        return dict(ok=True, confirm='confirm-help', settings={}, warnings=['strangers_traffic', 'not_an_exit', 'upload_is_used'])
+
+    def do_volunteer_start(self, body):
+        def done():
+            self.state['tools']['volunteer'] = dict(running=True, enabled=True, phase='running', people=3, today_mb=120, traffic_mb=4500,
+                                                    minutes=80, settings=dict(daily_mb=2000))
+        return self.job('volunteer.start', done)
+
+    def do_volunteer_stop(self, body):
+        return self.job('volunteer.stop', lambda: self.state['tools'].pop('volunteer'))
 
     def do_dns_status(self, body):
         return dict(ok=True, state=self.dns or 'off', method=None, choice=None)
@@ -320,9 +421,13 @@ class Stub:
     def do_share_clients(self, body):
         return dict(ok=True, clients=[
             dict(id='happ', name='Happ', platform='ios', install_url='https://apps.apple.com/app/happ', kinds=['vless']),
+            dict(id='karing@ios', name='Karing', platform='ios', install_url='https://apps.apple.com/app/id6472431552', kinds=['vless']),
             dict(id='hiddify', name='Hiddify', platform='android', install_url='javascript:alert(1)', kinds=['vless'])])
 
     def do_share(self, body):
+        if body['client'].startswith('karing'):
+            profile = dict(name='profile.json', content='{"outbounds": ["' + SECRET + '"]}', encoding='text')
+            return dict(ok=True, format='sing-box', links=None, deeplink=None, qr_svg=None, file=profile, skipped=[])
         return dict(ok=True, format='links', links=[SECRET], deeplink=None, qr_svg=QR, file=None, skipped=[])
 
 
@@ -354,7 +459,13 @@ class Source(unittest.TestCase):
         names = re.findall(r'^    (\w+): |, (\w+): \'', groups, re.M)
         keys += ['err.' + (first or second) for first, second in names] + ['err.generic', 'err.keyFailed']
         # Text keys used directly by the script and by its page section.
-        keys += re.findall(r"label\('([\w.]+[a-zA-Z])'[,)]", source) + re.findall(r"key: '([\w.]+)'", source)
+        keys += re.findall(r"label\('([\w.]+[a-zA-Z])'[,)]", source) + re.findall(r"key: '([\w.]+\w)'", source)
+        # Names that the script puts together from a code of the service.
+        parts = {'renew': 'changed unchanged unverified wait busy refused unreachable', 'cloud.n': 'restarts drops setup noReturn stays',
+                 'cloud': 'monthPrice hourPrice idlePrice noPrice left now', 'handoff.why': 'open_wifi managed_network large_network marked_public',
+                 'volunteer.n': 'sees strangers_traffic encrypted_not_readable not_an_exit upload_is_used starts_with_application',
+                 'volunteer.p': 'running battery metered schedule daily_limit waiting', 'phone.s': 'send copyThere karing karingName karingFile paste any connect'}
+        keys += [f'{name}.{part}' for name, listed in parts.items() for part in listed.split()]
         page = (web_support.ROOT / 'frontend' / 'index' / 'unblock.html').read_text(encoding='utf-8')
         used = set(re.findall(r'data-i18n(?:-[a-z-]+)?="workspace\.unblock\.([\w.]+)"', page))
         everything = self.dictionaries()
@@ -389,7 +500,7 @@ class Source(unittest.TestCase):
         self.assertEqual(page.count('<script src="/unblock.js" defer></script>'), 1)
         self.assertEqual(page.count('data-tab="unblock"'), 1)
         self.assertEqual(page.count('id="page-unblock"'), 1)
-        script_ids = set(re.findall(r"\bel\('([\w-]+)'", SCRIPT.read_text(encoding='utf-8')))
+        script_ids = set(re.findall(r"\bel\('([\w-]+\w)'", SCRIPT.read_text(encoding='utf-8')))
         self.assertEqual([name for name in script_ids if f'id="ob-{name}"' not in page], [])
         from proxy_workbench.gui_assets import UI_ASSETS
         self.assertEqual(UI_ASSETS['/unblock.js'][0], SCRIPT)
@@ -406,6 +517,7 @@ class Desktop(unittest.TestCase):
         self.addCleanup(self.server.close)
         self.url = f'http://127.0.0.1:{self.server.server.server_port}/'
         self.stub = Stub()
+        self.addCleanup(self.assertEqual, self.stub.refused, [])
         playwright = self.enterContext(sync_playwright())
         chrome = playwright.chromium.launch(channel='chrome', headless=True, args=[
             '--disable-background-networking', '--disable-sync', '--disable-component-update',
@@ -545,7 +657,7 @@ class Desktop(unittest.TestCase):
         self.page.locator('#ob-no-key').click()
         ways = self.page.locator('#ob-free > details')
         self.assertEqual(ways.evaluate_all('rows => rows.map(row => row.id)'),
-                         ['ob-desync', 'ob-telegram', 'ob-invite', 'ob-tor', 'ob-public'])
+                         ['ob-desync', 'ob-telegram', 'ob-invite', 'ob-tor', 'ob-public', 'ob-psiphon'])
         expect(ways.first).to_be_visible()
         invite = self.section('invite')
         invite.locator('textarea').fill(INVITE)
@@ -620,7 +732,7 @@ class Desktop(unittest.TestCase):
         press('Start setting up')
         expect(body).to_contain_text(FINGERPRINT)
         press('They are the same')
-        expect(body).to_contain_text('Open the port · ufw allow 443/tcp')
+        expect(body).to_contain_text('Change the firewall · ufw allow 443/tcp')
         press('Set up the server')
         expect(body).to_contain_text('Step 7 of 7')
         press('Check from this computer')
@@ -642,6 +754,14 @@ class Desktop(unittest.TestCase):
         expect(result).to_contain_text('maple-river-stone')
         self.assertRegex(self.last('handoff.download')['name'], r'^proxy-workbench-[0-9.]+-windows-x64-setup\.exe$')
         self.assertEqual(self.last('handoff.create')['ids'], ['n1', 'n2'])
+        self.assertEqual(self.last('handoff.create')['components'], ['windows-amd64'])
+        result.get_by_role('button', name='Show in folder').click()
+        expect(result.get_by_role('button', name='Show in folder')).to_be_enabled()
+        self.page.wait_for_timeout(300)
+        self.assertEqual(self.last('handoff.reveal')['path'], '/data/unblock/handoff/workbench-1.pwopen')
+        self.stub.replies['handoff.reveal'] = dict(ok=False, code='not_found')
+        result.get_by_role('button', name='Show in folder').click()
+        expect(area.locator('#ob-handoff-message')).to_contain_text('The folder did not open')
         area.locator('#ob-handoff-codes').click()
         expect(result).to_contain_text('Code 1 of 3')
         self.assertTrue(result.locator('img').evaluate('image => image.decode().then(() => image.naturalWidth > 0)'))
@@ -651,25 +771,281 @@ class Desktop(unittest.TestCase):
         self.stub.public_network = True
         area.locator('#ob-handoff-wifi').click()
         again = area.locator('#ob-handoff-public-run')
+        expect(area.locator('#ob-handoff-public-why li')).to_have_text(
+            ['This Wi-Fi has no password.', 'This network is very large, like in a hotel or an airport.'])
         expect(again).to_be_disabled()
         area.locator('#ob-handoff-public-agree').check()
         again.click()
         expect(result).to_contain_text('482913')
         expect(result).to_contain_text('Closes in 14 min')
+        expect(result).to_contain_text('page-pass-word')
         result.get_by_role('button', name='Stop sharing').click()
         expect(result).to_be_hidden()
         area.locator('#ob-receive > summary').click()
-        area.locator('#ob-receive-path').fill('/tmp/gift.pwopen')
+        area.get_by_role('button', name='Check the file').click()
+        expect(area.locator('#ob-receive-message')).to_contain_text('Choose a file first')
+        gift = os.urandom(9 << 20)
+        area.locator('#ob-receive-file').set_input_files(dict(name='gift.pwopen', mimeType='application/octet-stream', buffer=gift))
         area.locator('#ob-receive-password').fill('wrong')
         area.get_by_role('button', name='Check the file').click()
         expect(area.locator('#ob-receive-message')).to_contain_text('The password does not fit')
         area.locator('#ob-receive-password').fill('maple-river-stone')
+        self.assertEqual(list(self.stub.files.values()), [gift])
         area.get_by_role('button', name='Check the file').click()
         save = area.get_by_role('button', name='Add the keys and save the files')
         expect(save).to_be_disabled()
         area.get_by_label('Save them anyway').check()
         save.click()
         expect(area.locator('#ob-receive-message')).to_contain_text('Keys added: 2')
+        # Neither the second password nor saving sends the file again.
+        self.assertEqual(self.stub.actions().count('upload.begin'), 1)
+        self.assertEqual([call['offset'] for call in self.stub.calls if call['action'] == 'upload.part'], [0, 4 << 20, 8 << 20])
+        expect(area.locator('#ob-receive-message').get_by_role('button', name='Show in folder')).to_be_visible()
+
+    def test_component_can_come_from_a_file_when_the_download_is_blocked(self):
+        from playwright.sync_api import expect
+        self.stub.state['core'].update(installed=False)
+        self.stub.state['nodes'] = [node(1, last=passed(20))]
+        self.stub.blocked = True
+        self.open()
+        box, message = self.page.locator('#ob-core-file'), self.page.locator('#ob-main-message')
+        expect(box).to_be_hidden()
+        self.page.locator('#ob-connect').click()
+        expect(message).to_contain_text('did not download')
+        expect(box).to_contain_text('mihomo-darwin-arm64')
+        chosen, take = box.locator('input'), box.get_by_role('button', name='Take it from a file')
+        chosen.set_input_files(dict(name='other.pwopen', mimeType='application/octet-stream', buffer=b'something else'))
+        take.click()
+        expect(message).to_contain_text('no component for this computer')
+        chosen.set_input_files(dict(name='core.gz', mimeType='application/gzip', buffer=CORE))
+        take.click()
+        expect(self.page.locator('#ob-state')).to_contain_text('Connected')
+        expect(box).to_be_hidden()
+        self.assertEqual(self.last('core.install'), dict(action='core.install', confirm=True, upload='upload2'))
+
+    def test_an_app_without_a_code_gets_the_text_and_the_steps(self):
+        from playwright.sync_api import expect
+        self.stub.state['nodes'] = [node(1, last=passed(20))]
+        self.open()
+        phone = self.section('phone')
+        apps = phone.locator('#ob-phone-app')
+        # Karing comes first for the iPhone, and the note stays for the others only.
+        expect(apps).to_have_value('karing@ios')
+        expect(phone.locator('#ob-phone-store')).to_be_hidden()
+        phone.locator('#ob-phone-run').click()
+        steps = phone.locator('#ob-phone-steps li')
+        expect(steps).to_have_count(6)
+        expect(steps.nth(2)).to_have_text('In Karing choose “Add Profile”, then “Import From Clipboard”.')
+        expect(phone.locator('#ob-phone-qr')).to_be_hidden()
+        expect(phone.locator('#ob-phone-file')).to_be_visible()
+        phone.get_by_role('button', name='Copy the settings').click()
+        expect(phone.locator('#ob-phone-message')).to_contain_text('Copied')
+        self.assertIn('outbounds', self.page.evaluate('window.fixtureCopy'))
+        self.assertNotIn('11111111-2222', self.page.content())
+        apps.select_option('happ')
+        expect(phone.locator('#ob-phone-store')).to_contain_text('Karing')
+        phone.locator('#ob-phone-run').click()
+        expect(phone.locator('#ob-phone-qr')).to_be_visible()
+        expect(steps).to_have_count(0)
+
+    def test_exact_reasons_and_an_unknown_answer(self):
+        from playwright.sync_api import expect
+        self.open()
+        self.section('why')
+        message = self.page.locator('#ob-why-message')
+        for active, text in ((None, 'Could not find out'), (False, 'no allowed list'), (True, 'Only sites from an allowed list')):
+            self.stub.replies['whitelist.check'] = dict(ok=True, active=active, passed=[], blocked=[])
+            self.page.locator('#ob-whitelist').click()
+            expect(message).to_contain_text(text)
+        self.stub.replies['whitelist.check'] = dict(ok=False, code='whitelist_unclear')
+        self.page.locator('#ob-whitelist').click()
+        expect(message).to_contain_text('Could not find out')
+        own = self.section('own')
+        own.locator('#ob-own-host').fill('203.0.113.7')
+        own.locator('#ob-own-cover').fill('www.example.org')
+        own.locator('#ob-own-identity').fill('/tmp/key')
+        for code, reason, text in (
+                ('ssh_auth_failed', 'sudo_without_password_required', 'allow sudo without a password'), ('ssh_auth_failed', 'login_refused', 'Could not work'),
+                ('python_required', None, 'apt install python3'), ('debian_or_ubuntu_required', None, 'with Debian or Ubuntu'),
+                ('systemd_required', None, 'with Debian or Ubuntu'), ('amd64_or_arm64_required', None, 'processor'),
+                ('core_download_failed', None, 'The server could not download'), ('start_failed', None, 'did not start'),
+                ('exit_has_second_address', None, 'one more server'), ('wrong_step', None, 'already changed')):
+            with self.subTest(code=code, reason=reason):
+                self.stub.replies['server.host_key'] = dict(ok=False, code=code, reason=reason)
+                own.get_by_role('button', name='See what will change').click()
+                expect(own.locator('#ob-own-message')).to_contain_text(text)
+
+    def fold(self, section, name):
+        area = self.section(section)
+        area.locator(f'#ob-{name} > summary').click()
+        return area.locator('#ob-' + name)
+
+    def test_own_devices_and_accounts_change_the_address(self):
+        from playwright.sync_api import expect
+        self.stub.records = [dict(id='r1', provider='hetzner', at=1790000000)]
+        self.open()
+        mobile, link = self.fold('ip', 'mobile'), 'https://proxy.test/change?key=private-link'
+        mobile.locator('#ob-mobile-link').fill(link)
+        mobile.get_by_role('button', name='Change the address').click()
+        expect(mobile.locator('#ob-mobile-message')).to_contain_text('Now sites see \u2068198.51.100.9')
+        self.assertEqual(self.last('address.save_link'), dict(action='address.save_link', url=link, method='GET', interval=60, allow_http=False))
+        self.assertNotIn('private-link', self.page.content())
+        self.assertEqual(mobile.locator('#ob-mobile-link').input_value(), '')
+
+        self.page.locator('#ob-modem > summary').click()
+        modem = self.page.locator('#ob-modem')
+        expect(modem.locator('#ob-modem-password')).to_be_hidden()
+        modem.locator('#ob-modem-kind').select_option('keenetic')
+        modem.locator('#ob-modem-interface').fill('UsbLte0')
+        modem.locator('#ob-modem-password').fill('router-pass')
+        modem.get_by_role('button', name='See what will change').click()
+        run = modem.locator('#ob-modem-run')
+        expect(modem.locator('#ob-modem-review')).to_contain_text('10 to 60 seconds')
+        expect(modem.locator('#ob-modem-review')).to_contain_text('Everybody who uses this router')
+        expect(run).to_be_disabled()
+        modem.locator('#ob-modem-agree').check()
+        expect(run).to_be_enabled()
+        self.assertEqual(self.last('modem.preview'), dict(action='modem.preview', kind='keenetic', allow_main=True,
+                                                          options=dict(interface='UsbLte0', password='router-pass')))
+        run.click()
+        expect(modem.locator('#ob-modem-message')).to_contain_text('too early')
+        self.assertEqual(self.last('modem.change')['confirm'], 'alone')
+
+        self.page.locator('#ob-cloud > summary').click()
+        cloud = self.page.locator('#ob-cloud')
+        expect(cloud.locator('#ob-cloud-unfinished')).to_contain_text('Hetzner')
+        cloud.get_by_role('button', name='Finish it').click()
+        expect(cloud.locator('#ob-cloud-unfinished')).to_be_hidden()
+        self.assertEqual(self.last('cloud.recover')['provider'], 'hetzner')
+        cloud.locator('#ob-cloud-provider').select_option('scaleway')
+        cloud.locator('#ob-cloud-server').fill('my-server')
+        cloud.locator('#ob-cloud-place').fill('fr-par-1')
+        cloud.locator('#ob-cloud-token').fill('cloud-secret-token')
+        cloud.get_by_role('button', name='See what will change').click()
+        plan, run = cloud.locator('#ob-cloud-review'), cloud.locator('#ob-cloud-run')
+        for text in ('€0.50 a month', '203.0.113.5 will be deleted', 'The server will restart'):
+            expect(plan).to_contain_text(text)
+        self.assertEqual(self.last('cloud.save_token'), dict(action='cloud.save_token', provider='scaleway', token='cloud-secret-token'))
+        self.assertEqual(self.last('cloud.preview'), dict(action='cloud.preview', provider='scaleway', place='fr-par-1', server='my-server', keep_old=False))
+        self.assertEqual(cloud.locator('#ob-cloud-token').input_value(), '')
+        self.assertNotIn('cloud.rotate', self.stub.actions())
+        expect(run).to_be_disabled()
+        # Another server in the form makes the shown plan worthless.
+        cloud.locator('#ob-cloud-server').fill('my-server-2')
+        expect(plan).to_be_hidden()
+        cloud.get_by_role('button', name='See what will change').click()
+        cloud.locator('#ob-cloud-agree').check()
+        run.click()
+        expect(cloud.locator('#ob-cloud-message')).to_contain_text('now has the address 203.0.113.8')
+        expect(cloud.locator('#ob-cloud-message')).to_contain_text('may cost money: 203.0.113.6')
+        self.assertEqual(self.last('cloud.rotate')['confirm'], 'confirm-cloud')
+
+    def test_programs_run_only_after_their_sum_was_compared(self):
+        from playwright.sync_api import expect
+        self.stub.state['nodes'] = [node(1, last=passed(20))]
+        self.open()
+        psiphon = self.section('psiphon')
+        expect(psiphon.locator('#ob-psiphon-start')).to_be_disabled()
+        psiphon.locator('#ob-psiphon-program').fill('/opt/ConsoleClient')
+        expect(psiphon.locator('#ob-psiphon-start')).to_be_disabled()
+        psiphon.locator('#ob-psiphon-config').fill('/opt/psiphon.json')
+        psiphon.locator('#ob-psiphon-region').select_option('CA')
+        psiphon.locator('#ob-psiphon-start').click()
+        expect(psiphon.locator('#ob-psiphon-sum')).to_have_text('ab' * 32)
+        fields = dict(action='psiphon.start', program='/opt/ConsoleClient', config='/opt/psiphon.json', region='CA')
+        self.assertEqual(self.last('psiphon.start'), fields)
+        psiphon.get_by_role('button', name='They are the same, start').click()
+        expect(psiphon.locator('#ob-psiphon-message')).to_contain_text('now in your list of keys')
+        self.assertEqual(self.last('psiphon.start'), fields | dict(sha256='ab' * 32))
+        psiphon.locator('#ob-psiphon-message').get_by_role('button', name='Connect').click()
+        expect(self.page.locator('#ob-state')).to_contain_text('Connected')
+        self.assertEqual(self.last('select')['id'], 'n700')
+
+        self.section('last')
+        self.page.locator('#ob-tunnel > summary').click()
+        tunnel = self.page.locator('#ob-tunnel')
+        tunnel.locator('#ob-tunnel-domain').fill('t.example.org')
+        tunnel.locator('#ob-tunnel-key').fill('0f' * 32)
+        tunnel.locator('#ob-tunnel-program').fill('/opt/dnstt-client')
+        tunnel.get_by_role('button', name='Turn on').click()
+        tunnel.get_by_role('button', name='They are the same, start').click()
+        expect(tunnel.locator('#ob-tunnel-message')).to_contain_text('now in your list of keys')
+        self.assertEqual(self.last('tunnel.start'), dict(
+            action='tunnel.start', domain='t.example.org', public_key='0f' * 32, resolver='https://1.1.1.1', transport='doh', kind='socks',
+            program='/opt/dnstt-client', sha256='ab' * 32))
+        tunnel.locator('#ob-tunnel-stop').click()
+        tunnel.locator('#ob-tunnel-server > summary').click()
+        tunnel.locator('#ob-tunnel-address').fill('203.0.113.9')
+        tunnel.get_by_role('button', name='Show the steps').click()
+        expect(tunnel.locator('#ob-tunnel-plan')).to_have_text('NS t.example.org <script>')
+        self.assertEqual(self.last('tunnel.server_plan'), dict(action='tunnel.server_plan', domain='t.example.org', address='203.0.113.9', kind='socks'))
+
+        self.page.locator('#ob-turn > summary').click()
+        turn = self.page.locator('#ob-turn')
+        turn.locator('#ob-turn-url').fill('turn:turn.test:3478')
+        turn.locator('#ob-turn-username').fill('me')
+        turn.locator('#ob-turn-password').fill('turn-pass')
+        turn.get_by_role('button', name='Turn on').click()
+        # A relay without an allocation is not called a success.
+        expect(turn.locator('#ob-turn-now')).to_contain_text('did not accept')
+        self.assertEqual({key: self.last('turn.start')[key] for key in ('url', 'username', 'password')},
+                         dict(url='turn:turn.test:3478', username='me', password='turn-pass'))
+        self.assertEqual(turn.locator('#ob-turn-password').input_value(), '')
+        turn.locator('#ob-turn-stop').click()
+        expect(turn.locator('#ob-turn-form')).to_be_visible()
+
+    def test_helper_sees_the_target_and_a_changed_tor_is_asked_about(self):
+        from playwright.sync_api import expect
+        self.stub.state['tools']['tor']['available'] = True
+        self.stub.replies['entry.task'] = dict(ok=True, target=dict(address='203.0.113.4', port=443, names=['ya.ru']), sites=[], control=[])
+        self.stub.replies['entry.answer_task'] = dict(ok=True, answer='pwb://answer')
+        self.stub.replies['entry.state'] = dict(ok=True, entry=dict(step=None))
+        questions = []
+        self.page.on('dialog', lambda dialog: (questions.append(dialog.message), dialog.dismiss() if len(questions) == 1 else dialog.accept()))
+        self.open()
+        area = self.fold('entry', 'entry-help')
+        for sent in (0, 1):
+            area.locator('#ob-entry-task').fill('pwb://task')
+            area.get_by_role('button', name='Check').click()
+            self.until(f'!document.querySelector("#ob-entry-help").hasAttribute("data-ob-busy")')
+            self.assertEqual(self.stub.actions().count('entry.answer_task'), sent)
+        self.assertIn('ya.ru', questions[0])
+        expect(area.locator('#ob-entry-help-message')).to_contain_text('The answer is ready')
+
+        def refuse(body):
+            self.stub.state['events'].append(dict(at=1790000300, code='tor_ready' if body.get('approve') else 'tor_changed', name=None))
+            return dict(ok=True)
+        self.stub.replies['tor.start'] = refuse
+        tor = self.section('tor')
+        tor.locator('#ob-tor-start').click()
+        expect(tor.locator('#ob-tor-message')).to_contain_text('Did you update it?')
+        tor.get_by_role('button', name='Yes, use the new one').click()
+        expect(tor.locator('#ob-tor-message')).to_be_empty()
+        self.assertIs(self.last('tor.start')['approve'], True)
+
+    def test_helping_strangers_is_off_until_the_consent(self):
+        from playwright.sync_api import expect
+        self.open()
+        area = self.section('volunteer')
+        expect(area.locator('#ob-volunteer-stop')).to_be_hidden()
+        area.locator('#ob-volunteer-program').fill('/opt/snowflake-proxy')
+        area.locator('#ob-volunteer-from').fill('22:00')
+        area.get_by_role('button', name='See what will change').click()
+        expect(area.locator('#ob-volunteer-message')).to_contain_text('Fill in both times')
+        area.locator('#ob-volunteer-to').fill('07:30')
+        area.get_by_role('button', name='See what will change').click()
+        expect(area.locator('#ob-volunteer-notes li')).to_have_count(4)
+        self.assertEqual(self.last('volunteer.preview'), dict(action='volunteer.preview', program='/opt/snowflake-proxy', capacity=5,
+                                                              hours='22:00-07:30', daily_mb=2000, on_battery=False, on_metered=False))
+        run = area.locator('#ob-volunteer-run')
+        expect(run).to_be_disabled()
+        self.assertNotIn('volunteer.start', self.stub.actions())
+        area.locator('#ob-volunteer-agree').check()
+        run.click()
+        expect(area.locator('#ob-volunteer-now')).to_contain_text('Connections helped: 3. Traffic today: 120 MB / 2 GB, in all: 4.5 GB.')
+        self.assertEqual(self.last('volunteer.start')['confirm'], 'confirm-help')
+        area.locator('#ob-volunteer-stop').click()
+        expect(area.locator('#ob-volunteer-form')).to_be_visible()
 
     def test_report_is_read_before_it_can_leave(self):
         from playwright.sync_api import expect
@@ -722,6 +1098,7 @@ class Desktop(unittest.TestCase):
         self.assertEqual(self.last('subscribe')['url'], SUBSCRIPTION)
         self.assertNotIn(SUBSCRIPTION, self.last('add')['text'])
         phone = self.section('phone')
+        phone.locator('#ob-phone-app').select_option('happ')
         phone.locator('#ob-phone-run').click()
         code = phone.locator('#ob-phone-qr')
         expect(code).to_be_visible()
@@ -987,8 +1364,16 @@ class Desktop(unittest.TestCase):
         self.stub.state['nodes'] = [node(1), node(2)]
         self.stub.state['recovery'] = True
         self.open()
+        keep, plain = self.page.locator('#ob-recover-keep'), self.stub.replies
+        expect(keep).to_be_hidden()
+        # Somebody else changed the settings, so only the person can decide to leave them.
+        plain['recover'] = dict(ok=False, code='system_proxy_failed', reason='settings_changed')
         self.page.locator('#ob-recover-run').click()
+        expect(self.page.locator('#ob-main-message')).to_contain_text('press “Restore the settings” again')
+        del plain['recover']
+        keep.click()
         expect(self.page.locator('#ob-recover')).to_be_hidden()
+        self.assertIs(self.last('recover')['keep'], True)
         area = self.section('keys')
         area.get_by_role('button', name='Use · Server 2').click()
         expect(self.page.locator('#ob-note')).to_contain_text('Server 2')

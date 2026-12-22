@@ -28,6 +28,7 @@ _OWNER_PANELS = {
     '/api/scrapoxy-import': 4 * 1024 * 1024, '/api/outage-retry': 16384,
     '/api/provider-ledger': 16384, '/api/renewal-panel': 4096,
     '/api/phone-control': 16384, '/api/grants-panel': 16384,
+    '/api/rotation': 256 * 1024, '/api/antidetect': 2 * 1024 * 1024, '/api/ipv6-prefix': 4096,
 }
 _OWNER_JSON_LIMITS = {
     **_OWNER_PANELS,
@@ -117,6 +118,7 @@ class OwnerPanelsMixin:
         from .vpn_exits import VpnError
         from .outage_retry import RetryError
         from .renewal_panel import RenewalPanelError
+        from .unblock.model import UnblockError
         if not isinstance(payload, dict):
             return self.respond(400, dict(code='invalid_request'))
         if path in ('/api/phone-control', '/api/grants-panel', '/api/device-replacement',
@@ -224,6 +226,16 @@ class OwnerPanelsMixin:
             from .provider_invoice import handler
         elif path == '/api/purchase-claim':
             from .purchase_claim import handler
+        elif path in ('/api/rotation', '/api/antidetect', '/api/ipv6-prefix'):
+            # Logins and server scripts leave only to the owner's own page.
+            if self.server.server_address[0] != '127.0.0.1':
+                return self.respond(404, dict(code='disabled'))
+            if path == '/api/rotation':
+                from .rotation_settings import handler
+            elif path == '/api/antidetect':
+                from .antidetect_panel import handler
+            else:
+                from .ipv6_prefix_panel import handler
         elif path == '/api/provider-ledger':
             from .provider_ledger import handler
         elif path == '/api/scrapoxy-import':
@@ -244,7 +256,7 @@ class OwnerPanelsMixin:
             return self.respond(404, dict(code='unavailable'))
         try:
             result = handler(self.app, payload)
-        except (VpnError, personal.PersonalError, RetryError, RenewalPanelError) as exc:
+        except (VpnError, personal.PersonalError, RetryError, RenewalPanelError, UnblockError) as exc:
             code = exc.code
             if not isinstance(code, str) or not re.fullmatch('[a-zA-Z][a-zA-Z0-9_]{0,63}', code):
                 code = 'unavailable'

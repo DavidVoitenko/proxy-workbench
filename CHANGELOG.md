@@ -4,6 +4,11 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- The rotating gateway can change the exit when a site refuses, on connection errors or on a schedule, with your own and paid proxies and a daily limit. Off by default. Ротирующий шлюз может сам менять выход при отказе сайта, ошибке соединения или по времени, в том числе через свои и платные прокси с дневным лимитом. По умолчанию выключено.
+- Proxies for antidetect browsers as a file or through their API, from the results, own proxies and group ports. Прокси для антидетект-браузеров файлом или через их API: из результатов, своих прокси и портов групп.
+- Commands `antidetect`, `ipv6-prefix` and `appsec-tools`, with their sections in the app. Команды `antidetect`, `ipv6-prefix` и `appsec-tools` и их разделы в приложении.
+- The phone check page also opens on a spare port when the main one is blocked. Страница проверки телефона открывается и на запасном порту, если основной недоступен.
+
 - The Docker gateway applies sensitive-destination restrictions to its public pool without changing authentication or redacted statistics. Шлюз Docker ограничивает доступ к чувствительным сервисам через публичные прокси, сохраняя прежнюю авторизацию и скрытие адресов.
 - Merged "Keep private access current" links into a single row on docs/README.md.
 - Merged "Verify local data" links into a single row on docs/README.md.

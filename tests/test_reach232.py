@@ -140,7 +140,8 @@ class Reload(unittest.TestCase):
                 report = json.loads(reports[0])
                 for secret in [response.value.json()['key'], report['challenge'], *filter(None, report['proofs'])]:
                     self.assertFalse(secret in visible)
-                self.assertEqual(status, self.post('reach-status'))
+                # The countdown of a pending check goes on during the reload.
+                self.assertEqual(status | {'seconds': 0}, self.post('reach-status') | {'seconds': 0})
                 self.button.evaluate('b => b.click()')
                 self.assertEqual(len(reports), 1)
             with self.phone.expect_response(self.tls.origin + '/check/received') as ack:

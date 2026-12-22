@@ -273,7 +273,8 @@ def _check_tls(o, fields, always=False):
         if not re.fullmatch(r'(?:[0-9a-fA-F]{2}){0,8}', reality.get('short-id', '')):
             raise UnblockError('invalid_reality')
         o['reality-opts'], o['tls'] = reality, True
-        o.setdefault('client-fingerprint', 'chrome')     # REALITY does not work without a browser hello.
+        if o.get('client-fingerprint', 'none').lower() == 'none':   # REALITY does not work without a browser hello.
+            o['client-fingerprint'] = 'chrome'
     if always:
         o.pop('tls', None)
     pin = o.get('fingerprint')
@@ -355,11 +356,15 @@ def _check_transport(o):
         if down.get('tls') is False:    # The core refuses to inherit REALITY without TLS, and the whole file with it.
             absent['reality-opts'] = _ABSENT['reality-opts']
         for key, value in absent.items():
-            above = o.get(key)
+            above = o.get(key) if o.get('tls') else None
             if above.get(next(iter(value))) if type(above) is dict else above:
                 down[key] = value
             else:
                 down.pop(key, None)
+    if not down:                        # Nothing may be left of it, and then of the whole table.
+        xhttp.pop('download-settings', None)
+    if not xhttp:
+        o.pop('xhttp-opts', None)
 
 
 def _check_mkcp(kcp):
@@ -752,9 +757,9 @@ def make(options, name='', source='personal') -> Node:
         raise UnblockError('invalid_field', 'protocol')
     if kind in _CHECKS:
         _CHECKS[kind](o)
+    _check_tls(o, FIELDS[kind], always=kind == 'trojan')
     if kind in _NETWORKS:
         _check_transport(o)
-    _check_tls(o, FIELDS[kind], always=kind == 'trojan')
     if kind in ('vless', 'vmess', 'http', 'socks5') and not o.get('tls'):
         if o.get('network') != 'xhttp' or o.get('alpn') != ['http/1.1']:    # XHTTP takes its version from here.
             o.pop('alpn', None)

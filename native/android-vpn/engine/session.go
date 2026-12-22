@@ -4,13 +4,16 @@ package main
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net/netip"
 	"net/url"
 	"slices"
 	"sort"
 	"strconv"
+	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/metacubex/mihomo/adapter"
@@ -24,14 +27,15 @@ import (
 )
 
 type tested struct {
-	at    int
-	delay int
+	at     int
+	delay  int
+	denied bool // the server answered and refused
 }
 
 // survey measures the outbounds in parallel. It stops after the wanted number of
 // answers or shortly after the first one, so a long list does not delay a
-// connection. Zero waits for every result.
-func survey(ctx context.Context, limit time.Duration, proxies map[int]C.Proxy, urls func(int) string, want int, progress func([]tested)) []tested {
+// connection. Zero waits for every result. The positions in first go before the others.
+func survey(ctx context.Context, limit time.Duration, proxies map[int]C.Proxy, urls func(int) string, want int, progress func([]tested), first ...int) []tested {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	queue := make([]int, 0, len(proxies))
@@ -39,11 +43,17 @@ func survey(ctx context.Context, limit time.Duration, proxies map[int]C.Proxy, u
 		queue = append(queue, at)
 	}
 	sort.Ints(queue)
+	for _, at := range first {
+		if place := slices.Index(queue, at); place > 0 {
+			queue = slices.Insert(slices.Delete(queue, place, place+1), 0, at)
+		}
+	}
 	jobs, results := make(chan int), make(chan tested, len(queue))
 	for range min(parallel, len(queue)) {
 		go func() {
 			for at := range jobs {
-				results <- tested{at, measure(ctx, limit, proxies[at], urls(at))}
+				delay, err := measure(ctx, limit, proxies[at], urls(at))
+				results <- tested{at, delay, denied(err)}
 			}
 		}()
 	}
@@ -58,7 +68,7 @@ func survey(ctx context.Context, limit time.Duration, proxies map[int]C.Proxy, u
 		}
 	}()
 	var rows []tested
-	var enough <-chan time.Time
+	var ready <-chan time.Time
 	tick := time.NewTicker(500 * time.Millisecond)
 	defer tick.Stop()
 	alive, shown := 0, 0
@@ -70,11 +80,13 @@ func survey(ctx context.Context, limit time.Duration, proxies map[int]C.Proxy, u
 				if alive++; alive == want {
 					return rows
 				}
-				if alive == 1 && want > 0 {
-					enough = time.After(grace)
+				if slices.Contains(first, row.at) && want > 0 {
+					ready = time.After(grace / 3)
+				} else if alive == 1 && want > 0 {
+					ready = time.After(grace)
 				}
 			}
-		case <-enough:
+		case <-ready:
 			return rows
 		case <-tick.C:
 			if len(rows) > shown {
@@ -86,19 +98,6 @@ func survey(ctx context.Context, limit time.Duration, proxies map[int]C.Proxy, u
 		}
 	}
 	return rows
-}
-
-// patient lets every form of the first bytes have its turn. One test of Mihomo
-// ends with its own handshake limit, the next one continues with the form that is due.
-type patient struct{ C.Proxy }
-
-func (p patient) URLTest(ctx context.Context, address string, expected utils.IntRanges[uint16]) (delay uint16, err error) {
-	for range 2 {
-		if delay, err = p.Proxy.URLTest(ctx, address, expected); err == nil {
-			return
-		}
-	}
-	return
 }
 
 // woken starts a WireGuard node before its test. The device drops every packet until it
@@ -120,32 +119,32 @@ func wake(ctx context.Context, node C.Proxy) {
 }
 
 // measure returns zero without an answer. A panic of the core costs one node, not the session.
-func measure(ctx context.Context, limit time.Duration, node C.Proxy, address string) (delay int) {
+func measure(ctx context.Context, limit time.Duration, node C.Proxy, address string) (delay int, err error) {
 	defer func() {
 		if recover() != nil {
-			delay = 0
+			delay, err = 0, errNode
 		}
 	}()
 	attempt, stop := context.WithTimeout(ctx, limit)
 	defer stop()
-	if result, err := node.URLTest(attempt, address, nil); err == nil {
+	result, err := node.URLTest(attempt, address, nil)
+	if err == nil {
 		delay = int(result)
 	}
 	return
 }
 
-// serve answers a check with a report and one result. A session continues
-// until no kept node answers, then the parent starts a new selection.
-func (r openRequest) serve(conn io.Writer, fd int) {
-	names, sites := r.resolvers()
-	resolver.DisableIPv6 = false
-	resolver.DefaultResolver, resolver.ProxyServerHostResolver, resolver.DirectHostResolver = names, names, names
+// denied tells that a server answered and refused, so the failure says nothing about the network.
+func denied(err error) bool {
+	return err != nil && !errors.Is(err, context.DeadlineExceeded) && (errors.Is(err, syscall.ECONNREFUSED) ||
+		strings.Contains(err.Error(), "connection refused") || strings.Contains(err.Error(), "authentication"))
+}
 
-	nodes := map[int]map[string]any{}
-	proxies := map[int]C.Proxy{}
-	refused := [][2]int{}
+// prepare cleans the nodes of a request and builds the outbounds to test.
+func (r openRequest) prepare(only int) (nodes map[int]map[string]any, proxies map[int]C.Proxy, refused [][2]int) {
+	nodes, proxies = map[int]map[string]any{}, map[int]C.Proxy{}
 	for at, raw := range r.Nodes {
-		if r.Pick >= 0 && fd != checkOnly && at != r.Pick {
+		if only >= 0 && at != only {
 			continue
 		}
 		item, err := clean(raw, "n"+strconv.Itoa(at))
@@ -162,14 +161,37 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 		}
 		nodes[at] = item
 	}
-	view := func(now int, rows []tested) report {
-		view := report{Now: now, Rows: slices.Clone(refused)}
-		for _, row := range rows {
-			view.Rows = append(view.Rows, [2]int{row.at, row.delay})
-		}
-		return view
+	return
+}
+
+func (r openRequest) install() (names, sites *ordered) {
+	names, sites = r.resolvers()
+	if pinnedNames != nil {
+		names, sites = pinnedNames, pinnedNames
 	}
-	if len(r.Nodes) > 0 && fd != checkOnly {
+	resolver.DisableIPv6 = false
+	resolver.DefaultResolver, resolver.ProxyServerHostResolver, resolver.DirectHostResolver = names, names, names
+	return
+}
+
+// serve answers a check with a report and one result. A session continues until
+// the parent ends it or asks for a new selection with '!'.
+func (r openRequest) serve(conn io.Writer, fd int) {
+	names, sites := r.install()
+	if len(r.Nodes) == 0 {
+		if fd == checkOnly {
+			r.checkSites(conn)
+		} else if cfg, err := r.config(fd, nil); err == nil && r.begin(cfg, names, sites) {
+			// Without a server nothing leaves in another way than before, so a network that
+			// opens only listed sites keeps those sites, and the start waits for nothing.
+			r.pilot(conn, cfg, nil, nil).fly(names)
+		}
+		return
+	}
+	only := r.Pick
+	if fd == checkOnly {
+		only = -1
+	} else {
 		// Learn about the encrypted servers now, or the first site would wait for them.
 		go func() {
 			ctx, cancel := context.WithTimeout(context.Background(), 2*secureTime)
@@ -179,67 +201,116 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 			}
 		}()
 	}
-	urls := func(int) string { return testURL }
-	want, limit := keep, nodeTimeout
-	if len(r.Nodes) == 0 {
-		cfg, err := r.config(checkOnly, nil)
-		if err != nil {
-			return
+	nodes, proxies, refused := r.prepare(only)
+	view := func(now int, rows []tested) report {
+		view := report{Now: now, Rows: slices.Clone(refused)}
+		for _, row := range rows {
+			view.Rows = append(view.Rows, [2]int{row.at, row.delay})
+			if row.denied {
+				view.Denied = append(view.Denied, row.at)
+			}
 		}
-		// One answer proves that names resolve and connections work. A check looks at blocked sites.
-		want = 1
-		addresses, direct := usualURLs, cfg.Proxies[openDirect]
-		if fd == checkOnly {
-			addresses, direct = siteURLs, patient{direct}
-			limit = time.Duration(len(serverless)+1) * answerTime
-		}
-		urls = func(at int) string { return addresses[at] }
-		for at := range addresses {
-			proxies[at] = direct
-		}
+		return view
 	}
+	want := keep
 	if fd == checkOnly {
 		want = 0
 	}
-	rows := survey(context.Background(), limit, proxies, urls, want, func(rows []tested) { view(-1, rows).send(conn) })
-	if len(r.Nodes) > 0 {
-		for _, proxy := range proxies {
+	spare := map[int]C.Proxy{}
+	for _, at := range r.Spare {
+		if proxies[at] != nil && fd != checkOnly {
+			spare[at] = proxies[at]
+			delete(proxies, at)
+		}
+	}
+	var rows []tested
+	for _, list := range []map[int]C.Proxy{proxies, spare} {
+		if !slices.ContainsFunc(rows, func(row tested) bool { return row.delay > 0 }) {
+			earlier := rows
+			rows = append(rows, survey(context.Background(), nodeTimeout, list, func(int) string { return testURL }, want,
+				func(rows []tested) { view(-1, append(slices.Clone(earlier), rows...)).send(conn) }, r.Prefer-1)...)
+		}
+		for _, proxy := range list {
 			proxy.Close()
 		}
 	}
 	best := slices.DeleteFunc(slices.Clone(rows), func(row tested) bool { return row.delay == 0 })
 	slices.SortStableFunc(best, func(a, b tested) int { return a.delay - b.delay })
+	// The key that worked a minute ago keeps the address that sites have already seen.
+	if at := slices.IndexFunc(best, func(row tested) bool { return row.at == r.Prefer-1 }); at > 0 {
+		best[0], best[at] = best[at], best[0]
+	}
 	first := -1
-	if len(best) > 0 && len(r.Nodes) > 0 {
+	if len(best) > 0 {
 		first = best[0].at
 	}
-	if view(first, rows).send(conn) != nil {
-		return
-	}
-	// Without a server nothing leaves in another way than before, so a network that
-	// opens only listed sites keeps those sites.
-	if len(best) == 0 && (len(r.Nodes) > 0 || fd == checkOnly) {
-		_, _ = conn.Write([]byte{'!'})
-		return
+	last := view(first, rows)
+	if fd == checkOnly || len(best) > 0 {
+		if last.send(conn) != nil {
+			return
+		}
 	}
 	if fd == checkOnly {
-		_, _ = conn.Write([]byte{'+'})
+		_, _ = conn.Write([]byte{map[bool]byte{true: '+', false: '!'}[len(best) > 0]})
 		return
 	}
 	var members []map[string]any
-	if len(r.Nodes) > 0 {
-		for _, row := range best[:min(keep, len(best))] {
-			members = append(members, nodes[row.at])
+	for _, row := range best[:min(keep, len(best))] {
+		members = append(members, nodes[row.at])
+	}
+	if len(best) == 0 {
+		if r.Everything || len(nodes) == 0 {
+			last.Why = r.why(names, "keys")
+			if last.send(conn) == nil {
+				_, _ = conn.Write([]byte{'!'})
+			}
+			return
+		}
+		// Sites that never use a node keep working. Those that need one stay closed.
+		for _, at := range order(nodes)[:min(keep, len(nodes))] {
+			members = append(members, nodes[at])
 		}
 	}
 	cfg, err := r.config(fd, members)
-	if err != nil {
+	if err != nil || !r.begin(cfg, names, sites) {
 		return
 	}
-	if !r.begin(cfg, names, sites) {
-		return
+	r.pilot(conn, cfg, rows, view).fly(names)
+}
+
+func order[T any](list map[int]T) (keys []int) {
+	for key := range list {
+		keys = append(keys, key)
 	}
-	r.watch(conn, cfg, rows, view)
+	sort.Ints(keys)
+	return
+}
+
+// checkSites opens the test sites first with ordinary bytes and then with the divided
+// ones, so the answer tells whether the bypass is needed here and which form of it works.
+func (r openRequest) checkSites(conn io.Writer) {
+	result := report{Now: -1, Rows: make([][2]int, len(siteURLs)), Forms: [][2]int{}}
+	for at := range siteURLs {
+		result.Rows[at] = [2]int{at, 0}
+	}
+	var mu sync.Mutex
+	var group sync.WaitGroup
+	alive := false
+	for at, address := range siteURLs {
+		group.Go(func() {
+			delay, form := r.openSite(address)
+			mu.Lock()
+			defer mu.Unlock()
+			result.Rows[at][1] = delay
+			if delay > 0 {
+				alive = true
+				result.Forms = append(result.Forms, [2]int{at, form})
+			}
+			result.send(conn)
+		})
+	}
+	group.Wait()
+	_, _ = conn.Write([]byte{map[bool]byte{true: '+', false: '!'}[alive]})
 }
 
 // begin replaces the core's resolvers before the first test or packet can use them.
@@ -267,48 +338,4 @@ func (r openRequest) begin(cfg *config.Config, names, sites resolver.Resolver) b
 		listener.ReCreateTun(tun, tunnel.Tunnel)
 	}
 	return listener.GetTunConf().Enable
-}
-
-func (r openRequest) watch(conn io.Writer, cfg *config.Config, rows []tested, view func(int, []tested) report) {
-	group, _ := cfg.Proxies[autoGroup].(*adapter.Proxy)
-	members := map[int]C.Proxy{}
-	for name, proxy := range cfg.Proxies {
-		if at := position(name); at >= 0 {
-			members[at] = proxy
-		}
-	}
-	shown, sent := -1, time.Time{}
-	for {
-		if group != nil {
-			now := group.ProxyAdapter.(relay).current()
-			if !slices.ContainsFunc(maps(members), func(p C.Proxy) bool { return p.AliveForTestUrl(testURL) }) {
-				fresh := survey(context.Background(), nodeTimeout, members, func(int) string { return testURL }, 0, func([]tested) {})
-				if !slices.ContainsFunc(fresh, func(row tested) bool { return row.delay > 0 }) {
-					_, _ = conn.Write([]byte{'!'})
-					return
-				}
-				rows = fresh
-			}
-			if now != shown {
-				if view(now, rows).send(conn) != nil {
-					return
-				}
-				shown = now
-			}
-		}
-		if time.Since(sent) > 10*time.Minute {
-			if _, err := conn.Write([]byte{'+'}); err != nil {
-				return
-			}
-			sent = time.Now()
-		}
-		time.Sleep(20 * time.Second)
-	}
-}
-
-func maps(m map[int]C.Proxy) (values []C.Proxy) {
-	for _, value := range m {
-		values = append(values, value)
-	}
-	return
 }

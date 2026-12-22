@@ -19,26 +19,13 @@ import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.os.PatternMatcher;
 import android.os.SystemClock;
-import android.security.keystore.KeyGenParameterSpec;
-import android.security.keystore.KeyProperties;
-import android.util.AtomicFile;
-
-import java.io.File;
-import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.security.KeyStore;
 import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import javax.crypto.Cipher;
-import javax.crypto.KeyGenerator;
-import javax.crypto.SecretKey;
-import javax.crypto.spec.GCMParameterSpec;
 
 public final class TunnelService extends VpnService {
     private static final String CHANNEL = "tunnel";
@@ -48,11 +35,16 @@ public final class TunnelService extends VpnService {
     // Inside the core's own range. Every DNS request to it is answered by the core.
     private static final String CORE_DNS = "198.18.0.2";
     static final long OPEN_RETRY_MS = 60_000L, OPEN_RESTART_MS = 3_000L;
+    // A person who leaves home sees Wi-Fi go and mobile data come within seconds.
+    private static final long OPEN_SETTLE_MS = 1_000L, OPEN_RESUME_MS = 5_000L;
     // Read and published only on the main thread in this app process. The status
     // stays in Russian for every comparison, Lang.status translates it for display.
     static Runnable changed;
     static String status = IDLE;
     static int active = -1;
+    /** What the screen may say about an open session. Read on main, after `changed` ran. */
+    static Health health = Health.OFF;
+    private static String lastKey; // of the node that worked last, never written to a file
     static boolean usesBackup, usesCellularOnly;
     // MainActivity and the service share one main looper. Never send a
     // switch as a start intent that could outlive or recreate its session.
@@ -75,6 +67,11 @@ public final class TunnelService extends VpnService {
                 "\nOther traffic flows as usual. Only these apps use the VPN\n") + live.request.names() : "";
     }
     static boolean starting() { return queued != null; }
+
+    /** The person looks at the screen, so check the connection now instead of at the next interval. */
+    static void look() {
+        if (live != null && live.nodes != null && live.session != null) live.session.look();
+    }
 
     static void enqueue(Context context, VpnRequest request) {
         if (starting() || active >= 0) throw new IllegalStateException();
@@ -230,6 +227,7 @@ public final class TunnelService extends VpnService {
         worker.shutdownNow();
         stopForeground(STOP_FOREGROUND_REMOVE);
         usesBackup = usesCellularOnly = false;
+        health = stopped.equals(IDLE) ? Health.OFF : Health.stopped(SystemClock.elapsedRealtime());
         publish(-1, stopped);
         super.onDestroy();
     }
@@ -253,8 +251,8 @@ public final class TunnelService extends VpnService {
         final Vault account;    // null in the open mode
         final OpenNodes nodes;  // null for the private pool
         final VpnRequest request;
-        private OpenNodes.Report report;
-        private boolean works, worked; // now, and since the last wait
+        private OpenNodes.Report report; // of the current attempt
+        private boolean worked; // since the last wait
         final AndroidApps apps = new AndroidApps(TunnelService.this);
         private boolean watchingApps;
         private final BroadcastReceiver changedApp = new BroadcastReceiver() {
@@ -353,12 +351,15 @@ public final class TunnelService extends VpnService {
             main.postDelayed(task, delay);
         }
         @Override void remove(Runnable task) { main.removeCallbacks(task); }
+        @Override long settleMs() { return nodes == null ? super.settleMs() : OPEN_SETTLE_MS; }
+        @Override long resumeLimitMs() { return nodes == null ? super.resumeLimitMs() : OPEN_RESUME_MS; }
 
         @Override void status(int index, String message) {
             if (nodes != null) {
-                works = message.equals("DNS через туннель работает");
-                worked |= works;
-                message = nodes.status(message, report);
+                worked |= phase() == Phase.WORKS;
+                health = Health.of(nodes, phase(), report, health, now());
+                if (health.state == Health.State.CONNECTED) lastKey = nodes.nodes.get(report.now).key;
+                message = health.line();
             }
             publish(index, request.split ? "Только выбранные приложения (" + request.count() + ") · " + message : message);
             getSystemService(NotificationManager.class).notify(1, notification(TunnelService.status));
@@ -366,7 +367,7 @@ public final class TunnelService extends VpnService {
 
         private void reported(OpenNodes.Report fresh) {
             report = fresh;
-            if (live == this && works) status(0, "DNS через туннель работает");
+            if (live == this && phase() == Phase.WORKS) status(0, "");
         }
 
         @Override void cancelWorker() {
@@ -384,95 +385,16 @@ public final class TunnelService extends VpnService {
 
         @Override void probe(Pool.Selection choice, Network network) {
             if (revoked) return;
+            report = null; // it described another network or another choice
             // One executor. CoreSession kills and waits for the previous
             // child before the next child can receive this same TUN.
             session = nodes != null
                 ? new CoreSession(TunnelService.this, nodes, tun.getFileDescriptor(), network, Long.MAX_VALUE,
-                    this::reported, () -> checked(choice), result -> failed(choice, result == Pool.Check.FAILED))
+                    this::reported, () -> checked(choice), result -> failed(choice, result == Pool.Check.FAILED)).prefer(lastKey)
                 : new CoreSession(TunnelService.this, account, choice.index, tun.getFileDescriptor(),
                     network, cellularOnly, () -> checked(choice), result -> failed(choice, result == Pool.Check.FAILED));
             status(choice.index, "Проверка DNS через туннель. Трафик заблокирован");
             worker.execute(session);
         }
-    }
-}
-
-/** The encrypted file of the open mode. The private pool keeps its own file and key. */
-final class OpenStore {
-    private static final String ALIAS = "open-nodes-v2";
-    private static final int MAX = 4 << 20;
-    final OpenNodes state;
-    private final byte[] revision;
-
-    private OpenStore(OpenNodes state, byte[] revision) {
-        this.state = state;
-        this.revision = revision;
-    }
-
-    byte[] identity() { return revision.clone(); }
-
-    private static AtomicFile file(Context context) {
-        return new AtomicFile(new File(context.getNoBackupFilesDir(), "open-v2"));
-    }
-
-    private static KeyStore keys() throws Exception {
-        KeyStore keys = KeyStore.getInstance("AndroidKeyStore");
-        keys.load(null);
-        return keys;
-    }
-
-    synchronized static OpenStore load(Context context) throws Exception {
-        AtomicFile file = file(context);
-        byte[] data;
-        try {
-            data = file.readFully();
-        } catch (FileNotFoundException absent) {
-            // Never take an unreadable list, or the backup of an interrupted write on API 29, for an empty one.
-            if (file.getBaseFile().exists() || new File(file.getBaseFile() + ".bak").exists()) throw absent;
-            return new OpenStore(OpenNodes.EMPTY, new byte[32]);
-        }
-        if (data.length < 28 || data.length > MAX) throw new IllegalStateException();
-        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.DECRYPT_MODE, keys().getKey(ALIAS, null), new GCMParameterSpec(128, data, 0, 12));
-        String text = new String(cipher.doFinal(data, 12, data.length - 12), StandardCharsets.US_ASCII);
-        return new OpenStore(OpenNodes.restore(text), MessageDigest.getInstance("SHA-256").digest(data));
-    }
-
-    /** Replace exactly the reviewed revision and read the result back. */
-    synchronized static OpenStore save(Context context, OpenStore reviewed, OpenNodes state) throws Exception {
-        if (!MessageDigest.isEqual(reviewed.revision, load(context).revision)) throw new IllegalStateException();
-        SecretKey key = (SecretKey) keys().getKey(ALIAS, null);
-        if (key == null) {
-            KeyGenerator generator = KeyGenerator.getInstance("AES", "AndroidKeyStore");
-            generator.init(new KeyGenParameterSpec.Builder(ALIAS,
-                    KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setKeySize(256).build());
-            key = generator.generateKey();
-        }
-        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.ENCRYPT_MODE, key);
-        byte[] sealed = cipher.doFinal(state.save().getBytes(StandardCharsets.US_ASCII));
-        AtomicFile file = file(context);
-        FileOutputStream stream = file.startWrite();
-        try {
-            stream.write(cipher.getIV());
-            stream.write(sealed);
-            stream.getFD().sync();
-            file.finishWrite(stream);
-        } catch (Exception failed) {
-            file.failWrite(stream);
-            throw failed;
-        }
-        OpenStore saved = load(context);
-        if (!saved.state.save().equals(state.save())) throw new IllegalStateException();
-        return saved;
-    }
-
-    synchronized static void clear(Context context) throws Exception {
-        keys().deleteEntry(ALIAS);
-        file(context).delete();
-        if (file(context).getBaseFile().exists()) throw new IllegalStateException();
     }
 }

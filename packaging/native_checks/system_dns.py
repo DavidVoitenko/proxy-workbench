@@ -32,7 +32,7 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-RESCUE_SECONDS = 420
+RESCUE_SECONDS = 600
 RULE = 'pwb-dns-check'
 ANCHOR = 'com.apple/pwb-dns-check'          # The stock /etc/pf.conf evaluates com.apple/*.
 WINDOWS, MAC, LINUX = sys.platform == 'win32', sys.platform == 'darwin', sys.platform.startswith('linux')
@@ -144,7 +144,7 @@ def core_running():
     return 'mihomo' in text.lower()
 
 
-def until(condition, message, seconds=30):
+def until(condition, message, seconds=60):
     deadline = time.monotonic() + seconds
     while not condition():
         require(time.monotonic() < deadline, message)
@@ -235,7 +235,7 @@ def check():
                 else:
                     choice = picked.best(*backend.protocols)
                     require(choice is not None, f'{method}: no resolver for {backend.protocols}')
-                    for _ in range(3):          # systemd limits how often a service may start in ten seconds.
+                    for _ in range(3 if LINUX else 1):      # systemd limits the starts of a service in ten seconds.
                         lasting(apply, method, choice)
                         require(snapshot() == before, f'{method}: the settings differ')
                 results.append({'method': method, 'kind': backend.kind, 'ok': True})

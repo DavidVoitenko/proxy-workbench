@@ -195,6 +195,15 @@ def main(argv=None):
     if argv[:1] == ['unblock']:
         from .unblock import cli
         return cli.main(argv[1:])
+    if argv[:1] == ['antidetect']:
+        from . import antidetect_cli
+        return antidetect_cli.main(argv[1:])
+    if argv[:1] == ['ipv6-prefix']:
+        from . import ipv6_prefix_cli
+        return ipv6_prefix_cli.main(argv[1:])
+    if argv[:1] == ['appsec-tools']:
+        from . import appsec_tools
+        return appsec_tools.main(argv[1:])
     if argv[:1] == ['wireguard-port']:
         from . import wireguard_port
         return wireguard_port.main(argv[1:])

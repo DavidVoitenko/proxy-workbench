@@ -442,6 +442,7 @@
       status.textContent = title + ' · IPv' + reply.family;
       if (!localOnly) status.append(' · proxycheck.io · ',
         label(reply.conflict ? 'pxConflict' : answers[reply.finding] || 'riskUnknown'));
+      if (reply.finding === 'clear' && reply.seen_before === true) status.append(' ', label('riskSeenBefore'));
       if (reply.local) status.append(' · ', localSignal(reply.local));
       if (reply.paused) {
         if (reply.manual || reply.finding !== 'flagged') status.append(' · ', reason(reply));

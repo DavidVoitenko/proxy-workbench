@@ -91,7 +91,7 @@
       'unsupported_node unsupported unsupported_amnezia unsupported_chain unsupported_cipher unsupported_ech ' +
       'unsupported_encryption unsupported_flow unsupported_key_file unsupported_obfs unsupported_pin unsupported_protocol ' +
       'unsupported_security unsupported_tls unsupported_version nothing_supported not_eligible cdn_not_eligible ' +
-      'local_key_file local_only key_passphrase_required',
+      'local_key_file local_only key_passphrase_required no_import_form insecure_tls_removed unsupported_reserved',
     tooMany: 'too_many_files too_many_guests too_many_nodes too_large too_many too_many_subscriptions too_many_domains',
     subscription: 'subscription_failed subscription_empty subscription_changed invalid_subscription empty_subscription ' +
       'subscription_inactive fetch_failed source_failed source_timeout source_empty source_invalid',
@@ -100,23 +100,31 @@
     noneWork: 'no_working_node no_working_nodes all_failed node_unavailable nodes_failed no_node',
     component: 'not_installed core_missing core_not_installed binary_mismatch hash_mismatch download_failed core_failed ' +
       'core_unavailable core_crashed core_start_failed invalid_config invalid_core_config controller_unavailable ' +
-      'controller_failed controller_denied archive_unavailable restart_failed interrupted core_check_failed core_download_failed ' +
-      'core_mismatch core_timeout archive_mismatch start_failed',
-    busy: 'busy already_running already_started already_on job_running in_use',
+      'controller_failed controller_denied archive_unavailable restart_failed interrupted core_check_failed ' +
+      'core_mismatch core_timeout',
+    notInFile: 'component_not_in_file archive_mismatch', upload: 'upload_damaged upload_out_of_order upload_incomplete upload_missing',
+    diskFull: 'disk_full', folder: 'file_manager_failed',
+    invalidNode: 'invalid_node invalid',
+    busy: 'busy modem_busy stop_first relay_running already_running already_started already_on job_running in_use',
     expired: 'review_expired review_changed stale_review confirm_expired confirm_required invalid_confirm confirmation_used ' +
-      'confirmation_required preview_required confirm_mismatch review_required stale_preview wizard_changed address_changed wrong_step',
+      'confirmation_required preview_required confirm_mismatch review_required stale_preview wizard_changed address_changed',
+    wrongStep: 'wrong_step',
     consent: 'public_nodes_need_consent consent_required',
     terms: 'terms_required',
     carrierNat: 'carrier_nat port_map_failed no_public_address no_gateway no_router router_refused no_port_control',
-    ssh: 'ssh_failed ssh_unavailable ssh_auth ssh_auth_failed host_key_changed host_key_mismatch invalid_host_key invalid_identity ' +
+    ssh: 'ssh_failed ssh_unavailable ssh_auth ssh_auth_failed login_refused host_key_changed host_key_mismatch invalid_host_key invalid_identity ' +
       'invalid_login private_identity_required openssh_required unsupported_system unsupported_server server_unavailable ' +
-      'server_timeout install_failed debian_or_ubuntu_required systemd_required',
+      'server_timeout install_failed',
+    sudo: 'sudo_without_password_required', python: 'python_required', serverSystem: 'debian_or_ubuntu_required systemd_required',
+    serverCpu: 'amd64_or_arm64_required', serverDownload: 'core_download_failed', serverStart: 'start_failed',
+    secondAddress: 'exit_has_second_address',
     cover: 'no_cover_name no_names invalid_cover cover_failed cover_unsuitable cover_unavailable bad_cover',
     tor: 'tor_missing tor_unavailable tor_not_found tor_failed tor_start_failed tor_start_timeout tor_invalid tor_outdated ' +
       'tor_already_running tor_running tor_config_rejected tor_changed tor_not_ready tor_not_running tor_control_refused tor_signature_invalid',
     bridges: 'invalid_bridge invalid_bridges unsupported_bridge transport_missing tor_transport_missing no_bridges too_many_bridges',
     system: 'system_proxy_failed system_proxy_unavailable system_proxy_changed system_proxy_needs_open_port system_proxy_unsupported ' +
-      'authorization_denied recovery_pending write_failed read_failed switch_failed restore_failed settings_changed pac_in_use',
+      'authorization_denied recovery_pending write_failed read_failed switch_failed restore_failed settings_changed',
+    pac: 'pac_in_use', warp: 'warp_rejected', keysPlain: 'keys_not_encrypted',
     port: 'port_busy port_unavailable port_in_use port_conflict listener_failed listener_unverified address_in_use',
     storage: 'storage_failed storage_unavailable store_failed store_locked store_busy file_unwritable wizard_file_damaged ' +
       'wizard_file_newer identity_unavailable ssh_storage telegram_storage_failed private_storage_unavailable unsafe_storage',
@@ -126,8 +134,8 @@
     notSame: 'fingerprint_mismatch fingerprint_required',
     wrongPassword: 'wrong_password password_required password_error weak_password',
     badFile: 'bundle_damaged bundle_altered file_altered altered file_changed file_unreadable folder_missing keys_damaged invalid_file ' +
-      'invalid_manifest no_chunks chunks_missing chunk_damaged different_series unverified',
-    nothingToShare: 'nothing_to_share', bigCodes: 'too_large_for_qr qr_too_long keys_too_large bundle_too_large file_too_large',
+      'empty_file invalid_manifest no_chunks chunks_missing chunk_damaged different_series unverified',
+    noFile: 'no_file', nothingToShare: 'nothing_to_share', bigCodes: 'too_large_for_qr qr_too_long keys_too_large bundle_too_large file_too_large',
     nothingToReport: 'nothing_to_report',
     noResolver: 'no_working_resolver no_answers resolver_failed resolver_no_answer dns_method_unavailable not_applied',
     admin: 'admin_required administrator_required root_required port_requires_admin',
@@ -139,12 +147,35 @@
     timeout: 'timeout connect_timeout connection_timeout deadline no_answer warp_unreachable warp_no_endpoint',
     refused: 'refused unreachable reset connect_refused connect_failed connection_refused connection_reset connection_closed connection_failed',
     tls: 'tls tls_failed', auth: 'auth auth_failed',
+    program: 'program_not_found program_not_connected not_a_program not_a_snowflake_proxy binary_missing binary_not_executable ' +
+      'invalid_binary invalid_path unsafe_binary unsupported_binary psiphon_program_missing',
+    programChanged: 'program_changed binary_changed psiphon_program_changed',
+    programFailed: 'program_start_failed psiphon_start_failed psiphon_exited psiphon_timeout psiphon_not_running tunnel_start_failed tunnel_closed',
+    psiphonConfig: 'psiphon_config_incomplete psiphon_config_invalid',
+    tunnelData: 'invalid_public_key invalid_resolver domain_too_long subdomain_required', noDnsWay: 'no_dns_way resolver_unreachable resolver_certificate',
+    tcpKey: 'tcp_node_required account_required invalid_upstream', udpKey: 'turn_needs_udp_node',
+    turnServer: 'turn_credentials_required invalid_turn_credentials invalid_turn_url turn_bad_response turn_family_unsupported relay_closed',
+    link: 'rotation_link', linkHttp: 'rotation_link_http',
+    modemReach: 'modem_unreachable modem_timeout modem_missing modem_tool_missing modem_address modem_name',
+    modemLogin: 'modem_password modem_password_wrong modem_permission modem_locked',
+    modemKind: 'modem_unsupported modem_kind modem_method modem_refused modem_reply modem_redirect modem_options modem_data_off modem_adb_wireless',
+    modemLost: 'modem_left_offline', modemOnly: 'modem_only_exit modem_exit_unknown',
+    cloudToken: 'token_missing invalid_token cloud_auth cloud_forbidden', keychain: 'keychain_unavailable',
+    cloudServer: 'server_not_found server_ambiguous server_not_running cloud_not_found address_not_found invalid_zone invalid_region',
+    cloudAddress: 'address_ambiguous', cloudLimit: 'daily_limit_reached cloud_quota address_slot_taken cloud_protected',
+    cloudBusy: 'cloud_busy cloud_timeout cloud_unavailable cloud_unreachable cloud_rate_limited rotation_in_progress rotation_unfinished',
+    cloudFailed: 'cloud_action_failed cloud_rejected cloud_bad_response no_reachable_address allocation_unknown configure_failed precheck_failed ' +
+      'address_lost_after_switch old_address_gone address_attached plan_outdated',
+    hours: 'both_hours', limits: 'invalid_settings',
     lost: 'job_lost job_missing', cancelled: 'cancelled'
   };
   const errorKeys = new Map(Object.entries(groups).flatMap(([key, codes]) => codes.split(' ').map(code => [code, 'err.' + key])));
   // These have a better message elsewhere on the page.
-  for (const [code, key] of [['whitelist_unclear', 'why.unknown'], ['public_sources_unavailable', 'pub.none'], ['domains_required', 'routes.needSite'],
+  for (const [code, key] of [['whitelist_unclear', 'why.whitelistUnclear'], ['public_sources_unavailable', 'pub.none'], ['domains_required', 'routes.needSite'],
     ['tor_bootstrap_timeout', 'tor.bridges'], ['plan_not_found', 'own.hint']]) errorKeys.set(code, key);
+  // The service may answer with a wider code. These reasons say what to do about it.
+  const precise = new Set(['sudo_without_password_required', 'pac_in_use', 'invalid_node']);
+  const errorKey = error => (precise.has(error.reason) && errorKeys.get(error.reason)) || errorKeys.get(error.code) || 'err.generic';
   const findings = new Set(('ok dns_poisoned ip_blocked sni_blocked throttled tls_intercepted block_page quic_blocked ' +
     'whitelist_only site_refused site_rate_limited offline unknown').split(' '));
   const phases = new Set(['stopped', 'starting', 'checking', 'connected', 'reconnecting', 'blocked']);
@@ -155,7 +186,8 @@
   const codeText = value => typeof value === 'string' && /^[\w.:-]{1,64}$/.test(value) ? value : '';
 
   function fault(code, reason) {
-    return Object.assign(new Error('unblock'), {code: codeText(code) || 'unknown_error', reason: codeText(reason)});
+    return Object.assign(new Error('unblock'), {code: codeText(code) || 'unknown_error',
+      reason: String(reason ?? '').split(/[,\s]+/).map(codeText).filter(Boolean).slice(0, 8).join(', ')});
   }
 
   // ---- Messages ---------------------------------------------------------------
@@ -168,10 +200,11 @@
   }
   function fillNotice(box, content) {
     if (!content) return box.replaceChildren();
-    const {key, values, text, tone = '', code, rows: extra = [], buttons = []} = content;
+    const {key, values, text, tone = '', code, rows: extra = [], buttons = [], also} = content;
     const line = node('p', 'ob-message' + (tone && ' ob-' + tone));
     line.textContent = text || label(key, typeof values === 'function' ? values() : values);
     box.replaceChildren(line);
+    if (also) box.append(node('p', 'ob-message', label(...also)));
     if (code || extra.length) box.append(technical([...extra, ['code', code]]));
     if (buttons.length) {
       const row = node('div', 'ob-actions');
@@ -184,7 +217,7 @@
     if (code === 'cancelled') return notice(area, {key: 'err.cancelled'});
     // The shared API client already translated its own transport messages.
     if (!code && error?.message) return notice(area, {text: error.message, tone: 'bad'});
-    const key = errorKeys.get(code) || 'err.generic';
+    const key = errorKey(error);
     const buttons = {
       'err.noKeys': [['addKey', openAdd], ['free.title', () => openSection('free')]],
       'err.noneWork': [['why.title', () => openSection('why')]],
@@ -274,6 +307,10 @@
       if (last || ['starting', 'checking'].includes(before)) report('main', fault(last?.code || 'no_working_node', last?.reason));
     }
     if (session().phase === 'stopped') stopping = false;
+    // Tor starts in the background, so what went wrong there arrives as an event.
+    const news = before === undefined ? null : list(view.events).filter(event => /^tor_/.test(event.code) && !old.has(JSON.stringify(event))).at(-1);
+    if (news?.code === 'tor_changed') notice('tor', {key: 'tor.changed', buttons: [['tor.approve', () => work('tor', () => act('tor.start', {approve: true}))]]});
+    else if (news && news.code !== 'tor_ready') report('tor', fault(news.code, news.reason));
     settle();
     render();
   }
@@ -308,6 +345,39 @@
       schedule();
     });
   }
+
+  // ---- Files of the reader -------------------------------------------------------
+
+  // The service takes a request of at most 12 MiB, and base64 adds a third.
+  const PART = 4 * 1024 * 1024;
+  const base64 = blob => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.slice(reader.result.indexOf(',') + 1));
+    reader.onerror = () => reject(fault('file_unreadable'));
+    reader.readAsDataURL(blob);
+  });
+  /** Hand a chosen file to the service in parts. The answer is its number there, not a path. */
+  async function send(file, area) {
+    if (!file) throw fault('no_file');
+    const box = el(area + '-progress'), bar = node('progress'), text = node('span', 'hint');
+    const {upload} = await act('upload.begin', {name: file.name, size: file.size});
+    bar.max = file.size;
+    box.replaceChildren(text, bar);
+    try {
+      for (let offset = 0; offset < file.size; offset += PART) {
+        bar.value = offset;
+        write(text, label('uploading', {done: size(offset), total: size(file.size)}));
+        bar.setAttribute('aria-label', text.textContent);
+        const reply = await api('/api/unblock', {action: 'upload.part', upload, offset, data: await base64(file.slice(offset, offset + PART))}, {timeoutMs: 60000});
+        if (reply?.ok !== true) throw fault(reply?.code, reply?.reason);
+      }
+      return upload;
+    } catch (error) {
+      act('upload.cancel', {upload}).catch(() => {});
+      throw error;
+    } finally { box.replaceChildren(); }
+  }
+  const reveal = path => act('handoff.reveal', {path}).catch(error => { throw fault('file_manager_failed', error.code); });
 
   // ---- Settings of a connection -----------------------------------------------
 
@@ -399,7 +469,12 @@
         return;
       }
       if (usable.length && !next.allow_public && usable.every(item => item.source === 'public')) throw fault('consent_required');
-      if (!view.core?.installed) await task('core.install', {confirm: true});
+      if (!view.core?.installed) {
+        try { await task('core.install', {confirm: true}); } catch (error) {
+          if (error.code !== 'cancelled') el('core-file').hidden = false;
+          throw error;
+        }
+      }
       if (mine.stopped) return;
       stopping = false;
       await act('start', next);
@@ -414,6 +489,32 @@
       flow = null;
       render();
     }
+  }
+  /** The component from somebody else's hands, when its own download is blocked. */
+  function installFromFile() {
+    return work('main', async () => {
+      const upload = await send(el('core-file-input').files[0], 'core-file');
+      try { await task('core.install', {confirm: true, upload}); } catch (error) {
+        act('upload.cancel', {upload}).catch(() => {});
+        throw error;
+      }
+      el('core-file-form').reset();
+      el('core-file').hidden = true;
+      if (nodes().length) queueMicrotask(() => connect());
+    });
+  }
+  function recover(keep = false) {
+    return work('main', async () => {
+      try {
+        if (view.dns_recovery) await task('dns.restore');
+        if (view.recovery) await task('recover', keep ? {keep: true} : {});
+      } catch (error) {
+        const last = error.reason || list(view?.events).filter(event => event.code === 'system_proxy_failed').at(-1)?.reason;
+        if (last !== 'settings_changed') throw error;
+        el('recover-keep').hidden = false;
+        notice('main', {key: 'recoverOurs', values: () => ({restore: label('recoverRun')}), tone: 'bad', code: last});
+      }
+    });
   }
   async function mainButton() {
     if (!view) return refresh();
@@ -496,7 +597,9 @@
         ['kind', row?.kind], ['transport', row?.transport], ['security', row?.security], ['sni', row?.sni],
         ['version', view.core?.version]]);
     }
-    el('recover').hidden = view?.recovery !== true;
+    el('recover').hidden = view?.recovery !== true && view?.dns_recovery !== true;
+    if (view?.core?.installed) el('core-file').hidden = true;
+    write(el('core-file-name'), /^[\w-]+$/.test(view?.core?.platform || '') ? 'mihomo-' + view.core.platform : '');
     el('more-keys').hidden = !nodes().length;
     el('no-key').hidden = nodes().length > 0;
     placeForm();
@@ -506,7 +609,8 @@
 
   const jobKeys = {'core.install': 'install', subscribe: 'subscribe', refresh: 'subscribe', test: 'test', diagnose: 'why',
     'whitelist.check': 'why', 'desync.find': 'desync', 'public.collect': 'public', 'warp.register': 'wait', 'cdn.scan': 'scan',
-    'server.install': 'server', 'server.remove': 'server', 'server.status': 'server', 'server.preview': 'server', 'server.host_key': 'server', 'entry.act': 'wait', 'entry.answer_task': 'wait', 'handoff.download': 'download'};
+    'server.install': 'server', 'server.remove': 'server', 'server.status': 'server', 'server.preview': 'server', 'server.host_key': 'server', 'entry.act': 'wait', 'entry.answer_task': 'wait', 'handoff.download': 'download',
+    'address.change': 'wait', 'modem.change': 'wait', 'cloud.rotate': 'wait', 'cloud.recover': 'wait'};
   const slots = [...page.querySelectorAll('[data-ob-job]')].map(box => {
     const text = node('span'), bar = node('progress'), stop = button('', () => {
       if (stop.dataset.job) act('cancel', {job: stop.dataset.job}).catch(error => report('main', error));
@@ -788,7 +892,11 @@
   async function findRoute(row) {
     const id = row.item.id;
     await work('keys', async () => {
-      const result = await task('cdn.scan', {id, count: 200});
+      let result;
+      try { result = await task('cdn.scan', {id, count: 200}); } catch (error) {
+        if (error.code !== 'cdn_reveals_name' || !window.confirm(label('keys.reveal'))) throw error.code === 'cdn_reveals_name' ? fault('cancelled') : error;
+        result = await task('cdn.scan', {id, count: 200, reveal_name: true});
+      }
       const edges = list(result.edges).slice(0, 5);
       if (!edges.length) return notice('keys', {key: 'keys.routeNone'});
       row.body.edges.replaceChildren(node('p', 'hint', label('keys.routeFound')), ...edges.map(edge => {
@@ -867,7 +975,7 @@
     const {host, result} = finding, code = findings.has(result.code) ? result.code : 'unknown';
     const title = node('h3', '', host), text = node('p', code === 'ok' ? 'ob-message ob-good' : 'ob-message', label('why.' + code));
     title.dir = 'ltr';
-    box.replaceChildren(title, text);
+    box.replaceChildren(title, ...(typeof result.redirect === 'string' && result.redirect ? [node('p', 'hint', label('why.redirect', {host: quoted(result.redirect)}))] : []), text);
     const low = result.confidence === 'low' || (typeof result.confidence === 'number' && result.confidence < 0.6);
     if (low && !['ok', 'unknown'].includes(code)) box.append(node('p', 'hint', label('why.unsure')));
     const fixes = list(result.advice).filter(item => Object.hasOwn(advice, item?.action));
@@ -992,10 +1100,13 @@
     }));
   }
   function countries() {
-    const names = new Intl.DisplayNames([lang], {type: 'region'}), select = el('tor-country'), value = select.value;
-    select.replaceChildren(new Option(label('tor.any'), ''), ...['AT', 'CA', 'CH', 'CZ', 'DE', 'FI', 'FR', 'GB', 'NL', 'NO', 'PL', 'RO', 'SE', 'US']
-      .map(code => new Option(names.of(code), code)));
-    select.value = value;
+    const names = new Intl.DisplayNames([lang], {type: 'region'});
+    for (const select of [el('tor-country'), el('psiphon-region')]) {
+      const {value} = select;
+      select.replaceChildren(new Option(label('tor.any'), ''), ...['AT', 'CA', 'CH', 'CZ', 'DE', 'FI', 'FR', 'GB', 'NL', 'NO', 'PL', 'RO', 'SE', 'US']
+        .map(code => new Option(names.of(code), code)));
+      select.value = value;
+    }
   }
 
   // ---- Change the address -----------------------------------------------------
@@ -1030,10 +1141,11 @@
   const chosenClient = () => list(clients).find(item => item.id === el('phone-app').value);
   function clientChanged() {
     hideCode();
-    const url = chosenClient()?.install_url, link = el('phone-install');
+    const app = chosenClient(), url = app?.install_url, link = el('phone-install');
     link.hidden = typeof url !== 'string' || !url.startsWith('https://');
     if (link.hidden) link.removeAttribute('href');
     else link.href = url;
+    el('phone-store').hidden = app?.platform !== 'ios' || isKaring(app);
   }
   async function loadClients() {
     if (clients || working.has('phone')) return;
@@ -1043,7 +1155,8 @@
       el('phone-app').replaceChildren(...platforms.map(([id, title]) => {
         const group = node('optgroup');
         group.label = title;
-        group.append(...clients.filter(item => item.platform === id).map(item => new Option(item.name, item.id)));
+        // The one free iPhone app that the Russian App Store still has comes first.
+        group.append(...clients.filter(item => item.platform === id).sort((a, b) => id === 'ios' ? isKaring(b) - isKaring(a) : 0).map(item => new Option(item.name, item.id)));
         return group;
       }).filter(group => group.childElementCount));
       clientChanged();
@@ -1063,7 +1176,10 @@
     return work('phone', async () => {
       const reply = await act('share', {ids, client: app.id});
       const skipped = list(reply.skipped), links = list(reply.links).filter(link => typeof link === 'string');
-      shared = {text: links.join('\n') || reply.deeplink || '', file: reply.file?.content ? reply.file : null};
+      const file = reply.file?.content ? reply.file : null, plain = file && file.encoding !== 'base64' ? file.content : '';
+      const drawn = typeof reply.qr_svg === 'string' && reply.qr_svg.trim();
+      // Without a code the settings themselves can travel as text.
+      shared = {text: links.join('\n') || reply.deeplink || (drawn ? '' : plain), file};
       if (!shared.text && !shared.file && !reply.qr_svg) throw fault(skipped[0]?.code || 'unsupported_node');
       const drawing = typeof reply.qr_svg === 'string' && /^\s*<(svg|\?xml)/.test(reply.qr_svg) ? reply.qr_svg : '';
       const image = el('phone-qr');
@@ -1071,12 +1187,21 @@
       image.alt = label('phone.alt');
       if (drawing) image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(drawing);
       write(el('phone-step'), drawing ? label('phone.scan', {app: quoted(app.name)}) : label('phone.noQr'));
+      const steps = drawing ? [] : phoneSteps(app, links.length > 0 || Boolean(reply.deeplink));
+      el('phone-steps').replaceChildren(...steps.map(text => node('li', '', text)));
       el('phone-copy').hidden = !shared.text;
+      el('phone-copy').textContent = label(links.length || reply.deeplink ? 'copyLink' : 'phone.copyText');
       el('phone-file').hidden = !shared.file;
       el('phone-result').hidden = false;
       if (skipped.length) notice('phone', {key: 'phone.skipped', values: {count: skipped.length},
         rows: skipped.slice(0, 20).map(item => ['key', [nameOf(nodes().find(row => row.id === item.id)), codeText(item.code)].join(' · ')])});
     });
+  }
+  const isKaring = app => app.id.split('@')[0] === 'karing';
+  /** What to press when the keys cannot be scanned. The names of Karing's buttons come from its own translations. */
+  function phoneSteps(app, asLink) {
+    const values = {app: quoted(app.name)}, there = isKaring(app) ? ['karing', 'karingName'] : [asLink ? 'paste' : 'any'];
+    return ['send', 'copyThere', ...there, 'connect', ...(isKaring(app) ? ['karingFile'] : [])].map(key => label('phone.s.' + key, values));
   }
   function saveFile({name, content, encoding}) {
     const body = encoding === 'base64' ? Uint8Array.from(atob(content), sign => sign.charCodeAt(0)) : content;
@@ -1211,7 +1336,8 @@
   const entryButtons = new Set(('check_by_computer check_by_phone check_by_friend prepare_anyway add_exit i_understand address_is_ready ' +
     'another_address another_hosting begin_installation look_at_server it_is_the_same show_changes install answer back connect ' +
     'change_name').split(' '));
-  const entryWarnings = new Set(['exit_is_public', 'exit_not_verified', 'exit_looks_local', 'clock_skew', 'firewall_failed']);
+  const entryWarnings = new Set(['exit_is_public', 'exit_not_verified', 'exit_looks_local', 'clock_skew', 'firewall_failed',
+    'private_networks_open', 'name_not_tried_here', 'name_not_listed']);
   let entry = null;
 
   function pressEntry(step, values, trigger) {
@@ -1368,8 +1494,10 @@
     bar.value = screen.state === 'ready' ? steps : stage - 1;
     bar.setAttribute('aria-label', place);
     progress.append(node('span', 'hint', place), bar);
+    // Without a sure answer the address may simply be switched off, which is cheaper to fix.
+    const words = screen.code === 'address_silent' && screen.data?.certain === false ? 'address_unsure' : screen.code;
     const parts = [progress, title,
-      node('p', 'ob-message' + (screen.state === 'ready' ? ' ob-good' : ''), label(entryCodes.has(screen.code) ? 'entry.c.' + screen.code : 'err.generic'))];
+      node('p', 'ob-message' + (screen.code === 'ready' ? ' ob-good' : ''), label(entryCodes.has(screen.code) ? 'entry.c.' + words : 'err.generic'))];
     const todo = list(screen.todo).filter(code => entryTodo.has(code));
     if (todo.length) {
       const steps = node('ol');
@@ -1428,6 +1556,8 @@
     entryAnswer = '';
     el('entry-answer').hidden = true;
     return work('entry-help', async () => {
+      const {target} = await act('entry.task', {task: field.value.trim()}), place = list(target?.names)[0] || target?.address;
+      if (place && !window.confirm(label('entry.helpTarget', {target: quoted(place)}))) return;
       entryAnswer = (await task('entry.answer_task', {task: field.value.trim()})).answer || '';
       field.value = '';
       notice('entry-help', {key: 'entry.helpDone', tone: 'good'});
@@ -1446,6 +1576,7 @@
   // ---- The app and keys for somebody without internet ----------------------------
 
   let handed = null, series = null, received = null;
+  const networkReasons = new Set(['open_wifi', 'managed_network', 'large_network', 'marked_public']);
   const givenKeys = () => {
     const choice = el('handoff-key').value;
     return choice === '*' ? workingKeys() : choice ? [choice] : [];
@@ -1486,15 +1617,18 @@
     return work('handoff', async () => {
       const files = await installers();
       if (!ids.length && !files.length) throw fault('nothing_to_share');
-      const made = await task('handoff.create', {ids, files});
-      showHandoff(node('p', '', label('handoff.fileReady', {size: size(made.size)})), copyPath(made.path),
+      // With the component inside, the receiver connects for the first time without any download.
+      const components = [...el('handoff-apps').querySelectorAll('input:checked')].map(box => box.dataset.component).filter(Boolean);
+      const made = await task('handoff.create', {ids, files, ...(components.length && {components})});
+      showHandoff(node('p', '', label('handoff.fileReady', {size: size(made.size)})), copyPath(made.path, true),
         ...(made.password ? secretLine(made.password) : []));
     });
   }
-  function copyPath(path) {
+  function copyPath(path, onDisk = false) {
     const box = node('div', 'ob-copy'), text = node('code', '', path);
     text.dir = 'ltr';
     box.append(text, button('copy', () => copy('handoff', path), 'button light compact'));
+    if (onDisk) box.append(button('reveal', () => work('handoff', () => reveal(path)), 'button light compact'));
     return box;
   }
   function giveWifi(accept = false) {
@@ -1510,6 +1644,7 @@
         const code = node('p', 'ob-secret', page.code), warnings = list(page.warnings).filter(item => ['network_unknown', 'unverified_file'].includes(item));
         showHandoff(node('p', '', label('handoff.wifiStep')), picture(page.qr_svg, label('handoff.wifiAlt')), copyPath(page.address),
           node('p', '', label('handoff.code')), code, node('p', 'hint', label('handoff.browserWarning')),
+          ...(page.password ? [node('p', 'hint', label('handoff.pagePassword')), secretLine(page.password)[0]] : []),
           ...warnings.map(item => node('div', 'ob-risk', label('handoff.' + item))), node('p', 'hint ob-page-state'),
           technical([['fingerprint', page.fingerprint]]),
           button('handoff.stop', () => work('handoff', async () => {
@@ -1518,6 +1653,8 @@
           })));
       } catch (error) {
         if (error.code !== 'public_network') throw error;
+        const why = error.reason.split(', ').filter(code => networkReasons.has(code));
+        el('handoff-public-why').replaceChildren(...why.map(code => node('li', '', label('handoff.why.' + code))));
         el('handoff-public').hidden = false;
         el('handoff-public-agree').focus({preventScroll: true});
       }
@@ -1526,7 +1663,8 @@
   function renderPageState() {
     const line = el('handoff-result').querySelector('.ob-page-state'), page = tools().page;
     if (!line || !handed) return;
-    write(line, page?.running ? label('handoff.waiting', {people: page.used || 0, time: span(Math.max(60, page.seconds || 60))}) : label('handoff.closed'));
+    const ending = page?.running && page.state === 'opened' && !(page.seconds > 0);
+    write(line, ending ? label('handoff.finishing') : page?.running ? label('handoff.waiting', {people: page.used || 0, time: span(Math.max(60, page.seconds || 60))}) : label('handoff.closed'));
   }
   function giveCodes() {
     forgetHandoff();
@@ -1551,12 +1689,18 @@
     });
   }
   function checkReceived() {
-    const path = el('receive-path').value.trim(), password = el('receive-password').value;
-    received = null;
+    const chosen = el('receive-file').files[0], password = el('receive-password').value;
     el('receive-result').hidden = true;
     return work('receive', async () => {
-      const found = await task('handoff.open', {path, ...(password && {password})});
-      received = {path, password};
+      // A wrong password does not send the file again.
+      if (received?.chosen !== chosen) received = null;
+      const upload = received?.upload || await send(chosen, 'receive');
+      received = {upload, chosen, password};
+      let found;
+      try { found = await task('handoff.open', {upload, ...(password && {password})}); } catch (error) {
+        if (!['wrong_password', 'password_required'].includes(error.code)) received = null;
+        throw error;
+      }
       el('receive-password').value = '';
       const files = node('ul'), odd = list(found.files).filter(item => !item.verified);
       files.append(...list(found.files).map(item => node('li', '', item.name + ' · ' + size(item.size) + ' · ' +
@@ -1580,15 +1724,282 @@
   }
   function keepReceived(unverified) {
     return work('receive', async () => {
-      const {path, password} = received;
-      const kept = await task('handoff.open', {path, ...(password && {password}), keep: true, ...(unverified && {allow_unverified: true})});
+      const {upload, password} = received;
+      const kept = await task('handoff.open', {upload, ...(password && {password}), keep: true, ...(unverified && {allow_unverified: true})});
       received = null;
       el('receive-result').hidden = true;
-      el('receive-path').value = '';
+      el('receive-file').value = '';
       const folder = list(kept.saved)[0];
       notice('receive', {key: 'keysReady', values: {count: kept.added || 0}, tone: 'good', rows: folder ? [['folder', folder]] : [],
-        buttons: kept.added ? [['connect', () => connect()]] : []});
+        buttons: [...(kept.added ? [['connect', () => connect()]] : []), ...(folder ? [['reveal', () => work('receive', () => reveal(folder))]] : [])]});
     });
+  }
+
+  // ---- Another address without another key ----------------------------------------
+  // Three devices or accounts of the reader. Each shows what will happen and what came of it.
+
+  const changeStates = new Set(['changed', 'unchanged', 'unverified', 'wait', 'busy', 'refused', 'unreachable']);
+  function tellChange(area, done) {
+    const state = changeStates.has(done.state) ? done.state : 'unverified';
+    notice(area, {key: 'renew.' + state, values: () => ({address: quoted(done.new || '—'), time: span(Math.max(60, done.retry_after || 0))}),
+      tone: state === 'changed' ? 'good' : ['refused', 'unreachable'].includes(state) ? 'bad' : '', rows: [['before', done.old], ['after', done.new]]});
+  }
+  function changeMobile() {
+    const field = el('mobile-link'), url = field.value.trim();
+    return work('mobile', async () => {
+      if (url) {
+        await act('address.save_link', {url, method: el('mobile-post').checked ? 'POST' : 'GET',
+          interval: Number(el('mobile-pause').value) || 0, allow_http: el('mobile-http').checked});
+        field.value = '';
+      }
+      tellChange('mobile', await task('address.change'));
+    });
+  }
+
+  const modemNeeds = {android: [], modemmanager: [], hilink: ['url', 'username', 'password'], zte: ['url', 'password'],
+    keenetic: ['interface', 'url', 'username', 'password'], openwrt: ['interface', 'url', 'username', 'password']};
+  let modemConfirm = '', modemFields = null;
+  function forgetModem() {
+    modemConfirm = '';
+    modemFields = null;
+    el('modem-review').hidden = true;
+    el('modem-agree').checked = false;
+  }
+  function modemChanged() {
+    const kind = el('modem-kind').value;
+    forgetModem();
+    for (const name of ['interface', 'url', 'username', 'password']) el('modem-' + name).parentElement.hidden = !modemNeeds[kind].includes(name);
+    el('modem-interface').required = kind === 'keenetic';
+    el('modem-android').hidden = kind !== 'android';
+  }
+  function previewModem(alone = false) {
+    const kind = el('modem-kind').value, filled = modemNeeds[kind].map(name => [name, el('modem-' + name).value.trim()]).filter(([, value]) => value);
+    const fields = alone && modemFields || {kind, options: Object.fromEntries(filled)};
+    if (!alone) forgetModem();
+    return work('modem', async () => {
+      const plan = await act('modem.preview', {...fields, ...(alone && {allow_main: true})}), [from = 10, to = 60] = list(plan.seconds);
+      modemConfirm = plan.confirm;
+      modemFields = fields;
+      write(el('modem-plan'), label('modem.plan', {from, to}));
+      el('modem-notes').replaceChildren(...(list(plan.loses).includes('everyone') ? [node('li', '', label('modem.everyone'))] : []));
+      el('modem-main').hidden = plan.needs_allow_main !== true;
+      el('modem-run').disabled = plan.needs_allow_main === true && !alone;
+      el('modem-review').hidden = false;
+    });
+  }
+  function changeModem() {
+    const confirm = modemConfirm;
+    forgetModem();
+    return work('modem', async () => {
+      const done = await task('modem.change', {confirm});
+      el('modem-password').value = '';
+      tellChange('modem', done);
+    });
+  }
+
+  const cloudPlaces = new Set(['lightsail', 'scaleway']);
+  let cloudConfirm = '';
+  const money = price => {
+    try { return new Intl.NumberFormat(lang, {style: 'currency', currency: price.currency, maximumFractionDigits: 4}).format(price.amount); }
+    catch { return price.amount + ' ' + price.currency; }
+  };
+  function forgetCloud() {
+    cloudConfirm = '';
+    el('cloud-review').hidden = true;
+    el('cloud-agree').checked = false;
+    el('cloud-run').disabled = true;
+  }
+  function cloudChanged() {
+    const provider = el('cloud-provider').value;
+    forgetCloud();
+    el('cloud-place').parentElement.hidden = !cloudPlaces.has(provider);
+    el('cloud-key-id').parentElement.hidden = provider !== 'lightsail';
+  }
+  const cloudAccount = () => {
+    const provider = el('cloud-provider').value, place = el('cloud-place').value.trim();
+    return {provider, ...(cloudPlaces.has(provider) && place && {place})};
+  };
+  function previewCloud() {
+    forgetCloud();
+    const token = el('cloud-token'), key = el('cloud-key-id'), {provider} = cloudAccount(), address = el('cloud-address').value.trim();
+    return work('cloud', async () => {
+      if (token.value.trim()) {
+        await act('cloud.save_token', {provider, token: token.value.trim(), ...(provider === 'lightsail' && key.value.trim() && {key_id: key.value.trim()})});
+        token.value = key.value = '';
+      }
+      const plan = await act('cloud.preview', {...cloudAccount(), server: el('cloud-server').value.trim(), ...(address && {address}),
+        keep_old: el('cloud-keep').checked});
+      if (!plan.confirm) throw fault('timeout');
+      cloudConfirm = plan.confirm;
+      const {price} = plan, notes = new Set(list(plan.notes));
+      const lines = [label('cloud.creates', {count: plan.creates?.at_most || 1}),
+        !price ? label('cloud.noPrice') : label(price.idle_only ? 'cloud.idlePrice' : price.per === 'hour' ? 'cloud.hourPrice' : 'cloud.monthPrice', {sum: money(price)}),
+        ...list(plan.deletes).map(ip => label('cloud.deletes', {address: ip}))];
+      for (const [key, codes] of Object.entries({restarts: ['server_restarts'], drops: ['connections_drop'],
+        setup: ['address_needs_os_setup', 'address_may_need_os_setup'], noReturn: ['old_address_cannot_return'],
+        stays: ['old_address_stays', 'old_address_protected']})) if (codes.some(code => notes.has(code))) lines.push(label('cloud.n.' + key));
+      el('cloud-plan').replaceChildren(...lines.map(text => node('li', '', text)));
+      el('cloud-review').hidden = false;
+      el('cloud-agree').focus({preventScroll: true});
+    });
+  }
+  /** What is left in the account costs money, so it is said next to the result, not in the details. */
+  function tellCloud(done) {
+    const left = list(done.leftovers).map(item => item.ip).filter(Boolean).join(', ');
+    const also = left ? ['cloud.left', {addresses: left}] : null;
+    if (done.ok) notice('cloud', {key: 'cloud.done', values: {address: done.active || '—'}, tone: 'good', also});
+    else {
+      report('cloud', fault(done.code || 'cloud_action_failed'));
+      notice('cloud', {...notices.get('cloud'), also: also || (done.active ? ['cloud.now', {address: done.active}] : null)});
+    }
+  }
+  function changeCloud() {
+    const confirm = cloudConfirm;
+    forgetCloud();
+    return work('cloud', async () => {
+      try { tellCloud(await task('cloud.rotate', {confirm})); } finally { await loadCloud(); }
+    });
+  }
+  let cloudSeen = false;
+  async function loadCloud() {
+    cloudSeen = true;
+    const records = list((await act('cloud.unfinished').catch(() => ({}))).records);
+    el('cloud-unfinished').hidden = !records.length;
+    el('cloud-records').replaceChildren(...records.flatMap(row => {
+      const name = [...el('cloud-provider').options].find(item => item.value === row.provider)?.text || row.provider;
+      const finish = button('cloud.finish', () => work('cloud', async () => {
+        const {place} = cloudAccount();
+        try {
+          const results = list((await task('cloud.recover', {provider: row.provider, ...(cloudPlaces.has(row.provider) && place && {place})})).results);
+          if (results.length) tellCloud(results.at(-1));
+        } finally { await loadCloud(); }
+      })), close = button('cloud.close', () => work('cloud', async () => {
+        if (!window.confirm(label('cloud.closeAsk'))) return;
+        await act('cloud.forget', {id: row.id});
+        await loadCloud();
+      }));
+      for (const item of [finish, close]) item.setAttribute('aria-label', item.textContent + ' · ' + name);
+      return [node('span', 'hint', name + ' · ' + moment(row.at)), finish, close];
+    }));
+  }
+
+  // ---- Programs of the reader: Psiphon, a tunnel in DNS, a relay for calls -------------
+
+  const awaiting = {}, startedNodes = {};
+  function forgetProgram(name) {
+    delete awaiting[name];
+    el(name + '-confirm').hidden = true;
+  }
+  /** The first answer only names the file. It runs after the reader has compared its sum. */
+  async function startProgram(name, fields) {
+    const found = await task(name + '.start', fields);
+    if (found.started !== false) return void (startedNodes[name] = found.id);
+    awaiting[name] = {...fields, sha256: found.sha256};
+    write(el(name + '-sum'), found.sha256);
+    el(name + '-confirm').hidden = false;
+    el(name + '-run').focus({preventScroll: true});
+  }
+  function runProgram(name) {
+    const fields = awaiting[name];
+    forgetProgram(name);
+    if (fields) return work(name, () => startProgram(name, fields));
+  }
+  function startPsiphon() {
+    forgetProgram('psiphon');
+    const region = el('psiphon-region').value;
+    return work('psiphon', () => startProgram('psiphon', {program: el('psiphon-program').value.trim(), config: el('psiphon-config').value.trim(),
+      ...(region && {region})}));
+  }
+  const behind = () => {
+    const id = el('tunnel-node').value, kind = nodes().find(item => item.id === id)?.kind;
+    return {id, kind: !id || kind === 'socks5' ? 'socks' : kind === 'ssh' ? 'ssh' : 'node'};
+  };
+  function startTunnel() {
+    forgetProgram('tunnel');
+    const domain = el('tunnel-domain').value.trim(), {id, kind} = behind();
+    return work('tunnel', async () => {
+      const way = list((await task('tunnel.resolvers', {domain})).resolvers).find(item => item.usable);
+      if (!way) throw fault('no_dns_way');
+      const host = way.resolver.includes(':') ? '[' + way.resolver + ']' : way.resolver;
+      await startProgram('tunnel', {domain, public_key: el('tunnel-key').value.trim(), resolver: way.transport === 'doh' ? 'https://' + host : host,
+        transport: way.transport, kind, program: el('tunnel-program').value.trim(), ...(id && {id})});
+    });
+  }
+  function planTunnel() {
+    const domain = el('tunnel-domain').value.trim();
+    if (!domain) return el('tunnel-domain').focus();
+    return work('tunnel-plan', async () => {
+      const {text} = await act('tunnel.server_plan', {domain, address: el('tunnel-address').value.trim(), kind: behind().kind});
+      write(el('tunnel-plan'), text || '');
+      el('tunnel-plan').hidden = el('tunnel-plan-copy').hidden = !text;
+    });
+  }
+  function startTurn() {
+    const password = el('turn-password');
+    return work('turn', async () => {
+      startedNodes.turn = (await task('turn.start', {id: el('turn-node').value, url: el('turn-url').value.trim(),
+        username: el('turn-username').value.trim(), password: password.value})).id;
+      password.value = '';
+    });
+  }
+  function renderPrograms() {
+    const {tunnel = {}, turn = {}, psiphon = {}} = tools();
+    const ready = {tunnel: tunnel.state === 'ready', turn: turn.connected > 0, psiphon: psiphon.connected === true};
+    for (const [name, tool] of Object.entries({tunnel, turn, psiphon})) {
+      const on = tool.running === true, code = tool.error || tool.code;
+      el(name + '-form').hidden = on;
+      el(name + '-stop').hidden = !on;
+      if (on && awaiting[name]) forgetProgram(name);
+      // An open local port proves nothing about sites, so the last word is left to the connection.
+      toolNotice(name, on && ready[name], {key: 'tool.ready', buttons: [['connect', () => startedNodes[name] ?
+        work(name, () => useKey(startedNodes[name])) : openSection('keys')]]});
+      write(el(name + '-now'), !on || ready[name] ? '' : errorKeys.has(code) ? label(errorKeys.get(code)) : label('phase.starting'));
+    }
+    if (opened('tunnel')) fillKeys(el('tunnel-node'), [['', label('tunnel.noKey')]]);
+    if (opened('turn')) fillKeys(el('turn-node'), [], el('turn-node').value || session().current?.id || nodes()[0]?.id);
+  }
+
+  // ---- A bridge for strangers ------------------------------------------------------
+
+  const bridgeNotes = ['strangers_traffic', 'encrypted_not_readable', 'not_an_exit', 'upload_is_used', 'starts_with_application'];
+  const bridgePhases = new Set(['running', 'battery', 'metered', 'schedule', 'daily_limit', 'waiting']);
+  let bridgeConfirm = '';
+  function forgetBridge() {
+    bridgeConfirm = '';
+    el('volunteer-review').hidden = true;
+    el('volunteer-agree').checked = false;
+    el('volunteer-run').disabled = true;
+  }
+  function previewBridge() {
+    forgetBridge();
+    const program = el('volunteer-program').value.trim(), from = el('volunteer-from').value, to = el('volunteer-to').value;
+    const daily = Number(el('volunteer-daily').value);
+    return work('volunteer', async () => {
+      if (Boolean(from) !== Boolean(to)) throw fault('both_hours');
+      const plan = await act('volunteer.preview', {...(program && {program}), capacity: Number(el('volunteer-capacity').value),
+        ...(from && {hours: from.slice(0, 5) + '-' + to.slice(0, 5)}), ...(daily > 0 && {daily_mb: daily}),
+        on_battery: el('volunteer-battery').checked, on_metered: el('volunteer-metered').checked});
+      if (!plan.confirm) throw fault('timeout');
+      bridgeConfirm = plan.confirm;
+      el('volunteer-notes').replaceChildren(...['sees', ...bridgeNotes.filter(code => list(plan.warnings).includes(code))]
+        .map(code => node('li', '', label('volunteer.n.' + code))));
+      el('volunteer-review').hidden = false;
+      el('volunteer-agree').focus({preventScroll: true});
+    });
+  }
+  function startBridge() {
+    const confirm = bridgeConfirm;
+    forgetBridge();
+    return work('volunteer', () => task('volunteer.start', {confirm}));
+  }
+  function renderBridge() {
+    const bridge = tools().volunteer || {}, on = bridge.running === true || bridge.enabled === true;
+    el('volunteer-form').hidden = on;
+    el('volunteer-stop').hidden = !on;
+    if (!on) return write(el('volunteer-now'), '');
+    const limit = bridge.settings?.daily_mb, today = size((bridge.today_mb || 0) * 1e6);
+    write(el('volunteer-now'), [label(bridgePhases.has(bridge.phase) ? 'volunteer.p.' + bridge.phase : errorKeys.get(bridge.phase) || 'volunteer.p.waiting'),
+      label('volunteer.count', {people: bridge.people || 0, today: limit ? today + ' / ' + size(limit * 1e6) : today, total: size((bridge.traffic_mb || 0) * 1e6)})].join(' '));
   }
 
   // ---- What works with an operator -------------------------------------------------
@@ -1671,6 +2082,8 @@
     renderRoutes();
     renderKeys();
     renderTools();
+    renderPrograms();
+    renderBridge();
     if (opened('phone')) fillPhone();
     if (opened('handoff')) fillHandoff();
     renderPageState();
@@ -1679,7 +2092,7 @@
     write(el('ip-now'), running() && current ? label('ip.now', {name: quoted(nameOf(current))}) : '');
     renderLog();
     for (const name of ['main', 'routes', 'keys', 'why', 'desync', 'tg', 'invite', 'tor', 'warp', 'public', 'own', 'phone', 'help', 'ip', 'entry', 'entry-help', 'dns',
-      'handoff', 'receive', 'report']) {
+      'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer']) {
       el(name + '-message').parentElement.toggleAttribute('data-ob-busy', working.has(name));
     }
   }
@@ -1692,10 +2105,12 @@
     run();
   });
   submit('add', () => work('main', () => submitKeys()));
+  submit('core-file-form', installFromFile);
   submit('invite-form', () => work('invite', () => submitKeys('invite-text', 'invite')));
   click('no-key', () => openSection('free'));
   click('connect', mainButton);
-  click('recover-run', () => work('main', () => task('recover')));
+  click('recover-run', () => recover());
+  click('recover-keep', () => recover(true));
   click('whole', () => work('main', () => apply({system_proxy: true})));
   submit('routes-form', saveRoutes);
   el('routes-form').addEventListener('input', () => {
@@ -1727,7 +2142,9 @@
     finding = null;
     renderFinding();
     const result = await task('whitelist.check');
-    notice('why', {key: result.active ? 'why.whitelistYes' : 'why.whitelistNo', tone: result.active ? '' : 'good',
+    // No answer either way is not the same as an answer that there is no list.
+    const known = typeof result.active === 'boolean';
+    notice('why', {key: !known ? 'why.whitelistUnclear' : result.active ? 'why.whitelistYes' : 'why.whitelistNo', tone: known && !result.active ? 'good' : '',
       buttons: result.active ? [['addKey', openAdd]] : [],
       rows: [['passed', list(result.passed).join(', ')], ['blocked', list(result.blocked).join(', ')]]});
   }));
@@ -1757,14 +2174,16 @@
     // Withdrawing the consent also stops the use of servers that were already found.
     if (!agreed && options().allow_public) work('public', () => apply({allow_public: false}));
   });
-  click('public-run', () => work('public', async () => {
+  const collectPublic = (restore = false) => work('public', async () => {
     const before = nodes().filter(item => item.source === 'public').length;
-    await task('public.collect', {consent: true});
+    const {removed} = await task('public.collect', {consent: true, ...(restore && {restore: true})});
+    const back = !restore && removed > 0 ? [['pub.restore', () => collectPublic(true)]] : [];
     await apply({allow_public: true});
     const count = nodes().filter(item => item.source === 'public').length;
-    notice('public', count ? {key: 'pub.done', values: {count}, tone: 'good', buttons: [['connect', () => connect()]]} :
-      {key: 'pub.none', tone: before ? '' : 'bad'});
-  }));
+    notice('public', count ? {key: 'pub.done', values: {count}, tone: 'good', buttons: [['connect', () => connect()], ...back]} :
+      {key: 'pub.none', tone: before ? '' : 'bad', buttons: back});
+  });
+  click('public-run', () => collectPublic());
   click('public-remove', () => {
     const ids = nodes().filter(item => item.source === 'public').map(item => item.id);
     if (ids.length && window.confirm(label('keys.removeMany', {count: ids.length}))) work('public', () => act('remove', {ids}));
@@ -1807,6 +2226,40 @@
     });
   });
   click('ip-run', changeAddress);
+  submit('mobile-form', changeMobile);
+  submit('modem-form', () => previewModem());
+  el('modem-form').addEventListener('input', forgetModem);
+  el('modem-kind').addEventListener('change', modemChanged);
+  el('modem-agree').addEventListener('change', () => el('modem-agree').checked ? previewModem(true) : void (el('modem-run').disabled = true));
+  click('modem-run', changeModem);
+  submit('cloud-form', previewCloud);
+  el('cloud-form').addEventListener('input', forgetCloud);
+  el('cloud-provider').addEventListener('change', cloudChanged);
+  el('cloud-agree').addEventListener('change', () => { el('cloud-run').disabled = !el('cloud-agree').checked; });
+  click('cloud-run', changeCloud);
+  click('cloud-forget', () => work('cloud', async () => {
+    try { await act('cloud.forget_token', {provider: el('cloud-provider').value}); } catch (error) {
+      if (error.code !== 'not_found') throw error;
+    }
+    notice('cloud', {key: 'cloud.forgotten'});
+  }));
+  submit('tunnel-form', startTunnel);
+  submit('tunnel-plan-form', planTunnel);
+  click('tunnel-plan-copy', () => copy('tunnel-plan', el('tunnel-plan').textContent));
+  submit('turn-form', startTurn);
+  submit('psiphon-form', startPsiphon);
+  el('psiphon-form').addEventListener('input', () => {
+    el('psiphon-start').disabled = !el('psiphon-program').value.trim() || !el('psiphon-config').value.trim();
+  });
+  for (const name of ['tunnel', 'psiphon']) click(name + '-run', () => runProgram(name));
+  for (const name of ['tunnel', 'turn', 'psiphon']) click(name + '-stop', () => work(name, () => act(name + '.stop')));
+  submit('volunteer-form', previewBridge);
+  el('volunteer-form').addEventListener('input', forgetBridge);
+  el('volunteer-agree').addEventListener('change', () => { el('volunteer-run').disabled = !el('volunteer-agree').checked; });
+  click('volunteer-run', startBridge);
+  click('volunteer-stop', () => work('volunteer', () => task('volunteer.stop')));
+  modemChanged();
+  cloudChanged();
   el('dns-switch').addEventListener('change', switchDns);
   click('dns-apply', () => work('dns', async () => {
     const confirm = dnsConfirm;
@@ -1844,8 +2297,8 @@
     image.hidden = false;
   });
   // What a row needs is read when it is first seen, whichever of the two folds was opened last.
-  const loaders = {phone: loadClients, entry: loadEntry, report: loadReport, dns: () => dns || working.has('dns') || work('dns', readDns)};
-  for (const row of page.querySelectorAll('details.ob-group, details.ob-section')) {
+  const loaders = {cloud: () => cloudSeen || loadCloud(), phone: loadClients, entry: loadEntry, report: loadReport, dns: () => dns || working.has('dns') || work('dns', readDns)};
+  for (const row of page.querySelectorAll('details.ob-group, details.ob-section, details.ob-fold')) {
     row.addEventListener('toggle', () => {
       if (!opened('phone')) hideCode();
       if (!opened('handoff')) forgetHandoff();

@@ -827,3 +827,20 @@
   color: var(--muted);
   text-decoration: none;
 }
+
+/* Exit rotation, antidetect export, IPv6 prefix files and the app-testing command. */
+#exit-rotation .button-row,
+#antidetect-dialog .button-row,
+#ipv6-prefix .button-row,
+#appsec-tools .button-row { margin-top: 12px; }
+
+#ipv6-prefix .catalog-sample,
+#appsec-tools .catalog-sample {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+
+#ipv6-prefix-plan strong { display: block; margin-top: 16px; }

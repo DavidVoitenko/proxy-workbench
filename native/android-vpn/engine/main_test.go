@@ -99,8 +99,8 @@ func TestCheckOnly(t *testing.T) {
 	if _, err := parent.Write([]byte{2}); err != nil {
 		t.Fatal(err)
 	}
-	fd, open, err := receive(child)
-	if err != nil || open || fd != checkOnly {
+	fd, kind, err := receive(child)
+	if err != nil || kind != 2 || fd != checkOnly {
 		t.Fatal("check-only handoff failed")
 	}
 	n := node{Server: "127.0.0.1", Port: 443, SNI: "localhost", Password: "Example-Key1"}
@@ -126,8 +126,8 @@ func TestHandoff(t *testing.T) {
 	if _, _, err = conn.WriteMsgUnix([]byte{1}, syscall.UnixRights(int(reader.Fd())), nil); err != nil {
 		t.Fatal(err)
 	}
-	fd, open, err := receive(client)
-	if err != nil || open {
+	fd, kind, err := receive(client)
+	if err != nil || kind != 1 {
 		t.Fatal(err)
 	}
 	copy := os.NewFile(uintptr(fd), "received")
@@ -147,7 +147,7 @@ func TestCellularApproval(t *testing.T) {
 	parent, child := controlPair(t)
 	parent.SetDeadline(time.Now().Add(5 * time.Second))
 	bound := make(chan struct{}, 1)
-	go watchParent(child, bound)
+	go watchParent(child, bound, nil)
 	previous := dialer.DefaultSocketHook
 	defer func() { dialer.DefaultSocketHook = previous }()
 	dialer.DefaultSocketHook = cellularHook(child, bound)
@@ -279,11 +279,13 @@ func swap[T any](t *testing.T, target *T, value T) {
 
 func TestOpenHandoffByte(t *testing.T) {
 	parent, child := controlPair(t)
-	parent.Write([]byte{4})
-	if fd, open, err := receive(child); err != nil || !open || fd != checkOnly {
-		t.Fatal("open check refused")
+	for _, tag := range []byte{4, 5} {
+		parent.Write([]byte{tag})
+		if fd, kind, err := receive(child); err != nil || kind != tag || fd != checkOnly {
+			t.Fatal("a request without a tunnel was refused", tag)
+		}
 	}
-	for _, tag := range []byte{0, 5} {
+	for _, tag := range []byte{0, 6} {
 		parent.Write([]byte{tag})
 		if _, _, err := receive(child); err == nil {
 			t.Fatal("unknown request accepted")
@@ -294,13 +296,15 @@ func TestOpenHandoffByte(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer file.Close()
-	parent.WriteMsgUnix([]byte{4}, syscall.UnixRights(int(file.Fd())), nil)
-	if _, _, err := receive(child); err == nil {
-		t.Fatal("check accepted a descriptor")
+	for _, tag := range []byte{4, 5} {
+		parent.WriteMsgUnix([]byte{tag}, syscall.UnixRights(int(file.Fd())), nil)
+		if _, _, err := receive(child); err == nil {
+			t.Fatal("a check accepted a descriptor", tag)
+		}
 	}
 	parent.WriteMsgUnix([]byte{3}, syscall.UnixRights(int(file.Fd())), nil)
-	fd, open, err := receive(child)
-	if err != nil || !open || fd < 3 {
+	fd, kind, err := receive(child)
+	if err != nil || kind != 3 || fd < 3 {
 		t.Fatal("open tunnel refused")
 	}
 	syscall.Close(fd)
@@ -1455,13 +1459,16 @@ func (s *stubborn) URLTest(context.Context, string, utils.IntRanges[uint16]) (ui
 	return 7, nil
 }
 
-func TestSiteTestIsPatient(t *testing.T) {
-	for failures, want := range []int{7, 7, 0} {
-		site := &stubborn{failures: failures}
-		rows := survey(context.Background(), time.Second, map[int]C.Proxy{0: patient{site}}, func(int) string { return "" }, 0, func([]tested) {})
-		if len(rows) != 1 || rows[0].delay != want || site.times != min(failures+1, 2) {
-			t.Fatal(failures, rows, site.times)
-		}
+// The key of a minute ago is asked first, so a long list does not hide it.
+func TestPreferredNodeIsTestedFirst(t *testing.T) {
+	proxies := map[int]C.Proxy{}
+	for at := range 60 {
+		proxies[at] = slow{delay: 400, running: new(atomic.Int32), most: new(atomic.Int32)}
+	}
+	proxies[57] = slow{delay: 5, running: new(atomic.Int32), most: new(atomic.Int32)}
+	rows := survey(context.Background(), time.Second, proxies, func(int) string { return "" }, keep, func([]tested) {}, 57)
+	if len(rows) == 0 || rows[0].at != 57 || len(rows) > 2*parallel {
+		t.Fatal(rows)
 	}
 }
 
@@ -1734,7 +1741,12 @@ func follow(t *testing.T, conn io.Reader, bind func()) (f frames) {
 func TestMain(m *testing.M) {
 	if path := os.Getenv("PWB_TEST_ENGINE"); path != "" {
 		testURL, siteURLs = os.Getenv("PWB_TEST_URL"), []string{os.Getenv("PWB_TEST_URL"), "http://127.0.0.1:1/"}
-		usualURLs = siteURLs[1:]
+		nowhereElse()
+		if raw, err := os.ReadFile(os.Getenv("PWB_TEST_ROOT")); err == nil {
+			certificate, _ := x509.ParseCertificate(raw)
+			testRoots = x509.NewCertPool()
+			testRoots.AddCert(certificate)
+		}
 		conn, err := net.DialUnix("unix", nil, &net.UnixAddr{Name: path, Net: "unix"})
 		if err != nil {
 			os.Exit(3)
@@ -1743,6 +1755,11 @@ func TestMain(m *testing.M) {
 		os.Exit(0)
 	}
 	os.Exit(m.Run())
+}
+
+// nowhereElse keeps the search for a reason on loopback, where nothing listens on port 443.
+func nowhereElse() {
+	approvedSites, controlSites = map[string][]string{"RU": {"127.0.0.1"}}, []string{"127.0.0.1"}
 }
 
 func TestOpenCheckProcess(t *testing.T) {
@@ -1809,17 +1826,16 @@ func TestOpenCheckProcess(t *testing.T) {
 	if f, _ = check(openRequest{Nodes: list[working:], Pick: -1}); f.result != '!' {
 		t.Fatal("dead nodes passed", f)
 	}
-	// Without nodes the check looks at sites through the direct outbound.
+	// Without nodes the check looks at sites through the direct outbound. The first one needs no bypass.
 	f, _ = check(openRequest{Pick: -1})
 	last = f.reports[len(f.reports)-1]
-	if f.result != '+' || last.Now != -1 || len(last.Rows) != 2 {
+	if f.result != '+' || last.Now != -1 || len(last.Rows) != 2 || last.Rows[0][1] < 1 || last.Rows[1][1] != 0 ||
+		fmt.Sprint(last.Forms) != "[[0 0]]" {
 		t.Fatal("sites were not checked", f)
 	}
-	// A network that opens only listed sites stays usable without a node. Dead nodes keep the traffic closed.
-	if f, _ = ask(openRequest{Pick: -1}, true); f.result == '!' || len(f.reports) == 0 || f.reports[0].Rows[0][1] != 0 {
-		t.Fatal("the mode without a server closed a network that worked", f)
-	}
-	if f, _ = ask(openRequest{Nodes: list[working : working+1], Pick: -1}, true); f.result != '!' {
+	// When everything must use the nodes, dead ones keep the traffic closed and the reason is known.
+	f, _ = ask(openRequest{Nodes: list[working : working+1], Pick: -1, Everything: true}, true)
+	if f.result != '!' || f.reports[len(f.reports)-1].Why != "offline" {
 		t.Fatal("dead nodes opened the tunnel", f)
 	}
 }

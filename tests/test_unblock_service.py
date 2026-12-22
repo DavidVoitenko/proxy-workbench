@@ -276,7 +276,7 @@ class JobTests(unittest.TestCase):
     def test_calls_fit_the_signatures_of_the_modules(self):
         """The modules change on their own. This finds a renamed function or argument without running it."""
         checked = set()
-        for path in (ROOT / 'service.py', ROOT / 'service_actions.py'):
+        for path in sorted(ROOT.glob('service*.py')):
             for scope in ast.walk(ast.parse(path.read_text('utf-8'))):
                 if not isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef)):
                     continue
@@ -343,8 +343,8 @@ class RequestTests(Case):
         self.ok('add', text=link('One'))
         self.service.store.add_subscription('https://sub.example.org/very-secret-token')
         state = self.ok('state')
-        self.assertEqual(state.keys() - {'recovery'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
-                                                       'jobs', 'events', 'options'})
+        self.assertEqual(state.keys() - {'recovery', 'dns_recovery'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
+                                                                       'jobs', 'events', 'options'})
         self.assertLessEqual({'running', 'phase', 'mode', 'strategy', 'current', 'port', 'system_proxy',
                               'kill_switch', 'up', 'down', 'since'}, state['session'].keys())
         self.assertLessEqual({'id', 'name', 'kind', 'server', 'port', 'transport', 'security', 'sni', 'source',
@@ -407,7 +407,8 @@ class RequestTests(Case):
                       for node in (parse_link(link('One')), parse_link(link('Two', 444))))
         found = [public_nodes.Collected(nodes, (public_nodes.Report('a', 'ok', None, 2, {}),)),
                  public_nodes.Collected(nodes[:1], (public_nodes.Report('a', 'failed', 'source_timeout', 0, {}),))]
-        with mock.patch.object(public_nodes, 'collect', mock.AsyncMock(side_effect=lambda *_, **__: found[0])):
+        collect = mock.AsyncMock(side_effect=lambda *_, **__: found[0])
+        with mock.patch.object(public_nodes, 'collect', collect):
             self.assertEqual(self.job('public.collect', consent=True)['result']['nodes'], 2)
             self.ok('remove', ids=[self.ident('Two')])
             shown = self.job('public.collect', consent=True)['result']
@@ -417,6 +418,14 @@ class RequestTests(Case):
             self.assertEqual((shown['nodes'], shown['removed']), (2, 0))
             del found[0]                    # One list is down today: what it gave yesterday stays.
             self.assertEqual(self.job('public.collect', consent=True)['result']['nodes'], 2)
+            # The lists are asked without the removed ones, so that others can take their places.
+            self.ok('remove', ids=[self.ident('Two')])
+            found[0] = public_nodes.Collected((), (public_nodes.Report('a', 'ok', None, 2, {}),), removed=1)
+            shown = self.job('public.collect', consent=True)['result']
+            self.assertEqual((shown['nodes'], shown['removed']), (0, 1))
+            self.assertEqual(collect.call_args.kwargs['exclude'], {nodes[1].key})
+            self.job('public.collect', consent=True, restore=True)
+            self.assertFalse(collect.call_args.kwargs['exclude'])
 
     def test_the_core_is_installed_only_after_a_yes(self):
         del self.service.core
@@ -640,6 +649,7 @@ class SystemProxyTests(Case):
         session.phase = 'on'
         self.service.connection._retry = 0
         until(lambda: self.view()['system_proxy'])
+        until(lambda: not self.service.connection._turn.locked())       # It is active before the switch returns.
         self.adapter.fields = {'HTTPEnable': 1, 'HTTPProxy': 'proxy.example.org', 'HTTPPort': 8080}
         self.service.connection._retry = 0
         until(lambda: 'system_proxy_changed' in self.codes())
@@ -838,8 +848,9 @@ class ToolTests(Case):
         client.to_node.return_value = Node.build(dict(type='socks5', server='127.0.0.1', port=9), 'Tor')
         with mock.patch.object(tor, 'find', return_value=[]):
             self.assertEqual(self.act('tor.start')['code'], 'tor_missing')
-        with mock.patch.object(tor, 'find', return_value=['/tor']), mock.patch.object(tor, 'connect'), \
+        with mock.patch.object(tor, 'find', return_value=['/tor']), mock.patch.object(tor, 'connect') as connect, \
                 mock.patch.object(tor, 'Tor', return_value=client) as made:
+            connect.return_value.to_dict.return_value = dict(path='/tor')
             self.ok('tor.start', country='DE')
             until(lambda: self.ok('state')['tools']['tor']['progress'] == 45)
             self.assertEqual(self.act('tor.start')['code'], 'already_running')
@@ -870,7 +881,8 @@ class ToolTests(Case):
         friend.start.side_effect = start
         friend.invite.return_value = dict(guest='g1', name='Guest 1', links=['vless://invite'], expires=5)
         friend.state.return_value = dict(guests=[dict(id='g1', name='Guest 1', used_total=7, expires=5,
-                                                      status='active')], online=0, used=7, phase='running')
+                                                      status='active', invite_outdated=False)], online=0, used=7,
+                                          phase='running', notes=['udp_not_opened'], events=[])
         self.service._friend = friend
         shown = self.ok('sharing.preview', limit_mb=100, days=2, guests=1)
         self.assertEqual((shown['ports'], shown['warnings']), (['443/tcp'], ['router_rule']))
