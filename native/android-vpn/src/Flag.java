@@ -59,7 +59,7 @@ final class Flag {
         return null;
     }
 
-    private static String draw(String code) {
+    static String draw(String code) {
         return new StringBuilder().appendCodePoint(0x1F1E6 + code.charAt(0) - 'A').appendCodePoint(0x1F1E6 + code.charAt(1) - 'A').toString();
     }
 

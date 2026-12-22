@@ -332,6 +332,25 @@ trust and to update in an app that holds keys, so `QrReader` does it in 330 line
 older camera interface: it gives grey frames in one array and works on
 every phone.
 
+### The model for the pages
+
+A page asks `Model` and nothing else, on the main thread. It gets immutable values and needs no
+word about nodes, ways or modes. `MainActivity` refreshes the page after every change.
+
+| The page wants | It calls |
+| --- | --- |
+| The main page | `Model.now(app)`: `state`, and only the fields that belong to it |
+| The big button | `Model.press(app)`. While `Model.asked(app)` is false, show the question and call `Model.agree(app, others)` |
+| The ring of a search | `now.step`, `now.done` of `now.total`, `now.fraction`, which never goes back |
+| "Sites see the Netherlands, not you" | only when `now.hidden`; the country is `Countries.name(now.country)`, the address `now.exit.address` |
+| A failure | `now.reason.text()` and one or two buttons `now.help`: `help.text()`, `Model.take(app, help)` |
+| Countries | `Model.openCountries(app)` once, then `Model.countries(app)`, `Model.loading()`, `Model.choose(app, code)`. A null code is the fastest server |
+| Speed graphs | `Model.watch(app, drawn)` in `resumed()`, `Model.unwatch()` in `paused()` and `leave()`, `Model.rate()` in between |
+| Settings | `Model.everything(app)`, `Model.others(app)`, `Model.apart(app)` for the apps that stay outside |
+
+`trouble_*`, `help_*` and `step_*` in `strings.xml` belong to these enums. The model never says
+"key".
+
 ### Texts and languages
 
 Every text of the screen is in `res/values*/strings.xml`: English and the 11 other
