@@ -85,7 +85,7 @@ vpn.country: "**[Country](@start_connect).** The fastest one, or any other from 
 vpn.next: "**[When a server dies](@start_connect),** the app moves to the next one that works."
 vpn.whole: "**[The whole computer or only the browser](@start_whole).** You decide which programs use the VPN."
 vpn.sites: "**[Which sites](@start_whole).** Everything, only the sites on your list, or everything except them, such as your bank."
-vpn.must: "**[Sites that must open](@start_connect).** Name up to eight, and the app connects only through a server that opens all of them."
+vpn.must: "**[Sites that must open](@start_connect).** Name up to eight, and the app connects only through a way that opens all of them."
 vpn.hide: "**[Hide my address](@start_connect).** The app then skips every way in which sites see your own address."
 vpn.offline: "**[Stay offline if the connection drops](@start_whole).** Off at first. Sites in the browser then wait for the VPN instead of opening past it. For all programs, turn on **Entire computer** too."
 vpn.restart: "**[Connects again after a restart](@start_connect)** if you tick **Connect when the computer starts**. With **Entire computer** on, press **Connect** yourself: the system asks for permission each time."

@@ -18,7 +18,7 @@ Quit the app and copy the whole data folder yourself, for a move or as a safety 
 | macOS | `~/Library/Application Support/proxy-workbench` |
 | Linux | `~/.local/share/proxy-workbench` |
 
-If you chose another folder, `proxy-workbench --print-paths` shows it. On the new computer, put the folder in the place for its system before the first start.
+If you chose another folder, `proxy-workbench --print-paths` shows it. With the Windows files the command is `proxy-workbench-cli --print-paths`. On the new computer, put the folder in the place for its system before the first start.
 
 - The built-in copy, **How it works → Move the data folder**, does not include your VPN links, own servers and saved proxies.
 - Logins kept in **System storage** stay in the old computer. Enter them again, or keep them in an [encrypted file](personal.md#open-an-encrypted-file) before you copy.

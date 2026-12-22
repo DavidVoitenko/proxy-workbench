@@ -112,7 +112,7 @@ The app is free in every case. You choose whose servers it uses, and you can cha
 - **[When a server dies](docs/start/connect.md),** the app moves to the next one that works.
 - **[The whole computer or only the browser](docs/start/whole-computer.md).** You decide which programs use the VPN.
 - **[Which sites](docs/start/whole-computer.md).** Everything, only the sites on your list, or everything except them, such as your bank.
-- **[Sites that must open](docs/start/connect.md).** Name up to eight, and the app connects only through a server that opens all of them.
+- **[Sites that must open](docs/start/connect.md).** Name up to eight, and the app connects only through a way that opens all of them.
 - **[Hide my address](docs/start/connect.md).** The app then skips every way in which sites see your own address.
 - **[Stay offline if the connection drops](docs/start/whole-computer.md).** Off at first. Sites in the browser then wait for the VPN instead of opening past it. For all programs, turn on **Entire computer** too.
 - **[Connects again after a restart](docs/start/connect.md)** if you tick **Connect when the computer starts**. With **Entire computer** on, press **Connect** yourself: the system asks for permission each time.
