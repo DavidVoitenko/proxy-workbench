@@ -427,9 +427,8 @@ def _server(args, targets, has_minimums):
 
 
 def _keep_selector(data, kind, pool, tags):
-    # Saved profiles may omit usernames. Recomputing exit IDs from the
-    # remaining fields can change the default choice. Preserve every original
-    # reference and its endpoint across the two manual selector formats.
+    # An omitted username can change a derived exit ID. Preserve the original
+    # references and endpoints in both manual selector formats.
     doc = json.loads(data, object_pairs_hook=route_policy.unique_fields)
     clash = kind == 'clash'
     members = doc['proxies'] if clash else doc['outbounds'][1:]

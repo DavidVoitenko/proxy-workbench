@@ -55,9 +55,7 @@ __all__ = [
 
 BUNDLE_SCHEMA_VERSION = 1
 
-#: A legacy row without a recorded lifetime is read with this synthetic max-age,
-#: mirroring ``proxytool.MIN_FRESHNESS_SECONDS``.  It is a parameter, not an
-#: optimum: the shared contract only promises a visible, configurable max-age.
+#: Legacy rows use this configurable max-age, matching proxytool.MIN_FRESHNESS_SECONDS.
 LEGACY_MAX_AGE_SECONDS = 2 * 60 * 60
 
 #: How far a ``checked_at`` may sit in the future before the row is suspicious

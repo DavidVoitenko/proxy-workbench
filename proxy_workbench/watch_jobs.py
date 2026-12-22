@@ -1509,9 +1509,7 @@ async def _snapshot_matches(reader, ids, sink, filters, minimum, limit, deadline
 
 
 async def _batch_watch(reader, ids, positions, save, output, mode, wait_s, minimum, deadline, filters):
-    # Each job owns its validator, selection digest and replay state. Output and
-    # cursor updates never suspend, so one completed page cannot interleave
-    # with another job's writes on the same event loop.
+    # Replay state is per job; output and cursor writes do not yield between pages.
     async def follow(job):
         try:
             await _watch(reader, (job,), positions, save, output, mode, wait_s, matches=True,

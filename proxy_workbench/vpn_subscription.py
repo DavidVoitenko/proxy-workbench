@@ -978,9 +978,8 @@ class Subscriptions:
                 raise VpnError('busy')
             try:
                 report = self._refresh_reports.get(key)
-                # Revoking the last grant can close the service and clear the
-                # reports while an owner is waiting. Only an already recognized
-                # link can still return an end reason in that case.
+                # Revoking the last grant clears the reports. Only a previously recognized
+                # link may still receive the end reason.
                 if report is not None:
                     number = report.profile_number
                 if number is None:

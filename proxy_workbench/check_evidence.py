@@ -1134,7 +1134,7 @@ def _trace_attempts(report, source, entries, warnings, lang):
             for stage_entry in entry['stages']
         ]
         per_stage_measured = any(s['timing_source'] == 'stage_measured' for s in stages)
-        # A total can be present without a known stage to assign it to.
+        # Keep the total even when its stage is unknown.
         if entry['total_ms'] is not None or per_stage_measured:
             any_timing = True
         if per_stage_measured:
