@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 import ssl
 import struct
+import sys
 import time
 import unittest
 from unittest import mock
@@ -483,6 +484,23 @@ class Packed(unittest.TestCase):
 
 class Whole(Case):
     """Everything of GitHub is closed: no list and no component from there."""
+
+    def test_a_build_can_bring_the_component_with_its_licence_and_source(self):
+        sys.path.insert(0, str(ROOT / 'packaging'))
+        self.addCleanup(sys.path.remove, str(ROOT / 'packaging'))
+        import pack_core
+        import package_files
+        self.assertFalse([name for name in package_files.frozen_files() if '/core/' in name], 'only on request')
+        folder = self.data / 'checkout' / 'proxy_workbench' / 'core'
+        with mock.patch.object(vpn_distribution, '_watched', lambda pin, progress: io.BytesIO(pin.archive.encode())):
+            pack_core.pack('linux-amd64', folder)
+            path = pack_core.pack('windows-amd64', folder)
+        self.assertEqual({item.name for item in folder.iterdir()}, {path.name, 'LICENSE.txt', 'SOURCE.txt'})
+        self.assertIn('GNU GENERAL PUBLIC LICENSE', (folder / 'LICENSE.txt').read_text('utf-8'))
+        self.assertIn('/mihomo/tree/v', (folder / 'SOURCE.txt').read_text('utf-8'))
+        with mock.patch.object(package_files, 'data_files', lambda root: {}):
+            found = package_files.frozen_data(self.data / 'checkout')
+        self.assertIn((str(path), 'proxy_workbench/core'), found)
 
     def test_the_component_of_the_package_needs_no_size_on_the_button(self):
         del self.service.core
