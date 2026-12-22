@@ -147,7 +147,45 @@ $response = Invoke-WebRequest @params
 ```
 
 Expected output: `200 OK`.
+## Dart
 
+Dart's built-in `dart:io` library includes `HttpClient`, so no external packages are needed. Use `findProxy` to route requests through `127.0.0.1:8899` and `addProxyCredentials` to authenticate with the username `workbench` and the password from `PROXY_WORKBENCH_GATEWAY_TOKEN`.
+
+```dart
+import 'dart:convert';
+import 'dart:io';
+
+Future<void> main() async {
+  final token = Platform.environment['PROXY_WORKBENCH_GATEWAY_TOKEN'];
+  if (token == null || token.isEmpty) {
+    stderr.writeln('Set PROXY_WORKBENCH_GATEWAY_TOKEN first.');
+    exitCode = 1;
+    return;
+  }
+
+  final client = HttpClient()
+    ..connectionTimeout = const Duration(seconds: 15)
+    ..findProxy = (_) => 'PROXY 127.0.0.1:8899'
+    ..addProxyCredentials(
+      '127.0.0.1',
+      8899,
+      'proxy-workbench',
+      HttpClientBasicCredentials('workbench', token),
+    );
+
+  try {
+    final request = await client
+        .getUrl(Uri.parse('[https://example.org/](https://example.org/)'))
+        .timeout(const Duration(seconds: 15));
+    final response = await request.close().timeout(const Duration(seconds: 15));
+    final body = await response.transform(utf8.decoder).join();
+
+    stdout.writeln('Status: ${response.statusCode}');
+    stdout.writeln(body.substring(0, body.length.clamp(0, 200)));
+  } finally {
+    client.close();
+  }
+}
 ## If it fails
 
 - **Connection refused:** start the gateway (`./run.sh gateway`, or **Gateway** in the desktop app) and confirm that it listens on `127.0.0.1:8899` or on your `PROXY_WORKBENCH_GATEWAY_PORT`.
