@@ -56,6 +56,7 @@ type profile struct {
 	Reassembly string  `json:"reassembly"`      // segment, tcp or records
 	NameAction string  `json:"name_action"`     // drop or reset
 	Penalty    float64 `json:"penalty_seconds"` // after a reset: for this pair of addresses and this port
+	Urgent     bool    `json:"urgent"`          // leaves the urgent byte out, as the machine at the other end does
 	HopsBehind int     `json:"hops_behind"`     // a packet that would not live this long is judged and never arrives
 
 	FreezeBytes   *span   `json:"freeze_bytes"`   // hosting addresses, a name that is not approved
@@ -98,6 +99,7 @@ type flow struct {
 	pieces     map[uint32][]byte
 	first      []byte // the first segment, whatever its place
 	stream     []byte
+	urgent     map[uint32]bool // places of urgent bytes in it
 	judged     bool
 	name       string
 	dead       bool
@@ -275,8 +277,22 @@ func (e *engine) first(k key, f *flow, p packet) (bool, [][]byte) {
 	if f.first == nil {
 		f.first = append([]byte(nil), p.payload...)
 	}
+	if e.Urgent && p.urgent > 0 {
+		if f.urgent == nil {
+			f.urgent = map[uint32]bool{}
+		}
+		f.urgent[at+uint32(p.urgent)-1] = true
+	}
 	join := e.Reassembly == "records"
 	look := f.stream
+	if len(f.urgent) > 0 {
+		look = nil
+		for i, b := range f.stream {
+			if !f.urgent[uint32(i)] {
+				look = append(look, b)
+			}
+		}
+	}
 	if e.Reassembly == "segment" {
 		look = p.payload // Each piece by itself. A name that is divided between two of them is not seen.
 	}

@@ -170,6 +170,23 @@ func TestSegmentsAndRecords(t *testing.T) {
 	}
 }
 
+func TestUrgentByte(t *testing.T) {
+	record := hello(t, "www.blocked.example")
+	at := bytes.Index(record, []byte("blocked")) + 3
+	for _, urgent := range []bool{false, true} {
+		e, _ := stand(func(p *profile) { p.Reassembly, p.NameAction, p.Urgent = "records", "reset", urgent })
+		c, _ := dial(e, 40000)
+		first := append(append([]byte(nil), record[:at]...), 'a')
+		raw := tcpPacket(person, server, c.port, 443, c.seq, 5001, flagACK|flagURG, first)
+		binary.BigEndian.PutUint16(raw[38:], uint16(len(first)))
+		e.Handle(raw)
+		c.seq += uint32(len(first))
+		if blocked := len(c.send(record[at:])) == 2; blocked != urgent {
+			t.Fatal(urgent, blocked)
+		}
+	}
+}
+
 func TestFreezeAndApprovedNames(t *testing.T) {
 	limits := func(p *profile) { p.FreezeBytes = &span{16000, 20000} }
 	for name, whole := range map[string]bool{"www.site.example": false, "approved.example": true} {

@@ -17,6 +17,7 @@ const (
 	flagRST = 4
 	flagPSH = 8
 	flagACK = 16
+	flagURG = 32
 )
 
 type packet struct {
@@ -29,6 +30,7 @@ type packet struct {
 	flags    byte
 	seq, ack uint32
 	payload  []byte
+	urgent   int // the place of the urgent byte in the payload plus one, or 0
 }
 
 func parse(raw []byte) (p packet, ok bool) {
@@ -57,6 +59,9 @@ func parse(raw []byte) (p packet, ok bool) {
 		p.sport, p.dport = binary.BigEndian.Uint16(body), binary.BigEndian.Uint16(body[2:])
 		p.seq, p.ack = binary.BigEndian.Uint32(body[4:]), binary.BigEndian.Uint32(body[8:])
 		p.flags, p.payload = body[13]&31, body[offset:]
+		if at := int(binary.BigEndian.Uint16(body[18:])); body[13]&flagURG != 0 && at <= len(p.payload) {
+			p.urgent = at
+		}
 	case protoUDP:
 		if len(body) < 8 {
 			return p, false
