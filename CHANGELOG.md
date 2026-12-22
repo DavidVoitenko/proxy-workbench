@@ -17,7 +17,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **Весь компьютер или только нужное.** Все программы, выбранные сайты или всё, кроме банка. [Как выбрать](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/whole-computer.ru.md).
 - **iPhone без нашего приложения.** Три способа, всё готовит компьютер, а телефон сканирует один код. [Подключить iPhone](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/phone-iphone.ru.md).
 - **Нейросети.** Программа проверяет, пускают ли ваш адрес ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney и Mistral, и находит сервер, с которым пускают. [Подробнее](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/ai-services.ru.md).
-- **Сети, где открываются только некоторые сайты.** Там уже ничего не скачать, поэтому программа заранее хранит запас живых серверов и пробует его в любой сети с ограничениями. Распознать такую сеть она пока умеет только в одной стране. [Как подготовиться](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/allowed-sites-only.ru.md).
+- **Сети, где открываются только некоторые сайты.** Там уже ничего не скачать, поэтому программа заранее хранит запас живых серверов и пробует его в любой сети с ограничениями. Разрешённые сайты она знает пока для трёх стран, в остальных ответ может быть неясным. [Как подготовиться](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/allowed-sites-only.ru.md).
 - **Когда обычный VPN заблокирован:** обход без сервера, маскировка соединения, Tor, Cloudflare WARP, туннели через DNS и TURN.
 
 **Прокси**
@@ -53,7 +53,7 @@ Open the app and press **Connect**. It looks for a free server by itself. On the
 - **The whole computer or only what you need.** All programs, chosen sites, or everything except your bank. [How to choose](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/whole-computer.md).
 - **iPhone without an app of ours.** Three ways; the computer prepares everything and the phone scans one code. [Connect an iPhone](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/phone-iphone.md).
 - **AI services.** The app checks whether ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney and Mistral let your address in, and finds a server with which they do. [Details](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/ai-services.md).
-- **Networks where only some sites open.** Nothing can be downloaded there any more, so the app keeps a reserve of live servers in advance and tries it in every network with limits. So far it can recognise such a network in one country only. [How to prepare](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/allowed-sites-only.md).
+- **Networks where only some sites open.** Nothing can be downloaded there any more, so the app keeps a reserve of live servers in advance and tries it in every network with limits. It knows the approved sites of three countries so far, elsewhere its answer may be unclear. [How to prepare](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/allowed-sites-only.md).
 - **When ordinary VPNs are blocked:** a bypass without a server, disguised connections, Tor, Cloudflare WARP, tunnels through DNS and TURN.
 
 **Proxies**

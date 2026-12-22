@@ -3526,7 +3526,7 @@ const messages = {
     'help.faqTitle': 'Frequently Asked Questions',
     'help.faqSubtitle': 'Everything you need to know about proxies and privacy',
     'help.faq1Q': 'What is a proxy and why do I need it?',
-    'help.faq1A': 'A proxy acts as an intermediary between your device and the internet. Websites see the proxy\'s IP address instead of your real IP, allowing you to bypass regional restrictions, access blocked services, and protect your privacy.',
+    'help.faq1A': "A proxy stands between your device and the internet. Sites usually see its address instead of yours. Its owner sees which sites you open, and so does your internet provider. Free proxies belong to strangers: do not enter passwords through them.",
     'help.faq2Q': 'What is the difference between HTTP and SOCKS5?',
     'help.faq2A': 'HTTP/HTTPS proxies are designed for web browsers and websites. SOCKS5 handles TCP streams and DNS through the proxy. This local gateway does not implement SOCKS5 UDP ASSOCIATE, Telegram calls and games that require UDP are not supported here.',
     'help.faq3Q': 'Why do free proxies stop working after some time?',
@@ -6868,7 +6868,7 @@ const messages = {
     'workspace.unblock.phone.desk': "{app} runs on a computer, so there is nothing to scan. Do this instead:",
     'workspace.unblock.phone.s.deskCopy': "Copy the text with the button below. If the app is on another computer, send it there. Nobody else should see it.",
     'workspace.unblock.proxies.title': "Free proxies found and checked by the app",
-    'workspace.unblock.proxies.hint': "The app searches open lists, checks which proxies work and connects the computer through them. They are slow and stop working quickly. A key of your own is better.",
+    'workspace.unblock.proxies.hint': "The app searches open lists, checks which proxies work and connects the computer through them. They are slow and stop working quickly. A proxy of your own is steadier.",
     'workspace.unblock.proxies.site': "Which site do you need? You can leave this empty",
     'workspace.unblock.proxies.run': "Find and connect",
     'workspace.unblock.proxies.reuse': "Connect through the {count} already checked",
@@ -6948,7 +6948,7 @@ const messages = {
     'workspace.unblock.auto.r.consent': "turned off by you",
     'workspace.unblock.auto.r.refused': "the server refused",
     'workspace.unblock.auto.r.sites': "did not help",
-    'workspace.unblock.own.better': "With a key or a proxy of your own it is faster and safer:",
+    'workspace.unblock.own.better': "Your own proxy or server is steadier, and you know whose it is:",
     'workspace.unblock.err.nothingWorked': "There is internet, but this network has closed every server that was found.",
     'workspace.unblock.err.entryNeeded': "Only approved sites open in this network, so an address inside the country is needed. The steps lead to it.",
     'workspace.unblock.reserve.saved': "Saved for restricted networks: {count} servers, checked on {date}.",
@@ -7154,6 +7154,8 @@ const messages = {
     'workspace.unblock.home.moment': "One moment, please",
     'workspace.unblock.home.momentHint': "This usually takes less than a minute. Nothing has to be done.",
     'workspace.unblock.home.troubleWhy': "There is internet, but this network has closed every server that was found.",
+    'workspace.unblock.home.signIn': "This network wants a sign-in or a payment first. Open any site in the browser and do that: the search goes on by itself.",
+    'workspace.unblock.home.namesOnly': "The network answers, but lets no site through. Perhaps only approved sites open here. Join another network, and the search starts by itself.",
     'workspace.unblock.home.freeServer': "A free server",
     'workspace.unblock.home.fastNow': "Fast connection",
     'workspace.unblock.home.normalNow': "Good connection",
@@ -7298,7 +7300,7 @@ const messages = {
     'help.faqTitle': 'Частые вопросы и ответы',
     'help.faqSubtitle': 'Всё, что нужно знать о прокси и безопасности',
     'help.faq1Q': 'Что такое прокси и для чего они нужны?',
-    'help.faq1A': 'Прокси выступает промежуточным узлом между вашим устройством и интернетом. Сайты видят адрес прокси вместо вашего реального IP, что позволяет открывать заблокированные ресурсы, обходить ограничения провайдеров и сохранять приватность.',
+    'help.faq1A': "Прокси стоит между вашим устройством и интернетом. Сайты обычно видят его адрес вместо вашего. Его владелец видит, какие сайты вы открываете, ваш интернет-провайдер тоже. Бесплатные прокси принадлежат незнакомым людям: не вводите через них пароли.",
     'help.faq2Q': 'В чём разница между HTTP, HTTPS и SOCKS5?',
     'help.faq2A': 'HTTP/HTTPS прокси предназначены для веб-страниц и браузеров. SOCKS5 передаёт TCP-потоки и DNS через прокси. Этот локальный шлюз не реализует SOCKS5 UDP ASSOCIATE, поэтому звонки Telegram и игры, которым нужен UDP, здесь не поддерживаются.',
     'help.faq3Q': 'Почему бесплатные прокси со временем перестают работать?',
@@ -10640,7 +10642,7 @@ const messages = {
     'workspace.unblock.phone.desk': "{app} работает на компьютере, сканировать ничего не нужно. Сделайте так:",
     'workspace.unblock.phone.s.deskCopy': "Скопируйте текст кнопкой ниже. Если приложение на другом компьютере, перешлите его туда. Больше никто не должен его увидеть.",
     'workspace.unblock.proxies.title': "Бесплатные прокси: найти, проверить и подключиться",
-    'workspace.unblock.proxies.hint': "Приложение найдёт прокси в открытых списках, проверит, какие работают, и подключит компьютер через них. Они медленные и быстро перестают работать. Свой ключ лучше.",
+    'workspace.unblock.proxies.hint': "Приложение найдёт прокси в открытых списках, проверит, какие работают, и подключит компьютер через них. Они медленные и быстро перестают работать. Свой прокси надёжнее.",
     'workspace.unblock.proxies.site': "Какой сайт вам нужен? Можно оставить пустым",
     'workspace.unblock.proxies.run': "Найти и подключиться",
     'workspace.unblock.proxies.reuse': "Подключиться через уже проверенные ({count})",
@@ -10720,7 +10722,7 @@ const messages = {
     'workspace.unblock.auto.r.consent': "выключено вами",
     'workspace.unblock.auto.r.refused': "сервер отказал",
     'workspace.unblock.auto.r.sites': "не помогло",
-    'workspace.unblock.own.better': "Со своим ключом или прокси быстрее и безопаснее:",
+    'workspace.unblock.own.better': "Свой прокси или сервер работает ровнее, и вы знаете, чей он:",
     'workspace.unblock.err.nothingWorked': "Интернет есть, но сеть закрыла все найденные серверы.",
     'workspace.unblock.err.entryNeeded': "В этой сети открываются только одобренные сайты, поэтому нужен адрес внутри страны. Шаги приведут к нему.",
     'workspace.unblock.reserve.saved': "Запас для сетей с ограничениями: серверов {count}, проверены {date}.",
@@ -10926,6 +10928,8 @@ const messages = {
     'workspace.unblock.home.moment': "Подождите немного",
     'workspace.unblock.home.momentHint': "Обычно это меньше минуты. Делать ничего не нужно.",
     'workspace.unblock.home.troubleWhy': "Интернет есть, но сеть закрыла все найденные серверы.",
+    'workspace.unblock.home.signIn': "Эта сеть сначала просит войти или оплатить доступ. Откройте любой сайт в браузере и сделайте это: поиск продолжится сам.",
+    'workspace.unblock.home.namesOnly': "Сеть отвечает, но не пропускает ни один сайт. Возможно, здесь открываются только разрешённые. Подключитесь к другой сети, и поиск начнётся сам.",
     'workspace.unblock.home.freeServer': "Бесплатный сервер",
     'workspace.unblock.home.fastNow': "Быстрое соединение",
     'workspace.unblock.home.normalNow': "Хорошее соединение",
@@ -31821,6 +31825,9 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   }
   let ring = null;
 
+  /** The network itself is in the way, and what to do about it is known. */
+  const networkWants = () => auto().code === 'nothing_worked' && {sign_in_first: 'home.signIn', names_only: 'home.namesOnly'}[session().reason] || '';
+
   function updateHome(phase, title, busy, on, stranger, current, nowText, full) {
     const offline = isOfflineNow() || (!on && auto().code === 'nothing_worked' && session().reason === 'offline');
     const reconnecting = !failed && !offline && phase === 'reconnecting' && !busy && !auto().running;
@@ -31853,7 +31860,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     let text = '';
     if (offline && !on) text = label('home.offlineHint');
     else if (reconnecting) text = nowText || label('note.reconnecting');
-    else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? news?.key === 'recoverOurs' ? '' : label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? strangersOff() ? label('home.strangersOff') : wantedCountry() ? label('home.troubleCountry', {country: countryName(wantedCountry())}) : label('home.troubleWhy') : message ? '' : full;
+    else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? news?.key === 'recoverOurs' ? '' : label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? networkWants() ? label(networkWants()) : strangersOff() ? label('home.strangersOff') : wantedCountry() ? label('home.troubleCountry', {country: countryName(wantedCountry())}) : label('home.troubleWhy') : message ? '' : full;
     else if (searching) text = [label('home.momentHint'), auto().running && !flow && nowText].filter(Boolean).join(' ');
     else if (on && nothingClosed) text = label('auto.open');
     else if (on && title === 'bypass') text = session().code ? full : bypassText();

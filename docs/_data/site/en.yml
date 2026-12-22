@@ -258,7 +258,7 @@ download:
   title: "Download Proxy Workbench for Windows, Mac, Linux and Android"
   description: "Free download of Proxy Workbench {version}: installer for Windows, DMG for Apple Silicon and Intel Macs, Linux, Android, Docker. How to check the file."
   heading: "Download Proxy Workbench {version}"
-  lead: "Free. On Windows and Mac you install one file. The first time you press **Connect**, the app takes one more part of its own from GitHub, about 20 MB."
+  lead: "Free. On Windows and Mac you install one file. The first time you press **Connect**, the app takes one more part of its own, about 20 MB, from GitHub or a copy at SourceForge."
   recommended: "For this device"
   notice: "**The Windows and Mac builds of {version} have no publisher signature**, so your system will show a warning. That is expected. Check the file first, then open it: this page helps with both."
   notice_link: "Check the file"

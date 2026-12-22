@@ -253,7 +253,7 @@ download:
   title: "Скачать Proxy Workbench для Windows, Mac, Linux и Android"
   description: "Скачать бесплатно Proxy Workbench {version}: установщик для Windows, DMG для Mac с Apple Silicon и Intel, Linux, Android, Docker. Как проверить файл."
   heading: "Скачать Proxy Workbench {version}"
-  lead: "Бесплатно. На Windows и Mac вы ставите один файл. Когда вы в первый раз нажмёте **Подключить**, программа сама возьмёт с GitHub ещё одну свою часть, около 20 МБ."
+  lead: "Бесплатно. На Windows и Mac вы ставите один файл. Когда вы в первый раз нажмёте **Подключить**, программа сама возьмёт ещё одну свою часть, около 20 МБ, с GitHub или из копии на SourceForge."
   recommended: "Для этого устройства"
   notice: "**Сборки {version} для Windows и Mac выпущены без подписи издателя**, поэтому система покажет предупреждение. Так и должно быть. Сначала проверьте файл, потом открывайте: эта страница поможет и с тем, и с другим."
   notice_link: "Проверить файл"

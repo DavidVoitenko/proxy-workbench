@@ -68,9 +68,12 @@ class ReadmeBuild(unittest.TestCase):
         names = {key.partition('.')[2] for key in ENGLISH if key.startswith('can.')} - {'what', 'computer', 'phone'}
         self.assertEqual(set(COMMON['can']), names)
         for name, places in COMMON['can'].items():
-            self.assertTrue(places and set(places.split()) <= {'computer', 'phone'}, name)
+            self.assertTrue(places == 'later' or places and set(places.split()) <= {'computer', 'phone'}, name)
         for code in ('en', 'ru'):
             for name, places in COMMON['can'].items():
+                if places == 'later':
+                    self.assertNotIn(TEXTS[code][f'can.{name}'], page(code, PRODUCT_VERSION))
+                    continue
                 marks = ' | '.join('✓' if place in places.split() else '' for place in ('computer', 'phone'))
                 self.assertIn(f'| {TEXTS[code][f"can.{name}"]} | {marks} |', page(code, PRODUCT_VERSION))
 

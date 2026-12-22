@@ -31,7 +31,8 @@ This is a free VPN for your computer. You press one button, and the app looks fo
 ## If it did not work
 
 - **“Not yet”.** The internet works, but this network has closed everything the app found. Press **Try again**.
-- **It did not help.** Connect to another Wi-Fi or to the hotspot of a phone, then press **Try again**.
+- **It did not help.** Leave the app open and connect to another Wi-Fi or to the hotspot of a phone. For half an hour the app then searches again by itself. Nothing happens? Press **Try again**.
+- **“This network wants a sign-in or a payment first.”** Open any site in the browser and do that. The search goes on by itself.
 - **Nothing helps.** Try again later or in another network: free servers come and go. If you have bought a proxy, [connect through it](own-proxy.md).
 - **The missing part does not download.** Press the button again: the download goes on from where it stopped.
 - **One site still does not open.** Press **A site does not open?** and [type its address](site-does-not-open.md).

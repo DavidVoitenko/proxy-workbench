@@ -224,7 +224,7 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None):
         f'## {t("features.title")}',
         table([t('can.what'), t('can.computer'), t('can.phone')],
               [[t(f'can.{name}'), *('✓' if place in places.split() else '' for place in ('computer', 'phone'))]
-               for name, places in common['can'].items()]),
+               for name, places in common['can'].items() if places != 'later']),
         *(block for part in FEATURES for block in (f'### {t(f"{part}.title")}', *items(part), *shown.get(part, []))),
         f'## {t("guides.title")}', t('guides.text'),
         '\n'.join(f'- {t(f"guides.{name}")}' for name in ('open', 'proxies', 'people', 'trouble', 'expert')),

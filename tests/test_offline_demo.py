@@ -41,7 +41,10 @@ class OfflineDemoTests(unittest.TestCase):
     def test_the_page_loads_only_its_own_files_and_may_not_connect(self):
         tags = Page().tags
         self.assertEqual([attrs['src'] for name, attrs in tags if name in {'script', 'img', 'iframe'} and attrs.get('src')], ['demo.js'])
-        self.assertEqual([attrs['href'] for name, attrs in tags if name == 'link'], ['demo.css'])
+        links = [attrs for name, attrs in tags if name == 'link']
+        # The sign in the tab is written into the page itself.
+        self.assertEqual([attrs['href'] for attrs in links if not (attrs['rel'] == 'icon' and attrs['href'].startswith('data:image/svg+xml,'))],
+                         ['demo.css'])
         self.assertFalse(any(key.startswith('on') for _, attrs in tags for key in attrs))
         policy = next(attrs['content'] for _, attrs in tags if attrs.get('http-equiv') == 'Content-Security-Policy')
         rules = dict(rule.strip().split(' ', 1) for rule in policy.split(';'))

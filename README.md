@@ -22,7 +22,7 @@ Windows · macOS · Linux · Android · iPhone with an app from the App Store
 
 ## Download 4.0.0
 
-Take the first file in your row. Nothing else to install on Windows and Mac. The first connection downloads one more part from GitHub by itself, about 20 MB.
+Take the first file in your row. Nothing else to install on Windows and Mac. The first connection downloads one more part by itself, about 20 MB, from GitHub or a copy at SourceForge.
 
 <details>
 <summary>Does Windows or macOS warn you about the file? How to check and open it</summary>
@@ -171,7 +171,7 @@ These ways were tested without a real iPhone.
 
 ### Networks where only approved sites open
 
-- **[A check](docs/start/allowed-sites-only.md).** Find out whether your network is one of them. So far the app knows the approved sites of one country only. The guide shows how to test by hand.
+- **[A check](docs/start/allowed-sites-only.md).** Find out whether your network is one of them. So far the app knows the approved sites of three countries. The guide shows how to test by hand.
 - **[Reserve](docs/start/allowed-sites-only.md).** While the network is still open, the app saves up to 200 live servers for the day when nothing can be downloaded.
 
 Nobody can promise a way out of such a network. It depends on the operator and the region and changes from day to day.

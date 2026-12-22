@@ -41,7 +41,7 @@ Our app [Workbench VPN](phone-android.md) checks the network of the phone itself
 4. Press **Check whether only allowed sites open here** and read the answer.
    - **“This network has no allowed list.”** [One button](connect.md) is enough.
    - **“Only sites from an allowed list open on this network now.”** Go on with step 5.
-   - **No clear answer.** So far the app knows the approved sites of one country only. Elsewhere, test by hand: if your bank opens, but `wikipedia.org` and `github.com` do not, go on with step 5.
+   - **No clear answer.** So far the app knows the approved sites of three countries. Elsewhere, test by hand: if your bank opens, but `wikipedia.org` and `github.com` do not, go on with step 5.
 5. Connect to another network, for example home Wi-Fi, and press **Connect**. Home internet often has no such list.
 6. No other network? Press **Connect** right here. The app tries the servers it saved in advance.
 

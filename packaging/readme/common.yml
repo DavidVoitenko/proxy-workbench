@@ -52,6 +52,8 @@ pictures:
     ru: docs/assets/screenshots/open/android-own-proxy.ru.webp
 
 # The table of functions in its order: where each one works today. The words are can.<name> in <language>.yml.
+# A function that is still being checked says later: nobody sees its line. To switch it on, write computer, phone or both
+# and move the line to its place.
 can:
   button: computer phone
   country: computer phone
@@ -67,6 +69,24 @@ can:
   start: computer phone
   update: computer phone
   auto: computer
+  anycountry: later
+  speed: later
+  double: later
+  guard: later
+  mustopen: later
+  programs: later
+  ads: later
+  avoid: later
+  notice: later
+  calls: later
+  devices: later
+  television: later
+  tile: later
+  rotate: later
+  profiles: later
+  tools: later
+  move: later
+  clean: later
 
 # A string uses [text](@name). {version} works in links too.
 # A page PAGE.md is replaced by PAGE.<code>.md as soon as that file exists, so only exceptions are named here.
