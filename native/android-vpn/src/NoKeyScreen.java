@@ -33,11 +33,7 @@ final class NoKeyScreen extends Screen {
         LinearLayout friend = ui.card(page);
         ui.heading(friend, t("invite_title"), 18);
         ui.label(friend, t("invite_hint"), 15);
-        ui.button(friend, t("invite_paste"), Ui.TONAL, () -> {
-            String text = app.clipboard();
-            if (text.trim().isEmpty()) app.say(t("clipboard_empty"), Ui.WAIT);
-            else app.take(text, true);
-        });
+        ui.button(friend, t("invite_paste"), Ui.TONAL, () -> app.clipboard(text -> app.take(text, true)));
         ui.button(friend, t("add_scan"), Ui.SECONDARY, () -> app.open(new ScanScreen(null)));
 
         LinearLayout strangers = ui.card(page);

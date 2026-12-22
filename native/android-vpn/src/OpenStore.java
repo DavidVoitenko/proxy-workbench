@@ -16,9 +16,10 @@ import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
-/** The encrypted file of the open mode. The private pool keeps its own file and key. */
+/** The encrypted files of the open mode. The private pool keeps its own file and key. */
 final class OpenStore {
     private static final String ALIAS = "open-nodes-v2";
+    private static final String NODES = "open-v2", RESERVE = "reserve-v1";
     private static final int MAX = 4 << 20;
     final OpenNodes state;
     private final byte[] revision;
@@ -30,8 +31,8 @@ final class OpenStore {
 
     byte[] identity() { return revision.clone(); }
 
-    private static AtomicFile file(Context context) {
-        return new AtomicFile(new File(context.getNoBackupFilesDir(), "open-v2"));
+    private static AtomicFile file(Context context, String name) {
+        return new AtomicFile(new File(context.getNoBackupFilesDir(), name));
     }
 
     private static KeyStore keys() throws Exception {
@@ -40,26 +41,28 @@ final class OpenStore {
         return keys;
     }
 
-    synchronized static OpenStore load(Context context) throws Exception {
-        AtomicFile file = file(context);
+    /** The sealed bytes of one file, or null without it. */
+    private static byte[] sealed(Context context, String name) throws Exception {
+        AtomicFile file = file(context, name);
         byte[] data;
         try {
             data = file.readFully();
         } catch (FileNotFoundException absent) {
             // Never take an unreadable list, or the backup of an interrupted write on API 29, for an empty one.
             if (file.getBaseFile().exists() || new File(file.getBaseFile() + ".bak").exists()) throw absent;
-            return new OpenStore(OpenNodes.EMPTY, new byte[32]);
+            return null;
         }
         if (data.length < 28 || data.length > MAX) throw new IllegalStateException();
-        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.DECRYPT_MODE, keys().getKey(ALIAS, null), new GCMParameterSpec(128, data, 0, 12));
-        String text = new String(cipher.doFinal(data, 12, data.length - 12), StandardCharsets.US_ASCII);
-        return new OpenStore(OpenNodes.restore(text), MessageDigest.getInstance("SHA-256").digest(data));
+        return data;
     }
 
-    /** Replace exactly the reviewed revision and read the result back. */
-    synchronized static OpenStore save(Context context, OpenStore reviewed, OpenNodes state) throws Exception {
-        if (!MessageDigest.isEqual(reviewed.revision, load(context).revision)) throw new IllegalStateException();
+    private static String open(byte[] data) throws Exception {
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.DECRYPT_MODE, keys().getKey(ALIAS, null), new GCMParameterSpec(128, data, 0, 12));
+        return new String(cipher.doFinal(data, 12, data.length - 12), StandardCharsets.US_ASCII);
+    }
+
+    private static void write(Context context, String name, String text) throws Exception {
         SecretKey key = (SecretKey) keys().getKey(ALIAS, null);
         if (key == null) {
             KeyGenerator generator = KeyGenerator.getInstance("AES", "AndroidKeyStore");
@@ -72,8 +75,8 @@ final class OpenStore {
         }
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(Cipher.ENCRYPT_MODE, key);
-        byte[] sealed = cipher.doFinal(state.save().getBytes(StandardCharsets.US_ASCII));
-        AtomicFile file = file(context);
+        byte[] sealed = cipher.doFinal(text.getBytes(StandardCharsets.US_ASCII));
+        AtomicFile file = file(context, name);
         FileOutputStream stream = file.startWrite();
         try {
             stream.write(cipher.getIV());
@@ -84,14 +87,42 @@ final class OpenStore {
             file.failWrite(stream);
             throw failed;
         }
+    }
+
+    synchronized static OpenStore load(Context context) throws Exception {
+        byte[] data = sealed(context, NODES);
+        return data == null ? new OpenStore(OpenNodes.EMPTY, new byte[32])
+            : new OpenStore(OpenNodes.restore(open(data)), MessageDigest.getInstance("SHA-256").digest(data));
+    }
+
+    /** Replace exactly the reviewed revision and read the result back. */
+    synchronized static OpenStore save(Context context, OpenStore reviewed, OpenNodes state) throws Exception {
+        if (!MessageDigest.isEqual(reviewed.revision, load(context).revision)) throw new IllegalStateException();
+        write(context, NODES, state.save());
         OpenStore saved = load(context);
         if (!saved.state.save().equals(state.save())) throw new IllegalStateException();
+        ReserveKeeper.added(context, reviewed.state, saved.state);
         return saved;
     }
 
+    /** The reserve is only a help. Without a readable one it is empty. */
+    synchronized static Reserve reserve(Context context) {
+        try {
+            byte[] data = sealed(context, RESERVE);
+            return data == null ? Reserve.EMPTY : Reserve.restore(open(data));
+        } catch (Exception unreadable) {
+            return Reserve.EMPTY;
+        }
+    }
+
+    synchronized static void save(Context context, Reserve reserve) throws Exception { write(context, RESERVE, reserve.save()); }
+
     synchronized static void clear(Context context) throws Exception {
         keys().deleteEntry(ALIAS);
-        file(context).delete();
-        if (file(context).getBaseFile().exists()) throw new IllegalStateException();
+        ReserveKeeper.cleared(context);
+        for (String name : new String[]{NODES, RESERVE}) {
+            file(context, name).delete();
+            if (file(context, name).getBaseFile().exists()) throw new IllegalStateException();
+        }
     }
 }

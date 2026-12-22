@@ -30,7 +30,7 @@ final class Health {
     static final long FIRST_MS = 1_500;
     /** The order of siteURLs in engine/policy.go. */
     static final String[] SITES = {"YouTube", "Discord", "Instagram"};
-    static final Health OFF = new Health(State.OFF, null, false, 0, false, true, Collections.emptyList(), 0);
+    static final Health OFF = new Health(State.OFF, null, false, 0, false, true, Collections.emptyList(), 0, false);
 
     final State state;
     final String server;        // the name of the key in use, or null
@@ -40,8 +40,10 @@ final class Health {
     final boolean ordinary;     // sites that need no key open now. False means that all traffic is closed
     final List<String> sites;   // test sites that opened without a server
     final long since;           // SystemClock.elapsedRealtime() of the last change of state
+    final boolean worked;       // this session has opened a page, now or before
 
-    private Health(State state, String server, boolean stranger, int ms, boolean cut, boolean ordinary, List<String> sites, long since) {
+    private Health(State state, String server, boolean stranger, int ms, boolean cut, boolean ordinary, List<String> sites, long since,
+                   boolean worked) {
         this.state = state;
         this.server = server;
         this.stranger = stranger;
@@ -50,6 +52,7 @@ final class Health {
         this.ordinary = ordinary;
         this.sites = sites;
         this.since = since;
+        this.worked = worked;
     }
 
     /** Whether blocked sites are expected to open. */
@@ -58,7 +61,7 @@ final class Health {
     /** The app is still working on it, so the screen shows progress and not an error. */
     boolean busy() { return state == State.STARTING || state == State.SEARCHING; }
 
-    static Health stopped(long now) { return new Health(State.STOPPED, null, false, 0, false, true, Collections.emptyList(), now); }
+    static Health stopped(long now) { return new Health(State.STOPPED, null, false, 0, false, true, Collections.emptyList(), now, false); }
 
     /** The state after an event. `report` belongs to the current attempt or is null. */
     static Health of(OpenNodes nodes, Recovery.Phase phase, OpenNodes.Report report, Health before, long now) {
@@ -87,7 +90,7 @@ final class Health {
             if (row.getValue() > 0 && row.getKey() < SITES.length) sites.add(SITES[row.getKey()]);
         boolean proven = state == State.CONNECTED || state == State.BYPASS;
         return new Health(state, server, stranger, proven ? report.real : 0, proven && report.cut, works && (alone || !nodes.everything),
-            Collections.unmodifiableList(sites), state == before.state ? before.since : now);
+            Collections.unmodifiableList(sites), state == before.state ? before.since : now, proven || before.worked);
     }
 
     private static State reason(String why) {
@@ -108,7 +111,7 @@ final class Health {
         String closed = Lang.t(ordinary ? "health_ordinary_open" : "health_all_closed");
         switch (state) {
             case OFF: return "";
-            case CONNECTED: return cut || stranger ? Lang.join(stranger ? Lang.t("health_stranger") : "", cut ? Lang.t("health_cut") : "")
+            case CONNECTED: return cut || stranger ? (stranger ? Lang.t("health_stranger") : "") + (stranger && cut ? "\n" : "") + (cut ? Lang.t("health_cut") : "")
                 : Lang.t("health_connected_more");
             case BYPASS: return Lang.t("health_bypass_more", String.join(", ", sites));
             case SEARCHING: case NO_KEY: case UNCLEAR: return Lang.join(Lang.t("health_" + state.name().toLowerCase(java.util.Locale.ROOT) + "_more"), closed);

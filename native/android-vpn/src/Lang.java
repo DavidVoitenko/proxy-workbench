@@ -40,6 +40,12 @@ final class Lang {
         return text.toString();
     }
 
+    /** Milliseconds of a page and a word for those who do not count in them. */
+    static String speed(int ms) {
+        String text = t("ms", ms) + ", " + t(ms < 300 ? "speed_fast" : ms < 800 ? "speed_normal" : "speed_slow");
+        return text.replace(' ', '\u00A0'); // a number never loses its unit at the end of a line
+    }
+
     static String size(long bytes) {
         return bytes < 1 << 20 ? t("size_kb", Math.max(1, bytes >> 10)) : t("size_mb", (bytes + (1 << 19)) >> 20);
     }

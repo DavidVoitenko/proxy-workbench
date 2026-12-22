@@ -11,7 +11,11 @@ release = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(release)
 ENTRIES = {'AndroidManifest.xml': b'manifest-payload-data', 'classes.dex': b'classes-dex-payload-data',
            'lib/arm64-v8a/libowned.so': b'native-lib-payload-data', 'resources.arsc': b'resources-arsc-payload-data',
-           'assets/LICENSE': b'license-payload-data', 'assets/public_sources.json': b'{"sources":[]}'}
+           'assets/LICENSE': b'license-payload-data', 'assets/public_sources.json': b'{"sources":[]}',
+           'assets/whitelist_data.json': b'{"sources":[1]}'}
+PICTURE = b'\x03\x00\x08\x00compiled-picture-payload'
+SOURCE = ROOT / 'native/android-vpn/res'
+ENTRIES.update({f'res/{path.parent.name}/{path.name}': PICTURE for path in SOURCE.glob('*/*.xml') if not path.parent.name.startswith('values')})
 ENV = {'PWB_ANDROID_KEYSTORE_BASE64': 'not-decoded', 'PWB_ANDROID_STORE_PASSWORD': 'not-used'}
 DEBUG = 'A: android:debuggable(0x0101000f)=(type 0x12)0xffffffff'
 
@@ -125,11 +129,21 @@ class InspectAndSignTests(unittest.TestCase):
             for label, b_kw, t_kw in cases:
                 with self.subTest(case=label), self.assertRaisesRegex(ValueError, 'Unexpected Android manifest'):
                     self._inspect(apk, make_badging(**b_kw), make_xmltree(**t_kw))
+    def test_pictures_are_those_of_the_source(self):
+        self.assertIn('res/drawable/ic_layers.xml', release.PAYLOAD)
+        self.assertFalse([name for name in release.PAYLOAD if name.startswith('res/values')])
+        self.assertEqual({name for name in release.PAYLOAD if name.startswith('res/')},
+                         {f'res/{path.relative_to(SOURCE)}' for path in SOURCE.rglob('*.xml') if not path.parent.name.startswith('values')})
     def test_inspect_rejects_tampered_apk_entries(self):
         cases = (('missing-entry', {k: v for k, v in ENTRIES.items() if k != 'assets/LICENSE'}, None, False),
                  ('extra-entry', {**ENTRIES, 'assets/extra.bin': b'extra'}, None, False),
                  ('renamed-entry', swap_entry('lib/arm64-v8a/libowned.so', 'lib/arm64-v8a/libevil.so'), None, False),
                  ('traversal-entry', swap_entry('assets/LICENSE', '../assets/LICENSE'), None, False),
+                 ('unknown-picture', {**ENTRIES, 'res/drawable/ic_evil.xml': PICTURE}, None, False),
+                 ('file-of-another-kind', {**ENTRIES, 'res/raw/ic_layers.xml': PICTURE}, None, False),
+                 ('text-of-the-source', {**ENTRIES, 'res/values/strings.xml': PICTURE}, None, False),
+                 ('missing-picture', {k: v for k, v in ENTRIES.items() if k != 'res/drawable/ic_layers.xml'}, None, False),
+                 ('picture-that-nobody-compiled', {**ENTRIES, 'res/drawable/ic_layers.xml': b'<vector/>'}, None, False),
                  ('duplicate-entry', ENTRIES, 'classes.dex', False), ('corrupt-crc', ENTRIES, None, True))
         for label, entries, duplicate, corrupt in cases:
             with self.subTest(case=label), tempfile.TemporaryDirectory() as work:

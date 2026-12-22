@@ -62,6 +62,10 @@ public final class HealthTest {
         same(step(AUTO, checking, null), "SEARCHING");
         expect(now.busy() && !now.ordinary);
 
+        // What has worked once may be called weak. What never has is still being looked for.
+        expect(now.worked && !Health.OFF.worked && !Health.stopped(1).worked);
+        expect(!Health.of(AUTO, checking, null, Health.OFF, 1).worked && !Health.of(AUTO, works, new OpenNodes.Report("{\"now\":0,\"rows\":[[0,90]]}"), Health.OFF, 1).worked);
+
         // The four reasons are different advice for the person.
         String[][] reasons = {{"keys", "NO_KEY"}, {"offline", "NO_INTERNET"}, {"allowed_only", "ALLOWED_ONLY"}, {"unclear", "UNCLEAR"}, {"later", "UNCLEAR"}};
         for (String[] row : reasons) {
