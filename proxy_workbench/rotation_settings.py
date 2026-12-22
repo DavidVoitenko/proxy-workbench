@@ -140,6 +140,8 @@ class Desk:
             return bool(self._pasted() or self._split(DEFAULTS)[0]['personal'])
         except UnblockError as error:
             return error.code == 'own_busy'     # Somebody works with them at this moment, so there are some.
+        except Exception:                       # This is asked while the listener opens, and it has to open.
+            return False
 
     def _pasted(self):
         """(item, address with its login) of own proxies that were added on the Internet page: nobody pastes them twice."""
