@@ -255,6 +255,9 @@
     <string name="license">نرم‌افزار آزاد با مجوز GPL-3.0. هسته: Mihomo 1.19.35.</string>
     <string name="minutes">%1$s دقیقه</string>
     <string name="more">بیشتر</string>
+    <string name="more_check">Check</string>
+    <string name="more_connection">Connection</string>
+    <string name="more_phone">Phone</string>
     <string name="ms">%1$s میلی‌ثانیه</string>
     <string name="next">بعدی</string>
     <string name="next_code">کد بعدی</string>

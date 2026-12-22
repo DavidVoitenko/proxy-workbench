@@ -255,6 +255,9 @@
     <string name="license">Logiciel libre sous licence GPL-3.0. Noyau : Mihomo 1.19.35.</string>
     <string name="minutes">%1$s min</string>
     <string name="more">Plus</string>
+    <string name="more_check">Check</string>
+    <string name="more_connection">Connection</string>
+    <string name="more_phone">Phone</string>
     <string name="ms">%1$s ms</string>
     <string name="next">Suivant</string>
     <string name="next_code">Code suivant</string>
