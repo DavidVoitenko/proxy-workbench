@@ -139,8 +139,8 @@ class Exit:
         if country is None or ident != self._ident:
             return
         self._due = []
-        if avoided(service, ident, country, service.connection.settings) and not service.auto.active and service.connection.steady():
-            await service.connection.replace()  # The country is remembered now, so this one is not taken again.
+        if avoided(service, ident, country, service.connection.settings) and not service.auto.active:
+            service.connection.look_again()     # The country is remembered now, so this one is not taken again.
 
 
 def left_out(service, public):

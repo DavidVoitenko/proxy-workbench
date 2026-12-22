@@ -242,9 +242,8 @@ def save_options(service, **changes):
     names = now if auto.hoping else (*KEPT, 'allow_public') if auto.running else KEPT
     if wishes := {name: now[name] for name in names if now[name] != before[name]}:
         service.loop.submit(service.auto.change(**wishes))
-    if now['avoid_countries'] != before['avoid_countries'] and service.connection.steady() and (
-            service.connection.view()['way'] in ('key', 'public')):
-        service.loop.submit(service.connection.replace())       # Away from there at once.
+    if now['avoid_countries'] != before['avoid_countries']:
+        service.connection.look_again()         # Away from there, or back when nothing else has worked.
 
 
 @action('ai.services')

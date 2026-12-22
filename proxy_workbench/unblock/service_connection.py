@@ -303,6 +303,10 @@ class Connection:
         self.generation += 1
         await self._start(self.generation, dict(self.settings))
 
+    def look_again(self):
+        """Other servers may be allowed now. The next `tick` compares them, also when none answers at the moment."""
+        self._seen = None
+
     async def follow(self, given):
         """Give a changed choice of `service_rules` to the running session, also while no server answers.
 

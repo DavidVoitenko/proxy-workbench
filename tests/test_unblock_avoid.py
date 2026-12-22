@@ -88,6 +88,19 @@ class AvoidTests(test_unblock_service.Case):
         self.assertEqual(self.view()['phase'], 'connected')
 
 
+    def test_a_dead_connection_comes_back_when_the_list_is_emptied(self):
+        self.add('Berlin', 'Paris')
+        self.ok('save_options', avoid_countries=['DE'])
+        self.ok('start', system_proxy=False)
+        self.assertEqual(self.phase('connected')['current']['name'], 'Paris')
+        test_unblock_service.Session.alive = {'Berlin'}
+        self.sessions[-1].settle()
+        self.phase('reconnecting')
+        self.ok('save_options', avoid_countries=[])
+        self.assertEqual(self.phase('connected')['current']['name'], 'Berlin')
+        self.assertEqual(len(self.sessions), 1)
+
+
 class SeenTests(test_unblock_auto.Case):
     def own(self, *names):
         """Connected with keys of the person, which begins without a search."""
