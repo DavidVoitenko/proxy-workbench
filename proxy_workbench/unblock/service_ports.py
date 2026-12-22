@@ -59,7 +59,7 @@ class Ports:
         """Pairs of a server and its port. `folder` is there when the server of a profile has changed."""
         return [row for row in self._service.private.get(name, []) if type(row) is dict and type(row.get('id')) is str
                 and type(row.get('port')) is int and 1024 <= row['port'] < 65536
-                and _FOLDER.fullmatch(row.get('folder', '0')) and _FOLDER.fullmatch(row['id'])]
+                and all(_FOLDER.fullmatch(str(name)) for name in (row['id'], row.get('folder', '0')))]
 
     def saved(self):
         """The fixed pairs. They stay the same until the person changes them."""
