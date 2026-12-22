@@ -31,7 +31,7 @@ from types import SimpleNamespace
 from .blocked_sites import SITES
 from .model import UnblockError
 from .service_connection import broken_promise
-from .service_countries import clean
+from .service_countries import clean, of, only as in_country
 from .service_jobs import Reported, blocking, code_of, job, report
 from .service_steps import BUDGET, Steps, _Limited, _Skip, _surely
 from .service_tools import agreed, given
@@ -103,6 +103,8 @@ class Auto(Steps):
         self._plain = self._country = None      # Settings without anything where nothing is closed. The exit's country.
         self._doubting, self._learn = False, []
         self._peek, self._asked = 0.0, (0, 0, 0.0)  # The next look whether they have ended; signs of a new beginning.
+        self.looked = None                      # What the last search has seen of a chosen country.
+        self._before = None                     # The connection that stays until another country is proven.
 
     # What the page shows
 
@@ -114,7 +116,8 @@ class Auto(Steps):
                     row.update(done=self._service.sites.done, total=self._service.sites.total)
         return dict(asked=bool(self._service.private.get('auto_asked')), running=self.running, steps=steps,
                     code=self.code, network=self.network, installing=self.running and self._downloading,
-                    address_open=self.exposed and self.way == 'without_server')
+                    address_open=self.exposed and self.way == 'without_server', country=self.looked,
+                    keeps=self.running and self._before is not None)
 
     @property
     def _downloading(self):
@@ -136,10 +139,17 @@ class Auto(Steps):
 
         A cancelled job shows as such at once, while its connection and programs are still being ended here. The
         gate keeps the next search out until then, or the end of this one would take that one down.
+
+        A search for another country leaves the present connection on until a server there is proven, and goes back to
+        it when there is none. `country_before` in the settings is the saved choice before this one.
         """
         service, connection = self._service, self._service.connection
         base = {**settings, 'chain': [], 'strategy': 'auto', 'ladder': True, 'only': None}
+        country = base.pop('country_before', None)
         base.update(service.sites.steady(base))     # AI services end a session whose address keeps changing.
+        if base['strategy'] == 'auto' and in_country(service, self._favourites(), base['country']):
+            base['strategy'] = 'fallback'       # The core takes the first that works, and the favourites come first.
+        self._release(base['country'])
         base['needed'] = list(settings['must_open'] or SITES)
         connection.options(_tuned(base))        # Refuses what the core would refuse later.
         self._waiting = base                    # A setting changed while we wait for the gate gets into it.
@@ -148,6 +158,7 @@ class Auto(Steps):
                 self._waiting = None
             if job.stopped():                   # Pressed while the last search was still tidying up.
                 raise asyncio.CancelledError
+            before = self._before = self._present(base['country'])
             self._base, self._settings, self._consent = base, _tuned(base), base['allow_public']
             self._last, self._failures, self.running, self.way = job, 0, True, None
             self._hid = self.exposed = False    # A press is the wish of the person, whatever was on before.
@@ -163,11 +174,61 @@ class Auto(Steps):
                     raise asyncio.CancelledError
             except BaseException as exc:
                 self._quiet(exc)
-                await _surely(connection.stop())
+                if before is None or not await _surely(self._go_on(before, country)):
+                    await _surely(connection.stop())
                 raise
-            if self.code:
-                raise Reported(self.code, connection.reason)
+            finally:
+                self._before, service.lists.skip = None, frozenset()
+            if code := self.code:
+                reason = connection.reason
+                if before is not None:
+                    await _surely(self._go_on(before, country))
+                raise Reported(code, reason)
             return dict(way=self.way)
+
+    # Another country
+
+    def _favourites(self):
+        stars = self._service.private.get('stars', {})
+        return [entry.node for entry, public in self._service.entries() if public['id'] in stars and entry.enabled]
+
+    def _release(self, country):
+        """A server that was chosen by hand must not come along to another country."""
+        if country and (chosen := self._service.private.get('selected')) and not any(
+                of(self._service, entry.node) == country for entry, public in self._service.entries()
+                if public['id'] == chosen):
+            self._service.private.forget('selected')
+
+    def _present(self, country):
+        """What has to go on when no server of `country` works, or None when nothing would be lost."""
+        connection = self._service.connection
+        if not (country or self._service.lists.skip) or not connection.steady() or connection.view()['way'] == 'without_server':
+            return None                         # Whoever asks for a country wants another address than now.
+        return SimpleNamespace(session=connection.session, settings=connection.settings, nodes=self._running_nodes(),
+                               values={name: getattr(self, name) for name in (
+                                   'way', 'steps', 'network', 'exposed', '_base', '_settings', '_consent', '_exit',
+                                   '_country', '_place', '_detour', '_hid')})
+
+    async def _go_on(self, before, country):
+        """Back to the connection before the search, with its choice of a country. False when it has died meanwhile."""
+        service, connection = self._service, self._service.connection
+        if connection.session is not before.session:
+            return False
+        connection.generation += 1              # A start that still waits belongs to the search.
+        connection.starting = False
+        if connection.settings is not before.settings:
+            await connection.without(None, before.settings, before.nodes)
+        if connection.session is not before.session or connection.session.state()['state'] != 'on':
+            return False
+        connection.code = connection.reason = None
+        for name, value in before.values.items():
+            setattr(self, name, value)
+        self.running, self.code, self._again, self._dead, self._failures = False, None, 0.0, 0.0, 0
+        if country is not None:
+            with suppress(UnblockError):
+                await blocking(service.save_options, dict(country=country))
+        service.sites.soon(3)
+        return True
 
     def _quiet(self, exc):
         """The search is over for the page at once. What is still being put back here is no search any more."""
@@ -274,7 +335,8 @@ class Auto(Steps):
         while True:
             self._changed = False
             self.running, self.way, self.code, self.steps, self.network = True, None, None, _rows(self._order()), None
-            self._plain = None
+            self._plain, country = None, self._settings['country']
+            self.looked = dict(country=country, known=None, left=None) if country else None
             self._again = self._dead = 0.0
             climb = self._climbing = asyncio.ensure_future(self._climb(first))
             try:
@@ -296,6 +358,7 @@ class Auto(Steps):
                 install, self._installing = self._installing, None
                 if not install.cancelled() and install.exception():
                     raise install.exception()
+            await blocking(self._tell_country)
             code, reason = 'cancelled', None
             if not climb.cancelled():
                 code, reason = code_of(climb.exception(), 'auto') if climb.exception() else climb.result()
@@ -317,6 +380,12 @@ class Auto(Steps):
         if connection.session is not None:      # An old way is still held. It may come back, or another may appear.
             self._again = time.monotonic() + PAUSE[min(self._failures, len(PAUSE) - 1)]
             self._failures += 1
+
+    def _tell_country(self):
+        """How much of the chosen country was looked at. The page says it, and offers the rest."""
+        if self._settings['country']:
+            known, left = self._service.lists.left(self._settings['country'])
+            self.looked = dict(country=self._settings['country'], known=known, left=left)
 
     async def _climb(self, first):
         """Returns (None, None) after a connection, else why there is none."""
@@ -454,7 +523,7 @@ class Auto(Steps):
                         raise
                     self._single = True                 # A key may still open them.
                     continue
-                if not extra.get('only') or time.monotonic() - begun - self._waited + waited > BUDGET[way]:
+                if not extra.get('only') or time.monotonic() - begun - self._waited + waited > self._budget(way):
                     raise
                 nodes = self._usable(True, only=extra['only'])
                 if exc.code in _ONE:                    # Only this one, the others may be well.
@@ -516,20 +585,34 @@ class Auto(Steps):
                     return 'offline'
         return {True: 'limited', False: 'open'}.get(service.limits(), 'unknown')
 
-    async def _test(self, only, budget, *, allow_public=False):
-        """The nodes of one group that open every site. Those that worked here before come first."""
+    async def _test(self, only, budget, *, allow_public=False, nameless=False):
+        """The nodes of one group that open every site. Those that worked here before come first.
+
+        `nameless`: with a choice of a country also public servers that name none. The test sees where they are.
+        """
         service, generation = self._service, self._generation
         settings = {**self._settings, 'only': only, 'allow_public': allow_public}
-        nodes = self._usable(allow_public, ordered=False, only=only)
+
+        def there():
+            found = self._usable(allow_public, ordered=False, only=only)
+            if nameless and self._settings['country']:
+                found += [node for node in service.usable(True, ordered=False, only=only, country='')
+                          if of(service, node) is None]
+            found = [node for node in found if node.key[:16] not in service.lists.skip]
+            # The next search for a country does not begin with the servers that were silent a moment ago.
+            return service.lists.untried(found) if self._settings['country'] and only == 'public' else found
+        nodes = there()
         if nodes and self._installing is not None:
             await self._component()
-            nodes = self._usable(allow_public, ordered=False, only=only)      # A minute can have passed.
+            nodes = there()                     # A minute can have passed.
         if not nodes:
             raise UnblockError('no_nodes')
         last = self._memory().get('node')
         checks = {entry.node.key: entry.check for entry, _ in service.entries()}
-        nodes.sort(key=lambda node: node.key[:16] != last)
-        head = [node for node in nodes if node.key[:16] == last or (checks.get(node.key) or {}).get('ok')][:12]
+        stars = service.private.get('stars', {})
+        nodes.sort(key=lambda node: (node.key[:16] not in stars, node.key[:16] != last))
+        head = [node for node in nodes if node.key[:16] == last or node.key[:16] in stars
+                or (checks.get(node.key) or {}).get('ok')][:12]
         options, end = service.connection.options(settings), time.monotonic() + budget
         first = service.connection.session is None
 
@@ -847,10 +930,11 @@ async def auto_start(service, job, remember, **changes):
         changes['system_proxy'] = False
     if 'country' in changes:
         changes['country'] = clean(changes['country'])
+    before = service.options()['country'] if remember else None
     if remember:
         await blocking(service.save_options, {**changes, 'auto': True})
         service.private.set(auto_asked=True)
-    return await service.auto.work(job, {**service.options(), **changes})
+    return await service.auto.work(job, {**service.options(), **changes, 'country_before': before})
 
 
 @job('reserve.refresh', key='reserve')

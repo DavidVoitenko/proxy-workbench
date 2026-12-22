@@ -255,6 +255,8 @@
   #shell-results-primary .pw-btn svg { width: 22px; height: 22px; }
   .shell-filter-bar { align-items: stretch; }
   #shell-filter-inline { grid-template-columns: 1.1fr 1.1fr .9fr 1fr; }
+  /* The chosen countries stand in the field itself. Their number above it would push the row apart. */
+  #shell-filter-inline #result-countries-count-badge { display: none !important; }
   #shell-results #shell-filter-inline .tb-mini-field {
     display: block !important; height: auto !important; min-height: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; position: relative;
   }

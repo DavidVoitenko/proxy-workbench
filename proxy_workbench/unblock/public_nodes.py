@@ -31,6 +31,8 @@ from .model import MAX_NODES, Node, UnblockError, unique
 CATALOG = Path(__file__).with_name('public_sources.json')
 FORMATS = ('links', 'base64', 'clash')
 MAX_BYTES = 8 * 1024 * 1024
+#: All lists together have about eight thousand servers. A choice of a country looks at every one of them.
+MAX_LISTED = 20_000
 MAX_URL = 4096
 MAX_REDIRECTS = 5
 MAX_ADDRESSES = 3
@@ -444,7 +446,7 @@ def _merge(groups, limit, exclude=frozenset()):
             result.append(node)
             if len(result) == limit:
                 break
-    return tuple(unique(result))
+    return tuple(unique(result) if limit <= MAX_NODES else result)
 
 
 async def collect(fetch=None, *, consent, sources=None, limit=2000, timeout=COLLECT_TIMEOUT,
@@ -454,11 +456,12 @@ async def collect(fetch=None, *, consent, sources=None, limit=2000, timeout=COLL
     `consent` must be literally True, after `warning()` was shown. A list that fails
     is reported and does not affect the others. Servers reached without encryption
     are left out unless `allow_plain` is set. Servers whose keys are in `exclude` are only
-    counted: others take their places within `limit`.
+    counted: others take their places within `limit`. Above `MAX_NODES` the names may repeat, and the result is not
+    for one connection.
     """
     if consent is not True:
         raise UnblockError('public_nodes_need_consent')
-    if type(limit) is not int or not 1 <= limit <= MAX_NODES:
+    if type(limit) is not int or not 1 <= limit <= MAX_LISTED:
         raise UnblockError('invalid_limit')
     chosen, fetch, gate, silent = _choose(sources), fetch or fetcher(), asyncio.Semaphore(PARALLEL), set()
 

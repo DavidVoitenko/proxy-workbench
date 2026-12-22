@@ -9734,6 +9734,25 @@ const messages = {
     'workspace.unblock.countries.new': "Not checked yet",
     'workspace.unblock.countries.silent': "Does not answer now",
     'workspace.unblock.countries.none': "Nothing found by this name.",
+    'workspace.unblock.countries.checked': "Checked countries",
+    'workspace.unblock.countries.all': "All countries",
+    'workspace.unblock.countries.unchecked': "Servers: {count}, not checked yet",
+    'workspace.unblock.countries.working': "{speed} · working: {working}",
+    'workspace.unblock.countries.reading': "Reading the server lists. This takes a few seconds.",
+    'workspace.unblock.countries.ask': "How many servers each country has is shown after you allow free servers.",
+    'workspace.unblock.countries.nameless': "{count} more servers name no country. We try them too.",
+    'workspace.unblock.countries.servers': "Servers: {country}",
+    'workspace.unblock.countries.server': "Server {number}",
+    'workspace.unblock.countries.unproven': "{speed} · country not checked yet",
+    'workspace.unblock.countries.star': "Try this server first",
+    'workspace.unblock.countries.searchMore': "Search for more",
+    'workspace.unblock.countries.looking': "Looking for a working server: {country}. We check the real country before connecting.",
+    'workspace.unblock.countries.keeps': "The present connection stays on until then.",
+    'workspace.unblock.countries.tried': "Checked {done} of {known}.",
+    'workspace.unblock.countries.stayed': "No working server was found there now: {country}. Your previous connection is still on.",
+    'workspace.unblock.countries.changed': "Now you use another server.",
+    'workspace.unblock.countries.noOther': "No other working server was found now. The present one is still on.",
+    'workspace.unblock.countries.works': "Works there now: {speed}",
     'workspace.unblock.speed.w.fast': "fast",
     'workspace.unblock.speed.w.normal': "good",
     'workspace.unblock.speed.w.slow': "slow",
@@ -19546,6 +19565,25 @@ const messages = {
     'workspace.unblock.countries.new': "Ещё не проверен",
     'workspace.unblock.countries.silent': "Сейчас не отвечает",
     'workspace.unblock.countries.none': "С таким названием ничего нет.",
+    'workspace.unblock.countries.checked': "Проверенные страны",
+    'workspace.unblock.countries.all': "Все страны",
+    'workspace.unblock.countries.unchecked': "Серверов: {count}, ещё не проверены",
+    'workspace.unblock.countries.working': "{speed} · работают: {working}",
+    'workspace.unblock.countries.reading': "Читаем списки серверов. Это несколько секунд.",
+    'workspace.unblock.countries.ask': "Сколько серверов в каждой стране, будет видно, когда вы разрешите бесплатные серверы.",
+    'workspace.unblock.countries.nameless': "Ещё {count} серверов не называют страну. Их тоже пробуем.",
+    'workspace.unblock.countries.servers': "Серверы: {country}",
+    'workspace.unblock.countries.server': "Сервер {number}",
+    'workspace.unblock.countries.unproven': "{speed} · страна ещё не проверена",
+    'workspace.unblock.countries.star': "Пробовать этот сервер первым",
+    'workspace.unblock.countries.searchMore': "Искать ещё",
+    'workspace.unblock.countries.looking': "Ищем рабочий сервер: {country}. Перед подключением проверяем настоящую страну.",
+    'workspace.unblock.countries.keeps': "Нынешнее соединение пока остаётся.",
+    'workspace.unblock.countries.tried': "Проверено {done} из {known}.",
+    'workspace.unblock.countries.stayed': "Рабочего сервера там сейчас не нашлось: {country}. Прежнее соединение осталось.",
+    'workspace.unblock.countries.changed': "Теперь вы подключены через другой сервер.",
+    'workspace.unblock.countries.noOther': "Другого рабочего сервера сейчас не нашлось. Прежний остался.",
+    'workspace.unblock.countries.works': "Там сейчас работает: {speed}",
     'workspace.unblock.speed.w.fast': "быстро",
     'workspace.unblock.speed.w.normal': "нормально",
     'workspace.unblock.speed.w.slow': "медленно",
@@ -23632,7 +23670,25 @@ const COUNTRIES_LIST = [
   {code: 'NZ', nameEn: 'New Zealand', nameRu: 'Новая Зеландия', popular: false, region: 'other'}
 ];
 
+// Every other country, so that none has to be typed as two letters. The browser knows their names in each language.
+const ENGLISH_NAMES = new Intl.DisplayNames(['en'], {type: 'region'}), RUSSIAN_NAMES = new Intl.DisplayNames(['ru'], {type: 'region'});
+for (const code of ('AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY BZ CA CD CF CG CH CI CK CL CM CN CO CR CU CV CW CY CZ ' +
+  'DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IQ IR IS IT JE JM JO JP ' +
+  'KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ ' +
+  'OM PA PE PF PG PH PK PL PM PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TL TM TN TO TR TT TV TW TZ ' +
+  'UA UG US UY UZ VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW').split(' ')) {
+  if (!COUNTRIES_LIST.some(c => c.code === code)) COUNTRIES_LIST.push({code, nameEn: ENGLISH_NAMES.of(code), nameRu: RUSSIAN_NAMES.of(code), popular: false, region: 'other'});
+}
+
 const COUNTRIES_BY_CODE = new Map(COUNTRIES_LIST.map(c => [c.code, c]));
+
+/** The words by which a country is found: its name on this page, the English and the Russian one, and the code. */
+const countryWords = c => [getCountryName(c.code), c.nameEn, c.nameRu, c.code].map(name => name.toLowerCase());
+function findCountry(query) {
+  const q = query.trim().toLowerCase();
+  return COUNTRIES_LIST.find(c => countryWords(c).includes(q)) || COUNTRIES_LIST.find(c => countryWords(c).some(name => name.startsWith(q))) ||
+    COUNTRIES_LIST.find(c => countryWords(c).some(name => name.includes(q)));
+}
 
 function getCountryName(code) {
   const upper = String(code || '').toUpperCase();

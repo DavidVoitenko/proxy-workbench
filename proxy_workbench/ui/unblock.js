@@ -3368,6 +3368,7 @@
   }
   function closeConsent() {
     hiding = false;
+    nextCountry = null;
     consent.hidden = true;
     consent.close();
     render();
@@ -3618,11 +3619,12 @@
     const available = !el('whole').hidden || !el('all-sites').hidden || !el('more-proxies').hidden;
     const code = countryOf(current), name = !current ? '' : code ? countryName(code) : stranger ? label('home.freeServer') : quoted(routeName(current));
     const nothingClosed = title === 'bypass' && list(auto().steps).some(item => item.state === 'chosen' && item.code === 'already_open');
+    const looked = auto().country?.country === wantedCountry() ? auto().country : null;
     let text = '';
     if (offline && !on) text = label('home.offlineHint');
     else if (reconnecting) text = nowText || label('note.reconnecting');
-    else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? news?.key === 'recoverOurs' ? '' : label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? strangersOff() ? label('home.strangersOff') : wantedCountry() ? label('home.troubleCountry', {country: countryName(wantedCountry())}) : label('home.troubleWhy') : message ? '' : full;
-    else if (searching) text = [label('home.momentHint'), auto().running && !flow && nowText].filter(Boolean).join(' ');
+    else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? news?.key === 'recoverOurs' ? '' : label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? strangersOff() ? label('home.strangersOff') : wantedCountry() ? [label('home.troubleCountry', {country: countryName(wantedCountry())}), looked && looked.known > looked.left && label('countries.tried', {done: amount(looked.known - looked.left), known: amount(looked.known)})].filter(Boolean).join(' ') : label('home.troubleWhy') : message ? '' : full;
+    else if (searching) text = [searchCountry() ? label('countries.looking', {country: countryName(searchCountry())}) : label('home.momentHint'), auto().keeps && label('countries.keeps'), auto().running && !flow && nowText].filter(Boolean).join(' ');
     else if (on && nothingClosed) text = label('auto.open');
     else if (on && title === 'bypass') text = session().code ? full : bypassText();
     else if (on && title === 'connected' && session().mode !== 'except' && !fewProxies() && !session().code) text = '';
@@ -3638,6 +3640,17 @@
     const limitedHere = auto().network === 'limited' || auto().code === 'entry_needed';
     el('help-few').hidden = !limitedHere;
     el('help-fastest').hidden = limitedHere || !wantedCountry();
+    const failedThere = pictured && !limitedHere && !strangersOff() && wantedCountry() && auto().code === 'nothing_worked' ? wantedCountry() : '';
+    if (failedThere) offerCountries(failedThere);
+    else worksFor = '';
+    // Two are enough here, the whole list is one press away.
+    const works = failedThere ? list(places?.countries).filter(item => item.working && item.country !== failedThere).slice(0, 2) : [];
+    const offered = JSON.stringify([lang, works.map(item => [item.country, item.latency_ms])]);
+    if (el('help-countries').dataset.signature !== offered) {
+      el('help-countries').dataset.signature = offered;
+      el('help-countries').replaceChildren(...works.map(item => placeRow({code: item.country, title: countryName(item.country), small: label('countries.works', {speed: speedWord(item.latency_ms)}), ms: item.latency_ms, run: () => chooseCountry(item.country, item.own > 0)})));
+    }
+    el('other').hidden = !(on && current?.source === 'public' && !flow && !bypassing() && !busy);
     el('help-network').hidden = limitedHere || Boolean(wantedCountry());
 
     // Where the connection comes out, and how fast it is, in words.
@@ -3685,7 +3698,7 @@
     write(el('connect-size'), download ? label('plusDownload', {size: download}) : '');
     write(el('find-size'), downloadSize() ? label('plusDownload', {size: downloadSize()}) : '');
     el('again').hidden = !pictured;
-    write(el('again'), unrestored ? label('recoverRun') : strangersOff() ? label('home.allowFree') : label('home.again') + (pictured && downloadSize() ? ' · ' + label('plusDownload', {size: downloadSize()}) : ''));
+    write(el('again'), unrestored ? label('recoverRun') : strangersOff() ? label('home.allowFree') : label(looked?.left > 0 && auto().code === 'nothing_worked' ? 'countries.searchMore' : 'home.again') + (pictured && downloadSize() ? ' · ' + label('plusDownload', {size: downloadSize()}) : ''));
     const devOk = on && (view?.capabilities?.device === true || session().device === true) && !bypassing() && !busy;
     el('device-row').hidden = !devOk;
     if (devOk) {
@@ -3710,6 +3723,8 @@
     renderDesktopBits(on);
     syncLens();
   }
+  /** The country of the search that runs. While connected it is not the saved choice yet. */
+  const searchCountry = () => auto().running && auto().country?.country || nextCountry || wantedCountry();
   /** The country that the person has chosen, or nothing for the fastest one. */
   const wantedCountry = () => /^[A-Z]{2}$/.test(options().country || '') ? options().country : '';
 
@@ -4294,11 +4309,19 @@
     render();
     showState();
     try {
-      await task('auto.start', {allow_public: strangers, ...(hiding && {hide_address: true})});
-      if (mine.stopped) await act('stop');
+      const country = nextCountry;
+      nextCountry = null;
+      await task('auto.start', {allow_public: strangers, ...(hiding && {hide_address: true}), ...(country && {country})});
+      if (mine.stopped && !country) await act('stop');
     } catch (error) {
       if (error.code !== 'cancelled' && !view?.core?.installed) el('core-file').hidden = false;
-      if (!mine.replaced) report('main', error);
+      if (mine.replaced) return;
+      // The connection from before is still on: that is the first thing to know.
+      if (error.code === 'nothing_worked' && session().phase === 'connected') {
+        const tried = auto().country?.country;
+        notice('main', {key: tried && tried !== wantedCountry() ? 'countries.stayed' : 'countries.noOther', values: () => tried ? {country: countryName(tried)} : {}, tone: 'bad',
+          buttons: [...(auto().country?.left > 0 ? [['countries.searchMore', () => { nextCountry = tried; return findWay(true); }]] : []), ['home.changeCountry', () => openSection('countries')]]});
+      } else report('main', error);
     } finally { mine.end(); }
   }
   /** The way to the other end, in the words of its buttons. */
@@ -4538,12 +4561,31 @@
 
   // ---- Countries --------------------------------------------------------------
 
-  let places = null;
+  let places = null, servers = null, readingLists = false;
   async function loadCountries() {
     if (working.has('countries')) return;
     await work('countries', async () => { places = await task('countries'); });
     renderCountries();
+    loadServers();
+    // The numbers come from the public lists. They are read again only when the last reading is old.
+    if (!places?.due || readingLists) return;
+    readingLists = true;
+    renderCountries();
+    // Without the lists the page still has every country, so a failure here is no news.
+    await task('countries.read').then(reply => { places = reply; }, () => {});
+    readingLists = false;
+    renderCountries();
   }
+  /** The servers of the country that is on now or chosen, with what was measured. */
+  async function loadServers() {
+    const country = wantedCountry() || (session().phase === 'connected' ? countryOf(session().current) : '');
+    servers = country ? await task('countries.servers', {country}).catch(() => null) : null;
+    renderCountries();
+  }
+  const englishNames = new Intl.DisplayNames(['en'], {type: 'region'}), plainText = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase(lang).trim();
+  /** By the name on this page, by the English one or by the two letters. */
+  const countryFits = (typed, code) => !typed || plainText(countryName(code)).includes(typed) || plainText(englishNames.of(code)).includes(typed) || code.toLowerCase() === typed;
+  const amount = number => new Intl.NumberFormat(lang).format(number);
   /** Bars of a signal say the same as the word beside them. */
   function speedBars(ms) {
     const level = !Number.isFinite(ms) ? 0 : ms <= 120 ? 4 : ms <= 200 ? 3 : ms <= 320 ? 2 : 1, svg = elSvg('svg', {viewBox: '0 0 30 22', class: 'ob-bars', 'aria-hidden': 'true'});
@@ -4562,8 +4604,25 @@
     line.addEventListener('click', run);
     return line;
   }
+  /** One checked server. The star is a button of its own beside the row, so that neither hides the other. */
+  function serverRow(item, number) {
+    const box = node('div', 'ob-server'), star = node('button', 'ob-star'), current = session().current?.id === item.id;
+    const speedy = item.ok ? item.checked ? [speedWord(item.latency_ms), speed(item.latency_ms)].filter(Boolean).join(' · ') : label('countries.unproven', {speed: speedWord(item.latency_ms)}) : label(item.ok === null ? 'countries.new' : 'countries.silent');
+    const line = placeRow({code: servers.country, title: item.own && item.name ? named(item.name) : label('countries.server', {number}), small: speedy, ms: item.ok ? item.latency_ms : NaN, chosen: current,
+      run: () => current ? goTo('', false, true) : work('countries', async () => { goTo('', false, true); await useKey(item.id); })});
+    star.type = 'button';
+    star.title = label('countries.star');
+    star.setAttribute('aria-label', label('countries.star') + ': ' + label('countries.server', {number}));
+    star.setAttribute('aria-pressed', String(item.star));
+    const mark = elSvg('svg', {viewBox: '0 0 24 24', 'aria-hidden': 'true'});
+    mark.append(elSvg('path', {d: 'm12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z'}));
+    star.append(mark);
+    star.addEventListener('click', () => work('countries', async () => { await act('countries.star', {id: item.id, on: !item.star}); }).then(loadServers));
+    box.append(line, star);
+    return box;
+  }
   function renderCountries() {
-    const wanted = wantedCountry(), typed = el('country-find').value.trim().toLocaleLowerCase(lang), fits = title => !typed || title.toLocaleLowerCase(lang).includes(typed);
+    const wanted = wantedCountry(), typed = plainText(el('country-find').value), fits = title => !typed || plainText(title).includes(typed);
     const busy = working.has('main') || Boolean(flow);
     el('country-fastest').setAttribute('aria-pressed', String(!wanted));
     const groups = [], own = ownKeys();
@@ -4574,16 +4633,26 @@
       return box;
     };
     // Servers of the person come first and are named as the person knows them.
-    block('countries.own', own.filter(item => fits(nameOf(item)) || (countryOf(item) && fits(countryName(countryOf(item))))).slice(0, 30).map(item => ({code: countryOf(item), title: nameOf(item),
+    block('countries.own', own.filter(item => fits(nameOf(item)) || (countryOf(item) && countryFits(typed, countryOf(item)))).slice(0, 30).map(item => ({code: countryOf(item), title: nameOf(item),
       small: item.last?.ok ? speedWord(item.last.latency_ms) : label(item.last ? 'countries.silent' : 'countries.new'), ms: item.last?.ok ? item.last.latency_ms : NaN,
       chosen: options().strategy === 'manual' && view.session.selected === item.id, run: () => work('countries', async () => { goTo('', false, true); await useKey(item.id); })})));
-    const rows = list(places?.countries).map(item => ({...item, title: countryName(item.country)})).filter(item => fits(item.title));
-    block(own.length ? 'countries.title' : '', rows.map(item => ({code: item.country, title: item.title, ms: item.working ? item.latency_ms : NaN, chosen: wanted === item.country,
-      small: item.working ? speedWord(item.latency_ms) : label('countries.new'), run: () => chooseCountry(item.country, item.own > 0)})));
-    const usual = list(places?.usual).map(code => ({code, title: countryName(code)})).filter(item => fits(item.title)).sort((a, b) => a.title.localeCompare(b.title, lang));
-    block(rows.length || own.length ? 'countries.more' : '', usual.map(item => ({code: item.code, title: item.title, ms: NaN, chosen: wanted === item.code, small: label('countries.search'), run: () => chooseCountry(item.code, false)})));
-    if (places && !groups.length) groups.push(node('p', 'hint', label('countries.none')));
-    const signature = JSON.stringify([lang, typed, wanted, busy, places, own.map(item => [item.id, item.last, item.name]), view?.session?.selected, options().strategy]);
+    if (servers?.servers?.length && !typed) {
+      const box = node('div', 'ob-lines'), foot = node('div', 'ob-actions'), here = session().phase === 'connected' && countryOf(session().current) === servers.country;
+      box.append(...servers.servers.slice(0, 5).map((item, at) => serverRow(item, at + 1)));
+      if (here && session().current?.source === 'public') foot.append(button('home.tryAnother', otherServer));
+      groups.push(node('h3', '', label('countries.servers', {country: countryName(servers.country)})), box, foot);
+    }
+    const rows = list(places?.countries).map(item => ({...item, title: countryName(item.country)})).filter(item => countryFits(typed, item.country));
+    const checked = rows.filter(item => item.working || item.own), others = rows.filter(item => !item.working && !item.own);
+    block('countries.checked', checked.map(item => ({code: item.country, title: item.title, ms: item.working ? item.latency_ms : NaN, chosen: wanted === item.country,
+      small: item.working ? label('countries.working', {speed: speedWord(item.latency_ms), working: amount(item.working)}) : label('countries.new'), run: () => chooseCountry(item.country, item.own > 0)})));
+    // All others by name: nobody looks for his country by the number of its servers.
+    const rest = [...others.map(item => ({code: item.country, title: item.title, small: label('countries.unchecked', {count: amount(item.count)})})),
+      ...list(places?.usual).filter(code => countryFits(typed, code)).map(code => ({code, title: countryName(code), small: label('countries.search')}))].sort((a, b) => a.title.localeCompare(b.title, lang));
+    block(checked.length || own.length ? 'countries.more' : 'countries.all', rest.map(item => ({...item, ms: NaN, chosen: wanted === item.code, run: () => chooseCountry(item.code, false)})));
+    if (places && !checked.length && !rest.length && !groups.length) groups.push(node('p', 'hint', label('countries.none')));
+    write(el('country-hint'), readingLists ? label('countries.reading') : places && !options().allow_public ? label('countries.ask') : places?.unnamed ? label('countries.nameless', {count: amount(places.unnamed)}) : '');
+    const signature = JSON.stringify([lang, typed, wanted, busy, places, servers, own.map(item => [item.id, item.last, item.name]), view?.session?.selected, session().current?.id, session().phase, options().strategy]);
     if (el('country-lists').dataset.signature === signature) return;
     el('country-lists').dataset.signature = signature;
     el('country-lists').replaceChildren(...groups);
@@ -4591,13 +4660,40 @@
   /** The choice is the connection as well: nobody opens this page to press another button afterwards. */
   async function chooseCountry(code, own) {
     let saved = false;
+    // A connection that works stays as it is until a server there is proven, so its choice is not changed before that.
+    const stays = Boolean(code) && !own && session().phase === 'connected' && !bypassing();
     await work('countries', async () => {
-      await act('save_options', {...options(), country: code, strategy: 'auto', chain: []});
+      await act('save_options', {...options(), ...(!stays && {country: code}), strategy: 'auto', chain: []});
       saved = true;
     });
     if (!saved) return;
     goTo('', false, true);
+    nextCountry = stays ? code : null;
     return startAnew(() => own || !findsWay() && !code ? connect({}, true) : openAuto(Boolean(code)));
+  }
+  let nextCountry = null;             // Chosen while connected, and not yet proven.
+  /** Another checked server of the same country at once. When there is none, a search for one begins. */
+  async function otherServer() {
+    let more = false;
+    if (sheet) goTo('', false, true);
+    await work('main', async () => {
+      try {
+        await task('countries.other');
+        notice('main', {key: 'countries.changed', tone: 'good'});
+      } catch (error) {
+        if (error.code !== 'no_other_server') throw error;
+        more = true;
+      }
+    });
+    if (more) await findWay(true);
+  }
+  /** Countries where a server works now, for a person who has just heard that another one has none. */
+  let worksFor = '';
+  async function offerCountries(wanted) {
+    if (worksFor === wanted) return;
+    worksFor = wanted;
+    places = await task('countries').catch(() => places);
+    render();
   }
 
   // ---- AI services ------------------------------------------------------------
@@ -6638,6 +6734,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   for (const way of ['key', 'free', 'wifi']) click('ios-' + way, () => openIos(way));
   click('own-open', () => openSection('receive', 'receive-file'));
   click('country-fastest', () => chooseCountry('', false));
+  click('other', otherServer);
   el('country-find').addEventListener('input', renderCountries);
   // The browser keeps Escape for a search field. With words in it Escape clears them, without words it closes the panel.
   el('country-find').addEventListener('keydown', event => {

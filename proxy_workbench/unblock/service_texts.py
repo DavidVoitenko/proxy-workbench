@@ -195,6 +195,8 @@ TEXT = {
                      'Sites see your real address again.'),
     'no_server_there': ('В этой стране сейчас нет работающего сервера. Выберите другую страну или самую быструю.',
                         'No server works in this country now. Choose another country or the fastest one.'),
+    'no_other_server': ('Другого проверенного сервера сейчас нет. Можно поискать ещё.',
+                        'There is no other checked server now. You can search for more.'),
     'local_only': ('Этот ключ работает только на этом компьютере. Выберите другой.',
                    'This key works only on this computer. Choose another one.'),
     'nothing_to_share': ('Выберите ключи или файлы.', 'Choose keys or files.'),
