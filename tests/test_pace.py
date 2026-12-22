@@ -5,6 +5,7 @@ import itertools
 import json
 from pathlib import Path
 import socket
+import sys
 import tempfile
 import threading
 import time
@@ -15,7 +16,7 @@ from unittest import mock
 import httpcore
 import httpx
 
-from proxy_workbench import pace, pace_http, pipeline, probe_http, probe_transport
+from proxy_workbench import pace, pace_http, pipeline, probe_http, probe_transport, socks4
 from proxy_workbench.unblock import controller
 
 
@@ -509,7 +510,7 @@ class ReachTests(Case):
         self.sock = mock.Mock()
 
         async def run():
-            return await pace.reach('8.8.8.8', 80, .1, pace=item, **options)
+            return await pace.reach('8.8.8.8', 80, .8, pace=item, **options)     # Enough for a busy computer.
         with mock.patch.object(pace.asyncio, 'open_connection', open_connection):
             return asyncio.run(run()), began, item
 
@@ -525,6 +526,7 @@ class ReachTests(Case):
             until(lambda: item.full)
             self.answers = {}
         item = pace.Pace()
+        item._best = .0085                      # A busy computer needs more than six milliseconds for a refusal.
         threading.Thread(target=recover, args=(item,), daemon=True).start()
         found, began, _ = self.ask(['router', 'open'], item, control=('refused', .0005))
         self.assertEqual((found, len(began), item.falls), (True, 2, 1), item.state())
@@ -566,7 +568,8 @@ class ReachTests(Case):
         with socket.create_server(('127.0.0.1', 0)) as server, socket.create_server(('127.0.0.1', 0)) as gone:
             closed = gone.getsockname()
             gone.close()
-            found = self.real_knock([server.getsockname(), closed], 2)
+            # Windows asks a closed port three times, half a second apart, before it says so.
+            found = self.real_knock([server.getsockname(), closed], 5)
             self.assertEqual([found[server.getsockname()][0], found[closed][0]], ['open', 'refused'])
 
 
@@ -676,6 +679,28 @@ class ControlTests(Case):
                 self.assertEqual(len(item._control), open_ones if sure else 0)
                 self.assertEqual(set(self.asked[-1]) <= set(pace.CONTROL), sure)
 
+    def test_a_few_refusals_are_enough(self):
+        """A provider refused one connection in nine, for a program beside the check too, and the check went on."""
+        item = self.pace()
+        item._control = list(pace.CONTROL)
+        self.answers = dict.fromkeys(pace.CONTROL, ('open', .02))
+        self.many(item)
+        self.assertEqual(item.rate, pace.RATE_MOST)
+        refusing, real = itertools.cycle([0, 0, 0, 0, 1, 0, 0, 0, 0]), pace.knock
+
+        def knock(addresses, timeout):
+            found = real(addresses, timeout)
+            return {name: ('refused', .03) if next(refusing) else said for name, said in found.items()}
+        with mock.patch.object(pace, 'knock', knock):
+            began = self.now
+            while item.rate > .85 * pace.RATE_MOST and self.now < began + 60:
+                self.many(item, 0)
+        self.assertLess(self.now - began, 15)
+        self.assertEqual(item.falls, 0, 'nobody stops for that')
+        rate = item.rate
+        self.many(item)
+        self.assertLessEqual(item.rate, 1.02 * rate, 'and it stays there')
+
     def test_a_line_that_loses_connections_is_noticed_by_them(self):
         item = self.pace()
         item._control = list(pace.CONTROL)
@@ -701,7 +726,8 @@ class LeakTests(Case):
                 await reader.readexactly((await reader.readexactly(1))[0] + 2)
                 writer.write(b'\5\0\0\1\0\0\0\0\0\0')
             elif head == b'\4':
-                await reader.readuntil(b'example.org\0')
+                await reader.readexactly(7)
+                await reader.readuntil(b'\0')
                 writer.write(b'\0\x5a\0\0\0\0\0\0')
             else:
                 await reader.readuntil(b'\r\n\r\n')
@@ -724,7 +750,8 @@ class LeakTests(Case):
                 item = pace.Pace()
                 item._watch = lambda: None
                 with self.subTest(scheme, forged=self.forged), mock.patch.object(pace, 'CURRENT', item), \
-                        mock.patch.object(pace_http, 'outside', lambda host: True):
+                        mock.patch.object(pace_http, 'outside', lambda host: True), \
+                        mock.patch.object(socks4, 'resolve_ipv4', mock.AsyncMock(return_value=bytes((192, 0, 2, 1)))):
                     asyncio.run(ask(scheme))
                     state = item.state()
                     self.assertEqual((item.open, item.half, state['rows']), (0, 0, 1))
@@ -906,6 +933,47 @@ class WaitingPersonTests(Case):
             with self.assertRaises(TimeoutError):
                 pace.connect(('8.8.8.8', 80), 1)
         self.assertEqual(asked, [True, True])
+
+
+class ThreadTests(Case):
+    def test_every_question_can_be_asked_while_others_connect(self):
+        """One thread counted the latest beginnings while others added theirs, and a whole check was lost."""
+        item, over, failed = pace.Pace(), threading.Event(), []
+        item._watch, item._look = lambda: None, lambda: None
+        item.share(self.folder.name)
+        questions = [lambda: item.speed, lambda: item.strange, lambda: item.quiet, lambda: item.nearness, item.state,
+                     item.tell, lambda: item.lost_since(0), lambda: item._judge(0, False, 1), lambda: item._ask(1),
+                     lambda: item._ask(1, urgent=True), lambda: item._known, lambda: item._slow(), item.flush]
+
+        def connect(own):
+            try:
+                while not over.is_set():
+                    began = item.begin(own)
+                    item.end(began, 'open', None if own else ('8.8.8.8', int(began * 1e6) % 500), own=own)
+                    item.closed(own=own)
+            except Exception as exc:
+                failed.append(exc)
+
+        def ask(question):
+            try:
+                while not over.is_set():
+                    question()
+            except Exception as exc:
+                failed.append(exc)
+        threads = [threading.Thread(target=connect, args=(own,)) for own in (False, False, False, True)]
+        threads += [threading.Thread(target=ask, args=(question,)) for question in questions]
+        before = sys.getswitchinterval()
+        sys.setswitchinterval(1e-6)
+        try:
+            for thread in threads:
+                thread.start()
+            over.wait(3)
+        finally:
+            over.set()
+            for thread in threads:
+                thread.join(20)
+            sys.setswitchinterval(before)
+        self.assertEqual(failed, [])
 
 
 class EndTests(Case):

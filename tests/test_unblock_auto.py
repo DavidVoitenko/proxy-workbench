@@ -101,6 +101,7 @@ class Case(base.Case):
                       mock.patch.object(service_auto, 'PATIENCE', .1)):
             patch.start()
             self.addCleanup(patch.stop)
+        self.addCleanup(self.service.close)     # Before the patches end: its watch would ask the real internet.
 
     def start(self, **fields):
         return self.job('auto.start', **{'system_proxy': False, **fields})

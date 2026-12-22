@@ -45,6 +45,7 @@ _BLOCKED_PORTS = frozenset({25})
 _CHUNK = 64 * 1024
 _CONNECT = 5.0                      # The core itself gives up after the same time.
 _IDLE = 900.0
+_LAST = 1.0                         # For the last bytes of a connection that was ended on purpose or has failed.
 _PROOF = 8.0                        # For the listeners of the core to open.
 _UDP_IDLE = 120.0
 _MAX_STREAMS = 256                  # Connections of one guest at a time.
@@ -251,7 +252,13 @@ class Relay:
         finally:
             if account is not None:
                 account.tasks.pop(task, None)
-            writer.close()
+            self._end(writer, account is None or not (account.refusal or task.cancelling()))
+
+    @staticmethod
+    def _end(writer, whole):
+        """Close after the last bytes. Whoever does not take them must not hold the connection for ever."""
+        writer.close()
+        asyncio.get_running_loop().call_later(_IDLE if whole else _LAST, writer.transport.abort)
 
     async def _login(self, reader, writer):
         version, count = await reader.readexactly(2)
@@ -320,17 +327,18 @@ class Relay:
                 writer.close()
 
     async def _connect(self, account, name, number, reader, writer):
-        remote = await self._dial(await self._addresses(name, number), number)
+        remote, whole = await self._dial(await self._addresses(name, number), number), False
         try:
             writer.write(b'\5\0\0\1' + bytes(6))
             moved = [time.monotonic()]
             async with asyncio.TaskGroup() as group:
                 group.create_task(self._pump(reader, remote[1], account, account.pace[0], moved))
                 group.create_task(self._pump(remote[0], writer, account, account.pace[1], moved))
+            whole = True
         except* (OSError, EOFError, TimeoutError, _Denied):
             pass
         finally:
-            remote[1].close()
+            self._end(remote[1], whole)
 
     @staticmethod
     async def _pump(reader, writer, account, pace, moved):
