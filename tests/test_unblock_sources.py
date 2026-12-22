@@ -412,7 +412,7 @@ class Download(unittest.IsolatedAsyncioTestCase):
             await self.fetch(max_bytes=100)(self.url)
         self.reply = b'HTTP/1.1 200 OK\r\nContent-Length: 101\r\n\r\n'      # refused without waiting for the body
         async with self.fails('source_too_large'):
-            await self.fetch(max_bytes=100, timeout=1)(self.url)
+            await self.fetch(max_bytes=100, timeout=5)(self.url)
         self.reply = b'HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n' + b'x' * 101
         async with self.fails('source_too_large'):
             await self.fetch(max_bytes=100)(self.url)

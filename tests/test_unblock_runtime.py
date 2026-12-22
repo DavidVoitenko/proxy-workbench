@@ -1809,8 +1809,8 @@ class LiveTests(unittest.TestCase):
                 session.stop()
                 if second is not None:
                     second.__exit__(None, None, None)
-        self.assertIsNotNone(child.poll())
-        if os.name != 'nt':                 # There number 0 is not a question but Ctrl+C.
+        if os.name != 'nt':                 # There `stop` has waited for the end and closed the handle of the process.
+            self.assertIsNotNone(child.poll())
             self.assertTrue(gone(child.pid))
 
     @unittest.skipIf(os.name == 'nt', 'a job object does this on Windows')

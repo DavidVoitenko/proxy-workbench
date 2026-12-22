@@ -1708,20 +1708,28 @@ class LiveTests(unittest.TestCase):
         return body.rpartition(b'\r\n')[2]
 
     @staticmethod
-    def children(pid):
+    def processes():
+        """[number, number of the parent, command] of everything that runs."""
+        command = ['ps', '-axo', 'pid=,ppid=,command='] if sys.platform != 'win32' else [
+            'powershell.exe', '-NoProfile', '-NonInteractive', '-Command', "Get-CimInstance Win32_Process | "
+            "ForEach-Object { '{0} {1} {2}' -f $_.ProcessId, $_.ParentProcessId, $_.Name }"]
         rows = [line.split(None, 2) for line in subprocess.run(
-            ['ps', '-axo', 'pid=,ppid=,command='], capture_output=True, text=True, check=True).stdout.splitlines()]
-        found, wanted = [], [str(pid)]
+            command, capture_output=True, text=True, check=True).stdout.splitlines()]
+        return [row for row in rows if len(row) == 3 and not row[2].startswith(('ps -axo', 'powershell'))]
+
+    def children(self, pid):
+        rows, found, wanted = self.processes(), [], [str(pid)]
         while wanted:
             parent = wanted.pop()
-            for number, owner, command in rows:
-                if owner == parent and 'ps -axo' not in command:
+            for number, owner, _ in rows:
+                if owner == parent:
                     found.append(int(number))
                     wanted.append(number)
         return found
 
-    @staticmethod
-    def alive(pid):
+    def alive(self, pid):
+        if sys.platform == 'win32':             # There number 0 is not a question but Ctrl+C.
+            return any(row[0] == str(pid) for row in self.processes())
         try:
             os.kill(pid, 0)
         except ProcessLookupError:
