@@ -441,9 +441,62 @@ func TestDownloadLeavesSilentAddress(t *testing.T) {
 		case <-time.After(20 * time.Second):
 			return nil, syscall.ETIMEDOUT // the kernel gives up after two minutes
 		}
-	}, io.Discard, &result)
+	}, io.Discard, &result, 0)
 	if reached || time.Since(began) > 5*time.Second || result.Code != "unreachable" {
 		t.Fatal("the next way has no time left", reached, time.Since(began))
+	}
+}
+
+// A session that carries the download first may have a server that takes a connection and says nothing. That must not
+// hold the other ways, and a download that has begun is never cut by the same limit.
+func TestDownloadThroughSession(t *testing.T) {
+	origin := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		for range 6 {
+			w.Write(bytes.Repeat([]byte("x"), 1000))
+			w.(http.Flusher).Flush()
+			time.Sleep(100 * time.Millisecond)
+		}
+	}))
+	defer origin.Close()
+	roots := x509.NewCertPool()
+	roots.AddCert(origin.Certificate())
+	swap(t, &testRoots, roots)
+	silent, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer silent.Close()
+	file, result := &fetchTask{URL: origin.URL, Limit: 1 << 20}, fetched{Code: "unreachable"}
+	dial := func(address string) dialing {
+		return func(ctx context.Context, _ string, _ int) (net.Conn, error) {
+			return (&net.Dialer{}).DialContext(ctx, "tcp4", address)
+		}
+	}
+	began := time.Now()
+	if file.get(dial(silent.Addr().String()), io.Discard, &result, 300*time.Millisecond) || result.Code != "unreachable" || time.Since(began) > 2*time.Second {
+		t.Fatal("a silent server holds the others", result, time.Since(began))
+	}
+	if !file.get(dial(origin.Listener.Addr().String()), io.Discard, &result, 300*time.Millisecond) || result.Code != "" || result.Size != 6000 {
+		t.Fatal("a running download was cut", result)
+	}
+
+	// The whole way with a real server: first with a session, then as before, and with a server that is gone.
+	list := nodes(t)
+	arrived := func(node map[string]any) map[string]any { // as the app sends it
+		text, _ := json.Marshal(node)
+		return parsed(t, string(text))
+	}
+	dead := arrived(map[string]any{"type": "trojan", "server": "127.0.0.1", "port": freePort(t), "password": "x"})
+	session := []map[string]any{arrived(list[len(list)-3])}
+	for _, tc := range []struct {
+		through bool
+		nodes   []map[string]any
+		way     string
+	}{{true, session, "node"}, {false, session, "direct"}, {true, []map[string]any{dead}, "direct"}, {true, []map[string]any{dead, session[0]}, "node"}, {true, nil, "direct"}} {
+		file.Through = tc.through
+		if result = file.run(openRequest{Nodes: tc.nodes, Pick: -1}, io.Discard); result.Way != tc.way || result.Size != 6000 || result.Code != "" {
+			t.Error(tc.through, len(tc.nodes), "should go", tc.way, "went", result)
+		}
 	}
 }
 
