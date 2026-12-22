@@ -358,7 +358,7 @@ class RequestTests(Case):
         self.ok('add', text=link('One'))
         self.service.store.add_subscription('https://sub.example.org/very-secret-token')
         state = self.ok('state')
-        self.assertEqual(state.keys() - {'recovery', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'reserve'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
+        self.assertEqual(state.keys() - {'recovery', 'restoring', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'reserve'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
                                                                        'jobs', 'events', 'options'})
         self.assertLessEqual({'running', 'phase', 'mode', 'strategy', 'current', 'port', 'system_proxy',
                               'kill_switch', 'up', 'down', 'since'}, state['session'].keys())
@@ -790,6 +790,23 @@ class SystemProxyTests(Case):
         until(lambda: self.view()['system_proxy'])
         self.assertIs(self.service.options()['system_proxy'], False)
 
+    def test_a_desktop_that_takes_only_a_personal_gateway_follows_this_connection(self):
+        """On GNOME nobody who had agreed to free servers ever got the system proxy, not even for an own one."""
+        from proxy_workbench import system_proxy_runtime
+        self.adapter.personal_only = True
+        native = lambda: (system_proxy.MacOS, self.adapter)
+        with mock.patch.object(system_proxy_runtime, 'native', native), \
+                mock.patch.object(system_proxy_runtime, 'default_dir', lambda: self.data / 'system-proxy'):
+            self.assertTrue(system_proxy_runtime.Manager(None, self.data / 'gateway', *native()).personal_only)
+            self.service.manager = None
+            self.ok('add', text=link('One'))
+            self.ok('start', system_proxy=True, allow_public=True)
+            until(lambda: self.view()['system_proxy'])
+            self.assertEqual(self.adapter.fields, system_proxy.MacOS.target(41234))
+            self.ok('stop')
+            self.phase('stopped')
+        self.assertEqual(self.adapter.fields, {})
+
     def test_a_refusal_names_its_reason_and_is_not_asked_again(self):
         calls = []
 
@@ -971,9 +988,12 @@ class SystemProxyTests(Case):
         self.adapter.fields = system_proxy.MacOS.target(41234)
         self.service.marks.set(system_proxy=41234)
         self.assertTrue(self.service.left_behind())
-        self.ok('state')
+        first = self.ok('state')            # Its own work of a few seconds is no failure that a person has to repair.
+        self.assertEqual((first['restoring'], first['recovery']), (True, False))
         until(lambda: self.adapter.fields == before)
         until(lambda: 'system_proxy_restored' in self.codes())
+        until(lambda: not self.ok('state')['restoring'])
+        self.assertFalse(self.ok('state')['recovery'])
         self.assertFalse(self.service.left_behind())
 
     def test_the_journal_of_another_feature_is_left_alone(self):

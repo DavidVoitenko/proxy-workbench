@@ -9763,6 +9763,7 @@
     'workspace.unblock.ways.w.tunnel': "Tunnels pour les réseaux très restreints",
     'workspace.unblock.home.strangersOff': "Vous n’avez pas autorisé les serveurs gratuits. Sans eux, les sites ne s’ouvrent pas ici.",
     'workspace.unblock.home.allowFree': "Autoriser les serveurs gratuits",
+    'workspace.unblock.err.siteRefusesAll': "This site refuses every server: {sites}. The network is fine, it is the site itself.",
     'tray.unreadable': "Arrière-plan : impossible de lire l’état",
     'tray.stopping': "Arrêt en cours…",
     'tray.scanning': "Vérification des proxys",
