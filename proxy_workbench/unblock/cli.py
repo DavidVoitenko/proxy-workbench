@@ -331,7 +331,7 @@ def _component(client, args):
     if core['installed']:
         return
     archive = getattr(args, 'archive', None)
-    if not archive and not getattr(args, 'install', False):
+    if not archive and not getattr(args, 'install', False) and core['download_bytes']:     # Nothing: it is in the package.
         size = round(core['download_bytes'] / 1e6)
         if client.json or not sys.stdin.isatty():
             raise Failed('core_missing')

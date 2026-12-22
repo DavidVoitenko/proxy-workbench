@@ -241,6 +241,17 @@
     return phase === 'current' ? uiLabel('notice.youHaveTheLatestVersion') : '';
   }
 
+  // Whether the update has worked is said once, wherever the person is: the page opens again on its own.
+  function tellOnce({code, failed, updated, current}) {
+    const back = code === 'does_not_start' && failed, news = back ? 'back ' + failed : updated ? 'new ' + current : '';
+    if (!news || typeof toast !== 'function') return;
+    try {
+      if (localStorage.getItem('proxy-workbench-update-told-v1') === news) return;
+      localStorage.setItem('proxy-workbench-update-told-v1', news);
+    } catch { return; }
+    toast(back ? own('failed') : own('done', {version: current}), Boolean(back));
+  }
+
   // The old program ends, so its last answer may never come. A new instance on the same address is the end of it.
   async function instance() {
     const reply = await fetch('/', {method: 'HEAD', cache: 'no-store', credentials: 'omit'});
@@ -264,11 +275,14 @@
     dialog.oncancel = event => event.preventDefault();
     if (!dialog.open) dialog.showModal();
     const slow = Date.now() + 180000;
+    let same = 0;
     const look = async () => {
       try {
         const now = await instance();
-        if (now && now !== restarting.before) return location.reload();
-      } catch { /* It is on its way. */ }
+        // The old program still answers after a minute, so it did not leave. The page says what is the matter.
+        same = now === restarting.before ? same + 1 : 0;
+        if (now && now !== restarting.before || same > 60) return location.reload();
+      } catch { same = 0; /* It is on its way. */ }
       if (Date.now() > slow) text.textContent = own('slow');
       setTimeout(look, 1000);
     };
@@ -396,7 +410,7 @@
       if (dialog.open && result.version !== data?.version) dialog.close();
       if (!payload && data?.checked_at !== result.checked_at) message = '';
       data = result;
-      if (data.own) message = '';
+      if (data.own) { message = ''; tellOnce(data.own); }
       if (restarting && data.own?.phase === 'installing') return waitForNewVersion();
       if (payload?.action === 'refresh') {
         message = result.error ? uiLabel('notice.checkFailedTryAgainLater') :
@@ -406,7 +420,8 @@
       }
     } catch {
       delete installFlow.waiting;
-      if (restarting && ['downloading', 'installing', 'ready'].includes(data?.own?.phase)) return waitForNewVersion();
+      // `looking` as well: a file that is there already or comes fast is installed before the next question.
+      if (restarting && ['looking', 'downloading', 'installing', 'ready'].includes(data?.own?.phase)) return waitForNewVersion();
       if (payload) {
         if (dialog.open) dialog.close();
         message = uiLabel('notice.couldNotCompleteTheRequestTry');

@@ -90,6 +90,22 @@ class GitHub:
         self.server.server_close()
 
 
+#: A new version as it should be: it answers on its own address with its version and the token of this update.
+COMES = '''import http.server, json, sys
+data, version, token = sys.argv[1:4]
+class Answer(http.server.BaseHTTPRequestHandler):
+    def do_HEAD(self):
+        self.send_response(200)
+        self.send_header('X-Workbench-Version', version)
+        self.send_header('X-Workbench-Update', token or json.load(open(data + '/self-update.json'))['installed']['token'])
+        self.end_headers()
+    log_message = print
+server = http.server.HTTPServer(('127.0.0.1', 0), Answer)
+json.dump(dict(port=server.server_port), open(data + '/gui-address.json', 'w'))
+server.timeout = 20
+server.handle_request()'''
+
+
 def script(version, extra=''):
     return f'#!/bin/sh\nif [ "$1" = --version ]; then echo "Proxy Workbench {version}"; exit 0; fi\n{extra}\n'.encode()
 
@@ -154,10 +170,7 @@ class Updates(unittest.TestCase):
         self.assertFalse(list((self.cache / self_update.FOLDER).glob('proxy*')))
 
     def test_one_press_installs_and_starts_again(self):
-        mark = f'"{sys.executable}" -c "import json,sys; p=sys.argv[1]; s=json.load(open(p)); ' \
-               f's[\'installed\'][\'confirmed\']=True; json.dump(s, open(p, \'w\'))" "{self.data}/self-update.json"'
-        self.github.files[self.name] = script(NEW, mark)
-        self.github.sums[self.name] = hashlib.sha256(self.github.files[self.name]).hexdigest()
+        self.publish(self.comes(NEW))
         left = []
         updater = self.updater(leave=lambda: left.append(1) or True, start=self_update.start_program)
         with patch.object(self_update, 'FIRST', 1000):
@@ -170,7 +183,90 @@ class Updates(unittest.TestCase):
         with patch.object(self_update, 'COMES_UP', 20):
             updater.finish(['--no-browser'])
         self.assertEqual(self.version(), NEW)
-        self.assertTrue(json.loads((self.data / 'self-update.json').read_text())['installed']['confirmed'])
+        self.assertEqual(json.loads((self.data / 'self-update.json').read_text())['installed']['version'], NEW)
+
+    def comes(self, version, token=''):
+        (self.home / 'comes.py').write_text(COMES)
+        return f'exec "{sys.executable}" "{self.home}/comes.py" "{self.data}" "{version}" "{token}"'
+
+    def publish(self, extra):
+        self.github.files[self.name] = script(NEW, extra)
+        self.github.sums[self.name] = hashlib.sha256(self.github.files[self.name]).hexdigest()
+
+    def press(self, seconds):
+        """One press. Returns the versions that were started, and the seconds until the end."""
+        started = []
+
+        def start(place, arguments, environment):
+            started.append((self.version(), install.QUIET in (environment or {})))
+            return self_update.start_program(place, arguments, environment)
+
+        updater = self.updater(leave=lambda: True, start=start)
+        updater.look()
+        updater.install()
+        self.assertTrue(updater.hold())
+        begun = time.monotonic()
+        with patch.object(self_update, 'COMES_UP', seconds):
+            updater.finish()
+        return started, time.monotonic() - begun, updater
+
+    def test_a_process_that_only_lives_is_no_success(self):
+        """On a real Windows a crashed version lived on behind `Unhandled exception in script`, and the old one never came."""
+        alive = self.home / 'alive'
+        self.publish(f'(sleep 60; echo) & echo $! $$ > "{alive}"; wait')
+        started, took, updater = self.press(1.5)
+        self.assertEqual((started, self.version()), ([(NEW, True), (OLD, False)], OLD))
+        self.assertLess(took, 15)
+        self.assertEqual(updater.status()['code'], 'does_not_start')
+        for pid in alive.read_text().split():           # With everything that it had started.
+            with self.assertRaises(ProcessLookupError):
+                for _ in range(100):
+                    os.kill(int(pid), 0)
+                    time.sleep(.05)
+        # And it is not tried again without a person.
+        again = self.updater()
+        again.look()
+        self.assertEqual((again.status()['phase'], again.wanted()), ('ready', False))
+
+    def test_only_the_word_of_this_version_and_this_update_counts(self):
+        for version, token in ((OLD, ''), (NEW, 'f' * 32)):
+            with self.subTest(version=version, token=token):
+                self.publish(self.comes(version, token))
+                started, _, _ = self.press(2)
+                self.assertEqual((self.version(), len(started)), (OLD, 2))
+                (self.data / 'self-update.json').unlink()
+                shutil.rmtree(self.cache / self_update.FOLDER, ignore_errors=True)
+
+    def test_a_new_version_says_its_word_when_it_can_read_the_data(self):
+        updater = self.updater()
+        updater.look()
+        self.quit(updater)
+        token = json.loads((self.data / 'self-update.json').read_text())['installed']['token']
+        new = self.updater(current=NEW)
+        self.assertIsNone(new.word())
+        with patch.object(desktop, 'data_schema_version', return_value=None), patch.object(self_update.time, 'sleep'):
+            new.confirm()
+        self.assertIsNone(new.word())
+        new.confirm()
+        self.assertEqual(new.word(), token)
+        self.assertIsNone(self.updater().word())
+
+    def test_a_version_installed_in_silence_returns_the_old_one_after_its_first_crash(self):
+        updater = self.updater()
+        updater.look()
+        self.quit(updater)
+        new = self.updater(current=NEW)
+        self.assertIsNone(new.before_start(quiet=False))
+        self.assertFalse(new.broken(OSError(28, 'full')), 'the computer is at fault, and the advice says so')
+        with patch.dict(os.environ, {install.QUIET: '1'}):
+            self.assertFalse(new.broken(RuntimeError('mistake')), 'after a press the old program does it')
+        self.assertTrue(new.broken(RuntimeError('mistake')))
+        self.assertIsNotNone(self.updater(current=NEW).before_start(quiet=False))
+        self.assertEqual(self.version(), OLD)
+        # A version that has shown its page once stays, whatever happens later.
+        done = self.updater(current=NEW)
+        done._state['installed'] = dict(version=NEW, before=OLD, backup='', confirmed=True)
+        self.assertFalse(done.broken(RuntimeError('mistake')))
 
     def test_a_new_version_that_does_not_come_up_gives_the_place_back(self):
         self.github.files[self.name] = script(NEW, 'exit 3')
