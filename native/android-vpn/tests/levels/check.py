@@ -21,6 +21,7 @@ ALLOWED = {
     ('Ui.secret', 'android/widget/TextView.setImportantForContentCapture'),
     ('AutoUpdate.give', 'android/content/pm/PackageInstaller$SessionParams.setRequireUserAction'),
     ('QuickTile.offer', 'android/app/StatusBarManager.requestAddTileService'),
+    ('QuickTile.open', 'android/service/quicksettings/TileService.startActivityAndCollapse'),
     ('Theme.apply', 'android/app/Activity.getSplashScreen'),
     ('Theme.apply', 'android/window/SplashScreen.setSplashScreenTheme'),
     ('Crash$Ended.look', 'android/app/ActivityManager.getHistoricalProcessExitReasons'),

@@ -100,8 +100,9 @@ public final class QuickTile extends TileService {
     @SuppressWarnings("deprecation")
     private void open() {
         Intent window = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        if (Build.VERSION.SDK_INT >= 34) startActivityAndCollapse(PendingIntent.getActivity(this, 2, window, PendingIntent.FLAG_IMMUTABLE));
-        else startActivityAndCollapse(window);
+        TileService tile = this; // tests/levels/check.py sees only a call with the name of its class
+        if (Build.VERSION.SDK_INT >= 34) tile.startActivityAndCollapse(PendingIntent.getActivity(this, 2, window, PendingIntent.FLAG_IMMUTABLE));
+        else tile.startActivityAndCollapse(window);
     }
 
     /** Android asks the person whether the button may be added. `then` hears whether it is there now. False before Android 13. */
