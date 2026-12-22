@@ -345,13 +345,13 @@ def control_request(address, token, request, *, timeout=CONTROL_TIMEOUT_S):
 
 
 def activate_instance(running, argv, *, background, send):
-    """Return the acknowledged URL, even if empty, or None to try the standalone GUI."""
+    """Return the acknowledged URL, even if empty, None to try the standalone GUI, or False when the owner is closing."""
     answer = send(running.control, running.token,
                   dict(action='activate', source='second-launch', argv=argv,
                        open_browser=not background and '--no-browser' not in argv))
     if answer.get('ok'):
         return running.url or str(answer.get('url') or '')
-    return None
+    return False if answer.get('error') == 'closing' else None
 
 
 def wait_for_release(layout, *, timeout, read):

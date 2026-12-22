@@ -72,6 +72,9 @@ class ClassifyTests(unittest.TestCase):
             wrapped.__cause__ = full
             for exc in (full, wrapped):
                 self.assertEqual(self.code(exc), 'STARTUP_DISK_FULL')
+        broken = sqlite3.OperationalError('disk I/O error')
+        broken.sqlite_errorcode = sqlite3.SQLITE_IOERR_WRITE        # A full disk never gives this one.
+        self.assertEqual(self.code(broken), 'STARTUP_DATABASE')
         self.assertIsNone(self.code(RuntimeError(SECRET)))
 
     def test_programming_errors_and_control_flow_are_not_explained(self):

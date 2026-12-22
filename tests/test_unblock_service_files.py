@@ -292,7 +292,7 @@ class NetworkTests(Case):
         installation = mock.Mock(transports=('obfs4', 'meek_lite'))
         installation.plugin.return_value = SimpleNamespace(path='/lyrebird', sha256='0' * 64)
         installation.to_dict.return_value = dict(path='/nowhere')
-        line = 'obfs4 192.0.2.1:443 ' + 'A' * 40
+        line = f"obfs4 192.0.2.1:443 {'A' * 40} cert={'A' * 70} iat-mode=0"
         advice = SimpleNamespace(bridges=[SimpleNamespace(line=line, transport='obfs4')])
         with mock.patch.object(tor, 'find', return_value=['/tor']), \
                 mock.patch.object(tor, 'connect', return_value=installation), \
@@ -304,6 +304,12 @@ class NetworkTests(Case):
         self.assertEqual(front.call_args.args, ('/lyrebird', '0' * 64))
         self.assertEqual(recommend.call_args.args[1:], ('RU', ('obfs4', 'meek_lite', 'vanilla')))
         self.assertNotIn('192.0.2.1', json.dumps(self.ok('state')))
+        with mock.patch.object(tor, 'find', return_value=['/tor']), \
+                mock.patch.object(tor, 'connect', return_value=installation), \
+                mock.patch.object(tor, 'Tor', side_effect=UnblockError('tor_failed')) as made:
+            self.ok('tor.start', bridges='saved', approve=True)
+            base.until(lambda: 'tor_failed' in self.codes())
+        self.assertEqual([bridge.line for bridge in made.call_args.args[2]], [line])
 
 
 if __name__ == '__main__':

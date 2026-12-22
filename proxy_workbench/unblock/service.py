@@ -56,10 +56,10 @@ class Private:
         return self._values
 
     def get(self, name, default=None):
-        """A value of another type than the default is damaged too."""
+        """A value of another type than the default is damaged too. JSON knows a tuple only as a list."""
         with self._lock:
-            value = self._load().get(name, default)
-            return value if default is None or type(value) is type(default) else default
+            value, kind = self._load().get(name, default), list if type(default) is tuple else type(default)
+            return value if default is None or type(value) is kind else default
 
     def set(self, **changes):
         """Change some values. None removes one."""

@@ -104,8 +104,9 @@ def _matches(exc, codes):
     return getattr(exc, 'errno', None) in posix
 
 
-#: How SQLite says that nothing more fits: into the database, or into the files next to it.
-_DATABASE_FULL = frozenset({sqlite3.SQLITE_FULL, sqlite3.SQLITE_IOERR_WRITE, sqlite3.SQLITE_IOERR_SHMSIZE})
+#: How SQLite says that nothing more fits: into the database, or into the file next to it. A failed write of a
+#: broken or unplugged disk is SQLITE_IOERR_WRITE and does not belong here.
+_DATABASE_FULL = frozenset({sqlite3.SQLITE_FULL, sqlite3.SQLITE_IOERR_SHMSIZE})
 
 
 def disk_full(exc):

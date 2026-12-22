@@ -453,19 +453,21 @@ class DesktopHost:
         Returns -1 when the first one has closed meanwhile and this launch took
         its place: a person quits and opens the application again at once.
         """
-        deadline = time.monotonic() + START_WAIT_S
+        deadline, closing = time.monotonic() + START_WAIT_S, False
         while True:
             running = self.running_instance()
             if running is not None:
                 url = desktop_control.activate_instance(running, self.argv, background=self.background,
                                                         send=control_request)
-                if url is not None:
+                if isinstance(url, str):
                     address = f': {url}' if url else '.'
                     print(tr(f'Приложение уже запущено{address}',
                              f'The application is already running{address}'), flush=True)
                     journal(self.layout, 'instance.forwarded', pid=running.pid, url=url)
                     return 0
-            url = published_url(self.layout)
+                closing = closing or url is False
+            # The page of a closing copy still answers for a moment. Nobody should be sent there.
+            url = '' if closing else published_url(self.layout)
             if url or time.monotonic() >= deadline:
                 break
             time.sleep(.2)                  # A second click came while the first copy is starting or closing.

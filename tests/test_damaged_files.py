@@ -57,7 +57,7 @@ class DamagedFilesTests(unittest.TestCase):
         self.assertEqual(self.names('*damaged*'), [])
 
     def test_spoiled_settings_become_the_usual_ones(self):
-        for raw in (b'{"targets": [', bytes(100), b'[]', b''):
+        for raw in (b'{"targets": [', bytes(100), b'[]', b'', b'\xef\xbb\xbf{}', '{"a": 1}'.encode('utf-16')):
             with self.subTest(raw[:4]):
                 for old in self.data.glob('gui-settings*'):
                     old.unlink()
@@ -128,7 +128,9 @@ class SecondLaunchTests(unittest.TestCase):
             closing = threading.Timer(.6, first.release)
             closing.start()
             self.addCleanup(closing.join)
-            self.assertEqual(second.forward(), -1)
+            # With a tray icon the page of the first copy still answers for a while.
+            with mock.patch.object(desktop, 'published_url', return_value='http://127.0.0.1:5/'):
+                self.assertEqual(second.forward(), -1)
             self.addCleanup(second.release)
             self.assertEqual(second.running_instance().token, second.token)
 

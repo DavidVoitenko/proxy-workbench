@@ -20,7 +20,7 @@ _SPOILED = (sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB)
 
 def _settings(path):
     try:
-        return type(json.loads(path.read_bytes())) is not dict
+        return type(json.loads(path.read_text(encoding='utf-8'))) is not dict       # As `App.settings` reads it.
     except (ValueError, RecursionError):
         return True
     except OSError:
