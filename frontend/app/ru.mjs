@@ -9890,6 +9890,8 @@ export default {
     'workspace.unblock.check.leak.webrtc.open': "выдаёт ваш адрес",
     'workspace.unblock.check.leak.webrtc.none': "ваш адрес не выдаёт",
     'workspace.unblock.check.leak.webrtc.unknown': "не проверено",
+    'workspace.unblock.check.leaks.past': "Мимо подключения",
+    'workspace.unblock.check.leaks.pastHint': "Браузер сейчас не пользуется подключением, и сайты видят ваш адрес. «Весь компьютер» закрывает все программы.",
     'workspace.unblock.check.next': "Другой сервер",
     'workspace.unblock.check.connect': "Подключиться",
     'workspace.unblock.check.whole': "Включить «Весь компьютер»",

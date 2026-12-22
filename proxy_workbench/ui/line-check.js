@@ -186,6 +186,7 @@
     if (empty('leaks', part)) return;
     const whole = page.state().canDevice && !part.device;       // One switch covers all programs, and the browser with them.
     if (part.verdict === 'open') card('leaks', 'done', '', label('leaks.open'), label('leaks.openHint'), line.way === 'none' ? 'connect' : '');
+    else if (part.verdict === 'past') card('leaks', 'done', 'bad', label('leaks.past'), label('leaks.pastHint'), whole ? 'whole' : '');
     else if (part.verdict === 'leak') card('leaks', 'done', 'bad', label('leaks.leak'), label(rows.address !== 'leak' && whole ? 'leaks.wholeHint' : 'leaks.leakHint'), rows.address !== 'leak' && whole ? 'whole' : 'next');
     else card('leaks', 'done', part.verdict === 'ok' ? 'good' : 'warn', label('leaks.' + part.verdict), part.verdict === 'partly' ? label('leaks.partlyHint') : part.device ? label('leaks.okHint') : label('leaks.okBrowser'));
   }

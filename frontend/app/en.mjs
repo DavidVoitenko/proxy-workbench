@@ -9890,6 +9890,8 @@ export default {
     'workspace.unblock.check.leak.webrtc.open': "tells your address",
     'workspace.unblock.check.leak.webrtc.none': "does not tell your address",
     'workspace.unblock.check.leak.webrtc.unknown': "not checked",
+    'workspace.unblock.check.leaks.past': "Past the connection",
+    'workspace.unblock.check.leaks.pastHint': "The browser does not use the connection now, so sites see your address. “Entire computer” covers all programs.",
     'workspace.unblock.check.next': "Another server",
     'workspace.unblock.check.connect': "Connect",
     'workspace.unblock.check.whole': "Turn on “Entire computer”",

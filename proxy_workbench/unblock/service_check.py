@@ -126,7 +126,9 @@ async def _leaks(look, way):
                       dns=line_check.dns_state(rows, own_number, exit_number), ipv6=six_state,
                       webrtc=line_check.browser_state(look.browser, own, own_number, numbers, exit_ip))
         found = set(states.values())
-        verdict = 'leak' if 'leak' in found else 'ok' if found == {'ok'} else 'partly'
+        # The server works, and the browser does not use it: its answers would be about somebody else's way.
+        past = not device and view['sites'] != 'connection'
+        verdict = 'past' if past else 'leak' if 'leak' in found else 'ok' if found == {'ok'} else 'partly'
     else:
         states = dict(address='open', dns='open' if rows else 'unknown', ipv6='open' if six else 'none',
                       webrtc='unknown' if look.browser is None else 'open' if look.browser else 'none')
