@@ -20,6 +20,202 @@ let resultBusy = false;
 
 const messages = {
   en: {
+    // The page with all tools
+    'nav.tools': "Tools",
+    'shell.tools': "Tools",
+    'alltools.ask': "What do you want to do?",
+    'alltools.placeholder': "For example: TV, speed, Telegram",
+    'alltools.clear': "Clear the search",
+    'alltools.found': "Found",
+    'alltools.near': "Something close",
+    'alltools.places': "Other places in the app",
+    'alltools.none': "Nothing found. Try one simple word.",
+    'alltools.try': "Try this too",
+    'alltools.back': "All tools",
+    'alltools.press': "Press “{button}”",
+    'alltools.first.gateway': "First turn on the gateway, it hands out the proxies. The right place then opens by itself.",
+    'alltools.first.proxies': "There is no checked proxy yet. First press “{button}”.",
+    'alltools.first.pool': "First create a pool: the list that will be checked. Then set its schedule below.",
+    'alltools.first.servers': "This needs two servers. First paste their keys here.",
+    'alltools.g.check': "Check",
+    'alltools.g.connect': "Connect",
+    'alltools.g.find': "Find",
+    'alltools.g.scripts': "For programs and scripts",
+    'alltools.g.auto': "Automatically",
+    'alltools.g.expert': "For experienced people",
+    'alltools.list.title': "Check my list",
+    'alltools.list.line': "Paste addresses and see which ones work",
+    'alltools.list.words': "proxies txt file paste working alive",
+    'alltools.list.then': "Paste the addresses here. Then open “{page}” and press “{button}”.",
+    'alltools.one.title': "Check one proxy",
+    'alltools.one.line': "Paste it: the app checks it and connects",
+    'alltools.one.words': "address port login password key vless own",
+    'alltools.site.title': "A site does not open",
+    'alltools.site.line': "Find out why and how to open it",
+    'alltools.site.words': "check website blocked unavailable error",
+    'alltools.speed.title': "Measure the speed",
+    'alltools.speed.line': "How many megabits per second really get through",
+    'alltools.speed.words': "speed test speedtest mbit fast slow",
+    'alltools.speed.then': "Paste a link to a large file and press “{button}”. Every proxy then shows its speed.",
+    'alltools.clean.title': "Is my address clean",
+    'alltools.clean.line': "Whether it is taken for a proxy or VPN",
+    'alltools.clean.words': "ip reputation blacklist captcha ban",
+    'alltools.leaks.title': "Check for leaks",
+    'alltools.leaks.line': "Whether sites still see your real address",
+    'alltools.leaks.words': "leak dns webrtc ipv6 ip",
+    'alltools.bought.title': "Proxies you bought",
+    'alltools.bought.line': "Whether they work as the seller promised",
+    'alltools.bought.words': "purchase paid refund provider",
+    'alltools.nothing.title': "Why nothing was found",
+    'alltools.nothing.line': "Where the addresses dropped out and what to do",
+    'alltools.nothing.words': "empty no results few error",
+    'alltools.computer.title': "Connect this computer",
+    'alltools.computer.line': "One button: the app finds a server by itself",
+    'alltools.computer.words': "vpn internet turn on blocked sites",
+    'alltools.phone.title': "Connect a phone",
+    'alltools.phone.line': "Android and iPhone, by a code on the screen",
+    'alltools.phone.words': "smartphone iphone android tablet qr",
+    'alltools.devices.title': "Other devices at home",
+    'alltools.devices.line': "TV, console, tablet: if they accept a proxy with a password",
+    'alltools.devices.words': "television router playstation xbox switch tablet another computer laptop wi-fi local network",
+    'alltools.program.title': "Only one program",
+    'alltools.program.line': "The rest of the internet stays as it was",
+    'alltools.program.words': "app separately game torrent",
+    'alltools.browser.title': "Set up a browser",
+    'alltools.browser.line': "What to enter in its proxy settings",
+    'alltools.browser.words': "chrome firefox edge safari",
+    'alltools.sites.title': "Not for every site",
+    'alltools.sites.line': "Choose which sites go through the connection",
+    'alltools.sites.words': "exceptions bank direct split only",
+    'alltools.changeip.title': "Change my IP address",
+    'alltools.changeip.line': "Another server, another address",
+    'alltools.changeip.words': "new address",
+    'alltools.share.title': "Share my internet",
+    'alltools.share.line': "Somebody close goes online through you",
+    'alltools.share.words': "friend family help invitation",
+    'alltools.handoff.title': "Pass on the app",
+    'alltools.handoff.line': "As a file, by Wi-Fi or by codes, even offline",
+    'alltools.handoff.words': "download install for somebody usb stick",
+    'alltools.country.title': "A server in a country",
+    'alltools.country.line': "Choose a country, the app picks a server",
+    'alltools.country.words': "region location vpn",
+    'alltools.bycountry.title': "Proxies by country",
+    'alltools.bycountry.line': "Only those located in the countries you choose",
+    'alltools.bycountry.words': "countries region list",
+    'alltools.bytype.title': "Proxies of one type",
+    'alltools.bytype.line': "HTTP, HTTPS, SOCKS4 or SOCKS5",
+    'alltools.bytype.words': "protocol socks",
+    'alltools.forsite.title': "Proxies for a site",
+    'alltools.forsite.line': "Keeps those that really open it",
+    'alltools.forsite.words': "shop address url check",
+    'alltools.ai.title': "For AI services",
+    'alltools.ai.line': "ChatGPT, Claude, Gemini and others",
+    'alltools.ai.words': "ai openai chat",
+    'alltools.telegram.title': "For Telegram",
+    'alltools.telegram.line': "Brings the chats back without a server",
+    'alltools.telegram.words': "messenger mtproto",
+    'alltools.games.title': "For games",
+    'alltools.games.line': "Every program goes through the connection at once",
+    'alltools.games.words': "game steam whole computer tun",
+    'alltools.lists.title': "Where proxies come from",
+    'alltools.lists.line': "Turn on other lists or add your own",
+    'alltools.lists.words': "sources catalogue list link",
+    'alltools.address.title': "One address",
+    'alltools.address.line': "A program always gets a working proxy",
+    'alltools.address.words': "gateway 127.0.0.1 port rotation local",
+    'alltools.api.title': "A proxy by link",
+    'alltools.api.line': "A script opens the link and gets an address",
+    'alltools.api.words': "api script curl json request",
+    'alltools.keys.title': "API access keys",
+    'alltools.keys.line': "Programs start checks by themselves",
+    'alltools.keys.words': "token key automation v1 mcp",
+    'alltools.export.title': "Download the list",
+    'alltools.export.line': "TXT, CSV, JSON and other files",
+    'alltools.export.words': "export save file pac",
+    'alltools.antidetect.title': "Antidetect browsers",
+    'alltools.antidetect.line': "Proxies straight into browser profiles",
+    'alltools.antidetect.words': "profiles dolphin adspower gologin octo multilogin",
+    'alltools.n8n.title': "Connect n8n",
+    'alltools.n8n.line': "Proxies and checks in your workflows",
+    'alltools.n8n.words': "automation workflow node make zapier",
+    'alltools.n8n.then': "Issue a key and paste it into the Proxy Workbench node in n8n.",
+    'alltools.clash.title': "A file for Clash",
+    'alltools.clash.line': "And for Mihomo: the fastest proxy is picked by itself",
+    'alltools.clash.words': "mihomo yaml config flclash profile",
+    'alltools.singbox.title': "A file for sing-box",
+    'alltools.singbox.line': "A ready profile for a computer and a phone",
+    'alltools.singbox.words': "singbox hiddify json config",
+    'alltools.dev.title': "Git, npm, pip",
+    'alltools.dev.line': "Ready settings for a developer",
+    'alltools.dev.words': "gradle apt curl playwright zeroomega development",
+    'alltools.code.title': "Python examples",
+    'alltools.code.line': "Requests, HTTPX, Playwright and Scrapy",
+    'alltools.code.words': "code script scraper",
+    'alltools.schedule.title': "Check on a schedule",
+    'alltools.schedule.line': "Working proxies are always ready",
+    'alltools.schedule.words': "every hour night pool timer",
+    'alltools.alerts.title': "Tell me when proxies run low",
+    'alltools.alerts.line': "A notice on this computer",
+    'alltools.alerts.words': "alert notice notification threshold",
+    'alltools.alerts.then': "Turn the notices on and enter how many working proxies must remain.",
+    'alltools.rotate.title': "Change the address on refusal",
+    'alltools.rotate.line': "A site refused: the next proxy at once",
+    'alltools.rotate.words': "rotation error ban 403",
+    'alltools.renewal.title': "Remind me to renew",
+    'alltools.renewal.line': "Before paid proxies stop working",
+    'alltools.renewal.words': "renewal expiry subscription end",
+    'alltools.autostart.title': "Start with the computer",
+    'alltools.autostart.line': "The app opens by itself after sign-in",
+    'alltools.autostart.words': "autostart startup login",
+    'alltools.updates.title': "Updates",
+    'alltools.updates.line': "A new version of the app without extra steps",
+    'alltools.updates.words': "version update",
+    'alltools.own.title': "My own server",
+    'alltools.own.line': "The app sets it up over SSH by itself",
+    'alltools.own.words': "vps vds ssh install vless reality",
+    'alltools.chain.title': "Two servers in a row",
+    'alltools.chain.line': "The first one hides you from the second",
+    'alltools.chain.words': "chain cascade bridge double vpn",
+    'alltools.tor.title': "Tor",
+    'alltools.tor.line': "Private and free, but slow",
+    'alltools.tor.words': "onion bridges obfs4 snowflake",
+    'alltools.warp.title': "Cloudflare WARP",
+    'alltools.warp.line': "A free key for this computer",
+    'alltools.warp.words': "cloudflare key",
+    'alltools.tunnels.title': "When almost all is closed",
+    'alltools.tunnels.line': "A tunnel through DNS or calls",
+    'alltools.tunnels.words': "tunnel turn strict network allowlist",
+    'alltools.direct.title': "Open without a server",
+    'alltools.direct.line': "Passes simple blocks, does not hide the address",
+    'alltools.direct.words': "dpi bypass zapret goodbyedpi",
+    'alltools.dns.title': "Protected DNS",
+    'alltools.dns.line': "Nobody replaces the addresses of sites",
+    'alltools.dns.words': "doh dot encryption",
+    'alltools.ports.title': "A port for each group",
+    'alltools.ports.line': "Different proxies for different programs",
+    'alltools.ports.words': "ports groups several",
+    'alltools.portcheck.title': "What a port reveals",
+    'alltools.portcheck.line': "Needs a check server of your own",
+    'alltools.portcheck.words': "leak privacy echo dns ipv6",
+    'alltools.router.title': "A router with OpenWrt",
+    'alltools.router.line': "A file for OpenClash, HomeProxy or Podkop",
+    'alltools.router.words': "router passwall wi-fi home",
+    'alltools.providers.title': "Provider accounts",
+    'alltools.providers.line': "Proxies, balance and usage in one place",
+    'alltools.providers.words': "webshare decodo iproyal proxy-seller proxy-cheap traffic limit",
+    'alltools.blocklist.title': "Ads and trackers",
+    'alltools.blocklist.line': "Close their sites for your gateway",
+    'alltools.blocklist.words': "filter block adblock trackers hosts",
+    'alltools.appsec.title': "Test your own site",
+    'alltools.appsec.line': "Burp Suite, ZAP and mitmproxy through a proxy",
+    'alltools.appsec.words': "security pentest",
+    'alltools.volunteer.title': "Help people you do not know",
+    'alltools.volunteer.line': "Your computer becomes a bridge for them",
+    'alltools.volunteer.words': "volunteer bridge tor snowflake",
+    'alltools.backup.title': "A backup copy",
+    'alltools.backup.line': "A copy of the database with proxies and checks",
+    'alltools.backup.words': "restore database",
+    // All tools end
     'shell.startNote': 'Change the start page in Settings.',
     'shell.unblock': 'Internet',
     'shell.scan': 'Check',
@@ -9832,6 +10028,202 @@ const messages = {
     'tray.proxy': "Proxy",
   },
   ru: {
+    // The page with all tools
+    'nav.tools': "Инструменты",
+    'shell.tools': "Инструменты",
+    'alltools.ask': "Что вы хотите сделать?",
+    'alltools.placeholder': "Например: телевизор, скорость, Telegram",
+    'alltools.clear': "Очистить поиск",
+    'alltools.found': "Нашлось",
+    'alltools.near': "Похожее",
+    'alltools.places': "Другие места в приложении",
+    'alltools.none': "Ничего не нашлось. Попробуйте одно простое слово.",
+    'alltools.try': "Попробуйте ещё",
+    'alltools.back': "Все инструменты",
+    'alltools.press': "Нажмите «{button}»",
+    'alltools.first.gateway': "Сначала включите шлюз, он раздаёт прокси. Нужное место откроется само.",
+    'alltools.first.proxies': "Пока нет ни одного проверенного прокси. Сначала нажмите «{button}».",
+    'alltools.first.pool': "Сначала создайте пул: это список, который будет проверяться. Потом ниже появится расписание для него.",
+    'alltools.first.servers': "Для этого нужны два сервера. Сначала вставьте сюда их ключи.",
+    'alltools.g.check': "Проверить",
+    'alltools.g.connect': "Подключить",
+    'alltools.g.find': "Найти",
+    'alltools.g.scripts': "Для программ и скриптов",
+    'alltools.g.auto': "Автоматически",
+    'alltools.g.expert': "Для опытных",
+    'alltools.list.title': "Проверить свой список",
+    'alltools.list.line': "Вставьте адреса и узнайте, какие работают",
+    'alltools.list.words': "прокси txt файл вставить рабочие живые",
+    'alltools.list.then': "Вставьте адреса сюда. Потом откройте «{page}» и нажмите «{button}».",
+    'alltools.one.title': "Проверить один прокси",
+    'alltools.one.line': "Вставьте его: приложение проверит и подключит",
+    'alltools.one.words': "адрес порт логин пароль ключ vless свой",
+    'alltools.site.title': "Сайт не открывается",
+    'alltools.site.line': "Узнайте причину и способ его открыть",
+    'alltools.site.words': "проверить сайт заблокирован недоступен ошибка",
+    'alltools.speed.title': "Измерить скорость",
+    'alltools.speed.line': "Сколько мегабит в секунду проходит на самом деле",
+    'alltools.speed.words': "тест скорости speedtest мбит быстро медленно",
+    'alltools.speed.then': "Вставьте ссылку на большой файл и нажмите «{button}». Скорость появится у каждого прокси.",
+    'alltools.clean.title': "Чистый ли адрес",
+    'alltools.clean.line': "Не принимают ли его за прокси или VPN",
+    'alltools.clean.words': "ip репутация чёрный список капча бан",
+    'alltools.leaks.title': "Проверить утечки",
+    'alltools.leaks.line': "Не видят ли сайты ваш настоящий адрес",
+    'alltools.leaks.words': "утечка dns webrtc ipv6 ip",
+    'alltools.bought.title': "Купленные прокси",
+    'alltools.bought.line': "Работают ли они так, как обещал продавец",
+    'alltools.bought.words': "проверить покупку платные возврат провайдер",
+    'alltools.nothing.title': "Почему ничего не нашлось",
+    'alltools.nothing.line': "Где отсеялись адреса и что с этим делать",
+    'alltools.nothing.words': "пусто нет результатов мало ошибка",
+    'alltools.computer.title': "Подключить компьютер",
+    'alltools.computer.line': "Одна кнопка: сервер найдётся сам",
+    'alltools.computer.words': "vpn впн интернет включить заблокированные сайты",
+    'alltools.phone.title': "Подключить телефон",
+    'alltools.phone.line': "Android и iPhone, по коду с экрана",
+    'alltools.phone.words': "смартфон айфон андроид планшет qr",
+    'alltools.devices.title': "Другие устройства дома",
+    'alltools.devices.line': "Телевизор, приставка, планшет: если там можно указать прокси с паролем",
+    'alltools.devices.words': "тв tv роутер playstation xbox switch планшет другой компьютер ноутбук wi-fi локальная сеть",
+    'alltools.program.title': "Только одна программа",
+    'alltools.program.line': "Остальной интернет останется как был",
+    'alltools.program.words': "приложение отдельно игра торрент",
+    'alltools.browser.title': "Настроить браузер",
+    'alltools.browser.line': "Что вписать в его настройках прокси",
+    'alltools.browser.words': "chrome firefox edge safari хром",
+    'alltools.sites.title': "Не для всех сайтов",
+    'alltools.sites.line': "Выберите, какие сайты идут через подключение",
+    'alltools.sites.words': "исключения банк напрямую раздельно только",
+    'alltools.changeip.title': "Сменить IP-адрес",
+    'alltools.changeip.line': "Другой сервер, другой адрес",
+    'alltools.changeip.words': "айпи новый адрес",
+    'alltools.share.title': "Поделиться интернетом",
+    'alltools.share.line': "Близкий человек выйдет в сеть через вас",
+    'alltools.share.words': "друг родные семья помочь приглашение",
+    'alltools.handoff.title': "Передать приложение",
+    'alltools.handoff.line': "Файлом, по Wi-Fi или кодами, даже без интернета",
+    'alltools.handoff.words': "скачать установить другому флешка",
+    'alltools.country.title': "Сервер в нужной стране",
+    'alltools.country.line': "Выберите страну, приложение подберёт сервер",
+    'alltools.country.words': "страна регион локация vpn",
+    'alltools.bycountry.title': "Прокси по стране",
+    'alltools.bycountry.line': "Только те, что находятся в выбранных странах",
+    'alltools.bycountry.words': "страны регион список",
+    'alltools.bytype.title': "Прокси нужного типа",
+    'alltools.bytype.line': "HTTP, HTTPS, SOCKS4 или SOCKS5",
+    'alltools.bytype.words': "протокол сокс",
+    'alltools.forsite.title': "Прокси для сайта",
+    'alltools.forsite.line': "Останутся те, через которые он открывается",
+    'alltools.forsite.words': "магазин адрес url проверить",
+    'alltools.ai.title': "Для нейросетей",
+    'alltools.ai.line': "ChatGPT, Claude, Gemini и другие",
+    'alltools.ai.words': "ии openai чат",
+    'alltools.telegram.title': "Для Telegram",
+    'alltools.telegram.line': "Вернёт переписку без сервера",
+    'alltools.telegram.words': "телеграм мессенджер mtproto",
+    'alltools.games.title': "Для игр",
+    'alltools.games.line': "Через подключение пойдут все программы сразу",
+    'alltools.games.words': "игра steam весь компьютер tun",
+    'alltools.lists.title': "Откуда берутся прокси",
+    'alltools.lists.line': "Включите другие списки или добавьте свой",
+    'alltools.lists.words': "источники каталог адрес списка ссылка",
+    'alltools.address.title': "Один адрес",
+    'alltools.address.line': "Программа всегда получает рабочий прокси",
+    'alltools.address.words': "шлюз 127.0.0.1 порт ротация локальный",
+    'alltools.api.title': "Прокси по ссылке",
+    'alltools.api.line': "Скрипт открывает ссылку и получает адрес",
+    'alltools.api.words': "api скрипт curl json запрос",
+    'alltools.keys.title': "Ключи доступа к API",
+    'alltools.keys.line': "Программы сами запускают проверки",
+    'alltools.keys.words': "токен ключ автоматизация v1 mcp",
+    'alltools.export.title': "Скачать список",
+    'alltools.export.line': "TXT, CSV, JSON и другие файлы",
+    'alltools.export.words': "экспорт сохранить файл выгрузка pac",
+    'alltools.antidetect.title': "Антидетект-браузеры",
+    'alltools.antidetect.line': "Прокси сразу в профили браузера",
+    'alltools.antidetect.words': "профили dolphin adspower gologin octo multilogin",
+    'alltools.n8n.title': "Подключить n8n",
+    'alltools.n8n.line': "Прокси и проверки в ваших сценариях",
+    'alltools.n8n.words': "автоматизация сценарий узел make zapier",
+    'alltools.n8n.then': "Выпустите ключ и вставьте его в узел Proxy Workbench в n8n.",
+    'alltools.clash.title': "Файл для Clash",
+    'alltools.clash.line': "И для Mihomo: быстрый прокси выберется сам",
+    'alltools.clash.words': "mihomo yaml конфиг flclash профиль",
+    'alltools.singbox.title': "Файл для sing-box",
+    'alltools.singbox.line': "Готовый профиль для компьютера и телефона",
+    'alltools.singbox.words': "singbox hiddify json конфиг",
+    'alltools.dev.title': "Git, npm, pip",
+    'alltools.dev.line': "Готовые настройки для разработчика",
+    'alltools.dev.words': "gradle apt curl playwright zeroomega разработка",
+    'alltools.code.title': "Примеры на Python",
+    'alltools.code.line': "Requests, HTTPX, Playwright и Scrapy",
+    'alltools.code.words': "код скрипт парсер",
+    'alltools.schedule.title': "Проверять по расписанию",
+    'alltools.schedule.line': "Рабочие прокси всегда наготове",
+    'alltools.schedule.words': "каждый час ночь автоматически пул таймер",
+    'alltools.alerts.title': "Сообщить, если прокси мало",
+    'alltools.alerts.line': "Уведомление на этом компьютере",
+    'alltools.alerts.words': "оповещение уведомление порог",
+    'alltools.alerts.then': "Включите оповещения и впишите, сколько рабочих прокси должно оставаться.",
+    'alltools.rotate.title': "Менять адрес при отказе",
+    'alltools.rotate.line': "Сайт не пустил: сразу следующий прокси",
+    'alltools.rotate.words': "ротация автосмена ошибка бан 403",
+    'alltools.renewal.title': "Напомнить об оплате",
+    'alltools.renewal.line': "Пока оплаченные прокси не отключились",
+    'alltools.renewal.words': "продление срок окончание подписка",
+    'alltools.autostart.title': "Запускать с компьютером",
+    'alltools.autostart.line': "Приложение откроется само после входа",
+    'alltools.autostart.words': "автозапуск автозагрузка старт",
+    'alltools.updates.title': "Обновления",
+    'alltools.updates.line': "Новая версия приложения без лишних действий",
+    'alltools.updates.words': "версия обновить",
+    'alltools.own.title': "Свой сервер",
+    'alltools.own.line': "Приложение настроит его по SSH само",
+    'alltools.own.words': "vps vds ssh установить vless reality",
+    'alltools.chain.title': "Два сервера подряд",
+    'alltools.chain.line': "Первый скрывает вас от второго",
+    'alltools.chain.words': "цепочка каскад мост двойной vpn",
+    'alltools.tor.title': "Tor",
+    'alltools.tor.line': "Приватно и бесплатно, но медленно",
+    'alltools.tor.words': "тор луковый мосты obfs4 snowflake",
+    'alltools.warp.title': "Cloudflare WARP",
+    'alltools.warp.line': "Бесплатный ключ для этого компьютера",
+    'alltools.warp.words': "варп клаудфлер ключ",
+    'alltools.tunnels.title': "Когда закрыто почти всё",
+    'alltools.tunnels.line': "Туннель через DNS или звонки",
+    'alltools.tunnels.words': "туннель turn строгая сеть белый список",
+    'alltools.direct.title': "Открыть без сервера",
+    'alltools.direct.line': "Обходит простые запреты, адрес не скрывает",
+    'alltools.direct.words': "dpi обход zapret goodbyedpi",
+    'alltools.dns.title': "Защищённый DNS",
+    'alltools.dns.line': "Никто не подменит адреса сайтов",
+    'alltools.dns.words': "днс doh dot шифрование",
+    'alltools.ports.title': "Свой порт каждой группе",
+    'alltools.ports.line': "Разным программам разные прокси",
+    'alltools.ports.words': "порты группы несколько",
+    'alltools.portcheck.title': "Что видно через порт",
+    'alltools.portcheck.line': "Нужен ваш собственный сервер проверки",
+    'alltools.portcheck.words': "утечка приватность эхо dns ipv6",
+    'alltools.router.title': "Роутер с OpenWrt",
+    'alltools.router.line': "Файл для OpenClash, HomeProxy или Podkop",
+    'alltools.router.words': "маршрутизатор роутер passwall wi-fi дом",
+    'alltools.providers.title': "Кабинеты провайдеров",
+    'alltools.providers.line': "Прокси, остаток и расход в одном месте",
+    'alltools.providers.words': "webshare decodo iproyal proxy-seller proxy-cheap трафик лимит",
+    'alltools.blocklist.title': "Реклама и слежка",
+    'alltools.blocklist.line': "Закройте их сайты для своего шлюза",
+    'alltools.blocklist.words': "фильтр блокировка adblock трекеры hosts",
+    'alltools.appsec.title': "Проверка своего сайта",
+    'alltools.appsec.line': "Burp Suite, ZAP и mitmproxy через прокси",
+    'alltools.appsec.words': "безопасность пентест",
+    'alltools.volunteer.title': "Помочь незнакомым людям",
+    'alltools.volunteer.line': "Ваш компьютер станет мостом для них",
+    'alltools.volunteer.words': "волонтёр мост tor snowflake",
+    'alltools.backup.title': "Резервная копия",
+    'alltools.backup.line': "Копия базы с прокси и проверками",
+    'alltools.backup.words': "бэкап восстановить база",
+    // All tools end
     'shell.startNote': 'Стартовую страницу можно сменить в настройках.',
     'shell.unblock': 'Интернет',
     'shell.scan': 'Проверка',
@@ -23378,7 +23770,7 @@ function toolSearchScore(entry, terms) {
 }
 
 function findToolDestinations() {
-  const entries = [];
+  const entries = toolTiles();
   const guide = $('start-guide');
   if (document.documentElement.dataset.shellLayout === 'simple') {
     for (const target of guide.querySelectorAll('a, [data-guide]:not([data-guide="hide"])')) {
@@ -23421,6 +23813,12 @@ function setupToolFinder() {
   let returnFocus;
 
   function openDestination(entry) {
+    if (entry.name) {
+      returnFocus = null;
+      dialog.close();
+      openTool(entry);
+      return;
+    }
     if (entry.guide) {
       returnFocus = null;
       dialog.close();
@@ -23444,11 +23842,7 @@ function setupToolFinder() {
   }
 
   function renderMatches() {
-    const terms = toolSearchText(query.value).match(/[\p{L}\p{N}]+/gu) || [];
-    const matches = terms.length
-      ? entries.map(entry => ({entry, score: toolSearchScore(entry, terms)}))
-        .filter(match => match.score).sort((a, b) => b.score - a.score).map(match => match.entry)
-      : entries.filter(entry => entry.overview);
+    const matches = query.value.trim() ? matchTools(entries, query.value).entries : entries.filter(entry => entry.overview);
     results.replaceChildren(...matches.map(entry => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -23895,6 +24289,359 @@ function addTarget(target={}) {
   targetsContainer.appendChild(node);
   syncQuickServiceChips();
 }
+
+// Everything the application can do, by what a person wants. The page "Tools" and the finder (Ctrl+K) read
+// this one index. A tile names the control where the tool really works. Without that control on this system
+// there is no tile. A panel that does the same better takes a tile over with data-tool-for="<name>".
+// name: [icon, tone, controls in the order of their worth (" | " between them), what is needed first]
+const TOOL_TILES = {
+  check: {
+    one: ['checkCircle', 'green', '#ob-text'],
+    list: ['table', 'green', '#proxies'],
+    site: ['search', 'amber', '#ob-host'],
+    speed: ['bolt', 'amber', '#speedtest-url'],
+    clean: ['shield', 'blue', '#exit-screen button'],
+    leaks: ['lock', 'violet', ''],
+    bought: ['scale', 'rose', '#provider-comparison [data-tool="purchase"]'],
+    nothing: ['help', 'blue', '#diag-losses-box > summary'],
+  },
+  connect: {
+    computer: ['play', 'green', '#ob-connect'],
+    phone: ['phone', 'blue', '#ob-phone > summary'],
+    devices: ['wifi', 'violet', '#gateway-lan-toggle', 'gateway'],
+    program: ['box', 'amber', '#ob-routes [name="ob-reach"][value="apps"]'],
+    browser: ['compass', 'blue', '[data-gw-tab="browser"]', 'gateway'],
+    sites: ['sliders', 'green', '#ob-routes > summary'],
+    changeip: ['refresh', 'rose', '#ob-ip-run'],
+    share: ['users', 'violet', '#ob-help > summary'],
+    handoff: ['send', 'green', '#ob-handoff > summary'],
+  },
+  find: {
+    country: ['globe', 'green', '#ob-countries > summary'],
+    bycountry: ['target', 'blue', '#quick-countries'],
+    bytype: ['filter', 'amber', '#protocol'],
+    forsite: ['link', 'violet', '#quick-url'],
+    ai: ['sparkles', 'violet', '#ob-ai > summary'],
+    telegram: ['chat', 'blue', '#ob-telegram > summary'],
+    games: ['radio', 'rose', '#ob-reach-device input', 'device'],
+    lists: ['layers', 'green', '#shell-source-groups .pw-switch | #catalog-q'],
+  },
+  scripts: {
+    address: ['link', 'green', '#copy-gateway', 'gateway'],
+    api: ['code', 'blue', '#api-line:not(.hidden) #copy-api'],
+    keys: ['key', 'amber', '#keys-bootstrap, #keys-create'],
+    export: ['download', 'green', '#export', 'proxies'],
+    antidetect: ['users', 'violet', '#results-antidetect'],
+    n8n: ['gitBranch', 'rose', '#keys-bootstrap, #keys-create'],
+    clash: ['file', 'blue', '#page-mobile [data-copy-config="clash.yaml"]', 'proxies'],
+    singbox: ['box', 'violet', '#page-mobile [data-copy-config="singbox.json"]', 'proxies'],
+    dev: ['cpu', 'amber', '#developer-export-tool'],
+    code: ['book', 'green', '#client-examples summary'],
+  },
+  auto: {
+    schedule: ['clock', 'green', '#sched-name', 'pool'],
+    rotate: ['refresh', 'blue', '#exit-rotation-refusal'],
+    alerts: ['bell', 'amber', '#alerts-enabled'],
+    renewal: ['star', 'rose', '#renewal-panel button'],
+    autostart: ['play', 'violet', '#desk-autostart', 'autostart'],
+    updates: ['download', 'green', '#version-settings input | #version-settings button | #version-settings'],
+  },
+  expert: {
+    own: ['settings', 'green', '#ob-own > summary'],
+    chain: ['link', 'violet', '#ob-chain-first', 'servers'],
+    direct: ['bolt', 'amber', '#ob-desync > summary'],
+    tor: ['target', 'violet', '#ob-tor > summary'],
+    warp: ['cloud', 'amber', '#ob-warp > summary'],
+    tunnels: ['lock', 'rose', '#ob-last > summary'],
+    dns: ['shield', 'green', '#ob-dns > summary'],
+    router: ['wifi', 'blue', '#vpn-preview button | #vpn-session-enable'],
+    ports: ['layers', 'blue', '#group-ports button'],
+    portcheck: ['search', 'rose', '#connection-review button'],
+    providers: ['scale', 'green', '#personal-providers button'],
+    blocklist: ['ban', 'rose', '#blocklist-panel button'],
+    appsec: ['flask', 'violet', '#appsec-tools summary'],
+    volunteer: ['users', 'amber', '#ob-volunteer > summary'],
+    backup: ['save', 'blue', '#backup-create'],
+  },
+};
+// What only the service knows. Until it has answered these tiles are not shown.
+const toolFacts = {device: false, autostart: false};
+let toolVisit = null;     // The place a tile has opened, for the way back.
+let toolsShown = '';      // The tiles that are on the page now.
+let toolLeft = null;      // Where the page with all tools stood when it was left.
+
+function toolPage(node) {
+  return node.closest('.page')?.id.slice(5);
+}
+
+// The page may hold a control twice, for example before and after the first key. The one that is not put away counts.
+function toolControl(name, selector) {
+  const taken = document.querySelector(`[data-tool-for~="${name}"]`);
+  if (taken) return taken;
+  const found = selector ? selector.split(' | ').flatMap(one => [...document.querySelectorAll(one)]) : [];
+  return found.find(node => { const away = node.closest('[hidden]'); return !away || away.hasAttribute('data-mode-hidden'); }) || found[0];
+}
+
+function toolTiles() {
+  const tiles = [];
+  for (const [group, entries] of Object.entries(TOOL_TILES)) {
+    for (const [name, [icon, tone, selector, needs]] of Object.entries(entries)) {
+      if (needs in toolFacts && !toolFacts[needs]) continue;
+      const target = toolControl(name, selector), tab = target && toolPage(target);
+      if (!tab || !document.querySelector(`.nav[data-tab="${tab}"]:not([data-unavailable])`)) continue;
+      tiles.push({name, group, icon, tone, tab, target, needs, selector, title: t(`alltools.${name}.title`), line: t(`alltools.${name}.line`),
+        page: t('alltools.g.' + group), aliases: [t(`alltools.${name}.line`), t(`alltools.${name}.words`)]});
+    }
+  }
+  return tiles;
+}
+
+// ---- One search for the page and for the finder ----
+
+function matchTools(entries, text) {
+  const terms = toolSearchText(text).match(/[\p{L}\p{N}]+/gu) || [];
+  if (!terms.length) return {exact: true, entries: []};
+  const best = entries.map(entry => ({entry, score: toolSearchScore(entry, terms)})).filter(match => match.score)
+    .sort((a, b) => b.score - a.score).map(match => match.entry);
+  if (best.length) return {exact: true, entries: best};
+  // A whole sentence: what shares the most words with it, by the beginnings of the words.
+  const stems = terms.filter(term => term.length > 3).map(term => term.slice(0, Math.max(4, term.length - 2)));
+  const near = entries.filter(entry => entry.name).map(entry => {
+    const words = toolSearchText([entry.title, ...entry.aliases].join(' ')).match(/[\p{L}\p{N}]+/gu) || [];
+    return {entry, score: stems.filter(stem => words.some(word => word.startsWith(stem))).length};
+  }).filter(match => match.score).sort((a, b) => b.score - a.score);
+  return {exact: false, entries: near.filter(match => match.score === near[0].score).map(match => match.entry)};
+}
+
+// ---- The way there and back ----
+
+// Some tools need something first. Then the way leads there, and says so.
+async function toolPlace(entry) {
+  const lead = (selector, hint, more) => ({find: () => toolControl('', selector), hint, ...more});
+  if (entry.needs === 'gateway' && !state.gateway?.address) {
+    const plain = document.documentElement.dataset.shellLayout !== 'advanced';
+    return lead(plain ? '#shell-gateway-switch-row .pw-switch | #connect-disconnect' : '#connect-disconnect', t('alltools.first.gateway'), {waits: true});
+  }
+  if (entry.needs === 'proxies' && !(state.export?.available > 0)) {
+    return lead('#quick-run', t('alltools.first.proxies', {button: $('quick-run').textContent.trim()}));
+  }
+  if (entry.needs === 'pool') {
+    const plans = await api('/api/schedules').catch(() => null);      // The page itself says what is wrong.
+    if (plans && !plans.pools?.length) return lead('#pool-name', t('alltools.first.pool'));
+  }
+  if (entry.needs === 'servers') {
+    const open = await api('/api/unblock', {action: 'state'}).catch(() => null);
+    if (open && !(open.nodes?.length > 1)) return lead('#ob-text', t('alltools.first.servers'));
+  }
+  const find = () => entry.name ? toolControl(entry.name, entry.selector) : entry.target;
+  const target = find(), words = target.textContent.trim();
+  const own = !target.closest('[data-tool-for]') && {list: {page: t('shell.scan'), button: t('shell.find')},
+    speed: {button: t('monitor.start')}, alerts: {}, n8n: {}}[entry.name];
+  return {find, hint: own ? t(`alltools.${entry.name}.then`, own)
+    : target.matches('button') && words && words.length < 40 ? t('alltools.press', {button: words}) : entry.line || ''};
+}
+
+async function openTool(entry) {
+  if (currentTab === 'tools') toolLeft = {name: entry.name, title: entry.title, y: window.scrollY};
+  const place = await toolPlace(entry), target = place.find(), tab = toolPage(target);
+  // The simple view borrows the advanced one for a tool that lives there, and gets its own look back afterwards.
+  document.dispatchEvent(new CustomEvent('pwb:tool', {detail: {tab, target, borrow: true}, cancelable: true}));
+  if (currentTab !== tab) showTab(tab);
+  toolVisit = {...place, tab, entry};
+  drawToolReturn();
+  arriveAtTool(toolVisit, performance.now() + 6000);
+}
+
+// Pages fill themselves after they were opened: a control may come later, or once more.
+function arriveAtTool(visit, until, seen) {
+  if (toolVisit !== visit) return;
+  const target = visit.find(), later = wait => performance.now() < until && setTimeout(arriveAtTool, wait, visit, until, seen);
+  if (!target || seen && (seen.target === target && seen.ready === !target.disabled || seen.place !== document.activeElement && seen.place.isConnected)) return;
+  // The panels of the Internet page open by themselves and show their own title.
+  const panel = target.closest('dialog');
+  if (!panel?.open) revealToolTarget(target);
+  if (!target.checkVisibility()) return panel?.open && target.matches('summary') ? drawToolReturn(panel) : later(100);
+  if (!seen && target.matches('[data-gw-tab]')) target.click();
+  const place = target.disabled ? target.closest('.card, section') : target;
+  if (!place.matches('button, input, select, textarea, a[href], summary, [tabindex]')) place.tabIndex = -1;
+  drawToolReturn(panel);
+  place.focus({preventScroll: true});
+  place.scrollIntoView({block: 'center', behavior: 'instant'});
+  place.classList.remove('tool-here');
+  void place.offsetWidth;
+  place.classList.add('tool-here');
+  setTimeout(() => place.classList.remove('tool-here'), 3200);
+  seen = {target, place, ready: !target.disabled};
+  later(450);
+}
+
+// A panel lies above the page, so the way back stands in it as long as it is open.
+function drawToolReturn(panel) {
+  const bar = $('tool-return'), head = panel?.open && panel.querySelector('.ob-bar, .shell-sheet-head');
+  if (head) {
+    head.after(bar);
+    panel.addEventListener('close', () => drawToolReturn(), {once: true});
+  } else if (bar.parentElement.tagName !== 'MAIN' && !bar.closest('dialog[open]')) document.querySelector('main > header').after(bar);
+  bar.hidden = !toolVisit;
+  if (!toolVisit) return;
+  $('tool-return-name').textContent = toolVisit.entry.title;
+  $('tool-return-hint').textContent = toolVisit.hint;
+}
+
+function leaveTool() {
+  toolVisit = null;
+  drawToolReturn();
+}
+
+$('tool-return-back').onclick = () => {
+  $('tool-return').closest('dialog')?.close();
+  showTab('tools');
+};
+$('tool-return-close').onclick = () => {
+  const target = toolVisit?.find();
+  leaveTool();
+  target?.focus({preventScroll: true});
+};
+// The gateway was switched on as the bar had asked: go on to the place itself.
+document.addEventListener('pwb:state', () => {
+  // A tile whose control has come or gone in the meantime.
+  if (currentTab === 'tools' && !$('tools-query').value && toolTiles().map(tile => tile.name).join() !== toolsShown) drawTools();
+  if (toolVisit?.waits && currentTab === toolVisit.tab && state.gateway?.address) openTool(toolVisit.entry);
+});
+
+// ---- The page ----
+
+function toolButton(entry, kind = 'tool-tile') {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = kind;
+  button.dataset.tool = entry.name || '';
+  if (entry.name) {
+    const icon = document.createElement('span');
+    icon.className = 'shell-tile';
+    icon.dataset.tone = entry.tone;
+    icon.innerHTML = pwIcon(entry.icon, 24);
+    button.append(icon);
+  }
+  const text = document.createElement('span'), title = document.createElement('b'), line = document.createElement('small');
+  text.className = 'tool-tile-text';
+  title.textContent = entry.title;
+  line.textContent = entry.line ?? entry.page;
+  text.append(title, line);
+  button.append(text);
+  button.onclick = () => openTool(entry);
+  return button;
+}
+
+function toolGroup(title, entries, id = '') {
+  const section = document.createElement('section'), heading = document.createElement('h2'), grid = document.createElement('div');
+  section.className = 'tools-group';
+  if (id) section.id = id;
+  heading.textContent = title;
+  heading.tabIndex = -1;
+  grid.className = 'tools-grid';
+  grid.append(...entries.map(entry => toolButton(entry)));
+  section.append(heading, grid);
+  return section;
+}
+
+function drawTools() {
+  const field = $('tools-query'), text = field.value.trim(), tiles = toolTiles();
+  const groups = Object.keys(TOOL_TILES).map(name => [name, tiles.filter(tile => tile.group === name)]).filter(([, list]) => list.length);
+  toolsShown = tiles.map(tile => tile.name).join();
+  $('tools-clear').hidden = !field.value;
+  $('tools-jump').hidden = Boolean(text);
+  let note = '';
+  if (!text) {
+    $('tools-groups').replaceChildren(...groups.map(([name, list]) => toolGroup(t('alltools.g.' + name), list, 'tools-group-' + name)));
+    $('tools-jump').replaceChildren(...groups.map(([name]) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = t('alltools.g.' + name);
+      button.onclick = () => {
+        const heading = $('tools-group-' + name).querySelector('h2');
+        heading.focus({preventScroll: true});
+        heading.scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+      };
+      return button;
+    }));
+  } else {
+    const {exact, entries} = matchTools(findToolDestinations(), text);
+    const found = entries.filter(entry => entry.name), others = entries.filter(entry => !entry.name && !entry.guide && entry.tab !== 'tools').slice(0, 12);
+    const parts = [];
+    if (found.length) parts.push(toolGroup(t(exact ? 'alltools.found' : 'alltools.near'), found));
+    if (others.length) parts.push(toolGroup(t('alltools.places'), others));
+    if (!parts.length) note = t('alltools.none');
+    $('tools-groups').replaceChildren(...parts);
+  }
+  $('tools-none').textContent = note;
+}
+
+// Two more things to try under each simple page.
+function drawTryMore() {
+  const tiles = toolTiles();
+  for (const box of document.querySelectorAll('[data-try]')) {
+    const chosen = box.dataset.try.split(' ').map(name => tiles.find(tile => tile.name === name)).filter(Boolean).slice(0, 2);
+    box.hidden = !chosen.length;
+    const title = document.createElement('span');
+    title.className = 'try-more-title';
+    title.textContent = t('alltools.try');
+    box.replaceChildren(title, ...chosen.map(tile => toolButton(tile, 'try-more-tile')));
+  }
+}
+
+async function readToolFacts() {
+  const before = JSON.stringify(toolFacts);
+  const [open, desktop] = await Promise.all([
+    document.querySelector('.nav[data-tab="unblock"]:not([data-unavailable])') ? api('/api/unblock', {action: 'state'}).catch(() => null) : null,
+    api('/api/desktop', undefined, {timeoutMs: 8000}).catch(() => null)]);
+  toolFacts.device = open?.capabilities?.device === true && 'device' in (open.options || {});
+  toolFacts.autostart = desktop?.autostart?.supported === true;
+  if (JSON.stringify(toolFacts) !== before && currentTab === 'tools') drawTools();
+}
+
+let toolFactsAsked = false;
+document.addEventListener('pwb:tab', () => {
+  if (toolVisit && currentTab !== toolVisit.tab) leaveTool();
+  if (currentTab !== 'tools') return;
+  if (!toolFactsAsked) {
+    toolFactsAsked = true;
+    readToolFacts();
+  }
+  drawTools();
+  const from = toolLeft;
+  toolLeft = null;
+  // After the page itself has moved to its top.
+  if (from) setTimeout(() => {
+    if (currentTab !== 'tools') return;
+    window.scrollTo({top: from.y, behavior: 'instant'});
+    [...$('tools-groups').querySelectorAll('button')].find(button => button.dataset.tool === (from.name || '') &&
+      button.querySelector('b').textContent === from.title)?.focus({preventScroll: true});
+  });
+});
+for (const name of ['pwb:language', 'pwb:mode']) {
+  document.addEventListener(name, () => {
+    drawTryMore();
+    if (currentTab === 'tools') drawTools();
+    if (toolVisit && name === 'pwb:language') leaveTool();
+  });
+}
+document.addEventListener('DOMContentLoaded', drawTryMore, {once: true});
+
+$('tools-query').addEventListener('input', drawTools);
+$('tools-query').addEventListener('keydown', event => {
+  if (event.isComposing) return;
+  if (event.key === 'Escape' && $('tools-query').value) {
+    event.preventDefault();
+    $('tools-clear').click();
+  }
+  if (event.key === 'Enter' && $('tools-query').value.trim()) $('tools-groups').querySelector('button')?.click();
+});
+$('tools-clear').onclick = () => {
+  $('tools-query').value = '';
+  drawTools();
+  $('tools-query').focus();
+};
 
 function statuses(raw, onRepeat) {
   const values = new Set();
@@ -34022,6 +34769,11 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     for (const button of nav.querySelectorAll('.nav')) {
       const tab = button.dataset.tab;
       if (primary.includes(tab)) setLabel(button.querySelector('[data-i18n]'), (useShell ? 'shell.' : 'nav.') + tab);
+      else if (small && tab === 'tools') {
+        // An icon beside the gear: a sixth name does not fit into the bar.
+        move(button, $('shell-gear').parentElement);
+        $('shell-gear').before(button);
+      }
       else if (small) move(button, $('shell-extra'));
     }
     for (const option of $('start-tab').options) setLabel(option, (useShell ? 'shell.' : 'nav.') + option.value);

@@ -1,0 +1,352 @@
+// Everything the application can do, by what a person wants. The page "Tools" and the finder (Ctrl+K) read
+// this one index. A tile names the control where the tool really works. Without that control on this system
+// there is no tile. A panel that does the same better takes a tile over with data-tool-for="<name>".
+// name: [icon, tone, controls in the order of their worth (" | " between them), what is needed first]
+const TOOL_TILES = {
+  check: {
+    one: ['checkCircle', 'green', '#ob-text'],
+    list: ['table', 'green', '#proxies'],
+    site: ['search', 'amber', '#ob-host'],
+    speed: ['bolt', 'amber', '#speedtest-url'],
+    clean: ['shield', 'blue', '#exit-screen button'],
+    leaks: ['lock', 'violet', ''],
+    bought: ['scale', 'rose', '#provider-comparison [data-tool="purchase"]'],
+    nothing: ['help', 'blue', '#diag-losses-box > summary'],
+  },
+  connect: {
+    computer: ['play', 'green', '#ob-connect'],
+    phone: ['phone', 'blue', '#ob-phone > summary'],
+    devices: ['wifi', 'violet', '#gateway-lan-toggle', 'gateway'],
+    program: ['box', 'amber', '#ob-routes [name="ob-reach"][value="apps"]'],
+    browser: ['compass', 'blue', '[data-gw-tab="browser"]', 'gateway'],
+    sites: ['sliders', 'green', '#ob-routes > summary'],
+    changeip: ['refresh', 'rose', '#ob-ip-run'],
+    share: ['users', 'violet', '#ob-help > summary'],
+    handoff: ['send', 'green', '#ob-handoff > summary'],
+  },
+  find: {
+    country: ['globe', 'green', '#ob-countries > summary'],
+    bycountry: ['target', 'blue', '#quick-countries'],
+    bytype: ['filter', 'amber', '#protocol'],
+    forsite: ['link', 'violet', '#quick-url'],
+    ai: ['sparkles', 'violet', '#ob-ai > summary'],
+    telegram: ['chat', 'blue', '#ob-telegram > summary'],
+    games: ['radio', 'rose', '#ob-reach-device input', 'device'],
+    lists: ['layers', 'green', '#shell-source-groups .pw-switch | #catalog-q'],
+  },
+  scripts: {
+    address: ['link', 'green', '#copy-gateway', 'gateway'],
+    api: ['code', 'blue', '#api-line:not(.hidden) #copy-api'],
+    keys: ['key', 'amber', '#keys-bootstrap, #keys-create'],
+    export: ['download', 'green', '#export', 'proxies'],
+    antidetect: ['users', 'violet', '#results-antidetect'],
+    n8n: ['gitBranch', 'rose', '#keys-bootstrap, #keys-create'],
+    clash: ['file', 'blue', '#page-mobile [data-copy-config="clash.yaml"]', 'proxies'],
+    singbox: ['box', 'violet', '#page-mobile [data-copy-config="singbox.json"]', 'proxies'],
+    dev: ['cpu', 'amber', '#developer-export-tool'],
+    code: ['book', 'green', '#client-examples summary'],
+  },
+  auto: {
+    schedule: ['clock', 'green', '#sched-name', 'pool'],
+    rotate: ['refresh', 'blue', '#exit-rotation-refusal'],
+    alerts: ['bell', 'amber', '#alerts-enabled'],
+    renewal: ['star', 'rose', '#renewal-panel button'],
+    autostart: ['play', 'violet', '#desk-autostart', 'autostart'],
+    updates: ['download', 'green', '#version-settings input | #version-settings button | #version-settings'],
+  },
+  expert: {
+    own: ['settings', 'green', '#ob-own > summary'],
+    chain: ['link', 'violet', '#ob-chain-first', 'servers'],
+    direct: ['bolt', 'amber', '#ob-desync > summary'],
+    tor: ['target', 'violet', '#ob-tor > summary'],
+    warp: ['cloud', 'amber', '#ob-warp > summary'],
+    tunnels: ['lock', 'rose', '#ob-last > summary'],
+    dns: ['shield', 'green', '#ob-dns > summary'],
+    router: ['wifi', 'blue', '#vpn-preview button | #vpn-session-enable'],
+    ports: ['layers', 'blue', '#group-ports button'],
+    portcheck: ['search', 'rose', '#connection-review button'],
+    providers: ['scale', 'green', '#personal-providers button'],
+    blocklist: ['ban', 'rose', '#blocklist-panel button'],
+    appsec: ['flask', 'violet', '#appsec-tools summary'],
+    volunteer: ['users', 'amber', '#ob-volunteer > summary'],
+    backup: ['save', 'blue', '#backup-create'],
+  },
+};
+// What only the service knows. Until it has answered these tiles are not shown.
+const toolFacts = {device: false, autostart: false};
+let toolVisit = null;     // The place a tile has opened, for the way back.
+let toolsShown = '';      // The tiles that are on the page now.
+let toolLeft = null;      // Where the page with all tools stood when it was left.
+
+function toolPage(node) {
+  return node.closest('.page')?.id.slice(5);
+}
+
+// The page may hold a control twice, for example before and after the first key. The one that is not put away counts.
+function toolControl(name, selector) {
+  const taken = document.querySelector(`[data-tool-for~="${name}"]`);
+  if (taken) return taken;
+  const found = selector ? selector.split(' | ').flatMap(one => [...document.querySelectorAll(one)]) : [];
+  return found.find(node => { const away = node.closest('[hidden]'); return !away || away.hasAttribute('data-mode-hidden'); }) || found[0];
+}
+
+function toolTiles() {
+  const tiles = [];
+  for (const [group, entries] of Object.entries(TOOL_TILES)) {
+    for (const [name, [icon, tone, selector, needs]] of Object.entries(entries)) {
+      if (needs in toolFacts && !toolFacts[needs]) continue;
+      const target = toolControl(name, selector), tab = target && toolPage(target);
+      if (!tab || !document.querySelector(`.nav[data-tab="${tab}"]:not([data-unavailable])`)) continue;
+      tiles.push({name, group, icon, tone, tab, target, needs, selector, title: t(`alltools.${name}.title`), line: t(`alltools.${name}.line`),
+        page: t('alltools.g.' + group), aliases: [t(`alltools.${name}.line`), t(`alltools.${name}.words`)]});
+    }
+  }
+  return tiles;
+}
+
+// ---- One search for the page and for the finder ----
+
+function matchTools(entries, text) {
+  const terms = toolSearchText(text).match(/[\p{L}\p{N}]+/gu) || [];
+  if (!terms.length) return {exact: true, entries: []};
+  const best = entries.map(entry => ({entry, score: toolSearchScore(entry, terms)})).filter(match => match.score)
+    .sort((a, b) => b.score - a.score).map(match => match.entry);
+  if (best.length) return {exact: true, entries: best};
+  // A whole sentence: what shares the most words with it, by the beginnings of the words.
+  const stems = terms.filter(term => term.length > 3).map(term => term.slice(0, Math.max(4, term.length - 2)));
+  const near = entries.filter(entry => entry.name).map(entry => {
+    const words = toolSearchText([entry.title, ...entry.aliases].join(' ')).match(/[\p{L}\p{N}]+/gu) || [];
+    return {entry, score: stems.filter(stem => words.some(word => word.startsWith(stem))).length};
+  }).filter(match => match.score).sort((a, b) => b.score - a.score);
+  return {exact: false, entries: near.filter(match => match.score === near[0].score).map(match => match.entry)};
+}
+
+// ---- The way there and back ----
+
+// Some tools need something first. Then the way leads there, and says so.
+async function toolPlace(entry) {
+  const lead = (selector, hint, more) => ({find: () => toolControl('', selector), hint, ...more});
+  if (entry.needs === 'gateway' && !state.gateway?.address) {
+    const plain = document.documentElement.dataset.shellLayout !== 'advanced';
+    return lead(plain ? '#shell-gateway-switch-row .pw-switch | #connect-disconnect' : '#connect-disconnect', t('alltools.first.gateway'), {waits: true});
+  }
+  if (entry.needs === 'proxies' && !(state.export?.available > 0)) {
+    return lead('#quick-run', t('alltools.first.proxies', {button: $('quick-run').textContent.trim()}));
+  }
+  if (entry.needs === 'pool') {
+    const plans = await api('/api/schedules').catch(() => null);      // The page itself says what is wrong.
+    if (plans && !plans.pools?.length) return lead('#pool-name', t('alltools.first.pool'));
+  }
+  if (entry.needs === 'servers') {
+    const open = await api('/api/unblock', {action: 'state'}).catch(() => null);
+    if (open && !(open.nodes?.length > 1)) return lead('#ob-text', t('alltools.first.servers'));
+  }
+  const find = () => entry.name ? toolControl(entry.name, entry.selector) : entry.target;
+  const target = find(), words = target.textContent.trim();
+  const own = !target.closest('[data-tool-for]') && {list: {page: t('shell.scan'), button: t('shell.find')},
+    speed: {button: t('monitor.start')}, alerts: {}, n8n: {}}[entry.name];
+  return {find, hint: own ? t(`alltools.${entry.name}.then`, own)
+    : target.matches('button') && words && words.length < 40 ? t('alltools.press', {button: words}) : entry.line || ''};
+}
+
+async function openTool(entry) {
+  if (currentTab === 'tools') toolLeft = {name: entry.name, title: entry.title, y: window.scrollY};
+  const place = await toolPlace(entry), target = place.find(), tab = toolPage(target);
+  // The simple view borrows the advanced one for a tool that lives there, and gets its own look back afterwards.
+  document.dispatchEvent(new CustomEvent('pwb:tool', {detail: {tab, target, borrow: true}, cancelable: true}));
+  if (currentTab !== tab) showTab(tab);
+  toolVisit = {...place, tab, entry};
+  drawToolReturn();
+  arriveAtTool(toolVisit, performance.now() + 6000);
+}
+
+// Pages fill themselves after they were opened: a control may come later, or once more.
+function arriveAtTool(visit, until, seen) {
+  if (toolVisit !== visit) return;
+  const target = visit.find(), later = wait => performance.now() < until && setTimeout(arriveAtTool, wait, visit, until, seen);
+  if (!target || seen && (seen.target === target && seen.ready === !target.disabled || seen.place !== document.activeElement && seen.place.isConnected)) return;
+  // The panels of the Internet page open by themselves and show their own title.
+  const panel = target.closest('dialog');
+  if (!panel?.open) revealToolTarget(target);
+  if (!target.checkVisibility()) return panel?.open && target.matches('summary') ? drawToolReturn(panel) : later(100);
+  if (!seen && target.matches('[data-gw-tab]')) target.click();
+  const place = target.disabled ? target.closest('.card, section') : target;
+  if (!place.matches('button, input, select, textarea, a[href], summary, [tabindex]')) place.tabIndex = -1;
+  drawToolReturn(panel);
+  place.focus({preventScroll: true});
+  place.scrollIntoView({block: 'center', behavior: 'instant'});
+  place.classList.remove('tool-here');
+  void place.offsetWidth;
+  place.classList.add('tool-here');
+  setTimeout(() => place.classList.remove('tool-here'), 3200);
+  seen = {target, place, ready: !target.disabled};
+  later(450);
+}
+
+// A panel lies above the page, so the way back stands in it as long as it is open.
+function drawToolReturn(panel) {
+  const bar = $('tool-return'), head = panel?.open && panel.querySelector('.ob-bar, .shell-sheet-head');
+  if (head) {
+    head.after(bar);
+    panel.addEventListener('close', () => drawToolReturn(), {once: true});
+  } else if (bar.parentElement.tagName !== 'MAIN' && !bar.closest('dialog[open]')) document.querySelector('main > header').after(bar);
+  bar.hidden = !toolVisit;
+  if (!toolVisit) return;
+  $('tool-return-name').textContent = toolVisit.entry.title;
+  $('tool-return-hint').textContent = toolVisit.hint;
+}
+
+function leaveTool() {
+  toolVisit = null;
+  drawToolReturn();
+}
+
+$('tool-return-back').onclick = () => {
+  $('tool-return').closest('dialog')?.close();
+  showTab('tools');
+};
+$('tool-return-close').onclick = () => {
+  const target = toolVisit?.find();
+  leaveTool();
+  target?.focus({preventScroll: true});
+};
+// The gateway was switched on as the bar had asked: go on to the place itself.
+document.addEventListener('pwb:state', () => {
+  // A tile whose control has come or gone in the meantime.
+  if (currentTab === 'tools' && !$('tools-query').value && toolTiles().map(tile => tile.name).join() !== toolsShown) drawTools();
+  if (toolVisit?.waits && currentTab === toolVisit.tab && state.gateway?.address) openTool(toolVisit.entry);
+});
+
+// ---- The page ----
+
+function toolButton(entry, kind = 'tool-tile') {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = kind;
+  button.dataset.tool = entry.name || '';
+  if (entry.name) {
+    const icon = document.createElement('span');
+    icon.className = 'shell-tile';
+    icon.dataset.tone = entry.tone;
+    icon.innerHTML = pwIcon(entry.icon, 24);
+    button.append(icon);
+  }
+  const text = document.createElement('span'), title = document.createElement('b'), line = document.createElement('small');
+  text.className = 'tool-tile-text';
+  title.textContent = entry.title;
+  line.textContent = entry.line ?? entry.page;
+  text.append(title, line);
+  button.append(text);
+  button.onclick = () => openTool(entry);
+  return button;
+}
+
+function toolGroup(title, entries, id = '') {
+  const section = document.createElement('section'), heading = document.createElement('h2'), grid = document.createElement('div');
+  section.className = 'tools-group';
+  if (id) section.id = id;
+  heading.textContent = title;
+  heading.tabIndex = -1;
+  grid.className = 'tools-grid';
+  grid.append(...entries.map(entry => toolButton(entry)));
+  section.append(heading, grid);
+  return section;
+}
+
+function drawTools() {
+  const field = $('tools-query'), text = field.value.trim(), tiles = toolTiles();
+  const groups = Object.keys(TOOL_TILES).map(name => [name, tiles.filter(tile => tile.group === name)]).filter(([, list]) => list.length);
+  toolsShown = tiles.map(tile => tile.name).join();
+  $('tools-clear').hidden = !field.value;
+  $('tools-jump').hidden = Boolean(text);
+  let note = '';
+  if (!text) {
+    $('tools-groups').replaceChildren(...groups.map(([name, list]) => toolGroup(t('alltools.g.' + name), list, 'tools-group-' + name)));
+    $('tools-jump').replaceChildren(...groups.map(([name]) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = t('alltools.g.' + name);
+      button.onclick = () => {
+        const heading = $('tools-group-' + name).querySelector('h2');
+        heading.focus({preventScroll: true});
+        heading.scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+      };
+      return button;
+    }));
+  } else {
+    const {exact, entries} = matchTools(findToolDestinations(), text);
+    const found = entries.filter(entry => entry.name), others = entries.filter(entry => !entry.name && !entry.guide && entry.tab !== 'tools').slice(0, 12);
+    const parts = [];
+    if (found.length) parts.push(toolGroup(t(exact ? 'alltools.found' : 'alltools.near'), found));
+    if (others.length) parts.push(toolGroup(t('alltools.places'), others));
+    if (!parts.length) note = t('alltools.none');
+    $('tools-groups').replaceChildren(...parts);
+  }
+  $('tools-none').textContent = note;
+}
+
+// Two more things to try under each simple page.
+function drawTryMore() {
+  const tiles = toolTiles();
+  for (const box of document.querySelectorAll('[data-try]')) {
+    const chosen = box.dataset.try.split(' ').map(name => tiles.find(tile => tile.name === name)).filter(Boolean).slice(0, 2);
+    box.hidden = !chosen.length;
+    const title = document.createElement('span');
+    title.className = 'try-more-title';
+    title.textContent = t('alltools.try');
+    box.replaceChildren(title, ...chosen.map(tile => toolButton(tile, 'try-more-tile')));
+  }
+}
+
+async function readToolFacts() {
+  const before = JSON.stringify(toolFacts);
+  const [open, desktop] = await Promise.all([
+    document.querySelector('.nav[data-tab="unblock"]:not([data-unavailable])') ? api('/api/unblock', {action: 'state'}).catch(() => null) : null,
+    api('/api/desktop', undefined, {timeoutMs: 8000}).catch(() => null)]);
+  toolFacts.device = open?.capabilities?.device === true && 'device' in (open.options || {});
+  toolFacts.autostart = desktop?.autostart?.supported === true;
+  if (JSON.stringify(toolFacts) !== before && currentTab === 'tools') drawTools();
+}
+
+let toolFactsAsked = false;
+document.addEventListener('pwb:tab', () => {
+  if (toolVisit && currentTab !== toolVisit.tab) leaveTool();
+  if (currentTab !== 'tools') return;
+  if (!toolFactsAsked) {
+    toolFactsAsked = true;
+    readToolFacts();
+  }
+  drawTools();
+  const from = toolLeft;
+  toolLeft = null;
+  // After the page itself has moved to its top.
+  if (from) setTimeout(() => {
+    if (currentTab !== 'tools') return;
+    window.scrollTo({top: from.y, behavior: 'instant'});
+    [...$('tools-groups').querySelectorAll('button')].find(button => button.dataset.tool === (from.name || '') &&
+      button.querySelector('b').textContent === from.title)?.focus({preventScroll: true});
+  });
+});
+for (const name of ['pwb:language', 'pwb:mode']) {
+  document.addEventListener(name, () => {
+    drawTryMore();
+    if (currentTab === 'tools') drawTools();
+    if (toolVisit && name === 'pwb:language') leaveTool();
+  });
+}
+document.addEventListener('DOMContentLoaded', drawTryMore, {once: true});
+
+$('tools-query').addEventListener('input', drawTools);
+$('tools-query').addEventListener('keydown', event => {
+  if (event.isComposing) return;
+  if (event.key === 'Escape' && $('tools-query').value) {
+    event.preventDefault();
+    $('tools-clear').click();
+  }
+  if (event.key === 'Enter' && $('tools-query').value.trim()) $('tools-groups').querySelector('button')?.click();
+});
+$('tools-clear').onclick = () => {
+  $('tools-query').value = '';
+  drawTools();
+  $('tools-query').focus();
+};

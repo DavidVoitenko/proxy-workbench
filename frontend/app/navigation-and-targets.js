@@ -82,7 +82,7 @@ function toolSearchScore(entry, terms) {
 }
 
 function findToolDestinations() {
-  const entries = [];
+  const entries = toolTiles();
   const guide = $('start-guide');
   if (document.documentElement.dataset.shellLayout === 'simple') {
     for (const target of guide.querySelectorAll('a, [data-guide]:not([data-guide="hide"])')) {
@@ -125,6 +125,12 @@ function setupToolFinder() {
   let returnFocus;
 
   function openDestination(entry) {
+    if (entry.name) {
+      returnFocus = null;
+      dialog.close();
+      openTool(entry);
+      return;
+    }
     if (entry.guide) {
       returnFocus = null;
       dialog.close();
@@ -148,11 +154,7 @@ function setupToolFinder() {
   }
 
   function renderMatches() {
-    const terms = toolSearchText(query.value).match(/[\p{L}\p{N}]+/gu) || [];
-    const matches = terms.length
-      ? entries.map(entry => ({entry, score: toolSearchScore(entry, terms)}))
-        .filter(match => match.score).sort((a, b) => b.score - a.score).map(match => match.entry)
-      : entries.filter(entry => entry.overview);
+    const matches = query.value.trim() ? matchTools(entries, query.value).entries : entries.filter(entry => entry.overview);
     results.replaceChildren(...matches.map(entry => {
       const button = document.createElement('button');
       button.type = 'button';

@@ -1174,9 +1174,11 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
 
   function reset() {
     panel = null;
+    const check = button(uiLabel('purchase.title'), purchase);
+    check.dataset.tool = 'purchase';      // The page with all tools leads here.
     root.replaceChildren(node('div', 'card-title', node('h2', '', label('title')),
       node('div', 'button-row', button(label('load'), load), button(label('matrix'), matrix),
-        button(label('networks'), networks), button(uiLabel('purchase.title'), purchase),
+        button(label('networks'), networks), check,
         ...(showRenewal ? [button(uiLabel('purchase.renewalTitle'), showRenewal)] : []),
         button(uiLabel('meter.title'), usage))), hint(label('scope')));
   }
