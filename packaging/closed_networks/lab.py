@@ -135,6 +135,10 @@ class Lab:
             shutil.copyfile(self.work / 'ca.crt', folder / 'ssl/certs/closed-networks.pem')
             digest = subprocess.run(['openssl', 'x509', '-hash', '-noout', '-in', self.work / 'ca.crt'], check=True, capture_output=True, text=True).stdout.strip()
             folder.joinpath(f'ssl/certs/{digest}.0').symlink_to('closed-networks.pem')
+        # The application judges sites by the roots of certifi alone. This file covers them in its mount namespace only.
+        import certifi
+        self.roots = Path(certifi.where())
+        (self.work / 'roots.pem').write_text(self.roots.read_text() + (self.work / 'ca.crt').read_text())
 
     def content(self, scenario):
         """The lists as their hosts give them, and the servers inside the package. Written before each run."""
@@ -242,7 +246,7 @@ class Lab:
         import base64
         import socket
         device = f'wg{tunnel["number"]}'
-        self.start(device, inside('servers', self.tools / 'amneziawg-go', '-f', device), f'{device}.log', env=dict(os.environ, LOG_LEVEL='error'))
+        self.start(device, inside('servers', self.tools / 'amneziawg-go', '-f', device), f'{device}.log', env=dict(os.environ, LOG_LEVEL='verbose'))
         for _ in range(100):
             path = next((item for item in (Path('/var/run/amneziawg') / f'{device}.sock', Path('/var/run/wireguard') / f'{device}.sock') if item.exists()), None)
             if path:
@@ -276,6 +280,17 @@ class Lab:
             done = subprocess.run(inside('person', *command), capture_output=True, text=True)
             print('  ', command[-1], '->', (done.stdout + done.stderr).strip().replace('\n', ' '), flush=True)
         print('   servers:', (self.work / 'servers.log').read_text('utf-8', 'replace')[-1500:], flush=True)
+
+    def _tunnels(self):
+        """What the WireGuard servers have seen, without their keys."""
+        import socket
+        found = {}
+        for path in (*Path('/var/run/amneziawg').glob('*.sock'), *Path('/var/run/wireguard').glob('*.sock')):
+            with suppress(OSError), socket.socket(socket.AF_UNIX) as link:
+                link.connect(str(path))
+                link.sendall(b'get=1\n\n')
+                found[path.stem] = [line for line in link.recv(65536).decode().splitlines() if 'key' not in line]
+        return found
 
     # The filter -----------------------------------------------------------------
 
@@ -344,7 +359,8 @@ class Lab:
         started = time.time()
         log = self.work / 'press.log'
         with log.open('wb') as out:
-            process = subprocess.Popen(inside('person', 'setpriv', f'--reuid={USER}', f'--regid={USER}', '--clear-groups', *command),
+            process = subprocess.Popen(inside('person', 'sh', '-c', 'mount --bind "$1" "$2" && shift 2 && exec "$@"', 'sh', self.work / 'roots.pem', self.roots,
+                                              'setpriv', f'--reuid={USER}', f'--regid={USER}', '--clear-groups', *command),
                                        env=environment, stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
             end = time.monotonic() + seconds + 90 + 60 * (app == 'phone')
             browser = None
@@ -366,6 +382,8 @@ class Lab:
         except (OSError, ValueError):
             result.update(connected=False, error='no result: ' + log.read_text('utf-8', 'replace')[-2000:])
         result['started'] = started
+        if app == 'kinds':
+            result['tunnels'] = self._tunnels()
         self.examine(result)
         return result
 
@@ -440,7 +458,7 @@ def main():
                 result = dict(app=app, profile=profile, scenario=scenario, connected=False, error=traceback.format_exc()[-3000:])
             name = order.replace(':', '--')
             args.out.joinpath(f'{name}.json').write_text(json.dumps(result, indent=1, ensure_ascii=False))
-            for log in ('press.log', 'decisions.jsonl', 'requests.jsonl', 'servers.log', 'filter.log', 'world.log'):
+            for log in ('press.log', 'decisions.jsonl', 'requests.jsonl', 'servers.log', 'filter.log', 'world.log', 'wg0.log', 'wg1.log'):
                 with suppress(OSError):
                     shutil.copyfile(args.work / log, args.out / f'{name}--{log}')
             print(json.dumps({key: value for key, value in result.items() if key not in ('steps_seen',)}, ensure_ascii=False)[:3500], flush=True)
