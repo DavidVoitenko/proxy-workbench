@@ -107,14 +107,35 @@ same place, closes the internet whenever the VPN is off, so no site sees your ow
 address in between. With it, apps that you keep outside the VPN have no internet, and
 casting to a TV may stop working. The private pool never starts this way.
 
+### When the usual places are closed
+
+The big button does all of this by itself. Servers of strangers take part only after your consent.
+
+* **No list can be downloaded.** The app brings some servers with it, chosen on the day of its release, and tests
+  them at once. Nobody can say how long they live, so a newer version of the app has a better chance. After the first
+  connection a fresh list comes through the server that works.
+* **The network closes one kind of server.** The app takes several lists and tests servers of every kind in turn.
+* **Servers answer, but pages do not load.** The app notices it before it says **Connected** and takes another server.
+  When this network does it to all of them, the page says that long downloads may stop.
+* **A slow line.** When every answer takes seconds, the app tests fewer servers at a time and waits longer.
+* **A hotel, a train, a cafe.** When the network wants you to sign in on its own page first, the app says so and offers
+  **Sign in**. **Try again** searches at once anyway.
+* **Another network.** After a search in vain the app starts again by itself as soon as the phone gets another network
+  or you have signed in, while its page is open.
+
 ### When only approved sites open
 
 In such a network nothing can be downloaded, so the app
-prepares for that day. If you have allowed servers of strangers, it collects up to 100 live
-ones once a day over Wi-Fi without a data limit, while it is open or its VPN runs. Servers
+prepares for that day. If you have allowed servers of strangers, it keeps up to 100 of them: those that have
+answered in a search, those that came with the app, and where lists for such networks exist also live ones from them, once a
+day over Wi-Fi without a data limit or a few every third day over mobile data, while the app is open or its VPN runs. Servers
 from the codes or a `.pwopen` file of a computer join them. The app tries them right after
-your own keys. Where no list for such networks exists, nothing is collected. Do not enter
-passwords through a stranger's server.
+your own keys. Do not enter passwords through a stranger's server.
+
+The app recognises such a network in any country: some large sites open, and quiet ones that nobody has a reason to
+block are all silent. Whether any server works there depends on the operator, and often none does. Then the page says so
+after some seconds. With mobile data it may help to switch airplane mode on and off once, because the list can differ from
+one cell to the next.
 
 Operators turn such limits on and off several times a day. When they begin, the app goes to the
 reserve by itself. When they end, it moves to your own server or to a fresh public one within a few
@@ -231,6 +252,20 @@ phone, and every control has a name for TalkBack.
 вышло, экран одной фразой говорит почему и предлагает **Попробовать ещё раз**. Окно с
 разрешением не появилось — скорее всего, другой VPN включён как постоянный: нажмите
 **Открыть настройки** и отключите его там.
+
+Обычные места закрыты? Кнопка та же, остальное приложение делает само:
+
+* Списки серверов не скачиваются — оно проверяет серверы, которые пришли вместе с ним, а после подключения берёт
+  свежий список через рабочий сервер. Сколько такие серверы живут, заранее сказать нельзя, поэтому новая версия надёжнее.
+* Сервер отвечает, но страницы не грузятся — приложение замечает это до слова **Подключено** и берёт другой.
+* Сеть медленная — серверов проверяется меньше сразу, а ждёт приложение дольше.
+* В гостинице или поезде сначала нужно войти — экран скажет об этом и предложит **Войти в сеть**. После входа
+  поиск начнётся сам. Так же он начнётся, когда телефон перейдёт в другую сеть, если страница приложения открыта.
+* Открываются только разрешённые сайты — приложение узнаёт это в любой стране и пробует запас: до 100 серверов, которые
+  отвечали раньше. Сработает ли хоть один, зависит от оператора, и часто не работает ни один. В мобильной сети иногда помогает
+  один раз включить и выключить режим полёта.
+
+Серверы других людей при этом участвуют только с вашего согласия.
 
 Если телефону не хватает памяти, Android может остановить приложение в фоне. VPN при этом
 выключится, и до нового запуска сайты увидят ваш адрес. Приложение подключится снова само, а

@@ -113,7 +113,8 @@ func TestDiagnosisMatchesDesktop(t *testing.T) {
 			if example.Kind == "allowed" {
 				report := q.allowedOnly(example.Country)
 				want := example.Report.(map[string]any)
-				delete(want, "passed") // the desktop repeats names or addresses there
+				delete(want, "passed")   // the desktop repeats names or addresses there
+				network.calls.QUIC = nil // the phone asks about datagrams beside this, see look()
 				same(t, "report", report, want)
 			} else {
 				report := q.diagnose(example.Host, example.Port, example.Country)

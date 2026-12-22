@@ -217,6 +217,7 @@
     <string name="support_title">Aide</string>
     <string name="trouble_no_network">Pas de réseau. Activez le Wi-Fi ou les données mobiles.</string>
     <string name="trouble_no_internet">Le réseau est là, mais internet ne répond pas.</string>
+    <string name="trouble_sign_in">This network wants you to sign in on its own page first. After that the search starts by itself.</string>
     <string name="trouble_only_approved">Sur ce réseau, seuls les sites autorisés s’ouvrent pour l’instant.</string>
     <string name="trouble_country_silent">Aucun serveur de ce pays ne répond pour l’instant.</string>
     <string name="trouble_servers_silent">Aucun serveur ne répond pour l’instant.</string>
@@ -228,6 +229,7 @@
     <string name="trouble_damaged">Les serveurs enregistrés sont illisibles.</string>
     <string name="trouble_unknown">Connexion impossible.</string>
     <string name="help_retry">Réessayer</string>
+    <string name="help_sign_in">Sign in</string>
     <string name="help_other_network">Choisir un autre réseau</string>
     <string name="help_fastest">Prendre le pays le plus rapide</string>
     <string name="help_ask_friend">Demander à un proche de partager</string>

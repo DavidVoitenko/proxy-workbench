@@ -217,6 +217,7 @@
     <string name="support_title">Допомога</string>
     <string name="trouble_no_network">Немає мережі. Увімкніть Wi-Fi або мобільний інтернет.</string>
     <string name="trouble_no_internet">Мережа є, але інтернет не відповідає.</string>
+    <string name="trouble_sign_in">This network wants you to sign in on its own page first. After that the search starts by itself.</string>
     <string name="trouble_only_approved">У цій мережі зараз відкриваються лише дозволені сайти.</string>
     <string name="trouble_country_silent">Жоден сервер цієї країни зараз не відповідає.</string>
     <string name="trouble_servers_silent">Жоден сервер зараз не відповідає.</string>
@@ -228,6 +229,7 @@
     <string name="trouble_damaged">Збережені сервери не читаються.</string>
     <string name="trouble_unknown">Не вдалося підключитися.</string>
     <string name="help_retry">Спробувати ще раз</string>
+    <string name="help_sign_in">Sign in</string>
     <string name="help_other_network">Вибрати іншу мережу</string>
     <string name="help_fastest">Узяти найшвидшу країну</string>
     <string name="help_ask_friend">Попросити близького поділитися</string>

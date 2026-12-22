@@ -521,7 +521,10 @@ public final class TunnelService extends VpnService {
                 if (health.state == Health.State.CONNECTED) Known.measured(lastKey = nodes.nodes.get(report.now).key, health.ms);
             }
             publish(index, words);
-            if (nodes != null) ReserveKeeper.consider(TunnelService.this);
+            if (nodes != null) {
+                ReserveKeeper.consider(TunnelService.this);
+                if (health.good()) Known.consider(TunnelService.this, nodes);
+            }
             getSystemService(NotificationManager.class).notify(1, notification(TunnelService.status()));
         }
 
