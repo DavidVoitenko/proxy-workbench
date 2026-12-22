@@ -74,7 +74,8 @@ def _outcome(code):
 
 def answer_time(gateway, timeout=.7):
     """Seconds until the router answers on its own address, also by a refusal. None when it says nothing."""
-    times = [took for how, took in knock([(gateway, port) for port in (53, 80, 443)], timeout).values() if how != 'silent']
+    found = knock([(gateway, port) for port in (53, 80, 443)], timeout).values()
+    times = [took for how, took in found if how != 'silent']
     return min(times, default=None)
 
 
@@ -96,3 +97,11 @@ def attempt_of(exc):
             return found
         exc = exc.__cause__ or exc.__context__
     return None
+
+
+def _later(row, moment):
+    """The rows from the end that stay longer than `moment`."""
+    for end in reversed(row):
+        if end <= moment:
+            return
+        yield end

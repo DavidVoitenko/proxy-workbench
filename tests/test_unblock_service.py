@@ -156,6 +156,7 @@ class Case(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
+        self.addCleanup(self.threads_end)
         self.data = Path(folder.name).resolve()
         self.adapter = Adapter()
         self.sessions = []
@@ -164,6 +165,14 @@ class Case(unittest.TestCase):
         Session.alive, Session.gate, Session.answer = {'One', 'Two'}, None, 'auth'
         self.service = self.make()
         self.addCleanup(self.service.close)
+
+    @staticmethod
+    def threads_end():
+        """A cancelled call ends by itself and may still write a file, so its folder has to wait."""
+        end = time.monotonic() + 5
+        for thread in threading.enumerate():
+            if thread.name == 'unblock-call':
+                thread.join(max(0, end - time.monotonic()))
 
     def manager(self):
         return runtime._Manager(None, self.data / 'system-proxy', system_proxy.MacOS, self.adapter)
@@ -360,7 +369,7 @@ class RequestTests(Case):
         self.ok('add', text=link('One'))
         self.service.store.add_subscription('https://sub.example.org/very-secret-token')
         state = self.ok('state')
-        self.assertEqual(state.keys() - {'recovery', 'restoring', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'reserve'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
+        self.assertEqual(state.keys() - {'recovery', 'restoring', 'returning', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'reserve'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
                                                                        'jobs', 'events', 'options'})
         self.assertLessEqual({'running', 'phase', 'mode', 'strategy', 'current', 'port', 'system_proxy',
                               'kill_switch', 'up', 'down', 'since'}, state['session'].keys())
@@ -1182,6 +1191,32 @@ class ReturnTests(Case):
         generation, place[0] = self.service.connection.generation, 'home'
         time.sleep(1.3)
         self.assertEqual(self.service.connection.generation, generation)
+
+    def test_the_page_never_loses_sight_of_a_connection_that_comes_back(self):
+        """Between the settings that were given back and the new connection one look saw neither. The page stopped to ask and
+        offered to connect, while the connection was already there."""
+        self.connect()
+        self.service.close()
+        self.service, place = self.make(), ['']
+        self.service.returns, self.service.application = (0,), SimpleNamespace()
+        self.service.network = lambda: place[0]
+        self.addCleanup(self.service.close)
+        self.service.marks.set(system_proxy=1)          # Something of the last run is to be given back first.
+        self.service.open()
+        seen, rows = [], self.service.rows
+        self.service.rows = lambda: (time.sleep(.05), rows())[1]        # A long list of servers.
+
+        def look():
+            state = self.ok('state')
+            seen.append((state['restoring'], state['returning'], state['session']['running']))
+            if len(seen) == 20:
+                place[0] = 'home'
+            return state['session']['phase'] == 'connected'
+        until(look)
+        self.assertEqual([row for row in seen if not any(row)], [])
+        self.assertEqual([row for row in seen if not (row[0] or row[2])], [], 'it offered to connect for a moment')
+        until(lambda: not self.ok('state')['returning'])
+        self.assertFalse(self.ok('state')['restoring'])
 
     def test_a_network_that_appears_later(self):
         self.connect()

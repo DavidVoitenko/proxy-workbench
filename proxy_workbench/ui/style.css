@@ -29197,7 +29197,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   .page:not(#page-unblock) .card:has(> .button ~ .button) { flex-flow: row wrap !important; align-items: center !important; gap: 10px !important; }
   .page:not(#page-unblock) .card:has(> .button ~ .button) > :not(.button) { flex: 1 0 100%; }
   .page:not(#page-unblock) :is(.card > details:first-child, .card > div:first-child > details:first-child, .card > details:has(~ [hidden]):first-child) { padding-top: 0 !important; border-top: 0 !important; }
-  .page:not(#page-unblock) .card > p:empty, .page:not(#page-unblock) .card > div:empty:not([id]) { display: none !important; }
+  .page:not(#page-unblock) .card > p:empty:not([role], [aria-live]), .page:not(#page-unblock) .card > div:empty:not([id]) { display: none !important; }
   .page:not(#page-unblock) .card > [hidden] { display: none !important; }
   .page:not(#page-unblock) .card-title, .page:not(#page-unblock) .connect-head {
     display: flex !important; flex-wrap: wrap !important; align-items: center !important; justify-content: space-between !important; gap: 10px 18px !important;
@@ -29209,7 +29209,9 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   .page:not(#page-unblock) .card h3 { margin: 0 !important; font: 660 17px/1.35 var(--font) !important; letter-spacing: -.01em !important; color: var(--ink) !important; text-transform: none !important; }
   .page:not(#page-unblock) :is(.hint, small, .text-muted, .guide-lead, .api-hint, .connect-lan, .matrix-note, .export-note, .results-scope-hint, #result-context) { font: 400 14.5px/1.5 var(--font) !important; color: var(--ink-secondary) !important; letter-spacing: normal !important; text-transform: none !important; }
   .page:not(#page-unblock) .hint { max-width: 92ch; margin-block: 0; }
-  .page:not(#page-unblock) .hint:empty { display: none !important; }
+  .page:not(#page-unblock) .hint:empty:not([role], [aria-live]) { display: none !important; }
+  /* A screen reader reads a message only where the empty line was there before. It takes no place meanwhile. */
+  .page:not(#page-unblock) :is(.hint, .card > p):is([role], [aria-live]):empty { position: absolute !important; padding: 0 !important; border: 0 !important; }
   .page:not(#page-unblock) .two-columns { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)) !important; gap: var(--tool-gap) !important; align-items: stretch; }
 
   /* ---------- Fields ---------- */

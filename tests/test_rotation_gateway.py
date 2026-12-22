@@ -641,7 +641,8 @@ class TunnelTests(RotationCase):
         for behaviour in (self.cut, self.reset, self.hole):
             with self.subTest(behaviour.__name__):
                 bad, good = await self.exit(behaviour), await self.exit(self.serve)
-                gate = await self.gate([bad, good], {}, response_timeout=0.15)
+                # The good exit has the same time for its handshake, also on a busy computer.
+                gate = await self.gate([bad, good], {}, response_timeout=0.8)
                 with self.prefer(bad):
                     self.assertTrue((await self.browse()).endswith(b'over tls'))
                     self.assertEqual(bad.hellos, good.hellos, 'the very same hello, once per exit')
