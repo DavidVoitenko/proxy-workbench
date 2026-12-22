@@ -270,6 +270,15 @@ class App:
                     own.append(item)
         return own
 
+    def heart(self):
+        """The process that shows the page. Around it a packed program has one more, and an AppImage two."""
+        port = int(self.url.rstrip('/').rsplit(':', 1)[1])
+        for item in self.family():
+            with contextlib.suppress(psutil.Error):
+                if any(link.status == psutil.CONN_LISTEN and link.laddr.port == port for link in item.net_connections('tcp')):
+                    return item
+        return psutil.Process(self.process.pid)
+
     def quit(self):
         self.end(lambda: run(*self.command, '--quit', timeout=100, env=self.env, cwd=ROOT), 'asked to quit')
 
@@ -519,8 +528,9 @@ def family(app, when):
 @stage('The application is killed while connected')
 def killed(app, page):
     family(app, 'while connected')
-    say('       kill', app.process.pid)
-    app.process.kill()
+    heart = app.heart()
+    say('       kill', heart.pid, heart.name(), 'started was', app.process.pid)
+    heart.kill()
     app.process.wait(20)
     restored('killed: the watcher gives the settings back')
     time.sleep(6)
@@ -622,6 +632,8 @@ def installed(setup):
         first(app, page)
         disconnect(app, page)
         own(app, page)
+        killed(app, page)
+        again(app, page)
         family(app, 'of the installed application')
         power_cut(app)
         check('after the power cut the settings point to the closed port', system.port(system.read()))
