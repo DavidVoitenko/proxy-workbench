@@ -48,6 +48,8 @@ LOOK_FRESH = 60.0
 LOOK_AGAIN, TWICE, NO_RETURN = 120.0, 15.0, 900.0
 #: Programs ask through the bypass and not one byte comes back for this long: look at the sites now.
 SILENCE = 8.0
+#: Seconds after a change of the server when its country is asked, until there is an answer.
+LEARN = (0, 5, 20)
 _NETWORKS = 20
 
 
@@ -61,7 +63,7 @@ async def exit_address(proxy=None):
     """The `Address` that sites see, directly or through `proxy`. None when it is not clear.
 
     Cloudflare's resolver tells it. The search asks that host anyway, so nobody new learns anything. Behind WARP
-    the answer proves nothing: Cloudflare knows the real address there. The result is never stored or shown.
+    the answer proves nothing: Cloudflare knows the real address there. The address is never stored or shown.
     """
     import httpx
     from .. import tls
@@ -99,7 +101,7 @@ class Auto(Steps):
         self._detour = self._single = False     # The present way was chosen under limits. The own entry is left out.
         self._hid = self.exposed = False        # The way that has died hid the address, and the present one does not.
         self._plain = self._country = None      # Settings without anything where nothing is closed. The exit's country.
-        self._doubting = False
+        self._doubting, self._learn = False, []
         self._peek, self._asked = 0.0, (0, 0, 0.0)  # The next look whether they have ended; signs of a new beginning.
 
     # What the page shows
@@ -566,7 +568,7 @@ class Auto(Steps):
             ident = self._exit[0]
             await connection.stop()             # It works, but not for what the person has asked for.
             raise UnblockError('address_visible', ident)
-        if await self._elsewhere():
+        if self._elsewhere():
             raise UnblockError('other_country', self._exit[0])
 
     # Whose address the sites see
@@ -590,21 +592,19 @@ class Auto(Steps):
                 await asyncio.shield(task)
         await self._ask_direct()                # Nothing to do when it is known for this network.
         known = self._direct is not None and self._direct[0] == self._service.network()
-        if not known and not self._settings['country']:
-            return None
         found = await exit_address(f'http://127.0.0.1:{view["port"]}')
         if self._exit[0] == ident:
             self._exit = ident, None if found is None or not known else found != self._direct[1]
             self._country = getattr(found, 'country', None)
+            if self._country and self._service.private.get('seen', {}).get(ident) != self._country:
+                with suppress(UnblockError):    # The list and the card name the country that sites see.
+                    await blocking(self._service.private.merge, 'seen', **{ident: self._country})
         return self._exit[1]
 
-    async def _elsewhere(self):
-        """Whether the sites see the present server in another country than the chosen one. Its list learns that."""
-        ident, wanted = self._exit[0], self._settings['country']
-        if ident is None or not wanted or self._country in (None, wanted):
-            return False
-        await blocking(self._service.private.merge, 'seen', **{ident: self._country})
-        return True
+    def _elsewhere(self):
+        """Whether the sites see the present server in another country than the chosen one."""
+        wanted = self._settings['country']
+        return bool(self._exit[0] is not None and wanted and self._country not in (None, wanted))
 
     def hidden(self, ident):
         """What was measured for this node, or None."""
@@ -613,7 +613,7 @@ class Auto(Steps):
     async def _follow(self):
         """The connection has moved to another node. It has to hide the address as well, if that was asked for."""
         code = 'address_visible' if await self._measure() is False and self._settings['hide_address'] else None
-        if code or await self._elsewhere():
+        if code or self._elsewhere():
             with suppress(UnblockError):
                 self._service.sites.drop([self._service.find(self._exit[0])], code or 'other_country')
             await self._search(self.way)
@@ -706,10 +706,15 @@ class Auto(Steps):
             self._spawn(self._go_back)
             return
         current = connection.session.state()['current'] if state == 'on' else None
-        if not busy and current and current['id'] != self._exit[0]:
-            self._exit = current['id'], None
-            self._spawn(self._follow)
-            return
+        if current and current['id'] != self._exit[0]:
+            self._learn = [now + pause for pause in LEARN]      # One lost answer must not leave a server without its country.
+        if not busy and current and self._learn and now >= self._learn[0]:
+            if current['id'] != self._exit[0]:
+                self._exit, self._country = (current['id'], None), None
+            del self._learn[0]
+            if self._country is None:
+                self._spawn(self._follow)
+                return
         own = frozenset(node.key for node in self._usable(False, only='keys'))
         if own - self._own and self.way != 'own' and not busy:
             self._own = own

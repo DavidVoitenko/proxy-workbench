@@ -636,6 +636,26 @@ class CountryTests(Case):
         self.assertEqual(self.steps()['without_server'][0], 'skipped')
         self.assertEqual(self.ok('state')['options']['country'], 'NL')
 
+    def test_the_country_of_a_free_server_is_always_told(self):
+        """Also without a choice, when the own address is not known, and when the first answer is lost."""
+        self.lists = [stranger('No name', 444)]
+        self.opens.add('No name')
+        real, answers = service_auto.exit_address, []
+
+        async def lost(proxy=None):
+            found = await real(proxy)
+            answers.append(proxy)
+            return None if proxy is None or sum(map(bool, answers)) == 1 else found
+        self.seen('No name', 'NL')
+        with mock.patch.object(service_auto, 'exit_address', lost), mock.patch.object(service_auto, 'LEARN', (0, .2, .5)):
+            self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'))
+            until(lambda: self.ok('state')['nodes'][0]['country'] == 'NL')
+        row = self.ok('state')['nodes'][0]
+        self.assertTrue(row['country_checked'])
+        asked = len(answers)
+        time.sleep(.6)
+        self.assertEqual(len(answers), asked, 'what is known is not asked again')
+
     def test_a_country_where_nothing_works_says_so(self):
         self.seen('🇳🇱 One', 'FR')
         self.seen('🇳🇱 Three', 'DE')

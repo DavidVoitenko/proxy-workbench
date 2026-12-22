@@ -804,7 +804,8 @@ def through_core(work, server, how, stopped, count=1):
         return work()
     losses = doubts = 0
     while True:
-        CURRENT.turn_blocking(count, stopped)
+        if not CURRENT.turn_blocking(count, stopped):
+            raise InterruptedError              # Whoever waited for this has ended, so nobody is asked any more.
         with CURRENT.batch(count - 1):
             began, said = CURRENT.begin(), 'silent'
             doubtful = CURRENT.speed >= DOUBT and CURRENT._accepted <= REFUSED
