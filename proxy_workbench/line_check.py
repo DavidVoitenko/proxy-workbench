@@ -74,7 +74,7 @@ def _number(trace, limits=LIMITS):
     """(megabits per second, whether it is only the least it can be). (None, False) when too little has arrived."""
     found = measure_speed(trace, limits)
     value = found.mbps if found.mbps is not None else found.partial_mbps
-    if value is None and trace.bytes >= 1_000_000 and trace.first_byte_at is not None:
+    if value is None and trace.complete and trace.bytes >= 1_000_000:
         # All of it came at once, so the window is too short to divide by. It was at least this fast.
         return round(trace.bytes * 8 / limits.min_seconds / 1e6), True
     return value, False
@@ -83,9 +83,9 @@ def _number(trace, limits=LIMITS):
 class _Meter:
     """Counts bytes of side by side transfers and tells the speed of the last second a few times a second."""
 
-    def __init__(self, part, budget, tell):
+    def __init__(self, part, budget, tell, window=1.0):
         self.trace, self._part, self._budget, self._tell = TransferTrace().begin(time.perf_counter()), part, budget, tell
-        self._rows, self._said = [], 0.0
+        self._rows, self._said, self._window = [], 0.0, window
 
     def add(self, size):
         now = time.perf_counter()
@@ -93,7 +93,7 @@ class _Meter:
         self._rows.append((now, self.trace.bytes))
         if now - self._said >= .2:
             self._said = now
-            while len(self._rows) > 2 and now - self._rows[0][0] > 1:
+            while len(self._rows) > 2 and now - self._rows[0][0] > self._window:
                 self._rows.pop(0)
             begin, before = self._rows[0]
             if now - begin > .1:
@@ -148,16 +148,27 @@ async def download(way, budget=DOWN, *, streams=3, seconds=8.0, tell=lambda **_:
     return await _transfer(work, streams, seconds, _Meter('down', budget, tell))
 
 
-async def upload(way, budget=UP, *, streams=2, seconds=8.0, tell=lambda **_: None):
+async def upload(way, budget=UP, *, streams=3, seconds=8.0, tell=lambda **_: None):
+    """Only what the far side has confirmed counts, in pieces that take about two seconds each.
+
+    Bytes that were merely handed over still wait in the buffers of the system and of the connection. They would
+    turn half a megabit into a hundred.
+    """
     async def work(meter):
-        async def body():
-            for _ in range(budget // streams // len(_BLOCK)):
-                yield _BLOCK
-                meter.add(len(_BLOCK))
-        reply = await way.post(f'{SPEED}/__up', content=body(), headers={'Content-Type': 'application/octet-stream'})
-        if reply.status_code != 200:
-            raise NoAnswer('refused')
-    return await _transfer(work, streams, seconds, _Meter('up', budget, tell))
+        left, size = budget // streams, len(_BLOCK)
+        while left > 0:
+            size, begin = min(size, left), time.perf_counter()
+            reply = await way.post(f'{SPEED}/__up', content=(_BLOCK * (size // len(_BLOCK) + 1))[:size],
+                                   headers={'Content-Type': 'application/octet-stream'})
+            if reply.status_code != 200:
+                raise NoAnswer('refused')
+            meter.add(size)
+            left -= size
+            size = max(16384, int(size * min(64, 2 / max(.001, time.perf_counter() - begin))))
+    meter = _Meter('up', budget, tell, float('inf'))
+    meter.add(0)                                # The time of the first piece counts as well.
+    tell(part='up', now=None, share=0.0)
+    return await _transfer(work, streams, seconds, meter)
 
 
 async def sample(proxy, budget=SAMPLE, seconds=6.0):
@@ -178,13 +189,20 @@ async def sample(proxy, budget=SAMPLE, seconds=6.0):
 
 # Whose address ----------------------------------------------------------------
 
+class Seen(str):
+    """An address as sites see it. Behind WARP that proves nothing: Cloudflare knows the real one there."""
+
+    warp = False
+
+
 async def seen(way, url=TRACE):
     """(address, country) that sites see on this way. (None, None) when it is not clear."""
     with suppress(Exception):
         reply = await way.get(url)
         rows = dict(line.partition('=')[::2] for line in reply.text.splitlines()) if reply.status_code == 200 else {}
-        place = rows.get('loc', '')
-        return str(ipaddress.ip_address(rows['ip'])), place if re.fullmatch('[A-Z]{2}', place) and place != 'XX' else None
+        place, found = rows.get('loc', ''), Seen(ipaddress.ip_address(rows['ip']))
+        found.warp = rows.get('warp', 'off') != 'off'
+        return found, place if re.fullmatch('[A-Z]{2}', place) and place != 'XX' else None
     return None, None
 
 

@@ -117,12 +117,14 @@ async def _leaks(look, way):
     async with line_check.client() as plain:
         rows, (six, _) = await asyncio.gather(
             line_check.lookups(way, system), line_check.seen(plain if system else way, line_check.TRACE6))
+        # No second address, or no network at all by now? Only a line that still answers has none.
+        lost = six is None and (await line_check.seen(plain if system else way))[0] is None
     numbers = {ip: await number(ip) for ip in look.browser or ()}
     names = list(dict.fromkeys(row['name'] for row in rows or () if row['name']))[:3]
     if behind:
-        six_state = 'ok' if six is None else 'unknown' if own_number is None else (
+        six_state = 'unknown' if lost else 'ok' if six is None else 'unknown' if own_number is None else (
             'leak' if await number(six) == own_number != exit_number else 'ok')
-        states = dict(address='unknown' if own is None else 'leak' if own == exit_ip else 'ok',
+        states = dict(address='unknown' if own is None or exit_ip.warp else 'leak' if own == exit_ip else 'ok',
                       dns=line_check.dns_state(rows, own_number, exit_number), ipv6=six_state,
                       webrtc=line_check.browser_state(look.browser, own, own_number, numbers, exit_ip))
         found = set(states.values())
@@ -130,7 +132,7 @@ async def _leaks(look, way):
         past = not device and view['sites'] != 'connection'
         verdict = 'past' if past else 'leak' if 'leak' in found else 'ok' if found == {'ok'} else 'partly'
     else:
-        states = dict(address='open', dns='open' if rows else 'unknown', ipv6='open' if six else 'none',
+        states = dict(address='open', dns='open' if rows else 'unknown', ipv6='open' if six else 'unknown' if lost else 'none',
                       webrtc='unknown' if look.browser is None else 'open' if look.browser else 'none')
         verdict = 'open'
     part.update(rows=states, resolvers=names, device=device, verdict=verdict)
@@ -139,9 +141,9 @@ async def _leaks(look, way):
 class _Look:
     """One check: what it knows by now."""
 
-    def __init__(self, service, view, browser):
+    def __init__(self, service, view, browser, job):
         self.service, self.view, self.browser, self.numbers, self._exit = service, view, browser, {}, None
-        self.now = dict(running=True, way=_way(view), at=int(time.time()), moved=False,
+        self.now = dict(running=True, job=job, way=_way(view), at=int(time.time()), moved=False,
                         **{name: dict(state='waiting') for name in PARTS})
 
     async def exit(self, way):
@@ -159,10 +161,12 @@ async def check_line(service, job, browser):
     if browser is not None:
         browser = [ip for item in browser[:32] if (ip := line_check.public(item))]
     view, desk = service.connection.view(), _desk(service)
-    if view['phase'] not in ('connected', 'stopped'):
-        raise UnblockError('busy')              # It would measure something between two ways.
-    look = _Look(service, view, browser)
+    look = _Look(service, view, browser, job.id)
     desk.line, now = look.now, look.now
+    if view['phase'] not in ('connected', 'stopped'):
+        # It would measure something between two ways. The page waits for an answer, so it gets one.
+        now.update(running=False, code='not_ready', **{name: dict(state='stopped') for name in PARTS})
+        raise UnblockError('busy')
     job.progress(0, len(PARTS))
     work = dict(speed=_speed, address=_address, leaks=_leaks)
     try:
@@ -182,7 +186,7 @@ async def check_line(service, job, browser):
                 job.progress(job.done + 1)
         after = service.connection.view()
         before = view['current'] and view['current']['id']
-        now['moved'] = (after['phase'], after['current'] and after['current']['id']) != (view['phase'], before)
+        now['moved'] = after['stopping'] or (after['phase'], after['current'] and after['current']['id']) != (view['phase'], before)
     finally:
         now['running'] = False
         for name in PARTS:
@@ -236,11 +240,10 @@ async def _one(line, address, speed, clean):
 @job('check.proxies', key='check.proxies', proxies=list, speed=(bool, True), clean=(bool, True))
 async def check_proxies(service, job, proxies, speed, clean):
     """Speed (at most 1 MB each) and black lists of the given proxies. Results are kept for a day for the list."""
-    rows = _clean_list(proxies[:MOST])
+    rows, desk, gate = _clean_list(proxies[:MOST]), _desk(service), asyncio.Semaphore(SIDE_BY_SIDE)
+    desk.rows, desk.job, known = {}, job.id, desk.known()
     if not rows or not (speed or clean):
         raise UnblockError('no_free_proxies' if speed or clean else 'invalid_request')
-    desk, gate = _desk(service), asyncio.Semaphore(SIDE_BY_SIDE)
-    desk.rows, desk.job, known = {}, job.id, desk.known()
     job.progress(0, len(rows))
     try:
         async with line_check.client(through(service), 6.0) as line:

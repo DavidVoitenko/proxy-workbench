@@ -86,6 +86,60 @@ class LineCheck(unittest.TestCase):
         self.page.wait_for_timeout(300)
         self.assertEqual(self.asked('cancel')[-1]['job'], 'j1')
 
+    def test_stop_in_the_first_moment_asks_nobody(self):
+        from playwright.sync_api import expect
+        self.connect()
+        self.line()
+        self.stub.replies['cancel'] = dict(ok=True)
+        # The question to the browser takes its time: nothing answers it here.
+        self.page.add_init_script('window.RTCPeerConnection = class { createDataChannel() {} createOffer() { return new Promise(() => {}); } close() {} }')
+        self.show('unblock')
+        self.page.locator('#ob-check-open').click()
+        self.page.locator('#ob-check-stop').click()
+        expect(self.page.locator('#ob-check-stop')).to_be_hidden()
+        expect(self.page.locator('#ob-check-again')).to_be_visible(timeout=9000)
+        self.assertEqual(self.asked('check.line'), [])
+        expect(self.page.locator('#ob-check-speed .ob-check-word')).to_have_text('not checked')
+        self.page.locator('#ob-check-again').click()
+        expect(self.page.locator('#ob-check-speed .ob-check-word')).to_have_text('Excellent', timeout=9000)
+
+    def test_an_old_result_is_not_taken_for_the_new_one(self):
+        from playwright.sync_api import expect
+        self.connect()
+        self.line()
+        old = dict(self.stub.replies['check.now']['line'], job='j0', speed=dict(SPEED, good='slow', down=.3))
+        new, looks = dict(self.stub.replies['check.now']['line'], job='j1'), []
+
+        def now(body):
+            looks.append(1)
+            return dict(ok=True, proxies=None, line=old if len(looks) < 4 else new)
+        self.stub.replies['check.now'] = now
+        self.show('unblock')
+        self.page.locator('#ob-check-open').click()
+        expect(self.page.locator('#ob-check-speed .ob-check-word')).to_have_text('Excellent', timeout=9000)
+
+    def test_a_connection_that_is_not_ready_is_named(self):
+        from playwright.sync_api import expect
+        self.connect()
+        stopped = dict(state='stopped')
+        self.line(code='not_ready', speed=stopped, address=stopped, leaks=stopped)
+        self.show('unblock')
+        self.page.locator('#ob-check-open').click()
+        expect(self.page.locator('#ob-check-note')).to_contain_text('not ready yet', timeout=9000)
+        self.assertEqual(self.page.locator('#ob-check .ob-check-word').all_text_contents(), ['not checked'] * 3)
+
+    def test_who_always_hides_the_address_is_asked_before_the_real_one_is_shown(self):
+        from playwright.sync_api import expect
+        self.line('none', leaks=dict(LEAKS, rows=dict(address='open', dns='open', ipv6='none', webrtc='open'), verdict='open'))
+        self.stub.state['options']['hide_address'] = True
+        self.show('unblock', 360, 800)
+        self.page.locator('#ob-check-open').click()
+        expect(self.page.locator('#ob-check-note')).to_contain_text('your real address')
+        self.page.wait_for_timeout(500)
+        self.assertEqual(self.asked('check.line'), [])
+        self.page.get_by_role('button', name='Check speed and cleanliness').click()
+        expect(self.page.locator('#ob-check-leaks .ob-check-word')).to_have_text('You are visible', timeout=9000)
+
     def test_a_bad_card_offers_another_server_and_checks_it(self):
         from playwright.sync_api import expect
         self.connect()
@@ -171,6 +225,19 @@ class LineCheck(unittest.TestCase):
         self.page.locator('#shell-check-fast').click()
         expect(cards).to_have_count(2)
         self.assertEqual(self.stub.refused, [])
+
+    def test_a_check_of_proxies_that_failed_is_said(self):
+        from playwright.sync_api import expect
+        self.proxies()
+        self.stub.replies['check.known'] = dict(ok=True, rows={}, fast=5.0)
+        self.stub.replies['check.proxies'] = dict(ok=True, job='p1')
+        self.stub.replies['check.now'] = dict(ok=True, line=None, proxies=dict(job='p1', state='failed', done=0, total=None, rows={}))
+        self.show('results')
+        self.page.locator('#shell-check-run').click()
+        expect(self.page.locator('#pw-toaster')).to_contain_text('did not answer', timeout=15000)
+        expect(self.page.locator('#shell-check-run')).to_be_visible()
+        self.assertEqual(self.page.evaluate('''['http://192.0.2.1:80', 'socks5://a.example:1080', 'http://[2001:db8::1]:80', 'http://user:pass@192.0.2.1:80', '10.0.0.1:80', 'http://10.0.0.1:80'].map(pwbCheck.can)'''),
+                         [True, True, True, False, False, False])
 
     def test_a_search_for_fast_and_clean_ones_measures_what_it_found(self):
         from playwright.sync_api import expect

@@ -112,7 +112,7 @@
   // ---- The panel of the page Internet ------------------------------------------------
 
   const box = $('ob-check');
-  let page = null, line = null, looking = false, starting = false, seenFor = '', failed = '', turn = null;
+  let page = null, line = null, looking = false, starting = false, halted = false, switching = false, seenFor = '', failed = '', turn = null;
   const el = id => $('ob-check-' + id);
   const place = () => JSON.stringify([page.state().on, page.state().id]);
 
@@ -144,7 +144,7 @@
   function empty(name, part) {
     if (part.state === 'done') return false;
     const running = part.state === 'running';
-    card(name, part.state, part.state === 'failed' ? 'warn' : '', running ? label('running') : part.state === 'failed' ? label('failed') : label('waiting'),
+    card(name, part.state, part.state === 'failed' ? 'warn' : '', label({running: 'running', failed: 'failed', stopped: 'none'}[part.state] || 'waiting'),
       part.state === 'failed' ? label('failedHint') : '');
     return true;
   }
@@ -156,9 +156,10 @@
     turn(now || 0);
     write(el('now'), now == null ? '—' : (part.state === 'done' && part.down_least ? '> ' : '') + number(now));
     write(el('phase'), running ? part.part ? label('part.' + part.part) : label('part.delay') : t('col.mbps'));
-    const mbps = (value, least) => value == null ? part.state === 'done' ? label('none') : '…' : (least ? '> ' : '') + number(value) + ' ' + t('col.mbps');
+    const wanting = running || part.state === 'waiting' ? '…' : label('none');
+    const mbps = (value, least) => value == null ? wanting : (least ? '> ' : '') + number(value) + ' ' + t('col.mbps');
     facts(el('speed-facts'), [[uiLabel('unblock.flow.down'), mbps(part.down, part.down_least)], [uiLabel('unblock.flow.up'), mbps(part.up, part.up_least)],
-      [label('delay'), part.delay_ms == null ? '…' : ms(part.delay_ms)]]);
+      [label('delay'), part.delay_ms == null ? wanting : ms(part.delay_ms)]]);
     if (empty('speed', part)) return;
     const tone = {'4k': 'good', hd: 'good', web: 'warn', slow: 'bad'}[part.good];
     card('speed', 'done', tone, label('speed.' + part.good), label('speed.' + part.good + 'Hint'), behind && tone !== 'good' ? 'next' : '');
@@ -169,12 +170,12 @@
     facts(el('address-facts'), asked ? [
       [label('ip'), part.address], [label('country'), country(part.country) || label('none')], [label('provider'), part.provider || label('none')],
       [label('kind'), label('kind.' + (part.kind || 'none'))],
-      [label('knownAs'), list(part.signs).length ? list(part.signs).map(sign => label('sign.' + sign)).join(', ') : label(part.known ? 'sign.none' : 'none'), list(part.signs).length ? 'warn' : ''],
+      [label('knownAs'), list(part.signs).length ? list(part.signs).map(sign => label('sign.' + sign)).join(', ') : label(part.known ? 'sign.neither' : 'none'), list(part.signs).length ? 'warn' : ''],
       [label('lists'), list(part.lists).length ? list(part.lists).join(', ') : part.asked ? label('listsNone', {count: part.asked}) : label('none'), list(part.lists).length ? 'bad' : '']] : []);
     if (empty('address', part)) return;
     const noted = list(part.signs).length > 0 || part.kind === 'hosting';
     if (part.verdict === 'listed') card('address', 'done', 'bad', label('address.listed'), label(behind ? 'address.listedHint' : 'address.listedOwn'), behind ? 'next' : '');
-    else if (part.verdict === 'clean') card('address', 'done', 'good', label('address.clean'), label(noted ? 'address.noted' : 'address.cleanHint'));
+    else if (part.verdict === 'clean') card('address', 'done', 'good', label('address.clean'), label(noted ? 'address.noted' : part.known ? 'address.cleanPlain' : 'address.cleanOnly'));
     else card('address', 'done', 'warn', label('address.unknown'), label('address.unknownHint'));
   }
 
@@ -185,7 +186,7 @@
     facts(el('leaks-facts'), part.state === 'done' ? ['address', 'dns', 'ipv6', 'webrtc'].map(row) : []);
     if (empty('leaks', part)) return;
     const whole = page.state().canDevice && !part.device;       // One switch covers all programs, and the browser with them.
-    if (part.verdict === 'open') card('leaks', 'done', '', label('leaks.open'), label('leaks.openHint'), line.way === 'none' ? 'connect' : '');
+    if (part.verdict === 'open') card('leaks', 'done', '', label('leaks.open'), line.way === 'none' ? label('leaks.openHint') : '', line.way === 'none' ? 'connect' : '');
     else if (part.verdict === 'past') card('leaks', 'done', 'bad', label('leaks.past'), label('leaks.pastHint'), whole ? 'whole' : '');
     else if (part.verdict === 'leak') card('leaks', 'done', 'bad', label('leaks.leak'), label(rows.address !== 'leak' && whole ? 'leaks.wholeHint' : 'leaks.leakHint'), rows.address !== 'leak' && whole ? 'whole' : 'next');
     else card('leaks', 'done', part.verdict === 'ok' ? 'good' : 'warn', label('leaks.' + part.verdict), part.verdict === 'partly' ? label('leaks.partlyHint') : part.device ? label('leaks.okHint') : label('leaks.okBrowser'));
@@ -194,62 +195,94 @@
   function draw() {
     if (!box || !page) return;
     turn ??= dial(el('dial'));
-    const now = line || {way: page.state().on ? 'server' : 'none', speed: {state: 'waiting'}, address: {state: 'waiting'}, leaks: {state: 'waiting'}};
+    const busy = starting || switching || Boolean(line?.running), none = {state: starting ? 'waiting' : 'stopped'};
+    const now = line || {way: page.state().on ? 'server' : 'none', speed: none, address: none, leaks: none};
     const behind = now.way === 'server';
-    write(el('what'), label('what.' + now.way));
+    write(el('what'), now.code ? '' : label('what.' + now.way));
     drawSpeed(now.speed, behind);
     drawAddress(now.address, behind);
     drawLeaks(now.leaks, behind);
-    const busy = starting || Boolean(line?.running);
     el('again').hidden = busy;
-    el('stop').hidden = !busy;
-    const moved = !busy && line && (line.moved || seenFor !== place());
-    write(el('note'), failed || (moved ? label('moved') : ''));
+    write(el('again'), line && !line.code ? label('again') : shell('checkRun'));
+    el('stop').hidden = !busy || switching || halted;
+    for (const button of box.querySelectorAll('.ob-check-act')) button.disabled = busy;
+    const moved = !busy && line && !line.code && (line.moved || seenFor !== place());
+    write(el('note'), switching ? uiLabel('unblock.phase.starting') : failed || (moved ? label('moved') : !busy && !line && exposes() ? label('real') : ''));
   }
 
   let job = '';
+  /** The person always hides the address, and now there is nothing to hide behind. */
+  const exposes = () => page.state().hides && !page.state().on;
   async function look() {
     if (looking) return;
     looking = true;
+    let misses = 0;
     try {
-      for (;;) {
-        const reply = await ask('check.now');
-        if (starting && !reply.line?.running) { await wait(120); continue; }
-        line = reply.line;
-        draw();
-        if (!line?.running) break;
+      while (line?.running) {
         await wait(LOOK_MS);
+        try {
+          line = (await ask('check.now')).line;
+          misses = 0;
+        } catch (error) { if (++misses > 5) throw error; }      // One lost answer does not end a check.
+        draw();
       }
     } catch { failed = label('failedHint'); line = null; } finally {
       looking = false;
       draw();
     }
   }
+  /** What the service says about this very check. It begins a moment after the answer, and until then it tells the last one. */
+  async function first() {
+    for (let turns = 0; turns < 60 && !halted; turns++) {
+      const {line: now} = await ask('check.now');
+      if (now && (!now.job || now.job === job)) return now;
+      await wait(150);
+    }
+    if (halted) return null;
+    throw Error('unavailable');
+  }
   async function start() {
-    if (starting || line?.running) return;
+    if (starting || switching || line?.running) return;
     starting = true;
-    failed = '';
+    halted = false;
+    failed = job = '';
     line = null;
     seenFor = place();
     draw();
     try {
       const browser = await browserAddresses();
-      job = (await ask('check.line', browser ? {browser} : {})).job;
-      line = (await ask('check.now')).line;
+      if (!halted) job = (await ask('check.line', browser ? {browser} : {})).job;
+      if (halted && job) await ask('cancel', {job});
+      line = await first();
+      if (line?.code) failed = label('notReady');
     } catch (error) {
-      failed = label(error.code === 'busy' ? 'busy' : 'failedHint');
+      // After a reload of the page, or in a second window: the check that runs already is as good as a new one.
+      const now = error.code === 'busy' && (await ask('check.now').catch(() => ({}))).line;
+      if (now?.running) [line, job] = [now, now.job];
+      else failed = label(error.code === 'busy' ? 'busy' : 'failedHint');
     } finally {
       starting = false;
       draw();
     }
     if (line?.running) look();
   }
+  function stopLine() {
+    halted = true;
+    draw();
+    if (job) ask('cancel', {job}).catch(() => {});
+  }
   /** The panel is open: show the last result of this very connection, or measure. */
   function open(bridge) {
     page = bridge;
     if (line?.running) return look();
-    if (!line || line.moved || seenFor !== place() || Date.now() / 1000 - line.at > 600) start();
-    else draw();
+    const old = !line || line.code || line.moved || seenFor !== place() || Date.now() / 1000 - line.at > 600;
+    // Who always hides the address is asked first: without a connection this check would show the real one.
+    if (old && !exposes()) return start();
+    if (old && !starting) {
+      line = null;
+      failed = '';
+    }
+    draw();
   }
   /** The last result of this very connection in a few words, for the button on the page. */
   function summary(bridge) {
@@ -260,11 +293,19 @@
   }
   if (box) {
     el('again').addEventListener('click', start);
-    el('stop').addEventListener('click', () => ask('cancel', {job}).catch(() => {}));
+    el('stop').addEventListener('click', stopLine);
     box.addEventListener('click', async event => {
       const act = event.target.closest('.ob-check-act')?.dataset.act;
-      if (!act || starting || line?.running) return;
-      if (await page[act]() === true) start();
+      if (!act || starting || switching || line?.running) return;
+      if (act !== 'next') return page[act]();
+      switching = true;
+      failed = '';
+      draw();
+      const there = await page.next();
+      switching = false;
+      if (there === true) return start();
+      failed = there === false ? label('nextFailed') : '';
+      draw();
     });
   }
 
@@ -275,6 +316,9 @@
   const of = proxy => known[proxy];
   const isFast = row => Number(row?.mbps) >= fast, isClean = row => row?.clean === 'clean';
   const changed = () => { for (const tell of watchers) tell(); };
+  /** The service asks only public proxies without a login: the results are kept under their addresses. */
+  const can = proxy => /^(https?|socks4|socks5h?):\/\/(\[[\da-f:.]{2,45}\]|[a-z\d.-]{1,253}):\d{1,5}$/i.test(proxy) &&
+    !/\/\/(10|127|192\.168|169\.254|172\.(1[6-9]|2\d|3[01]))\./.test(proxy);
   async function load() {
     try {
       const reply = await ask('check.known');
@@ -289,12 +333,13 @@
   async function follow(id, total) {
     run = {job: id, done: 0, total};
     changed();
-    let end = null;
+    let end = null, misses = 0;
     try {
       while (!end) {
         await wait(700);
-        const {proxies} = await ask('check.now');
-        if (!proxies || proxies.job !== id) break;
+        const {proxies} = await ask('check.now').catch(() => ({}));
+        if (proxies?.job !== id) { if (++misses > 8) break; continue; }
+        misses = 0;
         known = {...known, ...proxies.rows};
         run = {job: id, done: proxies.done, total: proxies.total};
         if (proxies.state !== 'running') end = proxies;
@@ -308,12 +353,16 @@
   }
   /** Measure these proxies. The answer is what the service says in the end, or null. */
   async function measure(proxies, parts = {}) {
+    proxies = proxies.filter(can);
     if (run || !proxies.length) return null;
     run = {job: '', done: 0, total: proxies.length};
     changed();
     try {
       const {job: id} = await ask('check.proxies', {proxies: proxies.slice(0, 200), ...parts});
-      return await follow(id, proxies.length);
+      const end = await follow(id, proxies.length);
+      if (end && end.state !== 'failed') return end;
+      toast(label('failedHint'), true);
+      return null;
     } catch (error) {
       run = null;
       changed();
@@ -325,7 +374,7 @@
 
   /** The loaded rows in the order and with the filters of the person. */
   function arrange(rows) {
-    shown = rows.map(row => String(row.proxy));
+    shown = rows.map(row => String(row.proxy)).filter(can);
     let result = rows.filter(row => (!order.clean || isClean(of(row.proxy))) && (!order.fast || isFast(of(row.proxy))));
     if (order.first) result = [...result].sort((a, b) => (Number(of(b.proxy)?.mbps) || 0) - (Number(of(a.proxy)?.mbps) || 0));
     return result;
@@ -414,7 +463,7 @@
     return fits.slice(0, want);
   }
 
-  window.pwbCheck = {open, draw, summary, need, arrange, mark, of, measure, stop, sift, speedText, cleanText, onChange: tell => watchers.add(tell),
+  window.pwbCheck = {open, draw, summary, need, arrange, mark, of, can, measure, stop, sift, speedText, cleanText, onChange: tell => watchers.add(tell),
     ready: () => asked === true, busy: () => Boolean(run), load, narrowed: () => order.clean || order.fast,
     reset: () => { order.clean = order.fast = false; changed(); }, limits: () => ({fast})};
 })();

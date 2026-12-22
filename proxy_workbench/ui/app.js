@@ -9881,6 +9881,7 @@ const messages = {
     'workspace.unblock.check.failed': "Did not work",
     'workspace.unblock.check.failedHint': "The checking service did not answer. Try again.",
     'workspace.unblock.check.busy': "Another check is still running. Try again in a moment.",
+    'workspace.unblock.check.notReady': "The connection is not ready yet. Check when it is.",
     'workspace.unblock.check.none': "not checked",
     'workspace.unblock.check.delay': "Delay",
     'workspace.unblock.check.part.delay': "delay",
@@ -9907,11 +9908,12 @@ const messages = {
     'workspace.unblock.check.sign.vpn': "VPN",
     'workspace.unblock.check.sign.proxy': "a proxy",
     'workspace.unblock.check.sign.tor': "Tor",
-    'workspace.unblock.check.sign.none': "an ordinary address",
+    'workspace.unblock.check.sign.neither': "not a VPN, not a proxy",
     'workspace.unblock.check.lists': "Black lists",
     'workspace.unblock.check.listsNone': "not there, asked {count}",
     'workspace.unblock.check.address.clean': "Clean",
-    'workspace.unblock.check.address.cleanHint': "Sites have no reason to refuse it.",
+    'workspace.unblock.check.address.cleanPlain': "It is not on black lists and looks like an ordinary address.",
+    'workspace.unblock.check.address.cleanOnly': "It is not on black lists. Whether sites take it for a VPN could not be found out.",
     'workspace.unblock.check.address.noted': "It is not on black lists. But sites can tell that it is not a home address: a bank or a video service may refuse it.",
     'workspace.unblock.check.address.listed': "On black lists",
     'workspace.unblock.check.address.listedHint': "Sites may ask more often whether you are a human, or not open. Take another server.",
@@ -9957,6 +9959,8 @@ const messages = {
     'workspace.unblock.check.whole': "Turn on “Entire computer”",
     'workspace.unblock.check.again': "Check again",
     'workspace.unblock.check.moved': "The connection has changed since then. Check again.",
+    'workspace.unblock.check.nextFailed': "The app could not move to another server. Try again.",
+    'workspace.unblock.check.real': "You are not connected, and you asked to always hide your address. This check would show your real address to the services below. Connect first, or press the button if that is all right.",
     'workspace.unblock.check.cost': "One check loads up to 25 MB.",
     'workspace.unblock.check.who': "Who is asked",
     'workspace.unblock.check.whoText': "Speed: Cloudflare. Address and lists: Cloudflare, Team Cymru, proxycheck.io, DroneBL, SpamCop, blocklist.de and the Tor Project. Names of sites: bash.ws. They see the address that is checked. They do not learn which sites you open.",
@@ -19841,6 +19845,7 @@ const messages = {
     'workspace.unblock.check.failed': "Не получилось",
     'workspace.unblock.check.failedHint': "Сервис проверки не ответил. Попробуйте ещё раз.",
     'workspace.unblock.check.busy': "Ещё идёт другая проверка. Попробуйте чуть позже.",
+    'workspace.unblock.check.notReady': "Подключение ещё не готово. Проверьте, когда оно установится.",
     'workspace.unblock.check.none': "не проверено",
     'workspace.unblock.check.delay': "Задержка",
     'workspace.unblock.check.part.delay': "задержка",
@@ -19867,11 +19872,12 @@ const messages = {
     'workspace.unblock.check.sign.vpn': "VPN",
     'workspace.unblock.check.sign.proxy': "прокси",
     'workspace.unblock.check.sign.tor': "Tor",
-    'workspace.unblock.check.sign.none': "обычный адрес",
+    'workspace.unblock.check.sign.neither': "не VPN и не прокси",
     'workspace.unblock.check.lists': "Чёрные списки",
     'workspace.unblock.check.listsNone': "не значится, спросили {count}",
     'workspace.unblock.check.address.clean': "Чистый",
-    'workspace.unblock.check.address.cleanHint': "У сайтов нет причин ему отказывать.",
+    'workspace.unblock.check.address.cleanPlain': "В чёрных списках его нет, и выглядит он как обычный.",
+    'workspace.unblock.check.address.cleanOnly': "В чёрных списках его нет. Узнать, не принимают ли его за VPN, не удалось.",
     'workspace.unblock.check.address.noted': "В чёрных списках его нет. Но видно, что адрес не домашний: банк или видеосервис может его не пустить.",
     'workspace.unblock.check.address.listed': "В чёрных списках",
     'workspace.unblock.check.address.listedHint': "Сайты могут чаще спрашивать, человек ли вы, или не открыться. Возьмите другой сервер.",
@@ -19917,6 +19923,8 @@ const messages = {
     'workspace.unblock.check.whole': "Включить «Весь компьютер»",
     'workspace.unblock.check.again': "Проверить ещё раз",
     'workspace.unblock.check.moved': "С тех пор подключение изменилось. Проверьте ещё раз.",
+    'workspace.unblock.check.nextFailed': "Перейти на другой сервер не получилось. Попробуйте ещё раз.",
+    'workspace.unblock.check.real': "Вы не подключены, а в настройках включено «Всегда скрывать мой адрес». Эта проверка покажет ваш настоящий адрес сервисам, которые названы ниже. Сначала подключитесь или нажмите кнопку, если вас это устраивает.",
     'workspace.unblock.check.cost': "Одна проверка загружает до 25 МБ.",
     'workspace.unblock.check.who': "Кого мы спрашиваем",
     'workspace.unblock.check.whoText': "Скорость: Cloudflare. Адрес и списки: Cloudflare, Team Cymru, proxycheck.io, DroneBL, SpamCop, blocklist.de и Tor Project. Имена сайтов: bash.ws. Они видят адрес, который проверяется. Какие сайты вы открываете, они не узнают.",
@@ -34980,7 +34988,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       `<button type="button" class="pw-btn pw-btn-primary pw-copy-btn" id="shell-detail-copy"><span class="pw-copy-icons" aria-hidden="true">${pwIcon('copy', 20)}${pwIcon('check', 20)}</span><span>${esc(t('shell.copyProxy'))}</span></button></div>` +
       '<dl class="shell-detail-lines">' + detailLines(row).map(([key, value, mark]) =>
         `<div><dt>${esc(t('shell.' + key))}</dt><dd data-mark="${mark}">${esc(value)}</dd></div>`).join('') + '</dl>' +
-      (globalThis.pwbCheck?.ready() ? `<button type="button" class="pw-btn shell-detail-check" id="shell-detail-check" ${pwbCheck.busy() ? 'disabled' : ''}>${esc(t(pwbCheck.busy() ? 'shell.checking' : 'shell.checkRun'))}</button>` : '');
+      (globalThis.pwbCheck?.ready() && pwbCheck.can(String(row.proxy)) ? `<button type="button" class="pw-btn shell-detail-check" id="shell-detail-check" ${pwbCheck.busy() ? 'disabled' : ''}>${esc(t(pwbCheck.busy() ? 'shell.checking' : 'shell.checkRun'))}</button>` : '');
     if ($('shell-detail-check')) $('shell-detail-check').onclick = () => pwbCheck.measure([String(row.proxy)]);
     const button = $('shell-detail-copy');
     button.onclick = async () => {

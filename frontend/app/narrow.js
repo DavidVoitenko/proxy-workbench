@@ -765,7 +765,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       `<button type="button" class="pw-btn pw-btn-primary pw-copy-btn" id="shell-detail-copy"><span class="pw-copy-icons" aria-hidden="true">${pwIcon('copy', 20)}${pwIcon('check', 20)}</span><span>${esc(t('shell.copyProxy'))}</span></button></div>` +
       '<dl class="shell-detail-lines">' + detailLines(row).map(([key, value, mark]) =>
         `<div><dt>${esc(t('shell.' + key))}</dt><dd data-mark="${mark}">${esc(value)}</dd></div>`).join('') + '</dl>' +
-      (globalThis.pwbCheck?.ready() ? `<button type="button" class="pw-btn shell-detail-check" id="shell-detail-check" ${pwbCheck.busy() ? 'disabled' : ''}>${esc(t(pwbCheck.busy() ? 'shell.checking' : 'shell.checkRun'))}</button>` : '');
+      (globalThis.pwbCheck?.ready() && pwbCheck.can(String(row.proxy)) ? `<button type="button" class="pw-btn shell-detail-check" id="shell-detail-check" ${pwbCheck.busy() ? 'disabled' : ''}>${esc(t(pwbCheck.busy() ? 'shell.checking' : 'shell.checkRun'))}</button>` : '');
     if ($('shell-detail-check')) $('shell-detail-check').onclick = () => pwbCheck.measure([String(row.proxy)]);
     const button = $('shell-detail-copy');
     button.onclick = async () => {

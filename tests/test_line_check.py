@@ -1,5 +1,6 @@
 """Speed, cleanliness and leaks: what is said for which answers. Every answer is prepared, nothing leaves the computer."""
 import asyncio
+from contextlib import suppress
 import json
 from pathlib import Path
 import tempfile
@@ -27,7 +28,7 @@ class World:
                          '198.51.100.': (64502, 'NAMES - Public Names, XX')}
         self.listed, self.dead, self.silent = {}, set(), set()
         self.resolver, self.kind, self.detections = OTHER, 'Hosting', {}
-        self.asked, self.moved = [], 0
+        self.asked, self.moved, self.warp, self.lost = [], 0, 'off', False
 
     def open(self, proxy=None, timeout=6.0, **more):
         return httpx.AsyncClient(transport=httpx.MockTransport(lambda request: self.answer(request, proxy)))
@@ -53,6 +54,8 @@ class World:
 
     async def answer(self, request, proxy):
         url, host = request.url, request.url.host
+        if host == self.lost:
+            self.silent.update(['1.1.1.1', 'bash.ws'])      # From this question on nothing answers.
         self.asked.append((host, url.path, proxy))
         if host in self.silent:
             raise httpx.ConnectError('silent')
@@ -74,7 +77,7 @@ class World:
             if ':' in host:
                 raise httpx.ConnectError('no IPv6')
             address = self.address['through' if proxy else 'direct']
-            return httpx.Response(200, text=f'fl=1\nip={address}\nloc=NL\nwarp=off\n')
+            return httpx.Response(200, text=f'fl=1\nip={address}\nloc=NL\nwarp={self.warp}\n')
         if url.path in ('/dns-query', '/resolve'):
             query = parse_qs(url.query.decode())
             return httpx.Response(200, json=self.dns(query['name'][0], query['type'][0]))
@@ -117,6 +120,43 @@ class Parts(unittest.IsolatedAsyncioTestCase):
             down, _ = await line_check.download(way, 200_000_000, seconds=1.0)
         self.assertLess(time.monotonic() - begin, 3)
         self.assertGreater(down, 5)
+
+    async def test_an_upload_counts_only_what_has_arrived(self):
+        # The buffers of this computer and of a connection take megabytes at once. A slow line behind them stays slow.
+        free, taken = [0.0], [0]
+
+        async def slow(reader, writer):
+            with suppress(Exception):
+                while True:
+                    head = (await reader.readuntil(b'\r\n\r\n')).lower()
+                    left = int(head.split(b'content-length:')[1].split(b'\r\n')[0])
+                    while left:
+                        size = len(await reader.read(min(8192, left)))
+                        free[0] = max(free[0], time.monotonic()) + size / 125_000        # One megabit a second for all.
+                        await asyncio.sleep(max(0, free[0] - time.monotonic()))
+                        left, taken[0] = left - size, taken[0] + size
+                    writer.write(b'HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n')
+            writer.close()
+        server = await asyncio.start_server(slow, '127.0.0.1', 0)
+        said = []
+        with mock.patch.object(line_check, 'SPEED', f'http://127.0.0.1:{server.sockets[0].getsockname()[1]}'):
+            async with httpx.AsyncClient(trust_env=False) as way:
+                begin = time.monotonic()
+                shown, least = await line_check.upload(way, seconds=4.0, tell=lambda **now: said.append(now['now']))
+        server.close()
+        self.assertLess(time.monotonic() - begin, 8)
+        self.assertFalse(least)
+        self.assertLess(shown, 1.3)
+        self.assertGreater(shown, .1)
+        self.assertIsNone(said[0])                  # The dial does not keep the speed of the download.
+        self.assertLess(max(filter(None, said), default=0), 1.6)
+
+    def test_a_burst_before_the_end_is_not_a_speed(self):
+        trace = line_check.TransferTrace().begin(10.0)
+        trace.add(700_000, 10.0).add(700_000, 10.1).finish(10.2)
+        self.assertEqual(line_check._number(trace), (45, True))
+        trace.truncated = True                      # The rest never came.
+        self.assertEqual(line_check._number(trace), (None, False))
 
     async def test_no_answer_is_no_number(self):
         self.world.silent.add('speed.cloudflare.com')
@@ -212,6 +252,30 @@ class Jobs(unittest.TestCase):
         self.assertEqual(line['leaks']['verdict'], 'ok')
         self.assertTrue(all(proxy for host, _, proxy in self.world.asked if host == 'speed.cloudflare.com'))
 
+    def test_a_network_that_is_lost_in_the_middle_is_no_good_news(self):
+        self.connect()
+        self.world.lost = 'bash.ws'
+        self.run_job(action='check.line', browser=[])
+        leaks = self.service.act(dict(action='check.now'))['line']['leaks']
+        self.assertEqual((leaks['rows']['ipv6'], leaks['rows']['dns'], leaks['verdict']), ('unknown', 'unknown', 'partly'))
+
+    def test_behind_warp_nobody_can_say_that_the_address_is_hidden(self):
+        self.connect()
+        self.world.warp = 'on'
+        self.run_job(action='check.line', browser=[])
+        leaks = self.service.act(dict(action='check.now'))['line']['leaks']
+        self.assertEqual((leaks['rows']['address'], leaks['verdict']), ('unknown', 'partly'))
+
+    def test_between_two_ways_nothing_is_measured_and_the_page_is_told(self):
+        for phase in ('starting', 'checking', 'reconnecting', 'blocked'):
+            view = {**self.service.connection.view(), 'phase': phase, 'running': True}
+            with mock.patch.object(self.service.connection, 'view', lambda: view):
+                job = self.run_job(action='check.line')
+            line = self.service.act(dict(action='check.now'))['line']
+            self.assertEqual((job.state, line['job'], line['code'], line['running']), ('failed', job.id, 'not_ready', False))
+            self.assertEqual({line[name]['state'] for name in service_check.PARTS}, {'stopped'})
+        self.assertEqual(self.world.asked, [])
+
     def test_leaks_and_a_browser_that_goes_past(self):
         self.connect()
         self.world.resolver = '192.0.2.53'
@@ -273,7 +337,9 @@ class Jobs(unittest.TestCase):
         job = self.service.jobs.get(reply['job'])
         self.assertTrue(self.service.jobs.wait(job, 10))
         self.assertEqual(job.state, 'cancelled')
-        self.assertEqual(self.service.act(dict(action='check.proxies', proxies=['nonsense']))['ok'], True)
+        job = self.run_job(action='check.proxies', proxies=['nonsense'])
+        self.assertEqual(self.service.act(dict(action='check.now'))['proxies']['job'], job.id)      # The page sees that it failed.
+        self.assertEqual(job.state, 'failed')
 
     def test_requests_are_checked(self):
         self.assertIn('check.line', service_jobs.ACTIONS)
