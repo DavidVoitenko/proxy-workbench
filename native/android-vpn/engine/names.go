@@ -87,6 +87,9 @@ func answered(err error) bool {
 }
 
 func (o *ordered) lookup(ctx context.Context, host string, ask question) ([]netip.Addr, error) {
+	if secret(host) {
+		return nil, resolver.ErrIPNotFound
+	}
 	if o.home != nil && atHome(host) {
 		return ask(ctx, o.home)
 	}

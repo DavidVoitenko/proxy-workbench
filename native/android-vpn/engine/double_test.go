@@ -1,0 +1,443 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+package main
+
+import (
+	"bytes"
+	"crypto/ecdh"
+	"crypto/rand"
+	"encoding/base64"
+	"encoding/binary"
+	"encoding/json"
+	"fmt"
+	"io"
+	"maps"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"net/netip"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/metacubex/mihomo/component/dialer"
+	C "github.com/metacubex/mihomo/constant"
+	"github.com/metacubex/mihomo/listener"
+	"github.com/metacubex/mihomo/tunnel/statistic"
+)
+
+// ---- The choice of pairs, without any network ----
+
+func TestSecondServerIsSealed(t *testing.T) {
+	for text, want := range map[string][2]bool{ // of a stranger, of the person
+		`{"type":"trojan"}`:                    {true, true},
+		`{"type":"anytls"}`:                    {true, true},
+		`{"type":"vless"}`:                     {false, false},
+		`{"type":"vless","encryption":"none"}`: {false, false},
+		`{"type":"vless","encryption":"mlkem768x25519plus.native.1rtt.key"}`:              {true, true},
+		`{"type":"vless","tls":true}`:                                                     {true, true},
+		`{"type":"vless","tls":true,"network":"kcp"}`:                                     {false, false},
+		`{"type":"vless","tls":true,"alpn":["h3","h2"]}`:                                  {false, false},
+		`{"type":"vless","tls":true,"ech-opts":{"enable":true}}`:                          {false, false},
+		`{"type":"vless","tls":true,"xhttp-opts":{"download-settings":{"server":"a.b"}}}`: {false, false},
+		`{"type":"vless","reality-opts":{"public-key":"x"}}`:                              {true, true},
+		// The password stands in a public list, so whoever runs the first server can read along.
+		`{"type":"ss","cipher":"aes-256-gcm"}`: {false, true},
+		`{"type":"ss","cipher":"none"}`:        {false, false},
+		`{"type":"vmess","cipher":"auto"}`:     {false, true},
+		`{"type":"vmess","cipher":"zero"}`:     {false, false},
+		// "CONNECT site" goes through the first server in the clear.
+		`{"type":"socks5"}`:          {false, false},
+		`{"type":"http"}`:            {false, false},
+		`{"type":"http","tls":true}`: {true, true},
+		`{"type":"hysteria2"}`:       {false, false},
+		`{"type":"wireguard"}`:       {false, false},
+	} {
+		item := parsed(t, text)
+		if got := [2]bool{sealed(item, false), sealed(item, true)}; got != want {
+			t.Error(text, got)
+		}
+	}
+	item := strict(parsed(t, `{"type":"trojan","skip-cert-verify":true,"tfo":true}`))
+	if item["skip-cert-verify"] != false || item["tfo"] != nil {
+		t.Fatal("the first server could pretend to be the second one", item)
+	}
+}
+
+func piece(at int, country, label, server string, more ...string) *half {
+	item := map[string]any{"server": server}
+	for i := 0; i+1 < len(more); i += 2 {
+		item[more[i]] = more[i+1]
+	}
+	h := &half{at: at, country: country, marks: marksOf(item, label)}
+	if ip, err := netip.ParseAddr(server); err == nil {
+		h.places = append(h.places, ip)
+	}
+	return h
+}
+
+func TestPairsBelongToDifferentOwners(t *testing.T) {
+	first := piece(0, "PL", "🇵🇱 one @some_channel", "192.0.2.10", "uuid", "a", "sni", "node.owner.example")
+	for name, tc := range map[string]struct {
+		second *half
+		fits   bool
+	}{
+		"another one":          {piece(1, "JP", "🇯🇵", "198.51.100.7", "uuid", "b"), true},
+		"nothing known yet":    {piece(1, "", "", "far.example"), true},
+		"the same country":     {piece(1, "PL", "", "198.51.100.7"), false},
+		"the same address":     {piece(1, "JP", "", "192.0.2.10"), false},
+		"the same network":     {piece(1, "JP", "", "192.0.77.1"), false},
+		"the same account":     {piece(1, "JP", "", "198.51.100.7", "password", "a"), false},
+		"the same domain":      {piece(1, "JP", "", "other.owner.example"), false},
+		"the same list sign":   {piece(1, "JP", "fast @Some_Channel", "198.51.100.7"), false},
+		"another list sign":    {piece(1, "JP", "fast @other_channel", "198.51.100.7"), true},
+		"the server itself":    {piece(0, "JP", "", "198.51.100.7"), false},
+		"IPv4 inside of IPv6":  {piece(1, "JP", "", "::ffff:192.0.2.99"), false},
+		"another protocol, v6": {piece(1, "JP", "", "2001:db8::1"), true},
+	} {
+		if apart(first, tc.second) != tc.fits || apart(tc.second, first) != tc.fits {
+			t.Error(name)
+		}
+	}
+	// One company would open the encryption of both.
+	if apart(piece(0, "PL", "", "104.16.1.1"), piece(1, "JP", "", "172.67.3.4")) || !apart(piece(0, "PL", "", "104.16.1.1"), piece(1, "JP", "", "151.101.1.1")) {
+		t.Error("the same front")
+	}
+	// Reality borrows the name of a large site, and that says nothing about the owner.
+	borrowed := map[string]any{"server": "192.0.2.1", "servername": "www.large.example", "reality-opts": map[string]any{}}
+	if marks := marksOf(borrowed, ""); len(marks) != 0 {
+		t.Error(marks)
+	}
+	for host, want := range map[string]string{"a.b.example.com": "example.com", "x.example.co.uk": "example.co.uk", "example.com.": "example.com", "de.example.io": "example.io"} {
+		if got := base(host); got != want {
+			t.Error(host, got)
+		}
+	}
+}
+
+func TestReserveOfPairs(t *testing.T) {
+	list := chosenPairs([]couple{{First: 1, Second: 5, MS: 300}, {First: 1, Second: 6, MS: 200}, {First: 2, Second: 7, MS: 900}, {First: 1, Second: 8, MS: 250}})
+	seconds := []int{}
+	for _, pair := range list {
+		seconds = append(seconds, pair.Second)
+	}
+	if !slices.Equal(seconds, []int{6, 7, 8}) {
+		t.Fatal("the reserve hangs on one first server, or is too long", list)
+	}
+}
+
+func TestSecondServerIsTriedBehindEveryFirst(t *testing.T) {
+	s := &search{seconds: []*half{piece(5, "", "", "198.51.100.1"), piece(6, "", "", "203.0.113.1")}, tried: map[[2]int]bool{}, tries: map[int]int{}, taken: map[int]bool{}}
+	one, two := piece(1, "PL", "", "192.0.2.1"), piece(2, "DE", "", "192.88.0.1")
+	var order []int
+	for _, first := range []*half{one, one, one, two, two, two} {
+		if next := s.next(first); next != nil {
+			order = append(order, next.at)
+		} else {
+			order = append(order, -1)
+		}
+	}
+	if !slices.Equal(order, []int{5, 6, -1, 5, 6, -1}) {
+		t.Fatal(order)
+	}
+}
+
+// ---- Which server sees what ----
+
+// side is the owner of a server who writes down where its users go.
+type side struct {
+	C.Tunnel
+	mu       sync.Mutex
+	saw      []string
+	way      map[string]string // of names that only this side knows
+	borrowed string            // the site whose greeting Reality shows. The server itself opens it
+}
+
+func (s *side) HandleTCPConn(conn net.Conn, m *C.Metadata) {
+	defer conn.Close()
+	address := m.RemoteAddress()
+	s.mu.Lock()
+	target := s.way[address]
+	if address == s.borrowed {
+		target = address
+	} else {
+		s.saw = append(s.saw, address)
+	}
+	s.mu.Unlock()
+	if target == "" {
+		return
+	}
+	next, err := net.Dial("tcp", target)
+	if err != nil {
+		return
+	}
+	defer next.Close()
+	go func() { io.Copy(next, conn); next.Close() }()
+	io.Copy(conn, next)
+}
+func (*side) HandleUDPPacket(packet C.UDPPacket, _ *C.Metadata) { packet.Drop() }
+func (*side) NatTable() C.NatTable                              { return nil }
+
+func (s *side) seen() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	list := slices.Clone(s.saw)
+	slices.Sort(list)
+	return slices.Compact(list)
+}
+
+func (s *side) forget() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.saw = nil
+}
+
+// world is a small internet: sites that everybody knows by name, and servers whose owners take notes.
+type world struct {
+	t     *testing.T
+	sites map[string]string
+}
+
+func newWorld(t *testing.T) *world {
+	w := &world{t: t, sites: map[string]string{}}
+	page := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) { rw.WriteHeader(204) }))
+	t.Cleanup(page.Close)
+	w.sites["test.example:80"], w.sites["site.example:80"] = page.Listener.Addr().String(), page.Listener.Addr().String()
+	w.sites["192.0.2.53:80"] = dnsServer(t).Listener.Addr().String()
+	swap(t, &testURL, "http://test.example/generate_204")
+	swap(t, &traceURL, "http://trace.example/cdn-cgi/trace")
+	swap(t, &siteURLs, []string{"http://site.example/"})
+	swap(t, &secureDNS, []string{"http://192.0.2.53/dns-query"})
+	swap(t, &settling, 300*time.Millisecond)
+	// Whoever asks here about a name gets none, as this phone must not know the second server's address.
+	swap(t, &pinnedNames, &ordered{Resolver: fixed{}, gate: new(gate)})
+	hook := dialer.DefaultSocketHook
+	t.Cleanup(func() { dialer.DefaultSocketHook = hook; enclosed.Store(nil) })
+	return w
+}
+
+// server starts one real server with Reality. `ip` and `country` are what sites see behind it.
+func (w *world) server(ip, country string) (*side, map[string]any, *line) {
+	trace := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		fmt.Fprintf(rw, "ip=%s\nloc=%s\nwarp=off\n", ip, country)
+	}))
+	w.t.Cleanup(trace.Close)
+	owner := &side{way: maps.Clone(w.sites)}
+	owner.way["trace.example:80"] = trace.Listener.Addr().String()
+	secure, _ := secureServer(w.t)
+	owner.borrowed = secure
+	key, _ := ecdh.X25519().GenerateKey(rand.Reader)
+	encode, port := base64.RawURLEncoding.EncodeToString, freePort(w.t)
+	user := fmt.Sprintf("b831381d-6324-4d53-ad4f-%012d", port)
+	inbound, err := listener.ParseListener(map[string]any{"type": "vless", "name": ip, "listen": "127.0.0.1", "port": fmt.Sprint(port),
+		"users": []any{map[string]any{"uuid": user}},
+		"reality-config": map[string]any{"dest": secure, "private-key": encode(key.Bytes()), "short-id": []string{"10f897e26c4b9478"},
+			"server-names": []string{domain}}})
+	if err == nil {
+		err = inbound.Listen(owner)
+	}
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	w.t.Cleanup(func() { inbound.Close() })
+	road := newLine(w.t, fmt.Sprint("127.0.0.1:", port))
+	return owner, parsed(w.t, fmt.Sprintf(`{"type":"vless","server":"127.0.0.1","port":%d,"uuid":%q,"tls":true,"servername":%q,
+		"client-fingerprint":"chrome","reality-opts":{"public-key":%q,"short-id":"10f897e26c4b9478"}}`, road.port(), user, domain, encode(key.PublicKey().Bytes()))), road
+}
+
+// far gives a server a name that only the owners of the first servers can resolve.
+func far(node map[string]any, name string, road *line, firsts ...*side) map[string]any {
+	node = maps.Clone(node)
+	for _, first := range firsts {
+		first.way[name+":443"] = fmt.Sprint("127.0.0.1:", road.port())
+	}
+	node["server"], node["port"] = name, float64(443)
+	return node
+}
+
+func messages(t *testing.T, stream *bytes.Buffer) (last report, result byte) {
+	for {
+		tag, err := stream.ReadByte()
+		if err != nil {
+			return
+		}
+		if tag != 'S' {
+			result = tag
+			continue
+		}
+		var size [2]byte
+		io.ReadFull(stream, size[:])
+		body := make([]byte, binary.BigEndian.Uint16(size[:]))
+		io.ReadFull(stream, body)
+		last = report{}
+		if err := json.Unmarshal(body, &last); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func couples(node, first map[string]any, name string) map[string]any {
+	node = maps.Clone(node)
+	node["name"], node[before] = name, first
+	return node
+}
+
+func TestNoServerSeesBothEnds(t *testing.T) {
+	w := newWorld(t)
+	alice, firstA, roadA := w.server("198.18.77.1", "PL")
+	bob, firstB, _ := w.server("203.0.113.5", "DE")
+	carol, second, roadC := w.server("192.0.2.200", "JP")
+	dave, other, roadD := w.server("198.51.100.200", "SE")
+	secondC, secondD := far(second, "second.example", roadC, alice, bob), far(other, "other.test", roadD, alice, bob)
+	r := openRequest{Nodes: []map[string]any{firstA, firstB, secondC, secondD}, Double: &quest{Entries: []int{0, 1}, Exits: []int{2, 3}}}
+	var stream bytes.Buffer
+	r.seek(&stream)
+	last, result := messages(t, &stream)
+	if result != '+' || len(last.Pairs) != 2 {
+		t.Fatal("no pair", string(result), last)
+	}
+	for _, pair := range last.Pairs {
+		want := map[int]string{0: "PL", 1: "DE", 2: "JP", 3: "SE"}
+		if pair.First > 1 || pair.Second < 2 || pair.From != want[pair.First] || pair.To != want[pair.Second] || pair.MS < 1 {
+			t.Fatal(pair)
+		}
+	}
+	if last.Pairs[0].First == last.Pairs[1].First {
+		t.Log("both pairs share their first server", last.Pairs)
+	}
+	// ---- The session ----
+	for _, owner := range []*side{alice, bob, carol, dave} {
+		owner.forget()
+	}
+	s := start(t, openRequest{Nodes: []map[string]any{couples(secondC, firstA, "one"), couples(secondD, firstB, "two")}, Pick: 0,
+		Everything: true, Double: &quest{}}.paired())
+	s.until("the first pair", working(0))
+	exit := s.until("what sites see", func(event any) bool { r, ok := event.(report); return ok && r.Exit != nil }).(report).Exit
+	if exit.Address != "192.0.2.200" || exit.Country != "JP" {
+		t.Fatal("sites see another server than the second one", exit)
+	}
+	conn, err := throughCore("")(t.Context(), "site.example", 80)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fmt.Fprintf(conn, "GET / HTTP/1.1\r\nHost: site.example\r\n\r\n")
+	if n, err := conn.Read(make([]byte, 64)); n == 0 {
+		t.Fatal(err)
+	}
+	// The connection list of the core: whatever leads to a second server goes through the first one.
+	outer, inner := 0, 0
+	statistic.DefaultManager.Range(func(c statistic.Tracker) bool {
+		to, chain := c.Info().Metadata.RemoteAddress(), c.Chains()
+		switch {
+		case to == "second.example:443" && slices.Equal(chain, []string{"v0"}):
+			inner++
+		case strings.HasPrefix(to, "second.example") || strings.HasPrefix(to, "other.test"):
+			t.Error("a second server without the first one: ", to, chain)
+		case to == "site.example:80" && slices.Contains(chain, "n0") && slices.Contains(chain, autoGroup):
+			outer++
+		}
+		return true
+	})
+	conn.Close()
+	if outer == 0 || inner == 0 {
+		t.Error("the connections are not in the list", outer, inner)
+	}
+	if saw := alice.seen(); !slices.Equal(saw, []string{"second.example:443"}) {
+		t.Error("the first server saw more than the second one: ", saw)
+	}
+	if saw := carol.seen(); !slices.Contains(saw, "site.example:80") || slices.ContainsFunc(saw, func(to string) bool { return strings.HasPrefix(to, "second") }) {
+		t.Error("the second server: ", saw)
+	}
+	if refused := enclosed.Load().refused.Load(); refused != 0 {
+		t.Error("something here wanted to talk to a second server: ", refused)
+	}
+	t.Logf("the first server saw %v, the second one %v", alice.seen(), carol.seen())
+	// ---- One half dies ----
+	if saw := dave.seen(); slices.Contains(saw, "site.example:80") {
+		t.Error("the reserve carried a page while the first pair works", saw)
+	}
+	roadA.mode.Store(closed)
+	nudge <- struct{}{}
+	s.until("the pair in reserve", working(1))
+	if saw := bob.seen(); !slices.Equal(saw, []string{"other.test:443"}) {
+		t.Error("the first server of the reserve: ", saw)
+	}
+	// ---- And the other one too. Then nothing opens, and no half carries anything alone ----
+	roadD.mode.Store(closed)
+	carol.forget()
+	nudge <- struct{}{}
+	if why := s.excuse(); why.Now != -1 {
+		t.Fatal(why)
+	}
+	s.until("the end", func(event any) bool { return event == byte('!') })
+	if len(carol.seen()) > 0 {
+		t.Error("a second server alone: ", carol.seen())
+	}
+}
+
+// Each of these pairs answers, and each would tell somebody both ends.
+func TestPairsThatProtectNobody(t *testing.T) {
+	for name, tc := range map[string]struct{ ip, country, to string }{
+		"the same country":            {"192.0.2.200", "PL", ""},
+		"the same network behind it":  {"203.0.99.9", "JP", ""},
+		"another country than wanted": {"192.0.2.200", "JP", "SE"},
+		"nobody knows where":          {"192.0.2.200", "XX", ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newWorld(t)
+			alice, first, _ := w.server("203.0.113.5", "PL")
+			_, second, road := w.server(tc.ip, tc.country)
+			var stream bytes.Buffer
+			openRequest{Nodes: []map[string]any{first, far(second, "second.example", road, alice)},
+				Double: &quest{Entries: []int{0}, Exits: []int{1}, To: tc.to}}.seek(&stream)
+			if last, result := messages(t, &stream); result != '!' || len(last.Pairs) > 0 {
+				t.Fatal(string(result), last)
+			}
+			if road.count.Load() == 0 {
+				t.Fatal("the pair was not even tried")
+			}
+		})
+	}
+}
+
+// A server alone never takes the place of two, and nothing here talks to a second one, whatever asks for it.
+func TestNothingWeakerThanAPair(t *testing.T) {
+	w := newWorld(t)
+	_, first, _ := w.server("203.0.113.5", "PL")
+	_, second, road := w.server("192.0.2.200", "JP")
+	second["skip-cert-verify"] = true
+	open := maps.Clone(first)
+	delete(open, "reality-opts")
+	open["tls"] = false
+	r := openRequest{Nodes: []map[string]any{first, couples(second, first, "pair"), couples(open, second, "the first one reads along"),
+		couples(second, couples(first, first, ""), "three")}, Pick: 0, Everything: true, Double: &quest{}}.paired()
+	nodes, proxies, refused := r.prepare(r.Pick)
+	if len(nodes) != 1 || proxies[1] == nil || len(refused) != 3 || r.Pick != -1 {
+		t.Fatal(nodes, refused, r.Pick)
+	}
+	if nodes[1]["skip-cert-verify"] != false {
+		t.Fatal("anybody could stand in the place of the second server")
+	}
+	for _, proxy := range proxies {
+		proxy.Close()
+	}
+	// Both have the address of this machine here, and the way to it is closed for every socket of the core.
+	if conn, err := dialer.DialContext(t.Context(), "tcp", fmt.Sprint("127.0.0.1:", road.port())); err == nil {
+		conn.Close()
+		t.Fatal("a socket to a second server")
+	}
+	if enclosed.Load().refused.Load() == 0 || road.count.Load() != 0 {
+		t.Fatal("not refused")
+	}
+	enclose([]map[string]any{{"server": "Second.Example."}})
+	if _, err := (&ordered{Resolver: fixed{"second.example": "192.0.2.1"}}).LookupIPv4(t.Context(), "second.example"); err == nil {
+		t.Fatal("a resolver has heard the name of a second server")
+	}
+	// Without a pair the profile has no way out at all.
+	cfg, err := r.config(checkOnly, nil)
+	if err == nil && cfg.Rules[len(cfg.Rules)-1].Adapter() == openDirect {
+		t.Fatal("traffic would go out directly")
+	}
+}

@@ -10,14 +10,12 @@ import (
 	"net/url"
 	"slices"
 	"sort"
-	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"syscall"
 	"time"
 
-	"github.com/metacubex/mihomo/adapter"
 	"github.com/metacubex/mihomo/common/utils"
 	"github.com/metacubex/mihomo/component/resolver"
 	"github.com/metacubex/mihomo/config"
@@ -205,9 +203,9 @@ func (r openRequest) prepare(only int) (nodes map[int]map[string]any, proxies ma
 		if only >= 0 && at != only {
 			continue
 		}
-		item, err := clean(raw, "n"+strconv.Itoa(at))
+		item, err := r.outer(raw, at)
 		if err == nil {
-			proxies[at], err = adapter.ParseProxy(item)
+			proxies[at], err = outboundOf(item)
 		}
 		if err == nil && proxies[at].Type() == C.WireGuard {
 			proxies[at] = woken{proxies[at]}
@@ -244,6 +242,10 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 			// opens only listed sites keeps those sites, and the start waits for nothing.
 			r.pilot(conn, cfg, nil, nil).fly(names)
 		}
+		return
+	}
+	if fd == checkOnly && r.Double != nil {
+		r.seek(conn)
 		return
 	}
 	only := r.Pick

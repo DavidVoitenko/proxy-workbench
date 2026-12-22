@@ -194,8 +194,9 @@ type openRequest struct {
 	SilentDNS    bool     // DoH did not answer in this very network a moment ago, so nobody waits for it now
 	Country      string   // two letters of the mobile network, or empty. Only for the reason of a failure
 	CellularOnly bool
-	Slow         bool // a check in this network a moment ago needed the patient pace
-	Whole        bool // of a check: a server that answers also has to carry more than the first kilobytes
+	Slow         bool   // a check in this network a moment ago needed the patient pace
+	Whole        bool   // of a check: a server that answers also has to carry more than the first kilobytes
+	Double       *quest // two servers in a row, see double.go. Of a session: nothing but pairs may carry it
 }
 
 // report holds list positions and times. Names and addresses stay in the parent.
@@ -205,6 +206,7 @@ type report struct {
 	Denied []int    `json:"denied,omitempty"` // positions whose server answered and refused
 	Cuts   []int    `json:"cuts,omitempty"`   // of a check: positions that answer and then stop after the first kilobytes
 	Slow   bool     `json:"slow,omitempty"`   // of a check: this line needs more time, and the search has to give it
+	Pairs  []couple `json:"pairs,omitempty"`  // of a check with Double: up to three that have opened a page, the best first
 	Forms  [][2]int `json:"forms,omitempty"`  // of an opened test site: 0 needs no bypass, else 1 to 3
 	// Of a session. A started service proves nothing, so Real comes from a request that went
 	// the whole way through the rules, the names and the outbound of this core.
@@ -330,7 +332,7 @@ func (r openRequest) config(fd int, nodes []map[string]any) (*config.Config, err
 	names := []string{}
 	through := ""
 	for _, item := range nodes {
-		proxies = append(proxies, item)
+		proxies = append(proxies, outbounds(item)...)
 		names = append(names, item["name"].(string))
 	}
 	if len(nodes) > 0 {
@@ -471,6 +473,9 @@ func runOpen(conn *net.UnixConn, fd int) {
 	conn.SetDeadline(time.Time{})
 	guard(conn, r.CellularOnly || fd == checkOnly, nil)
 	r.settle()
+	if fd != checkOnly {
+		r = r.paired()
+	}
 	r.serve(conn, fd)
 }
 
@@ -478,6 +483,9 @@ func runOpen(conn *net.UnixConn, fd int) {
 func (r openRequest) settle() {
 	if r.Slow {
 		nodeTimeout = patient().limit
+	}
+	if r.Double != nil {
+		pairTime = max(pairTime, nodeTimeout)
 	}
 }
 
