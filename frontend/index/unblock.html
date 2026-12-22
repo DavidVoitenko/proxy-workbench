@@ -172,7 +172,13 @@
               <span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="1.5" width="13" height="21" rx="2.5"/><path d="M10 19.2h4"/></svg></span>
               <span data-i18n="workspace.unblock.ways.w.phone">Connect a phone</span>
             </button>
+            <button type="button" id="ob-ads" role="switch" aria-checked="false" aria-labelledby="ob-ads-label" aria-describedby="ob-ads-hint" hidden>
+              <span class="ob-chip ob-rose"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.8 5.8 18.2 18.2"/></svg></span>
+              <span class="ob-ads-text"><b id="ob-ads-label" data-i18n="workspace.unblock.ads.title">Block ads and trackers</b><small id="ob-ads-hint" data-i18n="workspace.unblock.ads.hint">Works while you are connected. Ads inside videos may stay.</small></span>
+              <i class="pw-switch" id="ob-ads-switch" aria-hidden="true"><span class="pw-switch-thumb"></span></i>
+            </button>
           </div>
+          <div id="ob-ads-message" role="status"></div>
         </div>
         <div class="ob-ways-group">
           <h3 data-i18n="workspace.unblock.ways.g.help">If sites do not open</h3>
@@ -534,6 +540,15 @@
               <label for="ob-direct" data-i18n="workspace.unblock.routes.listExcept">Sites to open directly, one per line</label>
               <textarea id="ob-direct" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="example.org"></textarea>
             </div>
+            <fieldset class="ob-choices" id="ob-programs" hidden>
+              <legend data-i18n="workspace.unblock.programs.title">Programs without the VPN</legend>
+              <p class="hint" id="ob-programs-hint" data-i18n="workspace.unblock.programs.hint">They go online directly, and sites see your address.</p>
+              <ul id="ob-programs-list" class="ob-programs" hidden></ul>
+              <p class="hint" id="ob-programs-more" hidden data-i18n="workspace.unblock.programs.more">If a program starts another one, such as a game, add that one too.</p>
+              <p class="ob-programs-wait" id="ob-programs-wait" hidden></p>
+              <div class="ob-actions"><button type="button" class="button light" id="ob-programs-add" data-i18n="workspace.unblock.programs.add">Choose a program</button></div>
+              <div id="ob-programs-message" role="status"></div>
+            </fieldset>
             <fieldset class="ob-choices">
               <legend data-i18n="workspace.unblock.reach.title">Where the connection applies</legend>
               <label><input type="radio" name="ob-reach" value="system" checked><span><b data-i18n="workspace.unblock.reach.system">Browser and most programs</b><small data-i18n="workspace.unblock.reach.systemHint">No password. A few programs do not follow this setting.</small></span></label>

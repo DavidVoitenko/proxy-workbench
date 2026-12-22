@@ -4,6 +4,8 @@ Compile a local domain list or explicitly request a published preset.
 The Desktop preview works with your own files. Loading a preset is a
 separate opt-in CLI operation. Neither path changes system DNS.
 
+For one switch in the app that needs no files, see [Block ads and trackers](internet-connection.md#block-ads-and-trackers) · [Блокировать рекламу и слежку](internet-connection.ru.md#блокировать-рекламу-и-слежку). It uses the **unified** list below.
+
 ## Choose a published blocklist
 
 List the built-in choices without contacting a server.

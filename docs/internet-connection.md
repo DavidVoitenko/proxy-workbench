@@ -4,7 +4,7 @@
 
 What you can set after the first connection on a computer. The defaults are fine for most people.
 
-All of it is on the page **Internet**: **All ways and settings → Choose which sites go through the connection**.
+It is on the page **Internet** under **All ways and settings**. The first two settings below are in **Choose which sites go through the connection**, the switch against ads is in the list itself.
 
 ## Learn that the connection is lost
 
@@ -25,3 +25,32 @@ A message never names a country, an address, a server or a site. Nothing about i
 - **macOS** shows the message under the name **Script Editor**, because the system program `osascript` sends it. If nothing appears, look at **System Settings → Notifications**.
 - **Windows** shows it under the name **Windows PowerShell**.
 - **Linux** needs `notify-send` from the package `libnotify`. Without it no message appears, and everything else works.
+
+## Let some programs go online without the VPN
+
+Useful for a bank or work program that refuses a foreign address, a game launcher or a large download. **Choose a program** under **Programs without the VPN** opens the file window of the system. The program is saved at once, and a running connection takes it over without a new search.
+
+These programs go online directly, so sites see your address. That also holds when **Stay offline if the connection drops** is on.
+
+- A program is known by its file. If it starts another one, such as a game from a launcher, add that one too.
+- **not found** means that the file is gone, often after an update into another folder. Remove the row and choose the program again.
+- On Linux choose the program itself. A start script such as `/usr/bin/firefox` is another file than the program it starts.
+- The list waits while **Always hide my address** or two servers in a row are on. The page says so.
+- There is room for 50 programs.
+
+**On a Mac** with macOS 27 the system no longer tells the app which program opened a connection. The page says so and shows no button. Choose **Everything except** and list the sites. The list works on Windows, on Linux and on a Mac with an earlier macOS. It has been tested there with automated tests only, not by hand on each system.
+
+## Block ads and trackers
+
+The switch **Block ads and trackers** is off at first. When you turn it on, the app downloads a public list of names. Without the list the switch goes back to off.
+
+- It works while you are connected, for every browser and program that uses the connection, and also for phones that use this computer.
+- Ads inside videos may stay, because they come from the same address as the video.
+- Sites you need are never blocked: the ones that must open, your own lists of sites, AI services, and the addresses that updates and checks use.
+- With **Whole computer** a program that uses its own encrypted DNS is recognised by the name it shows at the start of the connection.
+- The list is loaded again once in 7 days while you are connected. If that fails, the old one stays.
+- The DNS settings of the computer do not change.
+
+The list is Steven Black's (MIT licence), published by the [AdGuard Hostlists Registry](https://github.com/AdguardTeam/HostlistsRegistry). The app asks `adguardteam.github.io` for it, through the connection when there is one. GitHub sees the address of the server then, and yours when you are not connected. Nothing about you or the sites you open is sent.
+
+For your own lists and the personal gateway there is a separate [tool for domain lists](domain-blocklist.md).

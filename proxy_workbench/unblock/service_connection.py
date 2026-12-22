@@ -20,7 +20,7 @@ from .service_jobs import Reported, blocking, code_of
 # that goes past the connection would be a lie. The command line asks for it explicitly, see `start`.
 OPTIONS = dict(mode='all', strategy='auto', domains=[], direct_domains=[], chain=[], system_proxy=True,
                kill_switch=False, allow_public=False, use_desync=False, must_open=[], device=False,
-               auto=False, hide_address=False, country='', tell_lost=True)
+               auto=False, hide_address=False, country='', tell_lost=True, direct_apps=[], block_ads=False)
 #: Listed sites through the DPI bypass, all others directly. A choice for one connection: saved, it would
 #: send every site past a key that is added later.
 WITHOUT_SERVER = dict(mode='blocked', strategy='auto', chain=[], use_desync=True, kill_switch=False, device=False,
@@ -55,6 +55,10 @@ def broken_promise(settings):
     return next((code for name, code in KEPT.items() if settings.get(name)), None)
 
 
+def _extras(options):
+    return {name: value for name in ('direct_apps', 'refused_domains', 'needed_domains') if (value := getattr(options, name))}
+
+
 class Connection:
     """The one session of the service. The steps run one after another in the background."""
 
@@ -73,10 +77,12 @@ class Connection:
         self._left_out = frozenset()                # Helpers that cannot be used now, as they were last told.
         self._spare = False                         # None of the person's own nodes answered: strangers help out.
         self._opening = False                       # The first way is open, but not yet the one that was asked for.
+        self.extras = None                          # What the running session got from `service_rules`.
 
     # What a person asked for, checked before anything starts
 
     def options(self, settings, port=None, nodes=()):
+        from . import service_rules
         from .profile import Options
         device = dict(tun=True, platform=_PLATFORMS.get(sys.platform, 'linux')) if settings['device'] else {}
         if self._whole(settings):
@@ -84,7 +90,8 @@ class Connection:
                 device.update({name: [*device.get(name, ()), *values] for name, values in found.items()})
         return Options(strategy=settings['strategy'], mode=settings['mode'], domains=settings['domains'],
                        direct_domains=settings['direct_domains'], chain=settings['chain'],
-                       allow_public=settings['allow_public'], desync_port=port, **{**device, **self._service.extra})
+                       allow_public=settings['allow_public'], desync_port=port,
+                       **{**service_rules.given(self._service), **device, **self._service.extra})
 
     def _whole(self, settings):
         """Whether a virtual network card takes the traffic of the whole computer."""
@@ -401,14 +408,14 @@ class Connection:
         return [*own, *others][:_LIVE]
 
     async def _open(self, nodes, options):
-        self.session = self._service.session(self.settings)
+        self.session, self.extras = self._service.session(self.settings), _extras(options)
         return await blocking(self.session.start, nodes, options)
 
     async def _reload(self, nodes, options):
         system, public = self._system, any(node.source != 'personal' for node in nodes)
         if system is not None and system.personal and public:
             await blocking(system.disable)      # It was turned on for the owner's nodes only.
-        self.session.kill_switch = self.settings['kill_switch']
+        self.session.kill_switch, self.extras = self.settings['kill_switch'], _extras(options)
         return await blocking(self.session.reload, nodes, options, finish=self._may_finish())
 
     def _may_finish(self):

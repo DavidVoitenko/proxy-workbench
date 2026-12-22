@@ -259,7 +259,9 @@
   const areaErrors = {
     dns: (key, code) => ['err.busy', 'err.systemBusy'].includes(key) ? 'err.dnsOn' :
       ['err.system', 'err.pac', undefined].includes(key) || code === 'storage_error' ? 'err.dnsSystem' : '',
-    'entry-help': key => key === 'err.badAnswer' ? 'err.notTask' : ''
+    'entry-help': key => key === 'err.badAnswer' ? 'err.notTask' : '',
+    programs: (key, code) => ({invalid_app: 'programs.wrong', too_many_entries: 'programs.tooMany'}[code] || ''),
+    ads: () => adsAsked ? 'ads.failed' : ''
   };
   function report(area, error) {
     const code = error?.code;
@@ -4745,6 +4747,55 @@
     });
   }
 
+  // ---- What does not follow the connection: some programs, and ads ----------------
+
+  const rules = () => view?.saved?.rules;
+  const waits = {system: 'programs.system', hide: 'programs.hide', chain: 'programs.chain'};
+  function renderRules() {
+    const now = rules(), listed = list(now?.programs), why = waits[now?.waits];
+    el('programs').hidden = el('ads').hidden = !now;
+    if (!now) return;
+    el('programs-hint').hidden = now.waits === 'system' && !listed.length;
+    el('programs-more').hidden = !listed.length || Boolean(why);
+    el('programs-add').hidden = now.waits === 'system';
+    el('programs-wait').hidden = !why || !listed.length && now.waits !== 'system';
+    write(el('programs-wait'), why ? label(why) : '');
+    const busy = working.has('ads'), on = busy ? adsAsked : view.options?.block_ads === true;
+    for (const item of [el('ads'), el('ads-switch')]) item.setAttribute('aria-checked', String(on));
+    el('ads').setAttribute('aria-busy', String(busy));
+    write(el('ads-hint'), label(busy && adsAsked ? 'ads.loading' : 'ads.hint'));
+    const signature = JSON.stringify([lang, listed]), box = el('programs-list');
+    if (box.dataset.signature === signature) return;
+    box.dataset.signature = signature;
+    box.hidden = !listed.length;
+    box.replaceChildren(...listed.map(item => {
+      const row = node('li'), name = node('b', '', item.name), path = node('small', '', item.path);
+      const remove = button('programs.remove', () => savePrograms(listed.filter(other => other !== item)), 'button light compact');
+      name.dir = 'auto';
+      path.dir = 'ltr';
+      remove.setAttribute('aria-label', label('programs.removeOne', {name: quoted(item.name)}));
+      if (!item.found) name.append(badge('warn', label('programs.gone')));
+      row.append(name, remove, path);
+      return row;
+    }));
+  }
+  const savePrograms = rows => work('programs', async () => {
+    await act('save_options', {direct_apps: rows.map(item => item.path)});
+    notice('programs', {key: 'saved', tone: 'good'});
+  });
+  const addProgram = () => work('programs', async () => {
+    const {path} = await task('programs.choose', {program: 'direct'});
+    if (!path) return;
+    await act('save_options', {direct_apps: [...list(rules()?.programs).map(item => item.path), path]});
+    notice('programs', {key: 'saved', tone: 'good'});
+  });
+  let adsAsked = false;
+  function switchAds() {
+    if (working.has('ads')) return;
+    adsAsked = view?.options?.block_ads !== true;
+    return work('ads', () => task('ads.block', {enabled: adsAsked}));
+  }
+
   // ---- My keys ----------------------------------------------------------------
 
   const testing = () => jobs().some(job => job.action === 'test' && job.state === 'running');
@@ -6541,6 +6592,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     renderHero();
     renderJobs();
     renderRoutes();
+    renderRules();
     renderKeys();
     renderTools();
     renderPrograms();
@@ -6691,6 +6743,8 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('lost-add', openAdd);
   click('lost-why', () => openSection('why', 'host'));
   submit('routes-form', saveRoutes);
+  click('programs-add', addProgram);
+  click('ads', switchAds);
   el('routes-form').addEventListener('input', () => {
     routesDirty = true;
     notice('routes');

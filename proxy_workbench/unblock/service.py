@@ -33,6 +33,7 @@ from .portmap import load_private, save_private
 from .service_connection import OPTIONS, Connection, broken_promise
 from .service_jobs import Confirmations, Jobs, Loop, blocking, code_of, failure, report
 from .service_notices import Notices
+from . import service_rules
 
 
 _TOOLS = dict(desync=dict(running=False, port=None, strategy=None), telegram=dict(running=False, port=None),
@@ -124,7 +125,7 @@ class Service:
         self._cloud_environment = None
         self.application = None         # the proxy part of the desktop application, see `service_proxies`
         self._sites = self._found = self._approved = self._auto = self._reserve = None
-        self.notices = Notices(self)
+        self.notices, self.names = Notices(self), service_rules.Names(self.folder)
         self.language = lambda: i18n.LANG   # The desktop application knows which one the page speaks.
         self.essential = set()          # tasks that must end by themselves, such as a modem that comes back
         self._life, self._lock, self._server = threading.RLock(), None, None
@@ -687,6 +688,7 @@ class Service:
                 self.sites.tick()
                 self.auto.tick()
                 await self.notices.tick()
+                await service_rules.follow(self)
                 await self.proxies.tick()
                 if time.monotonic() >= due:
                     due = time.monotonic() + 600
@@ -732,6 +734,8 @@ class Service:
         if 'country' in changes:
             from .service_countries import clean
             changes = dict(changes, country=clean(changes['country']))
+        if 'direct_apps' in changes:
+            changes = dict(changes, direct_apps=service_rules.clean_programs(changes['direct_apps']))
         self.connection.options({**self.options(), **changes})      # Refuses what the core would refuse later.
         self.private.set(options={**self.private.get('options', {}), **changes})
 
@@ -822,7 +826,7 @@ class Service:
                     without_server=self.private.get('without_server'),
                     auto=self.auto.view(), reserve=self.reserve.view(),
                     saved=dict(address_link=self.private.get('mobile') is not None, cloud=self.cloud_keys(),
-                               programs=_kept(self.private.get('programs', {}))),
+                               programs=_kept(self.private.get('programs', {})), rules=service_rules.view(self)),
                     recovery=bool(self.marks.get('system_proxy')) and self.connection.unsettled(),
                     dns_recovery=self.dns_recovery)
 

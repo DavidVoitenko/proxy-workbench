@@ -17,7 +17,7 @@ import re
 import threading
 
 from . import (service_auto, service_countries, service_files, service_network,        # noqa: F401  (they register more)
-               service_programs, service_proxies, service_servers, service_sites)
+               service_programs, service_proxies, service_rules, service_servers, service_sites)
 from .model import MAX_NAME, UnblockError
 from .service_jobs import action, answer, blocking, job
 from .service_connection import KEPT, WITHOUT_SERVER
@@ -187,7 +187,8 @@ async def test(service, job, ids):
 _SETTINGS = dict(mode=(str, None), strategy=(str, None), domains=(list, None), direct_domains=(list, None),
                  chain=(list, None), system_proxy=(bool, None), kill_switch=(bool, None), allow_public=(bool, None),
                  use_desync=(bool, None), must_open=(list, None), device=(bool, None), auto=(bool, None),
-                 hide_address=(bool, None), country=(str, None), tell_lost=(bool, None))
+                 hide_address=(bool, None), country=(str, None), tell_lost=(bool, None),
+                 direct_apps=(list, None))
 
 
 @action('start', remember=(bool, True), without_server=(bool, False), only=(str, None), **_SETTINGS)
@@ -206,6 +207,8 @@ def start(service, remember, without_server, only, **changes):
         changes['must_open'] = service.sites.clean(changes['must_open'])
     if 'country' in changes:
         changes['country'] = service_countries.clean(changes['country'])
+    if 'direct_apps' in changes:
+        changes['direct_apps'] = service_rules.clean_programs(changes['direct_apps'])
     if only not in (None, 'found', 'own'):
         raise UnblockError('invalid_request')
     if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:

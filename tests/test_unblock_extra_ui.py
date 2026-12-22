@@ -23,6 +23,60 @@ class ExtraTests(Browser):
         expect(self.page.locator('#ob-routes-message')).to_have_text('Saved.')
         self.assertIs(self.last('save_options')['tell_lost'], False)
 
+    def rules(self, *paths, **changes):
+        self.stub.state['saved'] = dict(address_link=False, cloud=[], programs={}, rules=dict(
+            dict(names=0, waits=None, programs=[dict(path=path, name=path.rsplit('/')[-1], found=path != '/gone') for path in paths]), **changes))
+
+    def test_a_program_is_chosen_and_removed(self):
+        from playwright.sync_api import expect
+        self.rules()
+        self.stub.replies['programs.choose'] = lambda body: self.stub.job('programs.choose', lambda: None, dict(path='/opt/bank'))
+        self.stub.replies['save_options'] = lambda body: self.rules(*body['direct_apps']) or dict(ok=True)
+        self.open_routes()
+        box = self.page.locator('#ob-programs')
+        expect(box).to_contain_text('sites see your address')
+        box.get_by_role('button', name='Choose a program').click()
+        expect(box.locator('li')).to_have_count(1)
+        expect(box.locator('li')).to_contain_text('/opt/bank')
+        expect(self.page.locator('#ob-programs-message')).to_have_text('Saved.')
+        self.assertEqual(self.last('programs.choose')['program'], 'direct')
+        self.assertEqual(self.last('save_options'), dict(action='save_options', direct_apps=['/opt/bank']))
+        box.get_by_role('button', name='Remove').click()
+        expect(box.locator('li')).to_have_count(0)
+        self.assertEqual(self.last('save_options')['direct_apps'], [])
+
+    def test_the_list_of_programs_says_when_it_does_not_count(self):
+        from playwright.sync_api import expect
+        for waits, paths, text, button in (('system', (), 'This Mac does not tell programs apart', False),
+                                           ('hide', ('/gone',), 'Always hide my address', True),
+                                           ('chain', ('/gone',), 'two servers in a row', True)):
+            self.rules(*paths, waits=waits)
+            self.open_routes()
+            expect(self.page.locator('#ob-programs-wait')).to_contain_text(text)
+            expect(self.page.locator('#ob-programs-add')).to_be_visible(visible=button)
+            if paths:
+                expect(self.page.locator('#ob-programs-list')).to_contain_text('not found')
+
+    def test_ads_are_blocked_only_with_a_list(self):
+        from playwright.sync_api import expect
+        self.rules()
+        self.stub.replies['ads.block'] = lambda body: self.stub.job('ads.block', lambda: None, code='subscription_failed')
+        self.open_routes(block_ads=False)
+        self.page.goto(self.url + '?ob=ways#unblock')
+        switch = self.page.get_by_role('switch', name='Block ads and trackers')
+        expect(switch).to_have_attribute('aria-checked', 'false')
+        switch.click()
+        expect(self.page.locator('#ob-ads-message')).to_contain_text('The list did not load. Connect and try again.')
+        expect(switch).to_have_attribute('aria-checked', 'false')
+        self.stub.replies['ads.block'] = lambda body: self.stub.job(
+            'ads.block', lambda: self.stub.state['options'].update(block_ads=body['enabled']), dict(names=5))
+        switch.click()
+        expect(switch).to_have_attribute('aria-busy', 'false')
+        expect(switch).to_have_attribute('aria-checked', 'true')
+        self.assertEqual(self.last('ads.block'), dict(action='ads.block', enabled=True))
+        switch.click()
+        expect(switch).to_have_attribute('aria-checked', 'false')
+
 
 for name in [name for name in dir(Browser) if name.startswith('test_')]:
     setattr(ExtraTests, name, None)         # Only the tests of this file.

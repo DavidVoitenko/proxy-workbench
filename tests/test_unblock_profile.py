@@ -94,9 +94,12 @@ def matches(config, rule, packet):
     if kind == 'RULE-SET':
         entry = config['rule-providers'][value]
         if entry['behavior'] == 'domain':
-            return address is None and any(('.' + packet['host']).endswith(item[1:]) for item in entry['payload'])
+            host = packet['host']
+            return address is None and any(('.' + host).endswith(item[1:]) if item[0] == '+' else host.endswith(item)
+                                           if item[0] == '.' else host == item for item in entry['payload'])
         if entry['behavior'] == 'classical':
-            return f"PROCESS-NAME,{packet['app']}" in entry['payload']
+            return any(re.search(item.partition(',')[2], packet['app']) if item.startswith('PROCESS-PATH-REGEX,') else
+                       packet['app'] == item.partition(',')[2] for item in entry['payload'])
         assert rest.endswith('no-resolve')
         return address is not None and any(address in ipaddress.ip_network(item) for item in entry['payload'])
     if kind in ('IP-CIDR', 'IP-CIDR6'):
@@ -271,6 +274,37 @@ class MihomoTest(unittest.TestCase):
         quic = make([reality()], Options(block_quic=True))
         self.assertEqual([send(quic, 'x.example', port, 'udp') for port in (443, 5000)], ['REJECT', 'Open'])
         self.assertEqual(send(quic, 'x.example'), 'Open')
+
+    def test_programs_without_the_vpn_in_every_mode(self):
+        bank, game, bundle = r'C:\Program Files\Bank (x86)\bank.exe', '/usr/games/chess', '/Applications/My App.app'
+        for more in (dict(mode='all'), dict(mode='except', direct_domains=('d.example',)), dict(
+                mode='blocked', domains=('x.example',)), dict(mode='all', tun=True)):
+            config = make([reality()], Options(direct_apps=(bank, game, bundle), **more))
+            for app in (bank, game, bundle + '/Contents/MacOS/My App', bundle + '/Contents/Helpers/one'):
+                self.assertEqual([send(config, 'x.example', app=app, network=kind) for kind in ('tcp', 'udp')],
+                                 ['DIRECT'] * 2, (more, app))
+            for app in ('browser', bank + '2', bundle + 'x/y', '/usr/games/chess2'):
+                self.assertEqual(send(config, 'x.example', app=app), 'Open', (more, app))
+            self.assertEqual(config['find-process-mode'], 'strict')
+        self.assertEqual(send(make([reality()], Options(domains=('x.example',), direct_domains=('d.example',))), 'd.example'), 'Open')
+
+    def test_ads_go_nowhere_and_needed_sites_are_never_ads(self):
+        ads = ('+.ads.example', 'only.example', '.below.example', '+.needed.example', '+.local')
+        for more in (dict(mode='all'), dict(mode='except', direct_domains=('ads.example',)), dict(
+                mode='blocked', domains=('needed.example', 'ads.example')), dict(mode='all', tun=True), dict(
+                mode='blocked', domains=('x.example',), desync_port=1081)):
+            config = make([reality()], Options(refused_domains=ads, needed_domains=('needed.example',), direct_apps=('/bin/a',), **more))
+            for host in ('ads.example', 'a.b.ads.example', 'only.example', 'a.below.example'):
+                for app in ('browser', '/bin/a'):
+                    self.assertEqual([send(config, host, app=app, network=kind) for kind in ('tcp', 'udp')], ['REJECT'] * 2, (more, host))
+            for host in ('needed.example', 'www.needed.example', 'x.only.example', 'below.example', 'badads.example', 'x.example'):
+                self.assertNotEqual(send(config, host), 'REJECT', (more, host))
+            self.assertEqual(send(config, 'printer.local'), 'DIRECT')       # The home network comes first.
+            self.assertTrue(config['sniffer']['enable'])
+        self.assertEqual(send(make([reality()], Options(refused_domains=ads)), 'needed.example'), 'REJECT')
+        for wrong in ('a b.example', 'x.example,DIRECT', 'Ä.example', '*.a.example', 'a.example\nb', '', '-', 'x' * 300):
+            self.assertEqual(refusal(Options, refused_domains=('ok.example', wrong))[0], 'invalid_domain', wrong)
+        self.assertEqual(refusal(Options, refused_domains=('a.example',) * (profile.MAX_TARGETS + 1))[0], 'too_many_domains')
 
     def test_public_nodes_need_consent_and_do_not_carry_plain_http(self):
         public = node('vless', 'public', tls=True, source='public')
@@ -1070,6 +1104,17 @@ class LiveTest(Live):
         self.start([tunnel.node()], Options(mode='except', direct_apps=(os.path.basename(program),),
                                             strategy='manual', direct_dns=(names.url,)))
         self.assertEqual(self.get('site.example', origin.port), 'origin ')
+
+    def test_ads_are_refused_by_the_core(self):
+        tunnel = self.add(Socks('tunnel'))
+        names = tuple(f'+.n{number}.example' for number in range(100_000))
+        self.start([tunnel.node()], Options(strategy='manual', refused_domains=('+.ads.example', *names),
+                                            needed_domains=('good.ads.example',)))
+        self.assertEqual([self.get(host) for host in ('site.example', 'good.ads.example')],
+                         ['tunnel site.example', 'tunnel good.ads.example'])
+        for host in ('ads.example', 'www.ads.example', 'n99999.example'):
+            self.assertIsNone(self.get(host))
+        self.assertEqual({host for host, _ in tunnel.seen}, {'site.example', 'good.ads.example'})
 
     def test_the_local_bypass_and_plain_http_through_a_public_node(self):
         tunnel, bypass = self.add(Socks('public')), self.add(Socks('bypass'))
