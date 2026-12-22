@@ -25,7 +25,7 @@ At the start the VPN serves the browser and most programs. Some programs ignore 
 
 <!-- screenshot: ../assets/screenshots/open/whole-computer.png | alt: The switch Entire computer is on, under it the words All browsers and apps -->
 
-Turn the switch off, and the VPN again serves only the browser and most programs. Nothing is installed in the system, so it asks for permission again after you restart the app.
+While the switch is on, the app uses only ways through a server. Turn it off, and the VPN again serves only the browser and most programs. Nothing is installed in the system, so it asks for permission again after you restart the app.
 
 ## Only some sites
 
