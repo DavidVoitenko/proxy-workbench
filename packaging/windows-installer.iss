@@ -120,6 +120,10 @@ Filename: "{app}\{#AppExeName}"; Parameters: "--quit --uninstall"; Flags: runhid
 ; such a connection it changes nothing.
 Filename: "{app}\{#AppCliExeName}"; Parameters: "unblock recover"; Flags: runhidden waituntilterminated; RunOnceId: "RestoreSystemProxy"
 
+[UninstallDelete]
+; The old program beside the new one, when the app was not started again after an update.
+Type: filesandordirs; Name: "{app}\.{#AppExeName}.update"
+
 [Code]
 // The Desktop watcher owns the only restart prompt for a verified handoff.
 function OrdinaryInstall: Boolean;

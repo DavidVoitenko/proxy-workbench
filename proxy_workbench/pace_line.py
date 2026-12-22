@@ -87,3 +87,12 @@ def surroundings():
     with suppress(Exception):
         power = bool(volunteer.on_battery() or volunteer.metered())
     return gateway, bool(power)
+
+
+def attempt_of(exc):
+    """(time, near) of the connection attempt that this HTTPX exception is about, or None."""
+    while exc is not None:
+        if (found := getattr(exc, 'pace', None)) is not None:
+            return found
+        exc = exc.__cause__ or exc.__context__
+    return None

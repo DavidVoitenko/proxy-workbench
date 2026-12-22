@@ -5074,7 +5074,7 @@ export default {
     'workspace.selfUpdate.open': "Открыть файл",
     'workspace.selfUpdate.command': "Чтобы обновить, выполните команду:",
     'workspace.selfUpdate.notes': "Что нового",
-    'workspace.selfUpdate.restarting': "Обновляем до версии {version}. Страница откроется сама, подключение вернётся.",
+    'workspace.selfUpdate.restarting': "Обновляем до версии {version}. Страница откроется сама. Если подключение не вернётся, нажмите «Подключить».",
     'workspace.selfUpdate.slow': "Обновление длится дольше обычного. Откройте программу ещё раз.",
     'workspace.selfUpdate.done': "Программа обновлена до версии {version}.",
     'workspace.selfUpdate.offline': "Не удалось связаться с GitHub. Программа попробует позже.",

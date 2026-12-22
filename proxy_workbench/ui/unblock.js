@@ -4047,6 +4047,7 @@
     const {rows, mine} = await task('proxies.check', ids.length ? {ids} : {}), found = list(rows), good = found.filter(row => row.ok).length;
     const blocked = mine && found.some(row => row.code === 'proxy_address_refused');
     notice(area, {key: good ? 'proxy.checked' : 'proxy.none', values: {good, count: found.length}, tone: good ? 'good' : 'bad', lines: () => proxyLines(found),
+      plain: found.every(row => row.ok && !row.other_country),
       also: blocked ? () => ['proxy.mine', {address: quoted(mine)}] : null, ...(blocked && {buttons: [['copy', () => copy(area, mine)]]})});
     return good > 0;
   }
@@ -4149,7 +4150,8 @@
   const connectButton = (changes = {}) => [withSize('connect'), () => connect(changes, true)];
   let wanted = {};
   /** Lines that were not understood stay listed until the next action, also when the rest connects. */
-  const keepsNews = () => notices.get('main')?.key === 'addedPart' || Boolean(notices.get('main')?.lines);
+  // A list in which everything is as promised says nothing that "You are connected" does not say.
+  const keepsNews = () => notices.get('main')?.key === 'addedPart' || Boolean(notices.get('main')?.lines) && !notices.get('main').plain;
   async function connect(changes = {}, sizeShown = false) {
     if (view && !view.core?.installed && !sizeShown) {
       // Pressed on a button that did not mention the download, so this is only a question.
@@ -6600,7 +6602,8 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
       if (checked && !await checkProxies(proxies, 'main')) return;
       if (!shouldConnect || !enabledKeys().length) return;
       if (homeReady && sheet === 'more-keys') goTo('', false, true);
-      await connect({}, true);
+      // The pasted line is the newer choice. With a country from before, a stranger's server there would take its place.
+      await connect({country: ''}, true);
     });
   });
   submit('core-file-form', installFromFile);
