@@ -37,21 +37,17 @@
         <div class="ob-hero" id="ob-hero" data-phase="loading" hidden>
           <span class="ob-light" aria-hidden="true"></span>
           <div class="ob-hero-text">
-            <h2><span id="ob-state" role="status" aria-live="polite"></span> <span class="badge warn" id="ob-public-mark" hidden data-i18n="workspace.unblock.keys.public">Public</span></h2>
-            <p id="ob-note"></p>
+            <h2><span id="ob-headline" hidden aria-hidden="true"></span><span id="ob-state" role="status" aria-live="polite"></span> <span class="badge warn" id="ob-public-mark" hidden data-i18n="workspace.unblock.keys.public">Public</span></h2>
+            <div class="ob-caption"><span id="ob-flag" aria-hidden="true"></span><p id="ob-note"></p></div>
+            <div id="ob-next" hidden>
+              <button type="button" id="ob-cancel" class="button light" data-i18n="common.cancel" hidden>Cancel</button>
+              <button type="button" id="ob-review" class="button light" data-ob-open="connection" data-i18n="workspace.unblock.details" hidden>Details</button>
+            </div>
           </div>
-          <button type="button" class="button primary large" id="ob-connect" data-i18n="workspace.unblock.connect">Connect</button>
+          <button type="button" class="button primary large" id="ob-connect"><span id="ob-connect-label" data-i18n="workspace.unblock.connect">Connect</span></button>
         </div>
         <ul id="ob-find-steps" class="ob-tried" hidden aria-live="polite"></ul>
         <ul id="ob-must-checks" class="ob-tried" hidden aria-live="polite"></ul>
-        <div class="ob-review" id="ob-find" hidden>
-          <p id="ob-find-hint" data-i18n="workspace.unblock.auto.hint">The app will look for a working way by itself: first without a server, then through public servers and free proxies that it checks.</p>
-          <form id="ob-find-form" autocomplete="off">
-            <label class="check-label"><input type="checkbox" id="ob-find-agree" autocomplete="off" aria-describedby="ob-find-risk"><span data-i18n="workspace.unblock.auto.agree">Also use servers and proxies of strangers</span></label>
-            <p class="hint" id="ob-find-risk" data-i18n="workspace.unblock.auto.risk">Their owners see which sites you open. Do not enter passwords or open your bank through them. Without the tick, only your own keys and the way without a server are tried.</p>
-            <div class="ob-actions"><button type="submit" class="button primary" id="ob-find-run" data-i18n="workspace.unblock.auto.run">Find a way and connect</button><button type="button" class="button light" id="ob-find-cancel" data-i18n="common.cancel">Cancel</button></div>
-          </form>
-        </div>
         <p class="hint" id="ob-core-note" hidden></p>
         <div class="ob-job" data-ob-job="core.install subscribe auto.start" hidden></div>
         <div id="ob-main-message" role="alert"></div>
@@ -89,6 +85,135 @@
           <div id="ob-later"></div>
         </details>
       </section>
+
+      <!-- Lens artwork is decorative. The live state and the actual button label stay in the document. -->
+      <template id="ob-art">
+        <canvas class="pw-lens-canvas" width="640" height="640" aria-hidden="true"></canvas>
+        <svg class="ob-optics" aria-hidden="true" viewBox="-170 -170 340 340" fill="none">
+          <defs>
+            <linearGradient id="ob-glass" x1=".2" y1="0" x2=".8" y2="1">
+              <stop class="ob-top"/><stop class="ob-upper" offset=".24"/><stop class="ob-core" offset=".62"/><stop class="ob-exit" offset="1"/>
+            </linearGradient>
+            <linearGradient id="ob-rim" x1=".22" y1="0" x2=".78" y2="1">
+              <stop stop-color="#f0fffa"/><stop offset=".48" stop-color="currentColor" stop-opacity=".3"/><stop offset="1" stop-color="currentColor"/>
+            </linearGradient>
+            <radialGradient id="ob-well">
+              <stop offset=".68" stop-color="#001019" stop-opacity="0"/>
+              <stop offset=".9" stop-color="#001019" stop-opacity=".22"/>
+              <stop offset=".96" stop-color="#dcffff" stop-opacity=".25"/>
+              <stop offset="1" stop-color="#001019" stop-opacity=".5"/>
+            </radialGradient>
+            <radialGradient id="ob-shine" cx=".23" cy=".09" r=".72">
+              <stop stop-color="#fff" stop-opacity=".85"/><stop offset=".6" stop-color="#c1ffff" stop-opacity=".1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="ob-glint">
+              <stop stop-color="#fff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="ob-bloom" cx=".77" cy=".88" r=".6">
+              <stop stop-color="currentColor"/><stop offset=".6" stop-color="currentColor" stop-opacity=".18"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/>
+            </radialGradient>
+            <clipPath id="ob-crop"><circle r="99"/></clipPath>
+          </defs>
+          <g class="ob-rings" stroke="currentColor">
+            <circle r="122"/><circle r="144"/><circle r="166"/>
+          </g>
+          <g class="ob-beacons" fill="currentColor">
+            <circle cx="-161" cy="-40" r="3.6"/><circle cx="80" cy="-119.7" r="3.6"/><circle cx="63" cy="104.5" r="3.6"/>
+          </g>
+          <circle class="ob-arc" r="108" pathLength="1" stroke="currentColor" stroke-width="2" stroke-linecap="round" transform="rotate(-90)"/>
+          <g class="ob-sphere">
+            <circle r="100" fill="url(#ob-glass)"/>
+            <circle r="100" fill="url(#ob-well)"/>
+            <circle r="99" fill="url(#ob-bloom)"/>
+            <path d="M-91 29A95 95 0 0 1 77-56Q-50-104-91 29Z" fill="url(#ob-shine)"/>
+            <path d="M-73-52A89 89 0 0 1 20-88" stroke="url(#ob-shine)" stroke-width="1.5"/>
+            <circle r="100" stroke="url(#ob-rim)" stroke-width="1.4"/>
+            <circle r="93" stroke="url(#ob-rim)" stroke-opacity=".48"/>
+            <g clip-path="url(#ob-crop)"><circle class="ob-hotspot" r="62" fill="url(#ob-glint)"/></g>
+            <g class="ob-symbol" stroke-linecap="round" stroke-width="6">
+              <path class="ob-power" d="M0-29V-6M-15-19a26 26 0 1 0 30 0"/>
+              <path class="ob-magnify" d="M15-4a19 19 0 1 1-38 0 19 19 0 1 1 38 0M10 10l15 15"/>
+            </g>
+          </g>
+          <g class="ob-travel"></g>
+        </svg>
+      </template>
+
+      <div id="ob-home" hidden>
+        <div class="ob-tiles">
+          <button type="button" data-ob-open="more-keys">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.8 12.1a6.6 6.6 0 1 1 2.2 2.2l-2.6 2.6H7v2.4H4.6V22H2v-3z"/><circle cx="17" cy="7" r=".65"/></svg>
+            <span data-i18n="workspace.unblock.home.key">I have a key or a proxy</span>
+          </button>
+          <button type="button" data-ob-open="phone">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="1.5" width="13" height="21" rx="2.5"/><path d="M10 19.2h4"/></svg>
+            <span data-i18n="workspace.unblock.phone.title">Connect a phone</span>
+          </button>
+          <button type="button" data-ob-open="why">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4"/><path d="M9 9a3 3 0 1 1 4.6 2.5Q12 12.4 12 14m0 3h.01"/></svg>
+            <span data-i18n="workspace.unblock.home.site">A site does not open?</span>
+          </button>
+        </div>
+        <a class="ob-link" href="?ob=ways#unblock" data-ob-open="ways" data-i18n="workspace.unblock.home.ways">All ways and settings</a>
+      </div>
+
+      <section id="ob-ways" hidden aria-labelledby="ob-ways-title">
+        <a class="ob-link" href="./#unblock" data-ob-open="" data-i18n="nav.unblock">Open internet</a>
+        <h2 tabindex="-1" id="ob-ways-title" data-i18n="workspace.unblock.home.ways">All ways and settings</h2>
+        <div class="ob-tiles">
+          <button type="button" data-ob-open="connection">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v10M6.5 5a9 9 0 1 0 11 0"/></svg>
+            <span><b data-i18n="workspace.unblock.home.connection">Connection</b><small data-i18n="workspace.unblock.home.check">Status and sites to check</small></span>
+          </button>
+          <button type="button" data-ob-open="mine">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h4m6 0h10M2 18h10m6 0h4"/><circle cx="9" cy="6" r="3"/><circle cx="15" cy="18" r="3"/></svg>
+            <span><b data-i18n="workspace.unblock.group.mine">Keys and settings</b><small data-i18n="workspace.unblock.home.mine">Keys, sites, IP and DNS</small></span>
+          </button>
+          <button type="button" data-ob-open="free">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20M4 6.5h16M4 17.5h16"/></svg>
+            <span><b data-i18n="workspace.unblock.free.title">Ways without your own key</b><small data-i18n="workspace.unblock.home.free">Proxies, Tor and more</small></span>
+          </button>
+          <button type="button" data-ob-open="others">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a7 6 0 0 1 14 0v1m0-17a4 4 0 0 1 0 8m2 3q4 1 4 6"/></svg>
+            <span><b data-i18n="workspace.unblock.group.others">Phone and other people</b><small data-i18n="workspace.unblock.home.others">Share access or send the app</small></span>
+          </button>
+          <button type="button" data-ob-open="why">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="m16 16 6 6"/></svg>
+            <span><b data-i18n="workspace.unblock.why.title">Why does this site not open?</b><small data-i18n="workspace.unblock.group.why">Find the reason and one way around it</small></span>
+          </button>
+          <button type="button" data-ob-open="more">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/><path d="M6 6.5h1M6 17.5h1"/></svg>
+            <span><b data-i18n="workspace.unblock.group.more">More</b><small data-i18n="workspace.unblock.group.moreHint">Your own server, a Cloudflare key, what happened</small></span>
+          </button>
+        </div>
+      </section>
+
+      <dialog id="ob-panel" aria-labelledby="ob-panel-title">
+        <div class="ob-bar">
+          <button type="button" id="ob-back" class="ob-icon" aria-label="Back" data-i18n-aria-label="workspace.unblock.home.back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button>
+          <h2 id="ob-panel-title" tabindex="-1"></h2>
+          <button type="button" id="ob-close" class="ob-icon" aria-label="Close" data-i18n-aria-label="common.close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+        </div>
+        <div id="ob-panel-body">
+          <section id="ob-connection">
+            <p id="ob-summary"></p>
+            <div id="ob-alerts"></div>
+            <button type="button" class="button light" data-ob-open="routes" data-i18n="workspace.unblock.reach.title">Where the connection applies</button>
+          </section>
+        </div>
+      </dialog>
+
+      <dialog id="ob-find" aria-labelledby="ob-find-hint" hidden>
+        <div class="ob-bar">
+          <h2 id="ob-find-hint" data-i18n="workspace.unblock.home.choose">How should we connect?</h2>
+          <button type="button" id="ob-find-cancel" class="ob-icon" aria-label="Cancel" data-i18n-aria-label="common.cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+        </div>
+        <form id="ob-find-form" autocomplete="off">
+          <label><input type="radio" name="ob-consent" id="ob-find-agree" autocomplete="off" aria-describedby="ob-find-risk"><span><b data-i18n="workspace.unblock.home.fast">Fast, including other people’s servers</b><small id="ob-find-risk" data-i18n="workspace.unblock.home.risk">Owners see which sites you visit. Avoid passwords and banking.</small></span></label>
+          <label><input type="radio" name="ob-consent" id="ob-find-private" checked autocomplete="off"><span><b data-i18n="workspace.unblock.home.private">Only my keys and ways without a server</b></span></label>
+          <button type="submit" class="button primary" id="ob-find-run" data-i18n="workspace.unblock.auto.run">Find a way and connect</button>
+        </form>
+      </dialog>
 
       <details class="card ob-group" id="ob-why">
         <summary><span><b data-i18n="workspace.unblock.why.title">Why does this site not open?</b><small data-i18n="workspace.unblock.group.why">Find the reason and one way around it</small></span></summary>
@@ -477,6 +602,10 @@
         <summary><span><b data-i18n="workspace.unblock.group.others">Phone and other people</b><small data-i18n="workspace.unblock.group.othersHint">Connect a phone, share your internet, give the app without internet</small></span></summary>
         <details class="ob-section" id="ob-phone">
           <summary><span data-i18n="workspace.unblock.phone.title">Connect a phone</span></summary>
+          <div class="ob-actions" id="ob-phone-empty" hidden>
+            <span class="hint" data-i18n="workspace.unblock.keys.empty">No keys yet.</span>
+            <button type="button" class="button light" data-ob-open="more-keys" data-i18n="workspace.unblock.home.key">I have a key or a proxy</button>
+          </div>
           <form id="ob-phone-form" autocomplete="off">
             <div class="ob-fields two">
               <label><span data-i18n="workspace.unblock.phone.app">App on the phone</span><select id="ob-phone-app"></select></label>

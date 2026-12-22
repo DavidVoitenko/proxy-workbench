@@ -31,7 +31,7 @@
   function button(key, action, cls = 'button light') {
     const item = node('button', cls, typeof key === 'function' ? key() : key && label(key));
     item.type = 'button';
-    item.addEventListener('click', action);
+    if (action) item.addEventListener('click', action);
     return item;
   }
   // Isolate a stranger's name so that its direction marks cannot reorder our sentence.
@@ -53,7 +53,7 @@
   /** A control that disappears hands its focus to the section it belongs to. */
   function keepFocus(change) {
     const focused = page.contains(document.activeElement) ? document.activeElement : null;
-    const home = focused?.closest('.ob-section')?.querySelector('summary') || el('connect');
+    const home = panel.open ? el('panel-title') : focused?.closest('.ob-section')?.querySelector('summary') || el('connect');
     change();
     if (focused && (!focused.isConnected || focused.closest('[hidden]'))) home.focus({preventScroll: true});
   }
@@ -217,6 +217,7 @@
     if (content) notices.set(area, content);
     else notices.delete(area);
     keepFocus(() => fillNotice(el(area + '-message'), content));
+    if (area === 'main' && homeReady) renderHero();
   }
   function fillNotice(box, content) {
     if (!content) return box.replaceChildren();
@@ -273,18 +274,1106 @@
     }
   }
 
+  // Local Micro kit. State words, search steps and tile lighting share one
+  // scheduler. The browser handles dialog focus, Escape and inert backgrounds.
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  const DUR = Object.freeze({ fast: 120, base: 220, slow: 400 });
+  const EASE_POINTS = Object.freeze([0.22, 1, 0.36, 1]);
+
+  /* Exact cubic-bezier(0.22, 1, 0.36, 1) solver so JS matches CSS */
+  function sampleCurveX(t, x1, x2) {
+    const cx = 3 * x1;
+    const bx = 3 * (x2 - x1) - cx;
+    const ax = 1 - cx - bx;
+    return ((ax * t + bx) * t + cx) * t;
+  }
+
+  function sampleCurveY(t, y1, y2) {
+    const cy = 3 * y1;
+    const by = 3 * (y2 - y1) - cy;
+    const ay = 1 - cy - by;
+    return ((ay * t + by) * t + cy) * t;
+  }
+
+  function sampleCurveDX(t, x1, x2) {
+    const cx = 3 * x1;
+    const bx = 3 * (x2 - x1) - cx;
+    const ax = 1 - cx - bx;
+    return (3 * ax * t + 2 * bx) * t + cx;
+  }
+
+  function easeOut(x) {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    const [x1, y1, x2, y2] = EASE_POINTS;
+    let t = x;
+    for (let i = 0; i < 6; i++) {
+      const dx = sampleCurveDX(t, x1, x2);
+      if (Math.abs(dx) < 1e-5) break;
+      t -= (sampleCurveX(t, x1, x2) - x) / dx;
+    }
+    t = Math.max(0, Math.min(1, t));
+    return sampleCurveY(t, y1, y2);
+  }
+
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  const motionMQ = typeof window !== 'undefined' && window.matchMedia
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : null;
+
+  function isReducedMotion() {
+    if (typeof document !== 'undefined' && document.documentElement.dataset.reducedMotion === 'true') {
+      return true;
+    }
+    return Boolean(motionMQ && motionMQ.matches);
+  }
+
+  /* Lightweight shared rAF ticker that halts when idle or tab hidden */
+  const activeTasks = new Set();
+  let rafId = 0;
+  let lastFrameTime = 0;
+
+  function tick(now) {
+    rafId = 0;
+    if (!present()) return;
+    const dt = lastFrameTime ? Math.min(50, now - lastFrameTime) : 16;
+    lastFrameTime = now;
+    const list = Array.from(activeTasks);
+    for (let i = 0; i < list.length; i++) {
+      const task = list[i];
+      if (!activeTasks.has(task)) continue;
+      const keep = task(dt, now);
+      if (!keep) activeTasks.delete(task);
+    }
+    if (!rafId && activeTasks.size > 0 && present()) {
+      rafId = requestAnimationFrame(tick);
+    } else {
+      lastFrameTime = 0;
+    }
+  }
+
+  function ensureRaf() {
+    if (rafId || activeTasks.size === 0) return;
+    if (!present()) return;
+    lastFrameTime = 0;
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function scheduleTask(fn) {
+    activeTasks.add(fn);
+    ensureRaf();
+    return () => activeTasks.delete(fn);
+  }
+
+
+  function pauseMotion() {
+    const hidden = !present();
+    page.toggleAttribute('data-ob-paused', hidden);
+    if (hidden) {
+      cancelAnimationFrame(rafId);
+      rafId = lastFrameTime = 0;
+    } else ensureRaf();
+  }
+  document.addEventListener('visibilitychange', pauseMotion);
+  document.addEventListener('pwb:tab', pauseMotion);
+
+  /* Offscreen animation pauser (used for repeating shimmers / spinners) */
+  function observeOffscreen(el) {
+    if (!el || typeof IntersectionObserver === 'undefined') return () => {};
+    const io = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        el.dataset.pwOffscreen = entry.isIntersecting ? 'false' : 'true';
+      }
+    }, { rootMargin: '80px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }
+
+  function elSvg(tag, attrs = {}) {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      node.setAttribute(k, String(v));
+    }
+    return node;
+  }
+
+  function drawStroke(pathEl, dur = DUR.base, delay = 0) {
+    if (!pathEl) return;
+    let len = 36;
+    try { len = Math.ceil(pathEl.getTotalLength()); } catch { /* detached fallback */ }
+    pathEl.style.transition = 'none';
+    pathEl.style.strokeDasharray = `${len}`;
+    if (isReducedMotion()) {
+      pathEl.style.strokeDashoffset = '0';
+      return;
+    }
+    pathEl.style.strokeDashoffset = `${len}`;
+    void pathEl.getBoundingClientRect();
+    pathEl.style.transition = `stroke-dashoffset ${dur}ms cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms`;
+    pathEl.style.strokeDashoffset = '0';
+  }
+
+  /* =====================================================================
+   * 1. STATE WORDS (cross-fade + 8px vertical slide, zero layout jump)
+   * ===================================================================== */
+  function createStateText(el, opts = {}) {
+    const align = opts.align || 'start';
+    const duration = opts.duration || DUR.base;
+    const distance = opts.distance ?? 8;
+    el.classList.add('pw-state-text');
+    el.dataset.align = align;
+
+    const layers = [];
+    let currentText = opts.initial ?? el.textContent ?? '';
+    el.textContent = '';
+
+    function makeLayer(text, opacity, y) {
+      const span = document.createElement('span');
+      span.className = 'pw-state-layer';
+      span.textContent = text;
+      span.style.opacity = String(opacity);
+      span.style.transform = `translate3d(0, ${y}px, 0)`;
+      el.appendChild(span);
+      return { node: span, opacity, y, fromOp: opacity, fromY: y, toOp: opacity, toY: y, elapsed: 0, dur: 0, active: false };
+    }
+
+    let activeLayer = makeLayer(currentText, 1, 0);
+    layers.push(activeLayer);
+    let cancelRaf = null;
+
+    function applyLayer(l) {
+      l.node.style.opacity = l.opacity.toFixed(4);
+      l.node.style.transform = `translate3d(0, ${l.y.toFixed(2)}px, 0)`;
+    }
+
+    function startLoop() {
+      if (cancelRaf) return;
+      cancelRaf = scheduleTask((dt) => {
+        let running = false;
+        for (let i = layers.length - 1; i >= 0; i--) {
+          const l = layers[i];
+          if (!l.active) continue;
+          l.elapsed += dt;
+          const p = Math.min(1, l.elapsed / l.dur);
+          const e = easeOut(p);
+          l.opacity = lerp(l.fromOp, l.toOp, e);
+          l.y = lerp(l.fromY, l.toY, e);
+          applyLayer(l);
+          if (p >= 1) {
+            l.active = false;
+            if (l !== activeLayer) {
+              l.node.remove();
+              layers.splice(i, 1);
+            }
+          } else {
+            running = true;
+          }
+        }
+        if (!running) cancelRaf = null;
+        return running;
+      });
+    }
+
+    function set(nextText, direction = 1) {
+      const text = String(nextText ?? '');
+      if (text === currentText) return;
+      currentText = text;
+
+      if (isReducedMotion()) {
+        for (const l of layers) l.node.remove();
+        layers.length = 0;
+        activeLayer = makeLayer(text, 1, 0);
+        layers.push(activeLayer);
+        return;
+      }
+
+      const dir = direction >= 0 ? 1 : -1;
+      // Interrupt all existing layers smoothly from their live opacity/y
+      for (const l of layers) {
+        l.fromOp = l.opacity;
+        l.fromY = l.y;
+        l.toOp = 0;
+        l.toY = -dir * distance;
+        l.elapsed = 0;
+        l.dur = Math.max(80, duration * 0.72);
+        l.active = true;
+        l.node.setAttribute('aria-hidden', 'true');
+      }
+
+      const nextLayer = makeLayer(text, 0, dir * distance);
+      nextLayer.toOp = 1;
+      nextLayer.toY = 0;
+      nextLayer.dur = duration;
+      nextLayer.active = true;
+      activeLayer = nextLayer;
+      layers.push(nextLayer);
+      startLoop();
+    }
+
+    return {
+      set,
+      get: () => currentText,
+      destroy() {
+        if (cancelRaf) cancelRaf();
+        cancelRaf = null;
+      },
+    };
+  }
+
+  function createSearchSteps(el, items = []) {
+    el.classList.add('pw-steps');
+    const rows = new Map();
+    const cleanups = [observeOffscreen(el)];
+
+    function renderIcon(iconHost, status) {
+      iconHost.textContent = '';
+      if (status === 'waiting') {
+        const svg = elSvg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+        svg.appendChild(elSvg('circle', { cx: 12, cy: 12, r: 8.5, fill: 'none', stroke: 'var(--pw-muted)', 'stroke-width': 1.6, opacity: 0.65 }));
+        svg.appendChild(elSvg('path', { d: 'M12 7.5V12l3 1.8', class: 'pw-step-path', stroke: 'var(--pw-muted)', 'stroke-width': 1.6, opacity: 0.65 }));
+        iconHost.appendChild(svg);
+      } else if (status === 'active') {
+        const spin = document.createElement('span');
+        spin.className = 'pw-step-spinner';
+        spin.setAttribute('aria-hidden', 'true');
+        iconHost.appendChild(spin);
+      } else if (status === 'done') {
+        const svg = elSvg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+        svg.appendChild(elSvg('circle', { cx: 12, cy: 12, r: 9, fill: 'var(--pw-accent-soft)', stroke: 'var(--pw-accent)', 'stroke-width': 1.8 }));
+        const check = elSvg('path', { d: 'M8 12.2l2.7 2.8L16.2 9.2', class: 'pw-step-path', stroke: 'var(--pw-accent)', 'stroke-width': 2.2 });
+        svg.appendChild(check);
+        iconHost.appendChild(svg);
+        drawStroke(check, DUR.base, 30);
+      } else if (status === 'failed') {
+        const svg = elSvg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+        svg.appendChild(elSvg('circle', { cx: 12, cy: 12, r: 9, fill: 'var(--pw-amber-soft)', stroke: 'var(--pw-amber)', 'stroke-width': 1.7 }));
+        const x1 = elSvg('path', { d: 'M9 9l6 6', class: 'pw-step-path', stroke: 'var(--pw-amber)', 'stroke-width': 2 });
+        const x2 = elSvg('path', { d: 'M15 9l-6 6', class: 'pw-step-path', stroke: 'var(--pw-amber)', 'stroke-width': 2 });
+        svg.appendChild(x1);
+        svg.appendChild(x2);
+        iconHost.appendChild(svg);
+        drawStroke(x1, 160, 0);
+        drawStroke(x2, 160, 60);
+      } else if (status === 'skipped') {
+        const svg = elSvg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+        svg.appendChild(elSvg('circle', { cx: 12, cy: 12, r: 8.5, fill: 'none', stroke: 'var(--pw-muted)', 'stroke-width': 1.6, opacity: 0.5 }));
+        const dash = elSvg('path', { d: 'M8.5 12h7', class: 'pw-step-path', stroke: 'var(--pw-muted)', 'stroke-width': 1.8, opacity: 0.7 });
+        svg.appendChild(dash);
+        iconHost.appendChild(svg);
+        drawStroke(dash, 160, 0);
+      }
+    }
+
+    let cancelProgRaf = null;
+    function ensureProgLoop() {
+      if (cancelProgRaf) return;
+      cancelProgRaf = scheduleTask((dt) => {
+        let running = false;
+        rows.forEach((row) => {
+          if (!row.progActive) return;
+          row.progCurrent = lerp(row.progCurrent, row.progTarget, Math.min(1, dt / 90));
+          if (Math.abs(row.progCurrent - row.progTarget) < 0.002) {
+            row.progCurrent = row.progTarget;
+            row.progActive = false;
+          } else {
+            running = true;
+          }
+          row.bar.style.transform = `scaleX(${row.progCurrent.toFixed(4)})`;
+        });
+        if (!running) cancelProgRaf = null;
+        return running;
+      });
+    }
+
+    function addRow(item) {
+      const li = document.createElement('li');
+      li.className = 'pw-step';
+      li.dataset.stepId = item.id;
+      li.dataset.status = item.status || 'waiting';
+
+      const icon = document.createElement('span');
+      icon.className = 'pw-step-icon';
+      renderIcon(icon, li.dataset.status);
+
+      const label = document.createElement('span');
+      label.className = 'pw-step-label';
+      label.textContent = item.label || '';
+
+      const statusHost = document.createElement('span');
+      statusHost.className = 'pw-step-status';
+      const statusText = createStateText(statusHost, { initial: item.statusText || '', align: 'end', distance: 6 });
+
+      const track = document.createElement('div');
+      track.className = 'pw-step-track';
+      const bar = document.createElement('div');
+      bar.className = 'pw-step-bar';
+      track.appendChild(bar);
+
+      // Keep the action in the spoken status when the count alone is shown.
+      const prefix = node('span', 'ob-sr', item.prefix);
+      li.append(icon, label, prefix, statusHost, track);
+      el.appendChild(li);
+
+      const record = {
+        li, icon, label, prefix, statusText, bar,
+        status: li.dataset.status,
+        progCurrent: typeof item.progress === 'number' ? clamp(item.progress, 0, 1) : 0,
+        progTarget: typeof item.progress === 'number' ? clamp(item.progress, 0, 1) : 0,
+        progActive: false,
+      };
+      applyProgress(record, item.progress);
+      rows.set(item.id, record);
+    }
+
+    function applyProgress(row, p) {
+      if (p === null || p === undefined) {
+        row.bar.classList.add('pw-step-bar-indet');
+        row.bar.style.transform = '';
+        row.progActive = false;
+      } else {
+        row.bar.classList.remove('pw-step-bar-indet');
+        const target = clamp(p, 0, 1);
+        row.progTarget = target;
+        if (isReducedMotion()) {
+          row.progCurrent = target;
+          row.progActive = false;
+          row.bar.style.transform = `scaleX(${target.toFixed(4)})`;
+        } else {
+          row.progActive = true;
+          ensureProgLoop();
+        }
+      }
+    }
+
+    el.textContent = '';
+    items.forEach(addRow);
+
+    return {
+      update(id, patch = {}) {
+        const row = rows.get(id);
+        if (!row) return;
+        if (patch.label !== undefined) write(row.label, patch.label);
+        if (patch.status !== undefined && patch.status !== row.status) {
+          row.status = patch.status;
+          row.li.dataset.status = patch.status;
+          renderIcon(row.icon, patch.status);
+        }
+        write(row.prefix, patch.prefix);
+        if (patch.statusText !== undefined) row.statusText.set(patch.statusText);
+        if ('progress' in patch) applyProgress(row, patch.progress);
+      },
+      destroy() {
+        if (cancelProgRaf) cancelProgRaf();
+        rows.forEach((r) => r.statusText.destroy());
+        cleanups.forEach((fn) => fn());
+      },
+    };
+  }
+
+  function createTile(tileEl) {
+    tileEl.classList.add('pw-tile');
+
+    const spot = document.createElement('span');
+    spot.className = 'pw-tile-spot';
+    spot.setAttribute('aria-hidden', 'true');
+    tileEl.prepend(spot);
+
+    function onPointerMove(e) {
+      if (e.pointerType === 'touch' || isReducedMotion()) return;
+      const r = tileEl.getBoundingClientRect();
+      const x = e.clientX - r.left;
+      const y = e.clientY - r.top;
+      spot.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+      spot.style.opacity = '0.9';
+    }
+
+    function onPointerLeave() {
+      spot.style.opacity = '0';
+    }
+
+    tileEl.addEventListener('pointermove', onPointerMove);
+    tileEl.addEventListener('pointerleave', onPointerLeave);
+  }
+
+  // Lens kit geometry, motion tracks and aurora.
+  const TAU = Math.PI * 2;
+  const ORBIT_RATIOS = [1.22, 1.44, 1.66];
+  const ORBIT_SPEEDS_WAIT = [0.50, 0.40, 0.32];  // rad/s clockwise
+  const ORBIT_SPEEDS_TRY = [1.65, 1.40, 1.18];   // rad/s clockwise
+  const NODE_SPEED_FAIL_TARGET = 0.10;           // rad/s
+  const NODE_SPEED_SKIP_TARGET = 0.06;           // rad/s
+  const NODE_SPEED_CHOSEN = 2.15;                // rad/s
+  const NODE_FAIL_DRIFT_SPEED = 0.36;            // R/s outward
+  const AURORA_PERIODS = [11.0, 15.0, 19.0]; // seconds
+
+  const auroraDark = {auroraA: [52, 211, 153, .56], auroraB: [16, 185, 129, .44], auroraC: [5, 150, 105, .34]};
+  const auroraLight = {auroraA: [5, 150, 105, .24], auroraB: [16, 185, 129, .20], auroraC: [52, 211, 153, .16]};
+  class Track {
+    constructor(initial = 0) {
+      this.value = initial;
+      this.from = initial;
+      this.to = initial;
+      this.elapsed = 0;
+      this.duration = 0;
+    }
+
+    snap(target) {
+      this.value = target;
+      this.from = target;
+      this.to = target;
+      this.elapsed = 0;
+      this.duration = 0;
+    }
+
+    toTarget(target, durationMs, instant = false) {
+      if (instant || durationMs <= 0) {
+        this.snap(target);
+        return;
+      }
+      if (Math.abs(this.to - target) < 1e-5 && this.duration > 0) return;
+      if (Math.abs(this.value - target) < 1e-5) {
+        this.snap(target);
+        return;
+      }
+      this.from = this.value;
+      this.to = target;
+      this.elapsed = 0;
+      this.duration = durationMs;
+    }
+
+    step(dtMs) {
+      if (this.duration <= 0) return false;
+      this.elapsed += dtMs;
+      if (this.elapsed >= this.duration) {
+        this.value = this.to;
+        this.duration = 0;
+        return false;
+      }
+      const p = easeOut(this.elapsed / this.duration);
+      this.value = this.from + (this.to - this.from) * p;
+      return true;
+    }
+
+    get active() {
+      return this.duration > 0;
+    }
+  }
+
+  function rgba(c, alphaScale = 1) {
+    const a = clamp(c[3] * alphaScale, 0, 1);
+    return `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${a.toFixed(4)})`;
+  }
+
+  // SVG renderer for the Lens kit. Only the aurora uses the (low resolution)
+  // canvas. CSS interpolates the glass colours and holds the resting orbits.
+  class Lens {
+    constructor(button, {theme}) {
+      this._host = button;
+      this._time = 0;
+      this._auroraWaveElapsed = -1;
+      this.light = new Track(0);
+      this.dots = new Map();
+      this._stateName = button.dataset.state = 'off';
+      this.abort = new AbortController();
+      const options = {signal: this.abort.signal};
+      button.classList.add('pw-lens');
+      button.append(el('art').content.cloneNode(true));
+      this.canvas = button.querySelector('canvas');
+      el('hero').prepend(this.canvas);
+      this.svg = button.querySelector('svg');
+      this.ctx = this.canvas.getContext('2d');
+      this.thread = this.svg.querySelector('.ob-travel');
+      const point = e => {
+        const box = button.getBoundingClientRect();
+        return {x: clamp((e.clientX - box.left) / box.width - .5, -.25, .25) * 340,
+          y: clamp((e.clientY - box.top) / box.height - .5, -.25, .25) * 340};
+      };
+      button.addEventListener('pointermove', e => {
+        if (isReducedMotion()) return;
+        const {x, y} = point(e);
+        this.svg.querySelector('.ob-hotspot').style.transform = 'translate(' + x * .58 + 'px,' + y * .58 + 'px)';
+      }, options);
+      button.addEventListener('pointerdown', e => { if (!e.button) this.press(point(e)); }, options);
+      button.addEventListener('keydown', e => { if (!e.repeat && [' ', 'Enter'].includes(e.key)) this.press(); }, options);
+      for (const type of ['pointerup', 'pointercancel', 'pointerleave', 'keyup', 'blur']) {
+        button.addEventListener(type, () => this.release(), options);
+      }
+      motionMQ.addEventListener('change', () => {
+        this.stop();
+        this._auroraWaveElapsed = -1;
+        this.light.snap(this._stateName === 'connected' ? 1 : 0);
+        this.paint(0);
+        this.start();
+      }, options);
+      this.theme(theme);
+    }
+
+    theme(next) {
+      if (this._themeName === next) return;
+      this._themeName = next;
+      this._host.dataset.theme = next;
+      if (isReducedMotion()) this.paint(0);
+    }
+
+    state(next) {
+      if (next === undefined) return this._stateName;
+    if (next === this._stateName) return;
+      this._stateName = next;
+      this._host.dataset.state = next;
+      const on = next === 'connected';
+      this.light.toTarget(on ? 1 : 0, on ? DUR.slow : DUR.base, isReducedMotion());
+      this._auroraWaveElapsed = on && !isReducedMotion() ? 0 : -1;
+      if (next !== 'searching') {
+        for (const dot of this.dots.values()) {
+          dot.alpha.toTarget(0, dot.state === 'chosen' ? DUR.slow : DUR.base, isReducedMotion());
+        }
+      }
+      this.paint(0);
+      this.start();
+    }
+
+    ways(items) {
+      const seen = new Set();
+      items.forEach(({id, state}, index) => {
+        seen.add(id);
+        const orbit = index % 3, radius = ORBIT_RATIOS[orbit] * 100;
+        let dot = this.dots.get(id);
+        if (!dot) {
+          const group = elSvg('g');
+          group.append(elSvg('circle', {r: 4.5, fill: 'currentColor'}));
+          this.thread.append(group);
+          dot = {group, alpha: new Track(0), speed: ORBIT_SPEEDS_WAIT[orbit], radius,
+            angle: -Math.PI / 2 + index * TAU / items.length + orbit * .42};
+          this.dots.set(id, dot);
+        }
+        if (dot.state === state) return;
+        dot.state = dot.group.dataset.status = state;
+        dot.orbit = orbit;
+        dot.elapsed = 0;
+        const failed = state === 'failed' || state === 'skipped';
+        dot.alpha.toTarget(failed ? 0 : 1, failed ? DUR.slow : DUR.base, isReducedMotion());
+      });
+      for (const [id, dot] of this.dots) {
+        if (!seen.has(id)) dot.alpha.toTarget(0, DUR.base, isReducedMotion());
+      }
+      this.paint(0);
+      this.start();
+    }
+
+    progress(value) {
+      const arc = this.svg.querySelector('.ob-arc');
+      arc.style.opacity = value === null ? 0 : 1;
+      arc.style.strokeDasharray = clamp(value || 0, 0, 1) + ' 1';
+    }
+
+    press({x = 0, y = 0} = {}) {
+      if (isReducedMotion()) return;
+      this._host.classList.add('ob-pressed');
+      const ring = elSvg('circle', {cx: x, cy: y, r: 12, stroke: 'currentColor', 'vector-effect': 'non-scaling-stroke'});
+      ring.style.transformOrigin = x + 'px ' + y + 'px';
+      this.svg.append(ring);
+      const pulse = ring.animate([{transform: 'scale(.5)', opacity: .8}, {transform: 'scale(12)', opacity: 0}],
+        {duration: DUR.slow, easing: 'cubic-bezier(.22,1,.36,1)'});
+      pulse.onfinish = () => ring.remove();
+    }
+    release() { this._host.classList.remove('ob-pressed'); }
+    stop() { this.cancel?.(); this.cancel = null; }
+    start() {
+      if (this.cancel || isReducedMotion() || !present() || inWays) return;
+      if (!this.light.active && !this.light.value && !this.dots.size) return;
+      let elapsed = 0;
+      this.cancel = scheduleTask(dt => {
+        elapsed += dt;
+        if (elapsed < 1000 / 30 && !this.light.active && this._auroraWaveElapsed < 0) return true;
+        this.paint(elapsed);
+        elapsed = 0;
+        const active = this.dots.size || this.light.active || this.light.value;
+        if (!active) this.cancel = null;
+        return active;
+      });
+    }
+    destroy() {
+      this.stop();
+      this.abort.abort();
+      this.canvas.remove();
+      this.svg.remove();
+      this.release();
+    }
+
+    paint(dtMs) {
+      const dt = dtMs / 1000;
+      this._time += dt;
+      for (const [id, dot] of this.dots) {
+        dot.elapsed += dtMs;
+        dot.alpha.step(dtMs);
+        if (!dot.alpha.active && !dot.alpha.value) {
+          dot.group.remove();
+          this.dots.delete(id);
+          continue;
+        }
+        const {orbit, state} = dot;
+        const speed = state === 'trying' ? ORBIT_SPEEDS_TRY[orbit] : state === 'chosen' ? NODE_SPEED_CHOSEN :
+          state === 'failed' ? NODE_SPEED_FAIL_TARGET : state === 'skipped' ? NODE_SPEED_SKIP_TARGET : ORBIT_SPEEDS_WAIT[orbit];
+        dot.speed += (speed - dot.speed) * (1 - Math.exp(-6 * dt));
+        dot.angle += dot.speed * dt;
+        const radius = ORBIT_RATIOS[orbit] * 100;
+        if (state === 'chosen') dot.radius = lerp(radius, 68, easeOut(Math.min(dot.elapsed / DUR.slow, 1)));
+        else if (state === 'failed') dot.radius += NODE_FAIL_DRIFT_SPEED * dt * 100;
+        else dot.radius += (radius - dot.radius) * (1 - Math.exp(-6 * dt));
+        dot.group.style.opacity = dot.alpha.value;
+        dot.group.style.transform = 'rotate(' + dot.angle + 'rad) translateX(' + dot.radius + 'px)';
+      }
+      if (!this.ctx || (!this.light.value && !this.light.active && !this.lit)) return;
+      this.light.step(dtMs);
+      this.lit = this.light.value > 0;
+      if (this._auroraWaveElapsed >= 0) {
+        this._auroraWaveElapsed += dtMs;
+        this._auroraWave = this._auroraWaveElapsed / DUR.slow;
+        if (this._auroraWave >= 1) this._auroraWaveElapsed = -1;
+      }
+      const ctx = this.ctx, half = this.canvas.width / 2;
+      ctx.setTransform(1, 0, 0, 1, half, half);
+      ctx.clearRect(-half, -half, half * 2, half * 2);
+      const light = this._themeName === 'light';
+      this._drawAurora(ctx, 123, half, light ? auroraLight : auroraDark, this.light.value, light ? 1 : 0);
+    }
+    _drawAurora(ctx, R, maxHalf, pal, wConn, tm) {
+      const maskEdge = maxHalf * 0.97;
+      const t = this._time;
+      const intensity = clamp(wConn, 0, 1);
+
+      ctx.save();
+      ctx.globalCompositeOperation = tm < 0.5 ? 'screen' : 'source-over';
+
+      // One-shot expanding emerald wave on connect
+      if (this._auroraWaveElapsed >= 0) {
+        const p = easeOut(this._auroraWave);
+        const waveR = lerp(0.88 * R, Math.min(2.68 * R, maskEdge * 0.92), p);
+        const waveAlpha = (1 - p) * (1 - p * 0.35) * (tm < 0.5 ? 0.58 : 0.30);
+        const waveW = lerp(0.55 * R, 0.22 * R, p);
+        const wg = ctx.createRadialGradient(0, 0, Math.max(0.01, waveR - waveW), 0, 0, waveR + waveW);
+        wg.addColorStop(0, rgba(pal.auroraA, 0));
+        wg.addColorStop(0.52, rgba([110, 231, 183, 1], waveAlpha));
+        wg.addColorStop(0.76, rgba(pal.auroraB, waveAlpha * 0.55));
+        wg.addColorStop(1, rgba(pal.auroraC, 0));
+        ctx.fillStyle = wg;
+        ctx.beginPath();
+        ctx.arc(0, 0, Math.min(waveR + waveW, maskEdge), 0, TAU);
+        ctx.fill();
+      }
+
+      // 3 sweeping diagonal silk aurora curtains (lower-left -> upper-right)
+      const ribbons = [
+        { period: AURORA_PERIODS[0], angle: -0.56, offsetY: -1.32, span: 4.35, width: 0.78, color: pal.auroraA, weight: 1.0, blobs: 13 },
+        { period: AURORA_PERIODS[1], angle: -0.46, offsetY: 1.20, span: 4.65, width: 0.92, color: pal.auroraB, weight: 0.88, blobs: 14 },
+        { period: AURORA_PERIODS[2], angle: -0.72, offsetY: -0.6, span: 4.15, width: 0.62, color: pal.auroraC, weight: 0.76, blobs: 12 },
+      ];
+
+      for (let rIdx = 0; rIdx < ribbons.length; rIdx++) {
+        const rb = ribbons[rIdx];
+        const breathe = 0.84 + 0.16 * Math.sin((t / rb.period) * TAU + rIdx * 2.1);
+        const drift = Math.sin((t / (rb.period * 1.25)) * TAU + rIdx * 1.4) * 0.16;
+
+        ctx.save();
+        ctx.rotate(rb.angle + drift * 0.12);
+
+        const n = rb.blobs;
+        for (let i = 0; i < n; i++) {
+          const u = i / (n - 1); // 0..1 along ribbon spine
+          const arch = Math.sin(u * Math.PI);
+          const x = lerp(-rb.span * 0.5, rb.span * 0.5, u) * R;
+          const waveY =
+            Math.sin(u * Math.PI * 2.4 + (t / rb.period) * TAU * 0.85 + rIdx * 1.1) * 0.34 * R +
+            (rb.offsetY + drift * 0.42) * R;
+
+          const rad = rb.width * R * (0.64 + 0.44 * arch);
+          const a = intensity * rb.weight * breathe * (0.28 + 0.72 * arch) * 0.62;
+          if (a <= 0.004) continue;
+
+          ctx.save();
+          ctx.translate(x, waveY);
+          ctx.scale(1.68, 0.46);
+          const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rad);
+          g.addColorStop(0, rgba(rb.color, a));
+          g.addColorStop(0.42, rgba(rb.color, a * 0.46));
+          g.addColorStop(1, rgba(rb.color, 0));
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(0, 0, rad, 0, TAU);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Soft luminous crest mist along ribbon spine (zero hard stroke edges)
+        if (intensity > 0.05) {
+          const crestBlobs = 11;
+          for (let i = 0; i < crestBlobs; i++) {
+            const u = i / (crestBlobs - 1);
+            const arch = Math.sin(u * Math.PI);
+            const x = lerp(-rb.span * 0.44, rb.span * 0.44, u) * R;
+            const y =
+              Math.sin(u * Math.PI * 2.4 + (t / rb.period) * TAU * 0.85 + rIdx * 1.1) * 0.34 * R +
+              (rb.offsetY + drift * 0.42 - 0.03) * R;
+            const cRad = rb.width * R * 0.34 * (0.6 + 0.5 * arch);
+            const ca = intensity * breathe * arch * (tm < 0.5 ? 0.22 : 0.09);
+            if (ca <= 0.004) continue;
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(2.1, 0.38);
+            const cg = ctx.createRadialGradient(0, 0, 0, 0, 0, cRad);
+            cg.addColorStop(0, rgba([167, 243, 208, 1], ca));
+            cg.addColorStop(0.45, rgba([52, 211, 153, 1], ca * 0.42));
+            cg.addColorStop(1, rgba([16, 185, 129, 0], 0));
+            ctx.fillStyle = cg;
+            ctx.beginPath();
+            ctx.arc(0, 0, cRad, 0, TAU);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        ctx.restore();
+      }
+
+      // Smooth radial edge safety mask (aurora is drawn FIRST so destination-in affects only aurora)
+      ctx.globalCompositeOperation = 'destination-in';
+      const mg = ctx.createRadialGradient(0, 0, maskEdge * 0.50, 0, 0, maskEdge);
+      mg.addColorStop(0, 'rgba(0,0,0,1)');
+      mg.addColorStop(0.62, 'rgba(0,0,0,0.68)');
+      mg.addColorStop(0.86, 'rgba(0,0,0,0.18)');
+      mg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = mg;
+      ctx.beginPath();
+      ctx.arc(0, 0, maskEdge, 0, TAU);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+  }
+
+  // A service without automatic search still needs the original key-first workflow.
+  // With search available, each existing group becomes a separate panel page.
+  const panel = el('panel'), consent = el('find'), sheets = new Map();
+  let homeReady = false, inWays = false, sheet = '', returnTo, pendingSection;
+
+  function prepareHome() {
+    homeReady = true;
+    page.classList.add('ob-ready');
+    page.querySelector('.page-heading').classList.add('ob-sr');
+    el('main').classList.remove('card');
+    const connect = el('connect');
+    connect.className = 'ob-lens';
+    el('connect-label').classList.add('ob-sr');
+    el('hero').prepend(connect);
+    el('next').before(el('find-steps'), el('core-note'), el('main').querySelector('[data-ob-job]'));
+    el('next').hidden = false;
+    el('connect').setAttribute('aria-describedby', 'ob-state ob-note');
+    el('note').setAttribute('aria-live', 'polite');
+    el('state').classList.add('ob-sr');
+    el('headline').hidden = false;
+
+    const body = el('panel-body'), connection = el('connection');
+    sheets.set('connection', {title: () => label('home.connection')});
+    connection.append(el('recover'), el('core-file'), el('main-actions'), el('must'), el('must-checks'), el('facts'));
+    el('alerts').append(el('main-message'));
+    el('core-note').classList.add('ob-sr');
+    el('more-keys').append(el('mine-list'), el('mine-proxy').querySelector('[data-ob-job]'), el('mine-proxy-message'));
+    el('add').querySelector('label').dataset.i18n = 'workspace.unblock.home.field';
+    el('add').querySelector('label').textContent = label('home.field');
+    el('text-hint').dataset.i18n = 'workspace.unblock.home.paste';
+    write(el('text-hint'), label('home.paste'));
+    el('add-run').dataset.i18n = 'workspace.unblock.add';
+    write(el('add-run'), label('add'));
+    el('ways').querySelector('[data-ob-open="mine"]').append(el('key-count'));
+
+    // Keep references and form state intact. Navigation rows replace only the
+    // outer disclosures, leaving one optional fold for e.g. technical details.
+    const sections = page.querySelectorAll('#ob-more-keys, .ob-group, .ob-section, .ob-fold');
+    for (const section of sections) {
+      const id = section.id.slice(3), parent = section.parentElement.closest('details');
+      const summary = section.querySelector('summary');
+      const title = summary.querySelector('b') || summary.querySelector('span') || summary;
+      if (parent) {
+        const link = button('', null, 'ob-row');
+        const text = node('span', '', title.textContent);
+        if (title.dataset.i18n) text.dataset.i18n = title.dataset.i18n;
+        link.append(text);
+        link.dataset.obOpen = id === 'mine-proxy' ? 'more-keys' : id;
+        if (id === 'routes') link.append(el('routes-now'));
+        section.before(link);
+      }
+      sheets.set(id, {parent: parent?.id.slice(3), title: () => id === 'more-keys' ? label('home.key') : title.textContent});
+      section.classList.remove('card');
+      section.open = false;
+      body.append(section);
+    }
+    const add = button('home.key', null, 'ob-row');
+    add.dataset.i18n = 'workspace.unblock.home.key';
+    add.dataset.obOpen = 'more-keys';
+    el('mine').querySelector('summary').after(add);
+    for (const trigger of page.querySelectorAll('[data-ob-open]')) {
+      if (trigger.dataset.obOpen && trigger.dataset.obOpen !== 'ways') trigger.setAttribute('aria-haspopup', 'dialog');
+    }
+    page.querySelectorAll('.ob-tiles button').forEach(createTile);
+    stateText = createStateText(el('headline'));
+    if (pendingSection) {
+      const {id, focus} = pendingSection;
+      pendingSection = null;
+      openSection(id, focus);
+    } else restorePlace();
+  }
+
+  // The shared tab router owns the hash. Only known section names, never
+  // form contents, belong in the address.
+  function goTo(id, ways = inWays, replace = false, focus) {
+    const url = new URL(location.href);
+    const path = [ways && 'ways', id].filter(Boolean).join('/');
+    if (path) url.searchParams.set('ob', path);
+    else url.searchParams.delete('ob');
+    if (url.href !== location.href) {
+      // Remember how many entries belong to this dialog. Escape returns
+      // directly to its opener, Back still visits the individual sections.
+      const state = id && !replace ? {obParent: sheet, obDepth: (history.state?.obDepth || 0) + 1} : null;
+      history[replace ? 'replaceState' : 'pushState'](state, '', url);
+    }
+    displayPlace(id, ways, focus);
+  }
+  function restorePlace() {
+    if (!homeReady || currentTab !== 'unblock') return;
+    if (consent.open) closeConsent();
+    const path = new URL(location.href).searchParams.get('ob') || '';
+    const [first, second] = path.split('/');
+    const ways = first === 'ways', id = ways ? second : first;
+    displayPlace(sheets.has(id) ? id : '', ways);
+  }
+  function displayPlace(id, ways, focus) {
+    if (exitMotion) {
+      exitMotion.cancel();
+      exitMotion = null;
+    }
+    if (id === 'mine-proxy') id = 'more-keys';
+    const previous = sheet, switched = inWays !== ways;
+    if (previous && previous !== id && previous !== 'connection') el(previous).open = false;
+    if (previous === 'phone' && previous !== id) hideCode();
+    if (previous === 'handoff' && previous !== id) forgetHandoff();
+    inWays = ways;
+    sheet = id;
+    el('ways').hidden = !ways;
+    el('main').hidden = el('home').hidden = ways;
+    if (switched) window.scrollTo({top: 0, behavior: 'instant'});
+    if (id) {
+      if (!panel.open) returnTo = page.contains(document.activeElement) ? document.activeElement : null;
+      if (id !== 'connection') el(id).open = true;
+      el('connection').hidden = id !== 'connection';
+      write(el('panel-title'), sheets.get(id).title());
+      el('back').hidden = !history.state?.obParent && (!sheets.get(id).parent || (!ways && id === 'phone'));
+      if (!panel.open) panel.showModal();
+      panel.scrollTop = 0;
+      const field = focus && el(focus);
+      const target = field?.matches('details') ? field.querySelector('summary') : field;
+      (target || el('panel-title')).focus({preventScroll: true});
+      if (target) target.scrollIntoView({block: 'nearest', behavior: 'instant'});
+      if (id === 'more-keys') loadOwnProxies();
+    } else {
+      if (panel.open) panel.close();
+      if (previous && returnTo?.isConnected && returnTo.checkVisibility()) returnTo.focus({preventScroll: true});
+      else if (switched || previous) (ways ? el('ways-title') : el('connect')).focus({preventScroll: true});
+    }
+    const host = id === 'more-keys' ? el(id) : el('alerts');
+    if (!host.contains(el('main-message'))) host.append(el('main-message'));
+    if (id === 'more-keys' && !focus) el('text').focus({preventScroll: true});
+    if (id === 'why' && !focus) el('host').focus({preventScroll: true});
+    syncLens();
+  }
+  let exitMotion;
+  function dismissPanel() {
+    const depth = history.state?.obDepth;
+    if (depth && depth < history.length) history.go(-depth);
+    else goTo('', inWays, true);
+  }
+  function closePanel() {
+    if (!present() || isReducedMotion()) return dismissPanel();
+    if (exitMotion) return;
+    exitMotion = panel.animate([{transform: getComputedStyle(panel).transform}, {transform: 'translateX(100%)'}],
+      {duration: DUR.base, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards'});
+    exitMotion.onfinish = dismissPanel;
+  }
+  function closeConsent() {
+    hiding = false;
+    consent.hidden = true;
+    consent.close();
+    render();
+    el('connect').focus({preventScroll: true});
+  }
+  page.addEventListener('click', event => {
+    const link = event.target.closest('[data-ob-open]');
+    if (!link) return;
+    if (link.matches('a')) {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+    }
+    const id = link.dataset.obOpen;
+    if (sheets.has(id)) goTo(id);
+    else goTo('', id === 'ways');
+  });
+  el('close').addEventListener('click', closePanel);
+  el('back').addEventListener('click', () => {
+    if (history.state?.obParent) history.back();
+    else goTo(sheets.get(sheet).parent, inWays, true);
+  });
+  window.addEventListener('popstate', restorePlace);
+  for (const dialog of [panel, consent]) {
+    const dismiss = dialog === panel ? closePanel : closeConsent;
+    dialog.addEventListener('cancel', event => { event.preventDefault(); dismiss(); });
+    dialog.addEventListener('click', event => {
+      if (event.target !== dialog) return;
+      const {left, top, right, bottom} = dialog.getBoundingClientRect();
+      if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) dismiss();
+    });
+    dialog.addEventListener('keydown', event => {
+      if (event.key !== 'Tab') return;
+      const controls = [...dialog.querySelectorAll('button, input, select, textarea, a[href], summary, [tabindex]')]
+        .filter(item => item.tabIndex >= 0 && !item.disabled && item.checkVisibility() && (item.type !== 'radio' || item.checked));
+      const first = controls[0], last = controls.at(-1);
+      if (first && (event.shiftKey ? document.activeElement === first || !controls.includes(document.activeElement) : document.activeElement === last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    });
+  }
+  document.addEventListener('pwb:tool', event => {
+    const {tab, target} = event.detail;
+    if (tab !== 'unblock') return;
+    const section = target.closest('.ob-section, .ob-group, .ob-fold, #ob-more-keys, #ob-connection');
+    if (!section) return;
+    queueMicrotask(() => {
+      if (homeReady) {
+        const fold = target.closest('details');
+        openSection(section.id.slice(3), fold && fold !== section ? fold.id.slice(3) : undefined);
+      }
+      else if (!view) pendingSection = {id: section.id.slice(3)};
+    });
+  });
+
+  let lens, stateText, stepList, stepOrder = '', lensWays = '', lensMode = 'off';
+  function syncLens() {
+    if (!homeReady) return;
+    const visible = present() && !inWays && !page.hasAttribute('data-ob-disabled');
+    if (!visible) {
+      lens?.stop();
+      return;
+    }
+    const theme = document.documentElement.dataset.theme;
+    lens ??= new Lens(el('connect'), {theme});
+    const rows = list(auto().steps), active = rows.find(row => row.state === 'trying');
+    const ways = lensMode === 'searching' || lensMode === 'connected' && lens.state() === 'searching' ?
+      rows.map(({way, state}) => ({id: way, state})) : [];
+    const signature = JSON.stringify(ways);
+    if (signature !== lensWays && (ways.length || lensMode !== 'connected')) {
+      lens.ways(ways);
+      lensWays = signature;
+    }
+    lens.theme(theme);
+    lens.state(lensMode);
+    lens.progress(lensMode === 'searching' && active?.total > 0 ? (active.done || 0) / active.total : null);
+    lens.start();
+  }
+  window.addEventListener('pagehide', event => {
+    if (!event.persisted) lens?.destroy();
+  });
+  new MutationObserver(syncLens).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+
+  function updateHome(phase, title, busy, on, stranger, current, nowText, full) {
+    const problem = failed || phase === 'blocked' || view?.recovery || view?.dns_recovery ||
+      (!on && (notices.get('main')?.tone === 'bad' || auto().code && auto().code !== 'cancelled'));
+    const searching = !failed && (busy || ['starting', 'checking', 'reconnecting'].includes(phase));
+    lensMode = searching ? 'searching' : problem ? 'trouble' : on ? 'connected' : 'off';
+    if (el('hero').dataset.lens !== lensMode) el('hero').dataset.lens = lensMode;
+    const headline = title === 'auto' || (busy && title === 'stopped' && findsWay()) ? label('home.search') :
+      busy && title === 'stopped' ? label('phase.starting') : title === 'connected' ? label('home.on') :
+      problem && phase === 'stopped' ? label('home.trouble') : label('phase.' + title);
+    stateText.set(headline);
+    el('headline').classList.toggle('ob-long', headline.length > 18);
+    const note = el('note');
+    write(el('summary'), full || label('phase.' + title));
+    const message = el('main-message').querySelector('p')?.textContent;
+    const download = downloadSize();
+    const available = !el('hide-address').hidden || !el('whole').hidden || !el('all-sites').hidden || !el('more-proxies').hidden;
+    const details = problem || message && notices.get('main')?.tone !== 'good' || available ||
+      !el('core-file').hidden || !el('must-checks').hidden;
+    let text = full;
+    let flag = '';
+    if (problem && !searching) {
+      text = view?.recovery || view?.dns_recovery ? label('recover') :
+        notices.get('main')?.key === 'err.nothingWorked' ? label('home.retry') : message || full;
+    }
+    else if (searching && (title === 'auto' || title === 'stopped')) text = nowText || '';
+    else if (on && title === 'bypass' && !session().code && !list(auto().steps).some(item => item.code === 'already_open')) {
+      text = label('note.bypass', {sites: siteNames(listedSites())});
+    }
+    else if (on && stranger && !fewProxies() && !session().code && title === 'connected' && auto().address_hidden !== false) {
+      text = [speed(current?.latency_ms), label('note.public')].filter(Boolean).join(' · ');
+    }
+    else if (phase === 'stopped' && !searching) text = download ? withSize('connect')() : message || (findsWay() ? label('home.tap') : full);
+    else if (on && current && title === 'connected' && !stranger && !fewProxies() && !session().code &&
+      session().mode !== 'except' && auto().address_hidden !== false) {
+      const country = current.country || nodes().find(item => item.id === current.id)?.country;
+      let place = quoted(routeName(current));
+      if (/^[A-Za-z]{2}$/.test(country || '')) {
+        const code = country.toUpperCase();
+        place = new Intl.DisplayNames([lang], {type: 'region'}).of(code);
+        flag = String.fromCodePoint(...[...code].map(c => c.charCodeAt(0) + 127397));
+      }
+      text = [place, speed(current.latency_ms), auto().address_hidden === true && label('home.hidden')].filter(Boolean).join(' · ');
+    }
+    // Keep failed steps for review without crowding the next attempt.
+    const steps = el('find-steps');
+    if (!searching && !steps.hidden) {
+      if (steps.parentElement !== el('connection')) el('alerts').after(steps);
+    } else if (steps.parentElement === el('connection')) el('core-note').before(steps);
+    write(note, text);
+    write(el('flag'), flag);
+    el('cancel').hidden = !busy;
+    el('review').hidden = busy || !details;
+    if (!busy && !problem && !message && available) {
+      const action = ['hide-address', 'whole', 'all-sites', 'more-proxies'].find(id => !el(id).hidden);
+      write(el('review'), el(action).textContent);
+      el('review').dataset.action = action;
+    } else {
+      delete el('review').dataset.action;
+      write(el('review'), label('details'));
+    }
+    syncLens();
+  }
+
   /** A row counts as open only together with every group around it. */
   function opened(id) {
     for (let row = el(id); row; row = row.parentElement.closest('details')) if (!row.open) return false;
     return true;
   }
   function openSection(id, focus) {
+    if (!view) pendingSection = {id, focus};
+    if (homeReady) {
+      const field = el(focus || id);
+      const target = field.closest('#ob-panel-body > *') || el(id);
+      const name = target.id.slice(3);
+      if (sheets.has(name)) {
+        const fold = field.closest('details');
+        if (fold && fold !== target) fold.open = true;
+        return goTo(name === 'mine-proxy' ? 'more-keys' : name, inWays, false, focus === 'mine-text' ? 'text' : focus);
+      }
+    }
     const section = el(id), target = focus ? el(focus) : section.querySelector('summary');
     for (let row = focus ? target.closest('details') : section; row; row = row.parentElement.closest('details')) row.open = true;
     target.focus({preventScroll: true});
     target.scrollIntoView({block: focus ? 'center' : 'start', behavior: 'instant'});
   }
   function openAdd() {
+    if (homeReady) return goTo('more-keys');
     if (el('add').closest('#ob-more-keys')) {
       el('more-keys').hidden = false;
       el('more-keys').open = true;
@@ -341,6 +1430,7 @@
       el('proxies-agree').checked = el('public-agree').checked;
     }
     view = reply;
+    if (!homeReady && 'auto' in view) prepareHome();
     failed = false;
     page.removeAttribute('data-ob-disabled');
     if (notices.get('main')?.state) notice('main');
@@ -472,6 +1562,10 @@
     const lines = el('must-list').value.split(/[\s,;]+/).filter(Boolean), wrong = lines.find(line => !siteName(line));
     const sites = [...new Set(lines.map(line => siteName(line)).filter(Boolean))];
     if (wrong || sites.length > MUST) {
+      if (homeReady) {
+        if (consent.open) closeConsent();
+        goTo('connection');
+      }
       el('must').open = true;
       el('must-list').focus();
       notice('must', wrong ? {key: 'routes.badSite', values: {value: quoted(wrong.slice(0, 80))}, tone: 'bad'} : {key: 'must.tooMany', values: {count: MUST}, tone: 'bad'});
@@ -569,7 +1663,10 @@
     if (skipped.length) notice(area, {key: 'addedPart', values: {count: added, skipped: skipped.length}, rows: lost.slice(0, 50), ...(added || duplicates ? next : {})});
     else notice(area, added ? {key: 'added', values: {count: added}, tone: 'good', ...next} : {key: 'addedDuplicate', ...next});
     renderHero();
-    if (area === 'main') el('connect').focus({preventScroll: true});
+    if (area === 'main') {
+      if (homeReady && sheet === 'more-keys' && !skipped.length && !some) goTo('', false, true);
+      el('connect').focus({preventScroll: true});
+    }
     return true;
   }
   function placeForm() {
@@ -608,16 +1705,18 @@
     if (view && !view.core?.installed && !sizeShown) {
       // Pressed on a button that did not mention the download, so this is only a question.
       notice('main', {key: 'needCore', values: () => ({size: downloadSize() || '—'}), buttons: [connectButton(changes)]});
-      showState();
+      if (homeReady) goTo('connection');
+      else showState();
       return false;
     }
     if (mustDirty && !await saveMust()) return false;
+    if (homeReady && (sheet || inWays)) goTo('', false, true);
     notice('main');
     const mine = flow = {stopped: false, job: null};
     render();
     try {
       await refresh();
-      if (el('text').value.trim()) {
+      if (!homeReady && el('text').value.trim()) {
         // Text that is no key must not stand in the way of the keys that are already there.
         try { if (!await submitKeys() && !enabledKeys().length) return; } catch (error) { if (!enabledKeys().length) throw error; }
       }
@@ -704,15 +1803,18 @@
     return auto().asked ? findWay(options().allow_public) : askStrangers();
   }
   function askStrangers() {
+    if (panel.open) goTo('', false, true);
     el('find-agree').checked = options().allow_public;
-    el('find').hidden = false;
+    el('find-private').checked = !el('find-agree').checked;
+    consent.hidden = false;
+    consent.showModal();
     render();
-    el('find-agree').focus({preventScroll: true});
-    el('find').scrollIntoView({block: 'center', behavior: 'instant'});
+    consent.querySelector('input:checked').focus({preventScroll: true});
   }
   async function findWay(strangers) {
     if (flow || mustDirty && !await saveMust()) return;
-    el('find').hidden = true;
+    consent.hidden = true;
+    consent.close();
     notice('main');
     const mine = flow = {stopped: false, job: null};
     render();
@@ -732,11 +1834,12 @@
     const {steps, running: looking} = auto(), rows = list(steps), first = findsWay() && !running() && !flow && !looking;
     // The question also stays while a connection without another address is on.
     if (!first && !(hiding && session().phase === 'connected' && !flow && !looking)) el('find').hidden = true;
-    write(el('find-hint'), label(hiding ? 'auto.hideHint' : 'auto.hint'));
+    if (consent.hidden && consent.open) consent.close();
+    write(el('find-hint'), label(hiding ? 'auto.hide' : 'home.choose'));
     el('hide-address').hidden = !(session().phase === 'connected' && auto().address_hidden === false && !flow && !looking && el('find').hidden);
     // One thing at a time: the question, or the result of the last search with its next step, or the first choice.
-    el('better').hidden = !first || !el('find').hidden || Boolean(auto().code);
-    el('connect').hidden = !el('find').hidden && !running();
+    el('better').hidden = homeReady || !first || !el('find').hidden || Boolean(auto().code);
+    el('connect').hidden = !homeReady && !el('find').hidden && !running();
     write(el('find-run'), withSize('auto.run')());
     // What was tried stays in sight only until something works.
     const show = rows.length && (looking || Boolean(auto().code) && session().phase !== 'connected');
@@ -744,14 +1847,25 @@
     const signature = lang + JSON.stringify(rows);
     if (!show || el('find-steps').dataset.signature === signature) return;
     el('find-steps').dataset.signature = signature;
-    el('find-steps').replaceChildren(...rows.map(({way, state, code, done, total}) => {
-      const line = node('li', state === 'chosen' ? 'ob-done' : state === 'failed' ? 'ob-failed' : state === 'trying' ? 'ob-now' : '');
+    const items = rows.map(({way, state, code, done, total}) => {
       const reason = ['failed', 'skipped'].includes(state) && autoReasons[code];
-      line.append(node('span', '', label('auto.w.' + (autoWays[way] || 'other'))), node('span', 'hint', label(reason ? 'auto.r.' + reason :
-        'auto.s.' + (['trying', 'failed', 'chosen', 'skipped'].includes(state) ? state : 'waiting')) +
-        (state === 'trying' && total > 0 ? ' ' + label('progress', {done: Math.min(done || 0, total), total}) : '')));
-      return line;
-    }));
+      const status = {chosen: 'done', trying: 'active', failed: 'failed', skipped: 'skipped'}[state] || 'waiting';
+      const progress = state === 'trying' && total > 0 ? Math.min(done || 0, total) : null;
+      return {
+        id: way, status, label: label('auto.w.' + (autoWays[way] || 'other')),
+        prefix: progress !== null ? label('auto.s.trying') + ' ' : '',
+        statusText: progress !== null ? label('progress', {done: progress, total}) :
+          label(reason ? 'auto.r.' + reason : 'auto.s.' + (status === 'waiting' ? 'waiting' : state)),
+        progress: progress !== null ? progress / total : null
+      };
+    });
+    const order = JSON.stringify(items.map(item => item.id));
+    if (stepList && stepOrder === order) items.forEach(item => stepList.update(item.id, item));
+    else {
+      stepList?.destroy();
+      stepList = createSearchSteps(el('find-steps'), items);
+      stepOrder = order;
+    }
   }
   async function mainButton() {
     if (!view || failed) return refresh();
@@ -767,7 +1881,7 @@
       await act('stop').catch(error => report('main', error));
       return;
     }
-    if (!running()) return findsWay() && !el('text').value.trim() ? openAuto() : connect({}, true);
+    if (!running()) return findsWay() && (homeReady || !el('text').value.trim()) ? openAuto() : connect({}, true);
     notice('main');
     stopping = true;
     try { await act('stop'); } catch (error) {
@@ -794,7 +1908,13 @@
       }
     });
   }
-  const showState = () => el('state').scrollIntoView({block: 'center', behavior: 'instant'});
+  function showState() {
+    if (homeReady) {
+      if (sheet || inWays) goTo('', false, true);
+      el('connect').focus({preventScroll: true});
+    }
+    el('hero').scrollIntoView({block: 'nearest', behavior: 'instant'});
+  }
   async function useKey(id) {
     await act('select', {id});
     if (running()) return true;
@@ -847,14 +1967,17 @@
     // Opening is not the same as hiding. Somebody who wanted another address must learn that it is the old one.
     // The text about the way without a server says so already.
     if (on && auto().address_hidden === false && (!bare || nothingClosed)) notes.connected.push(label('auto.ownAddress'));
-    write(el('note'), [...notes[phase], refused, appsOnly && label('note.appsOnly', {address})].filter(Boolean)
-      .map(text => text.replace(/\.$/, '')).join('. ') + (notes[phase].filter(Boolean).length > 1 || refused ? '.' : ''));
+    const fullNote = [...notes[phase], refused, appsOnly && label('note.appsOnly', {address})].filter(Boolean)
+      .map(text => text.replace(/\.$/, '')).join('. ') + (notes[phase].filter(Boolean).length > 1 || refused ? '.' : '');
+    if (!homeReady) write(el('note'), fullNote);
     el('public-mark').hidden = !(on && stranger);
     const button = el('connect'), download = downloadSize();
     const busy = Boolean(flow) || Boolean(looking);
-    write(button, busy ? t('common.cancel') : failed ? label('why.again') : running() ? label('disconnect') : withSize('connect')());
-    button.classList.toggle('primary', !running() && !busy);
-    button.classList.toggle('light', running() || busy);
+    write(el('connect-label'), busy ? t('common.cancel') : failed ? label('why.again') : running() ? label('disconnect') : withSize('connect')());
+    if (!homeReady) {
+      button.classList.toggle('primary', !running() && !busy);
+      button.classList.toggle('light', running() || busy);
+    } else button.title = el('connect-label').textContent;
     button.setAttribute('aria-busy', String(busy));
     el('core-note').hidden = !download || busy || el('hero').hidden || !el('find').hidden;
     write(el('core-note'), download ? label('coreNote', {size: download}) : '');
@@ -886,6 +2009,15 @@
     el('more-keys').hidden = el('hero').hidden || !el('better').hidden && !el('more-keys').open;
     write(el('more-keys-summary'), label(nodes().length ? 'addMore' : 'addKey'));
     el('no-key').hidden = el('have-file').hidden = nodes().length > 0 || !el('hero').hidden;
+    if (homeReady) {
+      if (page.hasAttribute('data-ob-disabled')) {
+        if (sheet || inWays) goTo('', false, true);
+        el('main').append(el('main-message'));
+      } else if (el('main-message').parentElement === el('main')) el('alerts').append(el('main-message'));
+      el('have-file').hidden = false;
+      el('more-keys').hidden = false;
+      updateHome(phase, title, busy, on, stranger, current, nowText, fullNote);
+    }
     placeForm();
   }
 
@@ -1350,6 +2482,7 @@
       el('core-file').hidden = false;
       report('main', error);
       notice('main', {...notices.get('main'), buttons: [again]});
+      if (homeReady) goTo('connection');
       return false;
     }
     return true;
@@ -1580,6 +2713,12 @@
     const good = workingKeys();
     fillKeys(el('phone-key'), good.length > 1 ? [['*', label('phone.all', {count: good.length})]] : [],
       el('phone-key').value || session().current?.id || nodes()[0]?.id);
+    if (homeReady) {
+      const empty = !el('phone-key').options.length;
+      el('phone-key').closest('label').hidden = empty;
+      el('phone-empty').hidden = !empty || !!(view.reserve?.count && options().allow_public && isOwnApp(chosenClient()));
+      el('phone-run').hidden = !el('phone-empty').hidden;
+    }
   }
   function showCode() {
     const app = chosenClient(), choice = el('phone-key').value, ids = choice === '*' ? workingKeys() : [choice];
@@ -2613,11 +3752,13 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   for (const id of ['have-file', 'invite-file']) click(id, () => openSection('receive', 'receive-file'));
   click('connect', mainButton);
   submit('find-form', () => findWay(el('find-agree').checked));
-  click('find-cancel', () => {
-    hiding = false;
-    el('find').hidden = true;
-    render();
-    el('connect').focus({preventScroll: true});
+  click('find-cancel', closeConsent);
+  click('cancel', mainButton);
+  click('review', event => {
+    const action = el('review').dataset.action;
+    if (!action) return;
+    event.stopPropagation();
+    el(action).click();
   });
   click('hide-address', hideAddress);
   click('own-key', openAdd);
@@ -2728,7 +3869,10 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     if (ids.length && window.confirm(label('keys.removeMany', {count: ids.length}))) work('public', () => act('remove', {ids}));
   });
   submit('phone-form', showCode);
-  el('phone-app').addEventListener('change', clientChanged);
+  el('phone-app').addEventListener('change', () => {
+    clientChanged();
+    if (homeReady) fillPhone();
+  });
   el('phone-key').addEventListener('change', hideCode);
   click('phone-copy', () => copy('phone', shared?.text || ''));
   click('phone-file', () => shared?.file && saveFile(shared.file));
@@ -2881,13 +4025,22 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     });
   }
   document.addEventListener('pwb:tab', () => {
-    if (present()) return refresh();
+    if (homeReady && currentTab !== 'unblock') {
+      consent.hidden = true;
+      if (sheet || inWays) goTo('', false, true);
+    }
+    if (present()) {
+      restorePlace();
+      return refresh();
+    }
+    syncLens();
     clearTimeout(timer);
     hideCode();
     forgetHandoff();
     forgetReport();
   });
   document.addEventListener('visibilitychange', () => {
+    syncLens();
     if (present()) refresh();
     else clearTimeout(timer);
   });
@@ -2904,6 +4057,8 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     forgetHandoff();
     closeDnsReview();
     render();
+    if (sheet) write(el('panel-title'), sheets.get(sheet).title());
+    if (sheet === 'more-keys') loadOwnProxies();
     if (opened('phone')) loadClients();
   });
   // The results page leads here with the proxies that the application has found.
