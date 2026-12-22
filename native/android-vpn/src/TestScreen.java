@@ -82,9 +82,11 @@ final class TestScreen extends Screen {
             session = null;
             running = false;
             app.keepAwake();
-            if (latest[0] == null) {
+            // An interrupted check has answers for the first sites only. The others are not closed, nobody has asked them.
+            boolean same = CoreSession.current(networks, network, false);
+            if (latest[0] == null || result == Pool.Check.ERROR || !same) {
                 redraw();
-                app.say(t("test_failed"), Ui.BAD);
+                app.say(same ? t("test_failed") : Problem.text("network_changed"), Ui.BAD);
             } else if (alone) {
                 sites = latest[0];
                 if (report) app.onBackPressed();

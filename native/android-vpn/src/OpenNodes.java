@@ -40,6 +40,12 @@ final class OpenNodes {
             super(code);
             this.code = code;
         }
+
+        /** The phone itself has no way out, so another address would fail as well and the person has to know why. */
+        static void passOn(Exception broken) {
+            String code = broken instanceof Failure ? ((Failure) broken).code : "";
+            if (code.equals("no_network") || code.equals("vpn_is_on")) throw (Failure) broken;
+        }
     }
 
     private static void require(boolean valid, String code) {

@@ -137,4 +137,4 @@ Linux · `sha256sum 'FILE'`
 
 [MIT](LICENSE). Застосунок для Android має власну ліцензію, [GPL-3.0](native/android-vpn/LICENSE).
 
-[Історія змін](CHANGELOG.md) · [Плани](docs/next.md#en)
+[Історія змін](CHANGELOG.md) · [Плани](docs/next.uk.md)

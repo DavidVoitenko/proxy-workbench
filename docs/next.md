@@ -1,5 +1,7 @@
 # Будущие обновления · Roadmap
 
+[English](next.md#en) · [Русский](next.md#ru) · [Українська](next.uk.md) · [Deutsch](next.de.md) · [Español](next.es.md) · [Français](next.fr.md) · [Italiano](next.it.md) · [Polski](next.pl.md) · [Português](next.pt.md) · [Türkçe](next.tr.md) · [日本語](next.ja.md) · [简体中文](next.zh-CN.md)
+
 <a id="ru"></a>
 
 [English](#en) · [Что уже доступно](manual.ru.md) · [Скачать](https://github.com/DavidVoitenko/proxy-workbench/blob/main/README.ru.md#скачать-333)

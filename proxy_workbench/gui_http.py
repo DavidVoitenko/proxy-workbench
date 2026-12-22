@@ -86,7 +86,7 @@ class BrowserSessionMixin:
         body = payload
         if (len(payload) >= 1024 and mime.split(';')[0].strip() in self.COMPRESSIBLE
                 and 'gzip' in (self.headers.get('Accept-Encoding') or '')):
-            body = gzip.compress(payload, 6)
+            body = gzip.compress(payload, 1)    # Only this computer reads it: time counts, not size.
             self.send_header('Content-Encoding', 'gzip')
         self.send_header('Content-Length', str(len(body)))
         rejecting = code in (400, 413) and getattr(self, 'close_connection', False)

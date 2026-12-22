@@ -127,7 +127,7 @@ Strony, serwery i proxy, z którymi się łączysz, widzą Twoje zapytania. [Szc
 
 ## Jak pomóc
 
-Jesteś tu pierwszy raz? Wybierz zadanie z etykietą [good first issue](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue). W każdym zadaniu podano, których plików dotyczy i jak sprawdzić wynik. Pytania i pomysły są mile widziane w [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions), po angielsku lub po rosyjsku. Kolejne kroki opisuje [CONTRIBUTING.md](CONTRIBUTING.md).
+Jesteś tu pierwszy raz? Wybierz zadanie z etykietą [good first issue](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue). W każdym zadaniu podano, których plików dotyczy i jak sprawdzić wynik. Pytania i pomysły są mile widziane w [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions), po angielsku lub po rosyjsku. Kolejne kroki opisuje [CONTRIBUTING.md](CONTRIBUTING.pl.md).
 
 Dziękujemy wszystkim, którzy pomogli:
 
@@ -137,4 +137,4 @@ Dziękujemy wszystkim, którzy pomogli:
 
 [MIT](LICENSE). Aplikacja na Androida ma własną licencję, [GPL-3.0](native/android-vpn/LICENSE).
 
-[Historia zmian](CHANGELOG.md) · [Plany](docs/next.md#en)
+[Historia zmian](CHANGELOG.md) · [Plany](docs/next.pl.md)

@@ -122,6 +122,7 @@ final class Updates {
             }
             return version == null || code(version) < 0 ? null : version;
         } catch (IOException | OpenNodes.Failure unreachable) {
+            OpenNodes.Failure.passOn(unreachable);
             return null;
         }
     }
@@ -187,7 +188,7 @@ final class Updates {
                 }
                 strange |= verdict == Verdict.OTHER_PUBLISHER || verdict == Verdict.OTHER_APP;
             } catch (IOException | OpenNodes.Failure unreachable) {
-                // The next mirror may work.
+                OpenNodes.Failure.passOn(unreachable); // else the next mirror may work
             } finally {
                 if (!kept) target.delete();
             }

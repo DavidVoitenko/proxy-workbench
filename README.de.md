@@ -127,7 +127,7 @@ Die Webseiten, Server und Proxys, mit denen Sie sich verbinden, sehen Ihre Anfra
 
 ## Mitmachen
 
-Neu hier? Suchen Sie sich eine [Aufgabe für den Einstieg](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) aus. Bei jeder steht, um welche Dateien es geht und wie Sie das Ergebnis prüfen. Fragen und Ideen sind in den [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions) willkommen, auf Englisch oder Russisch. Die einzelnen Schritte stehen in [CONTRIBUTING.md](CONTRIBUTING.md).
+Neu hier? Suchen Sie sich eine [Aufgabe für den Einstieg](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) aus. Bei jeder steht, um welche Dateien es geht und wie Sie das Ergebnis prüfen. Fragen und Ideen sind in den [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions) willkommen, auf Englisch oder Russisch. Die einzelnen Schritte stehen in [CONTRIBUTING.md](CONTRIBUTING.de.md).
 
 Danke an alle, die geholfen haben:
 
@@ -137,4 +137,4 @@ Danke an alle, die geholfen haben:
 
 [MIT](LICENSE). Die Android-App hat eine eigene Lizenz, [GPL-3.0](native/android-vpn/LICENSE).
 
-[Änderungen](CHANGELOG.md) · [Pläne](docs/next.md#en)
+[Änderungen](CHANGELOG.md) · [Pläne](docs/next.de.md)

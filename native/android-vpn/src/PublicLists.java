@@ -62,7 +62,7 @@ final class PublicLists {
                 network.download(address, OpenNodes.MAX_BYTES, text);
                 return OpenNodes.parse(OpenLinks.text(text.toByteArray())).ofStrangers();
             } catch (IOException | OpenNodes.Failure broken) {
-                // A mirror may be blocked or answer with a page about it.
+                OpenNodes.Failure.passOn(broken); // else a mirror may be blocked or answer with a page about it
             }
         }
         throw new OpenNodes.Failure("subscription_unreachable");

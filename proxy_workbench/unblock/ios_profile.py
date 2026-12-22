@@ -11,6 +11,9 @@ The schema marks the DNS payload as deprecated from iOS and macOS 27.
 Two honest limits. Encrypted DNS only helps where names are blocked, not
 addresses or TLS names. IKEv2 has no disguise: a network that filters VPN
 protocols stops it, and then only an application from `share.CLIENTS` helps.
+
+Nothing in the application offers IKEv2: the script for an own server (`server.py`)
+sets up Mihomo, not IKEv2, so there would be nothing to connect to.
 """
 from __future__ import annotations
 
@@ -32,6 +35,13 @@ MIME = 'application/x-apple-aspen-config'
 MIN_SYSTEM = {'ios': '14.0', 'macos': '11.0'}
 #: iOS deletes a downloaded profile that nobody installed in this time (support.apple.com/102400).
 INSTALL_WITHIN_MINUTES = 8
+#: Applications that the App Store of a country did not have on 2026-12-22, by their exact numbers.
+#: The other stores asked that day had all of them: AE BY EG IN KZ PK SA TM TR UA US UZ VE VN.
+STORE_GAPS = {'ru': frozenset({'happ', 'streisand', 'hiddify', 'amneziavpn'}),
+              'cn': frozenset(share.CLIENTS) - {'amneziawg'}}
+#: Which one to try first when several take the same keys: free, one tap, plain. The one that costs money comes later.
+_FIRST = ('hiddify', 'karing', 'happ', 'streisand', 'sing-box', 'clash-mi', 'shadowrocket', 'amneziawg', 'wireguard',
+          'amneziavpn')
 _NAMESPACE = uuid.UUID('6f1c5a52-9f1e-4c0b-8a57-2d5b7f6f0c11')
 
 #: Public resolvers with a fixed address, so the phone does not need plain DNS to find them.
@@ -402,17 +412,29 @@ def store_availability(country, fetch=_get) -> dict:
     return {item: number in present for item, number in numbers.items()}
 
 
-def recommend(nodes, system='ios', *, available=None) -> list:
-    """Applications for these nodes, the ones that take the most of them first.
+#: Their sources download a list with the network code of Dart or Go, so an address without TLS in the home network works.
+_RENEWS = frozenset({'karing', 'clash-mi', 'sing-box', 'hiddify'})
 
-    `available` is the answer of `store_availability`. A client that is not in that
-    store is left out.
+
+def renews(identifier) -> bool:
+    """Whether the application may take the address of `share_home.Feed`. Checked in its source, not guessed."""
+    return identifier in _RENEWS
+
+
+def recommend(nodes, system='ios', *, available=None, country=None) -> list:
+    """Applications for these nodes: those that take the most of them first, then those that need the fewest taps:
+    one tap, a code for the camera of the application, a file.
+
+    `available` is the answer of `store_availability`, `country` the store of the person for `STORE_GAPS`.
+    A client that is not in that store is left out.
     """
     from .model import unique
 
     pool, rows, ready = unique(nodes), [], {}
-    for number, item in enumerate(share.CLIENTS.values()):
-        if system not in item.systems or (available is not None and available.get(item.id) is False):
+    missing = STORE_GAPS.get((country or '').lower(), ()) if system == 'ios' and available is None else ()
+    for item in share.CLIENTS.values():
+        if system not in item.systems or item.id in missing or (
+                available is not None and available.get(item.id) is False):
             continue
         try:
             export = share.export(pool, item.id, allow_public=True, ready=ready)
@@ -420,6 +442,9 @@ def recommend(nodes, system='ios', *, available=None) -> list:
             if exc.code not in ('nothing_supported', 'no_nodes'):
                 raise
             continue
-        rows.append(((-export.count, number), dict(id=item.id, name=item.name, count=export.count,
-                                                   skipped=len(export.skipped), url=dict(item.install)[system])))
+        tap = bool(export.deeplink and system in (item.direct_systems or item.systems))
+        place = _FIRST.index(item.id) if item.id in _FIRST else len(_FIRST)
+        rows.append(((-export.count, not tap, export.qr is None, place), dict(
+            id=item.id, name=item.name, count=export.count, skipped=len(export.skipped), one_tap=tap,
+            qr=export.qr is not None, url=dict(item.install)[system])))
     return [row for _, row in sorted(rows, key=lambda entry: entry[0])]

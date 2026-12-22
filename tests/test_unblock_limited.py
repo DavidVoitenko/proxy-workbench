@@ -716,15 +716,20 @@ class LiveTests(unittest.TestCase):
         self.assertTrue(any(approved and b'max.ru' in first for approved, first in self.operator.first))
         self.assertFalse(any(b'target.test' in first for _, first in self.operator.first), 'the operator reads no site')
         self.operator.limited = False
-        sizes, end = [], time.monotonic() + 40
-        while self.view()['way'] != 'key' and time.monotonic() < end:
-            sizes.append(self.page())
-        sizes += [self.page() for _ in range(5)]
+        opened, cut, left, end = [time.monotonic()], 0, 5, time.monotonic() + 40
+        while left and time.monotonic() < end:
+            left -= self.view()['way'] == 'key'                 # A few more after the change.
+            if self.page() > 90000:
+                opened.append(time.monotonic())
+            else:
+                cut += 1
         self.assertEqual((self.view()['way'], self.view()['port']), ('key', port))
-        cut = [index for index, size in enumerate(sizes) if size < 90000]
-        print(f'\nlimits began: a page again after {lost:.1f} s; limits ended: {len(sizes)} pages, cut: {cut}')
-        # The core may end the one connection that is open at the moment of the change. The next one works.
-        self.assertLessEqual(len(cut), 1)
+        pause = max(after - before for before, after in zip(opened, opened[1:], strict=False))
+        print(f'\nlimits began: a page again after {lost:.1f} s; limits ended: {len(opened)} pages, cut: {cut}, '
+              f'longest pause: {pause:.2f} s')
+        # The core ends what is open at the moment of the change, and for some milliseconds new connections too.
+        # So the time without a page counts here: how many fail in it depends on how fast they are asked for.
+        self.assertLess(pause, 1)
 
     def test_a_dead_entry_says_what_is_missing(self):
         self.operator.limited = self.operator.names = True

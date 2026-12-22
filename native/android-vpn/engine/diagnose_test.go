@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -92,6 +93,7 @@ func same(t *testing.T, what string, got, want any) {
 }
 
 func TestDiagnosisMatchesDesktop(t *testing.T) {
+	swap(t, &busyTime, 0)
 	codes := map[string]bool{}
 	for at, example := range examples[struct {
 		Kind, Host, Country string
@@ -172,6 +174,36 @@ func TestInquiryNested(t *testing.T) {
 		}
 	case <-time.After(10 * time.Second):
 		t.Fatal("the probes wait for each other")
+	}
+}
+
+// busyRouter refuses new connections until it had a rest.
+type busyRouter struct {
+	openNetwork
+	free     time.Time
+	approved bool // it had room for the first connections, and those are the approved sites
+}
+
+func (r busyRouter) visit(ip string, port int, name string, how manner) visit {
+	if time.Now().Before(r.free) && !(r.approved && slices.Contains(approvedSites["RU"], name)) {
+		return visit{TCP: "refused"}
+	}
+	return r.openNetwork.visit(ip, port, name, how)
+}
+
+func TestBusyRouterIsAskedAgain(t *testing.T) {
+	for _, approved := range []bool{false, true} {
+		began := time.Now()
+		report := newInquiry(busyRouter{free: began.Add(time.Second), approved: approved}).allowedOnly("RU")
+		if report.Active == nil || *report.Active || len(report.Evidence) > maxConnections+10 {
+			t.Fatal("a busy router was taken for a censor", approved, report)
+		}
+	}
+	// A network that goes on refusing is not asked for ever.
+	swap(t, &busyTime, 10*time.Millisecond)
+	report := newInquiry(busyRouter{free: time.Now().Add(time.Hour), approved: true}).allowedOnly("RU")
+	if report.Active == nil || !*report.Active {
+		t.Fatal(report)
 	}
 }
 

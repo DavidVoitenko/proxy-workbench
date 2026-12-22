@@ -287,6 +287,7 @@ class Auto:
         """
         service, connection = self._service, self._service.connection
         base = {**settings, 'chain': [], 'strategy': 'auto', 'ladder': True, 'only': None}
+        base.update(service.sites.steady(base))     # AI services end a session whose address keeps changing.
         base['needed'] = list(settings['must_open'] or SITES)
         connection.options(_tuned(base))        # Refuses what the core would refuse later.
         self._waiting = base                    # A setting changed while we wait for the gate gets into it.
@@ -919,7 +920,8 @@ class Auto:
         rows = {**self._service.private.get('auto_ways', {}),
                 self._hash(): dict(way=way, at=int(time.time()), node=current and current['id'])}
         keep = sorted(rows, key=lambda name: rows[name]['at'])[-_NETWORKS:]
-        self._service.private.set(auto_ways={name: rows[name] for name in keep})
+        with suppress(UnblockError):            # A full disk must not end a connection that works.
+            self._service.private.set(auto_ways={name: rows[name] for name in keep})
 
     # The watch
 
@@ -1013,7 +1015,7 @@ class Auto:
         """The limits may be over. Two looks have to agree, then the ordinary way takes over from the detour.
 
         The present way carries the traffic until the other one has opened everything, and stays when none does.
-        A connection that is open at the moment of the change may be cut by the core; new ones find a way always.
+        The core cuts what is open at the moment of the change, and for some milliseconds new connections too.
         """
         for pause in (0, TWICE):
             await asyncio.sleep(pause)

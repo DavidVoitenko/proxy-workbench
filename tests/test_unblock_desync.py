@@ -1094,6 +1094,17 @@ class ResolverTests(Loopback):
             self.assertEqual(await relaxed.resolve('example.org'), ('192.168.7.7',))
             self.assertEqual(asked, ['example.org'])
 
+    async def test_an_answer_of_our_own_card_is_not_an_address(self):
+        async def system(name, *_, **__):
+            return [(2, 1, 6, '', ('198.18.0.7', 0)), (30, 1, 6, '', ('fdfe:dcba:9877::7', 0, 0, 0))]
+        with patch.object(asyncio.get_running_loop(), 'getaddrinfo', system):
+            resolver = self.resolver(await self.doh(), context=ssl.create_default_context(), system=True)
+            with patch.object(desync.desync_strategy, 'outside', lambda sock: None):
+                with self.assertRaisesRegex(UnblockError, 'dns_failed'):    # Or the proxy would call itself for ever.
+                    await resolver.resolve('example.org')
+            # The card of another program does lead somewhere.
+            self.assertEqual(await resolver.resolve('example.net'), ('198.18.0.7', 'fdfe:dcba:9877::7'))
+
     async def test_local_names_never_leave_the_network(self):
         resolver = self.resolver(await self.doh())
         self.assertEqual(await resolver.resolve('localhost'), ('127.0.0.1', '::1'))

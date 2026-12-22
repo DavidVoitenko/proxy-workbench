@@ -20,6 +20,7 @@ import asyncio
 import base64
 from contextlib import ExitStack, contextmanager, nullcontext, suppress
 import faulthandler
+import hashlib
 import ipaddress
 import json
 import os
@@ -102,8 +103,8 @@ def free_port():
 class Server:
     """The pinned core as a VPN server on 127.0.0.1."""
 
-    def __init__(self, binary, exit_, work):
-        self._binary, self._home, self._child = str(binary), Path(work) / 'server', None
+    def __init__(self, binary, exit_, work, name='server'):
+        self._binary, self._home, self._child = str(binary), Path(work) / name, None
         self._home.mkdir()
         self.ports, self.password = {kind: free_port() for kind in ('ss', 'socks5')}, secrets.token_hex(16)
         listeners = [
@@ -142,6 +143,15 @@ class Server:
 
     def log(self):
         return (self._home / 'core.log').read_text(encoding='utf-8', errors='replace')[-2000:]
+
+
+class Helper(Server):
+    """A program like Tor: a local port, and its own connections go to the internet as those of any program."""
+
+    def __init__(self, binary, exit_, work):
+        super().__init__(binary, exit_, work, 'helper')
+        rules = [f'DOMAIN,{PROBE},via-ss', 'MATCH,DIRECT']      # The address of the test exists only at the exit.
+        self._config = json.dumps(dict(json.loads(self._config), rules=rules)).encode()
 
 
 # ---------------------------------------------------------------- what the machine looks like
@@ -263,9 +273,12 @@ class Sniffer:
         wanted = [LABEL.encode(), ipaddress.ip_address(TARGET).packed, ipaddress.ip_address(TARGET6).packed]
         while not self._stop.is_set():
             with suppress(TimeoutError):
-                data, (link, _, kind, *_) = self._sock.recvfrom(65535)
-                if kind == 4 and link not in ('lo', 'pwbopen0') and any(item in data for item in wanted):   # Outgoing.
-                    self.leaks.append(f'{link} {data[:60].hex()}')
+                data, (link, _, kind, hardware, *_) = self._sock.recvfrom(65535)
+                # A packet that went into the adapter just before its end: the card has no name any more, but its type
+                # came with the packet, and no real card is of this one (ARPHRD_NONE).
+                gone = not link and hardware == 65534
+                if kind == 4 and link not in ('lo', 'pwbopen0') and not gone and any(item in data for item in wanted):
+                    self.leaks.append(f'{link or hardware} {data[:60].hex()}')      # 4 is outgoing.
 
     def _mac(self):
         for row in self._tool.stdout:
@@ -627,6 +640,30 @@ def check_kill_switch(data, rows, server, exit_, root, before, sniffer):
     require(reaches_outside(), 'network_lost_after_kill_switch')
 
 
+def check_local_helper(data, binary, exit_, before, work):
+    """The only server is a program of this computer. Its own connections must not come back to it for ever."""
+    from proxy_workbench.unblock import elevated
+    from proxy_workbench.unblock.model import Node
+    if not elevated.sees_programs():
+        return say('this system does not tell programs apart, so helpers stay out')
+    helper = Helper(binary, exit_, work)
+    helper.start()
+    try:
+        node = Node.build(dict(type='socks5', server=LOCAL, port=helper.ports['socks5'], username='tester',
+                               password=helper.password, udp=False), 'helper')
+        with session(data, kill_switch=True) as found:
+            begin(found, [node], local_apps=(os.path.realpath(binary),))
+            require(inside(source(PUBLIC[0])), 'traffic_not_captured')
+            wait(reaches_outside, 'helper_without_a_way_out', 20)
+        restored(before, 'not_restored_after_helper')
+    except CheckFailed as exc:
+        exc.detail += '\nhelper: ' + helper.log()
+        raise
+    finally:
+        helper.stop()
+    say('a local helper carries the traffic of the computer')
+
+
 def check_killed_application(data, rows, before):
     message = json.dumps(dict(data=str(data), nodes=[dict(options=row.options, name=row.name) for row in rows]))
     child = subprocess.Popen([sys.executable, '-B', str(Path(__file__).resolve()), '--application', TEST_URL],
@@ -661,6 +698,56 @@ def check_killed_administrator(data, rows, before):
         restored(before, 'not_restored_after_killed_administrator')
     require(reaches_outside(), 'network_lost_after_killed_administrator')
     say('killed administrator process, everything is back')
+
+
+def check_other_account():
+    """An ordinary user of Windows types the password of an administrator. Then two accounts talk to each other.
+
+    A temporary account plays the application, and this one starts the administrator's process of the product.
+    """
+    import windows_login as login
+    from proxy_workbench.unblock import elevated, elevated_host
+    say('starting as an ordinary user')
+    token, ended = secrets.token_hex(32), []
+    with split_tun.Machine() as machine:
+        account = login.create_account(machine)
+        folder = login.stage(machine, account)
+        place = folder / 'out' / 'endpoint'
+
+        def administrator():
+            wait(place.exists, 'ordinary_user_did_not_start', 90)
+            command = elevated._command(elevated_host.PROTOCOL, place.read_text(), account.sid,
+                                        hashlib.sha256(token.encode()).hexdigest())
+            ended.append(subprocess.run(command, timeout=90).returncode)
+
+        thread = threading.Thread(target=administrator, daemon=True)
+        thread.start()
+        try:
+            login.run_child(account, folder, Path(__file__).name, dict(token=token), 150)
+        except CheckFailed as exc:
+            thread.join(10)
+            exc.detail += f'\nadministrator: {ended}'
+            raise
+        thread.join(60)
+    require(ended == [4], 'administrator_ended_otherwise', str(ended))      # No core has come before the end.
+    say('an ordinary user and an administrator with another account understand each other')
+
+
+def as_user(request):
+    """The application of `check_other_account`."""
+    from proxy_workbench.unblock import elevated_host, elevated_windows as windows
+    require(not windows.administrator(), 'ordinary_user_required')
+    listener = windows.Listener('proxy-workbench-' + secrets.token_hex(16))
+    fresh = Path(request['result']).with_name('endpoint.new')
+    fresh.write_text(listener.endpoint)
+    fresh.replace(fresh.with_name('endpoint'))
+    wait(lambda: listener.accept(.5), 'administrator_did_not_come', 90)
+    channel = listener.channel(elevated_host.MAX_ANSWER)
+    channel.send(dict(token=request['token']))
+    answer = channel.receive(60)
+    channel.close()
+    require(answer == dict(open=elevated_host.PROTOCOL), 'wrong_greeting', str(answer))
+    return dict(ok=True)
 
 
 def application(test_url):
@@ -736,6 +823,7 @@ def run(archive=None):
         try:
             check_connection(data, rows, exit_, authority.root, before, sniffer)
             check_lists(data, rows, exit_, authority.root, before)
+            check_local_helper(data, binary, exit_, before, work)
             check_killed_application(data, rows, before)
             check_killed_administrator(data, rows, before)
             with pushed_routes() as pushed:
@@ -743,6 +831,8 @@ def run(archive=None):
                     check_pushed_routes(data, rows, exit_, authority.root, sniffer)
                 check_kill_switch(data, rows, server, exit_, authority.root, observe(), sniffer)
             restored(before, 'not_restored_at_the_end')
+            if sys.platform == 'win32':
+                check_other_account()
         except CheckFailed as exc:
             exc.detail += '\nserver: ' + server.log()
             raise
@@ -756,7 +846,11 @@ def main(argv=None):
     parser.add_argument('--limit', type=int, default=LIMIT, help=argparse.SUPPRESS)
     parser.add_argument('--rescue', type=int, help=argparse.SUPPRESS)
     parser.add_argument('--application', help=argparse.SUPPRESS)
+    parser.add_argument('--as-user', type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+    if args.as_user:
+        import windows_login
+        return windows_login.child_main(args.as_user, as_user)
     if args.rescue or args.application:
         try:
             disposable(PLATFORMS)

@@ -230,6 +230,8 @@ For a local, credential-free list in the CLI, replace the filename and URL with 
 proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.org/health --data ./my-run
 ```
 
+In versions newer than 4.0.0, `--service` replaces `--url` with a ready check of an AI service: `run --service chatgpt --service claude`, or `--service ai` for all nine. A page “not available in your country” does not pass. To connect through such an exit, read [AI services](start/ai-services.md).
+
 <details markdown="1">
 <summary>Search, private lists and diagnostics</summary>
 
@@ -1324,6 +1326,10 @@ Open [Recent errors](error-messages.md) to copy one translated report. In **Resu
 Under **Results → Local check failures**, select the latest job and choose [Diagnose a period](target-health.md#diagnose-a-period-in-desktop). Select the first job and service, then compare the saved data. A different set of addresses or missing independent controls can leave the cause unknown. A [conflicting IP report](connection-review.md#check-my-ip-or-a-measured-exit) keeps an existing pause in place until its original deadline.
 
 </details>
+
+### Keys, results or settings are missing after a power failure
+
+A file was damaged, so the application put it aside and started a new one. Every key that could still be read is back in the list. The old files stay in the data folder: `gui-settings.damaged-…json`, `proxies.damaged-…sqlite3` and `unblock/nodes.damaged-….json`. They can contain keys and passwords, so do not send them to anyone. Delete them when nothing is missing.
 
 ### Progress stalls when I measure speed
 

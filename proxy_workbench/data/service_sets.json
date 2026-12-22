@@ -54,6 +54,13 @@
       "title_en": "API",
       "description_ru": "Публичные контракты API, доступные без ключа и без аккаунта.",
       "description_en": "Public API contracts reachable without a key or an account."
+    },
+    {
+      "id": "ai",
+      "title_ru": "Нейросети",
+      "title_en": "AI services",
+      "description_ru": "Пускает ли сервис этот адрес и эту страну. Без входа в аккаунт и без ключей.",
+      "description_en": "Whether the service lets this address and this country in. No sign-in and no keys."
     }
   ],
   "capabilities": [
@@ -1483,6 +1490,829 @@
       "deprecated": false,
       "deprecated_reason_ru": null,
       "user_owned": false
+    },
+    {
+      "id": "chatgpt",
+      "version": 1,
+      "maintainer": "Proxy Workbench contributors",
+      "title_ru": "ChatGPT: пускает ли этот адрес",
+      "title_en": "ChatGPT: does it let this address in",
+      "aliases": [
+        "openai",
+        "gpt",
+        "chat gpt",
+        "чатгпт",
+        "чат гпт"
+      ],
+      "categories": [
+        "ai"
+      ],
+      "capability": "homepage",
+      "origin": "researched",
+      "definition_checked_on": "2026-12-22",
+      "live_checked_on": "2026-12-22",
+      "verification": "documented",
+      "definition_source": {
+        "kind": "live_answers",
+        "ref": "Ответы 22.12.2026: 401 из поддерживаемых стран, 403 unsupported_country_region_territory из остальных. Список: help.openai.com/en/articles/7947663"
+      },
+      "contract_source": "https://api.openai.com/v1/models",
+      "probes": [
+        {
+          "id": "p1",
+          "url": "https://api.openai.com/v1/models",
+          "method": "GET",
+          "statuses": [
+            401
+          ],
+          "contains": "invalid_request_error",
+          "sha256": null,
+          "headers": {},
+          "description_ru": "OpenAI называет неподдерживаемую страну",
+          "description_en": "OpenAI names an unsupported country"
+        },
+        {
+          "id": "p2",
+          "url": "https://chatgpt.com/",
+          "method": "HEAD",
+          "statuses": [
+            200
+          ],
+          "contains": null,
+          "sha256": null,
+          "headers": {},
+          "description_ru": "Страница ChatGPT",
+          "description_en": "The ChatGPT page"
+        }
+      ],
+      "pass_condition_ru": "OpenAI просит ключ (HTTP 401, invalid_request_error), а не отказывает стране, и страница ChatGPT отвечает 200.",
+      "pass_condition_en": "OpenAI asks for a key (HTTP 401, invalid_request_error) instead of refusing the country, and the ChatGPT page answers 200.",
+      "not_proved_ru": [
+        "Вход в аккаунт, ответы модели, лимиты и оплату.",
+        "Что сервис не попросит браузер подтвердить, что вы человек."
+      ],
+      "not_proved_en": [
+        "Signing in, answers of the model, limits and payment.",
+        "That the service will not ask a browser for a proof of being human."
+      ],
+      "limitations_ru": [
+        "Страница chatgpt.com может открыться и там, где OpenAI отказывает стране, поэтому решает ответ API."
+      ],
+      "limitations_en": [
+        "The page chatgpt.com may open where OpenAI refuses the country, so the answer of the API decides."
+      ],
+      "cost": {
+        "requests_per_pass": 2,
+        "max_bytes": 65536,
+        "budget_weight": 0.6,
+        "rate_limit_ru": "Небольшие запросы без входа, по одному на адрес за проход.",
+        "rate_limit_en": "Small requests without signing in, one per address and pass."
+      },
+      "deprecated": false,
+      "deprecated_reason_ru": null,
+      "user_owned": false,
+      "access": {
+        "name": "ChatGPT",
+        "site": "chatgpt.com",
+        "hosts": [
+          "chatgpt.com",
+          "chat.openai.com"
+        ],
+        "refusals": [
+          {
+            "marker": "unsupported_country_region_territory",
+            "code": "site_country"
+          },
+          {
+            "marker": "unable to load site",
+            "code": "site_refused"
+          }
+        ],
+        "outside": [
+          "BY",
+          "CN",
+          "CU",
+          "HK",
+          "IR",
+          "KP",
+          "MO",
+          "RU",
+          "SY",
+          "VE"
+        ],
+        "outside_decides": false,
+        "outside_source": "https://help.openai.com/en/articles/7947663-chatgpt-supported-countries",
+        "terms_ru": "OpenAI пишет, что за доступ из страны вне её списка аккаунт могут заблокировать.",
+        "terms_en": "OpenAI says that access from a country outside its list may get an account blocked."
+      }
+    },
+    {
+      "id": "claude",
+      "version": 1,
+      "maintainer": "Proxy Workbench contributors",
+      "title_ru": "Claude: пускает ли этот адрес",
+      "title_en": "Claude: does it let this address in",
+      "aliases": [
+        "anthropic",
+        "клод"
+      ],
+      "categories": [
+        "ai"
+      ],
+      "capability": "homepage",
+      "origin": "researched",
+      "definition_checked_on": "2026-12-22",
+      "live_checked_on": "2026-12-22",
+      "verification": "documented",
+      "definition_source": {
+        "kind": "live_answers",
+        "ref": "Ответы 22.12.2026: переход 302 на claude.com/app-unavailable-in-region из неподдерживаемых стран. Список: anthropic.com/legal/supported-regions"
+      },
+      "contract_source": "https://claude.ai/robots.txt",
+      "probes": [
+        {
+          "id": "p1",
+          "url": "https://claude.ai/robots.txt",
+          "method": "GET",
+          "statuses": [
+            200
+          ],
+          "contains": "Disallow",
+          "sha256": null,
+          "headers": {},
+          "description_ru": "claude.ai не переводит на страницу «недоступно в вашем регионе»",
+          "description_en": "claude.ai does not redirect to the page \"unavailable in region\""
+        },
+        {
+          "id": "p2",
+          "url": "https://api.anthropic.com/v1/models",
+          "method": "GET",
+          "statuses": [
+            401
+          ],
+          "contains": "authentication_error",
+          "sha256": null,
+          "headers": {},
+          "description_ru": "Anthropic просит ключ, а не отказывает",
+          "description_en": "Anthropic asks for a key and does not refuse"
+        }
+      ],
+      "pass_condition_ru": "claude.ai отдаёт файл без перехода на app-unavailable-in-region, а API Anthropic просит ключ (HTTP 401).",
+      "pass_condition_en": "claude.ai serves a file without a redirect to app-unavailable-in-region, and the Anthropic API asks for a key (HTTP 401).",
+      "not_proved_ru": [
+        "Вход в аккаунт, ответы модели, лимиты и оплату.",
+        "Что сервис не попросит браузер подтвердить, что вы человек."
+      ],
+      "not_proved_en": [
+        "Signing in, answers of the model, limits and payment.",
+        "That the service will not ask a browser for a proof of being human."
+      ],
+      "limitations_ru": [
+        "Главная страница claude.ai просит обычную программу о быстрой проверке Cloudflare из любой страны, поэтому не проверяется."
+      ],
+      "limitations_en": [
+        "The front page of claude.ai asks an ordinary program for a quick Cloudflare check from any country, so it is not used."
+      ],
+      "cost": {
+        "requests_per_pass": 2,
+        "max_bytes": 65536,
+        "budget_weight": 0.6,
+        "rate_limit_ru": "Небольшие запросы без входа, по одному на адрес за проход.",
+        "rate_limit_en": "Small requests without signing in, one per address and pass."
+      },
+      "deprecated": false,
+      "deprecated_reason_ru": null,
+      "user_owned": false,
+      "access": {
+        "name": "Claude",
+        "site": "claude.ai",
+        "hosts": [
+          "claude.ai"
+        ],
+        "refusals": [
+          {
+            "marker": "app-unavailable-in-region",
+            "code": "site_country"
+          },
+          {
+            "marker": "request not allowed",
+            "code": "site_refused"
+          }
+        ],
+        "outside": [
+          "AF",
+          "BY",
+          "CN",
+          "CU",
+          "HK",
+          "IR",
+          "KP",
+          "MM",
+          "MO",
+          "RU",
+          "SY",
+          "VE",
+          "YE"
+        ],
+        "outside_decides": false,
+        "outside_source": "https://www.anthropic.com/legal/supported-regions",
+        "terms_ru": "Anthropic разрешает пользоваться Claude только в странах из своего списка.",
+        "terms_en": "Anthropic allows the use of Claude only in the countries on its list."
+      }
+    },
+    {
+      "id": "gemini",
+      "version": 1,
+      "maintainer": "Proxy Workbench contributors",
+      "title_ru": "Gemini: пускает ли этот адрес",
+      "title_en": "Gemini: does it let this address in",
+      "aliases": [
+        "google gemini",
+        "bard",
+        "джемини",
+        "гемини"
+      ],
+      "categories": [
+        "ai"
+      ],
+      "capability": "homepage",
+      "origin": "researched",
+      "definition_checked_on": "2026-12-22",
+      "live_checked_on": "2026-12-22",
+      "verification": "documented",
+      "definition_source": {
+        "kind": "live_answers",
+        "ref": "Ответы 22.12.2026: страница отвечает 200 из любой страны. Список: support.google.com/gemini/answer/13575153"
+      },
+      "contract_source": "https://gemini.google.com/",
+      "probes": [
+        {
+          "id": "p1",
+          "url": "https://gemini.google.com/",
+          "method": "HEAD",
+          "statuses": [
+            200
+          ],
+          "contains": null,
+          "sha256": null,
+          "headers": {},
+          "description_ru": "Страница Gemini",
+          "description_en": "The Gemini page"
+        }
+      ],
+      "pass_condition_ru": "HTTP 200 на странице Gemini.",
+      "pass_condition_en": "HTTP 200 on the Gemini page.",
+      "not_proved_ru": [
+        "Вход в аккаунт, ответы модели, лимиты и оплату.",
+        "Что сервис не попросит браузер подтвердить, что вы человек.",
+        "Что страна выхода есть в списке Google."
+      ],
+      "not_proved_en": [
+        "Signing in, answers of the model, limits and payment.",
+        "That the service will not ask a browser for a proof of being human.",
+        "That the exit country is on the list of Google."
+      ],
+      "limitations_ru": [
+        "Страница отвечает одинаково из любой страны. Подключение дополнительно сверяет страну выхода со списком Google, проверка прокси — нет: задайте страны сами."
+      ],
+      "limitations_en": [
+        "The page answers the same from every country. The connection also compares the exit country with the list of Google; the proxy check does not: choose the countries yourself."
+      ],
+      "cost": {
+        "requests_per_pass": 1,
+        "max_bytes": 65536,
+        "budget_weight": 0.3,
+        "rate_limit_ru": "Небольшие запросы без входа, по одному на адрес за проход.",
+        "rate_limit_en": "Small requests without signing in, one per address and pass."
+      },
+      "deprecated": false,
+      "deprecated_reason_ru": null,
+      "user_owned": false,
+      "access": {
+        "name": "Gemini",
+        "site": "gemini.google.com",
+        "hosts": [
+          "gemini.google.com"
+        ],
+        "refusals": [],
+        "outside": [
+          "AF",
+          "BY",
+          "CN",
+          "CU",
+          "IR",
+          "KP",
+          "RU",
+          "SY"
+        ],
+        "outside_decides": true,
+        "outside_source": "https://support.google.com/gemini/answer/13575153",
+        "terms_ru": null,
+        "terms_en": null
+      }
+    },
+    {
+      "id": "copilot",
+      "version": 1,
+      "maintainer": "Proxy Workbench contributors",
+      "title_ru": "Copilot: пускает ли этот адрес",
+      "title_en": "Copilot: does it let this address in",
+      "aliases": [
+        "microsoft copilot",
+        "копилот"
+      ],
+      "categories": [
+        "ai"
+      ],
+      "capability": "homepage",
+      "origin": "researched",
+      "definition_checked_on": "2026-12-22",
+      "live_checked_on": "2026-12-22",
+      "verification": "documented",
+      "definition_source": {
+        "kind": "live_answers",
+        "ref": "Ответы 22.12.2026. Microsoft называет исключением Китай без Гонконга и страны под эмбарго без списка: support.microsoft.com/microsoft-copilot/supported-regions-and-languages-in-microsoft-copilot"
+      },
+      "contract_source": "https://copilot.microsoft.com/c/api/user?api-version=2",
+      "probes": [
+        {
+          "id": "p1",
+          "url": "https://copilot.microsoft.com/c/api/user?api-version=2",
+          "method": "GET",
+          "statuses": [
+            200
+          ],
+          "contains": "\"regionCode\"",
+          "sha256": null,
+          "headers": {},
+          "description_ru": "Copilot узнаёт гостя и его регион",
+          "description_en": "Copilot recognises a guest and the region"
+        }
+      ],
+      "pass_condition_ru": "HTTP 200 и поле regionCode в ответе гостю.",
+      "pass_condition_en": "HTTP 200 and the field regionCode in the answer to a guest.",
+      "not_proved_ru": [
+        "Вход в аккаунт, ответы модели, лимиты и оплату.",
+        "Что сервис не попросит браузер подтвердить, что вы человек.",
+        "Что ваш рынок не относится к странам под эмбарго."
+      ],
+      "not_proved_en": [
+        "Signing in, answers of the model, limits and payment.",
+        "That the service will not ask a browser for a proof of being human.",
+        "That your market is not an embargoed one."
+      ],
+      "limitations_ru": [
+        "Адрес не описан в документации и может измениться. Microsoft не публикует список стран под эмбарго."
+      ],
+      "limitations_en": [
+        "The address is not documented and may change. Microsoft does not publish its list of embargoed markets."
+      ],
+      "cost": {
+        "requests_per_pass": 1,
+        "max_bytes": 65536,
+        "budget_weight": 0.3,
+        "rate_limit_ru": "Небольшие запросы без входа, по одному на адрес за проход.",
+        "rate_limit_en": "Small requests without signing in, one per address and pass."
+      },
+      "deprecated": false,
+      "deprecated_reason_ru": null,
+      "user_owned": false,
+      "access": {
+        "name": "Copilot",
+        "site": "copilot.microsoft.com",
+        "hosts": [
+          "copilot.microsoft.com",
+          "copilot.com"
+        ],
+        "refusals": [],
+        "outside": [
+          "CN"
+        ],
+        "outside_decides": true,
+        "outside_source": "https://support.microsoft.com/en-us/microsoft-copilot/supported-regions-and-languages-in-microsoft-copilot",
+        "terms_ru": null,
+        "terms_en": null
+      }
+    },
+    {
+      "id": "grok",
+      "version": 1,
+      "maintainer": "Proxy Workbench contributors",
+      "title_ru": "Grok: пускает ли этот адрес",
+      "title_en": "Grok: does it let this address in",
+      "aliases": [
+        "xai",
+        "x ai",
+        "грок"
+      ],
+      "categories": [
+        "ai"
+      ],
+      "capability": "homepage",
+      "origin": "researched",
+      "definition_checked_on": "2026-12-22",
+      "live_checked_on": "2026-12-22",
+      "verification": "documented",
+      "definition_source": {
+        "kind": "live_answers",
+        "ref": "Ответы 22.12.2026: 200 или 403 с текстом This service is not available in your region"
+      },
+      "contract_source": "https://grok.com/",
+      "probes": [
+        {
+          "id": "p1",
+          "url": "https://grok.com/",
+          "method": "HEAD",
+          "statuses": [
+            200
+          ],
+          "contains": null,
+          "sha256": null,
+          "headers": {},
+          "description_ru": "Страница Grok",
+          "description_en": "The Grok page"
+        }
+      ],
+      "pass_condition_ru": "HTTP 200 на странице Grok.",
+      "pass_condition_en": "HTTP 200 on the Grok page.",
+      "not_proved_ru": [
+        "Вход в аккаунт, ответы модели, лимиты и оплату.",
+        "Что сервис не попросит браузер подтвердить, что вы человек."
+      ],
+      "not_proved_en": [
+        "Signing in, answers of the model, limits and payment.",
+        "That the service will not ask a browser for a proof of being human."
+      ],
+      "limitations_ru": [
+        "Опубликованного списка стран не нашлось: решает только ответ сайта."
+      ],
+      "limitations_en": [
+        "No published list of countries was found: only the answer of the site decides."
+      ],
+      "cost": {
+        "requests_per_pass": 1,
+        "max_bytes": 65536,
+        "budget_weight": 0.3,
+        "rate_limit_ru": "Небольшие запросы без входа, по одному на адрес за проход.",
+        "rate_limit_en": "Small requests without signing in, one per address and pass."
+      },
+      "deprecated": false,
+      "deprecated_reason_ru": null,
+      "user_owned": false,
+      "access": {
+        "name": "Grok",
+        "site": "grok.com",
+        "hosts": [
+          "grok.com"
+        ],
+        "refusals": [
+          {
+            "marker": "not available in your region",
+            "code": "site_country"
+          }
+        ],
+        "outside": [],
+        "outside_decides": false,
+        "outside_source": null,
+        "terms_ru": null,
+        "terms_en": null
+      }
+    },
+    {
+      "id": "perplexity",
+      "version": 1,
+      "maintainer": "Proxy Workbench contributors",
+      "title_ru": "Perplexity: пускает ли этот адрес",
+      "title_en": "Perplexity: does it let this address in",
+      "aliases": [
+        "pplx",
+        "перплексити"
+      ],
+      "categories": [
+        "ai"
+      ],
+      "capability": "homepage",
+      "origin": "researched",
+      "definition_checked_on": "2026-12-22",
+      "live_checked_on": "2026-12-22",
+      "verification": "documented",
+      "definition_source": {
+        "kind": "live_answers",
+        "ref": "Ответы 22.12.2026. Условия, раздел 11.6, исключают территории под полными санкциями США: perplexity.ai/hub/legal/terms-of-service"
+      },
+      "contract_source": "https://www.perplexity.ai/",
+      "probes": [
+        {
+          "id": "p1",
+          "url": "https://www.perplexity.ai/",
+          "method": "GET",
+          "statuses": [
+            200
+          ],
+          "contains": "Perplexity",
+          "sha256": null,
+          "headers": {},
+          "description_ru": "Страница Perplexity",
+          "description_en": "The Perplexity page"
+        }
+      ],
+      "pass_condition_ru": "HTTP 200 и слово Perplexity на главной странице.",
+      "pass_condition_en": "HTTP 200 and the word Perplexity on the front page.",
+      "not_proved_ru": [
+        "Вход в аккаунт, ответы модели, лимиты и оплату.",
+        "Что сервис не попросит браузер подтвердить, что вы человек."
+      ],
+      "not_proved_en": [
+        "Signing in, answers of the model, limits and payment.",
+        "That the service will not ask a browser for a proof of being human."
+      ],
+      "limitations_ru": [
+        "Адреса дата-центров часто получают проверку Cloudflare: тогда адрес не проходит."
+      ],
+      "limitations_en": [
+        "Addresses of data centres often get a Cloudflare check: then the address does not pass."
+      ],
+      "cost": {
+        "requests_per_pass": 1,
+        "max_bytes": 65536,
+        "budget_weight": 0.3,
+        "rate_limit_ru": "Небольшие запросы без входа, по одному на адрес за проход.",
+        "rate_limit_en": "Small requests without signing in, one per address and pass."
+      },
+      "deprecated": false,
+      "deprecated_reason_ru": null,
+      "user_owned": false,
+      "access": {
+        "name": "Perplexity",
+        "site": "www.perplexity.ai",
+        "hosts": [
+          "perplexity.ai"
+        ],
+        "refusals": [],
+        "outside": [
+          "CU",
+          "IR",
+          "KP"
+        ],
+        "outside_decides": true,
+        "outside_source": "https://www.perplexity.ai/hub/legal/terms-of-service",
+        "terms_ru": null,
+        "terms_en": null
+      }
+    },
+    {
+      "id": "deepseek",
+      "version": 1,
+      "maintainer": "Proxy Workbench contributors",
+      "title_ru": "DeepSeek: пускает ли этот адрес",
+      "title_en": "DeepSeek: does it let this address in",
+      "aliases": [
+        "дипсик"
+      ],
+      "categories": [
+        "ai"
+      ],
+      "capability": "homepage",
+      "origin": "researched",
+      "definition_checked_on": "2026-12-22",
+      "live_checked_on": "2026-12-22",
+      "verification": "documented",
+      "definition_source": {
+        "kind": "live_answers",
+        "ref": "Ответы 22.12.2026. Условия, раздел Export Control and Sanctions, списка стран не дают: cdn.deepseek.com/policies/en-US/deepseek-terms-of-use.html"
+      },
+      "contract_source": "https://chat.deepseek.com/api/v0/client/settings",
+      "probes": [
+        {
+          "id": "p1",
+          "url": "https://chat.deepseek.com/api/v0/client/settings",
+          "method": "GET",
+          "statuses": [
+            200
+          ],
+          "contains": "\"code\":0",
+          "sha256": null,
+          "headers": {},
+          "description_ru": "Приложение DeepSeek отвечает",
+          "description_en": "The DeepSeek application answers"
+        }
+      ],
+      "pass_condition_ru": "HTTP 200 и код 0 от приложения DeepSeek.",
+      "pass_condition_en": "HTTP 200 and the code 0 from the DeepSeek application.",
+      "not_proved_ru": [
+        "Вход в аккаунт, ответы модели, лимиты и оплату.",
+        "Что сервис не попросит браузер подтвердить, что вы человек."
+      ],
+      "not_proved_en": [
+        "Signing in, answers of the model, limits and payment.",
+        "That the service will not ask a browser for a proof of being human."
+      ],
+      "limitations_ru": [
+        "Адрес не описан в документации и может измениться. Списка стран DeepSeek не публикует."
+      ],
+      "limitations_en": [
+        "The address is not documented and may change. DeepSeek publishes no list of countries."
+      ],
+      "cost": {
+        "requests_per_pass": 1,
+        "max_bytes": 65536,
+        "budget_weight": 0.3,
+        "rate_limit_ru": "Небольшие запросы без входа, по одному на адрес за проход.",
+        "rate_limit_en": "Small requests without signing in, one per address and pass."
+      },
+      "deprecated": false,
+      "deprecated_reason_ru": null,
+      "user_owned": false,
+      "access": {
+        "name": "DeepSeek",
+        "site": "chat.deepseek.com",
+        "hosts": [
+          "chat.deepseek.com",
+          "deepseek.com"
+        ],
+        "refusals": [],
+        "outside": [],
+        "outside_decides": false,
+        "outside_source": null,
+        "terms_ru": null,
+        "terms_en": null
+      }
+    },
+    {
+      "id": "midjourney",
+      "version": 1,
+      "maintainer": "Proxy Workbench contributors",
+      "title_ru": "Midjourney: пускает ли этот адрес",
+      "title_en": "Midjourney: does it let this address in",
+      "aliases": [
+        "mj",
+        "миджорни"
+      ],
+      "categories": [
+        "ai"
+      ],
+      "capability": "homepage",
+      "origin": "researched",
+      "definition_checked_on": "2026-12-22",
+      "live_checked_on": "2026-12-22",
+      "verification": "documented",
+      "definition_source": {
+        "kind": "live_answers",
+        "ref": "Ответы 22.12.2026: одинаковый ответ из 9 стран и напрямую"
+      },
+      "contract_source": "https://www.midjourney.com/",
+      "probes": [
+        {
+          "id": "p1",
+          "url": "https://www.midjourney.com/",
+          "method": "GET",
+          "statuses": [
+            403
+          ],
+          "contains": "Just a moment...",
+          "sha256": null,
+          "headers": {},
+          "description_ru": "Сайт отвечает быстрой проверкой, а не отказом",
+          "description_en": "The site answers with a quick check and not with a refusal"
+        }
+      ],
+      "pass_condition_ru": "Сайт отвечает быстрой проверкой Cloudflare (HTTP 403, Just a moment...), а не отказом.",
+      "pass_condition_en": "The site answers with the quick Cloudflare check (HTTP 403, Just a moment...) and not with a refusal.",
+      "not_proved_ru": [
+        "Вход в аккаунт, ответы модели, лимиты и оплату.",
+        "Что сервис не попросит браузер подтвердить, что вы человек."
+      ],
+      "not_proved_en": [
+        "Signing in, answers of the model, limits and payment.",
+        "That the service will not ask a browser for a proof of being human."
+      ],
+      "limitations_ru": [
+        "Обычная программа всегда получает здесь быструю проверку Cloudflare, поэтому она и есть ожидаемый ответ: адрес не отклонён, а страну сервис не называет."
+      ],
+      "limitations_en": [
+        "An ordinary program always gets the quick Cloudflare check here, so that is the expected answer: the address is not turned away, and the service says nothing about the country."
+      ],
+      "cost": {
+        "requests_per_pass": 1,
+        "max_bytes": 65536,
+        "budget_weight": 0.3,
+        "rate_limit_ru": "Небольшие запросы без входа, по одному на адрес за проход.",
+        "rate_limit_en": "Small requests without signing in, one per address and pass."
+      },
+      "deprecated": false,
+      "deprecated_reason_ru": null,
+      "user_owned": false,
+      "access": {
+        "name": "Midjourney",
+        "site": "www.midjourney.com",
+        "hosts": [
+          "midjourney.com"
+        ],
+        "refusals": [],
+        "outside": [],
+        "outside_decides": false,
+        "outside_source": null,
+        "terms_ru": null,
+        "terms_en": null
+      }
+    },
+    {
+      "id": "mistral",
+      "version": 1,
+      "maintainer": "Proxy Workbench contributors",
+      "title_ru": "Mistral: пускает ли этот адрес",
+      "title_en": "Mistral: does it let this address in",
+      "aliases": [
+        "le chat",
+        "mistral vibe",
+        "мистраль"
+      ],
+      "categories": [
+        "ai"
+      ],
+      "capability": "homepage",
+      "origin": "researched",
+      "definition_checked_on": "2026-12-22",
+      "live_checked_on": "2026-12-22",
+      "verification": "documented",
+      "definition_source": {
+        "kind": "live_answers",
+        "ref": "Ответы 22.12.2026. Условия исключают страны под полными санкциями и называют примеры: legal.mistral.ai/terms/row-consumer-terms"
+      },
+      "contract_source": "https://api.mistral.ai/v1/models",
+      "probes": [
+        {
+          "id": "p1",
+          "url": "https://api.mistral.ai/v1/models",
+          "method": "GET",
+          "statuses": [
+            401
+          ],
+          "contains": "credentials",
+          "sha256": null,
+          "headers": {},
+          "description_ru": "Mistral просит ключ, а не отказывает",
+          "description_en": "Mistral asks for a key and does not refuse"
+        },
+        {
+          "id": "p2",
+          "url": "https://chat.mistral.ai/",
+          "method": "GET",
+          "statuses": [
+            403
+          ],
+          "contains": "Just a moment...",
+          "sha256": null,
+          "headers": {},
+          "description_ru": "Чат отвечает быстрой проверкой, а не отказом",
+          "description_en": "The chat answers with a quick check and not with a refusal"
+        }
+      ],
+      "pass_condition_ru": "API Mistral просит ключ (HTTP 401), а чат отвечает быстрой проверкой Cloudflare, а не отказом.",
+      "pass_condition_en": "The Mistral API asks for a key (HTTP 401), and the chat answers with the quick Cloudflare check and not with a refusal.",
+      "not_proved_ru": [
+        "Вход в аккаунт, ответы модели, лимиты и оплату.",
+        "Что сервис не попросит браузер подтвердить, что вы человек."
+      ],
+      "not_proved_en": [
+        "Signing in, answers of the model, limits and payment.",
+        "That the service will not ask a browser for a proof of being human."
+      ],
+      "limitations_ru": [
+        "Обычная программа всегда получает здесь быструю проверку Cloudflare, поэтому она и есть ожидаемый ответ: адрес не отклонён, а страну сервис не называет."
+      ],
+      "limitations_en": [
+        "An ordinary program always gets the quick Cloudflare check here, so that is the expected answer: the address is not turned away, and the service says nothing about the country."
+      ],
+      "cost": {
+        "requests_per_pass": 2,
+        "max_bytes": 65536,
+        "budget_weight": 0.6,
+        "rate_limit_ru": "Небольшие запросы без входа, по одному на адрес за проход.",
+        "rate_limit_en": "Small requests without signing in, one per address and pass."
+      },
+      "deprecated": false,
+      "deprecated_reason_ru": null,
+      "user_owned": false,
+      "access": {
+        "name": "Mistral",
+        "site": "chat.mistral.ai",
+        "hosts": [
+          "chat.mistral.ai",
+          "mistral.ai"
+        ],
+        "refusals": [],
+        "outside": [
+          "CU",
+          "IR",
+          "KP",
+          "SY"
+        ],
+        "outside_decides": true,
+        "outside_source": "https://legal.mistral.ai/terms/row-consumer-terms",
+        "terms_ru": null,
+        "terms_en": null
+      }
     }
   ],
   "service_sets": [
@@ -1727,6 +2557,48 @@
         "attempts": 2,
         "connect_timeout": 4,
         "timeout": 8,
+        "max_bytes": 262144,
+        "min_success": 0.67,
+        "fail_fast": true,
+        "request_profile": "workbench",
+        "protocol": "all",
+        "prefilter": 512,
+        "anonymity.judge_url": null,
+        "min_anonymity": "any",
+        "reputation.local_enabled": true,
+        "reputation.dnsbl_enabled": false,
+        "reputation.dnsbl_zones": [],
+        "reputation.strict": false,
+        "speedtest.url": null,
+        "speedtest.max_bytes": 5000000
+      }
+    },
+    {
+      "id": "ai",
+      "version": 1,
+      "maintainer": "Proxy Workbench contributors",
+      "title_ru": "Нейросети",
+      "title_en": "AI services",
+      "description_ru": "Подходит адрес, который пустили все девять сервисов. Нужны не все? Выберите их по одному. Страница «недоступно в вашей стране» не считается открытой. Вход и ответы моделей не проверяются.",
+      "description_en": "An address passes when all nine services let it in. Not all are needed? Choose them one by one. A page \"not available in your country\" does not count as open. Signing in and answers of the models are not checked.",
+      "required": [
+        "chatgpt",
+        "claude",
+        "gemini",
+        "copilot",
+        "grok",
+        "perplexity",
+        "deepseek",
+        "midjourney",
+        "mistral"
+      ],
+      "optional": [],
+      "combination": "none",
+      "min_passes": 0,
+      "scenario": {
+        "attempts": 1,
+        "connect_timeout": 4,
+        "timeout": 10,
         "max_bytes": 262144,
         "min_success": 0.67,
         "fail_fast": true,

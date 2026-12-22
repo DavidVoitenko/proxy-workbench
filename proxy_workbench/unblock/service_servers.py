@@ -348,7 +348,7 @@ async def sharing_start(service, job, confirm):
             return _invites(friend)
         except BaseException:
             friend.stop()
-            service.marks.set(sharing=None)
+            service.marks.forget('sharing')
             raise
 
     def view():
@@ -360,7 +360,7 @@ async def sharing_start(service, job, confirm):
 
     async def close():
         await blocking(friend.stop)
-        service.marks.set(sharing=None)
+        service.marks.forget('sharing')
 
     task = asyncio.ensure_future(blocking(run))
     try:

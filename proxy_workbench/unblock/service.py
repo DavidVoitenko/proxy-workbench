@@ -59,8 +59,10 @@ class Private:
         return self._values
 
     def get(self, name, default=None):
+        """A value of another type than the default is damaged too. JSON knows a tuple only as a list."""
         with self._lock:
-            return self._load().get(name, default)
+            value, kind = self._load().get(name, default), list if type(default) is tuple else type(default)
+            return value if default is None or type(value) is kind else default
 
     def set(self, **changes):
         """Change some values. None removes one."""
@@ -70,10 +72,18 @@ class Private:
                 save_private(self.path, values)
                 self._values = values
 
+    def forget(self, name):
+        """Remove a value. On a full disk the file catches up with the next change, but nothing here stops."""
+        with self._lock:
+            if name in self._load():
+                self._values = {key: value for key, value in self._values.items() if key != name}
+                with suppress(UnblockError):
+                    save_private(self.path, self._values)
+
     def merge(self, name, **changes):
         """Change some entries of one saved object. None removes one, and an empty object disappears."""
         with self._lock:
-            values = {**self._load().get(name, {}), **changes}
+            values = {**self.get(name, {}), **changes}
             self.set(**{name: {key: value for key, value in values.items() if value is not None} or None})
 
 
@@ -109,7 +119,7 @@ class Service:
         self._life, self._lock, self._server = threading.RLock(), None, None
         self._want_control, self._closed, self._watching = control, False, False
         self._events, self._store, self._friend, self._bridge = deque(maxlen=100), None, None, None
-        self._list, self._core, self._tor = (None, ()), (None, None), (0.0, False)
+        self._list, self._core, self._tor, self._network = (None, ()), (None, None), (0.0, False), (float('-inf'), '')
         self._giving = asyncio.Lock()
 
     # Life
@@ -122,16 +132,21 @@ class Service:
             if self._lock is not None:
                 return self
             from ..maintenance import exclusive_lock
-            self.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
             lock = exclusive_lock(self.folder / 'service.lock')
             try:
+                self.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
                 lock.__enter__()
             except RuntimeError:
                 raise UnblockError('already_running') from None
+            except OSError:
+                raise UnblockError('store_unwritable') from None
             self._lock = lock
             atexit.register(_close, weakref.ref(self))
             if self._want_control:
                 self._listen()
+        with suppress(UnblockError):        # Without free space the next start does it.
+            if self.store.repair():
+                self.event('keys_recovered')
         if self.marks.get('system_proxy') or self.marks.get('sharing') or self._left_connected():
             self.loop.submit(self._recover())
         if self._want_control and (self.folder / 'volunteer.json').exists():
@@ -174,7 +189,8 @@ class Service:
         self._server = ControlServer(layout, lambda request: self.act(request.get('payload')))
         address = self._server.start()
         if address:
-            save_private(self.folder / 'owner.json', dict(address=address, token=self._server.token))
+            with suppress(UnblockError):    # On a full disk only the command line does not find us.
+                save_private(self.folder / 'owner.json', dict(address=address, token=self._server.token))
 
     async def _recover(self):
         """Finish what a crash interrupted: the system proxy first, then the router ports."""
@@ -221,7 +237,7 @@ class Service:
         with suppress(UnblockError):
             if self.marks.get('sharing'):
                 await blocking(self.friend().ports.recover)
-                self.marks.set(sharing=None)
+                self.marks.forget('sharing')
 
     async def give_back(self, *, confirmed=False, keep=False, quiet=False):
         """Return the system settings of an interrupted connection, or give up the claim to them.
@@ -241,7 +257,7 @@ class Service:
                 if confirmed:
                     raise UnblockError('system_proxy_failed') from None
                 return None
-            self.marks.set(system_proxy=None)
+            self.marks.forget('system_proxy')
             if done:
                 self.event('system_proxy_restored' if done == 'restored' else 'system_proxy_changed')
             return done
@@ -379,12 +395,15 @@ class Service:
                 self._bridge = Volunteer(self.data)
             return self._bridge
 
-    @staticmethod
-    def network():
+    def network(self):
         """A private name of the current network. The store keeps only its salted hash."""
-        from ..local_network import route_addresses
-        # The host part of an IPv6 address changes every day.
-        return ' '.join(':'.join(item.split(':')[:4]) if ':' in item else item for item in route_addresses())
+        at, name = self._network
+        if time.monotonic() - at > .5:          # A long list asks once for each of its nodes.
+            from ..local_network import route_addresses
+            # The host part of an IPv6 address changes every day.
+            name = ' '.join(':'.join(item.split(':')[:4]) if ':' in item else item for item in route_addresses())
+            self._network = time.monotonic(), name
+        return name
 
     def entries(self):
         """Saved nodes under the names the person gave them. Read again only after a change."""
@@ -684,11 +703,15 @@ class Service:
         self.private.set(options={**self.private.get('options', {}), **changes})
 
     def core(self):
-        """The pinned core of this folder. The file is verified again only after it has changed."""
+        """The pinned core of this folder. It is verified again only after a file has changed or disappeared.
+
+        An antivirus can take the program away while the application runs. Then it has to be offered again.
+        """
         from .. import vpn_distribution
         try:
-            info = os.stat(self.data / 'vpn-core' / 'active.json')
-            stamp = info.st_mtime_ns, info.st_size, info.st_ino
+            with os.scandir(self.data / 'vpn-core') as files:
+                stamp = sorted((item.name, info.st_mtime_ns, info.st_size, info.st_ino, info.st_mode) for item in files
+                               if not item.name.startswith('.') and (info := item.stat(follow_symlinks=False)))
         except OSError:
             stamp = 'none'
         if self._core[0] != stamp:
@@ -717,6 +740,7 @@ class Service:
 
     def rows(self):
         health, result, countries = self.connection.health(), [], self.private.get('countries', {})
+        place = self.network()
         for entry, public in self.entries():
             row, check = health.get(public['id']), entry.check
             last = check and dict(ok=check['ok'], latency_ms=check['delay'], code=check['code'], at=check['at'])
@@ -725,13 +749,13 @@ class Service:
             result.append(dict(public, subscription=next(iter(entry.subscriptions), None), enabled=entry.enabled,
                                last=last, group=next((item for item in entry.groups if item != 'public'), None),
                                country=countries.get(public['id']),
-                               checks=self.sites.about(entry.node)))
+                               checks=self.sites.about(entry.node, place)))
         for tool in list(self.tools.values()):
             if tool.node is not None:
                 row = health.get(tool.node.key[:16])
                 result.append(dict(tool.node.public(), subscription=None, enabled=True, last=row and dict(
                     ok=row['code'] is None, latency_ms=row['delay'], code=row['code'], at=int(time.time())),
-                    group=None, country=None, checks=self.sites.about(tool.node)))
+                    group=None, country=None, checks=self.sites.about(tool.node, place)))
         return result
 
     @staticmethod

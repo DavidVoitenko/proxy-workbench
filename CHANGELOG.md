@@ -4,7 +4,13 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
-- **Мобильный интернет то открыт, то пускает только на разрешённые сайты.** Программа на компьютере замечает это сама и переходит на ваш вход из двух серверов или на запас. Обычно около минуты страницы при этом не открываются. Когда ограничение снимают, она за несколько минут возвращается к обычному способу. На это время интернет не пропадает, но загрузка в сам момент перехода может оборваться. Пропустит ли сеть ваш вход или запас, зависит от оператора. / **Mobile internet that opens only approved sites now and then.** The application on a computer notices it and moves to your own entry of two servers or to the reserve. For about a minute pages usually do not open. When the limits end, it returns to the ordinary way within a few minutes. The internet stays on meanwhile, but a download may be cut at the very moment of the change. Whether the network lets your entry or the reserve through depends on the operator.
+- **Нейросети.** Программа проверяет, действительно ли ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney и Mistral пускают ваш адрес и страну, и находит способ, с которым пускают. Страница «недоступно в вашей стране» больше не считается открытой. В терминале: `unblock check`, `unblock up --auto --for chatgpt`, `run --service ai`. [Как это сделать](docs/start/ai-services.ru.md).
+- **Исправлено:** `gemini.google.com` в списке нужных сайтов никогда не считался открытым из-за длинных заголовков ответа.
+- **Мобильный интернет то открыт, то пускает только на разрешённые сайты.** Программа на компьютере замечает это сама и переходит на ваш вход из двух серверов или на запас. Обычно около минуты страницы при этом не открываются. Когда ограничение снимают, она за несколько минут возвращается к обычному способу. На это время интернет не пропадает, но загрузка в сам момент перехода может оборваться. Пропустит ли сеть ваш вход или запас, зависит от оператора.
+
+- **AI services.** The app checks whether ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney and Mistral really let your address and country in, and finds a way through which they do. A page “not available in your country” no longer counts as open. In a terminal: `unblock check`, `unblock up --auto --for chatgpt`, `run --service ai`. [How to do it](docs/start/ai-services.md).
+- **Fixed:** `gemini.google.com` among the sites that must open never counted as open because of its long response headers.
+- **Mobile internet that opens only approved sites now and then.** The application on a computer notices it and moves to your own entry of two servers or to the reserve. For about a minute pages usually do not open. When the limits end, it returns to the ordinary way within a few minutes. The internet stays on meanwhile, but a download may be cut at the very moment of the change. Whether the network lets your entry or the reserve through depends on the operator.
 
 ## [4.0.0] — 2026-12-22
 
@@ -19,6 +25,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **Подключается сама после перезапуска.** Если компьютер перезагрузился или программа закрылась, пока вы были подключены, при следующем запуске она вернёт подключение. Состояние и кнопка отключения есть и в меню у часов.
 - **Прокси в любом виде.** Вставьте то, что прислал продавец: строку, таблицу, карточку «Логин: … Пароль: …» или ссылку Telegram.
 - **Компонент скачивается и в плохой сети:** видно, сколько осталось, обрыв не начинает всё сначала, а блокировку GitHub программа пробует обойти.
+- **Быстрее:** следующие страницы рабочих прокси в списке на 100 000 адресов открываются почти сразу, приложение в покое почти не занимает процессор, проверка 200 ключей заняла 7 секунд вместо 11. Поиск бесплатных прокси больше не заканчивается теми, через которые нельзя подключиться.
 - **Исправлено:** защита банков и почты в шлюзе Docker, системный прокси на macOS и Windows, несколько ошибок Windows.
 
 Новая часть проверена на настоящем ядре, настоящей Ubuntu и в настоящей сети Tor. В сети с настоящими блокировками и на физическом телефоне её ещё никто не пробовал.
@@ -34,6 +41,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **Connects again after a restart.** If the computer restarted or the app was closed while you were connected, the next start brings the connection back. Its state and the button to disconnect are also in the menu next to the clock.
 - **Proxies in any spelling.** Paste what the seller sent: a line, a table, a card with “Login: … Password: …” or a Telegram link.
 - **The component downloads in a bad network too:** you see how much is left, a break does not start it all over, and the app tries to get around a block of GitHub.
+- **Faster:** the next pages of working proxies in a list of 100,000 results open almost at once, an idle app hardly uses the processor, and checking 200 keys took 7 seconds instead of 11. The search for free proxies no longer ends with ones that cannot be used to connect.
 - **Fixed:** protection of banking and mail sites in the Docker gateway, the system proxy on macOS and Windows, several Windows failures.
 
 The new part was tested with a real core, a real Ubuntu and the real Tor network. Nobody has yet tried it in a network with real blocking or on a physical phone.
@@ -45,6 +53,8 @@ The new part was tested with a real core, a real Ubuntu and the real Tor network
 
 - Results show addresses that failed the check, with the reason. Before, only the exported ones were listed. В результатах видны адреса, не прошедшие проверку, и причина. Раньше показывались только адреса из экспорта.
 - The gateway page shows the login and password next to the address. An own list is checked without sources, and the getting-started hints speak all 12 languages. На странице шлюза рядом с адресом показаны логин и пароль. Свой список проверяется без источников, а подсказки для начала работы есть на всех 12 языках.
+- A damaged database, settings file or list of keys no longer keeps the application closed: the file is put aside, everything readable stays. A full disk is named at the start, and disconnecting works on it too. Повреждённая база, настройки или список ключей больше не мешают открыть приложение: файл откладывается, всё читаемое остаётся. О заполненном диске сказано сразу, и отключиться на нём тоже можно.
+- A long list of keys opens and connects many times faster, a component taken away by an antivirus is offered again, and opening the application right after closing it works. Длинный список ключей открывается и подключается во много раз быстрее, компонент, который удалил антивирус, предлагается снова, а приложение можно открыть сразу после закрытия.
 - The interface opens on the same local port at the next start when it is free, so the browser keeps the language, the theme and the start page. Интерфейс при следующем запуске открывается на том же порту, если он свободен, и браузер помнит язык, тему и стартовую страницу.
 - A site can be given as an address copied from the browser. An own list reports how many lines were skipped. Keys for a relative can be handed over while Tor is on. Сайт можно указать адресом, скопированным из браузера. Для своего списка показано, сколько строк пропущено. Ключи близкому можно передать и при включённом Tor.
 - A home router that is briefly out of room for connections is no longer reported as a missing internet connection. Перегруженный на секунду домашний роутер больше не считается отсутствием интернета.

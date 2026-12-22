@@ -99,6 +99,10 @@ KIND_SLOTS = 'slots'
 SCHEDULE_KINDS = (KIND_INTERVAL, KIND_SLOTS)
 
 
+MACOS_POWER_AGE_S = 10.0
+_macos_reading = float('-inf'), PowerSignal()
+
+
 def read_system_signal(platform: str = sys.platform, sysfs: Path = Path('/sys/class/power_supply'),
                        runner: Callable[..., object] = subprocess.run) -> PowerSignal:
     """Ask the OS. Unknown everywhere else; never raises."""
@@ -106,7 +110,13 @@ def read_system_signal(platform: str = sys.platform, sysfs: Path = Path('/sys/cl
         if platform.startswith('linux'):
             return _linux_power(sysfs)
         if platform == 'darwin':
-            return _macos_power(runner)
+            if runner is not subprocess.run:
+                return _macos_power(runner)
+            # A reading starts a program, and the timer asks every second.
+            global _macos_reading
+            if time.monotonic() - _macos_reading[0] > MACOS_POWER_AGE_S:
+                _macos_reading = time.monotonic(), _macos_power(runner)
+            return _macos_reading[1]
         if platform == 'win32':
             return _windows_power()
     except Exception:  # noqa: BLE001 - an OS probe must never break the scheduler
@@ -936,8 +946,9 @@ class Scheduler:
         now = self.clock() if at is None else at
         if not isinstance(now, (int, float)) or isinstance(now, bool) or not math.isfinite(now):
             raise ScheduleError('E_TIME_UNKNOWN', 'at', f'время {now!r} непригодно', f'time {now!r} is not usable')
-        signal = self.power_reader()
         specs = self.store.load_specs()
+        # This runs every second, also without a schedule that could depend on the battery.
+        signal = self.power_reader() if any(spec.enabled for spec in specs) else PowerSignal()
         woke = self._woke_pending or (self._last_tick is not None
                                       and (now - self._last_tick) >= self._wake_gap(specs))
         self._woke_pending = False

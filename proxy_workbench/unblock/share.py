@@ -6,7 +6,8 @@ who asked, never log it. A node the chosen client cannot use is listed in
 
 Import schemes and limits come from the documentation or source of each client,
 named in `Client.source` and read on 2026-12-22. Streisand and Shadowrocket
-publish no import scheme, so they get a QR code and text to paste.
+publish no import scheme of their own. `Client.hearsay` names the public page
+that shows theirs, and a copy to paste is always offered beside such a link.
 """
 from __future__ import annotations
 
@@ -91,6 +92,8 @@ class Client:
     hop: str = 'mport'                  # where it looks for the port ranges of Hysteria
     socks: str = 'socks5'
     account: str | None = None          # how it reads a Shadowsocks account: 'plain', 'packed' or the usual way
+    taps: frozenset = frozenset()       # kinds that a client of whole profiles also takes as pasted links
+    hearsay: str | None = None          # where its import scheme is written down when the publisher does not
 
     @property
     def systems(self):
@@ -112,17 +115,21 @@ _CLIENTS = (
            'links', frozenset({*_V2RAY, 'ss', 'socks5', 'hysteria2'}),
            # The address must stay unescaped: the publisher's fork of 3x-ui, commit 7ed14b0ff6.
            'https://www.happ.su/main/faq/adding-configuration-subscription', XRAY,
-           subscribe='happ://add/{raw}', hop='port', socks='socks'),
+           # The same page: a deep link carries a subscription and a link of a server alike.
+           subscribe='happ://add/{raw}', direct='happ://add/{raw}', hop='port', socks='socks'),
     Client('streisand', 'Streisand', (('ios', _apple(6450534064)),), 'links',
            frozenset({*_V2RAY, 'ss', 'hysteria2'}), _apple(6450534064), XRAY,
-           unlinked=frozenset({'socks5', 'ssh', 'wireguard'})),
+           unlinked=frozenset({'socks5', 'ssh', 'wireguard'}), subscribe='streisand://import/{raw}',
+           hearsay='https://github.com/remnawave/subscription-page/blob/main/frontend/public/assets/app-config.json'),
     Client('v2raytun', 'v2RayTun', (('android', _play('com.v2raytun.android')),), 'links',
            frozenset({*_V2RAY, 'ss'}), 'https://docs.v2raytun.com/deep-link', XRAY,
            unlinked=frozenset({'socks5', 'wireguard'}), subscribe='v2raytun://import/{raw}',
            direct='v2raytun://import/{raw}'),
     Client('shadowrocket', 'Shadowrocket', (('ios', _apple(932747118)),), 'links',
            frozenset({*_V2RAY, 'ss', 'ssr', 'hysteria2', 'tuic', 'anytls'}), _apple(932747118), SHADOWROCKET,
-           unlinked=frozenset({'socks5', 'http', 'ssh', 'wireguard', 'hysteria', 'mieru', 'snell'})),
+           unlinked=frozenset({'socks5', 'http', 'ssh', 'wireguard', 'hysteria', 'mieru', 'snell'}),
+           subscribe='shadowrocket://add/{raw}', direct='shadowrocket://add/{raw}',
+           hearsay='https://github.com/LOWERTOP/Shadowrocket#url-scheme'),
     Client('hiddify', 'Hiddify', (('ios', _apple(6596777532)), ('android', _play('app.hiddify.com')),
                                   ('desktop', 'https://github.com/hiddify/hiddify-app/releases/latest')),
            'links', _SING_BOX | {'mieru'}, 'https://github.com/hiddify/hiddify-app/wiki/URL-Scheme', HIDDIFY,
@@ -133,7 +140,10 @@ _CLIENTS = (
                                 ('android', 'https://github.com/KaringX/karing/releases/latest'),
                                 ('desktop', 'https://github.com/KaringX/karing/releases/latest')),
            'sing-box', _SING_BOX, 'https://github.com/KaringX/karing/blob/main/lib/screens/scheme_handler.dart',
-           subscribe='karing://install-config?url={twice}&name={name}', qr=False),
+           # `AddProfileByLinkOrContentScreen` gets the parameter and the scanned text: an address or the keys.
+           subscribe='karing://install-config?url={twice}&name={name}',
+           direct='karing://install-config?url={twice}&name={name}', many=True,
+           taps=frozenset({*_V2RAY, 'ss', 'hysteria2', 'tuic'})),
     Client('sing-box', 'sing-box', (('ios', _apple(6785326793)), ('android', _play('io.nekohasekai.sfa'))),
            'sing-box', _SING_BOX, 'https://sing-box.sagernet.org/clients/general/',
            subscribe='sing-box://import-remote-profile?url={once}#{name}', qr=False),
@@ -173,6 +183,11 @@ _CLIENTS = (
            'conf', frozenset({'wireguard'}),
            'https://github.com/amnezia-vpn/amneziawg-android/blob/master/tunnel/src/main/java/org/amnezia/awg'
            '/config/Interface.java', Core(amnezia=True)),
+    Client('wireguard', 'WireGuard',
+           (('ios', _apple(1441195209)), ('android', _play('com.wireguard.android')),
+            ('desktop', 'https://www.wireguard.com/install/')),
+           'conf', frozenset({'wireguard'}),
+           'https://git.zx2c4.com/wireguard-apple/tree/Sources/Shared/Model/TunnelConfiguration%2BWgQuickConfig.swift'),
 )
 CLIENTS = {client.id: client for client in _CLIENTS}
 
@@ -498,11 +513,12 @@ def _packages(names):
                  if _PACKAGE.fullmatch(name.strip()) and not name.strip().lower().endswith(('.exe', '.app')))
 
 
-def export(nodes, identifier, *, allow_public=False, options=None, ready=None) -> Export:
+def export(nodes, identifier, *, allow_public=False, options=None, ready=None, title=TITLE) -> Export:
     """Prepare the nodes for one client. `options` is a `profile.Options` for clients that take a full profile.
 
     Raises `nothing_supported` with the first reason when the client can use none of the nodes. `ready` is a
     dict to share between calls for the same nodes. It fills with links, so drop it with the last call.
+    `title` is the name of the list in the application. Karing refuses a second list with the same name.
     """
     item, usable, skipped, ready = client(identifier), [], [], {} if ready is None else ready
     if options is not None and type(options) is not profile.Options:
@@ -526,6 +542,7 @@ def export(nodes, identifier, *, allow_public=False, options=None, ready=None) -
         try:
             file, count, refused = _profile(item, usable, settings)
             skipped += refused
+            links = [] if refused else _taps(item, usable, ready)
         except UnblockError as exc:
             if exc.code != 'nothing_supported':
                 raise
@@ -550,7 +567,39 @@ def export(nodes, identifier, *, allow_public=False, options=None, ready=None) -
         raise UnblockError('nothing_supported', skipped[0].code if skipped else reason)
     texts = files if item.format == 'conf' else links
     return Export(item, count, tuple(skipped), tuple(links), file, _scannable(item, usable, texts),
-                  _direct(item, links))
+                  _direct(item, links, title))
+
+
+def reads_any_list(item) -> bool:
+    """Whether the client takes the address of any provider. sing-box and Clash clients want their own format there."""
+    return item.subscribe is not None and (item.format == 'links' or bool(item.taps))
+
+
+def export_address(url, identifier, *, title=TITLE, count=1) -> Export:
+    """The address of a subscription for one client, which then renews the keys by itself. It opens the access too."""
+    item = client(identifier)
+    if not reads_any_list(item):
+        raise UnblockError('no_subscription')
+    link = deeplink(identifier, url, title)
+    return Export(item, count, (), (url,), None, url if qr_fits(url) else None, link)
+
+
+def _taps(item, nodes, ready):
+    """The same nodes as links for a client that reads whole profiles and pasted links, or nothing.
+
+    A link says less than a profile, so one node that would lose something keeps all of them in the file.
+    """
+    if not all(tappable(item, node) for node in nodes):
+        return []
+    try:
+        return [_link(item, node, ready) for node in nodes]
+    except UnblockError:
+        return []
+
+
+def tappable(item, node) -> bool:
+    """Whether a client of whole profiles gets the same server from a link."""
+    return refusal(replace(item, format='links', kinds=item.taps, core=NEKOBOX), node) is None
 
 
 def _bundle(item, nodes, links, files):
@@ -570,7 +619,7 @@ def _bundle(item, nodes, links, files):
 
 def _scannable(item, nodes, texts):
     """The text for a QR code. One node only: scanners differ in how they split a list."""
-    if not item.qr or len(nodes) != 1:
+    if not item.qr or len(nodes) != 1 or not texts:
         return None
     text = texts[0]
     if item.format == 'amnezia':
@@ -580,14 +629,14 @@ def _scannable(item, nodes, texts):
     return text if qr_fits(text) else None
 
 
-def _direct(item, links):
+def _direct(item, links, title=TITLE):
     if not item.direct or not links or (len(links) > 1 and not item.many):
         return None
     if item.format == 'amnezia' and not links[0].startswith('vpn://'):
         return None
     if '{raw}' in item.direct and '[' in links[0]:
         return None                     # a bracket is no part of a path: Hiddify gets `%5B` instead of IPv6
-    result = _fill(item.direct, '\n'.join(links))
+    result = _fill(item.direct, '\n'.join(links), title)
     return result if len(result) <= MAX_DEEPLINK else None
 
 
