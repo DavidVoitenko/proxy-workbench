@@ -145,6 +145,8 @@ class Manifest(unittest.TestCase):
         self.assertIn('boolean resting() { return app.idle() && !AutoRun.view().running(); }', page)
         check = (PHONE / 'src/Checkup.java').read_text(encoding='utf-8')
         self.assertIn('return TunnelService.openSession() && TunnelService.health.good();', check)    # also without a server
+        # The title of a server is a claim, and Moment falls back to it. Beside a result stands only what was seen.
+        self.assertNotIn('Model.now(', check)
 
     def test_nothing_moves_a_view_for_ever(self):
         # A View that changes its place, its size or its alpha sends an event for TalkBack with every frame. What never ends may only draw.

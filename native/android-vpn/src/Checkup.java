@@ -105,7 +105,7 @@ final class Checkup {
         boolean alone = TunnelService.alone();
         if (!possible() || TunnelService.lastKey() == null && !alone) return;
         result = new Result();
-        result.country = Model.now(app).country;
+        result.country = alone || TunnelService.exit == null ? null : TunnelService.exit.country; // seen through the server, never its title
         result.key = alone ? ALONE : TunnelService.lastKey().substring(0, 16);
         ask(app, Stage.SPEED);
     }
@@ -192,6 +192,7 @@ final class Checkup {
         stage = null;
         live = null;
         turn++;
+        if (result.clean != null && result.clean.country != null) result.country = result.clean.country;
         result.at = System.currentTimeMillis();
         Map<String, Object> document = new LinkedHashMap<>(result.raw);
         document.put("at", result.at);
