@@ -54,6 +54,7 @@ class WheelResources(unittest.TestCase):
 
     def test_rejects_missing_modules_and_assets(self):
         for name in ('unblock/formats.py', 'unblock/public_sources.json', 'unblock/whitelist_data.json',
+                     'unblock/seed_servers.json',
                      'data/dns-regions.json', 'rotation.py', 'rotation_mobile.py', 'rotation_modem.py', 'antidetect.py',
                      'antidetect_push.py', 'system_dns.py', 'system_dns_apply.py', 'appsec_tools.py', 'ipv6_prefix.py',
                      'ipv6_prefix_server.py', 'proxybroker_directories.py', 'system_proxy_networksetup.py', 'ui/unblock.js',
