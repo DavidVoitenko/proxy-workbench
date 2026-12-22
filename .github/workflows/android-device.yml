@@ -100,6 +100,11 @@ jobs:
         run: |
           python3 -I -B native/android-vpn/tests/device/walk.py "$OUT_DIR/test.apk" "$OUT_DIR/walk" \
             --adb "$ANDROID_HOME/platform-tools/adb" --eyes "$OUT_DIR/eyes.jar" --api "${{ matrix.api }}" --scenes proxies,everything,life,outside,monkey
+      - name: Say whether the machine ended the emulator
+        if: always()
+        run: |
+          pgrep -af qemu-system | cut -c1-120 || echo 'no emulator is left'
+          sudo dmesg | grep -iE 'out of memory|oom-kill|killed process|segfault' | tail -5 || true
       - name: Keep the pictures and the logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2

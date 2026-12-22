@@ -133,6 +133,20 @@ final class Parts {
         return view;
     }
 
+    /**
+     * The same for a text beside a picture, whose place only the layout knows. Many phones have no rules to divide the words of
+     * a language, and then they cut a long one anywhere.
+     */
+    static void whole(TextView view) {
+        view.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+            float room = r - l - view.getCompoundPaddingLeft() - view.getCompoundPaddingRight(), widest = 0;
+            if (room <= 0 || r - l == oldR - oldL) return;
+            for (String word : view.getText().toString().split("[ \\n]")) widest = Math.max(widest, view.getPaint().measureText(word));
+            float fits = view.getTextSize() * Math.max(.7f, room / Math.max(1, widest) * .985f);
+            if (widest > room) view.post(() -> view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, fits));
+        });
+    }
+
     /** A headline further down, such as the one of a result. */
     TextView headline(LinearLayout parent, String text, float size) {
         TextView view = headline(text, narrow() ? size - 2 : size);
@@ -425,7 +439,8 @@ final class Parts {
         place.setMarginEnd(dp(8));
         row.addView(text, place);
         TextView head = words(text, title, narrow() ? 18 : 19, 600, ui.text());
-        head.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NORMAL);
+        head.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NORMAL); // for a word that is too long even then
+        whole(head);
         head.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
         head.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START); // a foreign name stands where the others stand
         if (hint.isEmpty()) return text;

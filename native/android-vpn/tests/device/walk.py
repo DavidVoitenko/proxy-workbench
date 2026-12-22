@@ -67,6 +67,10 @@ class Node:
         return (a + c) // 2, (b + d) // 2
 
 
+class Gone(Exception):
+    """The emulator itself has ended: what follows would say nothing about the app."""
+
+
 class Walk:
     def __init__(self, apk, out, adb, api, eyes):
         self.apk, self.out, self.tool, self.api, self.jar = apk, out, adb, api, eyes
@@ -76,7 +80,7 @@ class Walk:
         self.crashes = []
         self.began = time.time()
         self.where = ''
-        self.dead = 0
+        self.gone = False
         out.mkdir(parents=True, exist_ok=True)
         self.temp = Path(tempfile.mkdtemp(dir=out.parent))
         self.log = out / 'logcat.txt'
@@ -185,6 +189,8 @@ class Walk:
 
     def step(self, name, picture=True, read=True, wait=.9):
         time.sleep(wait)
+        if 'here' not in self.sh('echo here'):
+            raise Gone(name)
         lines = self.news()
         found = [line for line in lines if BAD.search(line)]
         ours = [line for line in found if APP in line or 'FATAL EXCEPTION' in line or 'Fatal signal' in line]
@@ -194,7 +200,7 @@ class Walk:
         number = len(self.steps) + 1
         slug = f'{number:03d}-' + re.sub(r'[^\w-]+', '-', name.lower()).strip('-')[:60]
         record = {'step': number, 'name': name, 'at': round(time.time() - self.began, 1),
-                  'alive': bool(self.sh(f'pidof {APP}').strip()), 'crash': False}
+                  'alive': bool(re.fullmatch(r'[\d ]+', self.sh(f'pidof {APP}').strip())), 'crash': False}
         if ours:
             about = [line for line in lines if re.search(r'AndroidRuntime|am_crash|am_anr|ANR in|DEBUG  |Fatal signal|libc  ', line)]
             key = next((line.split('AndroidRuntime: ', 1)[1] for line in about
@@ -312,8 +318,8 @@ class Walk:
         nodes = self.step('countries')
         self.tab(2)
         self.step('more')
-        for name in ('share_title', 'more_apps', 'menu_sites', 'help_own_server', 'auto_title', 'language',
-                     'support_title', 'menu_update', 'expert_title'):
+        for name in ('share_title', 'ai_title', 'more_apps', 'menu_sites', 'help_own_server', 'auto_title', 'language',
+                     'theme', 'support_title', 'menu_update', 'expert_title'):
             self.page(name)
         self.tab(0)
         self.step('home again')
@@ -344,7 +350,7 @@ class Walk:
         """Presses everything on every page behind "More", two pages deep."""
         end = time.time() + seconds
         seen = set()
-        queue = [[name] for name in ('share_title', 'more_apps', 'menu_sites', 'help_own_server', 'auto_title',
+        queue = [[name] for name in ('ai_title', 'share_title', 'more_apps', 'menu_sites', 'help_own_server', 'auto_title',
                                      'support_title', 'menu_update', 'expert_title')] + [['@site_title']]
         skip = {text for name in self.SKIP for text in TEXTS.get(name, [])}
         while queue and time.time() < end:
@@ -500,7 +506,7 @@ class Walk:
                     self.tab(page)
                     self.step(f'{theme}, phone at night: {mode}, tab {page}', wait=1.6)
             if theme == 'theme_light':
-                for name in ('share_title', 'more_apps', 'menu_sites', 'help_own_server', 'support_title', 'menu_update', 'expert_title'):
+                for name in ('share_title', 'ai_title', 'more_apps', 'menu_sites', 'help_own_server', 'support_title', 'menu_update', 'expert_title'):
                     self.page(name, ', light')
         self.sh('cmd uimode night no')
         self.go(['language'])
@@ -599,6 +605,10 @@ class Walk:
         print(f'\n---- {name}, {time.time() - self.began:.0f} s', flush=True)
         try:
             return action(*args)
+        except Gone as gone:
+            print(f'\n==== THE DEVICE IS GONE at "{gone}", the walk ends unfinished', flush=True)
+            self.gone = True
+            self.steps.append({'step': len(self.steps) + 1, 'name': name, 'walk': 'the device is gone'})
         except Exception as broken:  # the next scene still says something
             print('    the walk itself failed:', repr(broken), flush=True)
             self.steps.append({'step': len(self.steps) + 1, 'name': name, 'walk': repr(broken)})
@@ -617,7 +627,7 @@ class Walk:
         print(f'\nAPI {self.api}: {len(self.steps)} steps, {len(self.crashes)} crashes of {len(kinds)} kinds')
         for key, where in kinds.items():
             print(' *', key, '\n     ', '; '.join(where[:12]))
-        return 1 if self.crashes else 0
+        return 1 if self.crashes or self.gone else 0
 
 
 def main():
@@ -637,7 +647,8 @@ def main():
               'proxies': (walk.proxies,), 'everything': (walk.crawl, args.crawl), 'life': (walk.life,),
               'outside': (walk.outside,), 'monkey': (walk.monkey, (11, 42, 2026), args.events)}
     for name in args.scenes.split(',') if args.scenes else scenes:
-        walk.scene(name, *scenes[name])
+        if not walk.gone:
+            walk.scene(name, *scenes[name])
     raise SystemExit(walk.finish())
 
 

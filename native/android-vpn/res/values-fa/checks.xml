@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="shows_address">سایت‌ها آدرس واقعی شما را می‌بینند. باز هم بررسی شود؟</string>
+    <string name="site_server_opens">از راه این سرور باز می‌شود</string>
+    <string name="site_server_refuses">سایت آدرس این سرور را نمی‌پذیرد</string>
+    <string name="site_find">پیدا کردن سروری که این سایت را باز کند</string>
+    <string name="site_direct">بررسی بدون سرور</string>
+    <string name="site_direct_opens">سایت بدون سرور هم باز می‌شود</string>
+    <string name="trouble_site_silent">این سایت با هیچ‌کدام از سرورهای آزمایش‌شده باز نشد. پروکسی شخصی با آدرس خانگی اغلب کمک می‌کند.</string>
+    <string name="note_closed">هیچ سروری پاسخ نمی‌دهد، اینترنت بسته است</string>
+    <string name="note_closed_more">برنامه به جستجو ادامه می‌دهد. بدون سرور، سایت‌ها آدرس شما را می‌بینند.</string>
+    <string name="note_closed_search">برنامه به جستجو ادامه می‌دهد.</string>
+    <string name="note_open">باز کردن بدون سرور</string>
+</resources>

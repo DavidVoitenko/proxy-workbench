@@ -255,6 +255,9 @@
     <string name="license">Phần mềm miễn phí theo GPL-3.0. Lõi: Mihomo 1.19.35.</string>
     <string name="minutes">%1$s phút</string>
     <string name="more">Thêm</string>
+    <string name="more_check">Check</string>
+    <string name="more_connection">Connection</string>
+    <string name="more_phone">Phone</string>
     <string name="ms">%1$s ms</string>
     <string name="next">Tiếp</string>
     <string name="next_code">Mã tiếp theo</string>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="shows_address">Trang web sẽ thấy địa chỉ thật của bạn. Vẫn kiểm tra?</string>
+    <string name="site_server_opens">Mở được qua máy chủ này</string>
+    <string name="site_server_refuses">Trang web không chấp nhận địa chỉ của máy chủ này</string>
+    <string name="site_find">Tìm máy chủ mở được trang web này</string>
+    <string name="site_direct">Kiểm tra không qua máy chủ</string>
+    <string name="site_direct_opens">Trang web cũng mở được khi không có máy chủ</string>
+    <string name="trouble_site_silent">Trang web này không mở được qua máy chủ nào đã thử. Proxy riêng có địa chỉ nhà thường giúp được.</string>
+    <string name="note_closed">Không máy chủ nào phản hồi, Internet đang đóng</string>
+    <string name="note_closed_more">Ứng dụng tiếp tục tìm. Không có máy chủ, trang web sẽ thấy địa chỉ của bạn.</string>
+    <string name="note_closed_search">Ứng dụng tiếp tục tìm.</string>
+    <string name="note_open">Mở không qua máy chủ</string>
+</resources>
