@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import re
+import stat
 import tempfile
 import unittest
 from pathlib import Path, PurePosixPath, PureWindowsPath
@@ -77,48 +78,91 @@ def _collect_anchors(md_path: Path) -> set[str]:
     return anchors
 
 
+def _plain_stat(path: Path) -> os.stat_result:
+    info = path.lstat()
+    if stat.S_ISLNK(info.st_mode) or (
+        getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+    ):
+        raise ValueError(f"{path.name}: symlink or reparse point is not allowed")
+    return info
+
+
+def _walk_local(root: Path, relative: Path) -> tuple[Path, os.stat_result]:
+    """Normalize lexically, then check every component without following links."""
+    if relative.anchor or any(part == ".." or ":" in part for part in relative.parts):
+        raise ValueError("path escapes repository root or contains a drive or stream")
+    current = root
+    info = _plain_stat(root)
+    for part in relative.parts:
+        if not stat.S_ISDIR(info.st_mode):
+            raise NotADirectoryError(current)
+        current /= part
+        info = _plain_stat(current)
+    return current, info
+
+
 def _doc_files(root: Path) -> tuple[list[Path], list[str]]:
     files: list[Path] = []
     failures: list[str] = []
-    docs_dir = root / "docs"
-    if docs_dir.is_symlink():
-        failures.append("docs: symlinked docs directory is not allowed")
-    elif docs_dir.is_dir():
-        files.extend(docs_dir.rglob("*.md"))
-    translated = [path.name for pattern in ("README*.md", "CONTRIBUTING*.md") for path in root.glob(pattern)]
-    integrations = [path.relative_to(root).as_posix() for path in root.glob("integrations/*/README.md")]
-    for name in sorted([*translated, *integrations]):
-        candidate = root / name
-        if candidate.is_symlink():
-            failures.append(f"{name}: symlinked root documentation file is not allowed")
-            continue
-        if candidate.is_file():
-            files.append(candidate)
-    result = []
-    for path in sorted(set(files)):
-        rel = path.relative_to(root)
-        if rel in EXCLUDED:
-            continue
-        result.append(path)
-    return result, failures
+
+    def inspect(path: Path) -> os.stat_result | None:
+        try:
+            # The parent was already checked; do not recurse into a link.
+            if path.is_symlink():
+                raise ValueError("symlink is not allowed")
+            return _plain_stat(path)
+        except FileNotFoundError:
+            return None
+        except ValueError as exc:
+            failures.append(f"{path.relative_to(root).as_posix()}: {exc}")
+            return None
+
+    def scan_docs(path: Path) -> None:
+        info = inspect(path)
+        if info is not None and stat.S_ISDIR(info.st_mode):
+            for entry in path.iterdir():
+                scan_docs(entry)
+        elif info is not None and stat.S_ISREG(info.st_mode) and path.suffix == ".md":
+            files.append(path)
+
+    scan_docs(root / "docs")
+    for candidate in root.iterdir():
+        if candidate.name.startswith(("README", "CONTRIBUTING")) and candidate.suffix == ".md":
+            info = inspect(candidate)
+            if info is not None and stat.S_ISREG(info.st_mode):
+                files.append(candidate)
+    integrations = root / "integrations"
+    info = inspect(integrations)
+    if info is not None and stat.S_ISDIR(info.st_mode):
+        for folder in integrations.iterdir():
+            info = inspect(folder)
+            if info is None or not stat.S_ISDIR(info.st_mode):
+                continue
+            candidate = folder / "README.md"
+            info = inspect(candidate)
+            if info is not None and stat.S_ISREG(info.st_mode):
+                files.append(candidate)
+    return sorted(path for path in files if path.relative_to(root) not in EXCLUDED), failures
 
 
 def check_doc_links(root: Path) -> list[str]:
-    root_resolved = root.resolve()
+    # The caller supplies the checkout anchor; reject a symlink at that anchor.
+    root = root.absolute()
+    try:
+        _plain_stat(root)
+    except (OSError, ValueError) as exc:
+        return [f"invalid repository root: {exc}"]
     anchor_cache: dict[Path, set[str]] = {}
     doc_files, failures = _doc_files(root)
 
     for page in doc_files:
         rel_page = page.relative_to(root).as_posix()
-        if page.is_symlink():
-            failures.append(f"{rel_page}: symlinked source file is not allowed")
+        try:
+            page, _ = _walk_local(root, page.relative_to(root))
+        except (OSError, ValueError) as exc:
+            failures.append(f"{rel_page}: cannot read source ({exc})")
             continue
-        resolved_page = page.resolve()
-        if not resolved_page.is_relative_to(root_resolved):
-            failures.append(f"{rel_page}: source file resolves outside repository root")
-            continue
-
-        text = _strip_code(resolved_page.read_text(encoding="utf-8"))
+        text = _strip_code(page.read_text(encoding="utf-8"))
         for match in LINK_RE.finditer(text):
             raw_target = match.group(1).strip()
             if not raw_target or _is_non_relative(raw_target):
@@ -129,25 +173,23 @@ def check_doc_links(root: Path) -> list[str]:
             if path_part and _is_non_relative(path_part):
                 continue
 
-            candidate = resolved_page if not path_part else (page.parent / path_part)
-            lexical = Path(os.path.normpath(root_resolved / page.parent.relative_to(root) / path_part))
-            if path_part and not lexical.is_relative_to(root_resolved):
+            candidate = page.parent / path_part if path_part else page
+            lexical = Path(os.path.normpath(candidate))
+            if not lexical.is_relative_to(root):
                 failures.append(
                     f"{rel_page}: link resolves outside repository root ({raw_target})"
                 )
                 continue
-            resolved_target = candidate.resolve()
-            if not resolved_target.is_relative_to(root_resolved):
-                failures.append(
-                    f"{rel_page}: link resolves outside repository root ({raw_target})"
-                )
-                continue
-
-            if not resolved_target.exists():
+            try:
+                resolved_target, info = _walk_local(root, lexical.relative_to(root))
+            except (FileNotFoundError, NotADirectoryError):
                 failures.append(f"{rel_page}: missing target for link ({raw_target})")
                 continue
+            except (OSError, ValueError) as exc:
+                failures.append(f"{rel_page}: unsafe target for link ({raw_target}): {exc}")
+                continue
 
-            if anchor and resolved_target.is_file() and resolved_target.suffix.lower() == ".md":
+            if anchor and stat.S_ISREG(info.st_mode) and resolved_target.suffix.lower() == ".md":
                 anchors = anchor_cache.get(resolved_target)
                 if anchors is None:
                     anchors = _collect_anchors(resolved_target)
@@ -209,6 +251,49 @@ class DocLinksTest(unittest.TestCase):
                 failures = check_doc_links(repo)
             self.assertTrue(any("docs:" in f and "symlink" in f for f in failures), failures)
             self.assertTrue(any("README.md:" in f and "symlink" in f for f in failures), failures)
+
+    def test_link_does_not_follow_symlinked_ancestor(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            docs = repo / "docs"
+            docs.mkdir()
+            (docs / "index.md").write_text("[link](../elsewhere/target.md#title)\n", encoding="utf-8")
+            fake_link = repo / "elsewhere"
+            attempted: list[Path] = []
+            original_lstat = Path.lstat
+
+            def fake_lstat(path: Path) -> os.stat_result:
+                attempted.append(path)
+                if path == fake_link:
+                    return os.stat_result((stat.S_IFLNK, *(0,) * 9))
+                if fake_link in path.parents:
+                    self.fail(f"followed symlink ancestor: {path}")
+                return original_lstat(path)
+
+            with mock.patch.object(Path, "lstat", fake_lstat):
+                failures = check_doc_links(repo)
+            self.assertIn(fake_link, attempted)
+            self.assertEqual(len(failures), 1, failures)
+            self.assertIn("symlink or reparse point", failures[0])
+
+    def test_reparse_ancestor_is_rejected_without_further_probe(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            nested = repo / "junction"
+            original_lstat = Path.lstat
+
+            def fake_lstat(path: Path) -> os.stat_result:
+                if path == nested:
+                    info = mock.Mock(spec=os.stat_result)
+                    info.st_mode = stat.S_IFDIR
+                    info.st_file_attributes = stat.FILE_ATTRIBUTE_REPARSE_POINT
+                    return info
+                self.assertEqual(path, repo)
+                return original_lstat(path)
+
+            with mock.patch.object(Path, "lstat", fake_lstat):
+                with self.assertRaisesRegex(ValueError, "reparse point"):
+                    _walk_local(repo, Path("junction/child.md"))
 
     def test_code_html_anchors_are_ignored(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
