@@ -18,6 +18,7 @@ import stat
 import sys
 import tempfile
 
+from .json_fields import unique_sized_pairs
 from .paths import snapshot_time_ns
 from . import db, network_overlap, quality, sourcedesk
 from .branding import PRODUCT_VERSION
@@ -89,10 +90,7 @@ def _stamp(path):
 
 
 def _unique(pairs):
-    row = dict(pairs)
-    if len(row) != len(pairs):
-        raise ValueError
-    return row
+    return unique_sized_pairs(pairs)
 
 
 def _invalid_constant(_):

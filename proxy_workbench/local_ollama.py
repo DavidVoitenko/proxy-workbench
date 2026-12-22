@@ -9,6 +9,7 @@ import socket
 import threading
 import time
 
+from .json_fields import unique_sized_pairs
 from . import diagnostics
 
 
@@ -28,10 +29,7 @@ class Refused(Exception):
 
 
 def _unique(pairs):
-    value = dict(pairs)
-    if len(value) != len(pairs):
-        raise ValueError
-    return value
+    return unique_sized_pairs(pairs)
 
 
 def _invalid(_value):

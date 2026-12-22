@@ -64,6 +64,8 @@ import sys
 import threading
 import time
 
+from .json_fields import unique_pairs
+
 
 VERSION = 1
 HOST = '127.0.0.1'
@@ -209,12 +211,7 @@ def load_cases(document):
 
 
 def _unique(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError
-        result[key] = value
-    return result
+    return unique_pairs(pairs)
 
 
 def load_cases_json(raw):

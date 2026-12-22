@@ -30,6 +30,7 @@ import subprocess
 import sys
 from typing import Any
 
+from .json_fields import unique_sized_pairs
 from . import desktop as _desktop, i18n, local_failures
 from . import local_ollama
 
@@ -736,10 +737,7 @@ def _reject_json_constant(_value: str) -> Any:
 
 
 def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-    obj = dict(pairs)
-    if len(obj) != len(pairs):
-        raise ValueError('duplicate_json_key')
-    return obj
+    return unique_sized_pairs(pairs, 'duplicate_json_key')
 
 
 def _parse_helper_json(raw: bytes) -> dict[str, Any] | None:

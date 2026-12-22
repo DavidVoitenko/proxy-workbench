@@ -8,6 +8,7 @@ import sqlite3
 import time
 from contextlib import closing, nullcontext, suppress
 
+from .json_fields import unique_sized_pairs
 from . import db as schema
 from . import diagnostic_read
 from . import proxytool as core
@@ -321,10 +322,7 @@ class DiagnosticsMixin:
                 raise ValueError('Пустой диагностический пакет. Обновите предпросмотр.')
 
             def unique_object(pairs):
-                obj = dict(pairs)
-                if len(obj) != len(pairs):
-                    raise ValueError
-                return obj
+                return unique_sized_pairs(pairs)
 
             try:
                 document = json.loads(text, object_pairs_hook=unique_object, parse_constant=_invalid_constant)

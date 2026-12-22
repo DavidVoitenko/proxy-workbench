@@ -12,13 +12,13 @@ SETUP = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf-8'))['to
 verify = runpy.run_path(str(ROOT / 'packaging/verify_wheel.py'))['verify']
 
 
-def sample_wheel(*, extra=None, omit=None):
+def sample_wheel(*, extra=None, omit=None, modules=None):
     stream = BytesIO()
     with ZipFile(stream, 'w') as archive:
         for module in (ROOT / 'proxy_workbench').glob('*.py'):
             name = f'proxy_workbench/{module.name}'
             if name != omit:
-                archive.writestr(name, '# fixture')
+                archive.writestr(name, (modules or {}).get(name, '# fixture'))
         for package, files in SETUP['package-data'].items():
             for filename in files:
                 name = f"{package.replace('.', '/')}/{filename}"
@@ -37,6 +37,17 @@ class WheelResources(unittest.TestCase):
             for name in files:
                 self.assertNotRegex(name, r'[*?\[]')
         self.assertTrue(verify(sample_wheel()))
+
+    def test_shared_json_module_required_only_for_refactored_wheels(self):
+        helper = 'proxy_workbench/json_fields.py'
+        self.assertTrue(verify(sample_wheel(omit=helper)))  # Original flat 3.3.3.
+        for consumer in ('route_policy', 'vpn_conflicts'):
+            with self.subTest(consumer=consumer):
+                name = f'proxy_workbench/{consumer}.py'
+                modules = {name: (ROOT / name).read_bytes()}
+                self.assertTrue(verify(sample_wheel(modules=modules)))
+                with self.assertRaisesRegex(ValueError, 'json_fields.py is absent'):
+                    verify(sample_wheel(modules=modules, omit=helper))
 
     def test_every_gui_asset_is_declared(self):
         from proxy_workbench import gui

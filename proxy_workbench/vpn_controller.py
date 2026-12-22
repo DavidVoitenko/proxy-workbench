@@ -52,6 +52,7 @@ import time
 from typing import Callable
 from weakref import WeakKeyDictionary
 
+from .json_fields import unique_pairs
 from . import vpn_core
 from .vpn_core import Bindings
 from .vpn_exits import VpnError
@@ -143,12 +144,7 @@ def _normalize_version(value):
 
 
 def _reject_duplicates(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError('duplicate key')
-        result[key] = value
-    return result
+    return unique_pairs(pairs, 'duplicate key')
 
 
 def _json(body):

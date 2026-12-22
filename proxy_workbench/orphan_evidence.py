@@ -4,6 +4,7 @@ import json
 from collections import Counter
 from itertools import groupby
 
+from .json_fields import unique_sized_pairs
 from . import db, proxytool, quality, result_stability, source_catalog
 
 DAY = quality.DAY
@@ -14,10 +15,7 @@ MAX_MOVES = 10000
 
 def unique_fields(pairs):
     """Duplicate JSON fields could hide a saved mark or a paused feed."""
-    data = dict(pairs)
-    if len(data) != len(pairs):
-        raise ValueError('duplicate field')
-    return data
+    return unique_sized_pairs(pairs, 'duplicate field')
 
 
 def _sources(data, conn, now):

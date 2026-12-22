@@ -51,6 +51,7 @@ import stat
 
 from . import i18n as i18n
 from .i18n import tr
+from .json_fields import unique_fields as _unique
 from .vpn_conflict_guidance import (
     LANGUAGES, OS_HINTS, _REASON_FALLBACK, _REASON_GUIDES, _TEXT, _VERDICT_TEXT,
     _lang, _pick, _seen, guidance, guidance_catalog, reason_guidance,
@@ -187,15 +188,6 @@ def _lines(text):
     if any(len(line) > MAX_LINE for line in lines):
         raise ExportError('line_too_long')
     return lines
-
-
-def _unique(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError('duplicate_field')
-        result[key] = value
-    return result
 
 
 # ---------------------------------------------------------------- Linux

@@ -7,6 +7,7 @@ import re
 import sqlite3
 from contextlib import closing, nullcontext, suppress
 
+from .json_fields import unique_sized_pairs
 from . import check_plan
 from . import db as schema
 from . import mark_scope
@@ -142,10 +143,7 @@ class StrictPostMixin:
     def _strict_post(self, path):
         # A duplicate field must never silently change the requested scope or edit.
         def unique_object(pairs):
-            obj = dict(pairs)
-            if len(obj) != len(pairs):
-                raise ValueError
-            return obj
+            return unique_sized_pairs(pairs)
 
         if path in _OWNER_JSON_LIMITS and (self.path != path or 'Transfer-Encoding' in self.headers
                 or len(self.headers.get_all('Content-Length', [])) != 1

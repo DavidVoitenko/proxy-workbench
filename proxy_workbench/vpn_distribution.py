@@ -23,6 +23,7 @@ from urllib.parse import urlsplit
 import zipfile
 import zlib
 
+from .json_fields import unique_pairs
 from .maintenance import exclusive_lock
 from .vpn_exits import VpnError
 
@@ -97,12 +98,7 @@ def _target():
 
 
 def _unique(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError
-        result[key] = value
-    return result
+    return unique_pairs(pairs)
 
 
 COMPATIBLE_TARGETS = ('darwin-amd64-compatible', 'linux-amd64-compatible', 'windows-amd64-compatible')

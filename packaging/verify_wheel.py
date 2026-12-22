@@ -147,6 +147,16 @@ def verify(path):
                        'host_vpn_macos', 'wireguard_profile', 'wireguard_nm', 'wireguard_register', 'wireguard_service'):
             if not resource(f'proxy_workbench/{module}.py'):
                 raise ValueError(f'{module}.py is empty')
+        # Older 3.3.3 wheels used local hooks and do not ship json_fields.py.
+        for consumer in ('route_policy', 'vpn_conflicts', 'orphan_evidence', 'vpn_distribution',
+                         'dns_lab', 'vpn_controller', 'vpn_platform_evidence', 'device_usage',
+                         'local_explanation', 'local_ollama', 'research_report', 'tailnet_local',
+                         'export_templates', 'gui_diagnostics', 'gui_strict_post'):
+            name = f'proxy_workbench/{consumer}.py'
+            if name in wheel.namelist() and b'from .json_fields import ' in resource(name):
+                if not resource('proxy_workbench/json_fields.py'):
+                    raise ValueError('json_fields.py is empty')
+                break
         for filename in ('sources.json', 'source-catalog.json', 'openapi.json', 'vpn-cores.json'):
             value = json.loads(resource(f'proxy_workbench/{filename}'))
             if not value:
