@@ -834,6 +834,8 @@ class Service:
 
     def state(self):
         """Everything the page shows. No keys, passwords, links or subscription addresses."""
+        # Read before the connection. The list of thousands of servers between them takes long enough for it to begin.
+        restoring, returning = self.restoring or self.coming, self.returning is not None
         tools = {name: dict(values) for name, values in _TOOLS.items()}
         tools['tor']['available'] = self.tor_available()
         tools['proxies'] = self.proxies.view()
@@ -854,7 +856,7 @@ class Service:
                     # The start does it alone in a few seconds. Until then there is nothing to report or to press.
                     recovery=not self.restoring and bool(self.marks.get('system_proxy')) and self.connection.unsettled(),
                     # A page that sees neither this nor a connection stops asking, and would miss the one that comes back.
-                    restoring=self.restoring or self.coming, returning=self.returning is not None,
+                    restoring=restoring, returning=returning,
                     dns_recovery=self.dns_recovery)
 
 

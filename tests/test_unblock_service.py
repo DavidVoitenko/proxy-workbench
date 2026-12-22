@@ -1194,7 +1194,8 @@ class ReturnTests(Case):
         self.addCleanup(self.service.close)
         self.service.marks.set(system_proxy=1)          # Something of the last run is to be given back first.
         self.service.open()
-        seen = []
+        seen, rows = [], self.service.rows
+        self.service.rows = lambda: (time.sleep(.05), rows())[1]        # A long list of servers.
 
         def look():
             state = self.ok('state')
@@ -1204,6 +1205,7 @@ class ReturnTests(Case):
             return state['session']['phase'] == 'connected'
         until(look)
         self.assertEqual([row for row in seen if not any(row)], [])
+        self.assertEqual([row for row in seen if not (row[0] or row[2])], [], 'it offered to connect for a moment')
         until(lambda: not self.ok('state')['returning'])
         self.assertFalse(self.ok('state')['restoring'])
 
