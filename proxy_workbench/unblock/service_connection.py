@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import suppress
+from dataclasses import replace
 import ipaddress
 import sys
 import time
@@ -144,9 +145,11 @@ class Connection:
         own nodes, and never leaves them for a faster stranger. Strangers come when no own node answers, and then an
         own one that answers again takes over.
         """
-        own = [node for node in nodes if node.source == 'personal']
-        others = [node for node in nodes if node.source != 'personal']
-        if settings['strategy'] != 'auto' or settings['chain'] or not own or not others:
+        chosen = self._service.private.get('selected')     # A stranger the person has named is no reserve.
+        own = [node for node in nodes if node.source == 'personal' or node.key[:16] == chosen]
+        others = [node for node in nodes if node.source != 'personal' and node.key[:16] != chosen]
+        if (settings['strategy'] != 'auto' or settings['chain'] or not others
+                or not any(node.source == 'personal' for node in own)):
             return [(nodes, settings)]
         return [(own, settings)][self._spare:] + [([*own, *others], {**settings, 'strategy': 'fallback'})]
 
@@ -339,8 +342,10 @@ class Connection:
         options, chosen = self.options(settings, port, nodes), self._service.private.get('selected')
         if sites and nodes and not settings['chain']:
             nodes = await blocking(self._service.sites.choose, nodes, settings, options, stopped, first=first)
-        elif settings['strategy'] == 'fallback' and self._spare and len(nodes) > _LIVE:
+        elif self._spare and len(nodes) > _LIVE:
             nodes = await self._shorter(nodes, stopped)
+        if self._spare and len(nodes) <= 40:    # An own node that is back takes over within a minute.
+            options = replace(options, interval=min(options.interval, 60))
         if settings['strategy'] == 'manual' and not settings['chain']:
             # The first answer opens the way, so nobody else may be there to give it.
             nodes = [node for node in nodes if node.key[:16] == chosen] or nodes

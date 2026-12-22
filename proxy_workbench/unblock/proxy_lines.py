@@ -300,7 +300,9 @@ def plain(line, number=1):
         if found is not None:                               # `curl -x http://...`, `https_proxy=...`
             return _known(_linked(found[1], number) or _made(links.parse_link(found[1]), number))
         if '://' in line:                                   # An ordinary link is read by `links`, but only when it is alone.
-            return _known(_made(links.parse_link(line), number)) if line != given and _LINK.match(line) else None
+            if line != given and _LINK.match(line):
+                return _known(_made(links.parse_link(line), number))
+            return None if _LINK.match(line) or (found := _within(line, number)) is None else _known(found)
         if re.match(rf'{_HOST}(?::\s|\s+:)', line):
             line = re.sub(r'\s*:\s*', ':', line)            # "1.2.3.4 : 80 : bob : word"
         if (found := _joined(line, number)) is not None:
@@ -323,6 +325,13 @@ def plain(line, number=1):
     except (KeyError, ValueError, IndexError):
         return None
     return None
+
+
+def _within(line, number):
+    """The only link of a proxy between other words. An address of a site is none: it has no login and a name."""
+    words = [word.strip(_SENTENCE) for word in line.split()]
+    rows = [row for word in words if _LINK.match(word) and (row := _linked(word, number) or _address(word, number))]
+    return rows[0] if len(rows) == 1 and (rows[0].username or _LITERAL.match(rows[0].host) and not _LOGIN.search(line)) else None
 
 
 def _sentence(line, number):
@@ -458,6 +467,8 @@ def _letter(lines):
         return whole[index]
     for card in _cards('\n'.join(lines), one):
         named, first = ('username' in card, 'password' in card), card.get('alone') or card.get('host', '')
+        if named[0] and [('22', None)] == card['ports']:
+            continue                            # A server for SSH.
         if 'alone' in card and not (any(named) or card['ports'] or 'kind' in card):
             continue                            # Nothing is said about it, so its own line tells more.
         kind = card.get('kind', '').strip('.').lower()

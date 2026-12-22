@@ -279,7 +279,11 @@ def _rows(state):
         mark = '*' if row['id'] == current else '-' if not row['enabled'] else ' '
         health = tr('не проверен', 'not checked') if last is None else latency(last['latency_ms']) if last['ok'] else last['code']
         source = tr(', публичный', ', public') if row['source'] == 'public' else ''
-        yield f'{mark} {row["id"]}  {health or "ok":>12}  {row["kind"]}/{row["transport"]}/{row["security"]}{source}  {row["name"]}'
+        place = f'  {row["country"]}' if row['country'] and row['country'] not in row['name'] else ''
+        if row['other_country']:
+            place += tr(f' (обещали {row["promised"]})', f' (promised {row["promised"]})')
+        yield (f'{mark} {row["id"]}  {health or "ok":>12}  {row["kind"]}/{row["transport"]}/{row["security"]}{source}  '
+               f'{row["name"]}{place}')
 
 
 def _list(args):

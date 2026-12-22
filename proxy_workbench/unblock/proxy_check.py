@@ -108,18 +108,19 @@ def kind_of(row, timeout=4.0, likely=None):
         reply = ask(b'\4\1\1\xbb\0\0\0\1\0' + TARGET.encode() + b'\0', 8, False)
         return len(reply) >= 2 and reply[0] == 0 and 0x5a <= reply[1] <= 0x5d
 
-    rare = [_aside(tls)] if likely == 'https' else []
+    rare, asked = [_aside(tls)] if likely == 'https' else [], []
 
     def more():
-        if len(rare) < 2:
-            rare[len(rare):] = [_aside(work) for work in (tls, old)[len(rare):]]
+        if not asked:
+            rare.extend(_aside(work) for work in (tls, old)[len(rare):])
+            asked.append(time.monotonic())
     found = _first(row, timeout, more)
     if found == 'http' and likely == 'https':   # A web server behind TLS also answers a plain request, with "400".
         return 'https' if _said(rare[0], time.monotonic() + min(timeout, 2)) else 'http'
     if found:
         return found
     more()
-    end = time.monotonic() + timeout / 2
+    end = asked[0] + timeout / 2 + .4
     return 'https' if _said(rare[0], end) else 'socks4' if _said(rare[1], end) else None
 
 
