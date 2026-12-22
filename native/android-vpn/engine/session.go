@@ -245,10 +245,8 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 		first = best[0].at
 	}
 	last := view(first, rows)
-	if fd == checkOnly || len(best) > 0 {
-		if last.send(conn) != nil {
-			return
-		}
+	if last.send(conn) != nil {
+		return
 	}
 	if fd == checkOnly {
 		_, _ = conn.Write([]byte{map[bool]byte{true: '+', false: '!'}[len(best) > 0]})

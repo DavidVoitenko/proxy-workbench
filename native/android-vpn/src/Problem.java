@@ -24,6 +24,7 @@ final class Problem {
         {"error_mirrors", "mirrors_failed"},
         {"error_site", "invalid_site"},
         {"error_storage", "not_saved"},
+        {"scan_nothing", "no_code"},
     };
 
     private Problem() { }

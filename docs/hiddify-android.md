@@ -6,6 +6,12 @@ profile and subscription address private. If you need site rules or UDP
 blocking, use the corresponding structured profile in its intended client.
 [Hiddify Core can discard rules during conversion](device-bundle.md#check-a-hiddify-core-import).
 
+If you only want to open blocked sites, start with
+[Workbench VPN](personal-vpn-android.md#open-blocked-sites). It takes a key from a
+link, a QR code or a file, chooses a working one itself and also works without
+a server. It does not take the HTTPS exits of this page: its **Add a key** skips
+them.
+
 ## Add one device
 
 1. Install the [official Hiddify app](https://hiddify.com/app/How-to-install-Hiddify-app/)
@@ -47,7 +53,18 @@ A server response alone cannot confirm what the app saved.
 **Revoke** in VPN setup stops future downloads. Delete the saved profile
 separately in Hiddify. Change any exposed proxy credentials as well.
 
+## With Workbench VPN on the same phone
+
+Android runs one VPN at a time. Connecting in Hiddify stops Workbench VPN, and the
+other way round. The profiles and keys of both apps stay. While Hiddify is
+connected, **Why does this site not open?** in Workbench VPN asks you to turn
+the other VPN off, because the answer would describe its route.
+
 ## Проверка на Android
+
+Чтобы просто открыть заблокированные сайты, удобнее
+[Workbench VPN](personal-vpn-android.md#коротко-по-русски). Одновременно на телефоне
+работает только один VPN: подключение в Hiddify остановит Workbench VPN и наоборот.
 
 В **Источники → Настройки VPN** выберите свои проверенные HTTPS-выходы и
 **Ссылки на личные прокси · Base64**. Проверьте срок и решение о передаче

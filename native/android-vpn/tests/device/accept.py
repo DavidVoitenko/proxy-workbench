@@ -33,9 +33,9 @@ def checked(path, digest):
 def payload(apk):
     with zipfile.ZipFile(apk) as archive:
         names = archive.namelist()
-        require(len(names) == 5 and set(names) == {
+        require(len(names) == 6 and set(names) == {
             "AndroidManifest.xml", "resources.arsc", "classes.dex",
-            "lib/arm64-v8a/libowned.so", "assets/LICENSE",
+            "lib/arm64-v8a/libowned.so", "assets/LICENSE", "assets/public_sources.json",
         }, "Unexpected test APK contents")
         return {name: hashlib.sha256(archive.read(name)).digest() for name in names}
 

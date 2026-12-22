@@ -16,6 +16,8 @@ final class ReviewScreen extends Screen {
         this.address = address != null ? address : list.subscription;
     }
 
+    @Override String saved() { return null; }
+
     @Override String title() { return t(list.nodes.size() == 1 ? "review_one" : "review_title"); }
 
     @Override void build() {
@@ -54,7 +56,10 @@ final class ReviewScreen extends Screen {
         // Whoever adds a key wants to use it, also after trying to go without one.
         if (next.mode == OpenNodes.Mode.ALONE) next = next.choose(OpenNodes.Mode.AUTO, null);
         if (!app.save(next)) return;
-        int count = list.nodes.size();
-        app.home(TunnelService.openSession() ? t("review_added", count) : count == 1 ? t("review_ready_one") : t("review_ready", count), Ui.GOOD);
+        int count = list.nodes.size(), picked = app.state().index();
+        String done = !app.idle() ? t("review_added", count) : count == 1 ? t("review_ready_one") : t("review_ready", count);
+        // The choice of one key stays, so the new ones wait. Nobody should take that for a broken key.
+        if (picked >= 0) app.home(Lang.join(done, t("keys_only", Lang.quoted(app.state().nodes.get(picked).name))), Ui.WAIT);
+        else app.home(done, Ui.GOOD);
     }
 }

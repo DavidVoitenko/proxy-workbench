@@ -4,7 +4,6 @@ package org.proxyworkbench.vpn;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipData;
-import android.content.ClipDescription;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
@@ -15,8 +14,8 @@ import android.net.Uri;
 import android.net.VpnService;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.PersistableBundle;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.view.DisplayCutout;
 import android.view.View;
 import android.view.WindowInsets;
@@ -37,6 +36,7 @@ import java.util.List;
 /** The only window: a stack of pages, the saved keys, the start of the VPN and everything that comes from outside. */
 public final class MainActivity extends Activity {
     private static final int PICK = 1, PREPARE = 2, NOTIFY = 3, CAMERA = 4;
+    private static final long UNSEEN_MS = 700;
     private final List<Screen> stack = new ArrayList<>();
     private Ui ui;
     private ScrollView scroll;
@@ -44,10 +44,13 @@ public final class MainActivity extends Activity {
     private String message = "";
     private int tone;
     private VpnRequest pending;
+    private long asked;     // when Android was told to show its window
+    private int refusals;   // one after another
     private boolean interrupted;
     AlertDialog preview;
     OpenStore store;        // null when the saved list cannot be read
     String failure = "";    // why the last start did not work, for the main page
+    boolean locked;         // the same button may only fail again, so the settings of Android are offered too
 
     @Override protected void attachBaseContext(Context base) { super.attachBaseContext(Locales.wrap(base)); }
 
@@ -68,7 +71,7 @@ public final class MainActivity extends Activity {
         ArrayList<String> pages = state == null ? null : state.getStringArrayList("pages");
         if (pages != null) for (String name : pages) {
             Screen page = MoreScreen.page(name);
-            if (page == null) break; // a page with somebody's data is not restored, and nothing above it either
+            if (page == null) break;
             stack.add(page);
         }
         show(top());
@@ -103,7 +106,10 @@ public final class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         ArrayList<String> pages = new ArrayList<>();
-        for (Screen screen : stack.subList(1, stack.size())) pages.add(screen.getClass().getSimpleName());
+        for (Screen screen : stack.subList(1, stack.size())) {
+            if (screen.saved() == null) break;
+            pages.add(screen.saved());
+        }
         state.putStringArrayList("pages", pages);
     }
 
@@ -111,12 +117,12 @@ public final class MainActivity extends Activity {
         super.onStart();
         TunnelService.changed = this::refresh;
         TunnelService.look();
+        top().resumed();
         if (interrupted) {
             interrupted = false;
-            show(top());
-            say(Lang.t("interrupted"), Ui.WAIT);
+            top().redraw();
+            if (!top().working()) say(Lang.t("interrupted"), Ui.WAIT); // some pages start again by themselves
         }
-        top().resumed();
         refresh();
     }
 
@@ -163,15 +169,21 @@ public final class MainActivity extends Activity {
             back.setLayoutParams(place);
         }
         ui.heading(page, screen.title(), 24);
-        banner = ui.message(page, message, tone);
+        banner = ui.message(page, "", Ui.IDLE);
         screen.build();
         scroll.removeAllViews();
         scroll.addView(page);
         scroll.scrollTo(0, 0);
         page.setAccessibilityPaneTitle(screen.title());
+        ui.tell(banner, message, tone); // TalkBack reads only a change of a text that is on the screen
         screen.refresh();
         keepAwake();
     }
+
+    int place() { return scroll.getScrollY(); }
+
+    /** After the next layout, because a new page has no height before it. */
+    void place(int y) { scroll.post(() -> scroll.scrollTo(0, y)); }
 
     void open(Screen screen) {
         top().leave();
@@ -221,7 +233,10 @@ public final class MainActivity extends Activity {
     }
 
     void refresh() {
-        if (TunnelService.active >= 0) failure = "";
+        if (TunnelService.active >= 0) {
+            failure = "";
+            locked = false;
+        }
         top().refresh();
     }
 
@@ -282,10 +297,17 @@ public final class MainActivity extends Activity {
 
     OpenNodes state() { return store == null ? OpenNodes.EMPTY : store.state; }
 
+    /** Whether new keys can be saved at all. Says what to do if not. */
+    boolean readable() {
+        if (store == null) say(Lang.t("keys_unreadable") + "\n" + Lang.t("keys_unreadable_more"), Ui.BAD);
+        return store != null;
+    }
+
     /** Saves a change. A running session takes it over and keeps its interface, so nothing leaks in between. */
     boolean save(OpenNodes next) {
-        if (starting() || store == null) {
-            say(Lang.t(store == null ? "keys_unreadable" : "error_busy"), Ui.WAIT);
+        if (!readable()) return false;
+        if (starting()) {
+            say(Lang.t("error_busy"), Ui.WAIT);
             return false;
         }
         boolean outside = !next.outside.equals(store.state.outside);
@@ -305,6 +327,14 @@ public final class MainActivity extends Activity {
     boolean bare() { return getSharedPreferences("screen", MODE_PRIVATE).getBoolean("bare", false); }
 
     void bare(boolean on) { getSharedPreferences("screen", MODE_PRIVATE).edit().putBoolean("bare", on).apply(); }
+
+    /**
+     * Android has allowed the VPN before. Remembered here, because VpnService.prepare() is not a question:
+     * it takes the place of another VPN that runs now, and looking at a page must not do that.
+     */
+    boolean permitted() { return getSharedPreferences("screen", MODE_PRIVATE).getBoolean("permitted", false); }
+
+    private void permitted(boolean yes) { getSharedPreferences("screen", MODE_PRIVATE).edit().putBoolean("permitted", yes).apply(); }
 
     // ---- The VPN ----
 
@@ -326,7 +356,7 @@ public final class MainActivity extends Activity {
             request.confirmOpen(OpenStore.load(this).identity());
         } catch (Exception stale) {
             load();
-            show(top());
+            top().redraw();
             say(Lang.t("error_generic"), Ui.BAD);
             return;
         }
@@ -337,24 +367,46 @@ public final class MainActivity extends Activity {
     void start(VpnRequest request) {
         if (!idle()) return;
         failure = "";
+        locked = false;
         say("", Ui.IDLE);
         pending = request;
         refresh();
         try {
             Intent permission = VpnService.prepare(this);
+            asked = SystemClock.elapsedRealtime();
             if (permission != null) startActivityForResult(permission, PREPARE);
             else begin();
         } catch (Exception missing) {
-            pending = null;
-            failure = Lang.t("vpn_no_window");
-            refresh();
+            refused(true);
         }
+    }
+
+    /** `silent`: Android gave no window to agree in. */
+    private void refused(boolean silent) {
+        pending = null;
+        permitted(false);
+        locked = ++refusals > 1 || silent; // a slow phone may need longer for its silent "no"
+        failure = Lang.t(silent ? "vpn_no_window" : "vpn_refused");
+        refresh();
+    }
+
+    void vpnSettings() { launch(new Intent(Settings.ACTION_VPN_SETTINGS), -1, "error_generic"); }
+
+    /** Wi-Fi and mobile data in one small window, or the whole page of the settings where a phone has no such window. */
+    void networks() {
+        try { startActivityForResult(new Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY), -1); }
+        catch (RuntimeException missing) { launch(new Intent(Settings.ACTION_WIRELESS_SETTINGS), -1, "error_generic"); }
     }
 
     private void begin() {
         VpnRequest request = pending;
         pending = null;
-        if (request == null) return;
+        refusals = 0;
+        permitted(true);
+        if (request == null) { // Android has restarted the app meanwhile
+            refresh();
+            return;
+        }
         try {
             TunnelService.enqueue(this, request);
             if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)
@@ -386,6 +438,9 @@ public final class MainActivity extends Activity {
 
     void askForCamera() { requestPermissions(new String[]{android.Manifest.permission.CAMERA}, CAMERA); }
 
+    /** Android will show its window once more. After the second refusal only its settings help. */
+    boolean mayAskForCamera() { return shouldShowRequestPermissionRationale(android.Manifest.permission.CAMERA); }
+
     boolean hasCamera() { return checkSelfPermission(android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED; }
 
     @Override public void onRequestPermissionsResult(int request, String[] names, int[] results) {
@@ -399,9 +454,8 @@ public final class MainActivity extends Activity {
             if (result == RESULT_OK) {
                 begin();
             } else if (pending != null) {
-                pending = null;
-                failure = Lang.t("vpn_refused");
-                refresh();
+                // With another VPN set as always-on Android answers "no" at once, faster than anybody can read.
+                refused(SystemClock.elapsedRealtime() - asked < UNSEEN_MS);
             }
         } else if (request == PICK && result == RESULT_OK && data != null && data.getData() != null) {
             top().picked(data.getData());
@@ -414,15 +468,9 @@ public final class MainActivity extends Activity {
         return text == null || text.length() > OpenNodes.MAX_BYTES ? "" : text.toString();
     }
 
-    /** `secret` keeps the text out of the preview that Android shows after copying. */
-    void copy(String text, boolean secret) {
-        ClipData clip = ClipData.newPlainText("Workbench VPN", text);
-        if (secret) {
-            PersistableBundle extras = new PersistableBundle();
-            extras.putBoolean(Build.VERSION.SDK_INT >= 33 ? ClipDescription.EXTRA_IS_SENSITIVE : "android.content.extra.IS_SENSITIVE", true);
-            clip.getDescription().setExtras(extras);
-        }
-        ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(clip);
+    /** Only for texts without a secret. A key leaves the phone as a sealed file or code, see GiveScreen. */
+    void copy(String text) {
+        ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Workbench VPN", text));
         say(Lang.t("copied"), Ui.GOOD);
     }
 
@@ -474,22 +522,25 @@ public final class MainActivity extends Activity {
      * Text from the clipboard, a code, a link or another app. Nothing is saved or contacted before the
      * person agrees on the next page. `own`: the person pasted it here and expects a download at once.
      */
-    void take(String text, boolean own) {
-        if (text.length() > OpenNodes.MAX_BYTES) {
+    void take(String raw, boolean own) {
+        if (raw.length() > OpenNodes.MAX_BYTES) {
             say(Problem.text("too_large"), Ui.BAD);
             return;
         }
+        String[] clean = {raw};
         top().run(() -> {
-            Incoming kind = Incoming.of(text);
-            return kind == Incoming.KEYS ? OpenNodes.parse(text) : kind;
+            Incoming kind = Incoming.of(raw);
+            if (kind == Incoming.UNKNOWN) kind = Incoming.of(clean[0] = Incoming.inside(raw)); // a message around a link
+            return kind == Incoming.KEYS ? OpenNodes.parse(clean[0]) : kind;
         }, null, new Look.Answer<Object>() {
             @Override public void done(Object found) {
+                String text = clean[0];
                 if (found instanceof OpenNodes.Import) go(new ReviewScreen((OpenNodes.Import) found, null));
                 else if (found == Incoming.TASK) go(new EntryScreen(text));
                 else if (found == Incoming.SERIES) go(new ScanScreen(text));
-                else if (found == Incoming.SUBSCRIPTION) go(new LoadScreen(OpenNodes.subscription(text), own));
+                else if (found == Incoming.SUBSCRIPTION) go(new LoadScreen(OpenNodes.subscription(text), own && text.equals(raw)));
                 else if (found == Incoming.ANSWER) say(Lang.t("take_answer"), Ui.WAIT);
-                else say(Lang.t(found == Incoming.PAGE ? "take_page" : reason(text)), Ui.BAD);
+                else say(Lang.t(found == Incoming.PAGE ? "take_page" : reason(raw)), Ui.BAD);
             }
             @Override public void failed(String code) { say(Problem.text(code), Ui.BAD); }
         });
@@ -508,7 +559,7 @@ public final class MainActivity extends Activity {
         return "error_generic";
     }
 
-    /** A .pwopen bundle, a protected pool.pwb or plain text. The kind comes from the content, not from the name. */
+    /** A .pwopen bundle, a protected pool.pwb, plain text or a picture of a code. */
     void openFile(Uri uri) {
         if (!"content".equals(uri.getScheme())) {
             say(Problem.text("invalid_file"), Ui.BAD);
@@ -516,7 +567,8 @@ public final class MainActivity extends Activity {
         }
         top().run(() -> read(uri), null, new Look.Answer<Object>() {
             @Override public void done(Object found) {
-                if (found instanceof Handoff) open(new ReceiveScreen((Handoff) found));
+                if (found instanceof String) take((String) found, false);
+                else if (found instanceof Handoff) open(new ReceiveScreen((Handoff) found));
                 else if (((PoolFile) found).open != null) take(((PoolFile) found).open, true);
                 else open(new PasswordScreen((PoolFile) found));
             }
@@ -525,6 +577,9 @@ public final class MainActivity extends Activity {
     }
 
     private Object read(Uri uri) throws IOException {
+        // Whoever got a code as a picture looks for it here as well. Any other kind comes from the content, not from a name.
+        String type = getContentResolver().getType(uri);
+        if (type != null && type.startsWith("image/")) return ScanScreen.read(this, uri);
         SeekableByteChannel file = ShareFiles.open(this, uri);
         try {
             ByteBuffer head = ByteBuffer.allocate(4);

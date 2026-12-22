@@ -29,8 +29,14 @@ final class OpenLinks {
     private static OpenNodes.Failure bad(String code) { return new OpenNodes.Failure(code); }
 
     static byte[] base64(String text) {
-        String plain = text.replaceAll("\\s+", "").replace('-', '+').replace('_', '/').replaceAll("=+$", "");
-        return Base64.getDecoder().decode(plain);
+        return Base64.getDecoder().decode(trimEnd(text.replaceAll("\\s+", "").replace('-', '+').replace('_', '/'), "="));
+    }
+
+    /** Without the given characters at the end. An expression such as "=+$" needs hours for a long hostile line. */
+    static String trimEnd(String text, String marks) {
+        int end = text.length();
+        while (end > 0 && marks.indexOf(text.charAt(end - 1)) >= 0) end--;
+        return text.substring(0, end);
     }
 
     static String text(byte[] bytes) {
@@ -511,7 +517,7 @@ final class OpenLinks {
                 Matcher size = EARLY.matcher(path == null ? "" : path);
                 if (size.find()) { // Xray writes the size of the early data into the path.
                     if (early.equals("0")) early = size.group(1);
-                    path = size.replaceAll("").replaceFirst("[?&]+$", "");
+                    path = trimEnd(size.replaceAll(""), "?&");
                     if (path.isEmpty()) path = "/";
                 }
                 // The default of Xray. VLESS and VMess of the core would send the address.
@@ -708,7 +714,7 @@ final class OpenLinks {
                     || has(q, "sni") && has(q, "host") && !q.get("sni").equals(q.get("host"))) throw bad("unsupported_transport");
             o.put("plugin", "v2ray-plugin");
             o.put("plugin-opts", map("mode", "websocket", "host", first(q, "host", "sni"),
-                "path", EARLY.matcher(q.getOrDefault("path", "")).replaceAll("").replaceFirst("[?&]+$", ""), "mux", false,
+                "path", trimEnd(EARLY.matcher(q.getOrDefault("path", "")).replaceAll(""), "?&"), "mux", false,
                 "tls", mode.equals("tls"), "v2ray-http-upgrade", net.equals("httpupgrade"),
                 "skip-cert-verify", on(q.get("allowInsecure")) || on(q.get("insecure"))));
         }

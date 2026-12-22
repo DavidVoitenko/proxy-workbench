@@ -283,6 +283,7 @@ final class OpenNodes {
 
     /** The address of a list when the text is nothing but one https URL. */
     static String subscription(String text) {
+        if (text.length() > 4096) return null; // a whole list, and the next line would take hours for a hostile one
         String line = text.trim().replaceFirst("#\\S*$", ""); // the name that other clients show
         return line.length() <= 2048 && line.matches("https://[^\\s@#]+") && line.indexOf('/', 8) > 0 ? line : null;
     }
@@ -502,12 +503,16 @@ final class OpenNodes {
 
     /** The same for the chosen nodes. The subscription address stays here: it opens the whole account. */
     String export(Set<String> keys) {
-        List<Object> entries = new ArrayList<>();
-        for (Node node : nodes) if (keys.contains(node.key)) entries.add(node.outbound());
+        List<Object> entries = new ArrayList<>(), marked = new ArrayList<>();
+        for (Node node : nodes) if (keys.contains(node.key)) {
+            if (strangers.contains(node.key)) marked.add((long) entries.size()); // the next person is warned too
+            entries.add(node.outbound());
+        }
         require(!entries.isEmpty(), "no_nodes");
         Map<String, Object> document = new LinkedHashMap<>();
         document.put(FORMAT, 2L);
         document.put("nodes", entries);
+        if (!marked.isEmpty()) document.put("public", marked);
         return Json.text(document);
     }
 

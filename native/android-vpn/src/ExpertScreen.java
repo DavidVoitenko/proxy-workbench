@@ -15,7 +15,7 @@ final class ExpertScreen extends Screen {
         ui.row(page, t("pool_title"), t("pool_hint"), () -> app.open(new PoolScreen()));
         mobile = new UsbPanel(app);
         usb = ui.row(page, t("usb_title"), t("usb_hint"), () -> { if (app.idle()) mobile.open(); });
-        ui.row(page, t("bypass_test"), t("bypass_test_hint"), () -> app.open(new TestScreen(true)));
+        ui.row(page, t("bypass_test"), t("bypass_test_hint"), () -> app.open(new TestScreen(true, false)));
         CheckBox quic = ui.check(page, t("quic"), app.state().quic);
         quic.setOnCheckedChangeListener((box, on) -> {
             if (on != app.state().quic && !app.save(app.state().rules(app.state().everything, on))) box.setChecked(app.state().quic);
@@ -25,6 +25,7 @@ final class ExpertScreen extends Screen {
     @Override void refresh() {
         if (usb == null) return;
         usb.setEnabled(app.idle());
+        ui.style(usb, Ui.SECONDARY);
         if (!app.idle()) mobile.stop();
     }
 

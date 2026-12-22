@@ -18,10 +18,18 @@ final class AppsScreen extends Screen {
     private static final int LIMIT = 8; // of VpnRequest
     private Map<String, String> names; // package, label
     private final Set<String> chosen = new LinkedHashSet<>();
+    private boolean failed;
 
     @Override String title() { return t("apps_title"); }
 
     @Override void build() {
+        if (failed) {
+            ui.button(page, t("again"), Ui.PRIMARY, () -> {
+                failed = false;
+                redraw();
+            });
+            return;
+        }
         if (names == null) {
             ui.progress(page, t("apps_loading"), null);
             if (!working()) load();
@@ -36,7 +44,7 @@ final class AppsScreen extends Screen {
                 else if (chosen.size() < LIMIT) chosen.add(row.getKey());
                 else {
                     view.setChecked(false);
-                    app.say(t("apps_limit", LIMIT), Ui.WAIT);
+                    app.notice(t("apps_limit", LIMIT)); // here, and not at the top of a list of a hundred apps
                 }
             });
         }
@@ -65,7 +73,11 @@ final class AppsScreen extends Screen {
                 names = found;
                 redraw();
             }
-            @Override public void failed(String code) { app.say(Problem.text(code), Ui.BAD); }
+            @Override public void failed(String code) {
+                failed = true;
+                redraw();
+                app.say(Problem.text(code), Ui.BAD);
+            }
         });
     }
 

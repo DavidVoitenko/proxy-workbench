@@ -60,7 +60,7 @@ final class ScanScreen extends Screen {
     }
 
     @Override void allowed(boolean granted) {
-        refused = !granted;
+        refused = !granted && !app.mayAskForCamera(); // until then the page keeps the button that asks
         redraw();
     }
 
@@ -82,7 +82,7 @@ final class ScanScreen extends Screen {
     @Override boolean awake() { return camera != null || working(); }
 
     private String progress() {
-        if (series.total() == 0) return t("scan_hint");
+        if (series.total() == 0) return app.hasCamera() ? t("scan_hint") : ""; // without its picture there is nothing to point
         return Lang.join(t("scan_series", series.have(), series.total()), series.complete() ? "" : t("scan_left", numbers(series.missing())));
     }
 
@@ -133,23 +133,30 @@ final class ScanScreen extends Screen {
 
     /** A code as a picture, for example one that came in a message to this same phone. */
     @Override void picked(Uri document) {
-        run(() -> {
+        MainActivity owner = app;
+        run(() -> read(owner, document), null, new Look.Answer<String>() {
+            @Override public void done(String text) {
+                last = "";
+                read(text);
+            }
+            @Override public void failed(String code) { app.say(Problem.text("no_code"), Ui.BAD); }
+        });
+    }
+
+    /** The text of a code in a picture. */
+    static String read(MainActivity app, Uri document) {
+        String text = null;
+        try {
             Bitmap picture = ImageDecoder.decodeBitmap(ImageDecoder.createSource(app.getContentResolver(), document), (decoder, info, source) -> {
                 decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
                 int longest = Math.max(info.getSize().getWidth(), info.getSize().getHeight());
                 if (longest > 1600) decoder.setTargetSize(Math.max(1, info.getSize().getWidth() * 1600 / longest),
                     Math.max(1, info.getSize().getHeight() * 1600 / longest));
             });
-            String text = QrReader.read(grey(picture), picture.getWidth(), picture.getHeight(), picture.getWidth());
-            if (text == null) throw new IOException();
-            return text;
-        }, null, new Look.Answer<String>() {
-            @Override public void done(String text) {
-                last = "";
-                read(text);
-            }
-            @Override public void failed(String code) { app.say(t("scan_nothing"), Ui.BAD); }
-        });
+            text = QrReader.read(grey(picture), picture.getWidth(), picture.getHeight(), picture.getWidth());
+        } catch (IOException | RuntimeException unreadable) { /* Not a picture, or a damaged one. */ }
+        if (text == null) throw new OpenNodes.Failure("no_code");
+        return text;
     }
 
     private static byte[] grey(Bitmap picture) {

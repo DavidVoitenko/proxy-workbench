@@ -23,8 +23,9 @@
     <application android:allowBackup="false" android:extractNativeLibs="true"
         android:usesCleartextTraffic="false" android:label="Workbench VPN"
         android:supportsRtl="true" android:theme="@style/App">
-        <!-- Everything below fills a page that asks the person first, see MainActivity.handle. -->
-        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
+        <!-- Everything below fills a page that asks the person first, see MainActivity.handle. Without an
+             affinity another app cannot put its own window, such as a false field for a key, into this task on Android 10. -->
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:taskAffinity=""
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>

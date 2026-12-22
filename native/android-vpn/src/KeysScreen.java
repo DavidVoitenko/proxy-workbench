@@ -17,6 +17,11 @@ final class KeysScreen extends Screen {
 
     @Override void build() {
         OpenNodes state = app.state();
+        if (app.store == null) {
+            app.readable();
+            deleteAll();
+            return;
+        }
         if (state.nodes.isEmpty()) {
             ui.label(page, t("keys_empty"), 16);
             ui.button(page, t("add_key"), Ui.PRIMARY, () -> app.replace(new AddScreen()));
@@ -28,7 +33,7 @@ final class KeysScreen extends Screen {
         if (state.mode != OpenNodes.Mode.AUTO) ui.button(page, t("keys_auto"), Ui.TONAL, () -> {
             if (app.save(app.state().choose(OpenNodes.Mode.AUTO, null))) redraw();
         });
-        ui.button(page, t("keys_check"), Ui.TONAL, () -> app.replace(new TestScreen(false)));
+        ui.button(page, t("keys_check"), Ui.TONAL, () -> app.open(new TestScreen(false, false)));
         if (state.subscription != null)
             ui.button(page, t("subscription_refresh"), Ui.SECONDARY, () -> app.open(new LoadScreen(state.subscription, true)));
         ui.button(page, t("add_more"), Ui.SECONDARY, () -> app.open(new AddScreen()));
@@ -51,6 +56,10 @@ final class KeysScreen extends Screen {
         ui.divider(page);
         if (!dead.isEmpty()) ui.button(page, t("keys_remove_dead", dead.size()), Ui.DANGER_OUTLINED,
             () -> app.confirm(t("keys_remove_ask", dead.size()), t("delete"), () -> remove(dead)));
+        deleteAll();
+    }
+
+    private void deleteAll() {
         ui.button(page, t("keys_delete_all"), Ui.DANGER_OUTLINED,
             () -> app.confirm(t("keys_delete_all_ask"), t("delete"), () -> clear(app)));
     }

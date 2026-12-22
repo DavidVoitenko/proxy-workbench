@@ -516,6 +516,9 @@ public final class OpenNodesTest {
         expect(body(both.request(false, Collections.emptyList(), both.nodes.get(1).key, "IR")).contains("\"Prefer\":2"));
         expect(!body(both.request(false, Collections.emptyList(), "gone", "IR")).contains("Prefer"));
         expect(both.add(OpenNodes.parse("trojan://x@c.example:1#c")).strangers.isEmpty()); // now it is their own
+        // Whoever gets the key of a stranger from this phone is warned as well.
+        same(OpenNodes.parse(both.export(new java.util.HashSet<>(Arrays.asList(both.nodes.get(1).key, c)))).strangers, Collections.singleton(c));
+        expect(!both.export(Collections.singleton(both.nodes.get(0).key)).contains("public"));
         OpenNodes less = both.choose(OpenNodes.Mode.PICKED, c).remove(c);
         expect(less.nodes.size() == 2 && less.strangers.isEmpty() && less.mode == OpenNodes.Mode.AUTO);
         expect(less.remove(less.nodes.get(0).key).remove(less.nodes.get(1).key).nodes.isEmpty());
@@ -556,7 +559,27 @@ public final class OpenNodesTest {
         System.out.println("Subscription OK");
     }
 
+    /** One line of an open list must not hold the phone for hours. Nothing can interrupt an expression at work. */
+    private static void hostile() throws Exception {
+        String[] texts = {repeat("=", 1 << 19) + "A", repeat("ss://" + repeat("=", 60_000) + "A\n", 17),
+            repeat("vless://b831381d-6324-4d53-ad4f-8cda48b30811@b:1?type=ws&path=" + repeat("%3F", 20_000) + "A%26ed%3D5\n", 17),
+            repeat("ss://YTpi@b:1?type=ws&path=" + repeat("%3F", 20_000) + "A%26ed%3D5\n", 17), repeat("#", 1 << 19) + " x"};
+        Thread work = new Thread(() -> {
+            for (String text : texts) Incoming.of(text);
+            Incoming.inside("vless://" + repeat(")", 1 << 19) + "x");
+        });
+        work.setDaemon(true);
+        work.start();
+        work.join(60_000);
+        expect(!work.isAlive());
+        expect(OpenLinks.trimEnd("a==b==", "=").equals("a==b") && OpenLinks.trimEnd("==", "=").isEmpty());
+        System.out.println("Hostile text OK");
+    }
+
+    private static String repeat(String text, int times) { return String.join("", java.util.Collections.nCopies(times, text)); }
+
     public static void main(String[] args) throws Exception {
+        hostile();
         links();
         desktop();
         lists();
