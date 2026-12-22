@@ -62,7 +62,7 @@ Proxy, bir siteye gönderdiğiniz istekleri başka bir adresten iletir. Testler,
 
 ### Çalışan proxy bulun
 
-- **[Toplayın](docs/start/find-free-proxies.md).** Herkese açık 80 liste baştan seçilidir. [Kendi listenizi](docs/start/check-my-list.md) ve ücretli proxy’leri ekleyin.
+- **[Toplayın](docs/start/find-free-proxies.md).** Herkese açık 112 liste baştan seçilidir. [Kendi listenizi](docs/start/check-my-list.md) ve ücretli proxy’leri ekleyin.
 - **Kontrol edin.** Test etme izniniz olan sitelere gerçek istekler gönderilir: yanıt süresini, ülkeyi ve her başarısızlığın nedenini görürsünüz. Kontroller bilgisayarda veya NAS’ta zamanlanmış olarak da yapılabilir.
 - **[Kullanın](docs/start/one-address.md).** Tek adres, `127.0.0.1:8899`, HTTP ve SOCKS5 kabul eder ve proxy’leri sizin yerinize değiştirir. TXT, CSV veya JSON olarak dışa aktarabilirsiniz.
 - **[Otomatikleştirin](docs/start/api-mcp-n8n.md).** Betikler, yapay zekâ ajanları ve n8n.

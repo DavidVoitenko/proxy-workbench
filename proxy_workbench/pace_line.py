@@ -1,0 +1,69 @@
+"""What the pace of new connections has to know about this line: a knock at an address, and the home router."""
+from __future__ import annotations
+
+from contextlib import suppress
+import selectors
+import socket
+import struct
+import sys
+import time
+
+#: A closed socket sends a reset: the row of the router and our own port are free again at once.
+LINGER = (socket.SOL_SOCKET, socket.SO_LINGER, struct.pack('HH' if sys.platform == 'win32' else 'ii', 1, 0))
+
+
+def knock(addresses, timeout):
+    """{address: (`open`, `refused` or `silent`, seconds)}. All at once, and every connection is closed at once."""
+    found, began = {address: ('silent', timeout) for address in addresses}, time.monotonic()
+    with selectors.DefaultSelector() as waiting:
+        try:
+            for address in found:
+                sock = socket.socket(socket.AF_INET6 if ':' in address[0] else socket.AF_INET, socket.SOCK_STREAM)
+                waiting.register(sock, selectors.EVENT_WRITE, address)
+                sock.setblocking(False)
+                sock.setsockopt(*LINGER)
+                code = sock.connect_ex(address)
+                if code and code not in _PENDING:
+                    found[address] = _outcome(code), time.monotonic() - began
+                    waiting.unregister(sock)
+                    sock.close()
+            while waiting.get_map() and (left := began + timeout - time.monotonic()) > 0:
+                for key, _ in waiting.select(left):
+                    code = key.fileobj.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR)
+                    found[key.data] = _outcome(code), time.monotonic() - began
+                    waiting.unregister(key.fileobj)
+                    key.fileobj.close()
+        except OSError:
+            pass
+        finally:
+            for key in list(waiting.get_map().values()):
+                key.fileobj.close()
+    return found
+
+
+_PENDING = {code for name in ('EINPROGRESS', 'EWOULDBLOCK', 'EAGAIN', 'WSAEWOULDBLOCK', 'WSAEINPROGRESS')
+            if (code := getattr(__import__('errno'), name, None)) is not None}
+
+
+def _outcome(code):
+    import errno
+    if not code:
+        return 'open'
+    return 'refused' if code in (errno.ECONNREFUSED, 10061) else 'silent'
+
+
+def answer_time(gateway, timeout=.7):
+    """Seconds until the router answers on its own address, also by a refusal. None when it says nothing."""
+    times = [took for how, took in knock([(gateway, port) for port in (53, 80, 443)], timeout).values() if how != 'silent']
+    return min(times, default=None)
+
+
+def surroundings():
+    """(address of the router, whether to be quiet for the battery or a network paid by volume)."""
+    from .unblock import portmap, volunteer
+    gateway = power = None
+    with suppress(Exception):
+        gateway = portmap.default_gateways().get(4)
+    with suppress(Exception):
+        power = bool(volunteer.on_battery() or volunteer.metered())
+    return gateway, bool(power)

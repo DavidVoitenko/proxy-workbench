@@ -62,7 +62,7 @@
 
 ### 查找可用代理
 
-- **[收集](docs/start/find-free-proxies.md)。** 80 个公开列表一开始就已启用。您还可以添加[自己的列表](docs/start/check-my-list.md)和付费代理。
+- **[收集](docs/start/find-free-proxies.md)。** 112 个公开列表一开始就已启用。您还可以添加[自己的列表](docs/start/check-my-list.md)和付费代理。
 - **检测。** 向您获准测试的网站发送真实请求，告诉您响应时间、国家和每次失败的原因。也可以在电脑或 NAS 上按计划检测。
 - **[使用](docs/start/one-address.md)。** 一个地址 `127.0.0.1:8899`，HTTP 和 SOCKS5 都能用，代理由应用替您更换。可以导出为 TXT、CSV 或 JSON。
 - **[自动化](docs/start/api-mcp-n8n.md)。** 脚本、AI 智能体和 n8n。

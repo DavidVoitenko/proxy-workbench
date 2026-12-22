@@ -16,8 +16,8 @@ from urllib.parse import urlsplit
 
 CATALOG_SCHEMA_VERSION = 1
 CATALOG_ID = "proxy-workbench.sources"
-DEFAULT_REVISION = 2026122201
-DEFAULT_PUBLISHED_AT = "2026-12-22T17:45:00Z"
+DEFAULT_REVISION = 2026122202
+DEFAULT_PUBLISHED_AT = "2026-12-22T19:30:00Z"
 DEFAULT_MINIMUM_APP_VERSION = "2.3.0"
 ID_RE = re.compile(r"[a-z0-9][a-z0-9._-]{2,63}\Z")
 HEX_RE = re.compile(r"[0-9a-f]{16,64}\Z")
@@ -51,6 +51,13 @@ EVIDENCE_STATES = {
 #: addresses and 71 of the 83 that worked. The eight lists before them named 15,400 and 65 of the 83.
 DEFAULT_QUICK = ("new-031", "new-055", "new-111", "new-112", "cur-32", "new-023", "new-110",
                  "cur-06", "new-103", "new-086", "new-109", "new-101", "cur-22")
+#: Read last, and an address that only these name is checked last. On 2026-12-22 no address that only they had
+#: worked, and they had 534,532 of 634,617. They repeat each other and older lists, so they are no witnesses either:
+#: counted like the others they would have doubled the addresses to check before the 50th working proxy.
+DEFAULT_LAST = ("new-024", "cur-42", "new-076", "cur-16", "cur-01", "cur-17", "cur-21", "cur-41",
+              "cur-47", "new-026", "new-038", "new-039", "new-081", "cur-05", "cur-25", "cur-26",
+              "cur-29", "cur-33", "cur-55", "new-035", "new-036", "new-056", "cur-43", "cur-52",
+              "cur-54", "new-010", "new-066", "new-067", "cur-18", "cur-38", "new-043", "new-063")
 DEFAULT_EXTENDED = ()
 DEFAULT_SETS = {
     "quick": {
@@ -66,8 +73,8 @@ DEFAULT_SETS = {
         "members": list(DEFAULT_EXTENDED), "auto_add_new": False,
     },
     "experimental": {
-        "id": "experimental", "name": "Экспериментальные", "kind": "system",
-        "members": [], "auto_add_new": False,
+        "id": "experimental", "name": "Читаются последними", "kind": "system",
+        "members": list(DEFAULT_LAST), "auto_add_new": False,
     },
     "protocol:http": {
         "id": "protocol:http", "name": "HTTP", "kind": "protocol",
@@ -736,19 +743,26 @@ def collectable_source(item):
     return bool(item.get("collection_allowed", True))
 
 
-#: The snapshot of the default selection. No set of the catalog has this name, because the default is none of them:
-#: under "all-supported" the page called the lists that are off "new in the set".
+#: The snapshot of the default selection.
 DEFAULT_SET = 'default'
+#: Every list that can be read is in it, in the order in which they are read: the quick ones, then the others by the
+#: share of working proxies in a check, and at the end those where a check found nothing of their own.
+READING_ORDER = 'all-supported'
 
 
 def default_members(catalog):
-    """What a new installation reads: every usable list except those a check found empty of working proxies."""
-    return [source['id'] for source in catalog['sources']
-            if collectable_source(source) and source.get('enabled_by_default')]
+    """What a new installation reads: every usable list, the weakest ones last."""
+    order = next((item.get('members') or [] for item in catalog.get('sets', []) if item.get('id') == READING_ORDER), [])
+    place = {source_id: index for index, source_id in enumerate(order)}
+    members = [source['id'] for source in catalog['sources']
+               if collectable_source(source) and source.get('enabled_by_default')]
+    return sorted(members, key=lambda source_id: place.get(source_id, len(place)))
 
 
-#: The selections that earlier versions made on their own, as a digest of the sorted IDs. Up to 4.0 it was 106 lists.
-FORMER_DEFAULTS = frozenset({'0078ef9b1e9b7f5914c3f91b83d21861f382068b2dbe36d88251e9a659dc9ee7'})
+#: The selections that earlier versions made on their own, as a digest of the sorted IDs: 106 lists up to 4.0, and
+#: 80 lists in the builds before its release.
+FORMER_DEFAULTS = frozenset({'0078ef9b1e9b7f5914c3f91b83d21861f382068b2dbe36d88251e9a659dc9ee7',
+                             'b4c18a1af7da9cb42486e07d1a36a8fc4254c12bf0f0814b000108a36d0468ec'})
 
 
 def is_former_default(selection):
@@ -759,7 +773,7 @@ def is_former_default(selection):
     if (selection.get('custom_sources') or selection.get('download_disabled_ids')
             or not isinstance(chosen, list) or not all(isinstance(item, str) for item in chosen)
             or not isinstance(sets, list)
-            or any(not isinstance(item, dict) or item.get('id') != 'all-supported' for item in sets)):
+            or any(not isinstance(item, dict) or item.get('id') not in ('all-supported', DEFAULT_SET) for item in sets)):
         return False
     return hashlib.sha256('\n'.join(sorted(set(chosen))).encode()).hexdigest() in FORMER_DEFAULTS
 

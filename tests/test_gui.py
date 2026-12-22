@@ -699,6 +699,29 @@ class GuiTests(unittest.TestCase):
         content=self.client.get('/api/download/proxies.txt').text.splitlines()
         self.assertEqual(content,[r['proxy'] for r in first['rows'][:7]])
 
+    def test_a_clash_file_is_refused_when_clash_knows_none_of_the_proxies(self):
+        """It would hold no proxy and the rule MATCH,REJECT: everything on the computer would be blocked."""
+        db = p.open_db(self.home/'proxies.sqlite3')
+        cfg = dict(targets=[dict(url='https://one.invalid/')])
+        db.execute('INSERT INTO profiles(id, config) VALUES (?, ?)', ('fixture', json.dumps(cfg)))
+        (self.home/'last-profile.txt').write_text('fixture')
+        for proxy, status, left in (('socks4://11.0.0.1:1080', 409, None), ('socks5://11.0.0.2:1080', 200, '# Left out: 1.')):
+            add_candidate(db, proxy)
+            store_result(db, ('fixture', proxy, json.dumps(p.summarize(proxy, [
+                dict(target=0, attempt=1, ok=True, ms=100, bytes=1, status=200, error=None)], cfg))))
+            db.commit()
+            p.export(db, 'fixture', self.home/'exports', min_success=1)
+            answer = self.client.get('/api/download/clash.yaml')
+            self.assertEqual(answer.status_code, status, answer.text)
+            if left is None:
+                self.assertEqual(answer.json()['code'], 'clash_unsupported')
+                self.assertIn('SOCKS5', answer.json()['error'])
+            else:
+                self.assertIn(left, answer.text)
+                self.assertIn('11.0.0.2', answer.text)
+            self.assertEqual(self.client.get('/api/download/proxies.txt').status_code, 200)
+        db.close()
+
     def test_result_detail_is_loaded_on_demand(self):
         db = p.open_db(self.home/'detail.sqlite3')
         cfg = dict(version=2, targets=[dict(url='https://service.invalid/')], request_profile='workbench', reputation={})
