@@ -39,12 +39,16 @@ final class Locales {
         return RUSSIAN.contains(phone) ? "ru" : CODES.contains(phone) ? null : "en";
     }
 
-    /** The same context with the language of the app. The system draws its own controls in it as well. */
+    /**
+     * The same context with the language of the app and its dark look, whatever the phone prefers. The system draws its
+     * own controls in it as well.
+     */
     static Context wrap(Context base) {
         String code = current(base);
-        if (code == null) return base;
         Configuration change = new Configuration();
-        change.setLocale(Locale.forLanguageTag(code));
+        change.uiMode = base.getResources().getConfiguration().uiMode & ~Configuration.UI_MODE_NIGHT_MASK
+            | Configuration.UI_MODE_NIGHT_YES;
+        if (code != null) change.setLocale(Locale.forLanguageTag(code));
         return base.createConfigurationContext(change);
     }
 
