@@ -128,6 +128,17 @@ What the check cannot see: a leak inside a browser (WebRTC). This app is outside
 would prove nothing. Android sends the packets of every other app into the VPN, and the card checks exactly that. If the download
 came from the second source, there is no upload: that source takes no files.
 
+### Share the result
+
+After a good check **Share the result** makes a picture: the speed, the country of the server, whether its address is clean, the
+link of the project and its QR code. You see the picture first. Choose **Square** or **Wide**, leave the country out if you
+like, then tap **Share**, or keep it with **Save to the gallery** or **Copy the picture**. The text with the link goes with it.
+
+Everyone who sees the picture will know that you use a VPN. Show it only where that is safe for you.
+
+The phone draws the picture itself and sends it nowhere. Your address, provider and city are not on it. The country is there
+only when the check saw that your address is hidden. With a leak, a very slow line or no server there is no such button.
+
 ### When the usual places are closed
 
 The big button does all of this by itself. Servers of strangers take part only after your consent.
@@ -309,6 +320,10 @@ phone, and every control has a name for TalkBack.
   «Похоже на VPN» для бесплатного сервера обычно. Если карточка плохая, нажмите **Другой сервер**. Утечку внутри браузера
   (WebRTC) эта проверка не видит. Если вы подключены без сервера, приложение измерит скорость и скажет, что сайты видят ваш
   собственный адрес. Службам, которые оценивают адреса, оно его не передаёт.
+* **Поделиться результатом** — после хорошей проверки. Телефон сам рисует картинку: скорость, страна сервера, чистый ли адрес,
+  ссылка на проект и QR-код. Сначала вы её видите, можете убрать страну и выбрать форму, а потом отправить, сохранить в галерею
+  или скопировать. Каждый, кто увидит картинку, поймёт, что у вас VPN: показывайте её там, где это для вас безопасно. Вашего
+  адреса, провайдера и города на ней нет, и сама она никуда не уходит. При утечке, очень медленной скорости или без сервера кнопки нет.
 * **Меня попросили проверить** — откройте присланную ссылку, выключите Wi-Fi и VPN, нажмите
   **Проверить** и отправьте ответ обратно.
 * **Поделиться приложением** — покажите код, отправьте приложение файлом или раздайте по Wi-Fi.
