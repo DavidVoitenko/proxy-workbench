@@ -86,6 +86,14 @@ final class Look {
         return look.start(90_000, SiteCheck::new, answer);
     }
 
+    /** What AI services say through `node`, or without one to this phone itself: codes by the names of the services. */
+    static Look services(Context context, Map<String, Object> question, OpenNodes.Node node, Answer<Map<String, Object>> answer) {
+        Look look = new Look(context, "services");
+        look.request.putAll(question);
+        if (node != null) look.request.put("Nodes", java.util.Collections.singletonList(node.outbound()));
+        return look.start(90_000, codes -> codes, answer);
+    }
+
     static Look allowed(Context context, Answer<SiteCheck.Allowed> answer) {
         Look look = new Look(context, "allowed");
         look.request.put("Country", country(context));

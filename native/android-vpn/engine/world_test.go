@@ -457,6 +457,13 @@ func TestCheckIsPatientOnSlowLine(t *testing.T) {
 	if !slices.ContainsFunc(reports, func(r report) bool { return r.Slow && len(r.Rows) == 0 }) {
 		t.Fatal("the search has not heard that it takes longer", reports)
 	}
+	// The same for the check of a free server, which also has to open some sites.
+	swap(t, &nodeTimeout, 600*time.Millisecond)
+	swap(t, &proofSites, nil)
+	reports, _ = checked(t, openRequest{Nodes: list, Pick: -1, Proof: true})
+	if last := reports[len(reports)-1]; !last.Slow || len(last.Rows) != 1 || last.Rows[0][1] < 1 || last.Asked != 1 {
+		t.Fatal("a free server on a slow line looks dead", reports)
+	}
 	// The session on that line knows it from the check, or the found server would look dead.
 	swap(t, &nodeTimeout, 600*time.Millisecond)
 	s := start(t, openRequest{Nodes: list, Pick: 0, Everything: true})

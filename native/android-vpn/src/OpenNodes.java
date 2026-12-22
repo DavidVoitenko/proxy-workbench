@@ -227,8 +227,8 @@ final class OpenNodes {
             Json.write(body, options, true, false);
             try {
                 byte[] hash = MessageDigest.getInstance("SHA-256").digest(body.toString().getBytes(StandardCharsets.UTF_8));
-                StringBuilder text = new StringBuilder();
-                for (byte b : hash) text.append(String.format(Locale.ROOT, "%02x", b));
+                StringBuilder text = new StringBuilder(); // String.format() takes longer than all the rest of a server
+                for (byte b : hash) text.append(Character.forDigit(b >> 4 & 15, 16)).append(Character.forDigit(b & 15, 16));
                 return text.toString();
             } catch (GeneralSecurityException impossible) {
                 throw new AssertionError(impossible);
@@ -769,9 +769,14 @@ final class OpenNodes {
         return request(check, resolvers, prefer, country, silentDns, false, false, Collections.emptyMap());
     }
 
+    /** `whole`: a server that answers in a check also has to carry more than the first kilobytes. That costs some traffic. */
+    byte[] request(boolean check, List<String> resolvers, String prefer, String country, boolean silentDns, boolean whole, boolean slow) {
+        return request(check, resolvers, prefer, country, silentDns, whole, slow, Collections.emptyMap());
+    }
+
     /**
-     * `whole`: a server that answers in a check also has to carry more than the first kilobytes. That costs some traffic.
-     * `more`: what only the phone knows, such as the place of the program tor.
+     * `more`: of Services.question(), for a check that looks for servers with which they work, or what only the phone knows,
+     * such as the place of the program tor.
      */
     byte[] request(boolean check, List<String> resolvers, String prefer, String country, boolean silentDns, boolean whole, boolean slow,
                    Map<String, Object> more) {
@@ -815,6 +820,7 @@ final class OpenNodes {
         final boolean slow;                                  // of a check: this line needs more time
         final int tor;                                       // per cent of the start of the way through Tor, or 0
         final int form;                                      // of a session without a server: the first bytes that open sites here
+        final Set<Integer> passed = new HashSet<>();         // of a check with services: all of them work through it
 
         Report(String text) {
             Map<String, Object> document = Json.read(text);
@@ -832,6 +838,7 @@ final class OpenNodes {
             slow = Json.flag(document, "slow");
             tor = document.get("tor") == null ? 0 : (int) Json.number(document, "tor");
             form = document.get("form") == null ? 0 : (int) Json.number(document, "form");
+            for (Object position : Json.list(document, "passed")) passed.add(((Long) position).intValue());
         }
 
         private static Exit exit(Map<String, Object> seen) {

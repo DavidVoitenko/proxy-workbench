@@ -48,7 +48,7 @@ for file in src/*.java; do
 done
 # shellcheck disable=SC2086  # The names have no spaces.
 javac -encoding UTF-8 -d "$out/jvm" $plain tests/Texts.java tests/*Test.java
-for name in TextsTest OfferTest PoolTest RecoveryTest VpnRequestTest UsbProxyTest OpenNodesTest HealthTest AutoWayTest LearnedTest MomentTest ProxyLinesTest ReserveTest QueueTest PhoneTest QrTest TraceTest; do
+for name in TextsTest OfferTest PoolTest RecoveryTest VpnRequestTest UsbProxyTest OpenNodesTest HealthTest AutoWayTest LearnedTest MomentTest ProxyLinesTest ReserveTest QueueTest PhoneTest QrTest TraceTest ServicesTest; do
   PWB_SEEDS="$seeds" java -cp "$out/jvm" "org.proxyworkbench.vpn.$name"
 done
 
@@ -173,8 +173,9 @@ with zipfile.ZipFile(apk, "a", compression=zipfile.ZIP_DEFLATED) as z:
     z.write(apk.parent / "classes.dex", "classes.dex")
     z.write("LICENSE", "assets/LICENSE")
     # The same catalog of open lists and the same approved subnets as on the desktop, one source for both.
-    for name in ("public_sources.json", "whitelist_data.json"):
-        z.write("../../proxy_workbench/unblock/" + name, "assets/" + name)
+    # The files of the computer, unchanged: the phone and it cannot differ.
+    for name in ("unblock/public_sources.json", "unblock/whitelist_data.json", "data/service_sets.json"):
+        z.write("../../proxy_workbench/" + name, "assets/" + name.partition("/")[2])
     z.write(apk.parent / "seed_servers.json", "assets/seed_servers.json")
 with zipfile.ZipFile(apk) as z:
     if z.testzip() is not None or not z.read("classes.dex").startswith(b"dex\n"):

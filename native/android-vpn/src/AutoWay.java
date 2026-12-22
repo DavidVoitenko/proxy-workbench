@@ -24,8 +24,11 @@ final class AutoWay {
         boolean limited();
         /** The person never wants to show the address of this phone, so there is no way without a server. */
         boolean hide();
-        /** Only servers of one country are wanted. No other way may take their place. */
-        boolean country();
+        /**
+         * Only some servers are wanted: those of one country, or those with which chosen services work. No other way may take
+         * their place. The reason for the case that none is found, `country_silent`, SERVICES or SITE, or null without a wish.
+         */
+        String wish();
         /**
          * Sites see a server now, or did until it was lost. By itself the search replaces such a way only with one that
          * hides the address as well, because hardly anybody looks at the page at that moment. The way without a server
@@ -53,13 +56,14 @@ final class AutoWay {
 
     private enum Download { NONE, BUSY, READY, EMPTY }
 
+    static final String SERVICES = "services_silent", SITE = "site_silent";
     private static final long LOST_MS = 15_000, AGAIN_MS = 60_000;
     /** Rests of a session that has lost its way, while every other one is closed too. The core goes on trying. */
     private static final long[] PAUSE_MS = {60_000, 180_000, 600_000};
     private final Phone phone;
     private final EnumMap<Way, Mark> marks = new EnumMap<>(Way.class);
     private final ArrayDeque<Way> left = new ArrayDeque<>();
-    private Way current, chosen, last, wish;
+    private Way current, chosen, last, asked;
     private Download download = Download.NONE;
     private boolean failed, limited;
     private boolean held; // a way has worked, so a search in vain must not switch the VPN off behind the person's back
@@ -84,7 +88,7 @@ final class AutoWay {
 
     /** The person has asked for this way, so it goes before everything else once. */
     AutoWay first(Way way) {
-        wish = way;
+        asked = way;
         return this;
     }
 
@@ -209,10 +213,10 @@ final class AutoWay {
         } else if (lost == null) {
             // What has worked before goes first, but not before a key that the person has just added, and the
             // reserve only where it is needed.
-            boolean known = wish != null || last != null && (last == Way.OWN || !phone.ownKeys() || !phone.freshKeys())
+            boolean known = asked != null || last != null && (last == Way.OWN || !phone.ownKeys() || !phone.freshKeys())
                 && (last != Way.RESERVE || limited) && (last != Way.WITHOUT_SERVER || !phone.strangersAllowed());
-            Way before = wish != null ? wish : last;
-            wish = null;
+            Way before = asked != null ? asked : last;
+            asked = null;
             if (known) left.add(before);
             for (Way way : Way.values()) if (!known || way != before) left.add(way);
         } else {
@@ -255,10 +259,10 @@ final class AutoWay {
 
     /** This way is not open to this person, whatever the network is like. */
     private boolean closed(Way way) {
-        return way == Way.OWN && !phone.ownKeys() || way == Way.WITHOUT_SERVER && (limited || phone.hide() || phone.country() || moving && phone.hides())
+        return way == Way.OWN && !phone.ownKeys() || way == Way.WITHOUT_SERVER && (limited || phone.hide() || phone.wish() != null || moving && phone.hides())
             || strange(way) && !phone.strangersAllowed() || way == Way.RESERVE && !phone.reserve()
-            || way == Way.WARP && (!phone.warp() || limited || phone.hide() || phone.country())
-            || way == Way.TOR && (!phone.tor() || phone.country());
+            || way == Way.WARP && (!phone.warp() || limited || phone.hide() || phone.wish() != null)
+            || way == Way.TOR && (!phone.tor() || phone.wish() != null);
     }
 
     /** The person does not want this way any more. Each of them has a consent of its own. */
@@ -291,6 +295,8 @@ final class AutoWay {
                 : current == Way.WARP ? 75_000 : current == Way.TOR ? 270_000 : 40_000;
             early = current == Way.TOR && left.stream().anyMatch(way -> !closed(way));
             if (early) limit = 90_000;
+            // Every server that answers has to open more than the usual sites.
+            if (SERVICES.equals(phone.wish()) || SITE.equals(phone.wish())) limit = Math.max(limit, 90_000);
             end = phone.now() + limit;
             slow = false;
             if (current == Way.PUBLIC) {
@@ -301,7 +307,7 @@ final class AutoWay {
             return;
         }
         boolean silent = reason.isEmpty() || reason.equals("no_key") || reason.equals("unclear") || reason.equals("subscription_unreachable");
-        finish(limited ? "allowed_only" : silent && phone.country() ? "country_silent" : reason.isEmpty() ? "unclear" : reason);
+        finish(limited ? "allowed_only" : silent && phone.wish() != null ? phone.wish() : reason.isEmpty() ? "unclear" : reason);
     }
 
     /** The start of Tor goes on, so there is a reason to wait for it. The core itself ends one that stands still. */

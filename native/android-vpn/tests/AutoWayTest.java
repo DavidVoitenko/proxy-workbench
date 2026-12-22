@@ -34,7 +34,7 @@ public final class AutoWayTest {
         final AutoWay run;
         final List<Way> uses = new ArrayList<>();
         long clock;
-        boolean own, allowed, limited, fresh, hide, hides, country, reserve, warp, tor;
+        boolean own, allowed, limited, fresh, hide, hides, country, reserve, services, warp, tor;
         int stops, downloads, rests, backs, looks;
         Way before; // the connection of a move
 
@@ -63,7 +63,7 @@ public final class AutoWayTest {
         @Override public boolean limited() { return limited; }
         @Override public boolean freshKeys() { return fresh; }
         @Override public boolean hide() { return hide; }
-        @Override public boolean country() { return country; }
+        @Override public String wish() { return services ? AutoWay.SERVICES : country ? "country_silent" : null; }
         @Override public Way back() { backs++; return before; }
         @Override public void look() { looks++; }
         @Override public boolean hides() { return hides; }
@@ -473,6 +473,26 @@ public final class AutoWayTest {
         p = new Phone(true, false, true, null, it -> it.country = true);
         p.run.health(NO_KEY);
         p.failed("allowed_only");
+    }
+
+    /** A server with which the chosen services work. It takes longer to find, and nothing else will do. */
+    private static void services() {
+        Phone p = new Phone(true, true, false, null, it -> it.services = it.reserve = true);
+        p.clock += 89_000;
+        p.run.tick();
+        p.trying(OWN);
+        p.clock += 1_001;
+        p.run.tick();
+        p.trying(PUBLIC);
+        p.run.collected(2);
+        p.clock += 80_000;
+        p.run.tick();
+        expect(p.run.running());
+        p.run.fail("no_key");
+        p.trying(RESERVE);
+        p.run.fail("no_key");
+        p.failed(AutoWay.SERVICES);
+        expect(p.run.mark(WITHOUT_SERVER) == SKIPPED);
     }
 
     /** To another country while a connection works. */
@@ -1004,6 +1024,7 @@ public final class AutoWayTest {
         recovers();
         hidden();
         country();
+        services();
         moves();
         share();
         ownKeysFirst();

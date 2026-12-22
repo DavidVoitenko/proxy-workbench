@@ -20,7 +20,7 @@
     <string name="face_way_own">Только без чужих серверов</string>
     <string name="face_download">Загрузка</string>
     <string name="face_upload">Отдача</string>
-    <string name="face_exit">Сайты видят %1$s, а не вас</string>
+    <string name="face_exit">Для сайтов вы здесь: %1$s</string>
     <string name="face_home_weak">Связь ослабла, переподключаемся</string>
     <string name="face_home_stopped">Пока не получилось</string>
     <string name="face_home_own">Свои серверы</string>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="shows_address">Situs akan melihat alamat asli Anda. Tetap periksa?</string>
+    <string name="site_server_opens">Terbuka melalui server ini</string>
+    <string name="site_server_refuses">Situs menolak alamat server ini</string>
+    <string name="site_find">Cari server yang membuka situs ini</string>
+    <string name="site_direct">Periksa tanpa server</string>
+    <string name="site_direct_opens">Situs juga terbuka tanpa server</string>
+    <string name="trouble_site_silent">Situs ini tidak terbuka melalui server mana pun yang dicoba. Proxy sendiri dengan alamat rumah sering membantu.</string>
+    <string name="note_closed">Tidak ada server yang merespons, internet ditutup</string>
+    <string name="note_closed_more">Aplikasi terus mencari. Tanpa server, situs akan melihat alamat Anda.</string>
+    <string name="note_closed_search">Aplikasi terus mencari.</string>
+    <string name="note_open">Buka tanpa server</string>
+</resources>

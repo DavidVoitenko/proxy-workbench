@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="shows_address">साइटों को आपका असली पता दिखेगा। फिर भी जाँचें?</string>
+    <string name="site_server_opens">इस सर्वर से खुलती है</string>
+    <string name="site_server_refuses">साइट इस सर्वर का पता स्वीकार नहीं करती</string>
+    <string name="site_find">इस साइट को खोलने वाला सर्वर ढूँढें</string>
+    <string name="site_direct">बिना सर्वर जाँचें</string>
+    <string name="site_direct_opens">साइट बिना सर्वर के भी खुलती है</string>
+    <string name="trouble_site_silent">यह साइट जाँचे गए किसी भी सर्वर से नहीं खुली। घर के पते वाला अपना प्रॉक्सी अक्सर मदद करता है।</string>
+    <string name="note_closed">कोई सर्वर जवाब नहीं दे रहा, इंटरनेट बंद है</string>
+    <string name="note_closed_more">ऐप खोज जारी रखता है। बिना सर्वर के साइटों को आपका पता दिखेगा।</string>
+    <string name="note_closed_search">ऐप खोज जारी रखता है।</string>
+    <string name="note_open">बिना सर्वर खोलें</string>
+</resources>

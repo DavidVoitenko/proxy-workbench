@@ -45,6 +45,7 @@ final class CoreSession implements Runnable {
     private static final long SLOW_MS = 10 * 60_000L;
     private static volatile Network slow; // where a check has needed more time for every answer
     private static volatile long slowAt;
+    private Map<String, Object> services = Collections.emptyMap();
     private volatile boolean cancelled;
     private OutputStream control; // set while a tunnel works, guarded by this
 
@@ -91,6 +92,12 @@ final class CoreSession implements Runnable {
     CoreSession remember(String key, boolean silent) {
         prefer = key;
         silentDns = silent;
+        return this;
+    }
+
+    /** A check names only those servers as passed with which these services work, see Services.question(). */
+    CoreSession needs(Map<String, Object> question) {
+        services = question;
         return this;
     }
 
@@ -146,11 +153,11 @@ final class CoreSession implements Runnable {
     /** A session on such a line has to wait as long as the check that has found its server. */
     private boolean patient() { return network.equals(slow) && SystemClock.elapsedRealtime() - slowAt < SLOW_MS; }
 
-    /** What only the phone knows: the place of tor, and the first bytes that opened sites in this network the last time. */
+    /** What only the phone knows: the place of tor, the first bytes that opened sites in this network the last time, or what the servers have to open. */
     private Map<String, Object> more() {
         if (open.tor()) return Tor.task(context);
         int form = open.mode == OpenNodes.Mode.ALONE ? Where.learned(context, false, false).form : 0;
-        return form == 0 ? Collections.emptyMap() : Collections.singletonMap("Form", (long) form);
+        return form == 0 ? services : Collections.singletonMap("Form", (long) form);
     }
 
     private byte[] request() throws Exception {

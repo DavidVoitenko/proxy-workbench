@@ -318,10 +318,9 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     const langName = t('lang.currentName') || lang.toUpperCase();
     const chevron = typeof pwIcon === 'function' ? pwIcon('chevronRight', 16) : '';
     const rows = [
-      { id: 'shell-row-lang', icon: 'globe', label: t('shell.langLabel'), val: langName, run: () => {
-        const langBtn = $('shell-row-lang');
+      { id: 'shell-row-lang', icon: 'globe', label: t('shell.langLabel'), val: langName, run: langBtn => {
         const langMenu = $('lang-menu');
-        if (typeof openLangMenu === 'function' && langBtn && langMenu) {
+        if (typeof openLangMenu === 'function' && langMenu) {
           if (langMenu.classList.contains('hidden')) openLangMenu(langBtn);
           else closeLangMenu();
         } else {
@@ -343,6 +342,10 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
         }
       });
     }
+    const updates = globalThis.pwbSelfUpdate?.();
+    if (updates) {
+      rows.push({id: 'shell-row-update', icon: 'refresh', label: updates.label, val: updates.value, run: updates.toggle});
+    }
     const focused = box.contains(document.activeElement) && document.activeElement.id;
     box.replaceChildren(...rows.map(item => {
       const btn = document.createElement('button');
@@ -361,7 +364,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
         `<span class="shell-setting-chev">${chevron}</span>`;
       btn.onclick = event => {
         event.stopPropagation();      // The page closes the list of languages at any click it hears of.
-        item.run();
+        item.run(btn);
       };
       return btn;
     }));
@@ -375,6 +378,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     dialog.scrollTop = 0;
     if (narrow.matches) document.documentElement.dataset.pwSheetOpen = 'bottom';
   }
+  document.addEventListener('pwb:self-update', () => { if (menu?.open) renderSettingsRows(); });
   $('shell-gear').onclick = () => openSheet(menu);
   $('shell-filter').onclick = () => openSheet(filters);
   for (const dialog of [menu, filters]) {

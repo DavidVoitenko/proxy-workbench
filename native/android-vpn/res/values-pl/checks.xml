@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="shows_address">Strony zobaczą Twój prawdziwy adres. Sprawdzić mimo to?</string>
+    <string name="site_server_opens">Otwiera się przez ten serwer</string>
+    <string name="site_server_refuses">Strona nie przyjmuje adresu tego serwera</string>
+    <string name="site_find">Znajdź serwer, który otwiera tę stronę</string>
+    <string name="site_direct">Sprawdź bez serwera</string>
+    <string name="site_direct_opens">Bez serwera też się otwiera</string>
+    <string name="trouble_site_silent">Ta strona nie otworzyła się przez żaden sprawdzony serwer. Często pomaga własne proxy z adresem domowym.</string>
+    <string name="note_closed">Żaden serwer nie odpowiada, internet jest zamknięty</string>
+    <string name="note_closed_more">Aplikacja szuka dalej. Bez serwera strony zobaczą Twój adres.</string>
+    <string name="note_closed_search">Aplikacja szuka dalej.</string>
+    <string name="note_open">Otwórz bez serwera</string>
+</resources>

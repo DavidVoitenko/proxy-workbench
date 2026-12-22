@@ -12,7 +12,7 @@ SPEC.loader.exec_module(release)
 ENTRIES = {'AndroidManifest.xml': b'manifest-payload-data', 'classes.dex': b'classes-dex-payload-data',
            'lib/arm64-v8a/libowned.so': b'native-lib-payload-data', 'lib/arm64-v8a/libtor.so': b'tor-payload-data',
            'assets/licenses-tor.txt': b'tor-license-payload-data', 'resources.arsc': b'resources-arsc-payload-data',
-           'assets/LICENSE': b'license-payload-data', 'assets/public_sources.json': b'{"sources":[]}',
+           'assets/LICENSE': b'license-payload-data', 'assets/public_sources.json': b'{"sources":[]}', 'assets/service_sets.json': b'{"presets":[]}',
            'assets/whitelist_data.json': b'{"sources":[1]}', 'assets/seed_servers.json': b'{"schema":1}'}
 PICTURE = b'\x03\x00\x08\x00compiled-picture-payload'
 SOURCE = ROOT / 'native/android-vpn/res'
@@ -173,7 +173,8 @@ class InspectAndSignTests(unittest.TestCase):
                 else:
                     self.assertEqual(extended[0], 0x10)     # transparency and nothing else
                     width, height = (1 + int.from_bytes(extended[at:at + 3], 'little') for at in (4, 7))
-                self.assertEqual(width, ILLUSTRATIONS[name])
+                self.assertLessEqual(width, ILLUSTRATIONS[name])
+                self.assertGreaterEqual(max(width, height), ILLUSTRATIONS[name])        # sharp also when it is upright
                 self.assertLessEqual(height, 2 * width)
 
     def test_inspect_rejects_tampered_apk_entries(self):

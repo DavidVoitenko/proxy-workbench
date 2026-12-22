@@ -5077,6 +5077,34 @@ const messages = {
     'workspace.notice.downloadOnGithub': "Download on GitHub ↗",
     'workspace.notice.skipThisVersion': "Skip this version",
     'workspace.notice.checkGithubDaily': "Check GitHub daily",
+    'workspace.selfUpdate.title': "Updates",
+    'workspace.selfUpdate.auto': "Update automatically",
+    'workspace.selfUpdate.short': "Auto-update",
+    'workspace.selfUpdate.on': "On",
+    'workspace.selfUpdate.off': "Off",
+    'workspace.selfUpdate.news': "Tell me about new versions",
+    'workspace.selfUpdate.hint': "Once a day the app asks GitHub for a new version, downloads it and installs it when you quit the app.",
+    'workspace.selfUpdate.newsHint': "Once a day the app asks GitHub for a new version.",
+    'workspace.selfUpdate.downloading': "Downloading version {version}: {share}%",
+    'workspace.selfUpdate.ready': "Version {version} is downloaded and checked. It installs when you quit the app.",
+    'workspace.selfUpdate.readyOff': "Version {version} is downloaded and checked.",
+    'workspace.selfUpdate.now': "Update now",
+    'workspace.selfUpdate.nowTo': "Update to {version}",
+    'workspace.selfUpdate.byHand': "Version {version} is downloaded and checked. Quit the app and install the new one from the downloaded file.",
+    'workspace.selfUpdate.byHandMac': "Version {version} is downloaded and checked. Open the file, quit the app and drag the new one to Applications.",
+    'workspace.selfUpdate.open': "Open the file",
+    'workspace.selfUpdate.command': "To update, run this command:",
+    'workspace.selfUpdate.notes': "What is new",
+    'workspace.selfUpdate.restarting': "Updating to version {version}. This page reopens by itself and your connection comes back.",
+    'workspace.selfUpdate.slow': "The update takes longer than usual. Open the app again.",
+    'workspace.selfUpdate.done': "The app is updated to version {version}.",
+    'workspace.selfUpdate.offline': "Could not reach GitHub. The app will try again later.",
+    'workspace.selfUpdate.notReady': "The new version is still being prepared.",
+    'workspace.selfUpdate.cut': "The download was cut off. It will continue later from the same place.",
+    'workspace.selfUpdate.wrong': "The downloaded file did not pass the check, so it was deleted.",
+    'workspace.selfUpdate.space': "There is not enough disk space for the update.",
+    'workspace.selfUpdate.failed': "The update did not work. The old version keeps running as before.",
+    'workspace.selfUpdate.more': "Signed catalog and file check",
     'workspace.signedUpdate.mirrorPlan': "Review mirror download",
     'workspace.signedUpdate.mirrorFetch': "Download or resume from mirrors",
     'workspace.signedUpdate.mirrorFetchConfirm': "Download to the private cache? Providers see your IP and file paths. Check these values against your independent records. Installation and signature checks are separate.",
@@ -9791,6 +9819,7 @@ const messages = {
     'tray.network': "the network changed",
     'tray.secrets': "the secret store is unavailable",
     'tray.version': "Version {version} available",
+    'tray.update': "Update to {version}",
     'tray.open': "Open the interface",
     'tray.gatewayPause': "Pause gateway",
     'tray.gatewayStart': "Start local gateway",
@@ -14860,6 +14889,34 @@ const messages = {
     'workspace.notice.downloadOnGithub': "Скачать на GitHub ↗",
     'workspace.notice.skipThisVersion': "Пропустить эту версию",
     'workspace.notice.checkGithubDaily': "Проверять GitHub раз в сутки",
+    'workspace.selfUpdate.title': "Обновления",
+    'workspace.selfUpdate.auto': "Обновлять автоматически",
+    'workspace.selfUpdate.short': "Автообновление",
+    'workspace.selfUpdate.on': "Включено",
+    'workspace.selfUpdate.off': "Выключено",
+    'workspace.selfUpdate.news': "Сообщать о новых версиях",
+    'workspace.selfUpdate.hint': "Раз в сутки программа спрашивает GitHub о новой версии, сама скачивает её и ставит, когда вы выходите из программы.",
+    'workspace.selfUpdate.newsHint': "Раз в сутки программа спрашивает GitHub о новой версии.",
+    'workspace.selfUpdate.downloading': "Скачиваем версию {version}: {share}%",
+    'workspace.selfUpdate.ready': "Версия {version} скачана и проверена. Она установится, когда вы выйдете из программы.",
+    'workspace.selfUpdate.readyOff': "Версия {version} скачана и проверена.",
+    'workspace.selfUpdate.now': "Обновить сейчас",
+    'workspace.selfUpdate.nowTo': "Обновить до {version}",
+    'workspace.selfUpdate.byHand': "Версия {version} скачана и проверена. Закройте программу и установите новую из скачанного файла.",
+    'workspace.selfUpdate.byHandMac': "Версия {version} скачана и проверена. Откройте файл, закройте программу и перетащите новую в папку «Программы».",
+    'workspace.selfUpdate.open': "Открыть файл",
+    'workspace.selfUpdate.command': "Чтобы обновить, выполните команду:",
+    'workspace.selfUpdate.notes': "Что нового",
+    'workspace.selfUpdate.restarting': "Обновляем до версии {version}. Страница откроется сама, подключение вернётся.",
+    'workspace.selfUpdate.slow': "Обновление длится дольше обычного. Откройте программу ещё раз.",
+    'workspace.selfUpdate.done': "Программа обновлена до версии {version}.",
+    'workspace.selfUpdate.offline': "Не удалось связаться с GitHub. Программа попробует позже.",
+    'workspace.selfUpdate.notReady': "Новая версия ещё готовится к выпуску.",
+    'workspace.selfUpdate.cut': "Загрузка прервалась. Позже она продолжится с того же места.",
+    'workspace.selfUpdate.wrong': "Скачанный файл не прошёл проверку, поэтому он удалён.",
+    'workspace.selfUpdate.space': "Не хватает места на диске для обновления.",
+    'workspace.selfUpdate.failed': "Обновиться не получилось. Старая версия работает как раньше.",
+    'workspace.selfUpdate.more': "Подписанный каталог и проверка файлов",
     'workspace.signedUpdate.mirrorPlan': "Проверить параметры загрузки",
     'workspace.signedUpdate.mirrorFetch': "Скачать или продолжить с зеркал",
     'workspace.signedUpdate.mirrorFetchConfirm': "Скачать в личный кэш? Провайдеры увидят ваш IP и пути запрошенных файлов. Сверьте данные с независимым источником. Установка и проверка подписи выполняются отдельно.",
@@ -19574,6 +19631,7 @@ const messages = {
     'tray.network': "сеть сменилась",
     'tray.secrets': "хранилище секретов недоступно",
     'tray.version': "Доступна версия {version}",
+    'tray.update': "Обновить до {version}",
     'tray.open': "Открыть интерфейс",
     'tray.gatewayPause': "Приостановить шлюз",
     'tray.gatewayStart': "Запустить локальный шлюз",
@@ -30612,7 +30670,7 @@ if (themeBtn) {
     rootEl.classList.add('theme-anim');
     clearTimeout(rootEl._themeAnimTimer);
     rootEl._themeAnimTimer = setTimeout(() => rootEl.classList.remove('theme-anim'), 360);
-    document.documentElement.dataset.theme = theme;
+    pwbSetTheme(theme);
     try { localStorage.setItem('proxy-workbench-theme', theme); } catch {}
     renderTheme();
   };
@@ -34083,10 +34141,9 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     const langName = t('lang.currentName') || lang.toUpperCase();
     const chevron = typeof pwIcon === 'function' ? pwIcon('chevronRight', 16) : '';
     const rows = [
-      { id: 'shell-row-lang', icon: 'globe', label: t('shell.langLabel'), val: langName, run: () => {
-        const langBtn = $('shell-row-lang');
+      { id: 'shell-row-lang', icon: 'globe', label: t('shell.langLabel'), val: langName, run: langBtn => {
         const langMenu = $('lang-menu');
-        if (typeof openLangMenu === 'function' && langBtn && langMenu) {
+        if (typeof openLangMenu === 'function' && langMenu) {
           if (langMenu.classList.contains('hidden')) openLangMenu(langBtn);
           else closeLangMenu();
         } else {
@@ -34108,6 +34165,10 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
         }
       });
     }
+    const updates = globalThis.pwbSelfUpdate?.();
+    if (updates) {
+      rows.push({id: 'shell-row-update', icon: 'refresh', label: updates.label, val: updates.value, run: updates.toggle});
+    }
     const focused = box.contains(document.activeElement) && document.activeElement.id;
     box.replaceChildren(...rows.map(item => {
       const btn = document.createElement('button');
@@ -34126,7 +34187,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
         `<span class="shell-setting-chev">${chevron}</span>`;
       btn.onclick = event => {
         event.stopPropagation();      // The page closes the list of languages at any click it hears of.
-        item.run();
+        item.run(btn);
       };
       return btn;
     }));
@@ -34140,6 +34201,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     dialog.scrollTop = 0;
     if (narrow.matches) document.documentElement.dataset.pwSheetOpen = 'bottom';
   }
+  document.addEventListener('pwb:self-update', () => { if (menu?.open) renderSettingsRows(); });
   $('shell-gear').onclick = () => openSheet(menu);
   $('shell-filter').onclick = () => openSheet(filters);
   for (const dialog of [menu, filters]) {

@@ -6,6 +6,89 @@ The format follows Keep a Changelog and semantic versioning.
 
 - **Приложение для Android находит путь и там, где обычные места закрыты.** Кнопка та же. Часть серверов приходит вместе с приложением, списки берутся с нескольких адресов сразу, серверы разных видов проверяются по очереди, а сервер, через который страницы не грузятся, уступает место другому. Приложение узнаёт сети, где открываются только разрешённые сайты, в любой стране, говорит о странице входа в гостинице и само начинает поиск в новой сети. В настоящей сети с ограничениями это ещё не проверено.
 - **Ещё два способа на Android: Tor и WARP.** Tor медленный, но проходит там, где закрыто почти всё: приложение само находит мосты, показывает ход в процентах и возвращается к быстрому способу, когда он появится. WARP, бесплатный сервис Cloudflare, подключается с маскировкой. Каждый работает только после вашего согласия, условия Cloudflare принимаете вы сами. Приложение помнит, что прошло в каждой сети, и начинает с этого. В настоящей сети с ограничениями и на настоящем телефоне это ещё не проверено.
+
+- **Two more ways on Android: Tor and WARP.** Tor is slow, but it passes where nearly everything is closed: the app finds bridges by itself, shows its progress in per cent and goes back to a quicker way when there is one. WARP, a free service of Cloudflare, connects in disguise. Each of them works only after you have agreed, and the terms of Cloudflare are accepted by you. The app remembers what passed in each network and begins with it. Nobody has tried this yet in a real network with such limits or on a real phone.
+
+## [4.0.0] — 2026-12-22
+
+**Бесплатный VPN и бесплатные прокси в одной программе. Одна кнопка, без регистрации.**
+
+Откройте программу и нажмите **Подключить**. Она сама найдёт бесплатный сервер, проверит, что заблокированные сайты открываются, и только потом подключит вас. Есть свой прокси? Вставьте строку от продавца, и он всегда будет первым. [С чего начать](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/choose.ru.md).
+
+**VPN**
+
+- **Одна кнопка на компьютере и на Android.** Если сервер перестал отвечать, программа сама перейдёт на следующий. Серверы других людей включаются только с вашего согласия.
+- **Страны.** Выберите страну или оставьте «Самая быстрая». Программа показывает страну и скорость и говорит, видят ли сайты ваш настоящий адрес.
+- **Весь компьютер или только нужное.** Все программы, выбранные сайты или всё, кроме банка. [Как выбрать](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/whole-computer.ru.md).
+- **iPhone без нашего приложения.** Три способа, всё готовит компьютер, а телефон сканирует один код. [Подключить iPhone](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/phone-iphone.ru.md).
+- **Нейросети.** Программа проверяет, пускают ли ваш адрес ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney и Mistral, и находит сервер, с которым пускают. [Подробнее](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/ai-services.ru.md).
+- **Сети, где открываются только некоторые сайты.** Там уже ничего не скачать, поэтому программа заранее хранит запас живых серверов и пробует его в любой сети с ограничениями. Распознать такую сеть она пока умеет только в одной стране. [Как подготовиться](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/allowed-sites-only.ru.md).
+- **Когда обычный VPN заблокирован:** обход без сервера, маскировка соединения, Tor, Cloudflare WARP, туннели через DNS и TURN.
+
+**Прокси**
+
+- **Кнопка «Найти» ищет намного быстрее.** Сначала читаются 13 лучших списков и проверяются адреса, которые назвали сразу несколько из них. Всего включено 112 живых списков, повторы программа убирает сама.
+- **VPN через прокси.** Назовите сайты. Программа найдёт бесплатные прокси или возьмёт ваши, проверит эти сайты и только тогда подключится. Прокси с поддельным сертификатом отбрасываются. [Как это работает](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/free-proxies-vpn.ru.md).
+- **Прокси в любом виде.** Вставьте то, что прислал продавец: строку, таблицу, карточку или ссылку Telegram. Если прокси не работает, программа назовёт причину. [Подключить свой прокси](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/own-proxy.ru.md).
+- **Один адрес для программ и скриптов.** Адрес, логин и пароль вводятся один раз. Он может сам менять прокси при ошибках или по времени, а по вашей просьбе сразу. Есть выгрузка для антидетект-браузеров и прокси с множеством адресов IPv6 своего сервера. [Один адрес](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/one-address.ru.md).
+
+**Для опытных**
+
+- **Свой сервер** одной командой. Его видите только вы, это безопаснее бесплатных. [Настроить](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/own-server.ru.md).
+- **Помочь близкому:** поделиться своим интернетом или передать программу без интернета. [Как это сделать](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/help-relatives.ru.md).
+
+**И ещё**
+
+- **Обновляется сама** на компьютере и телефоне: скачивает новую версию с GitHub, сверяет её и ставит. Это можно выключить.
+- Новый вид: чёрная тема, новая иконка, 12 языков на компьютере и в описании, 18 на телефоне.
+- После перезагрузки подключение может вернуться само: отметьте **Подключаться при включении компьютера**. На Mac состояние видно в меню у часов, в Windows такой значок сначала нужно включить.
+- Недостающая часть скачивается и в плохой сети: обрыв не начинает всё сначала.
+- Программа в покое почти не нагружает компьютер и открывается даже с повреждённой базой или заполненным диском.
+
+**Честно.** Бесплатные серверы и прокси принадлежат незнакомым людям: не вводите через них пароли и не открывайте банк. С бесплатным прокси или без сервера ваш интернет-провайдер по-прежнему видит, какие сайты вы открываете. Программа проверена на настоящих серверах, в сети Tor и на Windows, macOS и Linux. На настоящем телефоне она подключилась с первого раза, но проверена пока только на одном. В сети с настоящими блокировками её ещё никто не пробовал. [Расскажите](https://github.com/DavidVoitenko/proxy-workbench/discussions), как работает у вас.
+
+**A free VPN and free proxies in one app. One button, no account.**
+
+Open the app and press **Connect**. It finds a free server by itself, checks that blocked sites open, and only then connects you. Have your own proxy? Paste the line from the seller, and it always goes first. [Start here](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/choose.md).
+
+**VPN**
+
+- **One button on a computer and on Android.** When a server stops answering, the app moves to the next one. Servers of other people are used only if you agree.
+- **Countries.** Pick a country or keep “Fastest”. The app shows the country and the speed, and says whether sites see your real address.
+- **The whole computer or only what you need.** All programs, chosen sites, or everything except your bank. [How to choose](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/whole-computer.md).
+- **iPhone without an app of ours.** Three ways; the computer prepares everything and the phone scans one code. [Connect an iPhone](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/phone-iphone.md).
+- **AI services.** The app checks whether ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney and Mistral let your address in, and finds a server with which they do. [Details](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/ai-services.md).
+- **Networks where only some sites open.** Nothing can be downloaded there any more, so the app keeps a reserve of live servers in advance and tries it in every network with limits. So far it can recognise such a network in one country only. [How to prepare](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/allowed-sites-only.md).
+- **When ordinary VPNs are blocked:** a bypass without a server, disguised connections, Tor, Cloudflare WARP, tunnels through DNS and TURN.
+
+**Proxies**
+
+- **The button “Find” is much faster.** It reads the 13 best lists first and checks the addresses that several of them name. 112 living lists are on in all; the app removes the repeats by itself.
+- **A VPN through proxies.** Name the sites. The app finds free proxies or takes yours, checks these sites, and only then connects. Proxies with a forged certificate are dropped. [How it works](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/free-proxies-vpn.md).
+- **Proxies in any spelling.** Paste what the seller sent: a line, a table, a card or a Telegram link. If a proxy does not work, the app names the reason. [Connect your own proxy](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/own-proxy.md).
+- **One address for programs and scripts.** You enter the address, the login and the password once. It can change the proxy by itself on errors or by time, and at once when you ask. There is an export for antidetect browsers and a proxy with many IPv6 addresses of your own server. [One address](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/one-address.md).
+
+**For experienced people**
+
+- **Your own server** with one command. Nobody else uses it, which is safer than a free one. [Set it up](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/own-server.md).
+- **Help someone close:** share your internet or hand over the app without internet. [How to do it](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/help-relatives.md).
+
+**Also**
+
+- **It updates itself** on the computer and the phone: it downloads the new version from GitHub, checks it and installs it. You can turn this off.
+- A new look: a black theme, a new icon, 12 languages on the computer and in the documentation, 18 on the phone.
+- After a restart the connection can come back by itself: tick **Connect when the computer starts**. On a Mac its state is in the menu next to the clock, on Windows you turn this icon on first.
+- The missing component downloads in a bad network too: a break does not start it all over.
+- An idle app hardly uses the processor, and it opens even with a damaged database or a full disk.
+
+**Honestly.** Free servers and proxies belong to strangers: do not enter passwords through them and do not open your bank. With a free proxy or without a server, your internet provider still sees which sites you open. The app was tested with real servers, in the Tor network and on Windows, macOS and Linux. On a real phone it connected at once, but so far it has been tried on one only. Nobody has tried it in a network with real blocking yet. [Tell us](https://github.com/DavidVoitenko/proxy-workbench/discussions) how it works for you.
+
+<!-- end release notes -->
+
+### Details / Подробности
+
+- **Программа обновляется сама.** Раз в сутки она узнаёт на GitHub о новой версии, скачивает её, сверяет с контрольной суммой и ставит, когда вы выходите из программы или нажимаете **Обновить сейчас**. Подключение после этого возвращается. Если новая версия не запустилась, возвращается старая. На Mac последний шаг за вами, для pip, pipx и Docker показывается команда. Выключается за шестерёнкой. [Как это работает](docs/auto-update.ru.md).
+- **Тёмная тема основная.** Новая установка тёмная при любых настройках системы, без белой вспышки при открытии. Тёмные и страницы для телефона, и приложение для Android. Если вы выбирали светлую тему, она останется.
 - **Новый простой вид.** Один вопрос при первом запуске, одна главная кнопка на каждой странице, крупный шрифт и картинки в тёмной и светлой теме. Найденные прокси стоят строками: флаг, скорость, кнопка копирования. Остальное на шаг дальше в **Ещё настройки**, расширенный режим показывает всё сразу. [Первая проверка](docs/manual.ru.md#check).
 - **Исправлено:** группы в Источниках считали только первые пятьдесят списков, а три сообщения подряд могли подвесить страницу.
 - **Нейросети.** Программа проверяет, действительно ли ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney и Mistral пускают ваш адрес и страну, и находит способ, с которым пускают. Страница «недоступно в вашей стране» больше не считается открытой. В терминале: `unblock check`, `unblock up --auto --for chatgpt`, `run --service ai`. [Как это сделать](docs/start/ai-services.ru.md).
@@ -22,7 +105,8 @@ The format follows Keep a Changelog and semantic versioning.
 - **Мобильный интернет то открыт, то пускает только на разрешённые сайты.** Программа на компьютере замечает это сама и переходит на ваш вход из двух серверов или на запас. Обычно около минуты страницы при этом не открываются. Когда ограничение снимают, она за несколько минут возвращается к обычному способу. На это время интернет не пропадает, но загрузка в сам момент перехода может оборваться. Пропустит ли сеть ваш вход или запас, зависит от оператора.
 
 - **The Android app finds a way also where the usual places are closed.** The button is the same. Some servers come with the app, lists arrive from several addresses at once, servers of every kind are tested in turn, and one through which no page loads gives way to another. The app recognises networks where only approved sites open in any country, tells about the sign-in page of a hotel, and starts again by itself in another network. Nobody has tried this yet in a real network with such limits.
-- **Two more ways on Android: Tor and WARP.** Tor is slow, but it passes where nearly everything is closed: the app finds bridges by itself, shows its progress in per cent and goes back to a quicker way when there is one. WARP, a free service of Cloudflare, connects in disguise. Each of them works only after you have agreed, and the terms of Cloudflare are accepted by you. The app remembers what passed in each network and begins with it. Nobody has tried this yet in a real network with such limits or on a real phone.
+- **The app updates itself.** Once a day it asks GitHub for a new version, downloads it, compares its checksum and installs it when you quit the app or press **Update now**. Your connection comes back afterwards. If the new version does not start, the old one returns. On a Mac the last step is yours, for pip, pipx and Docker you see the command. Turn it off behind the gear. [How it works](docs/auto-update.md).
+- **The dark theme is the main one.** A new installation is dark whatever the system prefers, without a white flash at the start. The pages for phones and the Android app are dark too. If you had chosen the light theme, it stays.
 - **A new, simple face.** One question at the first start, one main button on every page, large type and pictures in a dark and a light theme. Found proxies stand in rows with flag, speed and a copy button. Everything else is one step away under **More settings**; the advanced mode shows all of it at once. [First check](docs/manual.en.md#check).
 - **Fixed:** the groups in Sources counted only the first fifty lists, and three messages in a row could freeze the page.
 - **AI services.** The app checks whether ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney and Mistral really let your address and country in, and finds a way through which they do. A page “not available in your country” no longer counts as open. In a terminal: `unblock check`, `unblock up --auto --for chatgpt`, `run --service ai`. [How to do it](docs/start/ai-services.md).
@@ -37,42 +121,6 @@ The format follows Keep a Changelog and semantic versioning.
 - **A found proxy is asked again ten seconds later**, and SOCKS4 comes last in every batch of addresses, because Clash does not support it. A short search can take longer for it.
 - **The gateway fails less often while free proxies die:** it tries up to 8 proxies for one request, and one that has just failed waits a minute behind the others.
 - **Mobile internet that opens only approved sites now and then.** The application on a computer notices it and moves to your own entry of two servers or to the reserve. For about a minute pages usually do not open. When the limits end, it returns to the ordinary way within a few minutes. The internet stays on meanwhile, but a download may be cut at the very moment of the change. Whether the network lets your entry or the reserve through depends on the operator.
-
-## [4.0.0] — 2026-12-22
-
-- **Одна кнопка, ключ не нужен.** Нажмите **Подключиться**. Программа сама найдёт способ, который открывает нужные сайты: ваши ключи, обход без сервера, публичные серверы, проверенные бесплатные прокси или Tor. Если способ перестал работать, она перейдёт к следующему. Чужие серверы включаются только с вашего согласия.
-- **Запас для сетей, где открываются только некоторые сайты.** Там уже нельзя ничего скачать, поэтому программа заранее хранит до 200 живых серверов и пробует их, когда остальное закрыто. Сработают ли они у вашего оператора, заранее сказать нельзя.
-- **Открыть заблокированные сайты.** Новая вкладка **Открытый интернет**: вставьте ключ и нажмите **Подключить**. Программа сама выберет рабочий сервер и перейдёт на другой, если он перестанет отвечать. [С чего начать](docs/start/i-have-a-key.ru.md).
-- **Нет ключа?** Откройте сайт или Telegram без сервера, примите приглашение близкого человека, включите Tor или публичные серверы. [Что выбрать](docs/start/no-key.ru.md).
-- **Найти прокси и подключиться через них.** Укажите нужные сайты. Программа найдёт бесплатные прокси или возьмёт ваши, проверит, что эти сайты через них открываются, и только тогда подключится. Прокси с поддельным сертификатом она отбрасывает.
-- **Свой сервер** одной командой и пошаговый помощник для сетей, где открываются только разрешённые сайты. [Поднять сервер](docs/start/own-server.ru.md).
-- **Поделиться:** подключить телефон, дать интернет близкому, передать приложение и ключи без интернета.
-- **Ротирующий шлюз:** автоматическая смена выхода, когда сайт отказывает, выгрузка в антидетект-браузеры, прокси с множеством адресов IPv6 своего сервера.
-- **Подключается сама после перезапуска.** Если компьютер перезагрузился или программа закрылась, пока вы были подключены, при следующем запуске она вернёт подключение. Состояние и кнопка отключения есть и в меню у часов.
-- **Прокси в любом виде.** Вставьте то, что прислал продавец: строку, таблицу, карточку «Логин: … Пароль: …» или ссылку Telegram. Если прокси не работает, программа назовёт причину: неверный логин, закончился срок, ваш адрес не в списке продавца.
-- **Свои серверы и прокси всегда первые.** Чужие помогают, только пока не отвечает ни один ваш. Постоянный сервер проверяется до надписи «Подключено».
-- **Компонент скачивается и в плохой сети:** видно, сколько осталось, обрыв не начинает всё сначала, а блокировку GitHub программа пробует обойти.
-- **Быстрее:** следующие страницы рабочих прокси в списке на 100 000 адресов открываются почти сразу, приложение в покое почти не занимает процессор, проверка 200 ключей заняла 7 секунд вместо 11. Поиск бесплатных прокси больше не заканчивается теми, через которые нельзя подключиться.
-- **Исправлено:** защита банков и почты в шлюзе Docker, системный прокси на macOS и Windows, несколько ошибок Windows.
-
-Новая часть проверена на настоящем ядре, настоящей Ubuntu и в настоящей сети Tor. В сети с настоящими блокировками и на физическом телефоне её ещё никто не пробовал.
-
-- **One button, no key needed.** Press **Connect**. The app finds a way that opens the sites you need by itself: your keys, a bypass without a server, public servers, checked free proxies or Tor. When a way stops working, it moves to the next one. Strangers’ servers are used only if you agree.
-- **A reserve for networks where only some sites open.** Nothing can be downloaded there any more, so the app keeps up to 200 live servers in advance and tries them when everything else is closed. Nobody can say beforehand whether they work with your operator.
-- **Open blocked sites.** The new **Open internet** tab: paste a key, press **Connect**. The app picks a working server and moves to another one if it dies. [Start here](docs/start/i-have-a-key.md).
-- **No key?** Open a site or Telegram without a server, accept an invitation from someone close, use Tor or public servers. [What to choose](docs/start/no-key.md).
-- **Find proxies and connect through them.** Name the sites you need. The app finds free proxies or takes yours, checks that these sites open through them, and only then connects. It drops proxies with a forged certificate.
-- **Your own server** with one command, and a step-by-step helper for networks where only allowed sites open. [Set up a server](docs/start/own-server.md).
-- **Share it:** connect a phone, share your internet with a relative, hand over the app and keys without internet.
-- **Rotating gateway:** change the exit automatically when a site refuses, export to antidetect browsers, a proxy with many IPv6 addresses of your server.
-- **Connects again after a restart.** If the computer restarted or the app was closed while you were connected, the next start brings the connection back. Its state and the button to disconnect are also in the menu next to the clock.
-- **Proxies in any spelling.** Paste what the seller sent: a line, a table, a card with “Login: … Password: …” or a Telegram link. If a proxy does not work, the app names the reason: a wrong login, an expired term, your address is not on the seller's list.
-- **Your own servers and proxies always go first.** Those of strangers help only while none of yours answers. A constant server is measured before the app says “Connected”.
-- **The component downloads in a bad network too:** you see how much is left, a break does not start it all over, and the app tries to get around a block of GitHub.
-- **Faster:** the next pages of working proxies in a list of 100,000 results open almost at once, an idle app hardly uses the processor, and checking 200 keys took 7 seconds instead of 11. The search for free proxies no longer ends with ones that cannot be used to connect.
-- **Fixed:** protection of banking and mail sites in the Docker gateway, the system proxy on macOS and Windows, several Windows failures.
-
-The new part was tested with a real core, a real Ubuntu and the real Tor network. Nobody has yet tried it in a network with real blocking or on a physical phone.
 
 - The rotating gateway can change the exit when a site refuses, on connection errors or on a schedule, with your own and paid proxies and a daily limit. Off by default. Ротирующий шлюз может сам менять выход при отказе сайта, ошибке соединения или по времени, в том числе через свои и платные прокси с дневным лимитом. По умолчанию выключено.
 - Proxies for antidetect browsers as a file or through their API, from the results, own proxies and group ports. Прокси для антидетект-браузеров файлом или через их API: из результатов, своих прокси и портов групп.
