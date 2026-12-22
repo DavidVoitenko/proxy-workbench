@@ -22,7 +22,7 @@ The format follows Keep a Changelog and semantic versioning.
 
 **Прокси**
 
-- **Кнопка «Найти» ищет намного быстрее.** Сначала читаются 13 лучших списков и проверяются адреса, которые назвали сразу несколько из них. Всего включено 112 живых списков, повторы программа убирает сама.
+- **Кнопка «Найти» начинает с лучшего.** Сначала читаются 13 лучших списков и проверяются адреса, которые назвали сразу несколько из них. Всего включено 112 живых списков, повторы программа убирает сама. Если интернет не успевает, проверка замедляется.
 - **VPN через прокси.** Назовите сайты. Программа найдёт бесплатные прокси или возьмёт ваши, проверит эти сайты и только тогда подключится. Прокси с поддельным сертификатом отбрасываются. [Как это работает](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/free-proxies-vpn.ru.md).
 - **Прокси в любом виде.** Вставьте то, что прислал продавец: строку, таблицу, карточку или ссылку Telegram. Если прокси не работает, программа назовёт причину. [Подключить свой прокси](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/own-proxy.ru.md).
 - **Один адрес для программ и скриптов.** Адрес, логин и пароль вводятся один раз. Он может сам менять прокси при ошибках или по времени, а по вашей просьбе сразу. Есть выгрузка для антидетект-браузеров и прокси с множеством адресов IPv6 своего сервера. [Один адрес](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/one-address.ru.md).
@@ -58,7 +58,7 @@ Open the app and press **Connect**. It finds a free server by itself, checks tha
 
 **Proxies**
 
-- **The button “Find” is much faster.** It reads the 13 best lists first and checks the addresses that several of them name. 112 living lists are on in all; the app removes the repeats by itself.
+- **The button “Find” starts with the best.** It reads the 13 best lists first and checks the addresses that several of them name. 112 living lists are on in all; the app removes the repeats by itself. When your internet cannot keep up, the check slows down.
 - **A VPN through proxies.** Name the sites. The app finds free proxies or takes yours, checks these sites, and only then connects. Proxies with a forged certificate are dropped. [How it works](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/free-proxies-vpn.md).
 - **Proxies in any spelling.** Paste what the seller sent: a line, a table, a card or a Telegram link. If a proxy does not work, the app names the reason. [Connect your own proxy](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/own-proxy.md).
 - **One address for programs and scripts.** You enter the address, the login and the password once. It can change the proxy by itself on errors or by time, and at once when you ask. There is an export for antidetect browsers and a proxy with many IPv6 addresses of your own server. [One address](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/one-address.md).
