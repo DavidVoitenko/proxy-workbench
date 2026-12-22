@@ -60,6 +60,7 @@
     "socks5": "SOCKS5 is reported as actively blocked (The Moscow Times 2026-02-17, search extract, likely)."
   },
   "simplified": [
+    "Only bytes from the server count towards the freeze. The reports speak of downloads that stop. Whether uploads count as well is not known.",
     "VLESS itself is reported as blocked, without a published rule: no rule here.",
     "Whole addresses of servers get blocked after days. A run of 90 seconds shows nothing of that."
   ]

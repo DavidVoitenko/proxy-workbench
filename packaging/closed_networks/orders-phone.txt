@@ -1,2 +1,8 @@
-phone:open:all
-phone:names-and-freeze:all
+phone:names-and-freeze:closed
+phone:names-and-freeze:own
+phone:names-and-freeze:none
+phone:reassembling:all
+phone:entropy-and-poison:all
+phone:names-and-freeze-mobile:all
+phone:names-and-freeze-mobile:closed
+phone:reassembling-hard:all

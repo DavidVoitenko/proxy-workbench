@@ -1,8 +1,12 @@
-kinds:open:all
-kinds:reassembling:all
-kinds:entropy-and-poison:all
-kinds:names-and-freeze-mobile:all
+computer:open:all
+computer:names-and-freeze:all
+computer:names-and-freeze:packed
+computer-with-core:names-and-freeze:closed
+computer:names-and-freeze:own
+computer:names-and-freeze:none
 computer:reassembling:all
 computer:entropy-and-poison:all
+computer:entropy-and-poison:packed
 computer:names-and-freeze-mobile:all
+computer-with-core:names-and-freeze-mobile:closed
 computer:reassembling-hard:all

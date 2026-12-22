@@ -74,6 +74,7 @@
     "tcp_ports": "https://github.com/net4people/bbs/issues/516: only port 443 survives, REALITY on 8443 and 9443 never completes the handshake."
   },
   "simplified": [
+    "Only bytes from the server count towards the freeze. The reports speak of downloads that stop. Whether uploads count as well is not known.",
     "The set of approved sites changes with the place and the operator (#650)."
   ]
 }
