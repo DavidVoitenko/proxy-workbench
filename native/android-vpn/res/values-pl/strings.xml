@@ -217,7 +217,7 @@
     <string name="support_title">Pomoc</string>
     <string name="trouble_no_network">Brak sieci. Włącz Wi-Fi lub dane mobilne.</string>
     <string name="trouble_no_internet">Sieć jest, ale internet nie odpowiada.</string>
-    <string name="trouble_sign_in">Ta sieć wymaga najpierw zalogowania na swojej stronie. Potem wyszukiwanie ruszy samo.</string>
+    <string name="trouble_sign_in">Najpierw zaloguj się na stronie tej sieci. Potem wyszukiwanie rozpocznie się samo.</string>
     <string name="trouble_only_approved">W tej sieci otwierają się teraz tylko dozwolone strony.</string>
     <string name="trouble_country_silent">Żaden serwer w tym kraju teraz nie odpowiada.</string>
     <string name="trouble_servers_silent">Żaden serwer teraz nie odpowiada.</string>
@@ -255,9 +255,9 @@
     <string name="license">Wolne oprogramowanie na licencji GPL-3.0. Rdzeń: Mihomo 1.19.35.</string>
     <string name="minutes">%1$s min</string>
     <string name="more">Więcej</string>
-    <string name="more_check">Check</string>
-    <string name="more_connection">Connection</string>
-    <string name="more_phone">Phone</string>
+    <string name="more_check">Sprawdź</string>
+    <string name="more_connection">Połączenie</string>
+    <string name="more_phone">Telefon</string>
     <string name="ms">%1$s ms</string>
     <string name="next">Dalej</string>
     <string name="next_code">Następny kod</string>

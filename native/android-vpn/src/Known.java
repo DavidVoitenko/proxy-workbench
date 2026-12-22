@@ -33,6 +33,7 @@ final class Known {
     // On the main thread.
     private static boolean loading;
     private static long tested, next;
+    private static int vain;    // downloads through the server in a row that have brought nothing
     private static volatile Look.Download download;
     private static CoreSession test;
     private static Object turn; // of the test that is being prepared
@@ -242,6 +243,7 @@ final class Known {
 
     /** This server has opened pages. From now on it is asked before the unknown ones. */
     static void worked(Context context, String key) {
+        next = vain = 0; // perhaps the lists can be reached through this one
         List<String> keys = worked(context).keys;
         keys.remove(brief(key));
         keys.remove("");
@@ -316,12 +318,15 @@ final class Known {
         long now = SystemClock.elapsedRealtime();
         if (now < next || loading || test != null || download != null || !state.strangers.contains(String.valueOf(state.picked))
             || !AutoRun.strangers(context) || AutoRun.view().running() || AutoRun.limited(context) || fresh(context, ReserveKeeper.metered(context) ? 3 * DAY_MS : DAY_MS)) return;
-        next = now + HOUR_MS / 4;
+        next = now + (HOUR_MS / 4 << Math.min(vain++, 5)); // up to eight hours: the screen may be off, and this wakes the radio
         Context app = context.getApplicationContext();
         Look.Download task = download = new Look.Download(app, state, 60_000, null).through(state.nodes.get(state.index()), true);
         new Thread(() -> {
-            renew(app, false, task, () -> download == task && AutoRun.strangers(app));
-            MAIN.post(() -> { if (download == task) download = null; });
+            boolean came = !renew(app, false, task, () -> download == task && AutoRun.strangers(app)).nodes.isEmpty();
+            MAIN.post(() -> {
+                if (came) vain = 0;
+                if (download == task) download = null;
+            });
         }, "public-lists").start();
     }
 

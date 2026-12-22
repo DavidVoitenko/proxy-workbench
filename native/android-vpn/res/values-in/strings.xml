@@ -217,7 +217,7 @@
     <string name="support_title">Bantuan</string>
     <string name="trouble_no_network">Tidak ada jaringan. Aktifkan Wi-Fi atau data seluler.</string>
     <string name="trouble_no_internet">Jaringan aktif, tetapi internet tidak merespons.</string>
-    <string name="trouble_sign_in">Jaringan ini meminta Anda masuk di halamannya terlebih dahulu. Setelah itu pencarian dimulai sendiri.</string>
+    <string name="trouble_sign_in">Jaringan ini meminta Anda masuk melalui halamannya terlebih dahulu. Setelah itu, pencarian dimulai otomatis.</string>
     <string name="trouble_only_approved">Saat ini hanya situs yang disetujui yang bisa dibuka di jaringan ini.</string>
     <string name="trouble_country_silent">Tidak ada server di negara ini yang merespons saat ini.</string>
     <string name="trouble_servers_silent">Tidak ada server yang merespons saat ini.</string>
@@ -255,9 +255,9 @@
     <string name="license">Perangkat lunak gratis berlisensi GPL-3.0. Inti: Mihomo 1.19.35.</string>
     <string name="minutes">%1$s mnt</string>
     <string name="more">Lainnya</string>
-    <string name="more_check">Check</string>
-    <string name="more_connection">Connection</string>
-    <string name="more_phone">Phone</string>
+    <string name="more_check">Periksa</string>
+    <string name="more_connection">Koneksi</string>
+    <string name="more_phone">Ponsel</string>
     <string name="ms">%1$s md</string>
     <string name="next">Berikutnya</string>
     <string name="next_code">Kode berikutnya</string>
@@ -510,7 +510,7 @@
     <string name="update_badge">baru</string>
     <string name="update_check">Periksa versi baru</string>
     <string name="update_checking">Mencari tahu apakah ada versi baru…</string>
-    <string name="update_data">Di Wi-Fi, unduhan berjalan otomatis. Dengan data seluler, ketuk untuk mengunduh.</string>
+    <string name="update_data">Data akan diunduh otomatis melalui Wi-Fi. Di jaringan seluler, ketuk untuk mengunduhnya.</string>
     <string name="update_download">Unduh</string>
     <string name="update_found">Versi baru tersedia: %1$s.</string>
     <string name="update_gone">File sudah tidak tersedia. Unduh lagi.</string>

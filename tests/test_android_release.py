@@ -131,6 +131,7 @@ class InspectAndSignTests(unittest.TestCase):
                 write_apk(apk, dict(ENTRIES, **{'assets/seed_servers.json': data}))
                 with self.assertRaisesRegex(ValueError, 'no servers for the first press'):
                     self._inspect(apk, make_badging(), make_xmltree())
+        release.seeded(b'{"schema":1,"nodes":[{"name":"x","options":{"type":"ss"}}]}')     # the file of the desktop, for a day without the other
         build = (ROOT / 'native/android-vpn/build.sh').read_text(encoding='utf-8')
         # Before the engine is built, or the mistake would be told after a quarter of an hour.
         self.assertLess(build.index('release/release.py seeds "$tag" "$out"'), build.index('go build -mod=readonly'))

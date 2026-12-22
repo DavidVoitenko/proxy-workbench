@@ -227,8 +227,8 @@ final class OpenNodes {
             Json.write(body, options, true, false);
             try {
                 byte[] hash = MessageDigest.getInstance("SHA-256").digest(body.toString().getBytes(StandardCharsets.UTF_8));
-                StringBuilder text = new StringBuilder();
-                for (byte b : hash) text.append(String.format(Locale.ROOT, "%02x", b));
+                StringBuilder text = new StringBuilder(); // String.format() takes longer than all the rest of a server
+                for (byte b : hash) text.append(Character.forDigit(b >> 4 & 15, 16)).append(Character.forDigit(b & 15, 16));
                 return text.toString();
             } catch (GeneralSecurityException impossible) {
                 throw new AssertionError(impossible);

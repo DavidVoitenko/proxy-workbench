@@ -1313,10 +1313,13 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
                     if (hunted != null) asked().add(list.nodes.get(row.getKey()).key);
                     continue;
                 }
-                if (row.getValue() <= 0 || asks && !report.passed.contains(row.getKey())) continue;
+                if (row.getValue() <= 0) continue;
+                // No page of proof comes through a server that stops halfway. It is better than none, unless something is wanted of it.
+                boolean halfway = strange && report.cuts.contains(row.getKey());
+                if (asks && !report.passed.contains(row.getKey()) && !(halfway && services.isEmpty())) continue;
                 // The order of the reserve says more than a delay: approved addresses are its first ones.
                 int rank = way == Way.RESERVE ? row.getKey() : row.getValue();
-                if (strange && report.cuts.contains(row.getKey())) {
+                if (halfway) {
                     if (rank < second) {
                         spare = row.getKey();
                         second = rank;

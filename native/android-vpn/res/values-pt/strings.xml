@@ -217,7 +217,7 @@
     <string name="support_title">Ajuda</string>
     <string name="trouble_no_network">Sem rede. Ative o Wi-Fi ou os dados móveis.</string>
     <string name="trouble_no_internet">Há rede, mas a internet não responde.</string>
-    <string name="trouble_sign_in">Esta rede pede que você entre primeiro na página dela. Depois a busca começa sozinha.</string>
+    <string name="trouble_sign_in">Esta rede pede que você entre primeiro na página dela. Depois, a busca começa sozinha.</string>
     <string name="trouble_only_approved">Nesta rede, agora só abrem sites autorizados.</string>
     <string name="trouble_country_silent">Nenhum servidor deste país responde agora.</string>
     <string name="trouble_servers_silent">Nenhum servidor responde agora.</string>
@@ -229,7 +229,7 @@
     <string name="trouble_damaged">Não foi possível ler os servidores salvos.</string>
     <string name="trouble_unknown">Não foi possível conectar.</string>
     <string name="help_retry">Tentar de novo</string>
-    <string name="help_sign_in">Entrar na rede</string>
+    <string name="help_sign_in">Entrar</string>
     <string name="help_other_network">Escolher outra rede</string>
     <string name="help_fastest">Usar o país mais rápido</string>
     <string name="help_ask_friend">Pedir a alguém próximo para compartilhar</string>
@@ -255,9 +255,9 @@
     <string name="license">Software livre sob a GPL-3.0. Núcleo: Mihomo 1.19.35.</string>
     <string name="minutes">%1$s min</string>
     <string name="more">Mais</string>
-    <string name="more_check">Check</string>
-    <string name="more_connection">Connection</string>
-    <string name="more_phone">Phone</string>
+    <string name="more_check">Verificar</string>
+    <string name="more_connection">Conexão</string>
+    <string name="more_phone">Celular</string>
     <string name="ms">%1$s ms</string>
     <string name="next">Avançar</string>
     <string name="next_code">Próximo código</string>
