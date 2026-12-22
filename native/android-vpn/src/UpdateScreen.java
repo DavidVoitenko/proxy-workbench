@@ -6,85 +6,97 @@ import android.content.Intent;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.io.File;
-import java.net.URI;
-import java.util.ArrayList;
-import java.util.List;
+import java.io.IOException;
 
-/** A new version, only when the person asks. The certificate of the file decides, not the place it came from. */
+/** AutoUpdate does all of this by itself. The page shows what it knows and does the same at once. */
 final class UpdateScreen extends Screen {
-    private Updates.Found found;
-    private File file;
-    private String version;
     private String busy;            // the name of the text about the present work
     private TextView words;
+    private String shown;           // the state of AutoUpdate that this page has drawn, or null while it works
+    private boolean atOnce;         // the notice has asked already
+
+    UpdateScreen() { this(false); }
+    UpdateScreen(boolean atOnce) { this.atOnce = atOnce; }
 
     @Override String title() { return t("menu_update"); }
 
     @Override void build() {
         Parts p = new Parts(this);
         p.head(title(), true, true);
+        shown = null;
         if (busy != null) {
-            words = p.busy(page, t(busy), () -> {
+            words = p.busy(page, t(busy), busy.equals("update_installing") ? null : () -> {
                 leave();
                 redraw();
             });
             p.calm();
             return;
         }
-        if (file != null) {
-            p.art(page, "open", 190);
-            p.headline(page, t("update_ready"), 24);
-            p.lead(page, t("update_install_hint"), true);
-            p.main(page, t("update_install", version), () -> install(app, file));
-            p.calm();
-            return;
-        }
-        boolean newer = found != null && found.version != null;
-        p.emblem(page, "update", newer ? Parts.GREEN : Parts.AMBER);
-        p.headline(page, newer ? t("update_found", found.version) : t("update_now", app.version()), 24);
-        p.lead(page, newer ? t("update_now", app.version()) : t("update_hint"), true);
+        String ready = AutoUpdate.ready(app), known = AutoUpdate.known(app);
+        shown = ready + " " + known;
         Parts.Field[] mirror = new Parts.Field[1];
-        if (newer) p.main(page, t("update_download"), this::download);
-        else p.main(page, t("update_check"), () -> check(mirror[0].text()));
+        if (ready != null) {
+            p.art(page, "open", 170);
+            p.headline(page, t("update_new_ready"), 24);
+            p.lead(page, t("update_install_hint"), true);
+            p.main(page, t("update_install", ready), this::install);
+        } else {
+            p.emblem(page, "update", known != null ? Parts.GREEN : Parts.AMBER);
+            p.headline(page, known != null ? t("update_found", known) : t("update_now", app.version()), 24);
+            p.lead(page, !AutoUpdate.on(app) ? t("update_hint_off") : known != null ? t("update_data") : t("update_hint"), true);
+            if (known != null) p.main(page, t("update_download"), () -> { if (remember(mirror[0].text())) download(); });
+            else p.main(page, t("update_check"), () -> { if (remember(mirror[0].text())) check(); });
+        }
+        LinearLayout row = p.tall(p.bare(page, null));
+        p.tile(row, "swap", Parts.GREEN, 44);
+        p.text(row, t("update_auto"), t("update_auto_hint"));
+        p.toggle(row, AutoUpdate.on(app), on -> {
+            AutoUpdate.on(app, on);
+            page.post(this::redrawHere);
+            return true;
+        });
         LinearLayout more = p.details(page, false);
+        p.note(more, t("update_checked"));
         p.note(more, t("update_mirror"));
         mirror[0] = p.new Field(more, "link", t("update_mirror"), "https://…", false);
-        mirror[0].edit.setText(saved(app));
-        if (newer) p.second(more, t("update_check"), () -> check(mirror[0].text()));
+        mirror[0].edit.setText(AutoUpdate.mirror(app));
+        if (known != null) p.second(more, t("update_check"), () -> { if (remember(mirror[0].text())) check(); });
         p.calm();
+        // Android 11 and older always show a question of their own, so the tap on the notice leads straight to it.
+        if (atOnce && ready != null && android.os.Build.VERSION.SDK_INT < 31) page.post(this::install);
+        atOnce = false;
     }
 
-    private static String saved(MainActivity app) { return app.getSharedPreferences("screen", Context.MODE_PRIVATE).getString("mirror", ""); }
+    /** AutoUpdate has finished something while the page was open. */
+    @Override void refresh() {
+        if (busy == null && shown != null && !shown.equals(AutoUpdate.ready(app) + " " + AutoUpdate.known(app))) page.post(this::redrawHere);
+    }
+
+    /** leave() has ended the work, and Android does not always answer when its window is just closed. */
+    @Override void resumed() { if (busy == null && shown == null) redraw(); }
 
     @Override void leave() {
         busy = null;
+        AutoUpdate.answer = null;
         super.leave();
     }
 
-    private static List<Updates.Mirror> mirrors(String other) {
-        List<Updates.Mirror> places = new ArrayList<>();
-        places.add(Updates.GITHUB);
-        if (other.isEmpty()) return places;
-        String host = String.valueOf(URI.create(other).getHost());
-        places.add(host.startsWith("gitlab.") ? Updates.gitlab(other) : Updates.own(other));
-        return places;
-    }
-
-    private void check(String other) {
-        List<Updates.Mirror> places;
-        try { places = mirrors(other); }
+    private boolean remember(String other) {
+        try { AutoUpdate.mirrors(other); }
         catch (IllegalArgumentException wrong) {
             app.say(t("update_bad_mirror"), Ui.BAD);
-            return;
+            return false;
         }
         app.getSharedPreferences("screen", Context.MODE_PRIVATE).edit().putString("mirror", other).apply();
-        found = null;
-        long installed = new ApkFiles(app).own().code;
-        Look.Download network = new Look.Download(app, app.state(), 60_000, null);
-        run(() -> Updates.check(installed, places, network), network::cancel, new Look.Answer<Updates.Found>() {
+        return true;
+    }
+
+    private void check() {
+        MainActivity owner = app;
+        Look.Download network = AutoUpdate.network(owner, 60_000, null);
+        run(() -> AutoUpdate.check(owner, network), network::cancel, new Look.Answer<Updates.Found>() {
             @Override public void done(Updates.Found result) {
                 busy = null;
-                found = result;
                 redraw();
                 if (result.version == null) app.say(result.answered == 0 ? unreachable(t("error_mirrors")) : t("update_none"), result.answered == 0 ? Ui.BAD : Ui.GOOD);
             }
@@ -97,30 +109,70 @@ final class UpdateScreen extends Screen {
     private void broken(String code) {
         busy = null;
         redraw();
-        app.say(code.equals("failed") || code.equals("mirrors_failed") ? unreachable(t("error_mirrors")) : Problem.text(code), Ui.BAD);
+        app.say(code.equals("update_gone") ? t(code) : code.equals("failed") || code.equals("mirrors_failed") ? unreachable(t("error_mirrors")) : Problem.text(code), Ui.BAD);
     }
 
     private void download() {
         MainActivity owner = app;
-        Updates.Found offer = found;
-        Look.Download network = new Look.Download(owner, app.state(), 15 * 60_000L,
+        Look.Download network = AutoUpdate.network(owner, 15 * 60_000L,
             bytes -> { if (words != null && busy != null) Ui.put(words, t("update_loading", Lang.size(bytes))); });
         run(() -> {
-            ApkFiles inspector = new ApkFiles(owner);
-            File target = ShareFiles.create(owner, Updates.fileName(offer.version));
-            Updates.download(offer, inspector.own(), target, network, inspector);
-            return target;
-        }, network::cancel, new Look.Answer<File>() {
-            @Override public void done(File result) {
+            Updates.Found found = AutoUpdate.check(owner, network); // the newest one, which may be newer than the page
+            if (found.version == null) throw new OpenNodes.Failure("mirrors_failed");
+            AutoUpdate.take(owner, found, network);
+            return found.version;
+        }, network::cancel, new Look.Answer<String>() {
+            @Override public void done(String version) {
                 busy = null;
-                file = result;
-                version = offer.version;
                 redraw();
             }
             @Override public void failed(String code) { broken(code); }
         });
         busy = "update_loading_start";
         redraw();
+    }
+
+    private void install() {
+        if (app == null || app.top() != this || busy != null) return;
+        if (app.starting() || AutoRun.view().running()) { // it would end the app in the middle of it
+            app.say(t("update_wait"), Ui.WAIT);
+            return;
+        }
+        MainActivity owner = app;
+        run(() -> {
+            AutoUpdate.install(owner);
+            return true;
+        }, null, new Look.Answer<Boolean>() {
+            @Override public void done(Boolean given) { /* answer() comes, or this process ends */ }
+            @Override public void failed(String code) {
+                if (code.equals("failed")) other();
+                else broken(code);
+            }
+        });
+        AutoUpdate.answer = good -> {
+            busy = null;
+            if (app.top() != this) return;
+            redraw();
+            if (!good) other();
+        };
+        busy = "update_installing";
+        redraw();
+    }
+
+    /** Some phones refuse an app that installs. Then the installer of Android opens the file, and it says what is wrong. */
+    private void other() {
+        MainActivity owner = app;
+        run(() -> {
+            try { return AutoUpdate.copy(owner); }
+            catch (IOException full) { throw new OpenNodes.Failure("not_saved"); }
+        }, null, new Look.Answer<File>() {
+            @Override public void done(File file) {
+                busy = null;
+                redraw();
+                install(app, file);
+            }
+            @Override public void failed(String code) { broken(code); }
+        });
     }
 
     /** Hands a checked file to the installer of Android, which asks the person and checks the signature again. */

@@ -195,6 +195,10 @@ apps show nothing of this app. Texts of keys and addresses never reach the
 system log. After you copy a link, it stays in the clipboard until you copy
 something else.
 
+If the app closes because of an error, its next start says so. **Show what happened**
+opens a short text without sites, servers or addresses, and **Copy** takes it. The
+same text stays on the page **Help** for 14 days. The app never sends it.
+
 The app fits a small screen, the largest font, the dark theme and a turned
 phone, and every control has a name for TalkBack.
 

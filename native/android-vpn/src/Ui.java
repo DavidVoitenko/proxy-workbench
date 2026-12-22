@@ -44,7 +44,7 @@ final class Ui {
 
     Ui(Activity activity) {
         this.activity = activity;
-        dark = (activity.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        dark = Theme.dark(activity);
     }
 
     int dp(int value) { return Math.round(value * activity.getResources().getDisplayMetrics().density); }

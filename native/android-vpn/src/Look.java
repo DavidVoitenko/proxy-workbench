@@ -124,6 +124,7 @@ final class Look {
         private final long limitMs;
         private volatile Look running;
         private volatile boolean cancelled;
+        private OpenNodes.Node carrier;
 
         /** `progress` receives the bytes so far on the main thread, or is null. */
         Download(Context context, OpenNodes keys, long limitMs, LongConsumer progress) {
@@ -131,6 +132,12 @@ final class Look {
             this.keys = keys;
             this.limitMs = limitMs;
             this.progress = progress;
+        }
+
+        /** The server that carries the session now. It is asked first, so the other side sees its address and not the one of this phone. */
+        Download through(OpenNodes.Node server) {
+            carrier = server;
+            return this;
         }
 
         void cancel() {
@@ -147,7 +154,10 @@ final class Look {
             task.put("Follow", follow);
             look.request.put("Fetch", task);
             List<Object> nodes = new ArrayList<>();
-            for (OpenNodes.Node node : keys.nodes) if (!keys.strangers.contains(node.key)) nodes.add(node.outbound());
+            if (carrier != null) {
+                task.put("Through", true);
+                nodes.add(carrier.outbound());
+            } else for (OpenNodes.Node node : keys.nodes) if (!keys.strangers.contains(node.key)) nodes.add(node.outbound());
             look.request.put("Nodes", nodes);
             look.target = target;
             look.progress = progress;

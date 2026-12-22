@@ -156,6 +156,14 @@ a `curl` command. `tests/desktop/proxies.json` holds the answers of the desktop,
 * UDP is refused for these servers, so apps take TCP at once.
 * A proxy in a public list is never taken: its owner and the network could read along.
 
+### A crash
+
+`Crash` writes an uncaught error of any thread to a private file and lets Android end the app as before. On Android 11 and
+later it also reads what Android remembers about a crash below Java and about a main thread that stood still. The last words
+of a dead core go into a second file: `CoreProcess` keeps its error stream for that. `Trace` chooses what may be written:
+classes, methods, lines and plain words, but no site, address, login or quoted text. The next start asks once, in a window of
+Android over the main page, because every other page may be what has broken. Help shows the same for 14 days. Nothing sends it.
+
 ### What "connected" means
 
 The status **Connected** needs a page that came back through the
