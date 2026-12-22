@@ -110,7 +110,7 @@ class Page(w.Page):
     def ask(self, action, **more):
         """One action of the page's own programming interface, and the end of its job."""
         return self.page.evaluate('''async payload => {
-            const reply = await api('/api/unblock', payload);
+            const reply = await api('/api/unblock', payload, {timeoutMs: 200000});
             if (!reply.job) return reply;
             for (let turn = 0; turn < 400; turn++) {
               await new Promise(done => setTimeout(done, 500));
@@ -164,10 +164,21 @@ def by_the_page(app):
     page.page.wait_for_timeout(1500)
     page.page.locator('#ob-panel [data-ob-open], #page-unblock [data-ob-open="undo"]').first.wait_for(state='attached')
     page.page.evaluate("document.querySelector('[data-ob-open=\"undo\"]').click()")
-    page.page.wait_for_timeout(3000)
+    begun = time.time()
+    page.page.wait_for_timeout(600)
+    early = page.page.locator('#ob-undo-run')
+    pressed = early.is_enabled()
+    if pressed:                                 # A person does not wait for the page to finish looking.
+        early.click()
+    page.page.wait_for_timeout(1500)
+    working = 'Возвращаем' in page.text('#ob-undo-steps') or page.page.locator('#ob-undo-steps li.ob-is-working, #ob-undo-steps li.ob-is-done').count() > 0
+    check('a press while the page still looks is not lost', not pressed or working, f'button on {pressed}, {page.text("#ob-undo-steps")[:200]}')
+    while 'Сейчас' not in page.text('#ob-undo-steps') and page.text('#ob-undo-end') in ('-', '') and time.time() - begun < 60:
+        page.page.wait_for_timeout(300)
+    say(f'       steps after {time.time() - begun:.1f} s:', page.text('#ob-undo-steps')[:500])
     page.shot('remove-everything')
-    say('       steps:', page.text('#ob-undo-steps')[:500])
-    page.click('#ob-undo-run', 1)
+    if page.text('#ob-undo-end') in ('-', '') and early.is_enabled():
+        page.click('#ob-undo-run', 1)
     begun = time.time()
     while page.text('#ob-undo-end') in ('-', '') and time.time() - begun < 180:
         page.page.wait_for_timeout(500)
