@@ -578,6 +578,7 @@
     <string name="why_whitelist_only">Сейчас в этой сети открываются только разрешённые сайты. Обычные серверы могут не работать.</string>
     <string name="home_change">Сменить сервер</string>
     <string name="home_alone">Пробуем без сервера</string>
+    <string name="home_closed">Интернет пока закрыт, чтобы сайты не увидели ваш адрес.</string>
     <string name="home_public">Проверяем серверы других людей</string>
     <string name="home_progress">Проверяем серверы, %1$s из %2$s</string>
     <string name="address_hidden">Ваш адрес скрыт</string>
@@ -596,6 +597,7 @@
     <string name="home_weak_more">Переподключаемся</string>
     <string name="home_reserve">Проверяем запасные серверы</string>
     <string name="home_reserve_progress">Проверяем запасные серверы, %1$s из %2$s</string>
+    <string name="home_turn_off">Отключить VPN</string>
     <string name="speed_fast">быстро</string>
     <string name="speed_normal">нормально</string>
     <string name="speed_slow">медленно</string>

@@ -578,6 +578,7 @@
     <string name="why_whitelist_only">W tej sieci otwierają się teraz tylko dozwolone strony. Zwykłe serwery mogą nie działać.</string>
     <string name="home_change">Zmień serwer</string>
     <string name="home_alone">Próbujemy bez serwera</string>
+    <string name="home_closed">The internet stays closed for now, so that sites do not see your address.</string>
     <string name="home_public">Sprawdzamy serwery innych osób</string>
     <string name="home_progress">Sprawdzamy serwery, %1$s z %2$s</string>
     <string name="address_hidden">Twój adres jest ukryty</string>
@@ -596,6 +597,7 @@
     <string name="home_weak_more">Łączymy ponownie</string>
     <string name="home_reserve">Sprawdzamy serwery zapasowe</string>
     <string name="home_reserve_progress">Sprawdzamy serwery zapasowe, %1$s z %2$s</string>
+    <string name="home_turn_off">Turn off the VPN</string>
     <string name="speed_fast">szybko</string>
     <string name="speed_normal">normalnie</string>
     <string name="speed_slow">wolno</string>

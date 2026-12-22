@@ -578,6 +578,7 @@
     <string name="why_whitelist_only">Bu ağda şu an yalnızca izin verilen siteler açılıyor. Sıradan sunucular çalışmayabilir.</string>
     <string name="home_change">Sunucuyu değiştir</string>
     <string name="home_alone">Sunucusuz deneniyor</string>
+    <string name="home_closed">The internet stays closed for now, so that sites do not see your address.</string>
     <string name="home_public">Başkalarının sunucuları kontrol ediliyor</string>
     <string name="home_progress">Sunucular kontrol ediliyor, %1$s / %2$s</string>
     <string name="address_hidden">Adresiniz gizli</string>
@@ -596,6 +597,7 @@
     <string name="home_weak_more">Yeniden bağlanıyor</string>
     <string name="home_reserve">Yedek sunucular kontrol ediliyor</string>
     <string name="home_reserve_progress">Yedek sunucular kontrol ediliyor, %1$s / %2$s</string>
+    <string name="home_turn_off">Turn off the VPN</string>
     <string name="speed_fast">hızlı</string>
     <string name="speed_normal">normal</string>
     <string name="speed_slow">yavaş</string>

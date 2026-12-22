@@ -578,6 +578,7 @@
     <string name="why_whitelist_only">Nesta rede, agora só abrem sites autorizados. Servidores comuns podem não funcionar.</string>
     <string name="home_change">Trocar de servidor</string>
     <string name="home_alone">Tentando sem servidor</string>
+    <string name="home_closed">The internet stays closed for now, so that sites do not see your address.</string>
     <string name="home_public">Verificando servidores de outras pessoas</string>
     <string name="home_progress">Verificando servidores, %1$s de %2$s</string>
     <string name="address_hidden">Seu endereço está oculto</string>
@@ -596,6 +597,7 @@
     <string name="home_weak_more">Reconectando</string>
     <string name="home_reserve">Verificando servidores reserva</string>
     <string name="home_reserve_progress">Verificando servidores reserva, %1$s de %2$s</string>
+    <string name="home_turn_off">Turn off the VPN</string>
     <string name="speed_fast">rápido</string>
     <string name="speed_normal">normal</string>
     <string name="speed_slow">lento</string>

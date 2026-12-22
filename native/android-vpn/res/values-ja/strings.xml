@@ -578,6 +578,7 @@
     <string name="why_whitelist_only">このネットワークでは今、許可されたサイトしか開けません。普通のサーバーは使えないことがあります。</string>
     <string name="home_change">サーバーを変更</string>
     <string name="home_alone">サーバーなしで試行中</string>
+    <string name="home_closed">The internet stays closed for now, so that sites do not see your address.</string>
     <string name="home_public">他の人のサーバーを確認中</string>
     <string name="home_progress">サーバーを確認中（%2$s 件中 %1$s 件）</string>
     <string name="address_hidden">アドレスは非公開です</string>
@@ -596,6 +597,7 @@
     <string name="home_weak_more">再接続しています</string>
     <string name="home_reserve">予備のサーバーを確認中</string>
     <string name="home_reserve_progress">予備のサーバーを確認中（%2$s 件中 %1$s 件）</string>
+    <string name="home_turn_off">Turn off the VPN</string>
     <string name="speed_fast">速い</string>
     <string name="speed_normal">普通</string>
     <string name="speed_slow">遅い</string>

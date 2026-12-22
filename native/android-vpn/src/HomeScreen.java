@@ -177,7 +177,7 @@ final class HomeScreen extends Screen {
         String code = on ? now.country : Model.country(app);
         String key = (pool ? TunnelService.status() : "") + now.state + ":" + code + ":" + now.step + ":" + now.reason + ":" + now.help + ":" +
             (now.exit == null ? null : now.exit.hidden) + ":" + Model.apart(app) + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
-            Countries.Speed.of(now.ms) + ":" + pool + ":" + (app.store == null);
+            Countries.Speed.of(now.ms) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut();
         if (!key.equals(content)) {
             content = key;
             if (mark != null) mark.active(false);
@@ -322,14 +322,28 @@ final class HomeScreen extends Screen {
         }
     }
 
+    /**
+     * This app itself holds all traffic, because no server hides the address. Not true while ordinary sites go past the VPN, and
+     * without a network it would be the wrong reason.
+     */
+    private boolean shut() {
+        return now.on && !TunnelService.health.ordinary && now.reason != Trouble.Reason.NO_NETWORK && now.reason != Trouble.Reason.NO_INTERNET;
+    }
+
     private void trouble() {
-        foot.addView(Parts.picture(ui,"trouble"),new LinearLayout.LayoutParams(-1,ui.dp(landscape ? 124 : compact ? 171 : 224)));
+        foot.addView(Parts.picture(ui,"trouble"),new LinearLayout.LayoutParams(-1,ui.dp(landscape ? 124 : now.on ? (compact ? 132 : 176) : compact ? 171 : 224)));
         Face.title(ui,foot,Face.word("home_stopped"));
         TextView why = ui.type(foot,now.reason.text(),compact ? 17 : 19,400);
         why.setGravity(Gravity.CENTER);
         why.setTextColor(ui.ink());
-        why.setPadding(ui.dp(4),ui.dp(11),ui.dp(4),ui.dp(15));
+        why.setPadding(ui.dp(4),ui.dp(11),ui.dp(4),ui.dp(shut() ? 5 : 15));
+        if (shut()) {
+            TextView held = ui.type(foot,t("home_closed"),compact ? 17 : 19,600);
+            held.setGravity(Gravity.CENTER);
+            held.setPadding(ui.dp(4),0,ui.dp(4),ui.dp(15));
+        }
         ui.button(foot,Trouble.Help.RETRY.text(),Ui.PRIMARY,() -> Model.take(app,Trouble.Help.RETRY));
+        if (now.on) ui.button(foot,t("home_turn_off"),Ui.SECONDARY,app::disconnect);
         for (Trouble.Help help : now.help) { // in this order, and trying again is the bright button above
             if (help == Trouble.Help.RETRY) continue;
             String icon = help == Trouble.Help.OTHER_NETWORK ? "wifi" : help == Trouble.Help.FASTEST ? "bolt" :
