@@ -143,9 +143,10 @@ minutes, and the connection stays on until then. Without either it stays with th
 that runs at the moment of the change can break off.
 
 While you are connected through a server, the app goes on without one only when no server works any
-more. Then a notification says **Sites see your address again**, with a button to disconnect. If you have
-turned the notifications of this app off, it never does that behind your back: sites stay closed until a
-server answers or you open the app. With
+more and its page is open. Then a notification says **Sites see your address again**, with a button to
+disconnect. While nobody looks, for example at night, sites stay closed until a server answers. The app goes on
+looking, and a notification says **No server answers, the internet is closed**: **Open without a server** lets
+sites open with your own address, **Disconnect** ends the VPN. Messages may not arrive during that time. With
 **Always hide my address** or a chosen country it never does that.
 
 ### Your own network

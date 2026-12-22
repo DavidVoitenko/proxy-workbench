@@ -8,4 +8,8 @@
     <string name="site_direct">Check without a server</string>
     <string name="site_direct_opens">It opens without a server too</string>
     <string name="trouble_site_silent">This site did not open through any server we tried. A proxy of your own with a home address often helps.</string>
+    <string name="note_closed">No server answers, the internet is closed</string>
+    <string name="note_closed_more">The app goes on looking. Without a server, sites see your address.</string>
+    <string name="note_closed_search">The app goes on looking.</string>
+    <string name="note_open">Open without a server</string>
 </resources>

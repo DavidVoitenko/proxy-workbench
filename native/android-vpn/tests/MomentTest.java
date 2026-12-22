@@ -139,6 +139,8 @@ public final class MomentTest {
     }
 
     private static void troubles() {
+        for (String network : new String[]{"no_network", "network_changed", "no_internet", "sign_in"}) expect(!Trouble.servers(network), network);
+        for (String server : new String[]{"no_key", "unclear", "allowed_only", "country_silent", "blocked"}) expect(Trouble.servers(server), server);
         for (String code : new String[]{"no_network", "network_changed", "no_internet", "allowed_only", "country_silent", AutoWay.SERVICES, AutoWay.SITE, "no_key", "subscription_unreachable",
                 "bypass_fails", "vpn_is_on", "refused", "stopped", "consent_required", "not_saved", "unreadable"})
             expect(Trouble.of(code) != Reason.UNKNOWN, "No reason for " + code);

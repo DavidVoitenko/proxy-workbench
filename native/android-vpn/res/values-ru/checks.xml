@@ -8,4 +8,8 @@
     <string name="site_direct">Проверить без сервера</string>
     <string name="site_direct_opens">Без сервера сайт тоже открывается</string>
     <string name="trouble_site_silent">Этот сайт не открылся ни через один проверенный сервер. Часто помогает свой прокси с домашним адресом.</string>
+    <string name="note_closed">Серверы не отвечают, интернет закрыт</string>
+    <string name="note_closed_more">Приложение ищет дальше. Без сервера сайты увидят ваш адрес.</string>
+    <string name="note_closed_search">Приложение ищет дальше.</string>
+    <string name="note_open">Открыть без сервера</string>
 </resources>

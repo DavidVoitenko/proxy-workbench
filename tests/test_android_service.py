@@ -93,13 +93,15 @@ class Service(unittest.TestCase):
         self.assertIn('if (way == Way.WITHOUT_SERVER && hid) trial(', run)
         self.assertIn('visible(context, "note_visible_more")', self.method('static void visible(Context context)'))
         note = self.method('private static void visible(Context context, String why)')
-        for part in ('IMPORTANCE_HIGH', 'setAction(STOP)', 'Lang.t("note_visible")', 'Lang.t(why)', 'Lang.t("disconnect")'):
+        for part in ('IMPORTANCE_HIGH', 'Lang.t("note_visible")', 'Lang.t(why)', 'action(context, "disconnect", STOP)'):
             self.assertIn(part, note)
-        # Whoever has refused notifications would never learn of it, so nothing opens then, not even after a trial.
-        tells = self.method('static boolean tells(Context context)')
-        self.assertIn('areNotificationsEnabled()', tells)
-        self.assertIn('getNotificationChannel(SEEN)', tells)
-        self.assertIn('return saved.state.hide || hid && TunnelService.changed == null && !TunnelService.tells(context);', run)
+        # While nobody looks at the page nothing opens by itself, not even after a trial. A notice asks.
+        self.assertIn('return saved.state.hide || hid && TunnelService.changed == null; }', run)
+        self.assertIn('if (hid && TunnelService.changed == null && Trouble.servers(search.reason())) {', run)
+        asks = self.method('static void closed(Context context, boolean open)')
+        self.assertIn('if (open) notice.addAction(action(context, "note_open", BARE));', asks)
+        self.assertIn('action(context, "disconnect", STOP)', asks)
+        self.assertIn('setOnlyAlertOnce(true)', asks)  # the search comes back every ten minutes, also at night
         self.assertIn('if (result != Pool.Check.PASSED || hide()) run.fail("bypass_fails");', run)
 
     def test_no_page_asks_a_site_past_the_server_without_a_question(self):

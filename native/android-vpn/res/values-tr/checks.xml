@@ -8,4 +8,8 @@
     <string name="site_direct">Sunucusuz kontrol et</string>
     <string name="site_direct_opens">Sunucu olmadan da açılıyor</string>
     <string name="trouble_site_silent">Bu site denenen hiçbir sunucuyla açılmadı. Ev adresli kendi proxyniz çoğu zaman işe yarar.</string>
+    <string name="note_closed">Hiçbir sunucu yanıt vermiyor, internet kapalı</string>
+    <string name="note_closed_more">Uygulama aramayı sürdürüyor. Sunucu olmadan siteler adresinizi görür.</string>
+    <string name="note_closed_search">Uygulama aramayı sürdürüyor.</string>
+    <string name="note_open">Sunucusuz aç</string>
 </resources>

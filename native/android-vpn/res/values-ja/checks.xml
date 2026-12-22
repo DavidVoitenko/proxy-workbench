@@ -8,4 +8,8 @@
     <string name="site_direct">サーバーなしで確認</string>
     <string name="site_direct_opens">サーバーなしでも開けます</string>
     <string name="trouble_site_silent">試したどのサーバーでも、このサイトは開けませんでした。家庭用アドレスの自分のプロキシが役立つことがよくあります。</string>
+    <string name="note_closed">サーバーが応答しないため、通信を止めています</string>
+    <string name="note_closed_more">アプリは引き続き探します。サーバーなしではサイトにアドレスが見えます。</string>
+    <string name="note_closed_search">アプリは引き続き探します。</string>
+    <string name="note_open">サーバーなしで開く</string>
 </resources>

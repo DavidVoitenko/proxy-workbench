@@ -68,6 +68,12 @@ final class Trouble {
     }
 
     /** After a wish in vain, while the previous connection goes on. */
+    /** Whether the servers are at fault, and not the network, which no other way would open. */
+    static boolean servers(String code) {
+        Reason reason = of(code);
+        return reason != Reason.NO_NETWORK && reason != Reason.NO_INTERNET && reason != Reason.SIGN_IN;
+    }
+
     static List<Help> kept(Reason reason) {
         return reason == Reason.SERVICES_SILENT ? Arrays.asList(Help.ANY_SERVER, Help.RETRY)
             : reason == Reason.SITE_SILENT ? Arrays.asList(Help.OWN_SERVER, Help.RETRY) : Arrays.asList(Help.FASTEST, Help.RETRY);

@@ -50,6 +50,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     private String previous, previousPick, missed; // the country and the pin before a move, and the country of a move in vain
     private final Progress progress = new Progress();
     private static final long EXIT_MS = 6_000, PROOF_MS = 8_000; // so long a chosen country and a hidden address wait for the proof
+    private boolean told;           // a notice says that no server answers and the traffic is closed
     private boolean hid;            // sites see a server, or did until it was lost
     private String hider;           // key of the server that was proven to hide the address
     private boolean denied;         // the server in use now works and leads elsewhere, or shows the address
@@ -352,6 +353,8 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         if (activity instanceof MainActivity) {
             window = new WeakReference<>((MainActivity) activity);
             visible = true;
+            if (told) TunnelService.hidden(context); // the page says it now
+            told = false;
             changed();
             if (chance) main.post(this::again);
         }
@@ -376,8 +379,8 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     }
     @Override public boolean strangersAllowed() { return strangers(context); }
     @Override public boolean limited() { return limited(context); }
-    /** Without a server sites see this phone. Where nobody would learn that such a way has begun, it stays closed as well. */
-    @Override public boolean hide() { return saved.state.hide || hid && TunnelService.changed == null && !TunnelService.tells(context); }
+    /** Without a server sites see this phone. That never begins by itself while nobody looks: closed() asks then. */
+    @Override public boolean hide() { return saved.state.hide || hid && TunnelService.changed == null; }
     @Override public boolean hides() { return hid; }
     @Override public boolean reserve() { return !ReserveKeeper.empty(context); }
     @Override public boolean freshKeys() { return prefs(context).getInt("tired_keys", 0) != ownKeysHash(); }
@@ -608,8 +611,9 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     private void hides(Health health) {
         Exit exit = TunnelService.exit;
         boolean now = health.state == Health.State.CONNECTED && saved.state.everything && (exit == null || !Boolean.FALSE.equals(exit.hidden));
-        if (now && !hid) {
+        if (now && (!hid || told)) {
             shown(false);
+            told = false;
             TunnelService.hidden(context);
         }
         // Among several own servers the core moves by itself. The same server has only come home together with the phone.
@@ -703,6 +707,23 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         cancelCheck();
         pending = null;
         applied = search.chosen();
+        // The network itself is at fault otherwise, and no answer of a person would open anything.
+        if (hid && TunnelService.changed == null && Trouble.servers(search.reason())) {
+            told = true;
+            TunnelService.closed(context, !saved.state.hide && wish() == null && !limited(context));
+        }
+    }
+
+    /** "Open without a server" in the notice of closed(). It is the choice of the person, like the same one on a page. */
+    static void bare() {
+        if (!RUN.active() || !RUN.ownsSession || RUN.saved.state.hide) return;
+        MainActivity app = RUN.activity();
+        RUN.adopt(app);
+        OpenNodes choice = RUN.saved.state.choose(OpenNodes.Mode.ALONE, null);
+        if (app == null || app.store == null) {
+            if (RUN.save(choice)) RUN.taken(choice);
+        } else if (app.save(choice)) RUN.adopt(app);
+        RUN.refresh();
     }
 
     /** Whatever starts later by itself, such as an always-on VPN, must not use the last attempt of a search in vain. */
@@ -839,6 +860,11 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             } catch (OpenNodes.Failure gone) { origin = next; }
             return;
         }
+        taken(next);
+    }
+
+    /** This choice of the person runs from now on. */
+    private void taken(OpenNodes next) {
         clearWork();
         origin = null;
         shown(false);
