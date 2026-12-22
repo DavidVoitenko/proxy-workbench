@@ -862,6 +862,26 @@ class ToolTests(Case):
         self.assertEqual((asked, result['redirect']), ([None, 'RU', 'IR', 'IR', ('example.org', 'IR')], 'www.example.net'))
         self.assertEqual(self.job('diagnose', host='example.org', country='Iran')['code'], 'invalid_country')
 
+    def test_an_address_copied_from_a_browser_is_a_site(self):
+        from proxy_workbench.unblock import desync, diagnose
+        asked = []
+
+        async def measure(host, *, country):
+            asked.append(host)
+            return diagnose.Report(host, 443, 'ok', 'high')
+
+        async def find(host):
+            asked.append(host)
+            return desync.Result(None, (), 'direct')
+        with mock.patch.object(diagnose, 'diagnose', new=measure), mock.patch.object(desync, 'find', new=find):
+            for text in ('https://www.example.org/watch?v=1', 'Example.org/', 'example.org:8443', '192.0.2.1', '[2001:db8::1]:443',
+                         '2001:db8::1'):
+                for name in ('diagnose', 'desync.find'):
+                    self.assertEqual(self.job(name, host=text)['state'], 'done', text)
+            self.assertEqual(self.job('diagnose', host='https://')['code'], 'invalid_server')
+        self.assertEqual(asked[::2], ['www.example.org', 'example.org', 'example.org', '192.0.2.1', '2001:db8::1', '2001:db8::1'])
+        self.assertEqual(asked[1::2], asked[::2])
+
     def test_a_found_strategy_is_remembered(self):
         from proxy_workbench.unblock import desync
         result = desync.Result(desync.DEFAULTS[2], (desync.Trial(desync.DEFAULTS[2], True, 'ok', 'body'),), 'found')
@@ -1039,6 +1059,17 @@ class ToolTests(Case):
             # The same key given again is not a new one, and the person has to know that.
             self.assertEqual([(reply['added'], reply['duplicates']) for reply in (take(), take())], [(1, 0), (0, 1)])
         self.assertNotIn(PASSWORD, json.dumps(self.ok('state')))
+
+    def test_a_running_tor_does_not_spoil_the_keys_for_somebody_else(self):
+        """It is a working key in the list, but its address means this computer."""
+        self.ok('add', text=link('One') + '\nsocks5://127.0.0.1:9050#Tor')
+        both, tor = [self.ident('One'), self.ident('Tor')], [self.ident('Tor')]
+        self.assertEqual(self.ok('handoff.create', ids=both)['nodes'], 1)
+        codes = self.ok('handoff.codes', ids=both)
+        self.assertEqual(self.ok('handoff.join', texts=codes['texts'])['duplicates'], 1)
+        shared = self.ok('share', ids=both, client='workbench-vpn')
+        self.assertEqual((shared['count'], shared['skipped']), (1, [dict(id=tor[0], code='local_only')]))
+        self.assertEqual(self.act('handoff.create', ids=tor)['code'], 'local_only')
 
 
 @unittest.skipUnless(LIVE, 'PROXY_WORKBENCH_TEST_CORE_DATA is not set')

@@ -30,13 +30,18 @@ _ORDINARY = 60
 _TLS = frozenset({'untrusted', 'mismatch', 'expired', 'not_tls'})
 
 
+def typed(text):
+    """The host in what a person typed or copied from a browser: `https://example.org/page` is `example.org`."""
+    text = text.strip()
+    name = re.split('[/?#]', text.partition('://')[2] if '://' in text else text)[0].rpartition('@')[2]
+    return host(re.sub(r'^([^:]+|\[.+]):\d{1,5}$', r'\1', name))
+
+
 def clean(sites):
     """Site names from what a person typed: an address of a page is fine, a repeated site counts once."""
     found = {}
     for text in sites:
-        text = text.strip()
-        name = re.split('[/?#]', text.partition('://')[2] if '://' in text else text)[0].rpartition('@')[2]
-        name = host(re.sub(r':\d{1,5}$', '', name)).rstrip('.').lower()
+        name = typed(text).rstrip('.').lower()
         if '.' not in name or name.rpartition('.')[2].isdigit() or ':' in name:
             raise UnblockError('invalid_domain')
         found[name] = None

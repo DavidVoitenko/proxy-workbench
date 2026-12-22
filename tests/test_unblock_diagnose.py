@@ -551,6 +551,18 @@ class Isolation(unittest.TestCase):
         fake = Fake({**self.HOME, plain: Visit('ok', 'ok')}, names=self.NAMES)
         self.assertIs(run(d.whitelist(fake)).active, False)
 
+    def test_a_busy_router_is_not_a_missing_network(self):
+        """It refuses every new connection for a moment, the approved sites and the others alike."""
+        places = [(ip, 443, name) for name, answer in self.NAMES.items() for ip in answer.addresses]
+        fake = Fake({place: [Visit('refused'), Visit('ok', 'ok')] for place in places}, names=self.NAMES)
+        with mock.patch.object(d, 'BUSY', 0):
+            report = run(d.whitelist(fake))
+        self.assertEqual((report.active, report.confidence), (False, 'high'))
+        self.assertTrue(report.names)
+        silent = Fake(names=self.NAMES)             # Without a refusal there is nothing to wait for.
+        self.assertIsNone(run(d.whitelist(silent)).active)
+        self.assertEqual(len(silent.sent), len(set(silent.sent)))
+
     def test_portal_is_not_an_allowed_list(self):
         wrong = Visit('ok', 'untrusted')
         fake = Fake({(ip, 443, name): wrong for name, answer in self.NAMES.items() for ip in answer.addresses},
