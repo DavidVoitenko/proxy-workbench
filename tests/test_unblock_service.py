@@ -443,8 +443,10 @@ class RequestTests(Case):
             self.assertEqual(self.job('core.install', confirm=True)['result'], dict(version='v1'))
             guard = install.call_args.kwargs['guard']
             guard(None)
-            install.side_effect = lambda data, guard, download: (time.sleep(.2), guard(None))
+            begun = threading.Event()
+            install.side_effect = lambda data, guard, download: (begun.set(), time.sleep(.2), guard(None))
             ident = self.ok('core.install', confirm=True)['job']
+            self.assertTrue(begun.wait(10))         # Later the real installer would be back in its place.
             self.ok('cancel', job=ident)
             self.assertEqual(self.ok('state')['jobs'][-1]['state'], 'cancelled')
 

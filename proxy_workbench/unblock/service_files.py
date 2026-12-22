@@ -336,6 +336,7 @@ def install_core(service, job, path=None):
     def guard(pin):
         if job.stopped():
             raise UnblockError('cancelled')
+    guard(None)                 # A job that was cancelled before it began contacts nobody.
     if path is None:
         result = vpn_distribution.install(service.data, guard=guard, download=True)
     else:
