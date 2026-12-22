@@ -45,6 +45,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     private long paused, waited;
     private OpenNodes origin;       // the choice before a search that has found nothing yet
     private final Set<String> tried = new HashSet<>(); // strangers' servers of this search, so that a dead one is not taken again
+    private final Set<String> silent = new HashSet<>(); // and those that have not answered in a test of this round
     private String previous, previousPick, missed; // the country and the pin before a move, and the country of a move in vain
     private final Progress progress = new Progress();
     private static final long EXIT_MS = 6_000, PROOF_MS = 8_000; // so long a chosen country and a hidden address wait for the proof
@@ -156,6 +157,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         Known.stop();
         clearWork();
         tried.clear();
+        silent.clear();
         bare.clear();
         denied = false;
         Way last = null;
@@ -177,6 +179,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     private void begin(MainActivity app, boolean allowed, String before) {
         if (app.starting() || TunnelService.active >= 0 && !TunnelService.openSession() || !app.readable()) return;
         window = new WeakReference<>(app);
+        visible = true; // somebody has pressed a button of it
         Network here = app.getSystemService(ConnectivityManager.class).getActiveNetwork();
         Way now = search.chosen();
         prepare(app.getApplication(), app.store);
@@ -310,6 +313,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     }
 
     @Override public void look() {
+        silent.clear(); // a new round
         if (SystemClock.elapsedRealtime() - judgedAt >= FRESH_MS) closed = false; // the limits come and go within minutes
         judge();
     }
@@ -379,6 +383,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         present = TunnelService.health;
         presentExit = TunnelService.exit;
         tried.clear();
+        silent.clear();
         search.better();
         if (!search.running()) {
             origin = null;
@@ -692,11 +697,13 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     }
 
     private OpenNodes untried(OpenNodes list) {
-        OpenNodes rest = list.only(node -> !tried.contains(node.key));
-        if (!rest.nodes.isEmpty() || list.nodes.isEmpty()) return rest;
+        OpenNodes answered = list.only(node -> !silent.contains(node.key)), rest = answered.only(node -> !tried.contains(node.key));
+        if (!rest.nodes.isEmpty() || answered.nodes.isEmpty()) return rest;
         tried.clear(); // all of them had their turn, so the first one gets another
-        return list;
+        return answered;
     }
+
+    private boolean waits(OpenNodes.Node node) { return !tried.contains(node.key) && !silent.contains(node.key); }
 
     /** Tells a key that a search has pinned from the one that the person wants alone. Not the key itself. */
     private static String brief(String key) { return key.substring(0, 16); }
@@ -811,6 +818,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         judge();
         candidates = null;
         furthest = false;
+        Known.stop(); // its download asks for the same lists
         OpenNodes state = saved.state;
         AutoWay run = search;
         Look.Download task = downloading = new Look.Download(context, state, 30_000, null);
@@ -819,7 +827,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             OpenNodes old = Known.merge(Known.all(context), AutoWay.candidates(state, true));
             main.post(() -> {
                 if (downloading != task || run != search) return;
-                boolean some = there(old).nodes.stream().anyMatch(node -> !tried.contains(node.key));
+                boolean some = there(old).nodes.stream().anyMatch(this::waits);
                 // A detour gives way to a fresh server only. An old list says that nothing can be downloaded yet.
                 if (some && (!run.quiet() || Known.fresh(context, 60 * 60_000L))) {
                     downloading = null;
@@ -835,7 +843,8 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         OpenNodes state = saved.state;
         boolean restricted = limited();
         AutoWay run = search;
-        Look.Download task = downloading = new Look.Download(context, state, 30_000, null);
+        // Under limits a list seldom arrives, and the person waits for the reason.
+        Look.Download task = downloading = new Look.Download(context, state, restricted ? 12_000 : 25_000, null);
         new Thread(() -> {
             boolean more = Known.more(context, restricted);
             OpenNodes fresh = Known.renew(context, restricted, task, () -> downloading == task && strangers(context));
@@ -852,7 +861,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
                 downloading = null;
                 candidates = all;
                 if (search.current() != Way.PUBLIC || applied != null || pending != null) return;
-                OpenNodes better = there(fresh).only(node -> !tried.contains(node.key));
+                OpenNodes better = there(fresh).only(this::waits);
                 if (!better.nodes.isEmpty()) { // more of them live than of the old ones that are being tested
                     if (search.share() > .4) search.patient();
                     cancelCheck();
@@ -864,7 +873,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
 
     /** Every server of the last test is silent. Others that are here come next, then other lists, then another way. */
     private void further() {
-        OpenNodes rest = there(candidates).only(node -> !tried.contains(node.key));
+        OpenNodes rest = there(candidates).only(this::waits);
         if (!rest.nodes.isEmpty()) check(rest, true);
         else if (downloading != null) hungry = true;
         else if (furthest) search.fail("no_key");
@@ -945,7 +954,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             for (Map.Entry<Integer, Integer> row : report.delays.entrySet()) {
                 if (row.getKey() >= list.nodes.size()) continue;
                 Known.measured(list.nodes.get(row.getKey()).key, row.getValue());
-                if (strange && row.getValue() == 0) tried.add(list.nodes.get(row.getKey()).key); // silent now, so others have their turn
+                if (strange && row.getValue() <= 0) silent.add(list.nodes.get(row.getKey()).key);
                 if (row.getValue() <= 0) continue;
                 alive.add(list.nodes.get(row.getKey()));
                 // The order of the reserve says more than a delay: approved addresses are its first ones.

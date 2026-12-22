@@ -26,6 +26,7 @@ def text(source):
     at = [item.id for item in public_nodes.catalog()].index(source.id) + 1
     rows = [f'trojan://x@23.{at}.{n // 8}.{n % 8 + 1}:{443 if n % 2 else 8443}?sni=a.example#%F0%9F%87%A9%F0%9F%87%AA%20Join%20our%20channel%20{n}' for n in range(80)]
     rows += [f'hysteria2://x@45.{at}.{n}.1:443?sni=a.example#udp{n}' for n in range(40)]
+    rows += [f'hysteria://41.{at}.{n}.1:443?peer=a.example&auth=x&upmbps=10&downmbps=10#old' for n in range(5)]
     rows += [f'vless://{UUID}@51.{at}.{n}.1:443?security=tls&type=ws&path=/x&sni=a.example#ws' for n in range(40)]
     return '\n'.join([*rows, 'socks5://9.9.9.9:1080', 'trojan://x@192.168.1.1:443#home']).encode()
 
@@ -64,6 +65,7 @@ class Seeds(unittest.TestCase):
         self.assertEqual(len(set(kinds[:3])), 3)                # the first tests of a phone see every kind
         places = [seeds.subnet(row['server']) for row in found['open']]
         self.assertLessEqual(max(map(places.count, places)), seeds.OF_SUBNET)
+        self.assertNotIn('hysteria', kinds)                     # the app does not read this kind
         self.assertNotIn('192.168.1.1', [row['server'] for row in found['open']])
         self.assertFalse([row for row in found['open'] if 'channel' in row['name']])
         self.assertTrue([row for row in found['open'] if row['name'].startswith('\U0001F1E9\U0001F1EA trojan')])

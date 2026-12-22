@@ -32,6 +32,7 @@ LICENCES = {
     'fastnodes-hysteria2': 'MIT', 'barabama': 'MIT', 'ariston': 'MIT', 'ss-collector': 'MIT', 'myappvpn-ru': 'MIT',
     'myappvpn-mobile': 'MIT',
 }
+KINDS = {'vless', 'vmess', 'trojan', 'ss', 'hysteria2', 'tuic', 'wireguard', 'anytls'}      # those that the app takes from strangers
 OPEN, LIMITED = 240, 60     # servers for any network, and for one with approved sites in one country
 OF_LIST = 400               # servers of one list that are tested
 OF_SUBNET = 3               # servers of one neighbourhood: they often die together
@@ -94,7 +95,8 @@ async def lists(fetch=None):
         if source.id not in LICENCES:
             continue
         try:
-            found[source] = list((await public_nodes.collect(fetch, consent=True, sources=[source.id], limit=OF_LIST)).nodes)
+            nodes = (await public_nodes.collect(fetch, consent=True, sources=[source.id], limit=OF_LIST)).nodes
+            found[source] = [node for node in nodes if node.kind in KINDS]
         except UnblockError:
             print('No answer from the list', source.id, file=sys.stderr)
     return found

@@ -241,12 +241,27 @@ servers of strangers. A way counts only when `Health` says that a page came thro
   way to the next one. When none works, the search ends with `COUNTRY_SILENT` and offers the fastest
   server of any country, but never takes it by itself. If a connection worked before the change, it
   goes on and the choice is the previous one again.
+* The first press must not wait for a download. `Known.all` is the last list and behind it the servers of the package
+  (`Seeds`), and their test begins at once, while up to four fresh lists are on their way. Fresh servers interrupt the
+  test of old ones. When all are silent, the next lists of the catalog follow. A list read in this hour is not
+  asked again.
+* `Queue` gives every kind of server its turn: Reality, web transports, TLS, datagrams, the rest. One look at the network
+  tells whether datagrams pass. Kinds that were seen closed come last, and nothing is left out. What has carried a connection
+  on this phone goes first.
+* A check of strangers' servers sends 32 KiB through each one that answers (`Whole` in the request). Some networks stop
+  foreign connections after the first kilobytes, and such a server opens no page. It has to do only when no
+  better one answers within ten seconds. When it shows later, the search moves on three times at most, and never to
+  the way without a server.
+* On a slow line, where a greeting takes over 2.5 seconds, the core repeats the test with four servers at a time and 12 seconds
+  for each, and the step gets 35 seconds more.
+* A captive portal ends the search before it begins (`sign_in`), and the second press searches anyway. After a search in
+  vain a network callback starts the next one in another network, or after the sign-in, while a page is open.
 * `Known` keeps the last public list, sealed like the keys, for the page Countries and for a day when
   no list can be downloaded. The page downloads a new one once a day after the consent, and measures up
   to six servers of every country on a network without a data limit.
 * A network with approved sites only puts the reserve right after the own keys. An operator turns
   such limits on and off within minutes, in one and the same network. So every search and every
-  death of a way looks at the network again, if the reserve could help, and a look counts for 60
+  death of a way looks at the network again, and a look counts for 60
   seconds. When it shows that the limits have just begun, the search goes to the reserve at once.
 * A way chosen under limits, or the reserve, is a detour. While it works, the app looks every two
   minutes whether the limits are over, but not when the screen has been off for ten minutes. Two looks
@@ -274,12 +289,14 @@ servers of strangers. A way counts only when `Health` says that a page came thro
 **The reserve** (`Reserve`, `ReserveKeeper`) is for the day when nothing can be downloaded. It
 holds up to 100 live servers, encrypted like the keys. Names of servers become addresses while the
 network is open, because later nobody may answer for them. Servers at approved addresses come first,
-one of every subnet before the second one of any, then those that have worked. `public_sources.json` alone decides which lists it takes: a region
-has a reserve when some list there is made for such networks, and its other small lists fill up
+one of every subnet before the second one of any, then those that have worked, then port 443 over TCP. In every country the
+servers that have answered in a search join it, and an empty one begins with `Seeds.limited`. `public_sources.json` alone
+decides which lists are downloaded for it: a region
+has them when some list there is made for such networks, and its other small lists fill up
 the rest. In a mobile network of any other country nothing is downloaded, and without a mobile
 network every such region counts. A new list for another country needs no change of the code.
-The app collects it once a day after the consent, only on a network without a data limit, and only while it is on
-the screen or its VPN runs. Servers of strangers from the codes of a computer, a `.pwopen` file or
+The app collects them once a day after the consent on a network without a data limit, or up to 60 servers every
+third day on mobile data, not while roaming, and only while it is on the screen or its VPN runs. Servers of strangers from the codes of a computer, a `.pwopen` file or
 a public list join it at once. **Delete all keys** deletes it too, and the list of `Known`.
 
 ### Pool version 2
@@ -329,10 +346,11 @@ tags:
 | Tag | Content |
 | --- | --- |
 | `B` | One unconnected socket to bind to the network. The app answers `B` |
-| `S` | uint16 length and a report: `now`, `rows`, `denied`, `forms`, and for a session `real`, `cut`, `sites`, `why`, `silent` |
+| `S` | uint16 length and a report: `now`, `rows`, `denied`, `cuts`, `slow`, `forms`, and for a session `real`, `cut`, `sites`, `why`, `silent` |
 | `+` | The session works or the check passed. Repeated every ten minutes |
 | `!` | Nothing answers, or it is time to choose again. The child ends |
 | `D` | uint32 length and `{"id", "name"}`: a name for Android's resolver. The app answers `D` with `{"id", "outcome", "addresses"}` |
+| `L` | uint32 length and `{"at", "size", "whole"}`: one of several lists. Its bytes follow as `F` |
 | `F` | uint32 length and a part of a download |
 | `R` | uint32 length and the result of a question. The child ends |
 
@@ -347,7 +365,10 @@ the physical network, so the answer never describes the tunnel.
   are those of [`diagnose.py`](../../proxy_workbench/unblock/diagnose.py). When the
   site is closed, the child also tries the bypass on it and reports whether that
   opened the site here.
-* **`allowed`** tells whether the network opens only approved sites.
+* **`allowed`** tells whether the network opens only approved sites, and whether datagrams pass. `scene.go` goes further than
+  the desktop: `github.com` and `8.8.8.8` alone prove no open network, because strict ones were seen to leave them open. Then
+  large services, a few everyday sites of the country and quiet pages of different owners are asked. When something opens and every
+  quiet page is silent, only approved sites open here. No list of the country is needed.
 * **`entry`** does a task of the desktop wizard that prepares an entry server. The
   format is described in
   [`entry_wizard.py`](../../proxy_workbench/unblock/entry_wizard.py). Besides the
@@ -356,6 +377,11 @@ the physical network, so the answer never describes the tunnel.
 * **`fetch`** downloads one https address: directly, with the bypass, then through
   the nodes of the person. This app is outside its own VPN, so without it an update
   or a subscription would stop at the block that the VPN goes around.
+
+* **`lists`** loads several lists in one child, three at a time. The addresses of a list race: the next one begins after
+  two seconds of silence, and after five the nodes help. A host that has failed goes last for the next list, and
+  the form of the first bytes that opened one host is the first for the others. A list that the network cuts is worth its
+  whole lines. While a session is on (`Only`), the nodes are the only way.
 
 The encrypted resolvers judge names with the root certificates inside the core.
 A root that somebody installed on the phone is therefore noticed.
@@ -370,7 +396,7 @@ connection, `probes.go` and `datagrams.go` single measurements, `diagnose.go`,
 
 Classes without Android, tested on the JVM: `Health` (the status), `SiteCheck`,
 `EntryTask`, `QrSeries`, `Qr` and `QrReader`, `Handoff` (`.pwopen` files),
-`FieldReport`, `Updates`, `AutoWay` (the ladder), `Reserve`, `Approved` (approved subnets), `Moment` (the main page), `Trouble`, `Progress`, `Countries`, `Exit`, `Rate`, `TunnelRoutes`, `PublicLists`, `ProxyLines` (proxies as sellers write them), `LocalPage`, `Incoming`, which tells what
+`FieldReport`, `Updates`, `AutoWay` (the ladder), `Reserve`, `Queue` (the order of strangers' servers), `Seeds`, `Approved` (approved subnets), `Moment` (the main page), `Trouble`, `Progress`, `Countries`, `Exit`, `Rate`, `TunnelRoutes`, `PublicLists`, `ProxyLines` (proxies as sellers write them), `LocalPage`, `Incoming`, which tells what
 a scanned or pasted text is, `Problem`, which turns a code into words, and `Lang`.
 Android parts: `Look` asks the questions, `ApkFiles` reads signatures, `ShareFiles`
 hands files to other apps, `CodeCamera` gives the frames of the camera.
@@ -626,6 +652,19 @@ PWB_ANDROID_KEYSTORE_FILE=/path/to/workbench.p12 \
 PWB_ANDROID_PASSWORD_FILE=/path/to/password.txt \
 ./build.sh --release v3.3.3
 ```
+
+**Servers for the first press.** `SEEDS=/path/to/seed_servers.json` puts servers of public lists into the package, for
+people whose network closes every host of the lists. Without it the app has none and the build says so. The release workflow makes the
+file on the day of the release in a job of its own, which has no signing key:
+
+```sh
+(cd engine && CGO_ENABLED=0 go build -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -o /path/to/engine .)
+python3 release/seeds.py /path/to/seed_servers.json --engine /path/to/engine
+```
+
+`seeds.py` takes only lists whose licence allows a copy, tests their servers with the core of the app from the computer that
+runs it, and keeps up to 240 of many kinds and places. This makes hundreds of short connections to servers of strangers.
+Without a network the file is empty and the build goes on.
 
 Outputs are `workbench-vpn-VERSION-android-arm64.apk` and `.apk.sha256`
 (six verified payload entries, v2/v3 signatures only, no
