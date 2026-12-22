@@ -473,7 +473,7 @@ If a run stops after reaching `--want` but before saving the final report, repea
 
 **Your internet keeps working during a check.** A home router lets only so many new connections through. A faster check would lose them, call live proxies dead and slow down every other program. Workbench asks proxies that have already answered: while they answer, it speeds up; when they fall silent together, it stops, waits and tries again what seemed dead. You need not set anything. `--prefilter N` limits the quick connections beside the full checks, 512 by default.
 
-**A found proxy is asked twice, ten seconds apart.** With `--want` the last of the attempts waits until ten seconds after the first one. A proxy that lost one attempt gets one more, and it has to succeed. SOCKS4 comes last in such a search, because Clash and many antidetect browsers do not support it.
+**A found proxy is asked twice, ten seconds apart.** With `--want` the last of the attempts waits until ten seconds after the first one. A proxy that lost one attempt gets one more, and it has to succeed. SOCKS4 comes last in every batch of addresses, but a list of SOCKS4 alone may still arrive first. Clash and many antidetect browsers do not support it: add `--protocol socks5` or `--protocol http` for them.
 
 Resuming a paused API collection skips lists that finished successfully in that job. Interrupted lists and changed source plans or local filtering rules require a fresh request. Starting a new job reads the selected lists again.
 

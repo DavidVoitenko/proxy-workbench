@@ -4,11 +4,11 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
-- **Поиск прокси находит живые и не отключает интернет.** Программа подбирает темп новых соединений под вашу сеть. Раньше быстрая проверка забивала роутер: живые прокси считались мёртвыми, а сайты на компьютере переставали открываться. На одном и том же списке прежняя версия нашла 8 прокси из 20 за 181 секунду, новая — 20 за 24 секунды.
-- **`run --want N` сразу проверяет первые списки** и не ждёт загрузки всех. Найденный прокси спрашивается ещё раз через десять секунд, SOCKS4 идёт последним.
+- **Поиск прокси находит живые и не отключает интернет.** Программа подбирает темп новых соединений под вашу сеть. Раньше быстрая проверка забивала роутер: живые прокси считались мёртвыми, а сайты на компьютере переставали открываться. На одном и том же списке прежняя версия нашла 8 прокси из 20 за 181 секунду, новая — 20 за 42 секунды.
+- **`run --want N` сразу проверяет первые списки** и не ждёт загрузки всех. Найденный прокси спрашивается ещё раз через десять секунд. В каждой партии адресов SOCKS4 идёт последним.
 
-- **The proxy search finds live proxies and leaves your internet alone.** It fits the pace of new connections to your network. A fast check used to jam the router: live proxies counted as dead, and sites stopped opening on the computer. On the same list the previous version found 8 of 20 proxies in 181 seconds, the new one 20 in 24 seconds.
-- **`run --want N` checks the first lists at once** and does not wait for all of them. A found proxy is asked again ten seconds later, SOCKS4 comes last.
+- **The proxy search finds live proxies and leaves your internet alone.** It fits the pace of new connections to your network. A fast check used to jam the router: live proxies counted as dead, and sites stopped opening on the computer. On the same list the previous version found 8 of 20 proxies in 181 seconds, the new one 20 in 42 seconds.
+- **`run --want N` checks the first lists at once** and does not wait for all of them. A found proxy is asked again ten seconds later. SOCKS4 comes last in every batch of addresses.
 
 ## [4.0.0] — 2026-12-22
 
