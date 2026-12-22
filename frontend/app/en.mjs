@@ -9697,7 +9697,7 @@ export default {
     'workspace.unblock.step.open': "Opening sites",
     'workspace.unblock.step.component': "Downloading a part of the app",
     'workspace.unblock.shield.title': "Protection",
-    'workspace.unblock.shield.way': "Protection: one server, two or Tor",
+    'workspace.unblock.shield.way': "Choose the protection: usual or double",
     'workspace.unblock.shield.line.one': "Protection: usual",
     'workspace.unblock.shield.line.two': "Protection: double",
     'workspace.unblock.shield.line.tor': "Protection: through Tor",

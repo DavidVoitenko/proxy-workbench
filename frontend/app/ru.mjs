@@ -9697,7 +9697,7 @@ export default {
     'workspace.unblock.step.open': "Открываем сайты",
     'workspace.unblock.step.component': "Скачиваем часть приложения",
     'workspace.unblock.shield.title': "Защита",
-    'workspace.unblock.shield.way': "Защита: один сервер, два или Tor",
+    'workspace.unblock.shield.way': "Выбрать защиту: обычную или двойную",
     'workspace.unblock.shield.line.one': "Защита: обычная",
     'workspace.unblock.shield.line.two': "Защита: двойная",
     'workspace.unblock.shield.line.tor': "Защита: через Tor",
