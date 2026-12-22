@@ -1,5 +1,0 @@
-computer:names-and-freeze:packed
-computer:reassembling:packed
-computer:entropy-and-poison:packed
-computer-with-core:names-and-freeze-mobile:all
-computer:names-and-freeze:closed

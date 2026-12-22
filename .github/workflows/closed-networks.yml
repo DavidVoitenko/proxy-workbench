@@ -12,8 +12,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: closed-networks-${{ github.ref }}
-  cancel-in-progress: false
+  group: closed-networks-table-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   PYTHONDONTWRITEBYTECODE: "1"
@@ -22,16 +22,19 @@ env:
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
 
 jobs:
-  laboratory:
-    name: ${{ matrix.part }}
+  press:
+    name: ${{ matrix.app }} / ${{ matrix.profile }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        part: [computer, phone]
+        profile: [open, names-and-freeze, names-and-freeze-mobile, reassembling, reassembling-hard, entropy-and-poison]
+        app: [computer, phone]
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
@@ -43,112 +46,49 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Get the parts
+      - name: Get and build the parts
+        env:
+          PART: ${{ matrix.app }}
         run: |
           python -m pip install --quiet .
           python -m pip uninstall --quiet --yes proxy-workbench
           sudo apt-get install -y -qq ethtool iproute2 iptables >/dev/null
-      - name: Round 1
-        if: always()
-        continue-on-error: true
+          packaging/closed_networks/setup.sh "$RUNNER_TEMP/tools" "$PART"
+      - name: Press the button behind the filter
         env:
-          PART: ${{ matrix.part }}
-        run: packaging/closed_networks/round.sh 1 "$PART"
+          APP: ${{ matrix.app }}
+          FILTER: ${{ matrix.profile }}
+        run: |
+          set --
+          if [ "$APP" = computer ]; then set -- --run "kinds:$FILTER:all" --run "computer-with-core:$FILTER:closed"; fi
+          for servers in all packed closed own none; do set -- "$@" --run "$APP:$FILTER:$servers"; done
+          sudo --preserve-env=PYTHONDONTWRITEBYTECODE,PYTHONUTF8,PATH,LD_LIBRARY_PATH "$(which python)" packaging/closed_networks/lab.py \
+            --work /tmp/closed-networks --core "$RUNNER_TEMP/tools/mihomo" --archives "$RUNNER_TEMP/tools/archives" \
+            --tools "$RUNNER_TEMP/tools" --out "$RUNNER_TEMP/results" "$@"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:
-          name: ${{ matrix.part }}-round-1
-          path: /tmp/round-1
-          if-no-files-found: ignore
-          retention-days: 5
-      - name: Round 2
-        if: always()
-        continue-on-error: true
-        env:
-          PART: ${{ matrix.part }}
-        run: packaging/closed_networks/round.sh 2 "$PART"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        if: always()
+          name: press-${{ matrix.app }}-${{ matrix.profile }}
+          path: ${{ runner.temp }}/results
+          retention-days: 14
+
+  table:
+    needs: press
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
         with:
-          name: ${{ matrix.part }}-round-2
-          path: /tmp/round-2
-          if-no-files-found: ignore
-          retention-days: 5
-      - name: Round 3
-        if: always()
-        continue-on-error: true
-        env:
-          PART: ${{ matrix.part }}
-        run: packaging/closed_networks/round.sh 3 "$PART"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        if: always()
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
-          name: ${{ matrix.part }}-round-3
-          path: /tmp/round-3
-          if-no-files-found: ignore
-          retention-days: 5
-      - name: Round 4
-        if: always()
-        continue-on-error: true
-        env:
-          PART: ${{ matrix.part }}
-        run: packaging/closed_networks/round.sh 4 "$PART"
+          pattern: press-*
+          path: results
+      - name: Put the table together
+        run: python3 packaging/closed_networks/report.py results | tee table.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        if: always()
         with:
-          name: ${{ matrix.part }}-round-4
-          path: /tmp/round-4
-          if-no-files-found: ignore
-          retention-days: 5
-      - name: Round 5
-        if: always()
-        continue-on-error: true
-        env:
-          PART: ${{ matrix.part }}
-        run: packaging/closed_networks/round.sh 5 "$PART"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        if: always()
-        with:
-          name: ${{ matrix.part }}-round-5
-          path: /tmp/round-5
-          if-no-files-found: ignore
-          retention-days: 5
-      - name: Round 6
-        if: always()
-        continue-on-error: true
-        env:
-          PART: ${{ matrix.part }}
-        run: packaging/closed_networks/round.sh 6 "$PART"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        if: always()
-        with:
-          name: ${{ matrix.part }}-round-6
-          path: /tmp/round-6
-          if-no-files-found: ignore
-          retention-days: 5
-      - name: Round 7
-        if: always()
-        continue-on-error: true
-        env:
-          PART: ${{ matrix.part }}
-        run: packaging/closed_networks/round.sh 7 "$PART"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        if: always()
-        with:
-          name: ${{ matrix.part }}-round-7
-          path: /tmp/round-7
-          if-no-files-found: ignore
-          retention-days: 5
-      - name: Round 8
-        if: always()
-        continue-on-error: true
-        env:
-          PART: ${{ matrix.part }}
-        run: packaging/closed_networks/round.sh 8 "$PART"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        if: always()
-        with:
-          name: ${{ matrix.part }}-round-8
-          path: /tmp/round-8
-          if-no-files-found: ignore
-          retention-days: 5
+          name: table
+          path: table.md
+          retention-days: 90
