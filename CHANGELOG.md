@@ -5,6 +5,7 @@ The format follows Keep a Changelog and semantic versioning.
 ## [Unreleased]
 
 - **Новый простой вид.** Один вопрос при первом запуске, одна главная кнопка на каждой странице, крупный шрифт и картинки в тёмной и светлой теме. Найденные прокси стоят строками: флаг, скорость, кнопка копирования. Остальное на шаг дальше в **Ещё настройки**, расширенный режим показывает всё сразу. [Первая проверка](docs/manual.ru.md#check).
+- **Исправлено:** если папка данных лежит внутри папки-ссылки, приложение теперь видит прямую проверку сервиса, сделанную в терминале.
 - **Исправлено:** группы в Источниках считали только первые пятьдесят списков, а три сообщения подряд могли подвесить страницу.
 - **Нейросети.** Программа проверяет, действительно ли ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney и Mistral пускают ваш адрес и страну, и находит способ, с которым пускают. Страница «недоступно в вашей стране» больше не считается открытой. В терминале: `unblock check`, `unblock up --auto --for chatgpt`, `run --service ai`. [Как это сделать](docs/start/ai-services.ru.md).
 - **Меню приложения в системе говорит на языке страницы.** Раньше оно знало только русский и английский. Раздел в нём называется «Интернет», как на странице.
@@ -19,6 +20,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **Мобильный интернет то открыт, то пускает только на разрешённые сайты.** Программа на компьютере замечает это сама и переходит на ваш вход из двух серверов или на запас. Обычно около минуты страницы при этом не открываются. Когда ограничение снимают, она за несколько минут возвращается к обычному способу. На это время интернет не пропадает, но загрузка в сам момент перехода может оборваться. Пропустит ли сеть ваш вход или запас, зависит от оператора.
 
 - **A new, simple face.** One question at the first start, one main button on every page, large type and pictures in a dark and a light theme. Found proxies stand in rows with flag, speed and a copy button. Everything else is one step away under **More settings**; the advanced mode shows all of it at once. [First check](docs/manual.en.md#check).
+- **Fixed:** when the data folder lies inside a linked folder, the app now sees a direct service check made in the terminal.
 - **Fixed:** the groups in Sources counted only the first fifty lists, and three messages in a row could freeze the page.
 - **AI services.** The app checks whether ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney and Mistral really let your address and country in, and finds a way through which they do. A page “not available in your country” no longer counts as open. In a terminal: `unblock check`, `unblock up --auto --for chatgpt`, `run --service ai`. [How to do it](docs/start/ai-services.md).
 - **The menu of the application in the system speaks the language of the page.** It used to know only Russian and English. Its connection is called “Internet”, as on the page.
