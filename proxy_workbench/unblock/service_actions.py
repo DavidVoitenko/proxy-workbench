@@ -17,10 +17,11 @@ import re
 import threading
 
 from . import (service_auto, service_countries, service_files, service_network,        # noqa: F401  (they register more)
-               service_programs, service_proxies, service_rules, service_servers, service_sites)
+               service_programs, service_proxies, service_servers, service_sites)
 from .model import MAX_NAME, UnblockError
 from .service_jobs import action, answer, blocking, job
 from .service_connection import KEPT, WITHOUT_SERVER
+from .service_rules import clean_programs
 from .service_tools import Tool, agreed, given, stopper
 
 
@@ -208,7 +209,7 @@ def start(service, remember, without_server, only, **changes):
     if 'country' in changes:
         changes['country'] = service_countries.clean(changes['country'])
     if 'direct_apps' in changes:
-        changes['direct_apps'] = service_rules.clean_programs(changes['direct_apps'])
+        changes['direct_apps'] = clean_programs(changes['direct_apps'])
     if only not in (None, 'found', 'own'):
         raise UnblockError('invalid_request')
     if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:
