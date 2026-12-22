@@ -11,7 +11,7 @@ when a regular API key with the same permission could read more.
 
 Use the `/v1` URL printed by the GUI or `./run.sh serve`. Both default to
 `http://127.0.0.1:8765/v1`. The [OpenAPI document](../proxy_workbench/openapi.json)
-lists the operations and request fields.
+lists the operations and request fields. Ready-made read-only requests for VS Code and JetBrains editors are in [`examples/api/`](../examples/api/).
 
 Create a scoped key in **API Keys** and keep its secret in
 `PROXY_WORKBENCH_KEY`. The legacy server token and gateway password cannot
