@@ -1,8 +1,32 @@
 """Verify runtime resources in the wheel, without importing the source checkout."""
+import ast
+from importlib.util import resolve_name
 import json
 from pathlib import Path
 import sys
 import zipfile
+
+
+def _imports_json_fields(source, name):
+    """Recognize static imports of the root helper without importing the wheel."""
+    if source.isascii() and b'json_fields' not in source:
+        return False
+    package = name.rsplit('/', 1)[0].replace('/', '.')
+    target = 'proxy_workbench.json_fields'
+    for node in ast.walk(ast.parse(source, filename=name)):
+        if isinstance(node, ast.Import):
+            if any(alias.name == target for alias in node.names):
+                return True
+        elif isinstance(node, ast.ImportFrom):
+            module = '.' * node.level + (node.module or '')
+            try:
+                resolved = resolve_name(module, package)
+            except ImportError:  # Relative import outside this package is not the helper.
+                continue
+            if resolved == target or (resolved == 'proxy_workbench' and
+                                      any(alias.name == 'json_fields' for alias in node.names)):
+                return True
+    return False
 
 
 def verify(path):
@@ -148,13 +172,11 @@ def verify(path):
             if not resource(f'proxy_workbench/{module}.py'):
                 raise ValueError(f'{module}.py is empty')
         # Older 3.3.3 wheels used local hooks and do not ship json_fields.py.
-        for consumer in ('route_policy', 'vpn_conflicts', 'orphan_evidence', 'vpn_distribution',
-                         'dns_lab', 'vpn_controller', 'vpn_platform_evidence', 'device_usage',
-                         'local_explanation', 'local_ollama', 'research_report', 'tailnet_local',
-                         'export_templates', 'gui_diagnostics', 'gui_strict_post'):
-            name = f'proxy_workbench/{consumer}.py'
-            if name in wheel.namelist() and b'from .json_fields import ' in resource(name):
-                if not resource('proxy_workbench/json_fields.py'):
+        for entry in wheel.infolist():
+            name = entry.filename
+            if (name.startswith('proxy_workbench/') and name.endswith('.py')
+                    and _imports_json_fields(wheel.read(entry), name)):
+                if not resource('proxy_workbench/json_fields.py').strip():
                     raise ValueError('json_fields.py is empty')
                 break
         for filename in ('sources.json', 'source-catalog.json', 'openapi.json', 'vpn-cores.json'):

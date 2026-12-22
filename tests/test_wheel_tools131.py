@@ -9,7 +9,8 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 SETUP = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf-8'))['tool']['setuptools']
-verify = runpy.run_path(str(ROOT / 'packaging/verify_wheel.py'))['verify']
+verifier = runpy.run_path(str(ROOT / 'packaging/verify_wheel.py'))
+verify = verifier['verify']
 
 
 def sample_wheel(*, extra=None, omit=None, modules=None):
@@ -48,6 +49,32 @@ class WheelResources(unittest.TestCase):
                 self.assertTrue(verify(sample_wheel(modules=modules)))
                 with self.assertRaisesRegex(ValueError, 'json_fields.py is absent'):
                     verify(sample_wheel(modules=modules, omit=helper))
+
+    def test_unlisted_consumer_missing_or_empty_shared_helper(self):
+        helper = 'proxy_workbench/json_fields.py'
+        consumer = 'proxy_workbench/desktop.py'  # Not an original consumer.
+        for statement in ('from .json_fields import unique_fields',
+                          'from . import json_fields as helper',
+                          'from proxy_workbench import json_fields',
+                          'import os, proxy_workbench.json_fields as helper',
+                          'from proxy_workbench.json_fields import unique_fields'):
+            with self.subTest(statement=statement):
+                modules = {consumer: statement}
+                with self.assertRaisesRegex(ValueError, 'json_fields.py is absent'):
+                    verify(sample_wheel(modules=modules, omit=helper))
+                with self.assertRaisesRegex(ValueError, 'json_fields.py is empty'):
+                    verify(sample_wheel(modules={**modules, helper: '  '}))
+
+    def test_shared_helper_import_is_resolved_relative_to_consumer(self):
+        imports = verifier['_imports_json_fields']
+        nested = 'proxy_workbench/nested/consumer.py'
+        self.assertTrue(imports(b'from ..json_fields import unique_fields', nested))
+        self.assertTrue(imports(b'from .. import json_fields', nested))
+        self.assertFalse(imports(b'from .json_fields import unique_fields', nested))
+        self.assertFalse(imports(b'from another_package import json_fields', nested))
+        text = b'# from .json_fields import unique_fields\ns = "import proxy_workbench.json_fields"'
+        self.assertTrue(verify(sample_wheel(omit='proxy_workbench/json_fields.py',
+                                           modules={'proxy_workbench/desktop.py': text})))
 
     def test_every_gui_asset_is_declared(self):
         from proxy_workbench import gui
