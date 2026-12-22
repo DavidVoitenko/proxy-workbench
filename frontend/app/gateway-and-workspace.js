@@ -182,7 +182,9 @@ function renderConnectPath(value) {
   const hint = $('connect-disconnect-hint');
   const gwButton = $('connect-disconnect');
   if (gwButton) {
-    gwButton.textContent = online ? t('connect.stopGateway') : t('connect.startGateway');
+    gwButton.textContent = gwButton.parentElement?.id === 'shell-gateway-action'
+      ? t(online ? 'sched.disable' : 'sched.enable')
+      : t(online ? 'connect.stopGateway' : 'connect.startGateway');
     gwButton.classList.toggle('danger', online);
     gwButton.classList.toggle('primary', !online);
   }

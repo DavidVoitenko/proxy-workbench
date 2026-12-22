@@ -36,12 +36,12 @@
             </label>
           </div>
           <label id="quick-address" hidden><span data-i18n="target.url">URL to check</span>
-            <input id="quick-url" aria-describedby="quick-hint" type="url" autocomplete="off" spellcheck="false" maxlength="2048">
+            <input id="quick-url" form="quick-form" aria-describedby="quick-hint" type="url" autocomplete="off" spellcheck="false" maxlength="2048">
           </label>
           <p class="hint" id="quick-hint"></p>
           <label class="check-label"><input type="checkbox" id="quick-all"><span id="quick-all-label">Use all enabled sources</span></label>
           <div class="button-row">
-            <button type="submit" class="button primary" id="quick-run" aria-controls="quick-output" data-i18n="monitor.start" disabled>Find and check</button>
+            <button type="submit" class="button primary" id="quick-run" form="quick-form" aria-controls="quick-output" data-i18n="monitor.start" disabled>Find and check</button>
             <button type="button" class="button light" id="quick-customize">Configure in Scan</button>
             <button type="button" class="button danger" id="quick-stop" data-i18n="monitor.stop" hidden>Stop</button>
           </div>

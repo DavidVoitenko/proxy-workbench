@@ -106,6 +106,8 @@ if (initToast) {
 
 setupStartChoice();
 
+// @include narrow.js
+
 (async () => {
   try {
     const initialSettings = await api('/api/settings');
