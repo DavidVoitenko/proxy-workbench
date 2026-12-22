@@ -148,6 +148,25 @@ class TruthPage(unittest.TestCase):
         self.assertEqual((self.last('start')['device'], self.last('start')['system_proxy']), (False, True))
         self.assertNotIn('save_options', self.stub.actions(), 'the choice is the answer of the person')
 
+    def test_torrents_take_nothing_less_than_the_whole_computer(self):
+        off = dict(running=False, phase='stopped', sites='direct', address_hidden=None, current=None, port=None, since=None, code=None)
+        self.show('torrents', session=off, options=dict(allow_public=True), nodes=(dict(SERVER, source='public'),))
+        self.page.goto(self.url + '?ob=ways/torrents#unblock')
+        self.until("document.querySelector('#ob-torrents-add')?.checkVisibility()")
+        self.assertTrue(self.page.locator('#ob-torrents-run').is_hidden(), 'a server of a stranger does not fit')
+        self.stub.state['nodes'] = [dict(SERVER)]
+        self.until("document.querySelector('#ob-torrents-run').checkVisibility()")
+        if folder := os.environ.get('PW_PICTURES'):
+            self.page.screenshot(path=str(Path(folder) / 'torrents.png'))
+        self.stub.replies['start'] = lambda body: dict(ok=False, code='device_refused')
+        self.page.locator('#ob-torrents-run').click()
+        self.until("document.querySelector('#page-unblock').textContent.includes('torrents would show your address')")
+        sent = self.last('start')
+        self.assertEqual([sent[name] for name in ('device', 'kill_switch', 'hide_address', 'allow_public', 'remember')],
+                         [True, True, True, False, False])
+        self.assertNotIn('save_options', self.stub.actions())
+        self.assertEqual(self.page.get_by_role('button', name='Connect the browser only').count(), 0)
+
 
 if __name__ == '__main__':
     unittest.main()

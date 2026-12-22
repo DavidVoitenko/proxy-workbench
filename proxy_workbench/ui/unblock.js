@@ -266,6 +266,11 @@
     if (code === 'cancelled') return notice(area, {key: 'err.cancelled'});
     if (code === 'clock_wrong' || String(error?.reason || '').includes('clock_wrong')) return notice(area, {key: 'home.clock', values: clockNow, tone: 'bad', buttons: [['home.clockOpen', openClock]]});
     if (code === 'sites_not_open') return notice(area, {key: 'err.sitesNotOpen', values: () => ({sites: siteNames(failedSites().length ? failedSites() : mustOpen())}), tone: 'bad', code, buttons: nextWays(error.reason)});
+    // Without the whole computer a torrent program would show the address, so there is no second best.
+    if (torrents && /^(device_|tun_failed|pkexec_missing|local_helper_needs_bypass|kill_switch_unavailable)/.test(code || '')) {
+      torrents = false;
+      return notice(area, {key: 'torrents.refused', tone: 'bad', code: code === 'device_refused' ? '' : code});
+    }
     // Refusing the password is an answer, not a failure: the choice without a password is back.
     if (/^(device_|tun_failed|pkexec_missing|local_helper_needs_bypass|kill_switch_unavailable)/.test(code || '')) {
       act('save_options', {...options(), device: false, system_proxy: true}).catch(() => {});
@@ -3272,7 +3277,7 @@
     for (const trigger of page.querySelectorAll('[data-ob-open]')) {
       if (trigger.dataset.obOpen && trigger.dataset.obOpen !== 'ways') trigger.setAttribute('aria-haspopup', 'dialog');
     }
-    for (const id of ['countries', 'ai']) el(id).hidden = false;
+    for (const id of ['countries', 'ai', 'torrents']) el(id).hidden = false;
     page.querySelectorAll('.ob-tiles button').forEach(createTile);
     stateText = createStateText(el('headline'));
     if (pendingSection) {
@@ -3599,7 +3604,14 @@
   const openClock = () => act('clock.open').catch(error => report('main', error));
   /** Nothing opens on purpose: the address has to stay hidden, and there is no server. */
   const sealed = () => truth().sealed === true && session().phase === 'blocked';
-  let callsNone = '';
+  let callsNone = '', torrents = false;
+  /** Torrents need the whole computer, a server of the person and a closed internet after a break. Nothing less is offered. */
+  function renderTorrents() {
+    const own = enabledKeys().some(item => item.source !== 'public');
+    el('ways-torrents').hidden = view?.capabilities?.device !== true;
+    el('torrents-run').hidden = !own;
+    el('torrents-need').hidden = el('torrents-add').hidden = own;
+  }
   function renderCalls(on) {
     const found = truth().calls, whole = session().device === true, ident = session().current?.id || '';
     const looking = jobs().some(job => job.action === 'calls.server' && job.state === 'running');
@@ -3684,6 +3696,7 @@
     el('shield-mark').setAttribute('d', seen === null ? 'M8.2 12h.01M12 12h.01M15.8 12h.01' : seen === false ? 'M12 7.5v5m0 3.4h.01' : 'm8.4 11.8 2.6 2.6 4.8-5');
     write(el('address-state'), seen === null ? asked ? label(asked) : '' : seen === false ? label(addressOpen() ? 'ev.addressOpen' : 'home.visible') : code ? label('home.seen', {country: seenName(countryName(code))}) : label(session().device ? 'home.hidden' : 'home.hiddenPages'));
     renderCalls(on);
+    renderTorrents();
     write(el('country-now'), wantedCountry() ? countryName(wantedCountry()) : label('home.fastest'));
     // While connected the card above already names the country, so its tile makes room for something else.
     const swap = on && Boolean(current) && sheets.has('ai');
@@ -4196,6 +4209,7 @@
       return false;
     }
     if (mustDirty && !await saveMust()) return false;
+    torrents = changes.device === true && changes.remember === false;
     if (homeReady && (sheet || inWays)) goTo('', false, true);
     if (!keepsNews()) notice('main');
     const mine = begin();
@@ -6659,6 +6673,9 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('find-private', () => findWay(false));
   click('find-cancel', closeConsent);
   click('help-fastest', () => chooseCountry('', false));
+  // For this connection only: the settings of the person stay as they are.
+  click('torrents-run', () => connect({device: true, system_proxy: true, kill_switch: true, hide_address: true, allow_public: false, mode: 'all',
+    strategy: 'auto', chain: [], use_desync: false, country: '', remember: false}));
   click('calls-other', async () => {
     const before = session().current?.id || '';
     try { await task('calls.server'); } catch (error) {

@@ -423,6 +423,10 @@
               <span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="1.5" width="13" height="21" rx="2.5"/><path d="M10 19.2h4"/></svg></span>
               <span data-i18n="workspace.unblock.ways.w.phone">Connect a phone</span>
             </button>
+            <button type="button" id="ob-ways-torrents" data-ob-open="torrents" hidden>
+              <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m-4.5-4.5L12 14l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span>
+              <span data-i18n="workspace.unblock.torrents.tile">For torrents: hide my address from the others</span>
+            </button>
           </div>
         </div>
         <div class="ob-ways-group">
@@ -520,6 +524,15 @@
         <div class="ob-job" data-ob-job="countries" hidden></div>
         <div id="ob-countries-message" role="status"></div>
         <div id="ob-country-lists"></div>
+      </details>
+
+      <details class="card ob-group" id="ob-torrents" hidden>
+        <summary><span><b data-i18n="workspace.unblock.torrents.title">For torrents</b></span></summary>
+        <p class="ob-lead" data-i18n="workspace.unblock.torrents.lead">The app connects the entire computer through your own server. If the connection drops, the internet closes.</p>
+        <p class="hint" data-i18n="workspace.unblock.torrents.free">Free servers of strangers do not fit: their owner answers for your download. If you rent your server, check the rules of the hosting company too.</p>
+        <p class="ob-message" id="ob-torrents-need" hidden data-i18n="workspace.unblock.torrents.need">You need a server or a VPN link of your own.</p>
+        <button type="button" class="ob-go" id="ob-torrents-run"><span data-i18n="workspace.unblock.torrents.run">Connect for torrents</span><small data-i18n="workspace.unblock.torrents.password">The system will ask for a password</small></button>
+        <button type="button" class="ob-go" id="ob-torrents-add" hidden data-ob-open="more-keys" data-i18n="workspace.unblock.torrents.add">Add my server</button>
       </details>
 
       <details class="card ob-group" id="ob-ai" hidden>
