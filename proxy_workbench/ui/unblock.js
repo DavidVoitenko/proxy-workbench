@@ -123,6 +123,7 @@
       'subscription_inactive fetch_failed source_failed source_timeout source_empty source_invalid',
     insecure: 'https_required insecure_url invalid_url not_encrypted',
     noKeys: 'no_nodes no_keys no_usable_nodes unknown_node unknown_id node_missing not_found',
+    noPair: 'no_pair no_first_server second_server_seen address_unknown one_owner', shieldOn: 'shield_on', sameCountry: 'same_country',
     noneWork: 'no_working_node no_working_nodes all_failed node_unavailable nodes_failed no_node',
     component: 'not_installed core_missing core_not_installed binary_mismatch hash_mismatch download_failed core_failed ' +
       'core_unavailable core_crashed core_start_failed invalid_config invalid_core_config controller_unavailable ' +
@@ -3202,7 +3203,7 @@
   // A service without automatic search still needs the original key-first workflow.
   // With search available, each existing group becomes a separate panel page.
   const panel = el('panel'), consent = el('find'), sheets = new Map();
-  let homeReady = false, inWays = false, sheet = '', returnTo, pendingSection;
+  let guard = null, homeReady = false, inWays = false, sheet = '', returnTo, pendingSection;
 
   function prepareHome() {
     homeReady = true;
@@ -3272,6 +3273,13 @@
     }
     for (const id of ['countries', 'ai']) el(id).hidden = false;
     page.querySelectorAll('.ob-tiles button').forEach(createTile);
+    guard = createShieldPage({el, label, state: () => view, options, work, notice, running, busy: () => Boolean(flow) || auto().running === true, open: id => goTo(id, false, true),
+      act: async (...request) => {
+        const reply = await act(...request);
+        return reply.job ? {...reply, done: follow(reply.job)} : reply;
+      },
+      strangers: () => { hiding = false; return askStrangers(); },
+      search: () => { goTo('', false, true); return startAnew(() => findWay(options().allow_public)); }});
     stateText = createStateText(el('headline'));
     if (pendingSection) {
       const {id, focus} = pendingSection;
@@ -3331,6 +3339,10 @@
       const target = field?.matches('details') ? field.querySelector('summary') : field;
       (target || el('panel-title')).focus({preventScroll: true});
       if (target) target.scrollIntoView({block: 'nearest', behavior: 'instant'});
+      if (id === 'guard' && guard) {
+        guard.render();
+        guard.load();
+      }
       if (id === 'more-keys') {
         renderOwn();
         if (!focus) el('text').focus({preventScroll: true});
@@ -3556,7 +3568,7 @@
     // One number at a time: nothing can be tried before the missing part of the application is here.
     const loading = auto().installing || (auto().running && !view.core?.installed);
     const items = [{id: 'network', status: network, label: label('step.network')},
-      {id: 'servers', status: loading && serving === 'active' ? 'waiting' : serving, label: label('step.servers'), statusText: counted && !loading ? label('progress', counted) : '', progress: counted && !loading ? counted.done / counted.total : null},
+      {id: 'servers', status: loading && serving === 'active' ? 'waiting' : serving, label: label(trying?.stage ? 'shield.step.' + trying.stage : 'step.servers'), statusText: counted && !loading ? label('progress', counted) : '', progress: counted && !loading ? counted.done / counted.total : null},
       {id: 'open', status: chosen ? 'active' : 'waiting', label: label('step.open')}];
     if (loading) {
       const job = jobs().findLast(item => ['auto.start', 'core.install'].includes(item.action) && item.state === 'running' && Number(item.total) > 0);
@@ -3601,6 +3613,7 @@
     el('home').dataset.searching = String(searching);
     // The picture takes the place of the button only when there is something to do instead of pressing it again.
     const pictured = lensMode === 'trouble' && !on;
+    const shield = guard?.home({on, searching, problem: Boolean(problem)}) || {routed: false, note: ''};
     show('scene-night', 'night', !on);
     show('scene-aurora', 'aurora', on || searching);
     el('scene-aurora').dataset.on = on ? 'yes' : '';
@@ -3621,6 +3634,7 @@
     let text = '';
     if (offline && !on) text = label('home.offlineHint');
     else if (reconnecting) text = nowText || label('note.reconnecting');
+    else if (problem && !searching && shield.note) text = shield.note;
     else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? news?.key === 'recoverOurs' ? '' : label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? strangersOff() ? label('home.strangersOff') : wantedCountry() ? label('home.troubleCountry', {country: countryName(wantedCountry())}) : label('home.troubleWhy') : message ? '' : full;
     else if (searching) text = [label('home.momentHint'), auto().running && !flow && nowText].filter(Boolean).join(' ');
     else if (on && nothingClosed) text = label('auto.open');
@@ -3641,7 +3655,7 @@
     el('help-network').hidden = limitedHere || Boolean(wantedCountry());
 
     // Where the connection comes out, and how fast it is, in words.
-    el('place').hidden = !(on && current);
+    el('place').hidden = !(on && current) || shield.routed;        // The way through two servers says more.
     if (on && current) {
       putFlag(el('flag'), code || '');
       el('flag').classList.toggle('ob-globe', !code);
@@ -3649,6 +3663,7 @@
       write(el('place-speed'), label(current.latency_ms <= 120 ? 'home.fastNow' : current.latency_ms <= 280 ? 'home.normalNow' : 'home.slowNow'));
       el('place').title = [speed(current.latency_ms), nameOf(current)].filter(Boolean).join(' · ');
     }
+    write(el('public-mark'), label(shield.routed ? 'shield.free' : 'home.freeServer'));
     renderFlow(on);
     const seen = on ? addressHidden() : null;
     el('shield').hidden = seen === null;
@@ -3657,7 +3672,7 @@
     write(el('address-state'), seen === null ? '' : seen === false ? label(addressOpen() ? 'ev.addressOpen' : 'home.visible') : code ? label('home.seen', {country: seenName(countryName(code))}) : label('home.hidden'));
     write(el('country-now'), wantedCountry() ? countryName(wantedCountry()) : label('home.fastest'));
     // While connected the card above already names the country, so its tile makes room for something else.
-    const swap = on && Boolean(current) && sheets.has('ai');
+    const swap = on && Boolean(current) && sheets.has('ai') && !shield.routed;
     el('tile-country').hidden = swap;
     el('tile-ai').hidden = !swap;
     el('home-ai').hidden = swap || !sheets.has('ai');
@@ -4233,8 +4248,8 @@
   /** Only a newer service can look for a way. A key of the person, or a list of sites from before, needs no search.
       Servers of strangers are no key: most of those from yesterday are gone, and the search begins with the last good one. */
   const findsWay = () => Boolean(view && 'auto' in view) && !enabledKeys().some(item => item.source !== 'public') && !withoutServer();
-  const autoWays = {own: 'own', without_server: 'bare', public: 'public', proxies: 'proxies', reserve: 'reserve', tor: 'tor'};
-  const autoReasons = {no_nodes: 'nokeys', sites_not_open: 'sites', address_visible: 'visible', kill_switch_needs_server: 'killSwitch', device_needs_server: 'device', not_needed: 'needless', whitelist_only: 'closed', tor_missing: 'absent', reserve_empty: 'none',
+  const autoWays = {own: 'own', without_server: 'bare', public: 'public', proxies: 'proxies', reserve: 'reserve', tor: 'tor', double: 'double'};
+  const autoReasons = {no_nodes: 'nokeys', no_pair: 'none', no_first_server: 'silent', public_nodes_need_consent: 'consent', sites_not_open: 'sites', address_visible: 'visible', kill_switch_needs_server: 'killSwitch', device_needs_server: 'device', not_needed: 'needless', whitelist_only: 'closed', tor_missing: 'absent', reserve_empty: 'none',
     no_free_proxies: 'none', consent_required: 'consent', auth: 'refused', timeout: 'silent', no_working_node: 'silent', tor_failed: 'silent',
     tor_bootstrap_timeout: 'silent', public_sources_unavailable: 'silent', no_sources: 'silent', check_failed: 'silent', offline: 'silent'};
   // Kept while the question is open: the same question comes before both buttons.
@@ -6549,6 +6564,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     el('main-actions').hidden = [...el('main-actions').children].every(item => item.hidden);
     if (sheet === 'countries') renderCountries();
     if (sheet === 'ai') renderAi();
+    if (sheet === 'guard') guard.render();
     if (sheet === 'more-keys') renderOwn();
     if (opened('phone')) {
       fillPhone();
@@ -6561,7 +6577,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     write(el('ip-now'), bypassing() ? label('ip.own') : running() && current ? label('ip.now', {name: quoted(routeName(current))}) : '');
     renderLog();
     for (const name of ['main', 'routes', 'keys', 'why', 'desync', 'tg', 'invite', 'tor', 'warp', 'public', 'own', 'phone', 'help', 'ip', 'entry', 'entry-help', 'dns',
-      'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy', 'reserve']) {
+      'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy', 'reserve', 'guard']) {
       el(name + '-message').parentElement.toggleAttribute('data-ob-busy', working.has(name));
     }
   }

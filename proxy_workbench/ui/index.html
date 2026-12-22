@@ -299,6 +299,10 @@
             <p id="ob-note"></p>
             <ul id="ob-progress" class="ob-glass" hidden aria-live="polite"></ul>
             <button type="button" class="ob-place ob-glass" id="ob-place" data-ob-open="countries" hidden><span class="ob-flag" id="ob-flag" aria-hidden="true"></span><span class="ob-place-text"><b id="ob-place-name" data-i18n="workspace.unblock.home.country">Country</b><small id="ob-place-speed"></small></span></button>
+            <button type="button" class="ob-level" id="ob-level" data-ob-open="guard" hidden>
+              <span class="ob-route" id="ob-route" aria-hidden="true" hidden></span>
+              <span class="ob-level-row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span id="ob-level-text"></span></span>
+            </button>
             <div class="ob-flow" id="ob-flow" hidden>
               <div class="ob-glass"><span class="ob-flow-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15m-6-6 6 6 6-6"/></svg><span data-i18n="workspace.unblock.flow.down">Download</span></span><span class="ob-flow-value"><b id="ob-flow-down">0</b> <span data-i18n="workspace.unblock.flow.unit">Mbit/s</span></span><canvas id="ob-graph-down" aria-hidden="true"></canvas></div>
               <div class="ob-glass"><span class="ob-flow-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5m-6 6 6-6 6 6"/></svg><span data-i18n="workspace.unblock.flow.up">Upload</span></span><span class="ob-flow-value"><b id="ob-flow-up">0</b> <span data-i18n="workspace.unblock.flow.unit">Mbit/s</span></span><canvas id="ob-graph-up" aria-hidden="true"></canvas></div>
@@ -312,6 +316,7 @@
               </span>
             </div>
             <button type="button" class="ob-go" id="ob-again" hidden data-i18n="workspace.unblock.home.again">Try again</button>
+            <button type="button" class="ob-quiet" id="ob-level-one" hidden data-i18n="workspace.unblock.shield.one">Connect through one server</button>
             <div class="ob-helps" id="ob-helps" hidden>
               <button type="button" class="ob-glass ob-place" id="ob-help-fastest"><span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.8 22 19 10h-6.6z"/></svg></span><span class="ob-place-text"><b data-i18n="workspace.unblock.help.fastest">Take the fastest country</b></span></button>
               <div class="ob-glass ob-place" id="ob-help-network"><span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.5a14 14 0 0 1 19 0M6 13a9 9 0 0 1 12 0m-8.6 3.4a4 4 0 0 1 5.2 0"/><circle cx="12" cy="19.6" r=".7"/></svg></span><span class="ob-place-text"><b data-i18n="workspace.unblock.help.network">Switch to another network</b><small data-i18n="workspace.unblock.help.networkHow">Turn on the hotspot of your phone, choose it in the Wi‑Fi list of this computer and try again.</small></span></div>
@@ -409,6 +414,10 @@
         <div class="ob-ways-group">
           <h3 data-i18n="workspace.unblock.ways.g.main">Everyday</h3>
           <div class="ob-tiles ob-ways-list">
+            <button type="button" data-ob-open="guard">
+              <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+              <span data-i18n="workspace.unblock.shield.way">Protection: one server, two or Tor</span>
+            </button>
             <button type="button" data-ob-open="routes">
               <span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h4m6 0h10M2 18h10m6 0h4"/><circle cx="9" cy="6" r="3"/><circle cx="15" cy="18" r="3"/></svg></span>
               <span data-i18n="workspace.unblock.ways.w.routes">Choose which sites go through the connection</span>
@@ -518,6 +527,38 @@
         <div class="ob-job" data-ob-job="countries" hidden></div>
         <div id="ob-countries-message" role="status"></div>
         <div id="ob-country-lists"></div>
+      </details>
+
+      <details class="card ob-group" id="ob-guard">
+        <summary><span><b data-i18n="workspace.unblock.shield.title">Protection</b></span></summary>
+        <div class="ob-route" id="ob-guard-route" aria-hidden="true"></div>
+        <div class="ob-levels" id="ob-guard-levels" role="radiogroup" aria-label="Protection" data-i18n-aria-label="workspace.unblock.shield.title">
+          <button type="button" role="radio" class="ob-levelcard" id="ob-guard-one" data-level="one" aria-checked="true"><b data-i18n="workspace.unblock.shield.one.title">Usual</b><span data-i18n="workspace.unblock.shield.one.text">Sites see the server and not you. The owner of the server sees the addresses of the sites you open.</span></button>
+          <button type="button" role="radio" class="ob-levelcard" id="ob-guard-two" data-level="two" aria-checked="false"><b data-i18n="workspace.unblock.shield.two.title">Double</b><span data-i18n="workspace.unblock.shield.two.text">The first server knows you but not the sites. The second one is the other way round. It is slower.</span></button>
+          <button type="button" role="radio" class="ob-levelcard" id="ob-guard-tor" data-level="tor" aria-checked="false"><b data-i18n="workspace.unblock.shield.tor.title">Through Tor</b><span id="ob-guard-tor-text"></span></button>
+        </div>
+        <button type="button" class="ob-link" id="ob-guard-tor-open" data-ob-open="tor" data-i18n="workspace.unblock.shield.tor.open" hidden>About Tor</button>
+        <div id="ob-guard-message" role="status"></div>
+        <div class="ob-job" data-ob-job="shield.other" hidden></div>
+        <div id="ob-guard-pair" hidden>
+          <div class="ob-guard-now" id="ob-guard-now" hidden>
+            <p><b id="ob-guard-now-text"></b> <span id="ob-guard-spare"></span></p>
+            <button type="button" class="ob-quiet" id="ob-guard-other" data-i18n="workspace.unblock.shield.other">Another pair</button>
+          </div>
+          <details id="ob-guard-more">
+            <summary data-i18n="workspace.unblock.shield.pick">Choose the servers</summary>
+            <div class="ob-fields two">
+              <label><span data-i18n="workspace.unblock.shield.entry">Country of the first server</span><select id="ob-guard-entry"></select></label>
+              <label><span data-i18n="workspace.unblock.shield.exit">Country that sites see</span><select id="ob-guard-exit"></select></label>
+              <label id="ob-guard-own" hidden><span data-i18n="workspace.unblock.shield.own">Your own server</span><select id="ob-guard-own-place">
+                <option value="" data-i18n="workspace.unblock.shield.ownAny">As it works best</option>
+                <option value="entry" data-i18n="workspace.unblock.shield.ownFirst">First: it knows your address</option>
+                <option value="exit" data-i18n="workspace.unblock.shield.ownLast">Last: sites see it</option>
+              </select></label>
+            </div>
+          </details>
+        </div>
+        <p class="hint" data-i18n="workspace.unblock.shield.limits">Whoever signs in to an account is known to that site with any protection. Two servers do not help if one person has both or watches both: the app takes different owners, but nobody can prove that completely.</p>
       </details>
 
       <details class="card ob-group" id="ob-ai" hidden>

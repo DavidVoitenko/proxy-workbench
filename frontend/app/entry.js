@@ -30,6 +30,8 @@ const messages = {
 
 // @include flags.js
 
+// @include shield.js
+
 // @include start-choice.js
 
 // @include navigation-and-targets.js
