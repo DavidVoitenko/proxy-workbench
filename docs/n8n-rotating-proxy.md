@@ -41,4 +41,8 @@ For a fixture that returns `{"ok":true}`, check both HTTP 200 and the boolean fi
 
 In 3.3.3 the provided Compose file publishes port 8899 on host loopback by default. This is not a reason to use the container gateway for sensitive accounts or tokens. An immediate connection refusal is a transport problem; a 407 is gateway authentication. Neither calls for repeating the workflow. Disable **Retry On Fail**: it cannot distinguish every transport failure from a refusal. A target 403 means stop; on 429 stop the workflow and respect the service’s retry instructions.
 
+For a single smoke test use one item, a bounded timeout (for example 30,000 milliseconds) and no automatic repeats. Keep **Ignore SSL Issues** disabled. A gateway 502 is not the same as a target 403 or 429: inspect the gateway's pool and private upstream configuration for 502; stop on denial or throttling rather than repeating the workflow.
+
+For a same-host workflow using the standard authenticated desktop/CLI pool, the fixed test address template is `http://session-smoke:GATEWAY_PASSWORD@127.0.0.1:8899`. Inject a URL-encoded gateway secret privately; do not share the expanded workflow. Keep one name for the test. On Compose use the documented `workbench` login instead. Never substitute a different session after an access refusal.
+
 [All guides](guides.md) · [Privacy and responsible use](privacy.md)

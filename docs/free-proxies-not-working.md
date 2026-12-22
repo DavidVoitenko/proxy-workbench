@@ -41,4 +41,8 @@ Expect HTTP 200 and your marker. Request `/missing.txt` instead: expect 404 and 
 
 HTTP and SOCKS5 describe different proxy protocols, not just different port numbers. Match the scheme to the specification from your approved proxy operator. Do not infer the protocol from a port or disable verification because a TLS handshake failed. If the same entry passed yesterday, check the last measurement time and repeat a single authorized health check before relying on it today.
 
+## A proxy can be reachable and still fail the test
+
+If the target returns a login page or challenge with HTTP 200, record a content mismatch, not a pass. A certificate error is not proof of interception on its own: a wrong hostname, clock, certificate chain or proxy configuration can also explain it. Stop rather than disabling verification. When yesterday's entry fails, compare timestamps and inspect the same approved upstream against the same fixture before assuming the site changed.
+
 [All guides](guides.md) · [Privacy and responsible use](privacy.md)

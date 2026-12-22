@@ -32,4 +32,8 @@ A client showing Android's VPN indicator does not turn a public proxy into your 
 
 Check the date of the export and whether the checked results include HTTP or SOCKS5 entries supported by the Clash export. A list made up only of SOCKS4 entries is not a meaningful Clash test. Re-open the **local** YAML and compare the server names with your approved inventory before importing again. If the client accepts the file but your fixture does not respond, disconnect before troubleshooting; keep other apps off the test route.
 
+## Clash versus sing-box exports
+
+A Clash/Mihomo profile and a sing-box profile are different formats. Choose the export your installed client actually accepts. Importing JSON into a client is not evidence that other apps are using it. Verify routing only from your test app, and disconnect afterward. TCP success does not establish that UDP calls or games will work. An endpoint working yesterday may no longer be reachable today; remeasure against your authorized fixture, and check the new export timestamp before importing.
+
 [All guides](guides.md) · [Privacy and responsible use](privacy.md)

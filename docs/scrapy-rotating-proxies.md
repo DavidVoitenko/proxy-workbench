@@ -41,4 +41,8 @@ Look for the Workbench middleware at 760. For a live smoke test, use one start U
 
 For the fixture used by `python -m tests.local_clients`, use one start URL, `http://workbench.invalid/local-only`, and assert `response.css("title::text").get() == "ok-fixture"`. The fixture implements the response itself; the hostname is not resolved publicly. For a real staging check, replace both the URL and the marker with values approved by the owner. Do not follow links from the response or retry a refusal. A single observed request and one expected item are stronger evidence than a crawler that exits without an error.
 
+Unlike a spider that carries a local proxy list around, Workbench's supported middleware connects the spider to one configured local gateway. This lets you check an approved upstream against a target marker before the crawl and inspect a single fixture callback afterward. Its documented middleware disables downloader retries for the request. Keep cookies, headers and serialized request objects out of logs. If a workflow requires a stable authorized path, use one private upstream; a cookie jar maintains application state, not IP identity.
+
+The supplied middleware owns its proxy settings. When testing an existing, separately configured Scrapy client that already sets `request.meta["proxy"]`, the same **fixed** standard desktop/CLI proxy username `session-smoke` can identify its approved test flow. Use either configuration mechanism, not both; never serialize a credential-bearing request. Keep the fixture, upstream and test name unchanged across callbacks.
+
 [All guides](guides.md) · [Privacy and responsible use](privacy.md)

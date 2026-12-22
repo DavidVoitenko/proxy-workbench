@@ -48,4 +48,24 @@ Use the Scan screen described above when you also need a specific response marke
 
 An echo service reporting an address is not proof that your target serves the right page. Use a short marker controlled by the target owner rather than comparing a whole page containing timestamps.
 
+## Start from a source feed instead of a proxy list
+
+The **all-supported** catalog in 3.3.3 contains 106 supported feeds, not 106 guaranteed working proxies. This example starts from a feed rather than a local list. Replace both reserved example hostnames with a credential-free HTTPS fixture you own and an **authorized feed containing only test upstreams you may use**. Do not run these placeholders as-is.
+
+Create `target.json`:
+
+```json
+{"targets":[{"url":"https://staging.example.test/health","statuses":[200],"contains":"workbench-fixture-ready"}]}
+```
+
+```sh
+proxy-workbench run --sources '["https://inventory.example.test/approved.txt"]' \
+  --config target.json --data ./fixture-run --check-as-collected \
+  --workers 1 --rate 1 --attempts 1 --min-success 1 --max-requests 5
+```
+
+A matching result must meet both the status and the marker. `--rate` limits request starts per second, not total traffic. Use a request budget as well. If the owner permits recurring tests, append `--watch 30` to recheck working entries every **30 minutes** and refresh the export. This does not discover a new proxy every 30 seconds; end the process with Ctrl+C when the test window closes. Stop immediately on a refusal, a challenge or a rate limit; do not rely on the watch interval to enforce those rules.
+
+To compare approved test regions, add `--country DE,NL` **before the first run**, using the project's country database (see the [manual](guide.md)). This filters candidates by their estimated country, not the location or owner of the origin server. It is not proof of physical location, permission or a stable exit. Record the timestamp along with the region.
+
 [All guides](guides.md) · [Privacy and responsible use](privacy.md)

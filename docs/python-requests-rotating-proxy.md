@@ -78,4 +78,61 @@ A 403 is an access refusal; a 429 requests a pause. Stop the whole run on either
 
 Connection reuse is normal: one Session can reuse a TCP connection. Neither a persistent connection nor a fresh one guarantees a particular IP. The goal here is one correctly routed request, not a new identity. In a trusted checkout with the optional clients and Chrome installed, `python -m tests.local_clients` sets up the local fixture and exercises all four clients.
 
+## What address does my app connect to?
+
+The standard local gateway defaults to `http://127.0.0.1:8899`; the private listener may have a different displayed port. For the standard listener, configure `PROXY_WORKBENCH_GATEWAY_PORT=8899` and supply its gateway password through `PROXY_WORKBENCH_GATEWAY_TOKEN` in your environment. Do **not** substitute the control API token or put a real secret into a proxy URL in logs or source code. The helpers above configure both HTTP and HTTPS and attach the gateway credential to the proxy hop.
+
+With a single **owned or authorized** test upstream and the listener running, this Requests example makes one call to your credential-free fixture. Set `WORKBENCH_FIXTURE_URL` to the URL agreed for this test. Use HTTPS for a live fixture; the project's non-forwarding loopback harness alone uses an HTTP test URL.
+
+```python
+import os
+from proxy_workbench.clients import requests_session
+with requests_session(port=8899) as session:
+    reply = session.get(os.environ["WORKBENCH_FIXTURE_URL"],
+                        timeout=4, allow_redirects=False)
+    if reply.status_code != 200 or "workbench-fixture-ready" not in reply.text:
+        raise SystemExit(f"Stopped: unexpected fixture response ({reply.status_code})")
+```
+
+| Status | Next action |
+| --- | --- |
+| 407 | Verify the current gateway password and port. Do not forward the password to the target. |
+| 502 | The gateway could not complete the request. Check the local pool and the authorized upstream; this is not evidence that the site returned 502. |
+| 403 or a challenge, including one returned with 200 | Stop. Confirm the test is permitted and the expected marker is correct. |
+| 429 | Stop the run and respect the service's waiting instructions. |
+
+A client session can reuse transport connections. If a selected upstream goes offline, do not assume the same exit address persists for the rest of the workflow; one authorized private upstream is simpler when reproducibility matters.
+
+## Run the standard gateway and connect without a Workbench helper
+
+Use an isolated data directory whose current export contains only your approved test upstreams. Supply the gateway password in the process environment using your secret manager. This POSIX shell guard checks that the variable exists without printing its value. Do not bind the listener to your LAN for this test.
+
+```sh
+: "${PROXY_WORKBENCH_GATEWAY_TOKEN:?Set the gateway password privately first}"
+proxy-workbench gateway --data ./fixture-run --host 127.0.0.1 --port 8899
+```
+
+With the gateway running, here is the equivalent ordinary Requests call. `session-smoke` is one **fixed** name for your test, not a way to generate a different exit for each request. URL-encoding the password keeps punctuation from being interpreted as part of the address. Set `WORKBENCH_FIXTURE_URL` to the approved, non-sensitive health URL.
+
+```python
+import os
+from urllib.parse import quote
+import requests
+
+password = quote(os.environ["PROXY_WORKBENCH_GATEWAY_TOKEN"], safe="")
+proxy = f"http://session-smoke:{password}@127.0.0.1:8899"
+with requests.Session() as client:
+    client.trust_env = False
+    try:
+        response = client.get(os.environ["WORKBENCH_FIXTURE_URL"],
+                              proxies={"http": proxy, "https": proxy},
+                              timeout=4, allow_redirects=False)
+    except requests.RequestException:
+        raise SystemExit("Stopped: could not reach the fixture via the gateway") from None
+    if response.status_code != 200 or "workbench-fixture-ready" not in response.text:
+        raise SystemExit(f"Stopped: unexpected fixture response ({response.status_code})")
+```
+
+Never print the proxy URL. For Compose use its documented login `workbench` and gateway password; don't assume that optional usernames from the desktop/CLI pool are available there. For the standard pool a named session defaults to a 600-second idle lifetime. Reuse renews it while the upstream remains eligible; expiry or upstream failure can change the route. If a location is part of an authorized regional test, select it once before starting (for example the fixed username `country-de-session-smoke`). Keep that selection unchanged on refusals or certificate errors.
+
 [All guides](guides.md) · [Privacy and responsible use](privacy.md)

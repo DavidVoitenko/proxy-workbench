@@ -45,4 +45,8 @@ Passing verifies browser startup, local gateway availability and the selector. `
 
 The checkout's `python -m tests.local_clients` additionally navigates Chromium to the non-forwarding fixture and checks the response status and page title. A page populated with `set_content` proves neither routing nor target reachability. If Chromium reports a proxy connection error, check the listener port and credentials. If it reports a certificate error, stop and check the approved upstream. Never disable browser certificate verification to make this check pass.
 
+Keep the smoke test small: load a credential-free staging page under your control rather than an entire authenticated application. Use a fresh disposable browser context to isolate cookies and local storage, **not** to change network identity. A browser page can open multiple TCP connections; a browser context is not a guarantee of one IP. Use a single approved private upstream if the test requires a predictable path.
+
+For one approved test on the standard authenticated desktop/CLI gateway, the proxy option has three fields: `server: "http://127.0.0.1:8899"`, `username: "session-smoke"`, and a password read from the test process's environment. Supply them once at browser launch; the password field is a value, not URL-encoded text. A fixed name associates eligible connections; it does not bind cookies to an exit or promise continuity.
+
 [All guides](guides.md) · [Privacy and responsible use](privacy.md)
