@@ -16,7 +16,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [29, 34, 35]
+        include:  # a cheap phone, a usual one and a small one
+          - {api: 29, width: 720, height: 1520, density: 320}
+          - {api: 34, width: 1080, height: 2400, density: 420}
+          - {api: 35, width: 720, height: 1280, density: 320}
     env:
       OUT_DIR: ${{ github.workspace }}/../android
       IMAGE: system-images;android-${{ matrix.api }};google_apis;x86_64
@@ -70,6 +73,8 @@ jobs:
           export ANDROID_AVD_HOME="$OUT_DIR/avd"  # avdmanager and the emulator look in different places otherwise
           mkdir "$ANDROID_AVD_HOME"
           "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n phone -d pixel_6 -k "$IMAGE" < /dev/null
+          sed -i -E '/^(hw.lcd.(width|height|density)|skin.name|skin.path|showDeviceFrame) *=/d' "$ANDROID_AVD_HOME/phone.avd/config.ini"
+          printf 'hw.lcd.width=%s\nhw.lcd.height=%s\nhw.lcd.density=%s\n' ${{ matrix.width }} ${{ matrix.height }} ${{ matrix.density }} >> "$ANDROID_AVD_HOME/phone.avd/config.ini"
           nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu swiftshader_indirect -camera-back emulated -memory 3072 -cores 4 > "$OUT_DIR/emulator.log" 2>&1 &
           timeout 240 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell \

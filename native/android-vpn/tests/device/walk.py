@@ -68,6 +68,7 @@ class Walk:
     def __init__(self, apk, out, adb, api, eyes):
         self.apk, self.out, self.tool, self.api, self.jar = apk, out, adb, api, eyes
         self.eyes = None
+        self.screen = None
         self.steps = []
         self.crashes = []
         self.began = time.time()
@@ -228,7 +229,9 @@ class Walk:
         self.sh('input keyevent 4')
 
     def swipe(self, up=True):
-        self.sh('input swipe 540 1700 540 600 250' if up else 'input swipe 540 700 540 1800 250')
+        width, height = self.size()
+        low, high = height * 7 // 10, height // 4
+        self.sh(f'input swipe {width // 2} {low if up else high} {width // 2} {high if up else low} 250')
 
     def find(self, nodes, *names):
         """Something with one of these texts that can be pressed."""
@@ -271,8 +274,10 @@ class Walk:
         self.tap(width * (2 * index + 1) // 6, height - self.bar)
 
     def size(self):
-        values = re.findall(r'(\d+)x(\d+)', self.sh('wm size'))
-        return tuple(map(int, values[-1])) if values else (1080, 2400)
+        if not self.screen:
+            values = re.findall(r'(\d+)x(\d+)', self.sh('wm size'))
+            self.screen = tuple(map(int, values[-1])) if values else (1080, 2400)
+        return self.screen
 
     bar = 190  # from the lower edge to the middle of the tabs; learned from the first page that shows them
 
@@ -426,7 +431,7 @@ class Walk:
         for turn in range(3):
             self.tab(1)
             nodes = self.step(f'countries, connected {turn}')
-            rows = [n for n in nodes or [] if n.click and n.package == APP and n.box[1] > 500 and n.box[3] < self.size()[1] - 260]
+            rows = [n for n in nodes or [] if n.click and n.package == APP and n.box[1] > self.size()[1] // 5 and n.box[3] < self.size()[1] - self.bar - 60]
             if len(rows) > turn + 1:
                 self.tap(*rows[turn + 1].middle)
                 self.step(f'country {turn} chosen: {rows[turn + 1].name}'[:80], wait=1)
@@ -434,7 +439,7 @@ class Walk:
         self.tab(1)
         time.sleep(.7)
         nodes = self.dump()
-        rows = [n for n in nodes or [] if n.click and n.package == APP and n.box[1] > 500]
+        rows = [n for n in nodes or [] if n.click and n.package == APP and n.box[1] > self.size()[1] // 5]
         for node in rows[1:5]:
             x, y = node.middle
             self.tap(x, y)
