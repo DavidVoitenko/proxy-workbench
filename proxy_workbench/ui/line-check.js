@@ -251,6 +251,13 @@
     if (!line || line.moved || seenFor !== place() || Date.now() / 1000 - line.at > 600) start();
     else draw();
   }
+  /** The last result of this very connection in a few words, for the button on the page. */
+  function summary(bridge) {
+    page = bridge;
+    if (!line || line.running || line.moved || seenFor !== place() || line.speed.state !== 'done') return '';
+    const word = line.address.state === 'done' && {clean: 'address.clean', listed: 'address.listed'}[line.address.verdict];
+    return [number(line.speed.down) + ' ' + t('col.mbps'), word && label(word).toLocaleLowerCase(lang)].filter(Boolean).join(' · ');
+  }
   if (box) {
     el('again').addEventListener('click', start);
     el('stop').addEventListener('click', () => ask('cancel', {job}).catch(() => {}));
@@ -407,7 +414,7 @@
     return fits.slice(0, want);
   }
 
-  window.pwbCheck = {open, draw, need, arrange, mark, of, measure, stop, sift, speedText, cleanText, onChange: tell => watchers.add(tell),
+  window.pwbCheck = {open, draw, summary, need, arrange, mark, of, measure, stop, sift, speedText, cleanText, onChange: tell => watchers.add(tell),
     ready: () => asked === true, busy: () => Boolean(run), load, narrowed: () => order.clean || order.fast,
     reset: () => { order.clean = order.fast = false; changed(); }, limits: () => ({fast})};
 })();

@@ -3651,6 +3651,7 @@
     }
     renderFlow(on);
     el('check-open').hidden = !window.pwbCheck || searching || reconnecting || problem;
+    write(el('check-last'), window.pwbCheck?.summary(lineBridge) || '');
     const seen = on ? addressHidden() : null;
     el('shield').hidden = seen === null;
     el('shield').classList.toggle('ob-open', seen === false);

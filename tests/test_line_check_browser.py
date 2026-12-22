@@ -66,6 +66,8 @@ class LineCheck(unittest.TestCase):
                 self.assertEqual(self.page.locator('.ob-check-act:visible').count(), 0)
                 self.assertLessEqual(self.page.evaluate('document.documentElement.scrollWidth'), width)
                 self.assertLessEqual(self.page.locator('#ob-panel').evaluate('item => item.scrollWidth - item.clientWidth'), 0)
+                self.page.locator('#ob-close').click()
+                expect(self.page.locator('#ob-check-last')).to_have_text('48 Mbit/s · clean')
         self.assertEqual(self.stub.refused, [])
 
     def test_a_running_check_shows_the_speed_of_this_moment_and_can_be_stopped(self):

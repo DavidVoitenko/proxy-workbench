@@ -8,6 +8,8 @@
   color: var(--ob-white); font: inherit; font-size: 17px; font-weight: 600; line-height: 1.2; cursor: pointer;
   box-shadow: inset 0 1px 0 rgb(214 255 240 / 16%); transition: border-color 220ms var(--pw-ease), background-color 220ms var(--pw-ease), transform 120ms var(--pw-ease);
 }
+#page-unblock .ob-check-open small { padding-inline-start: 11px; border-inline-start: 1px solid rgb(168 226 207 / 30%); font-size: 15.5px; font-weight: 560; color: var(--ob-soft); }
+#page-unblock .ob-check-open small:empty { display: none; }
 #page-unblock .ob-check-open:hover { border-color: #34d399; background: rgb(14 52 46 / 72%); }
 #page-unblock .ob-check-open:active { transform: scale(.98); }
 .ob-check-open svg, .ob-check-icon svg {
