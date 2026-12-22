@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from contextlib import suppress
+import ipaddress
 import selectors
 import socket
 import struct
@@ -10,6 +11,25 @@ import time
 
 #: A closed socket sends a reset: the row of the router and our own port are free again at once.
 LINGER = (socket.SOL_SOCKET, socket.SO_LINGER, struct.pack('HH' if sys.platform == 'win32' else 'ii', 1, 0))
+
+
+def outside(host):
+    """Whether a connection to this address passes the home router."""
+    try:
+        return ipaddress.ip_address(host.strip('[]').partition('%')[0]).is_global
+    except ValueError:
+        return host.lower() != 'localhost'
+
+
+def proxy_outside(proxy):
+    host = proxy.partition('://')[2].rpartition('@')[2].rpartition(':')[0]
+    return bool(host) and outside(host)
+
+
+def _numeric(host, port):
+    with suppress(ValueError):
+        return str(ipaddress.ip_address(host.strip('[]'))), int(port)
+    return None
 
 
 def knock(addresses, timeout):

@@ -136,6 +136,17 @@ class Manifest(unittest.TestCase):
         # The reason is said only where it is true: ordinary sites may go past the VPN, or there is no network at all.
         self.assertRegex(source, r'now\.on && !TunnelService\.health\.ordinary && now\.reason != Trouble\.Reason\.NO_NETWORK && now\.reason != Trouble\.Reason\.NO_INTERNET')
 
+    def test_nothing_moves_a_view_for_ever(self):
+        # A View that changes its place, its size or its alpha sends an event for TalkBack with every frame. What never ends may only draw.
+        endless = 0
+        for path in (PHONE / 'src').glob('*.java'):
+            source = path.read_text(encoding='utf-8')
+            for name in re.findall(r'(\w+)\.setRepeatCount\((?:ValueAnimator\.)?INFINITE\)', source):
+                endless += 1
+                kinds = re.findall(rf'(?<!\w){name} = (\w+)\.of', source)
+                self.assertTrue(kinds and set(kinds) == {'ValueAnimator'}, f'{path.name}: {name}')
+        self.assertGreater(endless, 1)
+
     def test_the_first_question_has_only_answers(self):
         source = (PHONE / 'src/FirstScreen.java').read_text(encoding='utf-8')
         self.assertNotRegex(source, r'RadioButton|setChecked|\.check\(')
@@ -147,6 +158,7 @@ class Manifest(unittest.TestCase):
         self.assertNotIn('android.R.drawable', source)
         self.assertEqual(source.count('setSmallIcon(icon('), 3)     # it runs, it has ended, and it shows the address
         self.assertEqual(source.count('new Notification.Builder('), 3)
+        self.assertIn('.setSmallIcon(TunnelService.icon(context))', (PHONE / 'src/AutoUpdate.java').read_text(encoding='utf-8'))
         picture = (PHONE / 'res/drawable/ic_sign.xml').read_text(encoding='utf-8')
         self.assertEqual(set(re.findall(r'(?:fill|stroke)Color="([^"]+)"', picture)), {'#ffffffff'})
 
