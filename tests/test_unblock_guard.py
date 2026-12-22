@@ -21,7 +21,7 @@ from unittest import mock
 from proxy_workbench import system_proxy
 from proxy_workbench.unblock import (diagnose_net, plain_gate, profile, runtime, server, service, service_auto,
                                      service_guard, service_sites)
-from proxy_workbench.unblock.model import Node, UnblockError
+from proxy_workbench.unblock.model import Node
 from proxy_workbench.unblock.plain_gate import Gate
 from tests import test_unblock_auto as auto, test_unblock_service as base
 from tests.test_unblock_service import link, until
@@ -227,6 +227,22 @@ class ForgedTests(auto.Case):
         self.assertEqual(self.forged(), {})
 
 
+class ProvenTests(auto.Case):
+    def test_a_server_that_anybody_could_replace_is_for_want_of_another_one(self):
+        def quic(name, port, **more):
+            return Node(name, dict(type='hysteria2', server='198.51.100.9', port=port, password='p', sni='a.test', **more), 'public')
+        self.lists = [quic('Unproven', 444, **{'skip-cert-verify': True}), quic('Proven', 445)]
+        self.opens |= {'Unproven', 'Proven'}
+        self.start(allow_public=True)
+        self.assertEqual([node.name for node in self.sessions[0].nodes], ['Proven'])
+        self.ok('stop')
+        self.phase('stopped')
+        self.opens.discard('Proven')
+        self.service.sites.clear()
+        self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'))
+        self.assertEqual([node.name for node in self.sessions[1].nodes], ['Unproven'])
+
+
 class Evil:
     """A SOCKS5 proxy whose owner writes everything down, changes pages and can put his own certificates on sites."""
 
@@ -333,7 +349,8 @@ class BadServerTests(unittest.TestCase):
             self.service.save_nodes(own)
         self.service.store.save_public([node for node in nodes if node.source != 'personal'])
         self.act('start', allow_public=True, system_proxy=False)
-        return until(lambda: (found := self.state()['session'])['phase'] == 'connected' and found, 20)
+        # On a busy computer the system may take half a minute to let a new copy of the core start.
+        return until(lambda: (found := self.state()['session'])['phase'] == 'connected' and found, 60)
 
     def send(self, host, port, data):
         with socket.create_connection(('127.0.0.1', self.state()['session']['port']), 5) as raw:

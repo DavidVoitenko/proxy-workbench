@@ -20,13 +20,13 @@ from __future__ import annotations
 import asyncio
 import base64
 from contextlib import suppress
-from dataclasses import replace
 import hashlib
 import secrets
 import time
 
 from .model import UnblockError
 from .plain_gate import Gate
+from .profile import _encrypted
 from .service_jobs import action, blocking
 
 
@@ -159,7 +159,6 @@ class Guard:
         connection = self._service.connection
         with suppress(UnblockError, OSError):
             node = self._service.find(ident)
-            from .profile import _encrypted
             self.note('server', _encrypted(node), ident)
             if self._guards():
                 self.note('plain', await self._stops(connection.session), ident)

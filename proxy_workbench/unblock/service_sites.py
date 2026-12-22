@@ -21,6 +21,7 @@ from urllib.parse import urlsplit
 from .. import ai_services, pace
 from . import controller, diagnose_net
 from .model import Node, UnblockError, host
+from .profile import _encrypted
 from .service_jobs import Reported, blocking, job
 
 
@@ -435,7 +436,9 @@ class Sites:
         good.sort(key=lambda node: (self._behind.get(node.key) is False, order[node.key]))
         better = [node for node in good if self._behind.get(node.key) is not False]
         # The core takes the fastest of those it gets, so the lesser ones go along only when there is no choice.
-        return tuple(better if len(better) >= min(FEW, want) else good)
+        found = better if len(better) >= min(FEW, want) else good
+        # A stranger's server without a proof of its own could be anybody on the way. It is for want of another one.
+        return tuple([node for node in found if node.source == 'personal' or _encrypted(node)] or found)
 
     def _look(self, nodes, sites, options, stopped, want, in_order=False):
         from . import profile, runtime

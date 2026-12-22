@@ -151,7 +151,9 @@
       agree.append(box, make('span', '', label('ask.always')));
       const line = make('div', 'pw-guard-line');
       line.append(press('ask.connect', 'ob-go', () => send('guard.answer', {connect: true, always})));
-      if (!waiting) line.append(press('ask.wait', 'ob-quiet', () => send('guard.answer', {connect: false})));
+      line.append(waiting ? press('ask.stop', 'ob-quiet', () => send('stop')) :
+        press('ask.wait', 'ob-quiet', () => send('guard.answer', {connect: false})));
+      if (failed) card.append(small('failed'));
       card.append(line, agree);
       return card;
     }
@@ -202,6 +204,7 @@
     }
     const card = question();
     place.hidden = !card;
+    $('ob-hero').toggleAttribute('data-guard-asks', Boolean(guard?.silent));
     fill(place, card ? [card] : []);
   }
 
@@ -215,6 +218,7 @@
     boxes.add(box);
     draw();
   };
+  document.addEventListener('pwb:language', draw);
   const own = $('ob-guard-rows');
   if (own) globalThis.pwbGuardRows(own);
 })();

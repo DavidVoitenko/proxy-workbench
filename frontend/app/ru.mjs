@@ -9789,6 +9789,7 @@ export default {
     'workspace.unblock.guard.ask.always': "Больше не спрашивать",
     'workspace.unblock.guard.ask.connect': "Подключить бесплатный",
     'workspace.unblock.guard.ask.wait': "Ждать свой",
+    'workspace.unblock.guard.ask.stop': "Отключить",
     'workspace.unblock.guard.page.title': "Страница остановлена: {site}",
     'workspace.unblock.guard.page.text': "Она без шифрования. Владелец чужого сервера мог бы её прочитать и изменить.",
     'workspace.unblock.guard.page.close': "Закрыть",

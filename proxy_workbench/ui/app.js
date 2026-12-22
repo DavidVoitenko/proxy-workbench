@@ -9810,6 +9810,7 @@ const messages = {
     'workspace.unblock.guard.ask.always': "Do not ask again",
     'workspace.unblock.guard.ask.connect': "Connect a free one",
     'workspace.unblock.guard.ask.wait': "Wait for mine",
+    'workspace.unblock.guard.ask.stop': "Disconnect",
     'workspace.unblock.guard.page.title': "Page stopped: {site}",
     'workspace.unblock.guard.page.text': "It has no encryption. The owner of the stranger’s server could read and change it.",
     'workspace.unblock.guard.page.close': "Close",
@@ -19677,6 +19678,7 @@ const messages = {
     'workspace.unblock.guard.ask.always': "Больше не спрашивать",
     'workspace.unblock.guard.ask.connect': "Подключить бесплатный",
     'workspace.unblock.guard.ask.wait': "Ждать свой",
+    'workspace.unblock.guard.ask.stop': "Отключить",
     'workspace.unblock.guard.page.title': "Страница остановлена: {site}",
     'workspace.unblock.guard.page.text': "Она без шифрования. Владелец чужого сервера мог бы её прочитать и изменить.",
     'workspace.unblock.guard.page.close': "Закрыть",
@@ -34042,7 +34044,9 @@ function setupDiagnosticsListeners() {
       agree.append(box, make('span', '', label('ask.always')));
       const line = make('div', 'pw-guard-line');
       line.append(press('ask.connect', 'ob-go', () => send('guard.answer', {connect: true, always})));
-      if (!waiting) line.append(press('ask.wait', 'ob-quiet', () => send('guard.answer', {connect: false})));
+      line.append(waiting ? press('ask.stop', 'ob-quiet', () => send('stop')) :
+        press('ask.wait', 'ob-quiet', () => send('guard.answer', {connect: false})));
+      if (failed) card.append(small('failed'));
       card.append(line, agree);
       return card;
     }
@@ -34093,6 +34097,7 @@ function setupDiagnosticsListeners() {
     }
     const card = question();
     place.hidden = !card;
+    $('ob-hero').toggleAttribute('data-guard-asks', Boolean(guard?.silent));
     fill(place, card ? [card] : []);
   }
 
@@ -34106,6 +34111,7 @@ function setupDiagnosticsListeners() {
     boxes.add(box);
     draw();
   };
+  document.addEventListener('pwb:language', draw);
   const own = $('ob-guard-rows');
   if (own) globalThis.pwbGuardRows(own);
 })();
