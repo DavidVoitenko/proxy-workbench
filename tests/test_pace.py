@@ -66,6 +66,17 @@ class Case(unittest.TestCase):
 
 
 class AccountTests(Case):
+    def test_the_speed_can_be_asked_while_other_threads_begin_connections(self):
+        item = self.pace()
+
+        class Moment(float):
+            def __gt__(self, other):            # The moment in which another thread has its turn.
+                item._speeds.append(float(self))
+                return float(self) > other
+        item._speeds.extend(Moment(self.now - at / 100) for at in range(50))
+        self.assertGreater(item.speed, 0)
+        self.assertEqual(len(item._speeds), 100)
+
     def test_only_connections_through_the_router_count(self):
         for host in ('127.0.0.1', '::1', 'localhost', '192.168.1.1', '10.1.2.3', '100.64.0.1', 'fe80::1%en0', '[::1]'):
             self.assertFalse(pace.outside(host), host)

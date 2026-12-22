@@ -117,6 +117,17 @@ class Mirrors(Lists):
         result = asyncio.run(public_nodes.collect(fetch, consent=True, sources=chosen))
         self.assertEqual((len(self.asked), result.complete), (2, True))
 
+    def test_a_slow_computer_does_not_load_a_list_again_that_it_still_reads(self):
+        usable = public_nodes._usable
+
+        def slowly(*args):
+            time.sleep(.4)
+            return usable(*args)
+        with mock.patch.object(public_nodes, '_usable', slowly):
+            result = self.collect({'aa': (0, lines('good.example')), 'bb': (0, lines('copy.example'))},
+                                  sources('aa', mirrors=('https://bb.example/x',)))
+        self.assertEqual((servers(result.nodes), self.asked), (['good.example'], ['aa']))
+
     def test_the_other_lists_learn_which_host_is_silent(self):
         chosen = [public_nodes.Source(name, f'https://main.example/{name}', 'links', 'https://main.example/', '2026-12-22',
                                       mirrors=(f'https://{name}.example/x',)) for name in ('aa', 'bb')]

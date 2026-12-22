@@ -17,6 +17,7 @@ import ipaddress
 from itertools import zip_longest
 import json
 import logging
+import math
 from pathlib import Path
 import re
 import socket
@@ -58,6 +59,9 @@ _SOURCE_ID = re.compile(r'[a-z0-9][a-z0-9-]{1,39}')
 #: Failures of the host itself rather than of one file on it.
 _SILENT = frozenset({'source_timeout', 'source_unreachable', 'source_dns_error', 'source_private_address',
                      'source_tls_error'})
+
+#: What a file for one country answers when there is no server today: no file, an empty one, or only unusable entries.
+_NOTHING = frozenset({'source_not_found', 'source_empty', 'nothing_recognized'})
 
 # httpx writes every requested address to its own log at INFO level, and httpcore the
 # headers of a reply, redirects included, at DEBUG. The address of a subscription is a
@@ -487,6 +491,7 @@ async def _collect_one(fetch, source, allow_plain, silent):
         try:
             async with asyncio.timeout(FETCH_TIMEOUT + NEXT_MIRROR + 1):      # It may try a second way itself.
                 raw = await download(fetch, url)
+            ear.at = math.inf       # It is here. A slow computer that still reads it must not load it once more.
             nodes, skipped = await asyncio.to_thread(_usable, raw, allow_plain)
             cut = getattr(raw, 'cut', False)
             return nodes, Report(source.id, 'ok' if nodes else 'failed', 'source_cut' if cut else None if nodes
@@ -533,14 +538,29 @@ async def _collect_one(fetch, source, allow_plain, silent):
 
 
 async def _collect_places(fetch, source, allow_plain, silent):
-    """All countries of one list. A country without servers has no file or an empty one, which is no failure."""
+    """All countries of one list. A country without servers has no file or an empty one, which is no failure.
+
+    When the time of `collect` is up, the countries that have arrived are kept. `code` says that others are missing,
+    so that nobody takes them for countries without servers and drops those of yesterday.
+    """
     gate = asyncio.Semaphore(PARALLEL)
 
     async def one(place):
         async with gate:
             return await _collect_one(fetch, source.of(place), allow_plain, silent)
 
-    found = await asyncio.gather(*map(one, source.places))
+    tasks = [asyncio.create_task(one(place)) for place in source.places]
+    try:
+        await asyncio.wait(tasks)
+    except asyncio.CancelledError:          # `collect` raises it again itself if it was not only the time.
+        pass
+    finally:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+    late = [], Report(source.id, 'failed', 'source_timeout', 0, {})
+    found = [late if task.cancelled() else task.result() for task in tasks]
+    lost = next((report.code for _, report in found if report.code not in (None, *_NOTHING)), None)
     nodes, skipped = [], {}
     # In turn, so that every country has some within a limit. The author names the country by the file only.
     for row in zip_longest(*([(place, node) for node in part] for place, (part, _) in zip(source.places, found))):
@@ -550,9 +570,9 @@ async def _collect_places(fetch, source, allow_plain, silent):
         for code, count in report.skipped.items():
             skipped[code] = skipped.get(code, 0) + count
     if nodes:
-        return nodes, Report(source.id, 'ok', None, len(nodes), skipped, max(
+        return nodes, Report(source.id, 'ok', lost, len(nodes), skipped, max(
             report.mirror for _, report in found if report.state == 'ok'))
-    return [], Report(source.id, 'failed', found[0][1].code, 0, skipped)
+    return [], Report(source.id, 'failed', lost or found[0][1].code, 0, skipped)
 
 
 def _flag(place):

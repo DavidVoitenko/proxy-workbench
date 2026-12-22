@@ -323,6 +323,47 @@ class Collect(Case):
         self.assertEqual([(row.id, row.state, row.code) for row in result.reports],
                          [('cc', 'ok', None), ('aa', 'failed', 'source_timeout')])
 
+    def test_countries_that_do_not_answer_take_nothing_away(self):
+        """What has arrived is used, and the rest is not taken for countries without servers."""
+        places = Source('aa', 'https://aa.example/{CC}', 'links', 'https://aa.example/', '2026-12-22', late=True,
+                        places=('CZ', 'NZ', 'UA'))
+
+        async def fetch(url):
+            if url.endswith('CZ'):
+                raise UnblockError('source_not_found', 404)
+            if url.endswith('UA'):
+                if refused:
+                    raise UnblockError('source_http_error', 429)
+                await asyncio.sleep(60)
+            return lines('one.example')
+
+        for refused, code in ((True, 'source_http_error'), (False, 'source_timeout')):
+            with self.subTest(code):
+                result = asyncio.run(collect(fetch, consent=True, sources=[places], timeout=.3))
+                self.assertEqual(servers(result.nodes), ['one.example'])
+                self.assertEqual([(row.state, row.code, row.nodes) for row in result.reports], [('ok', code, 1)])
+                self.assertFalse(result.complete)       # So the servers of yesterday stay.
+
+    def test_a_cancelled_reading_of_countries_ends(self):
+        places = Source('aa', 'https://aa.example/{CC}', 'links', 'https://aa.example/', '2026-12-22', late=True,
+                        places=('NZ', 'UA'))
+        ended = []
+
+        async def fetch(url):
+            try:
+                await asyncio.sleep(60)
+            finally:
+                ended.append(url)
+
+        async def scenario():
+            task = asyncio.create_task(collect(fetch, consent=True, sources=[places]))
+            await asyncio.sleep(.1)
+            task.cancel()
+            with self.assertRaises(asyncio.CancelledError):
+                await task
+        asyncio.run(scenario())
+        self.assertEqual(len(ended), 2)
+
     def test_choice_and_limit_are_checked(self):
         for options, code in (({'sources': ['nope']}, 'unknown_source'), ({'sources': []}, 'unknown_source'),
                               ({'limit': 0}, 'invalid_limit'), ({'limit': True}, 'invalid_limit')):

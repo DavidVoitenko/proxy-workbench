@@ -202,7 +202,8 @@ class Pace:
     def speed(self):
         """New connections a second just now."""
         now = self._clock()
-        recent = [at for at in self._speeds if at > now - 2]
+        # A copy, because other threads begin connections meanwhile, also during the comparison.
+        recent = [at for at in tuple(self._speeds) if at > now - 2]
         return len(recent) / max(.5, now - recent[0]) if recent else 0.0
 
     # The signs
@@ -584,7 +585,7 @@ class Pace:
         # It was lost before somebody asked, and the question itself takes a moment.
         start = min(now, max(now - 2 if asked is None else asked - 1, self._proof if router else float('-inf')))
         # What was begun since then may have no row. The account still keeps it: too low would fill the router again.
-        rows = self._rows(now) + self._others[0] - sum(at >= start for at in self._speeds)
+        rows = self._rows(now) + self._others[0] - sum(at >= start for at in tuple(self._speeds))
         self.full, self.falls = True, self.falls + 1
         self._again, self._looks = now + ROUND, 0
         self._troubles.append([start, None])
