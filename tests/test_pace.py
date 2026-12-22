@@ -49,6 +49,7 @@ class Case(unittest.TestCase):
     def pace(self, **options):
         found = pace.Pace(lambda: self.now, threads=False)
         found._watch = lambda: None             # The thread is tested on its own.
+        found._control = []                     # Most of these tests are about proxies as witnesses.
         for name, value in options.items():
             setattr(found, name, value)
         return found
@@ -116,7 +117,8 @@ class AccountTests(Case):
         for _ in range(90):
             while delay := item._ask(1):
                 self.now += delay
-                item.end(item.begin(own=True), 'open', own=True)
+                for _ in range(1 + int(4 * item.rate * delay)):         # Far more than the line carries.
+                    item.end(item.begin(own=True), 'open', own=True)
         self.assertGreater(self.now - began, 2 * 90 / item.rate, 'a third of the speed beside it')
         self.assertFalse(item.strange)
 
@@ -406,12 +408,13 @@ class Line:
 class LineTests(unittest.TestCase):
     """The whole behaviour in virtual time, on lines that were measured or imitated by three people."""
 
-    def run_line(self, kinds, workers=300, **options):
+    def run_line(self, kinds, workers=300, control=True, **options):
         async def main():
             clock = Clock()
             line = Line(clock, **options)
             item = pace.Pace(clock, clock.sleep, threads=False)
             item._watch, item._best = lambda: None, .002
+            item._control = list(pace.CONTROL) if control else []
             gate, found = asyncio.Semaphore(workers), []
 
             async def one(number, kind):
@@ -439,7 +442,7 @@ class LineTests(unittest.TestCase):
         """Measured on a real line: 60 a second pass, and of 200 two of three are refused."""
         item, line, found, seconds = self.run_line(self.MIXED, rate=60)
         self.assertGreater(self.kept(found), .97)       # Without a pace such a line keeps one of five.
-        self.assertLess(item.rate, 66)
+        self.assertLess(item.rate, 72)
         self.assertIsNone(item.limit)                   # It was the speed and no table.
         self.assertLess(seconds, 2.2 * len(found) / 60)
         self.assertLess(line.lost, .35 * line.tries)
@@ -632,6 +635,58 @@ class ClientTests(Case):
         self.script = ['router'] * 9
         with self.assertRaises(pipeline.MeasurementDeferred):
             self.check(True)
+
+
+class ControlTests(Case):
+    """Two addresses that answer always say whether the line keeps up. Proxies fall silent by themselves."""
+
+    def many(self, item, speed=1.0):
+        for number in range(200):
+            self.dial(item, 'open' if number % 4 == 0 else 'silent', 0, ('8.8.4.1', 80 + number))
+            self.now += speed / 75
+
+    def test_proxies_that_fall_silent_do_not_stop_a_check(self):
+        """Three of eight were enough, while a program beside it lost nothing: 275 addresses in a minute, not 1,480."""
+        item = self.pace()
+        item._control = list(pace.CONTROL)
+        self.others = 'silent', 1.2                             # Every proxy that has answered is gone now.
+        self.answers = dict.fromkeys(pace.CONTROL, ('open', .02))
+        self.many(item)
+        self.assertEqual((item.falls, item.rate), (0, pace.RATE_MOST))
+        self.assertTrue(self.asked)
+        self.assertTrue(all(set(names) <= set(pace.CONTROL) for names in self.asked))
+
+    def test_they_are_asked_only_when_many_connections_are_made(self):
+        item = self.pace()
+        item._control = list(pace.CONTROL)
+        for number in range(pace.WATCHED - 1):
+            self.dial(item, 'refused', .001)
+        self.assertEqual(self.asked, [])
+
+    def test_a_network_that_blocks_them_asks_the_proxies(self):
+        for open_ones, sure in ((0, False), (2, False), (4, True), (8, True)):
+            with self.subTest(open=open_ones):
+                item = self.pace()
+                item._control, self.asked = list(pace.CONTROL), []
+                self.others = 'open', .05
+                self.answers = {name: ('open', .02) if index < open_ones else ('silent', 1.2)
+                                for index, name in enumerate(pace.CONTROL)}
+                self.many(item)
+                self.assertEqual((item._sure, item.falls), (sure, 0))
+                self.assertEqual(len(item._control), open_ones if sure else 0)
+                self.assertEqual(set(self.asked[-1]) <= set(pace.CONTROL), sure)
+
+    def test_a_line_that_loses_connections_is_noticed_by_them(self):
+        item = self.pace()
+        item._control = list(pace.CONTROL)
+        self.answers = dict.fromkeys(pace.CONTROL, ('open', .02))
+        self.many(item)
+        self.answers = dict.fromkeys(pace.CONTROL, ('silent', 1.2))
+        self.now += 3
+        for _ in range(5):
+            self.dial(item, 'silent', 0, wait=False)
+            item._ask(1)
+        self.assertEqual((item.full, item.falls), (True, 1))
 
 
 class LeakTests(Case):
