@@ -132,6 +132,7 @@ def _parser():
     command('telegram', 'вернуть Telegram без сервера, до Ctrl+C', 'bring Telegram back without a server, until Ctrl+C')
 
     sub = group('server', 'настроить свой сервер', 'set up a server of your own')
+    command('key', 'создать ключ SSH для своего сервера', 'make an SSH key for your server', sub)
     item = command('host-key', 'показать отпечаток сервера для сверки с панелью хостинга',
                    'show the fingerprint of the server to compare with the hosting panel', sub)
     item.add_argument('host')
@@ -691,6 +692,14 @@ def _telegram(args):
 
 def _server(args):
     with Client(args) as client:
+        if args.what == 'key':
+            made = client.act('server.create_key')
+            return client.show({name: made[name] for name in ('path', 'public', 'command')},
+                               tr('Заказываете сервер? Вставьте эту строку в поле «SSH-ключ»:',
+                                  'Ordering a server? Paste this line into its "SSH key" field:'), made['public'],
+                               tr('Сервер уже есть? Вставьте эту команду в его консоль в панели хостинга:',
+                                  'The server is already there? Paste this command into its console in the hosting panel:'), made['command'],
+                               tr(f'Затем: --identity {made["path"]}', f'Then: --identity {made["path"]}'))
         if args.what == 'host-key':
             result = client.job('server.host_key', host=args.host, ssh_port=args.ssh_port)
             return client.show(result, result['host_key'], tr(f'Отпечаток: {result["fingerprint"]}. Сверьте его с панелью хостинга.',

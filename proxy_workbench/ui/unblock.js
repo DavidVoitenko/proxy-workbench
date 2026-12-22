@@ -6834,6 +6834,17 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   });
   submit('own-form', previewOwn);
   el('own-form').addEventListener('input', forgetOwn);
+  click('server-key', () => work('own', async () => {
+    const made = await act('server.create_key');
+    forgetOwn();
+    el('own-identity').value = made.path;
+    el('server-key-line').textContent = made.public;
+    el('server-key-command').textContent = made.command;
+    el('server-key-lines').hidden = false;
+    el('server-key-copy').focus();
+  }));
+  click('server-key-copy', () => copy('own', el('server-key-line').textContent));
+  click('server-command-copy', () => copy('own', el('server-key-command').textContent));
   click('own-install', () => work('own', async () => {
     const result = await task('server.install', {confirm: ownConfirm});
     forgetOwn();
