@@ -395,6 +395,7 @@ class DesktopHost:
                                    network_state='')
         self._quitting = False
         self.quit_reason, self.updater = '', None
+        self.farewell = None                    # `removal.Farewell`: delete the data after the end
         self._spoken = {}
         language = read_preferences(layout).get('language')
         self.language = language if language in LANGUAGES else None
