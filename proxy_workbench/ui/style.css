@@ -5185,6 +5185,7 @@ tbody tr:hover td.td-num {
   justify-content: center;
   flex-shrink: 0;
   background: var(--bg-input);
+  color: transparent;
 }
 
 .country-checkbox.checked {
@@ -28882,6 +28883,17 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
     .shell-country { font-size: 15px !important; align-self: start; }
     .shell-proxy .pw-proxy-ms { font-size: 14.5px !important; }
   }
+  /* The fields of the sheet: a name above each, one under the other. */
+  :is(#shell-common, #shell-secondary) .tb-mini-field {
+    display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 7px !important; height: auto !important; min-height: 0 !important; padding: 0 !important;
+    border: 0 !important; background: none !important; font: 550 15px/1.35 var(--font) !important; color: var(--ink-secondary) !important; white-space: normal !important;
+  }
+  :is(#shell-common, #shell-secondary) .tb-mini-field > span { font: inherit !important; color: inherit !important; text-transform: none !important; letter-spacing: normal !important; }
+  :is(#shell-common, #shell-secondary) .tb-mini-field input { text-align: start !important; }
+  #shell-downloads #export { min-height: 58px !important; height: auto !important; border-radius: 17px !important; font: 700 17px/1.2 var(--font) !important; }
+  #shell-downloads .button:not(#export) { min-height: 52px !important; height: auto !important; border-radius: 15px !important; font: 600 15px/1.2 var(--font) !important; gap: 8px; }
+  #shell-downloads .button svg { width: 19px; height: 19px; }
+  .shell-sheet .shell-fold:has(> #shell-tools:empty) { display: none; }
   .shell-state-slot { max-width: 620px; width: 100%; margin: 8px auto; padding: 34px 28px 32px !important; gap: 14px !important; height: auto !important; }
   .shell-state-slot .pw-state-art { width: min(100%, 420px) !important; height: 270px !important; }
   .shell-state-slot .pw-state-art svg { display: none; }
@@ -28930,6 +28942,11 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   #shell-gateway-switch-card + .button-row > strong { flex: 1 1 100%; font: 600 17px/1.4 var(--font); color: var(--ink); }
   #shell-gateway-switch-card + .button-row > .button { min-height: 52px !important; height: auto !important; padding: 10px 22px !important; border-radius: 16px !important; font: 650 16px/1.25 var(--font) !important; white-space: normal !important; }
   #shell-gateway-switch-card + .button-row > .button:last-child { background: var(--shell-fill) !important; color: var(--shell-fill-ink) !important; border-color: transparent !important; }
+  .shell-home-gateway.empty #shell-gateway-state { color: var(--pw-amber-text) !important; }
+  .shell-home-gateway.empty .shell-art-server { filter: saturate(.35); opacity: .62; }
+  #shell-gateway-switch-card { flex-wrap: wrap; }
+  @media (width >= 768px) { .empty #shell-gateway-switch-card .shell-switch-copy { flex: 1 1 calc(100% - 330px); } }
+  #shell-gateway-find:not([hidden]) { margin: -6px auto 4px 174px; min-height: 52px !important; padding-inline: 24px !important; border-radius: 16px !important; font-size: 17px !important; font-weight: 700 !important; }
   .shell-home-gateway:not(.on) :is(#shell-endpoint, .shell-users-card) { display: none !important; }
   /* Until the first answer the card keeps its size and says nothing. */
   .shell-home-gateway.waiting :is(#shell-gateway-state, #shell-gateway-hint) { width: 9ch; border-radius: 10px; background: var(--shell-edge); color: transparent !important; user-select: none; }
@@ -28963,6 +28980,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   :is(.shell-users-copy, .shell-group-copy) small { font-size: 15.5px !important; color: var(--ink-secondary) !important; }
   .shell-group-row { gap: 18px; min-height: 84px; padding: 14px 26px; border-color: var(--shell-edge); }
   .shell-group-copy { flex: 1; }
+  .shell-group-row .pw-switch:disabled { opacity: .42; cursor: default; }
   .shell-group-row .pw-switch { transform: scale(1.14); transform-origin: 100% 50%; }
   .shell-tile { --tile: 96 238 180; background: rgb(var(--tile) / 17%); color: rgb(var(--tile)); box-shadow: inset 0 0 0 1px rgb(var(--tile) / 20%); }
   .shell-tile[data-kind="http"] { --tile: 104 190 255; }
@@ -28981,6 +28999,9 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
 
   /* ---------- Phones: a floating glass bar and large sheets ---------- */
   @media (width < 768px) {
+    /* Short messages stand above the menu and above "Copy all", never on them. */
+    html:not([data-pw-sheet-open="bottom"]) .pw-toaster { bottom: calc(var(--bar-height) + 10px) !important; }
+    html:not([data-pw-sheet-open="bottom"]) body:has(#page-results.active #shell-copy-bar:not([hidden])) .pw-toaster { bottom: calc(var(--bar-height) + 84px) !important; }
     :root { --bar-gap: 10px; --bar-height: calc(74px + 2 * var(--bar-gap) + env(safe-area-inset-bottom)); --shell-bleed: var(--gutter); }
     main > header { border: 0 !important; background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
     main > header::before {
@@ -29039,6 +29060,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
     #shell-gateway-switch-row { margin-left: 14px; }
     #shell-gateway-switch-row .pw-switch { transform: scale(1.2); }
     .shell-surface-card { padding: 18px; gap: 14px; }
+    #shell-gateway-find:not([hidden]) { flex: 1 0 100%; margin: 2px 0 0; min-height: 58px !important; }
     .shell-art-server { width: 104px; height: 91px; margin: -6px -2px -6px -8px; }
     .shell-art-lists { width: 100%; height: 118px; margin: -4px 0; }
     .shell-sources-banner #shell-source-action, #shell-sources #collect { width: 100% !important; }
