@@ -120,8 +120,10 @@ type exit struct {
 
 // seen asks for the address that a request comes from. Behind WARP the answer proves nothing: the
 // service knows the real address there.
-func seen(dial dialing) *exit {
-	stream, m, target := reach(dial, traceURL, nodeTimeout)
+func seen(dial dialing) *exit { return seenBy(dial, traceURL) }
+
+func seenBy(dial dialing, address string) *exit {
+	stream, m, target := reach(dial, address, nodeTimeout)
 	if stream == nil {
 		return nil
 	}

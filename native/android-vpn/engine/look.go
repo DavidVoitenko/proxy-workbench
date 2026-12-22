@@ -26,7 +26,7 @@ import (
 	C "github.com/metacubex/mihomo/constant"
 )
 
-// lookRequest carries one of six kinds: site, allowed, entry, fetch, lists or names.
+// lookRequest carries one of seven kinds: site, allowed, entry, fetch, lists, names or proxies.
 type lookRequest struct {
 	Kind    string
 	Host    string // site
@@ -36,6 +36,7 @@ type lookRequest struct {
 	Task    *entryTask
 	Fetch   *fetchTask
 	Lists   *gatherTask
+	Proxies *proxyTask
 	Nodes   []map[string]any // fetch and lists: used when the direct way is closed
 	Names   []string         // names: of servers that need an address before the resolvers are closed
 	// DNS of the physical network, for fetch, lists and names.
@@ -135,6 +136,11 @@ func runLook(conn *net.UnixConn) {
 			return
 		}
 		result = r.Lists.run(openRequest{Nodes: r.Nodes, Pick: -1, Resolvers: r.Resolvers}, conn)
+	case "proxies":
+		if r.Proxies == nil || !r.Proxies.valid() || len(r.Nodes) > maxNodes {
+			return
+		}
+		result = r.Proxies.run(context.Background(), openRequest{Nodes: r.Nodes, Pick: -1, Resolvers: r.Resolvers}, conn)
 	case "names":
 		if len(r.Names) > maxNodes {
 			return
