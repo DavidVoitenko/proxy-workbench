@@ -312,17 +312,22 @@ def needs_udp(node):
     return node.over_udp or download.get('alpn') == ['h3']
 
 
-def encrypted(node):
-    """Protected from a server in front of this node, including one that impersonates it."""
+def encrypted(node, shared=False):
+    """Protected from a server in front of this node, including one that impersonates it.
+
+    `shared`: others know the account too, as everybody does for a server from a public list. A password opens the
+    traffic of some kinds to whoever knows it, so then only a key or a checked certificate of the server counts.
+    """
     options = node.options
-    if node.kind in ('wireguard', 'mieru') or node.security == 'reality' or (
-            node.kind == 'ssh' and options.get('host-key')):
+    if node.kind == 'wireguard' or node.security == 'reality' or (node.kind == 'ssh' and options.get('host-key')):
         return True
-    if node.kind == 'snell':
-        return options.get('mode') != 'unsafe-raw'      # that mode of version 6 has no encryption
     if node.kind == 'vless' and options.get('encryption') not in (None, '', 'none'):
         return True
-    if node.kind in ('vmess', 'ss', 'ssr') and options.get('cipher') not in ('none', 'plain', 'dummy', 'zero'):
+    if node.kind == 'mieru' and not shared:
+        return True
+    if node.kind == 'snell' and not shared:
+        return options.get('mode') != 'unsafe-raw'      # that mode of version 6 has no encryption
+    if not shared and node.kind in ('vmess', 'ss', 'ssr') and options.get('cipher') not in ('none', 'plain', 'dummy', 'zero'):
         return True
     # For TUIC the core stops checking the certificate as soon as the name is hidden.
     unchecked = options.get('skip-cert-verify') or options.get('disable-sni')
@@ -367,7 +372,7 @@ def _paired(pool, pairs):
             raise UnblockError('chain_local_not_first')
         if needs_udp(node) and not carries_udp(before):
             raise UnblockError('chain_needs_udp')
-        if not encrypted(node):                 # Else the first server reads the names of the sites on their way.
+        if not encrypted(node, node.source == 'public'):        # Else the first server reads the names of the sites on their way.
             raise UnblockError('exit_not_encrypted')
         firsts[before.name], seconds[node.name] = before, (node, before.name)
     if {node.server for node in firsts.values()} & {node.server for node, _ in seconds.values()}:

@@ -5,7 +5,8 @@ not the person. That is true only while three things are: the two have different
 speaks to the second one directly, not even a test, and nothing falls back to one server in silence.
 
 The second one also needs an encryption of its own that the first one cannot open: through a plain proxy, or one whose
-certificate nobody checks, the first server would read the names of the sites.
+certificate nobody checks, the first server would read the names of the sites. The passwords of public servers are
+published, so for them only a key or a checked certificate of the server itself counts.
 
 So the search asks a possible second server only through a first one. A pair counts when every needed site opens
 through both, the sites see another address than the first server has, and both countries are measured. Signs that two
@@ -533,7 +534,7 @@ class Double:
             node for node in service.usable(True, only='public', country='')
             # A name would have to be asked for here. An address is known, and so is who else has it.
             if literal(node.server) is not None and not needs_udp(node)), key=order)
-        behind = [node for node in strangers if encrypted(node)]
+        behind = [node for node in strangers if encrypted(node, True)]
         seconds = [node for node in behind if place(node) == wanted] if wanted else []
         # Half of all networks is only ever asked to be a first server: it has seen the address, so it should not see the
         # sites on another day. In a chosen country there may be too few of the others.
@@ -686,6 +687,6 @@ def places(service):
     for node in service.usable(True, only='public', country=''):
         if literal(node.server) is not None and not needs_udp(node) and (code := service_countries.of(service, node)):
             count, behind = counts.get(code, (0, 0))
-            counts[code] = count + 1, behind + encrypted(node)
+            counts[code] = count + 1, behind + encrypted(node, True)
     return dict(places=[dict(country=code, count=count, behind=behind)
                         for code, (count, behind) in sorted(counts.items(), key=lambda row: -row[1][0])])

@@ -35,7 +35,7 @@ def socks(name, server, port=1080, source='public', **options):
 
 def closed(name, server, port=8388):
     """A server with an encryption of its own."""
-    return Node.build(dict(type='ss', server=server, port=port, cipher='aes-128-gcm', password=f'w-{name}'), name, 'public')
+    return Node.build(dict(type='trojan', server=server, port=port, password=f'w-{name}'), name, 'public')
 
 
 def key(first, second):
@@ -74,6 +74,8 @@ class ConfigurationTests(unittest.TestCase):
                 ((self.a, closed('Same', '198.51.100.7', 99)), None, 'chain_repeats'),
                 # The first server would read the names of the sites on the way to these two.
                 ((self.a, socks('Plain', '203.0.113.8')), None, 'exit_not_encrypted'), ((self.a, unchecked), None, 'exit_not_encrypted'),
+                # Its password is published, so whoever reads the same list can open the traffic.
+                ((self.a, stranger('Known', host='203.0.113.8')), None, 'exit_not_encrypted'),
                 ((self.a, socks('Here', '127.0.0.1')), None, 'chain_local_not_first'), ((self.a, udp), None, 'chain_needs_udp')):
             with self.subTest(code=code, pairs=pairs), self.assertRaises(UnblockError) as caught:
                 self.build(*nodes, pairs=pairs or [key(*nodes)])
@@ -130,8 +132,8 @@ class LevelTests(auto_base.Case):
 
     def setUp(self):
         super().setUp()
-        self.first, self.second = stranger('First', 1, '198.51.100.7'), stranger('Second', 2, '203.0.113.7')
-        self.third, self.fourth = stranger('Third', 3, '192.0.2.7'), stranger('Fourth', 4, '198.18.5.7')
+        self.first, self.second = stranger('First', 1, '198.51.100.7'), closed('Second', '203.0.113.7')
+        self.third, self.fourth = stranger('Third', 3, '192.0.2.7'), closed('Fourth', '198.18.5.7')
         self.pairs = [Pair(seen(self.first, '198.51.100.7', 'PL'), seen(self.second, '203.0.113.7', 'JP')),
                       Pair(seen(self.third, '192.0.2.7', 'NL'), seen(self.fourth, '198.18.5.7', 'CA'))]
         self.opens |= {'Public', 'Second', 'Fourth'}
@@ -151,7 +153,7 @@ class LevelTests(auto_base.Case):
 
         async def separate(auto):
             return self.apart
-        self.lists += [stranger(f'Listed {number}', 443, f'198.{number}.3.4') for number in range(60)]
+        self.lists += [closed(f'Listed {number}', f'198.{number}.3.4') for number in range(60)]
         for patch in (mock.patch.object(service_shield.Search, 'run', run), mock.patch.object(service_sites.Sites, 'live', live),
                       mock.patch.object(service_auto.Auto, '_separate', separate)):
             patch.start()

@@ -23,6 +23,8 @@ SEARCH = 45
 LIMITED = 20.0
 #: Public servers that are read from the lists, and with a choice of a country, where most of them are elsewhere.
 LISTED, LISTED_FOR_COUNTRY = 600, 5000
+#: For pairs: each server has one of two roles, and not every one can be the second.
+LISTED_FOR_PAIRS = 2000
 
 
 class _Skip(Exception):
@@ -196,7 +198,7 @@ class Steps:
         from . import public_nodes
         store = self._service.store
         away = await blocking(store.unwanted)
-        limit = LISTED_FOR_COUNTRY if self._settings['country'] else LISTED
+        limit = LISTED_FOR_COUNTRY if self._settings['country'] else LISTED_FOR_PAIRS if self.shielded else LISTED
         found = await public_nodes.collect(self._service.fetch(), consent=True, limit=limit, exclude=away)
         await blocking(store.save_public, found.nodes, replace=found.complete)
 
