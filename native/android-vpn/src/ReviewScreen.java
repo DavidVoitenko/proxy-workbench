@@ -63,8 +63,8 @@ final class ReviewScreen extends Screen {
         card.setBackground(new Parts.Pane(p, Parts.Pane.FRESH, 26, null));
         card.setGravity(Gravity.CENTER_HORIZONTAL);
         card.setPadding(p.dp(18), p.dp(28), p.dp(18), p.dp(26));
-        String code = KeysScreen.country(node.name);
-        Flags.add(card, ui, code, 104);
+        String code = Flag.code(node.name);
+        p.flag(card, code, 104);
         p.headline(card, Lang.quoted(Flag.plain(node.name)), 27).setPadding(0, p.dp(18), 0, 0);
         if (code != null) p.lead(card, Countries.name(code), true).setPadding(0, p.dp(6), 0, 0);
         state = badge(p, card);
@@ -75,8 +75,8 @@ final class ReviewScreen extends Screen {
         OpenNodes shown = OpenNodes.EMPTY.add(list);
         for (OpenNodes.Node node : list.nodes.subList(0, Math.min(SHOWN, list.nodes.size()))) {
             LinearLayout row = p.bare(card, null);
-            String code = KeysScreen.country(node.name);
-            Flags.add(row, ui, code, 44);
+            String code = Flag.code(node.name);
+            p.flag(row, code, 44);
             p.text(row, Lang.quoted(Flag.plain(node.name)), code == null ? "" : Countries.name(code));
         }
         if (shown.nodes.size() > SHOWN) p.note(card, t("review_more", list.nodes.size() - SHOWN)).setPadding(p.dp(18), p.dp(8), p.dp(18), p.dp(12));

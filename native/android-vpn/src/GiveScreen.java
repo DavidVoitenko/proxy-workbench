@@ -92,8 +92,8 @@ final class GiveScreen extends Screen {
             LinearLayout servers = p.group(page);
             for (OpenNodes.Node node : own.subList(0, Math.min(MOST, own.size()))) {
                 LinearLayout row = p.bare(servers, null);
-                String code = KeysScreen.country(node.name);
-                Flags.add(row, ui, code, 44);
+                String code = Flag.code(node.name);
+                p.flag(row, code, 44);
                 p.text(row, Lang.quoted(Flag.plain(node.name)), code == null ? "" : Countries.name(code));
                 p.toggle(row, chosen.contains(node.key), on -> {
                     if (on) chosen.add(node.key);

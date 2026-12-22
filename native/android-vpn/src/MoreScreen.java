@@ -32,8 +32,8 @@ final class MoreScreen extends Screen {
         boolean stack = p.large();
         card.setOrientation(stack ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPaddingRelative(p.dp(20), p.dp(16), p.dp(stack ? 20 : 8), p.dp(16));
-        card.setMinimumHeight(p.dp(158));
+        card.setPaddingRelative(p.dp(20), p.dp(16), p.dp(stack ? 20 : 12), p.dp(16));
+        card.setMinimumHeight(p.dp(152));
         card.setBackground(new Parts.Pane(p, Parts.Pane.PROMO, 26, null));
         card.setClipChildren(false);
         card.setClipToPadding(false);
@@ -45,8 +45,9 @@ final class MoreScreen extends Screen {
         TextView hint = p.words(words, t("share_hint"), 16, 400, 0xFFD5F7E8);
         hint.setPadding(0, p.dp(9), 0, 0);
         hint.setLineSpacing(0, 1.12f);
+        hint.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED);
         ImageView phones = p.art(card, "share", p.narrow() ? 104 : 142);
-        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(stack ? -1 : p.dp(p.narrow() ? 122 : 168), p.dp(p.narrow() ? 104 : 142));
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(stack ? -1 : p.dp(p.narrow() ? 116 : 142), p.dp(p.narrow() ? 104 : 142));
         phones.setLayoutParams(place);
         p.press(card, 26, () -> app.open(new GiveScreen(null)));
         LinearLayout.LayoutParams wide = Ui.wide(p.dp(4));

@@ -150,6 +150,59 @@ final class Parts {
         return view;
     }
 
+    /** A large sign in a ball of glass, for a page without a picture of its own. */
+    View emblem(LinearLayout parent, String icon, int tint) {
+        ImageView view = new Floating(app, dp(3));
+        view.setImageDrawable(new Orb(this, line(icon, 58, tints()[tint][2]), tints()[tint]));
+        view.setScaleType(ImageView.ScaleType.CENTER);
+        view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-1, dp(flat() ? 150 : 172));
+        place.topMargin = dp(4);
+        place.bottomMargin = dp(4);
+        parent.addView(view, place);
+        return view;
+    }
+
+    /** A code for a camera on lit glass, dark on white: many readers miss an inverted one. The words are inside the pane. */
+    LinearLayout code(LinearLayout parent, String text, String description, String words) {
+        android.widget.FrameLayout frame = new android.widget.FrameLayout(app);
+        frame.setClipChildren(false);
+        LinearLayout box = new LinearLayout(app);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setClipChildren(false);
+        box.setPadding(dp(18), dp(20), dp(18), dp(18));
+        box.setBackground(new Pane(this, Pane.LIT, 28, null));
+        android.util.DisplayMetrics screen = app.getResources().getDisplayMetrics();
+        int side = Math.min(dp(296), Math.min(screen.widthPixels - dp(96), Math.max(dp(200), screen.heightPixels - dp(130))));
+        QrView code = new QrView(this, Qr.draw(text));
+        code.setContentDescription(description);
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(side, side);
+        place.gravity = Gravity.CENTER_HORIZONTAL;
+        box.addView(code, place);
+        TextView line = words(box, words, 18, 600, ui.text());
+        line.setGravity(Gravity.CENTER_HORIZONTAL);
+        line.setLineSpacing(0, 1.12f);
+        line.setPadding(dp(4), dp(16), dp(4), 0);
+        android.widget.FrameLayout.LayoutParams middle = new android.widget.FrameLayout.LayoutParams(side + dp(44), -2, Gravity.CENTER_HORIZONTAL);
+        frame.addView(box, middle);
+        ImageView heart = new Floating(app, dp(2));
+        heart.setImageDrawable(app.getDrawable(id("art_heart")));
+        heart.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        // Over the corner of the pane, on the side where a text ends.
+        android.widget.FrameLayout corner = new android.widget.FrameLayout(app);
+        corner.setClipChildren(false);
+        android.widget.FrameLayout.LayoutParams end = new android.widget.FrameLayout.LayoutParams(dp(74), dp(74), Gravity.TOP | Gravity.END);
+        end.topMargin = -dp(30);
+        end.setMarginEnd(-dp(28));
+        corner.addView(heart, end);
+        frame.addView(corner, new android.widget.FrameLayout.LayoutParams(side + dp(44), dp(60), Gravity.CENTER_HORIZONTAL));
+        LinearLayout.LayoutParams wide = Ui.wide(dp(24));
+        wide.bottomMargin = dp(12);
+        parent.addView(frame, wide);
+        appear(frame);
+        return box;
+    }
+
     /** At most two short sentences under the headline or the picture. */
     TextView lead(LinearLayout parent, String text, boolean centred) {
         TextView view = words(parent, text, 18, 400, dark ? 0xFFC9D8D5 : 0xFF3B544D);
@@ -267,11 +320,16 @@ final class Parts {
 
     // ---- Rows ----
 
-    /** The country of a server as a round flag, or a globe while nobody knows it. */
-    View flag(LinearLayout row, String name, int size) {
-        ImageView view = tile(row, "globe", GREEN, size);
+    /** The country of a server as a round flag, or a round globe while nobody knows it. */
+    void flag(LinearLayout row, String code, int size) {
+        if (code != null) {
+            Flags.add(row, ui, code, size);
+            return;
+        }
+        ImageView view = image("globe", size * 3 / 5, tints()[GREEN][2]);
+        view.setScaleType(ImageView.ScaleType.CENTER);
         view.setBackground(new Pane(this, Pane.TILE, size / 2f, tints()[GREEN]));
-        return view;
+        row.addView(view, new LinearLayout.LayoutParams(dp(size), dp(size)));
     }
 
     /** An empty row of a card or of the page, with the place, the touch and the light of all others. */
@@ -279,9 +337,11 @@ final class Parts {
         LinearLayout row = new LinearLayout(app);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setBaselineAligned(false);
-        row.setMinimumHeight(dp(66));
-        row.setPadding(dp(narrow() ? 12 : 15), dp(10), dp(narrow() ? 10 : 14), dp(10));
+        row.setClipChildren(false);
+        row.setClipToPadding(false);
         boolean own = parent == page || parent.getTag() == page;
+        row.setMinimumHeight(dp(own ? 60 : 70));
+        row.setPadding(dp(narrow() ? 12 : 15), dp(own ? 8 : 12), dp(narrow() ? 10 : 14), dp(own ? 8 : 12));
         if (own) row.setBackground(new Pane(this, Pane.CARD, 22, null));
         else if (parent.getChildCount() > 0) {
             View line = new View(app);
@@ -315,14 +375,19 @@ final class Parts {
         place.setMarginStart(dp(narrow() ? 12 : 16));
         place.setMarginEnd(dp(8));
         row.addView(text, place);
-        words(text, title, narrow() ? 18 : 19, 600, ui.text()).setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NORMAL);
-        if (!hint.isEmpty()) words(text, hint, 16, 400, ui.muted()).setPadding(0, dp(4), 0, 0);
+        TextView head = words(text, title, narrow() ? 18 : 19, 600, ui.text());
+        head.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NORMAL);
+        head.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
+        if (hint.isEmpty()) return text;
+        TextView more = words(text, hint, 16, 400, ui.muted());
+        more.setPadding(0, dp(4), 0, 0);
+        more.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
         return text;
     }
 
     LinearLayout row(LinearLayout parent, String icon, int tint, String title, String hint, String value, Runnable action) {
         LinearLayout row = bare(parent, action);
-        tile(row, icon, tint, narrow() ? 42 : 46);
+        tile(row, icon, tint, narrow() ? 42 : 44);
         LinearLayout text = text(row, title, value.isEmpty() || !large() ? hint : value);
         if (!value.isEmpty() && !large()) {
             TextView now = words(row, value, 17, 400, ui.muted());
@@ -701,7 +766,7 @@ final class Parts {
 
     /** The glass, the bright button and the tiles. The light always comes from the top. */
     static final class Pane extends Drawable {
-        static final int CARD = 0, MAIN = 1, PROMO = 2, TILE = 3, CHOSEN = 4, FIELD = 5, TINTED = 6, WARM = 7, FRESH = 8;
+        static final int CARD = 0, MAIN = 1, PROMO = 2, TILE = 3, CHOSEN = 4, FIELD = 5, TINTED = 6, WARM = 7, FRESH = 8, LIT = 9;
         private final Paint brush = new Paint(Paint.ANTI_ALIAS_FLAG), glow = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF box = new RectF();
         private final Path wave = new Path(), shape = new Path();
@@ -755,12 +820,15 @@ final class Parts {
                 case WARM:
                     top = dark ? 0xFF16211F : 0xFFFFFBF1; bottom = dark ? 0xFF0B1316 : 0xFFFFFFFF; rim = dark ? 0xA6B9E8DE : 0x99F0B95A;
                     foot = dark ? 0x5936B08A : 0x66F0C67A; shadow = dark ? 0x99000000 : 0x26B0761A; break;
+                case LIT:
+                    top = dark ? 0xFF0E3A2E : 0xFFE3FCF0; bottom = dark ? 0xFF07211C : 0xFFFFFFFF; rim = dark ? 0xFF9BFFDA : 0xFF35D79F;
+                    foot = dark ? 0xE636F1B0 : 0xCC35D79F; shadow = dark ? 0x9912C97E : 0x5912C97E; blur = 24 * unit; fall = 0; break;
                 case FRESH:
                     top = dark ? 0xFF122925 : 0xFFF1FFF8; bottom = dark ? 0xFF0A1518 : 0xFFFFFFFF; rim = dark ? 0xCC8BEFD0 : 0xCC4BDFAF;
                     foot = dark ? 0x7336F1B0 : 0x994BDFAF; shadow = dark ? 0x99000000 : 0x26107A56; break;
                 default:
                     boolean field = kind == FIELD;
-                    top = dark ? field ? 0xFF0F1A1C : 0xFF16262A : 0xFFFFFFFF; bottom = dark ? field ? 0xFF0B1417 : 0xFF0C1518 : 0xFFF2FBF7;
+                    top = dark ? field ? 0xFF0F1A1C : 0xFF14221F : 0xFFFFFFFF; bottom = dark ? field ? 0xFF0B1417 : 0xFF0C1518 : 0xFFF2FBF7;
                     rim = dark ? field ? 0xB36FC9BD : 0x8CB9EAE0 : field ? 0xFF6FBFA3 : 0x99B4E4D0; foot = dark ? field ? 0x8036D3A5 : 0x3372C4B4 : 0x6693D9BD;
                     shadow = dark ? 0x80000000 : 0x1F107A56;
             }
@@ -770,10 +838,10 @@ final class Parts {
             edge = new LinearGradient(0, b.top, 0, b.bottom, new int[]{rim, blend(rim, foot, .75f) & (kind == MAIN ? 0x66FFFFFF : 0xFFFFFFFF), foot},
                 new float[]{0, Math.min(.9f, 26 * unit / h), 1}, clamp);
             float half = Math.min(h * .62f, 90 * unit);
-            int shine = kind == MAIN ? 0x59FFFFFF : kind == TILE ? 0x24FFFFFF : dark ? 0x12DFFFF5 : 0x80FFFFFF;
+            int shine = kind == MAIN ? 0x33FFFFFF : kind == TILE ? 0x24FFFFFF : dark || kind == PROMO ? 0x12DFFFF5 : 0x80FFFFFF;
             gloss = new LinearGradient(0, b.top, 0, b.top + half, shine, shine & 0xFFFFFF, clamp);
             int spot = kind == WARM ? dark ? 0x5CF59E0B : 0x52FFC862 : kind == FRESH ? dark ? 0x6612C97E : 0x5247E9B0 : kind == PROMO ? 0x8C24E79E
-                : kind == CARD || kind == FIELD ? dark ? 0x2E2FD3AE : 0x33A5F3D0 : 0;
+                : kind == CARD || kind == FIELD ? dark ? 0x1C2FD3AE : 0x33A5F3D0 : 0;
             light = spot == 0 || w < 90 * unit ? null
                 : kind == WARM || kind == FRESH ? new RadialGradient(b.exactCenterX(), b.top + 104 * unit, Math.max(1, w * .62f), new int[]{spot, spot & 0xFFFFFF | 0x1C000000, spot & 0xFFFFFF}, new float[]{0, .55f, 1}, clamp)
                 : kind == PROMO ? new RadialGradient(b.left + w * .72f, b.top + h * .5f, Math.max(1, w * .5f), spot, spot & 0xFFFFFF, clamp)
@@ -822,83 +890,220 @@ final class Parts {
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
-    /** The night or the morning behind a page: two ribbons of light that never carry a border. */
+    /** The night or the morning behind a page: two ribbons of light that fall away softly and never show a border. */
     static final class Backdrop extends Drawable {
-        private final Paint brush = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path upper = new Path(), rim = new Path(), lower = new Path(), foot = new Path();
+        private static final int COARSE = 4;    // the soft light needs no more points than every fourth
+        private final Paint brush = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
+        private final Path upper = new Path(), lower = new Path();
+        private final RectF place = new RectF();
         private final boolean dark;
         private final float unit;
-        private final int ground;
-        private Shader haze, ribbon, spark, tide, shore;
+        private android.graphics.Bitmap light;
+        private Shader spark, shore;
 
         Backdrop(Parts parts) {
             dark = parts.dark;
             unit = parts.dp(100) / 100f;
-            ground = parts.dark ? 0xFF080C12 : 0xFFF3FAF6;
+        }
+
+        private static int with(int alpha, int color) { return alpha << 24 | color & 0xFFFFFF; }
+
+        /** The height of a curve above every column, or a place far below where it has ended. */
+        private static float[] heights(float[] p, int columns) {
+            float[] result = new float[columns];
+            java.util.Arrays.fill(result, Float.MAX_VALUE);
+            for (int i = 0; i <= columns * 3; i++) {
+                float t = i / (columns * 3f), s = 1 - t, a = s * s * s, b = 3 * s * s * t, c = 3 * s * t * t, d = t * t * t;
+                int x = Math.round((a * p[0] + b * p[2] + c * p[4] + d * p[6]) / COARSE);
+                if (x >= 0 && x < columns) result[x] = (a * p[1] + b * p[3] + c * p[5] + d * p[7]) / COARSE;
+            }
+            return result;
+        }
+
+        private static float fade(float value) {
+            float v = Math.max(0, Math.min(1, value));
+            return v * v * (3 - 2 * v);
         }
 
         @Override protected void onBoundsChange(Rect b) {
             if (b.isEmpty()) return;
-            float w = b.width(), h = b.height();
-            Shader.TileMode clamp = Shader.TileMode.CLAMP;
-            int green = dark ? 0x12C98A : 0x7BEBC0, bright = dark ? 0x37F5B5 : 0x35D79F;
-            haze = new RadialGradient(w * .96f, 118 * unit, w * .85f, (dark ? 0x3D000000 : 0x5C000000) | green, green, clamp);
-            float top = 40 * unit, fall = 176 * unit;
-            rim.reset();
-            rim.moveTo(w, top);
-            rim.cubicTo(w * .87f, top + 4 * unit, w * .74f, top + 52 * unit, w * .60f, top + fall * .62f);
+            float w = b.width(), h = b.height(), top = 34 * unit, wide = Math.min(w, 460 * unit), left = w - wide;
+            float[] first = {w + 20 * unit, top, left + wide * .88f, top + 6 * unit, left + wide * .76f, top + 44 * unit, left + wide * .62f, top + 104 * unit};
+            float[] second = {-20 * unit, h - 34 * unit, w * .18f, h - 108 * unit, w * .4f, h - 66 * unit, w * .78f, h - 122 * unit};
             upper.reset();
-            upper.moveTo(w, top);
-            upper.cubicTo(w * .87f, top + 4 * unit, w * .74f, top + 52 * unit, w * .60f, top + fall * .62f);
-            upper.cubicTo(w * .76f, top + fall * .5f, w * .9f, top + fall * .52f, w, top + fall * .74f);
-            upper.close();
-            ribbon = new LinearGradient(w * .8f, top, w * .9f, top + fall * .72f, (dark ? 0x66000000 : 0x73000000) | green, green, clamp);
-            spark = new LinearGradient(w * .60f, 0, w, 0, new int[]{bright, (dark ? 0xA6000000 : 0x8C000000) | bright, (dark ? 0x59000000 : 0x40000000) | bright},
-                new float[]{0, .62f, 1}, clamp);
-            foot.reset();
-            foot.moveTo(0, h - 46 * unit);
-            foot.cubicTo(w * .2f, h - 118 * unit, w * .42f, h - 74 * unit, w * .72f, h - 128 * unit);
+            upper.moveTo(first[0], first[1]);
+            upper.cubicTo(first[2], first[3], first[4], first[5], first[6], first[7]);
             lower.reset();
-            lower.moveTo(0, h - 46 * unit);
-            lower.cubicTo(w * .2f, h - 118 * unit, w * .42f, h - 74 * unit, w * .72f, h - 128 * unit);
-            lower.cubicTo(w * .5f, h - 40 * unit, w * .3f, h - 40 * unit, 0, h);
-            lower.close();
-            tide = new LinearGradient(0, h - 122 * unit, 0, h, (dark ? 0x47000000 : 0x73000000) | green, green, clamp);
-            shore = new LinearGradient(0, 0, w * .72f, 0, new int[]{(dark ? 0x40000000 : 0x40000000) | bright, (dark ? 0x80000000 : 0x73000000) | bright, bright}, null, clamp);
+            lower.moveTo(second[0], second[1]);
+            lower.cubicTo(second[2], second[3], second[4], second[5], second[6], second[7]);
+            int bright = dark ? 0x36F1B0 : 0x3BDDA4;
+            Shader.TileMode clamp = Shader.TileMode.CLAMP;
+            spark = new LinearGradient(left + wide * .62f, 0, w, 0, new int[]{with(0, bright), with(0x99, bright), with(dark ? 0xB3 : 0x99, bright), with(0x40, bright)}, new float[]{0, .4f, .72f, 1}, clamp);
+            shore = new LinearGradient(0, 0, w * .78f, 0, new int[]{with(0x40, bright), with(dark ? 0x8C : 0x99, bright), with(dark ? 0x59 : 0x73, bright), with(0, bright)}, new float[]{0, .35f, .7f, 1}, clamp);
+
+            int columns = Math.max(1, Math.round(w / COARSE)), rows = Math.max(1, Math.round(h / COARSE));
+            int[] points = new int[columns * rows];
+            float[] over = heights(first, columns), under = heights(second, columns);
+            float ground = unit / COARSE, far = wide / COARSE;
+            float r0 = dark ? 8 : 243, g0 = dark ? 12 : 250, b0 = dark ? 18 : 246, r1 = dark ? 18 : 116, g1 = dark ? 186 : 230, b1 = dark ? 132 : 186;
+            java.util.Random grain = new java.util.Random(7);
+            for (int y = 0; y < rows; y++) for (int x = 0; x < columns; x++) {
+                float haze = fade(1 - (float) Math.hypot(columns * .98f - x, y - 96 * ground) / (far * .95f)) * (dark ? .2f : .34f);
+                float down = y - over[x], up = y - under[x];
+                float fold = down < 0 ? 0 : (float) Math.exp(-down / (34 * ground)) * fade((x - columns + far * .38f) / (far * .3f)) * (dark ? .34f : .5f);
+                float tide = up < 0 ? 0 : (float) Math.exp(-up / (38 * ground)) * fade((columns * .78f - x) / (columns * .4f)) * (dark ? .24f : .42f);
+                float all = Math.min(1, haze + fold + tide), dust = grain.nextFloat() - .5f; // without it large even areas show steps
+                points[y * columns + x] = 0xFF000000 | Math.max(0, Math.min(255, Math.round(r0 + (r1 - r0) * all + dust))) << 16
+                    | Math.max(0, Math.min(255, Math.round(g0 + (g1 - g0) * all + dust))) << 8 | Math.max(0, Math.min(255, Math.round(b0 + (b1 - b0) * all + dust)));
+            }
+            light = android.graphics.Bitmap.createBitmap(points, columns, rows, android.graphics.Bitmap.Config.ARGB_8888);
+            place.set(b);
+        }
+
+        private void edge(Canvas canvas, Path path, Shader shader) {
+            brush.setShader(shader);
+            brush.setStyle(Paint.Style.STROKE);
+            for (int i = 3; i >= 0; i--) {
+                brush.setStrokeWidth((1.3f + i * 2.4f) * unit);
+                brush.setAlpha(i == 0 ? 255 : 46 - i * 10);
+                canvas.drawPath(path, brush);
+            }
+            brush.setAlpha(255);
         }
 
         @Override public void draw(Canvas canvas) {
+            if (light == null) return;
             brush.setShader(null);
             brush.setStyle(Paint.Style.FILL);
-            brush.setColor(ground);
-            Rect b = getBounds();
+            canvas.drawBitmap(light, null, place, brush);
             canvas.save();
-            canvas.translate(b.left, b.top);
-            canvas.drawRect(0, 0, b.width(), b.height(), brush);
-            brush.setShader(haze);
-            canvas.drawRect(0, 0, b.width(), Math.min(b.height(), 640 * unit), brush);
-            brush.setShader(ribbon);
-            canvas.drawPath(upper, brush);
-            brush.setShader(tide);
-            canvas.drawPath(lower, brush);
-            brush.setStyle(Paint.Style.STROKE);
-            brush.setStrokeCap(Paint.Cap.ROUND);
-            for (int i = 0; i < 5; i++) { // the light around the edge, without a blur that a cheap phone cannot draw
-                brush.setStrokeWidth((1.4f + i * i * 1.1f) * unit);
-                brush.setAlpha(i == 0 ? 255 : 74 - i * 14);
-                brush.setShader(spark);
-                canvas.drawPath(rim, brush);
-                brush.setAlpha(i == 0 ? 190 : 60 - i * 12);
-                brush.setShader(shore);
-                canvas.drawPath(foot, brush);
-            }
-            brush.setAlpha(255);
+            canvas.translate(place.left, place.top);
+            edge(canvas, upper, spark);
+            edge(canvas, lower, shore);
             canvas.restore();
         }
 
         @Override public void setAlpha(int value) { }
         @Override public void setColorFilter(ColorFilter filter) { }
         @Override public int getOpacity() { return PixelFormat.OPAQUE; }
+    }
+
+    /** A sign in a ball of glass with its own light around it. */
+    private static final class Orb extends Drawable {
+        private final Paint brush = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Drawable sign;
+        private final int[] colours;
+        private final boolean dark;
+        private final float unit;
+
+        Orb(Parts parts, Drawable sign, int[] colours) {
+            this.sign = sign;
+            this.colours = colours;
+            dark = parts.dark;
+            unit = parts.dp(100) / 100f;
+        }
+
+        @Override public void draw(Canvas canvas) {
+            Rect b = getBounds();
+            float x = b.exactCenterX(), y = b.exactCenterY(), r = 58 * unit;
+            Shader.TileMode clamp = Shader.TileMode.CLAMP;
+            int light = colours[2] & 0xFFFFFF, edge = dark ? light : blend(colours[0], colours[2], .35f) & 0xFFFFFF;
+            brush.setStyle(Paint.Style.FILL);
+            brush.setShader(new RadialGradient(x, y, 86 * unit, new int[]{(dark ? 0x6B000000 : 0x40000000) | edge, (dark ? 0x4D000000 : 0x33000000) | edge, edge}, new float[]{0, .62f, 1}, clamp));
+            canvas.drawCircle(x, y, 86 * unit, brush);
+            int middle = dark ? colours[0] : blend(colours[0], 0xFFFFFFFF, .35f), deep = dark ? blend(colours[1], 0xFF05090D, .35f) : blend(colours[0], colours[2], .12f);
+            brush.setShader(new RadialGradient(x - r * .3f, y - r * .55f, r * 1.9f, new int[]{dark ? blend(middle, 0xFFFFFFFF, .22f) : 0xFFFFFFFF, middle, deep}, new float[]{0, .4f, 1}, clamp));
+            canvas.drawCircle(x, y, r, brush);
+            brush.setShader(new RadialGradient(x, y + r * .95f, r * 1.05f, (dark ? 0x80000000 : 0x59000000) | edge, edge, clamp));
+            canvas.drawCircle(x, y, r, brush);
+            brush.setStyle(Paint.Style.STROKE);
+            brush.setStrokeWidth(1.8f * unit);
+            brush.setShader(new LinearGradient(0, y - r, 0, y + r, new int[]{dark ? 0xF2FFFFFF : 0xFFFFFFFF, (dark ? 0x66000000 : 0x99000000) | edge, 0xFF000000 | edge}, null, clamp));
+            canvas.drawCircle(x, y, r, brush);
+            brush.setStrokeCap(Paint.Cap.ROUND);
+            brush.setStrokeWidth(3.4f * unit);
+            brush.setShader(null);
+            brush.setColor(dark ? 0x80FFFFFF : 0xD9FFFFFF);
+            canvas.drawArc(x - r * .84f, y - r * .84f, x + r * .84f, y + r * .84f, 196, 46, false, brush);
+            brush.setAlpha(255);
+            int half = Math.round(29 * unit);
+            sign.setBounds(Math.round(x) - half, Math.round(y) - half, Math.round(x) + half, Math.round(y) + half);
+            sign.draw(canvas);
+        }
+
+        @Override public int getIntrinsicWidth() { return Math.round(172 * unit); }
+        @Override public int getIntrinsicHeight() { return Math.round(172 * unit); }
+        @Override public void setAlpha(int value) { }
+        @Override public void setColorFilter(ColorFilter filter) { }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+
+    /** A QR code of rounded points that gathers from its middle. */
+    static final class QrView extends View {
+        private final boolean[][] code;
+        private final Paint brush = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path ink = new Path();
+        private final float unit;
+        private float grown = 1;
+
+        QrView(Parts parts, boolean[][] code) {
+            super(parts.app);
+            this.code = code;
+            unit = parts.dp(100) / 100f;
+            if (!parts.first || !Ui.motion()) return;
+            grown = 0;
+            ValueAnimator grow = ValueAnimator.ofFloat(0, 1);
+            grow.setDuration(400);
+            grow.addUpdateListener(a -> {
+                grown = (Float) a.getAnimatedValue();
+                invalidate();
+            });
+            grow.start();
+        }
+
+        private boolean dark(int y, int x) { return y >= 0 && x >= 0 && y < code.length && x < code.length && code[y][x]; }
+
+        private boolean finder(int y, int x) {
+            int last = code.length - 8;
+            return y < 8 && x < 8 || y < 8 && x >= last || y >= last && x < 8;
+        }
+
+        private void eye(Canvas canvas, float x, float y, float m) {
+            brush.setColor(0xFF062A20);
+            canvas.drawRoundRect(x, y, x + 7 * m, y + 7 * m, 2.1f * m, 2.1f * m, brush);
+            brush.setColor(0xFFFFFFFF);
+            canvas.drawRoundRect(x + m, y + m, x + 6 * m, y + 6 * m, 1.35f * m, 1.35f * m, brush);
+            brush.setColor(0xFF0A8D62);
+            canvas.drawRoundRect(x + 2 * m, y + 2 * m, x + 5 * m, y + 5 * m, .9f * m, .9f * m, brush);
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            int n = code.length;
+            float side = Math.min(getWidth(), getHeight()), m = side / (n + 6), from = 3 * m, middle = n / 2f, far = middle * 1.42f;
+            brush.setColor(0xFFFFFFFF);
+            canvas.drawRoundRect(0, 0, side, side, 20 * unit, 20 * unit, brush);
+            brush.setColor(0xFF062A20);
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
+                if (!code[y][x] || finder(y, x)) continue;
+                float wait = (float) Math.hypot(y - middle, x - middle) / far * .52f, size = EASE.getInterpolation(Math.max(0, Math.min(1, (grown - wait) / .475f)));
+                if (size <= 0) continue;
+                float cx = from + (x + .5f) * m, cy = from + (y + .5f) * m, half = m / 2 * size, r = size < 1 ? half : m * .46f;
+                // A point grows together with its neighbours, so a reader sees whole lines.
+                boolean left = dark(y, x - 1) && !finder(y, x - 1), right = dark(y, x + 1) && !finder(y, x + 1);
+                boolean up = dark(y - 1, x) && !finder(y - 1, x), down = dark(y + 1, x) && !finder(y + 1, x);
+                if (grown < 1) {
+                    canvas.drawRoundRect(cx - half, cy - half, cx + half, cy + half, r, r, brush);
+                    continue;
+                }
+                float a = left || up ? 0 : r, b = right || up ? 0 : r, c = right || down ? 0 : r, d = left || down ? 0 : r;
+                ink.rewind();
+                ink.addRoundRect(cx - half - .3f, cy - half - .3f, cx + half + .3f, cy + half + .3f, new float[]{a, a, b, b, c, c, d, d}, Path.Direction.CW);
+                canvas.drawPath(ink, brush);
+            }
+            eye(canvas, from, from, m);
+            eye(canvas, from + (n - 7) * m, from, m);
+            eye(canvas, from, from + (n - 7) * m, m);
+        }
     }
 
     /** A drawable with a size of its own, so that an ImageView neither guesses nor stretches it. */

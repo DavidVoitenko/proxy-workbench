@@ -32,7 +32,7 @@ final class KeyScreen extends Screen {
         flag.setGravity(Gravity.CENTER);
         flag.setPadding(0, p.dp(18), 0, p.dp(14));
         page.addView(flag, Ui.wide(0));
-        Flags.add(flag, ui, KeysScreen.country(node.name), 104);
+        p.flag(flag, Flag.code(node.name), 104);
         String status = KeysScreen.status(state, node);
         if (!status.isEmpty()) p.lead(page, status, true);
         if (state.strangers.contains(key)) p.hint(page, "people", t("public_short"), Parts.AMBER);

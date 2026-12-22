@@ -117,18 +117,10 @@ final class KeysScreen extends Screen {
         return result;
     }
 
-    /** Two letters of the country that the name of a server tells, or null. */
-    static String country(String name) {
-        String flag = Flag.of(name);
-        if (flag == null) return null;
-        int first = flag.codePointAt(0) - 0x1F1E6, second = flag.codePointAt(2) - 0x1F1E6;
-        return "" + (char) ('A' + first) + (char) ('A' + second);
-    }
-
     /** The country and one word about the speed. */
     static String status(OpenNodes state, OpenNodes.Node node) {
         Integer delay = delay(node.key);
-        String place = country(node.name), speed = delay == null ? "" : delay > 0 ? Countries.Speed.of(delay).word() : Lang.t(delay == -2 ? "key_cut" : "key_dead");
+        String place = Flag.code(node.name), speed = delay == null ? "" : delay > 0 ? Countries.Speed.of(delay).word() : Lang.t(delay == -2 ? "key_cut" : "key_dead");
         place = place == null ? "" : Countries.name(place);
         String text = place.isEmpty() || speed.isEmpty() ? place + speed : place + " · " + speed;
         if (!state.strangers.contains(node.key)) return text;
@@ -139,7 +131,7 @@ final class KeysScreen extends Screen {
         LinearLayout row = p.bare(list, action);
         boolean picked = node.key.equals(state.picked);
         if (picked && list.getTag() == p.page) row.setBackground(new Parts.Pane(p, Parts.Pane.CHOSEN, 22, null));
-        Flags.add(row, p.ui, country(node.name), p.narrow() ? 40 : 46);
+        p.flag(row, Flag.code(node.name), p.narrow() ? 40 : 46);
         p.text(row, Lang.quoted(Flag.plain(node.name)), status(state, node));
         if (picked) {
             View mark = new View(p.app);

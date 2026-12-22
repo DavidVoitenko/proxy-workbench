@@ -16,7 +16,14 @@ final class RoutesScreen extends Screen {
         if (state.mode == OpenNodes.Mode.ALONE) p.hint(page, "help", t("routes_alone"), Parts.AMBER);
         p.answer(page, "globe", Parts.GREEN, t("routes_all"), t("routes_all_hint"), state.everything, () -> choose(true));
         p.answer(page, "lock", Parts.AMBER, t("routes_blocked"), t("routes_blocked_hint"), !state.everything, () -> choose(false));
-        p.row(page, "apps", Parts.PURPLE, t("more_apps"), () -> app.open(new AppsScreen()));
+        LinearLayout hide = p.bare(page, null);
+        p.tile(hide, "shield", Parts.AZURE, 46);
+        p.text(hide, t("routes_hide"), t("routes_hide_hint"));
+        p.toggle(hide, Model.alwaysHide(app), on -> {
+            if (!Model.alwaysHide(app, on)) return false;
+            if (app.top() == this) page.post(this::redrawHere); // it also takes all sites through the server
+            return true;
+        });
 
         LinearLayout more = p.details(page, !state.sites.isEmpty());
         p.section(more, t("routes_sites"));
@@ -37,7 +44,6 @@ final class RoutesScreen extends Screen {
     }
 
     private void choose(boolean everything) {
-        if (everything == app.state().everything) return;
-        if (app.save(app.state().rules(everything, app.state().quic))) redraw();
+        if (everything != Model.everything(app) && Model.everything(app, everything) && app.top() == this) redrawHere();
     }
 }

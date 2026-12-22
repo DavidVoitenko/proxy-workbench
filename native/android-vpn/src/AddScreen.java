@@ -24,7 +24,7 @@ final class AddScreen extends Screen {
         }
         OpenNodes state = app.state();
         List<OpenNodes.Node> own = KeysScreen.own(state);
-        p.art(page, "server", own.isEmpty() ? 172 : 118);
+        p.art(page, "server", own.isEmpty() ? p.narrow() ? 176 : 214 : 130);
         if (own.isEmpty()) {
             p.lead(page, t("own_lead"), true);
         } else {

@@ -24,13 +24,13 @@ final class ExpertScreen extends Screen {
         p.tile(strangers, "people", Parts.AMBER, 46);
         p.text(strangers, t("menu_public"), t("menu_public_hint"));
         Parts.Toggle[] others = new Parts.Toggle[1];
-        others[0] = p.toggle(strangers, AutoRun.strangers(app), on -> {
+        others[0] = p.toggle(strangers, Model.others(app), on -> {
             if (!on) {
-                AutoRun.strangers(app, false);
+                Model.agree(app, false);
                 return true;
             }
             app.confirm(t("public_risk"), t("allow_public"), () -> {
-                AutoRun.strangers(app, true);
+                Model.agree(app, true);
                 others[0].set(true);
             });
             return false; // the window decides
