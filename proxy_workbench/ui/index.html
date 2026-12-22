@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Proxy Workbench</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='ring' gradientUnits='userSpaceOnUse' x1='0' y1='100' x2='0' y2='486'%3E%3Cstop offset='0' stop-color='%238cfbc8'/%3E%3Cstop offset='0.45' stop-color='%231fe79c'/%3E%3Cstop offset='1' stop-color='%2303ab70'/%3E%3C/linearGradient%3E%3ClinearGradient id='door' gradientUnits='userSpaceOnUse' x1='0' y1='22' x2='0' y2='336'%3E%3Cstop offset='0' stop-color='%23ffa204'/%3E%3Cstop offset='0.55' stop-color='%23ffc824'/%3E%3Cstop offset='1' stop-color='%23fff3a6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='%23020a0b'/%3E%3Cg transform='translate(30.7 32.5) scale(.88)'%3E%3Cpath d='M170 336H342L384 352A132 132 0 0 1 128 352Z' fill='%23b8952a'/%3E%3Cpath d='M404.78,137.52A206,206 0 1,1 107.22,137.52A26,26 0 0,1 152,155.5L152,188.09A20,20 0 0,1 148.32,199.66A132,132 0 1,0 363.68,199.66A20,20 0 0,1 360,188.09L360,155.5A26,26 0 0,1 404.78,137.52Z' fill='url(%23ring)'/%3E%3Cpath d='M170,336L170,108A86,86 0 0,1 342,108L342,336Z' fill='url(%23door)'/%3E%3C/g%3E%3C/svg%3E">
   <script src="/bootstrap.js"></script>
   <link rel="stylesheet" href="/style.css?v=__STYLE_V__">
   <script src="/app.js?v=__JS_V__" defer></script>
@@ -67,8 +68,10 @@
   <aside class="sidebar">
     <a class="brand" href="#">
       <span class="brand-icon">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+        <svg width="34" height="34" viewBox="0 0 512 512" aria-hidden="true">
+          <defs><linearGradient id="sign-ring" gradientUnits="userSpaceOnUse" x1="0" y1="100" x2="0" y2="486"><stop offset="0" stop-color="#2edc9b"/><stop offset="0.5" stop-color="#10b981"/><stop offset="1" stop-color="#078a5b"/></linearGradient><linearGradient id="sign-door" gradientUnits="userSpaceOnUse" x1="0" y1="22" x2="0" y2="336"><stop offset="0" stop-color="#ff9800"/><stop offset="1" stop-color="#ffc933"/></linearGradient></defs>
+          <path fill="url(#sign-ring)" d="M409.36,142.46A206,206 0 1,1 102.64,142.46A26,26 0 0,1 148,159.82L148,194.02A20,20 0 0,1 144.84,204.81A132,132 0 1,0 367.16,204.81A20,20 0 0,1 364,194.02L364,159.82A26,26 0 0,1 409.36,142.46Z"/>
+          <path fill="url(#sign-door)" d="M172,336L172,106A84,84 0 0,1 340,106L340,336Z"/>
         </svg>
       </span>
       <span>Proxy <br><b>Workbench</b></span>

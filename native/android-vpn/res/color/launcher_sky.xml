@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<gradient xmlns:android="http://schemas.android.com/apk/res/android" android:type="radial"
+    android:centerX="54.00" android:centerY="63.41" android:gradientRadius="33.83">
+    <item android:offset="0.76" android:color="#008affd6"/>
+    <item android:offset="0.86" android:color="#338affd6"/>
+    <item android:offset="0.985" android:color="#c79effdc"/>
+</gradient>

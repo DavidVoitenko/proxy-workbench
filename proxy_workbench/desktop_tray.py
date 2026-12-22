@@ -206,6 +206,36 @@ extension NSCondition {
 
 // MARK: - Menu bar item
 
+/// The sign of the app in one colour: a doorway in the ring of a power button. The menu bar
+/// tints a template image for its light and dark looks. The arcs are those of
+/// packaging/icon/workbench-mono.svg, in units of 512 with y pointing down.
+func signOfTheApp() -> NSImage {
+    let image = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { bounds in
+        let arcs: [(CGFloat, CGFloat, CGFloat, CGFloat, CGFloat, Bool)] = [
+            (256, 280, 208, -49.6, 229.6, false), (138, 141.4, 26, 229.6, 360, false),
+            (144, 167.4, 20, 0, 44.1, false), (256, 276, 136, 224.1, -44.1, true),
+            (368, 167.4, 20, 135.9, 180, false), (374, 141.4, 26, 180, 310.4, false),
+        ]
+        let sign = NSBezierPath()
+        for (x, y, radius, start, end, clockwise) in arcs {
+            sign.appendArc(withCenter: NSPoint(x: x, y: y), radius: radius, startAngle: start,
+                           endAngle: end, clockwise: clockwise)
+        }
+        sign.close()
+        sign.move(to: NSPoint(x: 188, y: 318))
+        sign.appendArc(withCenter: NSPoint(x: 256, y: 90), radius: 68, startAngle: 180, endAngle: 360, clockwise: false)
+        sign.line(to: NSPoint(x: 324, y: 318))
+        sign.close()
+        sign.transform(using: AffineTransform(scale: bounds.width / 512))
+        NSColor.black.setFill()
+        sign.fill()
+        return true
+    }
+    image.isTemplate = true
+    image.accessibilityDescription = "Proxy Workbench"
+    return image
+}
+
 @objc final class Tray: NSObject, NSApplicationDelegate, CWEventDelegate {
     private let channel: Channel
     private let statusItem: NSStatusItem
@@ -228,10 +258,8 @@ extension NSCondition {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
-        if let image = NSImage(systemSymbolName: "network", accessibilityDescription: "Proxy Workbench") {
-            image.isTemplate = true
-            statusItem.button?.image = image
-        }
+        statusItem.button?.image = signOfTheApp()
+        statusItem.button?.imagePosition = .imageLeading
         statusItem.button?.title = "PW"
         let menu = NSMenu()
         menu.autoenablesItems = false

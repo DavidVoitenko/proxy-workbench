@@ -1,5 +1,7 @@
 <!-- Generated. Edit packaging/readme/es.yml and run python packaging/readme/build.py -->
 
+<img src="docs/assets/icon.png" alt="" width="96" height="96">
+
 # Proxy Workbench
 
 **Una aplicación gratis para dos cosas: abrir los sitios que están bloqueados donde vive y encontrar proxies que funcionen de verdad.** Funciona en su ordenador: busca un servidor o un proxy que responda y conecta a través de él su navegador y otros programas. Código abierto, sin cuenta.

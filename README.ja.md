@@ -1,5 +1,7 @@
 <!-- Generated. Edit packaging/readme/ja.yml and run python packaging/readme/build.py -->
 
+<img src="docs/assets/icon.png" alt="" width="96" height="96">
+
 # Proxy Workbench
 
 **1 つの無料アプリで 2 つのことができます。お住まいの場所でブロックされているサイトを開くことと、本当に使えるプロキシを見つけることです。** お使いのパソコンで動き、応答するサーバーやプロキシを見つけて、ブラウザーやほかのプログラムの通信をそこに通します。オープンソースで、アカウントは要りません。

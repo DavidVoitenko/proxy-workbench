@@ -1,5 +1,7 @@
 <!-- Generated. Edit packaging/readme/pl.yml and run python packaging/readme/build.py -->
 
+<img src="docs/assets/icon.png" alt="" width="96" height="96">
+
 # Proxy Workbench
 
 **Jedna darmowa aplikacja do dwóch rzeczy: otwiera strony, które są u Ciebie zablokowane, i znajduje proxy, które naprawdę działają.** Działa na Twoim komputerze: znajduje serwer lub proxy, które odpowiada, i kieruje przez nie ruch przeglądarki i innych programów. Otwarty kod, bez konta.

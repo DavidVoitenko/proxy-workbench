@@ -75,7 +75,7 @@ def _metadata(path, payload, launcher):
     (path / 'AppRun').write_bytes(launcher)
     (path / 'AppRun').chmod(0o755)
     (path / 'proxy-workbench.desktop').write_bytes(DESKTOP)
-    shutil.copyfile(payload / 'proxy_workbench/demo/assets/social-preview.png', path / 'proxy-workbench.png')
+    shutil.copyfile(payload / 'proxy_workbench/tray/app-icon.png', path / 'proxy-workbench.png')
 
 
 def appdir(path, *, publishers=None):

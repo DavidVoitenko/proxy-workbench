@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- One colour for the themed icons of Android 13 and later. The system tints it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#ffffffff" android:pathData="M71.79,36.01A27.44,27.44 0 1,1 36.21,36.01A3.43,3.43 0 0,1 41.86,38.62L41.86,42.05A2.64,2.64 0 0,1 41.12,43.88A17.94,17.94 0 1,0 66.88,43.88A2.64,2.64 0 0,1 66.14,42.05L66.14,38.62A3.43,3.43 0 0,1 71.79,36.01Z"/>
+    <path android:fillColor="#ffffffff" android:pathData="M45.03,61.91L45.03,31.83A8.97,8.97 0 0,1 62.97,31.83L62.97,61.91Z"/>
+</vector>

@@ -39,5 +39,6 @@ exe = EXE(
     name='proxy-workbench-gui',
     console=False,
     version=os.environ.get('PWB_WINDOWS_VERSION_FILE'),
+    icon=str(root / 'packaging' / 'icon' / 'workbench.ico'),
     upx=False,
 )
