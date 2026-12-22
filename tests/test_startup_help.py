@@ -64,6 +64,16 @@ class ClassifyTests(unittest.TestCase):
                 self.assertNotIn(PRIVATE, text)
                 self.assertIn('doctor --data', text)
 
+    def test_a_full_disk_is_named_also_when_the_database_met_it(self):
+        for number in (sqlite3.SQLITE_FULL, sqlite3.SQLITE_IOERR_SHMSIZE):
+            full = sqlite3.OperationalError('disk I/O error')
+            full.sqlite_errorcode = number
+            wrapped = db.DbCorruptError(db.E_DB_CORRUPT, SECRET)
+            wrapped.__cause__ = full
+            for exc in (full, wrapped):
+                self.assertEqual(self.code(exc), 'STARTUP_DISK_FULL')
+        self.assertIsNone(self.code(RuntimeError(SECRET)))
+
     def test_programming_errors_and_control_flow_are_not_explained(self):
         for exc in (RuntimeError(SECRET), ValueError(SECRET), TypeError(), KeyError('x'),
                     AttributeError('x'), FileNotFoundError(errno.ENOENT, SECRET),

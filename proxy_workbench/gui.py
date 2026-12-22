@@ -58,6 +58,7 @@ from . import geoip as geoip
 from . import importer as importer
 from . import import_history as import_history
 from . import quality
+from . import startup_help
 from . import gui_live
 from .gui_collections import CollectionsMixin, ImportPreviewChanged as ImportPreviewChanged
 from .gui_maintenance import MaintenanceMixin
@@ -1021,6 +1022,8 @@ def _start_gui(args):
         try:
             return make_server(args.data, previous or port, execute_jobs=True)
         except OSError as exc:
+            if startup_help.disk_full(exc):
+                raise                       # The launcher tells what to do.
             # An old gui-address.json alone does not establish that a failed
             # bind belongs to this user or even to this application.
             if (args.data / 'gui-instance.lock').exists() and desktop.interface_holder(args):
@@ -1152,11 +1155,13 @@ def _serve_interface(server, args, stopping, update_checked, gateway_token):
     server.gui_instance = secrets.token_hex(16)
     try:
         core.atomic(args.data/'gui-address.json', json.dumps(dict(port=server.server_port, instance=server.gui_instance)))
-    except OSError:
+    except OSError as exc:
         try:
             server.app.close()
         finally:
             server.server_close()
+        if startup_help.disk_full(exc):
+            raise
         raise SystemExit(tr('Не удалось сохранить адрес интерфейса. Проверьте права на папку данных.',
                             'Could not save the interface address. Check access to the data folder.')) from None
     if callable(update_checked):

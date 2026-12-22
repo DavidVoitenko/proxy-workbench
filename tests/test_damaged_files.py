@@ -5,11 +5,12 @@ import json
 import os
 import sqlite3
 import tempfile
+import threading
 import time
 import unittest
 from unittest import mock
 
-from proxy_workbench import collection_store, damaged_files, gui, maintenance
+from proxy_workbench import collection_store, damaged_files, desktop, gui, maintenance
 
 
 class DamagedFilesTests(unittest.TestCase):
@@ -95,6 +96,41 @@ class DamagedFilesTests(unittest.TestCase):
         self.assertEqual(sorted(item.name for item in self.data.iterdir()),
                          ['other', 'pwb-wg-fresh000', 'pwb-wg-used0000'])
         self.assertTrue((self.data / 'pwb-wg-used0000' / 'core.exe').exists())
+
+
+class SecondLaunchTests(unittest.TestCase):
+    def test_an_impatient_second_launch_waits_for_the_first_one(self):
+        with tempfile.TemporaryDirectory() as folder:
+            data = Path(folder).resolve()
+            layout = desktop.resolve_layout({'HOME': folder, desktop.DATA_ENV: str(data)})
+            host = desktop.DesktopHost(layout, ['--no-browser'], tray=False)
+            answers = [dict(ok=False), dict(ok=False), dict(ok=True, url='http://127.0.0.1:5/')]
+            running = desktop.Instance(pid=1, control='unix://x', token='t')
+            with mock.patch.object(host, 'running_instance', side_effect=[None, running, running, running]), \
+                    mock.patch.object(desktop, 'control_request', side_effect=answers) as asked, \
+                    mock.patch.object(desktop, 'published_url', return_value=''), \
+                    mock.patch.object(host, 'claim', return_value=False), mock.patch.object(desktop.time, 'sleep'):
+                self.assertEqual(host.forward(), 0)
+            self.assertEqual(asked.call_count, 3)
+            with mock.patch.object(desktop, 'START_WAIT_S', 0), \
+                    mock.patch.object(host, 'running_instance', return_value=None):
+                self.assertEqual(host.forward(), 2)     # Nobody has answered: the person is told so.
+
+    def test_a_launch_during_the_end_of_the_first_copy_takes_its_place(self):
+        with tempfile.TemporaryDirectory() as folder:
+            data = Path(folder).resolve()
+            layout = desktop.resolve_layout({'HOME': folder, desktop.DATA_ENV: str(data)})
+            first, second = (desktop.DesktopHost(layout, ['--no-browser'], tray=False) for _ in range(2))
+            self.assertTrue(first.claim())
+            self.addCleanup(first.release)
+            self.assertFalse(second.claim())
+            first._quitting = True
+            closing = threading.Timer(.6, first.release)
+            closing.start()
+            self.addCleanup(closing.join)
+            self.assertEqual(second.forward(), -1)
+            self.addCleanup(second.release)
+            self.assertEqual(second.running_instance().token, second.token)
 
 
 if __name__ == '__main__':
