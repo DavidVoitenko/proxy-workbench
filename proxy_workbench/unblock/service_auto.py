@@ -41,6 +41,8 @@ WAYS = ('own', 'without_server', 'public', 'warp', 'proxies', 'reserve', 'tor')
 WITH_SERVERS = ('own', 'public', 'without_server', 'warp', 'proxies', 'reserve', 'tor')
 #: These take their time. Whatever is quicker has its turn before them, also when it comes late.
 _LONG = ('warp', 'proxies', 'tor')
+#: Seconds for the servers that worked here before. A slow computer needs half of that to start its test.
+KNOWN = 9.0
 PATIENCE, PAUSE = 10.0, (60.0, 180.0, 600.0)
 #: How long a look at the network may serve a search: the limits begin from one minute to the next.
 LOOK_FRESH = 60.0
@@ -618,7 +620,7 @@ class Auto(Steps, FarWays):
         if head and len(nodes) > len(head):
             with suppress(UnblockError):
                 await blocking(service.sites.choose, head, settings, options, stopped, first=first,
-                               budget=budget / 3, want=2)
+                               budget=max(min(KNOWN, budget), budget / 3), want=2)
                 return dict(only=only, allow_public=allow_public)
         await blocking(service.sites.choose, nodes, settings, options, stopped, first=first,
                        budget=max(5.0, end - time.monotonic()), want=3)
