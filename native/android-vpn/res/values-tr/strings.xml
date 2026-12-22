@@ -504,13 +504,8 @@
     <string name="update_bad_mirror">Adres https:// ile başlamalı ve bir klasöre götürmeli.</string>
     <string name="update_badge">new</string>
     <string name="update_check">Yeni sürümü denetle</string>
-    <string name="update_checked">A new version is installed only when its checksum is right and it comes from the developers of this app.</string>
     <string name="update_checking">Yeni sürüm soruluyor…</string>
-<<<<<<< HEAD
-    <string name="update_data">On Wi-Fi it comes by itself. On mobile data, tap the button.</string>
-=======
     <string name="update_data">On Wi-Fi it comes by itself. On mobile data, tap to download it.</string>
->>>>>>> design/phone
     <string name="update_download">İndir</string>
     <string name="update_found">Yeni bir sürüm var: %1$s.</string>
     <string name="update_gone">Dosya artık yok. Yeniden alın.</string>
@@ -525,15 +520,8 @@
     <string name="update_new_ready">A new version is ready</string>
     <string name="update_no_installer">Android kurucuyu açmadı. Yeniden deneyin veya uygulamayı dosyadan kurun.</string>
     <string name="update_none">Sürümünüzden yenisi yok.</string>
-<<<<<<< HEAD
-    <string name="update_note_data">You are on mobile data. Tap to download it.</string>
     <string name="update_note_ready">Version %1$s. Tap to install it.</string>
     <string name="update_now">%1$s sürümü kurulu.</string>
-    <string name="update_wait">Wait until the connection is ready, then install.</string>
-=======
-    <string name="update_note_ready">Version %1$s. Tap to install it.</string>
-    <string name="update_now">%1$s sürümü kurulu.</string>
->>>>>>> design/phone
     <string name="usb_address">Sunucunun genel IPv4 adresi</string>
     <string name="usb_allow">İki yönde mobil TLS trafiğine izin veriyorum.</string>
     <string name="usb_bad_limits">1–8192 KiB ve 1–300 saniye arası tam sayılar girin</string>

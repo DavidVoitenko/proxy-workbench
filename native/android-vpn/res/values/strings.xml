@@ -504,13 +504,8 @@
     <string name="update_bad_mirror">The address must start with https:// and lead to a folder.</string>
     <string name="update_badge">new</string>
     <string name="update_check">Check for a new version</string>
-    <string name="update_checked">A new version is installed only when its checksum is right and it comes from the developers of this app.</string>
     <string name="update_checking">Asking about a new version…</string>
-<<<<<<< HEAD
-    <string name="update_data">On Wi-Fi it comes by itself. On mobile data, tap the button.</string>
-=======
     <string name="update_data">On Wi-Fi it comes by itself. On mobile data, tap to download it.</string>
->>>>>>> design/phone
     <string name="update_download">Download</string>
     <string name="update_found">There is a new version: %1$s.</string>
     <string name="update_gone">The file is already gone. Get it again.</string>
@@ -525,15 +520,8 @@
     <string name="update_new_ready">A new version is ready</string>
     <string name="update_no_installer">Android did not open the installer. Try again, or install the app from the file.</string>
     <string name="update_none">There is nothing newer than your version.</string>
-<<<<<<< HEAD
-    <string name="update_note_data">You are on mobile data. Tap to download it.</string>
     <string name="update_note_ready">Version %1$s. Tap to install it.</string>
     <string name="update_now">Version %1$s is installed.</string>
-    <string name="update_wait">Wait until the connection is ready, then install.</string>
-=======
-    <string name="update_note_ready">Version %1$s. Tap to install it.</string>
-    <string name="update_now">Version %1$s is installed.</string>
->>>>>>> design/phone
     <string name="usb_address">Public IPv4 of the server</string>
     <string name="usb_allow">I allow mobile TLS traffic in both directions.</string>
     <string name="usb_bad_limits">Enter whole numbers from 1 to 8192 KiB and from 1 to 300 seconds</string>

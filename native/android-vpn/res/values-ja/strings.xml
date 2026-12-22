@@ -504,13 +504,8 @@
     <string name="update_bad_mirror">アドレスは https:// で始まり、フォルダーを指す必要があります。</string>
     <string name="update_badge">new</string>
     <string name="update_check">新しいバージョンを確認</string>
-    <string name="update_checked">A new version is installed only when its checksum is right and it comes from the developers of this app.</string>
     <string name="update_checking">新しいバージョンを確認しています…</string>
-<<<<<<< HEAD
-    <string name="update_data">On Wi-Fi it comes by itself. On mobile data, tap the button.</string>
-=======
     <string name="update_data">On Wi-Fi it comes by itself. On mobile data, tap to download it.</string>
->>>>>>> design/phone
     <string name="update_download">ダウンロード</string>
     <string name="update_found">新しいバージョンがあります：%1$s。</string>
     <string name="update_gone">ファイルはもうありません。もう一度取得してください。</string>
@@ -525,15 +520,8 @@
     <string name="update_new_ready">A new version is ready</string>
     <string name="update_no_installer">Android のインストール画面が開きませんでした。もう一度試すか、ファイルからインストールしてください。</string>
     <string name="update_none">お使いのバージョンより新しいものはありません。</string>
-<<<<<<< HEAD
-    <string name="update_note_data">You are on mobile data. Tap to download it.</string>
     <string name="update_note_ready">Version %1$s. Tap to install it.</string>
     <string name="update_now">バージョン %1$s が入っています。</string>
-    <string name="update_wait">Wait until the connection is ready, then install.</string>
-=======
-    <string name="update_note_ready">Version %1$s. Tap to install it.</string>
-    <string name="update_now">バージョン %1$s が入っています。</string>
->>>>>>> design/phone
     <string name="usb_address">サーバーの公開 IPv4</string>
     <string name="usb_allow">双方向のモバイル TLS 通信を許可します。</string>
     <string name="usb_bad_limits">1～8192 KiB、1～300 秒の整数を入力してください</string>

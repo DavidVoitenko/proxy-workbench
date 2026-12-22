@@ -504,13 +504,8 @@
     <string name="update_bad_mirror">Адреса має починатися з https:// і вести до папки.</string>
     <string name="update_badge">new</string>
     <string name="update_check">Перевірити оновлення</string>
-    <string name="update_checked">A new version is installed only when its checksum is right and it comes from the developers of this app.</string>
     <string name="update_checking">Запитуємо про нову версію…</string>
-<<<<<<< HEAD
-    <string name="update_data">On Wi-Fi it comes by itself. On mobile data, tap the button.</string>
-=======
     <string name="update_data">On Wi-Fi it comes by itself. On mobile data, tap to download it.</string>
->>>>>>> design/phone
     <string name="update_download">Завантажити</string>
     <string name="update_found">Є нова версія: %1$s.</string>
     <string name="update_gone">Файл уже видалено. Отримайте його ще раз.</string>
@@ -525,15 +520,8 @@
     <string name="update_new_ready">A new version is ready</string>
     <string name="update_no_installer">Android не відкрив установник. Спробуйте ще раз або встановіть застосунок із файлу.</string>
     <string name="update_none">Новішої за вашу версії немає.</string>
-<<<<<<< HEAD
-    <string name="update_note_data">You are on mobile data. Tap to download it.</string>
     <string name="update_note_ready">Version %1$s. Tap to install it.</string>
     <string name="update_now">Установлено версію %1$s.</string>
-    <string name="update_wait">Wait until the connection is ready, then install.</string>
-=======
-    <string name="update_note_ready">Version %1$s. Tap to install it.</string>
-    <string name="update_now">Установлено версію %1$s.</string>
->>>>>>> design/phone
     <string name="usb_address">Публічний IPv4 сервера</string>
     <string name="usb_allow">Дозволяю мобільний TLS-трафік в обидва боки.</string>
     <string name="usb_bad_limits">Введіть цілі числа від 1 до 8192 КіБ і від 1 до 300 секунд</string>

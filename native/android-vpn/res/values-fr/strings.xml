@@ -504,13 +504,8 @@
     <string name="update_bad_mirror">L’adresse doit commencer par https:// et mener à un dossier.</string>
     <string name="update_badge">new</string>
     <string name="update_check">Chercher une nouvelle version</string>
-    <string name="update_checked">A new version is installed only when its checksum is right and it comes from the developers of this app.</string>
     <string name="update_checking">Recherche d’une nouvelle version…</string>
-<<<<<<< HEAD
-    <string name="update_data">On Wi-Fi it comes by itself. On mobile data, tap the button.</string>
-=======
     <string name="update_data">On Wi-Fi it comes by itself. On mobile data, tap to download it.</string>
->>>>>>> design/phone
     <string name="update_download">Télécharger</string>
     <string name="update_found">Une nouvelle version existe : %1$s.</string>
     <string name="update_gone">Le fichier n’est plus là. Récupérez-le de nouveau.</string>
@@ -525,15 +520,8 @@
     <string name="update_new_ready">A new version is ready</string>
     <string name="update_no_installer">Android n’a pas ouvert le programme d’installation. Réessayez ou installez l’application depuis le fichier.</string>
     <string name="update_none">Il n’y a rien de plus récent que votre version.</string>
-<<<<<<< HEAD
-    <string name="update_note_data">You are on mobile data. Tap to download it.</string>
     <string name="update_note_ready">Version %1$s. Tap to install it.</string>
     <string name="update_now">La version %1$s est installée.</string>
-    <string name="update_wait">Wait until the connection is ready, then install.</string>
-=======
-    <string name="update_note_ready">Version %1$s. Tap to install it.</string>
-    <string name="update_now">La version %1$s est installée.</string>
->>>>>>> design/phone
     <string name="usb_address">IPv4 publique du serveur</string>
     <string name="usb_allow">J’autorise le trafic TLS mobile dans les deux sens.</string>
     <string name="usb_bad_limits">Saisissez des nombres entiers de 1 à 8192 Kio et de 1 à 300 secondes</string>

@@ -504,13 +504,8 @@
     <string name="update_bad_mirror">地址必须以 https:// 开头并指向文件夹。</string>
     <string name="update_badge">new</string>
     <string name="update_check">检查新版本</string>
-    <string name="update_checked">A new version is installed only when its checksum is right and it comes from the developers of this app.</string>
     <string name="update_checking">正在查询新版本…</string>
-<<<<<<< HEAD
-    <string name="update_data">On Wi-Fi it comes by itself. On mobile data, tap the button.</string>
-=======
     <string name="update_data">On Wi-Fi it comes by itself. On mobile data, tap to download it.</string>
->>>>>>> design/phone
     <string name="update_download">下载</string>
     <string name="update_found">有新版本：%1$s。</string>
     <string name="update_gone">文件已不存在。请重新获取。</string>
@@ -525,15 +520,8 @@
     <string name="update_new_ready">A new version is ready</string>
     <string name="update_no_installer">Android 没有打开安装程序。请重试，或从文件安装应用。</string>
     <string name="update_none">没有比您的版本更新的版本。</string>
-<<<<<<< HEAD
-    <string name="update_note_data">You are on mobile data. Tap to download it.</string>
     <string name="update_note_ready">Version %1$s. Tap to install it.</string>
     <string name="update_now">已安装版本 %1$s。</string>
-    <string name="update_wait">Wait until the connection is ready, then install.</string>
-=======
-    <string name="update_note_ready">Version %1$s. Tap to install it.</string>
-    <string name="update_now">已安装版本 %1$s。</string>
->>>>>>> design/phone
     <string name="usb_address">服务器的公共 IPv4</string>
     <string name="usb_allow">我允许双向移动 TLS 流量。</string>
     <string name="usb_bad_limits">请输入 1 至 8192 KiB 和 1 至 300 秒之间的整数</string>

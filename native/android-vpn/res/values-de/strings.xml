@@ -504,13 +504,8 @@
     <string name="update_bad_mirror">Die Adresse muss mit https:// beginnen und zu einem Ordner führen.</string>
     <string name="update_badge">new</string>
     <string name="update_check">Nach neuer Version suchen</string>
-    <string name="update_checked">A new version is installed only when its checksum is right and it comes from the developers of this app.</string>
     <string name="update_checking">Suche nach einer neuen Version…</string>
-<<<<<<< HEAD
-    <string name="update_data">On Wi-Fi it comes by itself. On mobile data, tap the button.</string>
-=======
     <string name="update_data">On Wi-Fi it comes by itself. On mobile data, tap to download it.</string>
->>>>>>> design/phone
     <string name="update_download">Herunterladen</string>
     <string name="update_found">Es gibt eine neue Version: %1$s.</string>
     <string name="update_gone">Die Datei ist nicht mehr da. Holen Sie sie noch einmal.</string>
@@ -525,15 +520,8 @@
     <string name="update_new_ready">A new version is ready</string>
     <string name="update_no_installer">Android hat das Installationsprogramm nicht geöffnet. Versuchen Sie es noch einmal oder installieren Sie die App aus der Datei.</string>
     <string name="update_none">Es gibt nichts Neueres als Ihre Version.</string>
-<<<<<<< HEAD
-    <string name="update_note_data">You are on mobile data. Tap to download it.</string>
     <string name="update_note_ready">Version %1$s. Tap to install it.</string>
     <string name="update_now">Installiert ist Version %1$s.</string>
-    <string name="update_wait">Wait until the connection is ready, then install.</string>
-=======
-    <string name="update_note_ready">Version %1$s. Tap to install it.</string>
-    <string name="update_now">Installiert ist Version %1$s.</string>
->>>>>>> design/phone
     <string name="usb_address">Öffentliche IPv4 des Servers</string>
     <string name="usb_allow">Ich erlaube mobilen TLS-Verkehr in beide Richtungen.</string>
     <string name="usb_bad_limits">Geben Sie ganze Zahlen von 1 bis 8192 KiB und von 1 bis 300 Sekunden ein</string>
