@@ -281,6 +281,10 @@ def private_file(path, text, sid):
     """The documented permissions: the user owns the file and is its only entry."""
     path.write_text(text, encoding='ascii', newline='\n')
     grant(path, f'*{sid}:F')
+    # A new profile gives its files entries of their own for these two, and `/inheritance:r` leaves them.
+    done = subprocess.run([windows_tool('icacls.exe'), str(path), '/remove:g', _SYSTEM, _ADMINS],
+                          capture_output=True, timeout=60)
+    require(done.returncode == 0, 'access_list_failed', done.stdout[-300:].decode('utf-8', 'replace'))
 
 
 def as_user(request):
