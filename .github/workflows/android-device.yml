@@ -2,7 +2,7 @@ name: Android on a device
 on:
   push:
     branches:
-    - ci/probe
+    - ci/probe2
 permissions:
   contents: read
 concurrency:
@@ -59,17 +59,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-        - name: '34'
-          api: 34
-          gpu: lavapipe
-          scenes: install,pages,connect,english,quiet,news,countries
-          screen: -1
-          width: 1080
-          height: 2400
-          density: 420
-        - name: '36'
-          api: 36
-          gpu: lavapipe
+        - name: '13'
+          api: 33
+          gpu: swiftshader_indirect
           scenes: install,pages,connect,english,quiet,news,countries
           screen: -1
           width: 1080
