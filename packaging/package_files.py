@@ -45,9 +45,8 @@ def modules(root=ROOT):
 
 
 def frozen_files(root=ROOT):
-    """What a frozen program keeps as files beside its compiled modules. The core only after `pack_core.py`."""
-    core = {f'proxy_workbench/core/{path.name}': path for path in sorted((root / 'proxy_workbench/core').glob('*.*'))}
-    return {**data_files(root), **{name: root / name for name in SCRIPTS}, **core}
+    """What a frozen program keeps as files beside its compiled modules. `pack_core.py` adds the network component."""
+    return {**data_files(root), **{name: root / name for name in SCRIPTS}}
 
 
 def frozen_data(root=ROOT):

@@ -63,6 +63,8 @@ def compile_setup(work):
     for name in ('proxy-workbench-gui.exe', 'proxy-workbench-cli.exe'):
         shutil.copyfile(windows_tool('where.exe'), source / name)
     (source / 'portable-README.txt').write_text('native check', encoding='ascii')
+    (source / 'core').mkdir()
+    (source / 'core' / 'mihomo-SOURCE.txt').write_text('native check', encoding='ascii')
     done = subprocess.run([compiler, '/Q', f'/DProductVersion={PRODUCT_VERSION}', f'/DOutDir={work}',
                            f'/DSourceDir={source}', '/Fsetup', str(ROOT / 'packaging/windows-installer.iss')],
                           capture_output=True, timeout=300)

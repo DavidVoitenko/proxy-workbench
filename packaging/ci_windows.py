@@ -1,9 +1,14 @@
-"""Launch Windows deliveries from temporary installs on the native CI runner."""
+"""Launch Windows deliveries from temporary installs on the native CI runner.
+
+The firewall closes the network to each of them. The page stays reachable, because Windows does not filter loopback.
+"""
 import argparse
+from contextlib import contextmanager
 import json
 import locale
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 
@@ -12,7 +17,8 @@ from build_windows import iscc_path, require_windows
 from package_managers import ISS_PATH, installer_facts, windows_release
 from proxy_workbench import desktop
 from proxy_workbench.branding import PRODUCT_VERSION
-from verify_delivery import CheckError, child_environment, stop, verify_service_catalog, wait_for_gui_page
+from verify_delivery import (CheckError, child_environment, stop, verify_component, verify_service_catalog,
+                             wait_for_gui_page)
 
 
 def environment(home):
@@ -26,6 +32,36 @@ def environment(home):
     env.update(PROXY_WORKBENCH_LANG='en', PROXY_WORKBENCH_UPDATES='off', USERPROFILE=str(home), LOCALAPPDATA=str(home / 'Local'),
                APPDATA=str(home / 'Roaming'), TMP=str(temp), TEMP=str(temp), TMPDIR=str(temp))
     return env
+
+
+@contextmanager
+def offline(folder):
+    """No program of this folder reaches any other computer. It needs the administrator, which a CI runner is."""
+    netsh = str(Path(os.environ['SystemRoot']) / 'System32' / 'netsh.exe')
+    rule = 'name=pw-delivery-offline'
+    for name in kit.SUBSYSTEMS:
+        subprocess.run([netsh, 'advfirewall', 'firewall', 'add', 'rule', rule, 'dir=out', 'action=block',
+                        f'program={folder / name}'], check=True, timeout=60)
+    try:
+        yield
+    finally:
+        subprocess.run([netsh, 'advfirewall', 'firewall', 'delete', 'rule', rule], check=True, timeout=60)
+
+
+def component(folder, env, expected):
+    """Ask the command line for the network component, as the first connection does."""
+    data = Path(env['USERPROFILE']) / f'component {folder.name}'
+    result = subprocess.run([folder / kit.CLI_EXE, 'vpn', '--data', str(data), '--download'], env=env,
+                            cwd=env['USERPROFILE'], capture_output=True, timeout=200)
+    answer = json.loads(result.stdout)
+    if answer.get('code') != expected:
+        raise CheckError(f'{folder.name}: expected {expected} from the component, received {answer}')
+    if expected == 'ok':
+        program, = (data / 'vpn-core').glob('mihomo-*.exe')
+        said = subprocess.run([program, '-v'], capture_output=True, text=True, timeout=60).stdout
+        if answer['version'] not in said:
+            raise CheckError(f'The installed component does not run: {said[:200]}')
+        print(f'{folder.name}: {said.splitlines()[0]}')
 
 
 def install_desktop(dist, target, env):
@@ -43,7 +79,7 @@ def install_desktop(dist, target, env):
     subprocess.run([output / 'ci-files-only.exe', '/VERYSILENT', '/SUPPRESSMSGBOXES',
                     '/NORESTART', '/NOCLOSEAPPLICATIONS', '/NORESTARTAPPLICATIONS', f'/DIR={target}'],
                    check=True, timeout=120, cwd=output, env=env)
-    if {p.name for p in target.iterdir()} != set(kit.LEGACY_MEMBERS):
+    if {p.name for p in target.iterdir()} != {*kit.LEGACY_MEMBERS, *(p.name for p in (dist / kit.CORE_DIR).iterdir())}:
         raise CheckError('Unexpected files in the isolated Desktop installation')
 
 
@@ -91,6 +127,7 @@ def launch(folder, env, *, portable):
             port, page = wait_for_gui_page(data / 'gui-address.json', process, 120)
             base = f'http://127.0.0.1:{port}/'
             services = verify_service_catalog(base, page)
+            packed = verify_component(base, page)
             status = host_report('--status')
             if status['ok'] is not True or status['url'] != base or process.poll() is not None:
                 raise CheckError('The delivered CLI did not reach its own Desktop')
@@ -105,7 +142,7 @@ def launch(folder, env, *, portable):
         before.update((data, cache, logs))
     if set(folder.iterdir()) != before or not all(p.is_dir() for p in (data, cache, logs)):
         raise CheckError('Unexpected Windows program or profile folders after shutdown')
-    print(json.dumps(dict(program=str(folder), profile=expected['mode'], service_catalog=services)))
+    print(json.dumps(dict(program=str(folder), profile=expected['mode'], service_catalog=services, component=packed)))
 
 
 def verify(dist, work):
@@ -127,9 +164,17 @@ def verify(dist, work):
         else:
             kit.install_kit(archive, folder, sha256=digest, expected=expected)
         check_programs(folder, expected)
-        launch(folder, env, portable=name == 'portable-kit')
+        with offline(folder):
+            launch(folder, env, portable=name == 'portable-kit')
+            component(folder, env, 'ok')
         check_programs(folder, expected)
         completed.append(name)
+    # The same program without the packed files proves that the firewall was closed.
+    bare = work / 'bare'
+    bare.mkdir()
+    shutil.copy2(folder / kit.CLI_EXE, bare)
+    with offline(bare):
+        component(bare, env, 'download_failed')
     return ','.join(completed)
 
 

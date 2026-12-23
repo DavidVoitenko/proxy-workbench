@@ -6,6 +6,7 @@ servers a certain network closes today, and how long the packed servers live. On
 import asyncio
 import base64
 import contextlib
+import hashlib
 import importlib.util
 import io
 import json
@@ -589,18 +590,40 @@ class Whole(Case):
         sys.path.insert(0, str(ROOT / 'packaging'))
         self.addCleanup(sys.path.remove, str(ROOT / 'packaging'))
         import pack_core
-        import package_files
-        self.assertFalse([name for name in package_files.frozen_files() if '/core/' in name], 'only on request')
-        folder = self.data / 'checkout' / 'proxy_workbench' / 'core'
-        with mock.patch.object(vpn_distribution, '_watched', lambda pin, *_: io.BytesIO(pin.archive.encode())):
+        folder, unpacked = self.data / 'core', []
+        with mock.patch.object(vpn_distribution, '_watched', lambda pin, *_: io.BytesIO(pin.archive.encode())), \
+                mock.patch.object(vpn_distribution, '_unpack', lambda raw, pin, out: unpacked.append(raw.read().decode())):
             pack_core.pack('linux-amd64', folder)
+            (folder / 'notes.txt').write_text('mine')
             path = pack_core.pack('windows-amd64', folder)
-        self.assertEqual({item.name for item in folder.iterdir()}, {path.name, 'LICENSE.txt', 'SOURCE.txt'})
-        self.assertIn('GNU GENERAL PUBLIC LICENSE', (folder / 'LICENSE.txt').read_text('utf-8'))
-        self.assertIn('/mihomo/tree/v', (folder / 'SOURCE.txt').read_text('utf-8'))
-        with mock.patch.object(package_files, 'data_files', lambda root: {}):
-            found = package_files.frozen_data(self.data / 'checkout')
-        self.assertIn((str(path), 'proxy_workbench/core'), found)
+        self.assertEqual({item.name for item in folder.iterdir()},
+                         {path.name, 'mihomo-LICENSE.txt', 'mihomo-SOURCE.txt', 'notes.txt'})        # Never two systems.
+        self.assertEqual(unpacked[-1], path.name)                       # The program in it was checked as well.
+        self.assertIn('GNU GENERAL PUBLIC LICENSE', (folder / 'mihomo-LICENSE.txt').read_text('utf-8'))
+        source, pin = (folder / 'mihomo-SOURCE.txt').read_text('utf-8'), next(iter(vpn_distribution._pins('windows-amd64').values()))
+        for words in ('/mihomo/tree/' + pin.version, pin.archive_sha256, pack_core.COMMITS[pin.version], 'MIT'):
+            self.assertIn(words, source)
+        self.assertEqual({item.name for item in pack_core.packed_files(folder)}, {path.name, *pack_core.NOTICES})
+        path.unlink()
+        with self.assertRaises(ValueError):
+            pack_core.packed_files(folder)
+
+    def test_a_ready_archive_is_only_checked_and_a_wrong_one_is_fetched(self):
+        sys.path.insert(0, str(ROOT / 'packaging'))
+        self.addCleanup(sys.path.remove, str(ROOT / 'packaging'))
+        import pack_core
+        body = b'component'
+        pin = vpn_distribution._Pin('linux-arm64', 'v1.19.35', 'mihomo-linux-arm64-v1.19.35.gz', len(body),
+                                    hashlib.sha256(body).hexdigest(), None, 1, '0' * 64)
+        fetch = mock.Mock(side_effect=lambda *_: io.BytesIO(body))
+        with mock.patch.object(vpn_distribution, '_pins', lambda target: {pin.version: pin}), \
+                mock.patch.object(vpn_distribution, '_unpack'), mock.patch.object(vpn_distribution, '_watched', fetch):
+            path = pack_core.pack('linux-arm64', self.data / 'core')
+            pack_core.pack('linux-arm64', self.data / 'core')
+            self.assertEqual(fetch.call_count, 1)
+            path.write_bytes(b'another')
+            pack_core.pack('linux-arm64', self.data / 'core')
+        self.assertEqual((fetch.call_count, path.read_bytes()), (2, body))
 
     def test_the_component_of_the_package_needs_no_size_on_the_button(self):
         del self.service.core

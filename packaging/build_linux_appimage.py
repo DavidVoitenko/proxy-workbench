@@ -18,6 +18,7 @@ import tempfile
 
 import build_linux_portable as source
 from linux_portable import check_dependencies
+import pack_core
 import package_files
 from verify_portable_linux import verify_gnome
 
@@ -48,6 +49,7 @@ Categories=Network;
 Terminal=false
 '''
 MACHINES = {62: 'x86_64', 183: 'aarch64'}
+CORES = {'x86_64': 'linux-amd64', 'aarch64': 'linux-arm64'}
 
 
 def runtime_bytes(path, expected):
@@ -151,6 +153,9 @@ def frozen_appdir(path, stage, arch, *, gnome=False, publishers=None):
     if (header[:7] != b'\x7fELF\x02\x01\x01'
             or MACHINES.get(int.from_bytes(header[18:20], 'little')) != arch):
         raise ValueError('frozen Linux application does not match the AppImage runtime')
+    # The network component lies beside the program and not in it: a one-file
+    # program would unpack another 20 MB at each start.
+    pack_core.pack(CORES[arch], binaries)
     _metadata(path, payload, FROZEN_RUN)
     shutil.copyfile(payload / 'LICENSE', path / 'LICENSE')
     if gnome:

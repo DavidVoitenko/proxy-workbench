@@ -8,6 +8,11 @@ binary: a windowed process has nowhere to print.  The installer is per-user
 (``PrivilegesRequired=lowest``) and installs into ``%LOCALAPPDATA%``, because
 the app writes only to per-user folders and must not need an administrator.
 
+The network component, Mihomo, lies beside the programs as the unchanged archive
+of its authors, with its licence and the address of its source. It is not inside
+the executables: a one-file program unpacks itself at each start, and an
+antivirus that dislikes the component would take the whole program.
+
 Like the macOS build this one does not stop at "PyInstaller exited with 0": the
 GUI executable is started with a throwaway ``%LOCALAPPDATA%``, the page it
 serves is fetched over loopback, its PE subsystem is read to confirm that it
@@ -40,6 +45,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from proxy_workbench import desktop, vpn_distribution
 import build_portable
+import pack_core
 from package_managers import CLI_EXE, GUI_EXE, PE_MACHINE_AMD64, pe_info
 from release_manifest import ProvenanceError, build_manifest, write_manifest
 import windows_signing
@@ -57,11 +63,18 @@ PORTABLE_README = '''Proxy Workbench - Windows x64
 =============================
 
 The desktop runs natively on x64 and via x64 emulation on Windows 11
-Arm64. The optional VPN core is separate and uses the host architecture.
-Windows 10 on Arm cannot run these x64 desktop executables.
+Arm64. Windows 10 on Arm cannot run these x64 desktop executables.
 
   proxy-workbench-gui.exe   opens the interface in your browser
   proxy-workbench-cli.exe   the command line tool
+
+Network component:
+  mihomo-windows-amd64-...zip is Mihomo, the unchanged archive of its authors.
+  The program takes it at the first connection, which then needs no download.
+  Leave the file where it is. Mihomo is a separate program under the GNU GPL
+  v3: see mihomo-LICENSE.txt and mihomo-SOURCE.txt. On Windows for Arm the
+  program downloads the component for that processor instead.
+  If an antivirus removes the component, the program offers it again.
 
 Data location:
   by default a per-user folder
@@ -157,8 +170,8 @@ def inspect_signature(target, thumbprint, *, timestamp=True):
     return dict(info.as_dict(), sha256=digest)
 
 
-def make_portable_zip(dist, version, *, executables, out=None):
-    """Zip the GUI and CLI binaries plus the note that says where data goes."""
+def make_portable_zip(dist, version, *, executables, component=(), out=None):
+    """Zip the GUI and CLI binaries, the note that says where data goes and the network component."""
     out = Path(out or dist / f'proxy-workbench-{version}-windows-x64-portable.zip')
     # The ZIP stem is also the portable kit's unpacked folder. It may
     # already hold a user's profile, so never use it for staging.
@@ -166,7 +179,7 @@ def make_portable_zip(dist, version, *, executables, out=None):
     with tempfile.TemporaryDirectory(dir=out.parent) as temp:
         staged = Path(temp) / 'portable.zip'
         with zipfile.ZipFile(staged, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
-            for source in executables:
+            for source in (*executables, *component):
                 archive.write(source, Path(source).name)
             archive.write(write_portable_readme(staged.parent), PORTABLE_README_NAME)
         os.replace(staged, out)
@@ -228,8 +241,12 @@ def _portable_workspace():
                 time.sleep(0.2)
 
 
-def verify_portable_cli(cli, *, timeout=120):
-    """Probe the frozen CLI offline in a private, marked copy with Unicode paths."""
+def verify_portable_cli(cli, component=(), *, timeout=120):
+    """Probe the frozen CLI offline in a private, marked copy with Unicode paths.
+
+    ``component`` are the files of the network component of an x64 package. With them beside the program, the
+    command that downloads the component must take it from there.
+    """
     try:
         target = vpn_distribution._target()
         if target not in ('windows-amd64', 'windows-arm64'):
@@ -275,6 +292,12 @@ def verify_portable_cli(cli, *, timeout=120):
         if (status.get('ok') is not False or status.get('code') != 'not_installed'
                 or status.get('platform') != target):
             raise BuildError(f'Portable CLI must resolve the {target} core without installing it')
+        if component and target == 'windows-amd64':
+            for path in component:
+                shutil.copy2(path, folder)
+            status = report(0, 'vpn', '--data', str(data), '--download')
+            if status.get('ok') is not True or status.get('platform') != target:
+                raise BuildError('Portable CLI did not take the packed network component')
         return dict(unicode_paths=True, core_target=target,
                     desktop_mode='x64-emulated' if target == 'windows-arm64' else 'x64-native')
 
@@ -408,10 +431,13 @@ def main(argv=None):
             gui = build_executable(root, dist, 'proxy-workbench-windows-gui.spec', GUI_EXE, args.pyinstaller)
             cli = build_executable(root, dist, 'proxy-workbench-windows-cli.spec', CLI_EXE, args.pyinstaller)
         subsystems = check_subsystems(gui, cli)
+        # In a folder of its own: everything else in the output folder is published as it is.
+        pack_core.pack('windows-amd64', dist / build_portable.CORE_DIR)
+        component = pack_core.packed_files(dist / build_portable.CORE_DIR)
         launch = None
         if not args.no_verify:
             launch = verify_launch(gui)
-            launch['portable_cli'] = verify_portable_cli(cli)
+            launch['portable_cli'] = verify_portable_cli(cli, component)
         if remote and any(desktop.sha256_file(p) != signatures[p.name]['sha256'] for p in (gui, cli)):
             raise BuildError('The signed programs changed during launch verification.')
         if signed_build and not remote:
@@ -430,7 +456,7 @@ def main(argv=None):
                 if args.signpath_setup:
                     return 0  # Only this setup goes to the second signing request.
                 signatures[installer.name] = sign(thumbprint, installer, timestamp=timestamp)
-        portable = make_portable_zip(dist, PRODUCT_VERSION, executables=[gui, cli])
+        portable = make_portable_zip(dist, PRODUCT_VERSION, executables=[gui, cli], component=component)
         artifacts = [gui, cli, portable]
         if installer:
             artifacts.append(installer)
@@ -452,7 +478,7 @@ def main(argv=None):
         # package managers accept only the fixed list written above.
         kit = build_portable.build_kit(dist, manifest=path) if args.portable_kit else None
     except (BuildError, ProvenanceError, windows_signing.SigningError, build_portable.PortableError,
-            zipfile.BadZipFile, OSError, subprocess.SubprocessError) as exc:
+            vpn_distribution.VpnError, zipfile.BadZipFile, OSError, subprocess.SubprocessError) as exc:
         print(f'build failed: {exc}', file=sys.stderr)
         return 2
 

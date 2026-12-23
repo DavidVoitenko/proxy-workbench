@@ -545,7 +545,15 @@ jobs:
           receipt="$RUNNER_TEMP/build.json"
           python packaging/build_linux_appimage.py --appimage "$image" \
             --runtime "$RUNNER_TEMP/runtime" --runtime-sha256 "${{ matrix.sha256 }}" > "$receipt"
-          python packaging/ci_appimage.py "$image" "$receipt"
+          # The network component is inside: the check takes it where only loopback exists.
+          sudo unshare --net -- env PATH="$PATH" LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}" HOME="$HOME" \
+            NO_PROXY="127.0.0.1,localhost" image="$image" receipt="$receipt" uid="$(id -u)" gid="$(id -g)" sh -ec '
+              ip link set lo up
+              if curl --disable --silent --max-time 10 --output /dev/null https://github.com/; then exit 1; fi
+              exec setpriv --reuid "$uid" --regid "$gid" --clear-groups \
+                python packaging/ci_appimage.py "$image" "$receipt"
+            '
+          ls -l "$image"
           echo "${{ matrix.arch }}=success" >> "$GITHUB_OUTPUT"
 
   # The .app users install.  This job builds it on a real macOS runner,
@@ -627,7 +635,15 @@ jobs:
           assert ssl.create_default_context(cafile=str(roots)).cert_store_stats()['x509_ca'] > 50
           PY
           python packaging/verify_https.py "$binary"
+          # The network component is inside: the application takes it without any network.
+          offline='(version 1)(allow default)(deny network-outbound)(allow network-outbound (remote unix-socket))'
+          if /usr/bin/sandbox-exec -p "$offline" curl --silent --max-time 10 --output /dev/null https://github.com/; then
+            exit 1
+          fi
+          /usr/bin/sandbox-exec -p "$offline" "$binary" vpn --data "$extracted/data" --download
+          "$extracted"/data/vpn-core/mihomo-darwin-* -v
           codesign --verify --deep --strict "$app"
+          ls -l dist
           echo "${{ matrix.arch }}=success" >> "$GITHUB_OUTPUT"
 
       - name: Upload the artifact
