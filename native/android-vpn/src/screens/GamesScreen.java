@@ -1,0 +1,373 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.proxyworkbench.vpn.screens;
+
+import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.graphics.drawable.Drawable;
+import android.view.View;
+import android.widget.Button;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import java.text.Collator;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.proxyworkbench.vpn.MainActivity;
+import org.proxyworkbench.vpn.TunnelService;
+import org.proxyworkbench.vpn.check.Look;
+import org.proxyworkbench.vpn.screens.keys.AddScreen;
+import org.proxyworkbench.vpn.screens.settings.AppsScreen;
+import org.proxyworkbench.vpn.search.AutoRun;
+import org.proxyworkbench.vpn.search.Shield;
+import org.proxyworkbench.vpn.servers.OpenNodes;
+import org.proxyworkbench.vpn.session.AndroidApps;
+import org.proxyworkbench.vpn.session.VpnRequest;
+import org.proxyworkbench.vpn.state.Calls;
+import org.proxyworkbench.vpn.state.Lang;
+import org.proxyworkbench.vpn.state.Model;
+import org.proxyworkbench.vpn.state.Problem;
+import org.proxyworkbench.vpn.ui.Parts;
+import org.proxyworkbench.vpn.ui.Ui;
+
+/** Shows UDP answer time for calls and games, finds a lower-latency server, and lets games alone use the VPN. */
+public final class GamesScreen extends Screen {
+    private static final int PORTION = 20;
+
+    private static final class GameApp {
+        final String name;
+        final Drawable icon;
+
+        GameApp(String name, Drawable icon) {
+            this.name = name;
+            this.icon = icon;
+        }
+    }
+
+    private Map<String, GameApp> games;
+    private boolean loadFailed, locked, needsReconnect;
+    private String appsNote, drawn, appsSignature;
+    private TextView progressLine;
+    private int shown;
+
+    @Override public String title() { return t("games_title"); }
+
+    @Override public void build() {
+        Parts p = new Parts(this);
+        p.head(title(), false, true);
+
+        Model.Now now = Model.now(app);
+        boolean connected = TunnelService.openSession() && TunnelService.health.good();
+        boolean finding = Model.findingForGames();
+        boolean otherSearch = AutoRun.view().running() && !finding;
+        locked = TunnelService.lockdown();
+        appsSignature = appState(app.state());
+
+        LinearLayout stateCard = p.card(page);
+        if (!connected) {
+            progressLine = null;
+            if (TunnelService.active >= 0 && !TunnelService.openSession()) {
+                p.hint(stateCard, "warned", t("disconnect_first"), Parts.AMBER);
+            } else if (otherSearch || now.state == Model.State.SEARCHING || now.state == Model.State.WEAK) {
+                p.busy(stateCard, t("games_connecting"), () -> AutoRun.cancel(app));
+            } else {
+                p.hint(stateCard, "call", t("games_off"), Parts.AZURE);
+                p.main(stateCard, t("connect"), this::connect);
+            }
+        } else {
+            if (now.serverless) {
+                p.hint(stateCard, "call", t("games_no_server"), Parts.AMBER);
+            } else if (!app.state().everything) {
+                p.hint(stateCard, "call", t("games_only_blocked"), Parts.AMBER);
+            } else if (now.calls == 0) {
+                p.hint(stateCard, "clock", t("games_measuring"), Parts.AZURE);
+            } else {
+                Calls.Level level = Calls.level(now.calls);
+                int tint = level == Calls.Level.GOOD ? Parts.GREEN : level == Calls.Level.CALLS ? Parts.AZURE
+                    : level == Calls.Level.SLOW ? Parts.AMBER : Parts.RED;
+                p.hint(stateCard, "call", Calls.verdict(now.calls), tint);
+            }
+            if (!finding && Model.gamesMissed()) {
+                p.hint(stateCard, "help", t("games_none_better"), Parts.AMBER);
+            }
+            if (finding) {
+                progressLine = p.busy(stateCard, progressText(), () -> AutoRun.cancel(app));
+            } else if (otherSearch) {
+                progressLine = null;
+                p.busy(stateCard, t("games_connecting"), () -> AutoRun.cancel(app));
+            } else {
+                progressLine = null;
+                p.main(stateCard, t("games_find"), this::findServer);
+            }
+        }
+
+        p.section(page, t("games_apps_section"));
+        if (locked) {
+            p.hint(page, "help", t("apps_locked"), Parts.AMBER);
+            p.row(page, "power", Parts.AZURE, t("auto_open"), app::vpnSettings);
+        }
+        if (appsNote != null) p.hint(page, "help", appsNote, Parts.AZURE);
+        if (needsReconnect && TunnelService.openSession()) {
+            p.second(page, t("apps_reconnect_now"), this::reconnectNow);
+        }
+        if (loadFailed) {
+            p.second(page, t("help_retry"), () -> {
+                loadFailed = false;
+                redrawHere();
+            });
+        } else if (games == null) {
+            p.note(page, t("apps_loading"));
+            if (!working()) loadGames();
+        } else if (games.isEmpty()) {
+            p.note(page, t("games_no_installed"));
+        } else {
+            LinearLayout area = p.column(page);
+            LinearLayout list = p.group(area);
+            List<String> keys = new ArrayList<>(games.keySet());
+            shown = 0;
+            portion(p, area, list, keys);
+        }
+        p.second(page, t("games_all_apps"), () -> app.open(new AppsScreen()));
+
+        p.section(page, t("games_honest_section"));
+        LinearLayout honest = p.card(page);
+        p.note(honest, t("games_honest_ping"));
+        p.note(honest, t("games_honest_own"));
+        LinearLayout own = p.group(page);
+        int ownCount = Model.ownServers(app);
+        p.row(own, "server", Parts.BLUE, t("help_own_server"), t("games_own_hint"),
+            ownCount > 0 ? Lang.number(ownCount) : "", () -> app.open(new AddScreen()));
+
+        drawn = snapshot(now, connected, finding, otherSearch);
+    }
+
+    private void portion(Parts p, LinearLayout area, LinearLayout group, List<String> keys) {
+        int end = Math.min(keys.size(), shown + PORTION);
+        for (; shown < end; shown++) gameRow(p, group, keys.get(shown));
+        if (end == keys.size()) return;
+        Button[] more = new Button[1];
+        more[0] = p.quiet(area, t("keys_show_more"), () -> {
+            area.removeView(more[0]);
+            portion(p, area, group, keys);
+        });
+    }
+
+    private void gameRow(Parts p, LinearLayout group, String pkg) {
+        GameApp item = games.get(pkg);
+        LinearLayout row = p.bare(group, null);
+        ImageView icon = new ImageView(app);
+        icon.setImageDrawable(item.icon != null ? item.icon : p.line("apps", 30, ui.muted()));
+        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        row.addView(icon, new LinearLayout.LayoutParams(p.dp(44), p.dp(44)));
+        OpenNodes state = app.state();
+        boolean ticked = state.only && insideSet(state).contains(pkg);
+        p.text(row, Lang.quoted(item.name), "");
+        p.toggle(row, ticked, on -> toggleGame(pkg, on));
+    }
+
+    private boolean toggleGame(String pkg, boolean on) {
+        OpenNodes state = app.state();
+        Set<String> current = insideSet(state);
+        if (on) {
+            if (!available(pkg)) {
+                app.notice(t("error_generic"));
+                return false;
+            }
+            Set<String> nextInside = new LinkedHashSet<>();
+            if (state.only) nextInside.addAll(current);
+            nextInside.add(pkg);
+            if (nextInside.size() > VpnRequest.APART) {
+                app.notice(t("apps_limit", VpnRequest.APART));
+                return false;
+            }
+            Runnable apply = () -> {
+                OpenNodes next = state.apps(true, state.outside, String.join(",", nextInside));
+                if (!app.saveApps(next)) return;
+                if (!state.only) appsNote = t("games_apps_changed");
+                if (TunnelService.openSession()) needsReconnect = true;
+                redrawHere();
+            };
+            if (!state.only && state.hide) {
+                app.confirm(t("shows_address"), t("apps_only"), apply);
+                return false;
+            }
+            apply.run();
+            return true;
+        }
+        Set<String> remaining = new LinkedHashSet<>(current);
+        remaining.remove(pkg);
+        boolean any = false;
+        for (String name : remaining) if (available(name)) { any = true; break; }
+        if (any) {
+            OpenNodes next = state.apps(true, state.outside, String.join(",", remaining));
+            if (!app.saveApps(next)) return false;
+            if (TunnelService.openSession()) needsReconnect = true;
+            redrawHere();
+            return true;
+        }
+        OpenNodes next = state.apps(false, state.outside, "");
+        if (!app.saveApps(next)) return false;
+        appsNote = state.outside.isEmpty() ? t("games_apps_all_again") : t("games_apps_restored");
+        if (TunnelService.openSession()) needsReconnect = true;
+        redrawHere();
+        return true;
+    }
+
+    private void connect() {
+        if (!app.readable()) return;
+        if (!Model.asked(app)) {
+            app.open(new FirstScreen());
+            return;
+        }
+        if (app.idle() && !AutoRun.view().running()) Model.press(app);
+    }
+
+    private void findServer() {
+        if (!app.readable()) return;
+        if (Shield.doubled(app)) {
+            app.say(t("games_two_servers"), Ui.WAIT);
+            return;
+        }
+        if (!Model.others(app) && Model.ownServers(app) == 0) {
+            app.consent(t("way_risk"), t("allow_public"), () -> {
+                AutoRun.strangers(app, true);
+                Model.findForGames(app);
+                redrawHere();
+            });
+            return;
+        }
+        Model.findForGames(app);
+        redrawHere();
+    }
+
+    private void reconnectNow() {
+        needsReconnect = false;
+        if (!TunnelService.openSession()) {
+            redrawHere();
+            return;
+        }
+        app.confirm(t(TunnelService.lockdown() ? "saved" : "apps_gap"), t("apps_reconnect_now"), () -> {
+            app.reconnect();
+            redrawHere();
+        }, () -> {
+            needsReconnect = true;
+            redrawHere();
+        });
+    }
+
+    private String progressText() {
+        int sampled = Model.gamesSampled();
+        return sampled > 0 ? t("games_searching_count", sampled, Calls.SAMPLE) : t("games_searching");
+    }
+
+    private static Set<String> insideSet(OpenNodes state) {
+        Set<String> result = new LinkedHashSet<>();
+        for (String name : state.inside.split(",")) {
+            String trimmed = name.trim();
+            if (!trimmed.isEmpty()) result.add(trimmed);
+        }
+        return result;
+    }
+
+    private static String appState(OpenNodes state) {
+        return state.only + ":" + state.outside + ":" + state.inside;
+    }
+
+    private String snapshot(Model.Now now, boolean connected, boolean finding, boolean otherSearch) {
+        return now.state + ":" + connected + ":" + finding + ":" + otherSearch + ":" + now.serverless + ":"
+            + app.state().everything + ":" + now.calls + ":" + Model.gamesMissed() + ":" + locked + ":"
+            + needsReconnect + ":" + appState(app.state());
+    }
+
+    private boolean available(String name) {
+        try {
+            return VpnRequest.open(new byte[0], name, true, app.getPackageName(), android.os.Process.myUid(),
+                new AndroidApps(app), 0).includes(name);
+        } catch (IllegalArgumentException refused) { return false; }
+    }
+
+    @SuppressWarnings("deprecation")
+    private static boolean isGame(ApplicationInfo info) {
+        return info != null && (info.category == ApplicationInfo.CATEGORY_GAME
+            || (info.flags & ApplicationInfo.FLAG_IS_GAME) != 0);
+    }
+
+    private void loadGames() {
+        MainActivity owner = app;
+        run(() -> {
+            PackageManager manager = owner.getPackageManager();
+            List<Object[]> rows = new ArrayList<>();
+            Set<String> known = new LinkedHashSet<>();
+            List<ResolveInfo> found = new ArrayList<>(manager.queryIntentActivities(
+                new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0));
+            found.addAll(manager.queryIntentActivities(
+                new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER), 0));
+            for (ResolveInfo info : found) {
+                if (info.activityInfo == null) continue;
+                String name = info.activityInfo.packageName;
+                if (name.equals(owner.getPackageName()) || !isGame(info.activityInfo.applicationInfo) || !known.add(name)) continue;
+                rows.add(new Object[]{name, String.valueOf(info.loadLabel(manager)), info.loadIcon(manager)});
+            }
+            Collator order = Collator.getInstance();
+            rows.sort((a, b) -> order.compare((String) a[1], (String) b[1]));
+            Map<String, GameApp> result = new LinkedHashMap<>();
+            for (Object[] row : rows) result.put((String) row[0], new GameApp((String) row[1], (Drawable) row[2]));
+            return result;
+        }, null, new Look.Answer<Map<String, GameApp>>() {
+            @Override public void done(Map<String, GameApp> found) {
+                games = found;
+                redrawHere();
+            }
+            @Override public void failed(String code) {
+                loadFailed = true;
+                redrawHere();
+                app.say(Problem.text(code), Ui.BAD);
+            }
+        });
+    }
+
+    @Override public void refresh() {
+        if (drawn == null || app == null || app.top() != this) return;
+        Model.Now now = Model.now(app);
+        boolean connected = TunnelService.openSession() && TunnelService.health.good();
+        boolean finding = Model.findingForGames();
+        boolean otherSearch = AutoRun.view().running() && !finding;
+        boolean nowLocked = TunnelService.lockdown();
+        String next = now.state + ":" + connected + ":" + finding + ":" + otherSearch + ":" + now.serverless + ":"
+            + app.state().everything + ":" + now.calls + ":" + Model.gamesMissed() + ":" + nowLocked + ":"
+            + needsReconnect + ":" + appState(app.state());
+        if (!next.equals(drawn)) redrawHere();
+        else if (progressLine != null && finding) Ui.put(progressLine, progressText());
+    }
+
+    @Override public boolean awake() {
+        return working() || Model.findingForGames();
+    }
+
+    @Override public void resumed() {
+        if (games != null && appsSignature != null && !appsSignature.equals(appState(app.state()))) {
+            needsReconnect = false;
+        }
+        redrawHere();
+    }
+
+    @Override public boolean back() {
+        if (!needsReconnect || !TunnelService.openSession()) return false;
+        needsReconnect = false;
+        app.confirm(t(TunnelService.lockdown() ? "saved" : "apps_gap"), t("apps_reconnect_now"),
+            () -> {
+                app.onBackPressed();
+                app.reconnect();
+            },
+            () -> {
+                app.onBackPressed();
+                app.say(t("apps_reconnect"), Ui.WAIT);
+            });
+        return true;
+    }
+}
