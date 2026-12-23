@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="polish_checking">Verificando</string>
+    <string name="polish_opens_summary">%1$s de %2$s abertos</string>
+    <string name="polish_was_place_vol">Você esteve em %1$s por %2$s, %3$s</string>
+    <string name="polish_was_place">Você esteve em %1$s por %2$s</string>
+    <string name="polish_was_vol">Conectado por %1$s, %2$s</string>
+    <string name="polish_was">Conectado por %1$s</string>
+    <string name="polish_under_min">menos de um minuto</string>
+    <string name="polish_min_one">%1$s minuto</string>
+    <string name="polish_min_few">%1$s minutos</string>
+    <string name="polish_min_many">%1$s minutos</string>
+    <string name="polish_hour_one">%1$s hora</string>
+    <string name="polish_hour_few">%1$s horas</string>
+    <string name="polish_hour_many">%1$s horas</string>
+    <string name="polish_connect_again">Conectar novamente</string>
+    <string name="polish_connect_there">Conectar lá novamente</string>
+</resources>
