@@ -131,6 +131,8 @@ links:
     default: docs/start/choose.md
   start_connect:
     default: docs/start/connect.md
+  start_extension:
+    default: docs/start/browser-extension.md
   start_whole:
     default: docs/start/whole-computer.md
   start_key:

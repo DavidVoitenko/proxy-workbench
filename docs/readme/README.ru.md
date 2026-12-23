@@ -12,7 +12,7 @@
 
 VPN: одна кнопка ищет живой сервер и подключает, когда через него открываются страницы.
 
-Прокси: программа знает 112 открытых списков и оставляет только те адреса, что отвечают сейчас.
+Прокси: программа знает 113 открытых списков и оставляет только те адреса, что отвечают сейчас.
 
 Windows, macOS, Linux и Android. iPhone подключается через компьютер.
 
@@ -168,7 +168,7 @@ Linux · `sha256sum 'FILE'`
 То же и остальное, у каждой функции своя инструкция:
 
 <details>
-<summary><b>VPN на компьютере</b> · <b>19</b></summary>
+<summary><b>VPN на компьютере</b> · <b>20</b></summary>
 
 - [Одна кнопка](https://davidvoitenko.github.io/proxy-workbench/start/connect.ru.html). Программа сама ищет способ: без сервера, через бесплатные серверы или через проверенные бесплатные прокси.
 - [Страна](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ru.html). Самая быстрая или любая из бесплатных списков: программа поищет там сервер и проверит, что сайты действительно видят эту страну.
@@ -189,13 +189,14 @@ Linux · `sha256sum 'FILE'`
 - [Подключение после перезагрузки](https://davidvoitenko.github.io/proxy-workbench/start/connect.ru.html) вернётся само, если отметить **Подключаться при включении компьютера**. Если включён **Весь компьютер**, нажмите **Подключить** сами: система каждый раз спрашивает разрешение.
 - [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.ru.html). Переписка возвращается без сервера и без новых учётных записей.
 - [Почему сайт не открывается](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.ru.html). Впишите адрес и получите причину простыми словами и кнопку, которая может помочь.
+- [Расширение для браузера](https://davidvoitenko.github.io/proxy-workbench/start/browser-extension.ru.html). Одна кнопка для Chrome, Edge, Brave, Opera или Firefox, когда нельзя устанавливать программы.
 
 </details>
 
 <details>
 <summary><b>Прокси</b> · <b>8</b></summary>
 
-- [Бесплатные списки](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ru.html). Кнопка **Найти** читает 13 списков, отобранных для быстрого старта. Отметьте **Все включённые источники** в разделе **Ещё настройки**, и будут прочитаны все 112. Можно добавить и свои.
+- [Бесплатные списки](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ru.html). Кнопка **Найти** читает 14 списков, отобранных для быстрого старта. Отметьте **Все включённые источники** в разделе **Ещё настройки**, и будут прочитаны все 113. Можно добавить и свои.
 - [Свои прокси в любом виде](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.ru.html). Вставьте строку, таблицу, сообщение продавца или ссылку.
 - [VPN через бесплатные прокси](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.ru.html). Программа подключается, только если ваши сайты открываются через прокси.
 - [Проверка на ваших сайтах](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.ru.html). Настоящие запросы, сколько нужно раз, с ответом, которого вы ждёте.
@@ -482,6 +483,7 @@ Python 3.11 и новее, локальный веб-интерфейс и от�
 - [`frontend`](../../frontend): Её страницы до сборки
 - [`native`](../../native): Приложение для Android и приложение для Mac
 - [`docs`](..): Инструкции, сайт и переводы
+- [`extensions`](../../extensions): Расширение для браузера с одной кнопкой для Chromium и Firefox
 - [`packaging`](../../packaging): Из чего собираются файлы загрузки, демо и эта страница
 - [`integrations`](../../integrations): n8n, Home Assistant, Grafana, браузеры и другие
 - [`examples`](../../examples): Файлы, которые можно взять за образец

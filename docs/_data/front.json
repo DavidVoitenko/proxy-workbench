@@ -21,7 +21,8 @@
     "vpn.notice",
     "vpn.restart",
     "vpn.telegram",
-    "vpn.why"
+    "vpn.why",
+    "vpn.extension"
    ],
    "note": false,
    "expert": false
@@ -297,6 +298,10 @@
    "vpn.why": [
     "Why a site does not open",
     "start/site-does-not-open.html"
+   ],
+   "vpn.extension": [
+    "Browser extension",
+    "start/browser-extension.html"
    ],
    "find.lists": [
     "Free lists",
@@ -704,6 +709,10 @@
     "Почему сайт не открывается",
     "start/site-does-not-open.ru.html"
    ],
+   "vpn.extension": [
+    "Расширение для браузера",
+    "start/browser-extension.ru.html"
+   ],
    "find.lists": [
     "Бесплатные списки",
     "start/find-free-proxies.ru.html"
@@ -1109,6 +1118,10 @@
    "vpn.why": [
     "Чому сайт не відкривається",
     "start/site-does-not-open.uk.html"
+   ],
+   "vpn.extension": [
+    "Browser extension",
+    "start/browser-extension.html"
    ],
    "find.lists": [
     "Безкоштовні списки",
@@ -1516,6 +1529,10 @@
     "Dlaczego strona się nie otwiera",
     "start/site-does-not-open.pl.html"
    ],
+   "vpn.extension": [
+    "Browser extension",
+    "start/browser-extension.html"
+   ],
    "find.lists": [
     "Darmowe listy",
     "start/find-free-proxies.pl.html"
@@ -1921,6 +1938,10 @@
    "vpn.why": [
     "Warum sich eine Website nicht öffnet",
     "start/site-does-not-open.de.html"
+   ],
+   "vpn.extension": [
+    "Browser extension",
+    "start/browser-extension.html"
    ],
    "find.lists": [
     "Kostenlose Listen",
@@ -2328,6 +2349,10 @@
     "Pourquoi un site ne s’ouvre pas",
     "start/site-does-not-open.fr.html"
    ],
+   "vpn.extension": [
+    "Browser extension",
+    "start/browser-extension.html"
+   ],
    "find.lists": [
     "Listes gratuites",
     "start/find-free-proxies.fr.html"
@@ -2733,6 +2758,10 @@
    "vpn.why": [
     "Por qué no se abre un sitio",
     "start/site-does-not-open.es.html"
+   ],
+   "vpn.extension": [
+    "Browser extension",
+    "start/browser-extension.html"
    ],
    "find.lists": [
     "Listas gratis",
@@ -3140,6 +3169,10 @@
     "Por que um site não abre",
     "start/site-does-not-open.pt.html"
    ],
+   "vpn.extension": [
+    "Browser extension",
+    "start/browser-extension.html"
+   ],
    "find.lists": [
     "Listas grátis",
     "start/find-free-proxies.pt.html"
@@ -3545,6 +3578,10 @@
    "vpn.why": [
     "Perché un sito non si apre",
     "start/site-does-not-open.it.html"
+   ],
+   "vpn.extension": [
+    "Browser extension",
+    "start/browser-extension.html"
    ],
    "find.lists": [
     "Elenchi gratuiti",
@@ -3952,6 +3989,10 @@
     "Bir site neden açılmıyor?",
     "start/site-does-not-open.tr.html"
    ],
+   "vpn.extension": [
+    "Browser extension",
+    "start/browser-extension.html"
+   ],
    "find.lists": [
     "Ücretsiz listeler",
     "start/find-free-proxies.tr.html"
@@ -4357,6 +4398,10 @@
    "vpn.why": [
     "サイトが開かない理由",
     "start/site-does-not-open.ja.html"
+   ],
+   "vpn.extension": [
+    "Browser extension",
+    "start/browser-extension.html"
    ],
    "find.lists": [
     "無料リスト",
@@ -4764,6 +4809,10 @@
     "网站为什么打不开",
     "start/site-does-not-open.zh-CN.html"
    ],
+   "vpn.extension": [
+    "Browser extension",
+    "start/browser-extension.html"
+   ],
    "find.lists": [
     "免费列表",
     "start/find-free-proxies.zh-CN.html"
@@ -5099,7 +5148,7 @@
    "intro.alt": "An open garden gate with a bright path to a glowing globe, a laptop and a phone with a large round power button",
    "intro.line": "Free VPN, free proxies and a free search that checks them. One app, no account.",
    "intro.vpn": "VPN: one button looks for a live server and connects when pages open through it.",
-   "intro.proxies": "Proxies: the app knows 112 public lists and keeps only the proxies that answer now.",
+   "intro.proxies": "Proxies: the app knows 113 public lists and keeps only the proxies that answer now.",
    "intro.check": "Windows, macOS, Linux and Android. An iPhone connects through a computer.",
    "intro.free": "Why free? The servers belong to other people, the project has none of its own. Do not type passwords or open your bank through them.",
    "open.title": "Open blocked sites",
@@ -5176,6 +5225,7 @@
    "vpn.restart": "**[Connects again after a restart](start/connect.html)** if you tick **Connect when the computer starts**. With **Entire computer** on, press **Connect** yourself: the system asks for permission each time.",
    "vpn.telegram": "**[Telegram](start/telegram.html).** Messages come back without a server and without an account anywhere.",
    "vpn.why": "**[Why a site does not open](start/site-does-not-open.html).** Type the address and get the reason in plain words and a button that can help.",
+   "vpn.extension": "**[Browser extension](start/browser-extension.html).** One button for Chrome, Edge, Brave, Opera or Firefox when nothing can be installed on the computer.",
    "phone.alt_on": "Workbench VPN on a phone: Connected, the country and the speed",
    "phone.alt_countries": "Workbench VPN: the page Countries, bars show how fast each one answers",
    "phone.alt_proxy": "Workbench VPN: the page My own proxy with the button Check and connect",
@@ -5212,7 +5262,7 @@
    "people.files": "**[Under a password](start/without-internet.html).** Working servers can travel along in one protected file.",
    "people.qr": "**[Connect a phone](start/phone-iphone.html)** with a QR code.",
    "find.title": "Proxies",
-   "find.lists": "**[Free lists](start/find-free-proxies.html).** **Find** reads 13 lists chosen for a quick start. Tick **All enabled sources** under **More settings**, and it reads all 112. You can add your own.",
+   "find.lists": "**[Free lists](start/find-free-proxies.html).** **Find** reads 14 lists chosen for a quick start. Tick **All enabled sources** under **More settings**, and it reads all 113. You can add your own.",
    "find.spelling": "**[Your own proxies in any spelling](start/own-proxy.html).** Paste a line, a table, a message from the seller or a link.",
    "find.connect": "**[A VPN through free proxies](start/free-proxies-vpn.html).** The app connects only when your sites open through the proxy.",
    "find.sites": "**[Checks on your sites](start/check-my-list.html).** Real requests, repeated as often as you want, with the answer you expect.",
@@ -5301,7 +5351,7 @@
    "intro.alt": "Открытые садовые ворота, светлая дорога к сияющему глобусу, ноутбук и телефон с большой круглой кнопкой включения",
    "intro.line": "Бесплатный VPN, бесплатные прокси и бесплатный поиск с проверкой. Одна программа, без регистрации.",
    "intro.vpn": "VPN: одна кнопка ищет живой сервер и подключает, когда через него открываются страницы.",
-   "intro.proxies": "Прокси: программа знает 112 открытых списков и оставляет только те адреса, что отвечают сейчас.",
+   "intro.proxies": "Прокси: программа знает 113 открытых списков и оставляет только те адреса, что отвечают сейчас.",
    "intro.check": "Windows, macOS, Linux и Android. iPhone подключается через компьютер.",
    "intro.free": "Почему бесплатно? Серверы держат другие люди, своих у проекта нет. Не вводите через них пароли и не открывайте банк.",
    "open.title": "Открыть заблокированные сайты",
@@ -5378,6 +5428,7 @@
    "vpn.restart": "**[Подключение после перезагрузки](start/connect.ru.html)** вернётся само, если отметить **Подключаться при включении компьютера**. Если включён **Весь компьютер**, нажмите **Подключить** сами: система каждый раз спрашивает разрешение.",
    "vpn.telegram": "**[Telegram](start/telegram.ru.html).** Переписка возвращается без сервера и без новых учётных записей.",
    "vpn.why": "**[Почему сайт не открывается](start/site-does-not-open.ru.html).** Впишите адрес и получите причину простыми словами и кнопку, которая может помочь.",
+   "vpn.extension": "**[Расширение для браузера](start/browser-extension.ru.html).** Одна кнопка для Chrome, Edge, Brave, Opera или Firefox, когда нельзя устанавливать программы.",
    "phone.alt_on": "Workbench VPN на телефоне: «Подключено», страна и скорость",
    "phone.alt_countries": "Workbench VPN: страница «Страны», полоски показывают, как быстро отвечает каждая",
    "phone.alt_proxy": "Workbench VPN: страница «Свой прокси» с кнопкой «Проверить и подключить»",
@@ -5414,7 +5465,7 @@
    "people.files": "**[Под паролем](start/without-internet.ru.html).** Рабочие серверы можно передать вместе с программой в одном защищённом файле.",
    "people.qr": "**[Подключить телефон](start/phone-iphone.ru.html)** по QR-коду.",
    "find.title": "Прокси",
-   "find.lists": "**[Бесплатные списки](start/find-free-proxies.ru.html).** Кнопка **Найти** читает 13 списков, отобранных для быстрого старта. Отметьте **Все включённые источники** в разделе **Ещё настройки**, и будут прочитаны все 112. Можно добавить и свои.",
+   "find.lists": "**[Бесплатные списки](start/find-free-proxies.ru.html).** Кнопка **Найти** читает 14 списков, отобранных для быстрого старта. Отметьте **Все включённые источники** в разделе **Ещё настройки**, и будут прочитаны все 113. Можно добавить и свои.",
    "find.spelling": "**[Свои прокси в любом виде](start/own-proxy.ru.html).** Вставьте строку, таблицу, сообщение продавца или ссылку.",
    "find.connect": "**[VPN через бесплатные прокси](start/free-proxies-vpn.ru.html).** Программа подключается, только если ваши сайты открываются через прокси.",
    "find.sites": "**[Проверка на ваших сайтах](start/check-my-list.ru.html).** Настоящие запросы, сколько нужно раз, с ответом, которого вы ждёте.",
@@ -5503,7 +5554,7 @@
    "intro.alt": "Відчинена хвіртка, за нею світла стежка до сяйного глобуса; поруч ноутбук і телефон із великою круглою кнопкою живлення",
    "intro.line": "Безкоштовний VPN, безкоштовні проксі й безкоштовний пошук, який їх перевіряє. Один застосунок, без облікового запису.",
    "intro.vpn": "VPN: одна кнопка шукає доступний сервер і підключається, коли через нього відкриваються сторінки.",
-   "intro.proxies": "Проксі: застосунок знає 112 відкритих списків і залишає лише ті проксі, які відповідають зараз.",
+   "intro.proxies": "Проксі: застосунок знає 113 відкритих списків і залишає лише ті проксі, які відповідають зараз.",
    "intro.check": "Windows, macOS, Linux і Android. iPhone підключається через комп’ютер.",
    "intro.free": "Чому безкоштовно? Сервери належать іншим людям, у проєкту немає власних. Не вводьте через них паролі й не заходьте у свій банк.",
    "open.title": "Відкрийте заблоковані сайти",
@@ -5580,6 +5631,7 @@
    "vpn.restart": "**[Підключення після перезапуску](start/connect.uk.html)** відновиться, якщо позначити **Підключатися під час увімкнення комп’ютера**. Якщо ввімкнено **Увесь комп’ютер**, щоразу натискайте **Підключити** самі: система проситиме дозволу.",
    "vpn.telegram": "**[Telegram](start/telegram.uk.html).** Повідомлення знову працюють без сервера й облікового запису.",
    "vpn.why": "**[Чому сайт не відкривається](start/site-does-not-open.uk.html).** Введіть адресу й дізнайтеся простими словами причину та який спосіб може допомогти.",
+   "vpn.extension": "**[Browser extension](start/browser-extension.html).** One button for Chrome, Edge, Brave, Opera or Firefox when nothing can be installed on the computer.",
    "phone.alt_on": "Workbench VPN на телефоні: підключено, показано країну й швидкість",
    "phone.alt_countries": "Workbench VPN: сторінка «Країни», смужки показують швидкість відповіді",
    "phone.alt_proxy": "Workbench VPN: сторінка «Мій проксі» з кнопкою «Перевірити й підключити»",
@@ -5616,7 +5668,7 @@
    "people.files": "**[Під паролем](start/without-internet.uk.html).** Робочі сервери можна передати в одному захищеному файлі.",
    "people.qr": "**[Підключити телефон](start/phone-iphone.uk.html)** за QR-кодом.",
    "find.title": "Проксі",
-   "find.lists": "**[Безкоштовні списки](start/find-free-proxies.uk.html).** **Знайти** читає 13 списків, вибраних для швидкого початку. Позначте **Усі ввімкнені джерела** в розділі **Ще налаштування** — і застосунок читатиме всі 112. Можна додати власні.",
+   "find.lists": "**[Безкоштовні списки](start/find-free-proxies.uk.html).** **Знайти** читає 14 списків, вибраних для швидкого початку. Позначте **Усі ввімкнені джерела** в розділі **Ще налаштування** — і застосунок читатиме всі 113. Можна додати власні.",
    "find.spelling": "**[Ваші проксі в будь-якому вигляді](start/own-proxy.uk.html).** Вставте рядок, таблицю, повідомлення від продавця або посилання.",
    "find.connect": "**[VPN через безкоштовні проксі](start/free-proxies-vpn.uk.html).** Застосунок підключається, лише якщо через проксі відкриваються потрібні вам сайти.",
    "find.sites": "**[Перевірка на ваших сайтах](start/check-my-list.uk.html).** Справжні запити, скільки треба разів, із потрібною вам відповіддю.",
@@ -5705,7 +5757,7 @@
    "intro.alt": "Otwarta furtka ogrodowa, jasna ścieżka prowadząca do świecącego globu, laptop i telefon z dużym okrągłym przyciskiem zasilania",
    "intro.line": "Darmowy VPN, darmowe proxy i darmowa wyszukiwarka, która je sprawdza. Jedna aplikacja, bez konta.",
    "intro.vpn": "VPN: jednym przyciskiem aplikacja szuka działającego serwera i łączy się, gdy strony się otwierają.",
-   "intro.proxies": "Proxy: aplikacja zna 112 publicznych list i zostawia tylko proxy, które odpowiadają.",
+   "intro.proxies": "Proxy: aplikacja zna 113 publicznych list i zostawia tylko proxy, które odpowiadają.",
    "intro.check": "Windows, macOS, Linux i Android. iPhone łączy się przez komputer.",
    "intro.free": "Dlaczego za darmo? Serwery należą do innych osób, projekt nie ma własnych. Nie wpisuj przez nie haseł ani nie korzystaj z banku.",
    "open.title": "Otwieraj zablokowane strony",
@@ -5782,6 +5834,7 @@
    "vpn.restart": "**[Łączy ponownie po uruchomieniu komputera](start/connect.pl.html)**, jeśli zaznaczysz **Łącz po uruchomieniu komputera**. Gdy włączysz **Cały komputer**, sam naciśnij **Połącz** — system za każdym razem poprosi o zgodę.",
    "vpn.telegram": "**[Telegram](start/telegram.pl.html).** Wiadomości wracają bez serwera i bez konta w innym miejscu.",
    "vpn.why": "**[Dlaczego strona się nie otwiera](start/site-does-not-open.pl.html).** Wpisz adres, a aplikacja wyjaśni przyczynę prostymi słowami i pokaże przycisk, który może pomóc.",
+   "vpn.extension": "**[Browser extension](start/browser-extension.html).** One button for Chrome, Edge, Brave, Opera or Firefox when nothing can be installed on the computer.",
    "phone.alt_on": "Workbench VPN na telefonie: połączenie, kraj i szybkość",
    "phone.alt_countries": "Workbench VPN: strona Kraje, paski pokazują szybkość odpowiedzi",
    "phone.alt_proxy": "Workbench VPN: strona Moje proxy z przyciskiem Sprawdź i połącz",
@@ -5818,7 +5871,7 @@
    "people.files": "**[Z hasłem](start/without-internet.pl.html).** Działające serwery możesz przenieść w jednym zabezpieczonym pliku.",
    "people.qr": "**[Połącz telefon](start/phone-iphone.pl.html)** za pomocą kodu QR.",
    "find.title": "Proxy",
-   "find.lists": "**[Darmowe listy](start/find-free-proxies.pl.html).** **Szukaj** sprawdza 13 list wybranych na szybki start. Zaznacz **Wszystkie aktywne źródła** w **Więcej ustawień**, by sprawdzić wszystkie 112. Możesz dodać własne.",
+   "find.lists": "**[Darmowe listy](start/find-free-proxies.pl.html).** **Szukaj** sprawdza 14 list wybranych na szybki start. Zaznacz **Wszystkie aktywne źródła** w **Więcej ustawień**, by sprawdzić wszystkie 113. Możesz dodać własne.",
    "find.spelling": "**[Własne proxy w różnych formatach](start/own-proxy.pl.html).** Wklej wiersz, tabelę, wiadomość od sprzedawcy albo link.",
    "find.connect": "**[VPN przez darmowe proxy](start/free-proxies-vpn.pl.html).** Aplikacja połączy się tylko wtedy, gdy potrzebne Ci strony otwierają się przez proxy.",
    "find.sites": "**[Sprawdzanie wybranych stron](start/check-my-list.pl.html).** Rzeczywiste zapytania, tyle razy, ile chcesz, z oczekiwanym wynikiem.",
@@ -5907,7 +5960,7 @@
    "intro.alt": "Ein offenes Gartentor mit einem hellen Weg zu einem leuchtenden Globus, dazu ein Laptop und ein Telefon mit großem rundem Einschaltknopf",
    "intro.line": "Kostenloses VPN, kostenlose Proxys und eine kostenlose Suche, die sie prüft. Eine App, kein Konto.",
    "intro.vpn": "VPN: Mit einem Knopf sucht die App einen funktionierenden Server und verbindet Sie, sobald sich Webseiten darüber öffnen lassen.",
-   "intro.proxies": "Proxys: Die App kennt 112 öffentliche Listen und behält nur Proxys, die jetzt antworten.",
+   "intro.proxies": "Proxys: Die App kennt 113 öffentliche Listen und behält nur Proxys, die jetzt antworten.",
    "intro.check": "Windows, macOS, Linux und Android. Ein iPhone verbindet sich über einen Computer.",
    "intro.free": "Warum kostenlos? Die Server gehören anderen Menschen, das Projekt hat keine eigenen. Geben Sie dort keine Passwörter ein und rufen Sie darüber nicht Ihre Bank auf.",
    "open.title": "Gesperrte Webseiten öffnen",
@@ -5984,6 +6037,7 @@
    "vpn.restart": "**[Nach einem Neustart wieder verbinden](start/connect.de.html)**, wenn Sie **Beim Start des Computers verbinden** auswählen. Ist **Ganzer Computer** eingeschaltet, klicken Sie selbst auf **Verbinden**: Das System fragt jedes Mal nach Ihrer Erlaubnis.",
    "vpn.telegram": "**[Telegram](start/telegram.de.html).** Nachrichten kommen ohne Server und ohne Konto irgendwo wieder an.",
    "vpn.why": "**[Warum sich eine Website nicht öffnet](start/site-does-not-open.de.html).** Geben Sie die Adresse ein. Die App erklärt den wahrscheinlichen Grund und zeigt einen passenden Knopf.",
+   "vpn.extension": "**[Browser extension](start/browser-extension.html).** One button for Chrome, Edge, Brave, Opera or Firefox when nothing can be installed on the computer.",
    "phone.alt_on": "Workbench VPN auf einem Telefon: verbunden, Land und Geschwindigkeit",
    "phone.alt_countries": "Workbench VPN: die Seite Länder; Balken zeigen, wie schnell jedes Land antwortet",
    "phone.alt_proxy": "Workbench VPN: die Seite Eigener Proxy mit der Schaltfläche Prüfen und verbinden",
@@ -6020,7 +6074,7 @@
    "people.files": "**[Mit Passwort schützen](start/without-internet.de.html).** Funktionierende Server können in einer geschützten Datei mitgegeben werden.",
    "people.qr": "**[Ein Telefon verbinden](start/phone-iphone.de.html)** – mit einem QR-Code.",
    "find.title": "Proxys",
-   "find.lists": "**[Kostenlose Listen](start/find-free-proxies.de.html).** **Suchen** liest zum schnellen Start 13 ausgewählte Listen. Aktivieren Sie unter **Weitere Einstellungen** die Option **Alle aktiven Quellen**, dann liest die App alle 112. Eigene Listen können Sie hinzufügen.",
+   "find.lists": "**[Kostenlose Listen](start/find-free-proxies.de.html).** **Suchen** liest zum schnellen Start 14 ausgewählte Listen. Aktivieren Sie unter **Weitere Einstellungen** die Option **Alle aktiven Quellen**, dann liest die App alle 113. Eigene Listen können Sie hinzufügen.",
    "find.spelling": "**[Ihre Proxys in jedem Format](start/own-proxy.de.html).** Fügen Sie eine Zeile, Tabelle, Nachricht des Anbieters oder einen Link ein.",
    "find.connect": "**[VPN über kostenlose Proxys](start/free-proxies-vpn.de.html).** Die App verbindet nur, wenn sich Ihre Webseiten über den Proxy öffnen.",
    "find.sites": "**[Prüfungen Ihrer Webseiten](start/check-my-list.de.html).** Echte Anfragen, so oft Sie möchten, mit der Antwort, die Sie erwarten.",
@@ -6109,7 +6163,7 @@
    "intro.alt": "Un portail de jardin ouvert, un chemin lumineux vers un globe, un ordinateur portable et un téléphone avec un grand bouton rond",
    "intro.line": "VPN gratuit, proxys gratuits et recherche gratuite qui les vérifie. Une application, sans compte.",
    "intro.vpn": "VPN : un bouton cherche un serveur qui répond et se connecte quand les pages s’ouvrent par lui.",
-   "intro.proxies": "Proxys : l’application connaît 112 listes publiques et ne garde que ceux qui répondent maintenant.",
+   "intro.proxies": "Proxys : l’application connaît 113 listes publiques et ne garde que ceux qui répondent maintenant.",
    "intro.check": "Windows, macOS, Linux et Android. Pour connecter un iPhone, il faut un ordinateur.",
    "intro.free": "Pourquoi est-ce gratuit ? Les serveurs appartiennent à d’autres personnes ; le projet n’en possède aucun. N’y saisissez pas de mots de passe et n’y ouvrez pas votre banque.",
    "open.title": "Ouvrir des sites bloqués",
@@ -6186,6 +6240,7 @@
    "vpn.restart": "**[Se reconnecter après un redémarrage](start/connect.fr.html)** si vous cochez **Se connecter au démarrage de l’ordinateur**. Si **Tout l’ordinateur** est activé, cliquez vous-même sur **Se connecter** : le système demande l’autorisation à chaque fois.",
    "vpn.telegram": "**[Telegram](start/telegram.fr.html).** Les messages passent sans serveur et sans compte ailleurs.",
    "vpn.why": "**[Pourquoi un site ne s’ouvre pas](start/site-does-not-open.fr.html).** Saisissez son adresse pour obtenir une explication simple et un bouton qui peut aider.",
+   "vpn.extension": "**[Browser extension](start/browser-extension.html).** One button for Chrome, Edge, Brave, Opera or Firefox when nothing can be installed on the computer.",
    "phone.alt_on": "Workbench VPN sur un téléphone : connecté, avec le pays et la vitesse",
    "phone.alt_countries": "Workbench VPN : la page Pays, des barres indiquent la vitesse de réponse",
    "phone.alt_proxy": "Workbench VPN : la page Mon proxy avec le bouton Vérifier et se connecter",
@@ -6222,7 +6277,7 @@
    "people.files": "**[Avec un mot de passe](start/without-internet.fr.html).** Vous pouvez transmettre des serveurs fonctionnels dans un seul fichier protégé.",
    "people.qr": "**[Connecter un téléphone](start/phone-iphone.fr.html)** avec un code QR.",
    "find.title": "Proxys",
-   "find.lists": "**[Listes gratuites](start/find-free-proxies.fr.html).** **Chercher** lit 13 listes sélectionnées pour commencer rapidement. Cochez **Toutes les sources actives** dans **Plus de réglages** pour lire les 112. Vous pouvez ajouter les vôtres.",
+   "find.lists": "**[Listes gratuites](start/find-free-proxies.fr.html).** **Chercher** lit 14 listes sélectionnées pour commencer rapidement. Cochez **Toutes les sources actives** dans **Plus de réglages** pour lire les 113. Vous pouvez ajouter les vôtres.",
    "find.spelling": "**[Vos proxys, quel que soit leur format](start/own-proxy.fr.html).** Collez une ligne, un tableau, un message du fournisseur ou un lien.",
    "find.connect": "**[Un VPN par des proxys gratuits](start/free-proxies-vpn.fr.html).** L’application ne se connecte que si vos sites s’ouvrent par le proxy.",
    "find.sites": "**[Vérifications sur vos sites](start/check-my-list.fr.html).** De vraies requêtes, répétées autant que vous le souhaitez, avec la réponse attendue.",
@@ -6311,7 +6366,7 @@
    "intro.alt": "Una puerta de jardín abierta y un camino luminoso hacia un globo brillante, un portátil y un teléfono con un gran botón redondo de encendido",
    "intro.line": "VPN gratis, proxies gratis y una búsqueda gratis que los comprueba. Una aplicación, sin cuenta.",
    "intro.vpn": "VPN: con un botón busca un servidor activo y se conecta cuando puede abrir páginas a través de él.",
-   "intro.proxies": "Proxies: la app conoce 112 listas públicas y conserva solo los proxies que responden ahora.",
+   "intro.proxies": "Proxies: la app conoce 113 listas públicas y conserva solo los proxies que responden ahora.",
    "intro.check": "Windows, macOS, Linux y Android. El iPhone se conecta a través de un ordenador.",
    "intro.free": "¿Por qué es gratis? Los servidores son de otras personas; el proyecto no tiene servidores propios. No escriba contraseñas ni acceda a su banco a través de ellos.",
    "open.title": "Abrir sitios bloqueados",
@@ -6388,6 +6443,7 @@
    "vpn.restart": "**[Conectarse de nuevo al reiniciar](start/connect.es.html)** si marca **Conectar al encender el ordenador**. Si está activado **Todo el ordenador**, pulse usted **Conectar**: el sistema pide permiso cada vez.",
    "vpn.telegram": "**[Telegram](start/telegram.es.html).** Recupere los mensajes sin servidor ni cuenta en ningún otro sitio.",
    "vpn.why": "**[Por qué no se abre un sitio](start/site-does-not-open.es.html).** Escriba la dirección y verá el motivo explicado con claridad y un botón que puede ayudarle.",
+   "vpn.extension": "**[Browser extension](start/browser-extension.html).** One button for Chrome, Edge, Brave, Opera or Firefox when nothing can be installed on the computer.",
    "phone.alt_on": "Workbench VPN en un teléfono: conectada, el país y la velocidad",
    "phone.alt_countries": "Workbench VPN: la página Países, con barras que indican la rapidez de respuesta de cada país",
    "phone.alt_proxy": "Workbench VPN: la página Mi propio proxy con el botón Comprobar y conectar",
@@ -6424,7 +6480,7 @@
    "people.files": "**[Con contraseña](start/without-internet.es.html).** Puede llevarse los servidores que funcionan en un solo archivo protegido.",
    "people.qr": "**[Conectar un teléfono](start/phone-iphone.es.html)** con un código QR.",
    "find.title": "Proxies",
-   "find.lists": "**[Listas gratis](start/find-free-proxies.es.html).** **Buscar** consulta 13 listas seleccionadas para empezar enseguida. Marque **Todas las fuentes activas** en **Más ajustes** para consultar las 112. También puede añadir las suyas.",
+   "find.lists": "**[Listas gratis](start/find-free-proxies.es.html).** **Buscar** consulta 14 listas seleccionadas para empezar enseguida. Marque **Todas las fuentes activas** en **Más ajustes** para consultar las 113. También puede añadir las suyas.",
    "find.spelling": "**[Sus proxies, escritos de cualquier forma](start/own-proxy.es.html).** Pegue una línea, una tabla, un mensaje del proveedor o un enlace.",
    "find.connect": "**[Conectar a una VPN mediante proxies gratuitos](start/free-proxies-vpn.es.html).** La aplicación se conecta solo si sus sitios se abren a través del proxy.",
    "find.sites": "**[Comprobar sus sitios](start/check-my-list.es.html).** Haga solicitudes reales tantas veces como quiera y compruebe que la respuesta sea la esperada.",
@@ -6513,7 +6569,7 @@
    "intro.alt": "Um portão aberto com um caminho iluminado até um globo brilhante, um notebook e um celular com um grande botão redondo de ligar",
    "intro.line": "VPN grátis, proxies grátis e uma busca grátis que verifica os proxies. Um aplicativo, sem cadastro.",
    "intro.vpn": "VPN: pressione um botão para procurar um servidor ativo e conectar quando os sites abrirem por ele.",
-   "intro.proxies": "Proxies: o aplicativo conhece 112 listas públicas e mantém apenas os proxies que respondem agora.",
+   "intro.proxies": "Proxies: o aplicativo conhece 113 listas públicas e mantém apenas os proxies que respondem agora.",
    "intro.check": "Windows, macOS, Linux e Android. Para conectar um iPhone, use um computador.",
    "intro.free": "Por que é grátis? Os servidores pertencem a outras pessoas; o projeto não tem servidores próprios. Não digite senhas nem acesse seu banco por eles.",
    "open.title": "Abrir sites bloqueados",
@@ -6590,6 +6646,7 @@
    "vpn.restart": "**[Conecta de novo depois de reiniciar](start/connect.pt.html)** se você marcar **Conectar quando o computador iniciar**. Com **Computador inteiro** ativado, clique em **Conectar** você mesmo: o sistema pede autorização toda vez.",
    "vpn.telegram": "**[Telegram](start/telegram.pt.html).** As mensagens voltam a funcionar sem servidor e sem cadastro.",
    "vpn.why": "**[Por que um site não abre](start/site-does-not-open.pt.html).** Digite o endereço para saber o motivo em palavras simples e ver um botão que pode ajudar.",
+   "vpn.extension": "**[Browser extension](start/browser-extension.html).** One button for Chrome, Edge, Brave, Opera or Firefox when nothing can be installed on the computer.",
    "phone.alt_on": "Workbench VPN no celular: conectado, com o país e a velocidade",
    "phone.alt_countries": "Workbench VPN: a página Países, com barras que mostram a velocidade de resposta de cada um",
    "phone.alt_proxy": "Workbench VPN: a página Meu proxy com o botão Verificar e conectar",
@@ -6626,7 +6683,7 @@
    "people.files": "**[Protegidos por senha](start/without-internet.pt.html).** Servidores que funcionam podem ir junto em um arquivo protegido.",
    "people.qr": "**[Conecte um celular](start/phone-iphone.pt.html)** com um código QR.",
    "find.title": "Proxies",
-   "find.lists": "**[Listas grátis](start/find-free-proxies.pt.html).** **Procurar** lê 13 listas escolhidas para começar rápido. Marque **Todas as fontes ativas** em **Mais configurações** para ler todas as 112. Você também pode adicionar as suas.",
+   "find.lists": "**[Listas grátis](start/find-free-proxies.pt.html).** **Procurar** lê 14 listas escolhidas para começar rápido. Marque **Todas as fontes ativas** em **Mais configurações** para ler todas as 113. Você também pode adicionar as suas.",
    "find.spelling": "**[Seus proxies em qualquer formato](start/own-proxy.pt.html).** Cole uma linha, tabela, mensagem do serviço ou link.",
    "find.connect": "**[Uma VPN por proxies grátis](start/free-proxies-vpn.pt.html).** O aplicativo só conecta se seus sites abrirem pelo proxy.",
    "find.sites": "**[Testes nos seus sites](start/check-my-list.pt.html).** Faça pedidos de verdade quantas vezes quiser e confira se a resposta é a esperada.",
@@ -6715,7 +6772,7 @@
    "intro.alt": "Un cancello aperto dà su un sentiero luminoso verso un globo, un portatile e un telefono con un grande pulsante rotondo",
    "intro.line": "VPN gratuita, proxy gratuiti e ricerca gratuita che li controlla. Un’app, nessun account.",
    "intro.vpn": "VPN: con un solo pulsante cerca un server attivo e si connette quando le pagine si aprono tramite quel server.",
-   "intro.proxies": "Proxy: l’app conosce 112 elenchi pubblici e tiene solo quelli che rispondono in questo momento.",
+   "intro.proxies": "Proxy: l’app conosce 113 elenchi pubblici e tiene solo quelli che rispondono in questo momento.",
    "intro.check": "Windows, macOS, Linux e Android. L’iPhone si connette tramite un computer.",
    "intro.free": "Perché è gratuita? I server appartengono ad altre persone: il progetto non ne possiede. Non inserire password e non accedere alla banca tramite questi server.",
    "open.title": "Aprire siti bloccati",
@@ -6792,6 +6849,7 @@
    "vpn.restart": "**[Riconnessione dopo il riavvio](start/connect.it.html)** se selezioni **Connetti all’avvio del computer**. Con **Tutto il computer** attivo, premi tu **Connetti**: il sistema chiede il permesso ogni volta.",
    "vpn.telegram": "**[Telegram](start/telegram.it.html).** I messaggi tornano senza server e senza account altrove.",
    "vpn.why": "**[Perché un sito non si apre](start/site-does-not-open.it.html).** Scrivi l’indirizzo: ricevi una spiegazione semplice e un pulsante che può aiutare.",
+   "vpn.extension": "**[Browser extension](start/browser-extension.html).** One button for Chrome, Edge, Brave, Opera or Firefox when nothing can be installed on the computer.",
    "phone.alt_on": "Workbench VPN sul telefono: connessa, con paese e velocità",
    "phone.alt_countries": "Workbench VPN: la pagina Paesi, con barre che mostrano la velocità di risposta",
    "phone.alt_proxy": "Workbench VPN: la pagina Il mio proxy con il pulsante Verifica e connetti",
@@ -6828,7 +6886,7 @@
    "people.files": "**[Con una password](start/without-internet.it.html).** Puoi trasferire i server funzionanti in un unico file protetto.",
    "people.qr": "**[Connettere un telefono](start/phone-iphone.it.html)** con un codice QR.",
    "find.title": "Proxy",
-   "find.lists": "**[Elenchi gratuiti](start/find-free-proxies.it.html).** **Cerca** legge 13 elenchi scelti per iniziare in fretta. Seleziona **Tutte le fonti attive** in **Altre impostazioni** per leggerli tutti: 112. Puoi aggiungere i tuoi.",
+   "find.lists": "**[Elenchi gratuiti](start/find-free-proxies.it.html).** **Cerca** legge 14 elenchi scelti per iniziare in fretta. Seleziona **Tutte le fonti attive** in **Altre impostazioni** per leggerli tutti: 113. Puoi aggiungere i tuoi.",
    "find.spelling": "**[Proxy tuoi, in qualsiasi formato](start/own-proxy.it.html).** Incolla una riga, una tabella, un messaggio del fornitore o un link.",
    "find.connect": "**[Una VPN tramite proxy gratuiti](start/free-proxies-vpn.it.html).** L’app si connette solo se i tuoi siti si aprono attraverso il proxy.",
    "find.sites": "**[Controlli sui tuoi siti](start/check-my-list.it.html).** Richieste vere, ripetute quando vuoi, con la risposta che ti aspetti.",
@@ -6917,7 +6975,7 @@
    "intro.alt": "Parlak bir yola açılan bahçe kapısı; ışık saçan bir küre, büyük yuvarlak güç düğmeli bir dizüstü bilgisayar ve telefon",
    "intro.line": "Ücretsiz VPN, ücretsiz proxy’ler ve onları kontrol eden ücretsiz arama. Tek uygulama, hesap gerekmez.",
    "intro.vpn": "VPN: Tek düğmeye basın; uygulama çalışan bir sunucu arar ve siteler açılıyorsa bağlanır.",
-   "intro.proxies": "Proxy’ler: Uygulama 112 herkese açık listeyi bilir ve yalnızca yanıt veren proxy’leri tutar.",
+   "intro.proxies": "Proxy’ler: Uygulama 113 herkese açık listeyi bilir ve yalnızca yanıt veren proxy’leri tutar.",
    "intro.check": "Windows, macOS, Linux ve Android. iPhone bilgisayar üzerinden bağlanır.",
    "intro.free": "Neden ücretsiz? Sunucular başkalarına ait; projenin kendi sunucusu yok. Bu sunuculardan parola girmeyin, bankanızı açmayın.",
    "open.title": "Engellenen siteleri açın",
@@ -6994,6 +7052,7 @@
    "vpn.restart": "**[Yeniden başlatınca yeniden bağlanır](start/connect.tr.html)** seçeneği için **Bilgisayar açıldığında bağlan** kutusunu işaretleyin. **Tüm bilgisayar** açıksa **Bağlan** düğmesine kendiniz basın: sistem her seferinde izin ister.",
    "vpn.telegram": "**[Telegram](start/telegram.tr.html).** Mesajları sunucusuz ve başka yerde hesap açmadan geri getirir.",
    "vpn.why": "**[Bir site neden açılmıyor?](start/site-does-not-open.tr.html).** Adresi yazın; nedeni sade bir dille ve yardımcı olabilecek bir düğmeyle görün.",
+   "vpn.extension": "**[Browser extension](start/browser-extension.html).** One button for Chrome, Edge, Brave, Opera or Firefox when nothing can be installed on the computer.",
    "phone.alt_on": "Telefonda Workbench VPN: bağlı, ülke ve hız bilgileri",
    "phone.alt_countries": "Workbench VPN, Ülkeler sayfası: çubuklar her ülkenin ne kadar hızlı yanıt verdiğini gösteriyor",
    "phone.alt_proxy": "Workbench VPN, Kendi proxy’m sayfası: Denetle ve bağlan düğmesi",
@@ -7030,7 +7089,7 @@
    "people.files": "**[Parolayla korunan dosya](start/without-internet.tr.html).** Çalışan sunucular tek bir korumalı dosyada yanınızda gider.",
    "people.qr": "**[Telefonu bağlayın](start/phone-iphone.tr.html)**; QR kodu kullanın.",
    "find.title": "Proxy’ler",
-   "find.lists": "**[Ücretsiz listeler](start/find-free-proxies.tr.html).** **Bul** hızlı başlangıç için seçilen 13 listeyi okur. **Diğer ayarlar** altında **Tüm etkin kaynaklar**’ı işaretlerseniz 112 listenin tümünü okur. Kendi listenizi de ekleyebilirsiniz.",
+   "find.lists": "**[Ücretsiz listeler](start/find-free-proxies.tr.html).** **Bul** hızlı başlangıç için seçilen 14 listeyi okur. **Diğer ayarlar** altında **Tüm etkin kaynaklar**’ı işaretlerseniz 113 listenin tümünü okur. Kendi listenizi de ekleyebilirsiniz.",
    "find.spelling": "**[Kendi proxy’lerinizi farklı biçimlerde ekleyin](start/own-proxy.tr.html).** Bir satır, tablo, satıcı mesajı veya bağlantı yapıştırın.",
    "find.connect": "**[Ücretsiz proxy’ler üzerinden VPN](start/free-proxies-vpn.tr.html).** Uygulama, siteleriniz proxy üzerinden açıldığında bağlanır.",
    "find.sites": "**[Sitelerinizde kontrol](start/check-my-list.tr.html).** Gerçek istekler, istediğiniz sıklıkta ve beklediğiniz yanıtla.",
@@ -7119,7 +7178,7 @@
    "intro.alt": "開いた庭の門から光る地球へ続く道。大きな丸い電源ボタンのあるノートパソコンとスマホ",
    "intro.line": "無料 VPN、無料プロキシ、無料検索。ひとつのアプリで、アカウントも不要です。",
    "intro.vpn": "VPN：ボタンを押すと使えるサーバーを探し、サイトを開くと接続します。",
-   "intro.proxies": "プロキシ：112 件の公開リストを確認し、今使えるものだけ残します。",
+   "intro.proxies": "プロキシ：113 件の公開リストを確認し、今使えるものだけ残します。",
    "intro.check": "Windows、macOS、Linux、Android に対応。iPhone はパソコン経由で接続します。",
    "intro.free": "無料の理由：サーバーはほかの人のもので、プロジェクト独自のものはありません。パスワード入力や銀行の利用は避けてください。",
    "open.title": "ブロックされたサイトを開く",
@@ -7196,6 +7255,7 @@
    "vpn.restart": "**[再起動後に再接続](start/connect.ja.html)**するには、**パソコン起動時に自動接続**にチェックを入れます。**パソコン全体**がオンの場合は、毎回システムの許可が必要なため、**接続**を押してください。",
    "vpn.telegram": "**[Telegram](start/telegram.ja.html)。** サーバーを用意したり、どこかに登録したりしなくても、メッセージがまた届くようになります。",
    "vpn.why": "**[サイトが開かない理由](start/site-does-not-open.ja.html)。** アドレスを入力すると、原因をわかりやすく表示し、役立つ可能性のあるボタンを案内します。",
+   "vpn.extension": "**[Browser extension](start/browser-extension.html).** One button for Chrome, Edge, Brave, Opera or Firefox when nothing can be installed on the computer.",
    "phone.alt_on": "スマホの Workbench VPN：接続中、国、速度",
    "phone.alt_countries": "Workbench VPN の国の画面：国ごとの応答速度を棒グラフで表示",
    "phone.alt_proxy": "Workbench VPN の自分のプロキシ画面：「確認して接続」ボタン",
@@ -7232,7 +7292,7 @@
    "people.files": "**[パスワードで保護](start/without-internet.ja.html)。** 使えるサーバーを保護されたファイルひとつにまとめて渡せます。",
    "people.qr": "**[スマホを接続](start/phone-iphone.ja.html)**するには QR コードを使います。",
    "find.title": "プロキシ",
-   "find.lists": "**[無料リスト](start/find-free-proxies.ja.html)。** **検索**ではすぐ使えるよう選ばれた 13 件を読み込みます。**その他の設定**で **有効なソースをすべて**選ぶと 112 件すべてを読み込みます。自分のリストも追加できます。",
+   "find.lists": "**[無料リスト](start/find-free-proxies.ja.html)。** **検索**ではすぐ使えるよう選ばれた 14 件を読み込みます。**その他の設定**で **有効なソースをすべて**選ぶと 113 件すべてを読み込みます。自分のリストも追加できます。",
    "find.spelling": "**[さまざまな形式のプロキシ](start/own-proxy.ja.html)。** 1 行のアドレス、表、販売元からのメッセージ、リンクを貼り付けられます。",
    "find.connect": "**[無料プロキシ経由で VPN に接続](start/free-proxies-vpn.ja.html)。** 指定したサイトをプロキシ経由で開けるときだけ接続します。",
    "find.sites": "**[指定したサイトでチェック](start/check-my-list.ja.html)。** 実際にリクエストを送り、好きな回数だけチェックして、期待した応答か確認します。",
@@ -7321,7 +7381,7 @@
    "intro.alt": "明亮的小路通向发光的地球仪，旁边有一扇敞开的花园门、一台笔记本电脑和一部带大圆形电源按钮的手机",
    "intro.line": "免费 VPN、免费代理，以及免费检测代理的搜索功能。一个应用，无需账号。",
    "intro.vpn": "VPN：按一下按钮，应用就会寻找可用服务器，并在网站能通过该服务器打开时连接。",
-   "intro.proxies": "代理：应用会查询 112 个公开列表，只保留当前有响应的代理。",
+   "intro.proxies": "代理：应用会查询 113 个公开列表，只保留当前有响应的代理。",
    "intro.check": "支持 Windows、macOS、Linux 和 Android。iPhone 需要通过电脑连接。",
    "intro.free": "为什么免费？服务器属于其他人，这个项目没有自己的服务器。请勿在使用这些服务器时输入密码或登录网银。",
    "open.title": "打开被屏蔽的网站",
@@ -7398,6 +7458,7 @@
    "vpn.restart": "**[重启后自动连接](start/connect.zh-CN.html)**：勾选 **电脑启动时自动连接**。如果开启了 **整台电脑**，请自行点击 **连接**；系统每次都会要求您授权。",
    "vpn.telegram": "**[Telegram](start/telegram.zh-CN.html)。** 不用服务器，也不用注册其他账号，就能恢复消息连接。",
    "vpn.why": "**[网站为什么打不开](start/site-does-not-open.zh-CN.html)。** 输入网址，应用会用简单的话说明原因，并提供可能有用的按钮。",
+   "vpn.extension": "**[Browser extension](start/browser-extension.html).** One button for Chrome, Edge, Brave, Opera or Firefox when nothing can be installed on the computer.",
    "phone.alt_on": "手机上的 Workbench VPN：已连接，显示国家和速度",
    "phone.alt_countries": "Workbench VPN 的“国家/地区”页面：进度条显示各地的响应速度",
    "phone.alt_proxy": "Workbench VPN 的“自己的代理”页面，带有“检查并连接”按钮",
@@ -7434,7 +7495,7 @@
    "people.files": "**[用密码保护](start/without-internet.zh-CN.html)。** 可以把可用服务器一起放进一个受保护的文件里带走。",
    "people.qr": "用二维码**[连接手机](start/phone-iphone.zh-CN.html)**。",
    "find.title": "代理",
-   "find.lists": "**[免费列表](start/find-free-proxies.zh-CN.html)。** **查找**会读取 13 个精选列表，方便快速开始。在**更多设置**中勾选**所有已启用的来源**，就会读取全部 112 个列表。您也可以添加自己的列表。",
+   "find.lists": "**[免费列表](start/find-free-proxies.zh-CN.html)。** **查找**会读取 14 个精选列表，方便快速开始。在**更多设置**中勾选**所有已启用的来源**，就会读取全部 113 个列表。您也可以添加自己的列表。",
    "find.spelling": "**[支持各种格式的自有代理](start/own-proxy.zh-CN.html)。** 可以粘贴一行文字、一张表格、服务商发来的消息或一个链接。",
    "find.connect": "**[通过免费代理连接 VPN](start/free-proxies-vpn.zh-CN.html)。** 只有代理能打开您需要的网站时，应用才会连接。",
    "find.sites": "**[检查您指定的网站](start/check-my-list.zh-CN.html)。** 应用会实际访问网站，您可以随时重复检查，并设定预期结果。",

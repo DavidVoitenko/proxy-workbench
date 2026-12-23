@@ -237,6 +237,7 @@ The app tries the ways in this order: your own servers, a way without a server, 
 | --- | --- |
 | Another country | **Country**. At the start it is **The fastest one** |
 | Every program, not only the browser | **All ways and settings → Entire computer**, shown while you are connected through a server. [Guide](../start/whole-computer.md) |
+| Only the browser, nothing installed | The browser extension with one button. [Guide](../start/browser-extension.md) |
 | Only some sites, or all except the bank | **All ways and settings → Choose which sites go through the connection** |
 | Sites in the browser wait when the VPN breaks | **All ways and settings → Choose which sites go through the connection**, then **Stay offline if the connection drops** and **Save**. Programs that ignore the VPN need **Entire computer** too |
 | Sites that must open | **All ways and settings → Set which sites must open → Which sites must open?** Up to eight |

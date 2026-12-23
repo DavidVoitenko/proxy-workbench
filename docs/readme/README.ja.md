@@ -12,7 +12,7 @@
 
 VPN：ボタンを押すと使えるサーバーを探し、サイトを開くと接続します。
 
-プロキシ：112 件の公開リストを確認し、今使えるものだけ残します。
+プロキシ：113 件の公開リストを確認し、今使えるものだけ残します。
 
 Windows、macOS、Linux、Android に対応。iPhone はパソコン経由で接続します。
 
@@ -168,7 +168,7 @@ Linux · `sha256sum 'FILE'`
 同じ機能とさらに多くの機能を、ガイド付きで使えます：
 
 <details>
-<summary><b>パソコンの VPN</b> · <b>19</b></summary>
+<summary><b>パソコンの VPN</b> · <b>20</b></summary>
 
 - [ボタンひとつ](https://davidvoitenko.github.io/proxy-workbench/start/connect.ja.html)。 アプリが使える方法を探します。サーバーを使わない方法、無料サーバー、チェック済みの無料プロキシを試します。
 - [国](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ja.html)。 最速の国、または無料リストにある好きな国を選びます。アプリがサーバーを探し、サイトからその国に見えるか確認します。
@@ -189,13 +189,14 @@ Linux · `sha256sum 'FILE'`
 - [再起動後に再接続](https://davidvoitenko.github.io/proxy-workbench/start/connect.ja.html)するには、<b>パソコン起動時に自動接続</b>にチェックを入れます。<b>パソコン全体</b>がオンの場合は、毎回システムの許可が必要なため、<b>接続</b>を押してください。
 - [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.ja.html)。 サーバーを用意したり、どこかに登録したりしなくても、メッセージがまた届くようになります。
 - [サイトが開かない理由](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.ja.html)。 アドレスを入力すると、原因をわかりやすく表示し、役立つ可能性のあるボタンを案内します。
+- [Browser extension](https://davidvoitenko.github.io/proxy-workbench/start/browser-extension.html)<sup>EN</sup>. One button for Chrome, Edge, Brave, Opera or Firefox when nothing can be installed on the computer.
 
 </details>
 
 <details>
 <summary><b>プロキシ</b> · <b>8</b></summary>
 
-- [無料リスト](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ja.html)。 <b>検索</b>ではすぐ使えるよう選ばれた 13 件を読み込みます。<b>その他の設定</b>で <b>有効なソースをすべて</b>選ぶと 112 件すべてを読み込みます。自分のリストも追加できます。
+- [無料リスト](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ja.html)。 <b>検索</b>ではすぐ使えるよう選ばれた 14 件を読み込みます。<b>その他の設定</b>で <b>有効なソースをすべて</b>選ぶと 113 件すべてを読み込みます。自分のリストも追加できます。
 - [さまざまな形式のプロキシ](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.ja.html)。 1 行のアドレス、表、販売元からのメッセージ、リンクを貼り付けられます。
 - [無料プロキシ経由で VPN に接続](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.ja.html)。 指定したサイトをプロキシ経由で開けるときだけ接続します。
 - [指定したサイトでチェック](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.ja.html)。 実際にリクエストを送り、好きな回数だけチェックして、期待した応答か確認します。
@@ -482,6 +483,7 @@ Python 3.11 以降、ローカルのウェブ画面、Android ネイティブア
 - [`frontend`](../../frontend): ビルド前の画面
 - [`native`](../../native): Android アプリと Mac アプリ
 - [`docs`](..): ガイド、ウェブサイト、翻訳
+- [`extensions`](../../extensions): The one-button browser extension for Chromium and Firefox
 - [`packaging`](../../packaging): ダウンロードファイル、デモ、このページの作成方法
 - [`integrations`](../../integrations): n8n、Home Assistant、Grafana、ブラウザーなど
 - [`examples`](../../examples): コピーして変更できるファイル

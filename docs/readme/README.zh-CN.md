@@ -12,7 +12,7 @@
 
 VPN：按一下按钮，应用就会寻找可用服务器，并在网站能通过该服务器打开时连接。
 
-代理：应用会查询 112 个公开列表，只保留当前有响应的代理。
+代理：应用会查询 113 个公开列表，只保留当前有响应的代理。
 
 支持 Windows、macOS、Linux 和 Android。iPhone 需要通过电脑连接。
 
@@ -168,7 +168,7 @@ Linux · `sha256sum 'FILE'`
 还有更多功能，每项都有操作说明：
 
 <details>
-<summary><b>电脑上的 VPN</b> · <b>19</b></summary>
+<summary><b>电脑上的 VPN</b> · <b>20</b></summary>
 
 - [按一下按钮](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)。 应用会自动寻找可用方式：不经过服务器、通过免费服务器，或通过检测过的免费代理。
 - [国家/地区](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.zh-CN.html)。 选择速度最快的国家/地区，或从免费列表中任选一个。应用会寻找该地区的服务器，并检查网站看到的是否确实是该地区。
@@ -189,13 +189,14 @@ Linux · `sha256sum 'FILE'`
 - [重启后自动连接](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)：勾选 <b>电脑启动时自动连接</b>。如果开启了 <b>整台电脑</b>，请自行点击 <b>连接</b>；系统每次都会要求您授权。
 - [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.zh-CN.html)。 不用服务器，也不用注册其他账号，就能恢复消息连接。
 - [网站为什么打不开](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.zh-CN.html)。 输入网址，应用会用简单的话说明原因，并提供可能有用的按钮。
+- [Browser extension](https://davidvoitenko.github.io/proxy-workbench/start/browser-extension.html)<sup>EN</sup>. One button for Chrome, Edge, Brave, Opera or Firefox when nothing can be installed on the computer.
 
 </details>
 
 <details>
 <summary><b>代理</b> · <b>8</b></summary>
 
-- [免费列表](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.zh-CN.html)。 <b>查找</b>会读取 13 个精选列表，方便快速开始。在<b>更多设置</b>中勾选<b>所有已启用的来源</b>，就会读取全部 112 个列表。您也可以添加自己的列表。
+- [免费列表](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.zh-CN.html)。 <b>查找</b>会读取 14 个精选列表，方便快速开始。在<b>更多设置</b>中勾选<b>所有已启用的来源</b>，就会读取全部 113 个列表。您也可以添加自己的列表。
 - [支持各种格式的自有代理](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.zh-CN.html)。 可以粘贴一行文字、一张表格、服务商发来的消息或一个链接。
 - [通过免费代理连接 VPN](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.zh-CN.html)。 只有代理能打开您需要的网站时，应用才会连接。
 - [检查您指定的网站](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.zh-CN.html)。 应用会实际访问网站，您可以随时重复检查，并设定预期结果。
@@ -482,6 +483,7 @@ Python 3.11 及更高版本、本地网页界面和原生 Android 应用。[了�
 - [`frontend`](../../frontend): 构建前的页面
 - [`native`](../../native): Android 应用和 Mac 应用
 - [`docs`](..): 指南、本网站和翻译
+- [`extensions`](../../extensions): The one-button browser extension for Chromium and Firefox
 - [`packaging`](../../packaging): 下载文件、演示和本页面的制作方式
 - [`integrations`](../../integrations): n8n、Home Assistant、Grafana、浏览器等
 - [`examples`](../../examples): 可复制和修改的文件

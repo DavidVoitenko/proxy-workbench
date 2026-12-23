@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Proxy Workbench</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="app" id="app" data-state="off">
+    <header class="topbar">
+      <div class="brand">
+        <img src="../icons/icon-32.png" alt="" width="24" height="24" class="brand-icon">
+        <span class="brand-name">Proxy Workbench</span>
+      </div>
+      <div class="top-controls">
+        <button type="button" class="chip-btn" id="lang-btn" aria-label="Language">EN</button>
+        <button type="button" class="chip-btn icon-only" id="theme-btn" aria-label="Theme" title="Theme">
+          <svg id="theme-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="hero" aria-live="polite">
+      <div class="orb-wrap">
+        <div class="orb-halo" aria-hidden="true"></div>
+        <svg class="orb-ring" viewBox="0 0 160 160" aria-hidden="true">
+          <circle class="orb-ring-track" cx="80" cy="80" r="72"/>
+          <circle class="orb-ring-arc" id="orb-arc" cx="80" cy="80" r="72"/>
+        </svg>
+        <button type="button" class="orb-btn" id="connect-btn" aria-pressed="false">
+          <svg class="orb-power" id="orb-icon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2v10"/>
+            <path d="M18.36 6.64a9 9 0 1 1-12.73 0"/>
+          </svg>
+          <span class="orb-label" id="connect-label">Connect</span>
+        </button>
+      </div>
+      <h1 class="status-title" id="status-title">Not connected</h1>
+      <p class="status-detail" id="status-detail"></p>
+      <p class="status-meta" id="status-meta" hidden></p>
+    </section>
+
+    <div class="notice warn" id="stranger-banner" role="status" hidden></div>
+    <div class="notice bad" id="error-banner" role="alert" hidden></div>
+    <div class="notice warn" id="country-note" role="status" hidden></div>
+
+    <section class="card source-card" aria-label="Proxy source">
+      <div class="segmented" role="radiogroup" id="source-group" aria-label="Proxy source">
+        <button type="button" role="radio" class="seg-btn" data-source="free" aria-checked="true" id="src-free">Free checked</button>
+        <button type="button" role="radio" class="seg-btn" data-source="own" aria-checked="false" id="src-own">My proxy</button>
+        <button type="button" role="radio" class="seg-btn" data-source="gateway" aria-checked="false" id="src-gateway">Local gateway</button>
+      </div>
+
+      <div id="panel-free" class="source-panel">
+        <label class="field-label" for="country-select" id="country-label">Country</label>
+        <div class="row">
+          <select id="country-select" class="select"></select>
+          <button type="button" class="btn-secondary btn-compact" id="refresh-btn">Refresh list</button>
+        </div>
+        <p class="hint" id="list-meta"></p>
+      </div>
+
+      <div id="panel-own" class="source-panel" hidden>
+        <label class="field-label" for="own-paste" id="own-paste-label">Paste proxy line (optional)</label>
+        <input type="text" id="own-paste" class="input" autocomplete="off" spellcheck="false" placeholder="http://user:pass@host:8080">
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="own-scheme" id="own-scheme-label">Protocol</label>
+            <select id="own-scheme" class="select">
+              <option value="http">HTTP</option>
+              <option value="socks5">SOCKS5</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="own-port" id="own-port-label">Port</label>
+            <input type="number" id="own-port" class="input" min="1" max="65535" value="8080">
+          </div>
+        </div>
+        <label class="field-label" for="own-host" id="own-host-label">Host</label>
+        <input type="text" id="own-host" class="input" autocomplete="off" spellcheck="false" placeholder="proxy.example">
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="own-user" id="own-user-label">Login (optional)</label>
+            <input type="text" id="own-user" class="input" autocomplete="off" spellcheck="false">
+          </div>
+          <div>
+            <label class="field-label" for="own-pass" id="own-pass-label">Password (optional)</label>
+            <input type="password" id="own-pass" class="input" autocomplete="off">
+          </div>
+        </div>
+        <div class="row row-space">
+          <button type="button" class="btn-secondary btn-compact" id="auth-perm-btn">Allow proxy login</button>
+          <span class="hint" id="auth-perm-note" hidden></span>
+        </div>
+      </div>
+
+      <div id="panel-gateway" class="source-panel" hidden>
+        <p class="hint" id="gateway-hint">Uses Proxy Workbench running on this computer (default 127.0.0.1:8899).</p>
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="gw-host" id="gw-host-label">Host</label>
+            <input type="text" id="gw-host" class="input" value="127.0.0.1" autocomplete="off" spellcheck="false">
+          </div>
+          <div>
+            <label class="field-label" for="gw-port" id="gw-port-label">Port</label>
+            <input type="number" id="gw-port" class="input" min="1" max="65535" value="8899">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <details class="card settings-card" id="settings-details">
+      <summary class="card-summary" id="settings-summary">Settings</summary>
+      <div class="settings-body">
+        <fieldset class="fieldset">
+          <legend class="field-label" id="mode-label">Which sites go through the proxy</legend>
+          <div class="segmented" role="radiogroup" id="mode-group">
+            <button type="button" role="radio" class="seg-btn" data-mode="all" aria-checked="true" id="mode-all">All sites</button>
+            <button type="button" role="radio" class="seg-btn" data-mode="sites" aria-checked="false" id="mode-sites">Listed sites only</button>
+          </div>
+        </fieldset>
+
+        <div id="sites-panel" hidden>
+          <p class="field-label" id="presets-label">Quick buttons</p>
+          <div class="preset-grid" id="preset-grid"></div>
+          <label class="field-label" for="custom-sites" id="custom-sites-label">Your sites (one domain per line)</label>
+          <textarea id="custom-sites" class="textarea" rows="3" spellcheck="false" placeholder="example.org"></textarea>
+        </div>
+
+        <label class="field-label" for="bypass-sites" id="bypass-label">Bypass proxy</label>
+        <textarea id="bypass-sites" class="textarea" rows="2" spellcheck="false" placeholder="bank.example"></textarea>
+        <p class="hint" id="bypass-hint">Banks and local addresses go directly. localhost and private ranges are always direct.</p>
+
+        <div class="row row-end">
+          <span class="saved-badge" id="saved-badge" role="status" hidden>Saved</span>
+          <button type="button" class="btn-primary btn-compact" id="save-btn">Save</button>
+        </div>
+      </div>
+    </details>
+
+    <footer class="honest-footer">
+      <p id="honest-browser-only">Changes this browser only, not the whole computer. It is not a system VPN.</p>
+      <p id="honest-webrtc">WebRTC can still show your real address if the browser blocks this setting.</p>
+      <p id="honest-nothing">Nothing is collected or sent anywhere.</p>
+    </footer>
+
+    <div class="modal-backdrop" id="consent-modal" role="dialog" aria-modal="true" aria-labelledby="consent-title" hidden>
+      <div class="modal-card">
+        <h2 id="consent-title">Before using free proxies</h2>
+        <p id="consent-body"></p>
+        <p class="hint" id="consent-https-note"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn-primary" id="consent-accept">Got it, connect</button>
+          <button type="button" class="btn-secondary" id="consent-cancel">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="constants.js"></script>
+  <script src="list.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
