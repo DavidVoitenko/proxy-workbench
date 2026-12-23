@@ -10452,7 +10452,6 @@ export default {
     'workspace.unblock.shield.now.two': "Двойная защита",
     'workspace.unblock.shield.now.tor': "Защита через Tor",
     'workspace.unblock.shield.route': "Двойная защита: {entry} → {exit}",
-    'workspace.unblock.shield.free': "Бесплатные серверы",
     'workspace.unblock.shield.less.one': "Пока работает один сервер, а не то, что выбрано",
     'workspace.unblock.shield.less.two': "Пока работают два сервера, а не то, что выбрано",
     'workspace.unblock.shield.less.tor': "Пока работает Tor, а не то, что выбрано",

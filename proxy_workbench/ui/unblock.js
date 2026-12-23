@@ -3809,7 +3809,6 @@
       write(el('place-speed'), label(!code ? 'home.countryUnchecked' : current.latency_ms <= 120 ? 'home.fastNow' : current.latency_ms <= 280 ? 'home.normalNow' : 'home.slowNow'));
       el('place').title = [speed(current.latency_ms), stranger ? label('home.freeServer') : nameOf(current)].filter(Boolean).join(' · ');
     }
-    write(el('public-mark'), label(shield.routed ? 'shield.free' : 'home.freeServer'));
     renderFlow(on);
     el('check-open').hidden = !window.pwbCheck || !on || searching || reconnecting || problem;
     write(el('check-last'), window.pwbCheck?.summary(lineBridge) || '');
@@ -4694,7 +4693,9 @@
     const kind = !on ? '' : ['chain', 'double'].includes(session().way) || view?.shield?.now === 'two' ? 'double' : stranger ? 'free' : session().way === 'key' ? 'own' : '';
     el('public-mark').hidden = !kind;
     if (kind) {
-      el('public-mark').className = 'badge ' + kindTone[kind];
+      // Amber says that a stranger is part of it, also of a pair.
+      const pair = kind === 'double' && view?.shield?.now === 'two' ? view.shield.pair : null;
+      el('public-mark').className = 'badge ' + (pair && !(pair.entry?.own && pair.exit?.own) ? kindTone.free : kindTone[kind]);
       write(el('public-mark'), label('kind.' + kind));
     }
     const button = el('connect'), download = downloadSize();

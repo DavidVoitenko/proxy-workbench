@@ -9522,7 +9522,6 @@
     'workspace.unblock.shield.now.two': "Çift koruma",
     'workspace.unblock.shield.now.tor': "Tor üzerinden koruma",
     'workspace.unblock.shield.route': "Çift koruma: {entry} → {exit}",
-    'workspace.unblock.shield.free': "Ücretsiz sunucular",
     'workspace.unblock.shield.less.one': "Şimdilik tek sunucu var, seçtiğiniz koruma değil",
     'workspace.unblock.shield.less.two': "Hâlâ iki sunucu yok, seçtiğiniz koruma değil",
     'workspace.unblock.shield.less.tor': "Hâlâ Tor üzerinden değil, seçtiğiniz koruma değil",

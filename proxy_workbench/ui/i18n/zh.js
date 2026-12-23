@@ -9522,7 +9522,6 @@
     'workspace.unblock.shield.now.two': "双重保护",
     'workspace.unblock.shield.now.tor': "通过 Tor 保护",
     'workspace.unblock.shield.route': "双重保护：{entry} → {exit}",
-    'workspace.unblock.shield.free': "免费服务器",
     'workspace.unblock.shield.less.one': "目前只有一台服务器，与所选方式不同",
     'workspace.unblock.shield.less.two': "目前仍使用两台服务器，与所选方式不同",
     'workspace.unblock.shield.less.tor': "目前仍通过 Tor 连接，与所选方式不同",

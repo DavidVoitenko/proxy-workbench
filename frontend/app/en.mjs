@@ -10452,7 +10452,6 @@ export default {
     'workspace.unblock.shield.now.two': "Double protection",
     'workspace.unblock.shield.now.tor': "Protection through Tor",
     'workspace.unblock.shield.route': "Double protection: {entry} → {exit}",
-    'workspace.unblock.shield.free': "Free servers",
     'workspace.unblock.shield.less.one': "Only one server so far, not what you chose",
     'workspace.unblock.shield.less.two': "Still two servers, not what you chose",
     'workspace.unblock.shield.less.tor': "Still through Tor, not what you chose",

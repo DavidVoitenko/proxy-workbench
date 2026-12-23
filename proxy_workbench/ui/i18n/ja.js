@@ -9522,7 +9522,6 @@
     'workspace.unblock.shield.now.two': "二重保護",
     'workspace.unblock.shield.now.tor': "Tor経由の保護",
     'workspace.unblock.shield.route': "二重保護：{entry} → {exit}",
-    'workspace.unblock.shield.free': "無料サーバー",
     'workspace.unblock.shield.less.one': "サーバーは1台のみです。選択した保護とは異なります",
     'workspace.unblock.shield.less.two': "サーバーは2台のみです。選択した保護とは異なります",
     'workspace.unblock.shield.less.tor': "Tor経由のみです。選択した保護とは異なります",

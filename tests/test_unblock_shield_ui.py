@@ -81,6 +81,8 @@ class ShieldTests(base.Desktop):
         self.open()
         expect(self.page.locator('#ob-level')).to_have_text('Double protection: Poland → Japan')
         expect(self.page.locator('#ob-route .ob-sphere svg')).to_have_count(2)
+        expect(self.page.locator('#ob-public-mark')).to_have_text('Double')
+        expect(self.page.locator('#ob-public-mark')).to_have_class('badge warn')        # Two servers of strangers.
         expect(self.page.locator('#ob-place')).to_be_hidden()
         expect(self.page.locator('#ob-tile-country')).to_be_visible()
         expect(self.page.locator('#ob-address-state')).to_have_text('Sites see Japan, not you')

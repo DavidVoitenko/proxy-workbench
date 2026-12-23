@@ -9522,7 +9522,6 @@
     'workspace.unblock.shield.now.two': "Protección doble",
     'workspace.unblock.shield.now.tor': "Protección a través de Tor",
     'workspace.unblock.shield.route': "Protección doble: {entry} → {exit}",
-    'workspace.unblock.shield.free': "Servidores gratuitos",
     'workspace.unblock.shield.less.one': "Solo hay un servidor por ahora; no es lo que eligió",
     'workspace.unblock.shield.less.two': "Siguen siendo dos servidores; no es lo que eligió",
     'workspace.unblock.shield.less.tor': "Sigue siendo a través de Tor; no es lo que eligió",

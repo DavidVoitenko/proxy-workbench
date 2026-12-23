@@ -9522,7 +9522,6 @@
     'workspace.unblock.shield.now.two': "Подвійний захист",
     'workspace.unblock.shield.now.tor': "Захист через Tor",
     'workspace.unblock.shield.route': "Подвійний захист: {entry} → {exit}",
-    'workspace.unblock.shield.free': "Безкоштовні сервери",
     'workspace.unblock.shield.less.one': "Поки що лише один сервер, не той, який ви вибрали",
     'workspace.unblock.shield.less.two': "Залишилися два сервери, не ті, які ви вибрали",
     'workspace.unblock.shield.less.tor': "Усе ще через Tor, а не через вибраний вами сервер",
