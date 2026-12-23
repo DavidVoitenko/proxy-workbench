@@ -200,11 +200,16 @@ class _Session:
         return [str(self.exe), '-F', 'none',
                 *options(args, _path(args.identity).as_posix(), hosts, hosts, session=True), args.server]
 
+    def environment(self):
+        """Nothing of the user's variables but these. Without ProgramData ssh.exe ends at once with code 255 and no word."""
+        return {'SystemRoot': str(self.exe.parents[2]),
+                'ProgramData': os.environ.get('ProgramData') or f'{self.exe.drive}\\ProgramData'}
+
     async def connect(self, command):
         return await asyncio.create_subprocess_exec(
             *command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             close_fds=True, cwd=str(self.exe.parent), creationflags=0x08000000,  # CREATE_NO_WINDOW
-            env={'SystemRoot': str(self.exe.parents[2])},
+            env=self.environment(),
         )
 
     async def finish(self, process):
