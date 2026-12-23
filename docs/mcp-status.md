@@ -547,8 +547,7 @@ the owner close Desktop and remove that empty directory.
 On macOS the local test used two loopback CONNECT servers, synthetic
 network readings and the original exports with Playwright MCP 0.0.86 and
 Browser Use 0.11.9 in Chrome. It checked the request path and accounting
-on each exit and the shared stop after 429. It did not use a model, switch
-physical interfaces or measure a public IP. An independently launched
+on each exit and the shared stop after 429. An independently launched
 browser using only the JSON does not participate in this probe protocol.
 
 ### What the limits cover

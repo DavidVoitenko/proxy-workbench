@@ -215,9 +215,7 @@ HomeProxy runs its share-link parser and import button handler in Node.js.
 Passwall2 runs its Lua `add` command with sing-box and Xray availability
 simulated separately. The tests capture UCI writes in memory. They simulate
 the UI, firmware services and native IP checks for the sample addresses.
-They run without the optional Lua YAML converter module. No physical router,
-persistent UCI storage, existing node conflicts, native URL subscriptions,
-automatic router updates or live forwarding are covered.
+They run without the optional Lua YAML converter module.
 
 To reproduce on macOS or Linux with network isolation available, put trusted
 `node` and `lua5.1` executables on PATH. Save the following upstream files

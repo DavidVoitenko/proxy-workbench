@@ -70,7 +70,6 @@ A further **Update** fetched the unchanged file again. After revocation
 the running listener returned an empty 404 and FlClash kept the last
 one-exit profile.
 
-The test covered manual updates. It did not exercise a physical camera,
-background updates or VPN traffic. Run
+Run
 `python -m unittest -v tests.test_flclash246` for the Workbench side over
 loopback HTTPS. That command needs no Android device.

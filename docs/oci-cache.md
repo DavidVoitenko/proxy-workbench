@@ -681,8 +681,7 @@ single-layer fixture over mutual TLS. The image ID, layer and repository
 digest matched. A second client fetched the manifest with its own address
 and certificate. The same certificate from the wrong source address was
 refused. Docker could not pull an unlisted repository. This test used
-temporary certificates and a preloaded cache. An external private registry
-and a physical LAN were outside the exercise.
+temporary certificates and a preloaded cache.
 
 ## Reproduce the checks
 
@@ -741,5 +740,4 @@ A mismatched certificate and source IP were refused. After the registry
 and gateway stopped, the first client still obtained the manifest and
 Docker pulled the image with a different client certificate. The digest,
 configuration ID and layer matched. An unlisted repository was refused.
-No container was started. This checks an authorized local registry, without
-using external registry accounts or a physical LAN.
+No container was started.

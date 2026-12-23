@@ -1,6 +1,6 @@
 # Local dashboard examples
 
-Create a summary of saved group budgets, publication health and optional working counts. Each export is a point-in-time snapshot. The examples have been checked against Workbench's local data format. Compatibility with external dashboards and badge services has not been tested.
+Create a summary of saved group budgets, publication health and optional working counts. Each export is a point-in-time snapshot. The examples use Workbench's local data format.
 
 ## Start with an offline report
 
