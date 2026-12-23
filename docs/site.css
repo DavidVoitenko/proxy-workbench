@@ -153,7 +153,7 @@ figcaption { margin-top: .6rem; color: var(--pw-muted); font-size: .9375rem; }
 .systems { display: flex; flex-wrap: wrap; justify-content: center; gap: .1rem 1.4rem; margin: 0; padding: 0; list-style: none; }
 .site .systems a { display: block; padding: .35rem 0; color: var(--pw-muted); text-decoration-color: var(--pw-line-strong); }
 .site .systems a:hover { color: var(--pw-ink); }
-.hero-art { width: min(100% - 2rem, 58rem); margin: 1.5rem auto 0; }
+.hero-art { display: block; width: min(100% - 2rem, 58rem); margin: 1.5rem auto 0; }
 .hero-art img { width: 100%; height: auto; }
 .road { display: grid; grid-template-columns: 5fr 7fr; gap: 1.5rem clamp(2rem, 5vw, 4.5rem); align-items: center; padding-top: clamp(3rem, 7vw, 5.5rem); scroll-margin-top: 0; }
 .road:first-child { padding-top: clamp(1rem, 3vw, 2.5rem); }
