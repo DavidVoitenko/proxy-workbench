@@ -140,6 +140,29 @@ jobs:
         id: delivery
         run: python packaging/ci_windows.py dist
 
+      - name: Compare the sizes with a package without the component
+        if: ${{ !cancelled() }}
+        shell: python
+        run: |
+          import sys; sys.path[:0] = ['packaging', '.']
+          from pathlib import Path
+          import shutil, build_windows
+          from proxy_workbench.branding import PRODUCT_VERSION
+          for path in sorted(Path('dist').rglob('*')):
+              if path.is_file():
+                  print('SIZE', path, path.stat().st_size)
+          plain = Path('plain')
+          (plain / 'core').mkdir(parents=True)
+          (plain / 'core/mihomo-SOURCE.txt').write_text('none')
+          programs = [Path('dist') / name for name in ('proxy-workbench-gui.exe', 'proxy-workbench-cli.exe')]
+          for path in (*programs, Path("dist/portable-README.txt")):
+              shutil.copy2(path, plain)
+          build_windows.make_portable_zip(plain, PRODUCT_VERSION, executables=programs)
+          build_windows.build_installer('.', plain, PRODUCT_VERSION)
+          for path in sorted(plain.glob('*')):
+              if path.is_file():
+                  print('SIZE without', path, path.stat().st_size)
+
       - name: Upload the artifacts
         uses: actions/upload-artifact@v7
         with:

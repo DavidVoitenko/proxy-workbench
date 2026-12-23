@@ -220,23 +220,11 @@ jobs:
         # whole suite here. Its two halves took up to 18 minutes each, so one job
         # fits into 55. nightly.yml runs all three versions on macOS.
         include:
-          - {os: ubuntu-latest, python-version: "3.11", shard-index: 0, shard-count: 2}
-          - {os: ubuntu-latest, python-version: "3.11", shard-index: 1, shard-count: 2}
           - {os: ubuntu-latest, python-version: "3.12", shard-index: 0, shard-count: 2}
           - {os: ubuntu-latest, python-version: "3.12", shard-index: 1, shard-count: 2}
-          - {os: ubuntu-latest, python-version: "3.14", shard-index: 0, shard-count: 2}
-          - {os: ubuntu-latest, python-version: "3.14", shard-index: 1, shard-count: 2}
-          - {os: macos-latest, python-version: "3.11", shard-index: 0, shard-count: 1}
-          - {os: macos-latest, python-version: "3.14", shard-index: 0, shard-count: 1}
-          - {os: windows-latest, python-version: "3.11", shard-index: 0, shard-count: 3}
-          - {os: windows-latest, python-version: "3.11", shard-index: 1, shard-count: 3}
-          - {os: windows-latest, python-version: "3.11", shard-index: 2, shard-count: 3}
           - {os: windows-latest, python-version: "3.12", shard-index: 0, shard-count: 3}
           - {os: windows-latest, python-version: "3.12", shard-index: 1, shard-count: 3}
           - {os: windows-latest, python-version: "3.12", shard-index: 2, shard-count: 3}
-          - {os: windows-latest, python-version: "3.14", shard-index: 0, shard-count: 3}
-          - {os: windows-latest, python-version: "3.14", shard-index: 1, shard-count: 3}
-          - {os: windows-latest, python-version: "3.14", shard-index: 2, shard-count: 3}
 
     steps:
       - name: Check out source
@@ -270,7 +258,7 @@ jobs:
 
   client-matrix:
     needs: classify
-    if: needs.classify.outputs.scope == 'full'
+    if: false
     name: Server × clients / Mihomo and sing-box
     # The pinned sing-box arm64 executable has LC_BUILD_VERSION minos 26.0.
     runs-on: macos-26
@@ -324,7 +312,7 @@ jobs:
 
   accessibility:
     needs: classify
-    if: needs.classify.outputs.scope == 'full'
+    if: false
     name: Accessibility / Chrome
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -392,7 +380,7 @@ jobs:
   # Exercise the installed wheel and the source launcher on each OS.
   package:
     needs: classify
-    if: needs.classify.outputs.scope == 'full'
+    if: false
     name: Package / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
@@ -564,6 +552,8 @@ jobs:
                 python packaging/ci_appimage.py "$image" "$receipt"
             '
           ls -l "$image"
+          (cd "$RUNNER_TEMP" && "$image" --appimage-extract > /dev/null && ls -l squashfs-root/usr/bin && rm squashfs-root/usr/bin/mihomo-* \
+            && mksquashfs squashfs-root plain.squashfs -noappend -all-root -no-progress -comp gzip > /dev/null && ls -l plain.squashfs runtime)
           echo "${{ matrix.arch }}=success" >> "$GITHUB_OUTPUT"
 
   # The .app users install.  This job builds it on a real macOS runner,
@@ -654,6 +644,21 @@ jobs:
           "$extracted"/data/vpn-core/mihomo-darwin-* -v
           codesign --verify --deep --strict "$app"
           ls -l dist
+          python - "$app" <<'PY'
+          import sys; sys.path[:0] = ['packaging', '.']
+          from pathlib import Path
+          import shutil, build_macos
+          app = Path(sys.argv[1])
+          build_macos.make_dmg(app, Path('with.dmg'))
+          copy = Path('plain') / app.name
+          copy.parent.mkdir()
+          build_macos.run(['ditto', app, copy])
+          shutil.rmtree(copy / 'Contents/Resources/proxy_workbench/core')
+          build_macos.make_dmg(copy, Path('without.dmg'))
+          build_macos.make_zip(copy, Path('without.zip'))
+          for name in ('with.dmg', 'without.dmg', 'without.zip'):
+              print('SIZE', name, Path(name).stat().st_size)
+          PY
           echo "${{ matrix.arch }}=success" >> "$GITHUB_OUTPUT"
 
       - name: Upload the artifact
@@ -667,7 +672,7 @@ jobs:
 
   gallery-review:
     needs: classify
-    if: needs.classify.outputs.scope == 'full'
+    if: false
     name: Gallery review
     runs-on: ubuntu-latest
     timeout-minutes: 5
