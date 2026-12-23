@@ -232,6 +232,8 @@ addresses, host names, status codes or request identifiers.
 
 ## Prometheus
 
+For several running group ports, use the [live group ports Prometheus example](group-metrics.md#live-group-ports). It shows how to scrape each port individually.
+
 Scrape `GET /metrics` directly on the gateway port. The default pool address
 is `http://127.0.0.1:8899/metrics`. For a private listener use its temporary
 loopback port. The gateway applies the same authentication policy as
