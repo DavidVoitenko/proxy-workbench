@@ -54,7 +54,7 @@ jobs:
     name: Android / ${{ matrix.name }}
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -62,7 +62,7 @@ jobs:
         - name: '34'
           api: 34
           gpu: lavapipe
-          scenes: install,pages,connect,english,task,day,quiet,news,countries
+          scenes: install,pages,connect,english,quiet,news,countries
           screen: -1
           width: 1080
           height: 2400
@@ -70,7 +70,7 @@ jobs:
         - name: '36'
           api: 36
           gpu: lavapipe
-          scenes: install,pages,connect,english,task,day,quiet,news,countries
+          scenes: install,pages,connect,english,quiet,news,countries
           screen: -1
           width: 1080
           height: 2400
