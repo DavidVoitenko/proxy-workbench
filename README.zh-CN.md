@@ -244,11 +244,12 @@ Or enter one address, `127.0.0.1:8899`, and the app changes the proxies behind i
 </details>
 
 <details>
-<summary><b>自动化</b> · 6</summary>
+<summary><b>自动化</b> · 7</summary>
 
 - <b>[API](docs/api.md)<sup>EN</sup>。</b> 通过本地 HTTP 启动检查并读取结果。
 - <b>[MCP](docs/mcp-status.md)<sup>EN</sup>。</b> 为 AI 代理提供本地服务。默认只读，您可以允许更多操作。
 - <b>[n8n](docs/n8n.md)<sup>EN</sup>。</b> 社区节点 `n8n-nodes-proxy-workbench`。
+- **[GitHub Action](docs/github-action.md)<sup>EN</sup>.** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.
 - <b>[Docker](docs/docker.md)<sup>EN</sup>。</b> 在服务器或 NAS 上运行检查、API 和网关。
 - 适用于 Chrome 和 Firefox 的<b>[浏览器扩展](docs/browser-extension.md)<sup>EN</sup></b>。也提供 [Home Assistant](docs/home-assistant.md)<sup>EN</sup>、[Grafana](docs/group-metrics.md)<sup>EN</sup> 和 [Crawlee](docs/crawlee.md)<sup>EN</sup> 的现成文件。
 - <b>[命令行](docs/guide.md)<sup>EN</sup>。</b> 几乎所有功能都能在终端中使用：安装 Python 包后运行 `proxy-workbench --help`；使用 Windows 安装程序时运行 `proxy-workbench-cli --help`。
@@ -296,6 +297,8 @@ Somebody sent you the file in a chat? Take it from this page instead, or compare
 
 **Did the app help you?** Press ☆ at the top of the [project page](https://github.com/DavidVoitenko/proxy-workbench): that is how other people find it. The app works the same without it.
 
+<a href="https://github.com/DavidVoitenko/proxy-workbench"><img src="docs/assets/buttons/star.svg" height="44" alt="Star"></a>
+
 有人打不开 GitHub？[不用互联网也能把应用传给对方](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.zh-CN.html)。
 
 <a id="who-sees-what"></a>
@@ -335,6 +338,15 @@ Somebody sent you the file in a chat? Take it from this page instead, or compare
 - More than 17 000 automated tests run on Windows, macOS and Linux. [See the runs](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - **Closed networks in a laboratory, not in a real network.** A Linux machine filters the line as such networks do, and both apps have only their one button. Behind three kinds of filters the phone got out in about 2 seconds, and in about 12 where only approved sites open, as long as its reserve held a living server at an approved address. When everything but a few sites is closed for you, nobody gets out. [How it is built and what it does not prove](https://github.com/DavidVoitenko/proxy-workbench/blob/main/packaging/closed_networks/README.md)
 - [What was tested and what was not (in Russian)](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel). Nobody from outside has audited the app yet.
+- Found a weakness? Tell us [privately](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), not in a public issue.
+
+<a id="where-it-works"></a>
+
+## Where it works
+
+There is no table yet. It appears when at least five people have written about the same kind of network in one country.
+
+**[Tell whether it works in your network](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml)**: four choices, two minutes. What you post on GitHub is public and shows your GitHub name. If that can harm you, do not post: everything in the app works without it.
 
 ## 使用体验与隐私
 
@@ -379,6 +391,40 @@ Pages marked EN are in English.
 
 [用户指南](https://davidvoitenko.github.io/proxy-workbench/manual.en.html)<sup>EN</sup> · [全部文档](https://davidvoitenko.github.io/proxy-workbench/guides.zh-CN.html) · [网站](https://davidvoitenko.github.io/proxy-workbench/index.zh-CN.html)
 
+<a id="help"></a>
+
+## Help in 5 minutes
+
+What you post on GitHub is public and shows your GitHub name. If that can harm you, do not post: everything in the app works without it.
+
+- **1 minute.** [Vote for what comes next](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas?discussions_q=category%3AIdeas+sort%3Atop): press the arrow beside an idea.
+- **2 minutes.** [Tell whether it works in your network](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml): the country, the kind of network and what helped.
+- **5 minutes.** [Correct a clumsy phrase](https://github.com/DavidVoitenko/proxy-workbench/edit/main/proxy_workbench/ui/i18n/zh.js) in your language.
+- **5 minutes.** [Send a list](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=list.yml) of free proxies or servers that you have found or keep yourself.
+- **Without a GitHub account.** Send the [link to the website](https://davidvoitenko.github.io/proxy-workbench/index.zh-CN.html) to somebody who needs it. Votes and answers on GitHub need an account, the app does not.
+
+告诉我们在您所在的国家/地区，哪些方式能用、哪些不能：[讨论区](https://github.com/DavidVoitenko/proxy-workbench/discussions)，支持任何语言。想贡献代码？请从[适合新手的问题](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue)开始，每个问题都列出了涉及的文件和检查方法。操作步骤见 [CONTRIBUTING.md](CONTRIBUTING.zh-CN.md)。
+
+感谢每一位帮助过我们的人：
+
+<a href="https://github.com/olaf6630"><img src="https://avatars.githubusercontent.com/u/218727472?s=96&amp;v=4" alt="olaf6630" title="olaf6630" width="48" height="48"></a>
+<a href="https://github.com/MuhammadArsalanSiddique"><img src="https://avatars.githubusercontent.com/u/354846928?s=96&amp;v=4" alt="MuhammadArsalanSiddique" title="MuhammadArsalanSiddique" width="48" height="48"></a>
+<a href="https://github.com/offline20"><img src="https://avatars.githubusercontent.com/u/125842988?s=96&amp;v=4" alt="offline20" title="offline20" width="48" height="48"></a>
+<a href="https://github.com/nextammy"><img src="https://avatars.githubusercontent.com/u/211279635?s=96&amp;v=4" alt="nextammy" title="nextammy" width="48" height="48"></a>
+<a href="https://github.com/Thejas10042001"><img src="https://avatars.githubusercontent.com/u/124007430?s=96&amp;v=4" alt="Thejas10042001" title="Thejas10042001" width="48" height="48"></a>
+<a href="https://github.com/sapeyasapeya-create"><img src="https://avatars.githubusercontent.com/u/369740036?s=96&amp;v=4" alt="sapeyasapeya-create" title="sapeyasapeya-create" width="48" height="48"></a>
+<a href="https://github.com/Ayuush2444"><img src="https://avatars.githubusercontent.com/u/100771119?s=96&amp;v=4" alt="Ayuush2444" title="Ayuush2444" width="48" height="48"></a>
+<a href="https://github.com/m7wr"><img src="https://avatars.githubusercontent.com/u/191619217?s=96&amp;v=4" alt="m7wr" title="m7wr" width="48" height="48"></a>
+<a href="https://github.com/gravion-ux"><img src="https://avatars.githubusercontent.com/u/257365443?s=96&amp;v=4" alt="gravion-ux" title="gravion-ux" width="48" height="48"></a>
+<a href="https://github.com/epangar"><img src="https://avatars.githubusercontent.com/u/27685802?s=96&amp;v=4" alt="epangar" title="epangar" width="48" height="48"></a>
+<a href="https://github.com/techkayacodes"><img src="https://avatars.githubusercontent.com/u/74741855?s=96&amp;v=4" alt="techkayacodes" title="techkayacodes" width="48" height="48"></a>
+<a href="https://github.com/Preethikka12"><img src="https://avatars.githubusercontent.com/u/228422776?s=96&amp;v=4" alt="Preethikka12" title="Preethikka12" width="48" height="48"></a>
+<a href="https://github.com/sapeya-dev"><img src="https://avatars.githubusercontent.com/u/371130022?s=96&amp;v=4" alt="sapeya-dev" title="sapeya-dev" width="48" height="48"></a>
+<a href="https://github.com/vishwajeetbedse"><img src="https://avatars.githubusercontent.com/u/224478983?s=96&amp;v=4" alt="vishwajeetbedse" title="vishwajeetbedse" width="48" height="48"></a>
+<a href="https://github.com/wilsonccccc"><img src="https://avatars.githubusercontent.com/u/6146503?s=96&amp;v=4" alt="wilsonccccc" title="wilsonccccc" width="48" height="48"></a>
+<a href="https://github.com/dantebo3010"><img src="https://avatars.githubusercontent.com/u/307646199?s=96&amp;v=4" alt="dantebo3010" title="dantebo3010" width="48" height="48"></a>
+<a href="https://github.com/ds0008"><img src="https://avatars.githubusercontent.com/u/174370393?s=96&amp;v=4" alt="ds0008" title="ds0008" width="48" height="48"></a>
+
 ## 开发者
 
 The app is a service in Python on your own computer with a web page. It keeps its data in SQLite and starts Mihomo for the VPN. The Android app is separate: Java with an engine in Go that contains Mihomo.
@@ -396,14 +442,6 @@ flowchart LR
 Python 3.11 及更高版本、本地网页界面和原生 Android 应用。[了解代码结构和测试方法](CONTRIBUTING.zh-CN.md) · [API](docs/api.md)<sup>EN</sup> · [MCP](docs/mcp-status.md)<sup>EN</sup> · [计划](docs/next.zh-CN.md) · [更新记录](CHANGELOG.md)
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
-
-## 如何参与
-
-告诉我们在您所在的国家/地区，哪些方式能用、哪些不能：[讨论区](https://github.com/DavidVoitenko/proxy-workbench/discussions)，支持任何语言。想贡献代码？请从[适合新手的问题](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue)开始，每个问题都列出了涉及的文件和检查方法。操作步骤见 [CONTRIBUTING.md](CONTRIBUTING.zh-CN.md)。
-
-感谢每一位帮助过我们的人：
-
-[![贡献者](https://contrib.rocks/image?repo=DavidVoitenko/proxy-workbench)](https://github.com/DavidVoitenko/proxy-workbench/graphs/contributors)
 
 <a id="license"></a>
 

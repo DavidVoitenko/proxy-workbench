@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 from runpy import run_path
 import unittest
+from xml.etree import ElementTree
 
 from proxy_workbench.branding import PRODUCT_VERSION
 from proxy_workbench.release_provenance import asset_names
@@ -16,10 +17,11 @@ ROOT = Path(__file__).resolve().parents[1]
 BUILD = run_path(str(ROOT / 'packaging' / 'readme' / 'build.py'))
 COMMON, TEXTS = BUILD['catalog']()
 ENGLISH = TEXTS['en']
+AVATARS = 'https://avatars.githubusercontent.com/u/'
 
 
-def page(code, version, assets=None):
-    return BUILD['render'](code, TEXTS[code], ENGLISH, COMMON, version, assets)
+def page(code, version, assets=None, community=None):
+    return BUILD['render'](code, TEXTS[code], ENGLISH, COMMON, version, assets, community)
 
 
 class ReadmeBuild(unittest.TestCase):
@@ -46,10 +48,37 @@ class ReadmeBuild(unittest.TestCase):
                 for file in re.findall(r'releases/download/v[^/]+/([^"]+)"><img', first):
                     self.assertIn(file, asset_names('v' + PRODUCT_VERSION))
                 # Why it is free, the VPN, the proxies, all files, who sees what, is it safe.
-                parts = ['> **', *(f'<a id="{name}"></a>' for name in ('free-vpn', 'free-proxies', 'download', 'who-sees-what', 'know', 'guides', 'license'))]
+                parts = ['> **', *(f'<a id="{name}"></a>' for name in ('free-vpn', 'free-proxies', 'download', 'who-sees-what', 'know', 'where-it-works', 'guides', 'help', 'license'))]
                 self.assertEqual([text.index(part) for part in parts], sorted(text.index(part) for part in parts))
                 for anchor in re.findall(r'\]\(#([a-z-]+)\)|href="#([a-z-]+)"', text):
                     self.assertIn(f'<a id="{anchor[0] or anchor[1]}"></a>', text)
+
+    def test_the_star_is_asked_once_after_the_functions(self):
+        for code in TEXTS:
+            text, words = page(code, PRODUCT_VERSION), {**ENGLISH, **TEXTS[code]}
+            with self.subTest(language=code):
+                self.assertEqual((text.count('☆'), text.count(BUILD['STAR'])), (words['star.give'].count('☆'), 1))
+                self.assertLess(text.index('<a id="download"></a>'), text.index(BUILD['STAR']))
+        for path in (ROOT / 'docs/assets/buttons').glob('*.svg'):
+            self.assertTrue(ElementTree.parse(path).getroot().tag.endswith('svg'), path.name)
+
+    def test_the_table_of_networks_shows_only_what_people_reported(self):
+        def show(code, rows):
+            return page(code, PRODUCT_VERSION, community={'works.json': dict(updated='2027-01-04', rows=rows), 'people.json': dict(people=[])})
+
+        empty, form = show('ru', []), 'issues/new?template=where-it-works.yml'
+        self.assertIn(TEXTS['ru']['works.none'], empty)
+        self.assertNotIn(TEXTS['ru']['works.mobile'], empty)
+        rows = [dict(country='Kenya', mobile=[7, 9], way='direct'), dict(country='Peru', home=[0, 5], way=None)]
+        for code, names in (('en', ('Kenya', 'Peru')), ('ru', ('Кения', 'Перу'))):
+            text = show(code, rows)
+            self.assertIn(f'| {names[0]} | 7 / 9 |  | {TEXTS[code]["works.way.direct"]} |', text)
+            self.assertIn(f'| {names[1]} |  | 0 / 5 |  |', text)
+            self.assertIn('2027-01-04', text)
+            self.assertNotIn(TEXTS[code]['works.none'], text)
+        for text in (empty, show('en', rows)):
+            self.assertIn(form, text)
+            self.assertIn('public' if 'Kenya' in text else 'видно всем', text)
 
     def test_the_vpn_and_the_proxies_have_three_steps_a_picture_and_a_guide(self):
         for code in TEXTS:
@@ -68,7 +97,7 @@ class ReadmeBuild(unittest.TestCase):
                 pictures = re.findall(r'(?:src|srcset)="([^"]+)"', text)
                 self.assertEqual(len(re.findall(r'srcset="[^"]+-dark\S*\.webp"', text)), 3)
                 for picture in pictures:
-                    if not picture.startswith(BUILD['BADGES'] + '/'):
+                    if not picture.startswith((BUILD['BADGES'] + '/', AVATARS)):
                         self.assertTrue((ROOT / picture).is_file(), picture)
                 self.assertEqual(sum(picture.startswith(BUILD['BADGES'] + '/') for picture in pictures), 3)
 

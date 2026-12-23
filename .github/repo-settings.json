@@ -5,6 +5,7 @@
   "has_issues": true,
   "has_wiki": false,
   "has_projects": false,
-  "topics": ["vpn", "free-vpn", "vpn-client", "free-proxy", "free-proxy-list", "proxy", "proxy-list", "proxy-checker", "proxy-finder", "proxy-pool", "rotating-proxy", "socks5", "web-scraping", "anti-censorship", "censorship-circumvention", "vless", "telegram-proxy", "mcp-server", "n8n", "android"],
+  "private_vulnerability_reporting": true,
+  "topics": ["vpn", "free-vpn", "vpn-client", "v2ray", "vless", "wireguard", "dpi-bypass", "anti-censorship", "censorship-circumvention", "free-proxy", "free-proxy-list", "proxy", "proxy-list", "proxy-checker", "rotating-proxy", "socks5", "web-scraping", "telegram-proxy", "android", "mcp-server"],
   "pages": {"branch": "main", "path": "/docs"}
 }

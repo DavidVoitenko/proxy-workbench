@@ -239,10 +239,8 @@ privacy.others: "Les sites, serveurs et proxys auxquels vous vous connectez voie
 developers.title: "Pour les développeurs"
 developers.text: "Python 3.11 ou plus récent, interface web locale et application Android native. [Organisation et tests du code](@contributing) · [API](@api) · [MCP](@mcp) · [Feuille de route](@plans) · [Historique des versions](@changelog)"
 
-contributing.title: "Comment aider"
 contributing.text: "Dites-nous ce qui fonctionne ou non avec votre opérateur : [Discussions](@discussions), dans la langue de votre choix. Vous voulez contribuer au code ? Choisissez une [première tâche accessible](@issues) : les fichiers à modifier et la vérification à faire y sont indiqués. Les étapes sont dans [CONTRIBUTING.md](@contributing)."
 contributing.thanks: "Merci à toutes les personnes qui ont aidé :"
-contributing.alt: "Contributeurs"
 
 license.title: "Licence"
 license.text: "[MIT](@license). L’application Android a sa propre licence, [GPL-3.0](@license_android)."

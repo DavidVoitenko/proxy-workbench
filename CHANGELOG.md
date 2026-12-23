@@ -39,6 +39,7 @@ The format follows Keep a Changelog and semantic versioning.
 - После перезагрузки подключение может вернуться само: отметьте **Подключаться при включении компьютера**. На Mac состояние видно в меню у часов, в Windows такой значок сначала нужно включить.
 - Недостающая часть скачивается и в плохой сети: обрыв не начинает всё сначала.
 - Программа в покое почти не нагружает компьютер и открывается даже с повреждённой базой или заполненным диском.
+- **Проверка списков в GitHub Actions.** Действие проверяет список прокси или ваш прокси-сервер прямо в репозитории и делает значок с настоящими числами. [Как это сделать](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/github-action.ru.md).
 
 **Честно.** Бесплатные серверы и прокси принадлежат незнакомым людям: не вводите через них пароли и не открывайте банк. С бесплатным прокси или без сервера ваш интернет-провайдер по-прежнему видит, какие сайты вы открываете. Программа для компьютера проверена на настоящих серверах, в сети Tor и на Windows, macOS и Linux, но не в сети с настоящими блокировками. Приложение для Android проверено в эмуляторе на Android 10 и 14 и подключилось на одном настоящем телефоне. В сетях с настоящими блокировками его ещё никто не проверял. [Расскажите](https://github.com/DavidVoitenko/proxy-workbench/discussions), как работает у вас.
 
@@ -75,6 +76,7 @@ Open the app and press **Connect**. It looks for a free server by itself. On the
 - After a restart the connection can come back by itself: tick **Connect when the computer starts**. On a Mac its state is in the menu next to the clock, on Windows you turn this icon on first.
 - The missing component downloads in a bad network too: a break does not start it all over.
 - An idle app hardly uses the processor, and it opens even with a damaged database or a full disk.
+- **Checks of lists in GitHub Actions.** An action tests a list of proxies, or your own proxy server, right in a repository and makes a badge with real numbers. [How to do it](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/github-action.md).
 
 **Honestly.** Free servers and proxies belong to strangers: do not enter passwords through them and do not open your bank. With a free proxy or without a server, your internet provider still sees which sites you open. The app for the computer was tested with real servers, in the Tor network and on Windows, macOS and Linux, but not in a network with real blocking. The Android app was tested in an emulator with Android 10 and 14 and connected on one real phone. Nobody has tried it yet in a network with real blocking. [Tell us](https://github.com/DavidVoitenko/proxy-workbench/discussions) how it works for you.
 

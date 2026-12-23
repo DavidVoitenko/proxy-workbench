@@ -236,10 +236,8 @@ privacy.others: "Os sites, servidores e proxies usados por você veem suas solic
 developers.title: "Para desenvolvedores"
 developers.text: "Python 3.11 ou mais novo, interface web local e aplicativo nativo para Android. [Como o código está organizado e é testado](@contributing) · [API](@api) · [MCP](@mcp) · [Planos](@plans) · [Histórico de mudanças](@changelog)"
 
-contributing.title: "Como ajudar"
 contributing.text: "Conte o que funciona no seu país e o que não funciona: [Discussões](@discussions), em qualquer idioma. Quer programar? Pegue uma [boa primeira tarefa](@issues); cada uma informa os arquivos e como conferir o resultado. As instruções estão em [CONTRIBUTING.md](@contributing)."
 contributing.thanks: "Obrigado a todos que ajudaram:"
-contributing.alt: "Contribuidores"
 
 license.title: "Licença"
 license.text: "[MIT](@license). O aplicativo para Android tem licença própria, [GPL-3.0](@license_android)."

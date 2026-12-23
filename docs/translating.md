@@ -2,6 +2,16 @@
 
 Start in the repository root with Python 3.11 or newer. The audit reads local files and uses only the Python standard library.
 
+## The short way, in the browser
+
+You need a GitHub account and nothing on your computer. This works for `uk`, `de`, `es`, `fr`, `pt`, `it`, `pl`, `tr`, `zh` and `ja`.
+
+1. Open your [language file](../proxy_workbench/ui/i18n/) on GitHub and press the pencil. GitHub makes a copy of the project for you.
+2. Find the words with Ctrl+F (⌘F on a Mac) and correct the text on the right side of the colon. Leave the name on the left, `{count}` and similar marks as they are.
+3. Press **Commit changes**, then **Propose changes** and **Create pull request**. The tests start by themselves, and we look at the wording with you.
+
+For one phrase, for English and for Russian the [form](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=translation.yml) is enough.
+
 ## Find a string
 
 ```sh

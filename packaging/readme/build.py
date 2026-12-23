@@ -24,11 +24,12 @@ import sys
 from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT), str(ROOT / 'packaging' / 'community')]
 from proxy_workbench.branding import PRODUCT_VERSION
 from proxy_workbench.release_provenance import asset_names
 from proxy_workbench.vpn_controller import PINNED_VERSION
 from proxy_workbench.workspace_yaml import loads_yaml
+from report_form import countries
 
 
 HERE = Path(__file__).resolve().parent
@@ -38,9 +39,14 @@ BADGES = 'https://img.shields.io'
 SITE = 'docs/_data/front.json'
 SOURCES = 'translated.json'
 SHOTS = 'docs/assets/screenshots/readme'
+STAR = 'docs/assets/buttons/star.svg'
+#: What people reported, written by packaging/community/where_it_works.py, and who has helped, by thanks.py.
+WORKS, PEOPLE = 'works.json', 'people.json'
+#: More rows than these make the page long. The rest is behind the link to all reports.
+MAX_COUNTRIES = 12
 #: Strings of the README that the website has no place for or says in its own words.
 README_ONLY = ('top', 'badge', 'button', 'can', 'better', 'measure', 'script', 'verify', 'star', 'more', 'table', 'system', 'asset', 'unsigned',
-               'download', 'developers', 'contributing', 'license')
+               'download', 'developers', 'contributing', 'license', 'works', 'help')
 FIELD = re.compile(r'\{([^{}]*)\}')
 LINK = re.compile(r'\]\(@([a-z0-9_]+)\)')
 # The functions by what a person came for. The lines of a part and their order come from en.yml.
@@ -161,7 +167,7 @@ def reader(code, own, english, common, version=PRODUCT_VERSION):
 
 def lines(part, english):
     """The keys of a part of the page in the order of en.yml, without its title and its closing note."""
-    return [key for key in english if key.startswith(part + '.') and key not in (f'{part}.title', f'{part}.note')]
+    return [key for key in english if key.startswith(part + '.') and key not in (f'{part}.title', f'{part}.note', 'help.public')]
 
 
 def site_address(path, code):
@@ -200,7 +206,7 @@ def front(common, texts, version=PRODUCT_VERSION):
     return json.dumps(data, ensure_ascii=False, indent=1) + '\n'
 
 
-def render(code, own, english, common, version=PRODUCT_VERSION, assets=None):
+def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, community=None):
     assets = asset_names('v' + version) if assets is None else assets
     download = f'{REPOSITORY}/releases/download/v{version}/'
     link, plain = reader(code, own, english, common, version)
@@ -269,6 +275,27 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None):
         line = ['---', *[':---:' if marks else '---'] * (len(head) - 1)]
         return '\n'.join('| ' + ' | '.join(row) + ' |' for row in (head, line, *rows))
 
+    community = {name: json.loads((HERE / name).read_text(encoding='utf-8')) for name in (WORKS, PEOPLE)} if community is None else community
+
+    def where():
+        """What people wrote about their networks, or the plain truth that nobody has written yet."""
+        rows, ask = community[WORKS]['rows'][:MAX_COUNTRIES], f'{t("works.link")} {t("help.public")}'
+        if not rows:
+            return [t('works.none'), ask]
+        names = countries() if code == 'ru' else {}
+        shares = [[' / '.join(map(str, row[place])) if row.get(place) else '' for place in ('mobile', 'home')] for row in rows]
+        return [t('works.text'),
+                table([t(f'works.{name}') for name in ('country', 'mobile', 'home', 'way')],
+                      [[names.get(row['country'], row['country']), *share, t(f'works.way.{row["way"]}') if row.get('way') else '']
+                       for row, share in zip(rows, shares)]),
+                f'{ask} [{t("works.all")}]({link("reports")}) · {community[WORKS]["updated"]}']
+
+    def faces():
+        """Everybody who has helped, with the picture of the profile. Served by GitHub, not by a third party."""
+        return '\n'.join(f'<a href="https://github.com/{person["login"]}"><img src="https://avatars.githubusercontent.com/u/'
+                         f'{person["id"]}?s=96&amp;v=4" alt="{person["login"]}" title="{person["login"]}" width="48" height="48"></a>'
+                         for person in community[PEOPLE]['people'])
+
     languages = ' · '.join(f'<b>{item["name"]}</b>' if item['code'] == code
                            else f'<a href="{readme_name(item["code"])}">{item["name"]}</a>'
                            for item in common['languages'])
@@ -313,7 +340,8 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None):
               [[t(row['system']), ' · '.join(map(cell, row['files']))] for row in common['downloads']]),
         ' · '.join([f'[{t("asset.all")}]({REPOSITORY}/releases/tag/v{version})', f'[SHA256SUMS]({link("sums")})',
                     f'[{t("asset.source")}]({download}proxy-workbench-v{version}.tar.gz)']),
-        t('star.give'), t('download.pass'),
+        # Asked once, after everything it can do and the files.
+        t('star.give'), f'<a href="{REPOSITORY}"><img src="{STAR}" height="44" alt="Star"></a>', t('download.pass'),
 
         '<a id="who-sees-what"></a>', f'## {t("choice.title")}', t('choice.text'),
         '\n'.join(f'- **{t(f"choice.{name}")}.** {t(f"choice.{name}.price")}. {t(f"choice.{name}.good")}. {t(f"choice.{name}.begin")}' for name in CHOICES),
@@ -324,15 +352,17 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None):
         '<a id="know"></a>', f'## {t("limits.title")}', *items('limits'), f'{t("privacy.local")} {t("privacy.others")}',
         f'### {t("verify.title")}', '\n'.join(f'- {t(name)}' for name in lines('verify', english)),
 
+        '<a id="where-it-works"></a>', f'## {t("works.title")}', *where(),
+
         f'## {t("comfort.title")}', *items('comfort'), fold('expert'), t('more.all'),
 
         '<a id="guides"></a>', f'## {t("guides.title")}', t('guides.text'),
         '\n'.join(f'- {t(f"guides.{name}")}' for name in ('people', 'trouble', 'expert')), t('guides.line'),
 
+        '<a id="help"></a>', f'## {t("help.title")}', t('help.public'), '\n'.join(f'- {t(name)}' for name in lines('help', english)),
+        t('contributing.text'), t('contributing.thanks'), faces(),
+
         f'## {t("developers.title")}', t('developers.how'), DRAWING, t('developers.text'), MCP_BADGE,
-        f'## {t("contributing.title")}', t('contributing.text'), t('contributing.thanks'),
-        f'[![{t("contributing.alt")}](https://contrib.rocks/image?repo=DavidVoitenko/proxy-workbench)]'
-        f'({REPOSITORY}/graphs/contributors)',
         '<a id="license"></a>', f'## {t("license.title")}', t('license.text'),
     ]
     if any('<sup>EN</sup>' in block for block in blocks):

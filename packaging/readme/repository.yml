@@ -1,32 +1,34 @@
-# Text for the GitHub page of the repository. Nothing here is applied automatically.
+# Text for the GitHub page of the repository. Nothing here is applied automatically. The workflow "Repository settings"
+# writes the copy in .github/repo-settings.json to GitHub when its owner starts it.
 # GitHub: About → gear for the description, website and topics, Settings → Social preview for the picture.
 
 # GitHub allows 350 characters.
 description: "Free VPN, free proxies and a free search for them in one open-source app. One button, no account: the app looks for a way that opens blocked sites. Proxies are checked on your own sites, with country, speed and the reason of every failure. Windows, macOS, Linux, Android, iPhone with an app from the App Store. API, MCP, n8n, Docker."
 homepage: "https://davidvoitenko.github.io/proxy-workbench/"
 
-# GitHub allows 20 topics: lowercase letters, digits and hyphens.
+# GitHub allows 20 topics: lowercase letters, digits and hyphens. Chosen by what people look for: a page of the topic
+# windows or linux holds more than 100 000 projects, one such as vless or dpi-bypass between 500 and 5000 (23.12.2026).
 topics:
   - vpn
   - free-vpn
   - vpn-client
+  - v2ray
+  - vless
+  - wireguard
+  - dpi-bypass
+  - anti-censorship
+  - censorship-circumvention
   - free-proxy
   - free-proxy-list
   - proxy
   - proxy-list
   - proxy-checker
-  - proxy-finder
-  - proxy-pool
   - rotating-proxy
   - socks5
   - web-scraping
-  - anti-censorship
-  - censorship-circumvention
-  - vless
   - telegram-proxy
-  - mcp-server
-  - n8n
   - android
+  - mcp-server
 
 # The picture is docs/assets/social-preview.png, 1280×640. It is shown small in chats, so keep these three lines only.
 social_preview:

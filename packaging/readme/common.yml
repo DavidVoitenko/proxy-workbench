@@ -215,6 +215,8 @@ links:
     default: docs/n8n.md
   docker:
     default: docs/docker.md
+  action:
+    default: docs/github-action.md
   cli:
     default: docs/guide.md
   extension:
@@ -266,6 +268,30 @@ links:
     default: "https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue"
   discussions:
     default: "https://github.com/DavidVoitenko/proxy-workbench/discussions"
+  security:
+    default: "https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new"
+  works_form:
+    default: "https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml"
+  reports:
+    default: "https://github.com/DavidVoitenko/proxy-workbench/issues?q=label%3A%22network%20report%22"
+  list_form:
+    default: "https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=list.yml"
+  ideas:
+    default: "https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas?discussions_q=category%3AIdeas+sort%3Atop"
+  # One dictionary of the app, opened in the editor of GitHub. English and Russian are put together
+  # from several files, so a correction for them goes through the form.
+  wording:
+    default: "https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=translation.yml"
+    uk: "https://github.com/DavidVoitenko/proxy-workbench/edit/main/proxy_workbench/ui/i18n/uk.js"
+    pl: "https://github.com/DavidVoitenko/proxy-workbench/edit/main/proxy_workbench/ui/i18n/pl.js"
+    de: "https://github.com/DavidVoitenko/proxy-workbench/edit/main/proxy_workbench/ui/i18n/de.js"
+    fr: "https://github.com/DavidVoitenko/proxy-workbench/edit/main/proxy_workbench/ui/i18n/fr.js"
+    es: "https://github.com/DavidVoitenko/proxy-workbench/edit/main/proxy_workbench/ui/i18n/es.js"
+    pt: "https://github.com/DavidVoitenko/proxy-workbench/edit/main/proxy_workbench/ui/i18n/pt.js"
+    it: "https://github.com/DavidVoitenko/proxy-workbench/edit/main/proxy_workbench/ui/i18n/it.js"
+    tr: "https://github.com/DavidVoitenko/proxy-workbench/edit/main/proxy_workbench/ui/i18n/tr.js"
+    ja: "https://github.com/DavidVoitenko/proxy-workbench/edit/main/proxy_workbench/ui/i18n/ja.js"
+    zh-CN: "https://github.com/DavidVoitenko/proxy-workbench/edit/main/proxy_workbench/ui/i18n/zh.js"
 
 # Every file must belong to the release, see release_provenance.asset_names.
 # `system` and `text` are keys of <language>.yml, `label` is the same in every language, `link` is a name from above.

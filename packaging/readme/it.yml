@@ -235,10 +235,8 @@ privacy.others: "I siti, i server e i proxy a cui ti connetti vedono le tue rich
 developers.title: "Per chi sviluppa"
 developers.text: "Python 3.11 o successivo, un’interfaccia web locale e un’app Android nativa. [Com’è organizzato e verificato il codice](@contributing) · [API](@api) · [MCP](@mcp) · [Piani](@plans) · [Novità](@changelog)"
 
-contributing.title: "Come contribuire"
 contributing.text: "Raccontaci cosa funziona nel tuo paese e cosa no: [Discussioni](@discussions), in qualsiasi lingua. Vuoi scrivere codice? Scegli una [prima attività adatta](@issues): indica i file e come verificare il risultato. I passaggi sono in [CONTRIBUTING.md](@contributing)."
 contributing.thanks: "Grazie a tutte le persone che hanno dato una mano:"
-contributing.alt: "Chi ha contribuito"
 
 license.title: "Licenza"
 license.text: "[MIT](@license). L’app per Android ha una licenza a parte, [GPL-3.0](@license_android)."

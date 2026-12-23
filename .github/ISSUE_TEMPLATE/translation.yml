@@ -1,0 +1,43 @@
+name: Translation / Перевод
+description: Some words in the app or in the guides are wrong or clumsy. Неверные или неудачные слова в программе или руководстве.
+title: "Translation: "
+labels: ["translation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One phrase is enough. Do you want to change the file yourself? [This page shows how](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/translating.md), and your name joins the list of helpers.
+        Хватит одной фразы. Хотите поправить файл сами? [Здесь написано как](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/translating.md), и ваше имя появится среди помощников.
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language / Язык
+      options:
+        - English
+        - Русский
+        - Українська
+        - Polski
+        - Deutsch
+        - Français
+        - Español
+        - Português
+        - Italiano
+        - Türkçe
+        - 日本語
+        - 简体中文
+        - A new language / Новый язык
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: What it says now / Как сейчас
+      description: Copy the words, or name the page. Скопируйте слова или назовите страницу.
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: What would be better / Как лучше
+    validations:
+      required: true

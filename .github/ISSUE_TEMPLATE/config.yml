@@ -1,8 +1,9 @@
+# Must stay on: the app opens an empty form with the text of its own report (proxy_workbench/unblock/field_report.py).
 blank_issues_enabled: true
 contact_links:
-  - name: Questions and ideas / Вопросы и идеи
+  - name: Talk, vote and ask / Поговорить, проголосовать, спросить
     url: https://github.com/DavidVoitenko/proxy-workbench/discussions
-    about: Ask a question or share an idea. Задайте вопрос или предложите идею.
+    about: Questions, ideas to vote for and what people have built. Вопросы, идеи для голосования и то, что сделали другие.
   - name: Security vulnerability / Уязвимость
     url: https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new
     about: Report vulnerabilities privately, not in a public issue. Сообщайте об уязвимостях закрыто.

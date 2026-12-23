@@ -1,0 +1,93 @@
+name: Check a list of proxies
+author: Proxy Workbench contributors
+description: Tests every HTTP and SOCKS proxy of a list on your own page. Counts, a file of those that answered and a badge.
+branding:
+  icon: check-circle
+  color: green
+
+inputs:
+  list:
+    description: The file with one proxy per line, such as proxies.txt. Several files on several lines.
+    required: true
+  url:
+    description: The page that every proxy has to open. Take one that you may ask that often, best of all your own.
+    default: https://example.com/
+  contains:
+    description: Words that the page must hold. A proxy that shows something else does not count.
+    default: ''
+  protocol:
+    description: "How to read lines without http:// or socks5://. One of http, socks4, socks5, or auto to try all three."
+    default: http
+  sample:
+    description: Check at most so many addresses of a longer list, chosen at random. 0 checks all of them.
+    default: '500'
+  workers:
+    description: How many addresses are tried at the same time, 1 to 128.
+    default: '48'
+  timeout:
+    description: Seconds for one request.
+    default: '10'
+  minutes:
+    description: Stop after so many minutes. What has not been checked by then is counted as not checked.
+    default: '10'
+  min-working:
+    description: Fail the step when fewer proxies than this answer. 0 never fails because of the number.
+    default: '1'
+  allow-private:
+    description: "true allows proxies in the network of the runner, such as your own server on 127.0.0.1."
+    default: 'false'
+  working-file:
+    description: Write the proxies that answered to this file, one per line.
+    default: ''
+  badge-file:
+    description: Write the numbers for a badge to this JSON file. See docs/github-action.md.
+    default: ''
+
+outputs:
+  total:
+    description: Different addresses in the list.
+    value: ${{ steps.check.outputs.total }}
+  checked:
+    description: How many of them were checked.
+    value: ${{ steps.check.outputs.checked }}
+  working:
+    description: How many answered with the right page.
+    value: ${{ steps.check.outputs.working }}
+  share:
+    description: Working ones among the checked ones, in per cent, with one digit.
+    value: ${{ steps.check.outputs.share }}
+
+runs:
+  using: composite
+  steps:
+    # The Python of your job stays as it is.
+    - id: python
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.12'
+        update-environment: false
+    - id: check
+      shell: bash
+      env:
+        PW_PYTHON: ${{ steps.python.outputs.python-path }}
+        PW_LIST: ${{ inputs.list }}
+        PW_URL: ${{ inputs.url }}
+        PW_CONTAINS: ${{ inputs.contains }}
+        PW_PROTOCOL: ${{ inputs.protocol }}
+        PW_SAMPLE: ${{ inputs.sample }}
+        PW_WORKERS: ${{ inputs.workers }}
+        PW_TIMEOUT: ${{ inputs.timeout }}
+        PW_MINUTES: ${{ inputs.minutes }}
+        PW_MIN_WORKING: ${{ inputs.min-working }}
+        PW_ALLOW_PRIVATE: ${{ inputs.allow-private }}
+        PW_WORKING_FILE: ${{ inputs.working-file }}
+        PW_BADGE_FILE: ${{ inputs.badge-file }}
+        PW_ACTION: ${{ github.action_path }}
+        PYTHONUTF8: '1'
+        PYTHONDONTWRITEBYTECODE: '1'
+      run: |
+        "$PW_PYTHON" -m venv "$RUNNER_TEMP/proxy-workbench"
+        python="$RUNNER_TEMP/proxy-workbench/bin/python"
+        test -x "$python" || python="$RUNNER_TEMP/proxy-workbench/Scripts/python.exe"
+        "$python" -m pip install --quiet --disable-pip-version-check --requirement "$PW_ACTION/requirements.txt"
+        "$python" "$PW_ACTION/packaging/action/check_list.py"

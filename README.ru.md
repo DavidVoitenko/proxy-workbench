@@ -244,11 +244,12 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 </details>
 
 <details>
-<summary><b>Автоматизация</b> · 6</summary>
+<summary><b>Автоматизация</b> · 7</summary>
 
 - **[API](docs/api.md)<sup>EN</sup>.** Запуск проверок и чтение результатов по локальному HTTP.
 - **[MCP](docs/mcp-status.md)<sup>EN</sup>.** Локальный сервер для ИИ-агентов. Он только читает, пока вы не разрешите большее.
 - **[n8n](docs/n8n.md)<sup>EN</sup>.** Узлы сообщества `n8n-nodes-proxy-workbench`.
+- **[GitHub Action](docs/github-action.ru.md).** Проверяет в репозитории список прокси или ваш прокси-сервер и делает значок с настоящими числами.
 - **[Docker](docs/docker.md)<sup>EN</sup>.** Проверки, API и шлюз на сервере или NAS.
 - **[Расширение для браузера](docs/browser-extension.md)<sup>EN</sup>** для Chrome и Firefox. Есть готовые файлы и для [Home Assistant](docs/home-assistant.ru.md), [Grafana](docs/group-metrics.md)<sup>EN</sup> и [Crawlee](docs/crawlee.md)<sup>EN</sup>.
 - **[Командная строка](docs/guide.ru.md).** Почти всё работает и в терминале: `proxy-workbench --help` с пакетом Python, `proxy-workbench-cli --help` после установщика Windows.
@@ -296,6 +297,8 @@ Linux · `sha256sum 'FILE'`
 
 **Программа помогла?** Нажмите ☆ вверху [страницы проекта](https://github.com/DavidVoitenko/proxy-workbench): так её найдут и другие. Без звезды всё работает так же.
 
+<a href="https://github.com/DavidVoitenko/proxy-workbench"><img src="docs/assets/buttons/star.svg" height="44" alt="Star"></a>
+
 **Кто-то просит программу?** Отправьте ссылку на эту страницу, а не файл: здесь каждый найдёт файл для своей системы и сможет его проверить. GitHub у него не открывается? [Передайте программу без интернета](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.ru.html).
 
 <a id="who-sees-what"></a>
@@ -335,6 +338,15 @@ Linux · `sha256sum 'FILE'`
 - Больше 17 000 автоматических тестов идут на Windows, macOS и Linux. [Посмотреть запуски](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - **Закрытые сети в лаборатории, а не в настоящей сети.** Компьютер с Linux фильтрует связь так, как это делают такие сети, а у обеих программ есть только их одна кнопка. За тремя видами фильтров телефон вышел в сеть примерно за 2 секунды, а там, где открыты только разрешённые сайты, примерно за 12, если в запасе был живой сервер с разрешённым адресом. Если вам закрыли всё, кроме нескольких сайтов, не выйдет никто. [Как это устроено и чего не доказывает](https://github.com/DavidVoitenko/proxy-workbench/blob/main/packaging/closed_networks/README.md)
 - [Что проверено, а что нет](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel). Внешней проверки безопасности ещё не было.
+- Нашли уязвимость? Сообщите о ней [закрыто](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), а не в открытом issue.
+
+<a id="where-it-works"></a>
+
+## Где работает
+
+Таблицы пока нет. Она появится, когда об одном и том же виде сети в одной стране напишут хотя бы пять человек.
+
+**[Рассказать, работает ли в вашей сети](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml)**: четыре ответа на выбор, две минуты. Всё, что вы пишете на GitHub, видно всем вместе с вашим именем там. Если это может вам навредить, не пишите: в программе всё работает и без этого.
 
 ## Удобство и конфиденциальность
 
@@ -379,6 +391,40 @@ Linux · `sha256sum 'FILE'`
 
 [Руководство](https://davidvoitenko.github.io/proxy-workbench/manual.ru.html) · [Все документы](https://davidvoitenko.github.io/proxy-workbench/guides.ru.html) · [Сайт](https://davidvoitenko.github.io/proxy-workbench/index.ru.html)
 
+<a id="help"></a>
+
+## Помочь за 5 минут
+
+Всё, что вы пишете на GitHub, видно всем вместе с вашим именем там. Если это может вам навредить, не пишите: в программе всё работает и без этого.
+
+- **1 минута.** [Проголосуйте за то, что делать дальше](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas?discussions_q=category%3AIdeas+sort%3Atop): нажмите стрелку рядом с идеей.
+- **2 минуты.** [Расскажите, работает ли в вашей сети](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml): страна, вид сети и что помогло.
+- **5 минут.** [Исправьте неудачную фразу](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=translation.yml) на своём языке.
+- **5 минут.** [Пришлите список](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=list.yml) бесплатных прокси или серверов, который нашли или ведёте сами.
+- **Без аккаунта GitHub.** Отправьте [ссылку на сайт](https://davidvoitenko.github.io/proxy-workbench/index.ru.html) тому, кому это нужно. Для голоса и ответа на GitHub нужен аккаунт, для программы нет.
+
+**Час и больше.** Возьмите задачу с меткой [good first issue](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue): в каждой названы файлы, шаги и способ проверить результат. С чего начать, написано в [CONTRIBUTING.ru.md](CONTRIBUTING.ru.md). Вопросы и разговоры: [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions), на любом языке.
+
+Спасибо всем, кто помогает:
+
+<a href="https://github.com/olaf6630"><img src="https://avatars.githubusercontent.com/u/218727472?s=96&amp;v=4" alt="olaf6630" title="olaf6630" width="48" height="48"></a>
+<a href="https://github.com/MuhammadArsalanSiddique"><img src="https://avatars.githubusercontent.com/u/354846928?s=96&amp;v=4" alt="MuhammadArsalanSiddique" title="MuhammadArsalanSiddique" width="48" height="48"></a>
+<a href="https://github.com/offline20"><img src="https://avatars.githubusercontent.com/u/125842988?s=96&amp;v=4" alt="offline20" title="offline20" width="48" height="48"></a>
+<a href="https://github.com/nextammy"><img src="https://avatars.githubusercontent.com/u/211279635?s=96&amp;v=4" alt="nextammy" title="nextammy" width="48" height="48"></a>
+<a href="https://github.com/Thejas10042001"><img src="https://avatars.githubusercontent.com/u/124007430?s=96&amp;v=4" alt="Thejas10042001" title="Thejas10042001" width="48" height="48"></a>
+<a href="https://github.com/sapeyasapeya-create"><img src="https://avatars.githubusercontent.com/u/369740036?s=96&amp;v=4" alt="sapeyasapeya-create" title="sapeyasapeya-create" width="48" height="48"></a>
+<a href="https://github.com/Ayuush2444"><img src="https://avatars.githubusercontent.com/u/100771119?s=96&amp;v=4" alt="Ayuush2444" title="Ayuush2444" width="48" height="48"></a>
+<a href="https://github.com/m7wr"><img src="https://avatars.githubusercontent.com/u/191619217?s=96&amp;v=4" alt="m7wr" title="m7wr" width="48" height="48"></a>
+<a href="https://github.com/gravion-ux"><img src="https://avatars.githubusercontent.com/u/257365443?s=96&amp;v=4" alt="gravion-ux" title="gravion-ux" width="48" height="48"></a>
+<a href="https://github.com/epangar"><img src="https://avatars.githubusercontent.com/u/27685802?s=96&amp;v=4" alt="epangar" title="epangar" width="48" height="48"></a>
+<a href="https://github.com/techkayacodes"><img src="https://avatars.githubusercontent.com/u/74741855?s=96&amp;v=4" alt="techkayacodes" title="techkayacodes" width="48" height="48"></a>
+<a href="https://github.com/Preethikka12"><img src="https://avatars.githubusercontent.com/u/228422776?s=96&amp;v=4" alt="Preethikka12" title="Preethikka12" width="48" height="48"></a>
+<a href="https://github.com/sapeya-dev"><img src="https://avatars.githubusercontent.com/u/371130022?s=96&amp;v=4" alt="sapeya-dev" title="sapeya-dev" width="48" height="48"></a>
+<a href="https://github.com/vishwajeetbedse"><img src="https://avatars.githubusercontent.com/u/224478983?s=96&amp;v=4" alt="vishwajeetbedse" title="vishwajeetbedse" width="48" height="48"></a>
+<a href="https://github.com/wilsonccccc"><img src="https://avatars.githubusercontent.com/u/6146503?s=96&amp;v=4" alt="wilsonccccc" title="wilsonccccc" width="48" height="48"></a>
+<a href="https://github.com/dantebo3010"><img src="https://avatars.githubusercontent.com/u/307646199?s=96&amp;v=4" alt="dantebo3010" title="dantebo3010" width="48" height="48"></a>
+<a href="https://github.com/ds0008"><img src="https://avatars.githubusercontent.com/u/174370393?s=96&amp;v=4" alt="ds0008" title="ds0008" width="48" height="48"></a>
+
 ## Разработчикам
 
 Программа состоит из службы на Python на вашем же компьютере и веб-страницы. Данные лежат в SQLite, для VPN она запускает Mihomo. Приложение для Android отдельное: Java и движок на Go, внутри которого Mihomo.
@@ -396,14 +442,6 @@ flowchart LR
 Python 3.11 и новее, локальный веб-интерфейс и отдельное приложение для Android. [Как устроен и проверяется код](CONTRIBUTING.ru.md) · [API](docs/api.md)<sup>EN</sup> · [MCP](docs/mcp-status.md)<sup>EN</sup> · [Планы](docs/next.md#ru) · [История версий](CHANGELOG.md)
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
-
-## Как помочь
-
-Расскажите, что в вашей стране работает, а что нет: [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions), на любом языке. Хотите писать код? Возьмите задачу с меткой [good first issue](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue), в каждой названы файлы и способ проверить результат. Порядок действий описан в [CONTRIBUTING.ru.md](CONTRIBUTING.ru.md).
-
-Спасибо всем, кто помогает:
-
-[![Участники](https://contrib.rocks/image?repo=DavidVoitenko/proxy-workbench)](https://github.com/DavidVoitenko/proxy-workbench/graphs/contributors)
 
 <a id="license"></a>
 

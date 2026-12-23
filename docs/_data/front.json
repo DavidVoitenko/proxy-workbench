@@ -122,6 +122,7 @@
     "auto.api",
     "auto.mcp",
     "auto.n8n",
+    "auto.action",
     "auto.docker",
     "auto.more",
     "auto.cli"
@@ -441,6 +442,10 @@
    "auto.n8n": [
     "n8n",
     "n8n.html"
+   ],
+   "auto.action": [
+    "GitHub Action",
+    "github-action.html"
    ],
    "auto.docker": [
     "Docker",
@@ -780,6 +785,10 @@
     "n8n",
     "n8n.html"
    ],
+   "auto.action": [
+    "GitHub Action",
+    "github-action.ru.html"
+   ],
    "auto.docker": [
     "Docker",
     "docker.html"
@@ -1117,6 +1126,10 @@
    "auto.n8n": [
     "n8n",
     "n8n.html"
+   ],
+   "auto.action": [
+    "GitHub Action",
+    "github-action.html"
    ],
    "auto.docker": [
     "Docker",
@@ -1456,6 +1469,10 @@
     "n8n",
     "n8n.html"
    ],
+   "auto.action": [
+    "GitHub Action",
+    "github-action.html"
+   ],
    "auto.docker": [
     "Docker",
     "docker.html"
@@ -1793,6 +1810,10 @@
    "auto.n8n": [
     "n8n",
     "n8n.html"
+   ],
+   "auto.action": [
+    "GitHub Action",
+    "github-action.html"
    ],
    "auto.docker": [
     "Docker",
@@ -2132,6 +2153,10 @@
     "n8n",
     "n8n.html"
    ],
+   "auto.action": [
+    "GitHub Action",
+    "github-action.html"
+   ],
    "auto.docker": [
     "Docker",
     "docker.html"
@@ -2469,6 +2494,10 @@
    "auto.n8n": [
     "n8n",
     "n8n.html"
+   ],
+   "auto.action": [
+    "GitHub Action",
+    "github-action.html"
    ],
    "auto.docker": [
     "Docker",
@@ -2808,6 +2837,10 @@
     "n8n",
     "n8n.html"
    ],
+   "auto.action": [
+    "GitHub Action",
+    "github-action.html"
+   ],
    "auto.docker": [
     "Docker",
     "docker.html"
@@ -3145,6 +3178,10 @@
    "auto.n8n": [
     "n8n",
     "n8n.html"
+   ],
+   "auto.action": [
+    "GitHub Action",
+    "github-action.html"
    ],
    "auto.docker": [
     "Docker",
@@ -3484,6 +3521,10 @@
     "n8n",
     "n8n.html"
    ],
+   "auto.action": [
+    "GitHub Action",
+    "github-action.html"
+   ],
    "auto.docker": [
     "Docker",
     "docker.html"
@@ -3821,6 +3862,10 @@
    "auto.n8n": [
     "n8n",
     "n8n.html"
+   ],
+   "auto.action": [
+    "GitHub Action",
+    "github-action.html"
    ],
    "auto.docker": [
     "Docker",
@@ -4160,6 +4205,10 @@
     "n8n",
     "n8n.html"
    ],
+   "auto.action": [
+    "GitHub Action",
+    "github-action.html"
+   ],
    "auto.docker": [
     "Docker",
     "docker.html"
@@ -4375,6 +4424,7 @@
    "auto.api": "**[API](api.html).** Start checks and read results over local HTTP.",
    "auto.mcp": "**[MCP](mcp-status.html).** A local server for AI agents. It only reads until you allow more.",
    "auto.n8n": "**[n8n](n8n.html).** Community nodes `n8n-nodes-proxy-workbench`.",
+   "auto.action": "**[GitHub Action](github-action.html).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.",
    "auto.docker": "**[Docker](docker.html).** Checks, API and gateway on a server or NAS.",
    "auto.more": "**[Browser extension](browser-extension.html)** for Chrome and Firefox. There are ready files for [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) and [Crawlee](crawlee.html) too.",
    "auto.cli": "**[Command line](guide.html).** Nearly everything also works in a terminal: `proxy-workbench --help` with the Python package, `proxy-workbench-cli --help` with the Windows installer.",
@@ -4555,6 +4605,7 @@
    "auto.api": "**[API](api.html).** Запуск проверок и чтение результатов по локальному HTTP.",
    "auto.mcp": "**[MCP](mcp-status.html).** Локальный сервер для ИИ-агентов. Он только читает, пока вы не разрешите большее.",
    "auto.n8n": "**[n8n](n8n.html).** Узлы сообщества `n8n-nodes-proxy-workbench`.",
+   "auto.action": "**[GitHub Action](github-action.ru.html).** Проверяет в репозитории список прокси или ваш прокси-сервер и делает значок с настоящими числами.",
    "auto.docker": "**[Docker](docker.html).** Проверки, API и шлюз на сервере или NAS.",
    "auto.more": "**[Расширение для браузера](browser-extension.html)** для Chrome и Firefox. Есть готовые файлы и для [Home Assistant](home-assistant.ru.html), [Grafana](group-metrics.html) и [Crawlee](crawlee.html).",
    "auto.cli": "**[Командная строка](guide.ru.html).** Почти всё работает и в терминале: `proxy-workbench --help` с пакетом Python, `proxy-workbench-cli --help` после установщика Windows.",
@@ -4735,6 +4786,7 @@
    "auto.api": "**[API](api.html).** Запускайте перевірки й читайте результати через локальний HTTP.",
    "auto.mcp": "**[MCP](mcp-status.html).** Локальний сервер для ШІ-агентів. Він лише читає, доки ви не дозволите більше.",
    "auto.n8n": "**[n8n](n8n.html).** Вузли спільноти `n8n-nodes-proxy-workbench`.",
+   "auto.action": "**[GitHub Action](github-action.html).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.",
    "auto.docker": "**[Docker](docker.html).** Перевірки, API і шлюз на сервері або NAS.",
    "auto.more": "**[Розширення для браузера](browser-extension.html)** для Chrome і Firefox. Також є готові файли для [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) та [Crawlee](crawlee.html).",
    "auto.cli": "**[Командний рядок](guide.html).** Майже все працює і в терміналі: `proxy-workbench --help` з пакетом Python, `proxy-workbench-cli --help` з інсталятором для Windows.",
@@ -4915,6 +4967,7 @@
    "auto.api": "**[API](api.html).** Uruchamiaj testy i odczytuj wyniki przez lokalne HTTP.",
    "auto.mcp": "**[MCP](mcp-status.html).** Lokalny serwer dla agentów AI. Odczytuje dane, dopóki nie pozwolisz mu na więcej.",
    "auto.n8n": "**[n8n](n8n.html).** Społecznościowe węzły `n8n-nodes-proxy-workbench`.",
+   "auto.action": "**[GitHub Action](github-action.html).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.",
    "auto.docker": "**[Docker](docker.html).** Testy, API i brama na serwerze lub NAS-ie.",
    "auto.more": "**[Rozszerzenie do przeglądarki](browser-extension.html)** do Chrome i Firefoksa. Są też gotowe pliki dla [Home Assistant](home-assistant.html), [Grafany](group-metrics.html) i [Crawlee](crawlee.html).",
    "auto.cli": "**[Wiersz poleceń](guide.html).** Prawie wszystko działa też w terminalu: `proxy-workbench --help` w pakiecie Pythona, `proxy-workbench-cli --help` w instalatorze Windows.",
@@ -5095,6 +5148,7 @@
    "auto.api": "**[API](api.html).** Prüfungen starten und Ergebnisse über lokales HTTP abrufen.",
    "auto.mcp": "**[MCP](mcp-status.html).** Ein lokaler Server für KI-Agenten. Er liest nur, bis Sie mehr erlauben.",
    "auto.n8n": "**[n8n](n8n.html).** Community-Nodes `n8n-nodes-proxy-workbench`.",
+   "auto.action": "**[GitHub Action](github-action.html).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.",
    "auto.docker": "**[Docker](docker.html).** Prüfungen, API und Gateway auf einem Server oder NAS.",
    "auto.more": "**[Browser-Erweiterung](browser-extension.html)** für Chrome und Firefox. Fertige Dateien gibt es auch für [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) und [Crawlee](crawlee.html).",
    "auto.cli": "**[Kommandozeile](guide.html).** Fast alles geht auch im Terminal: mit dem Python-Paket `proxy-workbench --help`, mit dem Windows-Installationsprogramm `proxy-workbench-cli --help`.",
@@ -5275,6 +5329,7 @@
    "auto.api": "**[API](api.html).** Lancez des vérifications et consultez les résultats en HTTP local.",
    "auto.mcp": "**[MCP](mcp-status.html).** Un serveur local pour les agents IA. Il ne fait que lire tant que vous n’autorisez pas davantage.",
    "auto.n8n": "**[n8n](n8n.html).** Nœuds communautaires `n8n-nodes-proxy-workbench`.",
+   "auto.action": "**[GitHub Action](github-action.html).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.",
    "auto.docker": "**[Docker](docker.html).** Vérifications, API et passerelle sur un serveur ou un NAS.",
    "auto.more": "**[Extension de navigateur](browser-extension.html)** pour Chrome et Firefox. Des fichiers prêts à l’emploi existent aussi pour [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) et [Crawlee](crawlee.html).",
    "auto.cli": "**[Ligne de commande](guide.html).** Presque tout fonctionne aussi dans un terminal : `proxy-workbench --help` avec le paquet Python, `proxy-workbench-cli --help` avec le programme d’installation Windows.",
@@ -5455,6 +5510,7 @@
    "auto.api": "**[API](api.html).** Inicia comprobaciones y consulta los resultados por HTTP local.",
    "auto.mcp": "**[MCP](mcp-status.html).** Un servidor local para agentes de IA. Solo lee datos hasta que le dé permiso para hacer más.",
    "auto.n8n": "**[n8n](n8n.html).** Nodos comunitarios `n8n-nodes-proxy-workbench`.",
+   "auto.action": "**[GitHub Action](github-action.html).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.",
    "auto.docker": "**[Docker](docker.html).** Comprobaciones, API y puerta de enlace en un servidor o NAS.",
    "auto.more": "**[Extensión para el navegador](browser-extension.html)** para Chrome y Firefox. También hay archivos listos para [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) y [Crawlee](crawlee.html).",
    "auto.cli": "**[Línea de comandos](guide.html).** Casi todo funciona también en una terminal: `proxy-workbench --help` con el paquete de Python, `proxy-workbench-cli --help` con el instalador de Windows.",
@@ -5635,6 +5691,7 @@
    "auto.api": "**[API](api.html).** Inicie testes e leia os resultados por HTTP local.",
    "auto.mcp": "**[MCP](mcp-status.html).** Um servidor local para agentes de IA. Ele só lê até você permitir mais.",
    "auto.n8n": "**[n8n](n8n.html).** Nodes da comunidade `n8n-nodes-proxy-workbench`.",
+   "auto.action": "**[GitHub Action](github-action.html).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.",
    "auto.docker": "**[Docker](docker.html).** Testes, API e gateway em um servidor ou NAS.",
    "auto.more": "**[Extensão para navegador](browser-extension.html)** no Chrome e no Firefox. Também há arquivos prontos para [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) e [Crawlee](crawlee.html).",
    "auto.cli": "**[Linha de comando](guide.html).** Quase tudo também funciona no terminal: `proxy-workbench --help` no pacote Python ou `proxy-workbench-cli --help` no instalador para Windows.",
@@ -5815,6 +5872,7 @@
    "auto.api": "**[API](api.html).** Avvia i controlli e leggi i risultati con HTTP locale.",
    "auto.mcp": "**[MCP](mcp-status.html).** Un server locale per agenti IA. Legge soltanto, finché non gli dai altri permessi.",
    "auto.n8n": "**[n8n](n8n.html).** Nodi della community `n8n-nodes-proxy-workbench`.",
+   "auto.action": "**[GitHub Action](github-action.html).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.",
    "auto.docker": "**[Docker](docker.html).** Controlli, API e gateway su un server o NAS.",
    "auto.more": "Anche un’**[estensione per il browser](browser-extension.html)** per Chrome e Firefox. Ci sono file pronti anche per [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) e [Crawlee](crawlee.html).",
    "auto.cli": "**[Riga di comando](guide.html).** Quasi tutto funziona anche dal terminale: `proxy-workbench --help` con il pacchetto Python, `proxy-workbench-cli --help` con il programma di installazione per Windows.",
@@ -5995,6 +6053,7 @@
    "auto.api": "**[API](api.html).** Yerel HTTP üzerinden kontrol başlatın ve sonuçları okuyun.",
    "auto.mcp": "**[MCP](mcp-status.html).** Yapay zekâ ajanları için yerel sunucu. Daha fazlasına izin verene kadar yalnızca okur.",
    "auto.n8n": "**[n8n](n8n.html).** Topluluk düğümleri: `n8n-nodes-proxy-workbench`.",
+   "auto.action": "**[GitHub Action](github-action.html).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.",
    "auto.docker": "**[Docker](docker.html).** Sunucu veya NAS üzerinde kontroller, API ve gateway.",
    "auto.more": "Chrome ve Firefox için **[tarayıcı eklentisi](browser-extension.html)**. [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) ve [Crawlee](crawlee.html) için de hazır dosyalar var.",
    "auto.cli": "**[Komut satırı](guide.html).** Neredeyse her şey terminalde de çalışır: Python paketiyle `proxy-workbench --help`, Windows yükleyicisiyle `proxy-workbench-cli --help`.",
@@ -6175,6 +6234,7 @@
    "auto.api": "**[API](api.html)。** ローカル HTTP 経由でチェックを開始し、結果を取得できます。",
    "auto.mcp": "**[MCP](mcp-status.html)。** AI エージェント向けのローカルサーバーです。許可するまでは読み取り専用です。",
    "auto.n8n": "**[n8n](n8n.html)。** コミュニティノード `n8n-nodes-proxy-workbench` を使えます。",
+   "auto.action": "**[GitHub Action](github-action.html).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.",
    "auto.docker": "**[Docker](docker.html)。** サーバーや NAS でチェック、API、ゲートウェイを動かせます。",
    "auto.more": "Chrome と Firefox 用の**[ブラウザー拡張機能](browser-extension.html)**もあります。[Home Assistant](home-assistant.html)、[Grafana](group-metrics.html)、[Crawlee](crawlee.html)用のファイルも用意しています。",
    "auto.cli": "**[コマンドライン](guide.html)。** ほとんどの機能を端末からも使えます。Python パッケージでは `proxy-workbench --help`、Windows インストーラー版では `proxy-workbench-cli --help` を実行します。",
@@ -6355,6 +6415,7 @@
    "auto.api": "**[API](api.html)。** 通过本地 HTTP 启动检查并读取结果。",
    "auto.mcp": "**[MCP](mcp-status.html)。** 为 AI 代理提供本地服务。默认只读，您可以允许更多操作。",
    "auto.n8n": "**[n8n](n8n.html)。** 社区节点 `n8n-nodes-proxy-workbench`。",
+   "auto.action": "**[GitHub Action](github-action.html).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.",
    "auto.docker": "**[Docker](docker.html)。** 在服务器或 NAS 上运行检查、API 和网关。",
    "auto.more": "适用于 Chrome 和 Firefox 的**[浏览器扩展](browser-extension.html)**。也提供 [Home Assistant](home-assistant.html)、[Grafana](group-metrics.html) 和 [Crawlee](crawlee.html) 的现成文件。",
    "auto.cli": "**[命令行](guide.html)。** 几乎所有功能都能在终端中使用：安装 Python 包后运行 `proxy-workbench --help`；使用 Windows 安装程序时运行 `proxy-workbench-cli --help`。",
