@@ -20,6 +20,7 @@ PACKAGING = Path(__file__).resolve().parents[1] / 'packaging'
 with patch.object(sys, 'path', [str(PACKAGING), *sys.path]):
     import build_windows as build
     import build_portable as kit
+    import notices
 
 AMD64, ARM64 = 0x8664, 0xAA64
 
@@ -87,8 +88,12 @@ class PayloadTests(unittest.TestCase):
         self.assertTrue({f'packaging/{name}.py' for name in recovery} <= staged)
         for role in ('gui', 'cli'):
             exe, analysis = Mock(), Mock()
-            runpy.run_path(str(PACKAGING / f'proxy-workbench-windows-{role}.spec'),
-                           init_globals=dict(SPECPATH=str(PACKAGING), Analysis=analysis, EXE=exe, PYZ=Mock()))
+            analysis.return_value.datas = []
+            listed = [('proxy_workbench/THIRD_PARTY_NOTICES.txt', 'list', 'DATA')]
+            with patch.object(notices, 'frozen', return_value=listed):
+                runpy.run_path(str(PACKAGING / f'proxy-workbench-windows-{role}.spec'),
+                               init_globals=dict(SPECPATH=str(PACKAGING), Analysis=analysis, EXE=exe, PYZ=Mock()))
+            self.assertEqual(analysis.return_value.datas, listed)
             self.assertIn([('X utf8', None, 'OPTION')], exe.call_args.args)
             self.assertIn((str(PACKAGING.parent / 'proxy_workbench/vpn-cores.json'), 'proxy_workbench'),
                           analysis.call_args.kwargs['datas'])
