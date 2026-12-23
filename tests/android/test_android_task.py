@@ -174,5 +174,17 @@ class TaskWiring(unittest.TestCase):
                     self.assertNotRegex(line, NOT_TESTED)
 
 
+class NothingWhole(unittest.TestCase):
+    def test_a_network_that_cuts_every_server_still_gets_one(self):
+        """A task wants a good server. Where every one stops after the first kilobytes, the best of them is better than none."""
+        run = (ROOT / 'native/android-vpn/src/search/AutoRun.java').read_text(encoding='utf-8')
+        branch = run[run.index('if (taskMode) {\n                    if (report.taskMissed)'):]
+        branch = branch[:branch.index('continue;')]
+        self.assertIn('if (!search.quiet() && place < second) {', branch)
+        self.assertIn('spare = row.getKey();', branch)
+        self.assertIn('int picked = decision.picked >= 0 ? decision.picked : cut[0];', run)
+        self.assertIn('boolean matched = decision.picked >= 0 && decision.matched', run)
+
+
 if __name__ == '__main__':
     unittest.main()

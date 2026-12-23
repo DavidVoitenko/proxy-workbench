@@ -178,6 +178,7 @@ public final class SealTest {
         Health h = Health.of(chosen, Recovery.Phase.WORKS, rep, Health.OFF, 1);
         expect(h.pair && h.sealed && !h.stranger, "sealed health flags");
         expect(rep.exit != null && rep.exit.warp, "exit warp flag parsed");
+        for (boolean restarted : new boolean[]{false, true}) accepted(chosen, h, restarted);
 
         // Moment: failure never falls back.
         for (boolean hide : new boolean[]{false, true}) {
@@ -208,6 +209,30 @@ public final class SealTest {
         Map<String, Object> gObj = Json.read(text(gFrame));
         expect(Json.list(gObj, "Strangers").isEmpty(), "sealed chain not marked as stranger exit");
         expect(Json.list(gObj, "Bad").contains((long) chosen.index()), "condemned first server blocks sealed chain");
+    }
+
+    /** The first server belongs to a stranger and sites see Cloudflare: the search has to end with it, and nothing may end the VPN. */
+    private static void accepted(OpenNodes chosen, Health works, boolean restarted) {
+        OpenNodes state = chosen.nodes.size() == 0 ? chosen : OpenNodes.restore(chosen.save());
+        long[] clock = {0};
+        int[] stops = {0};
+        AutoWay run = new AutoWay((AutoWay.Phone) java.lang.reflect.Proxy.newProxyInstance(SealTest.class.getClassLoader(), new Class<?>[]{AutoWay.Phone.class}, (self, method, args) -> {
+            if (method.getName().equals("now")) return clock[0];
+            if (method.getName().equals("stop")) stops[0]++;
+            if (method.getName().equals("session")) return AutoWay.of(state);
+            return method.getReturnType() == boolean.class ? (Object) (method.getName().equals("strangersAllowed") || method.getName().equals("hide")) : null;
+        }));
+        if (restarted) run.watch(AutoWay.Way.PUBLIC);
+        else {
+            run.start();
+            run.collected(5);
+        }
+        for (int i = 0; i < 200; i++) {
+            clock[0] += 1000;
+            run.health(works);
+            run.tick();
+            expect(!run.running() && run.chosen() == AutoWay.Way.PUBLIC && !run.failed() && stops[0] == 0, "a working sealed pair stays, second " + i);
+        }
     }
 
     private static void sealTexts() throws Exception {

@@ -117,6 +117,8 @@ class QuickPurityAndWiring(unittest.TestCase):
         self.assertIn('action(this, "disconnect", STOP)', src)
         self.assertIn('action(this, "face_other", OTHER)', src)
         self.assertIn('action(this, "quick_pause", PAUSE)', src)
+        button = src[src.index('private static Notification.Action action('):].split('\n    }\n', 1)[0]     # Not on a locked phone.
+        self.assertIn('if (Build.VERSION.SDK_INT >= 31 && !OTHER.equals(name)) button.setAuthenticationRequired(true);', button)
         self.assertIn('PauseAlarm.boot(context)', src)
         self.assertIn('connection.nodes.hide', src)
         self.assertIn('isLockdownEnabled()', src)

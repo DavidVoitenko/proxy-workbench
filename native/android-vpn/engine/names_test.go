@@ -107,7 +107,7 @@ func TestOrderedDNS(t *testing.T) {
 	o = &ordered{Resolver: silent, second: second, gate: new(gate)}
 	ctx, cancel := context.WithTimeout(context.Background(), 400*time.Millisecond)
 	defer cancel()
-	if ips, err := o.LookupIPv4(ctx, "b.example"); err != nil || ips[0].String() != "192.0.2.3" || !o.down.Load() {
+	if ips, err := o.LookupIPv4(ctx, "b.example"); err != nil || ips[0].String() != "192.0.2.3" || o.down.Load() {
 		t.Fatal("the silent servers used all the time", err)
 	}
 	// An app that gives up says nothing about the servers.

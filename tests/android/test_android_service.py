@@ -537,6 +537,37 @@ class Service(unittest.TestCase):
         cleared = known[known.index('public static void cleared('):known.index('// ---- For the page Countries')]
         self.assertIn('named.clear();', cleared)
 
+    def body(self, file, begin):
+        source = (PHONE / 'src' / file).read_text(encoding='utf-8')
+        return source[source.index(begin):].split('\n    }\n', 1)[0]
+
+    def test_a_start_without_the_window_is_watched(self):
+        """Always-on VPN and the button of a notice after "Disconnect" or a pause: a dead server is replaced all the same."""
+        resume = self.body('search/AutoRun.java', 'public static void resume(Application owner')
+        self.assertLess(resume.index('mode = "watch";'), resume.index('if (mode == null && !elsewhere && !refused) return;'))
+        # Without an answer to the question about strangers the watch would switch the VPN off.
+        self.assertIn('!state.tor() && !(AutoWay.strange(AutoWay.of(state)) && asks(owner, state))', resume)
+
+    def test_a_question_about_a_silent_half_of_a_pair_ends_nothing_and_lasts_one_round(self):
+        self.assertIn('return mute ? Way.OWN : AutoWay.of(saved.state);', self.body('search/AutoRun.java', '@Override public Way session()'))
+        for begin in ('@Override public void look()', '@Override public Way back()'):
+            self.assertIn('mute = false;', self.body('search/AutoRun.java', begin))
+
+    def test_the_page_of_updates_asks_who_never_wants_to_be_seen(self):
+        page = (PHONE / 'src/screens/settings/UpdateScreen.java').read_text(encoding='utf-8')
+        self.assertEqual((page.count('agreed(this::check)'), page.count('agreed(this::download)')), (2, 1))
+        self.assertNotRegex(page, r'\) (check|download)\(\); \}\)')
+        self.assertIn('if (Shield.unseen(app) && !TunnelService.openSession()) app.confirm(', self.body('screens/settings/UpdateScreen.java', 'private void agreed('))
+
+    def test_a_long_sleep_and_another_network_are_noticed(self):
+        service = (PHONE / 'src/TunnelService.java').read_text(encoding='utf-8')
+        woken = service[service.index('Intent.ACTION_SCREEN_ON.equals(action)'):service.index('AutoRun.screenOn();')]
+        self.assertIn('SystemClock.elapsedRealtime() - darkSince >= SLEPT_MS) look();', woken)       # The clock that goes on in a sleep.
+        self.assertIn('RUN.schedule();', self.body('search/AutoRun.java', 'public static void screenOn()'))
+        lost = self.body('search/AutoRun.java', 'private boolean lostNetwork(')
+        self.assertLess(lost.index('search.elsewhere();'), lost.index('retry.accept(next);'))
+        self.assertIn('fresh.nodes.isEmpty() && lostNetwork(before, next -> download(first))', self.body('search/AutoRun.java', 'private void download(boolean first)'))
+
 
 if __name__ == '__main__':
     unittest.main()

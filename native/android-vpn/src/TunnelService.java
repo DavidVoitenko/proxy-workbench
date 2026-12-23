@@ -68,6 +68,7 @@ import org.proxyworkbench.vpn.update.ApkFiles;
 import org.proxyworkbench.vpn.update.Updates;
 
 public final class TunnelService extends VpnService {
+    private static final long SLEPT_MS = 5 * 60_000; // of a dark screen, after which the connection is looked at
     private static final String CHANNEL = "tunnel", LOST = "lost", SEEN = "seen";
     static final String CONNECT = "vpn.connect";
     public static final String STOP = "vpn.stop";
@@ -383,6 +384,7 @@ public final class TunnelService extends VpnService {
     private ParcelFileDescriptor tun;
     private Connection connection;
     private volatile boolean revoked, screenOn = true;
+    private long darkSince; // elapsedRealtime, which goes on in a deep sleep. The clocks of the core and of the timers do not
     private boolean foreground, watchingScreen;
     private String lastNotification;
     private String[] stopped = {IDLE};
@@ -391,12 +393,16 @@ public final class TunnelService extends VpnService {
             String action = intent == null ? null : intent.getAction();
             if (Intent.ACTION_SCREEN_OFF.equals(action)) {
                 screenOn = false;
+                darkSince = SystemClock.elapsedRealtime();
                 if (connection != null && connection.session != null) connection.session.screen(false);
                 main.removeCallbacks(besideTick);
                 updateRotate();
             } else if (Intent.ACTION_SCREEN_ON.equals(action)) {
                 screenOn = true;
                 if (connection != null && connection.session != null) connection.session.screen(true);
+                // The server or the way to it may have gone meanwhile, and a retry that was due has slept as well.
+                if (darkSince > 0 && SystemClock.elapsedRealtime() - darkSince >= SLEPT_MS) look();
+                darkSince = 0;
                 if (beside.snapshot().phase != Beside.Phase.OFF) checkBesideNow();
                 updateRotate();
                 AutoRun.screenOn();
@@ -617,8 +623,11 @@ public final class TunnelService extends VpnService {
     }
 
     private static Notification.Action action(Context context, String words, String name) {
-        return new Notification.Action.Builder(null, Lang.t(words), PendingIntent.getService(context, 0,
-            new Intent(context, TunnelService.class).setAction(name), PendingIntent.FLAG_IMMUTABLE)).build();
+        Notification.Action.Builder button = new Notification.Action.Builder(null, Lang.t(words), PendingIntent.getService(context, 0,
+            new Intent(context, TunnelService.class).setAction(name), PendingIntent.FLAG_IMMUTABLE));
+        // As with the button of the quick settings: whoever finds the locked phone must not expose its owner. Another server does not.
+        if (Build.VERSION.SDK_INT >= 31 && !OTHER.equals(name)) button.setAuthenticationRequired(true);
+        return button.build();
     }
 
     /** A server hides the address again, or nothing runs, so visible() and closed() are no longer true. */
@@ -652,7 +661,8 @@ public final class TunnelService extends VpnService {
         boolean open = !"pool".equals(memory.getString("last", null)); // the pool needs a review for every start
         if (open && !"vpn".equals(Look.link(context))) {
             try {
-                context.startForegroundService(new Intent(context, TunnelService.class).setAction(AGAIN));
+                context.startForegroundService(new Intent(context, TunnelService.class).setAction(AGAIN)
+                    .putExtra(AutoNetWatch.EXTRA_AUTO, AutoNetStore.autoStarted(context)));
                 return;
             } catch (RuntimeException refused) { /* the notice below */ }
         }

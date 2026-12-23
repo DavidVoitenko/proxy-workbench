@@ -304,6 +304,9 @@ public final class AutoWay {
         if (own) left.addFirst(Way.OWN);
     }
 
+    /** The search goes on in another network. What the one before let through says nothing about it. */
+    void elsewhere() { limited = phone.limited(); }
+
     /** This way is not open to this person, whatever the network is like. */
     private boolean closed(Way way) {
         return way == Way.OWN && !phone.ownKeys() || way == Way.WITHOUT_SERVER && (limited || phone.hide() || phone.wish() != null || moving && phone.hides())
@@ -434,7 +437,9 @@ public final class AutoWay {
             chosen = session;
             reason = lostReason = code;
             badSince = phone.now();
-            again = badSince + PAUSE_MS[Math.min(failures++, PAUSE_MS.length - 1)];
+            boolean gone = code.equals("no_network"); // says nothing about the servers, so the rests do not grow over it
+            again = badSince + (gone ? AGAIN_MS : PAUSE_MS[Math.min(failures, PAUSE_MS.length - 1)]);
+            failures = gone ? Math.max(failures, 1) : failures + 1; // never 0 here, or nobody waits for the next network
             phone.rest();
             return;
         }
@@ -453,6 +458,9 @@ public final class AutoWay {
     private static boolean matches(Way way, Health health) {
         if (way == Way.WITHOUT_SERVER) return health.state == Health.State.BYPASS;
         if (health.state != Health.State.CONNECTED || health.service != (way == Way.TOR || way == Way.WARP)) return false;
+        // The second server of a pair says who sees the sites. That may be the person's own one or Cloudflare, and the pair still
+        // stands among the servers of strangers because of the first one.
+        if (health.pair && !health.stranger) return way == Way.OWN || strange(way);
         return health.stranger == (strange(way) || way == Way.TOR);
     }
 
@@ -463,6 +471,7 @@ public final class AutoWay {
                 badSince = -1;
                 lostReason = "";
                 if (health.state != Health.State.NO_NETWORK) recovered();
+                else again = Math.min(again, phone.now() + LOST_MS); // the next network is a new chance, so a long rest ends here
                 if (health.cut && strange(chosen) && hops < HOPS && phone.strangersAllowed()) {
                     hop();
                     return;

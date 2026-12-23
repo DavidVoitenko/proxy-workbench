@@ -277,7 +277,8 @@ public final class AutoNetWatch {
     }
 
     public static void onStopped(Context context) {
-        AutoNetStore.setAutoStarted(context, false);
+        // A pause ends by itself, and then it is still the VPN that has turned on by itself.
+        if (!QuickStore.timer(context).paused(System.currentTimeMillis())) AutoNetStore.setAutoStarted(context, false);
     }
 
     public static void cleared(Context context) {

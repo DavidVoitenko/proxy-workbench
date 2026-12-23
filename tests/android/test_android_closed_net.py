@@ -148,5 +148,13 @@ class ClosedNetWiring(unittest.TestCase):
         self.assertIn('Reserve.TESTS', collect)
 
 
+class PackedReserve(unittest.TestCase):
+    def test_the_servers_that_came_with_the_app_fill_an_empty_reserve_in_time(self):
+        run = (ROOT / 'native/android-vpn/src/search/AutoRun.java').read_text(encoding='utf-8')
+        turn = run[run.index('else if (way == Way.RESERVE) {\n            AutoWay run'):]
+        self.assertLess(turn.index('ReserveKeeper.sow(context);'), turn.index('ReserveKeeper.load(context)'))
+        self.assertIn('@Override public boolean reserve() { return true; }', run)
+
+
 if __name__ == '__main__':
     unittest.main()

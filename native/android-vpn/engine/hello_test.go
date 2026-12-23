@@ -492,6 +492,24 @@ func TestBlockedSiteMovesToNode(t *testing.T) {
 	if network.count.Load() != 1 || node.count.Load() != 2 || node.last.Host != domain || node.last.DstPort != network.port() {
 		t.Fatal("the node was not remembered or received another target")
 	}
+	// A network that answers in the place of the site, with an alert.
+	liar, _ := net.Listen("tcp4", "127.0.0.1:0")
+	defer liar.Close()
+	go func() {
+		for {
+			conn, err := liar.Accept()
+			if err != nil {
+				return
+			}
+			conn.Read(make([]byte, 4096))
+			conn.Write([]byte{0x15, 3, 3, 0, 2, 2, 40})
+			conn.Close()
+		}
+	}()
+	o = newOpen(detect, node)
+	if reply, err := fetch(o, uint16(liar.Addr().(*net.TCPAddr).Port), settings, 0); err != nil || reply != "GET "+domain+" 0" {
+		t.Fatal("a forged alert was taken for the answer of the site", err)
+	}
 	// An address that cannot be reached at all.
 	closed, _ := net.Listen("tcp4", "127.0.0.1:0")
 	port := uint16(closed.Addr().(*net.TCPAddr).Port)

@@ -774,6 +774,10 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         String mode = prefs(owner).getString("auto", null);
         if (RUN.active()) return; // a search in this process takes the session over in update()
         OpenNodes state = store.state;
+        // "Disconnect", a pause or another VPN has ended every watch, and there may be no window to begin a new one. A stranger's
+        // server that still waits for an answer of the person is left out: the watch would end the session over it at once, and
+        // everything would go out directly. The core keeps that one closed. Tor may need minutes for its start.
+        if (mode == null && state.mode != OpenNodes.Mode.ALONE && !state.tor() && !(AutoWay.strange(AutoWay.of(state)) && asks(owner, state))) mode = "watch";
         // The phone has gone on without a server by itself, and nobody has pressed anything since. The notification of that
         // moment is gone with the restart.
         if (state.mode == OpenNodes.Mode.ALONE && prefs(owner).getBoolean("shown", false)) TunnelService.visible(owner);
@@ -963,13 +967,16 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         return saved.state.hide || Shield.level(context) == Shield.Level.TWO || hid && TunnelService.changed == null;
     }
     @Override public boolean hides() { return hid; }
-    @Override public boolean reserve() { return !ReserveKeeper.empty(context); }
+    /** An empty one is filled with the servers that came with the app as soon as its turn comes, see use(). */
+    @Override public boolean reserve() { return true; }
     @Override public boolean warp() { return Warp.accepted(context) && !Shield.doubled(context); } // each of these two is one server
     @Override public boolean tor() { return Tor.on(context) && !Shield.doubled(context); }
     /** Whoever wants to be asked before a stranger's server gets their own one tried first in every search, although it was silent in the last. */
     @Override public boolean freshKeys() { return Safety.asking(context) || prefs(context).getInt("tired_keys", 0) != ownKeysHash(); }
     @Override public Way session() {
-        return ownsSession && TunnelService.openSession() && saved != null ? AutoWay.of(saved.state) : null;
+        if (!ownsSession || !TunnelService.openSession() || saved == null) return null;
+        // The person is being asked about their own silent half of the pair. That is no withdrawn consent, and the tunnel stays closed.
+        return mute ? Way.OWN : AutoWay.of(saved.state);
     }
 
     private int ownKeysHash() {
@@ -985,6 +992,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
 
     @Override public void look() {
         silent.clear(); // a new round
+        mute = false; // the own half of a pair gets its turn again in every round, and pairs() asks again when it is still silent
         if (doubt) bare.clear(); // the network may let the addresses be compared by now
         doubt = false;
         if (SystemClock.elapsedRealtime() - judgedAt >= FRESH_MS) closed = false; // the limits come and go within minutes
@@ -1052,6 +1060,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     public static void screenOn() {
         RUN.main.post(() -> {
             RUN.awake = SystemClock.elapsedRealtime();
+            if (RUN.active() && RUN.search.due() >= 0) RUN.schedule(); // the timer has slept with the phone
             if (RUN.search.detour() && !RUN.search.running() && RUN.looking == null) RUN.watchLimits(PEEK_MS);
         });
     }
@@ -1513,6 +1522,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         worn.clear();
         pending = null;
         denied = false;
+        mute = false; // the connection from before goes on. When it is lost too, the next round asks
         String asked = country(context);
         if (!saved.state.save().equals(origin.save())) {
             if (app == null ? !save(origin) : !app.save(origin)) return null;
@@ -1597,6 +1607,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         else if (way == Way.RESERVE) {
             AutoWay run = search;
             new Thread(() -> {
+                ReserveKeeper.sow(context);
                 OpenNodes reserve = ReserveKeeper.load(context).list;
                 main.post(() -> { if (run == search && run.current() == Way.RESERVE) check(untried(there(reserve)), false); });
             }, "reserve").start();
@@ -1893,6 +1904,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         OpenNodes state = saved.state;
         boolean restricted = limited();
         AutoWay run = search;
+        Network before = context.getSystemService(ConnectivityManager.class).getActiveNetwork();
         // Under limits a list seldom arrives, and the person waits for the reason.
         Look.Download task = downloading = new Look.Download(context, state, restricted ? 12_000 : 25_000, null);
         new Thread(() -> {
@@ -1901,6 +1913,8 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             OpenNodes all = Known.merge(Known.all(context), AutoWay.candidates(state, true, Known.seed(context)));
             main.post(() -> {
                 if (downloading != task || run != search || !strangersAllowed()) return;
+                // The lists were on their way through a network that has gone. In the present one they are asked for again.
+                if (fresh.nodes.isEmpty() && lostNetwork(before, next -> download(first))) return;
                 furthest = !more || fresh.nodes.isEmpty(); // a host that has just failed is not asked again in this search
                 boolean wait = hungry;
                 hungry = false;
@@ -1953,7 +1967,11 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
         if (CoreSession.current(networks, before, false)) return false;
         Network next = networks.getActiveNetwork();
-        if (next != null && !next.equals(before) && CoreSession.current(networks, next, false)) retry.accept(next);
+        if (next != null && !next.equals(before) && CoreSession.current(networks, next, false)) {
+            search.elsewhere();
+            judge(); // only approved sites may open there, or no longer
+            retry.accept(next);
+        }
         else search.finish("vpn".equals(Look.link(context)) ? "vpn_is_on" : "no_network");
         refresh();
         return true;
@@ -2313,8 +2331,10 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             settled[0] = true;
             main.removeCallbacks(settleFor);
             Task.Decision decision = Task.decide(activeTask, new java.util.ArrayList<>(taskSamples.values()));
-            if (decision.picked >= 0 && decision.picked < list.nodes.size()) {
-                boolean matched = decision.matched && !engineTaskMissed[0];
+            // One that stops halfway fits no task, but it is better than none, as in a search without a task.
+            int picked = decision.picked >= 0 ? decision.picked : cut[0];
+            if (picked >= 0 && picked < list.nodes.size()) {
+                boolean matched = decision.picked >= 0 && decision.matched && !engineTaskMissed[0];
                 if (!matched && search.moving() && taskSearch) {
                     taskMissed = true;
                     taskSearch = false;
@@ -2325,7 +2345,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
                     return;
                 }
                 taskMissed = !matched;
-                take(list, decision.picked);
+                take(list, picked);
                 return;
             }
             if (checking != null) checking.cancel();
@@ -2422,7 +2442,14 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
                 }
                 if (taskMode) {
                     if (report.taskMissed) engineTaskMissed[0] = true;
-                    if (!halfway) {
+                    if (halfway) {
+                        // As without a task. Beside a connection that works nothing worse is taken.
+                        int place = way == Way.RESERVE ? row.getKey() : Verify.effectiveDelay(candidate, row.getValue());
+                        if (!search.quiet() && place < second) {
+                            spare = row.getKey();
+                            second = place;
+                        }
+                    } else {
                         alive.add(candidate);
                         int kbpsVal = report.kbps.getOrDefault(row.getKey(), 0);
                         int udpVal = report.udp.getOrDefault(row.getKey(), 0);
@@ -2489,12 +2516,19 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             if (taskMode) {
                 if (strange && !alive.isEmpty()) ReserveKeeper.alive(context, alive);
                 if (report.taskMissed) engineTaskMissed[0] = true;
+                if (spare >= 0) {
+                    if (cut[0] < 0 && taskSamples.isEmpty())
+                        main.postDelayed(settleFor = () -> { if (checking == mine[0] && search.current() == way) settleTask.run(); }, CUT_MS);
+                    cut[0] = spare;
+                    sight = new Queue.Sight(sight.noDatagrams, true);
+                }
                 int measuredCount = 0;
                 for (Task.Sample sample : taskSamples.values()) {
                     if (activeTask == Task.Kind.VIDEO ? sample.kbps > 0 : sample.udpMs != 0) measuredCount++;
                 }
                 if (asks && !taskSamples.isEmpty() && taskStartMs[0] == 0L) {
                     taskStartMs[0] = SystemClock.elapsedRealtime();
+                    main.removeCallbacks(settleFor);
                     main.postDelayed(settleFor = () -> { if (checking == mine[0] && search.current() == way) settleTask.run(); }, Task.EXTRA_BUDGET_MS);
                 }
                 if (asks && (measuredCount >= Task.CANDIDATES_MAX || (measuredCount >= Task.CANDIDATES_MIN && taskStartMs[0] > 0L && SystemClock.elapsedRealtime() - taskStartMs[0] >= 2_500L))) {

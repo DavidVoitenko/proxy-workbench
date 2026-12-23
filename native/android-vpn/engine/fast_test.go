@@ -82,6 +82,15 @@ func TestPilotAsleepBacksOffAndWakesImmediately(t *testing.T) {
 	case <-time.After(60 * time.Millisecond):
 	}
 
+	// A call goes on with a dark screen: while bytes come and go, a silence is noticed as soon as with a bright one.
+	for _, talking := range []*pilot{{busy: true}, {quiet: 1}} {
+		talking.exits, talking.rings, talking.proofs = p.exits, p.rings, p.proofs
+		began := time.Now()
+		if talking.wait(); time.Since(began) > 150*time.Millisecond {
+			t.Fatalf("a silence during a call waits for %v", time.Since(began))
+		}
+	}
+
 	// Sending 'Z' through watchParent wakes wait() immediately and switches back to awake mode.
 	fds, err := syscall.Socketpair(syscall.AF_UNIX, syscall.SOCK_STREAM, 0)
 	if err != nil {

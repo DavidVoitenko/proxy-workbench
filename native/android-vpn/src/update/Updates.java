@@ -121,7 +121,8 @@ public final class Updates {
             String version = newest(mirror, source);
             if (version == null) continue;
             answered++;
-            if (code(version) <= installed) continue;
+            // TLS proves the word of GitHub. A mirror that names a still newer version could only hide the real one.
+            if (code(version) <= installed || places.contains(GITHUB) && code(version) > code(best)) continue;
             if (best == null || code(version) > code(best)) {
                 best = version;
                 places.clear();

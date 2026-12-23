@@ -284,6 +284,7 @@ public final class PhoneMove {
 
         public List<String> details(Snapshot s) {
             List<String> lines = new ArrayList<>();
+            if (!s.everything) lines.add(Lang.t("menu_sites") + ": " + Lang.t("routes_blocked"));
             if (s.country != null) lines.add(Lang.t("move_detail_country", Countries.name(s.country)));
             if (!"ONE".equals(s.shieldLevel)) {
                 String name = "SEALED".equals(s.shieldLevel) ? Lang.t("seal_name") : Lang.t("guard_two");
@@ -666,7 +667,8 @@ public final class PhoneMove {
                 incoming.services, incoming.mustOpen, incoming.rotateMinutes, incoming.recentHidden,
                 incoming.torOn, incoming.torBridges, incoming.language, incoming.theme);
         }
-        // ADD mode: union collections and keep non-default current scalar settings
+        // ADD mode: union collections and keep the choices of this phone. A file from somebody else must not make it less careful:
+        // no consent, no fewer sites through the VPN, no question taken away.
         List<OpenNodes.Node> servers = new ArrayList<>(current.ownServers);
         servers.addAll(incoming.ownServers);
         servers = dedupeNodes(servers);
@@ -692,40 +694,35 @@ public final class PhoneMove {
 
         String outside = unionCsv(current.appsOutside, incoming.appsOutside, VpnRequest.APART);
         String inside = unionCsv(current.appsInside, incoming.appsInside, VpnRequest.APART);
-        boolean appsOnly = current.appsOnly || (current.appsOutside.isEmpty() && current.appsInside.isEmpty() && incoming.appsOnly);
+        boolean appsOnly = current.appsOnly;
 
         List<String> services = unionList(current.services, incoming.services, MAX_SERVICES);
         List<String> must = unionList(current.mustOpen, incoming.mustOpen, Must.MOST);
 
         String country = current.country != null ? current.country : incoming.country;
         String order = !Countries.Order.SPEED.name().equals(current.countriesOrder) ? current.countriesOrder : incoming.countriesOrder;
-        boolean strangersSet = current.strangersSet || incoming.strangersSet;
-        boolean strangers = current.strangersSet ? current.strangers : incoming.strangers;
         String level = !"ONE".equals(current.shieldLevel) ? current.shieldLevel : incoming.shieldLevel;
         if ("SEALED".equals(level) && !warpAcceptedOnTarget) level = "ONE";
         String shieldFirst = current.shieldFirst != null ? current.shieldFirst : incoming.shieldFirst;
         boolean shieldOwnLater = current.shieldOwnLater && incoming.shieldOwnLater;
-        boolean askOwn = current.askOwn && incoming.askOwn;
         boolean checkedOnly = current.checkedOnly || incoming.checkedOnly;
         boolean hide = current.hide || incoming.hide;
-        boolean everything = current.everything && incoming.everything;
-        if (hide || !"ONE".equals(level)) everything = true;
+        boolean everything = current.everything || hide || !"ONE".equals(level);
         boolean quic = current.quic && incoming.quic;
         boolean ads = current.ads || incoming.ads;
         int rotate = current.rotateMinutes != Rotate.OFF ? current.rotateMinutes : incoming.rotateMinutes;
         boolean recentHidden = current.recentHidden || incoming.recentHidden;
-        boolean torOn = current.torOn || incoming.torOn;
         String torBridges = mergeBridges(current.torBridges, incoming.torBridges);
         String language = current.language != null ? current.language : incoming.language;
         String theme = !"dark".equals(current.theme) ? current.theme : incoming.theme;
 
         return new Snapshot(
             servers, manual, subscription, stars, bans,
-            country, order, strangers, strangersSet,
-            level, shieldFirst, shieldOwnLater, askOwn, checkedOnly,
+            country, order, current.strangers, current.strangersSet,
+            level, shieldFirst, shieldOwnLater, current.askOwn, checkedOnly,
             everything, hide, quic, ads, sites, direct,
             appsOnly, outside, inside,
-            services, must, rotate, recentHidden, torOn, torBridges,
+            services, must, rotate, recentHidden, current.torOn, torBridges,
             language, theme);
     }
 
@@ -754,7 +751,7 @@ public final class PhoneMove {
         return String.join("\n", out);
     }
 
-    /** Builds OpenNodes state after a move. Never selects PICKED or SERVICE, never connects by itself. */
+    /** Builds OpenNodes state after a move. Never selects a server that has come with it, never connects by itself. */
     public static OpenNodes applyToNodes(OpenNodes current, Snapshot merged, Mode mode) {
         Map<String, Object> doc = new LinkedHashMap<>();
         doc.put("pwbpool", 2L);
@@ -763,8 +760,12 @@ public final class PhoneMove {
         doc.put("nodes", entries);
         if (merged.subscription != null) doc.put("subscription", merged.subscription);
         doc.put("own", new ArrayList<>(merged.manualKeys));
-        doc.put("mode", merged.ownServers.isEmpty() ? OpenNodes.Mode.ALONE.name() : OpenNodes.Mode.AUTO.name());
-        doc.put("picked", null);
+        // The own server that the person has chosen on this phone stays chosen when something is added.
+        boolean kept = false;
+        if (mode == Mode.ADD && current.mode == OpenNodes.Mode.PICKED)
+            for (OpenNodes.Node node : merged.ownServers) kept |= node.key.equals(current.picked);
+        doc.put("mode", (merged.ownServers.isEmpty() ? OpenNodes.Mode.ALONE : kept ? OpenNodes.Mode.PICKED : OpenNodes.Mode.AUTO).name());
+        doc.put("picked", kept ? current.picked : null);
         doc.put("everything", merged.everything || merged.hide || !"ONE".equals(merged.shieldLevel));
         doc.put("hide", merged.hide);
         doc.put("quic", merged.quic);

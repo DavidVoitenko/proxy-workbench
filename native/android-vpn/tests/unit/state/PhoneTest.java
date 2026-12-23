@@ -504,6 +504,14 @@ public final class PhoneTest {
         web.reason = null;
         expect(found.answered == 3 && found.mirrors.equals(Arrays.asList(gitlab, own)));
         expect(Updates.check(Updates.code("3.4.0"), all, web).version == null);
+        // A mirror that names a version that does not exist hides nothing of what GitHub offers.
+        web.pages.put(Updates.GITHUB.latest, "https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.4.0");
+        web.pages.put(own.catalog(), "{\"version\":\"9999.0.0\"}");
+        Updates.Found honest = Updates.check(installed.code, all, web);
+        same(honest.version, "3.4.0");
+        expect(honest.mirrors.equals(Arrays.asList(Updates.GITHUB, gitlab)));
+        web.pages.put(Updates.GITHUB.latest, "https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.3");
+        web.pages.put(own.catalog(), "{\"version\":\"3.4.0\",\"entries\":{}}");
 
         File target = work.resolve("new.apk").toFile();
         refuse("mirrors_failed", () -> Updates.download(found, installed, target, web, web));

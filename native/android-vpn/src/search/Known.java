@@ -70,8 +70,10 @@ public final class Known {
     private static final Map<String, Integer> speeds = boundedLru(MAX_SPEEDS); // ms of a test in this process
     private static final Map<String, String> seenPlaces = boundedLru(PLACES); // brief key -> country seen by sites
     private static volatile boolean seenLoaded;
-    private static List<String> bannedCache; // bounded MOST_BANNED, guarded by Known.class
-    private static List<String> workedCache; // bounded WORKED, guarded by Known.class
+    // Never the lock of the class: load() holds that one while it waits for OpenStore, and OpenStore.clear() calls cleared().
+    private static final Object CACHES = new Object();
+    private static List<String> bannedCache; // bounded MOST_BANNED, guarded by CACHES
+    private static List<String> workedCache; // bounded WORKED, guarded by CACHES
     private static final int TESTED = 4000, USED = 1000; // servers of strangers that have heard from this phone, in a file of their own
     private static final Object MET = new Object();
 
@@ -106,7 +108,7 @@ public final class Known {
                 }
             }
         }
-        synchronized (Known.class) {
+        synchronized (CACHES) {
             if (bannedCache == null) {
                 String saved = memory.getString(BANNED, "");
                 bannedCache = saved.isEmpty() ? new ArrayList<>() : new ArrayList<>(java.util.Arrays.asList(saved.split(" ")));
@@ -150,14 +152,15 @@ public final class Known {
     static synchronized OpenNodes load(Context context) {
         loadPrefsCache(context);
         reserve = ReserveKeeper.load(context).list;
-        if (list == null) list = OpenStore.list(context);
+        OpenNodes mine = list; // cleared() may take the field away while this thread waits for OpenStore
+        if (mine == null) list = mine = OpenStore.list(context);
         if (seeds == null) try { seeds = Seeds.read(ReserveKeeper.asset(context, Seeds.FILE)); }
         catch (IOException | RuntimeException none) { seeds = Seeds.NONE; }
         if (finds == null) finds = OpenStore.found(context);
         if (atlas == null) atlas = OpenStore.atlas(context);
         for (OpenNodes.Node node : strangers()) place(context, node); // the main thread finds the names read
         bump();
-        return list;
+        return mine;
     }
 
     /** Loads cached files on the background executor when not loaded yet. */
@@ -176,7 +179,7 @@ public final class Known {
     static OpenNodes all(Context context) {
         OpenNodes saved = load(context);
         List<OpenNodes.Node> proven = new ArrayList<>();
-        for (Finds.Found row : finds.rows) proven.add(row.node);
+        for (Finds.Found row : finds().rows) proven.add(row.node);
         return merge(merge(OpenNodes.strangers(proven), saved), seeds.open());
     }
 
@@ -244,7 +247,7 @@ public final class Known {
     public static void ban(Context context, String key) {
         String id = brief(key);
         String joined;
-        synchronized (Known.class) {
+        synchronized (CACHES) {
             List<String> all = banned(context);
             all.remove(id);
             all.add(0, id);
@@ -271,35 +274,37 @@ public final class Known {
         SharedPreferences.Editor edit = memory(context).edit();
         if (copy.isEmpty()) edit.remove(BANNED);
         else edit.putString(BANNED, String.join(" ", copy));
-        synchronized (Known.class) {
+        synchronized (CACHES) {
             bannedCache = copy;
             edit.commit();
         }
-        synchronized (FILES) {
-            OpenStore.save(context, nextFinds);
-            finds = nextFinds;
-            stored = nextFinds;
+        synchronized (OpenStore.class) { // before FILES, as in OpenStore.clear()
+            synchronized (FILES) {
+                OpenStore.save(context, nextFinds);
+                finds = nextFinds;
+                stored = nextFinds;
+            }
         }
         bump();
     }
 
     /** All of them may serve again. */
     public static void pardon(Context context) {
-        synchronized (Known.class) { bannedCache = new ArrayList<>(); }
+        synchronized (CACHES) { bannedCache = new ArrayList<>(); }
         Context app = context.getApplicationContext();
         FILES.execute(() -> memory(app).edit().remove(BANNED).apply());
         bump();
     }
 
     private static List<String> banned(Context context) {
-        synchronized (Known.class) {
+        synchronized (CACHES) {
             if (bannedCache != null) return new ArrayList<>(bannedCache);
         }
         String saved = memory(context).getString(BANNED, "");
         List<String> list = saved.isEmpty() ? new ArrayList<>() : new ArrayList<>(java.util.Arrays.asList(saved.split(" ")));
         list.remove("");
         if (list.size() > MOST_BANNED) list = new ArrayList<>(list.subList(0, MOST_BANNED));
-        synchronized (Known.class) {
+        synchronized (CACHES) {
             if (bannedCache == null) bannedCache = new ArrayList<>(list);
             return new ArrayList<>(bannedCache);
         }
@@ -551,14 +556,14 @@ public final class Known {
 
     /** Keys of servers that have carried a connection on this phone, as parts of hashes. */
     private static Worked worked(Context context) {
-        synchronized (Known.class) {
+        synchronized (CACHES) {
             if (workedCache != null) return new Worked(new ArrayList<>(workedCache));
         }
         String saved = memory(context).getString("worked", "");
         List<String> keys = saved.isEmpty() ? new ArrayList<>() : new ArrayList<>(java.util.Arrays.asList(saved.split(" ")));
         keys.remove("");
         if (keys.size() > WORKED) keys = new ArrayList<>(keys.subList(0, WORKED));
-        synchronized (Known.class) {
+        synchronized (CACHES) {
             if (workedCache == null) workedCache = new ArrayList<>(keys);
             return new Worked(new ArrayList<>(workedCache));
         }
@@ -576,7 +581,7 @@ public final class Known {
         next = vain = 0; // perhaps the lists can be reached through this one
         String id = brief(key);
         String joined;
-        synchronized (Known.class) {
+        synchronized (CACHES) {
             List<String> keys = worked(context).keys;
             keys.remove(id);
             keys.remove("");
@@ -632,6 +637,8 @@ public final class Known {
         long deviceSeed = seed(context);
         SharedPreferences http = httpCache(context);
         List<PublicLists.Source> sources = new ArrayList<>();
+        Map<String, SharedPreferences.Editor> tags = new java.util.concurrent.ConcurrentHashMap<>();
+        Set<String> came = java.util.concurrent.ConcurrentHashMap.newKeySet();
         try {
             sources = left(context, limited);
             Map<String, Map<String, String>> validators = new LinkedHashMap<>();
@@ -664,7 +671,7 @@ public final class Known {
                         if (!etag.isEmpty()) edit.putString("e:" + address, etag);
                         if (!modified.isEmpty()) edit.putString("m:" + address, modified);
                     }
-                    edit.apply();
+                    tags.put(source.id, edit); // only for a list that is kept, or the host would answer "not modified" for one that is gone
                 }
             });
             PublicLists.load(sources, true, task, deviceSeed, (source, nodes) -> {
@@ -673,6 +680,7 @@ public final class Known {
                 if (taken.size() >= MAX_TAKEN) taken.entrySet().removeIf(entry -> now - entry.getValue() > HOUR_MS);
                 if (taken.size() < MAX_TAKEN) taken.put(source.id, now);
                 stock.add(nodes);
+                came.add(source.id);
                 return !stock.enough();
             });
             if (stock.nodes.isEmpty() && anyNotModified[0] && !before.nodes.isEmpty() && wanted.getAsBoolean()) {
@@ -689,6 +697,7 @@ public final class Known {
         all.addAll(fresh.nodes);
         all.addAll(before.nodes);
         keep(context, OpenNodes.strangers(all));
+        for (String id : came) if (tags.containsKey(id)) tags.get(id).apply();
         return fresh;
     }
 
@@ -745,7 +754,7 @@ public final class Known {
         cachedSeed = 0L;
         seenPlaces.clear();
         seenLoaded = false;
-        synchronized (Known.class) {
+        synchronized (CACHES) {
             bannedCache = null;
             workedCache = null;
         }
