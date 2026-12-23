@@ -20,7 +20,7 @@ final class AutoScreen extends Screen {
     @Override void build() {
         Parts p = new Parts(this);
         p.head(title(), true, true);
-        p.emblem(page, "power", Parts.GREEN);
+        if (app.getResources().getConfiguration().screenHeightDp > 760) p.emblem(page, "power", Parts.GREEN); // the button stays in sight
         p.lead(page, t("auto_lead"), true);
         // Only a running session knows the switches, so without one nothing is claimed.
         boolean always = TunnelService.alwaysOn(), locked = TunnelService.lockdown();

@@ -44,6 +44,28 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+CORE = 'mihomo-windows-amd64-v1.0.0.zip'
+COMPONENT = {CORE: b'the archive of other authors', 'mihomo-LICENSE.txt': b'GNU GENERAL PUBLIC LICENSE',
+             'mihomo-SOURCE.txt': b'where the source is'}
+
+
+def pack(target, folder):
+    """What `pack_core.pack` leaves behind, without a download."""
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, content in COMPONENT.items():
+        (folder / name).write_bytes(content)
+
+
+def pinned(case):
+    case.enterContext(mock.patch.object(bp, 'pinned_core', lambda: (CORE, sha(COMPONENT[CORE]))))
+
+
+def component(case, dist):
+    """The network component of a build, synthetic and pinned for one test."""
+    pinned(case)
+    pack('windows-amd64', dist / bp.CORE_DIR)
+
+
 class PortableKitTests(unittest.TestCase):
     def setUp(self):
         attempts = self.enterContext(offline_network())
@@ -56,6 +78,7 @@ class PortableKitTests(unittest.TestCase):
         (self.dist / bp.GUI_EXE).write_bytes(self.gui)
         (self.dist / bp.CLI_EXE).write_bytes(self.cli)
         self.manifest = self.write_manifest()
+        component(self, self.dist)
         # A build folder that has been used: everything a kit must never carry.
         (self.dist / 'data').mkdir()
         (self.dist / 'data' / 'proxies.sqlite3').write_bytes(b'SQLite format 3\0user rows')
@@ -101,13 +124,14 @@ class PortableKitTests(unittest.TestCase):
     # the archive
     # ------------------------------------------------------------------
 
-    def test_kit_holds_exactly_the_program_note_and_marker_in_one_folder(self):
+    def test_kit_holds_exactly_the_program_note_marker_and_component_in_one_folder(self):
         result = self.build()
         self.assertEqual(result.path.name, KIT)
         with zipfile.ZipFile(result.path) as archive:
             names = sorted(archive.namelist())
             self.assertEqual(names, sorted(f'{TOP}/{name}' for name in
-                                           (bp.GUI_EXE, bp.CLI_EXE, bp.PORTABLE_README, desktop.PORTABLE_MARKER_NAME)))
+                                           (*bp.MEMBERS, *COMPONENT)))
+            self.assertEqual({name: archive.read(f'{TOP}/{name}') for name in COMPONENT}, COMPONENT)
             self.assertEqual(archive.read(f'{TOP}/{bp.GUI_EXE}'), self.gui)
             self.assertEqual(archive.read(f'{TOP}/{bp.CLI_EXE}'), self.cli)
             marker = json.loads(archive.read(f'{TOP}/{desktop.PORTABLE_MARKER_NAME}'))
@@ -117,7 +141,7 @@ class PortableKitTests(unittest.TestCase):
         self.assertEqual(marker['product'], 'proxy-workbench')
         self.assertEqual((marker['data'], marker['cache'], marker['logs']), ('data', 'cache', 'logs'))
         lowered = ' '.join(names).lower()
-        for leaked in ('sqlite', 'journal', 'preferences', '.yaml', '.conf', '.pfx', 'mihomo', 'setup', 'data/'):
+        for leaked in ('sqlite', 'journal', 'preferences', '.yaml', '.conf', '.pfx', 'amd64.exe', 'setup', 'data/'):
             self.assertNotIn(leaked, lowered)
         self.assertEqual(result.as_dict()['executables_signed_per_build_manifest'],
                          {bp.GUI_EXE: False, bp.CLI_EXE: False})
@@ -152,7 +176,7 @@ class PortableKitTests(unittest.TestCase):
         result = self.build()
         unit = bp.extract_kit(result.path, self.tmp / 'stick')
         self.assertEqual(sorted(path.name for path in unit.iterdir()),
-                         sorted([bp.CLI_EXE, bp.GUI_EXE, bp.PORTABLE_README, desktop.PORTABLE_MARKER_NAME]))
+                         sorted([*bp.MEMBERS, *COMPONENT]))
         program = unit / bp.GUI_EXE
         self.assertEqual(desktop.portable_root(program), unit)
         self.assertTrue(desktop.is_portable(unit))
@@ -335,12 +359,70 @@ class PortableKitTests(unittest.TestCase):
 
     def test_rejects_extra_user_data(self):
         def add(members):
-            return members[:-1] + [(bp._zip_info(f'{TOP}/proxies.sqlite3', bp.TEXT_MODE), b'rows')]
+            return members[1:] + [(bp._zip_info(f'{TOP}/proxies.sqlite3', bp.TEXT_MODE), b'rows')]
         self.assert_rejected(self.forged(add), 'exactly')
 
         def nested(members):
             return members + [(bp._zip_info(f'{TOP}/data/proxies.sqlite3', bp.TEXT_MODE), b'rows')]
-        self.assert_rejected(self.forged(nested), 'exactly 4 files')
+        self.assert_rejected(self.forged(nested), 'at most 7 files')
+
+    def test_the_component_is_complete_and_pinned_or_the_kit_is_an_old_one(self):
+        def without(*gone):
+            return self.forged(lambda members: [row for row in members if row[0].filename.split('/')[1] not in gone])
+        self.assertTrue(bp.verify_kit(without(*COMPONENT))['ok'], 'a kit of 3.3.3 has no component')
+        for name in COMPONENT:
+            self.assert_rejected(without(name), 'archive with its licence')
+        archive = f'{TOP}/{CORE}'
+        self.assert_rejected(self.forged(lambda members: [
+            (item, b'changed' if item.filename == archive else data) for item, data in members]), 'not the pinned archive')
+        self.assert_rejected(self.forged(lambda members: self.rename(members, archive, f'{TOP}/mihomo.exe')), 'archive with')
+        # A kit of another version has another archive, and the trusted checksum of the whole kit covers it.
+        self.assertTrue(bp.verify_kit(self.forged(lambda members: self.rename(
+            members, archive, f'{TOP}/mihomo-windows-amd64-v0.9.0.zip')))['ok'])
+
+    def test_a_build_without_the_right_component_is_refused(self):
+        folder = self.dist / bp.CORE_DIR
+        (folder / CORE).write_bytes(b'something else')
+        self.refused('not the pinned archive')
+        (folder / CORE).rename(folder / 'mihomo-windows-amd64-v0.9.0.zip')
+        self.refused('must hold mihomo-windows-amd64-v1.0.0.zip')
+        (folder / 'mihomo-windows-amd64-v0.9.0.zip').rename(folder / CORE)
+        (folder / 'mihomo-LICENSE.txt').unlink()
+        self.refused('its licence')
+        for path in folder.iterdir():
+            path.unlink()
+        folder.rmdir()
+        self.refused('network component must be an existing folder')
+
+    def test_the_pin_of_this_version_names_a_windows_archive(self):
+        mock.patch.stopall()
+        import importlib
+        real = importlib.util.spec_from_file_location('fresh_build_portable', bp.__file__)
+        module = importlib.util.module_from_spec(real)
+        sys.modules[real.name] = module
+        self.addCleanup(sys.modules.pop, real.name)
+        real.loader.exec_module(module)
+        name, digest = module.pinned_core()
+        self.assertRegex(name, r'^mihomo-windows-amd64-v[0-9.]+\.zip$')
+        self.assertIn(digest, module.pinned_core_digests())
+
+    def test_an_update_in_place_takes_the_old_component_away(self):
+        target = self.tmp / 'stick'
+        first = self.build()
+        bp.install_kit(first.path, target, sha256=first.sha256)
+        self.assertEqual({path.name for path in target.iterdir()}, {*bp.MEMBERS, *COMPONENT, bp.INSTALL_RECEIPT})
+        (target / 'data').mkdir()
+        (target / CORE).rename(target / 'mihomo-windows-amd64-v0.9.0.zip')
+        bp.install_kit(first.path, target, sha256=first.sha256, update=True)
+        self.assertEqual({path.name for path in target.iterdir()},
+                         {*bp.MEMBERS, *COMPONENT, bp.INSTALL_RECEIPT, 'data'})
+        # A failure in the last step brings every old file back.
+        (target / CORE).rename(target / 'mihomo-windows-amd64-v0.9.0.zip')
+        before = {path.name: path.read_bytes() for path in target.iterdir() if path.is_file()}
+        with mock.patch.object(bp, '_hash_regular', side_effect=[first.sha256, first.sha256, 'wrong']), \
+                self.assertRaisesRegex(bp.PortableError, 'verified bytes'):
+            bp.install_kit(first.path, target, sha256=first.sha256, update=True)
+        self.assertEqual({path.name: path.read_bytes() for path in target.iterdir() if path.is_file()}, before)
 
     def test_rejects_a_marker_in_the_wrong_place(self):
         marker = f'{TOP}/{desktop.PORTABLE_MARKER_NAME}'

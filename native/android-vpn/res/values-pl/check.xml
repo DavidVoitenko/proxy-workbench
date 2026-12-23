@@ -45,7 +45,7 @@
     <string name="check_leaks_none_more">Wszystko przechodzi przez VPN.</string>
     <string name="check_leaks_apart">Wszystko przechodzi przez VPN oprócz wykluczonych aplikacji: %1$s.</string>
     <string name="check_leaks_part">Ukryte są tylko niektóre strony</string>
-    <string name="check_leaks_part_more">Tak ustawiono w opcji „Które strony korzystają z VPN”. Pozostałe strony widzą Twój adres.</string>
+    <string name="check_leaks_part_more">Tak ustawiono w opcji „Strony przez VPN”. Pozostałe strony widzą Twój adres.</string>
     <string name="check_leaks_open">Wyciek danych</string>
     <string name="check_leaks_open_more">Coś omija VPN. Połącz się ponownie.</string>
     <string name="check_leaks_unknown_more">Nie na każde pytanie przyszła odpowiedź. Sprawdź ponownie później.</string>

@@ -218,6 +218,8 @@ def tray_title(status):
     """Tooltip: product, headline and the pool badge, within the Windows limit."""
     status = status if isinstance(status, dict) else {}
     parts = ['Proxy Workbench']
+    if tip := str(status.get('tip') or '').strip():
+        parts[0] += ': ' + tip
     headline = str(status.get('headline') or '').strip()
     badge = str(status.get('badge') or '').strip()
     if headline:
@@ -230,6 +232,27 @@ def tray_title(status):
         return encoded.decode('utf-16-le')
     # A non-BMP character can straddle the truncation boundary.
     return encoded[:(TITLE_MAX - 1) * 2].decode('utf-16-le', errors='ignore') + '…'
+
+
+def _marked(image, state):
+    """The same picture with a sign in the corner: a full dot when connected, a ring with a gap when that is lost.
+
+    The shape says it and not only the colour, which some people do not see.
+    """
+    from PIL import Image, ImageDraw
+    side, scale = image.size[0], 4
+    large = image.resize((side * scale, side * scale))
+    draw, end = ImageDraw.Draw(large), side * scale - 1
+    size = round(end * .5)
+    box = (end - size, end - size, end, end)
+    draw.ellipse(box, fill='#0b1220')
+    edge = round(size * .16)
+    inner = tuple(value + shift for value, shift in zip(box, (edge, edge, -edge, -edge)))
+    if state == 'online':
+        draw.ellipse(inner, fill='#ffffff')
+    else:
+        draw.arc(inner, 80, 370, fill='#fbbf24', width=round(size * .14))
+    return large.resize((side, side), Image.LANCZOS)
 
 
 # -- backend --------------------------------------------------------------
@@ -336,7 +359,9 @@ class PystrayBackend:
         """Apply the interface's status tint to the existing icon in memory."""
         if state == self._indicator or not self._images:
             return
-        if state not in self._images:
+        if state in ('online', 'lost') and state not in self._images:
+            self._images[state] = _marked(self._images['idle'], state)
+        elif state not in self._images:
             from PIL import ImageOps
             tones = {'gateway': '#10b981', 'checking': '#f59e0b', 'error': '#f43f5e'}
             base = self._images['idle']
@@ -528,6 +553,9 @@ class PlatformTray:
         indicator = status.get('indicator')
         if indicator not in ('gateway', 'checking', 'error'):
             indicator = 'idle'
+        # The connection comes before the work on lists. An icon of the operator's own says nothing about it.
+        if self.options.icon is None:
+            indicator = {'on': 'online', 'lost': 'lost'}.get(status.get('connection'), indicator)
         with self._lock:
             self.last_status = status
             self.reason = ''

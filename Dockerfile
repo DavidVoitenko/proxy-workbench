@@ -17,6 +17,7 @@ COPY proxy_workbench/data/*.json ./proxy_workbench/data/
 COPY proxy_workbench/unblock/*.py proxy_workbench/unblock/*.json ./proxy_workbench/unblock/
 COPY examples/gallery/*.json ./proxy_workbench/gallery/
 COPY proxytool.py service.example.json ./
+COPY LICENSE THIRD_PARTY_NOTICES.md ./
 RUN groupadd --gid 10001 workbench \
     && useradd --create-home --uid 10001 --gid 10001 --shell /usr/sbin/nologin workbench \
     && install -d -m 0700 -o workbench -g workbench /app/data
@@ -24,7 +25,8 @@ RUN groupadd --gid 10001 workbench \
 USER 10001:10001
 VOLUME ["/app/data"]
 # Compose supplies role-specific healthchecks. Short CLI jobs have no listener.
-# API (`serve`) and rotating proxy (`gateway`).
-EXPOSE 8765 8899
-ENTRYPOINT ["python", "proxytool.py"]
+# API (`serve`), rotating proxy (`gateway`) and the VPN of compose.vpn.yml.
+EXPOSE 8765 8899 7890
+# Both kinds of commands: `run`, `serve`, `gateway`... and `unblock ...`.
+ENTRYPOINT ["python", "-m", "proxy_workbench"]
 CMD ["--help"]

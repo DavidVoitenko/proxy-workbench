@@ -25,6 +25,7 @@ final class ProxiesScreen extends Screen {
     private TextView working, progress;
     private boolean searching;
     private String ended = "";              // a sentence about the last search
+    private long began, took;               // of the last search, and 0 where older proxies stand in the list as well
     private ProxyFinder.Proxy opened, asked; // with its actions below it, and the one that is checked again
     private Look again;
     private boolean goes;                  // the search waits for the choice of a country
@@ -46,7 +47,7 @@ final class ProxiesScreen extends Screen {
             if (!p.large()) Parts.fit(page, p.art(page, "empty", p.narrow() ? 150 : 200), p.dp(96)); // the button stays in sight
             p.lead(page, t("proxies_lead"), true);
         }
-        p.hint(page, "people", t("proxies_risk"), Parts.AMBER);
+        p.risk(page, t("proxies_risk"));
         choice();
         if (searching) status();
         else p.main(page, t(FINDER.fresh(SystemClock.elapsedRealtime()) ? "proxies_more" : "proxies_find"), this::start);
@@ -84,7 +85,9 @@ final class ProxiesScreen extends Screen {
         boolean runs = searching;
         ended = "";
         opened = null;
-        app.open(new ProxyPlaces(FINDER));
+        Map<String, String> here = new java.util.LinkedHashMap<>(); // countries where a proxy works now
+        FINDER.places().forEach((code, count) -> here.put(code, t("proxies_working", count)));
+        app.open(new PlacesScreen(t("proxies_country"), t("proxies_any"), here, FINDER.others(here.keySet()), FINDER.country, code -> FINDER.country = code));
         goes = runs;
     }
 
@@ -113,7 +116,7 @@ final class ProxiesScreen extends Screen {
             then.run();
             return;
         }
-        app.confirm(String.join("\n\n", news.values()), yes, () -> {
+        app.consent(String.join("\n\n", news.values()), yes, () -> {
             SharedPreferences.Editor edit = memory.edit();
             for (String name : news.keySet()) edit.putBoolean(name, true);
             edit.apply();
@@ -145,6 +148,8 @@ final class ProxiesScreen extends Screen {
             return false;
         }
         stopAsking();
+        took = 0;
+        began = FINDER.found.isEmpty() ? SystemClock.elapsedRealtime() : 0;
         ask(Look.proxies(app, task, app.state(), carrier, this::hear, new Look.Answer<Map<String, Object>>() {
             @Override public void done(Map<String, Object> answer) { end(ProxyFinder.End.of(answer)); }
             @Override public void failed(String code) {
@@ -173,6 +178,7 @@ final class ProxiesScreen extends Screen {
 
     private void over(String words) {
         searching = false;
+        took = began == 0 ? 0 : SystemClock.elapsedRealtime() - began;
         ended = words;
         answered();
         FINDER.sort();
@@ -230,6 +236,14 @@ final class ProxiesScreen extends Screen {
         list = p.column(page);
         for (ProxyFinder.Proxy proxy : shown) add(proxy);
         if (!searching && shown.size() > 1) p.second(page, t("proxies_all"), () -> copy(FINDER.text()));
+        if (!searching && ProxyFinder.working(shown) >= ResultCard.FEW) CardScreen.offer(p, card(shown));
+    }
+
+    /** A picture of the search: how many work, in how many countries, and how long it took. No address of a proxy is in it. */
+    private ResultCard card(List<ProxyFinder.Proxy> shown) {
+        List<String> codes = new ArrayList<>();
+        for (ProxyFinder.Proxy proxy : shown) if (!proxy.silent) codes.add(proxy.country);
+        return ResultCard.proxies(codes.size(), took, codes);
     }
 
     private void add(ProxyFinder.Proxy proxy) {
@@ -275,7 +289,7 @@ final class ProxiesScreen extends Screen {
     /** Not MainActivity.copy(): its message is at the top of the page, far from the finger. */
     private void copy(String text) {
         ((ClipboardManager) app.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Workbench VPN", text));
-        app.notice(t("copied"));
+        app.notice(text.indexOf('\n') < 0 ? t("copied") : Lang.join(t("copied"), t("risk_copied"))); // a whole list goes to another app
     }
 
     private void check(ProxyFinder.Proxy proxy) { agreed(t("check"), false, () -> asked(proxy)); }

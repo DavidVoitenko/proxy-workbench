@@ -33,6 +33,7 @@ public final class TunnelService extends VpnService {
     /** The button of a notice: connect with the saved choice, without the window of the app. */
     static final String AGAIN = "vpn.again";
     static final String BARE = "vpn.bare";
+    static final String TRUST = "vpn.trust"; // the same for an own server in doubt, see AutoRun.trust()
     private static final String IDLE = "note_off";
     // Inside the core's own range. Every DNS request to it is answered by the core.
     private static final String CORE_DNS = "198.18.0.2";
@@ -44,15 +45,15 @@ public final class TunnelService extends VpnService {
     static int active = -1;
     private static String[] notes = {IDLE}; // names of texts about the private pool and about the end of a session
     /** What the screen may say about an open session. Read on main, after `changed` ran. */
-    static Health health = Health.OFF;
+    static volatile Health health = Health.OFF; // download workers also check the current carrier
     /** What sites see through the connection of now, or null until somebody has told. Never written to a file. */
     static Exit exit;
-    private static String lastKey; // of the node that worked last, never written to a file
+    private static volatile String lastKey; // of the node that worked last, never written to a file
     private static Network silentDns; // where the encrypted resolvers do not answer, or null
     static boolean usesBackup, usesCellularOnly;
     // MainActivity and the service share one main looper. Never send a
     // switch as a start intent that could outlive or recreate its session.
-    private static Connection live;
+    private static volatile Connection live;
     /** The state in words of the present language. */
     static String status() {
         if (active >= 0 && openSession()) return health.line();
@@ -86,16 +87,32 @@ public final class TunnelService extends VpnService {
         return live != null && live.request.open || queued != null && queued.open;
     }
     // Cover the gap between the permission result and onStartCommand, including recreation.
-    private static VpnRequest queued;
+    private static volatile VpnRequest queued;
     static String appDetails() {
-        if (live != null && live.request.open && live.request.count() > 0)
+        if (live != null && live.request.open && !live.request.split && live.request.count() > 0)
             return "\n" + Lang.t("pool_apps_outside") + "\n" + live.request.names();
         return live != null && live.request.split
             ? "\n" + Lang.t("pool_apps_inside") + "\n" + live.request.names() : "";
     }
     static boolean starting() { return queued != null; }
 
-    /** Apps outside of the open session that runs now. A change of that list waits for the next connection. */
+    static boolean onlyApps() { return live != null && live.request.open && live.request.split; }
+
+    /** A server answers, and nothing passes until its address is compared with that of the phone. */
+    static boolean proving() { return live != null && live.report != null && live.report.proving; }
+
+    /** Keys of the person's own servers of which the running core could not tell that. */
+    static java.util.Set<String> doubted() {
+        java.util.Set<String> keys = new java.util.HashSet<>();
+        if (live == null || live.nodes == null || live.report == null || health.state != Health.State.UNPROVEN) return keys;
+        for (int at : live.report.doubt) if (at >= 0 && at < live.nodes.nodes.size()) {
+            OpenNodes.Node node = live.nodes.nodes.get(at);
+            if (!live.nodes.strangers.contains(node.key) || Pairs.pair(node) && Pairs.ownLater(live.nodes, node)) keys.add(node.key);
+        }
+        return keys;
+    }
+
+    /** Size of the active list. Zero means all apps, even if a different choice is saved for next time. */
     static int apart() { return live == null || !live.request.open ? 0 : live.request.count(); }
 
     /** The server that has carried the last connection, or null. */
@@ -118,6 +135,9 @@ public final class TunnelService extends VpnService {
 
     /** The session that runs has no server at all. */
     static boolean alone() { return live != null && live.nodes != null && (live.nodes.mode == OpenNodes.Mode.ALONE || live.nodes.nodes.isEmpty()); }
+
+    /** The decision of the person about pages without encryption reaches the running core. */
+    static void plain(boolean opened) { if (live != null && live.nodes != null && live.session != null) live.session.plain(opened); }
 
     static void enqueue(Context context, VpnRequest request) {
         if (starting() || active >= 0) throw new IllegalStateException();
@@ -211,6 +231,17 @@ public final class TunnelService extends VpnService {
      * No server answers, and nobody looks at the page. The traffic stays closed until the person decides. `open`: a way without
      * a server may be offered. A search in vain comes again and again, so only the first notice makes a sound.
      */
+    /** With "always hide my address": everything is closed now because of this server. The page says the same while somebody looks. */
+    private static void refused(Context context, Health.State state, boolean own) {
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        manager.createNotificationChannel(new NotificationChannel(LOST, Lang.t("health_stopped"), NotificationManager.IMPORTANCE_HIGH));
+        String more = (state == Health.State.VISIBLE ? Trouble.Reason.VISIBLE : own ? Trouble.Reason.UNPROVEN_OWN : Trouble.Reason.UNPROVEN).text();
+        Notification.Builder notice = new Notification.Builder(context, LOST).setSmallIcon(icon(context)).setAutoCancel(true).setOnlyAlertOnce(true)
+            .setContentTitle(Lang.t("health_all_closed")).setContentText(more).setStyle(new Notification.BigTextStyle().bigText(more)).setContentIntent(screen(context));
+        if (own) notice.addAction(action(context, "help_trust", TRUST));
+        manager.notify(3, notice.addAction(action(context, "disconnect", STOP)).build());
+    }
+
     static void closed(Context context, boolean open) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         manager.createNotificationChannel(new NotificationChannel(LOST, Lang.t("health_stopped"), NotificationManager.IMPORTANCE_HIGH));
@@ -298,9 +329,16 @@ public final class TunnelService extends VpnService {
                 stopped = new String[]{"note_not_started", "home_no_keys"};
                 return null;
             }
-            VpnRequest request = VpnRequest.open(saved.identity(), saved.state.outside, getPackageName(), android.os.Process.myUid(),
-                new AndroidApps(this), SystemClock.elapsedRealtime());
+            VpnRequest request;
+            try {
+                request = VpnRequest.open(saved.identity(), saved.state.packages(), saved.state.only, getPackageName(),
+                    android.os.Process.myUid(), new AndroidApps(this), SystemClock.elapsedRealtime());
+            } catch (IllegalArgumentException invalid) {
+                stopped = new String[]{"note_not_started", saved.state.only ? "apps_only_none" : "note_check_apps"};
+                return null;
+            }
             request.confirmOpen(saved.identity());
+            if (Safety.continuing(this, saved.state)) Safety.resumed(saved.state);
             return request;
         } catch (Exception unreadable) {
             stopped = new String[]{"note_not_started", "note_check_keys"};
@@ -328,9 +366,14 @@ public final class TunnelService extends VpnService {
             AutoRun.bare();
             return kept();
         }
+        if (TRUST.equals(action) && connection != null) {
+            AutoRun.trust(this);
+            return kept();
+        }
         // Android itself starts an always-on VPN with the name of its interface.
         boolean saved = intent == null || SERVICE_INTERFACE.equals(action) || AGAIN.equals(action);
         if (saved && (connection != null || starting())) return kept(); // it runs already, whatever the mode
+        if (saved) Shield.again(); // the consent to one server was for the connection before
         VpnRequest resumed = saved ? again(intent == null) : null;
         if (resumed == null && !CONNECT.equals(action)) {
             boolean promised = queued != null || AGAIN.equals(action);
@@ -350,6 +393,15 @@ public final class TunnelService extends VpnService {
         VpnRequest request = resumed != null ? resumed : queued;
         queued = null;
         if (connection != null || active >= 0) return kept();
+        establish(request, resumed != null);
+        return kept();
+    }
+
+    static void reconnect(VpnRequest request) {
+        if (live != null && live.request.open && request.open && !starting()) live.restart(request);
+    }
+
+    private void establish(VpnRequest request, boolean resumed) {
         try {
             enterForeground(Lang.t("note_connecting"));
             if (revoked || prepare(this) != null) throw new IllegalStateException();
@@ -390,12 +442,11 @@ public final class TunnelService extends VpnService {
             usesBackup = useBackup;
             usesCellularOnly = next.cellularOnly;
             next.waiting();
-            if (resumed != null) main.post(() -> { if (live == next) AutoRun.resume(getApplication(), nodes); });
+            if (resumed) main.post(() -> { if (live == next) AutoRun.resume(getApplication(), nodes); });
             main.postDelayed(() -> { if (live == next && next.phase() == Recovery.Phase.WAITING) next.waiting(); }, Health.FIRST_MS);
         } catch (Exception ex) {
-            end("note_not_started", request.open ? "note_check_keys" : request.split ? "note_check_apps" : "note_check_pool");
+            end("note_not_started", request.split ? "note_check_apps" : request.open ? "note_check_keys" : "note_check_pool");
         }
-        return kept();
     }
 
     private void closeTunnel() {
@@ -436,6 +487,7 @@ public final class TunnelService extends VpnService {
             stopped[stopped.length - 1] = "note_blocked";
         }
         usesBackup = usesCellularOnly = false;
+        Safety.ended(this);
         exit = null;
         health = stopped[0].equals(IDLE) ? Health.OFF : Health.stopped(SystemClock.elapsedRealtime());
         publish(-1, stopped);
@@ -525,8 +577,17 @@ public final class TunnelService extends VpnService {
             this.request = request;
         }
 
+        // One turn of the main looper: AutoRun keeps its search or watch through the change of tunnel.
+        void restart(VpnRequest next) {
+            closeTunnel();
+            active = -1;
+            exit = null;
+            health = Health.OFF;
+            establish(next, false);
+        }
+
         void watch() {
-            if (request.split) {
+            if (request.split && !request.open) {
                 IntentFilter filter = new IntentFilter(Intent.ACTION_PACKAGE_REMOVED);
                 filter.addAction(Intent.ACTION_PACKAGE_REPLACED);
                 filter.addAction(Intent.ACTION_PACKAGE_CHANGED);
@@ -546,7 +607,8 @@ public final class TunnelService extends VpnService {
         boolean always() { return isAlwaysOn(); }
         boolean locked() { return isLockdownEnabled(); }
 
-        @Override void checkApps() throws Exception { request.checkApps(apps); }
+        // Whoever removes one of the chosen apps still wants the VPN for the others. Android itself forgets the removed one.
+        @Override void checkApps() throws Exception { if (!request.open) request.checkApps(apps); }
 
         void close() {
             stop();
@@ -581,9 +643,24 @@ public final class TunnelService extends VpnService {
         @Override void status(int index, String... words) {
             if (nodes != null) {
                 worked |= phase() == Phase.WORKS;
+                Health.State before = health.state;
                 health = Health.of(nodes, phase(), report, health, now());
-                if (health.state == Health.State.CONNECTED) Known.measured(lastKey = nodes.used().get(report.now).key, health.ms);
+                boolean shut = health.state == Health.State.UNPROVEN || health.state == Health.State.VISIBLE;
+                if (shut && before != health.state && changed == null) refused(TunnelService.this, health.state, !doubted().isEmpty());
+                else if (health.good() && nodes.hide) hidden(TunnelService.this);
+                if (health.state == Health.State.CONNECTED) {
+                    OpenNodes.Node current = nodes.used().get(report.now);
+                    if (!current.key.equals(lastKey) && nodes.strangers.contains(current.key)) {
+                        String contact = Pairs.publicContact(nodes, current);
+                        if (contact != null) {
+                            Known.worked(TunnelService.this, contact);
+                            ReserveKeeper.worked(TunnelService.this, contact);
+                        }
+                    }
+                    Known.measured(lastKey = current.key, health.ms);
+                }
             }
+            Safety.state(TunnelService.this, health, isLockdownEnabled());
             publish(index, words);
             if (nodes != null) {
                 ReserveKeeper.consider(TunnelService.this);
@@ -614,6 +691,7 @@ public final class TunnelService extends VpnService {
                 Known.seen(TunnelService.this, nodes.nodes.get(fresh.now).key, exit.country);
             if (fresh.silentDns) silentDns = asked;
             else if (fresh.real > 0 && asked.equals(silentDns)) silentDns = null;
+            Safety.heard(TunnelService.this, nodes, fresh);
             if (live == this && phase() == Phase.WORKS) status(0, "note_dns_works");
         }
 
@@ -633,6 +711,7 @@ public final class TunnelService extends VpnService {
         @Override void probe(Pool.Selection choice, Network network) {
             if (revoked) return;
             report = null; // it described another network or another choice
+            Safety.begins();
             exit = null;
             asked = network;
             // One executor. CoreSession kills and waits for the previous

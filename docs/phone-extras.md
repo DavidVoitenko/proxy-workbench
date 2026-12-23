@@ -22,7 +22,7 @@ The button is lit only after a page has really opened through the connection. It
 
 A bank, a shop or an office site may refuse visitors from abroad. Send only this site past the VPN and leave the rest protected.
 
-1. Open **More → Which sites use the VPN → More details**.
+1. Open **More → For experienced people → Which sites use the VPN → More details**.
 2. Write the address under **Without the VPN, directly**, one per line, and tap **Save**. `bank.example` covers `www.bank.example` too.
 
 There is a shorter way: check the site under **A site does not open?** while you are connected. If the server in use cannot open it, the page also offers **Open it without the VPN**.
@@ -36,7 +36,7 @@ There is a shorter way: check the site under **A site does not open?** while you
 
 “Connected” normally means that a page came through the server. Your own site may still be closed for this server. Name up to four sites, and the app takes only a server that opens them all.
 
-1. Open **More → Which sites use the VPN → Sites that must open**.
+1. Open **More → For experienced people → Sites that must open**.
 2. Write the addresses, one per line, and tap **Find a server that opens them**. A connection that works goes on until such a server is found.
 
 For one site and one search only, check it under **A site does not open?** while you are connected. That page looks for another server too, and does not keep the site for later.
@@ -51,7 +51,7 @@ For one site and one search only, check it under **A site does not open?** while
 
 ## Block ads and trackers
 
-Turn on **More → Block ads and trackers**. It works in every browser and app that uses the VPN, and only while the VPN is on. It is off at first.
+Turn on **More → For experienced people → Block ads and trackers**. It works in every browser and app that uses the VPN, and only while the VPN is on. It is off at first.
 
 - About 92,000 names of ad and tracking servers are refused. The list is [the one of Steven Black](https://github.com/StevenBlack/hosts) under the MIT licence. It comes with the app, so the phone downloads nothing and tells nobody which sites you open.
 - Ads that come from the same address as the video or the page itself stay.
@@ -59,7 +59,7 @@ Turn on **More → Block ads and trackers**. It works in every browser and app t
 
 ## Do calls and games work through this server?
 
-Messages can arrive while calls do not connect. Calls and games need UDP, and not every server carries it. A few seconds after connecting, the app asks this server and says what it has found on the main page:
+Messages can arrive while calls do not connect. Calls and games need UDP, and not every server carries it. A few seconds after connecting, the app asks this server and says what it has found under **More → Speed and address**:
 
 | The page says | What it means |
 | --- | --- |

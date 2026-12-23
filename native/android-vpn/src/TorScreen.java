@@ -14,7 +14,7 @@ final class TorScreen extends Screen {
         p.head(title(), true, true);
         p.emblem(page, "globe", Parts.PURPLE);
         p.lead(page, t("tor_hint"), true);
-        p.note(page, t("tor_ask_more"));
+        p.risk(page, t("way_risk"));
         LinearLayout allow = p.bare(page, null);
         p.tile(allow, "globe", Parts.PURPLE, 46);
         p.text(allow, t("tor_allow"), "");
@@ -25,6 +25,7 @@ final class TorScreen extends Screen {
         });
         p.main(page, t("tor_now"), () -> Model.first(app, AutoWay.Way.TOR));
         LinearLayout more = p.details(page, typed != null && !typed.isEmpty());
+        p.note(more, t("tor_ask_more"));
         p.section(more, t("tor_bridges"));
         p.note(more, t("tor_bridges_hint"));
         Parts.Field lines = p.new Field(more, "link", t("tor_bridges"), "webtunnel …", true);

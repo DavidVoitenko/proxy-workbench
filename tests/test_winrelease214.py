@@ -11,6 +11,7 @@ from unittest.mock import patch
 import zipfile
 
 from proxy_workbench.branding import PRODUCT_NAME, PRODUCT_VERSION
+from tests.test_build_portable import COMPONENT, pack, pinned
 from tests.test_package_managers import pe_image
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -53,6 +54,8 @@ class SignPathReleaseTests(unittest.TestCase):
         self.enterContext(patch.object(build, 'build_executable', side_effect=AssertionError('unexpected rebuild')))
         self.launch = self.enterContext(patch.object(build, 'verify_launch', return_value={'second_launch': {}}))
         self.enterContext(patch.object(build, 'verify_portable_cli', return_value={}))
+        self.enterContext(patch.object(build.pack_core, 'pack', side_effect=pack))
+        pinned(self)
         self.enterContext(patch.object(windows_signing, 'tools', return_value=(self.home, self.home / 'signtool')))
         self.enterContext(patch.object(subprocess, 'run', side_effect=self.sdk))
         self.compiler = self.enterContext(patch.object(build, 'build_installer', side_effect=self.compile_setup))
@@ -102,6 +105,7 @@ class SignPathReleaseTests(unittest.TestCase):
         with zipfile.ZipFile(self.home / 'dist' / (BASE + '-portable.zip')) as archive:
             for name, data in self.apps.items():
                 self.assertEqual(archive.read(name), response(data))
+            self.assertEqual({name: archive.read(name) for name in COMPONENT}, COMPONENT)
 
     def test_reject_substitution_even_if_system_would_trust_the_publisher(self):
         original = self.home / 'unsigned-apps' / build.GUI_EXE

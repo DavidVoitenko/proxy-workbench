@@ -92,8 +92,13 @@ final class ServiceDesk {
 
     static boolean asking() { return look != null; }
 
-    /** A question without a server would show the address of this phone, although the person never wants that. */
-    static boolean shows(MainActivity app) { return app.state().hide && server(app) == null; }
+    /**
+     * A question without a server would show the address of this phone, although the person never wants that, or although another
+     * way carries everything now: Tor, WARP, or a server that has just been lost.
+     */
+    static boolean shows(MainActivity app) {
+        return server(app) == null && (Shield.unseen(app) || TunnelService.openSession() && !TunnelService.alone());
+    }
 
     static void ask(MainActivity app) {
         if (look != null) return;

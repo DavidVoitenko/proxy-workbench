@@ -20,7 +20,7 @@ const TOOL_GROUPS = {
     ['tools.src.more', ['profile-gallery', 'geo-card', 'asset-review', 'personal-ca-panel', 'blocklist-panel']],
   ],
   help: [
-    ['tools.help.app', ['version-settings', 'desktop-card', 'diagnostics-card', 'issue-report']],
+    ['tools.help.app', ['version-settings', 'desktop-card', 'diagnostics-card', 'issue-report', 'licences-card']],
     ['tools.help.data', ['workspace-panel', 'archive-panel', 'retention-card', 'restore-card']],
     ['tools.help.how', ['client-examples', 'help-pipeline', 'help-features', 'help-faq', 'help-storage']],
   ],

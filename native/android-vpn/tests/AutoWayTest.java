@@ -366,6 +366,29 @@ public final class AutoWayTest {
         expect(p.uses.equals(Arrays.asList(OWN, WITHOUT_SERVER, OWN, PUBLIC, OWN)) && p.stops == 0);
     }
 
+    /** A server with false certificates is closed for good, so nobody waits to see whether it comes back. */
+    private static void betrayed() {
+        Phone p = new Phone(false, true, false, PUBLIC);
+        p.run.collected(1);
+        p.run.health(PUBLIC_OK);
+        p.chosen(PUBLIC);
+        int before = p.downloads;
+        p.waitMs(5_000);
+        p.run.betrayed();
+        p.trying(PUBLIC);
+        expect(p.downloads == before + 1 && p.stops == 0);
+        // The person's own server is silent, and they want to be asked: no other way opens by itself, not even the one without a server.
+        p = new Phone(true, false, false, null, phone -> phone.hide = true);
+        p.run.health(OWN_OK);
+        p.run.health(NO_KEY);
+        p.waitMs(15_000);
+        expect(p.run.chosen() == OWN && p.rests == 1 && p.stops == 0 && p.uses.equals(Arrays.asList(OWN)) && p.run.reason().equals("no_key"));
+        p.allowed = true; // the answer
+        p.hide = false;
+        p.waitMs(60_000);
+        p.trying(PUBLIC);
+    }
+
     private static void rests() {
         Phone p = new Phone(false, false);
         p.run.health(BYPASS);
@@ -413,9 +436,42 @@ public final class AutoWayTest {
         p.allowed = false;
         p.run.refused(); // a withdrawn consent ends a stranger's session, whatever has worked before
         p.failed("consent_required");
+
+        // A search for an own pair may be in progress while the last public pair still carries traffic.
+        p = new Phone(true, true);
+        p.run.move();
+        p.trying(OWN);
+        p.before = PUBLIC;
+        p.uses.add(PUBLIC);
+        p.allowed = false;
+        p.run.refused();
+        p.failed("consent_required");
+        expect(p.backs == 0);
     }
 
     /** The amber words come between a connection that worked and either another one or a failure, never before the first. */
+    /** "Always hide my address", the first press: the own server was refused. However the others fail, the VPN stays and stays closed. */
+    private static void refused() {
+        for (String end : new String[]{"subscription_unreachable", "unclear", "no_key", AutoWay.UNPROVEN}) for (boolean others : new boolean[]{true, false}) {
+            Phone phone = new Phone(true, others, false, null, p -> p.hide = true);
+            phone.trying(OWN);
+            phone.run.hold(); // AutoRun.refuse()
+            phone.run.fail(AutoWay.UNPROVEN);
+            if (others) {
+                phone.trying(PUBLIC);
+                if (end.equals("subscription_unreachable")) phone.run.collected(0);
+                else {
+                    phone.run.collected(5);
+                    phone.run.fail(end);
+                }
+            }
+            expect(!phone.run.running() && phone.stops == 0 && phone.rests == 1 && !phone.run.failed());
+        }
+        Phone phone = new Phone(true, false, false, null, p -> p.hide = true); // nothing was refused, so nothing has begun to hide
+        phone.run.fail("no_key");
+        expect(phone.stops == 1 && phone.run.failed());
+    }
+
     private static void recovers() {
         Phone p = new Phone(true, false);
         expect(!p.run.recovering());
@@ -1070,7 +1126,9 @@ public final class AutoWayTest {
         rememberedBypass();
         stop();
         watch();
+        betrayed();
         rests();
+        refused();
         recovers();
         hidden();
         country();

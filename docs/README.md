@@ -22,15 +22,23 @@ Native clients, optional dependencies and system services have separate installa
 | Задача · Task | Руководства · Guides |
 | --- | --- |
 | Free proxy how-tos | [Python](python-requests-rotating-proxy.md) · [Scrapy](scrapy-rotating-proxies.md) · [Playwright](playwright-rotating-proxy.md) · [n8n](n8n-rotating-proxy.md) · [Android](free-proxies-android-clash.md) · [All](guides.md) |
+| Все инструменты · All tools | [Страница «Инструменты»](all-tools.ru.md) · [The Tools page](all-tools.md) |
 | Обновления · Updates | [Как это работает](auto-update.ru.md) · [Automatic updates](auto-update.md) |
+| Другой компьютер, удаление · Another computer, removal | [Перенести или удалить](uninstall.ru.md) · [Move or remove](uninstall.md) |
+| Насколько это безопасно? · How safe is it? | [Кто что видит и чего не делать](start/is-it-safe.ru.md) · [Who sees what and what to avoid](start/is-it-safe.md) |
+| Лицензии · Licenses | [Что можно делать с программой и её кодом](licences.ru.md) · [What you may do with the program and its code](licences.md) |
+| Интернет на компьютере · Internet on a computer | [Настройки подключения](internet-connection.ru.md) · [Connection settings](internet-connection.md) |
 | Первый запуск · First check | [Русский](manual.ru.md#check) · [English](manual.en.md#check) |
-| Свои списки · Private lists | [Импорт](personal.ru.md) · [My proxies](personal.md) |
+| Свои списки · Private lists | [Импорт](personal.ru.md) · [My proxies](personal.md) · [Много своих прокси](own-proxies.ru.md) · [Many own proxies](own-proxies.md) |
+| Скорость и чистота · Speed and cleanliness | [Проверить подключение и прокси](speed-and-cleanliness.ru.md) · [Check a connection and proxies](speed-and-cleanliness.md) |
 | Шлюз · Gateway | [Настройка](manual.ru.md#gateway) · [Смена выхода](exit-rotation.ru.md) · [Change the exit](exit-rotation.md) · [Group ports](group-ports.md) |
+| Страна для бесплатного VPN · A country for the free VPN | [Выбрать страну](vpn-countries.ru.md) · [Choose a country](vpn-countries.md) |
 | Нейросети · AI services | [Открыть ChatGPT и другие](start/ai-services.ru.md) · [Open ChatGPT and others](start/ai-services.md) |
+| Телевизор, приставка, роутер · TV, console, router | [Другие устройства](other-devices.ru.md) · [Other devices](other-devices.md) |
 | VPN и устройства · VPN and devices | [Подключение](vpn-preview.ru.md) · [Device profiles](vpn-devices.md) · [Android Workbench VPN](personal-vpn-android.md) · [Что ещё умеет телефон](phone-extras.ru.md) · [Phone extras](phone-extras.md) |
 | Провайдеры · Providers | [Accounts](provider-adapters.md) · [Compare costs](provider-trial-ui.md) |
 | Экспорт · Export | [Выгрузка](manual.ru.md#export) · [Антидетект-браузеры](antidetect.ru.md) · [Antidetect browsers](antidetect.md) · [Templates](export-templates.md) |
-| Автоматизация · Automation | [API](api.md) · [Docker](docker.md) · [Python](clients.md) · [aiohttp](clients-other-languages.md) |
+| Автоматизация · Automation | [API](api.md) · [Docker](docker.ru.md) · [Docker in English](docker.md) · [Сервер без экрана](linux-server.ru.md) · [Linux server](linux-server.md) · [Python](clients.md) · [aiohttp](clients-other-languages.md) |
 | Восстановление · Recovery | [База данных](storage.md) · [Backups](workspace-transfer.md) |
 
 <details markdown="1">
@@ -40,6 +48,7 @@ Native clients, optional dependencies and system services have separate installa
 | --- | --- |
 | Edit Desktop sources | [Rebuild the four main scripts, HTML and CSS](../frontend/README.md) · [Карта исходников](code-layout.ru.md#где-редактировать-интерфейс) |
 | Find the implementation | [CLI, API and Desktop modules](code-layout.ru.md) · [Regional update sources](region-presets.md#automatic-remote-updates) |
+| See where free servers come from | [Lists, countries and how to add one](server-lists.md) · [Списки бесплатных серверов](server-lists.ru.md) |
 | Stop an active session | [Desktop and GUI shutdown on macOS and Linux](guide.md#stop-a-running-desktop-on-macos-and-linux) |
 | Check active device versions | [Recognize a local executable or official client archive](vpn-subscription.md#compare-core-versions-for-all-active-subscriptions-offline) |
 | Resume reviewing existing Webshare jobs | [Find unfinished requests from the last selection](provider-replacement.md#resume-an-interrupted-desktop-check) |

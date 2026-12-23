@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="home_bank">बैंक ऐप बिना VPN</string>
+    <string name="home_hotspot">आप इंटरनेट साझा कर रहे हैं। उन डिवाइसों का कनेक्शन VPN से बाहर जाता है।</string>
+    <string name="home_free">मुफ़्त सर्वर</string>
+    <string name="home_partly">हर ऐप में आपका पता छिपा नहीं रहता</string>
+    <string name="key_claimed">सर्वर के नाम से लिया गया देश</string>
+    <string name="key_use_stranger">अगर वह जवाब देना बंद कर दे, तो ऐप दूसरा सर्वर ले लेगा।</string>
+    <string name="why_cast">कास्ट करने का बटन काम नहीं आएगा: टीवी VPN से होकर नहीं, खुद वीडियो लोड करता है। इसके बजाय फ़ोन की पूरी स्क्रीन दिखाएँ।</string>
+    <string name="routes_home">VPN चालू होने पर भी घर के प्रिंटर, टीवी और दूसरे डिवाइस काम करते हैं।</string>
+    <string name="routes_home_locked">अभी ऐसे डिवाइस ढूँढना मुश्किल हो सकता है, क्योंकि Android VPN के बिना कनेक्शन रोकता है।</string>
+    <string name="home_sees">साइटों को दिखता है: %1$s</string>
+    <string name="safe_address_unknown">साइटों को दिखने वाले पते से आपके पते की तुलना नहीं हो सकी, इसलिए यह पक्का नहीं है कि आपका पता छिपा है</string>
+</resources>

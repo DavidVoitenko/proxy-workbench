@@ -10,19 +10,31 @@ import android.widget.LinearLayout;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
-/** The country of the free proxies, in the same rows as the page of all countries. */
-final class ProxyPlaces extends Screen {
+/** One country for the free proxies or for the first of two servers, in the same rows as the page of all countries. */
+final class PlacesScreen extends Screen {
     private static final int AT_ONCE = 9, LATER = 8; // rows of the first frame and of the next ones
-    private final ProxyFinder finder;
+    private final String title, any, chosen;
+    private final Map<String, String> first;
+    private final List<String> others;
+    private final Consumer<String> then;
     private Parts p;
     private LinearLayout rows;
-    private Runnable rest = () -> { };
+    private Runnable next = () -> { };
     private String query = "";
 
-    ProxyPlaces(ProxyFinder finder) { this.finder = finder; }
+    /** `first` are the countries that somebody knows something about, with these words, and `others` the rest. A null country is `any`. */
+    PlacesScreen(String title, String any, Map<String, String> first, List<String> others, String chosen, Consumer<String> then) {
+        this.title = title;
+        this.any = any;
+        this.first = first;
+        this.others = others;
+        this.chosen = chosen;
+        this.then = then;
+    }
 
-    @Override String title() { return t("proxies_country"); }
+    @Override String title() { return title; }
     @Override String saved() { return null; }
 
     @Override void build() {
@@ -32,7 +44,7 @@ final class ProxyPlaces extends Screen {
         search.edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         search.search();
         search.edit.setText(query);
-        if (rows != null) rows.removeCallbacks(rest);
+        if (rows != null) rows.removeCallbacks(next);
         rows = p.column(page);
         search.edit.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) { }
@@ -45,45 +57,43 @@ final class ProxyPlaces extends Screen {
         list();
     }
 
-    /** Countries where a proxy works now stand first and with their number. For the others the search has to look. */
     private void list() {
-        rows.removeCallbacks(rest);
+        rows.removeCallbacks(next);
         rows.removeAllViews();
-        Map<String, Integer> here = finder.places();
-        List<String> known = new ArrayList<>(), others = new ArrayList<>();
-        for (String code : here.keySet()) if (Countries.matches(code, query)) known.add(code);
-        for (String code : finder.others(here.keySet())) if (Countries.matches(code, query)) others.add(code);
-        if (query.trim().isEmpty()) row(null, t("proxies_any"), "");
-        else if (known.isEmpty() && others.isEmpty()) p.note(rows, Face.word("nothing")).setGravity(Gravity.CENTER);
-        for (String code : known) row(code, Countries.name(code), t("proxies_working", here.get(code)));
-        if (!known.isEmpty() && !others.isEmpty()) p.section(rows, Face.word("unchecked"));
-        add(others, 0, AT_ONCE);
+        List<String> known = new ArrayList<>(), rest = new ArrayList<>();
+        for (String code : first.keySet()) if (Countries.matches(code, query)) known.add(code);
+        for (String code : others) if (Countries.matches(code, query)) rest.add(code);
+        if (query.trim().isEmpty()) row(null, any, "");
+        else if (known.isEmpty() && rest.isEmpty()) p.note(rows, Face.word("nothing")).setGravity(Gravity.CENTER);
+        for (String code : known) row(code, Countries.name(code), first.get(code));
+        if (!known.isEmpty() && !rest.isEmpty()) p.section(rows, Face.word("unchecked"));
+        add(rest, 0, AT_ONCE);
     }
 
     private void add(List<String> codes, int from, int count) {
         int end = Math.min(codes.size(), from + count);
         for (String code : codes.subList(from, end)) row(code, Countries.name(code), "");
-        if (end < codes.size()) rows.postOnAnimation(rest = () -> add(codes, end, LATER));
+        if (end < codes.size()) rows.postOnAnimation(next = () -> add(codes, end, LATER));
     }
 
     private void row(String code, String name, String detail) {
-        boolean chosen = code == null ? finder.country == null : code.equals(finder.country);
+        boolean on = code == null ? chosen == null : code.equals(chosen);
         LinearLayout row = p.bare(rows, () -> {
-            finder.country = code;
+            then.accept(code);
             app.onBackPressed();
         });
-        if (chosen) row.setBackground(new Parts.Pane(p, Parts.Pane.SELECTED, 24, null));
+        if (on) row.setBackground(new Parts.Pane(p, Parts.Pane.SELECTED, 24, null));
         p.flag(row, code, p.narrow() ? 38 : 44);
         LinearLayout words = p.text(row, name, detail);
-        if (chosen) p.bright(words);
+        if (on) p.bright(words);
         View mark = new View(app);
-        if (chosen) mark.setBackground(new Parts.Mark(p, true));
+        if (on) mark.setBackground(new Parts.Mark(p, true));
         row.addView(mark, new LinearLayout.LayoutParams(p.dp(28), p.dp(28)));
-        Parts.radio(row, chosen);
+        Parts.radio(row, on);
     }
 
     @Override void leave() {
-        rows.removeCallbacks(rest);
+        rows.removeCallbacks(next);
         super.leave();
     }
 }

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="home_bank">Банк без VPN</string>
+    <string name="home_hotspot">Ви роздаєте інтернет. Ці пристрої йдуть повз VPN.</string>
+    <string name="home_free">Безкоштовний сервер</string>
+    <string name="home_partly">Не в кожному застосунку вашу адресу приховано</string>
+    <string name="key_claimed">Країна з назви сервера</string>
+    <string name="key_use_stranger">Якщо він перестане відповідати, застосунок візьме інший сервер.</string>
+    <string name="why_cast">Кнопка трансляції не допоможе: телевізор сам завантажує відео повз VPN. Натомість транслюйте весь екран телефона.</string>
+    <string name="routes_home">Принтери, телевізори та інші домашні пристрої працюють і з увімкненим VPN.</string>
+    <string name="routes_home_locked">Пошук таких пристроїв може не працювати: Android блокує з’єднання без VPN.</string>
+    <string name="home_sees">Сайти бачать: %1$s</string>
+    <string name="safe_address_unknown">Не вдалося порівняти вашу адресу з тією, яку бачать сайти, тому невідомо, чи її приховано</string>
+</resources>

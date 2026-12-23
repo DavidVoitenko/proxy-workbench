@@ -53,8 +53,8 @@ account_failed account_required activation_callback_failed address_ambiguous add
 address_lost_after_switch address_not_allowed address_not_found address_open address_required address_slot_taken
 address_unreachable address_visible admin admin_required administrator_required airplane allocation_unknown
 allow_public already_on already_open already_running already_started already_used altered ambiguous_proxy api_missing
-archive_mismatch at auth auth_not_enforced auth_unconfirmed authorization_denied auto autostart bad_key bad_request
-binary_changed binary_mismatch binary_missing binary_not_executable block_page bundle_altered bundle_damaged
+app_only_starts archive_mismatch at auth auth_not_enforced auth_unconfirmed authorization_denied auto autostart bad_key bad_request
+binary_changed binary_mismatch binary_missing binary_not_executable block_page browser_missing bundle_altered bundle_damaged
 bundle_too_large busy cancelled carrier_nat cdn_edge_not_verified cdn_invalid_address cdn_invalid_limits
 cdn_invalid_range cdn_list_invalid cdn_list_unavailable cdn_no_ranges cdn_reveals_name cdn_too_many_addresses
 cdn_too_many_ranges cdn_unknown_provider chain_local_not_first chain_needs_udp chain_not_checked chain_repeats
@@ -65,7 +65,7 @@ cloud_quota cloud_rate_limited cloud_rejected cloud_timeout cloud_unavailable cl
 conf_changed conf_extension_required configure_failed confirm_changed confirm_expired confirm_required
 confirmation_required connect_failed connect_refused connect_timeout connected connecting connection_closed
 connection_failed connection_refused connection_reset connection_timeout consent_required control_secret_required
-controller_denied controller_failed controller_unavailable core_check_failed core_crashed core_download_failed
+controller_denied controller_failed controller_unavailable countries_avoided core_check_failed core_crashed core_download_failed
 core_mismatch core_missing core_required core_start_failed core_timeout cover_unsuitable daily_limit_reached
 daily_limit_required dataswitch debian_or_ubuntu_required degraded denied device device_busy device_failed
 device_folder_unavailable device_lost device_needs_server device_refused device_timeout device_unavailable
@@ -96,7 +96,7 @@ invalid_wifi_name invalid_window invalid_zone ip_blocked ipv6_brackets issues_in
 journal_cleanup_failed journal_write_failed key_passphrase_required key_required keychain_unavailable keys_damaged
 keys_not_encrypted keys_too_large kill_switch_needs_server kill_switch_unavailable lan_needs_password last_user
 launcher_unverified left_files length_mismatch limit_reached limited link_address_required link_too_long
-linux_required list_invalid list_shrunk list_unavailable listener_unverified local_helper_needs_bypass local_key_file
+listen_needs_restart linux_required list_invalid list_shrunk list_unavailable listener_unverified local_helper_needs_bypass local_key_file
 local_only local_server looking_for_another_way mirrors_failed moat_country_unknown moat_failed moat_invalid_reply
 moat_no_transport moat_rejected moat_unavailable modem_adb_many modem_adb_wireless modem_address modem_busy
 modem_data_off modem_exit_unknown modem_interval modem_kind modem_left_offline modem_locked modem_method modem_missing
@@ -105,9 +105,10 @@ modem_probe modem_redirect modem_refused modem_reply modem_timeout modem_tool_mi
 modem_unsupported name_belongs_to_exit name_not_on_server name_rejected name_required names_only network_unclear
 newer_result
 newer_task no_answer no_answer_here no_answers no_bridges no_chunks no_cover_name no_exit_in_country no_free_proxies
-no_mirrors no_name_passed no_names no_network no_nodes no_own_proxies no_proxies_there no_public_address no_ranges
-no_reachable_address no_route no_server_there no_sources no_subscription no_working_node no_working_resolver
-node_loops_back node_unavailable nodes not_a_home_address not_a_program not_a_snowflake_proxy not_allowed not_applied
+no_mirrors no_name_passed no_names no_network no_nodes no_other_server no_own_proxies no_proxies_there no_public_address
+no_ranges no_reachable_address no_route no_server_there no_sources no_subscription no_working_node
+no_working_resolver node_loops_back node_unavailable nodes not_a_home_address not_a_program not_a_snowflake_proxy
+not_allowed not_applied
 not_eligible not_encrypted not_found not_needed not_owned not_running not_started_yet nothing_supported
 nothing_to_change nothing_to_merge nothing_to_report nothing_to_restore nothing_to_share nothing_worked off offline
 old_address_gone openssh_required ordinary_user_required other_country other_vpn own_proxies_unavailable pac_in_use
@@ -123,7 +124,7 @@ psiphon_program_missing psiphon_start_failed psiphon_storage psiphon_timeout pub
 public_network public_nodes_need_consent public_pool_requires_separate_consent public_sources_unavailable qr_too_long
 quic_blocked rate_limited read_failed ready reality_required reason recovery_available recovery_pending
 recovery_requires_consent refused relay_closed relay_identity relay_running relay_start_failed
-release_requires_consent replace report_invalid report_rejected reserve_empty resolver_failed resolver_no_answer
+release_requires_consent remote_login_lost remote_login_tunnel remote_port_unknown replace report_invalid report_rejected reserve_empty resolver_failed resolver_no_answer
 resource_limit restore_failed restore_unverified review_changed review_required rollback_unavailable root_required
 rotation_check rotation_declined rotation_exit rotation_host rotation_in_progress rotation_in_use rotation_interval
 rotation_invalid rotation_link rotation_link_http rotation_loop rotation_method rotation_off rotation_private
@@ -141,8 +142,9 @@ summary_outdated summary_unavailable summary_untrusted switch_failed switch_requ
 system_proxy_failed system_proxy_needs_open_port system_proxy_restored system_proxy_unsupported system_timeout
 system_tool_missing systemd_required task_expired tcp_node_required telegram_proxy telegram_storage_failed
 terms_required threshold_too_low throttled timeout tls tls_failed tls_intercepted token_missing too_large
-too_large_for_qr too_many_attempts too_many_bridges too_many_domains too_many_entries too_many_files too_many_guests
-too_many_nodes too_many_reports too_many_rows too_many_sites too_many_subscriptions too_many_users tor_already_running
+too_large_for_qr too_many_attempts too_many_bridges too_many_devices too_many_domains too_many_entries
+too_many_files too_many_guests too_many_nodes too_many_ports too_many_reports too_many_rows too_many_sites
+too_many_subscriptions too_many_users tor_already_running
 tor_bootstrap_timeout tor_changed tor_circuits_remain tor_config_rejected tor_control_refused tor_failed
 tor_geoip_missing tor_identity_pause tor_invalid tor_missing tor_not_ready tor_not_running tor_outdated tor_ready
 tor_running tor_signature_invalid tor_start_failed tor_start_timeout transfer_incomplete transport_failed
@@ -150,7 +152,7 @@ transport_missing truncated tun_failed tunnel_closed tunnel_not_ready tunnel_sta
 turn_auth_failed turn_bad_request turn_bad_response turn_capacity turn_credentials_required turn_downgrade
 turn_family_unsupported turn_forbidden turn_lost turn_needs_udp_node turn_peer_forbidden turn_quota turn_redirect
 turn_server_error turn_tls_failed turn_transport_unsupported turn_unreachable unapproved_exit unavailable unknown
-unknown_action unknown_client unknown_export unknown_format unknown_node unknown_provider unknown_resolver
+unknown_action unknown_client unknown_device unknown_export unknown_format unknown_node unknown_provider unknown_resolver
 unknown_service unknown_source unknown_task unlisted unreachable unsafe_binary unsafe_path unsafe_permissions
 unsafe_storage unsupported_amnezia unsupported_chain unsupported_cipher unsupported_command unsupported_ech
 unsupported_encryption unsupported_field unsupported_flow unsupported_key_file unsupported_link unsupported_node
@@ -341,7 +343,9 @@ class Job:
 
     def public(self):
         return dict(id=self.id, action=self.action, done=self.done, total=self.total, state=self.state,
-                    code=self.code, reason=self.reason, result=self.result)
+                    code=self.code, reason=self.reason, result=self.result,
+                    # A confirmation, a password or an invitation waits for whoever has started this, see the action `answer`.
+                    **({'more': True} if self.answer is not None else {}))
 
 
 class Jobs:

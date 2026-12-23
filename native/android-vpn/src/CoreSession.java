@@ -42,6 +42,7 @@ final class CoreSession implements Runnable {
     private final CoreProcess core;
     private String prefer; // key of the node that worked last
     private boolean silentDns, whole;
+    private Pairs.Quest quest; // a check that looks for two servers in a row
     private static final long SLOW_MS = 10 * 60_000L;
     private static volatile Network slow; // where a check has needed more time for every answer
     private static volatile long slowAt;
@@ -108,6 +109,12 @@ final class CoreSession implements Runnable {
         return this;
     }
 
+    /** The same for two servers in a row, whose list is that of the check. */
+    CoreSession pairs(Pairs.Quest search) {
+        quest = search;
+        return this;
+    }
+
     /** A check that also asks through every server that answers which country sites see there. */
     CoreSession places() {
         wanted.put("Places", true);
@@ -122,7 +129,13 @@ final class CoreSession implements Runnable {
     /** Asks the core to make a request now. The answer is a report. */
     synchronized void look() {
         try { if (control != null && !cancelled) control.write('C'); }
-        catch (IOException ended) { control = null; }
+        catch (IOException ended) { core.kill(); } // a core we can no longer control must not carry traffic
+    }
+
+    /** Opens connections without encryption through a server of strangers until this session ends, or closes them again. */
+    synchronized void plain(boolean opened) {
+        try { if (control != null && !cancelled) control.write(opened ? 'P' : 'p'); }
+        catch (IOException ended) { core.kill(); } // especially when permission has just been withdrawn
     }
 
     /** Asks about the present connection, engine/speed.go and clean.go. Answers come on main. False when nothing works. */
@@ -173,13 +186,42 @@ final class CoreSession implements Runnable {
 
     /** What only the phone knows: the place of tor, the first bytes that opened sites in this network the last time, or what the servers have to open. */
     private Map<String, Object> more() {
-        if (open.tor()) return Tor.task(context);
+        if (descriptor == null) return open.tor() ? Tor.task(context) : wanted;
+        Map<String, Object> more = new java.util.LinkedHashMap<>(open.tor() ? Tor.task(context) : wanted);
         int form = open.mode == OpenNodes.Mode.ALONE ? Where.learned(context, false, false).form : 0;
-        return form == 0 ? wanted : Collections.singletonMap("Form", (long) form);
+        if (form > 0) more.put("Form", (long) form);
+        if (open.hide && !open.tor()) sure(more);
+        return more;
+    }
+
+    /** Servers of the person that may be used in this network without a comparison. */
+    private void sure(Map<String, Object> request) {
+        List<Object> sure = new java.util.ArrayList<>();
+        for (int i = 0; i < open.nodes.size(); i++) {
+            OpenNodes.Node node = open.nodes.get(i);
+            boolean own = quest != null ? quest.mine(i) : !open.strangers.contains(node.key) || Pairs.pair(node) && Pairs.ownLater(open, node);
+            if (own && Where.trusts(context, node.key)) sure.add((long) i);
+        }
+        if (!sure.isEmpty()) request.put("Sure", sure);
+    }
+
+    /** A check that opens sites the person has named, for somebody who always hides: none of them may see the phone either. */
+    CoreSession hiding() {
+        wanted.put("Hide", true);
+        sure(wanted);
+        return this;
     }
 
     private byte[] request() throws Exception {
-        if (open != null) return open.request(descriptor == null, resolvers(), prefer, Look.country(context), silentDns, whole, patient(), more());
+        if (open != null) {
+            if (descriptor != null && open.broken()) throw new IOException(); // without a core nothing leaves the phone
+            boolean allowed = AutoRun.strangers(context);
+            // In a quest the owner is recorded by position, separately from the list of candidates.
+            if (quest != null && !allowed)
+                for (int i = 0; i < open.nodes.size(); i++) if (!quest.mine(i)) throw new IOException();
+            return Pairs.mark(open.request(descriptor == null, resolvers(), prefer, Look.country(context), silentDns, whole, patient(), allowed, more()),
+                quest, descriptor == null ? null : open, Shield.doubled(context));
+        }
         return new JSONObject().put("Server", node.ip).put("Port", node.port)
             .put("SNI", node.sni).put("Password", node.password).put("DNS", dns)
             .put("CellularOnly", cellularOnly).toString().getBytes(StandardCharsets.UTF_8);
@@ -198,6 +240,7 @@ final class CoreSession implements Runnable {
         Pool.Check result = Pool.Check.ERROR;
         try (LocalSocket channel = core.launch()) {
             if (expired() || !current(networks, network, cellularOnly)) throw new IOException();
+            if (open != null && AutoRun.strangers(context)) Known.contacted(context, Pairs.contacts(open, quest)); // the core begins in a moment
             OutputStream output = channel.getOutputStream();
             int kind = open == null ? 1 : 3;
             if (descriptor == null) {
@@ -207,7 +250,8 @@ final class CoreSession implements Runnable {
                 output.write(kind);
                 channel.setFileDescriptorsForSend(null);
             }
-            output.write(request());
+            boolean allowed = Safety.plain(), heeds = false;
+            output.write(open == null ? request() : Safety.guarded(context, open, request(), descriptor == null));
             long heard = SystemClock.uptimeMillis(), limitMs = silenceMs;
             byte[] signal = new byte[1];
             while (!cancelled) {
@@ -246,6 +290,9 @@ final class CoreSession implements Runnable {
                     break;
                 }
                 if (open != null) control(output);
+                // The person may have closed connections without encryption again while the core was starting and heard nothing.
+                if (open != null && !heeds && allowed != Safety.plain()) plain(!allowed);
+                heeds = true;
                 main.post(() -> { if (!cancelled && core.alive()) ready.run(); });
                 heard = SystemClock.uptimeMillis();
                 limitMs = BEAT_MS;

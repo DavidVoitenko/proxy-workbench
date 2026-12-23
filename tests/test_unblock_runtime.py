@@ -155,7 +155,8 @@ class Handler(BaseHTTPRequestHandler):
                 dict(name=g['name'], type=g['type'], all=g['proxies'], now=now(g['name']))
                 for g in config['proxy-groups']]})
         if path == ['connections'] and method == 'GET':
-            return self.reply(200, {'connections': [dict(id=uid, chains=chain, metadata={'host': 'visited.example'})
+            return self.reply(200, {'connections': [dict(id=uid, chains=chain, metadata={'host': 'visited.example'},
+                                                         rule='RuleSet', rulePayload=health('rule.test'))
                                                     for uid, (_, chain) in held.items()]})
         if path[0] == 'connections':
             for uid in path[1:] or list(held):
@@ -247,6 +248,7 @@ class Options:
     geoip: bool = False
     mode: str = 'rule'
     desync_port: int | None = None
+    direct_apps: tuple = ()
 
 
 def _build(nodes, options, *, mixed_port, control_port, secret, password):
@@ -421,6 +423,30 @@ class ReasonTests(unittest.TestCase):
         self.assertEqual(controller.reason('a.test:443 connect error: EOF', encrypted=True), 'tls')
         self.assertEqual(controller.reason('read tcp: connection reset by peer', encrypted=True), 'tls')
         self.assertEqual(controller.reason('a.test:443 connect error: EOF'), 'unknown')
+
+
+class ExplainTests(unittest.TestCase):
+    def test_the_reason_ends_the_wait_where_nothing_wakes_the_socket(self):
+        """On Windows every refused server cost the whole time: a waiting socket sleeps on when another thread ends it."""
+        errors = SimpleNamespace(watch=lambda *_: None, known=lambda user: time.monotonic() >= told,
+                                 code=lambda user, wait: 'auth' if time.monotonic() >= told else None)
+        made = Node.build({'type': 'trojan', 'server': 'one.test', 'port': 443, 'password': 'p'})
+        for scheme in ('http', 'https'):
+            for after in (0, 1):                        # Silent from the start, or after the answer to CONNECT.
+                with self.subTest(scheme, after=after), socket.create_server(('127.0.0.1', 0)) as server:
+                    def core():
+                        with server.accept()[0] as peer:
+                            peer.recv(4096)
+                            if after:
+                                peer.sendall(b'HTTP/1.1 200 OK\r\n\r\n')
+                            while peer.recv(4096):
+                                pass
+                    threading.Thread(target=core, daemon=True).start()
+                    began = time.monotonic()
+                    told = began + .4
+                    self.assertEqual(controller._explain(server.getsockname()[1], 'p', 'n0', made, f'{scheme}://site.test/',
+                                                         errors, 5), 'auth')
+                    self.assertLess(time.monotonic() - began, 3)
 
 
 class ControllerTests(unittest.TestCase):
@@ -1184,6 +1210,20 @@ class SessionTests(SessionCase):
         session.reload([node('a'), node('b')], Options())
         self.assertFalse(self.closed(sock, .1))
 
+    def test_changed_options_keep_the_servers_and_end_what_may_no_longer_go_past_them(self):
+        self.health(a=1, b=5, rule='direct-apps')
+        session = self.session()
+        session.start([node('a'), node('b')], Options(direct_apps=('/one',)))
+        self.wait(lambda: self.current(session) == 'a')
+        sock, tested = self.hold(session.port), self.calls().count('PUT configs')
+        session.change(direct_apps=('/one', '/two'))
+        self.assertEqual((self.calls().count('PUT configs'), self.closed(sock, .3)), (tested + 1, False))
+        session.change(direct_apps=('/two',))
+        self.assertTrue(self.closed(sock))
+        self.assertEqual((session.state()['state'], self.current(session)), ('on', 'a'))
+        session.stop()
+        self.fails('not_running', session.change, direct_apps=())
+
     def test_open_connections_finish_on_a_server_that_still_works(self):
         """A download must not be cut because another server is better now."""
         self.health(a=1, b=30)
@@ -1809,8 +1849,8 @@ class LiveTests(unittest.TestCase):
                 session.stop()
                 if second is not None:
                     second.__exit__(None, None, None)
-        self.assertIsNotNone(child.poll())
-        if os.name != 'nt':                 # There number 0 is not a question but Ctrl+C.
+        if os.name != 'nt':                 # There `stop` has waited for the end and closed the handle of the process.
+            self.assertIsNotNone(child.poll())
             self.assertTrue(gone(child.pid))
 
     @unittest.skipIf(os.name == 'nt', 'a job object does this on Windows')

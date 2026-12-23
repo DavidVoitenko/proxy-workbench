@@ -173,7 +173,7 @@ a `curl` command. `tests/desktop/proxies.json` holds the answers of the desktop,
 
 ### Free proxies of strangers
 
-`ProxiesScreen` shows them, `ProxyPlaces` chooses the country, `ProxyFinder` keeps them in memory, `engine/proxies.go` finds them. `release/proxy_lists.py` writes
+`ProxiesScreen` shows them, `PlacesScreen` chooses the country, `ProxyFinder` keeps them in memory, `engine/proxies.go` finds them. `release/proxy_lists.py` writes
 the set `quick` of `proxy_workbench/source-catalog.json` into the APK, so the phone and the computer read the same lists first.
 Lists on GitHub also have their addresses on the delivery network.
 
@@ -260,9 +260,9 @@ The status **On, without a server** appears with the first test site that opens.
 is still tried for a quarter of a minute. The sites are not asked again while they open. Only when
 apps send and not one byte comes back does the core look again, at most every two minutes.
 
-The core then asks `1.1.1.1/cdn-cgi/trace`, once for every node in use, which address and country
-sites see, through the node and directly. It tells the app the address of the node and whether that is
-the phone's own one. The app keeps the address in memory only and remembers the country of the node.
+The core asks `1.1.1.1/cdn-cgi/trace` through the active node which address and country sites see.
+It also asks directly for a single server or a pair with a personal exit. Only two answers allow
+an address comparison. The app keeps the exit address in memory only and remembers the country of the node.
 A direct request without an answer means that this way is closed, so the other answer came through
 the node. Behind Cloudflare WARP the answer proves nothing and is dropped.
 
@@ -297,6 +297,43 @@ Limits of this mode:
 The nodes, the subscription address and the choices are encrypted with their
 own Android Keystore key in the app's no-backup directory. **Delete all keys**
 removes the file and the key.
+
+### Servers of strangers
+
+`engine/guard.go` stands in `relay`, through which everything for the group goes, so no rule can forget it. A session request names the
+positions of strangers (`Strangers`), and own servers never meet any of this.
+
+* A connection to one of `plainPorts` ends in the process. On ports 80 and 8080 a small server answers: a GET on port 80 gets a 307 to
+  `https://` when that host has a valid certificate there, everything else a page of explanation in the language of the person (`Notice`).
+  On other ports the first word of a connection is read, and an HTTP method ends it. The chain of a new connection is looked at again,
+  because the group may move meanwhile. `P` and `p` on the control socket open and close all this until the process ends, and `Plain` in the
+  request tells the next process. `p` also hangs up everything that goes through a stranger, or a mail connection opened before
+  would go on in the clear, and asks for a new look at once.
+* `pilot.watch` looks at certificates: once for every new server, and every 5 to 10 minutes while over 64 KiB have come since.
+  `examine` asks for all watched sites, and only a look without any false certificate is `genuine`. A false one is held against the server
+  when another server of the group shows the site as genuine, or when nobody else can be asked and the site is in `Proven` (recognised on
+  this phone in the last 30 days). Two such sites, or one that another server has confirmed and that is false a second time, are `forged`. One
+  site of `Proven` without that is `doubt`, and it leaves `Proven` (`Lost`), so a site with a new issuer costs one server and not all.
+  Three false ones of any kind are `doubt` too: the list of issuers of the phone has accepted the test page through the same node, so it
+  is not to blame. What is left is `unclear`: the server stays, and neither page shows a tick for it again. An expired
+  certificate never counts.
+* Without any answer a look is `silent` and comes again after 30 seconds. After three of them, while the test page opens through the node, it
+  is `mute`.
+* After `forged`, `doubt` or `mute` the relay refuses the node, its connections are closed, and `Bad` keeps it out of the next processes.
+  `Safety` stores `Node.place()`, a part of the hash of the server's address, for good after `forged`, or for this run of the app after the other
+  two. The lists have the same server with several accounts and fingerprints, so the key of a node would not do. A server that is known by its
+  name and by its address counts as two. `AutoRun.betrayed` begins the next search without the usual 15 seconds.
+* `Safety.asks` keeps strangers (and the way without a server) out while an own server exists and the person has not answered. The
+  request then lists all strangers as `Bad`, so the core cannot take a spare one by itself. The answer lasts for one search and the
+  connection that it finds, and `Safety.resumed` gives it to a connection that Android or an update has interrupted. A stranger's server
+  that stays in the saved choice is no answer. The next search asks the own servers first, also when they were silent in the last one.
+  A page on which a person picks a stranger's server by hand calls `Safety.agree()`.
+* The main page speaks of a stopped page only when a browser has asked for it (`text/html` in the request). What apps ask in the
+  background is only counted. Bytes on port 80 that are no HTTP, such as those of messengers, end the connection at once.
+* `Safety.lines` is the list "What is protected now". A tick needs a report of this connection. "Pages without encryption are stopped" comes
+  from a request to `stop.invalid` that has to be answered by this very process.
+
+`Node.closed` keeps servers without encryption and addresses of home networks out of every list, seed, reserve and saved choice.
 
 ### The search for a way
 
@@ -369,6 +406,13 @@ servers of strangers. A way counts only when `Health` says that a page came thro
   When Android ends the app, the search or the watch goes on with the restarted session, without
   the window.
 
+**"Always hide my address"** is a rule of the core (`engine/hide.go`), so no page and no start of Android has to remember it. A
+session with `Hide` begins closed: `relay` refuses every connection that is not one of the core itself, questions about names too.
+`myself()` asks for the address of the phone at two pages and two servers of STUN, `ownAddress()` compares, and only a server
+behind which sites see another address opens the way. A refused one gives its place to the next. When none is left the report says
+`visible` or `unproven`, and the tunnel stays. `Sure` names servers of the person that may be used without a comparison
+until the phone leaves this network, see `Where.trusts()`. A check that opens sites of the person follows the same rule.
+
 **WARP and Tor** are two ways with a question of their own. `OpenNodes.Mode.SERVICE` holds what carries the traffic then: it is in
 no list, so it is never shared, exported or taken for a server of the person. `Moment` offers both after a search in vain, and the
 main page offers Tor while a search is still on. A way whose consent is taken back ends at once, and
@@ -395,6 +439,48 @@ main page offers Tor while a search is still on. A way whose consent is taken ba
 `Learned` and `Where` remember per network which way worked, the kind of the stranger's server and the form of the first bytes
 (`report.Form`, `openRequest.Form`). A network is a salted hash of the operator or the router. The memory changes only
 the order. Tor in front gets 90 seconds and another turn at the end, and in an unknown network neither of the two goes first.
+
+**Two servers in a row** (`Shield`, `Pairs`, `engine/double.go`). `Shield` keeps the level that the person has chosen, and
+`Shield.doubled` decides everywhere whether only a pair may carry traffic.
+
+* A pair is one node of the list whose field `via` holds the first server, so the search, the watch, the reserve of the
+  running core and the saved choice need no second kind of entry. The core gets both as outbounds, with `dialer-proxy` on
+  the second one, and only pairs are in the group.
+* A check with `Double` in its request (`quest`) tests `Entries` directly and `Exits` only through a living first server.
+  `Pairs.later` assigns a default position by hash. A country choice can change it, but a saved second server is excluded
+  from the public first servers. The search times up to 40 KiB of actual response bodies. A 204 cannot prove download
+  speed. Up to four first servers carry eight tests each. The first pair ends the search
+  within three seconds, and up to three pairs go to the session, with different first servers where possible.
+* `sealed` says what may be the second one: TLS or Reality inside of TCP, with its certificate always checked. An
+  encryption that rests on a password from a public list protects nobody from a first server that knows the same list.
+  `Pairs.sealed` is the same rule, and both tests have the same table.
+* `apart` refuses a common address, /16 or /32 network, domain, account or list sign, two addresses of one large front
+  company, and one country. The countries and the addresses come from `1.1.1.1/cdn-cgi/trace` through the first server and
+  through both. The name of a second server is asked at `pairFar` through the first one, that of a first server directly
+  (`stands`). `outer` repeats the comparison for every session, and `OpenNodes.parse` takes no pair from a file. The phone has
+  no database of provider numbers, so two networks of one provider can pass.
+* `services` gives the phone Quad9 for its own names and the pair the other two resolvers. Known public addresses of
+  those resolvers are excluded from the phone's fallback. The direct question to the trace service is asked only when
+  the search involves a personal server or the active pair has a personal exit. That service can then link the addresses.
+  Without both answers the exit report omits `own`. `TestNobodyIsAskedFromBothEnds` counts these questions.
+* `enclose` closes the direct way: `DefaultSocketHook` refuses a socket to the address of a second server, and `ordered` a
+  question about its name. `TestNoServerSeesBothEnds` runs real servers on loopback whose owners write down what they
+  see, and reads the connection list of the core.
+* A session with `Double` refuses every node without `via`. `Pairs.mark` sets it whenever the level is chosen, also when
+  Android starts the VPN with a choice saved before. Without a pair the search ends with `no_pair`. Then `NO_PAIR` asks for
+  one server (`Shield.lower`), which counts until the next start: `Shield.connect` and `onStartCommand` end it, and with **Always hide my address**
+  `NO_PAIR_CLOSED` does not ask.
+* Every start of a saved choice goes through `Shield.connect`, and `AutoRun.adopt` begins a search at once when the person
+  changes the choice of a running session to a single server, because the core refuses that one. Without consent the
+  core receives empty entries at the saved public positions. Two servers of the person are tried first (`ownKeys`).
+  `Known.met` uses bounded sets of hash prefixes across restarts. It ranks previously tested servers last among the
+  second servers and excludes remembered first servers that carried traffic, including a reserve that took over.
+* `Health.pair` comes from the entry in use. A name such as "🇵🇱 → 🇯🇵" proves nothing, because any list can use it.
+* `Look` sends downloads through the active pair only. A failed transfer cannot retry directly. Before a session,
+  `Shield.direct` restricts which personal servers may help with a download.
+* `ReserveKeeper` and the measurements of the page Countries rest while the level is chosen: they contact servers directly.
+
+`PWB_PAIRS=list.json PWB_PAIRS_STEP=search go test -run TestRealPairs -v .` tries it with real servers.
 
 **The reserve** (`Reserve`, `ReserveKeeper`) is for the day when nothing can be downloaded. It
 holds up to 100 live servers, encrypted like the keys. Names of servers become addresses while the
@@ -550,9 +636,9 @@ connection, `tor.go`, `bridges.go` and `warp.go` the two ways with a question of
 
 Classes without Android, tested on the JVM: `Health` (the status), `SiteCheck`,
 `EntryTask`, `QrSeries`, `Qr` and `QrReader`, `Handoff` (`.pwopen` files),
-`FieldReport`, `Updates`, `AutoWay` (the ladder), `Learned` (what passed in each network), `Reserve`, `Queue` (the order of strangers' servers), `Seeds`, `Approved` (approved subnets), `Moment` (the main page), `Trouble`, `Progress`, `Countries`, `Spellings` (what people type for a country), `Atlas` (all servers by country), `Finds` (servers that have shown their country), `Exit`, `Rate`, `TunnelRoutes`, `PublicLists`, `ProxyFinder` (free proxies), `ProxyLines` (proxies as sellers write them), `LocalPage`, `Incoming`, which tells what
-a scanned or pasted text is, `Problem`, which turns a code into words, and `Lang`.
-Android parts: `Look` asks the questions, `ApkFiles` reads signatures, `ShareFiles`
+`FieldReport`, `Updates`, `AutoWay` (the ladder), `Learned` (what passed in each network), `Reserve`, `Queue` (the order of strangers' servers), `Proof` (what the core says about certificates), `Seeds`, `Approved` (approved subnets), `Moment` (the main page), `Trouble`, `Progress`, `Countries`, `Spellings` (what people type for a country), `Atlas` (all servers by country), `Finds` (servers that have shown their country), `Exit`, `Rate`, `TunnelRoutes`, `PublicLists`, `ProxyFinder` (free proxies), `ProxyLines` (proxies as sellers write them), `LocalPage`, `Incoming`, which tells what
+a scanned or pasted text is, `Problem`, which turns a code into words, `Project` (links to GitHub, the rules of the one invitation and the form for an error) and `Lang`.
+Android parts: `Invite` places that invitation on the main page, `Look` asks the questions, `ApkFiles` reads signatures, `ShareFiles`
 hands files to other apps, `CodeCamera` gives the frames of the camera.
 
 `MainActivity` is the only window. It keeps a stack of pages, each a subclass of
@@ -717,6 +803,11 @@ Without the NDK it would overwrite somebody else's there.
 - A passing TCP DNS check does not verify UDP, IPv6, throughput or every app.
 - Physical phones and carrier networks remain untested (the signed `v3.3.3`
   candidate was verified on virtual Android 13 with install and reinstall).
+
+## License and source
+
+The app is under the [GPL-3.0](LICENSE), because the engine links Mihomo. The complete source of a released APK is this folder at the tag of the release, the libraries that `engine/go.mod` pins, and what `build.sh` takes from `proxy_workbench` and `packaging` of the same tag.
+`packaging/notices.py` reads the names and versions of the Go libraries out of the finished `libowned.so`, takes their license files from the module cache and writes `assets/THIRD_PARTY_NOTICES.txt`. The build ends when a license is unknown or does not go together with the GPL-3.0. The page **More → Help → Licenses** (`LicencesScreen`) shows that file. [The licenses of the whole project](../../docs/licences.md).
 
 ## Build and test
 
@@ -1208,7 +1299,7 @@ IPv4, IPv6 and DNS leave only through the node, including during a change from
 Wi-Fi to mobile data. Without it confirm that an ordinary site sees your own
 address. Verify that an app marked in **Apps without the VPN** does not see a VPN.
 The test build starts in Russian so that the acceptance checks above find
-their labels. **More → Language** changes it.
+their labels. **More → Language and theme** changes it.
 
 The pages have not run on a phone or an emulator yet, so check each of them by hand:
 
@@ -1222,6 +1313,9 @@ The pages have not run on a phone or an emulator yet, so check each of them by h
   file manager. Share the text of a key to the app.
 * Install an older signed build, connect, and let it update from a release: on Android 10 or 11 by the notification, on 12 or newer
   while the phone lies idle on Wi-Fi. The VPN must come back, and the notification must not appear twice for one version.
+* Open every row of **More → About the project** and the button **Report on GitHub** after `adb shell am crash`: the browser
+  must show the page or the filled form, and nothing may be posted. Install the app once from a browser and once from a file
+  manager, and look whether the first connection shows the line about GitHub.
 * Send the APK over Bluetooth. Turn on the hotspot, use **Open the page** and download both
   files with another phone. Leave the app and verify that the page stops answering.
 * Install an update from the page **Update the app** and from a bundle. Verify that a file with

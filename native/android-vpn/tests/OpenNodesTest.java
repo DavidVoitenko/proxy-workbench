@@ -439,6 +439,41 @@ public final class OpenNodesTest {
         expect(!hidden.past("bank.example") && !body(hidden.request(false, Collections.emptyList())).contains("Direct") && hidden.direct.size() == 2);
     }
 
+    private static void apps(OpenNodes state) throws Exception {
+        String old = "{\"pwbpool\":2,\"nodes\":[],\"own\":[],\"mode\":\"ALONE\",\"picked\":null,\"everything\":true,"
+            + "\"hide\":false,\"quic\":false,\"sites\":[],\"outside\":\"org.bank.app\",\"strangers\":[]}";
+        OpenNodes earlier = OpenNodes.restore(old);
+        expect(!earlier.only && earlier.inside.isEmpty() && earlier.packages().equals("org.bank.app"));
+        same(earlier.save(), old);
+        same(OpenNodes.EMPTY.apps(false, "org.bank.app").save(), old);
+
+        String outside = "org.bank.app,org.shop.app", inside = "org.mail.app,org.chat.app";
+        OpenNodes chosen = state.apps(false, outside).apps(true, inside);
+        expect(chosen.only && chosen.packages().equals(inside) && chosen.save().contains("\"only\":true"));
+        expect(!chosen.export().contains("org.mail.app") && !chosen.export().contains("org.bank.app"));
+        OpenNodes except = OpenNodes.restore(chosen.apps(false, outside).save());
+        expect(!except.only && except.packages().equals(outside) && except.inside.equals(inside));
+        expect(!except.save().contains("\"only\"") && except.save().contains("\"inside\""));
+        expect(except.apps(true, "org.other.app").outside.equals(outside));
+        expect(chosen.apps(false, "").inside.equals(inside));
+        OpenNodes.Import more = OpenNodes.parse("trojan://x@n.example:1");
+        for (OpenNodes both : new OpenNodes[]{chosen, except}) {
+            for (OpenNodes next : new OpenNodes[]{OpenNodes.restore(both.save()), both.through(OpenNodes.TOR), both.choose(OpenNodes.Mode.AUTO, null),
+                    both.only(node -> node.name.equals("a")), both.remove(both.picked), both.without(both.nodes.get(0)), both.withoutNodes(),
+                    both.add(more), both.subscribe(more, "https://sub.example/y"), both.rules(false, true), both.hide(true), both.blockAds(true),
+                    both.details("one.example", outside), both.details("one.example", "two.example", outside)}) {
+                expect(next.only == both.only && next.inside.equals(inside) && next.outside.equals(outside));
+                same(next.packages(), both.packages());
+            }
+        }
+        List<String> many = new ArrayList<>();
+        for (int i = 0; i < VpnRequest.APART; i++) many.add("org.example.n" + i);
+        String full = String.join(",", many);
+        OpenNodes maximum = OpenNodes.restore(state.apps(false, full).apps(true, full).save());
+        expect(maximum.inside.equals(full) && maximum.outside.equals(full));
+        for (boolean only : new boolean[]{true, false}) refuse("too_large", () -> state.apps(only, full + ",org.one.more"));
+    }
+
     private static void choices() throws Exception {
         String a = "trojan://x@a.example:1#a", b = "trojan://x@b.example:1#b", c = "trojan://x@c.example:1#c";
         expect(OpenNodes.EMPTY.mode == OpenNodes.Mode.ALONE && OpenNodes.EMPTY.nodes.isEmpty());
@@ -455,6 +490,7 @@ public final class OpenNodesTest {
         for (String bad : new String[]{"localhost", "1.2.3.4", "a_b.example", "a..b", "exa mple"})
             refuse(bad.equals("a..b") ? "invalid_server" : "invalid_site", () -> state.details(bad, ""));
         sitesPast(state.choose(OpenNodes.Mode.PICKED, key));
+        apps(picked);
         // A refreshed list keeps the choice only while the same server and account remain.
         OpenNodes kept = picked.subscribe(OpenNodes.parse(c + "\n" + b.replace("#b", "#renamed")), address);
         expect(kept.mode == OpenNodes.Mode.PICKED && kept.index() == 1 && kept.nodes.get(1).name.equals("renamed") && kept.nodes.size() == 2);
@@ -578,6 +614,54 @@ public final class OpenNodesTest {
         expect(OpenNodes.parse(one).nodes.size() == 1 && !one.contains("secret") && !one.contains("subscription"));
         refuse("no_nodes", () -> list.export(Collections.emptySet()));
         System.out.println("Strangers OK");
+    }
+
+    /** The provider and the neighbours read along without encryption, and a list must not point the phone at the home network. */
+    private static void closedOnly() throws Exception {
+        String id = "b831381d-6324-4d53-ad4f-8cda48b30811";
+        String[] refused = {"vless://" + id + "@a.example:80?type=ws&security=none#x", "ss://bm9uZTpwYXNz@a.example:8388#x",
+            "vless://" + id + "@192.168.1.7:443?security=tls&sni=a.example#x", "trojan://x@router.lan:443#x", "trojan://x@localhost:443#x",
+            "trojan://x@127.0.0.1:443#x", "trojan://x@[::1]:443#x", "trojan://x@[fd00::7]:443#x", "trojan://x@198.18.0.2:443#x", "trojan://x@[::ffff:a00:1]:443#x"};
+        for (String link : refused) {
+            expect(!one(link).closed());
+            refuse("nothing_recognized", () -> OpenNodes.parse(link).ofStrangers());
+            expect(with(link).strangers.isEmpty() && with(link).nodes.size() == 1); // the person's own one is not touched
+            expect(OpenNodes.strangers(Collections.singletonList(one(link))).nodes.isEmpty());
+        }
+        for (String link : new String[]{"vless://" + id + "@a.example:443?security=tls#x", "trojan://x@9.9.9.9:443#x", "trojan://x@[2001:4860::7]:443#x",
+            "ss://YWVzLTI1Ni1nY206cGFzcw@a.example:8388#x", "hysteria2://x@a.example:443#x"}) expect(one(link).closed());
+        java.util.Map<String, Object> xhttp = new java.util.LinkedHashMap<>(one("vless://" + id + "@a.example:443?security=tls&type=xhttp&path=/x#x").outbound());
+        for (String second : new String[]{"{\"server\":\"192.168.1.1\"}", "{\"server\":\"b.example\",\"tls\":false}",
+                "{\"server\":\"[::ffff:192.168.1.1]\"}", "{\"server\":\"b.example\",\"tls\":\"false\"}"}) {
+            xhttp.put("xhttp-opts", Collections.singletonMap("download-settings", Json.read(second)));
+            expect(!OpenNodes.Node.build(xhttp, "x").closed()); // the answers would come back that way
+        }
+        // A pool file can supply fields that a share link normalises. Reject the public entry only.
+        for (String fields : new String[]{
+                "\"type\":\"tuic\",\"token\":\"x\",\"ip\":\"192.168.1.1\"",
+                "\"type\":\"tuic\",\"token\":\"x\",\"ip\":\"[fd00::7]\"",
+                "\"type\":\"hysteria2\",\"realm-opts\":{\"server-url\":\"http://192.168.1.1/\"}",
+                "\"type\":\"hysteria2\",\"realm-opts\":{\"enable\":true,\"server-url\":\"https://meet.example/\",\"stun-servers\":[\"127.0.0.1:3478\"]}",
+                "\"type\":\"vmess\",\"uuid\":\"x\",\"cipher\":\"NONE\"",
+                "\"type\":\"vmess\",\"uuid\":\"x\",\"cipher\":\"Zero\"",
+                "\"type\":\"ss\",\"password\":\"x\",\"cipher\":\"PLAIN\"",
+                "\"type\":\"vless\",\"uuid\":\"x\",\"encryption\":\"NONE\""}) {
+            String file = "{\"pwbpool\":2,\"nodes\":[{\"server\":\"vpn.example\",\"port\":443," + fields + "}]}";
+            expect(OpenNodes.parse(file).nodes.size() == 1);
+            refuse("nothing_recognized", () -> OpenNodes.parse(file.replace("\"nodes\":", "\"public\":[0],\"nodes\":")));
+        }
+        expect(one("trojan://x@[2001:4860:0:0:0:0:0:7]:443#x").place().equals(one("trojan://y@[2001:4860::7]:8443#y").place()));
+        expect(!one("trojan://x@[64:ff9b::c0a8:101]:443#x").closed());
+        expect(one("trojan://x@[64:ff9b::909:909]:443#x").closed());
+        // An earlier version has saved one. It goes, and with nothing else left there is no server at all, never an open one.
+        OpenNodes old = with(refused[0] + "\ntrojan://x@b.example:1#b");
+        String text = old.choose(OpenNodes.Mode.PICKED, old.nodes.get(0).key).save().replace("\"strangers\":[]", "\"strangers\":[\"" + old.nodes.get(0).key + "\"]");
+        OpenNodes now = OpenNodes.restore(text);
+        expect(now.nodes.size() == 1 && now.nodes.get(0).name.equals("b") && now.mode == OpenNodes.Mode.AUTO);
+        expect(OpenNodes.restore(old.save()).nodes.size() == 2);
+        // The same in a file of another person.
+        expect(OpenNodes.parse("{\"pwbpool\":2,\"nodes\":[" + Json.text(old.nodes.get(0).outbound()) + "," + Json.text(old.nodes.get(1).outbound()) + "],\"public\":[0,1]}").nodes.size() == 1);
+        System.out.println("Servers without protection OK");
     }
 
     private static String constant(String source, String name) {
@@ -743,7 +827,8 @@ public final class OpenNodesTest {
         String key = one.nodes.get(0).key;
         expect(one.exposed(one.remove(key)) && one.exposed(one.withoutNodes()) && one.exposed(OpenNodes.EMPTY));
         // Whoever hides the address does not want the way without a server either, not even for a moment.
-        expect(all.exposed(all.choose(OpenNodes.Mode.ALONE, null)) && !one.exposed(one.choose(OpenNodes.Mode.ALONE, null)));
+        expect(all.exposed(one.choose(OpenNodes.Mode.ALONE, null)) && !one.exposed(one.choose(OpenNodes.Mode.ALONE, null)));
+        expect(all.choose(OpenNodes.Mode.ALONE, null).mode == OpenNodes.Mode.AUTO && !all.exposed(all.choose(OpenNodes.Mode.ALONE, null)));
         expect(!one.exposed(all) && !all.exposed(one) && !one.exposed(one.choose(OpenNodes.Mode.PICKED, key)));
         // Nothing was hidden before, so nothing is lost.
         expect(!OpenNodes.EMPTY.exposed(OpenNodes.EMPTY.hide(true)) && !one.choose(OpenNodes.Mode.ALONE, null).exposed(OpenNodes.EMPTY));
@@ -768,7 +853,7 @@ public final class OpenNodesTest {
             // Neither the registration nor the way itself leaves the phone with a shared list.
             expect(!state.nodes.isEmpty() ? !state.export().contains("wireguard") && !state.export().contains("\"tor\"") : true);
             expect(state.only(node -> false).service != null && state.rules(false, true).service != null && state.details("", "").service != null);
-            Map<String, Object> request = Json.read(body(again.request(false, Collections.emptyList(), again.service.key, "XX", false, false, false,
+            Map<String, Object> request = Json.read(body(again.request(false, Collections.emptyList(), again.service.key, "XX", false, false, false, true,
                 Collections.singletonMap("Tor", Collections.singletonMap("Ask", true)))));
             expect(Json.list(request, "Nodes").size() == 1 && Long.valueOf(-1).equals(request.get("Pick")) && !request.containsKey("Spare") && request.containsKey("Tor"));
             expect(Boolean.TRUE.equals(request.get("Everything")));
@@ -783,7 +868,29 @@ public final class OpenNodesTest {
         expect(new OpenNodes.Report("{\"now\":-1,\"rows\":[],\"tor\":43,\"by\":\"webtunnel\"}").tor == 43 && new OpenNodes.Report("{\"now\":-1,\"rows\":[],\"form\":2}").form == 2);
     }
 
+    /** "Always hide my address" and a way that shows it never stand in one saved choice, whatever puts them together. */
+    private static void alwaysHidden() throws Exception {
+        OpenNodes mine = OpenNodes.EMPTY.add(OpenNodes.parse("trojan://x@a.example:443#mine")), hidden = mine.hide(true);
+        OpenNodes.Node warp = OpenNodes.Node.build(warp(), "WARP");
+        expect(hidden.choose(OpenNodes.Mode.ALONE, null).mode == OpenNodes.Mode.AUTO && hidden.through(warp).mode == OpenNodes.Mode.AUTO && !hidden.through(warp).warp());
+        expect(hidden.through(OpenNodes.TOR).tor() && !hidden.through(OpenNodes.TOR).broken() && !hidden.broken());
+        // What AutoRun.adopted() and restore() do when the setting is turned on during a search that has begun without a server.
+        OpenNodes origin = mine.choose(OpenNodes.Mode.ALONE, null), next = origin.choose(OpenNodes.Mode.AUTO, null).hide(true);
+        OpenNodes back = OpenNodes.restore(next.choose(origin.mode, null).save());
+        expect(back.hide && back.mode == OpenNodes.Mode.AUTO && !back.broken());
+        // An earlier build could save the two together.
+        for (OpenNodes open : new OpenNodes[]{mine.choose(OpenNodes.Mode.ALONE, null), mine.through(warp)}) {
+            String saved = open.save(), bad = saved.replace("\"hide\":false", "\"hide\":true").replace("\"everything\":false", "\"everything\":true");
+            expect(!saved.equals(bad) && !OpenNodes.restore(open.save()).broken());
+            OpenNodes read = OpenNodes.restore(bad);
+            expect(read.hide && !read.broken() && read.mode == OpenNodes.Mode.AUTO);
+        }
+        // Without any server there is nothing to choose, and then no core starts.
+        expect(OpenNodes.EMPTY.hide(true).broken() && OpenNodes.EMPTY.hide(true).choose(OpenNodes.Mode.ALONE, null).broken() && !OpenNodes.EMPTY.broken());
+    }
+
     public static void main(String[] args) throws Exception {
+        alwaysHidden();
         services();
         keyLost();
         proxies();
@@ -795,6 +902,7 @@ public final class OpenNodesTest {
         choices();
         engine();
         strangers();
+        closedOnly();
         subscription();
     }
 }

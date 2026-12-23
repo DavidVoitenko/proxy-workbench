@@ -17,7 +17,7 @@ final class RoutesScreen extends Screen {
         p.answer(page, "globe", "open", t("routes_all"), t("routes_all_hint"), state.everything, () -> choose(true));
         p.answer(page, "lock", "blocked", t("routes_blocked"), t("routes_blocked_hint"), !state.everything, () -> choose(false));
         LinearLayout hide = p.tall(p.bare(page, null));
-        p.tile(hide, "shield", Parts.AZURE, 46);
+        p.tile(hide, "guard", Parts.AZURE, 46);
         p.text(hide, t("routes_hide"), t("routes_hide_hint"));
         p.toggle(hide, Model.alwaysHide(app), on -> {
             if (!Model.alwaysHide(app, on)) return false;
@@ -26,10 +26,9 @@ final class RoutesScreen extends Screen {
         });
         // The app can close the internet only while it runs itself.
         if (Model.alwaysHide(app) && !TunnelService.lockdown()) p.row(page, "power", Parts.AZURE, t("routes_lock"), t("routes_lock_hint"), "", () -> app.open(new AutoScreen()));
-        int must = Model.mustOpen(app).size();
-        p.row(page, "check", Parts.GREEN, t("must_title"), "", must > 0 ? Lang.number(must) : "", () -> app.open(new MustScreen()));
 
         LinearLayout more = p.details(page, !state.sites.isEmpty() || !state.direct.isEmpty());
+        p.note(more, Lang.join(t("routes_home"), TunnelService.lockdown() ? t("routes_home_locked") : ""));
         p.section(more, t("routes_sites"));
         p.note(more, t("routes_sites_hint"));
         Parts.Field sites = p.new Field(more, "globe", t("routes_sites_list"), "example.com", true);

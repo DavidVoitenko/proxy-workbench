@@ -2,8 +2,10 @@
 package org.proxyworkbench.vpn;
 
 import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
-/** Tools of the earlier versions and settings that most people never need. */
+/** Every function that most people never need, in groups, and each with one line about what it is good for. */
 final class ExpertScreen extends Screen {
     private UsbPanel mobile;
     private View usb;
@@ -13,19 +15,13 @@ final class ExpertScreen extends Screen {
     @Override void build() {
         Parts p = new Parts(this);
         p.head(title(), false, true);
-        android.widget.LinearLayout servers = p.group(page);
-        p.row(servers, "list", Parts.BLUE, t("servers"), "", Lang.number(app.state().nodes.size()), () -> app.open(new KeysScreen()));
-        p.row(servers, "pool", Parts.PURPLE, t("pool_title"), t("pool_hint"), "", () -> app.open(new PoolScreen()));
-        mobile = new UsbPanel(app);
-        usb = p.row(servers, "usb", Parts.AZURE, t("usb_title"), t("usb_hint"), "", () -> { if (app.idle()) mobile.open(); });
-        p.row(servers, "share", Parts.GREEN, t("help_ask_friend"), () -> app.open(new NoKeyScreen()));
-        p.row(servers, "direct", Parts.GREEN, t("bypass_test"), String.join(", ", Health.SITES), "", () -> app.open(new TestScreen(true, false)));
-        android.widget.LinearLayout ways = p.group(page);
-        if (Tor.here(app)) p.row(ways, "globe", Parts.PURPLE, t("help_tor"), t("tor_hint"), t(Tor.on(app) ? "way_on" : "way_off"), () -> app.open(new TorScreen()));
-        p.row(ways, "shield", Parts.AZURE, t("help_warp"), t("warp_hint"), t(Warp.accepted(app) ? "way_on" : "way_off"), () -> app.open(new WarpScreen()));
-        android.widget.LinearLayout options = p.group(page);
-        android.widget.LinearLayout strangers = p.bare(options, null);
-        p.tile(strangers, "people", Parts.AMBER, 46);
+
+        LinearLayout ways = group(p, "expert_ways");
+        p.row(ways, "double", Parts.GREEN, t("guard_two_title"), state(Shield.level(app) == Shield.Level.TWO, "hint_two"), "", () -> app.open(new ShieldScreen()));
+        p.row(ways, "guard", Parts.AZURE, t("help_warp"), state(Warp.accepted(app), "warp_hint"), "", () -> app.open(new WarpScreen()));
+        if (Tor.here(app)) p.row(ways, "globe", Parts.PURPLE, t("help_tor"), state(Tor.on(app), "tor_hint"), "", () -> app.open(new TorScreen()));
+        LinearLayout strangers = p.bare(ways, null);
+        p.tile(strangers, "people", Parts.AMBER, 44);
         p.text(strangers, t("menu_public"), t("menu_public_hint"));
         Parts.Toggle[] others = new Parts.Toggle[1];
         others[0] = p.toggle(strangers, Model.others(app), on -> {
@@ -33,16 +29,52 @@ final class ExpertScreen extends Screen {
                 Model.agree(app, false);
                 return true;
             }
-            app.confirm(t("public_risk"), t("allow_public"), () -> {
+            app.consent(t("public_risk"), t("allow_public"), () -> {
                 Model.agree(app, true);
                 others[0].set(true);
             });
             return false; // the window decides
         });
-        android.widget.LinearLayout quic = p.bare(options, null);
-        p.tile(quic, "bolt", Parts.GREEN, 46);
+        LinearLayout quic = p.bare(ways, null);
+        p.tile(quic, "bolt", Parts.GREEN, 44);
         p.text(quic, "QUIC (UDP 443)", t("quic"));
         p.toggle(quic, app.state().quic, on -> app.save(app.state().rules(app.state().everything, on)));
+
+        LinearLayout sites = group(p, "expert_sites");
+        p.row(sites, "globe", Parts.AZURE, t("menu_sites"), t("hint_routes"), "", () -> app.open(new RoutesScreen()));
+        int must = Model.mustOpen(app).size();
+        p.row(sites, "check", Parts.GREEN, t("must_title"), t("hint_must"), must > 0 ? Lang.number(must) : "", () -> app.open(new MustScreen()));
+        LinearLayout ads = p.bare(sites, null);
+        p.tile(ads, "guard", Parts.GREEN, 44);
+        TextView words = (TextView) p.text(ads, t("ads_title"), t(Model.blockAds(app) ? "ads_on" : "ads_hint")).getChildAt(1);
+        p.toggle(ads, Model.blockAds(app), on -> {
+            if (!Model.blockAds(app, on)) return false;
+            words.setText(t(on ? "ads_on" : "ads_hint"));
+            return true;
+        });
+
+        LinearLayout servers = group(p, "servers");
+        p.row(servers, "list", Parts.BLUE, t("own_all"), t("hint_servers"), Lang.number(app.state().nodes.size()), () -> app.open(new KeysScreen()));
+
+        LinearLayout exchange = group(p, "expert_exchange");
+        p.row(exchange, "share", Parts.GREEN, t("help_ask_friend"), t("hint_friend"), "", () -> app.open(new NoKeyScreen()));
+        p.row(exchange, "pool", Parts.PURPLE, t("pool_title"), t("pool_hint"), "", () -> app.open(new PoolScreen()));
+        mobile = new UsbPanel(app);
+        usb = p.row(exchange, "usb", Parts.AZURE, t("usb_title"), t("usb_hint"), "", () -> { if (app.idle()) mobile.open(); });
+
+        LinearLayout checks = group(p, "expert_checks");
+        p.row(checks, "shield", Parts.GREEN, t("safe_now"), t("hint_safe"), "", () -> app.open(new SafetyScreen()));
+        p.row(checks, "direct", Parts.GREEN, t("bypass_test"), String.join(", ", Health.SITES), "", () -> app.open(new TestScreen(true, false)));
+        p.row(checks, "report", Parts.PURPLE, t("menu_report"), t("hint_report"), "", () -> app.open(new ReportScreen()));
+        p.row(checks, "update", Parts.AMBER, t("menu_update"), t("hint_update"), app.version(), () -> app.open(new UpdateScreen()));
+    }
+
+    /** What it is good for, or that it is on. Both beside each other would leave the title no room. */
+    private String state(boolean on, String hint) { return t(on ? "way_on" : hint); }
+
+    private LinearLayout group(Parts p, String title) {
+        p.section(page, t(title));
+        return p.group(page);
     }
 
     @Override void refresh() {

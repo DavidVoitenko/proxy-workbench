@@ -87,6 +87,10 @@ public final class MomentTest {
         now = now(f -> { f.on = true; f.health = own; f.nodes = MINE; f.missed = "NL"; f.wanted = null; });
         expect(now.state == State.CONNECTED && now.reason == Reason.COUNTRY_SILENT && now.help.equals(Arrays.asList(Help.FASTEST, Help.RETRY)), "The move was in vain, and the page says so");
 
+        now = now(f -> { f.on = true; f.health = own; f.nodes = MINE; f.doubled = f.kept = true; });
+        expect(now.state == State.CONNECTED && now.reason == Reason.PAIR_KEPT && now.help.equals(Collections.singletonList(Help.RETRY)), "No other pair was found, and the page says so");
+        expect(now(f -> { f.on = true; f.health = own; f.nodes = MINE; f.kept = true; f.missed = "NL"; }).reason == Reason.COUNTRY_SILENT, "The country says more");
+
         // A connection that has worked is weak, and one that has not is a search.
         Health lost = health(MINE, Recovery.Phase.CHECKING, null, own), begun = health(MINE, Recovery.Phase.CHECKING, null, Health.OFF);
         expect(now(f -> { f.on = true; f.health = lost; }).state == State.WEAK, "Lost");
@@ -108,6 +112,49 @@ public final class MomentTest {
         vain.start();
         if (vain.running()) vain.finish("no_key");
         expect(now(f -> { f.ended = true; f.search = vain; }).reason == Trouble.of(vain.reason()), "A search after that end has a reason of its own");
+        // "Always hide my address": the core has closed itself. The first line is about this server, whatever a search says.
+        for (String why : new String[]{"unproven", "visible"}) {
+            Health shut = Health.of(MINE.hide(true), Recovery.Phase.FAILED, new OpenNodes.Report("{\"now\":-1,\"rows\":null,\"why\":\"" + why + "\"}"), Health.OFF, 1);
+            expect(!shut.good() && !shut.ordinary, "Nothing is open " + why);
+            now = now(f -> { f.on = true; f.health = shut; f.nodes = MINE.hide(true); });
+            expect(now.state == State.FAILED && now.reason == (why.equals("visible") ? Reason.VISIBLE : Reason.UNPROVEN) && !now.help.contains(Help.TRUST) && !now.hidden, why);
+            now = now(f -> { f.on = f.mine = true; f.health = shut; f.nodes = MINE.hide(true); });
+            expect(now.reason == (why.equals("visible") ? Reason.VISIBLE : Reason.UNPROVEN_OWN), "Only what nobody knows is a question");
+        }
+        Health waits = Health.of(MINE.hide(true), Recovery.Phase.WORKS, new OpenNodes.Report("{\"now\":0,\"rows\":null,\"real\":30,\"proving\":true}"), Health.OFF, 1);
+        expect(waits.busy() && !waits.good(), "Not connected before the comparison");
+        now = now(f -> { f.on = f.proving = true; f.health = waits; f.nodes = MINE.hide(true); });
+        expect(now.state == State.SEARCHING && now.proving, "The page says what it waits for");
+
+        AutoWay pairs = new AutoWay(new Phone());
+        pairs.start();
+        pairs.finish("no_pair");
+        now = now(f -> { f.nodes = MINE; f.doubled = f.others = true; f.search = pairs; });
+        expect(now.reason == Reason.NO_PAIR && now.help.contains(Help.ONE_SERVER), "Two servers were not found, and the person decides about one");
+        now = now(f -> { f.nodes = MINE; f.doubled = f.asks = f.others = true; f.search = pairs; });
+        expect(now.reason == Reason.OWN_SILENT && !now.help.contains(Help.ONE_SERVER), "The own half is silent: one question, and it is about a stranger's server");
+    }
+
+    /** A person with a server is asked before one of a stranger is taken, so the page neither blames the others nor hides the question. */
+    private static void asks() {
+        AutoWay vain = new AutoWay(new Phone());
+        vain.start();
+        if (vain.running()) vain.finish("no_key");
+        for (Consumer<Facts> silent : Arrays.<Consumer<Facts>>asList(f -> f.search = vain, f -> { f.on = true; f.health = works(MINE, "\"why\":\"keys\""); },
+                f -> { f.on = true; f.health = works(MINE, "\"why\":\"unclear\""); f.wanted = "DE"; })) {
+            Now now = now(f -> { f.nodes = MINE; f.asks = true; silent.accept(f); });
+            expect(now.state == State.FAILED && now.reason == Reason.OWN_SILENT && now.help.equals(Arrays.asList(Help.ALLOW_OTHERS, Help.RETRY, Help.OWN_SERVER)), "Only the own server was tried");
+            expect(now(f -> { f.nodes = MINE; f.others = true; silent.accept(f); }).reason != Reason.OWN_SILENT, "All of them were tried");
+        }
+        Health own = works(MINE, "\"real\":120");
+        Now now = now(f -> { f.on = f.asks = true; f.unmet = Reason.SERVICES_SILENT; f.health = own; f.nodes = MINE; });
+        expect(now.reason == Reason.SERVICES_SILENT && now.help.equals(Arrays.asList(Help.ALLOW_OTHERS, Help.ANY_SERVER, Help.RETRY)), "Another person's server may serve them");
+        now = now(f -> { f.on = f.asks = true; f.health = own; f.nodes = MINE; f.missed = "NL"; });
+        expect(now.reason == Reason.COUNTRY_SILENT && now.help.equals(Arrays.asList(Help.ALLOW_OTHERS, Help.FASTEST, Help.RETRY)), "Or be in that country");
+        Health offline = works(MINE, "\"why\":\"offline\"");
+        now = now(f -> { f.on = f.asks = true; f.health = offline; f.nodes = MINE; });
+        expect(now.reason == Reason.NO_INTERNET && !now.help.contains(Help.ALLOW_OTHERS), "Nobody's server helps without the internet");
+        expect(now(f -> f.asks = f.refused = true).help.equals(Arrays.asList(Help.RETRY, Help.SETTINGS)), "Nor without the permission");
     }
 
     private static void searches() {
@@ -161,7 +208,7 @@ public final class MomentTest {
         expect(Trouble.help(Reason.CLOCK, true, false, false).equals(Arrays.asList(Help.DATE, Help.RETRY)), "A wrong date");
         for (String server : new String[]{"no_key", "unclear", "allowed_only", "country_silent", "blocked"}) expect(Trouble.servers(server), server);
         for (String code : new String[]{"no_network", "network_changed", "no_internet", "allowed_only", "country_silent", AutoWay.SERVICES, AutoWay.SITE, "no_key", "subscription_unreachable",
-                "bypass_fails", "vpn_is_on", "refused", "stopped", "consent_required", "not_saved", "unreadable"})
+                "bypass_fails", "vpn_is_on", "refused", "stopped", "consent_required", "not_saved", "unreadable", "no_pair", "unproven", "visible"})
             expect(Trouble.of(code) != Reason.UNKNOWN, "No reason for " + code);
         for (Health.State state : new Health.State[]{Health.State.NO_NETWORK, Health.State.NO_INTERNET, Health.State.ALLOWED_ONLY, Health.State.NO_KEY, Health.State.BYPASS_FAILS})
             expect(Trouble.of(state.name().toLowerCase(java.util.Locale.ROOT)) != Reason.UNKNOWN, "No reason for " + state);
@@ -169,7 +216,7 @@ public final class MomentTest {
             boolean country = (bits & 1) > 0, others = (bits & 2) > 0;
             List<Help> help = Trouble.help(reason, country, others, (bits & 4) > 0);
             expect(!help.isEmpty() && help.size() <= 3 && new java.util.HashSet<>(help).size() == help.size(), "Buttons of " + reason);
-            boolean server = Arrays.asList(Reason.ONLY_APPROVED, Reason.COUNTRY_SILENT, Reason.SERVICES_SILENT, Reason.SITE_SILENT, Reason.SERVERS_SILENT, Reason.BLOCKED, Reason.UNKNOWN).contains(reason);
+            boolean server = Arrays.asList(Reason.ONLY_APPROVED, Reason.COUNTRY_SILENT, Reason.SERVICES_SILENT, Reason.SITE_SILENT, Reason.SERVERS_SILENT, Reason.OWN_SILENT, Reason.BLOCKED, Reason.UNKNOWN).contains(reason);
             expect(server == (help.get(help.size() - 1) == Help.OWN_SERVER) && server == help.contains(Help.OWN_SERVER), "Where a server can help, one's own is the last way: " + reason);
             expect(!others || !help.contains(Help.ALLOW_OTHERS), "The consent is there already");
             expect(country || reason == Reason.COUNTRY_SILENT || !help.contains(Help.FASTEST), "No country to give up");
@@ -265,6 +312,7 @@ public final class MomentTest {
         moreWays();
         signIn();
         states();
+        asks();
         searches();
         troubles();
         portals();

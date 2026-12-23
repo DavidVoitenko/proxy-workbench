@@ -21,7 +21,7 @@ from tests.offline_guard import offline_network
 
 ROOT = Path(__file__).resolve().parents[1]
 SECRETS = {health.API_TOKEN: 'fixture-api-150', health.GATEWAY_TOKEN: 'fixture-gateway-150'}
-COMMANDS = {'api': ['proxytool.py', 'serve', '--host', '0.0.0.0'],
+COMMANDS = {'api': ['-m', 'proxy_workbench', 'serve', '--host', '0.0.0.0'],
             'gateway': ['-m', 'proxy_workbench.container_gateway']}
 
 
@@ -94,7 +94,7 @@ class DockerAcceptance(unittest.TestCase):
         services = render('compose.yml')
         self.assertEqual(set(services), {'preflight', 'check', 'api', 'gateway'})
         self.assertEqual(services['preflight']['network_mode'], 'none')
-        self.assertEqual(services['api']['command'], COMMANDS['api'][1:])
+        self.assertEqual(services['api']['command'], COMMANDS['api'][2:])
         self.assertEqual(services['gateway']['entrypoint'], ['python', *COMMANDS['gateway']])
         for role, service in services.items():
             self.assertEqual(service['user'], '10001:10001')

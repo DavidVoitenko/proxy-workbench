@@ -11,9 +11,9 @@ final class WarpScreen extends Screen {
     @Override void build() {
         Parts p = new Parts(this);
         p.head(title(), true, true);
-        p.emblem(page, "shield", Parts.AZURE);
+        p.emblem(page, "guard", Parts.AZURE);
         p.lead(page, t("warp_ask"), true);
-        p.note(page, t("warp_ask_more"));
+        p.risk(page, t("warp_address"));
         if (!Warp.accepted(app)) {
             p.second(page, t("warp_terms"), () -> app.launch(new Intent(Intent.ACTION_VIEW, Uri.parse(Warp.TERMS)), -1, "error_generic"));
             p.main(page, t("warp_yes"), () -> {
@@ -26,6 +26,7 @@ final class WarpScreen extends Screen {
             p.main(page, t("warp_now"), () -> Model.first(app, AutoWay.Way.WARP));
             p.danger(page, t("warp_off"), this::giveBack);
         }
+        p.note(p.details(page, false), t("warp_ask_more"));
         p.calm();
     }
 

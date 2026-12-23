@@ -88,5 +88,29 @@ final class Where {
         if (after != before) memory(context).edit().putString("learned", all.put(id, after).save()).apply();
     }
 
+    private static Network trustedIn;
+    private static final java.util.Set<String> TRUSTED = new java.util.HashSet<>();
+
+    /**
+     * The person uses this own server although nobody can tell whether it hides the address. That holds until the phone leaves the
+     * network, and is never written down: two networks can look the same, and at home the answer would be a wrong one.
+     */
+    static synchronized void trust(Context context, String key) {
+        Network here = context.getSystemService(ConnectivityManager.class).getActiveNetwork();
+        if (here == null) return;
+        if (!here.equals(trustedIn)) TRUSTED.clear();
+        trustedIn = here;
+        TRUSTED.add(key);
+    }
+
+    static synchronized boolean trusts(Context context, String key) {
+        Network here = context.getSystemService(ConnectivityManager.class).getActiveNetwork();
+        if (here == null || !here.equals(trustedIn)) {
+            trustedIn = null; // back in it later, the question comes again
+            TRUSTED.clear();
+        }
+        return TRUSTED.contains(key);
+    }
+
     static void cleared(Context context) { memory(context).edit().clear().apply(); }
 }

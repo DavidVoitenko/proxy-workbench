@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="home_bank">Bank tanpa VPN</string>
+    <string name="home_hotspot">Anda membagikan koneksi internet. Perangkat itu terhubung tanpa VPN.</string>
+    <string name="home_free">Server gratis</string>
+    <string name="home_partly">Alamat Anda tidak tersembunyi di semua aplikasi</string>
+    <string name="key_claimed">Negara diambil dari nama server</string>
+    <string name="key_use_stranger">Jika server ini tidak merespons, aplikasi akan memakai server lain.</string>
+    <string name="why_cast">Tombol cast tidak membantu: TV mengunduh video sendiri, di luar VPN. Cerminkan seluruh layar ponsel saja.</string>
+    <string name="routes_home">Printer, TV, dan perangkat lain di rumah tetap berfungsi saat VPN aktif.</string>
+    <string name="routes_home_locked">Pencarian perangkat seperti itu mungkin gagal sekarang karena Android memblokir koneksi tanpa VPN.</string>
+    <string name="home_sees">Situs melihat: %1$s</string>
+    <string name="safe_address_unknown">Alamat Anda tidak dapat dibandingkan dengan alamat yang terlihat oleh situs, jadi belum dapat dipastikan bahwa alamat Anda tersembunyi</string>
+</resources>

@@ -39,9 +39,14 @@ Only programs built from this repository are signed. All signed files name the
 product `Proxy Workbench` and the version of the release tag, and the signing
 service rejects any other value. The programs include unsigned open-source
 components, mainly Python and the libraries in
-[requirements.txt](../requirements.txt). The external VPN core Mihomo is not
-included. It is downloaded separately, on request, from
-[its own project](vpn-distribution.md).
+[requirements.txt](../requirements.txt).
+
+The installer and both ZIPs also carry the network component Mihomo as a
+separate file: the unmodified release archive of
+[its own project](vpn-distribution.md#inside-the-desktop-downloads), under its
+own name, with its GPL-3.0 licence and the address of its source. This project
+neither builds nor signs it. The build and the application compare it with the
+SHA-256 in [vpn-cores.json](../proxy_workbench/vpn-cores.json).
 
 The macOS, Android and Linux files are outside this policy. See
 [release checks and platform signing](signing.md).
@@ -87,13 +92,16 @@ To remove the program, open **Settings → Apps → Installed apps**, choose
 **Proxy Workbench** and select **Uninstall**. For a portable copy, quit the
 program and delete its folder. If the computer lost power during a connection,
 the system may still use the proxy of the program. Since 4.0.0 the uninstaller
-gives your own settings back. A portable copy does so when you start it once
-more, so do that before you delete the folder.
+gives your own proxy and DNS settings back, takes out the start with Windows
+and closes the access you gave to others. In a portable copy open
+[Remove everything from this computer](uninstall.md#remove-everything-from-this-computer)
+before you delete the folder.
 
 Uninstalling also takes the program folder out of the `Path` variable of your
 user account. In 3.3.3 and older that entry stays and can be deleted by hand.
-Your data in `%LOCALAPPDATA%\proxy-workbench` is always kept. Delete that
-folder if you no longer need it.
+The uninstaller asks whether to delete your servers, saved passwords, settings
+and results in `%LOCALAPPDATA%\proxy-workbench` too. They are kept unless you
+answer **Yes**, and a silent removal always keeps them.
 
 ## Network features
 

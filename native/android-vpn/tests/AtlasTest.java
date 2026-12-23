@@ -122,7 +122,7 @@ public final class AtlasTest {
         same(there, "-+--"); // elsewhere, there, silent, and nobody knows
         expect(report.stands(0, "US") && report.places.size() == 3, "Seen elsewhere");
         same(new OpenNodes.Report("{\"now\":-1,\"rows\":[]}").places, "{}");
-        String request = new String(list.request(true, Collections.emptyList(), null, "", false, true, false, Collections.singletonMap("Places", true)), StandardCharsets.US_ASCII);
+        String request = new String(list.request(true, Collections.emptyList(), null, "", false, true, false, true, Collections.singletonMap("Places", true)), StandardCharsets.US_ASCII);
         expect(request.contains("\"Places\":true") && !new String(list.request(true, Collections.emptyList()), StandardCharsets.US_ASCII).contains("Places"), "The question");
 
         long now = 1_000 * Finds.FRESH_MS;

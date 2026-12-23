@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="home_bank">Bank ohne VPN</string>
+    <string name="home_hotspot">Sie teilen Ihre Internetverbindung. Diese Geräte gehen am VPN vorbei.</string>
+    <string name="home_free">Kostenloser Server</string>
+    <string name="home_partly">Ihre Adresse ist nicht in jeder App verborgen</string>
+    <string name="key_claimed">Land aus dem Namen des Servers</string>
+    <string name="key_use_stranger">Wenn er nicht mehr antwortet, nimmt die App einen anderen Server.</string>
+    <string name="why_cast">Die Übertragungstaste hilft nicht: Der Fernseher lädt das Video selbst, am VPN vorbei. Übertragen Sie stattdessen den ganzen Handybildschirm.</string>
+    <string name="routes_home">Drucker, Fernseher und andere Geräte zu Hause funktionieren auch mit eingeschaltetem VPN.</string>
+    <string name="routes_home_locked">Die Suche nach solchen Geräten kann jetzt fehlschlagen, weil Android Verbindungen ohne VPN blockiert.</string>
+    <string name="home_sees">Websites sehen: %1$s</string>
+    <string name="safe_address_unknown">Ihre Adresse konnte nicht mit der Adresse verglichen werden, die Websites sehen. Daher lässt sich nicht sicher sagen, ob sie verborgen ist.</string>
+</resources>

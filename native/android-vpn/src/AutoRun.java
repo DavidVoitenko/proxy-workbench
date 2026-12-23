@@ -46,12 +46,17 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     private long paused, waited;
     private OpenNodes origin;       // the choice before a search that has found nothing yet
     private final Set<String> tried = new HashSet<>(); // strangers' servers of this search, so that a dead one is not taken again
+    private final Set<String> worn = new HashSet<>(); // halves of pairs that the person did not want to keep
     private final Set<String> silent = new HashSet<>(); // and those that have not answered in a test of this round
     private boolean sought;         // this search looks for a server with which the ticked services work
     private String site;            // one that the wanted server has to open, for this search alone
     private Trouble.Reason unmet;   // that search was in vain, and the connection before goes on
     private final Set<String> dead = new HashSet<>();   // strangers' servers that have not answered in this search at all
     private String previous, previousPick, missed; // the country and the pin before a move, and the country of a move in vain
+    private boolean doubt;          // a server was refused in this search, because the address always has to be hidden
+    private static final Set<String> WAITS = java.util.Collections.synchronizedSet(new HashSet<>()); // own servers in doubt about which the person has said "Wait"
+    private boolean mute;           // two servers are wanted, and none of the person answers as one of them
+    private boolean pressed, kept;  // the person has asked for this search, and it has left the pair of servers as it was
     private final Progress progress = new Progress();
     private static final long EXIT_MS = 6_000, PROOF_MS = 8_000; // so long a chosen country and a hidden address wait for the proof
     private boolean told;           // a notice says that no server answers and the traffic is closed
@@ -112,6 +117,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     static void strangers(Context context, boolean allowed) {
         prefs(context).edit().putBoolean("strangers", allowed).apply();
         if (!allowed) {
+            Safety.revoked(context);
             ReserveKeeper.stop();
             Known.stop();
         }
@@ -149,7 +155,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
 
     /** The detour that still carries the traffic, or null. Trying a better way is not the business of the person. */
     static Health present() { return RUN.search.quiet() ? RUN.present : null; }
-    static Exit presentExit() { return RUN.presentExit; }
+    static Exit presentExit() { return RUN.presentExit == TunnelService.exit ? RUN.presentExit : null; }
 
     // ---- The country ----
 
@@ -158,6 +164,9 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
 
     /** A country that was chosen in vain while the connection before goes on. The choice is the previous one again. */
     static String missed() { return RUN.missed; }
+
+    /** Another pair of servers was looked for in vain, and the one before goes on. */
+    static boolean kept() { return RUN.kept; }
 
     /** Remembered. What runs moves there at once, otherwise the next search uses it. */
     static void choose(MainActivity app, String code) {
@@ -172,7 +181,9 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     static void hunt(MainActivity app, String code, String first, boolean other) {
         OpenNodes state = app.state();
         RUN.tapped = first;
+        if (first != null && strangers(app)) Safety.agree(); // the tap on that server is the answer to the question before one of a stranger
         RUN.avoid = other && state.mode == OpenNodes.Mode.PICKED ? state.picked : null;
+        if (other) RUN.wear(state, state.picked);
         choose(app, code, true);
     }
 
@@ -289,9 +300,27 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
 
     /** The servers of the chosen country, or all of them without a choice. */
     private OpenNodes there(OpenNodes list) {
-        String wanted = wanted(context, saved.state);
-        return wanted == null && bare.isEmpty() ? list
-            : list.only(node -> !bare.contains(node.key) && !node.key.equals(avoid) && (wanted == null || wanted.equals(Known.place(context, node))));
+        String wanted = Shield.doubled(context) ? null : wanted(context, saved.state); // a pair has a first server elsewhere
+        return wanted == null && bare.isEmpty() && !Safety.any(context) ? list
+            : list.only(node -> !bare.contains(node.key) && !node.key.equals(avoid) && !(list.strangers.contains(node.key) && Safety.bad(context, node)) && (wanted == null || wanted.equals(Known.place(context, node))));
+    }
+
+    /** Two other servers in the place of the pair in use, which goes on until they have opened a page. */
+    static void otherPair(MainActivity app) {
+        RUN.wear(app.state(), TunnelService.lastKey());
+        start(app, strangers(app));
+    }
+
+    /**
+     * This server is not what was wanted. Of a pair that is said about the second one, which sites see: its first one may still
+     * stand in front of another, and a server of the person leaves only this pair, because it is always half of one.
+     */
+    private void wear(OpenNodes state, String key) {
+        for (OpenNodes.Node node : state.nodes) if (Pairs.pair(node) && node.key.equals(key)) {
+            worn.add(key);
+            if (!Pairs.ownLater(state, node)) worn.add(Pairs.halves(node).get(1).key);
+            else if (Pairs.publicContact(state, node) != null) worn.add(Pairs.halves(node).get(0).key);
+        }
     }
 
     static void start(MainActivity app, boolean strangers) {
@@ -303,6 +332,10 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
 
     /** The person has chosen this way on its page. The others follow only when it does not work. */
     static void first(MainActivity app, Way way) {
+        if (Shield.doubled(app)) { // nothing but a pair carries the traffic until the person says otherwise
+            app.say(Lang.t("guard_only_two"), Ui.WAIT);
+            return;
+        }
         String before = country(app);
         // Neither WARP nor Tor lets anybody choose a country or a server that some service likes.
         prefs(app).edit().remove("country").putBoolean("services_rest", true).apply();
@@ -332,7 +365,12 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         calls = wished;
         wished = callsMissed = false;
         callsEnd = SystemClock.elapsedRealtime() + CALLS_LIMIT_MS;
-        if (calls && TunnelService.lastKey() != null) bare.add(TunnelService.lastKey()); // the one that does not carry them
+        if (calls && TunnelService.lastKey() != null) { // the one that does not carry them
+            bare.add(TunnelService.lastKey());
+            wear(store.state, TunnelService.lastKey());
+        }
+        mute = doubt = false;
+        WAITS.clear();
         denied = false;
         hider = null;
         saved = store;
@@ -348,6 +386,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         missed = null;
         sought = false;
         unmet = null;
+        pressed = kept = false;
         hungry = furthest = false;
         sight = Queue.Sight.NOTHING;
         unwatch();
@@ -366,6 +405,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         boolean unwatched = !active();
         prepare(app.getApplication(), app.store);
         originWay = now;
+        pressed = true;
         // Android or a page has started this session, and it may be lost already. Its traffic is closed then, and stays so.
         if (ownsSession && unwatched) hid = covers(saved.state);
         if (!services) strangers(context, allowed); // that question is not answered by a search for services
@@ -406,12 +446,16 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         // moment is gone with the restart.
         if (state.mode == OpenNodes.Mode.ALONE && prefs(owner).getBoolean("shown", false)) TunnelService.visible(owner);
         String wanted = wanted(owner, state);
-        boolean elsewhere = wanted != null && (state.index() < 0 || !wanted.equals(Known.place(owner, state.nodes.get(state.index()))));
-        if (mode == null && !elsewhere) return;
+        boolean elsewhere = wanted != null && (state.index() < 0 || !wanted.equals(Known.place(owner, state.nodes.get(state.index()))))
+            || Shield.doubled(owner) && !Pairs.chosen(state);
+        boolean refused = !strangers(owner) && AutoWay.strange(AutoWay.of(state));
+        if (mode == null && !elsewhere && !refused) return;
         RUN.prepare(owner, store);
         if (!RUN.ownsSession) return;
         RUN.hid = !"search".equals(mode) && covers(state);
-        if (elsewhere) { // the choice came after the last connection
+        if (refused || Shield.doubled(owner) && !Pairs.chosen(state)) {
+            RUN.search.resume(); // never restore a forbidden choice after an unsuccessful search
+        } else if (elsewhere) { // the choice came after the last connection
             RUN.origin = state;
             RUN.originWay = null;
             RUN.previous = null;
@@ -458,6 +502,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         if (!RUN.active()) return;
         RUN.search.cancel();
         RUN.missed = null;
+        RUN.kept = false;
         RUN.refresh();
     }
 
@@ -528,23 +573,53 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
 
     @Override public boolean ownKeys() {
         if (tapped != null) return false; // the person has tapped a server
+        // Two servers in a row: one of the person and one of a stranger are looked for among the public ones.
+        if (Shield.doubled(context)) return own().stream().filter(node -> !bare.contains(node.key)).count() > 1;
         String wanted = wanted(context, saved.state);
         for (OpenNodes.Node node : saved.state.nodes)
             if (!saved.state.strangers.contains(node.key) && !bare.contains(node.key) && !node.key.equals(avoid) && (wanted == null || wanted.equals(Known.place(context, node)))) return true;
         return false;
     }
+    /** The person has a server and wants to be asked before one of a stranger, or none at all, takes its place. */
+    private boolean asks() { return asks(context, saved.state); }
+
+    static boolean asks(Context context, OpenNodes state) { return asks(context, state, wanted(context, state)); }
+
+    /** `wanted` is a country or null. */
+    static boolean asks(Context context, OpenNodes state, String wanted) {
+        if (!strangers(context) || !Safety.asks(context, state)) return false;
+        // Of two servers in a row one always belongs to the person. The question comes when none of those answers.
+        if (Shield.doubled(context) && !RUN.mute) return false;
+        for (OpenNodes.Node node : state.nodes)
+            if (!state.strangers.contains(node.key) && (wanted == null || wanted.equals(Known.place(context, node)))) return true;
+        return false; // the wanted country has no server of the person
+    }
+
+    /** The server in use has shown false certificates and is closed. The search for another one begins at once. */
+    static void betrayed() {
+        RUN.main.post(() -> {
+            if (RUN.saved == null || RUN.saved.state.mode != OpenNodes.Mode.PICKED || !RUN.active()) return;
+            RUN.search.betrayed();
+            RUN.refresh();
+        });
+    }
+
     @Override public String wish() {
         return site != null ? AutoWay.SITE : !needed(context, saved.state).isEmpty() ? AutoWay.SERVICES : calls || wanted(context, saved.state) != null ? "country_silent" : null; // or one for calls
     }
-    @Override public boolean strangersAllowed() { return strangers(context); }
+    @Override public boolean strangersAllowed() { return strangers(context) && !asks(); }
     @Override public boolean limited() { return limited(context); }
-    /** Without a server sites see this phone. That never begins by itself while nobody looks: closed() asks then. */
-    @Override public boolean hide() { return saved.state.hide || hid && TunnelService.changed == null; }
+    /** Without a server sites see this phone, and whoever wants two of them has agreed to one at most. That never begins by itself while nobody looks: closed() asks then. */
+    @Override public boolean hide() {
+        if (asks()) return true;
+        return saved.state.hide || Shield.level(context) == Shield.Level.TWO || hid && TunnelService.changed == null;
+    }
     @Override public boolean hides() { return hid; }
     @Override public boolean reserve() { return !ReserveKeeper.empty(context); }
-    @Override public boolean warp() { return Warp.accepted(context); }
-    @Override public boolean tor() { return Tor.on(context); }
-    @Override public boolean freshKeys() { return prefs(context).getInt("tired_keys", 0) != ownKeysHash(); }
+    @Override public boolean warp() { return Warp.accepted(context) && !Shield.doubled(context); } // each of these two is one server
+    @Override public boolean tor() { return Tor.on(context) && !Shield.doubled(context); }
+    /** Whoever wants to be asked before a stranger's server gets their own one tried first in every search, although it was silent in the last. */
+    @Override public boolean freshKeys() { return Safety.asking(context) || prefs(context).getInt("tired_keys", 0) != ownKeysHash(); }
     @Override public Way session() {
         return ownsSession && TunnelService.openSession() && saved != null ? AutoWay.of(saved.state) : null;
     }
@@ -562,6 +637,8 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
 
     @Override public void look() {
         silent.clear(); // a new round
+        if (doubt) bare.clear(); // the network may let the addresses be compared by now
+        doubt = false;
         if (SystemClock.elapsedRealtime() - judgedAt >= FRESH_MS) closed = false; // the limits come and go within minutes
         judge();
     }
@@ -633,6 +710,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         originWay = search.chosen();
         previous = country(context);
         previousPick = prefs(context).getString("auto_pick", null);
+        pressed = kept = false; // nobody waits for this one
         present = TunnelService.health;
         presentExit = TunnelService.exit;
         tried.clear();
@@ -698,7 +776,10 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
                 search.returned();
                 applied = search.chosen();
             } else if (TunnelService.active >= 0 && (applied != null || TunnelService.health.state == Health.State.NO_NETWORK)) {
-                if (there(TunnelService.health)) search.health(TunnelService.health);
+                Health health = TunnelService.health;
+                if (TunnelService.proving()) search.patient(); // the comparison takes some seconds more
+                if (search.running() && applied != null && (health.state == Health.State.UNPROVEN || health.state == Health.State.VISIBLE)) refuse();
+                else if (there(health)) search.health(health);
             }
             else if (search.running() && TunnelService.active < 0 && Look.link(context) == null)
                 search.finish("no_network");
@@ -706,18 +787,16 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             if (pending != null && pendingWay == search.current()) apply(pending);
         }
         if (chosen != search.chosen() && search.chosen() != null) {
-            if (AutoWay.strange(search.chosen()) && saved != null && saved.state.picked != null) {
-                Known.worked(context, saved.state.picked);
-                ReserveKeeper.worked(context, saved.state.picked);
-                // Another one has answered in this network, so these are not quick any more, whatever a test has said before.
-                if (search.given().isEmpty()) Known.silent(context, new HashSet<>(dead));
-            }
+            // Another one has answered in this network, so these are not quick any more, whatever a test has said before.
+            if (AutoWay.strange(search.chosen()) && search.given().isEmpty()) Known.silent(context, new HashSet<>(dead));
             dead.clear();
+            worn.clear();
+            if (search.chosen() == Way.OWN) Safety.over();
             if (search.chosen() == Way.OWN && saved != null) settle(app);
             if (saved != null) {
                 OpenNodes state = saved.state;
                 if (state.warp()) Warp.worked(context, state.service);
-                Where.worked(context, state.hide, limited(context), search.chosen(), state.index() < 0 ? null : state.nodes.get(state.index()));
+                Where.worked(context, state.hide, limited(context), search.chosen(), state.index() < 0 ? null : front(state.nodes.get(state.index())));
             }
             SharedPreferences.Editor edit = prefs(context).edit().putString("last_way", search.chosen().name()).putString("auto", "watch");
             if (search.mark(Way.OWN) == AutoWay.Mark.FAILED) edit.putInt("tired_keys", ownKeysHash());
@@ -752,6 +831,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         if (calls && search.running() && health.state == Health.State.CONNECTED && health.calls <= 0) {
             if (health.calls == 0 && SystemClock.elapsedRealtime() - health.since < CALLS_MS) return false; // the answer is on its way
             if (saved.state.picked != null) bare.add(saved.state.picked);
+            wear(saved.state, saved.state.picked);
             denied = true;
             if (SystemClock.elapsedRealtime() < callsEnd || !search.giveUp()) use(search.current());
             return false;
@@ -765,6 +845,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             if (exit.country != null && !exit.country.equals(wanted)) {
                 denied = true;
                 if (hunted != null && saved.state.picked != null) asked().add(saved.state.picked);
+                wear(saved.state, saved.state.picked);
                 use(search.current());
                 return false;
             }
@@ -772,29 +853,80 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         return hidden(exit, passed);
     }
 
-    /** A server in the place of one that hid the address has to hide it too. One at home does not while the phone is there. */
+    /**
+     * A server in the place of one that hid the address has to hide it too. One at home does not while the phone is there. With
+     * "always hide my address" the core itself lets nothing through before that is known, see engine/hide.go and refuse().
+     */
     private boolean hidden(Exit exit, long passed) {
         if (!hid || exit != null && Boolean.TRUE.equals(exit.hidden)) return true;
         boolean visible = exit != null && Boolean.FALSE.equals(exit.hidden);
-        if (!visible && passed < PROOF_MS) return false;
-        if (!visible && !search.quiet()) return true; // nobody can tell, and nothing else works
-        if (saved.state.picked != null) bare.add(saved.state.picked);
-        else for (OpenNodes.Node node : saved.state.nodes) if (node.name.equals(TunnelService.health.server)) bare.add(node.key);
-        denied = true;
+        if (!visible) {
+            if ((exit == null || !exit.settled) && passed < PROOF_MS) return false;
+            // Nobody can tell, and nothing else works, or the person has chosen what sites see behind the first of two servers.
+            if (saved.state.hide || exit != null && exit.apart || !search.quiet() || TunnelService.health.pair) return true;
+        }
+        pass(java.util.Collections.emptySet());
         if (!search.quiet() || !search.giveUp()) use(search.current());
         return false;
     }
+
+    /** The core has closed itself: sites would see the phone behind this server, or nobody can tell. The next one gets its turn. */
+    private void refuse() {
+        search.hold(); // however the others fail: without the tunnel everything would go out directly
+        doubt = true;
+        Set<String> all = new HashSet<>();
+        if (saved.state.picked == null) for (OpenNodes.Node node : saved.state.nodes) all.add(node.key); // it has tried every one of them
+        pass(all);
+        if (!search.quiet() || !search.giveUp()) use(search.current());
+    }
+
+    /** Not this server, and none of these. */
+    private void pass(Set<String> all) {
+        wear(saved.state, saved.state.picked);
+        bare.addAll(all);
+        if (saved.state.picked != null) bare.add(saved.state.picked);
+        else for (OpenNodes.Node node : saved.state.nodes) if (node.name.equals(TunnelService.health.server)) bare.add(node.key);
+        denied = true;
+    }
+
+    /** Servers of the person of which nobody could tell here whether they hide the address, and who has not been asked yet. */
+    static Set<String> question(Context context) {
+        Set<String> keys = new HashSet<>(TunnelService.doubted());
+        synchronized (WAITS) { keys.removeAll(WAITS); }
+        return keys;
+    }
+
+    /** "Connect": this server is used in this network although the addresses cannot be compared. A visible one still is not. */
+    static void trust(Context context) {
+        for (String key : TunnelService.doubted()) Where.trust(context, key);
+        try { if (TunnelService.openSession()) TunnelService.update(OpenStore.load(context).state); }
+        catch (Exception unreadable) { /* the page says what is wrong with the saved servers */ }
+    }
+
+    /** "Wait": everything stays closed, and the question does not come again before the next press. */
+    static void waits() {
+        WAITS.addAll(TunnelService.doubted());
+        RUN.refresh();
+    }
+
+    /** No server, or none that the person can use: those that have answered and were refused say more than the silent ones. */
+    private void none(String code) { search.fail(doubt ? AutoWay.UNPROVEN : code); }
+
 
     /** The server of a stranger that works now has shown its country, so the next search there begins with it. */
     private void proven(Health health) {
         Exit exit = TunnelService.exit;
         if (exit == null || exit.country == null || !health.stranger || health.ms <= 0 || saved.state.index() < 0
             || !saved.state.picked.equals(TunnelService.lastKey())) return;
+        if (Pairs.pair(saved.state.nodes.get(saved.state.index()))) return; // it stands in no list, and its second server is asked by nobody but its first
         String now = saved.state.picked + exit.country;
         if (now.equals(shown)) return;
         shown = now;
         Known.found(context, saved.state.nodes.get(saved.state.index()), exit.country, health.ms);
     }
+
+    /** What this network has let through: of two servers that is the first one. */
+    private static OpenNodes.Node front(OpenNodes.Node node) { return Pairs.pair(node) ? Pairs.halves(node).get(0) : node; }
 
     /** The proxy that works has shown its kind. The session keeps its list, so nothing starts again. */
     private void settle(MainActivity app) {
@@ -844,7 +976,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     // ---- After a search in vain ----
 
     private static final Set<String> NETWORK = new HashSet<>(java.util.Arrays.asList("no_network", "no_internet", "allowed_only", "no_key",
-        "subscription_unreachable", "bypass_fails", "unclear", "country_silent", "sign_in"));
+        "subscription_unreachable", "bypass_fails", "unclear", "country_silent", "sign_in", "no_pair"));
 
     /**
      * Another network, or the end of a sign-in, is a new chance that needs no press. A session whose traffic is closed takes
@@ -951,7 +1083,8 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         pending = null;
         applied = search.chosen();
         // The network itself is at fault otherwise, and no answer of a person would open anything.
-        if (hid && TunnelService.changed == null && Trouble.servers(search.reason()) && !Look.portal(context)) {
+        if (asks() && Trouble.servers(search.reason()) && Trouble.of(search.reason()) != Trouble.Reason.UNPROVEN) Safety.silent(context, saved.state.everything); // one notice is enough
+        else if (hid && TunnelService.changed == null && Trouble.servers(search.reason()) && !search.reason().equals(AutoWay.UNPROVEN) && !Look.portal(context)) {
             told = true;
             TunnelService.closed(context, !saved.state.hide && wish() == null && !limited(context));
         }
@@ -983,9 +1116,10 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     @Override public Way back() {
         MainActivity app = activity();
         if (!ownsSession || !TunnelService.openSession() || origin == null || asking(app)
-            || origin.hide && origin.mode == OpenNodes.Mode.ALONE) return null;
+            || origin.broken()) return null;
         cancelDownload();
         cancelCheck();
+        worn.clear();
         pending = null;
         denied = false;
         String asked = country(context);
@@ -1005,14 +1139,19 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         sought = false;
         vain = hunted;
         ended = search.given();
+        kept = pressed && Shield.doubled(context) && Pairs.chosen(saved.state);
         applied = originWay == null ? AutoWay.of(origin) : originWay;
         origin = null;
         remember("watch");
+        if (applied == Way.OWN) Safety.over();
         return applied;
     }
 
     @Override public void stop() {
+        Safety.over();
         clearWork();
+        worn.clear();
+        Shield.again(); // even a failed attempt must not lend its consent to an automatic retry
         restore();
         origin = null;
         hid = false;
@@ -1031,6 +1170,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     }
 
     @Override public void use(Way way) {
+        if (AutoWay.strange(way) && !partner()) Safety.agree(); // it was allowed when it began, and a change on a page must not end the session
         cancelCheck();
         pending = null;
         applied = null;
@@ -1039,8 +1179,8 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         else if (way == Way.WITHOUT_SERVER) {
             judge();
             apply(state.choose(OpenNodes.Mode.ALONE, null));
-        } else if (way == Way.OWN && pinnedByHand(context, state) && !bare.contains(state.picked)) apply(state);
-        else if (way == Way.OWN && state.strangers.isEmpty() && bare.isEmpty() && wish() == null && !search.quiet()) apply(state.choose(OpenNodes.Mode.AUTO, null));
+        } else if (way == Way.OWN && !Shield.doubled(context) && pinnedByHand(context, state) && !bare.contains(state.picked)) apply(state);
+        else if (way == Way.OWN && !Shield.doubled(context) && state.strangers.isEmpty() && bare.isEmpty() && wish() == null && !search.quiet()) apply(Pairs.without(state).choose(OpenNodes.Mode.AUTO, null));
         else if (way == Way.WARP) warping();
         else if (way == Way.TOR) tor(state.through(OpenNodes.TOR));
         else if (way == Way.PUBLIC) check(untried(ready()), true);
@@ -1084,8 +1224,8 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     /** The found server in place of the previous one that a search had added, or the list would grow with every loss. */
     private OpenNodes pinned(OpenNodes list, int index) {
         String key = list.nodes.get(index).key, before = prefs(context).getString("auto_pick", null);
-        OpenNodes state = saved.state;
-        for (OpenNodes.Node node : saved.state.nodes)
+        OpenNodes state = Pairs.without(saved.state);
+        for (OpenNodes.Node node : state.nodes)
             if (saved.state.strangers.contains(node.key) && !node.key.equals(key) && brief(node.key).equals(before)) state = state.remove(node.key);
         if (list.strangers.contains(key)) tried.add(key);
         prefs(context).edit().putString("auto_pick", brief(key)).apply();
@@ -1104,11 +1244,14 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
      * watch, or a server that is lost later would not be replaced. Only another server, or none, is a choice of its own,
      * and from now on it is the one to watch.
      */
-    private void adopt(MainActivity app) {
-        if (app == null || app.store == null || MessageDigest.isEqual(saved.identity(), app.store.identity())) return;
+    private void adopt(MainActivity app) { adopted(app); }
+
+    /** The same, and whether it was another choice. */
+    private boolean adopted(MainActivity app) {
+        if (app == null || app.store == null || MessageDigest.isEqual(saved.identity(), app.store.identity())) return false;
         OpenNodes next = app.store.state;
         boolean same = same(next, saved.state);
-        if (!same && !TunnelService.openSession()) return; // update() ends the search
+        if (!same && !TunnelService.openSession()) return false; // update() ends the search
         saved = app.store;
         if (same) {
             // Whatever a search in vain puts back must not take the new settings away.
@@ -1116,9 +1259,15 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
                 if (origin != null) origin = origin.mode == OpenNodes.Mode.PICKED ? AutoWay.pick(next, origin, origin.index())
                     : origin.service != null ? next.through(origin.service) : next.choose(origin.mode, null);
             } catch (OpenNodes.Failure gone) { origin = next; }
-            return;
+            return false;
         }
         taken(next);
+        // One server alone, where two are wanted: the core has refused it already, so a pair is looked for at once.
+        if (Shield.doubled(context) && !Pairs.chosen(next)) {
+            applied = null;
+            search.resume();
+        }
+        return true;
     }
 
     /** This choice of the person runs from now on. */
@@ -1141,8 +1290,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     /** A running session takes the choice over also without the window. Only the first start needs it, for the permission. */
     private void apply(OpenNodes choice) {
         MainActivity app = activity();
-        adopt(app);
-        if (!search.running()) return; // the person has chosen meanwhile
+        if (adopted(app) || !search.running()) return; // the person has chosen meanwhile
         if (app == null ? !TunnelService.openSession() : app.starting()) {
             pending = choice;
             pendingWay = search.current();
@@ -1159,6 +1307,8 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             search.finish("consent_required");
             return;
         }
+        // The person may have edited both lists while this candidate was being tested.
+        choice = choice.apps(saved.state.only, saved.state.outside, saved.state.inside);
         if (app == null ? !save(choice) : !app.save(choice)) {
             search.finish("not_saved");
             return;
@@ -1191,6 +1341,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
      * and those of an earlier search. The person waits for a download only when all of them are silent.
      */
     @Override public void collect() {
+        if (!partner()) Safety.agree();
         cancelDownload();
         if (search.current() == Way.PUBLIC) {
             cancelCheck();
@@ -1235,7 +1386,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         tapped = null;
         int step = only != null ? -1 : stage++;
         if (step > 1) {
-            search.fail("no_key");
+            none("no_key");
             return;
         }
         Network network = context.getSystemService(ConnectivityManager.class).getActiveNetwork();
@@ -1330,7 +1481,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         OpenNodes rest = there(candidates).only(this::waits);
         if (!rest.nodes.isEmpty()) check(rest, true);
         else if (downloading != null) hungry = true;
-        else if (furthest) search.fail("no_key");
+        else if (furthest) none("no_key");
         else {
             furthest = true; // unless the lists say otherwise
             download(false);
@@ -1429,12 +1580,17 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             refresh();
             return;
         }
-        if (all.nodes.isEmpty()) {
-            if (hunted != null && more) further();
-            else search.fail("no_key");
+        Way way = search.current();
+        // Whatever is wanted, a country, services, a site or calls: of two servers a pair has to bring it.
+        if (Shield.doubled(context)) {
+            pairs(all, way, network, more);
             return;
         }
-        Way way = search.current();
+        if (all.nodes.isEmpty()) {
+            if (hunted != null && more) further();
+            else none("no_key");
+            return;
+        }
         AutoWay run = search;
         all = suited(all, needed(context, saved.state));
         if (way != Way.PUBLIC) {
@@ -1456,6 +1612,104 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             OpenNodes wave = some.nodes.size() <= most ? some : OpenNodes.strangers(some.nodes.subList(0, most));
             main.post(() -> { if (run == search && run.current() == way && sorting == mine) check(wave, way, network, more); });
         }, "test-keys").start();
+    }
+
+    /** A server of the person is half of the pair that is looked for, so nobody has agreed to do without it. */
+    private boolean partner() { return Shield.doubled(context) && !own().isEmpty(); }
+
+    private java.util.List<OpenNodes.Node> own() {
+        java.util.List<OpenNodes.Node> own = new java.util.ArrayList<>();
+        for (OpenNodes.Node node : saved.state.nodes)
+            if (!saved.state.strangers.contains(node.key) && !Pairs.pair(node)) own.add(node);
+        return own;
+    }
+
+    /** Looks for two servers in a row among these and those that are known besides. Only first ones are contacted directly. */
+    private void pairs(OpenNodes some, Way way, Network network, boolean more) {
+        AutoWay run = search;
+        run.patient(); // every page has twice the way
+        java.util.List<OpenNodes.Node> own = own();
+        String wanted = wanted(context, saved.state), first = Shield.first(context);
+        boolean strange = AutoWay.strange(way), later = Shield.ownLater(context);
+        OpenNodes state = saved.state;
+        Set<String> skip = new HashSet<>(silent);
+        skip.addAll(worn);
+        skip.addAll(bare);
+        // A stranger's server in the place of the person's own one sees the sites. That is one question, and here is its moment.
+        if (strange && !own.isEmpty() && own.stream().allMatch(node -> skip.contains(node.key)) && Safety.asks(context, state)) {
+            mute = true;
+            none("no_pair");
+            refresh();
+            return;
+        }
+        Queue.Sight now = sight;
+        Queue.Kind known = learned.kind;
+        Set<String> mine = new HashSet<>();
+        for (OpenNodes.Node node : own) mine.add(node.key);
+        new Thread(() -> {
+            // Behind the reserve of a closed network any server may stand, because only the first one has to be reached here.
+            OpenNodes others = !strange ? OpenNodes.EMPTY : way == Way.RESERVE ? Known.merge(some, Known.all(context)) : Known.ordered(context, Known.merge(some, Known.all(context)), now, known);
+            java.util.List<OpenNodes.Node> strangers = new java.util.ArrayList<>(others.nodes);
+            strangers.removeIf(node -> mine.contains(node.key) || Safety.bad(context, node));
+            Pairs.Quest quest = Pairs.quest(own, strangers, later, first, wanted, node -> Known.place(context, node),
+                node -> skip.contains(node.key), Known.met(context, state), Pairs.secondHosts(state));
+            main.post(() -> { if (run == search && run.current() == way && checking == null) seek(quest, way, network, more); });
+        }, "pairs").start();
+    }
+
+    private void seek(Pairs.Quest quest, Way way, Network network, boolean more) {
+        if (!quest.possible) {
+            none("no_pair");
+            refresh();
+            return;
+        }
+        total = quest.list.nodes.size();
+        java.util.List<Pairs.Found> found = new java.util.ArrayList<>();
+        Map<Integer, Integer> answers = new java.util.HashMap<>();
+        CoreSession[] mine = {null};
+        CoreSession run = mine[0] = checking = new CoreSession(context, quest.list, null, network, SystemClock.elapsedRealtime() + 80_000, report -> {
+            search.tick();
+            if (search.current() == way && checking == mine[0]) {
+                done = report.delays.size();
+                answers.putAll(report.delays);
+                found.clear();
+                found.addAll(report.couples);
+            }
+            refresh();
+        }, null, result -> {
+            if (checking != mine[0]) return;
+            checking = null;
+            if (search.current() != way) return;
+            ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
+            if (!CoreSession.current(networks, network, false)) {
+                Network next = networks.getActiveNetwork();
+                if (CoreSession.current(networks, next, false)) seek(quest, way, next, more);
+                else search.finish("no_network");
+            } else if (result == Pool.Check.PASSED && !found.isEmpty()) {
+                try {
+                    OpenNodes choice = Pairs.choice(saved.state, quest, found, AutoWay.strange(way), worn);
+                    if (choice == null) none("no_pair");
+                    else {
+                        prefs(context).edit().putString("auto_pick", brief(choice.picked)).apply();
+                        apply(choice);
+                    }
+                } catch (OpenNodes.Failure invalid) { search.fail(invalid.code); }
+            } else {
+                // In another network the same servers may answer. A server of the person stays until it was silent itself.
+                if (AutoWay.strange(way) && network.equals(context.getSystemService(ConnectivityManager.class).getActiveNetwork()))
+                    for (int i = 0; i < quest.list.nodes.size(); i++)
+                        if (!quest.mine(i) || answers.getOrDefault(i, 1) <= 0) silent.add(quest.list.nodes.get(i).key);
+                if (more && way == Way.PUBLIC && search.current() == way) further();
+                else none("no_pair");
+            }
+            refresh();
+        }).pairs(quest);
+        Set<String> services = needed(context, saved.state);
+        Map<String, Object> question = ServiceDesk.catalog(context).question(services);
+        question.put("Proof", AutoWay.strange(way));
+        run.needs(question);
+        if (!services.isEmpty() && saved.state.hide) run.hiding();
+        new Thread(run, "test-pairs").start();
     }
 
     private void check(OpenNodes list, Way way, Network network, boolean more) {
@@ -1538,7 +1792,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             if (sure[0] >= 0 && search.current() == way) take(list, sure[0]);
             else if (cut[0] >= 0 && search.current() == way) take(list, cut[0]);
             else if (more && way == Way.PUBLIC && search.current() == way) further();
-            else search.fail("no_key");
+            else none("no_key");
             refresh();
         });
         if (strange) run.whole();
@@ -1546,6 +1800,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             Map<String, Object> question = ServiceDesk.catalog(context).question(services);
             question.put("Proof", strange);
             run.needs(question);
+            if (!services.isEmpty() && saved.state.hide) run.hiding();
         }
         if (wanted != null) run.places();
         new Thread(run, "test-keys").start();

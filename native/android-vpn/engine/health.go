@@ -115,7 +115,13 @@ func reach(dial dialing, address string, wait time.Duration) (net.Conn, *meter, 
 type exit struct {
 	Address string `json:"ip"`
 	Country string `json:"country,omitempty"` // two letters
-	Own     *bool  `json:"own,omitempty"`     // sites see the address of the phone itself. Nil until that is known
+	Own     *bool  `json:"own,omitempty"`     // sites see the address of the phone itself. Nil until both were measured
+	// Nobody has compared the addresses, but this one is hardly that of the phone: see distant(). It is no proof, and no page may
+	// call the address hidden because of it. Only the search for somebody who always hides decides by it.
+	Apart   bool `json:"apart,omitempty"`
+	Settled bool `json:"settled,omitempty"` // nothing more will be known about this server
+	hint    bool // of the phone itself: told by STUN, which nothing protects on the way
+	weak    bool // and by one server only
 }
 
 // seen asks for the address that a request comes from. Behind WARP the answer proves nothing: the
@@ -224,20 +230,34 @@ type pilot struct {
 	quiet   int       // glances in a row that saw only outgoing bytes
 	traffic map[string][2]int64
 	names   *ordered
-	running bool  // the app has been told that the session works
-	exit    *exit // of the node `asked`
-	asked   int   // the node whose exit is known or on the way, else -1
+	running bool   // the app has been told that the session works
+	exit    *exit  // of the node `asked`
+	asked   int    // the node whose exit is known or on the way, else -1
+	round   uint64 // a delayed answer must not follow a switch away and back to the same node
+	// "Always hide my address", see hide.go.
+	doubt   string // why a node was given up, or empty
+	doubted []int  // nodes of which nobody could tell
+	blind   int    // questions in a row that no page behind the node has answered
 	exits   chan located
 	call    int // of the node `called`: milliseconds, noCalls or zero while nobody knows, see calls.go
 	called  int
 	rings   chan rung
+	// The looks at certificates through a stranger's server, see guard.go.
+	looking bool
+	proved  int // the node of the last look, else -1
+	due     time.Time
+	loaded  int64 // bytes that had come before it
+	mute    int   // looks in a row in which none of the sites has answered
+	proofs  chan finding
+	leave   bool                  // the node in use is closed since a moment ago
+	plain   [3]int32              // as the parent knows it
 	test    func(sample bool) int // one request through the node in use
 }
 
 func (r openRequest) pilot(conn io.Writer, cfg *config.Config, rows []tested, view func(int, []tested) report) *pilot {
 	p := &pilot{request: r, conn: conn, members: map[int]C.Proxy{}, view: view, rows: rows, chosen: -1, cut: map[int]bool{},
 		traffic: map[string][2]int64{}, now: report{Now: -1}, asked: -1, exits: make(chan located, 16),
-		called: -1, rings: make(chan rung, 16)}
+		called: -1, rings: make(chan rung, 16), proved: -1, proofs: make(chan finding, 1)}
 	for name, proxy := range cfg.Proxies {
 		if at := position(name); at >= 0 {
 			p.members[at] = proxy
@@ -264,7 +284,12 @@ func (p *pilot) send() bool {
 	if p.now.Calls = 0; p.chosen >= 0 && p.called == p.chosen {
 		p.now.Calls = p.call
 	}
-	return p.now.send(p.conn) == nil
+	if p.plain = ward.Load().counted(); p.plain != [3]int32{} {
+		p.now.Plain = &[3]int32{p.plain[0], p.plain[1], p.plain[2]}
+	}
+	err := p.now.send(p.conn)
+	p.now.Proof = nil // told once
+	return err == nil
 }
 
 func (p *pilot) say(tag byte) bool {
@@ -275,6 +300,9 @@ func (p *pilot) say(tag byte) bool {
 // use sends new connections through a node and ends those of the previous one, or apps
 // would wait for a dead server until their own limit.
 func (p *pilot) use(at int) {
+	if p.chosen != at {
+		p.asked, p.exit = -1, nil
+	}
 	p.group.set("n" + strconv.Itoa(at))
 	if p.chosen >= 0 && p.chosen != at {
 		old := "n" + strconv.Itoa(p.chosen)
@@ -334,6 +362,7 @@ func (p *pilot) check() bool {
 // search tells the parent that no node is in use while the next step takes some seconds. The parent
 // ends a start that is silent for half a minute, and a network that answers nothing needs that long.
 func (p *pilot) search() {
+	p.asked, p.exit = -1, nil
 	p.now = p.view(-1, p.rows)
 	p.send()
 }
@@ -349,40 +378,59 @@ func (p *pilot) report(real int) {
 
 // located is the exit of one node, nil when nobody could tell.
 type located struct {
-	at   int
-	exit *exit
+	at    int
+	round uint64
+	exit  *exit
 }
 
-// locate asks once for every node in use what sites see through it, and beside that directly. The
-// answers come through exits, so nothing waits for them.
+// locate measures the exit of the node in use. A comparison is optional and requires both answers.
 func (p *pilot) locate() {
 	if traceURL == "" || p.asked == p.chosen {
 		return
 	}
 	p.asked, p.exit = p.chosen, nil
-	at := p.chosen
+	p.round++
+	at, round, request := p.chosen, p.round, p.request
+	// A direct question would tell one service both ends. Only compare a pair with a personal exit.
+	silent := p.request.Double != nil && !slices.Contains(p.request.Double.Own, at)
 	go func() {
-		direct := make(chan *exit, 1)
-		go func() {
-			direct <- seen(via(&open{Direct: outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}), steps: []step{{}}}))
-		}()
-		found := seen(throughCore(autoGroup))
-		if found == nil {
-			found = seen(throughCore(autoGroup)) // one more try, or the page would stay without a country
+		direct := make(chan []*exit, 1)
+		if !silent {
+			through := "n" + strconv.Itoa(at)
+			if p.request.Double != nil {
+				through = "" // or one resolver would hear from both ends
+			}
+			go func() { direct <- myself(through, p.request.Double == nil) }()
 		}
-		p.exits <- located{at, found}
+		// The automatic group can switch while the question is in flight.
+		dial := throughCore("n" + strconv.Itoa(at))
+		found := seen(dial)
 		if found == nil {
+			found = seenAt(dial, traceTwin) // or the page would stay without a country
+		}
+		if found == nil {
+			p.exits <- located{at, round, nil}
 			return
 		}
-		// Without a direct answer that way is closed, and what has answered did not come by it.
-		here := <-direct
-		own := here != nil && here.Address == found.Address
-		p.exits <- located{at, &exit{found.Address, found.Country, &own}}
+		view := exit{Address: found.Address, Country: found.Country, Apart: request.distant(at, found)}
+		p.exits <- located{at, round, &view}
+		// What nobody has measured is not said: "not known" is not "hidden". Behind a pair of strangers nobody is asked at all,
+		// because one service would learn both ends.
+		last := view
+		if last.Settled = true; !silent {
+			here := <-direct
+			last.Own = ownAddress(found, here...)
+			// Two servers of STUN are enough to open the way, but not to call the address hidden: the network could have written both.
+			if last.Own != nil && !*last.Own && !slices.ContainsFunc(here, func(one *exit) bool { return !one.hint }) {
+				last.Own, last.Apart = nil, true
+			}
+		}
+		p.exits <- located{at, round, &last}
 	}()
 }
 
 func (p *pilot) hear(row located) {
-	if row.at != p.asked {
+	if row.at != p.asked || row.round != p.round {
 		return // of the node before
 	}
 	if p.exit = row.exit; p.exit == nil {
@@ -390,6 +438,7 @@ func (p *pilot) hear(row located) {
 	} else if p.running {
 		p.send()
 	}
+	p.decide(row.at, row.exit)
 }
 
 // sample sends enough bytes to notice a network that lets a connection begin and then
@@ -513,7 +562,7 @@ func (p *pilot) fly(names *ordered) {
 			p.use(list[0])
 		}
 	}
-	if p.chosen >= 0 && p.check() {
+	if p.chosen >= 0 && p.check() && p.proven() {
 		if !p.send() || !p.say('+') {
 			return
 		}
@@ -530,11 +579,14 @@ func (p *pilot) fly(names *ordered) {
 	}
 	p.running = true
 	for {
+		p.watch()
 		asked := p.wait()
-		if !p.beat(&beat) {
+		if !p.beat(&beat) || p.running && p.plain != ward.Load().counted() && !p.send() {
 			return
 		}
-		if p.chosen < 0 {
+		leave := p.leave
+		p.leave = false
+		if p.chosen < 0 && !leave {
 			// Ordinary sites still work. Look for a node and start again with it.
 			if asked || time.Since(p.checked) > pause {
 				p.checked, pause = time.Now(), min(2*pause, idle)
@@ -545,11 +597,11 @@ func (p *pilot) fly(names *ordered) {
 			}
 			continue
 		}
-		moved := position(p.group.now()) != p.chosen
+		moved := !leave && position(p.group.now()) != p.chosen
 		quiet := p.stalled()
 		silence := min(time.Since(p.checked), time.Since(p.heard))
 		due := silence > idle || p.used && silence > checkup
-		if !asked && !moved && !quiet && !due {
+		if !asked && !moved && !quiet && !due && !leave {
 			continue
 		}
 		if moved { // the core has left a node that refused connections
@@ -575,6 +627,12 @@ func (p *pilot) fly(names *ordered) {
 			}
 			continue
 		}
+		if !p.proven() { // another node begins closed as well
+			if p.lost(names); p.send() {
+				p.say('!')
+			}
+			return
+		}
 		if moved || p.chosen != before {
 			p.sample()
 		}
@@ -587,7 +645,10 @@ func (p *pilot) fly(names *ordered) {
 func (p *pilot) lost(names *ordered) {
 	p.chosen = -1
 	p.search()
-	p.now.Why = p.request.why(names, "keys")
+	if p.now.Why = p.doubt; p.doubt == "" {
+		p.now.Why = p.request.why(names, "keys")
+	}
+	p.now.Doubt = p.doubted
 }
 
 // answers tells whether any node of the list works again.
@@ -618,9 +679,15 @@ func (p *pilot) wait() (asked bool) {
 		case <-nudge:
 			return true
 		case row := <-p.exits:
-			p.hear(row)
+			if p.hear(row); p.leave {
+				return false // sites would see the phone behind that node, or nobody can tell
+			}
 		case row := <-p.rings:
 			p.picked(row)
+		case found := <-p.proofs:
+			if p.learn(found); p.leave {
+				return false // nothing goes through that node any more, so the next one is due now
+			}
 		case <-over:
 			return false
 		}

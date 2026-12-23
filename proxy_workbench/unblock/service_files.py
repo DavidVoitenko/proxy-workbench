@@ -410,30 +410,6 @@ def share_dns_page(service, resolver, minutes):
     return dict(service.loop.run(_show(service, page), 20), steps=ios_profile.profile_steps())
 
 
-@action('share.wifi', minutes=(int, 120), accept_public=(bool, False))
-def share_wifi(service, minutes, accept_public):
-    """Lend the connection of this computer to one iPhone in the same Wi-Fi, without an application on it."""
-    from . import share
-    from .share_home import WifiProxy
-
-    def upstream():
-        view = service.connection.view()
-        return (view['port'], view['mode'] == 'all' and view['way'] != 'without_server') if (
-            view['phase'] == 'connected' and view['port']) else None
-    if upstream() is None:
-        raise UnblockError('not_running')
-    proxy = WifiProxy(upstream, minutes=minutes, **_place(accept_public))
-
-    async def begin():
-        await proxy.start()
-        await service.hold('wifi', Tool(proxy.view, proxy.close))
-    service.loop.run(begin(), 20)
-    return dict(url=proxy.url, qr_svg=share.qr_svg(proxy.url), minutes=minutes, address=f'{proxy.host}:{proxy.port}')
-
-
-stopper('wifi', 'share.wifi_stop')
-
-
 # Files from the page ----------------------------------------------------------
 
 class Uploads:
@@ -680,7 +656,7 @@ def handoff_platforms(service):
 
 
 def _components(folder, platforms):
-    """The pinned core archives for other computers, downloaded once and checked at each use."""
+    """The pinned core archives: that of this package, others downloaded once. Each is checked at each use."""
     from .. import vpn_distribution
     result = []
     for name in dict.fromkeys(platforms):
@@ -688,17 +664,24 @@ def _components(folder, platforms):
             raise UnblockError('unsupported_platform')
         pin = next(iter(vpn_distribution._pins(name).values()))
         path = folder / pin.archive
-        with suppress(OSError):
-            if hashlib.sha256(path.read_bytes()).hexdigest() == pin.archive_sha256:
-                result.append(path)
-                continue
-        raw = vpn_distribution._download(pin).getvalue()
-        handle, temporary = tempfile.mkstemp(prefix='.core-', dir=folder)
-        with os.fdopen(handle, 'wb') as stream:
-            stream.write(raw)
-        os.replace(temporary, path)
-        result.append(path)
+        for ready in filter(None, (vpn_distribution.packed(pin.archive), path)):
+            with suppress(OSError):
+                if hashlib.sha256(ready.read_bytes()).hexdigest() == pin.archive_sha256:
+                    result.append(ready)
+                    break
+        else:
+            result.append(_fetched(pin, path))
     return result
+
+
+def _fetched(pin, path):
+    from .. import vpn_distribution
+    raw = vpn_distribution._download(pin).getvalue()
+    handle, temporary = tempfile.mkstemp(prefix='.core-', dir=path.parent)
+    with os.fdopen(handle, 'wb') as stream:
+        stream.write(raw)
+    os.replace(temporary, path)
+    return path
 
 
 @job('handoff.inspect', wait=True, key='handoff', files=list)
@@ -714,15 +697,18 @@ async def handoff_inspect(service, job, files):
 async def handoff_create(service, job, ids, files, components, days, reserve):
     """One file with the application, the core for other computers and the keys.
 
-    With `components` the receiver connects the first time without GitHub, and with `reserve` there are public
-    servers for a network that lets only approved sites through. The password is only in this reply.
+    With `components` a receiver whose application lacks the core connects without GitHub. An installer that has it
+    inside does not get it a second time. With `reserve` there are public servers for a network that lets only
+    approved sites through. The password is only in this reply.
     """
     from . import handoff
     nodes, skipped = _chosen(service, ids, _reserved(service, reserve))
     password = handoff.new_password() if nodes else None
 
     def make():
-        sources = [local_path(item) for item in files] + _components(_folder(service, 'components'), components)
+        inside = {handoff.brings(Path(item).name) for item in files}
+        sources = [local_path(item) for item in files] + _components(
+            _folder(service, 'components'), [name for name in components if name not in inside])
         data = handoff.bundle(nodes, sources, password=password,
                               expires=int(time.time()) + days * 86400 if days else None)
         path = _folder(service, 'handoff') / f'workbench-{secrets.token_hex(4)}{handoff.SUFFIX}'
@@ -750,11 +736,12 @@ async def _receive(service, nodes):
 
 
 @job('handoff.open', wait=True, key='handoff', path=(str, None), upload=(str, None), password=(str, None),
-     keep=(bool, False), allow_unverified=(bool, False))
-async def handoff_open(service, job, path, upload, password, keep, allow_unverified):
+     keep=(bool, False), allow_unverified=(bool, False), mine=(bool, False))
+async def handoff_open(service, job, path, upload, password, keep, allow_unverified, mine):
     """Check a received file, given by its path or as an upload. Nothing is ever started.
 
-    `keep` adds its keys and saves its installers. The same upload serves both looks.
+    `keep` adds its keys and saves its installers. The same upload serves both looks. With `mine` the person has
+    said that the file is from his own old computer: then its settings and subscriptions are taken too.
     """
     from . import handoff
     if (path is None) == (upload is None):
@@ -766,7 +753,12 @@ async def handoff_open(service, job, path, upload, password, keep, allow_unverif
         folder = _folder(service, 'received')
         saved = [str(await blocking(handoff.save, item, folder, allow_unverified=allow_unverified))
                  for item in found.files]
-        result.update(saved=saved, **await _receive(service, found.nodes))
+        if mine and found.moving:           # It holds the same servers, and also which subscription each is from.
+            from .service_moving import take
+            moved = await blocking(take, service, found.moving)
+            result.update(saved=saved, moved=moved, added=moved['servers'], duplicates=0, reserve=0)
+        else:
+            result.update(saved=saved, **await _receive(service, found.nodes))
         if upload:
             service.uploads.drop()
     return result

@@ -144,14 +144,7 @@ class SmartCountryCombobox {
           this.close();
         } else if (e.key === 'Enter') {
           e.preventDefault();
-          const q = this.searchQuery.toLowerCase();
-          const match = COUNTRIES_LIST.find(c =>
-            c.code.toLowerCase() === q ||
-            c.nameRu.toLowerCase() === q ||
-            c.nameEn.toLowerCase() === q ||
-            c.nameRu.toLowerCase().startsWith(q) ||
-            c.nameEn.toLowerCase().startsWith(q)
-          );
+          const match = this.searchQuery && findCountry(this.searchQuery);
           if (match) {
             this.toggleCode(match.code);
             this.searchInput.value = '';
@@ -207,11 +200,7 @@ class SmartCountryCombobox {
       this.addCode(q);
       return;
     }
-    const match = COUNTRIES_LIST.find(c =>
-      c.code === q ||
-      c.nameRu.toLowerCase().includes(query.toLowerCase()) ||
-      c.nameEn.toLowerCase().includes(query.toLowerCase())
-    );
+    const match = findCountry(query);
     if (match) {
       this.addCode(match.code);
     }
@@ -223,10 +212,7 @@ class SmartCountryCombobox {
       if (/^[A-Z]{2}$/.test(tok)) {
         this.selected.add(tok);
       } else {
-        const match = COUNTRIES_LIST.find(c =>
-          c.nameRu.toLowerCase() === tok.toLowerCase() ||
-          c.nameEn.toLowerCase() === tok.toLowerCase()
-        );
+        const match = COUNTRIES_LIST.find(c => countryWords(c).includes(tok.toLowerCase()));
         if (match) this.selected.add(match.code);
       }
     });
@@ -266,6 +252,8 @@ class SmartCountryCombobox {
     } else {
       this.selected.add(c);
     }
+    // The words that found it are done. Left in the field they look like a second filter.
+    if (this.typeaheadInput) this.typeaheadInput.value = '';
     this.update();
   }
 
@@ -409,11 +397,7 @@ class SmartCountryCombobox {
     const q = this.searchQuery.toLowerCase();
     let filtered = COUNTRIES_LIST;
     if (q) {
-      filtered = COUNTRIES_LIST.filter(c =>
-        c.code.toLowerCase().includes(q) ||
-        c.nameRu.toLowerCase().includes(q) ||
-        c.nameEn.toLowerCase().includes(q)
-      );
+      filtered = COUNTRIES_LIST.filter(c => countryWords(c).some(name => name.includes(q)));
     }
 
     if (filtered.length === 0) {
@@ -426,7 +410,7 @@ class SmartCountryCombobox {
 
     if (!q) {
       const popular = filtered.filter(c => c.popular);
-      const all = filtered;
+      const all = [...filtered].sort((a, b) => getCountryName(a.code).localeCompare(getCountryName(b.code), lang));
 
       const popGroupTitle = document.createElement('div');
       popGroupTitle.className = 'country-group-title';

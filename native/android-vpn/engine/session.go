@@ -206,17 +206,21 @@ func (r openRequest) prepare(only int) (nodes map[int]map[string]any, proxies ma
 		if only >= 0 && at != only {
 			continue
 		}
+		if slices.Contains(r.Bad, at) {
+			refused = append(refused, [2]int{at, -1})
+			continue
+		}
 		var item map[string]any
 		var err error
 		if raw["type"] == kindTor {
-			if r.gate == nil {
+			if r.gate == nil || r.Double != nil {
 				refused = append(refused, [2]int{at, -1})
 				continue
 			}
 			item = torNode("n" + strconv.Itoa(at))
 			proxies[at], err = adapter.ParseProxy(item, adapter.WithDialerForAPI(*r.gate))
-		} else if item, err = clean(raw, "n"+strconv.Itoa(at)); err == nil {
-			proxies[at], err = adapter.ParseProxy(item)
+		} else if item, err = r.outer(raw, at); err == nil {
+			proxies[at], err = outboundOf(item)
 		}
 		if err == nil && proxies[at].Type() == C.WireGuard {
 			proxies[at] = woken{proxies[at]}
@@ -237,14 +241,29 @@ func (r openRequest) install() (names, sites *ordered) {
 		names, sites = pinnedNames, pinnedNames
 	}
 	resolver.DisableIPv6 = false
-	resolver.DefaultResolver, resolver.ProxyServerHostResolver, resolver.DirectHostResolver = names, names, names
+	resolver.DefaultResolver, resolver.ProxyServerHostResolver, resolver.DirectHostResolver = names, r.afar(names), names
 	return
 }
 
 // serve answers a check with a report and one result. A session continues until
 // the parent ends it or asks for a new selection with '!'.
 func (r openRequest) serve(conn io.Writer, fd int) {
+	if fd != checkOnly {
+		r = r.strict()
+	}
 	names, sites := r.install()
+	if r.Double != nil && len(r.Nodes) == 0 { // the person has chosen two servers, so there is no way without any
+		if (report{Now: -1, Why: "keys"}).send(conn) == nil {
+			_, _ = conn.Write([]byte{'!'})
+		}
+		return
+	}
+	if len(r.Nodes) == 0 && r.Hide && fd != checkOnly { // the app never asks for that, and it would show the address
+		if (report{Now: -1, Why: "keys"}).send(conn) == nil {
+			_, _ = conn.Write([]byte{'!'})
+		}
+		return
+	}
 	if len(r.Nodes) == 0 {
 		if fd == checkOnly {
 			r.checkSites(conn)
@@ -253,6 +272,10 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 			// opens only listed sites keeps those sites, and the start waits for nothing.
 			r.pilot(conn, cfg, nil, nil).fly(names)
 		}
+		return
+	}
+	if fd == checkOnly && r.Double != nil {
+		r.seek(conn)
 		return
 	}
 	if r.Tor != nil {
@@ -466,7 +489,10 @@ func (r openRequest) begin(cfg *config.Config, names, sites resolver.Resolver) b
 	tun, providers := cfg.General.Tun, cfg.Providers
 	cfg.General.Tun.Enable, cfg.Providers = false, nil
 	executor.ApplyConfig(cfg, true)
-	resolver.ProxyServerHostResolver, resolver.DirectHostResolver = names, sites
+	resolver.ProxyServerHostResolver, resolver.DirectHostResolver = r.afar(names), sites
+	if group, ok := cfg.Proxies[autoGroup].(*adapter.Proxy); ok && r.Hide && resolver.DefaultService != nil {
+		resolver.DefaultService = curtained{resolver.DefaultService, group.ProxyAdapter.(relay)}
+	}
 	if !r.Everything {
 		// WireGuard resolves the names of sites itself and has no other way when the encrypted
 		// servers are blocked. In the full mode the profile already asks them through the node.

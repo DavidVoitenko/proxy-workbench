@@ -63,7 +63,10 @@ final class Parts {
     private int order;
 
     /** Called at the start of build(). */
-    Parts(Screen screen) {
+    Parts(Screen screen) { this(screen, true); }
+
+    /** Not `whole`: a few parts on a page that keeps its own edges. */
+    Parts(Screen screen, boolean whole) {
         app = screen.app;
         ui = screen.ui;
         page = screen.page;
@@ -71,6 +74,7 @@ final class Parts {
         scale = app.getResources().getConfiguration().fontScale;
         first = drawn != System.identityHashCode(screen);
         drawn = System.identityHashCode(screen);
+        if (!whole) return;
         page.setClipChildren(false);
         page.setClipToPadding(false);
         edges(app.getResources().getDisplayMetrics().widthPixels);
@@ -144,7 +148,11 @@ final class Parts {
             if (room <= 0 || r - l == oldR - oldL) return;
             for (String word : view.getText().toString().split("[ \\n]")) widest = Math.max(widest, view.getPaint().measureText(word));
             float fits = view.getTextSize() * Math.max(.7f, room / Math.max(1, widest) * .985f);
-            if (widest > room) view.post(() -> view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, fits));
+            boolean divided = widest * .7f > room; // a word that is too long even then
+            if (widest > room) view.post(() -> {
+                view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, fits);
+                if (divided) view.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NORMAL);
+            });
         });
     }
 
@@ -309,6 +317,18 @@ final class Parts {
         return view;
     }
 
+    /** What strangers can see, in one sentence. The card leads to the page about safety. */
+    void risk(LinearLayout parent, String text) {
+        TextView words = hint(parent, "lock", text, AMBER);
+        android.text.SpannableStringBuilder line = new android.text.SpannableStringBuilder(text).append("\n").append(Lang.t("risk_title"));
+        line.setSpan(new android.text.style.UnderlineSpan(), text.length() + 1, line.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        line.setSpan(new android.text.style.ForegroundColorSpan(tints()[AMBER][2]), text.length() + 1, line.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        words.setText(line);
+        LinearLayout row = (LinearLayout) words.getParent();
+        press(row, 20, () -> app.open(new RiskScreen()));
+        button(row);
+    }
+
     /** One sentence that matters, on its own warm or green glass. */
     TextView hint(LinearLayout parent, String icon, String text, int tint) {
         LinearLayout row = new LinearLayout(app);
@@ -440,7 +460,7 @@ final class Parts {
         place.setMarginEnd(dp(8));
         row.addView(text, place);
         TextView head = words(text, title, narrow() ? 18 : 19, 600, ui.text());
-        head.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NORMAL); // for a word that is too long even then
+        head.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
         whole(head);
         head.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
         head.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START); // a foreign name stands where the others stand
