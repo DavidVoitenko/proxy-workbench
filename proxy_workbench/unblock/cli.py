@@ -464,6 +464,8 @@ def _up(args):
     with Client(args, control=True) as client:
         state = client.act('state')
         nodes, ports = state['nodes'], _reachable(args, state['options'])
+        if args.change_every and state['options']['shield'] == 'tor':
+            raise Failed('shield_on')           # There is no other server to go to, and nothing would change.
         options.update(answer_ports=[str(port) for port in ports] or None, listen=listen)
         if not nodes and not args.desync and not args.found and not args.auto:
             raise Failed('no_nodes')
@@ -523,7 +525,10 @@ def _up(args):
                 due = due or time.monotonic() + args.change_every * 60
                 if time.monotonic() >= due:
                     due = None
-                    if ident := _turn(state, args):
+                    if state['shield']['level'] != 'one':       # One server would be less than the chosen protection.
+                        with suppress(Failed):
+                            client.act('countries.other')
+                    elif ident := _turn(state, args):
                         with suppress(Failed):      # The list has just changed. The next turn takes the new one.
                             client.act('select', id=ident)
             steps = [(row['way'], row['state'], row['code']) for row in state['auto']['steps']]

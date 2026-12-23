@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 from contextlib import suppress
 from dataclasses import replace
+from functools import partial
 import ipaddress
 import sys
 import time
@@ -23,7 +24,7 @@ from .service_truth import keeps_closed, sealed
 OPTIONS = dict(mode='all', strategy='auto', domains=[], direct_domains=[], chain=[], system_proxy=True,
                kill_switch=False, allow_public=False, use_desync=False, must_open=[], device=False,
                auto=False, hide_address=False, country='', tell_lost=True, direct_apps=[], block_ads=False,
-               avoid_countries=[], use_tor=False, use_warp=False)
+               avoid_countries=[], use_tor=False, use_warp=False, shield='one', entry_country='', own_place='')
 #: Listed sites through the DPI bypass, all others directly. A choice for one connection: saved, it would
 #: send every site past a key that is added later.
 WITHOUT_SERVER = dict(mode='blocked', strategy='auto', chain=[], use_desync=True, kill_switch=False, device=False,
@@ -92,6 +93,7 @@ class Connection:
         self._used = frozenset()
         self._left_out = frozenset()                # Helpers that cannot be used now, as they were last told.
         self._spare = False                         # None of the person's own nodes answered: strangers help out.
+        self._alone = None                          # The stranger that was last seen carrying everything.
         self._opening = False                       # The first way is open, but not yet the one that was asked for.
         self._own = False                           # A server of the person carried the traffic last.
         self._shut = ()                             # Two servers in a row that were closed by the protection.
@@ -114,6 +116,7 @@ class Connection:
                 device.update({name: [*device.get(name, ()), *values] for name, values in found.items()})
         return Options(strategy=settings['strategy'], mode=settings['mode'], domains=settings['domains'],
                        direct_domains=settings['direct_domains'], chain=settings['chain'],
+                       pairs=settings.get('pairs') or (), proving=settings.get('proving') or '',
                        allow_public=settings['allow_public'], desync_port=port,
                        **{**self._service.guard.options(), **service_rules.given(self._service, settings), **device,
                           **self._service.extra})
@@ -138,6 +141,8 @@ class Connection:
         return not self._whole(settings) or not is_local(node.server) or bool(self._apart(node))
 
     def _allowed(self, settings):
+        if settings.get('only') == 'double':    # Two servers for each way, as the search has proved them, or nothing.
+            return self._service.shield.nodes(settings.get('pairs') or ())
         from .service_rules import allowed
         return allowed(self._service, self._service.usable(
             settings['allow_public'], ordered=settings['strategy'] == 'fallback', only=settings.get('only'),
@@ -181,8 +186,9 @@ class Connection:
         if not nodes and not without:
             raise UnblockError('no_nodes')
         options = self.options(settings, port, nodes)
-        if settings['chain'] and any(not self._fits(node, settings) and {node.key, node.key[:16]} & {*settings['chain']}
-                                     for node in self._allowed(settings)):
+        if (settings['chain'] or settings.get('pairs')) and any(
+                not self._fits(node, settings) and (settings.get('pairs') or {node.key, node.key[:16]} & {*settings['chain']})
+                for node in self._allowed(settings)):
             raise UnblockError('local_helper_needs_bypass')     # A shorter chain would be another promise.
         profile.build(nodes, options, mixed_port=1, control_port=2, secret='-')
         return nodes, options
@@ -269,6 +275,8 @@ class Connection:
     def select(self, ident):
         """Pin a node, now or for the next start. None returns to the automatic choice."""
         running = self.session is not None
+        if ident and self._service.options()['shield'] != 'one':
+            raise UnblockError('shield_on')     # One server instead of two or of Tor would be less without a word.
         if running and ident and not self.settings['allow_public'] and self._stranger(ident):
             if not self._service.options()['allow_public']:
                 raise UnblockError('public_nodes_need_consent')     # `start` asks the same when nothing runs yet.
@@ -293,6 +301,15 @@ class Connection:
         if self.session is None or self.stopping or self._awaited:
             return False
         settings = dict(self._asked if self.holding else self.settings)
+        if settings.get('only') == 'double':    # They do not come from the list, but what the person takes out of it ends.
+            if gone := self._service.shield.taken_apart():
+                self._service.loop.submit(self._service.auto.take_apart(gone))
+            return bool(gone)
+        if settings.get('only') == 'tor' and settings.get('shield') == 'tor' and not self._allowed(settings):
+            # Tor has ended. The session stays and lets nothing through until Tor is back: its end would open the address.
+            if not self._service.auto.running:
+                self._service.auto.lost()
+            return False
         if settings.get('ladder') and settings.get('without_server'):
             return False                        # `service_auto` decides what comes after it.
         if self._shut and self._shut == tuple(settings['chain']):
@@ -334,6 +351,10 @@ class Connection:
             self.generation += 1                # A start that still waits has to look again.
             self.starting = False
             nodes, shown = [node for node in nodes if node.key[:16] != ident], settings
+            if settings.get('only') == 'double':        # Without this server its whole pair is of no use.
+                pairs = [pair for pair in settings.get('pairs') or () if ident not in pair.split(':')]
+                shown = settings = {**settings, 'pairs': pairs}
+                nodes = self._service.shield.nodes(pairs)
             broken = any(item[:16] == ident for item in settings['chain'])
             if broken or not nodes and not settings.get('without_server'):
                 nodes, shown = [CLOSED], {**settings, 'chain': []}
@@ -420,6 +441,14 @@ class Connection:
     def _empty(self):
         """Whether the session has no server at all, only the one that lets nothing through."""
         return {row['id'] for row in self.session.state()['nodes']} == {CLOSED.key[:16]}
+
+    async def shut(self, settings):
+        """Take every server away at once and let nothing out, for instance when the yes to strangers is gone."""
+        async with self._turn:
+            if self.session is not None and not self.stopping and not self._empty:
+                self.generation += 1
+                self.starting = False
+                await self._close(settings, self.captured())
 
     async def _close(self, settings, card):
         """Take every server away from the session, which goes on and lets nothing through.
@@ -637,7 +666,7 @@ class Connection:
         `shut`: a card for the whole computer lets nothing through now, not even a test beside it.
         """
         options, chosen = self.options(settings, port, nodes), self._service.private.get('selected')
-        if sites and nodes and not settings['chain']:
+        if sites and nodes and not settings['chain'] and not settings.get('pairs'):
             nodes = await blocking(self._service.sites.choose, nodes, {**settings, 'ladder': True} if shut else settings,
                                    options, stopped, first=first and not shut)
         elif self._spare and len(nodes) > _LIVE:
@@ -659,6 +688,7 @@ class Connection:
         others = [node for node in nodes if node.source != 'personal']
         if not self.captured():                 # Inside a whole-computer VPN a test would measure that VPN.
             url = {'url': self._service.extra['test_url']} if 'test_url' in self._service.extra else {}
+            await blocking(self._service.shield.met.ask, others)
             rows = await blocking(controller.check, self._service.data, others, want=20, cancelled=stopped, **url)
             others = [row.node for row in controller.rank(rows) if row.ok] or others
         return [*own, *others][:_LIVE]
@@ -669,8 +699,42 @@ class Connection:
         return await self._service.exits.proven(nodes, self.settings, options, lambda: (
             self.stopping or generation != self.generation))
 
+    async def _met(self, nodes):
+        """The session asks all of these from here, so a stranger among them knows this address now. Of a pair only the
+        first server is asked, and `service_shield` has noted that itself.
+        """
+        if not self.settings.get('pairs'):
+            await blocking(self._service.shield.met.ask, nodes)
+
+    async def note(self, rows):
+        """Keep the results of the session for the list. The servers of a pair were asked one through the other, and that
+        says little about each of them.
+        """
+        if not self.settings.get('pairs'):
+            await blocking(self._service.remember, rows)
+
+    @property
+    def door(self):
+        """The login for questions of our own through the connection, or None. While a pair is being proved only this one
+        gets in: the programs of this computer are sent to our port already, and there they wait.
+        """
+        return self.settings.get('proving') and (self.settings['proving'],) * 2
+
+    def through(self):
+        """The connection as a proxy for such a question."""
+        account = ':'.join(self.door) + '@' if self.door else ''
+        return f'http://{account}127.0.0.1:{self.session.port}'
+
+    async def let_in(self):
+        """The pair has proved itself. From now on every program gets in."""
+        async with self._turn:
+            if self.session is not None and not self.stopping and self.settings.get('proving'):
+                await blocking(partial(self.session.change, proving=''))
+                self.settings = {**self.settings, 'proving': None}
+
     async def _open(self, nodes, options):
         nodes = await self._proven(nodes, options)
+        await self._met(nodes)
         self.session, self.extras = self._service.session(self.settings), _extras(options)
         self.hold()
         return await blocking(self.session.start, nodes, options)
@@ -682,6 +746,7 @@ class Connection:
             await blocking(system.disable)      # It was turned on for the owner's nodes only.
         self.session.kill_switch, self.extras = self.settings['kill_switch'], _extras(options)
         self.hold()
+        await self._met(nodes)
         return await blocking(self.session.reload, nodes, options, finish=self._may_finish())
 
     def _may_finish(self):
@@ -710,7 +775,7 @@ class Connection:
                 if not self.captured():         # Else the question would go through the very connection that failed.
                     from .service_proxies import explain
                     rows = await explain(self._service, rows, lambda: self.stopping)
-                await blocking(self._service.remember, rows)
+                await self.note(rows)
         codes = {row.code for row in rows}
         return codes.pop() if len(codes) == 1 else None
 
@@ -722,6 +787,8 @@ class Connection:
         session, chosen = self.session, self._service.private.get('selected')
         if session is None or settings['chain'] or settings.get('without_server'):
             return
+        if settings.get('shield', 'one') != 'one':
+            chosen = None                       # A server chosen for the usual level would be one instead of two or of Tor.
         state, self._pinned = session.state(), chosen
         if chosen is None:
             if state['selected'] != 'auto':
@@ -769,7 +836,7 @@ class Connection:
         """A new result of one node of the session, or None when it cannot be asked now."""
         with suppress(UnblockError):
             for row in await blocking(self.session.test, [ident]):
-                await blocking(self._service.remember, [row])
+                await self.note([row])
         return next((row for row in self.session.state()['nodes'] if row['id'] == ident), None)
 
     async def _unavailable(self, name):
@@ -877,10 +944,16 @@ class Connection:
             return
         if state['state'] == 'off' and not self.starting:
             return await self._ended(state.get('code'))
+        alone = state['current'] if state['state'] == 'on' and not (self.settings.get('pairs') or self.settings['chain']) else None
+        if alone and alone['source'] != 'personal' and alone['id'] != self._alone:
+            self._alone = alone['id']           # It sees the address and the sites, so it is no second server later.
+            await blocking(self._service.shield.carried, alone['id'])
+            if self.session is None or self._turn.locked():
+                return
         if entries is not self._seen and not self._awaited:
             self._seen = entries                # A held session of the person goes on with a server that has come.
             nodes = self.candidates(self._asked if self.holding else self.settings)
-            if self.settings.get('without_server'):
+            if self.settings.get('without_server') or self.settings.get('only') == 'double':
                 if self.renew():
                     return
             elif state['state'] != 'off' and {node.key for node in nodes} != self._used:
@@ -945,7 +1018,7 @@ class Connection:
         self.starting, self.stopping, self.code, self.reason = False, True, None, None
         try:
             if (session := self.session) is not None:
-                await blocking(self._service.remember, session.state()['nodes'])
+                await self.note(session.state()['nodes'])
                 await blocking(session.stop)            # Also ends a start that is still in progress.
             async with self._turn:
                 await self._end()
@@ -960,11 +1033,12 @@ class Connection:
             await self._settled()
             if self._service.options()['strategy'] != 'manual':
                 self._service.private.forget('selected')
-        self.session = self._helper = self._system = self._pinned = None
+        self.session = self._helper = self._system = self._pinned = self._alone = None
         self._left_out, self._spare, self._opening, self._own = frozenset(), False, False, False
         self.holding, self._asked = False, {}
         self._service.truth.partly = False
         self._service.truth.forget()            # The next connection is measured anew, also through the same server.
+        self._service.auto.unmeasured()
         if helper is not None:
             await helper[0].close()
         await self._service.connected(None)
@@ -998,7 +1072,8 @@ class Connection:
             ours = None
         tool = current and next((name for name, item in list(self._service.tools.items())
                                  if item.node is not None and item.node.key[:16] == current['id']), None)
-        way = 'without_server' if settings.get('without_server') else 'chain' if settings['chain'] else current and (
+        way = 'without_server' if settings.get('without_server') else 'double' if settings.get('only') == 'double' else (
+            'chain') if settings['chain'] else current and (
             'public' if current['source'] == 'public' else 'key')
         # What a browser of this computer meets now. Without our proxy settings it goes past the connection.
         captured = ours or running and self.captured(settings)
@@ -1029,7 +1104,8 @@ class Connection:
             return False                            # All sites, or all that are not listed, are opened directly.
         if way is None or current is None:
             return None
-        return self._service.auto.hidden(current['id'])     # Whatever nobody has measured is not said.
+        measured = self._service.auto.hidden(current['id'])     # Whatever nobody has measured is not said.
+        return self._service.exits.hidden(settings, current['id']) if measured is None else measured
 
     def presumed(self):
         """Whether another address may be expected: measured, or by the place of the server. Only for a decision."""
@@ -1038,6 +1114,8 @@ class Connection:
             return None
         if view['address_hidden'] is not None or view['current'] is None:
             return view['address_hidden']
+        if self.settings.get('pairs'):
+            return None                         # Two servers have promised more than one, so only a measurement counts.
         if view['current']['tool']:
             return True
         current = view['current']

@@ -134,7 +134,8 @@ class Service:
         self.coming = False             # A connection that was on is about to come back for the first time.
         self._cloud_environment = None
         self.application = None         # the proxy part of the desktop application, see `service_proxies`
-        self._sites = self._found = self._approved = self._auto = self._reserve = self._lists = self._passing = self._guard = None
+        self._sites = self._found = self._approved = self._auto = self._reserve = self._lists = self._passing = None
+        self._guard = self._shield = None
         self.many = Many(self)          # an address by the clock, a check by the clock, a port for each profile
         self.warp = None                # the WARP node that the search tries or uses, see `service_ways`
         self.essential = set()          # tasks that must end by themselves, such as a modem that comes back
@@ -249,6 +250,7 @@ class Service:
         Any command of the person ends them. A VPN card for the whole computer needs the person, because the system
         asks for a password. Until then at least the browser is protected, and `truth` says that it is no more.
         """
+        from .service_shield import LATER
         connection, self.returning = self.connection, self.private.get('resume')
         try:
             for pause in self.returns:
@@ -271,7 +273,7 @@ class Service:
                 if job is not None and job.state == 'cancelled' and not self._closed:
                     self.private.set(resume=None)       # By the person, not by the end of the application.
                 if not reply['ok'] or connection.session is not None or connection.code not in (
-                        'no_working_node', 'nothing_worked', 'offline'):
+                        'no_working_node', 'nothing_worked', 'offline', *LATER):
                     return
         finally:
             self.returning = None
@@ -517,6 +519,14 @@ class Service:
             return self._guard
 
     @property
+    def shield(self):
+        with self._life:
+            if self._shield is None:
+                from .service_shield import Shield
+                self._shield = Shield(self)
+            return self._shield
+
+    @property
     def reserve(self):
         with self._life:
             if self._reserve is None:
@@ -571,7 +581,7 @@ class Service:
         """One node by its public id, whether it is saved or belongs to a running tool."""
         tools = [tool.node for tool in list(self.tools.values()) if tool.node]
         reserve = self.reserve.nodes(packed=True) if self.connection.settings.get('only') == 'reserve' else ()
-        for node in (*(entry.node for entry, _ in self.entries()), *tools, *reserve, *filter(None, [self.warp])):
+        for node in (*(entry.node for entry, _ in self.entries()), *tools, *reserve, *filter(None, [self.warp]), *self.shield.nodes()):
             if node.key[:16] == ident:
                 return node
         raise UnblockError('unknown_node')
@@ -664,6 +674,13 @@ class Service:
                 for task in running:
                     task.cancel()
                 await asyncio.gather(*running, return_exceptions=True)
+        if self.connection.session is not None and self.connection.settings.get('shield', 'one') != 'one':
+            # A failed update must not reveal this computer to a list or subscription publisher.
+            strict = True
+            if self.shield.shown(view)['phase'] != 'connected':
+                async def closed(url):
+                    raise UnblockError('download_failed')
+                return closed
         if view['phase'] != 'connected':
             return direct
         through = public_nodes.fetcher(proxy=f'http://127.0.0.1:{view["port"]}', partial=partial)
@@ -691,6 +708,11 @@ class Service:
         return session
 
     def _session_event(self, row):
+        if row['event'] in ('offline', 'online', 'network_changed', 'woke', 'core_stopped', 'core_restarted'):
+            if self._shield is not None:
+                self._shield.invalidate()
+            if self._auto is not None and row['event'] in ('offline', 'network_changed', 'woke'):
+                self._auto._direct = None
         if row['event'] == 'probe_failed':
             return self.loop.submit(self.auto.doubt())
         if row['event'] == 'node_rejected' and row.get('node'):
@@ -709,7 +731,7 @@ class Service:
             with suppress(UnblockError):        # Programs keep the address, so the next start asks for it again.
                 self.private.set(port=port)
             self._keep_way(self.connection.settings)
-            await blocking(self.remember, self.connection.health().values())
+            await self.connection.note(self.connection.health().values())
             current = self.connection.view()['current']
             if current and self.connection.settings['chain']:
                 self.tried('chain', True, latency=current['latency_ms'], target=current['id'])
@@ -731,7 +753,8 @@ class Service:
         elif settings.get('once'):          # Only the browser after a restart: the next one asks for the same again.
             way = self.returning or (self.private.get('resume') if self.truth.partly else None)
         elif settings.get('ladder'):
-            way = dict(action='auto.start') if self.options()['auto'] else None
+            options = self.options()
+            way = dict(action='auto.start') if options['auto'] or options['shield'] != 'one' else None
         elif settings.get('without_server'):
             way = dict(action='start', without_server=True)
         else:
@@ -851,6 +874,8 @@ class Service:
         if 'country' in changes:
             from .service_countries import clean
             changes = dict(changes, country=clean(changes['country']))
+        from .service_shield import checked
+        changes = checked(self.options(), changes)
         if 'direct_apps' in changes:
             changes = dict(changes, direct_apps=service_rules.clean_programs(changes['direct_apps'], self.options()['direct_apps']))
         if 'avoid_countries' in changes:
@@ -951,11 +976,12 @@ class Service:
             id=row['id'], host=row['host'], name=row['name'], count=row['nodes'], updated=row['updated'],
             error=row['error'], used=(row['traffic'] or {}).get('used'), total=(row['traffic'] or {}).get('total'),
             expires=row['expires'], enabled=row['enabled']) for row in self.store.subscriptions()]
-        return dict(core=self.core(), session=self.connection.view(), nodes=self.rows(), subscriptions=subscriptions,
+        return dict(core=self.core(), session=self.shield.shown(self.connection.view()), nodes=self.rows(), subscriptions=subscriptions,
                     tools=tools, jobs=self.jobs.rows(), events=list(self._events),
                     options=self.options(), capabilities=self.capabilities(),
                     without_server=self.private.get('without_server'),
-                    auto=self.auto.view(), guard=self.guard.view(), reserve=self.reserve.view(), many=self.many.view(), truth=self.truth.view(),
+                    auto=self.auto.view(), guard=self.guard.view(), reserve=self.reserve.view(), many=self.many.view(),
+                    truth=self.truth.view(), shield=self.shield.view(),
                     saved=dict(address_link=self.private.get('mobile') is not None, cloud=self.cloud_keys(),
                                programs=_kept(self.private.get('programs', {})), rules=service_rules.view(self)),
                     # The start does it alone in a few seconds. Until then there is nothing to report or to press.
@@ -1025,7 +1051,7 @@ class Panel:
         """For the menu of the computer: the phase, and whether one click there is enough to connect."""
         if self.service is None or self.closed:
             return None
-        service, view = self.service, self.service.connection.view()
+        service, view = self.service, self.service.shield.shown(self.service.connection.view())
         server = view['phase'] == 'connected' and view['way'] in ('key', 'public', 'chain')
         return dict(phase=view['phase'], stopping=view['stopping'], failed=view['code'] is not None, ready=bool(
             service.options()['auto'] or service.usable(True) or service.private.get('without_server')),
@@ -1052,7 +1078,7 @@ class Panel:
         service = self.service
         if not on:
             return service.act(dict(action='stop'))
-        if service.options()['auto']:
+        if service.options()['auto'] or service.options()['shield'] != 'one':
             return service.act(dict(action='auto.start'))
         # Without a server only when nothing that the person has asked for is lost by it.
         alone = not service.usable(True) and broken_promise(service.options()) is None

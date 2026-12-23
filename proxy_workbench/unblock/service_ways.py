@@ -354,13 +354,16 @@ class FarWays:
         """Tor, the one of the person or the component. It is not started in advance: a connection to it can be noticed."""
         from . import service_programs
         service, country = self._service, self._settings['country'] or None
+        if self.shielded and (dead := service.tools.get('tor')) is not None and dead.node is not None and (
+                dead.view().get('status') in ('failed', 'off')):
+            await service.drop('tor')           # Its program has ended, and nothing else may take over at this level.
         mine, began, good = 'tor' not in service.tools, None, False
         if country and not mine:
             raise _Skip('other_country')        # It runs already, and its exits are anywhere.
         if mine and self._settings['use_tor']:
             await self._tor_ready()
         if mine and not service.tor_available():
-            raise _Skip('tor_missing' if self._settings['use_tor'] else 'tor_not_allowed')
+            raise _Skip('tor_missing' if self._settings['use_tor'] or self.shielded else 'tor_not_allowed')
         # Under limits hardly any bridge can be reached. Those that the person has chosen get their whole time.
         limit = 2 * LIMITED if self.network == 'limited' and not service.private.get('bridges') else BUDGET['tor']
         try:

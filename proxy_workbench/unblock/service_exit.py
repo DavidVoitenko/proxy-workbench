@@ -148,6 +148,15 @@ class Exits:
         """What sites saw behind this server at its proof, while that still counts. None when nobody has looked."""
         return self._known((node,))[1] if self._known((node,))[0] else None
 
+    def hidden(self, settings, ident):
+        """Whether the server in use has shown another address when it was let in, or None when nobody has asked."""
+        if not self.needed(settings):
+            return None
+        with suppress(UnblockError):            # One of them may have been deleted meanwhile.
+            way = tuple(map(self._service.find, settings['chain'] or [ident]))
+            return hides(way[-1], self._known(way, True)[1], self._service.auto.known_address())
+        return None
+
     def forget(self):
         self._seen, self._mute = {}, None
 
@@ -251,9 +260,11 @@ class Exits:
     async def _ask(self, ways, options, stopped, verdict, want):
         """Fill `_seen` for these ways, or for as many as it takes."""
         connection = self._service.connection
-        session, ways = connection.session, [way for way in ways if not self._known(way)[0]]
+        session, shield = connection.session, self._service.shield
+        ways = [way for way in ways if not self._known(way)[0] and shield.unseen([way[0]])]
         if not ways:
             return
+        await blocking(shield.met.ask, [way[0] for way in ways])    # It sees from here on who asks. The next ones do not.
         with suppress(UnblockError):            # Without an answer they are not taken. That is reason enough.
             if session is not None and (connection.captured() or getattr(session, 'whole', False)):
                 for start in range(0, len(ways), 2 * TOGETHER):

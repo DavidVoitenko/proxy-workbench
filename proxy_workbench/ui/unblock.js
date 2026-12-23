@@ -123,6 +123,7 @@
       'subscription_inactive fetch_failed source_failed source_timeout source_empty source_invalid',
     insecure: 'https_required insecure_url invalid_url not_encrypted',
     noKeys: 'no_nodes no_keys no_usable_nodes unknown_node unknown_id node_missing not_found',
+    noPair: 'no_pair no_first_server second_server_seen address_unknown one_owner', shieldOn: 'shield_on', ownPlain: 'own_not_encrypted', sameCountry: 'same_country',
     noneWork: 'no_working_node no_working_nodes all_failed node_unavailable nodes_failed no_node',
     component: 'not_installed core_missing core_not_installed binary_mismatch hash_mismatch download_failed core_failed ' +
       'core_unavailable core_crashed core_start_failed invalid_config invalid_core_config controller_unavailable ' +
@@ -3269,7 +3270,7 @@
   // A service without automatic search still needs the original key-first workflow.
   // With search available, each existing group becomes a separate panel page.
   const panel = el('panel'), consent = el('find'), sheets = new Map();
-  let homeReady = false, inWays = false, sheet = '', returnTo, pendingSection;
+  let guard = null, homeReady = false, inWays = false, sheet = '', returnTo, pendingSection;
 
   function prepareHome() {
     homeReady = true;
@@ -3337,8 +3338,19 @@
     for (const trigger of page.querySelectorAll('[data-ob-open]')) {
       if (trigger.dataset.obOpen && trigger.dataset.obOpen !== 'ways') trigger.setAttribute('aria-haspopup', 'dialog');
     }
+<<<<<<< HEAD
     for (const id of ['countries', 'ai', 'check', 'move', 'undo', 'torrents', 'safe']) el(id).hidden = false;
+=======
+    for (const id of ['countries', 'ai', 'check', 'move', 'undo', 'guard']) el(id).hidden = false;
+>>>>>>> quality/desk-shield
     page.querySelectorAll('.ob-tiles button').forEach(createTile);
+    guard = createShieldPage({el, label, state: () => view, options, work, notice, running, busy: () => Boolean(flow) || auto().running === true, open: id => goTo(id, false, true),
+      act: async (...request) => {
+        const reply = await act(...request);
+        return reply.job ? {...reply, done: follow(reply.job)} : reply;
+      },
+      strangers: () => { hiding = false; return askStrangers(); },
+      search: () => { goTo('', false, true); return startAnew(() => findWay(options().allow_public)); }});
     stateText = createStateText(el('headline'));
     if (pendingSection) {
       const {id, focus, ways} = pendingSection;
@@ -3405,6 +3417,10 @@
       const target = field?.matches('details') ? field.querySelector('summary') : field;
       (target || el('panel-title')).focus({preventScroll: true});
       if (target) target.scrollIntoView({block: 'nearest', behavior: 'instant'});
+      if (id === 'guard' && guard) {
+        guard.render();
+        guard.load();
+      }
       if (id === 'more-keys') {
         renderOwn();
         if (!focus) el('text').focus({preventScroll: true});
@@ -3640,7 +3656,11 @@
     // One number at a time: nothing can be tried before the missing part of the application is here.
     const loading = auto().installing || (auto().running && !view.core?.installed);
     const items = [{id: 'network', status: network, label: label('step.network')},
+<<<<<<< HEAD
       {id: 'servers', status: loading && serving === 'active' ? 'waiting' : serving, label: label(far || 'step.servers'), statusText: counted && !loading ? count : '', progress: counted && !loading ? counted.done / counted.total : null},
+=======
+      {id: 'servers', status: loading && serving === 'active' ? 'waiting' : serving, label: label(trying?.stage ? 'shield.step.' + trying.stage : 'step.servers'), statusText: counted && !loading ? label('progress', counted) : '', progress: counted && !loading ? counted.done / counted.total : null},
+>>>>>>> quality/desk-shield
       {id: 'open', status: chosen ? 'active' : 'waiting', label: label('step.open')}];
     if (loading) {
       const job = jobs().findLast(item => ['auto.start', 'core.install'].includes(item.action) && item.state === 'running' && Number(item.total) > 0);
@@ -3708,6 +3728,7 @@
   }
 
   function updateHome(phase, title, busy, on, stranger, current, nowText, full) {
+    if (auto().running && view?.shield?.proving === true) on = false;       // Two servers are not a connection before they are proved in use.
     const offline = isOfflineNow() || (!on && auto().code === 'nothing_worked' && session().reason === 'offline');
     const reconnecting = !failed && !offline && phase === 'reconnecting' && !busy && !auto().running;
     const news = notices.get('main'), bad = !on && !reconnecting && (news?.tone === 'bad' || (auto().code && auto().code !== 'cancelled'));
@@ -3719,6 +3740,7 @@
     el('home').dataset.searching = String(searching);
     // The picture takes the place of the button only when there is something to do instead of pressing it again.
     const pictured = lensMode === 'trouble' && !on;
+    const shield = guard?.home({on, searching, problem: Boolean(problem)}) || {routed: false, note: '', stuck: false, proving: false, told: ''};
     show('scene-night', 'night', !on);
     show('scene-aurora', 'aurora', on || searching);
     el('scene-aurora').dataset.on = on ? 'yes' : '';
@@ -3742,15 +3764,25 @@
     const exposed = truth().sealed === true && phase === 'blocked' && session().sites === 'direct' && Boolean(nowText);
     if (offline && !on) text = label('home.offlineHint');
     else if (reconnecting) text = nowText || label('note.reconnecting');
+<<<<<<< HEAD
     else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? news?.key === 'recoverOurs' ? '' : label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? networkWants() ? label(networkWants(), clockNow()) : sealed() ? sealedText() : exposed ? nowText : strangersOff() ? label('home.strangersOff') : wantedCountry() ? [label('home.troubleCountry', {country: countryName(wantedCountry())}), looked && looked.known > looked.left && label('countries.tried', {done: amount(looked.known - looked.left), known: amount(looked.known)})].filter(Boolean).join(' ') : label('home.troubleWhy') : networkWants() ? message ? '' : label(networkWants(), clockNow()) :
       sealed() ? sealedText() : exposed ? nowText : message ? '' : full;
     else if (searching) text = [searchCountry() ? label('countries.looking', {country: countryName(searchCountry())}) : label('home.momentHint'), auto().keeps && label('countries.keeps'), auto().running && (!flow || truth().sealed) && nowText].filter(Boolean).join(' ');
+=======
+    else if (problem && !searching && shield.note) text = shield.note;
+    else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? news?.key === 'recoverOurs' ? '' : label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? networkWants() ? label(networkWants()) : strangersOff() ? label('home.strangersOff') : wantedCountry() ? [label('home.troubleCountry', {country: countryName(wantedCountry())}), looked && looked.known > looked.left && label('countries.tried', {done: amount(looked.known - looked.left), known: amount(looked.known)})].filter(Boolean).join(' ') : label('home.troubleWhy') : message ? '' : full;
+    else if (searching) text = [searchCountry() ? label('countries.looking', {country: countryName(searchCountry())}) : label('home.momentHint'), auto().keeps && label('countries.keeps'), auto().running && !flow && nowText].filter(Boolean).join(' ');
+>>>>>>> quality/desk-shield
     // The page was opened anew in the middle of a search beside the connection.
     else if (on && auto().keeps) text = [searchCountry() && label('countries.looking', {country: countryName(searchCountry())}), label('countries.keeps')].filter(Boolean).join(' ');
     else if (on && nothingClosed) text = label('auto.open');
     else if (on && title === 'bypass') text = session().code ? full : bypassText();
+<<<<<<< HEAD
     else if (on && truth().other_vpn && !session().device && session().mode === 'all' && !session().code) text = label(stranger ? 'home.workVpnFree' : 'home.workVpn');
     else if (on && title === 'connected' && session().mode !== 'except' && !fewProxies() && !session().code) text = '';
+=======
+    else if (on && title === 'connected' && session().mode !== 'except' && !fewProxies() && !session().code) text = shield.told;
+>>>>>>> quality/desk-shield
     else if (on) text = full;
     else text = label('home.helloHint');
     if (pictured && leftOut() && !strangersOff()) text = label('home.troubleAvoided');
@@ -3779,7 +3811,7 @@
     el('help-network').hidden = limitedHere || Boolean(wantedCountry());
 
     // Where the connection comes out, and how fast it is, in words.
-    el('place').hidden = !(on && current);
+    el('place').hidden = !(on && current) || shield.routed || shield.proving;        // The way through two servers says more.
     if (on && current) {
       putFlag(el('flag'), code || '');
       el('flag').classList.toggle('ob-globe', !code);
@@ -3787,6 +3819,7 @@
       write(el('place-speed'), label(current.latency_ms <= 120 ? 'home.fastNow' : current.latency_ms <= 280 ? 'home.normalNow' : 'home.slowNow'));
       el('place').title = [speed(current.latency_ms), nameOf(current)].filter(Boolean).join(' · ');
     }
+    write(el('public-mark'), label(shield.routed ? 'shield.free' : 'home.freeServer'));
     renderFlow(on);
     el('check-open').hidden = !window.pwbCheck || !on || searching || reconnecting || problem;
     write(el('check-last'), window.pwbCheck?.summary(lineBridge) || '');
@@ -3805,8 +3838,16 @@
     renderCalls(on);
     renderTorrents();
     write(el('country-now'), wantedCountry() ? countryName(wantedCountry()) : label('home.fastest'));
+<<<<<<< HEAD
     // While connected the card above names the country. During a search another choice begins it anew.
     el('tile-country').hidden = on && Boolean(current);
+=======
+    // While connected the card above already names the country, so its tile makes room for something else.
+    const swap = on && Boolean(current) && sheets.has('ai') && !shield.routed;
+    el('tile-country').hidden = swap;
+    el('tile-ai').hidden = !swap;
+    el('home-ai').hidden = swap || !sheets.has('ai');
+>>>>>>> quality/desk-shield
     write(el('country-title'), label(on && current ? 'home.changeCountry' : 'home.country'));
 
     el('help-avoid').hidden = limitedHere || !leftOut();
@@ -3833,12 +3874,17 @@
     write(el('connect-word'), label(searching ? 'home.search' : on || reconnecting || running() ? 'disconnect' : 'connect'));
     write(el('connect-size'), download ? label('plusDownload', {size: download}) : '');
     write(el('find-size'), downloadSize() ? label('plusDownload', {size: downloadSize()}) : '');
+<<<<<<< HEAD
     el('again').hidden = !pictured;
     const clock = pictured && networkWants() === 'home.clock';
     el('again').dataset.clock = clock ? 'yes' : '';
     el('open-anyway').hidden = !pictured || !running() || unrestored;
     write(el('open-anyway'), label(session().sites === 'closed' ? 'home.openAnyway' : 'disconnect'));
     write(el('again'), clock ? label('home.clockOpen') : unrestored ? label('recoverRun') : strangersOff() ? label('home.allowFree') : label(looked?.more && auto().code === 'nothing_worked' ? 'countries.searchMore' : 'home.again') + (pictured && downloadSize() ? ' · ' + label('plusDownload', {size: downloadSize()}) : ''));
+=======
+    el('again').hidden = !pictured || shield.stuck;      // From inside a closed connection of the whole computer nothing can be found.
+    write(el('again'), unrestored ? label('recoverRun') : strangersOff() ? label('home.allowFree') : label(looked?.more && auto().code === 'nothing_worked' ? 'countries.searchMore' : 'home.again') + (pictured && downloadSize() ? ' · ' + label('plusDownload', {size: downloadSize()}) : ''));
+>>>>>>> quality/desk-shield
     const devOk = on && (view?.capabilities?.device === true || session().device === true) && !bypassing() && !busy;
     el('device-row').hidden = !devOk;
     if (devOk) {
@@ -4415,9 +4461,14 @@
   /** Only a newer service can look for a way. A key of the person, or a list of sites from before, needs no search.
       Servers of strangers are no key: most of those from yesterday are gone, and the search begins with the last good one. */
   const findsWay = () => Boolean(view && 'auto' in view) && !enabledKeys().some(item => item.source !== 'public') && !withoutServer();
+<<<<<<< HEAD
   const autoWays = {own: 'own', without_server: 'bare', public: 'public', warp: 'warp', proxies: 'proxies', reserve: 'reserve', tor: 'tor'};
   const autoReasons = {no_nodes: 'nokeys', sites_not_open: 'sites', address_visible: 'visible', address_unknown: 'unknown', kill_switch_needs_server: 'killSwitch', device_needs_server: 'device', not_needed: 'needless', whitelist_only: 'closed', tor_missing: 'absent', reserve_empty: 'none', tor_not_allowed: 'needsYes', warp_not_allowed: 'needsYes', quic_blocked: 'closed',
     warp_no_endpoint: 'silent', warp_unreachable: 'silent', warp_unavailable: 'silent', warp_rejected: 'refused', download_failed: 'silent',
+=======
+  const autoWays = {own: 'own', without_server: 'bare', public: 'public', proxies: 'proxies', reserve: 'reserve', tor: 'tor', double: 'double'};
+  const autoReasons = {no_nodes: 'nokeys', no_pair: 'none', no_first_server: 'silent', public_nodes_need_consent: 'consent', sites_not_open: 'sites', address_visible: 'visible', kill_switch_needs_server: 'killSwitch', device_needs_server: 'device', not_needed: 'needless', whitelist_only: 'closed', tor_missing: 'absent', reserve_empty: 'none',
+>>>>>>> quality/desk-shield
     no_free_proxies: 'none', consent_required: 'consent', auth: 'refused', timeout: 'silent', no_working_node: 'silent', tor_failed: 'silent',
     tor_bootstrap_timeout: 'silent', public_sources_unavailable: 'silent', no_sources: 'silent', check_failed: 'silent', offline: 'silent'};
   // Kept while the question is open: the same question comes before both buttons.
@@ -4429,11 +4480,15 @@
     return askStrangers();
   }
   /** The last search has failed without the servers of strangers, because the person did not want them. */
+<<<<<<< HEAD
   /** Ways of the last search that wait for a yes of the person: Tor and WARP. */
   const untried = () => list(auto().steps).filter(row => ['tor_not_allowed', 'warp_not_allowed'].includes(row.code)).map(row => row.way);
   /** Whoever has agreed to free servers in an older version was never asked about these two. */
   const moreWays = () => Boolean(auto().code) && auto().more === true && untried().length > 0;
   const strangersOff = () => Boolean(auto().code) && !options().allow_public && list(auto().steps).some(row => row.code === 'consent_required');
+=======
+  const strangersOff = () => Boolean(auto().code) && !options().allow_public && list(auto().steps).some(row => ['consent_required', 'public_nodes_need_consent'].includes(row.code));
+>>>>>>> quality/desk-shield
   /** Nothing is asked twice while the answer still helps. A country or a service (`needed`) takes a server, and so does
       a search that has failed without one: then the question comes again, or the same search would fail for ever. */
   function openAuto(needed = false) {
@@ -4837,7 +4892,13 @@
     // Servers of the person come first and are named as the person knows them.
     block('countries.own', own.filter(item => fits(nameOf(item)) || (countryOf(item) && countryFits(typed, countryOf(item)))).slice(0, 30).map(item => ({code: countryOf(item), title: nameOf(item),
       small: item.last?.ok ? speedWord(item.last.latency_ms) : label(item.last ? 'countries.silent' : 'countries.new'), ms: item.last?.ok ? item.last.latency_ms : NaN,
-      chosen: options().strategy === 'manual' && view.session.selected === item.id, run: () => work('countries', async () => { goTo('', false, true); await useKey(item.id); })})));
+      chosen: options().strategy === 'manual' && view.session.selected === item.id, run: () => work('countries', async () => {
+        goTo('', false, true);
+        try { await useKey(item.id); } catch (error) {
+          if (error?.code !== 'shield_on' || !guard) throw error;
+          guard.refuse();
+        }
+      })})));
     if (servers?.servers?.length && !typed) {
       const box = node('div', 'ob-lines'), foot = node('div', 'ob-actions'), here = session().phase === 'connected' && countryOf(session().current) === servers.country;
       box.append(...servers.servers.slice(0, 5).map((item, at) => serverRow(item, at + 1)));
@@ -4880,6 +4941,7 @@
   let nextCountry = null;             // Chosen while connected, and not yet proven.
   /** Another checked server of the same country at once. When there is none, a search for one begins. */
   async function otherServer() {
+    if (guard?.paired()) return guard.another();
     let more = false;
     if (sheet) goTo('', false, true);
     await work('main', async () => {
@@ -5668,6 +5730,7 @@
     el('tor-missing').hidden = !view || tor.available !== false;
     el('tor-form').hidden = tor.available === false || Boolean(tor.running);
     el('tor-stop').hidden = !tor.running;
+    el('tor-level').hidden = !tor.running || !running() || guard?.level() !== 'tor';
     const percent = Math.min(100, Math.max(0, Number(tor.progress) || 0)), ready = tor.running && percent >= 100;
     el('tor-progress').hidden = !tor.running || ready;
     el('tor-progress').value = percent;
@@ -5726,6 +5789,7 @@
     // Without a server sites see the reader's own address, and connecting again would not change that.
     if (!enabledKeys().length) return notice('ip', {key: 'ip.noKeys', buttons: [['addKey', openAdd], waysWithoutKey]});
     if (!running() || !session().current) return notice('ip', {key: 'ip.off', buttons: [connectButton()]});
+    if (guard?.paired()) return guard.another();
     const next = nextAddress();
     if (!next) return notice('ip', {key: 'ip.none', buttons: [['addKey', openAdd]]});
     return work('ip', async () => {
@@ -5975,11 +6039,13 @@
       clientChanged();
     });
   }
+  // Of a pair only the second server is in the list, and a phone would come to it from the address of this home.
+  const nearKey = () => guard?.paired() ? '' : session().current?.id;
   const workingKeys = () => nodes().filter(item => item.enabled !== false && item.last?.ok).map(item => item.id);
   function fillPhone() {
     const good = workingKeys();
     fillKeys(el('phone-key'), good.length > 1 ? [['*', label('phone.all', {count: good.length})]] : [],
-      el('phone-key').value || session().current?.id || nodes()[0]?.id);
+      el('phone-key').value || nearKey() || nodes()[0]?.id);
     if (homeReady) {
       const empty = !el('phone-key').options.length;
       el('phone-key').closest('label').hidden = empty;
@@ -6442,7 +6508,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   function fillHandoff() {
     const good = workingKeys();
     fillKeys(el('handoff-key'), [...(good.length ? [['*', label('phone.all', {count: good.length})]] : []), ['', label('handoff.noKeys')]],
-      el('handoff-key').value || (good.length ? '*' : session().current?.id || nodes()[0]?.id || ''));
+      el('handoff-key').value || (good.length ? '*' : nearKey() || nodes()[0]?.id || ''));
   }
   function forgetHandoff() {
     handed = series = null;
@@ -7048,6 +7114,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     el('main-actions').hidden = [...el('main-actions').children].every(item => item.hidden);
     if (sheet === 'countries') renderCountries();
     if (sheet === 'ai') renderAi();
+    if (sheet === 'guard') guard.render();
     if (sheet === 'check') window.pwbCheck?.draw();
     if (sheet === 'more-keys') renderOwn();
     homeDevices.renderTile();
@@ -7066,8 +7133,13 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     renderLog();
     window.renderOwnProxies?.({view, nodes: nodes(), act: task, work, copy, needComponent});
     for (const name of ['main', 'routes', 'keys', 'why', 'desync', 'tg', 'invite', 'tor', 'warp', 'public', 'own', 'phone', 'help', 'ip', 'entry', 'entry-help', 'dns',
+<<<<<<< HEAD
       'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy', 'reserve', 'move', 'undo', 'ports']) {
       el(name + '-message').parentElement.toggleAttribute('data-ob-busy', turns.has(name));
+=======
+      'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy', 'reserve', 'move', 'undo', 'ports', 'guard']) {
+      el(name + '-message').parentElement.toggleAttribute('data-ob-busy', working.has(name));
+>>>>>>> quality/desk-shield
     }
   }
 
@@ -7119,6 +7191,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('help-more', () => askStrangers(options().allow_public, true));
   click('find-cancel', closeConsent);
   click('help-fastest', () => chooseCountry('', false));
+<<<<<<< HEAD
   // For this connection only: the settings of the person stay as they are.
   click('torrents-run', () => connect({device: true, system_proxy: true, kill_switch: true, hide_address: true, allow_public: false, mode: 'all',
     strategy: 'auto', chain: [], use_desync: false, country: '', remember: false}));
@@ -7137,6 +7210,10 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   el('hide').addEventListener('change', showKill);
   el('kill').addEventListener('change', () => { el('kill').dataset.own = el('kill').checked ? 'yes' : ''; });
   click('again', () => el('again').dataset.clock ? openClock() : view?.recovery || view?.dns_recovery ? recover() : findsWay() ? openAuto() : connect({}, true));
+=======
+  click('again', () => view?.recovery || view?.dns_recovery ? recover() : findsWay() ? openAuto() : connect({}, true));
+  click('level-off', mainButton);
+>>>>>>> quality/desk-shield
   click('device-switch', async () => {
     if (inWays) goTo('', false);             // What happens now, and what the system answers, stands beside the button.
     deviceAsked = session().device !== true;

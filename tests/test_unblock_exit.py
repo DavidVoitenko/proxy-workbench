@@ -86,6 +86,15 @@ class GuestTests(unittest.TestCase):
         made = self.build(f'{self.login}>!{self.guest.key}', nodes=[self.live, self.guest], password='secret')
         self.assertEqual(made['authentication'], ['workbench:secret', f'{self.login}:{self.login}'])
 
+    def test_a_route_that_is_still_being_proved_lets_only_the_question_in(self):
+        for password, accounts in ((None, None), ('secret', ['workbench:secret', 'proof-0123456789:proof-0123456789'])):
+            made = self.build(nodes=[self.live], proving='proof-0123456789', password=password)
+            self.assertEqual(made['rules'][:2], ['IN-USER,proof-0123456789,Open', 'MATCH,REJECT'])
+            self.assertEqual(made.get('authentication'), accounts)
+        for wrong in ('short', 'proof,MATCH,DIRECT'):
+            with self.subTest(wrong), self.assertRaises(UnblockError):
+                self.build(nodes=[self.live], proving=wrong)
+
     def test_what_is_no_login_or_no_node_is_refused(self):
         for row in (f'x,MATCH>!{self.guest.key}', self.login, f'{self.login}>!nobody', f'short>!{self.guest.key}'):
             with self.subTest(row), self.assertRaises(UnblockError):
@@ -362,6 +371,12 @@ class LiveTests(unittest.TestCase):
         threading.Thread(target=self.program, daemon=True).start()
         until(lambda: 'Good' in self.answers, 10)
 
+    def only_moments(self):
+        """A new document for the core takes some milliseconds, and a request in just that moment is refused."""
+        bad = [answer for answer in self.answers if answer != 'Good']
+        self.assertLessEqual(len(bad), 2, self.answers)
+        self.assertNotIn('Leaky', bad)
+
     def only_the_question(self, server):
         self.assertTrue(server.asked, 'nobody has asked it')
         self.assertEqual({*server.asked}, {'trace.test'}, 'it got more than the question')
@@ -374,7 +389,7 @@ class LiveTests(unittest.TestCase):
         time.sleep(3)
         self.assertEqual(self.view()['current']['name'], 'Good')
         self.only_the_question(leaky)
-        self.assertEqual({*self.answers}, {'Good'}, 'the programs have noticed something')
+        self.only_moments()
 
     def test_as_a_guest_of_a_closed_connection(self):
         """As with a card for the whole computer, where only the running core gets out: the server has died."""
@@ -386,9 +401,7 @@ class LiveTests(unittest.TestCase):
         until(lambda: leaky.asked, 30)
         time.sleep(2)
         self.only_the_question(leaky)
-        bad = [answer for answer in self.answers if answer != 'Good']      # Some milliseconds for each new document.
-        self.assertLessEqual(len(bad), 2, self.answers)
-        self.assertNotIn('Leaky', bad)
+        self.only_moments()
         good.alive = False
         until(lambda: self.view()['phase'] == 'blocked', 60)
         self.answers.clear()

@@ -73,9 +73,9 @@ class Guests:
         config = self._config(core, nodes, options)
         if hasattr(core, 'load'):                   # The administrator's process builds the same document itself.
             core.load(nodes, options, port=self.port, listen=self.port, password=self._password,
-                      kill_switch=self.kill_switch)
+                      kill_switch=self.closes)
         else:
             core.controller.load(self._builder().encode(dict(config, **{'mixed-port': self.port})))
         core.listen(self.port)
-        if self._current or self.kill_switch:
+        if self._current or self.closes:
             core.controller.select(OPEN, self._current or REJECT)

@@ -1270,6 +1270,10 @@ For a Linux server that you reach over SSH, see [a server without a screen](linu
 
 Open **Internet → Phone and other devices** and choose the device. A console takes the address and the port from the page, and you let it in with one press. Each iPhone gets a code of its own. For a router the app saves a ready file with your own server. [Step by step, and what does not work](other-devices.md)
 
+### How do I hide the sites from the owner of a server?
+
+On the **Internet** page press the line with the shield and choose **Double**. The first server then knows you but not the sites, and the second one the sites but not you. [Double protection and its limits](double-protection.md).
+
 ### How do I suggest a source?
 
 A new installation reads all 112 lists that the app can read. 32 of them had no working proxy of their own in a check, or take up to a minute to read. They are read last and do not delay the first results. [How the search orders addresses](guide.md#-faq).

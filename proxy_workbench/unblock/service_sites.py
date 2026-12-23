@@ -21,7 +21,7 @@ from urllib.parse import urlsplit
 from .. import ai_services, pace
 from . import blocked_sites, controller, diagnose_net
 from .model import Node, UnblockError, host
-from .profile import _encrypted
+from .profile import encrypted
 from .service_jobs import Reported, blocking, job
 
 
@@ -290,6 +290,7 @@ class _Scan(controller._Scan):
         def work(user):
             # The core opens one connection to the server for each site.
             node = named[user]
+            self.spoken[node.key] = node
             return pace.through_core(lambda: look(user, node), node.server, _how, self.stopped,
                                      len(self.sites) + bool(self.country or self.hidden))
         controller.measure(list(named), work, parallel=self.parallel, stopped=self.stopped, found=self.found)
@@ -552,7 +553,15 @@ class Sites:
         # The core takes the fastest of those it gets, so the lesser ones go along only when there is no choice.
         found = better if len(better) >= min(FEW, want) else good
         # A stranger's server without a proof of its own could be anybody on the way. It is for want of another one.
-        return tuple([node for node in found if node.source == 'personal' or _encrypted(node)] or found)
+        return tuple([node for node in found if node.source == 'personal' or encrypted(node)] or found)
+
+    @contextmanager
+    def _noted(self, spoken):
+        """These servers have seen the address of this computer, however the look at them ends."""
+        try:
+            yield
+        finally:
+            self._service.shield.met.ask(list(spoken.values()))
 
     def _look(self, nodes, sites, options, stopped, want, in_order=False):
         from . import profile, runtime, service_countries
@@ -586,9 +595,11 @@ class Sites:
         self.done, self.total = 0, len(nodes)
         with suppress(UnblockError):            # The servers are found the way the connection will find them.
             dns = runtime.Session._resolver(profile.build(nodes, options, mixed_port=1, control_port=2, secret='-'))
-        with controller.Cores(self._service.data) as cores:
+        spoken = {}
+        with self._noted(spoken), controller.Cores(self._service.data) as cores:
             scan = _Scan(cores, list(sites), timeout=8.0, want=want, dns=dns, cancelled=stopped, on_result=done,
                          on_site=site, network=self.network, country=country, hidden=self._hidden)
+            scan.spoken = spoken
 
             def nearer(node):                   # The favourites first, then those that are said to be in the country.
                 return node.key[:16] not in stars, bool(country) and service_countries.of(self._service, node) != country
@@ -627,7 +638,7 @@ class Sites:
         while part and not scan.stopped():
             # Those that answer first are the quick ones. With enough of them nobody waits for the silent rest.
             rows = controller.check(self._service.data, part, want=_ENOUGH, dns=dns, cancelled=scan.stopped,
-                                    on_result=tested, cores=cores, **url)
+                                    on_result=tested, cores=cores, spoken=scan.spoken, **url)
             self._service.remember(rows)
             memory.learn(rows)
             if self._country:                   # The lists hold back what is silent, so the next look asks others.
@@ -644,15 +655,17 @@ class Sites:
 
     # While connected
 
-    async def live(self, sites, port):
-        """The sites through the running connection, exactly as a browser of this computer gets them."""
+    async def live(self, sites, port, account=None):
+        """The sites through the running connection, exactly as a browser of this computer gets them. `account`: see
+        `Connection.door`.
+        """
         self.reset(sites)
 
         def found(site, code):
             with self._lock:
                 if site in self._rows:
                     self._rows[site] = code is None, code
-        return await visits(self.network(port), list(sites), 8.0, found)
+        return await visits(self.network(port, account) if account else self.network(port), list(sites), 8.0, found)
 
     def tick(self):
         """Called once a second. Starts a look when its time has come."""
@@ -701,7 +714,7 @@ class Sites:
             if not any(found.values()):
                 self.keep(node, found)
                 self._service.guard.opens()
-                if len(connection.health()) < FEW and not settings['chain'] and not connection.captured():
+                if len(connection.health()) < FEW and not (settings['chain'] or settings.get('pairs') or connection.captured()):
                     await self._more(connection, settings)
                 return self.rows()
             if set(found.values()) == {'site_unreachable'} and await self._silent(view['port']):
@@ -711,7 +724,9 @@ class Sites:
             self._service.event('site_stopped_opening', node.name, reason=code, site=site)
             if doubted := [site for site, code in found.items() if code == 'tls_intercepted']:
                 await self._service.guard.certificates(node, doubted)   # Is it these sites, or does the server forge?
-            if not settings['chain']:
+            if settings.get('pairs'):
+                self._service.auto.lost()       # Only the search knows how to find another pair.
+            elif not settings['chain']:
                 await connection.replace()
         return self.rows()
 

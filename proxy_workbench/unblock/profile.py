@@ -98,6 +98,7 @@ class Options:
     direct_domains: tuple = ()
     direct_private: bool = True
     chain: tuple = ()                   # node keys or their public ids, entry first
+    pairs: tuple = ()                   # 'entry:exit' by those ids: ways through two servers, the best first
     allow_public: bool = False
     allow_plain_http: bool = False      # the ports of `PLAIN_PORTS`, when a public node can read the traffic
     strangers: tuple = ()               # keys of own nodes behind which a stranger stands all the same, as with Tor
@@ -128,6 +129,7 @@ class Options:
     refused_domains: tuple = ()         # patterns of the core: ads and trackers, answered by nobody
     needed_domains: tuple = ()          # open although a pattern refuses them
     guests: tuple = ()                  # 'login>key>key': candidates beside the route, entry first, see `guests`
+    proving: str = ''                   # The route is still being proved: only this login gets in, and no program
 
     def __post_init__(self):
         for item in fields(self):
@@ -142,6 +144,8 @@ class Options:
                               ('fragment', FRAGMENTS)):
             if getattr(self, name) not in tuple(allowed):
                 raise UnblockError('invalid_option', name)
+        if self.pairs and self.chain:
+            raise UnblockError('invalid_option', 'pairs')
         for name, low, high in (('interval', 10, 86400), ('tolerance', 0, 65535)):
             if type(getattr(self, name)) is not int or not low <= getattr(self, name) <= high:
                 raise UnblockError('invalid_option', name)
@@ -337,23 +341,41 @@ def udp_default(node):
     return node.kind in _UDP_OPTION and not (node.options.get('plugin') and not node.options.get('udp-over-tcp'))
 
 
+def _asked_for(node):
+    """Whether the core itself looks up the name of this server as soon as a program sends datagrams through it.
+
+    It does that for Shadowsocks, also behind another server. Then a DNS server learns who goes to the second one.
+    """
+    with suppress(ValueError):
+        ipaddress.ip_address(node.server)
+        return False
+    mux = node.options.get('smux') or {}
+    return node.kind in ('ss', 'ssr') and not node.options.get('udp-over-tcp') and not (
+        mux.get('enabled') and not mux.get('only-tcp'))
+
+
 def needs_udp(node):
     """Whether a connection to the server itself uses UDP. XHTTP may download over HTTP/3 and upload over TCP."""
     download = (node.options.get('xhttp-opts') or {}).get('download-settings') or {}
     return node.over_udp or download.get('alpn') == ['h3']
 
 
-def _encrypted(node):
-    """Protected from a server in front of this node, including one that impersonates it."""
+def encrypted(node, shared=False):
+    """Protected from a server in front of this node, including one that impersonates it.
+
+    `shared`: others know the account too, as everybody does for a server from a public list. A password opens the
+    traffic of some kinds to whoever knows it, so then only a key or a checked certificate of the server counts.
+    """
     options = node.options
-    if node.kind in ('wireguard', 'mieru') or node.security == 'reality' or (
-            node.kind == 'ssh' and options.get('host-key')):
+    if node.kind == 'wireguard' or node.security == 'reality' or (node.kind == 'ssh' and options.get('host-key')):
         return True
-    if node.kind == 'snell':
-        return options.get('mode') != 'unsafe-raw'      # that mode of version 6 has no encryption
     if node.kind == 'vless' and options.get('encryption') not in (None, '', 'none'):
         return True
-    if node.kind in ('vmess', 'ss', 'ssr') and options.get('cipher') not in ('none', 'plain', 'dummy', 'zero'):
+    if node.kind == 'mieru' and not shared:
+        return True
+    if node.kind == 'snell' and not shared:
+        return options.get('mode') != 'unsafe-raw'      # that mode of version 6 has no encryption
+    if not shared and node.kind in ('vmess', 'ss', 'ssr') and options.get('cipher') not in ('none', 'plain', 'dummy', 'zero'):
         return True
     return _certified(node)
 
@@ -373,7 +395,7 @@ def proven(node):
     """
     if node.source == 'public' and node.kind in ('ss', 'ssr', 'vmess', 'snell', 'mieru'):
         return node.security == 'reality' or _certified(node)
-    return _encrypted(node)
+    return encrypted(node)
 
 
 def is_local(address):
@@ -391,9 +413,37 @@ def _readable(route, strangers=()):
     for node in reversed(route):
         if node.source == 'public' or node.key in strangers:
             return True
-        if _encrypted(node):
+        if encrypted(node):
             return False
     return False
+
+
+def _paired(pool, pairs):
+    """Several ways, each through two servers. Only the second ones can be chosen, and each has one first one.
+
+    No server is a first one here and a second one there: it would see who asks and what is asked for.
+    """
+    known, firsts, seconds = {}, {}, {}
+    for node in pool:
+        known[node.key] = known[node.key[:16]] = node
+    for pair in pairs:
+        before, node = (known.get(item) for item in pair.partition(':')[::2])
+        if before is None or node is None:
+            raise UnblockError('chain_unknown_node')
+        if node.name in seconds:
+            raise UnblockError('chain_repeats')
+        if is_local(node.server):
+            raise UnblockError('chain_local_not_first')
+        if needs_udp(node) and not carries_udp(before):
+            raise UnblockError('chain_needs_udp')
+        if not encrypted(node, node.source == 'public'):        # Else the first server reads the names of the sites on their way.
+            raise UnblockError('exit_not_encrypted')
+        firsts[before.name], seconds[node.name] = before, (node, before.name)
+    if {node.server for node in firsts.values()} & {node.server for node, _ in seconds.values()}:
+        raise UnblockError('chain_repeats')
+    return Plan((*(Link(name, node, None) for name, node in firsts.items()),
+                 *(Link(name, node, via) for name, (node, via) in seconds.items())), tuple(seconds),
+                any(_readable((firsts[via], node)) for node, via in seconds.values()))
 
 
 def plan(nodes, options):
@@ -404,6 +454,8 @@ def plan(nodes, options):
         raise UnblockError('public_nodes_need_consent')
     away = visitors(options)
     pool = named([node for node in nodes if node.key not in away] if away else nodes)
+    if options.pairs:
+        return _paired(pool, options.pairs)
     if not options.chain:
         return Plan(tuple(Link(node.name, node, None) for node in pool), tuple(node.name for node in pool),
                     any(_readable((node,), options.strangers) for node in pool))
@@ -481,6 +533,8 @@ def _outbounds(route, options):
         if via is None and options.fragment and fragmentable(link.node):
             via = DESYNC
         proxy = with_own_dns(link.node.outbound(link.name, via), own)
+        if options.pairs and link.via is not None and _asked_for(link.node):
+            proxy['udp'] = False
         if udp_default(link.node):
             proxy.setdefault('udp', True)
         if link.node.kind == 'trojan' and proxy.get('network') == 'ws':
@@ -740,6 +794,12 @@ def build(nodes, options, *, mixed_port, control_port=None, secret=None, passwor
     rules, (more, first) = _rules(route, options), guests(nodes, options)
     if more and password is not None:
         config['authentication'] += [f'{login}:{login}' for login in (row.partition('>')[0] for row in options.guests)]
+    if options.proving:
+        if not re.fullmatch('[a-z0-9-]{8,64}', options.proving):
+            raise UnblockError('invalid_option', 'proving')
+        first = [f'IN-USER,{options.proving},{OPEN}', 'MATCH,REJECT']
+        if password is not None:
+            config['authentication'].append(f'{options.proving}:{options.proving}')
     config.update({
         'mode': 'rule', 'log-level': 'silent', 'tcp-concurrent': True,
         # On even when the person turned IPv6 off: a node may only have an IPv6 address, and the

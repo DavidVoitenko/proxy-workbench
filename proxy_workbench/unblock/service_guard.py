@@ -192,8 +192,8 @@ class Guard:
             self._ident = None                  # Also the same server is looked at again when it is back.
             if self.silent and self.silent[2] == 'sites' and state['state'] == 'no_node':
                 self.silent = *self.silent[:2], None
-        if not connection.steady() or current is None:
-            return
+        if not connection.steady() or current is None or connection.door:
+            return                              # Two servers are proved first, and until then nobody else gets in.
         wish = tuple(connection.settings[name] for name in ('mode', 'hide_address', 'device'))
         if (current['id'], wish) != (self._ident, self._wish):      # The same server can be asked for more than before.
             self._stop()
