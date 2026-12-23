@@ -556,3 +556,21 @@ func newDelay(t *testing.T, target string, wait time.Duration) int {
 	}()
 	return l.Addr().(*net.TCPAddr).Port
 }
+
+// ---- What the last session has learned ----
+
+func TestFormOfTheLastTimeGoesFirst(t *testing.T) {
+	for asked, want := range map[int]int{0: 0, 1: 1, 2: 2, 3: 0, 99: 0, -1: 0} {
+		cfg, err := openRequest{Form: asked}.config(checkOnly, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		p := openRequest{}.pilot(io.Discard, cfg, nil, nil)
+		if p.direct == nil || p.direct.first() != want {
+			t.Error(asked, p.direct)
+		}
+		if order := p.direct.turns("new.example"); order[0] != want || len(order) != len(serverless) {
+			t.Error("a form is missing", order)
+		}
+	}
+}

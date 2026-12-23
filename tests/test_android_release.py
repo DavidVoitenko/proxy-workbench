@@ -10,7 +10,8 @@ assert SPEC is not None and SPEC.loader is not None
 release = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(release)
 ENTRIES = {'AndroidManifest.xml': b'manifest-payload-data', 'classes.dex': b'classes-dex-payload-data',
-           'lib/arm64-v8a/libowned.so': b'native-lib-payload-data', 'resources.arsc': b'resources-arsc-payload-data',
+           'lib/arm64-v8a/libowned.so': b'native-lib-payload-data', 'lib/arm64-v8a/libtor.so': b'tor-payload-data',
+           'assets/licenses-tor.txt': b'tor-license-payload-data', 'resources.arsc': b'resources-arsc-payload-data',
            'assets/LICENSE': b'license-payload-data', 'assets/public_sources.json': b'{"sources":[]}', 'assets/service_sets.json': b'{"presets":[]}',
            'assets/whitelist_data.json': b'{"sources":[1]}', 'assets/seed_servers.json': b'{"schema":1,"open":[{"type":"ss"}]}',
            'assets/proxy_lists.json': b'{"schema":1}'}
@@ -162,7 +163,10 @@ class InspectAndSignTests(unittest.TestCase):
             build = Path(work)
             for kind, abi in release.ABIS.items():
                 apk = build / f'release-input-{kind}.apk'
-                write_apk(apk, swap_entry('lib/arm64-v8a/libowned.so', f'lib/{abi}/libowned.so'))
+                entries = swap_entry('lib/arm64-v8a/libowned.so', f'lib/{abi}/libowned.so')
+                if kind != 'arm64':         # the program tor was tried on this one only
+                    entries = {name: data for name, data in entries.items() if name not in ('lib/arm64-v8a/libtor.so', 'assets/licenses-tor.txt')}
+                write_apk(apk, entries)
                 for other, native in release.ABIS.items():
                     with self.subTest(kind=kind, other=other), \
                             mock.patch.object(release.subprocess, 'check_output', side_effect=make_aapt(make_badging(native_code=native), make_xmltree(), apk)):

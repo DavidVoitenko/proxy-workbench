@@ -29,6 +29,8 @@ final class Problem {
         {"error_site", "invalid_site"},
         {"error_storage", "not_saved"},
         {"scan_nothing", "no_code"},
+        {"error_bridges", "no_bridges"},
+        {"warp_kept", "warp_unreachable", "warp_busy", "warp_down", "warp_refused", "warp_answer", "warp_invalid", "warp_silent", "warp_cut"},
     };
 
     private Problem() { }

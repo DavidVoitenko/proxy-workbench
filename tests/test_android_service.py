@@ -63,6 +63,9 @@ class Service(unittest.TestCase):
         self.assertRegex(self.method('private VpnRequest again(boolean killed)'), r'if \(bare\(this, saved\.state\)\) \{\s+stopped = [^;]+;\s+return null;')
         # The button of the quick settings opens the window in the same case instead of ending without a word.
         self.assertIn('!bare(context, ', self.method('static boolean startable(Context context)'))
+        # WARP and Tor have a consent of their own, and it may be gone since the last session.
+        self.assertRegex(self.method('private VpnRequest again(boolean killed)'),
+                         r'tor\(\) && !Tor\.on\(this\) \|\| saved\.state\.warp\(\) && !Warp\.accepted\(this\)')
 
     def test_the_vpn_comes_back_after_a_restart_of_the_phone_and_an_update(self):
         receiver = next(row for row in ET.parse(PHONE / 'AndroidManifest.xml').getroot().find('application').findall('receiver') if row.get(NS + 'name') == '.Restarted')

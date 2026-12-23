@@ -749,7 +749,42 @@ public final class OpenNodesTest {
         expect(!OpenNodes.EMPTY.exposed(OpenNodes.EMPTY.hide(true)) && !one.choose(OpenNodes.Mode.ALONE, null).exposed(OpenNodes.EMPTY));
     }
 
+    /** What engine/warp.go gives to the app. */
+    static Map<String, Object> warp() {
+        return Json.read("{\"type\":\"wireguard\",\"server\":\"162.159.192.7\",\"port\":2408,\"udp\":true,\"ip\":\"172.16.0.2\",\"ipv6\":\"2606:4700:110::2\",\"private-key\":\"" + KEY
+            + "\",\"public-key\":\"Cr8hWlKvtDt7nrvf+f0brNQQzabAqrjfBvas9pmowjo=\",\"mtu\":1280,\"remote-dns-resolve\":true,\"dns\":[\"1.1.1.1\",\"1.0.0.1\"],"
+            + "\"amnezia-wg-option\":{\"jc\":4,\"jmin\":40,\"jmax\":170,\"s1\":0,\"s2\":0,\"h1\":1,\"h2\":2,\"h3\":3,\"h4\":4,\"i1\":\"<b 0xc0ff>\"}}");
+    }
+
+    /** Tor and WARP are neither servers of the person nor of the lists, so they change nothing about those. */
+    private static void services() throws Exception {
+        OpenNodes own = OpenNodes.EMPTY.add(OpenNodes.parse("trojan://x@one.example:1")).add(OpenNodes.parse("trojan://x@two.example:1").ofStrangers()).details("a.example", "bank");
+        OpenNodes.Node warp = OpenNodes.Node.build(warp(), "WARP");
+        for (OpenNodes state : new OpenNodes[]{own.through(warp), own.through(OpenNodes.TOR), OpenNodes.EMPTY.through(OpenNodes.TOR)}) {
+            OpenNodes again = OpenNodes.restore(state.save());
+            expect(again.mode == OpenNodes.Mode.SERVICE && again.service.key.equals(state.service.key) && again.tor() == state.tor() && again.warp() == state.warp());
+            expect(again.save().equals(state.save()) && again.index() == -1 && again.used().size() == 1 && again.nodes.size() == state.nodes.size());
+            expect(again.sites.equals(state.sites) && again.outside.equals(state.outside));
+            // Neither the registration nor the way itself leaves the phone with a shared list.
+            expect(!state.nodes.isEmpty() ? !state.export().contains("wireguard") && !state.export().contains("\"tor\"") : true);
+            expect(state.only(node -> false).service != null && state.rules(false, true).service != null && state.details("", "").service != null);
+            Map<String, Object> request = Json.read(body(again.request(false, Collections.emptyList(), again.service.key, "XX", false, false, false,
+                Collections.singletonMap("Tor", Collections.singletonMap("Ask", true)))));
+            expect(Json.list(request, "Nodes").size() == 1 && Long.valueOf(-1).equals(request.get("Pick")) && !request.containsKey("Spare") && request.containsKey("Tor"));
+            expect(Boolean.TRUE.equals(request.get("Everything")));
+        }
+        // A server of the person or the wish to hide takes the place of WARP. Tor hides as well, so it stays.
+        expect(own.through(warp).choose(OpenNodes.Mode.AUTO, null).service == null && own.through(warp).add(OpenNodes.parse("trojan://x@three.example:1")).mode == OpenNodes.Mode.AUTO);
+        expect(own.through(warp).hide(true).mode == OpenNodes.Mode.AUTO && OpenNodes.EMPTY.through(warp).hide(true).mode == OpenNodes.Mode.ALONE);
+        expect(own.through(OpenNodes.TOR).hide(true).tor() && own.through(OpenNodes.TOR).hide(true).everything);
+        expect(own.through(OpenNodes.TOR).hide(true).exposed(OpenNodes.EMPTY) && AutoWay.of(own.through(warp)) == AutoWay.Way.WARP && AutoWay.of(own.through(OpenNodes.TOR)) == AutoWay.Way.TOR);
+        // Nobody can bring such a way in from outside.
+        refuse("nothing_recognized", () -> OpenNodes.parse("{\"pwbpool\":2,\"nodes\":[{\"type\":\"tor\",\"server\":\"a.example\",\"port\":1}]}"));
+        expect(new OpenNodes.Report("{\"now\":-1,\"rows\":[],\"tor\":43,\"by\":\"webtunnel\"}").tor == 43 && new OpenNodes.Report("{\"now\":-1,\"rows\":[],\"form\":2}").form == 2);
+    }
+
     public static void main(String[] args) throws Exception {
+        services();
         keyLost();
         proxies();
         hostile();

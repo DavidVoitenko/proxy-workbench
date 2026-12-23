@@ -176,6 +176,9 @@ public final class TunnelService extends VpnService {
      */
     static void visible(Context context) { visible(context, "note_visible_more"); }
 
+    /** WARP has taken the place of a server that hid the address, and it does not promise the same. */
+    static void warp(Context context) { visible(context, "note_warp", "note_warp_more"); }
+
     /** The core has moved to a server that shares the address of this phone, such as one at home. */
     static void home(Context context) { visible(context, "note_visible_home"); }
 
@@ -193,11 +196,13 @@ public final class TunnelService extends VpnService {
     static boolean alwaysOn() { return live != null && live.always(); }
     static boolean lockdown() { return live != null && live.locked(); }
 
-    private static void visible(Context context, String why) {
+    private static void visible(Context context, String why) { visible(context, "note_visible", why); }
+
+    private static void visible(Context context, String title, String why) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         manager.createNotificationChannel(new NotificationChannel(SEEN, Lang.t("note_visible"), NotificationManager.IMPORTANCE_HIGH));
         manager.notify(3, new Notification.Builder(context, SEEN).setSmallIcon(icon(context)).setAutoCancel(true)
-            .setContentTitle(Lang.t("note_visible")).setContentText(Lang.t(why))
+            .setContentTitle(Lang.t(title)).setContentText(Lang.t(why))
             .setStyle(new Notification.BigTextStyle().bigText(Lang.t(why))).setContentIntent(screen(context))
             .addAction(action(context, "disconnect", STOP)).build());
     }
@@ -284,6 +289,11 @@ public final class TunnelService extends VpnService {
         if (killed && "vpn".equals(Look.link(this))) return null;
         try {
             OpenStore saved = OpenStore.load(this);
+            // The consent to WARP or to Tor may be gone since the last session.
+            if (saved.state.tor() && !Tor.on(this) || saved.state.warp() && !Warp.accepted(this)) {
+                stopped = new String[]{"note_not_started", "home_no_keys"};
+                return null;
+            }
             if (bare(this, saved.state)) {
                 stopped = new String[]{"note_not_started", "home_no_keys"};
                 return null;
@@ -300,7 +310,7 @@ public final class TunnelService extends VpnService {
 
     /** Without keys only a person who has already done so goes on without a server: sites see their address. */
     private static boolean bare(Context context, OpenNodes state) {
-        return state.nodes.isEmpty() && (state.hide || !"alone".equals(memory(context).getString("last", null)));
+        return state.service == null && state.nodes.isEmpty() && (state.hide || !"alone".equals(memory(context).getString("last", null)));
     }
 
     /** Whether AGAIN has a choice to start with. */
@@ -572,7 +582,7 @@ public final class TunnelService extends VpnService {
             if (nodes != null) {
                 worked |= phase() == Phase.WORKS;
                 health = Health.of(nodes, phase(), report, health, now());
-                if (health.state == Health.State.CONNECTED) Known.measured(lastKey = nodes.nodes.get(report.now).key, health.ms);
+                if (health.state == Health.State.CONNECTED) Known.measured(lastKey = nodes.used().get(report.now).key, health.ms);
             }
             publish(index, words);
             if (nodes != null) {
@@ -599,7 +609,8 @@ public final class TunnelService extends VpnService {
         private void reported(OpenNodes.Report fresh) {
             report = fresh;
             exit = fresh.exit;
-            if (exit != null && fresh.now >= 0 && fresh.now < nodes.nodes.size())
+            if (fresh.form > 0) Where.form(TunnelService.this, false, fresh.form);
+            if (exit != null && nodes.service == null && fresh.now >= 0 && fresh.now < nodes.nodes.size())
                 Known.seen(TunnelService.this, nodes.nodes.get(fresh.now).key, exit.country);
             if (fresh.silentDns) silentDns = asked;
             else if (fresh.real > 0 && asked.equals(silentDns)) silentDns = null;

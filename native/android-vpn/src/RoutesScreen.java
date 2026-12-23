@@ -12,8 +12,6 @@ final class RoutesScreen extends Screen {
         Parts p = new Parts(this);
         p.head(title(), false, true);
         OpenNodes state = app.state();
-        int must = Model.mustOpen(app).size();
-        p.row(page, "check", Parts.GREEN, t("must_title"), "", must > 0 ? String.valueOf(must) : "", () -> app.open(new MustScreen()));
         // Without a server no choice here hides anybody.
         if (state.mode == OpenNodes.Mode.ALONE) p.hint(page, "help", t("routes_alone"), Parts.AMBER);
         p.answer(page, "globe", "open", t("routes_all"), t("routes_all_hint"), state.everything, () -> choose(true));
@@ -28,6 +26,8 @@ final class RoutesScreen extends Screen {
         });
         // The app can close the internet only while it runs itself.
         if (Model.alwaysHide(app) && !TunnelService.lockdown()) p.row(page, "power", Parts.AZURE, t("routes_lock"), t("routes_lock_hint"), "", () -> app.open(new AutoScreen()));
+        int must = Model.mustOpen(app).size();
+        p.row(page, "check", Parts.GREEN, t("must_title"), "", must > 0 ? Lang.number(must) : "", () -> app.open(new MustScreen()));
 
         LinearLayout more = p.details(page, !state.sites.isEmpty() || !state.direct.isEmpty());
         p.section(more, t("routes_sites"));

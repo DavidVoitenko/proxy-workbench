@@ -85,13 +85,13 @@ final class Known {
     }
 
     /** In the order to test them here and now. */
-    static OpenNodes ordered(Context context, OpenNodes nodes, Queue.Sight sight) {
+    static OpenNodes ordered(Context context, OpenNodes nodes, Queue.Sight sight, Queue.Kind passes) {
         Finds found = finds();
         Worked worked = worked(context);
         return OpenNodes.strangers(Queue.order(nodes.nodes, key -> {
             Finds.Found row = found.of(key);
             return row != null && row.star || worked.contains(key);
-        }, sight));
+        }, sight, passes));
     }
 
     // ---- The servers of one country ----

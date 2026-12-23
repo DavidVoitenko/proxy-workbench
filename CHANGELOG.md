@@ -5,6 +5,9 @@ The format follows Keep a Changelog and semantic versioning.
 ## [Unreleased]
 
 - **Приложение для Android находит путь и там, где обычные места закрыты.** Кнопка та же. Часть серверов приходит вместе с приложением, списки берутся с нескольких адресов сразу, серверы разных видов проверяются по очереди, а сервер, через который страницы не грузятся, уступает место другому. Приложение узнаёт сети, где открываются только разрешённые сайты, в любой стране, говорит о странице входа в гостинице и само начинает поиск в новой сети. В настоящей сети с ограничениями это ещё не проверено.
+- **Ещё два способа на Android: Tor и WARP.** Tor медленный, но часто проходит там, где закрыто почти всё: приложение само находит мосты, показывает ход в процентах и возвращается к быстрому способу, когда он появится. WARP, бесплатный сервис Cloudflare, подключается с маскировкой. Каждый работает только после вашего согласия, условия Cloudflare принимаете вы сами. Приложение помнит, что прошло в каждой сети, и начинает с этого. В настоящей сети с ограничениями и на настоящем телефоне это ещё не проверено.
+
+- **Two more ways on Android: Tor and WARP.** Tor is slow, but it often passes where nearly everything is closed: the app finds bridges by itself, shows its progress in per cent and goes back to a quicker way when there is one. WARP, a free service of Cloudflare, connects in disguise. Each of them works only after you have agreed, and the terms of Cloudflare are accepted by you. The app remembers what passed in each network and begins with it. Nobody has tried this yet in a real network with such limits or on a real phone.
 
 ## [4.0.0] — 2026-12-22
 

@@ -211,6 +211,7 @@ type pilot struct {
 	request openRequest
 	conn    io.Writer
 	group   *relay // nil without nodes
+	direct  *open  // the way past them
 	members map[int]C.Proxy
 	view    func(int, []tested) report
 	rows    []tested
@@ -245,6 +246,9 @@ func (r openRequest) pilot(conn io.Writer, cfg *config.Config, rows []tested, vi
 	if group, ok := cfg.Proxies[autoGroup].(*adapter.Proxy); ok {
 		found := group.ProxyAdapter.(relay)
 		p.group = &found
+	}
+	if proxy, ok := cfg.Proxies[openDirect].(*adapter.Proxy); ok {
+		p.direct, _ = proxy.ProxyAdapter.(*open)
 	}
 	p.test = func(sample bool) int {
 		return trip(throughCore(autoGroup), testURL, nodeTimeout, sample)
@@ -467,6 +471,8 @@ func (p *pilot) tour(names *ordered) {
 	}
 	if p.now.Real == 0 {
 		p.now.Why = p.request.why(names, "blocked")
+	} else if p.direct != nil {
+		p.now.Form = p.direct.first()
 	}
 }
 

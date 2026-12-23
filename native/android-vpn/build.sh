@@ -62,13 +62,15 @@ export GOTOOLCHAIN=local CGO_ENABLED=0
   go mod verify
   tags=with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier
   go test -count=1 -mod=readonly -tags $tags -timeout 180s .
+  # The calls of Snowflake need the list of network interfaces, which Android gives to nobody in the usual way. The library
+  # that reads it another way (github.com/wlynxg/anet) reaches into the package net, so the linker must let it.
   for abi in $ABIS; do
     mkdir "$out/$abi"
     set -- build -mod=readonly -buildvcs=false -trimpath -o "$out/$abi/libowned.so"
     # Only the start of a thread comes from C then. Names and users stay in Go, as in the package for arm64.
-    c="-s -w -buildid= -linkmode=external -extldflags '-Wl,-z,max-page-size=16384 -Wl,--build-id=none'"
+    c="-s -w -buildid= -checklinkname=0 -linkmode=external -extldflags '-Wl,-z,max-page-size=16384 -Wl,--build-id=none'"
     case "$abi" in
-      arm64-v8a) GOOS=android GOARCH=arm64 go "$@" -tags $tags -ldflags '-s -w -buildid=' . ;;
+      arm64-v8a) GOOS=android GOARCH=arm64 go "$@" -tags $tags -ldflags '-s -w -buildid= -checklinkname=0' . ;;
       armeabi-v7a) GOOS=android GOARCH=arm GOARM=7 CGO_ENABLED=1 CC="$ndk/armv7a-linux-androideabi$api-clang" \
         go "$@" -tags $tags,netgo,osusergo -ldflags "$c" . ;;
       x86_64) GOOS=android GOARCH=amd64 CGO_ENABLED=1 CC="$ndk/x86_64-linux-android$api-clang" \
@@ -83,13 +85,13 @@ for file in src/*.java; do
 done
 # shellcheck disable=SC2086  # The names have no spaces.
 javac -encoding UTF-8 -d "$out/jvm" $plain tests/Texts.java tests/*Test.java
-for name in TextsTest OfferTest PoolTest RecoveryTest VpnRequestTest UsbProxyTest OpenNodesTest HealthTest AutoWayTest MomentTest ProxyLinesTest ReserveTest QueueTest AtlasTest CheckTest PhoneTest QrTest TraceTest ServicesTest ProxyFinderTest TileTest; do
+for name in TextsTest OfferTest PoolTest RecoveryTest VpnRequestTest UsbProxyTest OpenNodesTest HealthTest AutoWayTest LearnedTest MomentTest ProxyLinesTest ReserveTest QueueTest AtlasTest CheckTest PhoneTest QrTest TraceTest ServicesTest ProxyFinderTest TileTest; do
   PWB_SEEDS="$seeds" PWB_PROXY_LISTS="$out/proxy_lists.json" java -cp "$out/jvm" "org.proxyworkbench.vpn.$name"
 done
 
 # Get only the public API stubs and two open-source Android build tools.
 python3 - "$OUT_DIR" "$out" "$mode" <<'PY'
-import base64, hashlib, pathlib, platform, subprocess, sys, zipfile
+import base64, hashlib, os, pathlib, platform, subprocess, sys, tarfile, zipfile
 
 cache, build = map(pathlib.Path, sys.argv[1:3])
 def fetch(name, url, digest):
@@ -123,6 +125,28 @@ sdk = "https://android.googlesource.com/platform/prebuilts/sdk/+/3af7c93524be6f5
 stubs = fetch("android.jar.b64", sdk + "/35/public/android.jar?format=TEXT",
               "2983733ea44ec808d25ce4cfd64eb48ff32b0cf540921839c2043a0ee8e0b71f")
 (build/"android.jar").write_bytes(base64.b64decode(stubs))
+# The program tor as the Tor Project builds it for Android. Its SHA-256 is in sha256sums-signed-build.txt, which they sign.
+# The transports of the same package are left out, because the core has them linked in. WITHOUT_TOR=1 makes an app of 3 MB less.
+if os.environ.get("WITHOUT_TOR") != "1":
+    tor = "16.0.4"
+    bundle = f"tor-expert-bundle-android-aarch64-{tor}.tar.gz"
+    for place in ("archive.torproject.org/tor-package-archive", "dist.torproject.org"): # the second one drops old versions
+        try:
+            fetch(bundle, f"https://{place}/torbrowser/{tor}/{bundle}", "b2f633359e1484912cd4edf5ea1290aebb0a9f3f1993f4efcf73cb8fe3e9b9b0")
+            break
+        except subprocess.CalledProcessError:
+            if place.startswith("dist"):
+                raise
+    with tarfile.open(cache/bundle) as archive:
+        (build/"libtor.so").write_bytes(archive.extractfile("tor/libTor.so").read())
+        licenses = [f"tor 0.4.9.18 from {bundle} of the Tor Project, built with OpenSSL, Libevent, zlib and zstd. This build is covered by the\n"
+                    "GNU General Public License, version 3. Source: https://gitlab.torproject.org/tpo/core/tor, tag tor-0.4.9.18.\n"
+                    "The recipe of the build: https://gitlab.torproject.org/tpo/applications/tor-browser-build\n"
+                    "The transports obfs4, WebTunnel, meek and Snowflake in the core of this app come from\n"
+                    "https://gitlab.torproject.org/tpo/anti-censorship/pluggable-transports, versions in engine/go.mod.\n"]
+        for name in ("tor", "openssl", "libevent", "zlib", "zstd-bsd", "lyrebird"):
+            licenses.append(f"\n==== {name} ====\n\n" + archive.extractfile(f"docs/{name}.txt").read().decode())
+        (build/"licenses-tor.txt").write_text("".join(licenses), encoding="utf-8")
 if sys.argv[3] in ("test", "release"):
     fetch("apksig.jar", maven + "build/apksig/8.11.1/apksig-8.11.1.jar",
           "c070ed1394629d74641aa0906f60b2ffa1ee77e6366a1f93437f59717b1aeb89")
@@ -177,20 +201,28 @@ for abi in $ABIS; do
 python3 - "$apk" "$abi" <<'PY'
 import hashlib, pathlib, struct, sys, zipfile
 apk, abi = pathlib.Path(sys.argv[1]), sys.argv[2]
-core = apk.parent / abi / "libowned.so"
 wide = abi != "armeabi-v7a"
 machine = {"arm64-v8a": 183, "armeabi-v7a": 40, "x86_64": 62}[abi]
-with core.open("rb") as f:
-    h = f.read(64)
-    if h[:6] != (b"\x7fELF\x02\x01" if wide else b"\x7fELF\x01\x01") or struct.unpack_from("<HH", h, 16) != (3, machine):
-        raise SystemExit("Expected an Android PIE for " + abi)
-    f.seek(struct.unpack_from("<Q", h, 32)[0] if wide else struct.unpack_from("<I", h, 28)[0])
-    for _ in range(struct.unpack_from("<H", h, 56 if wide else 44)[0]):
-        fields = struct.unpack("<IIQQQQQQ", f.read(56)) if wide else struct.unpack("<8I", f.read(32))
-        if fields[0] == 1 and fields[-1] < 16384:
-            raise SystemExit("ELF segment lacks 16 KiB alignment")
+programs = [apk.parent / abi / "libowned.so"]
+# The Tor Project builds for every processor, but this app has tried tor only on this one. Elsewhere it does not offer the way.
+if abi == "arm64-v8a" and (apk.parent / "libtor.so").exists():
+    programs.append(apk.parent / "libtor.so")
+for program in programs:
+    with program.open("rb") as f:
+        h = f.read(64)
+        if h[:6] != (b"\x7fELF\x02\x01" if wide else b"\x7fELF\x01\x01") or struct.unpack_from("<HH", h, 16) != (3, machine):
+            raise SystemExit(f"Expected an Android PIE for {abi}: {program.name}")
+        f.seek(struct.unpack_from("<Q", h, 32)[0] if wide else struct.unpack_from("<I", h, 28)[0])
+        for _ in range(struct.unpack_from("<H", h, 56 if wide else 44)[0]):
+            fields = struct.unpack("<IIQQQQQQ", f.read(56)) if wide else struct.unpack("<8I", f.read(32))
+            if fields[0] == 1 and fields[-1] < 16384:
+                raise SystemExit("ELF segment lacks 16 KiB alignment: " + program.name)
 with zipfile.ZipFile(apk, "a", compression=zipfile.ZIP_DEFLATED) as z:
-    z.write(core, f"lib/{abi}/libowned.so")
+    # Android runs programs only from this folder of an installed app, and only under such a name.
+    for program in programs:
+        z.write(program, f"lib/{abi}/{program.name}")
+    if len(programs) > 1:
+        z.write(apk.parent / "licenses-tor.txt", "assets/licenses-tor.txt")
     z.write(apk.parent / "classes.dex", "classes.dex")
     z.write("LICENSE", "assets/LICENSE")
     # The same catalog of open lists and the same approved subnets as on the desktop, one source for both.

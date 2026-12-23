@@ -41,12 +41,40 @@ final class Trouble {
         OWN_SERVER,         // opens the page "own server"
         ALLOW_OTHERS,       // asks for the consent to servers of other people
         SETTINGS,           // the VPN page of Android
-        RESET;              // asks, and then deletes what cannot be read
+        RESET,              // asks, and then deletes what cannot be read
+        TOR,                // asks whether the Tor network may be used
+        WARP;               // asks for the acceptance of the terms of WARP, with a link to them
 
         String text() { return Lang.t("help_" + name().toLowerCase(Locale.ROOT)); }
     }
 
+    private static final int MOST = 4; // buttons of one page
+
     private Trouble() { }
+
+    /** A word of the core as a reason of a search. */
+    static String code(String why) {
+        switch (why) {
+            case "offline": return "no_internet";
+            case "allowed_only": case "clock": case "no_network": case "vpn_is_on": case "consent_required": return why;
+            default: return "unclear";
+        }
+    }
+
+    /**
+     * Two more ways that nobody has asked this person about yet, before the last button. `tor` and `warp` are possible here and
+     * not allowed so far.
+     */
+    static List<Help> offered(List<Help> help, Reason reason, boolean tor, boolean warp) {
+        boolean usual = reason == Reason.SERVERS_SILENT || reason == Reason.BLOCKED || reason == Reason.UNKNOWN;
+        if (!tor && !warp || !usual && reason != Reason.ONLY_APPROVED) return help;
+        List<Help> all = new java.util.ArrayList<>(help);
+        int at = 0;
+        while (at < all.size() && (all.get(at) == Help.RETRY || all.get(at) == Help.ALLOW_OTHERS)) at++;
+        if (warp && usual) all.add(at, Help.WARP);
+        if (tor) all.add(usual ? at : all.size(), Help.TOR);
+        return all.subList(0, Math.min(MOST, all.size()));
+    }
 
     /** From a reason of AutoWay or a state of Health. */
     static Reason of(String code) {
@@ -70,7 +98,6 @@ final class Trouble {
         }
     }
 
-    /** After a wish in vain, while the previous connection goes on. */
     /** The big button of a failure. Trying again is of no use before the thing itself is put right. */
     static Help bright(Reason reason) { return reason == Reason.SIGN_IN ? Help.SIGN_IN : reason == Reason.CLOCK ? Help.DATE : Help.RETRY; }
 
@@ -87,6 +114,7 @@ final class Trouble {
         return reason != Reason.NO_NETWORK && reason != Reason.NO_INTERNET && reason != Reason.SIGN_IN && reason != Reason.CLOCK;
     }
 
+    /** After a wish in vain, while the previous connection goes on. */
     static List<Help> kept(Reason reason) {
         return reason == Reason.SERVICES_SILENT ? Arrays.asList(Help.ANY_SERVER, Help.RETRY)
             : reason == Reason.SITE_SILENT ? Arrays.asList(Help.OWN_SERVER, Help.RETRY) : Arrays.asList(Help.FASTEST, Help.RETRY);

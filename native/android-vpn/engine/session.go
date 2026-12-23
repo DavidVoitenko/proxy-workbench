@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/metacubex/mihomo/adapter"
+	"github.com/metacubex/mihomo/adapter/outbound"
 	"github.com/metacubex/mihomo/common/utils"
 	"github.com/metacubex/mihomo/component/resolver"
 	"github.com/metacubex/mihomo/config"
@@ -205,8 +206,16 @@ func (r openRequest) prepare(only int) (nodes map[int]map[string]any, proxies ma
 		if only >= 0 && at != only {
 			continue
 		}
-		item, err := clean(raw, "n"+strconv.Itoa(at))
-		if err == nil {
+		var item map[string]any
+		var err error
+		if raw["type"] == kindTor {
+			if r.gate == nil {
+				refused = append(refused, [2]int{at, -1})
+				continue
+			}
+			item = torNode("n" + strconv.Itoa(at))
+			proxies[at], err = adapter.ParseProxy(item, adapter.WithDialerForAPI(*r.gate))
+		} else if item, err = clean(raw, "n"+strconv.Itoa(at)); err == nil {
 			proxies[at], err = adapter.ParseProxy(item)
 		}
 		if err == nil && proxies[at].Type() == C.WireGuard {
@@ -245,6 +254,17 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 			r.pilot(conn, cfg, nil, nil).fly(names)
 		}
 		return
+	}
+	if r.Tor != nil {
+		way, why := r.enter(conn, names)
+		if way == nil {
+			if (report{Now: -1, Why: why}).send(conn) == nil {
+				_, _ = conn.Write([]byte{'!'})
+			}
+			return
+		}
+		defer way.close()
+		r.gate = &gateway{passage{outbound.NewDirectWithOption(outbound.DirectOption{Name: gateOut}), way.socket}}
 	}
 	only := r.Pick
 	if fd == checkOnly {
@@ -303,7 +323,7 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 		ctx, calm := context.WithCancel(context.Background())
 		defer calm()
 		var answered, late atomic.Bool
-		if fd == checkOnly && !r.Slow && len(list) > 0 && slowNow != nil {
+		if fd == checkOnly && !r.Slow && r.Tor == nil && len(list) > 0 && slowNow != nil {
 			go func() {
 				// Only while nothing has answered: a server that works is quick enough.
 				if slowNow() && !answered.Load() {

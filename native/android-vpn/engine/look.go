@@ -26,7 +26,7 @@ import (
 	C "github.com/metacubex/mihomo/constant"
 )
 
-// lookRequest carries one of eight kinds: site, allowed, entry, fetch, lists, names, services or proxies.
+// lookRequest carries one of nine kinds: site, allowed, entry, fetch, lists, names, services, proxies or warp.
 type lookRequest struct {
 	Kind    string
 	Host    string // site
@@ -37,7 +37,9 @@ type lookRequest struct {
 	Fetch   *fetchTask
 	Lists   *gatherTask
 	Proxies *proxyTask
-	Nodes   []map[string]any // fetch and lists: used when the direct way is closed
+	Warp    *warpTask
+	Tor     *torTask         // fetch and lists: the session goes through Tor, and a node of that kind uses it too
+	Nodes   []map[string]any // fetch, lists and warp: used when the direct way is closed
 	Names   []string         // names: of servers that need an address before the resolvers are closed
 	// services: through the first of Nodes, or without one as this phone itself is seen.
 	Services []need
@@ -112,6 +114,12 @@ func runLook(conn *net.UnixConn) {
 	conn.SetDeadline(time.Time{})
 	questions := &desk{conn: conn, waiting: map[int]chan answers{}}
 	guard(conn, true, questions)
+	var running *gateway
+	if r.Tor != nil {
+		if running = r.Tor.running(); running != nil {
+			nodeTimeout = max(nodeTimeout, torTimeout/2)
+		}
+	}
 	network := live{wait: nodeTimeout, roots: testRoots, ask: questions.ask}
 	var result any
 	switch r.Kind {
@@ -133,18 +141,23 @@ func runLook(conn *net.UnixConn) {
 		if r.Fetch == nil || len(r.Nodes) > maxNodes {
 			return
 		}
-		result = r.Fetch.run(openRequest{Nodes: r.Nodes, Pick: -1, Resolvers: r.Resolvers}, conn)
+		result = r.Fetch.run(openRequest{Nodes: r.Nodes, Pick: -1, Resolvers: r.Resolvers, gate: running}, conn)
 	case "lists":
 		if r.Lists == nil || !r.Lists.valid() || len(r.Nodes) > maxNodes {
 			return
 		}
 		bindTime = 20 * time.Second
-		result = r.Lists.run(openRequest{Nodes: r.Nodes, Pick: -1, Resolvers: r.Resolvers}, conn)
+		result = r.Lists.run(openRequest{Nodes: r.Nodes, Pick: -1, Resolvers: r.Resolvers, gate: running}, conn)
 	case "proxies":
 		if r.Proxies == nil || !r.Proxies.valid() || len(r.Nodes) > maxNodes {
 			return
 		}
 		result = r.Proxies.run(context.Background(), openRequest{Nodes: r.Nodes, Pick: -1, Resolvers: r.Resolvers}, conn)
+	case "warp":
+		if r.Warp == nil || len(r.Nodes) > maxNodes {
+			return
+		}
+		result = r.Warp.run(openRequest{Nodes: r.Nodes, Pick: -1, Resolvers: r.Resolvers}, conn)
 	case "names":
 		if len(r.Names) > maxNodes {
 			return

@@ -34,6 +34,8 @@ public final class MomentTest {
         @Override public boolean hide() { return false; }
         @Override public String wish() { return country ? "country_silent" : null; }
         @Override public boolean reserve() { return false; }
+        @Override public boolean warp() { return false; }
+        @Override public boolean tor() { return false; }
         @Override public void look() { }
         @Override public boolean hides() { return false; }
         @Override public Way session() { return session; }
@@ -57,7 +59,7 @@ public final class MomentTest {
         change.accept(facts);
         Now now = Moment.at(facts);
         expect((now.state == State.FAILED) == (now.reason != null) || now.state == State.CONNECTED, "Only a failure has a reason");
-        expect((now.reason == null) == now.help.isEmpty() && now.help.size() <= 3, "One to three buttons");
+        expect((now.reason == null) == now.help.isEmpty() && now.help.size() <= 4, "One to four buttons");
         expect((now.step != null) == (now.state == State.SEARCHING || now.state == State.WEAK), "Only a search has steps");
         return now;
     }
@@ -230,7 +232,37 @@ public final class MomentTest {
         expect(Trouble.help(Trouble.Reason.SIGN_IN, true, false, false).get(0) == Trouble.Help.SIGN_IN && Trouble.help(Trouble.Reason.SIGN_IN, false, true, true).contains(Trouble.Help.RETRY), "help for a sign-in");
     }
 
+    /** WARP and Tor are offered where the usual ways have failed, each with a question of its own. */
+    private static void moreWays() {
+        AutoWay failed = new AutoWay(new Phone());
+        failed.start();
+        failed.finish("no_key");
+        Now now = now(f -> { f.search = failed; f.others = true; f.tor = f.warp = true; });
+        expect(now.help.equals(Arrays.asList(Help.RETRY, Help.TOR, Help.WARP, Help.OTHER_NETWORK)), "Both ways " + now.help);
+        expect(now(f -> { f.search = failed; f.others = true; f.tor = true; }).help.equals(Arrays.asList(Help.RETRY, Help.TOR, Help.OTHER_NETWORK, Help.OWN_SERVER)), "Only Tor");
+        expect(now(f -> { f.search = failed; f.tor = true; }).help.subList(0, 3).equals(Arrays.asList(Help.ALLOW_OTHERS, Help.RETRY, Help.TOR)), "The other question first");
+        expect(!now(f -> { f.search = failed; f.others = true; f.tor = f.warp = true; f.wanted = "DE"; }).help.contains(Help.TOR), "Neither has a country");
+        expect(!now(f -> { f.search = failed; f.others = true; f.warp = true; f.nodes = MINE.hide(true); }).help.contains(Help.WARP), "WARP does not promise to hide");
+        for (Reason reason : Reason.values()) {
+            List<Help> help = Trouble.offered(Trouble.help(reason, false, true, false), reason, true, true);
+            boolean network = reason == Reason.SERVERS_SILENT || reason == Reason.BLOCKED || reason == Reason.UNKNOWN || reason == Reason.ONLY_APPROVED;
+            expect(help.contains(Help.TOR) == network && help.size() <= 4, "Tor helps against a filter only: " + reason);
+        }
+        expect(Trouble.of(Trouble.code("clock")) == Reason.CLOCK && Trouble.code("offline").equals("no_internet") && Trouble.code("tor_stuck").equals("unclear")
+            && Trouble.code("allowed_only").equals("allowed_only"), "Words of the core");
+        // What carries the traffic now is said by name.
+        OpenNodes tor = OpenNodes.EMPTY.through(OpenNodes.TOR), warp = OpenNodes.EMPTY.through(OpenNodes.Node.build(OpenNodesTest.warp(), "WARP"));
+        Health through = works(tor, "\"real\":900");
+        now = now(f -> { f.on = true; f.nodes = tor; f.health = through; f.exit = new Exit(null, "192.0.2.1", true); });
+        expect(now.service == Way.TOR && now.others && now.hidden && now.server == null && now.country == null, "Tor");
+        Health other = works(warp, "\"real\":90");
+        now = now(f -> { f.on = true; f.nodes = warp; f.health = other; });
+        expect(now.service == Way.WARP && !now.others && !now.hidden && now.server.equals("WARP"), "WARP");
+        expect(now(f -> { f.on = true; f.nodes = MINE; f.health = works(MINE, "\"real\":120"); }).service == null, "A server is no such way");
+    }
+
     public static void main(String[] args) throws Exception {
+        moreWays();
         signIn();
         states();
         searches();

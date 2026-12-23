@@ -554,10 +554,11 @@ final class OpenNodes {
 
     // ---- The saved choice ----
 
-    enum Mode { ALONE, AUTO, PICKED }
+    /** SERVICE is neither a server of the person nor of the lists, see `service`. */
+    enum Mode { ALONE, AUTO, PICKED, SERVICE }
 
     static final OpenNodes EMPTY = new OpenNodes(Collections.emptyList(), Collections.emptySet(), null, Mode.ALONE, null,
-        true, false, false, Collections.emptyList(), Collections.emptyList(), false, "", Collections.emptySet());
+        true, false, false, Collections.emptyList(), Collections.emptyList(), false, "", Collections.emptySet(), null);
 
     /** Servers of other people in this order, no more than a list may have. */
     static OpenNodes strangers(List<Node> nodes) {
@@ -577,10 +578,12 @@ final class OpenNodes {
     final boolean ads;             // names of ads and trackers are refused
     final String outside;          // packages that never use this VPN
     final Set<String> strangers;   // keys of nodes from public lists, used only when the others do not answer
+    /** The Tor network or WARP while the mode is SERVICE, else null. It is in no list and is never shared. */
+    final Node service;
 
     private OpenNodes(List<Node> nodes, Set<String> own, String subscription, Mode mode, String picked, boolean everything,
                       boolean hide, boolean quic, List<String> sites, List<String> direct, boolean ads, String outside,
-                      Set<String> strangers) {
+                      Set<String> strangers, Node service) {
         this.nodes = nodes;
         this.own = own;
         this.subscription = subscription;
@@ -596,9 +599,24 @@ final class OpenNodes {
         for (Node node : nodes) if (strangers.contains(node.key)) known.add(node.key);
         this.strangers = Collections.unmodifiableSet(known);
         this.mode = mode;
-        require(mode == Mode.ALONE || !nodes.isEmpty(), "no_nodes");
+        this.service = mode == Mode.SERVICE ? service : null;
+        require(mode == Mode.SERVICE ? service != null : mode == Mode.ALONE || !nodes.isEmpty(), "no_nodes");
         require(mode != Mode.PICKED || index() >= 0, "no_nodes");
     }
+
+    /** Tor has no address of its own: the core finds the way into it, see engine/tor.go. */
+    static final Node TOR = new Node("Tor", Collections.<String, Object>singletonMap("type", "tor"), Node.identity(Collections.<String, Object>singletonMap("type", "tor")));
+
+    /** The servers that the core gets, in the order of its reports. */
+    List<Node> used() { return mode == Mode.SERVICE ? Collections.singletonList(service) : nodes; }
+
+    /** With the Tor network or WARP, and everything else as it is. */
+    OpenNodes through(Node other) {
+        return new OpenNodes(nodes, own, subscription, Mode.SERVICE, null, everything, hide, quic, sites, direct, ads, outside, strangers, other);
+    }
+
+    boolean tor() { return service == TOR; }
+    boolean warp() { return service != null && service != TOR; }
 
     int index() {
         for (int i = 0; i < nodes.size(); i++) if (nodes.get(i).key.equals(picked)) return i;
@@ -648,7 +666,7 @@ final class OpenNodes {
         if (rest.isEmpty()) return withoutNodes();
         boolean kept = mode != Mode.PICKED || rest.stream().anyMatch(node -> node.key.equals(picked));
         return new OpenNodes(rest, keys, subscription, kept ? mode : Mode.AUTO, picked,
-            everything, hide, quic, sites, direct, ads, outside, strangers);
+            everything, hide, quic, sites, direct, ads, outside, strangers, service);
     }
 
     /** A subscription replaces its previous nodes and keeps those added by hand. */
@@ -664,21 +682,24 @@ final class OpenNodes {
         boolean kept = mode == Mode.PICKED && merged.stream().anyMatch(node -> node.key.equals(picked));
         // The first import should use the nodes that were just added.
         Mode next = kept ? Mode.PICKED : mode == Mode.ALONE && !nodes.isEmpty() ? Mode.ALONE : Mode.AUTO;
-        return new OpenNodes(merged, keys, address, next, picked, everything, hide, quic, sites, direct, ads, outside, marks);
+        return new OpenNodes(merged, keys, address, next, picked, everything, hide, quic, sites, direct, ads, outside, marks, null);
     }
 
     OpenNodes choose(Mode next, String key) {
-        return new OpenNodes(nodes, own, subscription, next, key, everything, hide, quic, sites, direct, ads, outside, strangers);
+        return new OpenNodes(nodes, own, subscription, next, key, everything, hide, quic, sites, direct, ads, outside, strangers, null);
     }
 
     OpenNodes rules(boolean all, boolean allowQuic) {
-        return new OpenNodes(nodes, own, subscription, mode, picked, all, all && hide, allowQuic, sites, direct, ads, outside, strangers);
+        return new OpenNodes(nodes, own, subscription, mode, picked, all, all && hide, allowQuic, sites, direct, ads, outside, strangers, service);
     }
 
-    /** The promise that no site sees the address of this phone. Then all of them go through a node, or nothing opens. */
+    /**
+     * The promise that no site sees the address of this phone. Then all of them go through a node, or nothing opens. WARP
+     * cannot promise it: its owner may tell the address to the sites that it serves.
+     */
     OpenNodes hide(boolean on) {
-        Mode next = on && mode == Mode.ALONE && !nodes.isEmpty() ? Mode.AUTO : mode;
-        return new OpenNodes(nodes, own, subscription, next, picked, on || everything, on, quic, sites, direct, ads, outside, strangers);
+        Mode next = on && (mode == Mode.ALONE || warp()) ? nodes.isEmpty() ? Mode.ALONE : Mode.AUTO : mode;
+        return new OpenNodes(nodes, own, subscription, next, picked, on || everything, on, quic, sites, direct, ads, outside, strangers, service);
     }
 
     /** The apps outside and the sites for the nodes. The sites past them stay as they are. */
@@ -689,7 +710,7 @@ final class OpenNodes {
         List<String> served = typed(through), free = typed(past);
         for (String site : new ArrayList<>(served)) if (free.contains(site))
             (sites.contains(site) && !direct.contains(site) ? served : free).remove(site);
-        return new OpenNodes(nodes, own, subscription, mode, picked, everything, hide, quic, served, free, ads, packages, strangers);
+        return new OpenNodes(nodes, own, subscription, mode, picked, everything, hide, quic, served, free, ads, packages, strangers, service);
     }
 
     /** The length of the closest name in the list that covers this host, or 0. */
@@ -704,7 +725,7 @@ final class OpenNodes {
 
     /** The switch "Block ads and trackers". */
     OpenNodes blockAds(boolean on) {
-        return new OpenNodes(nodes, own, subscription, mode, picked, everything, hide, quic, sites, direct, on, outside, strangers);
+        return new OpenNodes(nodes, own, subscription, mode, picked, everything, hide, quic, sites, direct, on, outside, strangers, service);
     }
 
     /** Sites separated by spaces, commas or lines. A full address is reduced to its host. */
@@ -731,8 +752,8 @@ final class OpenNodes {
     }
 
     OpenNodes withoutNodes() {
-        return new OpenNodes(Collections.emptyList(), Collections.emptySet(), null, Mode.ALONE, null, everything, hide,
-            quic, sites, direct, ads, outside, Collections.emptySet());
+        return new OpenNodes(Collections.emptyList(), Collections.emptySet(), null, mode == Mode.SERVICE ? mode : Mode.ALONE, null, everything, hide,
+            quic, sites, direct, ads, outside, Collections.emptySet(), service);
     }
 
     private Map<String, Object> document(boolean settings) {
@@ -754,6 +775,7 @@ final class OpenNodes {
         if (ads) document.put("ads", true);
         document.put("outside", outside);
         document.put("strangers", strangers);
+        if (service != null) document.put("service", service.outbound());
         return document;
     }
 
@@ -798,7 +820,13 @@ final class OpenNodes {
             // A file without "hide" comes from a test version, where nobody had chosen "only blocked sites".
             !document.containsKey("hide") || Json.flag(document, "everything"), Json.flag(document, "hide"),
             (Boolean) document.get("quic"), sites, Json.strings(document, "direct"), Json.flag(document, "ads"), (String) document.get("outside"),
-            new HashSet<>(Json.strings(document, "strangers")));
+            new HashSet<>(Json.strings(document, "strangers")), service(document.get("service")));
+    }
+
+    private static Node service(Object saved) {
+        if (saved == null) return null;
+        Map<String, Object> raw = Json.object(saved);
+        return "tor".equals(raw.get("type")) ? TOR : Node.build(raw, Json.string(raw, "name"));
     }
 
     // ---- Messages of the engine ----
@@ -812,7 +840,7 @@ final class OpenNodes {
      * `silentDns` comes from the last report about the same network.
      */
     byte[] request(boolean check, List<String> resolvers, String prefer, String country, boolean silentDns) {
-        return request(check, resolvers, prefer, country, silentDns, false, false);
+        return request(check, resolvers, prefer, country, silentDns, false, false, Collections.emptyMap());
     }
 
     /** `whole`: a server that answers in a check also has to carry more than the first kilobytes. That costs some traffic. */
@@ -820,15 +848,18 @@ final class OpenNodes {
         return request(check, resolvers, prefer, country, silentDns, whole, slow, Collections.emptyMap());
     }
 
-    /** `more`: of Services.question(), or {Places: true} for a check that shows which country sites see behind every server. */
+    /**
+     * `more`: of Services.question(), {Places: true} for a check that shows which country sites see, or what only the phone knows,
+     * such as the place of the program tor.
+     */
     byte[] request(boolean check, List<String> resolvers, String prefer, String country, boolean silentDns, boolean whole, boolean slow,
                    Map<String, Object> more) {
         Map<String, Object> request = new LinkedHashMap<>();
         List<Object> entries = new ArrayList<>();
-        if (mode != Mode.ALONE) for (Node node : nodes) entries.add(node.outbound());
+        if (mode != Mode.ALONE) for (Node node : used()) entries.add(node.outbound());
         request.put("Nodes", entries);
         request.put("Pick", check || mode != Mode.PICKED ? -1L : (long) index());
-        for (int i = 0; prefer != null && mode != Mode.ALONE && i < nodes.size(); i++)
+        for (int i = 0; prefer != null && mode != Mode.ALONE && mode != Mode.SERVICE && i < nodes.size(); i++)
             if (nodes.get(i).key.equals(prefer)) request.put("Prefer", i + 1L);
         List<Object> spare = new ArrayList<>();
         for (int i = 0; mode == Mode.AUTO && i < nodes.size(); i++) if (strangers.contains(nodes.get(i).key)) spare.add((long) i);
@@ -864,6 +895,8 @@ final class OpenNodes {
         final Set<Integer> denied = new HashSet<>();         // the server answered and refused
         final Set<Integer> cuts = new HashSet<>();           // of a check: it answers and stops after the first kilobytes
         final boolean slow;                                  // of a check: this line needs more time
+        final int tor;                                       // per cent of the start of the way through Tor, or 0
+        final int form;                                      // of a session without a server: the first bytes that open sites here
         final Set<Integer> passed = new HashSet<>();         // of a check with services: all of them work through it
         final Map<Integer, String> places = new HashMap<>(); // of a check: the country that sites see behind a server
 
@@ -882,6 +915,8 @@ final class OpenNodes {
             for (Object position : Json.list(document, "denied")) denied.add(((Long) position).intValue());
             for (Object position : Json.list(document, "cuts")) cuts.add(((Long) position).intValue());
             slow = Json.flag(document, "slow");
+            tor = document.get("tor") == null ? 0 : (int) Json.number(document, "tor");
+            form = document.get("form") == null ? 0 : (int) Json.number(document, "form");
             for (Object position : Json.list(document, "passed")) passed.add(((Long) position).intValue());
             if (document.get("places") != null) for (Map.Entry<String, Object> row : Json.object(document.get("places")).entrySet())
                 if (Flag.country(String.valueOf(row.getValue()))) places.put(Integer.valueOf(row.getKey()), (String) row.getValue());

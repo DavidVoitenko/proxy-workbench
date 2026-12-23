@@ -81,7 +81,7 @@ final class MoreScreen extends Screen {
         LinearLayout words = new LinearLayout(app);
         words.setOrientation(LinearLayout.VERTICAL);
         card.addView(words, stack ? Ui.wide(0) : Ui.share());
-        TextView title = p.words(words, t("share_title"), app.getResources().getConfiguration().screenWidthDp < 380 ? 21 : 24, 700, 0xFFFFFFFF);
+        TextView title = p.words(words, t("share_title"), p.narrow() ? 21 : 24, 700, 0xFFFFFFFF);
         title.setLetterSpacing(Lang.spacing(-.012f));
         title.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED);
         Parts.whole(title);
@@ -128,6 +128,8 @@ final class MoreScreen extends Screen {
             case "ConnectionScreen": return new ConnectionScreen();
             case "PoolScreen": return new PoolScreen();
             case "ProxiesScreen": return new ProxiesScreen();
+            case "TorScreen": return new TorScreen();
+            case "WarpScreen": return new WarpScreen();
             default: return null;
         }
     }

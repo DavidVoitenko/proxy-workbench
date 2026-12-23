@@ -37,9 +37,10 @@ ABIS = {'arm64': 'arm64-v8a', 'armv7': 'armeabi-v7a', 'x86_64': 'x86_64'}
 
 def contents(kind):
     """Exactly these files are in a package, so the core of another processor cannot come along."""
+    tor = {'lib/arm64-v8a/libtor.so', 'assets/licenses-tor.txt'} if kind == 'arm64' else set()      # see build.sh
     return {'AndroidManifest.xml', 'classes.dex', f'lib/{ABIS[kind]}/libowned.so', 'resources.arsc', 'assets/LICENSE',
             'assets/public_sources.json', 'assets/service_sets.json', 'assets/whitelist_data.json', 'assets/seed_servers.json',
-            'assets/proxy_lists.json'} | set(PICTURES)
+            'assets/proxy_lists.json'} | tor | set(PICTURES)
 
 
 PAYLOAD = contents('arm64')
