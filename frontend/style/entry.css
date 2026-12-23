@@ -59,6 +59,8 @@
 
 /* @include unblock.css */
 
+/* @include connection-rules.css */
+
 /* @include shell-fit.css */
 
 /* @include kit-micro.css */
@@ -72,3 +74,8 @@
 /* @include result-card.css */
 
 /* @include tools.css */
+
+/* @include panels.css */
+
+/* @include all-tools.css */
+/* @include leave.css */

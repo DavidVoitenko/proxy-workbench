@@ -112,7 +112,7 @@
   // ---- The panel of the page Internet ------------------------------------------------
 
   const box = $('ob-check');
-  let page = null, line = null, looking = false, starting = false, halted = false, switching = false, seenFor = '', failed = '', turn = null;
+  let page = null, line = null, looking = false, starting = false, halted = false, switching = false, seenFor = '', failed = '', turn = null, offered = null;
   const el = id => $('ob-check-' + id);
   const place = () => JSON.stringify([page.state().on, page.state().id]);
 
@@ -166,6 +166,8 @@
     card('speed', 'done', tone, label('speed.' + part.good), label('speed.' + part.good + 'Hint'), behind && tone !== 'good' ? 'next' : '');
   }
 
+  /** On no list, and still no ordinary address: what sites take it for. Empty for an ordinary one. */
+  const seenAs = part => list(part.signs).length ? label('address.seen', {name: label('sign.' + part.signs[0])}) : part.kind === 'hosting' ? label('address.seen', {name: label('kind.hosting')}) : '';
   function drawAddress(part, behind) {
     const asked = part.state === 'done';
     facts(el('address-facts'), asked ? [
@@ -174,9 +176,9 @@
       [label('knownAs'), list(part.signs).length ? list(part.signs).map(sign => label('sign.' + sign)).join(', ') : label(part.known ? 'sign.neither' : 'none'), list(part.signs).length ? 'warn' : ''],
       [label('lists'), list(part.lists).length ? list(part.lists).join(', ') : part.asked ? label('listsNone', {count: part.asked}) : label('none'), list(part.lists).length ? 'bad' : '']] : []);
     if (empty('address', part)) return;
-    const noted = list(part.signs).length > 0 || part.kind === 'hosting';
+    const noted = seenAs(part);
     if (part.verdict === 'listed') card('address', 'done', 'bad', label('address.listed'), label(behind ? 'address.listedHint' : 'address.listedOwn'), behind ? 'next' : '');
-    else if (part.verdict === 'clean') card('address', 'done', 'good', label('address.clean'), label(noted ? 'address.noted' : part.known ? 'address.cleanPlain' : 'address.cleanOnly'));
+    else if (part.verdict === 'clean') card('address', 'done', noted ? 'warn' : 'good', noted || label('address.clean'), label(noted ? 'address.noted' : part.known ? 'address.cleanPlain' : 'address.cleanOnly'));
     else card('address', 'done', 'warn', label('address.unknown'), label('address.unknownHint'));
   }
 
@@ -204,7 +206,13 @@
     drawAddress(now.address, behind);
     drawLeaks(now.leaks, behind);
     el('again').hidden = busy;
-    write(el('again'), line && !line.code ? label('again') : shell('checkRun'));
+    // Before the first check: what it costs and who is asked. Nothing begins without a press.
+    const asks = !busy && !line;
+    box.toggleAttribute('data-asks', asks);
+    if (asks !== offered) { offered = asks; el('who').open = asks; }
+    el('again').className = asks ? 'ob-go' : 'ob-quiet';
+    write(el('again-word'), line && !line.code ? label('again') : shell('checkRun'));
+    write(el('again-size'), asks ? label('upTo') : '');
     el('stop').hidden = !busy || switching || halted;
     el('share').hidden = !shareable();
     for (const button of box.querySelectorAll('.ob-check-act')) button.disabled = busy;
@@ -215,14 +223,15 @@
   /**
    * A result that is worth a picture: of a connection that works well and hides the person. Nothing else gets there,
    * and the country only when the address of the server was seen to be another one than that of the person. The words
-   * beside the picture say "right now", so an old result is measured again first.
+   * beside the picture say "right now", so an old result is measured again first. What this page calls "seen as a VPN"
+   * is no clean address in the picture either.
    */
   function shareable() {
     if (!window.pwbCard || !line || line.running || line.code || line.moved || starting || switching || seenFor !== place() || line.way !== 'server') return null;
     const {speed, address, leaks} = line;
     if (Date.now() / 1000 - line.at > FRESH || speed.state !== 'done' || speed.good === 'slow' || ['leak', 'past'].includes(leaks.verdict)) return null;
     return {down: speed.down, least: speed.down_least, share: share(speed.down), delay: speed.delay_ms, free: page.state().free,
-      clean: address.state === 'done' && address.verdict === 'clean', hidden: leaks.state === 'done' && leaks.verdict === 'ok',
+      clean: address.state === 'done' && address.verdict === 'clean' && !seenAs(address), hidden: leaks.state === 'done' && leaks.verdict === 'ok',
       country: leaks.state === 'done' && leaks.rows?.address === 'ok' && address.state === 'done' ? address.country : null};
   }
 
@@ -287,13 +296,11 @@
     draw();
     if (job) ask('cancel', {job}).catch(() => {});
   }
-  /** The panel is open: show the last result of this very connection, or measure. */
+  /** The panel is open: show the last result of this very connection, or ask whether to measure. */
   function open(bridge) {
     page = bridge;
     if (line?.running) return look();
     const old = !line || line.code || line.moved || seenFor !== place() || Date.now() / 1000 - line.at > FRESH;
-    // Who always hides the address is asked first: without a connection this check would show the real one.
-    if (old && !exposes()) return start();
     if (old && !starting) {
       line = null;
       failed = '';
@@ -304,8 +311,8 @@
   function summary(bridge) {
     page = bridge;
     if (!line || line.running || line.moved || seenFor !== place() || line.speed.state !== 'done') return '';
-    const word = line.address.state === 'done' && {clean: 'address.clean', listed: 'address.listed'}[line.address.verdict];
-    return [number(line.speed.down) + ' ' + t('col.mbps'), word && label(word).toLocaleLowerCase(lang)].filter(Boolean).join(' · ');
+    const part = line.address, word = part.state === 'done' && {clean: seenAs(part) || label('address.clean'), listed: label('address.listed')}[part.verdict];
+    return [number(line.speed.down) + ' ' + t('col.mbps'), word && word.charAt(0).toLocaleLowerCase(lang) + word.slice(1)].filter(Boolean).join(' · ');
   }
   if (box) {
     el('again').addEventListener('click', start);
@@ -436,10 +443,10 @@
     $('shell-check-bar').hidden = !run;
     $('shell-check-bar').max = run?.total || 1;
     $('shell-check-bar').value = run?.done || 0;
+    bar.querySelector('.shell-check-chips').hidden = !Object.keys(known).length;      // Before the first check there is nothing to choose from.
     for (const name of Object.keys(order)) {
       const chip = $('shell-check-' + name);
       chip.setAttribute('aria-pressed', String(order[name]));
-      chip.disabled = !Object.keys(known).length;
     }
   }
   if (bar) {

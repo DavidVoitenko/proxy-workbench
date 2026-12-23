@@ -18,6 +18,20 @@ out=$(mktemp -d "$OUT_DIR/build.XXXXXXXX")
 if [ "$mode" = release ]; then
   python3 -I -B release/release.py manifest "$tag" "$out"
 fi
+# Servers for the first press where no list can be downloaded, chosen by release/seeds.py on the day of a release, or
+# else those that the desktop has in its package.
+seeds="$out/seed_servers.json"
+desktop=../../proxy_workbench/unblock/seed_servers.json
+if [ -f "${SEEDS:-}" ] && ! grep -q '"open":\[\]' "$SEEDS"; then
+  cp "$SEEDS" "$seeds"
+elif [ -f "$desktop" ]; then
+  cp "$desktop" "$seeds"
+else
+  printf '{"schema":1,"open":[],"limited":{}}\n' > "$seeds"
+fi
+if [ "$mode" = release ]; then python3 -I -B release/release.py seeds "$tag" "$out"; fi
+# The lists of free proxies that the computer reads first, from its catalogue.
+python3 -I -B release/proxy_lists.py "$out/proxy_lists.json"
 export GOTOOLCHAIN=local CGO_ENABLED=0
 (
   cd engine
@@ -34,8 +48,8 @@ for file in src/*.java; do
 done
 # shellcheck disable=SC2086  # The names have no spaces.
 javac -encoding UTF-8 -d "$out/jvm" $plain tests/Texts.java tests/*Test.java
-for name in TextsTest OfferTest PoolTest RecoveryTest VpnRequestTest UsbProxyTest OpenNodesTest HealthTest AutoWayTest MomentTest ProxyLinesTest ReserveTest PhoneTest QrTest TraceTest; do
-  java -cp "$out/jvm" "org.proxyworkbench.vpn.$name"
+for name in TextsTest OfferTest PoolTest RecoveryTest VpnRequestTest UsbProxyTest OpenNodesTest HealthTest AutoWayTest MomentTest ProxyLinesTest ReserveTest QueueTest AtlasTest CheckTest PhoneTest QrTest TraceTest ServicesTest ProxyFinderTest; do
+  PWB_SEEDS="$seeds" PWB_PROXY_LISTS="$out/proxy_lists.json" java -cp "$out/jvm" "org.proxyworkbench.vpn.$name"
 done
 
 # Get only the public API stubs and two open-source Android build tools.
@@ -137,8 +151,11 @@ with zipfile.ZipFile(apk, "a", compression=zipfile.ZIP_DEFLATED) as z:
     z.write(apk.parent / "classes.dex", "classes.dex")
     z.write("LICENSE", "assets/LICENSE")
     # The same catalog of open lists and the same approved subnets as on the desktop, one source for both.
-    for name in ("public_sources.json", "whitelist_data.json"):
-        z.write("../../proxy_workbench/unblock/" + name, "assets/" + name)
+    # The files of the computer, unchanged: the phone and it cannot differ.
+    for name in ("unblock/public_sources.json", "unblock/whitelist_data.json", "data/service_sets.json"):
+        z.write("../../proxy_workbench/" + name, "assets/" + name.partition("/")[2])
+    for name in ("seed_servers.json", "proxy_lists.json"):
+        z.write(apk.parent / name, "assets/" + name)
 with zipfile.ZipFile(apk) as z:
     if z.testzip() is not None or not z.read("classes.dex").startswith(b"dex\n"):
         raise SystemExit("Damaged APK")

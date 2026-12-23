@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="ai_title">لخدمات الذكاء الاصطناعي</string>
+    <string name="ai_few">اختر ما تحتاج إليه فقط: كلما زاد عددها، صعُب العثور على خادم واحد يناسبها كلها.</string>
+    <string name="ai_from">من عنوانك</string>
+    <string name="ai_through">عبر الاتصال</string>
+    <string name="ai_seek">ابحث عن خادم واتصل</string>
+    <string name="ai_move">ابحث لها عن خادم</string>
+    <string name="ai_ready">كل ما اخترته يعمل</string>
+    <string name="ai_free">غالبًا ما تحظر هذه الخدمات العناوين المجانية. البروكسي الخاص بك أكثر موثوقية.</string>
+    <string name="ai_account">وجود عنوان في بلد مدعوم لا يغيّر شروط الخدمة؛ فقد تقيّد الحساب.</string>
+    <string name="ai_means">تعني كلمة «يعمل» أن الخدمة تسمح لهذا العنوان بالدخول. لا يسجّل التطبيق الدخول إلى حسابك.</string>
+    <string name="ai_asking">جارٍ سؤال الخدمات…</string>
+</resources>

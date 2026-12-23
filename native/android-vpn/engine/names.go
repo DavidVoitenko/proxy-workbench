@@ -33,6 +33,53 @@ type ordered struct {
 	*gate
 }
 
+// twins asks other addresses of the same operators when the first ones say nothing. Filters often close single
+// addresses, and nobody new learns a name.
+type twins struct {
+	resolver.Resolver
+	other resolver.Resolver
+}
+
+const twinTime = time.Second // of silence, before the other addresses are asked beside the first
+
+func (t *twins) lookup(ctx context.Context, ask question) ([]netip.Addr, error) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	type reply struct {
+		ips []netip.Addr
+		err error
+	}
+	replies := make(chan reply, 2)
+	begin := func(r resolver.Resolver) {
+		ips, err := ask(ctx, r)
+		replies <- reply{ips, err}
+	}
+	go begin(t.Resolver)
+	late := time.NewTimer(twinTime)
+	defer late.Stop()
+	for asked, heard := 1, 0; ; {
+		select {
+		case <-late.C:
+		case r := <-replies:
+			if heard++; answered(r.err) || heard == 2 {
+				return r.ips, r.err
+			}
+		}
+		if asked == 1 {
+			asked = 2
+			go begin(t.other)
+		}
+	}
+}
+
+func (t *twins) LookupIPv4(ctx context.Context, host string) ([]netip.Addr, error) {
+	return t.lookup(ctx, func(ctx context.Context, r resolver.Resolver) ([]netip.Addr, error) { return r.LookupIPv4(ctx, host) })
+}
+
+func (t *twins) LookupIPv6(ctx context.Context, host string) ([]netip.Addr, error) {
+	return t.lookup(ctx, func(ctx context.Context, r resolver.Resolver) ([]netip.Addr, error) { return r.LookupIPv6(ctx, host) })
+}
+
 type question = func(context.Context, resolver.Resolver) ([]netip.Addr, error)
 
 func answered(err error) bool {
@@ -114,6 +161,9 @@ func (r openRequest) resolvers() (names, sites *ordered) {
 		return mdns.NewResolver(mdns.Config{Main: servers, IPv6: true}).Resolver
 	}
 	names = &ordered{Resolver: client(secureDNS, "https", ""), gate: new(gate)}
+	if len(twinDNS) > 0 {
+		names.Resolver = &twins{names.Resolver, client(twinDNS, "https", "")}
+	}
 	names.down.Store(r.SilentDNS) // the first question looks at them again, but does not wait
 	if local := r.local(); len(local) > 0 {
 		names.home = client(local, "", "")

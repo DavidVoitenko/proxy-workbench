@@ -33,7 +33,7 @@ EDGES = '''async shape => {
 
 @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
 class ResultCard(unittest.TestCase):
-    connect, line, show, asked = (getattr(line_check.LineCheck, name) for name in ('connect', 'line', 'show', 'asked'))
+    connect, line, show, asked, panel, begin = (getattr(line_check.LineCheck, name) for name in ('connect', 'line', 'show', 'asked', 'panel', 'begin'))
 
     def setUp(self):
         line_check.LineCheck.setUp(self)
@@ -44,8 +44,8 @@ class ResultCard(unittest.TestCase):
         self.stub.state['session']['current']['source'] = source
         self.line(**parts)
         self.show('unblock')
-        self.page.locator('#ob-check-open').click()
-        self.page.locator('#ob-check-again').wait_for()
+        self.begin()
+        self.page.get_by_role('button', name='Check again').wait_for()
 
     def drawn(self):
         self.page.locator('#pic-picture:not([data-wait])').wait_for()
@@ -61,7 +61,7 @@ class ResultCard(unittest.TestCase):
     def test_the_picture_after_a_check_is_seen_first_and_stays_here(self):
         from playwright.sync_api import expect
         self.page.context.grant_permissions(['clipboard-read', 'clipboard-write'])
-        self.checked()
+        self.checked(address=dict(line_check.ADDRESS, kind='isp', signs=[]))
         button = self.page.locator('#ob-check-share')
         expect(button).to_contain_text('The picture shows that you use a VPN')
         sent = []
@@ -127,6 +127,11 @@ class ResultCard(unittest.TestCase):
         self.drawn()
         self.assertEqual(self.page.locator('#pic-text').input_value().split('\n')[0], 'My VPN right now: > 48 Mbit/s · 84 ms')
         self.assertFalse(self.page.locator('#pic-country-row').is_visible())
+        # On no black list, but sites see a VPN: the panel does not call it clean, and neither does the picture.
+        self.checked()
+        self.page.locator('#ob-check-share').click()
+        self.drawn()
+        self.assertEqual(self.page.locator('#pic-text').input_value().split('\n')[0], 'My VPN right now: 48 Mbit/s · Italy · no leaks · free · 84 ms')
 
     def found(self, countries, **job):
         now = time.time()

@@ -6,6 +6,10 @@ systemd-resolved asks in this way the servers of every card that NetworkManager 
 filter of nf_tables looks at every packet that leaves. It belongs to this process, and since Linux 5.12 the
 kernel removes it together with the process, however that ends.
 
+A computer without a screen is reached over the internet itself, usually by SSH. Its answers go to a public address,
+so a closed wall would lock the administrator out. `answers` are the TCP ports of such services: what leaves from them
+may pass as long as it answers somebody. A connection that begins here carries no ACK, and stays inside.
+
 Standard library only, see `elevated_host`.
 """
 from __future__ import annotations
@@ -25,17 +29,19 @@ from .model import UnblockError
 ACCEPT, DROP = 1, 0
 _TABLE = 'proxy-workbench-device'
 _UDP, _TCP, _ICMP6 = 17, 6, 58
+_ACK = 0x10                         # Of the flags of TCP. Only the very first packet of a connection has it not.
 
 
 # -- the filter --------------------------------------------------------------
 
-def filters(outside, lan, everything=True):
+def filters(outside, lan, everything=True, answers=()):
     """What may leave, as (conditions, verdict). The first match counts, and the rest may pass."""
     rows = [([('card', 'lo')], ACCEPT), ([('card', profile.DEVICE)], ACCEPT), ([('mark', host.MARK)], ACCEPT)]
     rows += [([('protocol', kind), ('port', 53)], DROP) for kind in (_UDP, _TCP)]
     if everything:
         rows += [([('protocol', _UDP), ('port', port)], ACCEPT) for port in (67, 547)]          # DHCP
         rows += [([('protocol', _ICMP6), ('kind', kind)], ACCEPT) for kind in (133, 135, 136)]  # Neighbours of IPv6.
+        rows += [([('protocol', _TCP), ('from port', port), ('answer', _ACK)], ACCEPT) for port in answers]
         rows += [([('to', network)], ACCEPT) for network in (*outside, *(profile.PRIVATE_NETWORKS if lan else ()))]
         rows.append(([], DROP))
     return rows
@@ -68,6 +74,13 @@ def _equals(value):
     return _expression('cmp', _pack(1, 1), _pack(2, 0), _pack(3, [_pack(1, value)]))
 
 
+def _masked(mask):
+    """Keep only these bits of the first register."""
+    size = len(mask)
+    return _expression('bitwise', _pack(1, 1), _pack(2, 1), _pack(3, size), _pack(4, [_pack(1, mask)]),
+                       _pack(5, [_pack(1, bytes(size))]))
+
+
 def _condition(name, value):
     """Load a part of the packet into the first register and compare it. The numbers are those of nf_tables.h."""
     if name == 'card':
@@ -78,14 +91,16 @@ def _condition(name, value):
         return [_meta(16), _equals(bytes([value]))]
     if name == 'port':
         return [_payload(2, 2, 2), _equals(struct.pack('!H', value))]
+    if name == 'from port':
+        return [_payload(2, 0, 2), _equals(struct.pack('!H', value))]
     if name == 'kind':
         return [_payload(2, 0, 1), _equals(bytes([value]))]
+    if name == 'answer':
+        return [_payload(2, 13, 1), _masked(bytes([value])), _equals(bytes([value]))]
     network = ipaddress.ip_network(value)
     four, size = network.version == 4, network.max_prefixlen // 8
-    mask, nothing = [_pack(1, network.netmask.packed)], [_pack(1, bytes(size))]
     return [_meta(15), _equals(bytes([2 if four else 10])), _payload(1, 16 if four else 24, size),
-            _expression('bitwise', _pack(1, 1), _pack(2, 1), _pack(3, size), _pack(4, mask), _pack(5, nothing)),
-            _equals(network.network_address.packed)]
+            _masked(network.netmask.packed), _equals(network.network_address.packed)]
 
 
 def _rule(conditions, verdict):
@@ -172,6 +187,7 @@ class Wall:
         self._tool = next((path for path in ('/usr/sbin/ip', '/sbin/ip', '/usr/bin/ip', '/bin/ip',
                                              '/run/current-system/sw/bin/ip') if os.access(path, os.X_OK)), None)
         self._now, self._filter = None, Filter()
+        self.answers = ()                       # TCP ports, see the head of this module.
         self._before = {family: self._list(family) for family in (4, 6)}
 
     def _ip(self, family, *rest):
@@ -191,6 +207,8 @@ class Wall:
             return [('to', item) for item in networks if (':' in item) == (family == 6)]
 
         rows = [(*to, *main) for to in of(outside)]
+        if everything:
+            rows += [('ipproto', 'tcp', 'sport', str(port), *main) for port in self.answers]
         # The kernel looks for the gateway of the adapter in this way when the core adds its routes.
         rows += [('fwmark', str(host.MARK), *main), ('iif', profile.DEVICE, *near), ('oif', profile.DEVICE, *near)]
         if family == 4:
@@ -208,11 +226,12 @@ class Wall:
 
     def build(self, outside, lan, core, everything=True):
         wanted = tuple(outside), lan, everything
-        if wanted == self._now:
+        now = *wanted, *self.answers
+        if now == self._now:
             return
         self._withdraw()
         try:
-            self._filter.load(filters(*wanted))
+            self._filter.load(filters(*wanted, self.answers))
             for family in (4, 6) if Path('/proc/net/if_inet6').exists() else (4,):
                 for rule in self.rules(family, *wanted):
                     if self._ip(family, *rule)[0]:
@@ -223,7 +242,7 @@ class Wall:
         except UnblockError:
             self.drop()
             raise
-        self._now = wanted
+        self._now = now
 
     def open(self, outside):
         """No kill switch, only the questions for names stay inside."""

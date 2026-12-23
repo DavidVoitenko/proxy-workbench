@@ -65,6 +65,9 @@
   <script src="/purchase-claim.js" defer></script>
   <script src="/result-card.js" defer></script>
   <script src="/line-check.js" defer></script>
+  <script src="/leave.js" defer></script>
+  <script src="/own-proxies.js" defer></script>
+  <script src="/home-devices.js" defer></script>
   <script src="/unblock.js" defer></script>
 </head>
 <body>
@@ -144,6 +147,15 @@
           </svg>
         </span>
         <span data-i18n="nav.sources">Sources</span>
+      </button>
+
+      <button class="nav" data-tab="tools" aria-controls="page-tools">
+        <span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>
+          </svg>
+        </span>
+        <span data-i18n="nav.tools">Tools</span>
       </button>
 
       <button class="nav" data-tab="pools" aria-controls="page-pools">
@@ -231,6 +243,13 @@
     <div id="pw-toaster" class="pw-toaster" aria-live="polite" aria-atomic="false"></div>
     <div id="lang-menu" class="lang-menu hidden" role="menu" aria-label="Language"></div>
 
+    <!-- The way back from a place that a tile of the page with all tools has opened. -->
+    <div id="tool-return" role="status" hidden>
+      <button type="button" id="tool-return-back"><svg class="pw-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span data-i18n="alltools.back">All tools</span></button>
+      <p><b id="tool-return-name"></b> <span id="tool-return-hint"></span></p>
+      <button type="button" id="tool-return-close" aria-label="Close" data-i18n-aria-label="common.close"><svg class="pw-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+
     <div id="start-guide"></div>
 
     <section id="first-run" aria-labelledby="first-run-title" hidden>
@@ -263,6 +282,8 @@
     <!-- @include mobile.html -->
 
     <!-- @include sources.html -->
+
+    <!-- @include all-tools.html -->
 
             <!-- Page: How it works / Tools -->
 

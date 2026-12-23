@@ -185,6 +185,7 @@ class Relay:
         self.accounts, self.own = {}, ()
         self._resolve, self._permit = resolver, permit
         self._loop = self._thread = self.port = None
+        self._ending = set()                # Connections that wait for their last bytes.
 
     def start(self):
         ready = threading.Event()
@@ -203,10 +204,12 @@ class Relay:
                 ready.set()
             await self._stop.wait()
             server.close()
-            tasks = [task for task in asyncio.all_tasks() if task is not asyncio.current_task()]
-            for task in tasks:
-                task.cancel()
-            await asyncio.gather(*tasks, return_exceptions=True)
+            # Every connection that ends here leaves one more task, for its last bytes.
+            while tasks := [task for task in asyncio.all_tasks() if task is not asyncio.current_task()]:
+                for task in tasks:
+                    task.cancel()
+                await asyncio.gather(*tasks, return_exceptions=True)
+                await asyncio.sleep(0)
 
         self._thread = threading.Thread(target=lambda: asyncio.run(main()), name='unblock-friend-relay', daemon=True)
         self._thread.start()
@@ -254,11 +257,20 @@ class Relay:
                 account.tasks.pop(task, None)
             self._end(writer, account is None or not (account.refusal or task.cancelling()))
 
-    @staticmethod
-    def _end(writer, whole):
+    def _end(self, writer, whole):
         """Close after the last bytes. Whoever does not take them must not hold the connection for ever."""
-        writer.close()
-        asyncio.get_running_loop().call_later(_IDLE if whole else _LAST, writer.transport.abort)
+        async def last():
+            try:
+                writer.transport.set_write_buffer_limits(0)     # `drain` waits for the very last byte now.
+                async with asyncio.timeout(_IDLE if whole else _LAST):
+                    await writer.drain()
+            except (OSError, TimeoutError):
+                pass
+            finally:
+                writer.transport.abort()        # Not `close` first: after it Python 3.11 on Windows ignores this.
+        task = asyncio.ensure_future(last())
+        self._ending.add(task)
+        task.add_done_callback(self._ending.discard)
 
     async def _login(self, reader, writer):
         version, count = await reader.readexactly(2)

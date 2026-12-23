@@ -120,8 +120,10 @@ type exit struct {
 
 // seen asks for the address that a request comes from. Behind WARP the answer proves nothing: the
 // service knows the real address there.
-func seen(dial dialing) *exit {
-	stream, m, target := reach(dial, traceURL, nodeTimeout)
+func seen(dial dialing) *exit { return seenAt(dial, traceURL) }
+
+func seenAt(dial dialing, address string) *exit {
+	stream, m, target := reach(dial, address, nodeTimeout)
 	if stream == nil {
 		return nil
 	}
@@ -187,11 +189,13 @@ func (r openRequest) why(names *ordered, usual string) string {
 		}
 		return result
 	}}
-	return reason(newInquiry(network).allowedOnly(r.Country), usual)
+	return reason(openness(network, r.Country), usual)
 }
 
 func reason(report allowedReport, usual string) string {
 	switch {
+	case report.clock():
+		return "clock"
 	case report.Active != nil && *report.Active:
 		return "allowed_only"
 	case report.Active != nil:
@@ -461,6 +465,9 @@ func (p *pilot) tour(names *ordered) {
 // fly runs until the parent closes the connection or a new selection is due.
 func (p *pilot) fly(names *ordered) {
 	p.names = names
+	ctx, done := context.WithCancel(context.Background())
+	defer done()
+	go p.request.examine(ctx, p.conn)
 	pause, beat := retry, time.Now()
 	if p.group == nil {
 		if !p.say('+') || !p.send() {

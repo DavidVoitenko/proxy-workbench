@@ -20,7 +20,7 @@
     <string name="face_way_own">Только без чужих серверов</string>
     <string name="face_download">Загрузка</string>
     <string name="face_upload">Отдача</string>
-    <string name="face_exit">Сайты видят %1$s, а не вас</string>
+    <string name="face_exit">Для сайтов вы здесь: %1$s</string>
     <string name="face_home_weak">Связь ослабла, переподключаемся</string>
     <string name="face_home_stopped">Пока не получилось</string>
     <string name="face_home_own">Свои серверы</string>
@@ -32,4 +32,22 @@
     <string name="face_route_all">Все сайты идут через сервер.</string>
     <string name="face_route_blocked">Только заблокированные сайты идут через сервер.</string>
     <string name="face_unknown">Адрес выхода не подтверждён</string>
+    <string name="face_try">Серверов: %1$s</string>
+    <string name="face_unchecked">Ещё не проверены</string>
+    <string name="face_untested">Ещё не проверен</string>
+    <string name="face_unchecked_hint">Нажмите на страну, и приложение поищет там рабочий сервер.</string>
+    <string name="face_none_there">%1$s: сейчас серверов нет</string>
+    <string name="face_reading">Читаем списки серверов</string>
+    <string name="face_checking">Проверяем серверы: %1$s из %2$s</string>
+    <string name="face_keeps">Прежнее подключение работает, пока не найдётся новое.</string>
+    <string name="face_kept">Прежнее подключение работает.</string>
+    <string name="face_other">Другой сервер</string>
+    <string name="face_no_other">Другой сервер здесь сейчас не отвечает.</string>
+    <string name="face_seek">Найти сервер</string>
+    <string name="face_seek_more">Искать ещё</string>
+    <string name="face_silent">Проверено серверов: %1$s. Рабочего среди них нет.</string>
+    <string name="face_near">Недавно отвечали</string>
+    <string name="face_server">Сервер %1$s</string>
+    <string name="face_star">Проверять первым</string>
+    <string name="face_unstar">Больше не проверять первым</string>
 </resources>

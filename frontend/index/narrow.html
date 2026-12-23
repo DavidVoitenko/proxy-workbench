@@ -22,6 +22,10 @@
           <svg class="pw-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13.5a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.5 1.5"/><path d="M14 10.5a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.5-1.5"/></svg>
           <button type="button" id="shell-preset" aria-label="For which site? (optional)" data-i18n-aria-label="shell.website" hidden></button>
         </div>
+        <label id="shell-country">
+          <svg class="pw-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.5 3.8 5.5 3.8 9s-1.2 6.5-3.8 9c-2.6-2.5-3.8-5.5-3.8-9S9.4 5.5 12 3z"/></svg>
+          <select id="shell-country-select" aria-label="Country" data-i18n-aria-label="shell.country"></select>
+        </label>
         <div id="shell-submit"></div>
         <div class="shell-need" id="shell-need" role="group" aria-labelledby="shell-need-title" hidden>
           <span id="shell-need-title" data-i18n="shell.need">What matters</span>
@@ -50,6 +54,7 @@
       <details class="shell-fold" id="shell-check-options">
         <summary><span data-i18n="shell.moreSettings">More settings</span></summary>
       </details>
+      <div class="try-more" data-try="list check" role="group" hidden></div>
     </div>
 
     <div class="shell-home shell-home-results" id="shell-results">
@@ -100,6 +105,7 @@
         <summary><span data-i18n="shell.moreSettings">More settings</span></summary>
         <div id="shell-results-fold-body"></div>
       </details>
+      <div class="try-more" data-try="export address" role="group" hidden></div>
       <dialog class="shell-sheet" id="shell-filters" aria-labelledby="shell-filter-title">
         <div class="pw-sheet-handle" aria-hidden="true"></div>
         <div class="shell-sheet-head">
@@ -150,6 +156,7 @@
       <details class="shell-fold" id="shell-gateway-more">
         <summary><span data-i18n="shell.moreSettings">More settings</span></summary>
       </details>
+      <div class="try-more" data-try="browser rotate" role="group" hidden></div>
     </div>
 
     <div class="shell-home shell-home-sources" id="shell-sources">
@@ -177,5 +184,6 @@
           </div>
         </div>
       </details>
+      <div class="try-more" data-try="bought schedule" role="group" hidden></div>
     </div>
   </div>

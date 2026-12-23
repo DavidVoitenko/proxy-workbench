@@ -97,9 +97,21 @@ def service_ready(role, env, *, port=None):
     return type(body.get('proxies')) is int and body['proxies'] >= body['available']
 
 
+def vpn_ready(data):
+    """Whether the connection works now. The process that holds it is asked, and no site is opened for that."""
+    from .unblock.model import UnblockError
+    from .unblock.service import ask
+
+    try:
+        session = ask(data / 'unblock', {'action': 'state'}, timeout=8).get('session')
+    except UnblockError:                # Nobody holds the connection yet.
+        return False
+    return isinstance(session, dict) and session.get('phase') == 'connected'
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('role', choices=('preflight', 'check', 'api', 'gateway'))
+    parser.add_argument('role', choices=('preflight', 'check', 'api', 'gateway', 'vpn'))
     role = parser.parse_args(argv).role
     data = Path(os.environ.get('PROXY_WORKBENCH_DATA', '/app/data'))
     if role == 'preflight':
@@ -113,7 +125,8 @@ def main(argv=None):
             return 1
         return 0
     try:
-        ok = database_ready(data) if role == 'check' else service_ready(role, os.environ)
+        ok = (database_ready(data) if role == 'check' else vpn_ready(data) if role == 'vpn'
+              else service_ready(role, os.environ))
     except (http.client.HTTPException, OSError, ValueError, KeyError, RecursionError, sqlite3.Error):
         ok = False
     return 0 if ok else 1

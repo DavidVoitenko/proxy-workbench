@@ -7,9 +7,11 @@ the address of a mobile proxy are passwords and live in a separate private file.
 from __future__ import annotations
 
 import asyncio
+from contextlib import suppress
 from functools import partial
 import re
 import threading
+import time
 
 from . import own_exits, proxytool
 from .rotation import TIERS, FixedPool, Policy, Rotation
@@ -86,6 +88,33 @@ def rotator(proxy, link, method='GET', interval=60, allow_http=False):
     return MobileRotator(link, method, interval, partial(external_ip, proxy), allow_http=allow_http)
 
 
+class _Closed(FixedPool):
+    """Own proxies were chosen and none can be used now. The gateway refuses and takes no stranger's instead."""
+
+    def __init__(self, data):
+        super().__init__(data, ['http://192.0.2.1:9'])      # A pool cannot be empty by itself. Nobody has this address.
+        self.source_rows, self.rows = [], []
+
+
+def _lately(item, days=30):
+    """Whether this own proxy has passed a check in the last month."""
+    return ((item.get('history') or {}).get('last_ok') or 0) > time.time() - days * 86400
+
+
+def _carry(before, after):
+    """A program with the login `session-NAME` keeps its address when the list of own proxies changes around it."""
+    for name, pool in after.pools.items():
+        old = before.pools.get(name) if before is not None else None
+        if not isinstance(old, FixedPool) or not isinstance(pool, FixedPool):
+            continue
+        # One address can have many logins, and their numbers depend on the list. The login itself does not.
+        places = {(row['proxy'].partition('#')[0], pool._logins.get(row['proxy'])): row['proxy'] for row in pool.source_rows}
+        with old.lock:
+            sessions = {key: (places.get((proxy.partition('#')[0], old._logins.get(proxy))), until)
+                        for key, (proxy, until) in old.sessions.items()}
+        pool.sessions.update({key: value for key, value in sessions.items() if value[0]})
+
+
 class Desk:
     """The settings of one application and the policy inside its running gateway."""
 
@@ -94,17 +123,49 @@ class Desk:
         self.lock = threading.RLock()
         self.error = None
         self._path, self._links = app.data / CONFIG_FILE, app.data / LINKS_FILE
-        self._runner = self._stamp = None
+        self._runner = self._stamp = self._signs = None
         self._rotators = {}     # access id -> (link row, exit, MobileRotator). The pause of a provider outlives a save.
 
     # --- saved choice ---
 
     def settings(self):
         from .gui_documents import read_json
+        if not self.chosen() and self._mine():
+            return dict(DEFAULTS, enabled=True, tiers=['personal'])
         try:
             return clean(read_json(self._path, {}))
         except UnblockError:        # A damaged or newer file must not switch anything on.
             return dict(DEFAULTS)
+
+    def chosen(self):
+        """Whether the person has ever saved a choice. Until then his own proxies come first, and strangers' stay out."""
+        return self._path.exists()
+
+    def _mine(self):
+        """Whether the person has own proxies: usable ones, or ones that worked lately. A bad hour or the end of a term
+        must not hand his traffic to strangers at the next start of the gateway.
+        """
+        try:
+            return bool(self._pasted()) or any(
+                _lately(item) if item['status'] in own_exits.UNUSABLE else not (item.get('limit_mb') or item.get('over_limit'))
+                for item in own_exits.listing(self.app.personal))
+        except UnblockError as error:
+            return error.code == 'own_busy'     # Somebody works with them at this moment, so there are some.
+        except Exception:                       # This is asked while the listener opens, and it has to open.
+            return False
+
+    def _pasted(self):
+        """(item, address with its login) of own proxies that were added on the Internet page: nobody pastes them twice."""
+        from .unblock.proxy_check import address
+        service = getattr(getattr(self.app, '_unblock', None), 'service', None)
+        found = [entry for entry, _ in service.entries() if entry.enabled and entry.node.source == 'personal'
+                 and entry.node.kind in ('http', 'socks5')] if service is not None else []
+        # What has failed there waits until something works again. When nothing does, this port may ask all of them.
+        found = [entry for entry in found if not entry.check or entry.check['ok']] or found
+        seen = service.private.get('seen', {}) if found else {}
+        return [(dict(id=entry.node.key[:16], revision=entry.node.key, storage='internet', provider='',
+                      country=seen.get(entry.node.key[:16])), address(entry.node).replace('socks5h:', 'socks5:', 1))
+                for entry in found]
 
     def links(self):
         rows = load_private(self._links, {})
@@ -128,29 +189,38 @@ class Desk:
     def _split(self, settings):
         """Own proxies for the two private tiers. A proxy with its own traffic limit is not counted here, so not used."""
         paid = {name.casefold() for name in settings['paid_providers']}
-        tiers = dict(personal=[], paid=[])
+        tiers, silent = dict(personal=[], paid=[]), []
         skipped = 0
         for item in own_exits.listing(self.app.personal):
             tier = 'paid' if (item['provider'] or '').strip().casefold() in paid else 'personal'
             if item['status'] in own_exits.UNUSABLE or item.get('limit_mb') or item.get('over_limit'):
                 skipped += tier in settings['tiers']
+                if tier == 'personal' and item['status'] == 'unavailable' and _lately(item) and not (
+                        item.get('limit_mb') or item.get('over_limit')):
+                    silent.append(dict(item, status='unchecked'))
             else:
                 tiers[tier].append(item)
+        if silent and not tiers['personal']:    # All of them were silent at the last check. This port may ask again.
+            tiers['personal'], skipped = silent, skipped - len(silent) * ('personal' in settings['tiers'])
         return tiers, skipped
 
     def _fingerprint(self, settings, tiers):
-        return repr((settings, [(name, [(row['id'], row['revision'], row['storage']) for row in rows])
+        return repr((settings, [item['id'] for item, _ in self._pasted()], [(name, [(row['id'], row['revision'], row['storage']) for row in rows])
                                 for name, rows in tiers.items() if name in settings['tiers']], self.links()))
 
     def _build(self, settings, tiers):
         pools, rotators, links = {}, {}, self.links()
         for name in ('personal', 'paid'):
-            if name not in settings['tiers'] or not tiers[name]:
+            if name not in settings['tiers']:
                 continue
-            exits, _ = own_exits.resolve(self.app.personal, tiers[name])
-            if exits:
-                pools[name] = FixedPool(self.app.data, [dict(proxy=item.url, country=item.item['country'] or '')
-                                                        for item in exits])
+            exits = own_exits.resolve(self.app.personal, tiers[name])[0] if tiers[name] else []
+            rows = [dict(proxy=item.url, country=item.item['country'] or '') for item in exits]
+            if name == 'personal':
+                rows += [dict(proxy=url, country=item['country'] or '') for item, url in self._pasted()]
+            if rows:
+                pools[name] = FixedPool(self.app.data, rows)
+            elif 'public' not in settings['tiers']:
+                pools[name] = _Closed(self.app.data)
             for item in exits:
                 if row := links.get(item.item['id']):
                     rotators[item.endpoint.canonical] = self._rotator(item.item['id'], item.url, row)
@@ -175,12 +245,24 @@ class Desk:
                     self._stamp = None
                     return
                 tiers = self._split(settings)[0] if set(settings['tiers']) - {'public'} else dict(personal=[], paid=[])
-                runner.set_rotation(self._build(settings, tiers))
+                rotation = self._build(settings, tiers)
+                _carry(runner.gateway.rotation, rotation)
+                runner.set_rotation(rotation)
                 self._runner, self._stamp = runner, self._fingerprint(settings, tiers)
+                return
             except UnblockError as error:
                 self.error = error.code
             except Exception:       # Its text may hold an address with a login.
                 self.error = 'unavailable'
+            self._refuse(settings, runner)
+
+    def _refuse(self, settings, runner):
+        """Until the chosen own proxies can be read, nothing goes out through the free ones in their place."""
+        if settings['enabled'] and 'public' not in settings['tiers']:
+            with suppress(Exception):
+                runner.set_rotation(Rotation(policy(settings), pools={
+                    name: _Closed(self.app.data) for name in settings['tiers']}))
+                self._stamp = None
 
     def opened(self, runner):
         """A new listener. Reading own logins may wait for the password store, so it never delays the gateway."""
@@ -189,7 +271,29 @@ class Desk:
             return
         if set(settings['tiers']) == {'public'}:
             return self.install(runner)
+        self._refuse(settings, runner)
         threading.Thread(target=self.install, args=(runner,), daemon=True, name='gateway-rotation').start()
+
+    def follow(self, runner):
+        """Own proxies that were added while the gateway runs take over without a look at the page.
+
+        The watcher of the listener asks every two seconds, so nothing is read until something was written.
+        """
+        service = getattr(getattr(self.app, '_unblock', None), 'service', None)
+        signs = [runner, service and service.entries(), *(conn.total_changes for conn in list(self.app.personal._db.values()))]
+        before, self._signs = self._signs or (), signs
+        if len(before) == len(signs) and all(old is new or type(new) is int and old == new for old, new in zip(before, signs)):
+            return
+        with self.lock:
+            settings = self.settings()
+            if runner is self._live() and settings['enabled'] and settings['tiers'] != ['public']:
+                try:
+                    stamp = self._fingerprint(settings, self._split(settings)[0])
+                except UnblockError:        # Somebody works with them at this moment.
+                    self._signs = None
+                    return
+                if runner is not self._runner or self._stamp != stamp:
+                    self.install(runner)
 
     # --- actions of the page ---
 
@@ -211,10 +315,10 @@ class Desk:
             state = None
             if runner is not None and runner.gateway.rotation is not None:
                 state = runner.gateway.rotation.snapshot()
-            links = self.links()
+            links, pasted = self.links(), len(self._pasted())
             return dict(
-                settings=settings, running=runner is not None, state=state, error=self.error or error,
-                own=dict(personal=len(tiers['personal']), paid=len(tiers['paid']), skipped=skipped,
+                settings=settings, chosen=self.chosen(), running=runner is not None, state=state, error=self.error or error,
+                own=dict(personal=len(tiers['personal']) + pasted, pasted=pasted, paid=len(tiers['paid']), skipped=skipped,
                          providers=sorted(providers.values(), key=str.casefold),
                          exits=[dict(id=item['id'], proxy=item['proxy']) for item in rows]),
                 links=[dict(id=item['id'], proxy=item['proxy'], interval=links[item['id']]['interval'],

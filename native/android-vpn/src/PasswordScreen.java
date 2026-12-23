@@ -33,6 +33,10 @@ final class PasswordScreen extends Screen {
         char[] chars = new char[text.length()];
         text.getChars(0, chars.length, chars, 0);
         text.clear();
+        // The app makes passwords of digits. Read out and typed on a Persian or Arabic keyboard, they are other characters.
+        boolean digits = true;
+        for (char c : chars) digits &= Character.isDigit(c) || c == '-' || c == ' ';
+        for (int i = 0; digits && i < chars.length; i++) if (Character.isDigit(chars[i])) chars[i] = (char) ('0' + Character.digit(chars[i], 10));
         return chars;
     }
 
