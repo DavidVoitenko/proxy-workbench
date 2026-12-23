@@ -604,8 +604,8 @@ class Sites:
             self.keep(node, found)
             site, code = next((site, code) for site, code in found.items() if code)
             self._service.event('site_stopped_opening', node.name, reason=code, site=site)
-            if code == 'tls_intercepted':       # Is it this one site, or does the server forge certificates?
-                await self._service.guard.certificates(node)
+            if doubted := [site for site, code in found.items() if code == 'tls_intercepted']:
+                await self._service.guard.certificates(node, doubted)   # Is it these sites, or does the server forge?
             if not settings['chain']:
                 await connection.replace()
         return self.rows()

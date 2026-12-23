@@ -253,7 +253,7 @@ class Guard:
             if options.mode == 'blocked':
                 return _covers(tunnel, site) and not _covers(direct, site)
             return options.mode == 'all' or _covers(tunnel, site) or not _covers(direct, site)
-        needed = [site for site in self._service.sites.wanted(settings)
+        needed = [site for site in settings['must_open'] or ()
                   if self.known and ai_services.service(site) is None and through(site)]
         known = [site for site in self.known if through(site)]
         sure = [*pick.sample(needed, min(1, len(needed))), *pick.sample(known, min(4, len(known)))]
@@ -316,28 +316,28 @@ class Guard:
             found = await measure()
         return found
 
-    async def certificates(self, node, lied=()):
+    async def certificates(self, node, doubted=()):
         """Ask sites through the running connection whether their certificates arrive untouched.
 
-        `lied`: sites that have just arrived forged through this server. They and every earlier one have to arrive true
-        before anything good is said about it again: other sites prove nothing about them.
+        `doubted`: sites that have opened and do not any more, because of their certificate. They are asked first, like
+        every site that this server has forged before: other sites prove nothing about them.
         """
         service, ident = self._service, node.key[:16]
         connection = service.connection
         lies = self._lies.setdefault(ident, {})
-        lies.update(dict.fromkeys(lied))
         sure, others, through = self._names()
-        network, forged, good = service.sites.network(connection.session.port), list(lied), []
-        for name in dict.fromkeys((*lies, *sure, *others)):
-            if len(forged) > 1 or len(good) > 1 and name not in lies:
+        first = (*lies, *doubted)
+        network, forged, good = service.sites.network(connection.session.port), [], []
+        for name in dict.fromkeys((*first, *sure, *others)):
+            if len(forged) > 1 or len(good) > 1 and name not in first:
                 break
-            if name in forged or not through(name):
+            if not through(name):
                 continue
             tls = (await network.visit(name, 443, name, fetch=False, timeout=PATIENCE)).tls
             if tls == 'ok':
                 good.append(name)
                 lies.pop(name, None)
-            elif tls in FORGED and (name in sure or name in lies):
+            elif tls in FORGED and (name in sure or name in first):
                 forged.append(name)
                 lies[name] = None
         if len(forged) < 2:
@@ -345,7 +345,7 @@ class Guard:
             self.note('sites', False if lies else True if good else None, ident, lies or good)
             if lies or not good:
                 self._due = time.monotonic() + AGAIN
-            if not lied and set(forged) & {*service.sites.wanted(connection.settings)}:
+            if not doubted and set(forged) & {*(connection.settings['must_open'] or ())}:
                 service.sites.soon(0)           # A needed site. Another server may open it as it is.
             return None
         self.note('sites', False, ident, forged)

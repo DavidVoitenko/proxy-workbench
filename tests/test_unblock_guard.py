@@ -487,6 +487,29 @@ class LieTests(Judged):
         until(lambda: self.view()['current'] and self.seen())
         self.assertEqual((self.seen()['ok'], self.seen()['sites']), (False, ['bank.test']))
 
+    def test_an_expired_certificate_of_a_needed_site_is_no_forgery(self):
+        self.lists = [auto.stranger('Bad', 444)]
+        self.opens.add('Bad')
+        self.start(allow_public=True, must_open=['bank.test'])
+        until(lambda: (self.seen() or {}).get('ok'))
+        self.verdict = lambda server, site: 'expired' if site == 'bank.test' else 'ok'
+        self.service.loop.run(self.service.sites.recheck(), 30)
+        self.assertIs(self.look()['ok'], True)
+        self.assertNotIn('bank.test', self.seen()['sites'])
+
+    def test_every_needed_site_that_does_not_open_is_asked(self):
+        self.lists = [auto.stranger('Bad', 444), auto.stranger('Good', 445, '198.51.100.8')]
+        self.opens |= {'Bad', 'Good'}
+        sites = ['a.test', 'b.test', 'c.test', 'd.test']
+        with mock.patch.object(service_guard, 'FIRST', 1000.0):         # Nothing looks but the check of the sites.
+            self.start(allow_public=True, must_open=sites)
+            now = self.view()['current']['name']
+            self.verdict = lambda server, site: 'ok' if server != now else (
+                'timeout' if site == 'a.test' else 'untrusted' if site in sites else 'ok')
+            self.service.loop.run(self.service.sites.recheck(), 30)
+            until(lambda: 'server_forged' in self.codes())
+            until(lambda: (self.view()['current'] or {}).get('name') not in (None, now))
+
     def test_the_needed_site_is_always_asked(self):
         self.lists = [auto.stranger('Bad', 444)]
         self.opens.add('Bad')
@@ -495,15 +518,21 @@ class LieTests(Judged):
         self.assertIn('bank.test', self.look()['sites'])
 
     def test_a_whole_computer_does_not_believe_answers_through_the_server_in_doubt(self):
-        self.lists = [auto.stranger('Bad', 444), auto.stranger('Plain', 445, '198.51.100.8')]
-        self.opens |= {'Bad', 'Plain'}
-        self.verdict = lambda server, site: 'untrusted' if server == 'Bad' else 'ok'
+        self.lists = [auto.stranger(name, 444 + index, f'198.51.100.{index}') for index, name in enumerate('ABC')]
+        self.opens |= {'A', 'B', 'C'}
         self.service.guard._through = lambda nodes, names: {'tls_intercepted'}
         self.start(allow_public=True)
+        until(lambda: (self.seen() or {}).get('ok'))
+        now = self.view()['current']['name']
         with mock.patch.object(self.service.connection, 'captured', lambda *_: True):
+            self.verdict = lambda server, site: 'untrusted' if server == now else 'ok'
             self.ok('guard.look')
-            until(lambda: (self.view()['current'] or {}).get('name') == 'Plain')
-        self.assertEqual(self.service.private.get('forged', {}), {}, 'without a proof nobody is remembered')
+            until(lambda: (self.view()['current'] or {}).get('name') not in (None, now) and (self.seen() or {}).get('ok'))
+            self.assertEqual(self.service.private.get('forged', {}), {}, 'without a proof nobody is remembered')
+            # Before the connection took the computer, a true certificate has arrived here. So the server is to blame.
+            self.service.guard._true, now = self.service.network(), self.view()['current']['name']
+            self.ok('guard.look')
+            until(lambda: self.service.private.get('forged', {}))
 
     def test_look_again_measures_the_address_too(self):
         self.opens.add('Public')
