@@ -18,15 +18,6 @@ out=$(mktemp -d "$OUT_DIR/build.XXXXXXXX")
 if [ "$mode" = release ]; then
   python3 -I -B release/release.py manifest "$tag" "$out"
 fi
-export GOTOOLCHAIN=local CGO_ENABLED=0
-(
-  cd engine
-  go mod download
-  go mod verify
-  go test -count=1 -mod=readonly -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -timeout 180s .
-  GOOS=android GOARCH=arm64 go build -mod=readonly -buildvcs=false -trimpath \
-    -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -ldflags '-s -w -buildid=' -o "$out/libowned.so" .
-)
 # Servers for the first press where no list can be downloaded, chosen by release/seeds.py on the day of a release, or
 # else those that the desktop has in its package.
 seeds="$out/seed_servers.json"
@@ -37,8 +28,19 @@ elif [ -f "$desktop" ]; then
   cp "$desktop" "$seeds"
 else
   printf '{"schema":1,"open":[],"limited":{}}\n' > "$seeds"
-  if [ "$mode" = release ]; then echo '::warning::The app has no servers of its own: set SEEDS to a file of release/seeds.py' >&2; fi
 fi
+if [ "$mode" = release ]; then python3 -I -B release/release.py seeds "$tag" "$out"; fi
+export GOTOOLCHAIN=local CGO_ENABLED=0
+(
+  cd engine
+  go mod download
+  go mod verify
+  go test -count=1 -mod=readonly -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -timeout 180s .
+  # The calls of Snowflake need the list of network interfaces, which Android gives to nobody in the usual way. The library
+  # that reads it another way (github.com/wlynxg/anet) reaches into the package net, so the linker must let it.
+  GOOS=android GOARCH=arm64 go build -mod=readonly -buildvcs=false -trimpath \
+    -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -ldflags '-s -w -buildid= -checklinkname=0' -o "$out/libowned.so" .
+)
 # Classes without Android run on the JVM. The first import of an Android class takes a file off this list.
 plain=
 for file in src/*.java; do
@@ -46,13 +48,13 @@ for file in src/*.java; do
 done
 # shellcheck disable=SC2086  # The names have no spaces.
 javac -encoding UTF-8 -d "$out/jvm" $plain tests/Texts.java tests/*Test.java
-for name in TextsTest OfferTest PoolTest RecoveryTest VpnRequestTest UsbProxyTest OpenNodesTest HealthTest AutoWayTest MomentTest ProxyLinesTest ReserveTest QueueTest PhoneTest QrTest TraceTest; do
+for name in TextsTest OfferTest PoolTest RecoveryTest VpnRequestTest UsbProxyTest OpenNodesTest HealthTest AutoWayTest LearnedTest MomentTest ProxyLinesTest ReserveTest QueueTest PhoneTest QrTest TraceTest ServicesTest; do
   PWB_SEEDS="$seeds" java -cp "$out/jvm" "org.proxyworkbench.vpn.$name"
 done
 
 # Get only the public API stubs and two open-source Android build tools.
 python3 - "$OUT_DIR" "$out" "$mode" <<'PY'
-import base64, hashlib, pathlib, platform, subprocess, sys, zipfile
+import base64, hashlib, os, pathlib, platform, subprocess, sys, tarfile, zipfile
 
 cache, build = map(pathlib.Path, sys.argv[1:3])
 def fetch(name, url, digest):
@@ -86,6 +88,28 @@ sdk = "https://android.googlesource.com/platform/prebuilts/sdk/+/3af7c93524be6f5
 stubs = fetch("android.jar.b64", sdk + "/35/public/android.jar?format=TEXT",
               "2983733ea44ec808d25ce4cfd64eb48ff32b0cf540921839c2043a0ee8e0b71f")
 (build/"android.jar").write_bytes(base64.b64decode(stubs))
+# The program tor as the Tor Project builds it for Android. Its SHA-256 is in sha256sums-signed-build.txt, which they sign.
+# The transports of the same package are left out, because the core has them linked in. WITHOUT_TOR=1 makes an app of 3 MB less.
+if os.environ.get("WITHOUT_TOR") != "1":
+    tor = "16.0.4"
+    bundle = f"tor-expert-bundle-android-aarch64-{tor}.tar.gz"
+    for place in ("archive.torproject.org/tor-package-archive", "dist.torproject.org"): # the second one drops old versions
+        try:
+            fetch(bundle, f"https://{place}/torbrowser/{tor}/{bundle}", "b2f633359e1484912cd4edf5ea1290aebb0a9f3f1993f4efcf73cb8fe3e9b9b0")
+            break
+        except subprocess.CalledProcessError:
+            if place.startswith("dist"):
+                raise
+    with tarfile.open(cache/bundle) as archive:
+        (build/"libtor.so").write_bytes(archive.extractfile("tor/libTor.so").read())
+        licenses = [f"tor 0.4.9.18 from {bundle} of the Tor Project, built with OpenSSL, Libevent, zlib and zstd. This build is covered by the\n"
+                    "GNU General Public License, version 3. Source: https://gitlab.torproject.org/tpo/core/tor, tag tor-0.4.9.18.\n"
+                    "The recipe of the build: https://gitlab.torproject.org/tpo/applications/tor-browser-build\n"
+                    "The transports obfs4, WebTunnel, meek and Snowflake in the core of this app come from\n"
+                    "https://gitlab.torproject.org/tpo/anti-censorship/pluggable-transports, versions in engine/go.mod.\n"]
+        for name in ("tor", "openssl", "libevent", "zlib", "zstd-bsd", "lyrebird"):
+            licenses.append(f"\n==== {name} ====\n\n" + archive.extractfile(f"docs/{name}.txt").read().decode())
+        (build/"licenses-tor.txt").write_text("".join(licenses), encoding="utf-8")
 if sys.argv[3] in ("test", "release"):
     fetch("apksig.jar", maven + "build/apksig/8.11.1/apksig-8.11.1.jar",
           "c070ed1394629d74641aa0906f60b2ffa1ee77e6366a1f93437f59717b1aeb89")
@@ -134,23 +158,29 @@ fi
 python3 - "$apk" <<'PY'
 import hashlib, pathlib, struct, sys, zipfile
 apk = pathlib.Path(sys.argv[1])
-core = apk.parent / "libowned.so"
-with core.open("rb") as f:
-    h = f.read(64)
-    if h[:6] != b"\x7fELF\x02\x01" or struct.unpack_from("<HH", h, 16) != (3, 183):
-        raise SystemExit("Expected an arm64 Android PIE")
-    f.seek(struct.unpack_from("<Q", h, 32)[0])
-    for _ in range(struct.unpack_from("<H", h, 56)[0]):
-        fields = struct.unpack("<IIQQQQQQ", f.read(56))
-        if fields[0] == 1 and fields[-1] < 16384:
-            raise SystemExit("ELF segment lacks 16 KiB alignment")
+programs = [path for path in (apk.parent / "libowned.so", apk.parent / "libtor.so") if path.exists()]
+for program in programs:
+    with program.open("rb") as f:
+        h = f.read(64)
+        if h[:6] != b"\x7fELF\x02\x01" or struct.unpack_from("<HH", h, 16) != (3, 183):
+            raise SystemExit("Expected an arm64 Android PIE: " + program.name)
+        f.seek(struct.unpack_from("<Q", h, 32)[0])
+        for _ in range(struct.unpack_from("<H", h, 56)[0]):
+            fields = struct.unpack("<IIQQQQQQ", f.read(56))
+            if fields[0] == 1 and fields[-1] < 16384:
+                raise SystemExit("ELF segment lacks 16 KiB alignment: " + program.name)
 with zipfile.ZipFile(apk, "a", compression=zipfile.ZIP_DEFLATED) as z:
-    z.write(core, "lib/arm64-v8a/libowned.so")
+    # Android runs programs only from this folder of an installed app, and only under such a name.
+    for program in programs:
+        z.write(program, "lib/arm64-v8a/" + program.name)
+    if len(programs) > 1:
+        z.write(apk.parent / "licenses-tor.txt", "assets/licenses-tor.txt")
     z.write(apk.parent / "classes.dex", "classes.dex")
     z.write("LICENSE", "assets/LICENSE")
     # The same catalog of open lists and the same approved subnets as on the desktop, one source for both.
-    for name in ("public_sources.json", "whitelist_data.json"):
-        z.write("../../proxy_workbench/unblock/" + name, "assets/" + name)
+    # The files of the computer, unchanged: the phone and it cannot differ.
+    for name in ("unblock/public_sources.json", "unblock/whitelist_data.json", "data/service_sets.json"):
+        z.write("../../proxy_workbench/" + name, "assets/" + name.partition("/")[2])
     z.write(apk.parent / "seed_servers.json", "assets/seed_servers.json")
 with zipfile.ZipFile(apk) as z:
     if z.testzip() is not None or not z.read("classes.dex").startswith(b"dex\n"):

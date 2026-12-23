@@ -39,7 +39,14 @@ final class Model extends Moment {
         }
         facts.wanted = country(app);
         facts.missed = AutoRun.missed();
+        facts.unmet = AutoRun.unmet();
+        if (!ServiceDesk.ticked(app).isEmpty()) {
+            facts.services = new java.util.ArrayList<>(services(app));
+            facts.services.removeIf(row -> !row.needed);
+        }
         facts.others = others(app);
+        facts.tor = Tor.here(app) && !Tor.on(app);
+        facts.warp = !Warp.accepted(app);
         facts.readable = app.store != null;
         facts.starting = app.starting();
         facts.on = TunnelService.active >= 0;
@@ -70,12 +77,19 @@ final class Model extends Moment {
     static void take(MainActivity app, Trouble.Help help) {
         switch (help) {
             case RETRY:
-                if (AutoRun.missed() == null) connect(app);
+                if (AutoRun.site() != null && (AutoRun.unmet() == Trouble.Reason.SITE_SILENT || AutoRun.view().reason().equals(AutoWay.SITE))) seekSite(app, AutoRun.site());
+                else if (AutoRun.unmet() != null) seekServices(app);
+                else if (AutoRun.missed() == null) connect(app);
                 else choose(app, AutoRun.missed());
                 break;
             case FASTEST:
                 choose(app, null);
                 if (app.idle()) connect(app);
+                break;
+            case ANY_SERVER:
+                ServiceDesk.untick(app);
+                if (AutoRun.unmet() != null) AutoRun.need(app, "", false);
+                else connect(app);
                 break;
             case SIGN_IN: app.signIn(); break;
             case OTHER_NETWORK: app.networks(); break;
@@ -87,8 +101,36 @@ final class Model extends Moment {
                     connect(app);
                 });
                 break;
+            case TOR: tor(app, () -> connect(app)); break;
+            case WARP: app.open(new WarpScreen()); break;
             case RESET: app.confirm(Lang.t("keys_delete_all_ask"), Lang.t("delete"), () -> KeysScreen.clear(app));
         }
+    }
+
+    // ---- Two more ways, each with its own question ----
+
+    /** Asks whether the Tor network may be used from now on, and then does the rest. */
+    static void tor(MainActivity app, Runnable then) {
+        app.confirm(Lang.join(Lang.t("tor_hint") + ".", Lang.t("tor_ask_more")), Lang.t("tor_yes"), () -> {
+            Tor.on(app, true);
+            then.run();
+        });
+    }
+
+    /** From the pages of these ways: a search that begins with this one. A connection that works goes on until then. */
+    static void first(MainActivity app, AutoWay.Way way) {
+        if (!app.readable()) return;
+        if (way == AutoWay.Way.TOR && !Tor.on(app)) {
+            tor(app, () -> first(app, way));
+            return;
+        }
+        if (TunnelService.active >= 0 && !TunnelService.openSession() || app.starting()) {
+            app.say(Lang.t("error_busy"), Ui.WAIT);
+            return;
+        }
+        if (AutoRun.view().running()) AutoRun.cancel(app);
+        app.home("", Ui.IDLE);
+        AutoRun.first(app, way);
     }
 
     // ---- The only question ----
@@ -134,6 +176,40 @@ final class Model extends Moment {
     /** Servers that say nothing about their country. They serve only the choice "fastest". */
     static int elsewhere(MainActivity app) { return Countries.elsewhere(servers(app)); }
 
+    // ---- AI services ----
+
+    /** All of them, always in the same order, with the ticks of the person and the last answers. */
+    static List<Services.Row> services(MainActivity app) { return ServiceDesk.rows(app); }
+
+    /** A tick. It is only stored: seekServices() uses it, and so does the big button. */
+    static void need(MainActivity app, String id, boolean on) { AutoRun.need(app, id, on); }
+
+    /**
+     * Looks for a server with which all ticked ones work. Without a connection it connects. Otherwise the present one goes on
+     * until such a server is found. When there is none, now() is CONNECTED with SERVICES_SILENT.
+     */
+    static void seekServices(MainActivity app) {
+        app.say("", Ui.IDLE);
+        AutoRun.seek(app);
+    }
+
+    /** The same for a server through which one site opens. It is a wish for this search alone. */
+    static void seekSite(MainActivity app, String host) {
+        app.say("", Ui.IDLE);
+        AutoRun.seek(app, host);
+    }
+
+    /** Asks all of them now, through the server in use or as this phone itself. The page is refreshed when they have answered. */
+    static void askServices(MainActivity app) { ServiceDesk.ask(app); }
+
+    /** Whether askServices() would show the address of this phone, although the person never wants that. It asks first then. */
+    static boolean servicesWouldShow(MainActivity app) { return ServiceDesk.shows(app); }
+
+    static boolean askingServices() { return ServiceDesk.asking(); }
+
+    /** Whether the answers are those to the server in use. Otherwise the services have seen this phone itself. */
+    static boolean servicesThroughServer(MainActivity app) { return ServiceDesk.through(app); }
+
     // ---- Speed ----
 
     /** From resumed() of the page with the graphs. `drawn` runs once a second after a new sample. */
@@ -171,7 +247,7 @@ final class Model extends Moment {
     static boolean alwaysHide(MainActivity app) { return app.state().hide; }
 
     static boolean alwaysHide(MainActivity app, boolean on) {
-        boolean bare = on && TunnelService.openSession() && app.state().mode == OpenNodes.Mode.ALONE;
+        boolean bare = on && TunnelService.openSession() && (app.state().mode == OpenNodes.Mode.ALONE || app.state().warp());
         if (!app.save(app.state().hide(on))) return false;
         if (bare) connect(app); // sites see this phone now, so look for a server
         return true;

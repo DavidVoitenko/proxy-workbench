@@ -8,8 +8,11 @@ import java.util.Locale;
 
 /** One search and the watch over its result. All events are serialized by the phone. */
 final class AutoWay {
-    /** In the order of a search. A person who connects expects a server, so the way without one only follows. */
-    enum Way { OWN, PUBLIC, WITHOUT_SERVER, RESERVE }
+    /**
+     * In the order of a search. A person who connects expects a server, so the way without one only follows. Tor is slow, so
+     * it is the last one, and WARP does not promise to hide the address.
+     */
+    enum Way { OWN, PUBLIC, WARP, WITHOUT_SERVER, RESERVE, TOR }
     enum Mark { WAITING, TRYING, CHOSEN, FAILED, SKIPPED }
 
     interface Phone {
@@ -21,8 +24,11 @@ final class AutoWay {
         boolean limited();
         /** The person never wants to show the address of this phone, so there is no way without a server. */
         boolean hide();
-        /** Only servers of one country are wanted. No other way may take their place. */
-        boolean country();
+        /**
+         * Only some servers are wanted: those of one country, or those with which chosen services work. No other way may take
+         * their place. The reason for the case that none is found, `country_silent`, SERVICES or SITE, or null without a wish.
+         */
+        String wish();
         /**
          * Sites see a server now, or did until it was lost. By itself the search replaces such a way only with one that
          * hides the address as well, because hardly anybody looks at the page at that moment. The way without a server
@@ -30,6 +36,10 @@ final class AutoWay {
          */
         boolean hides();
         boolean reserve();
+        /** The person has accepted the terms of WARP. */
+        boolean warp();
+        /** The person has said yes to the Tor network, whose stations belong to strangers. */
+        boolean tor();
         /** A search begins or a way has died: find out beside it whether only approved sites open here now. */
         void look();
         /** The way of the session that runs now, or null without one. */
@@ -46,13 +56,14 @@ final class AutoWay {
 
     private enum Download { NONE, BUSY, READY, EMPTY }
 
+    static final String SERVICES = "services_silent", SITE = "site_silent";
     private static final long LOST_MS = 15_000, AGAIN_MS = 60_000;
     /** Rests of a session that has lost its way, while every other one is closed too. The core goes on trying. */
     private static final long[] PAUSE_MS = {60_000, 180_000, 600_000};
     private final Phone phone;
     private final EnumMap<Way, Mark> marks = new EnumMap<>(Way.class);
     private final ArrayDeque<Way> left = new ArrayDeque<>();
-    private Way current, chosen, last;
+    private Way current, chosen, last, asked;
     private Download download = Download.NONE;
     private boolean failed, limited;
     private boolean held; // a way has worked, so a search in vain must not switch the VPN off behind the person's back
@@ -63,6 +74,7 @@ final class AutoWay {
     private static final int HOPS = 3; // servers that stop after the first kilobytes, before one of them has to do
     private int hops;
     private boolean hopping; // another server is looked for only because this one stops after the first kilobytes
+    private boolean early;  // Tor has worked here before and goes first. It gets less time, and another turn at the end
     private boolean slow;   // the line needs more time, and the present way has got it
     private long limit = 1, end, badSince = -1, again;
     private String reason = "", lostReason = "";
@@ -72,6 +84,12 @@ final class AutoWay {
     AutoWay(Phone phone, Way last) {
         this.phone = phone;
         this.last = last;
+    }
+
+    /** The person has asked for this way, so it goes before everything else once. */
+    AutoWay first(Way way) {
+        asked = way;
+        return this;
     }
 
     static boolean hasOwn(OpenNodes nodes) { return nodes.nodes.size() > nodes.strangers.size(); }
@@ -153,7 +171,7 @@ final class AutoWay {
     /** The same with a way that has worked. Its first messages are still to come. */
     void watch(Way way) {
         cancelled();
-        detour = way == Way.RESERVE;
+        detour = roundabout(way);
         chosen = last = way;
         held = true;
         failures = hops = 0;
@@ -163,9 +181,13 @@ final class AutoWay {
 
     static boolean strange(Way way) { return way == Way.PUBLIC || way == Way.RESERVE; }
 
+    /** Good enough while nothing else opens, and a better way is looked for later. */
+    private static boolean roundabout(Way way) { return way == Way.RESERVE || way == Way.TOR; }
+
     /** What a saved choice stands for. A server of the reserve looks like any other one of a stranger. */
     static Way of(OpenNodes nodes) {
         if (nodes.mode == OpenNodes.Mode.ALONE) return Way.WITHOUT_SERVER;
+        if (nodes.mode == OpenNodes.Mode.SERVICE) return nodes.tor() ? Way.TOR : Way.WARP;
         return nodes.mode == OpenNodes.Mode.PICKED && nodes.strangers.contains(nodes.picked) || !hasOwn(nodes) ? Way.PUBLIC : Way.OWN;
     }
 
@@ -191,10 +213,12 @@ final class AutoWay {
         } else if (lost == null) {
             // What has worked before goes first, but not before a key that the person has just added, and the
             // reserve only where it is needed.
-            boolean known = last != null && (last == Way.OWN || !phone.ownKeys() || !phone.freshKeys())
+            boolean known = asked != null || last != null && (last == Way.OWN || !phone.ownKeys() || !phone.freshKeys())
                 && (last != Way.RESERVE || limited) && (last != Way.WITHOUT_SERVER || !phone.strangersAllowed());
-            if (known) left.add(last);
-            for (Way way : Way.values()) if (!known || way != last) left.add(way);
+            Way before = asked != null ? asked : last;
+            asked = null;
+            if (known) left.add(before);
+            for (Way way : Way.values()) if (!known || way != before) left.add(way);
         } else {
             // Another stranger's server is likely to work where the last one has. Any other way that was lost waits
             // for the next round.
@@ -202,7 +226,8 @@ final class AutoWay {
             else marks.put(lost, Mark.FAILED);
             for (Way way : Way.values()) if (way != lost) left.add(way);
         }
-        if (phone.hides() && left.remove(Way.WITHOUT_SERVER)) left.add(Way.WITHOUT_SERVER);
+        // Whatever may show the address comes after everything that hides it.
+        if (phone.hides()) for (Way way : new Way[]{Way.WARP, Way.WITHOUT_SERVER}) if (left.remove(way)) left.add(way);
         if (limited && lost != Way.RESERVE) reserveFirst();
         next();
     }
@@ -234,8 +259,15 @@ final class AutoWay {
 
     /** This way is not open to this person, whatever the network is like. */
     private boolean closed(Way way) {
-        return way == Way.OWN && !phone.ownKeys() || way == Way.WITHOUT_SERVER && (limited || phone.hide() || phone.country() || moving && phone.hides())
-            || strange(way) && !phone.strangersAllowed() || way == Way.RESERVE && !phone.reserve();
+        return way == Way.OWN && !phone.ownKeys() || way == Way.WITHOUT_SERVER && (limited || phone.hide() || phone.wish() != null || moving && phone.hides())
+            || strange(way) && !phone.strangersAllowed() || way == Way.RESERVE && !phone.reserve()
+            || way == Way.WARP && (!phone.warp() || limited || phone.hide() || phone.wish() != null)
+            || way == Way.TOR && (!phone.tor() || phone.wish() != null);
+    }
+
+    /** The person does not want this way any more. Each of them has a consent of its own. */
+    private boolean withdrawn(Way way) {
+        return strange(way) && !phone.strangersAllowed() || way == Way.TOR && !phone.tor() || way == Way.WARP && !phone.warp();
     }
 
     /** How much of the time of the present way is over, 0..1. */
@@ -259,7 +291,12 @@ final class AutoWay {
                 continue;
             }
             marks.put(current, Mark.TRYING);
-            limit = quiet || current == Way.WITHOUT_SERVER && phone.hides() ? 40_000 : current == Way.OWN ? 20_000 : current == Way.WITHOUT_SERVER ? 25_000 : 40_000;
+            limit = quiet || current == Way.WITHOUT_SERVER && phone.hides() ? 40_000 : current == Way.OWN ? 20_000 : current == Way.WITHOUT_SERVER ? 25_000
+                : current == Way.WARP ? 75_000 : current == Way.TOR ? 270_000 : 40_000;
+            early = current == Way.TOR && left.stream().anyMatch(way -> !closed(way));
+            if (early) limit = 90_000;
+            // Every server that answers has to open more than the usual sites.
+            if (SERVICES.equals(phone.wish()) || SITE.equals(phone.wish())) limit = Math.max(limit, 90_000);
             end = phone.now() + limit;
             slow = false;
             if (current == Way.PUBLIC) {
@@ -270,12 +307,17 @@ final class AutoWay {
             return;
         }
         boolean silent = reason.isEmpty() || reason.equals("no_key") || reason.equals("unclear") || reason.equals("subscription_unreachable");
-        finish(limited ? "allowed_only" : silent && phone.country() ? "country_silent" : reason.isEmpty() ? "unclear" : reason);
+        finish(limited ? "allowed_only" : silent && phone.wish() != null ? phone.wish() : reason.isEmpty() ? "unclear" : reason);
+    }
+
+    /** The start of Tor goes on, so there is a reason to wait for it. The core itself ends one that stands still. */
+    void moves() {
+        if (current == Way.TOR) end = Math.max(end, phone.now() + 60_000);
     }
 
     /** Answers need seconds on this line, so the servers get more time. Once for every way. */
     void patient() {
-        if (!running() || current == Way.WITHOUT_SERVER || slow) return;
+        if (!running() || current == Way.WITHOUT_SERVER || current == Way.WARP || current == Way.TOR || slow) return;
         slow = true;
         limit += 35_000;
         end += 35_000;
@@ -284,7 +326,7 @@ final class AutoWay {
     /** The person has withdrawn the consent. */
     void refused() {
         download = Download.NONE;
-        if (strange(current) || strange(chosen)) finish("consent_required");
+        if (withdrawn(current) || withdrawn(chosen)) finish("consent_required");
     }
 
     private void restrict() {
@@ -313,8 +355,11 @@ final class AutoWay {
     /** The phone can also report a failed preflight, before a tunnel has emitted any health. */
     void fail(String code) {
         if (!running()) return;
-        reason = code;
+        // What the usual ways have said explains more than the last two, unless the phone itself has to be put right.
+        if (current != Way.WARP && current != Way.TOR || reason.isEmpty() || code.equals("clock")) reason = code;
         marks.put(current, Mark.FAILED);
+        if (early) left.addLast(current);
+        early = false;
         current = null;
         next();
     }
@@ -350,7 +395,8 @@ final class AutoWay {
 
     private static boolean matches(Way way, Health health) {
         if (way == Way.WITHOUT_SERVER) return health.state == Health.State.BYPASS;
-        return health.state == Health.State.CONNECTED && health.stranger == strange(way);
+        if (health.state != Health.State.CONNECTED || health.service != (way == Way.TOR || way == Way.WARP)) return false;
+        return health.stranger == (strange(way) || way == Way.TOR);
     }
 
     void health(Health health) {
@@ -379,7 +425,7 @@ final class AutoWay {
             finish("no_network");
             return;
         }
-        if (strange(current) && !phone.strangersAllowed()) {
+        if (withdrawn(current)) {
             refused();
             return;
         }
@@ -398,7 +444,7 @@ final class AutoWay {
             reason = "";
             held = true;
             moving = quiet = false;
-            detour = limited || chosen == Way.RESERVE;
+            detour = limited || roundabout(chosen);
             failures = 0;
         } else if (health.state == Health.State.ALLOWED_ONLY) {
             restrict();
@@ -447,7 +493,7 @@ final class AutoWay {
 
     void tick() {
         long now = phone.now();
-        if ((strange(chosen) || strange(current)) && !phone.strangersAllowed()) {
+        if (withdrawn(chosen) || withdrawn(current)) {
             refused();
         } else if (chosen != null && badSince >= 0 && now >= again && (now - badSince >= LOST_MS || begun())) {
             again = now + AGAIN_MS;

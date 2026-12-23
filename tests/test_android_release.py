@@ -10,9 +10,10 @@ assert SPEC is not None and SPEC.loader is not None
 release = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(release)
 ENTRIES = {'AndroidManifest.xml': b'manifest-payload-data', 'classes.dex': b'classes-dex-payload-data',
-           'lib/arm64-v8a/libowned.so': b'native-lib-payload-data', 'resources.arsc': b'resources-arsc-payload-data',
-           'assets/LICENSE': b'license-payload-data', 'assets/public_sources.json': b'{"sources":[]}',
-           'assets/whitelist_data.json': b'{"sources":[1]}', 'assets/seed_servers.json': b'{"schema":1}'}
+           'lib/arm64-v8a/libowned.so': b'native-lib-payload-data', 'lib/arm64-v8a/libtor.so': b'tor-payload-data',
+           'assets/licenses-tor.txt': b'tor-license-payload-data', 'resources.arsc': b'resources-arsc-payload-data',
+           'assets/LICENSE': b'license-payload-data', 'assets/public_sources.json': b'{"sources":[]}', 'assets/service_sets.json': b'{"presets":[]}',
+           'assets/whitelist_data.json': b'{"sources":[1]}', 'assets/seed_servers.json': b'{"schema":1,"open":[{"type":"ss"}]}'}
 PICTURE = b'\x03\x00\x08\x00compiled-picture-payload'
 SOURCE = ROOT / 'native/android-vpn/res'
 ENTRIES.update({name: PICTURE if path.suffix == '.xml' else path.read_bytes() for name, path in release.PICTURES.items()})
@@ -123,6 +124,18 @@ class InspectAndSignTests(unittest.TestCase):
     def _inspect(self, apk, badging, tree):
         with mock.patch.object(release.subprocess, 'check_output', side_effect=make_aapt(badging, tree, apk)):
             return release.inspect(apk, apk.parent / 'aapt2', 'v3.3.3')
+    def test_a_package_without_servers_for_the_first_press_is_refused(self):
+        for data in (b'{"schema":1,"open":[],"limited":{}}', b'{"schema":1}'):
+            with tempfile.TemporaryDirectory() as work:
+                apk = Path(work, 'app.apk')
+                write_apk(apk, dict(ENTRIES, **{'assets/seed_servers.json': data}))
+                with self.assertRaisesRegex(ValueError, 'no servers for the first press'):
+                    self._inspect(apk, make_badging(), make_xmltree())
+        release.seeded(b'{"schema":1,"nodes":[{"name":"x","options":{"type":"ss"}}]}')     # the file of the desktop, for a day without the other
+        build = (ROOT / 'native/android-vpn/build.sh').read_text(encoding='utf-8')
+        # Before the engine is built, or the mistake would be told after a quarter of an hour.
+        self.assertLess(build.index('release/release.py seeds "$tag" "$out"'), build.index('go build -mod=readonly'))
+
     def test_inspect_accepts_valid_apk_and_returns_entry_hashes(self):
         with tempfile.TemporaryDirectory() as work:
             apk = Path(work) / 'release-input.apk'
@@ -172,8 +185,8 @@ class InspectAndSignTests(unittest.TestCase):
                 else:
                     self.assertEqual(extended[0], 0x10)     # transparency and nothing else
                     width, height = (1 + int.from_bytes(extended[at:at + 3], 'little') for at in (4, 7))
-                self.assertIn(ILLUSTRATIONS[name], (width, height))
                 self.assertLessEqual(width, ILLUSTRATIONS[name])
+                self.assertGreaterEqual(max(width, height), ILLUSTRATIONS[name])        # sharp also when it is upright
                 self.assertLessEqual(height, 2 * width)
 
     def test_inspect_rejects_tampered_apk_entries(self):

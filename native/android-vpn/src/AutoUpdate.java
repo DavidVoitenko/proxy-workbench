@@ -177,7 +177,7 @@ final class AutoUpdate {
         Look.Download network = new Look.Download(context, saved, limitMs, progress);
         boolean only = saved.hide && !asked;
         if (TunnelService.health.state == Health.State.CONNECTED)
-            for (OpenNodes.Node node : saved.nodes) if (node.key.equals(TunnelService.lastKey())) return network.through(node, only);
+            for (OpenNodes.Node node : saved.used()) if (!saved.warp() && node.key.equals(TunnelService.lastKey())) return network.through(node, only);
         return only ? null : network;
     }
 

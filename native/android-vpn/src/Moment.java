@@ -42,10 +42,13 @@ class Moment {
         final boolean serverless;       // sites open without a server and see this phone
         final boolean others;           // the server belongs to a stranger: no passwords, no bank
         final boolean cut;              // the network cuts long downloads
+        final AutoWay.Way service;      // TOR or WARP carries the traffic, or null
+
+        final List<Services.Row> services; // the ticked AI services with their answers, only in CONNECTED
 
         // FAILED. Also in CONNECTED after the choice of a country that does not answer: the previous connection goes on.
         final Trouble.Reason reason;
-        final List<Trouble.Help> help;  // up to three buttons, the most useful first
+        final List<Trouble.Help> help;  // up to four buttons, the most useful first
 
         private Now(State state, Facts facts, Health health, Trouble.Reason reason) {
             boolean seeking = state == State.SEARCHING || state == State.WEAK, on = state == State.CONNECTED && health != null;
@@ -60,14 +63,17 @@ class Moment {
             exit = on ? facts.exit : null;
             country = !server ? null : exit != null && exit.country != null ? exit.country : Flag.code(health.server);
             this.server = server && !health.stranger ? Flag.plain(health.server) : null;
+            service = server && health.service ? health.stranger ? AutoWay.Way.TOR : AutoWay.Way.WARP : null;
             ms = on ? health.ms : 0;
             hidden = server && facts.nodes.everything && exit != null && Boolean.TRUE.equals(exit.hidden);
             serverless = on && !server;
             others = server && health.stranger;
             cut = on && health.cut;
+            services = on ? facts.services : Collections.emptyList();
             this.reason = reason;
-            help = reason == null ? Collections.emptyList() : state == State.CONNECTED ? Trouble.MISSED
-                : Trouble.help(reason, facts.wanted != null, facts.others, facts.locked);
+            help = reason == null ? Collections.emptyList() : state == State.CONNECTED ? Trouble.kept(reason)
+                : Trouble.offered(Trouble.help(reason, facts.wanted != null, facts.others, facts.locked), reason,
+                    facts.tor && facts.wanted == null, facts.warp && facts.wanted == null && !facts.nodes.hide);
         }
     }
 
@@ -79,6 +85,8 @@ class Moment {
         Exit exit;
         Progress progress = new Progress();
         String wanted;          // the chosen country, or null
+        Trouble.Reason unmet;   // no server serves the ticked services or the wanted site, and another connection goes on
+        List<Services.Row> services = Collections.emptyList(); // the ticked ones with their last answers
         String missed;          // a country that was chosen in vain while another connection goes on, or null
         boolean others;         // servers of other people are allowed
         boolean readable = true; // the saved servers
@@ -90,6 +98,7 @@ class Moment {
         boolean refused;        // the last start got no permission
         boolean locked;         // and asking again may only fail again
         boolean ended;          // the last session has ended by itself
+        boolean tor, warp;      // these ways are possible here, and the person has not been asked or has said no
     }
 
     Moment() { }
@@ -106,14 +115,15 @@ class Moment {
         }
         if (search.running() && !search.recovering() && !facts.quiet) return new Now(State.SEARCHING, facts, null, null);
         if (facts.on && health.good())
-            return new Now(State.CONNECTED, facts, health, facts.missed == null ? null : Trouble.Reason.COUNTRY_SILENT);
+            return new Now(State.CONNECTED, facts, health, facts.unmet != null ? facts.unmet : facts.missed == null ? null : Trouble.Reason.COUNTRY_SILENT);
         if (facts.changing || search.recovering() || facts.on && health.worked && health.busy()) return new Now(State.WEAK, facts, null, null);
         if (facts.starting || facts.on && (health.busy() || health.state == Health.State.OFF)) return new Now(State.SEARCHING, facts, null, null);
         // The country explains more than the last server of it that was tried.
-        if (facts.on) return failed(facts, search.reason().equals("country_silent") ? "country_silent" : health.state.name().toLowerCase(Locale.ROOT));
+        boolean wish = search.reason().equals("country_silent") || search.reason().equals(AutoWay.SERVICES) || search.reason().equals(AutoWay.SITE);
+        if (facts.on) return failed(facts, wish ? search.reason() : health.state.name().toLowerCase(Locale.ROOT));
         if (!facts.readable) return failed(facts, "unreadable");
         if (facts.refused) return failed(facts, "refused");
-        if (facts.ended) return failed(facts, "stopped");
+        if (facts.ended && !search.failed()) return failed(facts, "stopped"); // a search after that end says more
         return search.failed() ? failed(facts, search.reason()) : new Now(State.OFF, facts, null, null);
     }
 }

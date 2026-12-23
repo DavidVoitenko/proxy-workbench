@@ -2,7 +2,7 @@
 
 Standalone GPL-3.0-only source project, package `org.proxyworkbench.vpn`.
 The app is for **arm64-v8a devices running Android 10 (API 29) or later** and
-speaks the 12 languages of the desktop app. It needs no desktop process, account
+speaks 18 languages, the 12 of the desktop app among them. It needs no desktop process, account
 or local proxy port. What a person does with it is described in
 [Workbench VPN for Android](../../docs/personal-vpn-android.md). It has three
 independent parts:
@@ -172,6 +172,32 @@ a `curl` command. `tests/desktop/proxies.json` holds the answers of the desktop,
 * UDP is refused for these servers, so apps take TCP at once.
 * A proxy in a public list is never taken: its owner and the network could read along.
 
+### AI services
+
+ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney and Mistral let only some addresses and countries in,
+and some show their page all the same. The app asks them by the rules of the desktop. `proxy_workbench/data/service_sets.json`
+goes into the APK unchanged, `Services` takes the rules out of it, and `engine/services.go` asks and reads the answers.
+`testdata/services.json` holds 189 recorded answers with the verdicts of the desktop, and `TestServices` gives the same ones.
+
+* Nothing signs in and no key is used. "Works" means that the service lets this address and this country in.
+* The ticked services are a wish, like a country. A search takes only a server with which all of them work, and never the way
+  without a server. What runs goes on until such a server is found, and stays when there is none.
+* A check asks them through every server that answers, four servers at a time. Servers in countries that a service leaves out
+  by its own list are not asked while there are others.
+* A tick alone starts nothing. After a search in vain a lost connection does not wait for the ticks.
+* The answers stay in memory and belong to one server. Through another one they are not shown.
+
+### What a server has to open
+
+A free server that answers may still open nothing that matters. A check opens the four often blocked sites of the desktop through
+it, `proofSites` in `engine/services.go`, and two of them have to show their page. Not all four: one that refuses every question
+would make every server fail. Own servers are used as they are.
+
+`WhyScreen` asks a site through the server in use when that server carries it, and only then says anything about the server.
+"Find a server that opens this site" is a wish for one search, like the AI services. Below the VPN a site sees the address of the
+phone, so with "always hide my address" every such question needs a yes first. `test_no_page_asks_a_site_past_the_server_without_a_question`
+fails when a page forgets that.
+
 ### A crash
 
 `Crash` writes an uncaught error of any thread to a private file and lets Android end the app as before. On Android 11 and
@@ -306,6 +332,33 @@ servers of strangers. A way counts only when `Health` says that a page came thro
   When Android ends the app, the search or the watch goes on with the restarted session, without
   the window.
 
+**WARP and Tor** are two ways with a question of their own. `OpenNodes.Mode.SERVICE` holds what carries the traffic then: it is in
+no list, so it is never shared, exported or taken for a server of the person. `Moment` offers both after a search in vain, and the
+main page offers Tor while a search is still on. A way whose consent is taken back ends at once, and
+`TunnelService.again` does not start it either.
+
+* `WARP` stands before the way without a server. `Warp` keeps the registration sealed, and `engine/warp.go` does the rest: it registers
+  after the person has accepted the terms, looks for an address with real handshakes one after the other, first
+  behind a packet that opens HTTP/3 to an ordinary site and some random ones, then among random ones, then plain, and
+  returns the first address through which a page has come. The packets are thrown once for every phone (`warpMask`). The owner of
+  the service knows the address of the phone and may pass it on, so this way never counts as one that
+  hides: it is closed under **Always hide my address**, comes after everything that hides once a server has done so, and then a
+  notification tells about it.
+* `TOR` is the last one, and also a detour: while it works the app looks for a better way as it does after limits. First a
+  core without a TUN starts it, shows the progress in `report.Tor` and opens a page, and only then the session does the same.
+  `engine/tor.go` finds bridges that answer before tor begins: those of the person, those that have worked, those that the Tor Project
+  names for the country, and the public ones in `engine/bridges.json`. A volunteer is called only after five seconds of
+  silence. Then `libtor.so` runs as a child. It gets no arguments of a bridge, only a word for each and the secret of this run, and the
+  core dials. Both sockets of tor are files in the private folder. The only port is that of the transport on loopback, and
+  without the secret it closes the connection, so no other app can use it or learn an address through it.
+* The transports obfs4, WebTunnel, meek and Snowflake are the packages of the Tor Project, linked into the core. Their
+  connections take its encrypted names and its divided first bytes. `bridges.go` brings the offer of Snowflake to the meeting
+  point itself, through several fronts and the page cache of a search engine.
+
+`Learned` and `Where` remember per network which way worked, the kind of the stranger's server and the form of the first bytes
+(`report.Form`, `openRequest.Form`). A network is a salted hash of the operator or the router. The memory changes only
+the order. Tor in front gets 90 seconds and another turn at the end, and in an unknown network neither of the two goes first.
+
 **The reserve** (`Reserve`, `ReserveKeeper`) is for the day when nothing can be downloaded. It
 holds up to 100 live servers, encrypted like the keys. Names of servers become addresses while the
 network is open, because later nobody may answer for them. Servers at approved addresses come first,
@@ -398,10 +451,14 @@ the physical network, so the answer never describes the tunnel.
   the nodes of the person. This app is outside its own VPN, so without it an update
   or a subscription would stop at the block that the VPN goes around.
 
+* **`warp`** registers this phone, deletes the registration or finds an address, see above.
+
 * **`lists`** loads several lists in one child, three at a time. The addresses of a list race: the next one begins after
-  two seconds of silence, and after five the nodes help. A host that has failed goes last for the next list, and
+  two seconds in which hardly anything comes, and after five the nodes help. A list that keeps coming has the line for
+  itself, and it comes packed, which is an eighth of its size. A host that has failed goes last for the next list, and
   the form of the first bytes that opened one host is the first for the others. A list that the network cuts is worth its
-  whole lines. While a session is on (`Only`), the nodes are the only way.
+  whole lines, and of a long one the app reads 400, spread over all of it. While a session is on (`Only`), the nodes are the
+  only way.
 
 The encrypted resolvers judge names with the root certificates inside the core.
 A root that somebody installed on the phone is therefore noticed.
@@ -411,12 +468,12 @@ A root that somebody installed on the phone is therefore noticed.
 The engine: `main.go` has the handoff and the private pool, `policy.go` the request,
 the accepted fields and the rules, `hello.go` the divided first bytes, `names.go`
 the resolvers, `session.go` the choice of nodes, `health.go` the proof of a
-connection, `probes.go` and `datagrams.go` single measurements, `diagnose.go`,
+connection, `tor.go`, `bridges.go` and `warp.go` the two ways with a question of their own, `probes.go` and `datagrams.go` single measurements, `diagnose.go`,
 `reasons.go` and `advice.go` the conclusions, and `look.go` the questions.
 
 Classes without Android, tested on the JVM: `Health` (the status), `SiteCheck`,
 `EntryTask`, `QrSeries`, `Qr` and `QrReader`, `Handoff` (`.pwopen` files),
-`FieldReport`, `Updates`, `AutoWay` (the ladder), `Reserve`, `Queue` (the order of strangers' servers), `Seeds`, `Approved` (approved subnets), `Moment` (the main page), `Trouble`, `Progress`, `Countries`, `Exit`, `Rate`, `TunnelRoutes`, `PublicLists`, `ProxyLines` (proxies as sellers write them), `LocalPage`, `Incoming`, which tells what
+`FieldReport`, `Updates`, `AutoWay` (the ladder), `Learned` (what passed in each network), `Reserve`, `Queue` (the order of strangers' servers), `Seeds`, `Approved` (approved subnets), `Moment` (the main page), `Trouble`, `Progress`, `Countries`, `Exit`, `Rate`, `TunnelRoutes`, `PublicLists`, `ProxyLines` (proxies as sellers write them), `LocalPage`, `Incoming`, which tells what
 a scanned or pasted text is, `Problem`, which turns a code into words, and `Lang`.
 Android parts: `Look` asks the questions, `ApkFiles` reads signatures, `ShareFiles`
 hands files to other apps, `CodeCamera` gives the frames of the camera.
@@ -432,7 +489,7 @@ comes from outside, a link, a shared text or a file, goes through `take` and
 somebody's servers is not restored after the process was stopped. `TunnelService.update`
 gives new keys or rules to a running session behind the same interface.
 
-The app has no third-party library besides the core. Android itself cannot read QR
+The app has no third-party library besides the core and the program tor. Android itself cannot read QR
 codes without Google services, and a decoder library would be one more dependency to
 trust and to update in an app that holds keys, so `QrReader` does it in 330 lines.
 `CodeCamera` uses the
@@ -449,7 +506,7 @@ word about nodes, ways or modes. `MainActivity` refreshes the page after every c
 | The main page | `Model.now(app)`: `state`, and only the fields that belong to it |
 | The big button | `Model.press(app)`. It switches off while `now.on`, also after a failure. While `Model.asked(app)` is false, show the question and call `Model.agree(app, others)` |
 | The ring of a search | `now.step`, `now.done` of `now.total`, `now.fraction`, which never goes back |
-| "Sites see the Netherlands, not you" | only when `now.hidden`; the country is `Countries.name(now.country)`, the address `now.exit.address`. With `now.serverless` sites see this phone, and the page says so |
+| "For sites you are here: Netherlands" | only when `now.hidden`; the country is `Countries.name(now.country)`, the address `now.exit.address`. With `now.serverless` sites see this phone, and the page says so |
 | A failure | `now.reason.text()` and up to three buttons `now.help`: `help.text()`, `Model.take(app, help)`. Also in `CONNECTED`, when the country just chosen does not answer and the connection before goes on |
 | Countries | `Model.openCountries(app)` once, then `Model.countries(app)`, `Model.loading()`, `Model.choose(app, code)`. A null code is the fastest server |
 | Speed graphs | `Model.watch(app, drawn)` in `resumed()`, `Model.unwatch()` in `paused()` and `leave()`, `Model.rate()` in between |
@@ -617,7 +674,26 @@ The JVM test of links, subscriptions, saved choices and the request text
 compares its output with the text that the Go test feeds to the core, and the
 keys of its links with those that the desktop computes.
 
+The way through Tor is tested with real bridges of obfs4 and WebTunnel on loopback, imitated services of the Tor Project, and an
+imitation of the program tor: the test starts itself under that name, reads the configuration and speaks the control
+protocol. WARP is tested against an imitated service and a real WireGuard server. One test leaves the
+computer, and only when somebody asks for it. It needs a program tor for this computer, for example from the Tor Expert
+Bundle, and calls public bridges:
+
+```sh
+cd engine && PWB_REAL_TOR=/path/to/tor PWB_REAL_BRIDGES=snowflake go test -tags with_gvisor,cmfa -run TestRealNetwork -v .
+```
+
+`PWB_REAL_BRIDGES` is one of `obfs4`, `snowflake`, `cache`, `meek_lite`, `webtunnel` and `settings`.
+
 `build.sh` runs all these tests.
+
+**The program tor.** `build.sh` takes `libTor.so` out of the Tor Expert Bundle for Android, which the Tor Project builds and signs,
+and checks its pinned SHA-256. In the APK it is `lib/arm64-v8a/libtor.so`, because Android starts programs from no other place, and
+`assets/licenses-tor.txt` has the licences and the address of the source. It adds 3 MB to the APK and the transports in the
+core as much again. `WITHOUT_TOR=1 ./build.sh --test-only` makes an APK without the program, and the app then never offers this way.
+For a new version change the number and the checksum there, and take the bridges of `engine/bridges.json` from
+`https://bridges.torproject.org/moat/circumvention/builtin`.
 
 For the [CLI transfer](../../docs/personal-vpn-android.md#export-an-encrypted-pool)
 test, run `python3 -m unittest tests.test_androidpool160` from the repository
@@ -691,7 +767,7 @@ runs it, and keeps up to 240 of many kinds and places. This makes hundreds of sh
 Without a network the file is empty and the build goes on.
 
 Outputs are `workbench-vpn-VERSION-android-arm64.apk` and `.apk.sha256`
-(six verified payload entries, v2/v3 signatures only, no
+(only the verified entries of `PAYLOAD` in `release/release.py`, v2/v3 signatures only, no
 `android:testOnly` or `android:debuggable`). For CI (real tag push by the
 repository owner only), `apksigner` verification against
 `release/certificate.sha256`, attestation and `keytool` validity checks,

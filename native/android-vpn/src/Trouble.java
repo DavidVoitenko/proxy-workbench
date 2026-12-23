@@ -14,6 +14,8 @@ final class Trouble {
         SIGN_IN,            // a hotel or a train wants a sign-in on its own page first
         ONLY_APPROVED,      // the network opens only sites from a list
         COUNTRY_SILENT,     // no server of the chosen country works now. Another country is never taken silently
+        SERVICES_SILENT,    // no server was found with which all chosen AI services work
+        SITE_SILENT,        // no server was found through which one wanted site opens
         SERVERS_SILENT,     // the internet works, no server answers
         BLOCKED,            // the internet works, this network closes every way that was tried
         OTHER_VPN,          // another VPN is on
@@ -21,6 +23,7 @@ final class Trouble {
         ENDED,              // Android or another VPN has ended the connection
         NO_SPACE,           // the choice could not be saved
         DAMAGED,            // what was saved cannot be read
+        CLOCK,              // the phone has another date than the rest of the world, and Tor checks dates
         UNKNOWN;
 
         /** One sentence about what has happened. */
@@ -33,15 +36,44 @@ final class Trouble {
         SIGN_IN,            // opens that page in the browser. The search goes on by itself afterwards
         OTHER_NETWORK,      // Wi-Fi and mobile data, in the small window of Android
         FASTEST,            // give up the chosen country and take the fastest server of any
+        ANY_SERVER,         // give up the chosen AI services and take the fastest server
         OWN_SERVER,         // opens the page "own server"
         ALLOW_OTHERS,       // asks for the consent to servers of other people
         SETTINGS,           // the VPN page of Android
-        RESET;              // asks, and then deletes what cannot be read
+        RESET,              // asks, and then deletes what cannot be read
+        TOR,                // asks whether the Tor network may be used
+        WARP;               // asks for the acceptance of the terms of WARP, with a link to them
 
         String text() { return Lang.t("help_" + name().toLowerCase(Locale.ROOT)); }
     }
 
+    private static final int MOST = 4; // buttons of one page
+
     private Trouble() { }
+
+    /** A word of the core as a reason of a search. */
+    static String code(String why) {
+        switch (why) {
+            case "offline": return "no_internet";
+            case "allowed_only": case "clock": case "no_network": case "vpn_is_on": case "consent_required": return why;
+            default: return "unclear";
+        }
+    }
+
+    /**
+     * Two more ways that nobody has asked this person about yet, before the last button. `tor` and `warp` are possible here and
+     * not allowed so far.
+     */
+    static List<Help> offered(List<Help> help, Reason reason, boolean tor, boolean warp) {
+        boolean usual = reason == Reason.SERVERS_SILENT || reason == Reason.BLOCKED || reason == Reason.UNKNOWN;
+        if (!tor && !warp || !usual && reason != Reason.ONLY_APPROVED) return help;
+        List<Help> all = new java.util.ArrayList<>(help);
+        int at = 0;
+        while (at < all.size() && (all.get(at) == Help.RETRY || all.get(at) == Help.ALLOW_OTHERS)) at++;
+        if (warp && usual) all.add(at, Help.WARP);
+        if (tor) all.add(usual ? at : all.size(), Help.TOR);
+        return all.subList(0, Math.min(MOST, all.size()));
+    }
 
     /** From a reason of AutoWay or a state of Health. */
     static Reason of(String code) {
@@ -51,6 +83,8 @@ final class Trouble {
             case "sign_in": return Reason.SIGN_IN;
             case "allowed_only": return Reason.ONLY_APPROVED;
             case "country_silent": return Reason.COUNTRY_SILENT;
+            case AutoWay.SERVICES: return Reason.SERVICES_SILENT;
+            case AutoWay.SITE: return Reason.SITE_SILENT;
             case "no_key": case "subscription_unreachable": return Reason.SERVERS_SILENT;
             case "bypass_fails": return Reason.BLOCKED;
             case "vpn_is_on": return Reason.OTHER_VPN;
@@ -58,12 +92,22 @@ final class Trouble {
             case "stopped": case "consent_required": return Reason.ENDED;
             case "not_saved": return Reason.NO_SPACE;
             case "unreadable": return Reason.DAMAGED;
+            case "clock": return Reason.CLOCK;
             default: return Reason.UNKNOWN;
         }
     }
 
-    /** After a country that does not answer, while the previous connection goes on. */
-    static final List<Help> MISSED = Arrays.asList(Help.FASTEST, Help.RETRY);
+    /** After a wish in vain, while the previous connection goes on. */
+    /** Whether the servers are at fault, and not the network, which no other way would open. */
+    static boolean servers(String code) {
+        Reason reason = of(code);
+        return reason != Reason.NO_NETWORK && reason != Reason.NO_INTERNET && reason != Reason.SIGN_IN;
+    }
+
+    static List<Help> kept(Reason reason) {
+        return reason == Reason.SERVICES_SILENT ? Arrays.asList(Help.ANY_SERVER, Help.RETRY)
+            : reason == Reason.SITE_SILENT ? Arrays.asList(Help.OWN_SERVER, Help.RETRY) : Arrays.asList(Help.FASTEST, Help.RETRY);
+    }
 
     /**
      * `country`: the person wants one country. `others`: servers of other people are allowed. `locked`: Android has refused
@@ -76,9 +120,11 @@ final class Trouble {
             case ONLY_APPROVED: return country || !others ? Arrays.asList(country ? Help.FASTEST : Help.ALLOW_OTHERS, Help.OTHER_NETWORK, Help.OWN_SERVER)
                 : Arrays.asList(Help.OTHER_NETWORK, Help.OWN_SERVER);
             case COUNTRY_SILENT: return Arrays.asList(Help.FASTEST, Help.RETRY, Help.OWN_SERVER);
+            case SITE_SILENT: return Arrays.asList(others ? Help.RETRY : Help.ALLOW_OTHERS, Help.OWN_SERVER);
+            case SERVICES_SILENT: return others ? Arrays.asList(Help.ANY_SERVER, Help.RETRY, Help.OWN_SERVER) : Arrays.asList(Help.ALLOW_OTHERS, Help.ANY_SERVER, Help.OWN_SERVER);
             case OTHER_VPN: return Arrays.asList(Help.SETTINGS, Help.RETRY);
             case NOT_ALLOWED: return locked ? Arrays.asList(Help.SETTINGS, Help.RETRY) : Arrays.asList(Help.RETRY, Help.SETTINGS);
-            case ENDED: case NO_SPACE: return Collections.singletonList(Help.RETRY);
+            case ENDED: case NO_SPACE: case CLOCK: return Collections.singletonList(Help.RETRY);
             case DAMAGED: return Collections.singletonList(Help.RESET);
             default: return others ? Arrays.asList(Help.RETRY, Help.OTHER_NETWORK, Help.OWN_SERVER) : Arrays.asList(Help.ALLOW_OTHERS, Help.RETRY, Help.OWN_SERVER);
         }

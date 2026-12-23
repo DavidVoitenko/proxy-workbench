@@ -3,6 +3,7 @@
 import argparse
 import base64
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -30,8 +31,9 @@ def packed(folder):
 #: The pictures of the source tree under the names that aapt2 gives them. Texts and colours are in resources.arsc.
 PICTURES = {f'res/{packed(path.parent.name)}/{path.name}': path for path in (HERE.parent / 'res').glob('*/*')
             if not path.parent.name.startswith('values') and not path.name.startswith('.')}
-PAYLOAD = {'AndroidManifest.xml', 'classes.dex', 'lib/arm64-v8a/libowned.so', 'resources.arsc', 'assets/LICENSE',
-           'assets/public_sources.json', 'assets/whitelist_data.json', 'assets/seed_servers.json'} | set(PICTURES)
+PAYLOAD = {'AndroidManifest.xml', 'classes.dex', 'lib/arm64-v8a/libowned.so', 'lib/arm64-v8a/libtor.so', 'resources.arsc',
+           'assets/LICENSE', 'assets/licenses-tor.txt', 'assets/public_sources.json', 'assets/service_sets.json',
+           'assets/whitelist_data.json', 'assets/seed_servers.json'} | set(PICTURES)
 
 
 def version(tag):
@@ -56,6 +58,13 @@ def manifest(tag, target):
     doc.write(target, encoding='utf-8', xml_declaration=True)
 
 
+def seeded(data):
+    """Where no list can be downloaded, the servers in the package are the only ones. A release without them is a broken build."""
+    packed = json.loads(data)
+    if not packed.get('open') and not packed.get('nodes'):  # the file of seeds.py, or that of the desktop
+        raise ValueError('The app has no servers for the first press: set SEEDS to a file of release/seeds.py')
+
+
 def inspect(apk, aapt, tag):
     name, code = version(tag)
     badging = subprocess.check_output([aapt, 'dump', 'badging', apk], text=True)
@@ -71,6 +80,7 @@ def inspect(apk, aapt, tag):
                 any(not z.read(name).startswith(COMPILED) if name.endswith('.xml') else z.read(name) != source.read_bytes()
                     for name, source in PICTURES.items())):
             raise ValueError('Unexpected release APK contents')
+        seeded(z.read('assets/seed_servers.json'))
         return {key: hashlib.sha256(z.read(key)).digest() for key in PAYLOAD}
 
 
@@ -119,13 +129,15 @@ def sign(tag, build, destination):
 if __name__ == '__main__':
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument('action', choices=['manifest', 'sign'])
+    parser.add_argument('action', choices=['manifest', 'seeds', 'sign'])
     parser.add_argument('tag')
     parser.add_argument('build', type=Path)
     parser.add_argument('--dest', type=Path)
     opts = parser.parse_args()
     if opts.action == 'manifest':
         manifest(opts.tag, opts.build / 'AndroidManifest.xml')
+    elif opts.action == 'seeds':
+        seeded((opts.build / 'seed_servers.json').read_bytes())
     elif opts.dest:
         sign(opts.tag, opts.build.resolve(strict=True), opts.dest)
     else:

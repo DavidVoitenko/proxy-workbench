@@ -11,7 +11,8 @@ without a computer. [Коротко по-русски](#коротко-по-ру
 has only the private pool and the USB mode, and its labels are in Russian.
 
 The app speaks the language of the phone: English, Russian, German, Spanish,
-French, Italian, Japanese, Polish, Portuguese, Turkish, Ukrainian or Chinese.
+French, Italian, Japanese, Polish, Portuguese, Turkish, Ukrainian, Chinese,
+Arabic, Persian, Hindi, Indonesian, Korean or Vietnamese.
 **More → Language** changes it for this app alone. The app is dark on every phone. **More → Theme** also has
 **Light** and **As on the phone**.
 
@@ -27,7 +28,7 @@ French, Italian, Japanese, Polish, Portuguese, Turkish, Ukrainian or Chinese.
    see the server, how fast it answers and whether sites see your address.
 
 The app looks for a way by itself: your own keys, servers of other people, no server at all and
-[a reserve](#when-only-approved-sites-open). Without a server sites see your own address, and the
+[a reserve](#when-only-approved-sites-open). It also asks whether it may try [WARP and Tor](#two-more-ways-warp-and-tor). Without a server sites see your own address, and the
 page says so. When a connection stops working, the button turns
 amber, **Weak connection**, and the app reconnects or takes another way.
 
@@ -54,6 +55,12 @@ The last server cannot be deleted while you are connected: sites would then see 
 answers. In **More → Which sites use the VPN** you can choose **Only blocked ones**. The others then open
 directly and see your own address. **Always hide my address** goes further: without a working server no site opens
 at all. **More details** adds sites that always go through the server.
+
+**ChatGPT, Claude and other AI services** let in only some countries and addresses. **More → For AI services** asks nine of them
+what they say to the address that sites see now: yours, or the one of your server. Mark those you need and tap **Find a server and
+connect**. The app then takes a server with which all of them work, and keeps the present connection until it has found one.
+Choose only what you need, because free servers are often refused. **Works** means that the service lets the address
+in. The app does not sign in, and the service may still restrict an account.
 
 **More → Which apps use the VPN** shows your apps with a switch. Turn off up to 50 of them, for example
 banks and government apps that refuse to work with a VPN. The choice counts when you leave the page.
@@ -123,6 +130,39 @@ The big button does all of this by itself. Servers of strangers take part only a
 * **Another network.** After a search in vain the app starts again by itself as soon as the phone gets another network
   or you have signed in, while its page is open.
 
+### Two more ways: WARP and Tor
+
+Neither is used before you have said yes to it. The question comes by itself: under the steps while the app still searches,
+or as a button after a search in vain. Both are also under **More → For experienced people**.
+
+* **Through Tor.** Slow, but it often passes where nearly everything else is closed. Your pages go through three stations of
+  volunteers around the world. The first start takes from half a minute to a few minutes, and the app shows how far it is in
+  per cent. Later starts are quicker. Sites see the last station and not you. That station can read pages without
+  encryption, so do not enter passwords and do not open your bank. Some sites ask for a captcha or refuse. Calls, games and
+  other apps that need datagrams do not work. The network may notice that you use Tor, although the app
+  hides it: it talks to Tor only through bridges, which look like an ordinary web page, a video call or nothing at all.
+* **My own bridges.** The app brings the public bridges of Tor Browser and asks the Tor Project for others that pass where you
+  are. When none of them answers, take your own: the bot `@GetBridgesBot` in Telegram and the address
+  `bridges@torproject.org` give them away free of charge. Paste the whole lines on the page **Through Tor** under
+  **More details**. Yours are tried first.
+* **Through WARP.** A free service of Cloudflare. You accept [its terms](https://www.cloudflare.com/application/terms/)
+  yourself on the page **WARP**; the app never does it for you. Then it registers this phone without a name or an e-mail
+  address, disguises the connection a little differently on every phone, tries several addresses and ports, and connects only
+  through one that has opened a page. WARP needs datagrams, so in some networks it does not pass at all. Cloudflare sees
+  your address and may tell it to the sites that it serves. That is why WARP is never used with **Always hide my address**, and
+  why a notification tells you when it takes the place of a server that hid you. **Stop using WARP** deletes the
+  registration there.
+
+The app tries them after your own servers and those of other people: WARP before the way without a server, Tor as the last
+one. While Tor carries your traffic and the app is on the screen, it looks for a quicker way from time to time and moves there
+by itself. A chosen country leaves both out, because neither lets you choose one.
+
+**The app remembers what passed in each network** and begins with it the next time: the way, the kind of server, and the form of
+the first bytes when no server was needed. Nothing is left out because of that, only the order changes. The phone keeps
+no name of a network, only a number that says nothing to anybody else. **Delete all servers** deletes this too.
+
+Nobody has tried these two ways yet on a real phone in a network with real blocks.
+
 ### When only approved sites open
 
 In such a network nothing can be downloaded, so the app
@@ -143,9 +183,10 @@ minutes, and the connection stays on until then. Without either it stays with th
 that runs at the moment of the change can break off.
 
 While you are connected through a server, the app goes on without one only when no server works any
-more. Then a notification says **Sites see your address again**, with a button to disconnect. If you have
-turned the notifications of this app off, it never does that behind your back: sites stay closed until a
-server answers or you open the app. With
+more and its page is open. Then a notification says **Sites see your address again**, with a button to
+disconnect. While nobody looks, for example at night, sites stay closed until a server answers. The app goes on
+looking, and a notification says **No server answers, the internet is closed**: **Open without a server** lets
+sites open with your own address, **Disconnect** ends the VPN. Messages may not arrive during that time. With
 **Always hide my address** or a chosen country it never does that.
 
 ### Your own network
@@ -156,7 +197,10 @@ VPN is on.
 ### A site does not open?
 
 Open **More → Help → A site does not open?**, choose a site or type its address and tap **Check**. The
-check takes up to a minute and a half and looks at the network below the VPN. The answer is one
+check takes up to a minute and a half. While you are connected through a server, the app opens the site
+through it. When it does not open there, **Find a server that opens this site** looks for another one, and
+the present connection goes on meanwhile. Without a connection the app looks at your network itself; the site
+sees your address then, so with **Always hide my address** the app asks you first. The answer is one
 sentence and one button that helps: **Open through Workbench** connects and sends this site through the
 connection, **Open the site** shows that nothing blocks it.
 
@@ -266,6 +310,25 @@ phone, and every control has a name for TalkBack.
   один раз включить и выключить режим полёта.
 
 Серверы других людей при этом участвуют только с вашего согласия.
+
+Ещё два способа приложение пробует, только когда вы на них согласились. Вопрос появится сам, во время поиска или после
+неудачи, а страницы обоих есть в **Ещё → Для опытных**.
+
+* **Через Tor.** Медленно, но часто проходит там, где закрыто почти всё. Первый запуск занимает от полуминуты до нескольких
+  минут, экран показывает проценты, дальше быстрее. Страницы идут через три станции волонтёров, сайты видят
+  последнюю. Она может прочитать страницы без шифрования, поэтому не вводите пароли и не открывайте банк. Звонки и игры не
+  работают, некоторые сайты просят проверку или отказывают. Сеть может заметить Tor, хотя приложение его прячет: оно ходит только через мосты,
+  похожие на обычную страницу, видеозвонок или ни на что.
+* **Свои мосты для Tor.** Если общие не отвечают, бесплатные мосты даёт бот `@GetBridgesBot` в Telegram и почта
+  `bridges@torproject.org`. Вставьте строки целиком на странице **Через Tor → Подробнее**. Ваши пробуются первыми.
+* **Через WARP.** Бесплатный сервис Cloudflare. [Условия](https://www.cloudflare.com/application/terms/) принимаете вы
+  сами на странице **WARP**, приложение за вас этого не делает. Затем оно регистрирует телефон без имени и почты, маскирует
+  соединение на каждом телефоне немного по-своему, пробует несколько адресов и портов и подключается только через тот, где
+  открылась страница. Cloudflare видит ваш адрес и может сообщить его сайтам, которые обслуживает. Поэтому WARP не участвует, когда включено
+  **Всегда скрывать мой адрес**. **Отказаться от WARP** удаляет регистрацию.
+
+Приложение помнит, что прошло в каждой сети, и в следующий раз начинает с этого. Названий сетей оно не хранит. На настоящем телефоне
+в сети с настоящими блокировками эти два способа ещё никто не пробовал.
 
 Если телефону не хватает памяти, Android может остановить приложение в фоне. VPN при этом
 выключится, и до нового запуска сайты увидят ваш адрес. Приложение подключится снова само, а

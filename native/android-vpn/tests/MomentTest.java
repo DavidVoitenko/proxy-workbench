@@ -32,8 +32,10 @@ public final class MomentTest {
         @Override public boolean strangersAllowed() { return others; }
         @Override public boolean limited() { return false; }
         @Override public boolean hide() { return false; }
-        @Override public boolean country() { return country; }
+        @Override public String wish() { return country ? "country_silent" : null; }
         @Override public boolean reserve() { return false; }
+        @Override public boolean warp() { return false; }
+        @Override public boolean tor() { return false; }
         @Override public void look() { }
         @Override public boolean hides() { return false; }
         @Override public Way session() { return session; }
@@ -57,7 +59,7 @@ public final class MomentTest {
         change.accept(facts);
         Now now = Moment.at(facts);
         expect((now.state == State.FAILED) == (now.reason != null) || now.state == State.CONNECTED, "Only a failure has a reason");
-        expect((now.reason == null) == now.help.isEmpty() && now.help.size() <= 3, "One to three buttons");
+        expect((now.reason == null) == now.help.isEmpty() && now.help.size() <= 4, "One to four buttons");
         expect((now.step != null) == (now.state == State.SEARCHING || now.state == State.WEAK), "Only a search has steps");
         return now;
     }
@@ -78,6 +80,10 @@ public final class MomentTest {
         expect(now.others && now.cut && now.server == null && now.country.equals("NL"), "A stranger's server has no name here");
         now = now(f -> { f.on = true; f.health = bare; f.exit = new Exit("NL", "192.0.2.1", true); });
         expect(now.state == State.CONNECTED && now.serverless && !now.hidden && now.country == null && now.server == null, "Without a server nothing is hidden");
+        now = now(f -> { f.on = true; f.health = own; f.nodes = MINE; f.unmet = Reason.SERVICES_SILENT; });
+        expect(now.state == State.CONNECTED && now.reason == Reason.SERVICES_SILENT && now.help.equals(Arrays.asList(Help.ANY_SERVER, Help.RETRY)), "No server for the services, and the connection goes on");
+        now = now(f -> { f.on = true; f.health = own; f.nodes = MINE; f.unmet = Reason.SITE_SILENT; });
+        expect(now.reason == Reason.SITE_SILENT && now.help.equals(Arrays.asList(Help.OWN_SERVER, Help.RETRY)), "No server for the site");
         now = now(f -> { f.on = true; f.health = own; f.nodes = MINE; f.missed = "NL"; f.wanted = null; });
         expect(now.state == State.CONNECTED && now.reason == Reason.COUNTRY_SILENT && now.help.equals(Arrays.asList(Help.FASTEST, Help.RETRY)), "The move was in vain, and the page says so");
 
@@ -98,6 +104,10 @@ public final class MomentTest {
         expect(now.reason == Reason.NOT_ALLOWED && now.help.get(0) == Help.RETRY, "No permission");
         expect(now(f -> { f.refused = f.locked = true; }).help.get(0) == Help.SETTINGS, "No permission again");
         expect(now(f -> f.ended = true).reason == Reason.ENDED, "Android has ended it");
+        AutoWay vain = new AutoWay(new Phone());
+        vain.start();
+        if (vain.running()) vain.finish("no_key");
+        expect(now(f -> { f.ended = true; f.search = vain; }).reason == Trouble.of(vain.reason()), "A search after that end has a reason of its own");
     }
 
     private static void searches() {
@@ -131,7 +141,9 @@ public final class MomentTest {
     }
 
     private static void troubles() {
-        for (String code : new String[]{"no_network", "network_changed", "no_internet", "allowed_only", "country_silent", "no_key", "subscription_unreachable",
+        for (String network : new String[]{"no_network", "network_changed", "no_internet", "sign_in"}) expect(!Trouble.servers(network), network);
+        for (String server : new String[]{"no_key", "unclear", "allowed_only", "country_silent", "blocked"}) expect(Trouble.servers(server), server);
+        for (String code : new String[]{"no_network", "network_changed", "no_internet", "allowed_only", "country_silent", AutoWay.SERVICES, AutoWay.SITE, "no_key", "subscription_unreachable",
                 "bypass_fails", "vpn_is_on", "refused", "stopped", "consent_required", "not_saved", "unreadable"})
             expect(Trouble.of(code) != Reason.UNKNOWN, "No reason for " + code);
         for (Health.State state : new Health.State[]{Health.State.NO_NETWORK, Health.State.NO_INTERNET, Health.State.ALLOWED_ONLY, Health.State.NO_KEY, Health.State.BYPASS_FAILS})
@@ -140,7 +152,7 @@ public final class MomentTest {
             boolean country = (bits & 1) > 0, others = (bits & 2) > 0;
             List<Help> help = Trouble.help(reason, country, others, (bits & 4) > 0);
             expect(!help.isEmpty() && help.size() <= 3 && new java.util.HashSet<>(help).size() == help.size(), "Buttons of " + reason);
-            boolean server = Arrays.asList(Reason.ONLY_APPROVED, Reason.COUNTRY_SILENT, Reason.SERVERS_SILENT, Reason.BLOCKED, Reason.UNKNOWN).contains(reason);
+            boolean server = Arrays.asList(Reason.ONLY_APPROVED, Reason.COUNTRY_SILENT, Reason.SERVICES_SILENT, Reason.SITE_SILENT, Reason.SERVERS_SILENT, Reason.BLOCKED, Reason.UNKNOWN).contains(reason);
             expect(server == (help.get(help.size() - 1) == Help.OWN_SERVER) && server == help.contains(Help.OWN_SERVER), "Where a server can help, one's own is the last way: " + reason);
             expect(!others || !help.contains(Help.ALLOW_OTHERS), "The consent is there already");
             expect(country || reason == Reason.COUNTRY_SILENT || !help.contains(Help.FASTEST), "No country to give up");
@@ -203,7 +215,37 @@ public final class MomentTest {
         expect(Trouble.help(Trouble.Reason.SIGN_IN, true, false, false).get(0) == Trouble.Help.SIGN_IN && Trouble.help(Trouble.Reason.SIGN_IN, false, true, true).contains(Trouble.Help.RETRY), "help for a sign-in");
     }
 
+    /** WARP and Tor are offered where the usual ways have failed, each with a question of its own. */
+    private static void moreWays() {
+        AutoWay failed = new AutoWay(new Phone());
+        failed.start();
+        failed.finish("no_key");
+        Now now = now(f -> { f.search = failed; f.others = true; f.tor = f.warp = true; });
+        expect(now.help.equals(Arrays.asList(Help.RETRY, Help.TOR, Help.WARP, Help.OTHER_NETWORK)), "Both ways " + now.help);
+        expect(now(f -> { f.search = failed; f.others = true; f.tor = true; }).help.equals(Arrays.asList(Help.RETRY, Help.TOR, Help.OTHER_NETWORK, Help.OWN_SERVER)), "Only Tor");
+        expect(now(f -> { f.search = failed; f.tor = true; }).help.subList(0, 3).equals(Arrays.asList(Help.ALLOW_OTHERS, Help.RETRY, Help.TOR)), "The other question first");
+        expect(!now(f -> { f.search = failed; f.others = true; f.tor = f.warp = true; f.wanted = "DE"; }).help.contains(Help.TOR), "Neither has a country");
+        expect(!now(f -> { f.search = failed; f.others = true; f.warp = true; f.nodes = MINE.hide(true); }).help.contains(Help.WARP), "WARP does not promise to hide");
+        for (Reason reason : Reason.values()) {
+            List<Help> help = Trouble.offered(Trouble.help(reason, false, true, false), reason, true, true);
+            boolean network = reason == Reason.SERVERS_SILENT || reason == Reason.BLOCKED || reason == Reason.UNKNOWN || reason == Reason.ONLY_APPROVED;
+            expect(help.contains(Help.TOR) == network && help.size() <= 4, "Tor helps against a filter only: " + reason);
+        }
+        expect(Trouble.of(Trouble.code("clock")) == Reason.CLOCK && Trouble.code("offline").equals("no_internet") && Trouble.code("tor_stuck").equals("unclear")
+            && Trouble.code("allowed_only").equals("allowed_only"), "Words of the core");
+        // What carries the traffic now is said by name.
+        OpenNodes tor = OpenNodes.EMPTY.through(OpenNodes.TOR), warp = OpenNodes.EMPTY.through(OpenNodes.Node.build(OpenNodesTest.warp(), "WARP"));
+        Health through = works(tor, "\"real\":900");
+        now = now(f -> { f.on = true; f.nodes = tor; f.health = through; f.exit = new Exit(null, "192.0.2.1", true); });
+        expect(now.service == Way.TOR && now.others && now.hidden && now.server == null && now.country == null, "Tor");
+        Health other = works(warp, "\"real\":90");
+        now = now(f -> { f.on = true; f.nodes = warp; f.health = other; });
+        expect(now.service == Way.WARP && !now.others && !now.hidden && now.server.equals("WARP"), "WARP");
+        expect(now(f -> { f.on = true; f.nodes = MINE; f.health = works(MINE, "\"real\":120"); }).service == null, "A server is no such way");
+    }
+
     public static void main(String[] args) throws Exception {
+        moreWays();
         signIn();
         states();
         searches();

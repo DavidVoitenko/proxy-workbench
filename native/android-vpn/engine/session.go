@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/metacubex/mihomo/adapter"
+	"github.com/metacubex/mihomo/adapter/outbound"
 	"github.com/metacubex/mihomo/common/utils"
 	"github.com/metacubex/mihomo/component/resolver"
 	"github.com/metacubex/mihomo/config"
@@ -205,8 +206,16 @@ func (r openRequest) prepare(only int) (nodes map[int]map[string]any, proxies ma
 		if only >= 0 && at != only {
 			continue
 		}
-		item, err := clean(raw, "n"+strconv.Itoa(at))
-		if err == nil {
+		var item map[string]any
+		var err error
+		if raw["type"] == kindTor {
+			if r.gate == nil {
+				refused = append(refused, [2]int{at, -1})
+				continue
+			}
+			item = torNode("n" + strconv.Itoa(at))
+			proxies[at], err = adapter.ParseProxy(item, adapter.WithDialerForAPI(*r.gate))
+		} else if item, err = clean(raw, "n"+strconv.Itoa(at)); err == nil {
 			proxies[at], err = adapter.ParseProxy(item)
 		}
 		if err == nil && proxies[at].Type() == C.WireGuard {
@@ -245,6 +254,17 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 			r.pilot(conn, cfg, nil, nil).fly(names)
 		}
 		return
+	}
+	if r.Tor != nil {
+		way, why := r.enter(conn, names)
+		if way == nil {
+			if (report{Now: -1, Why: why}).send(conn) == nil {
+				_, _ = conn.Write([]byte{'!'})
+			}
+			return
+		}
+		defer way.close()
+		r.gate = &gateway{passage{outbound.NewDirectWithOption(outbound.DirectOption{Name: gateOut}), way.socket}}
 	}
 	only := r.Pick
 	if fd == checkOnly {
@@ -286,6 +306,40 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 		}
 		return view
 	}
+	// On a line where a greeting takes seconds every server of a check would look dead. The test begins again there, with
+	// fewer at a time and more time for each.
+	test := func(list map[int]C.Proxy, want int, show func([]tested)) []tested {
+		usual := func(int) string { return testURL }
+		ctx, calm := context.WithCancel(context.Background())
+		defer calm()
+		var answered, late atomic.Bool
+		if fd == checkOnly && !r.Slow && r.Tor == nil && len(list) > 0 && slowNow != nil {
+			go func() {
+				// Only while nothing has answered: a server that works is quick enough.
+				if slowNow() && !answered.Load() {
+					late.Store(true)
+					calm()
+				}
+			}()
+		}
+		found := surveyed(ctx, speed, list, usual, want, func(rows []tested) {
+			if slices.ContainsFunc(rows, func(row tested) bool { return row.delay > 0 }) {
+				answered.Store(true)
+			}
+			show(rows)
+		}, r.Prefer-1)
+		if !late.Load() || slices.ContainsFunc(found, func(row tested) bool { return row.delay > 0 }) {
+			return found
+		}
+		crawling, speed = true, patient()
+		openRequest{Slow: true}.settle()
+		show(nil) // the search gives this line more time
+		return surveyed(context.Background(), speed, list, usual, want, show, r.Prefer-1)
+	}
+	if fd == checkOnly && (r.Proof || len(r.Services) > 0) {
+		r.meet(conn, proxies, test, view)
+		return
+	}
 	var rows []tested
 	if alone := order(nodes); len(alone) == 1 && fd != checkOnly {
 		// There is nothing to choose. The request through the running core tells whether this one works.
@@ -307,33 +361,7 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 	for _, list := range []map[int]C.Proxy{proxies, spare} {
 		if !slices.ContainsFunc(rows, func(row tested) bool { return row.delay > 0 }) {
 			earlier := rows
-			show := func(rows []tested) { view(-1, append(slices.Clone(earlier), rows...)).send(conn) }
-			usual := func(int) string { return testURL }
-			ctx, calm := context.WithCancel(context.Background())
-			var answered, late atomic.Bool
-			if fd == checkOnly && !r.Slow && len(list) > 0 && slowNow != nil {
-				go func() {
-					// Only while nothing has answered: a server that works is quick enough.
-					if slowNow() && !answered.Load() {
-						late.Store(true)
-						calm()
-					}
-				}()
-			}
-			found := surveyed(ctx, speed, list, usual, want, func(rows []tested) {
-				if slices.ContainsFunc(rows, func(row tested) bool { return row.delay > 0 }) {
-					answered.Store(true)
-				}
-				show(rows)
-			}, r.Prefer-1)
-			calm()
-			if late.Load() && !slices.ContainsFunc(found, func(row tested) bool { return row.delay > 0 }) {
-				crawling, speed = true, patient()
-				openRequest{Slow: true}.settle()
-				show(nil) // the search gives this line more time
-				found = surveyed(context.Background(), speed, list, usual, want, show, r.Prefer-1)
-			}
-			rows = append(rows, found...)
+			rows = append(rows, test(list, want, func(rows []tested) { view(-1, append(slices.Clone(earlier), rows...)).send(conn) })...)
 		}
 		for _, proxy := range list {
 			proxy.Close()

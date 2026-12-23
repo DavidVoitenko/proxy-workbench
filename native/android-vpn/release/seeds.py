@@ -32,6 +32,20 @@ LICENCES = {
     'fastnodes-hysteria2': 'MIT', 'barabama': 'MIT', 'ss-collector': 'MIT', 'myappvpn-ru': 'MIT',
     'myappvpn-mobile': 'MIT',
 }
+#: The MIT licence asks that every copy carries its notice, so the file has both.
+OWNERS = {
+    'fastnodes-hysteria2': '2026 rtwo2', 'barabama': '2026 Barabama', 'ss-collector': '2026 Milad Lagzian',
+    'myappvpn-ru': '2026 indelingDanil', 'myappvpn-mobile': '2026 indelingDanil',
+}
+MIT = (
+    'Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files '
+    '(the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, '
+    'publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, '
+    'subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or '
+    'substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT '
+    'NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS '
+    'OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING '
+    'FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.')
 KINDS = {'vless', 'vmess', 'trojan', 'ss', 'hysteria2', 'tuic', 'wireguard', 'anytls'}      # those that the app takes from strangers
 OPEN, LIMITED = 240, 60     # servers for any network, and for one with approved sites in one country
 OF_LIST = 400               # servers of one list that are tested
@@ -114,7 +128,9 @@ def document(found, engine=None, today=None):
             general.append(alive(nodes))
     mixed = [node for row in zip_longest(*general) for node in row if node is not None]
     result = dict(schema=1, made=(today or datetime.datetime.now(datetime.timezone.utc).date()).isoformat(), tested=bool(engine),
-                  sources=[dict(id=source.id, homepage=source.homepage, licence=LICENCES[source.id]) for source in found],
+                  sources=[dict(id=source.id, homepage=source.homepage, licence=LICENCES[source.id],
+                                **({'copyright': OWNERS[source.id]} if source.id in OWNERS else {})) for source in found],
+                  notice=MIT if OWNERS.keys() & {source.id for source in found} else '',
                   open=rows(choose({node.key: node for node in mixed}.values(), OPEN)), limited={})
     for region, groups in limited.items():
         # A server for such a network may refuse everybody from abroad, so a silent one is no reason to leave it out.
