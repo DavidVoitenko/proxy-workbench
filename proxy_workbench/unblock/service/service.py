@@ -145,6 +145,7 @@ class Service:
         self._life, self._lock, self._server = threading.RLock(), None, None
         self._want_control, self._closed, self._watching = control, False, False
         self._events, self._store, self._friend, self._bridge = deque(maxlen=100), None, None, None
+        self._core_held = None                  # Since when the core cannot be read.
         self._list, self._core, self._tor, self._network = (None, ()), (None, None), (0.0, False), (float('-inf'), '')
         self._spread_seed = None
         self._giving = asyncio.Lock()
@@ -940,6 +941,12 @@ class Service:
             stamp = 'none'
         if self._core[0] != stamp:
             status, size, name = vpn_distribution.status(self.data), 0, None
+            if status.get('code') != 'storage_error':
+                self._core_held = None
+            elif self._core[1]:                 # An antivirus looks at it for a moment. What was seen last counts until then.
+                self._core_held = self._core_held or time.monotonic()
+                if time.monotonic() - self._core_held < 10:
+                    return dict(self._core[1])
             with suppress(OSError, ValueError, KeyError, TypeError):
                 manifest = json.loads(Path(vpn_distribution.__file__).parents[1].joinpath('vpn-cores.json').read_text('utf-8'))
                 target = manifest['targets'][status['platform']]

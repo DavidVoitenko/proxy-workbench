@@ -10,6 +10,7 @@ import threading
 from contextlib import suppress
 from pathlib import Path
 
+from proxy_workbench.base.held import patiently
 from proxy_workbench.proxies.checks import engine as core
 
 
@@ -30,7 +31,7 @@ def dataclass_as_dict(value):
 def read_json(path, fallback):
     """The document, or `fallback` when the file is missing, damaged or holds another kind of value."""
     try:
-        found = json.loads(path.read_text(encoding='utf-8'))
+        found = json.loads(patiently(lambda: path.read_text(encoding='utf-8')))
     except (OSError, ValueError, RecursionError):
         return fallback
     return found if type(found) is type(fallback) else fallback
