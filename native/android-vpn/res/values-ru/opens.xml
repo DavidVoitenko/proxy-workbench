@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="opens_title">Что открывается</string>
+    <string name="opens_hint">YouTube, Telegram, ChatGPT и другие</string>
+    <string name="opens_lead">Приложение открывает сами сайты. Вход в аккаунт, звонки и видео могут работать иначе.</string>
+    <string name="opens_tip">Что-то не открывается? Нажмите, и приложение поищет сервер, через который это откроется.</string>
+    <string name="opens_start">Проверить, что открывается</string>
+    <string name="opens_find">Поискать сервер, через который открывается %1$s? Пока он не найден, подключение остаётся прежним.</string>
+    <string name="opens_find_yes">Поискать</string>
+</resources>

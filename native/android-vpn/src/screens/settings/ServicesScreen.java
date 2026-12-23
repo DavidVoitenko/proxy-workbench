@@ -52,7 +52,7 @@ public final class ServicesScreen extends Screen {
 
         p.section(page, t(through ? "ai_through" : "ai_from"));
         LinearLayout list = p.group(page);
-        for (Services.Row row : rows) answer(p, ui, list, row, asking);
+        for (Services.Row row : rows) answer(p, ui, list, row, asking, null);
         Button again = p.quiet(page, t(asking ? "ai_asking" : "again"), () -> {
             Model.askServices(app);
             redrawHere();
@@ -68,8 +68,9 @@ public final class ServicesScreen extends Screen {
         asked = true;
     }
 
-    private static void answer(Parts p, Ui ui, LinearLayout list, Services.Row row, boolean asking) {
-        LinearLayout line = p.bare(list, null);
+    /** One service and what it has said. `tap`: what helps when it does not open, or null. */
+    public static void answer(Parts p, Ui ui, LinearLayout list, Services.Row row, boolean asking, Runnable tap) {
+        LinearLayout line = p.bare(list, tap);
         Services.Answer said = row.answer;
         boolean works = said == Services.Answer.WORKS;
         boolean checking = said == null && asking;
@@ -89,6 +90,7 @@ public final class ServicesScreen extends Screen {
             p.tile(line, icon, tint, p.narrow() ? 40 : 44);
         }
         p.text(line, row.name, said != null ? said.text() : asking ? "\u2026" : "");
+        if (tap != null) p.arrow(line);
     }
 
     private void seek() {

@@ -137,6 +137,7 @@ public final class MoreScreen extends Screen {
             case "ServicesScreen": return new ServicesScreen();
             case "SupportScreen": return new SupportScreen();
             case "HowScreen": return new HowScreen();
+            case "OpensScreen": return new OpensScreen();
             case "RiskScreen": return new RiskScreen();
             case "LicencesScreen": return new LicencesScreen();
             case "ExpertScreen": return new ExpertScreen();
