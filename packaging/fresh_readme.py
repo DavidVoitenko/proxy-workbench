@@ -40,12 +40,15 @@ def _load_sibling(name: str, filename: str):
 fresh_servers = _load_sibling('fresh_servers', 'fresh_servers.py')
 fresh_proxies = _load_sibling('fresh_proxies', 'fresh_proxies.py')
 fresh_history = _load_sibling('fresh_history', 'fresh_history.py')
+fresh_life = _load_sibling('fresh_life', 'fresh_life.py')
 
 DEFAULT_REPO = 'DavidVoitenko/proxy-workbench'
 DEFAULT_BRANCH = 'servers'
 LIVE_PAGE_URL = 'https://davidvoitenko.github.io/proxy-workbench/servers.html'
 _FLAG_RE = re.compile(r'[\U0001F1E6-\U0001F1FF]{2}')
 _DELAY_RE = re.compile(r'(\d+)\s*ms\s*$')
+_LIFE_RE = re.compile(r'^(\d+)\s*h$')
+_SPEED_RE = re.compile(r'^(\d+(?:\.\d+)?)\s*(Mbps|kbps)$')
 _COUNTRY_FILE_RE = re.compile(r'^([A-Z]{2})\.txt$')
 _BADGE_FONT = "Verdana,Geneva,DejaVu Sans,sans-serif"
 
@@ -86,31 +89,64 @@ def _title_from_link(line: str) -> str:
     return unquote(fragment)
 
 
-def parse_server_entry(line: str) -> tuple[str | None, int | None]:
-    """Extract (ISO alpha-2 country code, delay_ms) from one share link line."""
+def life_tier_from_hours(hours: int) -> int:
+    """Coarse survival tier from title hours mark: lower is better."""
+    if hours >= 48:
+        return 0
+    if hours >= 24:
+        return 1
+    if hours >= 12:
+        return 2
+    if hours >= 1:
+        return 3
+    return 4
+
+
+def parse_server_marks(line: str) -> tuple[str | None, int | None, int, int]:
+    """Extract (ISO alpha-2 country code, delay_ms, life_hours, kbps) from one share link line."""
     if not isinstance(line, str):
-        return None, None
+        return None, None, 0, 0
     title = _title_from_link(line)
     if not title:
-        return None, None
+        return None, None, 0, 0
+    parts = [part.strip() for part in title.split(' · ')]
+    head = parts[0]
     code = None
-    flag_match = _FLAG_RE.search(title)
+    flag_match = _FLAG_RE.search(head)
     if flag_match is not None:
         pair = flag_match.group(0)
         candidate = ''.join(chr(ord(ch) - 0x1F1E6 + ord('A')) for ch in pair)
         code = fresh_servers.valid_country(candidate)
     delay = None
-    delay_match = _DELAY_RE.search(title)
+    delay_match = _DELAY_RE.search(head)
     if delay_match is not None:
         parsed_delay = int(delay_match.group(1))
         if parsed_delay > 0:
             delay = parsed_delay
+    life_hours = 0
+    kbps = 0
+    for part in parts[1:]:
+        life_match = _LIFE_RE.fullmatch(part)
+        if life_match is not None:
+            life_hours = int(life_match.group(1))
+            continue
+        speed_match = _SPEED_RE.fullmatch(part)
+        if speed_match is not None:
+            value = float(speed_match.group(1))
+            unit = speed_match.group(2)
+            kbps = int(round(value * 1000)) if unit == 'Mbps' else int(round(value))
+    return code, delay, life_hours, kbps
+
+
+def parse_server_entry(line: str) -> tuple[str | None, int | None]:
+    """Extract (ISO alpha-2 country code, delay_ms) from one share link line."""
+    code, delay, _, _ = parse_server_marks(line)
     return code, delay
 
 
 def split_servers_by_country(fresh_text: str) -> tuple[dict[str, list[str]], dict[str, int]]:
-    """Group share links by validated country code, fastest first, and compute best delay per country."""
-    grouped: dict[str, list[tuple[int, int, str]]] = defaultdict(list)
+    """Group share links by validated country code, ordered by life, speed, and delay."""
+    grouped: dict[str, list[tuple[tuple[int, int, int, int, int, int], str]]] = defaultdict(list)
     best_ms: dict[str, int] = {}
     if not isinstance(fresh_text, str):
         return {}, {}
@@ -118,17 +154,25 @@ def split_servers_by_country(fresh_text: str) -> tuple[dict[str, list[str]], dic
         line = raw.strip()
         if not line:
             continue
-        code, delay = parse_server_entry(line)
+        code, delay, life_hours, kbps = parse_server_marks(line)
         if code is None:
             continue
         sort_delay = delay if delay is not None else 10**9
-        grouped[code].append((sort_delay, index, line))
+        key = (
+            life_tier_from_hours(life_hours),
+            fresh_servers.speed_class(kbps),
+            sort_delay,
+            -life_hours,
+            -kbps,
+            index,
+        )
+        grouped[code].append((key, line))
         if delay is not None and (code not in best_ms or delay < best_ms[code]):
             best_ms[code] = delay
     by_country: dict[str, list[str]] = {}
     for code in sorted(grouped):
-        rows = sorted(grouped[code], key=lambda item: (item[0], item[1]))
-        by_country[code] = [item[2] for item in rows]
+        rows = sorted(grouped[code], key=lambda item: item[0])
+        by_country[code] = [item[1] for item in rows]
     return by_country, {code: best_ms[code] for code in sorted(best_ms)}
 
 
@@ -541,6 +585,26 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path) -> d
                 fresh_servers._atomic_write(proxies_dir / f'{kind}.txt', '\n'.join(rows) + '\n')
 
     effective_survival = clean_survival or fresh_history.sanitize_survival(summary.get('survival'))
+    life_src = new_dir if merge_info['servers_updated'] else prev_dir
+    life_path = (life_src / 'life.json') if life_src is not None else None
+    if life_path is not None and life_path.is_file():
+        life_entries = fresh_life.load_life(life_path)
+        life_stamp = ''
+        try:
+            raw_life = json.loads(life_path.read_text(encoding='utf-8'))
+            if isinstance(raw_life, dict):
+                dt = fresh_history.parse_utc(raw_life.get('updated_at'))
+                if dt is not None:
+                    life_stamp = fresh_history.format_utc(dt)
+        except (OSError, UnicodeError, ValueError):
+            life_stamp = ''
+        if not life_stamp and isinstance(summary.get('checked_at'), str):
+            dt = fresh_history.parse_utc(summary['checked_at'])
+            if dt is not None:
+                life_stamp = fresh_history.format_utc(dt)
+        if life_entries:
+            fresh_life.save_life(out_dir / 'life.json', life_entries, life_stamp)
+
     prev_history = fresh_history.load_history(prev_dir / 'history.json') if prev_dir is not None else []
     new_row = fresh_history.build_history_row(
         summary,

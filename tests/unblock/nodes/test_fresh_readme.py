@@ -58,6 +58,71 @@ class ParsingAndSplitting(unittest.TestCase):
         self.assertEqual(fresh_readme.parse_server_entry('vmess://!!!not-base64!!!'), (None, None))
         self.assertEqual(fresh_readme.parse_server_entry('vless://u@198.51.100.1:443#%F0%9F%87%BD%F0%9F%87%BD%20Unknown%2010%20ms'), (None, 10))
         self.assertEqual(fresh_readme.parse_server_entry(''), (None, None))
+        self.assertEqual(
+            fresh_readme.parse_server_marks(
+                'vless://u@198.51.100.1:443#%F0%9F%87%A9%F0%9F%87%AA%20Germany%20120%20ms%20%C2%B7%2036%20h%20%C2%B7%2014%20Mbps'
+            ),
+            ('DE', 120, 36, 14000),
+        )
+        self.assertEqual(
+            fresh_readme.parse_server_marks(_make_vmess('🇳🇱 Netherlands 85 ms · 12 h · 2.5 Mbps')),
+            ('NL', 85, 12, 2500),
+        )
+        self.assertEqual(
+            fresh_readme.parse_server_marks(_make_vmess('🇫🇷 France 70 ms · 640 kbps')),
+            ('FR', 70, 0, 640),
+        )
+
+    def test_split_servers_by_country_preserves_life_speed_delay_order(self):
+        text = '\n'.join([
+            'ss://a@1.1.1.1:443#%F0%9F%87%A9%F0%9F%87%AA%20Germany%2030%20ms%20%C2%B7%2020%20Mbps',
+            _make_vmess('🇩🇪 Germany 220 ms · 48 h · 500 kbps'),
+            'trojan://p@1.1.1.2:443#%F0%9F%87%A9%F0%9F%87%AA%20Germany%2090%20ms%20%C2%B7%2024%20h%20%C2%B7%2012%20Mbps',
+            'trojan://p@1.1.1.3:443#%F0%9F%87%A9%F0%9F%87%AA%20Germany%2060%20ms%20%C2%B7%2024%20h',
+        ])
+        by_country, best_ms = fresh_readme.split_servers_by_country(text)
+        self.assertEqual(best_ms, {'DE': 30})
+        self.assertEqual(
+            [fresh_readme.parse_server_marks(line) for line in by_country['DE']],
+            [
+                ('DE', 220, 48, 500),
+                ('DE', 90, 24, 12000),
+                ('DE', 60, 24, 0),
+                ('DE', 30, 0, 20000),
+            ],
+        )
+
+    def test_build_branch_files_sanitizes_life_json(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            new_dir, out_dir = root / 'new', root / 'out'
+            new_dir.mkdir()
+            (new_dir / 'fresh.txt').write_text(
+                'vless://u@198.51.100.1:443#%F0%9F%87%A9%F0%9F%87%AA%20Germany%2080%20ms\n',
+                encoding='utf-8',
+            )
+            (new_dir / 'fresh.json').write_text(json.dumps({
+                'schema': 1,
+                'checked_at': '2026-12-23T12:00:00Z',
+                'asked': 10, 'opened': 2, 'answered': 1, 'published': 1,
+                'countries': {'DE': 1},
+            }), encoding='utf-8')
+            (new_dir / 'life.json').write_text(json.dumps({
+                'schema': 1,
+                'updated_at': '<script>evil</script>',
+                'entries': {
+                    '0123456789abcdef': [4, 1766400000, 0],
+                    '../bad': [2, 1766400000, 0],
+                    'fedcba9876543210': [True, 1766400000, 0],
+                },
+            }), encoding='utf-8')
+            fresh_readme.build_branch_files(new_dir, None, out_dir)
+            life_doc = json.loads((out_dir / 'life.json').read_text(encoding='utf-8'))
+            self.assertEqual(life_doc, {
+                'schema': 1,
+                'updated_at': '2026-12-23T12:00:00Z',
+                'entries': {'0123456789abcdef': [4, 1766400000, 0]},
+            })
 
     def test_split_servers_by_country_sorts_fastest_first(self):
         text = '\n'.join([
