@@ -40,6 +40,12 @@ final class Project {
     static boolean due(int worked, long first, long today, boolean over) { return !over && worked >= 3 && today > first; }
 
     /**
+     * Whoever could read the first half of the sentence has been asked for a star, even if the rest and the buttons were below
+     * the edge. With the warning about a stranger's server above it, an ordinary phone shows just that much.
+     */
+    static boolean asked(int visible, int height) { return height > 0 && visible * 2 >= height; }
+
+    /**
      * Whether this copy came as a file from hand to hand and not from the project or a store. Only Android 13 and newer can tell
      * a file from a download. Before it, the installer of Android stands behind both, and a line too many harms nobody.
      */

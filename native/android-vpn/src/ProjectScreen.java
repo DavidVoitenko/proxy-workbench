@@ -5,7 +5,7 @@ import android.view.Gravity;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** The project behind the app, and every way to take part in it. All of them are pages in the browser. None gives anything back in the app. */
+/** The project behind the app, and every way to take part in it. What needs an account stands below the words about it. None gives anything back in the app. */
 final class ProjectScreen extends Screen {
     @Override String title() { return t("project_title"); }
 
@@ -17,7 +17,6 @@ final class ProjectScreen extends Screen {
         p.section(page, t("project_open"));
         LinearLayout open = p.group(page);
         p.row(open, "share", Parts.GREEN, t("project_tell"), () -> app.open(new LinkScreen()));
-        p.row(open, "report", Parts.PURPLE, t("menu_report"), t("project_report"), "", () -> app.open(new ReportScreen()));
         door(p, open, "update", Parts.AZURE, "project_versions", "", Project.VERSIONS);
         door(p, open, "link", Parts.BLUE, "project_code", "", Project.PAGE);
 
@@ -25,6 +24,7 @@ final class ProjectScreen extends Screen {
         p.note(page, Lang.join(t("project_public"), t("project_safer"))).setPadding(p.dp(8), 0, p.dp(8), 0); // before the first tap
         LinearLayout account = p.group(page);
         door(p, account, "star", Parts.AMBER, "project_star", "project_star_hint", Project.PAGE);
+        p.row(account, "report", Parts.PURPLE, t("menu_report"), t("project_report"), "", () -> app.open(new ReportScreen()));
         door(p, account, "check", Parts.GREEN, "project_vote", "project_vote_hint", Project.IDEAS);
         door(p, account, "language", Parts.PINK, "project_words", "project_words_hint", Project.WORDS);
         door(p, account, "list", Parts.AZURE, "project_list", "project_list_hint", Project.LIST);

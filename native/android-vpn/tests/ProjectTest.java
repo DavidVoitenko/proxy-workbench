@@ -22,6 +22,8 @@ public final class ProjectTest {
         expect(!Project.due(3, 100, 100, false), "The first day");
         expect(!Project.due(3, 100, 99, false), "The clock of the phone went back");
         expect(!Project.due(3, 100, 101, true) && !Project.due(1000, 100, 9999, true), "An answer is for good");
+        expect(Project.asked(66, 66) && Project.asked(40, 66), "The request was on the screen, so it never comes again");
+        expect(!Project.asked(20, 66) && !Project.asked(0, 66) && !Project.asked(0, 0), "Cut off, below the edge, not laid out yet");
     }
 
     private static void origin() {

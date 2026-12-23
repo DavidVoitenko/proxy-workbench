@@ -131,7 +131,7 @@ final class Crash {
 
     static void show(MainActivity app) {
         String text = text(app);
-        app.window(new AlertDialog.Builder(app).setTitle(Lang.t("crash_title")).setMessage(Lang.t("crash_more") + "\n\n" + Lang.t("project_public") + "\n\n" + text)
+        app.window(new AlertDialog.Builder(app).setTitle(Lang.t("crash_title")).setMessage(Lang.t("crash_more") + "\n\n" + Lang.t("report_github") + "\n\n" + text)
             .setNegativeButton(Lang.t("close"), null).setPositiveButton(Lang.t("copy"), (window, which) -> app.copy(text))
             .setNeutralButton(Lang.t("crash_github"), (window, which) -> Invite.open(app, Project.bug(text))));
     }

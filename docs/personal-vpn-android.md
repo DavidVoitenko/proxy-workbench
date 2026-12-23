@@ -304,11 +304,11 @@ the developers of this app signed it.
 The app comes from an open project, and **More → About the project** has all of its doors. Everything in the app works without
 GitHub, and nothing is given in return for taking part.
 
-* **Without an account:** tell a friend, share what works here, look at the new versions and at the source code.
-* **With a GitHub account:** give a star, suggest an idea or vote for one, improve a phrase of a translation, send a list of open
-  proxies or servers, or report a problem.
+* **Without an account:** tell a friend, look at the new versions and at the source code.
+* **With a GitHub account:** give a star, tell the project what works here, suggest an idea or vote for one, improve a phrase of a
+  translation, send a list of open proxies or servers, or report a problem.
 
-Every row opens a page in your browser. The app itself never signs in, posts, votes or gives a star. **What you do on GitHub is
+GitHub opens only in your browser, after your tap. The app itself never signs in, posts, votes or gives a star. **What you do on GitHub is
 visible to everybody, next to your account name.** If that is dangerous where you live, just tell a friend.
 
 The main page asks for a star once: below everything else, after your third connection that has held for a minute, and not on the
@@ -441,7 +441,8 @@ phone, and every control has a name for TalkBack.
   приложение ничего не публикует и не ставит. Всё, что вы делаете на GitHub, видно всем рядом с именем аккаунта. Если там, где
   вы живёте, это опасно, просто расскажите другу: приложение полностью работает и без GitHub.
 * Главная страница попросит звезду один раз: в самом низу, после третьего подключения, которое продержалось минуту, и не в
-  первый день. Любой ответ, и **Не сейчас** тоже, убирает просьбу навсегда. Если приложение вам передали файлом, при первом
+  первый день. Любой ответ, и **Не сейчас** тоже, убирает просьбу навсегда. Если вы её увидели и ничего не нажали, она тоже
+  больше не появится. Если приложение вам передали файлом, при первом
   подключении одна строка скажет, что новые версии и исходный код — на GitHub. До Android 13 она может появиться и
   после обычной загрузки.
 * **Приложение закрылось с ошибкой** — при следующем запуске посмотрите текст, скопируйте его или нажмите **Сообщить на

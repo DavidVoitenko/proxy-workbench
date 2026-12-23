@@ -116,7 +116,7 @@ final class Invite {
         star.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         row.addView(star, new LinearLayout.LayoutParams(ui.dp(26), ui.dp(26)));
         LinearLayout words = Face.words(ui, row);
-        ui.type(words, Lang.t("invite_text"), 18, 600);
+        TextView request = ui.type(words, Lang.t("invite_text"), 18, 600);
         TextView open = ui.type(words, Lang.t("invite_public"), 15, 400);
         open.setTextColor(ui.muted());
         open.setPadding(0, ui.dp(6), 0, 0);
@@ -127,7 +127,7 @@ final class Invite {
         if (ui.large()) pair.setOrientation(LinearLayout.VERTICAL);
         quiet(ui, pair, "project_tell", () -> answer(app, card, () -> app.open(new LinkScreen())));
         quiet(ui, pair, "invite_later", () -> answer(app, card, () -> { }));
-        look(card, () -> over(app));
+        look(card, request, () -> over(app));
     }
 
     private static void quiet(Ui ui, LinearLayout pair, String name, Runnable action) {
@@ -146,14 +146,13 @@ final class Invite {
 
     /**
      * On a low screen the card lies below the edge, and the app may be in the background. As long as nobody had some seconds
-     * for it, it has not been there.
+     * for the request or for most of the card, it has not been there.
      */
-    private static void look(View card, Runnable then) {
+    private static void look(View card, View request, Runnable then) {
         Runnable check = new Runnable() {
             private boolean done;
             @Override public void run() {
-                Rect part = new Rect();
-                if (done || !card.hasWindowFocus() || !card.getGlobalVisibleRect(part) || part.height() * 2 < card.getHeight()) return;
+                if (done || !card.hasWindowFocus() || !asked(request) && !asked(card)) return; // of a tall card the buttons may be all that is there
                 done = true;
                 then.run();
             }
@@ -177,6 +176,11 @@ final class Invite {
             }
         });
         soon.run();
+    }
+
+    private static boolean asked(View part) {
+        Rect there = new Rect();
+        return Project.asked(part.getGlobalVisibleRect(there) ? there.height() : 0, part.getHeight());
     }
 
     private static void line(MainActivity app, Ui ui, LinearLayout foot) {
