@@ -440,6 +440,21 @@ def stage(name):
     return wrap
 
 
+def crashes():
+    """The reports of macOS about our programs that have crashed. Nobody sees them on the page."""
+    reports = sorted((Path.home() / 'Library/Logs/DiagnosticReports').glob('*orkbench*')) if MAC else []
+    for path in reports:
+        with contextlib.suppress(OSError, ValueError, KeyError, IndexError):
+            text = path.read_text('utf-8')
+            shutil.copy(path, OUT)
+            row = json.loads(text.partition('\n')[2])
+            stack = next(item for item in row['threads'] if item.get('triggered'))['frames'][:14]
+            say('       crash of', row['procName'], row.get('exception'), row.get('termination'), row.get('asi'), 'after', row.get('procLaunch'), row.get('captureTime'))
+            for frame in stack:
+                say('          ', row['usedImages'][frame['imageIndex']].get('name'), frame.get('symbol'), frame.get('sourceFile'), frame.get('sourceLine'))
+    check('none of our programs has crashed', not reports, [path.name for path in reports])
+
+
 def desktop_picture(name):
     """The whole screen, for the icon near the clock."""
     with contextlib.suppress(Exception):
@@ -713,6 +728,7 @@ if __name__ == '__main__':
             data = OUT.parent / 'newcomer-data'
             walk(App([sys.executable, '-m', 'proxy_workbench'], data, dict(PROXY_WORKBENCH_DATA=str(data))))
     restored('at the very end the settings are as before', 5)
+    crashes()
     bad = [row for row in checks if not row['ok']]
     (OUT / 'checks.json').write_text(json.dumps(checks, ensure_ascii=False, indent=1), 'utf-8')
     say(f'===== {len(checks) - len(bad)} good, {len(bad)} bad')

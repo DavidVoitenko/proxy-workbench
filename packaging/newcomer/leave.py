@@ -49,7 +49,7 @@ def ours_in_home():
     found, skip = [], {w.ROOT.resolve(), w.ROOT.parent.resolve(), w.OUT.parent.resolve()}
     for folder, names, files in os.walk(HOME):
         here = Path(folder)
-        names[:] = [name for name in names if (here / name).resolve() not in skip and name not in ('hostedtoolcache', 'node_modules', '.cache', 'Containers', '.rustup', '.nuget')]
+        names[:] = [name for name in names if (here / name).resolve() not in skip and name not in ('DiagnosticReports', 'CrashReporter', 'hostedtoolcache', 'node_modules', '.cache', 'Containers', '.rustup', '.nuget')]
         for name in [*names, *files]:
             if OURS.search(name):
                 found.append(str(here / name).replace(str(HOME), '~'))
@@ -364,6 +364,7 @@ if __name__ == '__main__':
                 data = Path(json.loads(text)['layout']['data'])
             for story in (by_the_page, by_the_command_line):
                 story(w.App(COMMAND_LINE, data))
+    w.crashes()
     bad = [row for row in w.checks if not row['ok']]
     (w.OUT / 'checks.json').write_text(json.dumps(w.checks, ensure_ascii=False, indent=1), 'utf-8')
     say(f'===== {len(w.checks) - len(bad)} good, {len(bad)} bad')
