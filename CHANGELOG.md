@@ -4,6 +4,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- Added a notebook with invented history data showing pass rates, latency distributions and unknown outcomes.
+
 ## [4.0.0] — 2026-12-23
 
 **Бесплатный VPN и бесплатные прокси в одной программе. Одна кнопка, без регистрации.**
