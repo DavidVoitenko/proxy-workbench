@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="card_share">Ergebnis teilen</string>
+    <string name="card_shows_vpn">Das Bild zeigt, dass Sie ein VPN nutzen</string>
+    <string name="card_shows_proxies">Das Bild zeigt, dass Sie Proxys nutzen</string>
+    <string name="card_safe_vpn">Alle, die das Bild sehen, erfahren, dass Sie ein VPN nutzen. Zeigen Sie es nur dort, wo das für Sie sicher ist.</string>
+    <string name="card_safe_proxies">Alle, die das Bild sehen, erfahren, dass Sie Proxys nutzen. Zeigen Sie es nur dort, wo das für Sie sicher ist.</string>
+    <string name="card_square">Quadratisch</string>
+    <string name="card_wide">Querformat</string>
+    <string name="card_country">Serverland anzeigen</string>
+    <string name="card_save">In Galerie speichern</string>
+    <string name="card_saved">In der Galerie im Ordner „Workbench VPN“ gespeichert.</string>
+    <string name="card_copy">Bild kopieren</string>
+    <string name="card_copy_text">Text kopieren</string>
+    <string name="card_words">Text zur Nachricht</string>
+    <string name="card_note">Das Bild wurde auf Ihrem Handy erstellt und nirgendwohin gesendet. Es zeigt weder Ihre Adresse noch Ihren Anbieter oder Ihre Stadt.</string>
+    <string name="card_failed">Das Bild konnte nicht erstellt werden. Geben Sie etwas Speicher auf dem Handy frei und versuchen Sie es erneut.</string>
+    <string name="card_clean">Adresse sauber</string>
+    <string name="card_hidden">Keine Lecks</string>
+    <string name="card_free">Kostenlos</string>
+    <string name="card_countries">Länder: %1$s</string>
+    <string name="card_working">Funktionierende Proxys</string>
+    <string name="card_seconds">in %1$s s</string>
+    <string name="card_minutes">in %1$s Min.</string>
+    <string name="card_found">Funktionierende Proxys gefunden: %1$s</string>
+    <string name="card_what">Kostenloses VPN und Proxys</string>
+    <string name="card_open">Quelloffen auf GitHub</string>
+    <string name="card_mine">Mein VPN gerade: %1$s</string>
+    <string name="card_about">Proxy Workbench: kostenloses VPN und Proxys, quelloffen</string>
+</resources>

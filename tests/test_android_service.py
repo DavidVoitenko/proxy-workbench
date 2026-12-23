@@ -10,6 +10,16 @@ NS = '{http://schemas.android.com/apk/res/android}'
 
 
 class Service(unittest.TestCase):
+    def test_nobody_is_asked_for_a_star_where_it_could_harm(self):
+        """The terminal, the page of the computer and the phone leave out the same places."""
+        computer = PHONE.parents[1] / 'proxy_workbench/project_sign.py'
+        if not computer.exists():
+            self.skipTest('The sign of the project is not in this tree yet.')
+        zones = re.search(r'_RESTRICTED = frozenset\("""(.*?)"""', computer.read_text('utf-8'), re.S)[1].split()
+        java = (PHONE / 'src/Project.java').read_text('utf-8')
+        phone = ''.join(re.findall(r'"([^"]*)"', re.search(r'EXPOSED = (.*?)\.split', java, re.S)[1])).split()
+        self.assertEqual(sorted(phone), sorted(zones))
+
     def setUp(self):
         self.source = (PHONE / 'src/TunnelService.java').read_text(encoding='utf-8')
 

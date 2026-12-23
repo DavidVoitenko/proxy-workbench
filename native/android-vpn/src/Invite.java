@@ -24,7 +24,7 @@ import android.widget.TextView;
 /**
  * What the main page says about GitHub, below everything else and only while sites open: once in a lifetime a small invitation,
  * and in the very first connection one line for a copy that somebody has handed over. Project has the rules. The number
- * of connections, up to three, and the first day stay in a private file of this phone, and an answer deletes them.
+ * of connections, up to three, stays in a private file of this phone, and an answer deletes it.
  */
 final class Invite {
     private static final int ENOUGH = 3;
@@ -55,26 +55,25 @@ final class Invite {
         if (memory.getBoolean("over", false) && !placed || (app.getApplicationInfo().flags & ApplicationInfo.FLAG_TEST_ONLY) != 0) return;
         int worked = memory.getInt("worked", 0);
         if (worked + (counted ? 0 : 1) == 1 && handed(app)) line(app, ui, foot);
-        long today = java.time.LocalDate.now().toEpochDay(), rest = Project.HELD_MS - (SystemClock.elapsedRealtime() - now.since);
-        if (counted || rest <= 0) offer(app, ui, foot, now, today);
+        long rest = Project.HELD_MS - (SystemClock.elapsedRealtime() - now.since);
+        if (counted || rest <= 0) offer(app, ui, foot, now);
         else foot.postDelayed(later = () -> {
             Moment.Now then = Model.now(app);
-            if (then.since == now.since && foot.isAttachedToWindow()) offer(app, ui, foot, then, today);
+            if (then.since == now.since && foot.isAttachedToWindow()) offer(app, ui, foot, then);
         }, rest);
     }
 
-    private static void offer(MainActivity app, Ui ui, LinearLayout foot, Moment.Now now, long today) {
+    private static void offer(MainActivity app, Ui ui, LinearLayout foot, Moment.Now now) {
         SharedPreferences memory = memory(app);
         int worked = memory.getInt("worked", 0);
         if (!counted) {
             counted = true;
             SharedPreferences.Editor change = memory.edit();
-            if (worked == 0) change.putLong("first", today);
             if (worked < ENOUGH) change.putInt("worked", ++worked);
             change.apply();
         }
         if (now.reason != null || now.cut) return; // something is wrong, so this is no moment for a request
-        if (!placed && !Project.due(worked, memory.getLong("first", today), today, false)) return;
+        if (!placed && !Project.due(worked, java.util.TimeZone.getDefault().getID(), false)) return;
         if (placed || !foot.isLaidOut()) card(app, ui, foot);
         else away(foot, () -> {
             Moment.Now then = Model.now(app);

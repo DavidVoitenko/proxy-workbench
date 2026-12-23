@@ -3,6 +3,9 @@ package org.proxyworkbench.vpn;
 
 import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -34,10 +37,23 @@ final class Project {
     static final long HELD_MS = 60_000;
 
     /**
-     * The one invitation: after the third connection that has worked, and not on the first day. `over`: the person has seen or
-     * answered it, and then it never comes again.
+     * The one invitation: after the third connection that has worked, as on the computer. `over`: the person has seen or answered
+     * it, and then it never comes again. A star is public, so nobody is asked where the clock names a place in which that could
+     * harm: the internet is heavily filtered there, or the law restricts VPN programs.
      */
-    static boolean due(int worked, long first, long today, boolean over) { return !over && worked >= 3 && today > first; }
+    static boolean due(int worked, String clock, boolean over) { return !over && worked >= 3 && !EXPOSED.contains(clock); }
+
+    /** The same names as in proxy_workbench/project_sign.py, and a test compares them. */
+    private static final Set<String> EXPOSED = new HashSet<>(Arrays.asList((
+        "Asia/Shanghai Asia/Urumqi Asia/Chongqing Asia/Harbin Asia/Kashgar PRC Asia/Tehran Iran Asia/Yangon Asia/Rangoon " +
+        "Europe/Minsk Asia/Ashgabat Asia/Ashkhabad Asia/Pyongyang Asia/Baghdad Asia/Muscat Asia/Dubai Asia/Karachi " +
+        "Europe/Moscow W-SU Europe/Kaliningrad Europe/Simferopol Europe/Kirov Europe/Volgograd Europe/Astrakhan Europe/Saratov " +
+        "Europe/Ulyanovsk Europe/Samara Asia/Yekaterinburg Asia/Omsk Asia/Novosibirsk Asia/Barnaul Asia/Tomsk Asia/Novokuznetsk " +
+        "Asia/Krasnoyarsk Asia/Irkutsk Asia/Chita Asia/Yakutsk Asia/Khandyga Asia/Vladivostok Asia/Ust-Nera Asia/Magadan " +
+        "Asia/Sakhalin Asia/Srednekolymsk Asia/Kamchatka Asia/Anadyr Europe/Istanbul Asia/Istanbul Turkey Africa/Cairo Egypt " +
+        "America/Havana Cuba America/Caracas Asia/Damascus Asia/Riyadh Asia/Bahrain Asia/Aden Asia/Baku Asia/Dushanbe " +
+        "Asia/Tashkent Asia/Samarkand Asia/Ho_Chi_Minh Asia/Saigon Asia/Almaty Asia/Qyzylorda Asia/Qostanay Asia/Aqtobe " +
+        "Asia/Aqtau Asia/Atyrau Asia/Oral Africa/Addis_Ababa Africa/Asmara Africa/Asmera Africa/Kampala Africa/Dar_es_Salaam ").split(" ")));
 
     /**
      * Whoever could read the first half of the sentence has been asked for a star, even if the rest and the buttons were below

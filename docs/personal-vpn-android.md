@@ -192,6 +192,18 @@ What the check cannot see: a leak inside a browser (WebRTC). This app is outside
 would prove nothing. Android sends the packets of every other app into the VPN, and the card checks exactly that. If the download
 came from the second source, there is no upload: that source takes no files.
 
+### Share the result
+
+After a good check **Share the result** makes a picture: the speed, the country of the server, whether its address is clean, the
+link of the project and its QR code. You see the picture first. Choose **Square** or **Wide**, leave the country out if you
+like, then tap **Share**, or keep it with **Save to the gallery** or **Copy the picture**. The text with the link goes with it.
+
+Everyone who sees the picture will know that you use a VPN. Show it only where that is safe for you.
+
+The phone draws the picture itself and sends it nowhere. Your address, provider and city are not on it. The country is there
+only when the check saw that your address is hidden. With a leak, a very slow line or no server there is no
+such button. It stays for ten minutes after the check, because the text says “right now”.
+
 ### When the usual places are closed
 
 The big button does all of this by itself. Servers of strangers take part only after your consent.
@@ -286,6 +298,8 @@ first ones usually come within ten seconds.
 * Tap a proxy to copy its address or a link, to share it, to check it again or to **connect through it**. That opens the same
   check as for [your own proxy](#open-blocked-sites): only a proxy that passes it is saved and used. In the list of your
   servers it has the sign **Free, someone else’s**. **Copy all** takes the whole list, one link on a line.
+* With three or more working ones, [**Share the result**](#share-the-result) makes a picture of the search: how many work, in how
+  many countries and how long it took. No address of a proxy is on it. Others will learn from it that you use proxies.
 
 Strangers run these proxies. They see which sites you open and can read unprotected pages, so never enter passwords
 through them. The app asks once before the first search. While you are connected through a server, the search goes through
@@ -380,8 +394,8 @@ GitHub, and nothing is given in return for taking part.
 GitHub opens only in your browser, after your tap. The app itself never signs in, posts, votes or gives a star. **What you do on GitHub is
 visible to everybody, next to your account name.** If that is dangerous where you live, just tell a friend.
 
-The main page asks for a star once: below everything else, after your third connection that has held for a minute, and not on the
-first day. Any answer ends it for good, **Not now** too, and so does a connection in which you have seen it and left it. If the app came
+The main page asks for a star once: below everything else, after your third connection that has held for a minute. It never
+asks where the clock of the phone names a place in which a public star could harm you. Any answer ends it for good, **Not now** too, and so does a connection in which you have seen it and left it. If the app came
 to you as a file from somebody, one line in the first connection says that new versions and the source code are on GitHub.
 Android tells a file from a download only since version 13. Before it, the line can also appear after a download.
 
@@ -427,6 +441,8 @@ phone, and every control has a name for TalkBack.
 Нажмите на прокси, чтобы скопировать, отправить, проверить ещё раз или подключиться через него. Среди ваших серверов он
 отмечен словами **Бесплатный, чужой**. **Скопировать все** берёт весь список. Поиск останавливается на 30 найденных, через
 четыре минуты или когда вы уходите со страницы, **Найти ещё** продолжает его.
+Если работают хотя бы три, **Поделиться результатом** сделает картинку поиска: сколько прокси, из скольких стран и за какое
+время. Адресов прокси на ней нет, но другие поймут, что вы ими пользуетесь.
 Страну и тип можно выбрать сверху. Эти прокси держат незнакомые люди, поэтому не вводите через них пароли. Если вы
 подключены через сервер, поиск идёт через него. Без сервера списки и сами прокси увидят ваш адрес, и приложение скажет об
 этом до первого поиска. Если включено
@@ -517,6 +533,11 @@ phone, and every control has a name for TalkBack.
   «Похоже на VPN» для бесплатного сервера обычно. Если карточка плохая, нажмите **Другой сервер**. Утечку внутри браузера
   (WebRTC) эта проверка не видит. Если вы подключены без сервера, приложение измерит скорость и скажет, что сайты видят ваш
   собственный адрес. Службам, которые оценивают адреса, оно его не передаёт.
+* **Поделиться результатом** — после хорошей проверки. Телефон сам рисует картинку: скорость, страна сервера, чистый ли адрес,
+  ссылка на проект и QR-код. Сначала вы её видите, можете убрать страну и выбрать форму, а потом отправить, сохранить в галерею
+  или скопировать. Каждый, кто увидит картинку, поймёт, что у вас VPN: показывайте её там, где это для вас безопасно. Вашего
+  адреса, провайдера и города на ней нет, и сама она никуда не уходит. При утечке, очень медленной скорости или без сервера кнопки нет.
+  Она видна десять минут после проверки: в тексте сказано «сейчас».
 * **Меня попросили проверить** — откройте присланную ссылку, выключите Wi-Fi и VPN, нажмите
   **Проверить** и отправьте ответ обратно.
 * **Поделиться приложением** — покажите код или нажмите **Отправить ссылку**. Откроется страница проекта на GitHub, там
@@ -529,8 +550,8 @@ phone, and every control has a name for TalkBack.
 * **О проекте** — звезда, идеи и голоса, перевод, списки, сообщение об ошибке. Всё открывается в браузере, само
   приложение ничего не публикует и не ставит. Всё, что вы делаете на GitHub, видно всем рядом с именем аккаунта. Если там, где
   вы живёте, это опасно, просто расскажите другу: приложение полностью работает и без GitHub.
-* Главная страница попросит звезду один раз: в самом низу, после третьего подключения, которое продержалось минуту, и не в
-  первый день. Любой ответ, и **Не сейчас** тоже, убирает просьбу навсегда. Если вы её увидели и ничего не нажали, она тоже
+* Главная страница попросит звезду один раз: в самом низу, после третьего подключения, которое продержалось минуту. Она не
+  просит там, где по часовому поясу телефона публичная звезда может вам навредить. Любой ответ, и **Не сейчас** тоже, убирает просьбу навсегда. Если вы её увидели и ничего не нажали, она тоже
   больше не появится. Если приложение вам передали файлом, при первом
   подключении одна строка скажет, что новые версии и исходный код — на GitHub. До Android 13 она может появиться и
   после обычной загрузки.

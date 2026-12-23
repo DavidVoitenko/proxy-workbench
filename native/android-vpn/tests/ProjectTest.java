@@ -17,11 +17,11 @@ public final class ProjectTest {
     }
 
     private static void invitation() {
-        expect(Project.due(3, 100, 101, false) && Project.due(3, 100, 180, false), "The third connection and a later day");
-        expect(!Project.due(2, 100, 101, false), "Too few connections");
-        expect(!Project.due(3, 100, 100, false), "The first day");
-        expect(!Project.due(3, 100, 99, false), "The clock of the phone went back");
-        expect(!Project.due(3, 100, 101, true) && !Project.due(1000, 100, 9999, true), "An answer is for good");
+        expect(Project.due(3, "Europe/Berlin", false) && Project.due(9, "GMT", false), "The third connection");
+        expect(!Project.due(2, "Europe/Berlin", false), "Too few connections");
+        expect(!Project.due(3, "Europe/Berlin", true) && !Project.due(1000, "GMT", true), "An answer is for good");
+        for (String clock : new String[]{"Asia/Tehran", "Asia/Shanghai", "Europe/Minsk", "Asia/Dubai", "Africa/Dar_es_Salaam"})
+            expect(!Project.due(3, clock, false), "A public star could harm somebody in " + clock);
         expect(Project.asked(66, 66) && Project.asked(40, 66), "The request was on the screen, so it never comes again");
         expect(!Project.asked(20, 66) && !Project.asked(0, 66) && !Project.asked(0, 0), "Cut off, below the edge, not laid out yet");
     }

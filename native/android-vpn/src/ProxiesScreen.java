@@ -25,6 +25,7 @@ final class ProxiesScreen extends Screen {
     private TextView working, progress;
     private boolean searching;
     private String ended = "";              // a sentence about the last search
+    private long began, took;               // of the last search, and 0 where older proxies stand in the list as well
     private ProxyFinder.Proxy opened, asked; // with its actions below it, and the one that is checked again
     private Look again;
     private boolean goes;                  // the search waits for the choice of a country
@@ -147,6 +148,8 @@ final class ProxiesScreen extends Screen {
             return false;
         }
         stopAsking();
+        took = 0;
+        began = FINDER.found.isEmpty() ? SystemClock.elapsedRealtime() : 0;
         ask(Look.proxies(app, task, app.state(), carrier, this::hear, new Look.Answer<Map<String, Object>>() {
             @Override public void done(Map<String, Object> answer) { end(ProxyFinder.End.of(answer)); }
             @Override public void failed(String code) {
@@ -175,6 +178,7 @@ final class ProxiesScreen extends Screen {
 
     private void over(String words) {
         searching = false;
+        took = began == 0 ? 0 : SystemClock.elapsedRealtime() - began;
         ended = words;
         answered();
         FINDER.sort();
@@ -232,6 +236,14 @@ final class ProxiesScreen extends Screen {
         list = p.column(page);
         for (ProxyFinder.Proxy proxy : shown) add(proxy);
         if (!searching && shown.size() > 1) p.second(page, t("proxies_all"), () -> copy(FINDER.text()));
+        if (!searching && ProxyFinder.working(shown) >= ResultCard.FEW) CardScreen.offer(p, card(shown));
+    }
+
+    /** A picture of the search: how many work, in how many countries, and how long it took. No address of a proxy is in it. */
+    private ResultCard card(List<ProxyFinder.Proxy> shown) {
+        List<String> codes = new ArrayList<>();
+        for (ProxyFinder.Proxy proxy : shown) if (!proxy.silent) codes.add(proxy.country);
+        return ResultCard.proxies(codes.size(), took, codes);
     }
 
     private void add(ProxyFinder.Proxy proxy) {

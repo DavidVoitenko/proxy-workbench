@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="card_share">Compartir el resultado</string>
+    <string name="card_shows_vpn">La imagen muestra que usa una VPN</string>
+    <string name="card_shows_proxies">La imagen muestra que usa proxies</string>
+    <string name="card_safe_vpn">Quien vea la imagen sabrá que usa una VPN. Muéstrela solo donde sea seguro para usted.</string>
+    <string name="card_safe_proxies">Quien vea la imagen sabrá que usa proxies. Muéstrela solo donde sea seguro para usted.</string>
+    <string name="card_square">Cuadrada</string>
+    <string name="card_wide">Apaisada</string>
+    <string name="card_country">Mostrar el país del servidor</string>
+    <string name="card_save">Guardar en la galería</string>
+    <string name="card_saved">Guardada en la galería, en la carpeta «Workbench VPN».</string>
+    <string name="card_copy">Copiar la imagen</string>
+    <string name="card_copy_text">Copiar el texto</string>
+    <string name="card_words">Texto para el mensaje</string>
+    <string name="card_note">La imagen se creó en su teléfono y no se ha enviado a ningún sitio. No muestra su dirección, proveedor ni ciudad.</string>
+    <string name="card_failed">No se pudo crear la imagen. Libere algo de memoria en el teléfono y vuelva a intentarlo.</string>
+    <string name="card_clean">Dirección limpia</string>
+    <string name="card_hidden">Sin fugas</string>
+    <string name="card_free">Gratis</string>
+    <string name="card_countries">Países: %1$s</string>
+    <string name="card_working">Proxies activos</string>
+    <string name="card_seconds">en %1$s s</string>
+    <string name="card_minutes">en %1$s min</string>
+    <string name="card_found">Proxies activos encontrados: %1$s</string>
+    <string name="card_what">VPN y proxies gratuitos</string>
+    <string name="card_open">Código abierto en GitHub</string>
+    <string name="card_mine">Mi VPN ahora: %1$s</string>
+    <string name="card_about">Proxy Workbench: VPN y proxies gratuitos de código abierto</string>
+</resources>

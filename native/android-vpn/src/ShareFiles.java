@@ -27,6 +27,7 @@ import java.util.UUID;
  * /app/(name) is the APK of the installed app, /out/(random)/(name) a file that this app has written.
  */
 public final class ShareFiles extends ContentProvider {
+    static final String PICTURE = "image/png";
     private static final long KEEP_MS = 60 * 60_000L;
 
     private static File folder(Context context) { return new File(context.getCacheDir(), "out"); }
@@ -87,10 +88,14 @@ public final class ShareFiles extends ContentProvider {
     }
 
     /** The system window with one file. The chosen app may read it until this app is closed. */
-    static Intent share(Uri file, String type, String title) {
+    static Intent share(Uri file, String type, String title) { return share(file, type, title, null); }
+
+    /** With words beside the file, or null. Many apps put them below a picture. */
+    static Intent share(Uri file, String type, String title, String text) {
         Intent send = new Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, file)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         send.setClipData(android.content.ClipData.newRawUri(null, file));
+        if (text != null) send.putExtra(Intent.EXTRA_TEXT, text);
         return Intent.createChooser(send, title);
     }
 
@@ -118,7 +123,8 @@ public final class ShareFiles extends ContentProvider {
 
     @Override public String getType(Uri uri) {
         String name = uri.getLastPathSegment();
-        return name != null && name.endsWith(".apk") ? LocalPage.APK : name != null && name.endsWith(".txt") ? "text/plain" : LocalPage.FILE;
+        return name != null && name.endsWith(".apk") ? LocalPage.APK : name != null && name.endsWith(".txt") ? "text/plain"
+            : name != null && name.endsWith(".png") ? PICTURE : LocalPage.FILE;
     }
 
     @Override public Cursor query(Uri uri, String[] columns, String selection, String[] values, String order) {

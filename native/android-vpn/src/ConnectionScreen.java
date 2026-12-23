@@ -102,6 +102,8 @@ final class ConnectionScreen extends Screen {
             redraw();
         });
         else buttons(p, result, on);
+        ResultCard card = runs || result == null ? null : card(result);
+        if (card != null) CardScreen.offer(p, card);
         boolean own = result != null && result.clean != null && result.clean.verdict == AddressCheck.Clean.Verdict.OWN;
         if (calls != null && now.calls < 0 && (Model.others(app) || Model.ownServers(app) > 1)) p.second(page, t("calls_find"), () -> {
             app.home("", Ui.IDLE);
@@ -129,6 +131,21 @@ final class ConnectionScreen extends Screen {
         if (other) p.main(page, t("check_other"), () -> app.tab(1));
         if (other) p.second(page, t("again"), this::ask);
         else p.main(page, t(result == null ? "check_start" : "again"), this::ask);
+    }
+
+    /**
+     * A picture of this new result, or null. Only of a server that works well and through which nothing leaks, and with its
+     * country only when the check has seen that the address of the person is hidden.
+     */
+    private ResultCard card(Checkup.Result result) {
+        SpeedTest.Level level = result.speed == null ? null : result.speed.level();
+        AddressCheck.Leaks.Verdict leaks = result.leaks == null ? AddressCheck.Leaks.Verdict.UNKNOWN : result.leaks.verdict;
+        AddressCheck.Clean.Verdict clean = result.clean == null ? AddressCheck.Clean.Verdict.UNKNOWN : result.clean.verdict;
+        if (!ResultCard.fresh(result.at, System.currentTimeMillis()) || !result.here() || TunnelService.alone() || level == null || level == SpeedTest.Level.WEAK || clean == AddressCheck.Clean.Verdict.OWN
+            || leaks == AddressCheck.Leaks.Verdict.OPEN || leaks == AddressCheck.Leaks.Verdict.OWN) return null;
+        boolean hidden = leaks == AddressCheck.Leaks.Verdict.NONE;
+        return ResultCard.line(result.speed.down, SpeedTest.part(result.speed.down), result.speed.delay, hidden ? result.country : null,
+            clean == AddressCheck.Clean.Verdict.CLEAN || clean == AddressCheck.Clean.Verdict.QUIET, hidden, app.state().strangers.contains(TunnelService.lastKey()));
     }
 
     /** The big button ends what runs, so this one presses it only while nothing does. The main page shows the rest. */
