@@ -46,7 +46,7 @@ for name, agent in (('Chrome', CHROME), ('own name', OWN), ('none', None), ('cur
     print('WIKI default |', name, ask(agent, variants['default']))
 if '--gnome' in sys.argv:
     print('ENV', {key: value for key, value in os.environ.items() if key.startswith(('XDG', 'DBUS', 'GSETTINGS', 'DCONF', 'GIO')) or key == 'HOME'})
-    from proxy_workbench import system_proxy_gnome as gnome, system_proxy_runtime as runtime
+    from proxy_workbench.network import system_proxy_gnome as gnome, system_proxy_runtime as runtime
     for name, step in (('scope', gnome._desktop_scope), ('bindings', gnome._bindings), ('settings', lambda: {key: node.props.path for key, node in gnome._settings(gnome._bindings()).items()}),
                        ('read', lambda: gnome.DesktopOperations().read()), ('write_supported', lambda: gnome.DesktopOperations().write_supported)):
         try:
@@ -66,6 +66,6 @@ if '--gnome' in sys.argv:
     print('GNOME commands: read', before, 'the bindings read', gnome.DesktopOperations().read())
     print('GNOME commands: on', commands.compare_exchange(before, gnome.DesktopGNOME.target(40123)), gnome.DesktopOperations().read().fields)
     print('GNOME commands: off', commands.compare_exchange(commands.read(), before.fields), gnome.DesktopOperations().read().fields)
-    from proxy_workbench.unblock import runtime as open_internet
+    from proxy_workbench.unblock.connection import runtime as open_internet
     manager = open_internet._Manager(None, runtime.default_dir(), *runtime.native())
     print('MANAGER', manager.status())

@@ -9,8 +9,8 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[2]), str(Path(__file__).res
 import build_appimage_release as release
 import build_linux_appimage as builder
 
-from proxy_workbench import release_provenance as origin
-from proxy_workbench.branding import PRODUCT_VERSION
+from proxy_workbench.delivery import release_provenance as origin
+from proxy_workbench.base.branding import PRODUCT_VERSION
 
 if __name__ == '__main__':
     dist = Path(sys.argv[1]).absolute()

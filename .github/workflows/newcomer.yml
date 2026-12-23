@@ -353,11 +353,11 @@ jobs:
       - name: Run
         shell: bash
         run: |
-          python -B -m unittest tests.test_self_update tests.test_self_update_page tests.test_gui_port_conflict tests.test_startup_help \
-            tests.test_packaging_release tests.test_portable321 tests.test_portable_acceptance150 tests.test_desktop_updates tests.test_version_notice \
-            tests.test_unblock_service tests.test_unblock_auto tests.test_unblock_auto_search tests.test_unblock_limited tests.test_unblock_diagnose \
-            tests.test_ai_services tests.test_unblock_ui tests.test_unblock_leave tests.test_unblock_leave_ui tests.test_system_proxy_linux177 tests.test_system_proxy_gnome136 tests.test_portable_gnome179 \
-            tests.test_system_proxy_runtime136 tests.test_system_proxy_watch150 tests.test_locale_coverage
+          python -B -m unittest tests.desktop.updates.test_self_update tests.web.test_self_update_page tests.desktop.test_gui_port_conflict tests.base.test_startup_help \
+            tests.desktop.test_packaging_release tests.desktop.updates.test_portable321 tests.desktop.updates.test_portable_acceptance150 tests.desktop.updates.test_desktop_updates tests.desktop.updates.test_version_notice \
+            tests.unblock.service.test_unblock_service tests.unblock.service.test_unblock_auto tests.unblock.service.test_unblock_auto_search tests.unblock.service.test_unblock_limited tests.unblock.diagnosis.test_unblock_diagnose \
+            tests.proxies.checks.test_ai_services tests.unblock.servers.test_unblock_ui tests.desktop.test_unblock_leave tests.project.test_unblock_leave_ui tests.network.test_system_proxy_linux177 tests.network.test_system_proxy_gnome136 tests.network.test_portable_gnome179 \
+            tests.network.test_system_proxy_runtime136 tests.network.test_system_proxy_watch150 tests.project.test_locale_coverage
 
   # Four versions of the real programs: 4.0.0, 4.0.1, and two that do not come up. imitate.py says what differs.
   versions-windows:

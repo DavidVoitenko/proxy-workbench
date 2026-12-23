@@ -29,15 +29,15 @@ if __name__ == '__main__':
         raise SystemExit('This rewrites the checkout. Only for disposable GitHub machines.')
     version = sys.argv[1]
     subprocess.run(['git', 'checkout', '-q', os.environ['GITHUB_SHA'], '--', '.'], cwd=ROOT, check=True)
-    edit('proxy_workbench/branding.py', 'PRODUCT_VERSION = "4.0.0"', f'PRODUCT_VERSION = "{version}"')
+    edit('proxy_workbench/base/branding.py', 'PRODUCT_VERSION = "4.0.0"', f'PRODUCT_VERSION = "{version}"')
     edit('pyproject.toml', 'version = "4.0.0"', f'version = "{version}"')
-    edit('proxy_workbench/self_update_release.py',
+    edit('proxy_workbench/desktop/updates/self_release.py',
          "def __init__(self, *, api=version_notice.LATEST_URL, site=PROJECT_URL, hosts=HOSTS, scheme='https'):",
          f"def __init__(self, *, api='{SITE}/api/latest', site='{SITE}', hosts=frozenset(('{SITE[7:]}',)), scheme='http'):")
     if len(sys.argv) > 2:
         trouble = "raise RuntimeError('This version is broken on purpose.')" if sys.argv[2] == '--broken' else (
             "import ctypes, sys, time; sys.platform == 'win32' and ctypes.windll.user32.MessageBoxW(None, 'Stuck on purpose', 'Stuck', 0x10); time.sleep(10 ** 6)")
-        path = ROOT / 'proxy_workbench/gui.py'
+        path = ROOT / 'proxy_workbench/web/app.py'
         text = path.read_text('utf-8')
         at = text.index('\n', text.index('):', text.index('\ndef main(')))
         path.write_text(text[:at] + '\n    ' + trouble + text[at:], 'utf-8', newline='\n')

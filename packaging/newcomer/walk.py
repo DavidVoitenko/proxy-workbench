@@ -33,7 +33,7 @@ TRACE = 'https://www.cloudflare.com/cdn-cgi/trace'
 START, checks, shots = time.time(), [], 0
 #: The same visits that decide in the application whether a way counts.
 SITES = '''import asyncio, sys, ssl
-from proxy_workbench.unblock import blocked_sites, diagnose_net, service_sites
+from proxy_workbench.unblock.diagnosis import blocked_sites, diagnose_net; from proxy_workbench.unblock.service import sites as service_sites
 print(sys.version.split()[0], ssl.OPENSSL_VERSION)
 print(asyncio.run(service_sites.visits(diagnose_net.Network(), blocked_sites.SITES, 8)))
 '''
