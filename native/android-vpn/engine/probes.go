@@ -41,7 +41,7 @@ const (
 	// Bytes in both directions that show a connection outlived the 16-20 KiB freeze.
 	enough    = 40 << 10
 	maxHeader = 24 << 10
-	together  = 8 // requests in one write
+	atOnce    = 8 // requests in one write
 )
 
 // service is a public DNS over HTTPS server. Its certificate covers the literal
@@ -540,12 +540,12 @@ func (e *exchange) read(r *http.Response, framed bool) (body []byte, outcome str
 func (e *exchange) fill(authority string) string {
 	noise := make([]byte, 64)
 	rand.Read(noise)
-	text := strings.Repeat(head("GET", "/", authority, "X-Padding: "+hex.EncodeToString(noise)+"\r\n"), together)
-	for asked := 0; e.meter.got < enough && asked < 12*together; asked += together {
+	text := strings.Repeat(head("GET", "/", authority, "X-Padding: "+hex.EncodeToString(noise)+"\r\n"), atOnce)
+	for asked := 0; e.meter.got < enough && asked < 12*atOnce; asked += atOnce {
 		if _, err := io.WriteString(e.conn, text); err != nil {
 			return e.broken(err)
 		}
-		for range together {
+		for range atOnce {
 			response, failed := e.reply("GET")
 			if failed != "" {
 				return failed
