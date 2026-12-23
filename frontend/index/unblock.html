@@ -56,6 +56,7 @@
             </div>
             <p class="ob-shield" id="ob-shield" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path id="ob-shield-mark" d="m8.4 11.8 2.6 2.6 4.8-5"/></svg><span id="ob-address-state" role="status"></span></p>
             <button type="button" class="ob-check-open" id="ob-check-open" data-ob-open="check" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 18.5a9.5 9.5 0 1 1 14.8 0"/><path d="m12 13.5 4-4.6"/><circle cx="12" cy="13.6" r="1.4"/></svg><span class="ob-check-text"><span data-i18n="workspace.unblock.check.title">Speed and cleanliness</span><small id="ob-check-last"></small></span></button>
+            <div id="ob-thanks"></div>
             <button type="button" class="ob-go" id="ob-again" hidden data-i18n="workspace.unblock.home.again">Try again</button>
             <div class="ob-helps" id="ob-helps" hidden>
               <div class="ob-lines" id="ob-help-countries"></div>
@@ -70,6 +71,7 @@
               <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"/></svg></span>
               <span class="ob-place-text"><b id="ob-country-title" data-i18n="workspace.unblock.home.country">Country</b><small id="ob-country-now">The fastest one</small></span>
             </button>
+            <button type="button" class="gh-problem-link" id="ob-problem" hidden data-i18n="workspace.issue.title">Report a problem</button>
             <div id="ob-next" hidden>
               <button type="button" id="ob-cancel" class="button light" data-i18n="workspace.unblock.home.cancelSearch" hidden>Cancel search</button>
               <button type="button" id="ob-open-anyway" class="button light" data-i18n="workspace.unblock.home.openAnyway" hidden>Disconnect: sites will see your address</button>
@@ -145,7 +147,7 @@
       <section id="ob-ways" hidden aria-labelledby="ob-ways-title">
         <a class="ob-link" href="./#unblock" data-ob-open="" data-i18n="nav.unblock">Internet</a>
         <h2 tabindex="-1" id="ob-ways-title" data-i18n="workspace.unblock.home.ways">All ways and settings</h2>
-        <button type="button" class="ob-promo" data-ob-open="handoff"><img id="ob-share-art" alt=""><span><b data-i18n="workspace.unblock.ways.share">Share the app</b><small data-i18n="workspace.unblock.ways.shareHint">Give it even without internet</small></span></button>
+        <button type="button" class="ob-promo" data-gh-open="share" aria-haspopup="dialog"><img id="ob-share-art" alt=""><span><b data-i18n="workspace.unblock.ways.share">Share the app</b><small data-i18n="workspace.github.shareHint">A link to GitHub, a QR code or a file without internet</small></span></button>
         <div class="ob-ways-group">
           <h3 data-i18n="workspace.unblock.ways.g.main">Everyday</h3>
           <div class="ob-tiles ob-ways-list">
@@ -867,6 +869,7 @@
                 <p data-i18n="workspace.unblock.phone.a1Hint">Point the camera of the phone at the code. When the app is installed, go on.</p>
                 <div class="ob-qr-stage" id="ob-android-get"></div>
                 <a class="ob-link" id="ob-android-link" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.phone.page">Open the download page here</a>
+                <button type="button" class="ob-link" data-ob-open="handoff" data-i18n="workspace.github.closed">GitHub does not open?</button>
                 <div class="ob-actions"><button type="button" class="button primary" id="ob-android-next" data-i18n="workspace.unblock.phone.installed">The app is installed</button></div>
               </section>
               <section class="ob-step" id="ob-android-2">
@@ -1061,6 +1064,7 @@
         </details>
         <details class="ob-section" id="ob-handoff">
           <summary><span data-i18n="workspace.unblock.handoff.title">Give the app and keys without internet</span></summary>
+          <button type="button" class="ob-link" data-gh-open="share" data-i18n="workspace.github.linkFirst">Does GitHub open there? A link is better: it always leads to the newest version</button>
           <p class="hint" data-i18n="workspace.unblock.handoff.hint">For somebody who cannot open the download page. Give a file, share it over Wi-Fi or show codes from the screen.</p>
           <form id="ob-handoff-form" autocomplete="off">
             <label><span data-i18n="workspace.unblock.handoff.keys">Which keys to give</span><select id="ob-handoff-key"></select></label>
@@ -1133,6 +1137,7 @@
         <details class="ob-section" id="ob-report">
           <summary><span data-i18n="workspace.unblock.report.title">Tell what works with my operator</span></summary>
           <p class="hint" data-i18n="workspace.unblock.report.hint">A short text without addresses, names or keys. It helps other people choose a way that works. Nothing is sent by itself: first read the text, then choose.</p>
+          <a class="ob-link" id="ob-report-short" target="_blank" rel="noopener noreferrer" data-i18n="workspace.github.short">Shorter: four answers on GitHub. They make the table “Where it works”</a>
           <form id="ob-report-form" autocomplete="off">
             <div class="ob-fields two">
               <label><span data-i18n="workspace.unblock.report.country">Country</span><select id="ob-report-country" required></select></label>
@@ -1153,6 +1158,7 @@
             <ul id="ob-report-notes"></ul>
             <div class="ob-actions">
               <button type="button" class="button light" id="ob-report-save" data-i18n="workspace.unblock.phone.file">Save file</button>
+              <button type="button" class="button light" id="ob-report-copy" data-i18n="workspace.github.copyText">Copy the text</button>
               <button type="button" class="button light" id="ob-report-qr" data-i18n="workspace.unblock.phone.show">Show QR code</button>
             </div>
             <img id="ob-report-image" hidden alt="">

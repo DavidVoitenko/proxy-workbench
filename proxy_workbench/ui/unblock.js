@@ -207,6 +207,11 @@
     addressUnknown: 'address_unknown', addressVisible: 'address_visible', ownSilent: 'own_silent', serverForged: 'server_forged',
     lost: 'job_lost job_missing', cancelled: 'cancelled', avoided: 'countries_avoided'
   };
+  // What the reader settles alone, or what the network and the site decide. A report about it would help nobody.
+  const theirs = new Set(('badKey tooMany insecure noKeys diskFull busy expired wrongStep consent terms carrierNat sudo python serverSystem serverCpu ' +
+    'badAddress sameServer badAnswer notTask taskExpired notSame wrongPassword needPassword proxyLoginNeeded proxyLoginWrong proxyPaidOut proxyAddress vpnOn ' +
+    'offline badSite noSite systemBusy disabled admin hours limits cancelled entryNeeded noReserve modemLogin cloudToken cloudLimit nothingToShare ' +
+    'nothingToReport wifiNone siteRefusesAll noFile badFile program otherVpn dnsOn').split(' ').map(name => 'err.' + name));
   const errorKeys = new Map(Object.entries(groups).flatMap(([key, codes]) => codes.split(' ').map(code => [code, 'err.' + key])));
   // These have a better message elsewhere on the page.
   for (const [code, key] of [['whitelist_unclear', 'why.whitelistUnclear'], ['public_sources_unavailable', 'pub.none'], ['domains_required', 'routes.needSite'],
@@ -258,7 +263,11 @@
       row.append(...buttons.map(([name, run]) => button(name, run)));
       box.append(row);
     }
+    const codes = tone === 'bad' && !theirs.has(key) ? safeCodes(...String(code || '').split(/[\s,·]+/)) : [];
+    if (codes.length) box.append(problemLink(box.id.slice(3, -8), ...codes));
   }
+  /** The code itself is a word of the application. A reason can also name a server or a site, so there only the lists above count. */
+  const safeCodes = (code, ...reasons) => [/^[a-z][a-z0-9_]{1,63}$/.test(code || '') ? code : '', ...reasons.filter(item => errorKeys.has(item))].filter(Boolean);
   // The same code means different things in different sections.
   const areaErrors = {
     dns: (key, code) => ['err.busy', 'err.systemBusy'].includes(key) ? 'err.dnsOn' :
@@ -3856,6 +3865,12 @@
       write(el('review'), label('details'));
     }
     renderDesktopBits(on);
+    el('problem').hidden = !pictured || offline || Boolean(networkWants());
+    // The invitation of github.js waits for a connection that opens what was closed before.
+    const helps = on && !nothingClosed && !problem && !session().code && !fewProxies();
+    document.dispatchEvent(new CustomEvent('pwb:connection', {detail: {host: el('thanks'), since: helps ? Number(session().since) || 0 : 0,
+      // Never beside another card: a question of the protection and a device that asks come first.
+      calm: el('tip').hidden && !news && !busy && !sheet && !inWays && document.getElementById('ob-guard-ask')?.hidden !== false && el('tile-asking').hidden}}));
     syncLens();
   }
   /** The country of the search that runs. While connected it is not the saved choice yet. */
@@ -6942,7 +6957,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     const country = el('report-country'), names = new Intl.DisplayNames([lang], {type: 'region'}), chosen = country.value;
     const rows = reportChoices.map(item => [names.of(item.id.toUpperCase()) || item.name, item.id]).sort((a, b) => a[0].localeCompare(b[0], lang));
     country.replaceChildren(new Option('—', ''), ...rows.map(([name, id]) => new Option(name, id)));
-    country.value = chosen || {ru: 'ru', tr: 'tr', zh: 'cn'}[lang] || '';
+    country.value = chosen;             // A language is no country, and a wrong one would go into the table of everybody.
     fillOperators();
   }
   function fillOperators() {
@@ -7440,6 +7455,11 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     if (event.target === el('report-country')) fillOperators();
   });
   click('report-save', () => reportText?.file && saveFile(reportText.file));
+  click('report-copy', () => reportText && copy('report', reportText.text));
+  click('problem', () => {
+    const {code, reason} = session(), codes = [...safeCodes(auto().code), ...safeCodes(code, ...String(reason || '').split(/[\s,]+/)), ...safeCodes(...String(notices.get('main')?.code || '').split(/[\s,·]+/))];
+    reportProblem('main', ...(codes.length ? codes : ['unknown_error']));
+  });
   click('report-qr', () => {
     const image = el('report-image'), svg = reportText?.qr?.svg;
     if (typeof svg !== 'string' || !/^\s*<(svg|\?xml)/.test(svg)) return;

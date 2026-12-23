@@ -1274,6 +1274,12 @@ Use **Sources → Suggest a source** in the source checkout. Check the catalog f
 
 Leave the repository field empty for the project’s GitHub page, or [choose a GitHub or Gitea repository](source-proposal.md#send-a-proposal-to-a-different-repository). Opening the draft shares it with the selected host. Submit it yourself after review.
 
+### How can I help the project?
+
+Open **About the project** at the lower end of the side bar, or in Settings of a narrow window. Star the project, tell a friend, say what works for you, suggest an idea, improve a translation or send a list. Everything you post on GitHub is public. Nothing in the app depends on it. [What each button does](about-page.md)
+
+When something fails, **Report a problem** under the message shows a short text without addresses and keys and opens a filled-in form on GitHub.
+
 ### Which changes are available in my version?
 
 Compare your version with the [published releases](https://github.com/DavidVoitenko/proxy-workbench/releases). The [development matrix](implementation.ru.md) describes the checkout. The [roadmap discussion](https://github.com/DavidVoitenko/proxy-workbench/issues/17) is open to suggestions.

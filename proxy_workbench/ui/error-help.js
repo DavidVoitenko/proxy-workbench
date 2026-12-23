@@ -180,6 +180,8 @@
       }
     };
     action.append(copy, feedback, fallback);
+    // The other kinds say what the reader can do about them.
+    if (['unknown', 'service', 'badReply', 'storage'].includes(row.kind) && globalThis.problemLink) action.append(problemLink(row.area, row.code));
     return action;
   }
   function render() {

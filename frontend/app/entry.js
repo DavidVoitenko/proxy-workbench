@@ -117,6 +117,8 @@ setupStartChoice();
 
 // @include narrow.js
 
+// @include github.js
+
 (async () => {
   try {
     const initialSettings = await api('/api/settings');

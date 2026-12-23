@@ -116,10 +116,11 @@ def _place():
 
 def mode(data=None) -> str:
     """The choice that counts: of this process, else the saved one, else `auto`."""
-    for value in (os.environ.get(ENV, '').strip().lower(), _read(data).get('mode')):
-        if value in MODES:
-            return value
-    return 'auto'
+    return _chosen(_read(data))
+
+
+def _chosen(state):
+    return next((value for value in (os.environ.get(ENV, '').strip().lower(), state.get('mode')) if value in MODES), 'auto')
 
 
 def shown(data=None) -> bool:
@@ -128,9 +129,13 @@ def shown(data=None) -> bool:
     return _place() == 'open' if chosen == 'auto' else chosen == 'on'
 
 
-def invited(data=None) -> bool:
-    """Whether the person at this computer may be asked for a star. Nobody else sees that, so UTC is no obstacle."""
-    chosen = mode(data)
+def invited(data=None, state=None) -> bool:
+    """Whether the person at this computer may be asked for a star. Nobody else sees that, so UTC is no obstacle.
+
+    The one rule for the terminal and for the page: a star is public, and where such programs are restricted nobody
+    is asked for one. `state` is the file when somebody has read it already.
+    """
+    chosen = mode(data) if state is None else _chosen(state)
     return _place() != 'restricted' if chosen == 'auto' else chosen == 'on'
 
 

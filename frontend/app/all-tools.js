@@ -112,7 +112,9 @@ function toolTiles() {
       const target = toolControl(name, selector);
       if (!target) continue;
       tiles.push({name, group, icon, tone, tab: toolPage(target), target, needs, selector, title: t(`alltools.${name}.title`), line: t(`alltools.${name}.line`),
-        page: t('alltools.g.' + group), aliases: [t(`alltools.${name}.line`), t(`alltools.${name}.words`)]});
+        page: t('alltools.g.' + group), aliases: [t(`alltools.${name}.line`), t(`alltools.${name}.words`)],
+        // The link to GitHub comes first. The way without internet stands behind it, see github.js.
+        ...(name === 'handoff' && {line: projectWords('shareHint'), open: () => aboutProject.open('share')})});
     }
   }
   return tiles;
@@ -185,6 +187,7 @@ async function toolPlace(entry) {
 }
 
 async function openTool(entry) {
+  if (entry.open) return entry.open();
   const from = currentTab, press = ++toolPress;
   if (from === 'tools') toolLeft = {name: entry.name, title: entry.title, y: window.scrollY};
   const place = await toolPlace(entry);

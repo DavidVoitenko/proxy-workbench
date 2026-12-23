@@ -245,6 +245,8 @@ class App(
         self.data = data.resolve()
         project_sign.use(self.data)
         self.data.mkdir(parents=True, exist_ok=True)
+        from . import project_desk
+        project_desk.arrive(self.data)
         self.instance_lock = (self.data/'gui-instance.lock').open('a+b')
         try:
             if os.name == 'nt':
