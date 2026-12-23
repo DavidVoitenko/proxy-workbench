@@ -54,7 +54,7 @@ Il negozio, i video e i download passano dal telefono (solo TCP). I giochi onlin
 2. Sull’altro dispositivo, connettiti alla stessa rete Wi-Fi o all’hotspot del telefono.
 3. Inquadra il codice QR con la fotocamera dell’altro dispositivo. Si apre una pagina di configurazione fornita dal telefono stesso all’interno della rete locale. La pagina riconosce il tipo di dispositivo e mostra solo i passaggi necessari, con grandi pulsanti per copiare indirizzo e porta.
    - **iPhone e iPad:** segui i passaggi **Impostazioni → Wi-Fi → i → Configura proxy → Automatico** usando l’indirizzo `/proxy.pac` mostrato nella pagina, oppure imposta un proxy manuale.
-   - **Un altro telefono Android:** se serve, scarica Workbench VPN direttamente dal primo telefono, poi tocca **Connetti tramite questo telefono** per aggiungerlo come server e connetterti. Sono indicati anche i passaggi per impostare manualmente il proxy Wi-Fi.
+   - **Un altro telefono Android:** se serve, scarica Workbench VPN direttamente dal primo telefono, poi tocca **Connettiti tramite questo telefono** per aggiungerlo come server e connetterti. Sono indicati anche i passaggi per impostare manualmente il proxy Wi-Fi.
    - **Windows, macOS e Linux:** inserisci l’indirizzo dello script di configurazione automatica (`/proxy.pac`) nelle impostazioni proxy del sistema, oppure imposta un proxy manuale.
    - **ChromeOS, browser di TV e console:** inserisci manualmente indirizzo e porta e lascia vuoti nome utente e password.
 4. Quando l’altro dispositivo usa effettivamente il proxy, il primo telefono chiede se il dispositivo è tuo. La semplice apertura della pagina di configurazione o di `/proxy.pac` non fa comparire la richiesta. Tocca **Sì** una volta per questa sessione.

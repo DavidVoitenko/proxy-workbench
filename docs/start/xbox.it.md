@@ -11,7 +11,9 @@ order: 18.3
 
 [English](xbox.md)
 
-Xbox Series X|S e Xbox One non hanno un’impostazione proxy nel menu di rete. Non puoi inserire un indirizzo e una porta da un telefono o computer. Usa un computer Windows con la VPN attiva per tutto il computer oppure un router.
+Xbox Series X|S e Xbox One non hanno un’impostazione proxy nel menu di rete. In Impostazioni → Generali → Impostazioni di rete → Impostazioni avanzate trovi solo IP, DNS, indirizzo MAC alternativo, porta alternativa e tag QoS. Non puoi inserire un indirizzo e una porta da un telefono o computer. Usa un computer Windows con la VPN attiva per tutto il computer oppure un router.
+
+**Cosa serve:** una Xbox Series X|S o Xbox One e un computer Windows con Proxy Workbench oppure un router con un tuo server.
 
 **Il pulsante che ti serve: Tutto il computer**
 
@@ -22,7 +24,7 @@ Xbox Series X|S e Xbox One non hanno un’impostazione proxy nel menu di rete. N
 3. In Windows apri Impostazioni → Rete e Internet → Hotspot mobile. Scegli la connessione Internet da condividere, seleziona Wi-Fi, annota il nome della rete e la password, poi attiva Hotspot mobile.
 4. Sulla Xbox premi il pulsante Xbox, apri Profilo e sistema → Impostazioni → Generali → Impostazioni di rete e collegati alla rete Wi-Fi di Windows.
 
-In alcune versioni di Windows, l’hotspot mobile condivide direttamente l’adattatore Wi-Fi o Ethernet fisico invece del tunnel VPN. Se Xbox mostra ancora il tuo indirizzo o paese abituale, usa il cavo Ethernet o un router.
+In alcune versioni di Windows, l’hotspot mobile condivide direttamente l’adattatore Wi-Fi o Ethernet fisico invece del tunnel VPN. Controlla se il negozio o le app Xbox rilevano il paese della VPN. Se Xbox mostra ancora il tuo indirizzo o paese abituale, usa il cavo Ethernet o un router, come descritto sotto.
 
 ## Cavo Ethernet da un computer Windows
 
@@ -32,7 +34,11 @@ In alcune versioni di Windows, l’hotspot mobile condivide direttamente l’ada
 
 ## Un router
 
-È il modo più affidabile per Xbox e il computer può restare spento. Serve [un tuo server](i-have-a-key.it.md). In Proxy Workbench apri **Telefono e altri dispositivi → Router** e salva un file per WireGuard o OpenClash. Vedi [TV, console o router](tv-console-router.it.md) e [configurare il router](../phone/other-devices.md#router).
+È il modo più affidabile per Xbox e il computer può restare spento. Serve [un tuo server](i-have-a-key.it.md). In Proxy Workbench apri **Telefono e altri dispositivi** → **Router** e salva un file per WireGuard o OpenClash. Vedi [TV, console o router](tv-console-router.it.md) e [configurare il router](../phone/other-devices.md#router).
+
+## Come verificare che funzioni
+
+Esegui Test connessione di rete nelle Impostazioni di rete Xbox, poi apri il negozio o un’app video. Se il negozio o il servizio rileva il paese della VPN e non il tuo indirizzo abituale, il traffico passa dalla VPN.
 
 ## Cosa passa e come tornare indietro
 

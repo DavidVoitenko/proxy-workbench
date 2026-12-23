@@ -30,7 +30,7 @@ Cihaza göre kısa kılavuzlar: [PlayStation](playstation.tr.md) · [Nintendo Sw
 2. **Telefon ve diğer cihazlar**'a, ardından **TV ve oyun konsolu** ve **Oyun konsolu veya proxy ayarı olan TV**'ye basın.
 3. **Adresi ve bağlantı noktasını gösterin**'e basın. Bu sayfada **Adres** ve **Bağlantı noktası** görünür (genellikle bağlantı noktası `8888`, `8080` veya `3128`). Parolasız bir ortak Wi-Fi ağındaysanız, bu ağı yabancılarla paylaştığınız için uygulama önce izin ister.
 4. Konsolda veya TV'de ağ ayarlarını açın, ev ağınızı seçin, proxy sunucusunu açıp bu adresle bağlantı noktasını girin. Kullanıcı adı ve parola alanlarını boş bırakın.
-5. Konsolda internet kontrolünü başlatın. Bilgisayar cihazın size ait olup olmadığını sorar: **Evet, izin ver**'e basın.
+5. Konsolda internet kontrolünü başlatın. Bilgisayar cihazın size ait olup olmadığını sorar: **Evet, izin verin**'e basın.
 6. Konsolda kontrolü bir kez daha başlatın.
 
 Bilgisayarda, cihazın yanında **Bu bilgisayar üzerinden çalışıyor.** görünür. Aynı anda en fazla 8 cihaz kullanabilir. Aynı ev ağındaki erişim, yeniden başlatmadan sonra da kayıtlı kalır. Durdurmak için cihazın yanındaki **Kaldır**'ı veya **Tüm cihazlar için kapatın**'ı kullanın. Cihazlar yalnızca internete erişebilir; bilgisayarın kendisine veya ev ağınızın geri kalanına erişemez.
@@ -57,7 +57,7 @@ Mağaza, video ve indirmeler telefon üzerinden geçer (yalnızca TCP). Çevrimi
    - **Başka bir Android telefon:** Gerekirse Workbench VPN'i doğrudan ilk telefondan indirin, ardından bu telefonu sunucu olarak ekleyip bağlanmak için **Bu telefon üzerinden bağlan**'a dokunun. El ile Wi-Fi proxy ayarlarının adımları da gösterilir.
    - **Windows, macOS ve Linux:** Sistem proxy ayarlarında otomatik yapılandırma betiğinin (`/proxy.pac`) adresini kullanın veya el ile proxy ayarlayın.
    - **ChromeOS, TV ve oyun konsolu tarayıcıları:** Adresi ve bağlantı noktasını el ile girin; kullanıcı adıyla parolayı boş bırakın.
-4. Diğer cihaz proxy'yi gerçekten kullanınca ilk telefon cihazın size ait olup olmadığını sorar. Kurulum sayfasını veya `/proxy.pac`'i açmak bu soruyu tetiklemez. Bu oturum için bir kez **Evet, izin ver**'e dokunun.
+4. Diğer cihaz proxy'yi gerçekten kullanınca ilk telefon cihazın size ait olup olmadığını sorar. Kurulum sayfasını veya `/proxy.pac`'i açmak bu soruyu tetiklemez. Bu oturum için bir kez **Evet**'e dokunun.
 
 `/proxy.pac` dosyası, doğrudan bağlantıya geri dönmeden genel siteleri telefon üzerinden gönderir ve yalnızca ev ağı adreslerini doğrudan bırakır. Tarayıcılar, video ve indirmeler telefon üzerinden geçerken çoğu çevrimiçi oyun ve bazı uygulamalar proxy'yi yok sayıp doğrudan bağlanır. Paylaşım bitince internetin yeniden çalışması için diğer cihazdaki proxy'yi kapatın.
 

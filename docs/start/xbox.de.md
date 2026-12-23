@@ -11,7 +11,7 @@ order: 18.3
 
 [English](xbox.md)
 
-Xbox Series X|S und Xbox One haben in ihren Netzwerkeinstellungen keine Proxy-Einstellung. Unter Einstellungen → Allgemein → Netzwerkeinstellungen → Erweiterte Einstellungen gibt es nur IP, DNS, alternative MAC-Adresse, alternativen Port und QoS-Tags. Sie können dort keine Adresse und keinen Port von einem Handy oder Computer eingeben. Nutzen Sie einen Windows-Computer, auf dem das VPN für den ganzen Computer läuft, oder einen Router.
+Xbox Series X|S und Xbox One haben in ihren Netzwerkeinstellungen keine Proxy-Einstellung. Unter **Einstellungen → Allgemein → Netzwerkeinstellungen → Erweiterte Einstellungen** gibt es nur IP, DNS, alternative MAC-Adresse, alternativen Port und QoS-Tags. Sie können dort keine Adresse und keinen Port von einem Handy oder Computer eingeben. Nutzen Sie einen Windows-Computer, auf dem das VPN für den ganzen Computer läuft, oder einen Router.
 
 **Das brauchen Sie:** eine Xbox Series X|S oder Xbox One und entweder einen Windows-Computer mit Proxy Workbench oder einen Router mit eigenem Server.
 
@@ -21,8 +21,8 @@ Xbox Series X|S und Xbox One haben in ihren Netzwerkeinstellungen keine Proxy-Ei
 
 1. Öffnen Sie Proxy Workbench unter Windows und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download). Klicken Sie auf **Verbinden**.
 2. Öffnen Sie **Alle Wege und Einstellungen** und schalten Sie **Ganzer Computer** ein. Klicken Sie auf **Ja**, wenn Windows um Erlaubnis fragt, und warten Sie auf **Alle Browser und Apps**. Siehe [Wählen Sie, was über das VPN läuft](whole-computer.de.md).
-3. Öffnen Sie unter Windows Einstellungen → Netzwerk und Internet → Mobiler Hotspot. Wählen Sie die Internetverbindung, die Sie teilen möchten, dann WLAN. Notieren Sie den Netzwerknamen und das Passwort und schalten Sie den mobilen Hotspot ein.
-4. Drücken Sie auf der Xbox die Xbox-Taste, öffnen Sie Profil und System → Einstellungen → Allgemein → Netzwerkeinstellungen und verbinden Sie die Xbox mit diesem Windows-WLAN.
+3. Öffnen Sie unter Windows **Einstellungen → Netzwerk und Internet → Mobiler Hotspot**. Wählen Sie die Internetverbindung, die Sie teilen möchten, dann WLAN. Notieren Sie den Netzwerknamen und das Passwort und schalten Sie den mobilen Hotspot ein.
+4. Drücken Sie auf der Xbox die Xbox-Taste, öffnen Sie **Profil und System → Einstellungen → Allgemein → Netzwerkeinstellungen** und verbinden Sie die Xbox mit diesem Windows-WLAN.
 
 Bei manchen Windows-Versionen teilt der mobile Hotspot direkt den physischen WLAN- oder Ethernet-Adapter statt des VPN-Tunnels. Prüfen Sie, ob der Xbox Store oder die Apps das VPN-Land anzeigen. Wenn die Xbox weiterhin Ihre normale Adresse oder Region anzeigt, nutzen Sie die Ethernet-Kabelmethode oder einen Router weiter unten.
 
@@ -30,7 +30,7 @@ Bei manchen Windows-Versionen teilt der mobile Hotspot direkt den physischen WLA
 
 1. Verbinden Sie die Xbox über ein Ethernet-Kabel mit dem Windows-Computer. Lassen Sie **Ganzer Computer** in Proxy Workbench eingeschaltet.
 2. Drücken Sie unter Windows Win+R, geben Sie `ncpa.cpl` ein und drücken Sie die Eingabetaste. Öffnen Sie die Eigenschaften des aktiven VPN-Netzwerkadapters, wechseln Sie zur Registerkarte Freigabe, erlauben Sie anderen Netzwerkbenutzern, die Internetverbindung dieses Computers zu verwenden, und wählen Sie den Ethernet-Adapter aus, an den die Xbox angeschlossen ist.
-3. Öffnen Sie auf der Xbox Profil und System → Einstellungen → Allgemein → Netzwerkeinstellungen → Erweiterte Einstellungen. Lassen Sie IP-Einstellungen und DNS-Einstellungen auf Automatisch.
+3. Öffnen Sie auf der Xbox **Profil und System → Einstellungen → Allgemein → Netzwerkeinstellungen → Erweiterte Einstellungen**. Lassen Sie IP-Einstellungen und DNS-Einstellungen auf Automatisch.
 
 ## Ein Router
 
@@ -38,7 +38,7 @@ Das ist die zuverlässigste Lösung für die Xbox, und der Computer kann ausgesc
 
 ## So prüfen Sie, ob es funktioniert
 
-Führen Sie in den Xbox-Netzwerkeinstellungen den Test Netzwerkverbindung testen aus und öffnen Sie dann den Store oder eine Video-App. Wenn der Store oder der Dienst das VPN-Land statt Ihrer normalen Adresse erkennt, läuft der Datenverkehr über das VPN.
+Führen Sie in den Xbox-Netzwerkeinstellungen **Netzwerkverbindung testen** aus und öffnen Sie dann den Store oder eine Video-App. Wenn der Store oder der Dienst das VPN-Land statt Ihrer normalen Adresse erkennt, läuft der Datenverkehr über das VPN.
 
 ## Was über die Verbindung läuft und wie Sie zurückwechseln
 

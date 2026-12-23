@@ -11,9 +11,11 @@ order: 18.3
 
 [English](xbox.md)
 
-Xbox Series X|S 和 Xbox One 的网络菜单没有代理设置，无法填写手机或电脑显示的地址和端口。请使用开启整台电脑 VPN 的 Windows 电脑，或使用路由器。
+Xbox Series X|S 和 Xbox One 的网络菜单没有代理设置。在 **设置 → 常规 → 网络设置 → 高级设置** 中，只有 IP、DNS、备用 MAC 地址、备用端口和 QoS 标记。您无法输入手机或电脑显示的地址和端口。请使用开启整台电脑 VPN 的 Windows 电脑，或使用路由器。
 
-**要找的按钮：整台电脑**
+**所需设备：**一台 Xbox Series X|S 或 Xbox One，以及一台运行 Proxy Workbench 的 Windows 电脑，或一台配置了您自己的服务器的路由器。
+
+**需要的按钮：整台电脑**
 
 ## 在 Windows 电脑上开启移动热点
 
@@ -22,7 +24,7 @@ Xbox Series X|S 和 Xbox One 的网络菜单没有代理设置，无法填写手
 3. 在 Windows 中打开 **设置 → 网络和 Internet → 移动热点**。选择要共享的网络连接，选择 Wi-Fi，记下网络名称和密码，然后开启移动热点。
 4. 在 Xbox 上按 Xbox 按钮，打开 **个人资料和系统 → 设置 → 常规 → 网络设置**，然后连接到 Windows 的 Wi-Fi 网络。
 
-某些 Windows 版本会直接共享物理 Wi-Fi 或以太网适配器，而不是 VPN 隧道。如果 Xbox 仍显示您平时的地址或所在地区，请使用下方的以太网网线方法或路由器。
+某些 Windows 版本会直接共享物理 Wi-Fi 或以太网适配器，而不是 VPN 隧道。请检查 Xbox 商店或应用是否显示 VPN 所在国家/地区。如果 Xbox 仍显示您平时的地址或所在地区，请使用下方的以太网网线方法或路由器。
 
 ## 用网线连接 Windows 电脑
 
@@ -34,6 +36,10 @@ Xbox Series X|S 和 Xbox One 的网络菜单没有代理设置，无法填写手
 
 这是 Xbox 最可靠的连接方式，而且电脑可以关机。您需要[自己的服务器](i-have-a-key.zh-CN.md)。在 Proxy Workbench 中打开 **手机和其他设备 → 路由器**，然后保存 WireGuard 或 OpenClash 配置文件。另请参阅[电视、游戏机或路由器](tv-console-router.zh-CN.md)和[路由器设置](../phone/other-devices.md#router)。
 
+## 如何确认连接正常
+
+在 Xbox 的网络设置中运行 **测试网络连接**，然后打开商店或视频应用。如果商店或服务显示 VPN 所在国家/地区，而不是您平时的地址，说明流量正在通过 VPN。
+
 ## 哪些流量会经过 VPN，以及如何恢复
 
 - Windows 隧道或路由器转发 Xbox 流量时，商店、视频应用和下载会通过 VPN。
@@ -42,8 +48,8 @@ Xbox Series X|S 和 Xbox One 的网络菜单没有代理设置，无法填写手
 
 ## 如果设置后没有效果
 
-- **Xbox 仍显示您平时的地址。** Windows 移动热点可能绕过了 VPN 适配器。请通过 VPN 适配器使用以太网网线共享，或改用路由器。
-- **在线游戏或语音聊天无法使用。** 这通常与免费服务器上的 UDP 或 NAT 有关。请尝试其他服务器，或在路由器上使用自己的服务器。
-- **拔掉网线后没有网络。** 让 Xbox 重新连接到家庭 Wi-Fi，并确认 IP 设置和 DNS 设置为 **自动**。
+- **Xbox 仍显示您平时的地址。**Windows 移动热点可能绕过了 VPN 适配器。请通过 VPN 适配器使用以太网网线共享，或改用路由器。
+- **在线游戏或语音聊天无法使用。**这通常与免费服务器上的 UDP 或 NAT 有关。请尝试其他服务器，或在路由器上使用自己的服务器。
+- **拔掉网线后没有网络。**让 Xbox 重新连接到家庭 Wi-Fi，并确认 IP 设置和 DNS 设置为 **自动**。
 
-没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。
+遇到问题？请询问 AI，或在[项目讨论区留言](https://github.com/DavidVoitenko/proxy-workbench/discussions)。

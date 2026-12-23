@@ -56,7 +56,7 @@ Gdy ukrywasz swój adres albo używasz podwójnej ochrony, bezpośrednie sprawdz
 
 ## Zapytaj innych
 
-1. Włącz **Zaawansowany**, otwórz **Jak to działa** i naciśnij **Zgłoś problem**.
+1. Włącz tryb **Zaawansowany**, otwórz **Jak to działa** i naciśnij **Zgłoś problem**.
 2. Opisz, co zrobiłeś, i naciśnij **Kopiuj zgłoszenie**.
 3. Opublikuj raport w [dyskusjach projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions). Możesz napisać w dowolnym języku. Potrzebujesz bezpłatnego konta GitHub, a ta strona jest po angielsku.
 
