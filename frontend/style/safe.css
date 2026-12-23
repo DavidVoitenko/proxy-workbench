@@ -32,7 +32,9 @@
 }
 .pw-safe-link:hover { color: var(--accent-text); text-decoration-color: currentColor; }
 .faq-answer .pw-safe-link { margin: 6px 0 0; padding-inline: 0; }
-#page-unblock #ob-find .ob-link { align-self: center; margin: -10px 0 0; font-size: 16.5px; }
+#page-unblock #ob-find .ob-link { align-self: center; margin: 0 0 -10px; font-size: 16.5px; }
+/* Where the dialog asks only about other ways, nothing in it is about free servers. */
+#ob-find-risk[hidden] ~ #ob-find-safe { display: none !important; }
 
 .pw-safe-dialog[open] {
   display: flex; flex-direction: column; width: min(640px, calc(100vw - 24px)); max-height: min(860px, 94dvh); margin: auto; padding: 0 28px 28px; overflow: hidden auto;
