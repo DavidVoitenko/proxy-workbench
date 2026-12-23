@@ -48,7 +48,7 @@ const DEMO = {"note":{"en":"This is a demo: there is no real connection, and all
     tools: {desync: {running: false, port: null, strategy: null}, telegram: {running: false, port: null}, sharing: {running: false, guests: 0, used: 0},
       tor: {available: false, running: false, progress: 0}},
     options: {mode: 'all', strategy: 'auto', domains: [], direct_domains: [], chain: [], system_proxy: true, kill_switch: false, allow_public: false,
-      use_desync: false, must_open: [], device: false, hide_address: false, shield: 'one', entry_country: '', own_place: ''},
+      use_desync: false, use_warp: false, must_open: [], device: false, hide_address: false, shield: 'one', entry_country: '', own_place: ''},
     shield: null
   };
   const session = view.session, options = view.options, finish = new Map();
@@ -89,11 +89,13 @@ const DEMO = {"note":{"en":"This is a demo: there is no real connection, and all
   /** The protection: what was chosen, and what is on now. Two servers never stand in the same country. */
   function shield() {
     const on = session.phase === 'connected' && session.current, exit = on && session.current.country;
-    const now = !on ? null : options.shield === 'two' ? 'two' : 'one';
+    const active = !on ? null : options.shield === 'sealed' ? 'sealed' : options.shield === 'two' ? 'two' : 'one';
     const entry = options.entry_country && options.entry_country !== exit ? options.entry_country : PLACES.find(item => item.country !== exit && item.country !== 'DE').country;
-    return {level: options.shield, now, pair: now === 'two' ? {id: 'pair', latency_ms: session.current.latency_ms, met: false,
-      entry: {country: entry, own: false, name: null}, exit: {country: exit, own: false, name: null}} : null, proving: false, walled: false,
-      spare: now === 'two' ? 3 : 0, stage: null, done: 0, total: 0, entry_country: options.entry_country, own_place: options.own_place, own: own().length, tor: false};
+    const isPaired = active === 'two' || active === 'sealed';
+    return {level: options.shield, now: active, pair: isPaired ? {id: active === 'sealed' ? 'pair:warp' : 'pair', latency_ms: session.current.latency_ms, met: false,
+      entry: {country: entry, own: false, name: null}, exit: {country: exit, own: false, name: active === 'sealed' ? 'WARP' : null, warp: active === 'sealed'}} : null, proving: false, walled: false,
+      spare: isPaired ? 3 : 0, stage: null, done: 0, total: 0, entry_country: options.entry_country, own_place: options.own_place, own: own().length, tor: false,
+      warp: {consent: Boolean(options.use_warp), registered: Boolean(options.use_warp), via_server: Boolean(options.use_warp), direct: false}};
   }
 
   /** Three stages in about five seconds: the network, the servers with a count, the sites. */
@@ -2238,7 +2240,8 @@ function renderResultRows(rowsContainer, data, page, start) {
     const flag = getCountryFlag(row.country);
 
     const telegram = telegramResultLink(rawProxy);
-    const tgBtn = telegram ? `<a href="${esc(telegram)}" class="button chip row-tg-btn" title="Telegram" target="_blank" rel="noopener">TG</a>` : '';
+    const tgSign = typeof pwbServiceSign === 'object' ? pwbServiceSign.html('telegram', 'Telegram', 'xs') : 'TG';
+    const tgBtn = telegram ? `<a href="${esc(telegram)}" class="button chip row-tg-btn" title="Telegram" aria-label="Telegram" target="_blank" rel="noopener">${tgSign}</a>` : '';
 
     const boltSvg = typeof pwIcon === 'function' ? pwIcon('bolt', 13) : '!';
     const starSvg = typeof pwIcon === 'function' ? pwIcon('star', 13) : '★';
@@ -2680,8 +2683,10 @@ function fillTargetPresetChips(chipsContainer) {
     btn.dataset.presetName = preset.name;
     const iconName = TARGET_ICONS[preset.name] || 'globe';
     const plusSvg = typeof pwIcon === 'function' ? pwIcon('plus', 12) : '+';
-    const svcSvg = typeof pwIcon === 'function' ? pwIcon(iconName, 13) : '';
-    btn.innerHTML = `<span class="service-chip-icon">${plusSvg}</span> <span class="service-chip-emoji">${svcSvg}</span> <span class="service-chip-name">${esc(preset.name)}</span>`;
+    const svcSign = typeof pwbServiceSign === 'object' && (pwbServiceSign.id(preset.url) || pwbServiceSign.id(preset.name))
+      ? pwbServiceSign.html(preset.url || preset.name, preset.name, 'xs')
+      : (typeof pwIcon === 'function' ? pwIcon(iconName, 13) : '');
+    btn.innerHTML = `<span class="service-chip-icon">${plusSvg}</span> <span class="service-chip-emoji">${svcSign}</span> <span class="service-chip-name">${esc(preset.name)}</span>`;
     btn.onclick = (e) => {
       e.preventDefault();
       togglePresetTarget(preset);
@@ -2763,8 +2768,13 @@ function serviceVerificationBadge(preset) {
 function serviceRowHtml(preset) {
   const on = serviceCatalogState.selected.includes(preset.id);
   const probes = (preset.probes || []).length;
+  const firstUrl = preset.probes && preset.probes[0] ? preset.probes[0].url : '';
+  const sign = typeof pwbServiceSign === 'object' && (pwbServiceSign.id(preset.id) || pwbServiceSign.id(firstUrl) || pwbServiceSign.id(preset.title_en || preset.title_ru))
+    ? pwbServiceSign.html(preset.id || firstUrl, preset.title_en || preset.title_ru, 'sm')
+    : '';
   return `<label class="svc-row${on ? ' selected' : ''}">
     <input type="checkbox" class="svc-check" data-svc-check="${esc(preset.id)}" ${on ? 'checked' : ''}>
+    ${sign}
     <span class="svc-row-main">
       <strong>${esc(serviceText(preset, 'title'))}</strong>
       <span class="catalog-id">${esc(preset.id)} v${fmt(preset.version)}</span>
@@ -7986,6 +7996,9 @@ const messages = {
     'workspace.unblock.shield.now.tor': "Protection through Tor",
     'workspace.unblock.shield.route': "Double protection: {entry} → {exit}",
     'workspace.unblock.seal.title': "Sealed",
+    'seal.new': "New",
+    'seal.discover': "Sealed protection: hide sites from the server",
+    'seal.checkHint': "Hide which sites you open from this server: turn on Sealed protection",
     'workspace.unblock.seal.text': "A free server and the network of Cloudflare behind it. The owner of the server does not see which sites you open, and Cloudflare does not see your address.",
     'workspace.unblock.seal.kind': "Sealed",
     'workspace.unblock.seal.line': "Protection: sealed",
@@ -12891,6 +12904,9 @@ const messages = {
     'workspace.unblock.shield.now.tor': "Защита через Tor",
     'workspace.unblock.shield.route': "Двойная защита: {entry} → {exit}",
     'workspace.unblock.seal.title': "Закрытая",
+    'seal.new': "Новое",
+    'seal.discover': "Закрытая защита: скрыть сайты от сервера",
+    'seal.checkHint': "Скрыть открываемые сайты от этого сервера: включите закрытую защиту",
     'workspace.unblock.seal.text': "Бесплатный сервер и за ним сеть Cloudflare. Владелец сервера не видит, какие сайты вы открываете, а Cloudflare не видит ваш адрес.",
     'workspace.unblock.seal.kind': "Закрытая",
     'workspace.unblock.seal.line': "Защита: закрытая",
@@ -16895,6 +16911,131 @@ function getCountryFlag(code) {
   return `<span class="flag-round${known ? '' : ' is-globe'}" aria-hidden="true">${known ? drawFlag(code.toUpperCase()).outerHTML : pwIcon('globe', 16)}</span>`;
 }
 
+'use strict';
+// Real service signs from /art/services.svg (generated by packaging/icon/services.py).
+// Matches canonical IDs, hostnames, aliases and names just like Android ServiceFace.java.
+// Unknown sites get a deterministic letter tile with data-tone="0..7" (zero inline styles, CSP-safe).
+
+(() => {
+  const MAP = new Map([
+    ['youtube', 'youtube'], ['youtube.com', 'youtube'], ['youtu.be', 'youtube'], ['music.youtube.com', 'youtube'],
+    ['instagram', 'instagram'], ['instagram.com', 'instagram'],
+    ['x', 'x'], ['x.com', 'x'], ['twitter', 'x'], ['twitter.com', 'x'],
+    ['tiktok', 'tiktok'], ['tiktok.com', 'tiktok'],
+    ['facebook', 'facebook'], ['facebook.com', 'facebook'], ['fb.com', 'facebook'], ['fb', 'facebook'],
+    ['telegram', 'telegram'], ['telegram.org', 'telegram'], ['t.me', 'telegram'], ['web.telegram.org', 'telegram'],
+    ['whatsapp', 'whatsapp'], ['whatsapp.com', 'whatsapp'], ['wa.me', 'whatsapp'], ['web.whatsapp.com', 'whatsapp'],
+    ['discord', 'discord'], ['discord.com', 'discord'], ['discord.gg', 'discord'],
+    ['chatgpt', 'chatgpt'], ['chatgpt.com', 'chatgpt'], ['openai', 'chatgpt'], ['openai.com', 'chatgpt'], ['openai api', 'chatgpt'], ['api.openai.com', 'chatgpt'],
+    ['claude', 'claude'], ['claude.ai', 'claude'], ['anthropic', 'claude'], ['anthropic.com', 'claude'],
+    ['gemini', 'gemini'], ['gemini.google.com', 'gemini'],
+    ['copilot', 'copilot'], ['copilot.microsoft.com', 'copilot'],
+    ['grok', 'grok'], ['grok.com', 'grok'],
+    ['perplexity', 'perplexity'], ['perplexity.ai', 'perplexity'],
+    ['deepseek', 'deepseek'], ['deepseek.com', 'deepseek'], ['chat.deepseek.com', 'deepseek'],
+    ['midjourney', 'midjourney'], ['midjourney.com', 'midjourney'],
+    ['mistral', 'mistral'], ['mistral.ai', 'mistral'], ['chat.mistral.ai', 'mistral'],
+  ]);
+
+  const PREFIX_KEYS = [
+    ['youtube', 'youtube'], ['instagram', 'instagram'], ['tiktok', 'tiktok'], ['facebook', 'facebook'],
+    ['telegram', 'telegram'], ['whatsapp', 'whatsapp'], ['discord', 'discord'],
+    ['chatgpt', 'chatgpt'], ['openai', 'chatgpt'], ['claude', 'claude'], ['gemini', 'gemini'],
+    ['copilot', 'copilot'], ['grok', 'grok'], ['perplexity', 'perplexity'], ['deepseek', 'deepseek'],
+    ['midjourney', 'midjourney'], ['mistral', 'mistral'],
+  ];
+
+  function normalize(input) {
+    let value = String(input || '').trim().toLowerCase();
+    const scheme = value.indexOf('://');
+    if (scheme >= 0) value = value.slice(scheme + 3);
+    const slash = value.indexOf('/');
+    if (slash >= 0) value = value.slice(0, slash);
+    const query = value.indexOf('?');
+    if (query >= 0) value = value.slice(0, query);
+    const hash = value.indexOf('#');
+    if (hash >= 0) value = value.slice(0, hash);
+    while (value.startsWith('www.') || value.startsWith('m.') || value.startsWith('web.')) {
+      value = value.startsWith('m.') ? value.slice(2) : value.slice(4);
+    }
+    return value.replace(/:\d+$/, '').trim();
+  }
+
+  function id(value) {
+    if (value == null) return null;
+    const raw = String(value).trim().toLowerCase();
+    if (!raw) return null;
+    const direct = MAP.get(raw);
+    if (direct) return direct;
+    const norm = normalize(raw);
+    if (MAP.has(norm)) return MAP.get(norm);
+    for (const [host, svc] of MAP) {
+      if (host.includes('.') && norm.endsWith('.' + host)) return svc;
+    }
+    // Check preset / catalog IDs like "service.youtube", "tg-web", "openai-api", "YouTube page + speed"
+    const cleaned = raw.replace(/^service[._-]/, '');
+    if (MAP.has(cleaned)) return MAP.get(cleaned);
+    for (const [token, svc] of PREFIX_KEYS) {
+      if (new RegExp(`(^|[^a-z0-9])${token}([^a-z0-9]|$)`).test(raw)) return svc;
+    }
+    if (/(^|[._-])(yt)([._-]|$)/.test(raw)) return 'youtube';
+    if (/(^|[._-])(tg)([._-]|$)/.test(raw)) return 'telegram';
+    return null;
+  }
+
+  function fallbackMeta(value, labelText) {
+    const source = normalize(value || labelText || '') || String(labelText || value || '');
+    let glyph = '?';
+    for (let i = 0; i < source.length; i++) {
+      const ch = source[i];
+      if (/[\p{L}\p{N}]/u.test(ch)) {
+        glyph = ch.toUpperCase();
+        break;
+      }
+    }
+    let hash = 0;
+    for (let i = 0; i < source.length; i++) hash = (hash * 31 + source.charCodeAt(i)) | 0;
+    return {glyph, tone: (hash & 0x7fffffff) % 8};
+  }
+
+  function escapeAttr(text) {
+    return String(text || '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  }
+
+  function html(value, labelText, size = '') {
+    const found = id(value) || (labelText ? id(labelText) : null);
+    const cls = size ? ` pw-svc-${size}` : '';
+    if (found) {
+      return `<span class="pw-svc-mark${cls}" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="art/services.svg#svc-${found}"></use></svg></span>`;
+    }
+    const {glyph, tone} = fallbackMeta(value, labelText);
+    return `<span class="pw-svc-mark pw-svc-letter${cls}" data-tone="${tone}" data-glyph="${escapeAttr(glyph)}" aria-hidden="true"></span>`;
+  }
+
+  function node(value, labelText, size = '') {
+    const found = id(value) || (labelText ? id(labelText) : null);
+    const span = document.createElement('span');
+    span.className = 'pw-svc-mark' + (size ? ` pw-svc-${size}` : '');
+    span.setAttribute('aria-hidden', 'true');
+    if (found) {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+      use.setAttribute('href', `art/services.svg#svc-${found}`);
+      svg.append(use);
+      span.append(svg);
+    } else {
+      const {glyph, tone} = fallbackMeta(value, labelText);
+      span.classList.add('pw-svc-letter');
+      span.dataset.tone = String(tone);
+      span.dataset.glyph = glyph;
+    }
+    return span;
+  }
+
+  globalThis.pwbServiceSign = {id, node, html};
+})();
+
 // The page "Protection" of the Internet tab: how much one stranger may learn. unblock.js brings its
 // state and its commands, this file draws the choice, the pair and the way through the servers.
 
@@ -17825,18 +17966,18 @@ function addTarget(target={}) {
     cleanUrl = cleanUrl.replace(/^http:\/\//i, '');
   }
 
-  const sName = (target.name || '').toLowerCase();
-  let sIconName = 'globe';
-  if (sName.includes('youtube')) sIconName = 'play';
-  else if (sName.includes('telegram')) sIconName = 'send';
-  else if (sName.includes('google')) sIconName = 'search';
-  else if (sName.includes('discord')) sIconName = 'chat';
-  else if (sName.includes('github')) sIconName = 'gitBranch';
-  else if (sName.includes('cloudflare')) sIconName = 'cloud';
-  else if (sName.includes('instagram')) sIconName = 'camera';
-  else if (sName.includes('wiki')) sIconName = 'book';
-  else if (sName.includes('openai')) sIconName = 'cpu';
-  const sIcon = typeof pwIcon === 'function' ? pwIcon(sIconName, 16) : '';
+  let sIcon = '';
+  if (typeof pwbServiceSign === 'object' && (pwbServiceSign.id(target.url) || pwbServiceSign.id(target.name))) {
+    sIcon = pwbServiceSign.html(target.url || target.name, target.name, 'sm');
+  } else {
+    const sName = (target.name || '').toLowerCase();
+    let sIconName = 'globe';
+    if (sName.includes('google')) sIconName = 'search';
+    else if (sName.includes('github')) sIconName = 'gitBranch';
+    else if (sName.includes('cloudflare')) sIconName = 'cloud';
+    else if (sName.includes('wiki')) sIconName = 'book';
+    sIcon = typeof pwIcon === 'function' ? pwIcon(sIconName, 16) : '';
+  }
 
   node.innerHTML = `
     <div class="target-main-row">
@@ -21639,10 +21780,13 @@ function renderAttemptInspector(row) {
       const label = group.length ? t('details.passedRatio', {passed:fmt(successful), total:fmt(group.length)})
         : t(row.aborted === true ? 'targetHealth.skipped_rows' : 'targetHealth.missing_rows');
       const tone = !group.length ? 'subtle' : successful === group.length ? 'pass-all' : successful ? 'pass-part' : 'pass-none';
+      const svcSign = typeof pwbServiceSign === 'object' && (pwbServiceSign.id(target.url) || pwbServiceSign.id(target.name))
+        ? pwbServiceSign.html(target.url || target.name, target.name, 'sm')
+        : `<span class="target-num-badge">${index+1}</span>`;
       return `<section class="target-detail-section">
         <div class="target-detail-header">
           <div class="target-title-group">
-            <span class="target-num-badge">${index+1}</span>
+            ${svcSign}
             <div class="target-title-texts">
               <h3 class="target-name">${esc(target.name || t('details.targetService', {number:index+1}))}</h3>
               <span class="target-url">${esc(target.url || '')}</span>
@@ -24311,7 +24455,10 @@ function renderMatrix(data) {
   const head = targets.map((target, i) => {
     const {passed, count} = totals[i];
     const label = count ? t('details.passedRatio', {passed: fmt(passed), total: fmt(count)}) : '—';
-    return `<th scope="col" title="${esc(target.url)}">${esc(target.name || target.url)}<br>${esc(label)}</th>`;
+    const sign = typeof pwbServiceSign === 'object' && (pwbServiceSign.id(target.url) || pwbServiceSign.id(target.name))
+      ? pwbServiceSign.html(target.url || target.name, target.name, 'xs') + ' '
+      : '';
+    return `<th scope="col" title="${esc(target.url)}"><span class="matrix-target-head">${sign}<span>${esc(target.name || target.url)}</span></span><br>${esc(label)}</th>`;
   }).join('');
   body.innerHTML = `<table class="matrix-table" aria-label="${esc(t('results.matrix'))}"><thead>
     <tr><th scope="col">${esc(t('col.proxy'))}</th>${head}<th scope="col">${esc(t('col.success'))}</th></tr>
@@ -37331,8 +37478,14 @@ if ($('gh-problem')) {
       event.preventDefault();
     }
     const id = link.dataset.obOpen;
+    if (id === 'guard' && consent.open) closeConsent();
     if (sheets.has(id)) goTo(id);
     else goTo('', id === 'ways');
+  });
+  el('shield').addEventListener('keydown', event => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    goTo('guard');
   });
   el('close').addEventListener('click', closePanel);
   el('back').addEventListener('click', () => {
@@ -37593,9 +37746,15 @@ if ($('gh-problem')) {
       nowToken += 1;
     }
     const text = view ? whatIsHappeningNow() : '';
+    const progressShown = Boolean(el('progress') && !el('progress').hidden);
     for (const id of ['now', 'countries-now', 'country-now-line']) {
       const box = el(id);
       if (!box) continue;
+      if (id === 'now' && progressShown) {
+        write(box, '');
+        box.hidden = true;
+        continue;
+      }
       write(box, text);
       box.hidden = !text;
     }
@@ -37817,6 +37976,7 @@ if ($('gh-problem')) {
     }
     renderFlow(on);
     el('check-open').hidden = !window.pwbCheck || !on || searching || reconnecting || problem;
+    el('check-guard').hidden = !(Boolean(view?.shield) && on && view?.shield?.level === 'one' && stranger);
     write(el('check-last'), window.pwbCheck?.summary(lineBridge) || '');
     // The browser can go past a connection that hides the address: another program has changed the settings of the system.
     const past = on && session().sites === 'direct', seen = !on ? null : past ? false : addressHidden();
@@ -38225,9 +38385,10 @@ if ($('gh-problem')) {
     if (show && el('must-checks').dataset.signature !== signature) {
       el('must-checks').dataset.signature = signature;
       el('must-checks').replaceChildren(...checks.map(({site, ok, code}) => {
-        const line = node('li', ok ? 'ob-done' : ok === false ? 'ob-failed' : ''), name = node('span', '', String(site));
+        const line = node('li', ok ? 'ob-done' : ok === false ? 'ob-failed' : ''), name = node('span', 'ob-site-name', String(site));
         name.dir = 'ltr';
-        line.append(name, node('span', 'hint', label(ok ? 'must.ok' : ok === false ? siteReasons[code] || 'must.failed' : 'must.wait')));
+        if (typeof pwbServiceSign === 'object') line.append(pwbServiceSign.node(site, site, 'sm'));
+        line.append(name, node('span', 'ob-site-status', label(ok ? 'must.ok' : ok === false ? siteReasons[code] || 'must.failed' : 'must.wait')));
         return line;
       }));
     }
@@ -38567,6 +38728,7 @@ if ($('gh-problem')) {
     write(el('find-tor'), torSize ? label('more.tor', {size: size(torSize)}) : label('more.torHere'));
     // WARP shows the sites another address, but Cloudflare knows the real one. It is no way to hide.
     el('find-warp').closest('label').hidden = el('find-more').querySelector('a').hidden = hiding || !withWarp;
+    el('find-guard').hidden = !(Boolean(view?.shield) && !onlyMore && !hiding);
     write(el('hide-address'), label(addressOpen() ? 'home.findServer' : 'auto.hide'));
     el('hide-address').hidden = !(session().phase === 'connected' && addressHidden() === false && !flow && !looking && el('find').hidden);
     // One thing at a time: the question, or the result of the last search with its next step, or the first choice.
@@ -38936,7 +39098,7 @@ if ($('gh-problem')) {
     open.title = label('places.openCountry', {country: item.title});
     open.setAttribute('aria-label', label('places.openCountry', {country: item.title}));
     const icon = elSvg('svg', {viewBox: '0 0 24 24', 'aria-hidden': 'true'});
-    icon.append(elSvg('circle', {cx: 12, cy: 12, r: 1.6}), elSvg('circle', {cx: 12, cy: 5.5, r: 1.6}), elSvg('circle', {cx: 12, cy: 18.5, r: 1.6}));
+    icon.append(elSvg('path', {d: 'm9 6 6 6-6 6'}));
     open.append(icon);
     open.addEventListener('click', item.open);
     box.append(row, open);
@@ -39094,14 +39256,14 @@ if ($('gh-problem')) {
         }
       })})));
     if (servers?.servers?.length && !typed) {
-      const box = node('div', 'ob-lines'), foot = node('div', 'ob-actions'), here = session().phase === 'connected' && countryOf(session().current) === servers.country;
+      const box = node('div', 'ob-lines'), foot = node('div', 'ob-actions ob-countries-actions'), here = session().phase === 'connected' && countryOf(session().current) === servers.country;
       // The countries are what this panel is for: a long list of servers must not push them out of sight.
       const few = allHere ? servers.servers : servers.servers.filter((item, at) => at < 3 || item.id === session().current?.id);
       box.append(...few.map(item => serverRow(item, servers.servers.indexOf(item) + 1, servers.country)));
       if (few.length < servers.servers.length) foot.append(button(() => label('places.showAll', {count: amount(servers.servers.length)}), () => { allHere = true; renderCountries(); }, 'ob-quiet'));
       const runningMore = jobs().find(item => item.action === 'countries.more' && item.state === 'running');
       const stopMoreId = (moreJobId && moreCountry === servers.country ? moreJobId : null) || runningMore?.id || null;
-      if (here && session().current?.source === 'public') foot.append(button('home.tryAnother', otherServer));
+      if (here && session().current?.source === 'public') foot.append(button('home.tryAnother', otherServer, 'ob-quiet'));
       if (stopMoreId || (morePending && moreCountry === servers.country)) foot.append(button(() => t('common.cancel'), () => { if (stopMoreId) act('cancel', {job: stopMoreId}).catch(() => {}); else { moreRun += 1; morePending = false; moreCountry = ''; moreArea = ''; renderCountries(); renderNowLines(); } }, 'ob-quiet'));
       else if (servers.can_more) foot.append(button('places.more', () => findMoreHere(servers.country, 'countries'), 'ob-quiet'));
       groups.push(node('h3', '', label('countries.servers', {country: countryName(servers.country)})), box, foot);
@@ -39273,14 +39435,17 @@ if ($('gh-problem')) {
     if (el('ai-list').dataset.signature === signature) return;
     el('ai-list').dataset.signature = signature;
     el('ai-list').replaceChildren(...rows.map(item => {
-      const pick = node('button', 'ob-pick', item.name);
+      const pick = node('button', 'ob-pick');
       pick.type = 'button';
+      pick.dataset.serviceId = item.id;
       pick.setAttribute('aria-pressed', String(aiChosen.has(item.id)));
+      if (typeof pwbServiceSign === 'object') pick.append(pwbServiceSign.node(item.id, item.name, 'sm'));
+      pick.append(node('span', 'ob-pick-label', item.name));
       pick.addEventListener('click', () => {
         if (!aiChosen.delete(item.id)) aiChosen.add(item.id);
         aiResult = null;
         renderAi();
-        [...el('ai-list').children].find(other => other.textContent === item.name)?.focus({preventScroll: true});
+        [...el('ai-list').children].find(other => other.dataset.serviceId === item.id)?.focus({preventScroll: true});
       });
       return pick;
     }));
@@ -39290,8 +39455,9 @@ if ($('gh-problem')) {
     el('ai-result').replaceChildren(...(aiResult ? [node('li', 'ob-title', label(aiResult.through ? 'ai.through' : 'ai.from', {country: place || label('ai.somewhere')})),
       ...list(aiResult.checks).map(({site, ok, code, service}) => {
         const known = rows.find(item => item.id === service || item.site === site), soft = ['human', 'wait', 'down', 'unclear'].includes(aiCodes[code]);
-        const line = node('li', ok ? 'ob-done' : soft ? 'ob-maybe' : 'ob-failed');
-        line.append(node('span', '', known?.name || site), node('span', 'hint', label('ai.c.' + (ok ? 'works' : aiCodes[code] || 'silent'))));
+        const line = node('li', 'ob-ai-row ' + (ok ? 'ob-done' : soft ? 'ob-maybe' : 'ob-failed'));
+        if (typeof pwbServiceSign === 'object') line.append(pwbServiceSign.node(service || site, known?.name || site, 'sm'));
+        line.append(node('span', 'ob-ai-name', known?.name || site), node('span', 'ob-ai-status', label('ai.c.' + (ok ? 'works' : aiCodes[code] || 'silent'))));
         if (code === 'site_country' && /^https:/.test(known?.source || '')) {
           const link = node('a', '', label('ai.source'));
           link.href = known.source;

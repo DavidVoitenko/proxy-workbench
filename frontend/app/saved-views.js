@@ -172,7 +172,10 @@ function renderMatrix(data) {
   const head = targets.map((target, i) => {
     const {passed, count} = totals[i];
     const label = count ? t('details.passedRatio', {passed: fmt(passed), total: fmt(count)}) : '—';
-    return `<th scope="col" title="${esc(target.url)}">${esc(target.name || target.url)}<br>${esc(label)}</th>`;
+    const sign = typeof pwbServiceSign === 'object' && (pwbServiceSign.id(target.url) || pwbServiceSign.id(target.name))
+      ? pwbServiceSign.html(target.url || target.name, target.name, 'xs') + ' '
+      : '';
+    return `<th scope="col" title="${esc(target.url)}"><span class="matrix-target-head">${sign}<span>${esc(target.name || target.url)}</span></span><br>${esc(label)}</th>`;
   }).join('');
   body.innerHTML = `<table class="matrix-table" aria-label="${esc(t('results.matrix'))}"><thead>
     <tr><th scope="col">${esc(t('col.proxy'))}</th>${head}<th scope="col">${esc(t('col.success'))}</th></tr>

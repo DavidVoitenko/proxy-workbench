@@ -104,7 +104,8 @@ function renderResultRows(rowsContainer, data, page, start) {
     const flag = getCountryFlag(row.country);
 
     const telegram = telegramResultLink(rawProxy);
-    const tgBtn = telegram ? `<a href="${esc(telegram)}" class="button chip row-tg-btn" title="Telegram" target="_blank" rel="noopener">TG</a>` : '';
+    const tgSign = typeof pwbServiceSign === 'object' ? pwbServiceSign.html('telegram', 'Telegram', 'xs') : 'TG';
+    const tgBtn = telegram ? `<a href="${esc(telegram)}" class="button chip row-tg-btn" title="Telegram" aria-label="Telegram" target="_blank" rel="noopener">${tgSign}</a>` : '';
 
     const boltSvg = typeof pwIcon === 'function' ? pwIcon('bolt', 13) : '!';
     const starSvg = typeof pwIcon === 'function' ? pwIcon('star', 13) : '★';

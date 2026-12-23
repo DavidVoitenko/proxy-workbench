@@ -567,13 +567,6 @@
   .map-dot-core {
     transition: opacity .18s ease, r .18s ease, background-color .15s ease, border-color .15s ease;
   }
-  @keyframes live-pulse {
-    0%, 100% { opacity: .28; }
-    50% { opacity: .52; }
-  }
-  .map-marker.is-top .map-dot-pulse {
-    animation: live-pulse 3.2s ease-in-out infinite;
-  }
 }
 
 #copy-main-list { font: inherit; font-weight: 650; }

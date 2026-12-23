@@ -142,4 +142,5 @@ UI_ASSETS = {
     # Pictures of the simple pages. The style names them, so a browser asks only for those it shows.
     **{f'/art/shell-{name}-{theme}.webp': (ROOT / 'ui' / 'art' / f'shell-{name}-{theme}.webp', 'image/webp')
        for name in ('scene', 'welcome', 'beacon', 'server', 'lists', 'trouble') for theme in ('dark', 'light')},
+    '/art/services.svg': (ROOT / 'ui' / 'art' / 'services.svg', 'image/svg+xml'),
 }
