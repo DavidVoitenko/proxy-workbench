@@ -147,7 +147,7 @@ def _parser():
         add('--identity', required=True, metavar='FILE', help=tr('файл своего ключа SSH', 'file with your SSH key'))
         add('--host-key', required=True, metavar='KEY', help=tr('открытый ключ сервера: ssh-ed25519 AAAA…',
                                                                  'public key of the server: ssh-ed25519 AAAA…'))
-        add('--cover', required=True, metavar='SITE', help=tr('сайт для маскировки', 'cover site'))
+        add('--cover', metavar='SITE', help=tr('сайт для маскировки; без него выберется сам', 'cover site; without it one is chosen'))
         add('--domain', help=tr('свой домен за CDN, если есть', 'your domain behind a CDN, if you have one'))
         add('--no-hysteria', action='store_true', help=tr('без второго входа по UDP', 'without the second way over UDP'))
         if name == 'install':

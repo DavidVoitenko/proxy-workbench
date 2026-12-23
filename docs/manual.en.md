@@ -1265,6 +1265,10 @@ For a Linux server that you reach over SSH, see [a server without a screen](linu
 
 Open **Internet → Phone and other devices** and choose the device. A console takes the address and the port from the page, and you let it in with one press. Each iPhone gets a code of its own. For a router the app saves a ready file with your own server. [Step by step, and what does not work](other-devices.md)
 
+### Where can I buy a server for a VPN of my own?
+
+You need the smallest server with Ubuntu or Debian and an IPv4 address of its own, about 2 to 7 dollars or euros a month. Open **Internet → All ways and settings → A safe VPN of your own**: there is the key for the order, the field for the address and the button **Set up**. [Sellers, prices, ways to pay and how it differs from free servers](start/buy-own-vpn.md)
+
 ### How do I suggest a source?
 
 A new installation reads all 112 lists that the app can read. 32 of them had no working proxy of their own in a check, or take up to a minute to read. They are read last and do not delay the first results. [How the search orders addresses](guide.md#-faq).

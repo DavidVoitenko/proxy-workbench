@@ -12,7 +12,7 @@ SOURCE = (ROOT / 'frontend' / 'app' / 'all-tools.js').read_text(encoding='utf-8'
 STATE = re.compile(r'/api/state(?:/stream)?(?:\?.*)?$')
 # These depend on the system, on the running service or on a panel that is not in every build.
 # One name for one thing: the tile and the switch or the panel it opens.
-SAME = dict(check='check.title', kill='routes.kill', blocklist='ads.title', move='move.title', undo='undo.title', devices='devices.tv')
+SAME = dict(check='check.title', kill='routes.kill', blocklist='ads.title', move='move.title', undo='undo.title', ownvpn='buy.title', devices='devices.tv')
 MAY_BE_MISSING = {'autostart', 'api', 'torrents', 'move', 'undo'}
 LANDED = """() => {
     const node = document.activeElement, box = node.getBoundingClientRect(), bar = document.getElementById('tool-return');

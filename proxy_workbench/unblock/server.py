@@ -21,6 +21,7 @@ import ipaddress
 import json
 import os
 from pathlib import Path
+import random
 import re
 import secrets
 import ssl
@@ -66,6 +67,8 @@ _PRIVATE = (
     '168.63.129.16/32',                  # the host of an Azure machine
     '::/128', '::1/128', 'fc00::/7', 'fe80::/10', 'ff00::/8',
 )
+#: Covers for a person who names none: companies whose own servers do not notice a few greetings more.
+COVERS = ('ubuntu.com', 'www.bing.com', 'www.lg.com', 'www.samsung.com', 'www.sony.com', 'www.yahoo.com')
 
 
 # X25519, RFC 7748 section 5. One key pair per plan, on the person's own
@@ -868,6 +871,16 @@ async def check_cover(host, *, address=None, port=443, timeout=8.0, cafile=None)
         problems.append('no_answer')
     return Cover(name, tls13=tls13, x25519=group, http2=http2, certificate=modes['verify'], redirect=redirect,
                  problems=tuple(problems), warnings=tuple(warnings))
+
+
+async def suggest_cover(names=None):
+    """A cover for someone who has none in mind: a large site that opens from this network."""
+    names = COVERS if names is None else names
+    checked = await asyncio.gather(*(check_cover(name) for name in random.sample(names, len(names))))
+    good = [item for item in checked if item.ok]
+    if not good:
+        raise UnblockError('cover_unsuitable')
+    return min(good, key=lambda item: 'shared_cdn' in item.warnings).host
 
 
 async def verify_outside(plan, *, address=None, port=None, cover_address=None, cover_port=443, cafile=None,

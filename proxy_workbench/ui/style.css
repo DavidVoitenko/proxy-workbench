@@ -24571,6 +24571,8 @@ html[data-theme="light"] .badge.warn { color: #92400e !important; }
 .ob-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0; padding: 0; border: 0; min-width: 0; }
 :is(.ob-fields, .ob-choices) legend:not(.ob-sr) { padding: 0; margin-bottom: 4px; font-size: 14px; font-weight: 600; }
 .ob-review { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); }
+#ob-buy h3 { font-size: 16px; }
+#ob-buy-compare p + p { margin-top: 10px; }
 .ob-review ul { padding-left: 20px; font-size: 13px; overflow-wrap: anywhere; }
 .ob-review > :is(p, ul, div):empty { display: none; }
 #ob-why-result:not(:empty) { display: flex; flex-direction: column; gap: 12px; }
