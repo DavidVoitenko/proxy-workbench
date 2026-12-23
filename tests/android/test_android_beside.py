@@ -157,6 +157,29 @@ class BesideWiring(unittest.TestCase):
         ):
             self.assertIn(f'func {fn}(', go_test)
 
+        udp_go = (PHONE / 'engine/beside_udp.go').read_text(encoding='utf-8')
+        for token in (
+            'besideMaxUDPDatagram',
+            'besideMaxUDPTargetsPerDevice',
+            'besideUDPIdleTimeout',
+            'besideMaxUDPMemory',
+            'carrierHasUDP',
+            'besideTargetAllowed',
+        ):
+            self.assertIn(token, udp_go)
+
+        udp_test = (PHONE / 'engine/beside_udp_test.go').read_text(encoding='utf-8')
+        for fn in (
+            'TestBesideUDPAssociateAndEcho',
+            'TestBesideUDPStrangerDatagram',
+            'TestBesideUDPPrivateTargetsAndDNSRefused',
+            'TestBesideUDPFragmentRefused',
+            'TestBesideUDPTCPCloseEndsRelay',
+            'TestBesideUDPNoUDPServerAndRules',
+            'TestBesideUDPLimits',
+        ):
+            self.assertIn(f'func {fn}(', udp_test)
+
     def test_guides_have_android_phone_section(self):
         en = (ROOT / 'docs/start/tv-console-router.md').read_text(encoding='utf-8')
         ru = (ROOT / 'docs/start/tv-console-router.ru.md').read_text(encoding='utf-8')

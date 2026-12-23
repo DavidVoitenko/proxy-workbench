@@ -252,6 +252,9 @@ type besideHub struct {
 	perDevice        map[string]int
 	unknownConns     map[net.Conn]string
 	unknownPerDevice map[string]int
+	udpAssocs        map[*besideUDPAssoc]string
+	udpPerDevice     map[string]int
+	udpMem           atomic.Int64
 }
 
 func newBesideHub(out io.Writer, hasGroup bool, carrier func() int) *besideHub {
@@ -418,6 +421,7 @@ func (h *besideHub) stop(code string) {
 	for _, conn := range toClose {
 		_ = conn.Close()
 	}
+	h.closeAllUDP()
 	if ln != nil && code != "" {
 		h.emit(besideEvent{Kind: "stopped", Code: code})
 	}
@@ -463,6 +467,7 @@ func (h *besideHub) revoke(raw string) {
 	for _, conn := range toClose {
 		_ = conn.Close()
 	}
+	h.closePeerUDP(addr)
 }
 
 func (h *besideHub) askUnknown(peer string) {
@@ -658,7 +663,7 @@ func (h *besideHub) serveSocks5(conn net.Conn, lr *limitedReader, br *bufio.Read
 	if _, err := io.ReadFull(br, req[:]); err != nil || req[0] != 0x05 || req[2] != 0x00 {
 		return
 	}
-	if req[1] != 0x01 { // TCP CONNECT only; refuse BIND and UDP ASSOCIATE
+	if req[1] != 0x01 && req[1] != 0x03 { // TCP CONNECT and UDP ASSOCIATE only; refuse BIND
 		socks5Reply(conn, 0x07)
 		return
 	}
@@ -696,6 +701,10 @@ func (h *besideHub) serveSocks5(conn net.Conn, lr *limitedReader, br *bufio.Read
 		return
 	}
 	port := binary.BigEndian.Uint16(portBuf[:])
+	if req[1] == 0x03 {
+		h.serveSocks5UDP(conn, lr, br, peerIP, peerPort)
+		return
+	}
 
 	host, dstIP, ok := besideTargetAllowed(rawHost, port)
 	if !ok {
@@ -911,7 +920,7 @@ func (h *besideHub) serveLocal(conn net.Conn, req *http.Request, peer string) {
 		body := []byte(besidePacBody(host, port))
 		writeLocal(conn, "200 OK", "application/x-ns-proxy-autoconfig; charset=utf-8", body, "", headOnly)
 	case path == "/"+besidePwbName:
-		body := besidePwbBody(host, port, lang)
+		body := besidePwbBody(host, port, lang, h.carrierHasUDP())
 		writeLocal(conn, "200 OK", "application/octet-stream", body,
 			"Content-Disposition: attachment; filename=\""+besidePwbName+"\"\r\n", headOnly)
 	case apkName != "" && path == "/"+apkName:
