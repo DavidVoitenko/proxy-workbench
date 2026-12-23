@@ -69,3 +69,5 @@ If the address of the site was right, and the browser neither marked it “Not s
 - **On an Android phone:** **More → Help → How safe is it?**
 
 Would you rather have no strangers at all? Take [a proxy or a VPN from somebody you trust](i-have-a-key.md), or set up [your own server](own-server.md). Which addresses the app itself asks is written in [Privacy](../privacy.md).
+
+Did it not work? Ask an AI, or write to the [support of the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

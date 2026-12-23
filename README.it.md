@@ -110,7 +110,6 @@ Prendi il primo file della tua riga. Il chip o il processore è scritto in **Inf
 - Questo non è anonimato. Il proprietario di un server vede quali siti visiti, e l’azienda di hosting di solito sa chi noleggia il server.
 - Una verifica superata vale per quel sito, in quel momento.
 - Le leggi sulle VPN e sui siti bloccati sono diverse da un paese all’altro e cambiano nel tempo. Prima informati su quali valgono per te.
-- Non tutto è stato provato su reti vere, e l’app per Android non è mai stata provata su telefoni veri. I risultati finora, in russo: [proxy](https://davidvoitenko.github.io/proxy-workbench/roadmap.html), [VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel).
 
 ## Privacy
 

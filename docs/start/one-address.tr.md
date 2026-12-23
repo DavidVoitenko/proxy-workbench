@@ -38,3 +38,5 @@ Programınız çalışırken Proxy Workbench açık kalsın. Tarayıcıdaki sayf
 - **Bazı siteler açılıyor, bazıları açılmıyor.** Bir siteyi açan proxy'yi başka bir site engelleyebilir. Proxy'leri size gereken siteyle kontrol edin.
 - **Programınız bir betik.** [Birkaç dil](../clients-other-languages.md) için hazır örneklere bakın veya [onu API'ye bağlayın](api-mcp-n8n.tr.md).
 - **Eski hâline dönmek istiyorsunuz.** Programınızın ayarlarında proxy'yi kapatın.
+
+Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

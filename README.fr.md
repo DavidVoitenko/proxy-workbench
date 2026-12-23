@@ -110,7 +110,6 @@ Prenez le premier fichier de votre ligne. **À propos de ce Mac**, dans le menu 
 - Ce n’est pas de l’anonymat. Le propriétaire d’un serveur voit quels sites vous visitez, et un hébergeur sait en général qui loue le serveur.
 - Une vérification réussie vaut pour ce site, à ce moment-là.
 - Les lois sur les VPN et les sites bloqués diffèrent d’un pays à l’autre et changent. Renseignez-vous d’abord sur celles qui vous concernent.
-- Tout n’a pas été testé sur de vrais réseaux, et l’application Android ne l’a jamais été sur de vrais téléphones. Les résultats à ce jour, en russe : [proxys](https://davidvoitenko.github.io/proxy-workbench/roadmap.html), [VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel).
 
 ## Confidentialité
 

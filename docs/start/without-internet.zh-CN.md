@@ -48,3 +48,5 @@ order: 11
 - **密码不对。** 请和纸上写的一组一组地核对。密码里不会出现字母 I、L、O、U。
 - **两台设备在同一个房间里。** 用 **通过 Wi-Fi 分享** 也能做到，不需要 U 盘。
 - **对方用的是手机。** 用数据线把 Android 文件复制到手机上。它[没有密钥也能用](phone-android.zh-CN.md)。要给 iPhone 传密钥，可以用[您屏幕上的二维码](phone-iphone.zh-CN.md)。
+
+没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。

@@ -34,3 +34,5 @@ You have a list of proxies and want to know which of them open the site you need
 - **Nothing was found.** Open **Results** and choose **Failed** to see the reasons. If the lines have no protocol, tick **Try HTTP, SOCKS4 and SOCKS5 for addresses without a protocol** in **Sources**.
 - **There are addresses that are not yours.** The app remembers what it collected before.
 - **Not everything was checked in time.** This quick check stops after three minutes. For a long list, use the full form on the **Scan** page. [The manual](../manual.en.md#check) explains it.
+
+Did it not work? Ask an AI, or write to the [support of the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

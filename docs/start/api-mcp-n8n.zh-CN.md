@@ -42,3 +42,5 @@ order: 15
 - **浏览器打不开这个地址。** Proxy Workbench 必须在同一台电脑上运行。请核对端口是否与应用里的一致。
 - **API 返回 403。** 这个密钥没有所需的权限。请签发另一个有这项权限的密钥。
 - **您使用 Docker。** 在容器里，`127.0.0.1` 指的是容器自己。请看 [Docker 说明](../docker.md)（英文页面）。
+
+没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。

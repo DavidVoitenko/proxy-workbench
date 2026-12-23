@@ -47,3 +47,5 @@ Mimo to chcesz spróbować? Przejdź do instrukcji [Własny serwer wejściowy](o
 - **Sprawdzenie nie daje jasnej odpowiedzi.** Poczekaj kilka minut i spróbuj ponownie. Ograniczenia pojawiają się i znikają.
 - **Wczoraj działało.** Lista się zmienia. Powtórz sprawdzenie i jeszcze raz spróbuj innej sieci.
 - **Chcesz tylko zadzwonić lub napisać.** Do zwykłych rozmów telefonicznych i SMS-ów internet nie jest potrzebny.
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

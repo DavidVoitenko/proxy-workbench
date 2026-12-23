@@ -59,3 +59,5 @@ proxy-workbench unblock tor --install --auto
 We tried Tor with four kinds of bridges from an open network. Which of them come through in yours is only known there. Where only approved sites open, bridges mostly fail too: [what helps there](start/allowed-sites-only.md).
 
 [Who sees your address](privacy.md#open-internet)
+
+Did it not work? Ask an AI, or write to the [support of the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

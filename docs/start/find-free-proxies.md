@@ -34,3 +34,5 @@ A proxy is somebody else's computer that passes your requests on. The site then 
 - **“Service unavailable.”** The site itself does not answer or asks you to wait. Check its address and try later.
 - **They worked an hour ago and no longer do.** That is normal for free proxies. Check again right before you use them.
 - **You want to know why a proxy failed.** Open **Results** on the left and choose **Failed**.
+
+Did it not work? Ask an AI, or write to the [support of the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

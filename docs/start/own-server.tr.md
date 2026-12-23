@@ -48,3 +48,5 @@ Başka bir ülkede küçük bir sunucu kiralarsınız, uygulama da onu ayarlar. 
 - **“Bu örtü sitesi uygun değil.”** Başka bir büyük site yazın.
 - **Çalışıyordu, sonra durdu.** **Sunucuyu denetle** düğmesine tıklayın. Sunucu çalışıyorsa adresi engellenmiş olabilir: şirketten başka bir adres isteyin.
 - **Artık gerekmiyor.** **Sunucudan kaldır** düğmesine tıklayın. Sonra sunucuyu kiraladığınız siteden silin, yoksa para ödemeye devam edersiniz.
+
+Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

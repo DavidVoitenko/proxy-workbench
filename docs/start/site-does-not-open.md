@@ -46,3 +46,5 @@ Type the address. The app finds out what gets in the way and offers one button t
 - **Only banks and state services open.** Read [Only a few allowed sites open](allowed-sites-only.md).
 - **There is no “Open internet” on the left.** It exists only in versions newer than 3.3.3. Your number is at the bottom of the app page. New versions appear in the [list of releases](https://github.com/DavidVoitenko/proxy-workbench/releases).
 - **Something else.** Read [It does not work: what now](it-does-not-work.md).
+
+Did it not work? Ask an AI, or write to the [support of the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

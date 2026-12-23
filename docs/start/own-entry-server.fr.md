@@ -45,3 +45,5 @@ L’application additionne ce que vous avez payé : vous voyez ainsi combien vo
 - **Vous ne pouvez pas vérifier depuis cet ordinateur.** **Demander à quelqu’un sur place** crée un lien. Cette personne l’ouvre dans sa propre application et vous envoie la réponse.
 - **Ça marchait, puis ça s’est arrêté.** Ouvrez la même partie et vérifiez de nouveau. L’application dit lequel des deux serveurs ne répond pas.
 - **Vous abandonnez.** Supprimez les deux serveurs sur les sites des hébergeurs, sinon vous continuerez à payer.
+
+Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

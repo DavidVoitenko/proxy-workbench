@@ -48,3 +48,5 @@ Aun así, la primera conexión descarga unos 20 MB de GitHub, así que ese orden
 - **La contraseña no vale.** Compárela con el papel, grupo por grupo. Nunca lleva las letras I, L, O ni U.
 - **Los dos aparatos están en la misma habitación.** **Compartir por Wi-Fi** hace lo mismo sin memoria USB.
 - **La otra persona tiene un teléfono.** Pase el archivo para Android al teléfono con un cable. [Funciona sin clave](phone-android.es.md). Una clave para un iPhone cabe en [un código en la pantalla de su ordenador](phone-iphone.es.md).
+
+¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

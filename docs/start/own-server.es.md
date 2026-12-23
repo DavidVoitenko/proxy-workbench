@@ -48,3 +48,5 @@ Usted alquila un servidor pequeño en otro país, y la aplicación lo configura.
 - **«Este sitio no sirve como camuflaje».** Escriba otro sitio grande.
 - **Funcionaba y ha dejado de funcionar.** Pulse **Comprobar el servidor**. Si el servidor funciona, puede que hayan bloqueado su dirección: pida otra a la empresa de alojamiento.
 - **Ya no lo necesita.** Pulse **Quitar del servidor**. Después borre el servidor en la web de la empresa de alojamiento, o seguirá pagando.
+
+¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

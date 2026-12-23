@@ -51,3 +51,5 @@ So stand es am 22. Dezember 2026 im amerikanischen und im russischen App Store. 
 - **Eine kostenlose App will sofort Geld.** Wahrscheinlich ist es die falsche. Vergleichen Sie den Entwickler.
 - **„Von dieser App nicht unterstützte Schlüssel“.** Wählen Sie eine andere App oder einen anderen Schlüssel.
 - **Das Handy verbindet sich, aber Webseiten öffnen sich nicht.** Versuchen Sie einen anderen Schlüssel. Wenn sich nur Banken und Behörden öffnen, lesen Sie [Nur wenige erlaubte Webseiten lassen sich öffnen](allowed-sites-only.de.md).
+
+Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

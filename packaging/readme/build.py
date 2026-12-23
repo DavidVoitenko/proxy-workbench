@@ -28,7 +28,7 @@ FIELD = re.compile(r'\{([^{}]*)\}')
 LINK = re.compile(r'\]\(@([a-z0-9_]+)\)')
 OPEN_FEATURES = ('keys', 'routes', 'nokey', 'why', 'server', 'phone', 'trouble')
 PROXY_FEATURES = ('collect', 'check', 'use', 'connect')
-LIMITS = ('networks', 'servers', 'anonymity', 'checks', 'laws', 'tested')
+LIMITS = ('networks', 'servers', 'anonymity', 'checks', 'laws')
 DEVELOPERS = ('api', 'mcp', 'n8n', 'docker', 'cli')
 HASH_COMMANDS = """Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
 macOS · `shasum -a 256 'FILE'`<br>

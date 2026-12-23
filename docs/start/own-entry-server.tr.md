@@ -45,3 +45,5 @@ Uygulama ödediklerinizi toplar, böylece ne kadar harcadığınızı görürsü
 - **Bu bilgisayardan denetleyemiyorsunuz.** **Oradaki birinden iste** düğmesi bir bağlantı oluşturur. O kişi bağlantıyı kendi uygulamasında açar ve yanıtı size gönderir.
 - **Çalışıyordu, sonra durdu.** Aynı bölümü açıp yeniden denetleyin. Uygulama, iki sunucudan hangisinin yanıt vermediğini söyler.
 - **Vazgeçiyorsunuz.** İki sunucuyu da kiraladığınız sitelerden silin, yoksa para ödemeye devam edersiniz.
+
+Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

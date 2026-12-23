@@ -48,3 +48,5 @@ Vous louez un petit serveur dans un autre pays, et l’application le configure.
 - **« Ce site de couverture ne convient pas ».** Tapez l’adresse d’un autre grand site.
 - **Ça marchait, puis ça s’est arrêté.** Cliquez sur **Vérifier le serveur**. Si le serveur fonctionne, son adresse est peut-être bloquée : demandez-en une autre à l’hébergeur.
 - **Vous n’en avez plus besoin.** Cliquez sur **Retirer du serveur**. Supprimez ensuite le serveur sur le site de l’hébergeur, sinon vous continuerez à payer.
+
+Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

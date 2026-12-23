@@ -48,3 +48,5 @@ La prima connessione scarica comunque circa 20 MB da GitHub, quindi quel compute
 - **La password non va bene.** Confrontala con il foglio, gruppo per gruppo. Non contiene mai le lettere I, L, O o U.
 - **I due dispositivi sono nella stessa stanza.** **Condividi via Wi-Fi** fa la stessa cosa senza chiavetta.
 - **L’altra persona ha un telefono.** Copia sul telefono, con un cavo, il file per Android. [Funziona senza chiave](phone-android.it.md). Per un iPhone la chiave si passa con [un codice sul tuo schermo](phone-iphone.it.md).
+
+Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

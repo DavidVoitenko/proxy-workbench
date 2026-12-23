@@ -110,7 +110,6 @@ Elija el primer archivo de su fila. En el menú Apple, **Acerca de este Mac** le
 - Esto no es anonimato. El dueño de un servidor ve qué sitios visita usted, y la empresa de alojamiento suele saber quién alquila el servidor.
 - Una comprobación superada vale para ese sitio y en ese momento.
 - Las leyes sobre las VPN y los sitios bloqueados son distintas en cada país y cambian. Averigüe primero qué se aplica en su caso.
-- No todo se ha probado en redes reales, y la aplicación de Android nunca se ha probado en teléfonos reales. Resultados hasta ahora, en ruso: [proxies](https://davidvoitenko.github.io/proxy-workbench/roadmap.html), [VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel).
 
 ## Privacidad
 

@@ -47,3 +47,5 @@ Sie möchten es trotzdem versuchen? Dann lesen Sie weiter unter [Ein eigener Ein
 - **Die Prüfung gibt keine klare Antwort.** Warten Sie ein paar Minuten und versuchen Sie es noch einmal. Die Beschränkungen kommen und gehen.
 - **Gestern ging es noch.** Die Liste ändert sich. Prüfen Sie noch einmal und probieren Sie auch das andere Netz wieder aus.
 - **Sie möchten nur anrufen oder schreiben.** Normale Anrufe und SMS brauchen kein Internet.
+
+Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

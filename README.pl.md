@@ -110,7 +110,6 @@ Weź pierwszy plik ze swojego wiersza. Mikroukład lub procesor sprawdzisz w men
 - To nie jest anonimowość. Właściciel serwera widzi, jakie strony odwiedzasz, a firma hostingowa zwykle wie, kto wynajmuje serwer.
 - Udane sprawdzenie dotyczy tej strony w tej chwili.
 - Przepisy o VPN i zablokowanych stronach są różne w różnych krajach i się zmieniają. Najpierw dowiedz się, co obowiązuje Ciebie.
-- Nie wszystko sprawdzono w prawdziwych sieciach, a aplikacji na Androida nigdy nie sprawdzono na prawdziwych telefonach. Dotychczasowe wyniki, po rosyjsku: [proxy](https://davidvoitenko.github.io/proxy-workbench/roadmap.html), [VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel).
 
 ## Prywatność
 

@@ -45,3 +45,5 @@ Anahtar, bilgisayarınızın başka bir ülkedeki bir sunucuyu kullanmasını sa
 - **Mac parolanızı istiyor.** Bazı Mac'ler ağ ayarları değişmeden önce bunu yapar. Pencere sisteme aittir, uygulama parolayı görmez.
 - **Bir banka veya devlet hizmeti açılmıyor.** Onu kullanırken **Bağlantıyı kes** düğmesine tıklayın. Bir dahaki sefere bununla uğraşmamak için **Anahtarlar ve ayarlar**, ardından **Hangi siteler bağlantıdan geçsin** bölümünü açın. **Şunlar dışında hepsi** seçeneğini seçin, siteyi yazın ve **Kaydet** düğmesine tıklayın.
 - **Bir program hâlâ hiçbir şey açmıyor.** “Bağlandı” yazısı tarayıcılar ve çoğu program için geçerlidir. Bazı programlar bilgisayarın ayarlarına bakmaz ve eskisi gibi anahtarı kullanmadan internete çıkar. **Ayrıntılar** bölümünü açın ve oradaki **Yerel adres** bilgisini o programın proxy ayarlarına girin.
+
+Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

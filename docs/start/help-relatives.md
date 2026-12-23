@@ -47,3 +47,5 @@ Do not let your computer sleep. To end it, click **Stop sharing**.
 - **It worked and then stopped.** The internet address of your home has probably changed. Click **Copy invitation** next to the name of the guest and send it again.
 - **It is slow.** Every page passes through your connection twice, in and out.
 - **You both live where sites are blocked.** Sharing will not help. If you have a key that works, [pass it on](without-internet.md).
+
+Did it not work? Ask an AI, or write to the [support of the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

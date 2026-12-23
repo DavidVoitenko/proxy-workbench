@@ -48,3 +48,5 @@ A primeira conexão ainda baixa cerca de 20 MB do GitHub, então esse computador
 - **A senha não confere.** Compare com o papel, grupo por grupo. Ela nunca tem as letras I, L, O ou U.
 - **Os dois aparelhos estão no mesmo cômodo.** **Compartilhar por Wi-Fi** faz a mesma coisa sem pendrive.
 - **A outra pessoa tem um celular.** Passe o arquivo de Android para o celular por cabo. Ele [funciona sem chave](phone-android.pt.md). A chave para um iPhone pode ir em [um código na sua tela](phone-iphone.pt.md).
+
+Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -45,3 +45,5 @@ Uma chave é uma linha de texto que permite ao seu computador usar um servidor e
 - **O Mac pede a sua senha.** Alguns Macs fazem isso antes de mudar os ajustes de rede. A janela é do próprio sistema, e o aplicativo não vê a senha.
 - **Um banco ou serviço do governo não abre.** Clique em **Desconectar** enquanto usa esse site. Para evitar isso da próxima vez, abra **Chaves e ajustes** e depois **Quais sites passam pela conexão**. Escolha **Todos, exceto**, digite o site e clique em **Salvar**.
 - **Um programa continua sem abrir nada.** A palavra “Conectado” vale para os navegadores e a maioria dos programas. Alguns ignoram os ajustes do computador e acessam a internet sem passar pela chave, como antes. Abra **Detalhes** e coloque o **Endereço local** que está ali nas configurações de proxy desse programa.
+
+Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

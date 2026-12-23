@@ -42,3 +42,5 @@ Telegram'da **Ayarlar → Gelişmiş → Bağlantı türü** bölümünü açın
 - **Telegram sürekli bağlanmaya çalışıyor.** Uygulamada **Kapat** düğmesine, sonra yeniden **Telegram için aç** ve **Telegram’da aç** düğmelerine tıklayın.
 - **Uygulamayı kapattıktan sonra Telegram çalışmaz oldu.** Uygulamayı yeniden başlatın veya proxy'yi yukarıda anlatıldığı gibi kapatın.
 - **Hiçbir şey işe yaramıyor.** Ağınız Telegram'ın web sitesini de engelliyor olabilir. O zaman [anahtar](i-have-a-key.tr.md) veya [anahtarsız başka bir yol](no-key.tr.md) gerekir.
+
+Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

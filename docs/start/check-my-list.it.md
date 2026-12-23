@@ -34,3 +34,5 @@ Hai un elenco di proxy e vuoi sapere quali aprono il sito che ti serve.
 - **Non è stato trovato niente.** Apri **Risultati** e scegli **Fallito** per vedere i motivi. Se nelle righe non c’è il protocollo, metti la spunta su **Prova HTTP, SOCKS4 e SOCKS5 per gli indirizzi senza protocollo** in **Sorgenti**.
 - **Ci sono indirizzi che non sono tuoi.** L’app ricorda quello che ha raccolto prima.
 - **L’app non ha fatto in tempo a verificare tutto.** Questa verifica rapida si ferma dopo tre minuti. Per un elenco lungo usa il modulo completo nella pagina **Scansione**. Lo spiega [il manuale](../manual.en.md#check) (in inglese).
+
+Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

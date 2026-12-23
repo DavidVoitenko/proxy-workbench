@@ -42,3 +42,5 @@ Proxy Workbench 绝不会向您要 Telegram 账号的验证码或密码。
 - **Telegram 一直显示正在连接。** 请在应用中点击 **关闭**，然后重新点击 **为 Telegram 开启** 和 **在 Telegram 中打开**。
 - **关掉应用后，Telegram 就不能用了。** 请重新启动应用，或者按上面的说明禁用代理。
 - **怎么都不行。** 您的网络可能连 Telegram 的官网也屏蔽了。这时您需要[密钥](i-have-a-key.zh-CN.md)，或者[不用密钥的其他方法](no-key.zh-CN.md)。
+
+没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。

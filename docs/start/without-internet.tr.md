@@ -48,3 +48,5 @@ Karşınızdaki kişi indirme sayfasını veya içinde anahtar olan bir mesajı 
 - **Parola kabul edilmiyor.** Kâğıttakiyle grup grup karşılaştırın. İçinde I, L, O ve U harfleri hiçbir zaman bulunmaz.
 - **İki cihaz da aynı odada.** **Wi-Fi ile paylaş** düğmesi aynı işi bellek olmadan yapar.
 - **Karşınızdaki kişinin telefonu var.** Android dosyasını telefona kabloyla kopyalayın. [Anahtarsız çalışır](phone-android.tr.md). iPhone için anahtar, [ekranınızdaki bir koda](phone-iphone.tr.md) sığar.
+
+Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

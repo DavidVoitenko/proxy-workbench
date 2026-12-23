@@ -110,7 +110,6 @@ Take the first file in your row. **About This Mac** in the Apple menu names the 
 - This is not anonymity. A server owner sees which sites you visit, and a hosting company usually knows who rents the server.
 - A passed check covers that site at that moment.
 - Laws on VPNs and blocked sites differ between countries and change. Find out what applies to you first.
-- Not everything has been tested on real networks, and the Android app never on real phones. Results so far, in Russian: [proxies](https://davidvoitenko.github.io/proxy-workbench/roadmap.html), [VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel).
 
 ## Privacy
 

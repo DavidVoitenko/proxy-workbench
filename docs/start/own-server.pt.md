@@ -48,3 +48,5 @@ Você aluga um servidor pequeno em outro país, e o aplicativo o configura. Ning
 - **“Este site não serve como disfarce.”** Digite outro site grande.
 - **Funcionava e parou.** Clique em **Verificar o servidor**. Se o servidor funciona, o endereço dele pode estar bloqueado: peça outro à empresa de hospedagem.
 - **Você não precisa mais dele.** Clique em **Remover do servidor**. Depois apague o servidor no site da hospedagem, senão você continua pagando.
+
+Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

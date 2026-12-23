@@ -46,3 +46,5 @@ Geben Sie die Adresse ein. Die App findet heraus, woran es liegt, und bietet Ihn
 - **Nur Banken und Behörden öffnen sich.** Lesen Sie [Nur wenige erlaubte Webseiten lassen sich öffnen](allowed-sites-only.de.md).
 - **Links steht kein „Offenes Internet“.** Das gibt es nur in Versionen, die neuer als 3.3.3 sind. Ihre Nummer steht ganz unten auf der Seite der App. Neue Versionen erscheinen in der [Liste der Versionen](https://github.com/DavidVoitenko/proxy-workbench/releases).
 - **Etwas anderes.** Lesen Sie [Es funktioniert nicht: Was nun?](it-does-not-work.de.md)
+
+Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

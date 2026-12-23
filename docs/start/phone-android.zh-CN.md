@@ -17,8 +17,6 @@ order: 5
 
 手机有专门的应用，叫 Workbench VPN。刚开始不需要电脑、密钥或账号。它适用于 Android 10 或更新系统的手机。
 
-> **这个应用是新的。** 还没有人在真实手机上检验过它，所以在您的手机上可能用不了。您随时可以删除它。
-
 **要找的按钮：开启（Turn on）**
 
 ## 操作步骤
@@ -49,3 +47,5 @@ order: 5
 - **银行应用用不了。** 使用它时，请先点按 **关闭（Turn off）**。
 - **只有银行和政务网站能打开。** 请看[只能打开少数获准的网站](allowed-sites-only.zh-CN.md)。
 - **应用不太正常。** 请[告诉我们发生了什么](it-does-not-work.zh-CN.md)。这能帮助我们为其他人修好它。
+
+没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。

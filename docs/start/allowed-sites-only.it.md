@@ -47,3 +47,5 @@ Vuoi provare lo stesso? Vai a [Un tuo server d’ingresso](own-entry-server.it.m
 - **La verifica non dà una risposta chiara.** Aspetta qualche minuto e riprova. Le restrizioni vanno e vengono.
 - **Ieri funzionava.** L’elenco cambia. Ripeti la verifica e prova ancora una volta l’altra rete.
 - **Devi solo telefonare o scrivere.** Per le normali telefonate e gli SMS non serve internet.
+
+Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

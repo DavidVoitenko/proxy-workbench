@@ -47,3 +47,5 @@ Il vous faut un autre site ? Refaites les étapes 3 à 5 pour celui-là. Tous l
 - **Serveurs publics.** À garder en dernier recours, car ils sont gérés par des inconnus. Le propriétaire voit quels sites vous ouvrez. Quand vous passez par eux, ne tapez jamais de mot de passe et n’allez jamais sur le site de votre banque.
 
 Si seuls les sites des banques et des services publics s’ouvrent, lisez [Seuls quelques sites autorisés s’ouvrent](allowed-sites-only.fr.md).
+
+Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -73,7 +73,6 @@ limits.servers: "Proje sunucu işletmez, anahtar satmaz. Herkese açık sunucula
 limits.anonymity: "Bu, anonimlik değildir. Sunucunun sahibi hangi sitelere girdiğinizi görür, sunucuyu kiraya veren şirket de genellikle kiracının kim olduğunu bilir."
 limits.checks: "Başarılı bir kontrol o site ve o an için geçerlidir."
 limits.laws: "VPN ve engellenen sitelerle ilgili yasalar ülkeden ülkeye farklıdır ve değişir. Önce sizin için neyin geçerli olduğunu öğrenin."
-limits.tested: "Her özellik gerçek ağlarda test edilmiş değil, Android uygulaması ise gerçek telefonlarda hiç denenmedi. Şimdiye kadarki sonuçlar (Rusça): [proxy](@map), [VPN](@map_vpn)."
 
 privacy.title: "Gizlilik"
 privacy.local: "Hesap, kullanım analizi veya otomatik çökme raporu yok. Anahtarlar ve sonuçlar bilgisayarınızda kalır."

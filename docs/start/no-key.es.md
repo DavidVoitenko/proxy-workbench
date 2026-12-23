@@ -47,3 +47,5 @@ La aplicación intenta abrir el sitio por sí misma, sin clave y sin el servidor
 - **Servidores públicos.** La última opción, porque son de desconocidos. El dueño ve qué sitios abre usted. No escriba nunca contraseñas ni abra su banco a través de ellos.
 
 Si solo se abren los bancos y las páginas del Estado, lea [Solo se abren algunos sitios permitidos](allowed-sites-only.es.md).
+
+¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

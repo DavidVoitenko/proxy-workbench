@@ -110,7 +110,6 @@ Baixe o primeiro arquivo da sua linha. **Sobre Este Mac**, no menu Apple, mostra
 - Isto não é anonimato. O dono do servidor vê quais sites você visita, e a empresa de hospedagem geralmente sabe quem aluga o servidor.
 - Um resultado positivo vale para aquele site, naquele momento.
 - As leis sobre VPNs e sites bloqueados variam de país para país e mudam. Antes de tudo, descubra quais valem para você.
-- Nem tudo foi testado em redes reais, e o aplicativo para Android nunca foi testado em celulares de verdade. Resultados até agora, em russo: [proxies](https://davidvoitenko.github.io/proxy-workbench/roadmap.html), [VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel).
 
 ## Privacidade
 

@@ -47,3 +47,5 @@ Pilnuj, żeby komputer się nie usypiał. Żeby zakończyć, kliknij **Przestań
 - **Działało i przestało.** Prawdopodobnie zmienił się adres Twojego domowego internetu. Kliknij **Kopiuj zaproszenie** obok imienia gościa i wyślij je jeszcze raz.
 - **Działa wolno.** Każda strona przechodzi przez Twoje łącze dwa razy, tam i z powrotem.
 - **U Ciebie strony też są zablokowane.** Udostępnianie nie pomoże. Jeśli masz działający klucz, [przekaż go](without-internet.pl.md).
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

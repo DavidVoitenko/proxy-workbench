@@ -46,3 +46,5 @@ Scrivi l’indirizzo. L’app scopre cosa impedisce di aprirlo e ti propone un p
 - **Si aprono solo banche e servizi pubblici.** Leggi [Si aprono solo pochi siti consentiti](allowed-sites-only.it.md).
 - **A sinistra non c’è «Internet aperto».** Esiste solo nelle versioni successive alla 3.3.3. Il numero della tua è in fondo alla pagina dell’app. Le nuove versioni compaiono nell’[elenco delle versioni](https://github.com/DavidVoitenko/proxy-workbench/releases).
 - **Il problema è un altro.** Leggi [Non funziona: cosa fare](it-does-not-work.it.md).
+
+Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

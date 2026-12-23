@@ -48,3 +48,5 @@ Fotografieren Sie diesen Teil jetzt: Ohne Internet können Sie ihn nicht öffnen
 - **Das System lässt Sie die App nicht öffnen.** Lesen Sie, [wie Sie sie sicher öffnen](../download-warnings.md#if-your-system-warns-about-a-download) (auf Englisch).
 - **Es sind zu wenige Proxys.** Lesen Sie [Kostenlose Proxys finden, die funktionieren](find-free-proxies.de.md).
 - **Sie möchten andere fragen.** Schalten Sie **Erweiterter Modus** ein, öffnen Sie **Anleitung** und klicken Sie auf **Problem melden**. Beschreiben Sie, was Sie getan haben, klicken Sie auf **Meldung kopieren** und stellen Sie die Meldung in die [Diskussionen des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions). Sie brauchen dafür ein kostenloses GitHub-Konto, und die Website dort ist auf Englisch. Schreiben können Sie auf Englisch oder Russisch. Alle können es lesen. Veröffentlichen Sie deshalb nie Ihre Schlüssel, Passwörter oder Serveradressen.
+
+Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

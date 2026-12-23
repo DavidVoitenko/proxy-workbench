@@ -17,8 +17,6 @@ order: 5
 
 O celular tem um aplicativo só para ele, o Workbench VPN. Para começar, você não precisa de computador, chave nem cadastro. Ele foi feito para celulares com Android 10 ou mais recente.
 
-> **O aplicativo é novo.** Ninguém ainda o testou em celulares de verdade, então ele pode não funcionar no seu. Você pode apagá-lo quando quiser.
-
 **O botão que você procura: Ativar (Turn on)**
 
 ## O que fazer
@@ -49,3 +47,5 @@ Esta forma esconde do filtro o nome do site. O seu endereço IP, que é o númer
 - **O aplicativo de um banco não quer funcionar.** Toque em **Desativar** (Turn off) enquanto o usa.
 - **Só abrem bancos e serviços do governo.** Leia [Só abrem alguns sites permitidos](allowed-sites-only.pt.md).
 - **O aplicativo se comporta de um jeito estranho.** [Conte para nós o que aconteceu](it-does-not-work.pt.md), por favor. Isso ajuda a consertar o aplicativo para outras pessoas.
+
+Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

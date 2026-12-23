@@ -46,3 +46,5 @@ order: 1
 - **銀行や行政サービスしか開けない。** 「[許可されたサイトしか開けない](allowed-sites-only.ja.md)」を読んでください。
 - **左側に「自由なインターネット」がない。** この項目があるのは、3.3.3 より新しいバージョンだけです。お使いのバージョン番号は、アプリの画面のいちばん下にあります。新しいバージョンは[リリース一覧](https://github.com/DavidVoitenko/proxy-workbench/releases)に出ます。
 - **そのほかの問題。** 「[うまくいかないときの対処](it-does-not-work.ja.md)」を読んでください。
+
+うまくいきませんでしたか。AI に尋ねるか、[プロジェクトのサポート](https://github.com/DavidVoitenko/proxy-workbench/discussions)に書いてください。

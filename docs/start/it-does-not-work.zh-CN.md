@@ -48,3 +48,5 @@ order: 16
 - **系统不让您打开应用。** 请看[怎样安全地打开它](../download-warnings.md#if-your-system-warns-about-a-download)（英文页面）。
 - **代理太少。** 请看[查找能用的免费代理](find-free-proxies.zh-CN.md)。
 - **想问问别人。** 打开 **高级模式**，进入 **使用说明**，点击 **报告问题**。写下您做了什么，点击 **复制报告**，再把它发到[项目讨论区](https://github.com/DavidVoitenko/proxy-workbench/discussions)。您需要一个免费的 GitHub 账号，那个网站是英文的。您可以用英文或俄文写。所有人都能看到，所以千万不要发出您的密钥、密码或服务器地址。
+
+没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。

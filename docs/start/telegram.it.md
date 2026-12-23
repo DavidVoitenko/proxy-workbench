@@ -42,3 +42,5 @@ In Telegram apri **Impostazioni → Avanzate → Tipo di connessione** e scegli 
 - **Telegram continua a connettersi senza riuscirci.** Nell’app premi **Disattiva**, poi di nuovo **Attiva per Telegram** e **Apri in Telegram**.
 - **Hai chiuso l’app e Telegram ha smesso di funzionare.** Riavvia l’app, oppure disattiva il proxy come spiegato sopra.
 - **Niente di tutto questo aiuta.** Forse la tua rete blocca anche il sito di Telegram. Allora ti serve [una chiave](i-have-a-key.it.md) o [un altro modo senza chiave](no-key.it.md).
+
+Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

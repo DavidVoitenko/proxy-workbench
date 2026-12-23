@@ -74,7 +74,6 @@ limits.servers: "The project runs no servers and sells no keys. Strangers run pu
 limits.anonymity: "This is not anonymity. A server owner sees which sites you visit, and a hosting company usually knows who rents the server."
 limits.checks: "A passed check covers that site at that moment."
 limits.laws: "Laws on VPNs and blocked sites differ between countries and change. Find out what applies to you first."
-limits.tested: "Not everything has been tested on real networks, and the Android app never on real phones. Results so far, in Russian: [proxies](@map), [VPN](@map_vpn)."
 
 privacy.title: "Privacy"
 privacy.local: "No account, usage analytics or automatic crash reports. Keys and results stay on your computer."

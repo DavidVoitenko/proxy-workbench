@@ -47,3 +47,5 @@ Algunas redes móviles solo abren los sitios de una lista aprobada: páginas del
 - **La comprobación no da una respuesta clara.** Espere unos minutos y vuelva a intentarlo. Las restricciones van y vienen.
 - **Ayer funcionaba.** La lista cambia. Repita la comprobación y pruebe otra vez con la otra red.
 - **Solo necesita llamar o escribir.** Las llamadas normales y los SMS no necesitan internet.
+
+¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

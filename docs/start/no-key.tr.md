@@ -47,3 +47,5 @@ Bir site daha mı gerekiyor? Onun için 3–5. adımları tekrarlayın. Diğer b
 - **Herkese açık sunucular.** Son çaredir, çünkü onları tanımadığınız kişiler işletir. Sahibi hangi siteleri açtığınızı görür. Onların üzerinden asla parola girmeyin ve bankanızı açmayın.
 
 Yalnızca bankalar ve devlet hizmetleri açılıyorsa [Yalnızca izin verilen birkaç site açılıyor](allowed-sites-only.tr.md) sayfasını okuyun.
+
+Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

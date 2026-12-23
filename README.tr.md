@@ -110,7 +110,6 @@ Kendi satırınızdaki ilk dosyayı alın. Çipin veya işlemcinin adı, Apple m
 - Bu, anonimlik değildir. Sunucunun sahibi hangi sitelere girdiğinizi görür, sunucuyu kiraya veren şirket de genellikle kiracının kim olduğunu bilir.
 - Başarılı bir kontrol o site ve o an için geçerlidir.
 - VPN ve engellenen sitelerle ilgili yasalar ülkeden ülkeye farklıdır ve değişir. Önce sizin için neyin geçerli olduğunu öğrenin.
-- Her özellik gerçek ağlarda test edilmiş değil, Android uygulaması ise gerçek telefonlarda hiç denenmedi. Şimdiye kadarki sonuçlar (Rusça): [proxy](https://davidvoitenko.github.io/proxy-workbench/roadmap.html), [VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel).
 
 ## Gizlilik
 

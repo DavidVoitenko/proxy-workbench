@@ -47,3 +47,5 @@ Sie brauchen noch eine Website? Wiederholen Sie dafür die Schritte 3 bis 5. All
 - **Öffentliche Server.** Das ist die letzte Möglichkeit, denn Fremde betreiben sie. Der Betreiber sieht, welche Webseiten Sie öffnen. Geben Sie darüber nie Passwörter ein und öffnen Sie darüber nie die Seite Ihrer Bank.
 
 Wenn sich nur Banken und Behörden öffnen, lesen Sie [Nur wenige erlaubte Webseiten lassen sich öffnen](allowed-sites-only.de.md).
+
+Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

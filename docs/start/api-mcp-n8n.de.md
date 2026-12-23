@@ -42,3 +42,5 @@ Diese Seite ist für alle, die Skripte schreiben oder Abläufe automatisieren. I
 - **Der Browser kann die Adresse nicht öffnen.** Proxy Workbench muss auf demselben Computer laufen. Vergleichen Sie den Port mit dem in der App.
 - **Die API antwortet mit 403.** Dem Schlüssel fehlt das nötige Recht. Stellen Sie einen anderen mit diesem Recht aus.
 - **Sie verwenden Docker.** In einem Container steht `127.0.0.1` für den Container selbst. Lesen Sie die [Docker-Anleitung](../docker.md) (auf Englisch).
+
+Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

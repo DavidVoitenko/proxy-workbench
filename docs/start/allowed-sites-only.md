@@ -47,3 +47,5 @@ Still want to try? Go to [Your own entry server](own-entry-server.md).
 - **The check gives no clear answer.** Wait a few minutes and try again. The limits come and go.
 - **It worked yesterday.** The list changes. Run the check again and try the other network once more.
 - **You only need to call or write.** Ordinary phone calls and SMS do not need the internet.
+
+Did it not work? Ask an AI, or write to the [support of the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

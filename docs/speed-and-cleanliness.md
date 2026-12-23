@@ -54,3 +54,5 @@ Your computer draws the picture and sends it nowhere. It has only measured numbe
 - When a service does not answer, the app says “not checked” and does not guess.
 
 [Who is asked and what they see](privacy.md#open-internet)
+
+Did it not work? Ask an AI, or write to the [support of the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

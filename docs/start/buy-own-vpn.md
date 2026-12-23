@@ -202,3 +202,5 @@ We did not guess: “not found” means that the pages we read have no such pric
 4. Open the site you need. It works for a day or two? Then buy more.
 
 It does not work? Write to the seller at once: often you have only one or two days for a refund.
+
+Did it not work? Ask an AI, or write to the [support of the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

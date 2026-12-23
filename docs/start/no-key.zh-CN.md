@@ -47,3 +47,5 @@ order: 3
 - **公共服务器。** 这是最后的选择，因为开这些服务器的是陌生人。服务器的主人能看到您打开了哪些网站。千万不要通过它们输入密码或打开网上银行。
 
 如果只有银行和政务网站能打开，请看[只能打开少数获准的网站](allowed-sites-only.zh-CN.md)。
+
+没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。

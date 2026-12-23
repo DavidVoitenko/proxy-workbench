@@ -45,3 +45,5 @@ Aplikacja sumuje Twoje opłaty, więc widzisz, ile Cię to już kosztowało.
 - **Nie możesz sprawdzić z tego komputera.** Przycisk **Poproś kogoś na miejscu** tworzy link. Ta osoba otwiera go w swojej aplikacji i odsyła Ci odpowiedź.
 - **Działało i przestało.** Otwórz to samo miejsce i sprawdź jeszcze raz. Aplikacja powie, który z dwóch serwerów nie odpowiada.
 - **Rezygnujesz.** Usuń oba serwery na stronach firm hostingowych, inaczej nadal będziesz płacić.
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

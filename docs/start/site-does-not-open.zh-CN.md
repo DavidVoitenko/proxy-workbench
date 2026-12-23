@@ -46,3 +46,5 @@ order: 1
 - **只有银行和政务网站能打开。** 请看[只能打开少数获准的网站](allowed-sites-only.zh-CN.md)。
 - **左侧没有“开放互联网”。** 只有比 3.3.3 更新的版本才有它。您的版本号写在应用页面的最下方。新版本会出现在[版本列表](https://github.com/DavidVoitenko/proxy-workbench/releases)里。
 - **其他情况。** 请看[不管用时怎么办](it-does-not-work.zh-CN.md)。
+
+没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。

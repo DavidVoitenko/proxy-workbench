@@ -38,3 +38,5 @@ Lassen Sie Proxy Workbench laufen, solange Ihr Programm arbeitet. Die Seite im B
 - **Manche Webseiten öffnen sich, andere nicht.** Ein Proxy, der die eine Website öffnet, kann bei einer anderen gesperrt sein. Prüfen Sie die Proxys mit der Website, die Sie brauchen.
 - **Ihr Programm ist ein Skript.** Sehen Sie sich fertige Beispiele für [mehrere Programmiersprachen](../clients-other-languages.md) (auf Englisch) an oder [binden Sie es an die API an](api-mcp-n8n.de.md).
 - **Sie möchten es rückgängig machen.** Schalten Sie den Proxy in den Einstellungen Ihres Programms aus.
+
+Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

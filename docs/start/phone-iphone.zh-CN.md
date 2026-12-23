@@ -51,3 +51,5 @@ order: 6
 - **免费应用一打开就要钱。** 您很可能装错了。请核对开发者。
 - **“此应用不支持的密钥”。** 请换一个应用，或者换一个密钥。
 - **手机连上了，网站却打不开。** 请换一个密钥试试。如果只有银行和政务网站能打开，请看[只能打开少数获准的网站](allowed-sites-only.zh-CN.md)。
+
+没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。

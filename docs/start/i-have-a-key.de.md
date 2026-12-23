@@ -45,3 +45,5 @@ Ein Schlüssel ist eine Zeile Text. Mit ihr kann Ihr Computer einen Server in ei
 - **Der Mac fragt nach Ihrem Passwort.** Manche Macs tun das, bevor sich ihre Netzwerkeinstellungen ändern. Das Fenster gehört zum System, und die App sieht das Passwort nicht.
 - **Die Seite einer Bank oder Behörde lässt sich nicht öffnen.** Klicken Sie auf **Trennen** und verbinden Sie sich erst wieder, wenn Sie dort fertig sind. Damit das beim nächsten Mal nicht nötig ist, öffnen Sie **Schlüssel und Einstellungen** und dann **Welche Webseiten über die Verbindung laufen**. Wählen Sie **Alle außer**, geben Sie die Website ein und klicken Sie auf **Speichern**.
 - **Ein einzelnes Programm öffnet immer noch nichts.** Das Wort „Verbunden“ gilt für Browser und die meisten Programme. Manche beachten die Einstellungen des Computers nicht und gehen wie bisher am Schlüssel vorbei ins Internet. Öffnen Sie **Details** und tragen Sie die **Lokale Adresse** von dort in die Proxy-Einstellungen dieses Programms ein.
+
+Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

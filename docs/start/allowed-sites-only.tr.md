@@ -47,3 +47,5 @@ Yine de denemek istiyor musunuz? [Kendi giriş sunucunuz](own-entry-server.tr.md
 - **Denetim net bir yanıt vermiyor.** Birkaç dakika bekleyip yeniden deneyin. Kısıtlamalar bazen konur, bazen kalkar.
 - **Dün çalışıyordu.** Liste değişir. Denetimi yeniden yapın ve öbür ağı bir kez daha deneyin.
 - **Yalnızca aramanız veya mesaj yazmanız gerekiyor.** Normal telefon görüşmeleri ve SMS için internet gerekmez.
+
+Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

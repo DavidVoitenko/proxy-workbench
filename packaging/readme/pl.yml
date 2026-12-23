@@ -73,7 +73,6 @@ limits.servers: "Projekt nie prowadzi serwerów i nie sprzedaje kluczy. Serwery 
 limits.anonymity: "To nie jest anonimowość. Właściciel serwera widzi, jakie strony odwiedzasz, a firma hostingowa zwykle wie, kto wynajmuje serwer."
 limits.checks: "Udane sprawdzenie dotyczy tej strony w tej chwili."
 limits.laws: "Przepisy o VPN i zablokowanych stronach są różne w różnych krajach i się zmieniają. Najpierw dowiedz się, co obowiązuje Ciebie."
-limits.tested: "Nie wszystko sprawdzono w prawdziwych sieciach, a aplikacji na Androida nigdy nie sprawdzono na prawdziwych telefonach. Dotychczasowe wyniki, po rosyjsku: [proxy](@map), [VPN](@map_vpn)."
 
 privacy.title: "Prywatność"
 privacy.local: "Bez konta, statystyk użycia i automatycznych raportów o awariach. Klucze i wyniki zostają na Twoim komputerze."

@@ -92,3 +92,5 @@ With the page closed only the icon is left. Its shape changes with the connectio
 The menu says **Connected: Netherlands** only when a check through the server has seen that country. Until then it says **Connected, country not checked yet**. **Another server** goes on through another working server at once. If there is none, the page **Internet** opens. Point at the icon to read the state in words.
 
 An icon of your own, set with `--tray-icon`, stays as it is.
+
+Did it not work? Ask an AI, or write to the [support of the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
