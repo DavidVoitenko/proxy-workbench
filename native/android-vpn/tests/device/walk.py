@@ -78,6 +78,7 @@ class Walk:
         self.screen = None
         self.steps = []
         self.crashes = []
+        self.absent = []  # rows that were not found, so their pages were not seen
         self.began = time.time()
         self.where = ''
         self.gone = False
@@ -247,10 +248,11 @@ class Walk:
 
     def find(self, nodes, *names):
         """Something with one of these texts that can be pressed."""
-        wanted = [text for name in names for text in TEXTS.get(name, [name])]
+        plain = lambda text: ' '.join(text.replace('\u00a0', ' ').replace('\u2060', '').replace('\u00ad', '').split())  # the app binds short words together
+        wanted = [plain(text) for name in names for text in TEXTS.get(name, [name])]
         for exact in (True, False):
             for node in nodes or []:
-                for own in (node.text, node.desc):
+                for own in map(plain, (node.text or '', node.desc or '')):
                     if own and any(own.casefold() == text.casefold() if exact else own.startswith(text) for text in wanted):  # Android 10 writes its buttons in capitals
                         target = node
                         while target and not target.click:
@@ -287,7 +289,10 @@ class Walk:
     def fresh(self):
         self.sh(f'am force-stop {APP}')
         self.start()
-        time.sleep(1)
+        for _ in range(8):  # a cold start takes seconds here, and a tap before the first page is lost
+            time.sleep(1)
+            if self.find(self.dump(), 'face_countries', 'face_start'):
+                return
 
     def tab(self, index):
         width, height = self.size()
@@ -325,6 +330,7 @@ class Walk:
 
     def pages(self):
         """Each page once, the first thing that a person does."""
+        self.absent = []
         self.start()
         nodes = self.step('welcome')
         self.press('face_start', nodes=nodes)
@@ -340,6 +346,12 @@ class Walk:
             self.page(*path)
         self.tab(0)
         self.step('home again')
+        self.complete()
+
+    def complete(self):
+        missing, self.absent = self.absent, []
+        if missing:
+            raise AssertionError(f'pages that nobody has seen: {missing}')
 
     def page(self, *path, suffix=''):
         self.tab(2)
@@ -348,6 +360,7 @@ class Walk:
         for row in path:
             if not self.press(row):
                 self.step(name + suffix + ' has no row')
+                self.absent.append(name)
                 self.fresh()
                 return
             time.sleep(.6)
@@ -561,7 +574,7 @@ class Walk:
 
     def layout(self):
         """Every page on several screens: nothing lies on something else, sticks out, or is too small for a finger."""
-        self.faults = []
+        self.faults, self.absent = [], []
         for wide, high, dense, letters, language in self.SCREENS[self.only:self.only + 1] if self.only >= 0 else self.SCREENS:
             self.sh(f'wm size {wide}x{high}; wm density {dense}; settings put system font_scale {letters}')
             time.sleep(2)
@@ -582,6 +595,7 @@ class Walk:
                     self.judge(f'{name}, {path[-1]}, lower')
                 else:
                     self.step(f'{name}, {path[-1]} has no row')
+                    self.absent.append(path[-1])
                 for _ in path:
                     self.back()
                     time.sleep(.35)
@@ -592,9 +606,10 @@ class Walk:
         self.fresh()
         self.speak('Русский')
         (self.out / 'layout.json').write_text(json.dumps(self.faults, ensure_ascii=False, indent=1), encoding='utf-8')
-        print(f'\n==== LAYOUT: {len(self.faults)} faults', flush=True)
+        print(f'\n==== LAYOUT: {len(self.faults)} faults, {len(self.absent)} pages without a row: {self.absent}', flush=True)
         for fault in self.faults:
             print('LAYOUT', fault, flush=True)
+        self.complete()
 
     def speak(self, language):
         self.learn(self.dump())
@@ -794,6 +809,7 @@ class Walk:
         for name in ('help_own_server', 'seal_page', 'discreet_title', 'beside_title', 'move_title'):
             self.page(name, suffix=', english')
         self.speak('Русский')
+        self.complete()
 
     def quiet(self):
         """Another sign and name on the home screen, back again, and everything erased."""
