@@ -357,6 +357,53 @@ class Storage(unittest.TestCase):
                     warp.load(path)
                 self.assertEqual(caught.exception.code, 'warp_invalid_account')
 
+    def test_two_account_slots_pick_load_and_delete(self):
+        other_key = b64(X25519PrivateKey.from_private_bytes(b'\x33' * 32).private_bytes_raw())
+        first = account(device_id='dev-one', private_key=CLIENT_KEY)
+        second = account(device_id='dev-two', private_key=other_key)
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            p1, p2 = warp.account_paths(base)
+            self.assertEqual((p1.name, p2.name), ('warp.json', 'warp2.json'))
+            self.assertEqual(warp.load_accounts(base), [])
+            self.assertEqual(warp.pick_account(base), (None, p1))
+            self.assertEqual(warp.pick_account(base, exclude_key=CLIENT_KEY), (None, p1))
+
+            warp.save(first, p1)
+            self.assertEqual(warp.pick_account(base), (first, p1))
+            self.assertEqual(warp.pick_account(base, exclude_key=CLIENT_KEY), (None, p2))
+            self.assertEqual(warp.pick_account(base, exclude_key=other_key), (first, p1))
+
+            warp.save(second, p2)
+            self.assertEqual(warp.load_accounts(base), [(p1, first), (p2, second)])
+            self.assertEqual(warp.pick_account(base), (first, p1))
+            self.assertEqual(warp.pick_account(base, exclude_key=CLIENT_KEY), (second, p2))
+            self.assertEqual(warp.pick_account(base, exclude_key=other_key), (first, p1))
+
+            # Corrupt slot is skipped rather than crashing selection.
+            p2.write_text('{bad json', encoding='utf-8')
+            p2.chmod(0o600)
+            self.assertEqual(warp.load_accounts(base), [(p1, first)])
+            self.assertEqual(warp.pick_account(base, exclude_key=CLIENT_KEY), (None, p2))
+
+            # Old file without via_server loads cleanly alongside second slot.
+            old_data = json.loads(p1.read_text(encoding='utf-8'))
+            old_data.pop('via_server', None)
+            p1.write_text(json.dumps(old_data), encoding='utf-8')
+            p1.chmod(0o600)
+            warp.save(second, p2)
+            loaded = warp.load_accounts(base)
+            self.assertEqual([a.device_id for _, a in loaded], ['dev-one', 'dev-two'])
+            self.assertFalse(loaded[0][1].via_server)
+
+            # Both slots holding exclude_key falls back to slot 2.
+            warp.save(first, p2)
+            self.assertEqual(warp.pick_account(base, exclude_key=CLIENT_KEY), (None, p2))
+
+            self.assertEqual(warp.delete_accounts(base), 2)
+            self.assertEqual(warp.delete_accounts(base), 0)
+            self.assertFalse(p1.exists() or p2.exists())
+
 
 class Nodes(unittest.TestCase):
     def test_a_plain_node_carries_the_reserved_bytes(self):

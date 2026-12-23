@@ -1067,7 +1067,10 @@ class Connection:
             if self.session is None or self._turn.locked():
                 return
             state = self.session.state()
-        strangers = self.settings.get('only') in ('double', 'sealed') and not self._service.options()['allow_public']
+        strangers = (
+            self.settings.get('only') in ('double', 'sealed') and not self._service.options()['allow_public']
+            or self.settings.get('only') == 'sealed' and not self._service.options()['use_warp']
+        )
         if (strangers or entries is not self._seen) and not self._awaited and not self._service.auto.running:
             self._seen = entries                # A held session of the person goes on with a server that has come.
             nodes = self.candidates(self._asked if self.holding else self.settings)
