@@ -115,7 +115,7 @@ class Page(w.Page):
             for (let turn = 0; turn < 400; turn++) {
               await new Promise(done => setTimeout(done, 500));
               const row = (await api('/api/unblock', {action: 'state'})).jobs.find(item => item.id === reply.job);
-              if (row && row.state !== 'running') return row;
+              if (row && row.state !== 'running') return {...row, ...row.result, ok: row.state === 'done'};
             }
             return {state: 'endless'};
           }''', dict(action=action, **more))
@@ -139,10 +139,14 @@ def switch_on(app, name):
     with contextlib.suppress(Exception):
         say('       a password:', page.ask('cloud.save_token', provider='hetzner', token=TOKEN))
     try:
+        begun = time.time()
         plan = page.ask('dns.preview')
-        say('       encrypted DNS:', {key: plan.get(key) for key in ('ok', 'code', 'reason', 'method', 'choice', 'commands')})
+        say(f'       encrypted DNS, looked for {time.time() - begun:.1f} s:', {key: plan.get(key) for key in ('ok', 'code', 'reason', 'method', 'choice', 'commands')})
         if plan.get('confirm'):
             say('       encrypted DNS:', page.ask('dns.apply', confirm=plan['confirm']))
+            if WIN:                             # The machine lets the application change it without a question.
+                check(f'{name}: the encrypted DNS is on', traces()['dns'] != CLEAN['dns'], traces()['dns'])
+                w.programs(w.at_home, f'{name}, with the encrypted DNS')
     except Exception as exc:
         say('       encrypted DNS:', type(exc).__name__, str(exc)[:300])
     page.page.wait_for_timeout(2500)
