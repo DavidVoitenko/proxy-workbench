@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn.screens;
 
+import android.graphics.Rect;
+import android.view.View;
 import android.widget.LinearLayout;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,7 +19,7 @@ import org.proxyworkbench.vpn.ui.Ui;
 /** Lets the person choose what the connection is for and starts looking for a fitting server when connected. */
 public final class TaskScreen extends Screen {
     private String drawn;
-    private boolean playMark;
+    private boolean playMark, follow;
 
     @Override public String title() { return t("task_title"); }
 
@@ -46,6 +48,13 @@ public final class TaskScreen extends Screen {
         } else if (missed) {
             p.hint(page, "help", t("task_fallback"), Parts.AMBER);
         }
+        // On a small screen the answer to the choice stands below the edge. Nobody would see that something has begun.
+        if (follow && (searching || missed)) {
+            View answer = page.getChildAt(page.getChildCount() - 1);
+            page.post(() -> page.post(() -> {
+                if (answer.isAttachedToWindow()) answer.requestRectangleOnScreen(new Rect(0, 0, answer.getWidth(), answer.getHeight() + ui.dp(12)), !Ui.motion());
+            }));
+        }
 
         if (current == Task.Kind.AI) {
             List<String> ticked = new ArrayList<>();
@@ -66,7 +75,7 @@ public final class TaskScreen extends Screen {
 
     private void choose(Task.Kind kind) {
         if (!app.readable()) return;
-        playMark = true;
+        playMark = follow = true;
         AutoRun.forTask(app, kind);
         if (app.top() == this) redrawHere();
     }
