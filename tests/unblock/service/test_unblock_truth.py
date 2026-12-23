@@ -293,7 +293,7 @@ class NeverOpenTests(auto.Case):
     def test_a_cancel_at_the_first_moment(self):
         base.Session.gate = threading.Event()
         ident = self.ok('auto.start', allow_public=True, hide_address=True, system_proxy=True)['job']
-        until(lambda: self.sessions)
+        until(lambda: self.sessions and self.service.auto.running)      # Before that nothing would end the gate of this test.
         self.ok('cancel', job=ident)
         self.phase('stopped')
         until(lambda: self.service.connection.session is None and not self.led)

@@ -456,6 +456,19 @@ class PairTests(Judged):
         self.stays_closed('server_forged')
         self.assertNotIn('Exit', [node['name'] for node in self.ok('state')['nodes']])
 
+    def test_a_server_that_leaves_slowly_leaves_nothing_open(self):
+        reload = service_connection.Connection._reload
+
+        async def slowly(connection, nodes, options):       # Until then the session still names the server that forges.
+            await asyncio.sleep(.2)
+            return await reload(connection, nodes, options)
+        self.begin()
+        until(lambda: (self.seen() or {}).get('ok'))
+        self.verdict = lambda server, site: 'untrusted' if server == 'Exit' else 'ok'
+        with mock.patch.object(service_connection.Connection, '_reload', slowly):
+            self.ok('guard.look')
+            self.stays_closed('server_forged')
+
     def test_nobody_can_tell_the_address_of_the_last_server(self):
         self.exits = {None: '203.0.113.5', 'Entry': '198.51.100.7', 'Third': '198.51.100.9', 'New': '198.51.100.10',
                       'Exit': None}

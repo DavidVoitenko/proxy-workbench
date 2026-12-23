@@ -268,7 +268,7 @@ class Truth:
         connection, auto = self._service.connection, self._service.auto
         if await auto._measure() is False and self._service.promise.hidden() and auto._exit[0] == ident:
             self._service.event('address_visible')
-            await connection.without(ident, connection.settings, auto._running_nodes())
+            await connection.without(ident)
             connection.code = 'address_visible'
 
     async def _datagrams(self, seen):
