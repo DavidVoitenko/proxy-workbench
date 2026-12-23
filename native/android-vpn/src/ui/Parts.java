@@ -347,7 +347,7 @@ public final class Parts {
     public TextView lead(LinearLayout parent, String text, boolean centred) {
         TextView view = words(parent, text, 17, 400, dark ? 0xFFC9D8D5 : 0xFF3B544D);
         view.setLineSpacing(0, 1.18f);
-        view.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
+        view.setBreakStrategy(centred || text.length() <= 60 ? Layout.BREAK_STRATEGY_BALANCED : Layout.BREAK_STRATEGY_HIGH_QUALITY);
         view.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
         view.setGravity(centred ? Gravity.CENTER_HORIZONTAL : Gravity.START);
         if (!centred) view.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
