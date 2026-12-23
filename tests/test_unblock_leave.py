@@ -633,7 +633,7 @@ class EraseTests(UndoCase):
     def test_the_desktop_deletes_only_after_a_normal_end(self):
         """`main` asks the host for the wish after it has let go of everything."""
         source = Path(desktop_commands.__file__).read_text('utf-8')
-        self.assertLess(source.index('host.release()\n    # Only'), source.index('host.farewell.finish()'))
+        self.assertLess(source.index('    finally:\n        host.release()\n'), source.index('host.farewell.finish()'))
 
 
 @unittest.skipUnless(os.name == 'posix', 'a home folder of its own')
