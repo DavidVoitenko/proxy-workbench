@@ -70,6 +70,10 @@
     <string name="face_ago_minutes">comprobado hace %1$s min</string>
     <string name="face_ago_hours">comprobado hace %1$s h</string>
     <string name="face_ago_days">comprobado hace %1$s d</string>
+    <string name="face_brief_now">ahora</string>
+    <string name="face_brief_ago_minutes">hace %1$s min</string>
+    <string name="face_brief_ago_hours">hace %1$s h</string>
+    <string name="face_brief_ago_days">hace %1$s d</string>
     <string name="face_about">Acerca de %1$s</string>
     <string name="face_use">Conectar a través de él</string>
     <string name="face_ban">No volver a usarlo</string>

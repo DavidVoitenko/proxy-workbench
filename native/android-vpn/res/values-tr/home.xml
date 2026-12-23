@@ -70,6 +70,10 @@
     <string name="face_ago_minutes">%1$s dk önce denetlendi</string>
     <string name="face_ago_hours">%1$s sa önce denetlendi</string>
     <string name="face_ago_days">%1$s gün önce denetlendi</string>
+    <string name="face_brief_now">az önce</string>
+    <string name="face_brief_ago_minutes">%1$s dk önce</string>
+    <string name="face_brief_ago_hours">%1$s sa önce</string>
+    <string name="face_brief_ago_days">%1$s gün önce</string>
     <string name="face_about">%1$s hakkında</string>
     <string name="face_use">Üzerinden bağlan</string>
     <string name="face_ban">Bir daha kullanma</string>

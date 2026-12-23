@@ -70,6 +70,10 @@
     <string name="face_ago_minutes">vérifié il y a %1$s min</string>
     <string name="face_ago_hours">vérifié il y a %1$s h</string>
     <string name="face_ago_days">vérifié il y a %1$s j</string>
+    <string name="face_brief_now">à l’instant</string>
+    <string name="face_brief_ago_minutes">il y a %1$s min</string>
+    <string name="face_brief_ago_hours">il y a %1$s h</string>
+    <string name="face_brief_ago_days">il y a %1$s j</string>
     <string name="face_about">À propos de %1$s</string>
     <string name="face_use">Utiliser ce serveur</string>
     <string name="face_ban">Ne plus l’utiliser</string>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="rotate_title">주소 자동 변경</string>
+    <string name="rotate_lead">연결 중 주변의 다른 서버를 찾아 작동하면 바꿔요.</string>
+    <string name="rotate_off">꺼짐</string>
+    <string name="rotate_every">%1$s분마다</string>
+    <string name="rotate_next">%1$s분 후 새 주소</string>
+    <string name="rotate_note">선택한 국가, 서비스, 사이트, 이중 보호 설정은 유지돼요. 서버를 찾지 못하면 연결을 유지하고 5분 뒤 다시 시도해요.</string>
+    <string name="rotate_waits_tv">텔레비전에 VPN을 공유하는 동안은 연결이 끊기지 않도록 멈춰요.</string>
+    <string name="rotate_waits_own">직접 선택한 내 서버는 바꾸지 않아요.</string>
+    <string name="rotate_waits_pause">VPN이 일시 중지되면 멈춰요.</string>
+</resources>

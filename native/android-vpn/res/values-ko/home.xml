@@ -70,6 +70,10 @@
     <string name="face_ago_minutes">%1$s분 전에 확인</string>
     <string name="face_ago_hours">%1$s시간 전에 확인</string>
     <string name="face_ago_days">%1$s일 전에 확인</string>
+    <string name="face_brief_now">방금</string>
+    <string name="face_brief_ago_minutes">%1$s분 전</string>
+    <string name="face_brief_ago_hours">%1$s시간 전</string>
+    <string name="face_brief_ago_days">%1$s일 전</string>
     <string name="face_about">%1$s 정보</string>
     <string name="face_use">이 서버로 연결</string>
     <string name="face_ban">다시 사용 안 함</string>

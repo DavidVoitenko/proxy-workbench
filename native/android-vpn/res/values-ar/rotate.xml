@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="rotate_title">تغيير العنوان تلقائيًا</string>
+    <string name="rotate_lead">أثناء الاتصال، يبحث التطبيق عن خادم آخر قريب، ولا ينتقل إليه إلا بعد التأكد من عمله.</string>
+    <string name="rotate_off">إيقاف</string>
+    <string name="rotate_every">كل %1$s دقيقة</string>
+    <string name="rotate_next">العنوان التالي خلال %1$s د</string>
+    <string name="rotate_note">يحافظ على البلد والخدمات والمواقع والحماية المزدوجة التي اخترتها. إذا لم يجد خادمًا، يبقى الاتصال قائمًا ويحاول مجددًا بعد 5 دقائق.</string>
+    <string name="rotate_waits_tv">يتوقف مؤقتًا عند مشاركة VPN مع تلفاز كي لا ينقطع اتصاله.</string>
+    <string name="rotate_waits_own">لا يغيّر الخادم الذي اخترته بنفسك.</string>
+    <string name="rotate_waits_pause">يتوقف أثناء إيقاف VPN مؤقتًا.</string>
+</resources>

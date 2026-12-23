@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="rotate_title">Cambia indirizzo automaticamente</string>
+    <string name="rotate_lead">Mentre sei connesso, l’app cerca un altro server vicino e passa a quello solo quando funziona.</string>
+    <string name="rotate_off">Disattivata</string>
+    <string name="rotate_every">Ogni %1$s minuti</string>
+    <string name="rotate_next">Nuovo indirizzo tra %1$s min</string>
+    <string name="rotate_note">Mantiene il Paese, i servizi, i siti e la protezione doppia che hai scelto. Se non trova un server, la connessione resta attiva e riprova dopo 5 minuti.</string>
+    <string name="rotate_waits_tv">In pausa mentre condividi la VPN con la TV, per non interromperne la connessione.</string>
+    <string name="rotate_waits_own">Non cambia il server che hai scelto tu.</string>
+    <string name="rotate_waits_pause">Si ferma durante la pausa della VPN.</string>
+</resources>

@@ -70,6 +70,10 @@
     <string name="face_ago_minutes">%1$s मिनट पहले जाँचा गया</string>
     <string name="face_ago_hours">%1$s घंटे पहले जाँचा गया</string>
     <string name="face_ago_days">%1$s दिन पहले जाँचा गया</string>
+    <string name="face_brief_now">अभी</string>
+    <string name="face_brief_ago_minutes">%1$s मि पहले</string>
+    <string name="face_brief_ago_hours">%1$s घंटे पहले</string>
+    <string name="face_brief_ago_days">%1$s दिन पहले</string>
     <string name="face_about">जानकारी: %1$s</string>
     <string name="face_use">इससे कनेक्ट करें</string>
     <string name="face_ban">फिर कभी न आज़माएँ</string>

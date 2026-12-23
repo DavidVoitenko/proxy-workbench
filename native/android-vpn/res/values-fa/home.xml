@@ -70,6 +70,10 @@
     <string name="face_ago_minutes">%1$s دقیقه پیش بررسی شد</string>
     <string name="face_ago_hours">%1$s ساعت پیش بررسی شد</string>
     <string name="face_ago_days">%1$s روز پیش بررسی شد</string>
+    <string name="face_brief_now">همین حالا</string>
+    <string name="face_brief_ago_minutes">%1$s دقیقه پیش</string>
+    <string name="face_brief_ago_hours">%1$s ساعت پیش</string>
+    <string name="face_brief_ago_days">%1$s روز پیش</string>
     <string name="face_about">دربارهٔ %1$s</string>
     <string name="face_use">اتصال از راه این سرور</string>
     <string name="face_ban">دیگر استفاده نشود</string>

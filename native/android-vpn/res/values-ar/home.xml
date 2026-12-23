@@ -70,6 +70,10 @@
     <string name="face_ago_minutes">تم التحقق قبل %1$s دقيقة</string>
     <string name="face_ago_hours">تم التحقق قبل %1$s ساعة</string>
     <string name="face_ago_days">تم التحقق قبل %1$s يوم</string>
+    <string name="face_brief_now">الآن</string>
+    <string name="face_brief_ago_minutes">قبل %1$s د</string>
+    <string name="face_brief_ago_hours">قبل %1$s س</string>
+    <string name="face_brief_ago_days">قبل %1$s ي</string>
     <string name="face_about">معلومات عن %1$s</string>
     <string name="face_use">اتصل عبره</string>
     <string name="face_ban">لا تستخدمه مجددًا</string>

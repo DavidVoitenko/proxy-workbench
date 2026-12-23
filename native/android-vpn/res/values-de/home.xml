@@ -70,6 +70,10 @@
     <string name="face_ago_minutes">vor %1$s Min. geprüft</string>
     <string name="face_ago_hours">vor %1$s Std. geprüft</string>
     <string name="face_ago_days">vor %1$s Tagen geprüft</string>
+    <string name="face_brief_now">jetzt</string>
+    <string name="face_brief_ago_minutes">vor %1$s Min.</string>
+    <string name="face_brief_ago_hours">vor %1$s Std.</string>
+    <string name="face_brief_ago_days">vor %1$s Tg.</string>
     <string name="face_about">Mehr über %1$s</string>
     <string name="face_use">Darüber verbinden</string>
     <string name="face_ban">Nie wieder verwenden</string>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="rotate_title">自动更换地址</string>
+    <string name="rotate_lead">连接期间，应用会在附近查找其他服务器，确认可用后才切换。</string>
+    <string name="rotate_off">关闭</string>
+    <string name="rotate_every">每隔%1$s分钟</string>
+    <string name="rotate_next">%1$s分钟后更换地址</string>
+    <string name="rotate_note">保留您选择的国家、服务、网站和双重防护。若找不到服务器，会保持连接，并在5分钟后重试。</string>
+    <string name="rotate_waits_tv">共享 VPN 给电视期间暂停，以免电视断开连接。</string>
+    <string name="rotate_waits_own">不会更换您手动选择的服务器。</string>
+    <string name="rotate_waits_pause">VPN 暂停期间停止。</string>
+</resources>

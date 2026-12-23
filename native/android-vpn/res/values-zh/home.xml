@@ -70,6 +70,10 @@
     <string name="face_ago_minutes">%1$s 分钟前检查</string>
     <string name="face_ago_hours">%1$s 小时前检查</string>
     <string name="face_ago_days">%1$s 天前检查</string>
+    <string name="face_brief_now">刚刚</string>
+    <string name="face_brief_ago_minutes">%1$s分钟前</string>
+    <string name="face_brief_ago_hours">%1$s小时前</string>
+    <string name="face_brief_ago_days">%1$s天前</string>
     <string name="face_about">关于 %1$s</string>
     <string name="face_use">通过此服务器连接</string>
     <string name="face_ban">不再使用</string>

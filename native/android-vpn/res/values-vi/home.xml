@@ -70,6 +70,10 @@
     <string name="face_ago_minutes">đã kiểm tra %1$s phút trước</string>
     <string name="face_ago_hours">đã kiểm tra %1$s giờ trước</string>
     <string name="face_ago_days">đã kiểm tra %1$s ngày trước</string>
+    <string name="face_brief_now">vừa xong</string>
+    <string name="face_brief_ago_minutes">%1$s phút trước</string>
+    <string name="face_brief_ago_hours">%1$s giờ trước</string>
+    <string name="face_brief_ago_days">%1$s ngày trước</string>
     <string name="face_about">Thông tin về %1$s</string>
     <string name="face_use">Kết nối qua máy chủ này</string>
     <string name="face_ban">Không dùng máy chủ này nữa</string>
