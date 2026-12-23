@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="opens_title">利用できるサイト</string>
+    <string name="opens_hint">YouTube、Telegram、ChatGPT など</string>
+    <string name="opens_lead">アプリはサイト自体を開きます。ログイン、通話、動画の動作は異なる場合があります。</string>
+    <string name="opens_tip">開けないサイトがありますか？タップすると、そのサイトを開けるサーバーを検索します。</string>
+    <string name="opens_start">開けるサイトを確認</string>
+    <string name="opens_find">%1$s を開けるサーバーを検索しますか？見つかるまで現在の接続を維持します。</string>
+    <string name="opens_find_yes">検索</string>
+</resources>

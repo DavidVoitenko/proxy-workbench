@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="closed_title">Mạng bị hạn chế</string>
+    <string name="closed_lead">Ở một số mạng và vào một số lúc, chỉ mở được các trang web được cho phép. Khi đó không thể tải gì xuống, nên cần có sẵn máy chủ trên điện thoại.</string>
+    <string name="closed_net_ordinary">Mạng bình thường</string>
+    <string name="closed_net_approved">Ở đây chỉ mở được trang web được cho phép</string>
+    <string name="closed_net_offline">Không có mạng</string>
+    <string name="closed_net_unknown">Chưa kiểm tra mạng này</string>
+    <string name="closed_short_approved">Chỉ trang được phép</string>
+    <string name="closed_short_offline">Không có mạng</string>
+    <string name="closed_short_ordinary_ready">Bình thường, đã có dự phòng</string>
+    <string name="closed_short_ordinary_empty">Bình thường, chưa có dự phòng</string>
+    <string name="closed_short_ready">Đã có dự phòng</string>
+    <string name="closed_short_empty">Chưa có dự phòng</string>
+    <string name="closed_short_preparing">Đang chuẩn bị dự phòng</string>
+    <string name="closed_net_section">Mạng này</string>
+    <string name="closed_check_now">Kiểm tra</string>
+    <string name="closed_reserve_section">Máy chủ dự phòng</string>
+    <string name="closed_reserve_ready">Đã sẵn sàng dự phòng: %1$s</string>
+    <string name="closed_reserve_ready_at">Đã sẵn sàng dự phòng: %1$s, %2$s</string>
+    <string name="closed_reserve_empty">Chưa có dự phòng</string>
+    <string name="closed_servers_one">%1$s máy chủ</string>
+    <string name="closed_servers_few">%1$s máy chủ</string>
+    <string name="closed_servers_many">%1$s máy chủ</string>
+    <string name="closed_updated_today">cập nhật hôm nay lúc %1$s</string>
+    <string name="closed_updated_yesterday">cập nhật hôm qua lúc %1$s</string>
+    <string name="closed_updated_on">cập nhật %1$s</string>
+    <string name="closed_reserve_honest">Dự phòng tăng khả năng kết nối, nhưng không đảm bảo kết nối được.</string>
+    <string name="closed_mobile_data">Dùng mạng di động, thao tác này tốn chưa đến 1 MB.</string>
+    <string name="closed_get_ready">Chuẩn bị</string>
+    <string name="closed_progress_lists">Đang tải danh sách máy chủ…</string>
+    <string name="closed_progress_starting">Đang kiểm tra máy chủ…</string>
+    <string name="closed_progress_testing">Đang kiểm tra máy chủ: %1$s/%2$s</string>
+    <string name="closed_two_servers">Không thể dùng khi hai máy chủ liên tiếp đang bật.</string>
+    <string name="closed_prepare_empty">Không tải được danh sách máy chủ qua mạng này. Hãy thử dùng mạng bình thường.</string>
+    <string name="closed_prepare_none">Hiện không máy chủ nào trong số đã kiểm tra phản hồi. Hãy thử lại sau hoặc dùng mạng khác.</string>
+    <string name="closed_help_section">Cách khác</string>
+    <string name="closed_help_entry">Máy chủ riêng cho mạng bị hạn chế</string>
+    <string name="closed_help_entry_hint">Kiểm tra xem mạng có máy chủ riêng không</string>
+    <string name="closed_help_give">Chia sẻ ứng dụng khi không có mạng</string>
+    <string name="closed_help_give_hint">Gửi dưới dạng tệp hoặc chia sẻ qua Wi-Fi</string>
+</resources>

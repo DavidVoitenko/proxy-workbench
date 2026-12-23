@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="ui_step_server">서버 찾는 중</string>
+    <string name="ui_step_site">사이트 여는 중</string>
+    <string name="ui_step_ready">준비됨</string>
+    <string name="ui_today">오늘</string>
+    <string name="ui_traffic_quiet">사용 안 함</string>
+    <string name="ui_traffic_idle">페이지를 불러오면 속도가 표시돼요</string>
+    <string name="ui_size_gb">%1$s기가바이트</string>
+    <string name="ui_other_ways">다른 방법</string>
+    <string name="ui_other_ways_hide">다른 방법 숨기기</string>
+</resources>

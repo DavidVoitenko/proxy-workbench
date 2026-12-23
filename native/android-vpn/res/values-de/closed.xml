@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="closed_title">Gesperrte Netze</string>
+    <string name="closed_lead">In manchen Netzen lassen sich zeitweise nur erlaubte Seiten öffnen. Dann kann nichts heruntergeladen werden. Die Server müssen also vorher auf dem Handy sein.</string>
+    <string name="closed_net_ordinary">Gewöhnliches Netz</string>
+    <string name="closed_net_approved">Hier öffnen sich nur erlaubte Seiten</string>
+    <string name="closed_net_offline">Kein Internet</string>
+    <string name="closed_net_unknown">In diesem Netz noch nicht geprüft</string>
+    <string name="closed_short_approved">Nur erlaubte Seiten</string>
+    <string name="closed_short_offline">Kein Internet</string>
+    <string name="closed_short_ordinary_ready">Gewöhnlich, Reserve bereit</string>
+    <string name="closed_short_ordinary_empty">Gewöhnlich, keine Reserve</string>
+    <string name="closed_short_ready">Reserve bereit</string>
+    <string name="closed_short_empty">Noch keine Reserve</string>
+    <string name="closed_short_preparing">Reserve wird vorbereitet</string>
+    <string name="closed_net_section">Dieses Netz</string>
+    <string name="closed_check_now">Jetzt prüfen</string>
+    <string name="closed_reserve_section">Serverreserve</string>
+    <string name="closed_reserve_ready">Reserve bereit: %1$s</string>
+    <string name="closed_reserve_ready_at">Reserve bereit: %1$s, %2$s</string>
+    <string name="closed_reserve_empty">Noch keine Reserve</string>
+    <string name="closed_servers_one">%1$s Server</string>
+    <string name="closed_servers_few">%1$s Server</string>
+    <string name="closed_servers_many">%1$s Server</string>
+    <string name="closed_updated_today">heute um %1$s aktualisiert</string>
+    <string name="closed_updated_yesterday">gestern um %1$s aktualisiert</string>
+    <string name="closed_updated_on">am %1$s aktualisiert</string>
+    <string name="closed_reserve_honest">Eine Reserve erhöht die Chance auf eine Verbindung, garantiert sie aber nicht.</string>
+    <string name="closed_mobile_data">Über Mobilfunk verbraucht das weniger als 1 MB.</string>
+    <string name="closed_get_ready">Vorbereiten</string>
+    <string name="closed_progress_lists">Serverlisten werden geladen…</string>
+    <string name="closed_progress_starting">Server werden geprüft…</string>
+    <string name="closed_progress_testing">Server werden geprüft: %1$s von %2$s</string>
+    <string name="closed_two_servers">Nicht verfügbar, solange zwei Server hintereinander eingeschaltet sind.</string>
+    <string name="closed_prepare_empty">Die Serverlisten ließen sich in diesem Netz nicht laden. Versuchen Sie es in einem gewöhnlichen Netz.</string>
+    <string name="closed_prepare_none">Keiner der geprüften Server antwortet gerade. Versuchen Sie es später oder in einem anderen Netz.</string>
+    <string name="closed_help_section">Was noch hilft</string>
+    <string name="closed_help_entry">Eigener Server für gesperrte Netze</string>
+    <string name="closed_help_entry_hint">Netz auf einen persönlichen Server prüfen</string>
+    <string name="closed_help_give">App ohne Internet weitergeben</string>
+    <string name="closed_help_give_hint">Als Datei senden oder über WLAN teilen</string>
+</resources>

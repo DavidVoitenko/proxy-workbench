@@ -24,16 +24,16 @@ When everything but a few sites is closed for you, nobody gets out.
 Our app [Workbench VPN](phone-android.md) checks the network of the phone itself. You need no computer.
 
 1. Turn off Wi-Fi and any other VPN: now the phone uses the mobile internet.
-2. Open the app and tap **More**, then **A site does not open?**
-3. Open **More details** and tap **Check whether only allowed sites open here**.
-4. Read the answer.
-   - **“This network has no allowed list.”** Tap **Home** and **Connect**: the button is enough.
-   - **“Only approved sites open in this network now.”** Go on with step 5.
+2. Open the app and tap **More**, then **Closed networks**.
+3. Tap **Check now**.
+4. Read the answer. It stays on the main page as well.
+   - **“Ordinary network.”** Tap **Home** and **Connect**: the button is enough.
+   - **“Only approved sites open here.”** Go on with step 5.
    - **No clear answer.** Test by hand: if your bank opens, but `wikipedia.org` and `github.com` do not, go on with step 5.
 5. Connect to another network, for example home Wi-Fi, and tap **Connect**.
 6. No other network? Tap **Connect** right here. The app tries the servers it saved in advance.
 
-**Prepare in advance.** Allow free servers once with **Got it, connect** and open the app now and then on Wi-Fi. Once a day it renews its reserve of up to 100 live servers, if there are lists for such a network.
+**Prepare in advance.** The same page shows how many servers are in the reserve and when it was renewed. The button **Get ready** collects it at once: do this in an ordinary network. The app also renews it by itself: allow free servers once with **Got it, connect** and open the app now and then on Wi-Fi. Once a day it renews its reserve of up to 100 live servers, if there are lists for such a network.
 
 ## On a computer
 

@@ -33,6 +33,8 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 
 - **Another country.** Tap **Countries** at the bottom and choose. At the start it is **Fastest**. [More about it](choose-country.md)
 - **Is this server any good?** Tap **Speed and address**, then **Check**. [What the words mean](check-connection.md)
+- **What opens through this server.** Tap **Speed and address**, then **What opens**. The app checks YouTube, Telegram, Instagram, AI services and others. Tap one that did not open, and it looks for a server that opens it.
+- **Networks where only approved sites open.** Tap **More**, then **Closed networks**. You see whether this is such a network and whether the reserve of servers is ready. [More about it](allowed-sites-only.md)
 - **Keep the bank outside.** Tap **More**, then **Which apps use the VPN**, and turn the bank off in the list.
 - **Your own proxy.** Tap **More**, then **My own server or proxy**. Paste the line from the seller and tap **Check and connect**. [More about it](own-proxy.md)
 - **ChatGPT and other AI services.** Tap **More**, then **For AI services**. Choose the ones you need, and the app looks for a server that they accept. [More about it](ai-services.md)

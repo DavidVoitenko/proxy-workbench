@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="closed_title">Kısıtlı ağlar</string>
+    <string name="closed_lead">Bazı ağlarda ve bazı zamanlarda yalnızca izin verilen siteler açılır. O zaman hiçbir şey indirilemez; bu yüzden sunucular önceden telefonda olmalı.</string>
+    <string name="closed_net_ordinary">Normal ağ</string>
+    <string name="closed_net_approved">Burada yalnızca izin verilen siteler açılıyor</string>
+    <string name="closed_net_offline">İnternet yok</string>
+    <string name="closed_net_unknown">Bu ağ henüz denetlenmedi</string>
+    <string name="closed_short_approved">Yalnızca izinli siteler</string>
+    <string name="closed_short_offline">İnternet yok</string>
+    <string name="closed_short_ordinary_ready">Normal, yedek hazır</string>
+    <string name="closed_short_ordinary_empty">Normal, yedek yok</string>
+    <string name="closed_short_ready">Yedek hazır</string>
+    <string name="closed_short_empty">Henüz yedek yok</string>
+    <string name="closed_short_preparing">Yedek hazırlanıyor</string>
+    <string name="closed_net_section">Bu ağ</string>
+    <string name="closed_check_now">Şimdi bak</string>
+    <string name="closed_reserve_section">Sunucu yedeği</string>
+    <string name="closed_reserve_ready">Yedek hazır: %1$s</string>
+    <string name="closed_reserve_ready_at">Yedek hazır: %1$s, %2$s</string>
+    <string name="closed_reserve_empty">Henüz yedek yok</string>
+    <string name="closed_servers_one">%1$s sunucu</string>
+    <string name="closed_servers_few">%1$s sunucu</string>
+    <string name="closed_servers_many">%1$s sunucu</string>
+    <string name="closed_updated_today">bugün %1$s saatinde güncellendi</string>
+    <string name="closed_updated_yesterday">dün %1$s saatinde güncellendi</string>
+    <string name="closed_updated_on">%1$s tarihinde güncellendi</string>
+    <string name="closed_reserve_honest">Yedek, bağlanma olasılığını artırır ama garanti vermez.</string>
+    <string name="closed_mobile_data">Mobil ağda bu işlem 1 MB’tan az veri kullanır.</string>
+    <string name="closed_get_ready">Hazırla</string>
+    <string name="closed_progress_lists">Sunucu listeleri yükleniyor…</string>
+    <string name="closed_progress_starting">Sunucular denetleniyor…</string>
+    <string name="closed_progress_testing">Sunucular denetleniyor: %1$s / %2$s</string>
+    <string name="closed_two_servers">Arka arkaya iki sunucu açıkken kullanılamaz.</string>
+    <string name="closed_prepare_empty">Bu ağda sunucu listeleri yüklenemedi. Normal bir ağda deneyin.</string>
+    <string name="closed_prepare_none">Denetlenen sunuculardan hiçbiri şu an yanıt vermiyor. Daha sonra veya başka bir ağda deneyin.</string>
+    <string name="closed_help_section">Başka ne işe yarar</string>
+    <string name="closed_help_entry">Kısıtlı ağlar için kendi sunucunuz</string>
+    <string name="closed_help_entry_hint">Ağınızda kişisel sunucu arayın</string>
+    <string name="closed_help_give">Uygulamayı internetsiz paylaşın</string>
+    <string name="closed_help_give_hint">Dosya olarak gönderin veya Wi-Fi üzerinden paylaşın</string>
+</resources>

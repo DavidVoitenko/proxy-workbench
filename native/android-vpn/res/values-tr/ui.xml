@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="ui_step_server">Sunucu aranıyor</string>
+    <string name="ui_step_site">Site açılıyor</string>
+    <string name="ui_step_ready">Hazır</string>
+    <string name="ui_today">Bugün</string>
+    <string name="ui_traffic_quiet">Sakin</string>
+    <string name="ui_traffic_idle">Sayfalar yüklenince hız görünür</string>
+    <string name="ui_size_gb">%1$s GB</string>
+    <string name="ui_other_ways">Başka yollar</string>
+    <string name="ui_other_ways_hide">Diğer yolları gizle</string>
+</resources>

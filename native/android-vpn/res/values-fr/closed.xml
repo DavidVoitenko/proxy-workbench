@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="closed_title">Réseaux restreints</string>
+    <string name="closed_lead">Sur certains réseaux, seuls les sites autorisés s’ouvrent à certains moments. Rien ne peut alors être téléchargé : les serveurs doivent donc déjà être sur le téléphone.</string>
+    <string name="closed_net_ordinary">Réseau ordinaire</string>
+    <string name="closed_net_approved">Seuls les sites autorisés s’ouvrent ici</string>
+    <string name="closed_net_offline">Pas d’Internet</string>
+    <string name="closed_net_unknown">Réseau pas encore vérifié</string>
+    <string name="closed_short_approved">Sites autorisés uniquement</string>
+    <string name="closed_short_offline">Pas d’Internet</string>
+    <string name="closed_short_ordinary_ready">Ordinaire, réserve prête</string>
+    <string name="closed_short_ordinary_empty">Ordinaire, sans réserve</string>
+    <string name="closed_short_ready">Réserve prête</string>
+    <string name="closed_short_empty">Pas encore de réserve</string>
+    <string name="closed_short_preparing">Préparation de la réserve</string>
+    <string name="closed_net_section">Ce réseau</string>
+    <string name="closed_check_now">Vérifier</string>
+    <string name="closed_reserve_section">Réserve de serveurs</string>
+    <string name="closed_reserve_ready">Réserve prête : %1$s</string>
+    <string name="closed_reserve_ready_at">Réserve prête : %1$s, %2$s</string>
+    <string name="closed_reserve_empty">Pas encore de réserve</string>
+    <string name="closed_servers_one">%1$s serveur</string>
+    <string name="closed_servers_few">%1$s serveurs</string>
+    <string name="closed_servers_many">%1$s serveurs</string>
+    <string name="closed_updated_today">mis à jour aujourd’hui à %1$s</string>
+    <string name="closed_updated_yesterday">mis à jour hier à %1$s</string>
+    <string name="closed_updated_on">mis à jour le %1$s</string>
+    <string name="closed_reserve_honest">Une réserve augmente les chances de connexion, sans rien garantir.</string>
+    <string name="closed_mobile_data">Sur le réseau mobile, cela prend moins de 1 Mo.</string>
+    <string name="closed_get_ready">Préparer</string>
+    <string name="closed_progress_lists">Chargement des listes de serveurs…</string>
+    <string name="closed_progress_starting">Vérification des serveurs…</string>
+    <string name="closed_progress_testing">Vérification des serveurs : %1$s sur %2$s</string>
+    <string name="closed_two_servers">Indisponible lorsque deux serveurs consécutifs sont activés.</string>
+    <string name="closed_prepare_empty">Impossible de charger les listes de serveurs sur ce réseau. Essayez sur un réseau ordinaire.</string>
+    <string name="closed_prepare_none">Aucun des serveurs vérifiés ne répond pour le moment. Réessayez plus tard ou sur un autre réseau.</string>
+    <string name="closed_help_section">Autres solutions</string>
+    <string name="closed_help_entry">Votre serveur pour les réseaux restreints</string>
+    <string name="closed_help_entry_hint">Chercher un serveur personnel sur votre réseau</string>
+    <string name="closed_help_give">Transmettre l’application sans Internet</string>
+    <string name="closed_help_give_hint">Envoyer un fichier ou partager via Wi-Fi</string>
+</resources>

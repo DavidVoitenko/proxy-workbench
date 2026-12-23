@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="ui_step_server">جارٍ البحث عن خادم</string>
+    <string name="ui_step_site">جارٍ فتح موقع</string>
+    <string name="ui_step_ready">جاهز</string>
+    <string name="ui_today">اليوم</string>
+    <string name="ui_traffic_quiet">هادئ</string>
+    <string name="ui_traffic_idle">تظهر السرعة عند تحميل الصفحات</string>
+    <string name="ui_size_gb">%1$s جيجابايت</string>
+    <string name="ui_other_ways">طرق أخرى</string>
+    <string name="ui_other_ways_hide">أخفِ الطرق الأخرى</string>
+</resources>

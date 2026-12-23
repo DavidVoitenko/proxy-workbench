@@ -60,7 +60,7 @@ final class ServerScreen extends Screen {
         });
         else {
             p.row(body, "gauge", Parts.GREEN, t("check_title"), () -> app.open(new ConnectionScreen()));
-            p.row(body, "globe", Parts.AMBER, t("site_title"), () -> app.open(new WhyScreen()));
+            p.row(body, "globe", Parts.AMBER, t("opens_title"), () -> app.open(new OpensScreen()));
         }
         p.second(body, Face.word(row.star ? "unstar" : "star"), () -> {
             Known.star(app, key, !row.star);

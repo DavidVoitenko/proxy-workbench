@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="opens_title">ما الذي يفتح</string>
+    <string name="opens_hint">YouTube وTelegram وChatGPT وغيرها</string>
+    <string name="opens_lead">يفتح التطبيق المواقع نفسها. وقد يختلف عمل تسجيل الدخول والمكالمات والفيديو.</string>
+    <string name="opens_tip">لا يفتح شيء؟ اضغط عليه ليبحث التطبيق عن خادم يفتحه.</string>
+    <string name="opens_start">تحقق مما يفتح</string>
+    <string name="opens_find">هل تبحث عن خادم يفتح %1$s؟ سيبقى الاتصال الحالي حتى العثور عليه.</string>
+    <string name="opens_find_yes">ابحث</string>
+</resources>

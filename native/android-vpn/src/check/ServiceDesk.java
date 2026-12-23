@@ -89,6 +89,18 @@ public final class ServiceDesk {
         return catalog(app).rows(ticked(app), place(server(app)).equals(place) ? said : Collections.emptyMap());
     }
 
+    /** What most people open, by the address that is asked. The names are those of the services and are the same in every language. */
+    private static final String[][] USUAL = {{"youtube.com", "YouTube"}, {"instagram.com", "Instagram"}, {"tiktok.com", "TikTok"}, {"facebook.com", "Facebook"},
+        {"x.com", "X"}, {"web.telegram.org", "Telegram"}, {"web.whatsapp.com", "WhatsApp"}, {"discord.com", "Discord"}};
+
+    /** Those with their last answers. They only have to open: nobody signs in. */
+    public static List<Services.Row> usual(MainActivity app) {
+        Map<String, String> codes = place(server(app)).equals(place) ? said : Collections.emptyMap();
+        List<Services.Row> rows = new java.util.ArrayList<>();
+        for (String[] one : USUAL) rows.add(new Services.Row(one[0], one[1], false, codes.containsKey(one[0]) ? Services.Answer.of(codes.get(one[0])) : null));
+        return rows;
+    }
+
     /** A check has just seen all of these work through this server. */
     public static void works(String key, Collection<String> ids) {
         Map<String, String> codes = new HashMap<>();
@@ -107,22 +119,28 @@ public final class ServiceDesk {
         return server(app) == null && (Shield.unseen(app) || TunnelService.openSession() && !TunnelService.alone());
     }
 
-    public static void ask(MainActivity app) {
+    public static void ask(MainActivity app) { ask(app, false); }
+
+    /** With the usual ones, which cost more traffic and are asked only by a press. */
+    public static void askAll(MainActivity app) { ask(app, true); }
+
+    private static void ask(MainActivity app, boolean usual) {
         if (look != null) return;
-        if (shows(app)) app.confirm(Lang.t("shows_address"), Lang.t("check"), () -> question(app));
-        else question(app);
+        if (shows(app)) app.confirm(Lang.t("shows_address"), Lang.t("check"), () -> question(app, usual));
+        else question(app, usual);
     }
 
-    private static void question(MainActivity app) {
+    private static void question(MainActivity app, boolean usual) {
         if (look != null) return;
         OpenNodes.Node server = server(app);
         String from = place(server);
         Services services = catalog(app);
         Set<String> all = new LinkedHashSet<>(services.ids());
         all.addAll(sites(app));
+        if (usual) for (String[] one : USUAL) all.add(one[0]);
         look = Look.services(app, services.question(all), server, new Look.Answer<Map<String, Object>>() {
             @Override public void done(Map<String, Object> codes) {
-                Map<String, String> fresh = new HashMap<>();
+                Map<String, String> fresh = new HashMap<>(from.equals(place) ? said : Collections.emptyMap());
                 for (Map.Entry<String, Object> row : codes.entrySet()) if (row.getValue() instanceof String) fresh.put(row.getKey(), (String) row.getValue());
                 said = fresh;
                 place = from;

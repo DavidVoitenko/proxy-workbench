@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="closed_title">شبکه‌های محدود</string>
+    <string name="closed_lead">در بعضی شبکه‌ها و زمان‌ها فقط سایت‌های تأییدشده باز می‌شوند. در این شرایط چیزی دانلود نمی‌شود، پس سرورها باید از قبل در گوشی باشند.</string>
+    <string name="closed_net_ordinary">شبکهٔ معمولی</string>
+    <string name="closed_net_approved">فقط سایت‌های تأییدشده اینجا باز می‌شوند</string>
+    <string name="closed_net_offline">اینترنت نیست</string>
+    <string name="closed_net_unknown">این شبکه هنوز بررسی نشده است</string>
+    <string name="closed_short_approved">فقط سایت‌های تأییدشده</string>
+    <string name="closed_short_offline">اینترنت نیست</string>
+    <string name="closed_short_ordinary_ready">معمولی، ذخیره آماده</string>
+    <string name="closed_short_ordinary_empty">معمولی، بدون ذخیره</string>
+    <string name="closed_short_ready">ذخیره آماده</string>
+    <string name="closed_short_empty">هنوز ذخیره‌ای نیست</string>
+    <string name="closed_short_preparing">در حال آماده‌سازی ذخیره</string>
+    <string name="closed_net_section">این شبکه</string>
+    <string name="closed_check_now">بررسی</string>
+    <string name="closed_reserve_section">سرورهای ذخیره‌شده</string>
+    <string name="closed_reserve_ready">ذخیره آماده: %1$s</string>
+    <string name="closed_reserve_ready_at">ذخیره آماده: %1$s، %2$s</string>
+    <string name="closed_reserve_empty">هنوز ذخیره‌ای نیست</string>
+    <string name="closed_servers_one">%1$s سرور</string>
+    <string name="closed_servers_few">%1$s سرور</string>
+    <string name="closed_servers_many">%1$s سرور</string>
+    <string name="closed_updated_today">امروز، ساعت %1$s به‌روز شد</string>
+    <string name="closed_updated_yesterday">دیروز، ساعت %1$s به‌روز شد</string>
+    <string name="closed_updated_on">به‌روز شد: %1$s</string>
+    <string name="closed_reserve_honest">ذخیره شانس اتصال را بیشتر می‌کند، اما آن را تضمین نمی‌کند.</string>
+    <string name="closed_mobile_data">با اینترنت همراه، این کار کمتر از ۱ مگابایت مصرف می‌کند.</string>
+    <string name="closed_get_ready">آماده‌سازی</string>
+    <string name="closed_progress_lists">در حال بارگیری فهرست سرورها…</string>
+    <string name="closed_progress_starting">در حال بررسی سرورها…</string>
+    <string name="closed_progress_testing">در حال بررسی سرورها: %1$s از %2$s</string>
+    <string name="closed_two_servers">تا وقتی دو سرور پشت سر هم روشن‌اند، این کار در دسترس نیست.</string>
+    <string name="closed_prepare_empty">در این شبکه نتوانستیم فهرست سرورها را بارگیری کنیم. شبکهٔ معمولی را امتحان کنید.</string>
+    <string name="closed_prepare_none">فعلاً هیچ‌کدام از سرورهای بررسی‌شده پاسخ ندادند. بعداً یا در شبکه‌ای دیگر تلاش کنید.</string>
+    <string name="closed_help_section">چه چیز دیگری کمک می‌کند</string>
+    <string name="closed_help_entry">سرور شخصی برای شبکه‌های محدود</string>
+    <string name="closed_help_entry_hint">بررسی شبکه برای یافتن سرور شخصی</string>
+    <string name="closed_help_give">انتقال برنامه بدون اینترنت</string>
+    <string name="closed_help_give_hint">ارسال به‌صورت فایل یا اشتراک‌گذاری از راه Wi-Fi</string>
+</resources>

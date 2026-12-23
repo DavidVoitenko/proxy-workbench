@@ -44,7 +44,7 @@ type probe struct {
 type refusal struct{ Marker, Code string }
 
 const (
-	maxNeeds = 16
+	maxNeeds = 24
 	asking   = 4                                                        // nodes that are asked at the same time
 	banned   = "has banned the country or region your ip address is in" // error 1009 of Cloudflare
 )
