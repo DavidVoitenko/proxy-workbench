@@ -367,6 +367,7 @@ public final class MoveScreen extends Screen {
         p.words(card, summary.line(), 18, 650, ui.text());
         for (String line : summary.details(incoming)) p.note(card, line);
         if (summary.needsWarpConsent) p.hint(page, "guard", t("move_warp_note"), Parts.AMBER);
+        if (incoming.strangers && !org.proxyworkbench.vpn.search.AutoRun.strangers(app)) p.risk(page, t("way_risk"));
         if (!app.idle()) p.hint(page, "help", t("disconnect_first"), Parts.AMBER);
         p.main(page, t("move_replace"), () -> {
             if (currentHasData) app.confirm(t("move_replace_ask"), t("move_replace"), () -> apply(PhoneMove.Mode.REPLACE));

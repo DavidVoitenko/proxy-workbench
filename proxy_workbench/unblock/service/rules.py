@@ -206,10 +206,13 @@ class Names:
         """Empty without a list, and also when somebody has damaged it."""
         if self._seen != (stamp := self._stamp()):
             rows = ()
-            if stamp is not None:
-                with suppress(OSError, ValueError, UnblockError):
-                    if stamp[1] <= _LARGEST:
-                        rows = checked(self.path.read_text('ascii').split())
+            if stamp is not None and stamp[1] <= _LARGEST:
+                try:
+                    data = self.path.read_bytes()
+                except OSError:                 # Windows refuses it while it is replaced. The next look reads.
+                    return self._rows
+                with suppress(ValueError, UnblockError):
+                    rows = checked(data.decode('ascii').split())
             self._seen, self._rows = stamp, rows
         return self._rows
 

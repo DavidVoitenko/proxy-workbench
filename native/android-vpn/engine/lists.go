@@ -132,6 +132,9 @@ func (t *gatherTask) run(r openRequest, conn io.Writer) map[string]int {
 				direct = node
 			}
 			body, whole, etag, modified, notModified := t.raceMeta(ctx, hosts, addresses, direct, node, len(r.Nodes) > 0 && !t.Only)
+			if !whole && !notModified {
+				etag, modified = "", "" // or the host would say "not modified" next time, and the rest would never come
+			}
 			if len(body) == 0 && !notModified {
 				return
 			}

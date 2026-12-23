@@ -991,10 +991,10 @@ var nudge = make(chan struct{}, 1)
 
 func (p *pilot) wait() (asked bool) {
 	step := glance
-	if asleep.Load() {
+	if p.busy || p.quiet > 0 || p.stuck || len(p.short) > 0 {
+		step = min(glance, glanceBusy) // with a dark screen too: that is how a call is held, and it must not stay silent for minutes
+	} else if asleep.Load() {
 		step = glanceAsleep
-	} else if p.busy || p.quiet > 0 || p.stuck || len(p.short) > 0 {
-		step = min(glance, glanceBusy)
 	}
 	p.learnTask()
 	began := time.Now()

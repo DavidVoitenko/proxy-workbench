@@ -149,6 +149,27 @@ func TestOtherAddressOfTheResolver(t *testing.T) {
 	}
 }
 
+// A question with half a second in all says nothing about the resolver. The servers after it are still asked for in secret.
+func TestAHurriedQuestionCondemnsNoResolver(t *testing.T) {
+	names := &ordered{Resolver: &quiet{}, second: fixed{"a.example": "192.0.2.1"}, gate: new(gate)}
+	hurried, cancel := context.WithTimeout(context.Background(), 450*time.Millisecond)
+	defer cancel()
+	if ips, err := names.LookupIPv4(hurried, "a.example"); err != nil || len(ips) != 1 || names.down.Load() {
+		t.Fatal(ips, err, names.down.Load())
+	}
+	patient, end := context.WithTimeout(context.Background(), 1700*time.Millisecond)
+	defer end()
+	if _, err := names.LookupIPv4(patient, "a.example"); err != nil || !names.down.Load() {
+		t.Fatal("a silent resolver holds up every question", err)
+	}
+	names = &ordered{Resolver: &failing{}, second: names.second, gate: new(gate)} // one that refuses has answered in time
+	again, stop := context.WithTimeout(context.Background(), 450*time.Millisecond)
+	defer stop()
+	if _, err := names.LookupIPv4(again, "a.example"); err != nil || !names.down.Load() {
+		t.Fatal(err, names.down.Load())
+	}
+}
+
 // ---- Forms of the first bytes ----
 
 // The filter stands before every site, so the form that has opened one of them is the first for the next.
@@ -495,6 +516,40 @@ func TestListsBackoffAndConditionalGet(t *testing.T) {
 	}
 	if !gotNotModified || !sawETag.Load() || !sawMod.Load() {
 		t.Fatalf("conditional GET failed: notMod=%v etag=%v mod=%v", gotNotModified, sawETag.Load(), sawMod.Load())
+	}
+}
+
+// A list that the network has cut must not be called the present one, or its host says "not modified" and the rest never comes.
+func TestACutListKeepsNoMark(t *testing.T) {
+	_, cut := host(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("ETag", `"one"`)
+		w.Header().Set("Content-Length", "100000")
+		io.WriteString(w, strings.Repeat("trojan://x@one.example:443\n", 100))
+	})
+	task := &gatherTask{Lists: [][]string{{cut + "/1"}}, Limit: 1 << 20, Wait: 3}
+	near, far := net.Pipe()
+	go func() {
+		defer far.Close()
+		far.Write(frame('R', task.run(openRequest{Pick: -1}, far)))
+	}()
+	for {
+		var head [5]byte
+		if _, err := io.ReadFull(near, head[:]); err != nil {
+			t.Fatal(err)
+		}
+		body := make([]byte, binary.BigEndian.Uint32(head[1:]))
+		io.ReadFull(near, body)
+		if head[0] == 'R' {
+			t.Fatal("the piece did not come")
+		} else if head[0] == 'L' {
+			var info arrived
+			json.Unmarshal(body, &info)
+			if info.Whole || info.Size == 0 || info.ETag != "" || info.Modified != "" {
+				t.Fatalf("%+v", info)
+			}
+			go io.Copy(io.Discard, near)
+			return
+		}
 	}
 }
 

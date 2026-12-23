@@ -980,6 +980,71 @@ public final class AutoWayTest {
         expect(!p.run.detour());
     }
 
+    /** The first server is a stranger's one, and sites see the second: Cloudflare, or the server of the person. */
+    private static void pairs() {
+        java.util.Map<String, Object> second = new java.util.LinkedHashMap<>(MINE.nodes.get(0).options);
+        second.put(Pairs.BEFORE, LIST.nodes.get(0).options);
+        OpenNodes.Node pair = OpenNodes.Node.build(second, "PL DE");
+        OpenNodes state = MINE.add(OpenNodes.own(java.util.Collections.singletonList(pair)).ofStrangers()).choose(OpenNodes.Mode.PICKED, pair.key);
+        expect(AutoWay.of(state) == PUBLIC && Pairs.chosen(state) && Pairs.ownLater(state, state.nodes.get(state.index())));
+        Health works = Health.of(state, Recovery.Phase.WORKS, new OpenNodes.Report("{\"now\":1,\"rows\":[[1,8]],\"real\":20}"), Health.OFF, 1);
+        expect(works.state == Health.State.CONNECTED && works.pair && !works.stranger);
+        Phone p = new Phone(false, true);
+        p.run.collected(1);
+        p.run.health(works);
+        p.chosen(PUBLIC); // it works, so the search is over
+        p.waitMs(600_000);
+        p.chosen(PUBLIC);
+        expect(p.stops == 0 && p.run.due() == -1);
+
+        // The own half is silent, and the person is asked. The tunnel stays closed meanwhile, see AutoRun.session().
+        p = new Phone(true, true);
+        p.run.health(works);
+        p.chosen(OWN);
+    }
+
+    /** The Wi-Fi that closes everything is left. The long rest between two searches in vain belonged to it. */
+    private static void another() {
+        Phone p = new Phone(false, true);
+        p.hide = true;
+        p.run.collected(1);
+        p.run.health(PUBLIC_OK);
+        for (int i = 0; i < 6; i++) {
+            while (!p.run.running()) { p.clock += 1_000; p.run.health(BLOCKED); }
+            p.run.collected(0);
+        }
+        expect(p.run.due() == 1_800_000);
+        p.run.health(NO_NETWORK);
+        p.clock += 5_000;
+        p.run.health(NO_NETWORK);
+        p.run.health(BLOCKED);
+        expect(p.run.resting() && p.run.due() == 15_000);
+        p = new Phone(false, true);
+        p.hide = true;
+        p.run.collected(1);
+        p.run.health(PUBLIC_OK);
+        for (int i = 0; i < 6; i++) { // tunnels on the way
+            while (!p.run.running()) { p.clock += 1_000; p.run.health(BLOCKED); }
+            p.run.health(NO_NETWORK);
+            expect(p.run.resting() && p.run.due() == 60_000);
+        }
+        while (!p.run.running()) { p.clock += 1_000; p.run.health(BLOCKED); }
+        p.run.collected(0);
+        expect(p.run.due() <= 180_000);
+    }
+
+    /** From a network with approved sites only to an open one in the middle of a search: the way without a server gets its turn. */
+    private static void elsewhere() {
+        for (boolean moved : new boolean[]{false, true}) {
+            Phone p = new Phone(false, true, true, null);
+            p.trying(PUBLIC);
+            p.limited = false;
+            if (moved) p.run.elsewhere();
+            p.run.collected(0);
+            expect(p.uses.contains(WITHOUT_SERVER) == moved);
+        }
+    }
+
     /** Android has ended the app and started its session again without the window. */
     private static void afterRestart() {
         Phone p = new Phone(true, true, false, null, it -> { });
@@ -1169,6 +1234,9 @@ public final class AutoWayTest {
         watch();
         betrayed();
         rests();
+        pairs();
+        another();
+        elsewhere();
         refused();
         recovers();
         hidden();

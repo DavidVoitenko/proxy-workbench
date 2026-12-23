@@ -204,6 +204,11 @@ class AdTests(Case):
             self.service.names.path.write_text(text, 'utf-8')
             self.assertEqual((self.service.names.rows(), service_rules.given(self.service)), ((), {}), text[:20])
         self.assertEqual(self.job('ads.block', enabled=True)['result'], dict(names=5))      # It is loaded again.
+        kept, path = self.service.names.rows(), self.service.names.path
+        path.write_text(path.read_text() + 'late.example\n')
+        with patch.object(type(path), 'read_bytes', side_effect=PermissionError):           # Windows, while it is replaced.
+            self.assertEqual(self.service.names.rows(), kept)
+        self.assertEqual(len(self.service.names.rows()), len(kept) + 1)
         with patch.object(service_rules, '_LARGEST', 10):
             self.service.names.path.write_text('ads.example\nb.example\n')
             self.assertEqual(self.service.names.rows(), ())

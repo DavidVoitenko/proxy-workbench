@@ -13,6 +13,7 @@ import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.check.Look;
 import org.proxyworkbench.vpn.screens.Screen;
 import org.proxyworkbench.vpn.search.AutoRun;
+import org.proxyworkbench.vpn.search.Shield;
 import org.proxyworkbench.vpn.servers.LocalPage;
 import org.proxyworkbench.vpn.servers.OpenNodes;
 import org.proxyworkbench.vpn.state.Lang;
@@ -61,8 +62,8 @@ public final class UpdateScreen extends Screen {
         } else {
             p.headline(page, known != null ? t("update_found", known) : t("update_now", app.version()), 22);
             p.lead(page, !AutoUpdate.on(app) ? t("update_hint_off") : known != null ? t("update_data") : t("update_hint"), false);
-            if (known != null) p.main(page, t("update_download"), () -> { if (remember(mirror[0].text())) download(); });
-            else p.main(page, t("update_check"), () -> { if (remember(mirror[0].text())) check(); });
+            if (known != null) p.main(page, t("update_download"), () -> { if (remember(mirror[0].text())) agreed(this::download); });
+            else p.main(page, t("update_check"), () -> { if (remember(mirror[0].text())) agreed(this::check); });
         }
         LinearLayout row = p.tall(p.bare(page, null));
         p.tile(row, "swap", Parts.GREEN, p.large() ? 36 : Parts.TILE);
@@ -76,7 +77,7 @@ public final class UpdateScreen extends Screen {
         p.note(more, t("update_mirror"));
         mirror[0] = p.new Field(more, "link", t("update_mirror"), "https://…", false);
         mirror[0].edit.setText(AutoUpdate.mirror(app));
-        if (known != null) p.second(more, t("update_check"), () -> { if (remember(mirror[0].text())) check(); });
+        if (known != null) p.second(more, t("update_check"), () -> { if (remember(mirror[0].text())) agreed(this::check); });
         // Android 11 and older always show a question of their own, so the tap on the notice leads straight to it.
         if (atOnce && ready != null && android.os.Build.VERSION.SDK_INT < 31) page.post(this::install);
         atOnce = false;
@@ -114,6 +115,12 @@ public final class UpdateScreen extends Screen {
         }
         app.getSharedPreferences("screen", Context.MODE_PRIVATE).edit().putString("mirror", other).apply();
         return true;
+    }
+
+    /** Without a connection the other side sees this phone. Who never wants that is asked first, as before the other checks. */
+    private void agreed(Runnable look) {
+        if (Shield.unseen(app) && !TunnelService.openSession()) app.confirm(t("shows_address"), t("check"), look);
+        else look.run();
     }
 
     private void check() {

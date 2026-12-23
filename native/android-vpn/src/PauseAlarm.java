@@ -116,7 +116,8 @@ public final class PauseAlarm extends BroadcastReceiver {
             return;
         }
         try {
-            if (context.startForegroundService(new Intent(context, TunnelService.class).setAction(TunnelService.AGAIN)) == null) {
+            if (context.startForegroundService(new Intent(context, TunnelService.class).setAction(TunnelService.AGAIN)
+                    .putExtra(AutoNetWatch.EXTRA_AUTO, AutoNetStore.autoStarted(context))) == null) {
                 TunnelService.pauseMissed(context);
                 return;
             }

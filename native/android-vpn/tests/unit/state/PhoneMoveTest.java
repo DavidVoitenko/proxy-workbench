@@ -357,6 +357,28 @@ public final class PhoneMoveTest {
         same(added.language, "ru", "add takes incoming language");
         same(added.theme, "light", "add takes incoming theme");
 
+        // What is added agrees to nothing for the person and opens nothing, and the server chosen here stays chosen.
+        OpenNodes mine = OpenNodes.EMPTY.add(OpenNodes.own(current.ownServers));
+        PhoneMove.Snapshot careful = new PhoneMove.Snapshot(
+            current.ownServers, current.manualKeys, null, Collections.emptyList(), Collections.emptyList(),
+            null, Countries.Order.SPEED.name(), false, false, "ONE", null, true, true, false,
+            true, false, true, false, Collections.emptyList(), Collections.emptyList(), false, "", "",
+            Collections.emptyList(), Collections.emptyList(), Rotate.OFF, false, false, "", null, "dark");
+        PhoneMove.Snapshot loose = new PhoneMove.Snapshot(
+            Collections.singletonList(incomingNode), Collections.singleton(incomingNode.key), null, Collections.emptyList(), Collections.emptyList(),
+            null, Countries.Order.SPEED.name(), true, true, "ONE", null, true, false, false,
+            false, false, true, false, Collections.emptyList(), Collections.emptyList(), true, "", "com.example.two",
+            Collections.emptyList(), Collections.emptyList(), Rotate.OFF, false, true, "", null, "dark");
+        PhoneMove.Snapshot safe = PhoneMove.merge(careful, loose, PhoneMove.Mode.ADD, true);
+        expect(safe.everything && safe.askOwn && !safe.appsOnly && !safe.torOn, "add opens nothing");
+        expect(!safe.strangers && !safe.strangersSet, "the app asks before it uses servers of strangers");
+        same(safe.ownServers.size(), 2, "the servers come");
+        String key = current.ownServers.get(0).key;
+        OpenNodes picked = OpenNodes.restore(mine.save().replaceFirst("\"mode\":\"[A-Z]+\"", "\"mode\":\"PICKED\"").replaceFirst("\"picked\":(null|\"[^\"]*\")", "\"picked\":\"" + key + "\""));
+        same(picked.picked, key, "chosen by hand");
+        same(PhoneMove.applyToNodes(picked, safe, PhoneMove.Mode.ADD).picked, key, "and still chosen");
+        expect(PhoneMove.applyToNodes(picked, safe, PhoneMove.Mode.REPLACE).picked == null, "another phone replaces it");
+
         // applyToNodes never picks PICKED or SERVICE
         OpenNodes nodes = PhoneMove.applyToNodes(OpenNodes.EMPTY, replaced, PhoneMove.Mode.REPLACE);
         same(nodes.mode, OpenNodes.Mode.AUTO, "mode AUTO with servers");

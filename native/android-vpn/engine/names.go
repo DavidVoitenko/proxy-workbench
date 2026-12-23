@@ -116,8 +116,11 @@ func (o *ordered) lookup(ctx context.Context, host string, ask question) ([]neti
 		if answered(err) || ctx.Err() != nil {
 			return ips, err
 		}
-		o.again.Store(monoNano() + int64(secureRest))
-		o.down.Store(true)
+		// A silence of some moments says nothing about the resolver, and the next questions have more time.
+		if wait >= secureTime/4 || attempt.Err() != context.DeadlineExceeded {
+			o.again.Store(monoNano() + int64(secureRest))
+			o.down.Store(true)
+		}
 	} else if now, next := monoNano(), o.again.Load(); (now > next || next-now > int64(secureRest)) && o.again.CompareAndSwap(next, now+int64(secureRest)) {
 		go func() { // nobody waits for this look
 			attempt, cancel := context.WithTimeout(context.Background(), secureTime)

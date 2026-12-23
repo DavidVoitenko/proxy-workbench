@@ -300,13 +300,14 @@ func (w *torWay) search(bad []string) (found []bridge) {
 		select {
 		case <-turn.C:
 			switch {
+			// Bridges that swallow everything keep their places for bridgeTime each, so a volunteer needs none of them.
+			case len(later) > 0 && (places == 0 && len(first) == 0 || len(found) == 0 && time.Since(began) >= volunteers && time.Now().After(next)):
+				start(later[0])
+				later, next = later[1:], time.Now().Add(3*volunteers)
 			case places >= together:
 			case len(first) > 0:
 				start(first[0])
 				first = first[1:]
-			case len(later) > 0 && (places == 0 || time.Since(began) >= volunteers && time.Now().After(next)):
-				start(later[0])
-				later, next = later[1:], time.Now().Add(3*volunteers)
 			case places == 0 && !asking:
 				return // everything has failed
 			}

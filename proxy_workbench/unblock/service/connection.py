@@ -387,6 +387,8 @@ class Connection:
             nodes, shown = [node for node in nodes if node.key[:16] != ident], settings
             if settings.get('only') in ('double', 'sealed'):        # Without this server its whole pair is of no use.
                 pairs = [pair for pair in settings.get('pairs') or () if ident not in pair.split(':')]
+                if not settings.get('once') and not self._service.options()['allow_public']:
+                    pairs = self._service.shield.agreed(pairs)  # The yes was taken back while this has waited for its turn.
                 shown = settings = {**settings, 'pairs': pairs}
                 nodes = self._service.shield.nodes(pairs)
             broken = any(item[:16] == ident for item in settings['chain'])

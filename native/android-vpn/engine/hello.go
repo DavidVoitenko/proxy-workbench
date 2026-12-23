@@ -326,7 +326,7 @@ func (f *flow) Read(b []byte) (int, error) {
 			f.mu.Unlock()
 			return n, err
 		}
-		if n > 0 && !(b[0] == 0x15 && f.steps[f.at].cut != nil && f.again(conn)) {
+		if n > 0 && !(b[0] == 0x15 && f.again(conn)) { // an alert instead of an answer may come from the network itself
 			if f.state == collecting && len(f.flight) > 0 {
 				f.send() // the server spoke first, the held bytes are not a hello
 			}

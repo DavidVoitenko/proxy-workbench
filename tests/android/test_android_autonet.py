@@ -181,5 +181,15 @@ class AutoNetWiring(unittest.TestCase):
             self.assertNotRegex(code, r'\bandroid\.util\.Log\b|printStackTrace|System\.(?:out|err)\.', rel)
 
 
+class AfterAPause(unittest.TestCase):
+    def test_a_pause_and_a_restart_keep_that_the_vpn_turned_on_by_itself(self):
+        def part(file, begin, end):
+            source = (PHONE / 'src' / file).read_text(encoding='utf-8')
+            return source[source.index(begin):source.index(end, source.index(begin))]
+        self.assertIn('paused(System.currentTimeMillis())', part('AutoNetWatch.java', 'public static void onStopped(', '\n    }\n'))
+        for file, begin in (('PauseAlarm.java', 'public static void resumeNow('), ('TunnelService.java', 'static void restarted(')):
+            self.assertIn('AutoNetWatch.EXTRA_AUTO, AutoNetStore.autoStarted(context)', part(file, begin, '\n    }\n'))
+
+
 if __name__ == '__main__':
     unittest.main()

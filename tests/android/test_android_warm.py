@@ -221,5 +221,23 @@ class SoakHelpers(unittest.TestCase):
         self.assertTrue(any('Native heap' in r for r in reasons), reasons)
 
 
+class EraseLocks(unittest.TestCase):
+    def test_an_erase_never_waits_for_a_load(self):
+        known = (ROOT / 'native/android-vpn/src/search/Known.java').read_text(encoding='utf-8')
+        self.assertNotIn('synchronized (Known.class)', known)
+        cleared = known[known.index('public static void cleared('):known.index('public static boolean loading()')]
+        self.assertIn('synchronized (CACHES)', cleared)
+        move = known[known.index('public static void applyMove('):known.index('public static void pardon(')]
+        self.assertLess(move.index('synchronized (OpenStore.class)'), move.index('synchronized (FILES)'))
+        load = known[known.index('static synchronized OpenNodes load('):known.index('public static void preload(')]
+        self.assertIn('return mine;', load)
+
+    def test_a_list_is_called_present_only_when_it_was_kept(self):
+        known = (ROOT / 'native/android-vpn/src/search/Known.java').read_text(encoding='utf-8')
+        renew = known[known.index('static OpenNodes renew('):].split('\n    }\n', 1)[0]
+        self.assertNotIn('edit.apply();', renew)
+        self.assertLess(renew.index('keep(context, '), renew.index('tags.get(id).apply();'))
+
+
 if __name__ == '__main__':
     unittest.main()

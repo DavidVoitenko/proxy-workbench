@@ -8,6 +8,7 @@ import json
 import time
 
 from ..nodes.model import MAX_NODES, Node, UnblockError
+from ..nodes.store import _patiently
 from .jobs import blocking
 
 
@@ -74,8 +75,12 @@ class Reserve:
         self._service, self.path, self._cache = service, service.folder / 'reserve.json', (None, ({}, ()))
         self._due, self._packed = 0.0, None
 
-    def _read(self):
-        """The saved document and its rows as (node, approved)."""
+    def _read(self, sure=False):
+        """The saved document and its rows as (node, approved). `sure` waits for a file that is held, before it is changed.
+
+        Windows refuses a file that is being replaced at this moment. That does not make it empty: a reserve that seems to
+        have gone would end the connection that goes through it.
+        """
         try:
             info = self.path.stat()
             stamp = info.st_mtime_ns, info.st_size, info.st_ino
@@ -83,8 +88,14 @@ class Reserve:
             return {}, ()
         if self._cache[0] != stamp:
             body, rows = {}, []
-            with suppress(OSError, ValueError, KeyError, TypeError):
-                body = json.loads(self.path.read_text('utf-8'))
+            try:
+                data = _patiently(self.path.read_bytes) if sure else self.path.read_bytes()
+            except OSError:
+                if sure:
+                    raise UnblockError('storage_failed') from None
+                return self._cache[1]           # What was read last. Nothing is remembered, so the next look reads.
+            with suppress(ValueError, KeyError, TypeError):
+                body = json.loads(data)
                 for row in body['nodes'][:MAX_NODES]:
                     with suppress(UnblockError):
                         rows.append((Node.build(row['options'], row['name'], 'public'), row.get('approved') is True))
@@ -118,7 +129,9 @@ class Reserve:
     def save(self, nodes, at, worked=None):
         """Keep the first ones: approved addresses, then those that have worked, then the given order. Blocks."""
         from ..servers.portmap import save_private
-        worked = self._worked() if worked is None else worked
+        if worked is None:
+            self._read(sure=True)
+            worked = self._worked()
         (rows, approved), known = _likely(nodes), set(worked)
         rows = sorted(rows, key=lambda node: (node.key not in approved, node.key[:16] not in known))[:RESERVE_SIZE]
         self._service.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -127,6 +140,7 @@ class Reserve:
 
     def mark(self, ident):
         """This server has carried a connection. It goes before the unknown ones from now on. Blocks."""
+        self._read(sure=True)
         nodes, worked = self.nodes(), self._worked()
         found = next((node for node in self.nodes(packed=True) if node.key[:16] == ident), None)
         if ident not in worked and found is not None:
@@ -135,7 +149,7 @@ class Reserve:
 
     def merge(self, nodes, at):
         """Take servers from a hand-off file. What is here already stays. Returns the number of new ones."""
-        body, rows = self._read()
+        body, rows = self._read(sure=True)
         mine = [node for node, _ in rows]
         known = {node.key for node in mine}
         fresh = [node for node in nodes if node.source == 'public' and node.key not in known]
