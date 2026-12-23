@@ -34,6 +34,7 @@ class SafeTests(unittest.TestCase):
         expect(area.locator('.pw-safe-part > h3')).to_have_text(['Who sees which sites you open', 'What protects you', 'What the app cannot do',
                                                                 'If you have already entered something through a stranger’s server', 'What is up to you'])
         expect(area.locator('ol li')).to_have_count(5)
+        expect(area).to_contain_text('A key that somebody posts for everyone in a chat or a channel is a free server too')
         self.assertNotRegex(area.inner_text(), r'workspace\.|undefined')
 
     def test_the_question_waits_while_the_person_reads(self):
