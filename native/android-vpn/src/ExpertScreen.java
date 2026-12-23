@@ -20,6 +20,9 @@ final class ExpertScreen extends Screen {
         usb = p.row(servers, "usb", Parts.AZURE, t("usb_title"), t("usb_hint"), "", () -> { if (app.idle()) mobile.open(); });
         p.row(servers, "share", Parts.GREEN, t("help_ask_friend"), () -> app.open(new NoKeyScreen()));
         p.row(servers, "direct", Parts.GREEN, t("bypass_test"), String.join(", ", Health.SITES), "", () -> app.open(new TestScreen(true, false)));
+        android.widget.LinearLayout ways = p.group(page);
+        if (Tor.here(app)) p.row(ways, "globe", Parts.PURPLE, t("help_tor"), t("tor_hint"), t(Tor.on(app) ? "way_on" : "way_off"), () -> app.open(new TorScreen()));
+        p.row(ways, "shield", Parts.AZURE, t("help_warp"), t("warp_hint"), t(Warp.accepted(app) ? "way_on" : "way_off"), () -> app.open(new WarpScreen()));
         android.widget.LinearLayout options = p.group(page);
         android.widget.LinearLayout strangers = p.bare(options, null);
         p.tile(strangers, "people", Parts.AMBER, 46);

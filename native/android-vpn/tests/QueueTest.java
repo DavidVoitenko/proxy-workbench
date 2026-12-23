@@ -46,6 +46,11 @@ public final class QueueTest {
         String known = all.get(1).key;
         same(names(Queue.order(all, known::equals, new Queue.Sight(true, false))).split(" ")[0], "udp2"); // it has worked here before
         expect(Queue.order(Collections.emptyList(), key -> true, Queue.Sight.NOTHING).isEmpty());
+        // The kind that has passed in this network the last time goes first, and nothing is left out.
+        first = names(Queue.order(all, key -> false, Queue.Sight.NOTHING, Queue.Kind.DATAGRAMS)).split(" ");
+        expect(first[0].equals("udp") && first[1].equals("udp3") && first.length == all.size());
+        expect(names(Queue.order(all, key -> false, new Queue.Sight(true, false), Queue.Kind.DATAGRAMS)).startsWith("reality ")); // it does not pass now
+        expect(names(Queue.order(all, key -> false, Queue.Sight.NOTHING, Queue.Kind.TUNNEL)).equals(names(Queue.order(all, key -> false, Queue.Sight.NOTHING))));
         expect(Queue.Kind.of(nodes("trojan://x@a.example:443?type=grpc&serviceName=x")  .get(0)) == Queue.Kind.CARRIED);
     }
 

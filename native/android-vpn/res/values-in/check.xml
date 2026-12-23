@@ -18,7 +18,7 @@
     <string name="check_download">Unduh</string>
     <string name="check_upload">Unggah</string>
     <string name="check_up">Unggah %1$s</string>
-    <string name="check_delay">Jeda %1$s</string>
+    <string name="check_delay">Latensi %1$s</string>
     <string name="check_speed">Kecepatan</string>
     <string name="check_speed_fast">Cepat</string>
     <string name="check_speed_fast_more">Cukup untuk video 4K.</string>

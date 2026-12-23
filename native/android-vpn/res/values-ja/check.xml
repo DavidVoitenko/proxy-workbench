@@ -29,7 +29,7 @@
     <string name="check_speed_weak">非常に低速</string>
     <string name="check_speed_weak_more">サイトの表示にも時間がかかります。</string>
     <string name="check_speed_unknown_more">テスト用ファイルを開けませんでした。少し時間をおいて再度確認してください。</string>
-    <string name="check_clean">アドレスの安全性</string>
+    <string name="check_clean">アドレスの評価</string>
     <string name="check_clean_clean">問題なし</string>
     <string name="check_clean_clean_more">一般的なアドレスのようです。サイトにそのままアクセスできそうです。</string>
     <string name="check_clean_quiet">問題なし</string>
@@ -69,7 +69,7 @@
     <string name="check_lists_of">%1$s / %2$s</string>
     <string name="check_yes">はい</string>
     <string name="check_no">いいえ</string>
-    <string name="check_address">本当のアドレス</string>
+    <string name="check_address">実際のアドレス</string>
     <string name="check_six">IPv6も同様</string>
     <string name="check_names">サイト名の検索（DNS）</string>
     <string name="check_routes">Androidはすべての通信をVPNに送信</string>

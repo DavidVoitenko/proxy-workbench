@@ -31,7 +31,7 @@
     <string name="check_speed_unknown_more">जाँच वाली फ़ाइलें नहीं खुलीं। थोड़ी देर बाद फिर जाँचें।</string>
     <string name="check_clean">पते की साख</string>
     <string name="check_clean_clean">अच्छी</string>
-    <string name="check_clean_clean_more">यह आम पते जैसा लगता है। साइटें आपको बिना सवाल अंदर आने देंगी।</string>
+    <string name="check_clean_clean_more">यह आम पते जैसा लगता है। साइटें आपको बिना कोई सवाल पूछे अंदर आने देंगी।</string>
     <string name="check_clean_quiet">कोई शिकायत नहीं</string>
     <string name="check_clean_quiet_more">यह ब्लैकलिस्ट में नहीं है और कोई इसे VPN नहीं कहता।</string>
     <string name="check_clean_seen">VPN जैसा लगता है</string>
@@ -43,9 +43,9 @@
     <string name="check_leaks">लीक</string>
     <string name="check_leaks_none">कोई लीक नहीं</string>
     <string name="check_leaks_none_more">सब कुछ VPN से होकर जाता है।</string>
-    <string name="check_leaks_apart">आपके छोड़े गए ऐप्स को छोड़कर सब कुछ VPN से होकर जाता है: %1$s.</string>
+    <string name="check_leaks_apart">आपके छोड़े गए ऐप्स को छोड़कर सब कुछ VPN से होकर जाता है: %1$s।</string>
     <string name="check_leaks_part">सिर्फ़ कुछ साइटें छिपी हैं</string>
-    <string name="check_leaks_part_more">आपने “कौन-सी साइटें VPN इस्तेमाल करें” में यह चुना है। बाकी साइटों को आपका पता दिखता है।</string>
+    <string name="check_leaks_part_more">आपने “कौन-सी साइटें VPN से चलें” में यह चुना है। बाकी साइटों को आपका पता दिखता है।</string>
     <string name="check_leaks_open">लीक हो रही है</string>
     <string name="check_leaks_open_more">कुछ VPN से बाहर जा रहा है। फिर से जुड़ें।</string>
     <string name="check_leaks_unknown_more">हर सवाल का जवाब नहीं मिला। बाद में फिर जाँचें।</string>

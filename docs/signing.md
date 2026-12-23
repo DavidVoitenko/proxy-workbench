@@ -382,7 +382,7 @@ The workflow sends only the two project executables and then setup to SignPath t
 
 ## Sign and verify the Android APK
 
-Signed ARM64 release packaging (`org.proxyworkbench.vpn`, API 29+, `workbench-vpn-VERSION-android-arm64.apk`) applies to stable `v3.3.3+` tags in [Workbench VPN for Android](../native/android-vpn/README.md). The signed `v3.3.3` candidate was verified on virtual Android 13 (install and reinstall); physical phones and cellular networks are untested.
+Signed release packaging (`org.proxyworkbench.vpn`, API 29+) applies to stable `v3.3.3+` tags: `workbench-vpn-VERSION-android-arm64.apk`, and since `v4.0.0` also `-android-armv7.apk` and `-android-x86_64.apk` with the same certificate and `versionCode`. The commands below are the same for each. See [Workbench VPN for Android](../native/android-vpn/README.md). The signed `v3.3.3` candidate was verified on virtual Android 13 (install and reinstall); physical phones and cellular networks are untested.
 
 ### Verify a signed APK against `certificate.sha256`
 
@@ -400,6 +400,8 @@ Both checks must pass and `Signer #1 certificate SHA-256 digest:` must match the
 
 The repo has no keystore. Signing with an arbitrary keystore fails: `SignApk.java` requires the owner's PKCS#12 keystore (alias `workbench`, same store/key password) matching `certificate.sha256`. Build on macOS or Linux x86-64 with Go `1.27.5`, JDK 21, Python 3, `curl` and a private `OUT_DIR` (caches pinned `apksig.jar`). Stable `vMAJOR.MINOR.PATCH` tags set `versionCode` (`v3.3.3` → `3003003`).
 
+Set `ABIS="arm64-v8a armeabi-v7a x86_64"` for all three packages. The last two need the Android NDK in `NDK` or `ANDROID_NDK_HOME`. Without `ABIS` only the one for arm64 is built.
+
 ```sh
 export OUT_DIR="$(mktemp -d)" # two-step (matches CI; --dest must be new)
 native/android-vpn/build.sh --prepare-release v3.3.3
@@ -409,7 +411,7 @@ OUT_DIR="$(mktemp -d)" PWB_ANDROID_KEYSTORE_FILE=/path/to/workbench.p12 PWB_ANDR
   native/android-vpn/build.sh --release v3.3.3 # single-step ($OUT_DIR/build.*/dist)
 ```
 
-`release.py sign` refuses to overwrite outputs, enforces the manifest (no `testOnly`/`debuggable`) and exact five-entry payload (`AndroidManifest.xml`, `classes.dex`, `lib/arm64-v8a/libowned.so`, `resources.arsc`, `assets/LICENSE`), checks identical entry digests before/after signing, and signs with v2/v3 only. Never commit or log the keystore or password. CI (`android-apk` in `.github/workflows/release.yml`) accepts only a real `refs/tags/v*` push by the repository owner (no manual `workflow_dispatch`), builds without credentials, signs with secrets `PWB_ANDROID_KEYSTORE_BASE64` and `PWB_ANDROID_STORE_PASSWORD`, optionally runs `PWB_VT_REVIEW`, and attests both outputs.
+`release.py sign` refuses to overwrite outputs, enforces the manifest (no `testOnly`/`debuggable`) and exact payload (`AndroidManifest.xml`, `classes.dex`, `libowned.so` of exactly one processor, `resources.arsc`, `assets/LICENSE`, the three lists in `assets/` and the pictures of `res/`), checks identical entry digests before/after signing, and signs with v2/v3 only. Never commit or log the keystore or password. CI (`android-apk` in `.github/workflows/release.yml`) accepts only a real `refs/tags/v*` push by the repository owner (no manual `workflow_dispatch`), builds without credentials, signs with secrets `PWB_ANDROID_KEYSTORE_BASE64` and `PWB_ANDROID_STORE_PASSWORD`, optionally runs `PWB_VT_REVIEW`, and attests all outputs.
 
 ### Check the release key validity period
 

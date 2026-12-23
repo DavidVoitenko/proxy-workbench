@@ -1,0 +1,73 @@
+# Workbench VPN on Android: useful extras
+
+[Русский](phone-extras.ru.md)
+
+These functions are in the Android app after version 4.0.0 and none of them is needed to connect. [The first steps](start/phone-android.md) are on another page.
+
+## A button in the quick settings
+
+One tap turns the VPN on and off without opening the app.
+
+1. Open **More → Turn on automatically**.
+2. Tap **Add a quick settings button** and agree. Before Android 13 the app shows two steps for your finger instead.
+
+The button is lit only after a page has really opened through the connection. Its second line says what is going on: the country that sites see, **Finding a server…**, **No server**, **No network**, **Couldn’t connect** or **Off**.
+
+- The button starts your last choice. If its server is silent, the app looks for another one, as after a press in the app.
+- If the app still has to ask you something, or another VPN is on, the tap opens the app.
+- On a locked phone the button turns the VPN on at once. Turning it off needs your PIN or fingerprint.
+- Some phones remove such buttons by themselves. Add it again on the same page.
+
+## Sites without the VPN
+
+A bank, a shop or an office site may refuse visitors from abroad. Send only this site past the VPN and leave the rest protected.
+
+1. Open **More → Which sites use the VPN → More details**.
+2. Write the address under **Without the VPN, directly**, one per line, and tap **Save**. `bank.example` covers `www.bank.example` too.
+
+There is a shorter way: check the site under **A site does not open?** while you are connected. If the server in use cannot open it, the page also offers **Open it without the VPN**.
+
+- These sites see your real address. The main page says so: “except the ones you chose”.
+- **Always hide my address** is stronger. While it is on, the list waits and all sites go through the server.
+- A site is in one list only. If you write it into the other one, it moves there.
+- To send a whole app past the VPN, use **Which apps use the VPN**.
+
+## Sites that must open
+
+“Connected” normally means that a page came through the server. Your own site may still be closed for this server. Name up to four sites, and the app takes only a server that opens them all.
+
+1. Open **More → Which sites use the VPN → Sites that must open**.
+2. Write the addresses, one per line, and tap **Find a server that opens them**. A connection that works goes on until such a server is found.
+
+For one site and one search only, check it under **A site does not open?** while you are connected. That page looks for another server too, and does not keep the site for later.
+
+- After connecting, the main page says **Checked, opens: example.org**. That is what this server showed right before it was taken.
+- A refusal, a page of a filter, a question whether you are human, a page that breaks off or silence is a “no”.
+- Only the main page of each site is asked for, without cookies or sign-in. The owner of a server sees which sites you open, as with any other visit.
+- A site that you also send without the VPN is left out: it goes past every server.
+- The quick settings button and always-on VPN start with the server you used last. It was checked when it was taken, and not again at every start.
+- If no such server is found, the page says so. **Use any server** forgets these sites and connects without them. A connection that worked before goes on.
+- When such a server is lost later, the app takes the next one that opens these sites. If none does, choose **Use any server**.
+
+## Block ads and trackers
+
+Turn on **More → Block ads and trackers**. It works in every browser and app that uses the VPN, and only while the VPN is on. It is off at first.
+
+- About 92,000 names of ad and tracking servers are refused. The list is [the one of Steven Black](https://github.com/StevenBlack/hosts) under the MIT licence. It comes with the app, so the phone downloads nothing and tells nobody which sites you open.
+- Ads that come from the same address as the video or the page itself stay.
+- If a site looks broken, turn the switch off and reload the page. You can also write the site into one of your two lists of sites: names in them are never blocked.
+
+## Do calls and games work through this server?
+
+Messages can arrive while calls do not connect. Calls and games need UDP, and not every server carries it. A few seconds after connecting, the app asks this server and says what it has found on the main page:
+
+| The page says | What it means |
+| --- | --- |
+| **Good for calls and games · 84 ms response** | UDP comes back, and quickly |
+| **Calls may lag · 310 ms response** | It comes back, but slower than 250 ms |
+| **Calls and games may not work here** | No UDP came back. Tap **Find a server for calls** |
+| nothing | Not checked: only blocked sites use the server, there is no server, or the answer is still on its way |
+
+- **Find a server for calls** looks for up to about a minute. If none of the servers checked fits, your present connection goes on and the page says so.
+- The app sends a few small questions to two public STUN servers, of Cloudflare and Google. They go through the server in use and never past it.
+- This proves that UDP works and how long an answer takes. It is no promise for one particular messenger: some block servers themselves.

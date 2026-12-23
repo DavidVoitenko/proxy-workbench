@@ -27,6 +27,7 @@ final class ProxiesScreen extends Screen {
     private String ended = "";              // a sentence about the last search
     private ProxyFinder.Proxy opened, asked; // with its actions below it, and the one that is checked again
     private Look again;
+    private boolean goes;                  // the search waits for the choice of a country
 
     @Override String title() { return t("proxies_title"); }
 
@@ -36,9 +37,13 @@ final class ProxiesScreen extends Screen {
         places.clear();
         list = null;
         working = progress = null;
+        if (goes) {
+            goes = false;
+            begin();
+        }
         boolean first = FINDER.found.isEmpty() && !searching;
         if (first) {
-            if (!p.large()) p.art(page, "open", p.narrow() ? 150 : 184); // the button stays in sight
+            if (!p.large()) Parts.fit(page, p.art(page, "empty", p.narrow() ? 150 : 200), p.dp(96)); // the button stays in sight
             p.lead(page, t("proxies_lead"), true);
         }
         p.hint(page, "people", t("proxies_risk"), Parts.AMBER);
@@ -74,19 +79,13 @@ final class ProxiesScreen extends Screen {
             });
     }
 
-    /** Countries where a proxy works now stand first and with their number. For the others the search has to look. */
+    /** A search ends with the page and goes on after the choice. */
     private void countries() {
-        Map<String, Integer> here = FINDER.places();
-        List<String> codes = new ArrayList<>(here.keySet()), names = new ArrayList<>();
-        codes.addAll(FINDER.others(here.keySet()));
-        names.add(t("proxies_any"));
-        for (String code : codes) names.add(Flag.draw(code) + "  " + Countries.name(code) + (here.containsKey(code) ? "\u00A0· " + here.get(code) : ""));
-        app.choose(t("proxies_country"), names, FINDER.country == null ? 0 : codes.indexOf(FINDER.country) + 1, index -> {
-            String code = index == 0 ? null : codes.get(index - 1);
-            if (code == null ? FINDER.country == null : code.equals(FINDER.country)) return;
-            FINDER.country = code;
-            chosen();
-        });
+        boolean runs = searching;
+        ended = "";
+        opened = null;
+        app.open(new ProxyPlaces(FINDER));
+        goes = runs;
     }
 
     /** A search that runs goes on for the new choice, and what was found stays. */
@@ -133,13 +132,17 @@ final class ProxiesScreen extends Screen {
     }
 
     private void search() {
+        if (begin()) redrawHere();
+    }
+
+    private boolean begin() {
         OpenNodes.Node carrier = carrier();
-        if (exposed(carrier)) return;
+        if (exposed(carrier)) return false;
         Map<String, Object> task;
         try { task = FINDER.search(ReserveKeeper.asset(app, ProxyFinder.FILE), carrier != null, SystemClock.elapsedRealtime()); }
         catch (IOException | RuntimeException broken) {
             app.say(t("error_generic"), Ui.BAD);
-            return;
+            return false;
         }
         stopAsking();
         ask(Look.proxies(app, task, app.state(), carrier, this::hear, new Look.Answer<Map<String, Object>>() {
@@ -152,7 +155,7 @@ final class ProxiesScreen extends Screen {
         searching = true;
         ended = "";
         opened = null;
-        redrawHere();
+        return true;
     }
 
     private void hear(Map<String, Object> news) {
@@ -203,7 +206,7 @@ final class ProxiesScreen extends Screen {
         if (working == null) return;
         boolean reading = FINDER.addresses == 0;
         Ui.put(working, reading && FINDER.found.isEmpty() ? t("proxies_reading") : t("proxies_working", ProxyFinder.working(FINDER.shown())));
-        Ui.put(progress, reading ? "" : t("proxies_checked", FINDER.checked, FINDER.addresses));
+        Ui.put(progress, reading ? "" : t("proxies_checked", FINDER.checked, FINDER.addresses).replaceFirst(" (?=\\p{Nd}+\\P{Nd}*$)", "\u00A0"));
         progress.setVisibility(reading ? View.GONE : View.VISIBLE);
     }
 
@@ -253,7 +256,7 @@ final class ProxiesScreen extends Screen {
         side.setOrientation(LinearLayout.VERTICAL);
         row.addView(side, new LinearLayout.LayoutParams(-2, -2));
         if (works) p.words(side, proxy.pace(), 17, 600, proxy.ms < 1000 ? ui.good() : ui.muted()).setGravity(Gravity.END);
-        TextView type = p.words(side, proxy.type(), 14, 500, ui.muted());
+        TextView type = p.words(side, proxy.type(), 15, 500, ui.muted());
         type.setGravity(Gravity.END);
         type.setPadding(0, p.dp(works ? 4 : 0), 0, 0);
         if (opened == proxy) actions(place, proxy);
@@ -262,11 +265,11 @@ final class ProxiesScreen extends Screen {
     private void actions(LinearLayout place, ProxyFinder.Proxy proxy) {
         LinearLayout box = p.group(place);
         if (proxy.exit != null && !proxy.silent) p.note(box, t("proxies_exit", Lang.quoted(proxy.exit))).setPadding(p.dp(18), p.dp(10), p.dp(18), p.dp(6));
-        p.row(box, "power", Parts.GREEN, t("proxies_connect"), () -> connect(proxy));
-        p.row(box, "copy", Parts.AZURE, t("proxies_copy"), () -> copy(proxy.address));
-        p.row(box, "link", Parts.BLUE, t("proxies_link"), () -> copy(proxy.url()));
-        p.row(box, "share", Parts.PURPLE, t("share"), () -> app.shareText(proxy.url()));
-        p.row(box, "check", Parts.AMBER, t("again"), () -> check(proxy));
+        p.row(box, "bolt", Parts.GREEN, t("proxies_connect"), () -> connect(proxy));
+        p.deed(box, "copy", Parts.AZURE, t("proxies_copy"), () -> copy(proxy.address));
+        p.deed(box, "link", Parts.BLUE, t("proxies_link"), () -> copy(proxy.url()));
+        p.deed(box, "share", Parts.PURPLE, t("share"), () -> app.shareText(proxy.url()));
+        p.deed(box, "check", Parts.AMBER, t("again"), () -> check(proxy));
     }
 
     /** Not MainActivity.copy(): its message is at the top of the page, far from the finger. */

@@ -190,16 +190,21 @@ type openRequest struct {
 	Everything   bool             // false sends only blocked sites through the nodes
 	BlockQUIC    bool
 	Domains      []string // more sites for the nodes
+	Direct       []string // sites that never use a node and see the address of the phone, see sites.go
+	BlockAds     bool     // refuse the names of ads.go
 	Resolvers    []string // DNS of the physical network, asked only when DoH is unreachable
 	SilentDNS    bool     // DoH did not answer in this very network a moment ago, so nobody waits for it now
 	Country      string   // two letters of the mobile network, or empty. Only for the reason of a failure
 	CellularOnly bool
-	Slow         bool   // a check in this network a moment ago needed the patient pace
-	Whole        bool   // of a check: a server that answers also has to carry more than the first kilobytes
-	Proof        bool   // of a check: a server also has to open some of the sites that are often blocked
-	Services     []need // AI services that have to work through the node
-	Trace        string // the page that names the country of an exit, for their published lists
-	Places       bool   // of a check: which country sites see behind every server that answers
+	Slow         bool     // a check in this network a moment ago needed the patient pace
+	Whole        bool     // of a check: a server that answers also has to carry more than the first kilobytes
+	Proof        bool     // of a check: a server also has to open some of the sites that are often blocked
+	Services     []need   // AI services that have to work through the node
+	Trace        string   // the page that names the country of an exit, for their published lists
+	Places       bool     // of a check: which country sites see behind every server that answers
+	Tor          *torTask // the only node is the Tor network, see tor.go
+	Form         int      // place in serverless of the first bytes that opened sites in this network the last time
+	gate         *gateway // into tor, once it runs
 }
 
 // report holds list positions and times. Names and addresses stay in the parent.
@@ -219,8 +224,12 @@ type report struct {
 	Sites [][2]int `json:"sites,omitempty"` // test sites without a node: milliseconds, 0 silent, -2 stopped halfway
 	Why   string   `json:"why,omitempty"`   // offline, allowed_only, keys, blocked or unclear
 	Exit  *exit    `json:"exit,omitempty"`  // what sites see through the node in use
+	Calls int      `json:"calls,omitempty"` // whether datagrams come back through it: milliseconds, -1 when none does
 	// The parent returns it as SilentDNS with the next request in the same network.
-	Silent bool `json:"silent,omitempty"`
+	Silent bool   `json:"silent,omitempty"`
+	Tor    int    `json:"tor,omitempty"`  // per cent of the start of the way through Tor
+	By     string `json:"by,omitempty"`   // the kind of the bridge that has answered
+	Form   int    `json:"form,omitempty"` // of a session without a server: what opens sites in this network
 	// Of a check with AI services: the nodes through which all of them work, and how many have been asked.
 	Passed []int `json:"passed,omitempty"`
 	Asked  int   `json:"asked,omitempty"`
@@ -289,6 +298,7 @@ func (r openRequest) rules() (rules []string) {
 	if r.BlockQUIC {
 		rules = append(rules, "AND,((NETWORK,UDP),(DST-PORT,443)),REJECT")
 	}
+	rules = append(rules, r.chosen()...)
 	if len(r.Nodes) > 0 && r.Everything {
 		// The last line stops UDP that a TCP-only node cannot carry. Mihomo would send it directly.
 		return append(rules, "MATCH,"+autoGroup, "MATCH,REJECT")
@@ -341,6 +351,9 @@ func (r openRequest) config(fd int, nodes []map[string]any) (*config.Config, err
 	for _, item := range nodes {
 		proxies = append(proxies, item)
 		names = append(names, item["name"].(string))
+	}
+	if r.gate != nil {
+		proxies = append(proxies, map[string]any{"name": gateOut, "type": "reject"}) // its place is taken below
 	}
 	if len(nodes) > 0 {
 		groups = append(groups, map[string]any{"name": autoGroup, "type": "url-test", "proxies": names, "url": testURL,
@@ -395,13 +408,21 @@ func (r openRequest) config(fd int, nodes []map[string]any) (*config.Config, err
 	if err != nil {
 		return nil, err
 	}
+	if r.gate != nil {
+		cfg.Proxies[gateOut] = adapter.NewProxy(r.gate.passage)
+	}
 	direct := &open{Direct: outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}), steps: serverless}
+	if r.Form > 0 && r.Form < len(serverless) && serverless[r.Form].cut != nil {
+		direct.best = r.Form
+	}
 	if group := cfg.Proxies[autoGroup]; group != nil {
 		via := relay{group.Adapter(), new(atomic.Int32)}
 		cfg.Proxies[autoGroup] = adapter.NewProxy(via)
 		direct.node, direct.steps = via, detect
 	}
+	cfg.Rules = r.blocking(cfg.Rules)
 	cfg.Proxies[openDirect] = adapter.NewProxy(direct)
+	cfg.Proxies["DIRECT"] = adapter.NewProxy(past{outbound.NewDirect()})
 	return cfg, nil
 }
 
@@ -469,8 +490,8 @@ func framed(conn io.Reader, request any) bool {
 }
 
 func (r openRequest) valid() bool {
-	return len(r.Nodes) <= maxNodes && len(r.Domains) <= 256 && r.Pick < len(r.Nodes) && len(r.Country) <= 2 && validDomains(r.Domains) &&
-		validNeeds(r.Services, r.Trace)
+	return (r.Tor == nil || len(r.Nodes) == 1 && r.Tor.valid()) && len(r.Nodes) <= maxNodes && len(r.Domains) <= 256 && r.Pick < len(r.Nodes) &&
+		len(r.Country) <= 2 && validDomains(r.Domains) && len(r.Direct) <= 256 && validDomains(r.Direct) && validNeeds(r.Services, r.Trace)
 }
 
 func runOpen(conn *net.UnixConn, fd int) {

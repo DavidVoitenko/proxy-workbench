@@ -31,7 +31,7 @@ final class Progress {
         step = sites ? Moment.Step.SITES : Moment.Step.SERVERS;
         this.done = sites ? 0 : Math.min(done, total);
         this.total = sites ? 0 : total;
-        double time = search.share(), inside = way == Way.WITHOUT_SERVER ? time : opening ? .6 + .4 * time : total > 0 ? .1 + .5 * done / total : .1 * time;
+        double time = search.share(), inside = way == Way.WITHOUT_SERVER ? time : way == Way.TOR ? opening ? .9 : .9 * done / Math.max(1, total) : opening ? .6 + .4 * time : total > 0 ? .1 + .5 * done / total : .1 * time;
         fraction = Math.max(fraction, (float) Math.min(.98, .05 + .95 * search.behind(Math.min(1, inside))));
     }
 }

@@ -85,19 +85,22 @@ final class Known {
     }
 
     /** In the order to test them here and now. */
-    static OpenNodes ordered(Context context, OpenNodes nodes, Queue.Sight sight) {
+    static OpenNodes ordered(Context context, OpenNodes nodes, Queue.Sight sight, Queue.Kind passes) {
         Finds found = finds();
         Worked worked = worked(context);
         return OpenNodes.strangers(Queue.order(nodes.nodes, key -> {
             Finds.Found row = found.of(key);
             return row != null && row.star || worked.contains(key);
-        }, sight));
+        }, sight, passes));
     }
 
     // ---- The servers of one country ----
 
     /** On any thread. Empty until load() has read the file. */
-    static Finds finds() { return finds == null ? Finds.EMPTY : finds; }
+    static Finds finds() {
+        Finds now = finds; // cleared() may take it away in between
+        return now == null ? Finds.EMPTY : now;
+    }
 
     /** Through this server sites have just seen this country. */
     static void found(Context context, OpenNodes.Node node, String country, int ms) {
@@ -318,6 +321,7 @@ final class Known {
         long now = SystemClock.elapsedRealtime();
         if (now < next || loading || test != null || download != null || !state.strangers.contains(String.valueOf(state.picked))
             || !AutoRun.strangers(context) || AutoRun.view().running() || AutoRun.limited(context) || fresh(context, ReserveKeeper.metered(context) ? 3 * DAY_MS : DAY_MS)) return;
+        if (ReserveKeeper.roaming(context)) return; // a list is not worth what that may cost
         next = now + (HOUR_MS / 4 << Math.min(vain++, 5)); // up to eight hours: the screen may be off, and this wakes the radio
         Context app = context.getApplicationContext();
         Look.Download task = download = new Look.Download(app, state, 60_000, null).through(state.nodes.get(state.index()), true);

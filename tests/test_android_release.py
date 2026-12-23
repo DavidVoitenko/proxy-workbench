@@ -10,7 +10,8 @@ assert SPEC is not None and SPEC.loader is not None
 release = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(release)
 ENTRIES = {'AndroidManifest.xml': b'manifest-payload-data', 'classes.dex': b'classes-dex-payload-data',
-           'lib/arm64-v8a/libowned.so': b'native-lib-payload-data', 'resources.arsc': b'resources-arsc-payload-data',
+           'lib/arm64-v8a/libowned.so': b'native-lib-payload-data', 'lib/arm64-v8a/libtor.so': b'tor-payload-data',
+           'assets/licenses-tor.txt': b'tor-license-payload-data', 'resources.arsc': b'resources-arsc-payload-data',
            'assets/LICENSE': b'license-payload-data', 'assets/public_sources.json': b'{"sources":[]}', 'assets/service_sets.json': b'{"presets":[]}',
            'assets/whitelist_data.json': b'{"sources":[1]}', 'assets/seed_servers.json': b'{"schema":1,"open":[{"type":"ss"}]}',
            'assets/proxy_lists.json': b'{"schema":1}'}
@@ -125,16 +126,16 @@ class InspectAndSignTests(unittest.TestCase):
         with mock.patch.object(release.subprocess, 'check_output', side_effect=make_aapt(badging, tree, apk)):
             return release.inspect(apk, apk.parent / 'aapt2', 'v3.3.3')
     def test_a_package_without_servers_for_the_first_press_is_refused(self):
-        for data in (b'{"schema":1,"open":[],"limited":{}}', b'{"schema":1}'):
+        for data in (b'{"schema":1,"open":[],"limited":{}}', b'{"schema":1}', b'{"schema":1,"nodes":[]}', b'{"schema":1,"nodes":[{"limited":true}]}'):
             with tempfile.TemporaryDirectory() as work:
                 apk = Path(work, 'app.apk')
                 write_apk(apk, dict(ENTRIES, **{'assets/seed_servers.json': data}))
                 with self.assertRaisesRegex(ValueError, 'no servers for the first press'):
                     self._inspect(apk, make_badging(), make_xmltree())
-        release.seeded(b'{"schema":1,"nodes":[{"name":"x","options":{"type":"ss"}}]}')     # the file of the desktop, for a day without the other
+        release.seeded(b'{"schema":1,"nodes":[{"limited":true},{"limited":false}]}')   # the servers of the computer count too
         build = (ROOT / 'native/android-vpn/build.sh').read_text(encoding='utf-8')
         # Before the engine is built, or the mistake would be told after a quarter of an hour.
-        self.assertLess(build.index('release/release.py seeds "$tag" "$out"'), build.index('go build -mod=readonly'))
+        self.assertLess(build.index('release/release.py seeds "$tag" "$out"'), build.index('set -- build -mod=readonly'))
 
     def test_inspect_accepts_valid_apk_and_returns_entry_hashes(self):
         with tempfile.TemporaryDirectory() as work:
@@ -157,6 +158,51 @@ class InspectAndSignTests(unittest.TestCase):
             for label, b_kw, t_kw in cases:
                 with self.subTest(case=label), self.assertRaisesRegex(ValueError, 'Unexpected Android manifest'):
                     self._inspect(apk, make_badging(**b_kw), make_xmltree(**t_kw))
+    def test_each_processor_has_a_package_of_its_own(self):
+        with tempfile.TemporaryDirectory() as work:
+            build = Path(work)
+            for kind, abi in release.ABIS.items():
+                apk = build / f'release-input-{kind}.apk'
+                entries = swap_entry('lib/arm64-v8a/libowned.so', f'lib/{abi}/libowned.so')
+                if kind != 'arm64':         # the program tor was tried on this one only
+                    entries = {name: data for name, data in entries.items() if name not in ('lib/arm64-v8a/libtor.so', 'assets/licenses-tor.txt')}
+                write_apk(apk, entries)
+                for other, native in release.ABIS.items():
+                    with self.subTest(kind=kind, other=other), \
+                            mock.patch.object(release.subprocess, 'check_output', side_effect=make_aapt(make_badging(native_code=native), make_xmltree(), apk)):
+                        if other == kind:
+                            self.assertEqual(set(release.inspect(apk, build / 'aapt2', 'v3.3.3', kind)), release.contents(kind))
+                        else:
+                            with self.assertRaisesRegex(ValueError, 'Unexpected'): release.inspect(apk, build / 'aapt2', 'v3.3.3', kind)
+            both = make_badging(native_code="arm64-v8a' 'armeabi-v7a")
+            with mock.patch.object(release.subprocess, 'check_output', side_effect=make_aapt(both, make_xmltree())), \
+                    self.assertRaisesRegex(ValueError, 'Unexpected Android manifest'):
+                release.inspect(build / 'release-input-arm64.apk', build / 'aapt2', 'v3.3.3')
+            (build / 'release-input-arm64.apk').rename(build / 'release-input.apk')
+            self.assertEqual(release.inputs(build), {'arm64': build / 'release-input.apk', 'armv7': build / 'release-input-armv7.apk',
+                                                     'x86_64': build / 'release-input-x86_64.apk'})
+            (build / 'release-input-armv7.apk').unlink()
+            self.assertEqual(set(release.inputs(build)), {'arm64', 'x86_64'})
+
+    def test_the_app_and_the_release_use_the_same_names(self):
+        code = (ROOT / 'native/android-vpn/src/Updates.java').read_text(encoding='utf-8')
+        folders = dict(re.findall(r'folder\.equals\("(\w+)"\) \? "(\w+)"', code))
+        self.assertEqual(folders, {'arm': 'armv7', 'x86_64': 'x86_64'})     # the names that Android gives the folders of a core
+        self.assertEqual({'arm64', *folders.values()}, set(release.ABIS))
+        self.assertIn('"workbench-vpn-" + version + "-android-" + kind + ".apk"', code)
+
+    def test_televisions_can_install_and_start_it(self):
+        ns = f'{{{release.NS}}}'
+        root = ET.parse(release.HERE.parent / 'AndroidManifest.xml').getroot()
+        features = {row.get(ns + 'name'): row.get(ns + 'required') for row in root.findall('uses-feature')}
+        for name in ('hardware.touchscreen', 'hardware.faketouch', 'hardware.camera', 'hardware.camera.autofocus', 'software.leanback'):
+            self.assertEqual(features['android.' + name], 'false')
+        self.assertEqual(root.find('application').get(ns + 'banner'), '@drawable/banner')
+        start = root.find('application/activity/intent-filter')
+        self.assertEqual({row.get(ns + 'name').rsplit('.', 1)[1] for row in start.findall('category')}, {'LAUNCHER', 'LEANBACK_LAUNCHER'})
+        banner = ET.parse(SOURCE / 'drawable/banner.xml').getroot()
+        self.assertEqual((banner.get(ns + 'width'), banner.get(ns + 'height')), ('160dp', '90dp'))
+
     def test_pictures_are_those_of_the_source(self):
         self.assertIn('res/drawable/ic_layers.xml', release.PAYLOAD)
         self.assertFalse([name for name in release.PAYLOAD if name.startswith('res/values')])

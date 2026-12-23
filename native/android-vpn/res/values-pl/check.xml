@@ -39,7 +39,7 @@
     <string name="check_clean_listed_more">Niektóre strony mogą Cię nie wpuścić.</string>
     <string name="check_clean_unknown_more">Usługi nie odpowiedziały lub nie są zgodne. Sprawdź ponownie później.</string>
     <string name="check_clean_own">To Twój własny adres</string>
-    <string name="check_clean_own_more">Strony widzą bezpośrednio Twój telefon. Wybierz serwer, aby ukryć adres.</string>
+    <string name="check_clean_own_more">Strony widzą Twój adres bezpośrednio z telefonu. Aby go ukryć, wybierz serwer.</string>
     <string name="check_leaks">Wycieki</string>
     <string name="check_leaks_none">Brak wycieków</string>
     <string name="check_leaks_none_more">Wszystko przechodzi przez VPN.</string>

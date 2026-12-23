@@ -20,7 +20,7 @@
     <string name="face_way_own">Bez cudzych serwerów</string>
     <string name="face_download">Pobieranie</string>
     <string name="face_upload">Wysyłanie</string>
-    <string name="face_exit">Strony widzą Cię w: %1$s</string>
+    <string name="face_exit">Dla stron Twój adres to: %1$s</string>
     <string name="face_home_weak">Słaby sygnał, ponawiam połączenie</string>
     <string name="face_home_stopped">Jeszcze się nie udało</string>
     <string name="face_home_own">Moje serwery</string>

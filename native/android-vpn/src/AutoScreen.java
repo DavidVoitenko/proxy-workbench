@@ -4,10 +4,17 @@ package org.proxyworkbench.vpn;
 import android.content.Intent;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.view.Gravity;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
-/** Only Android itself can keep a VPN on at every moment. This page leads to its switches and names what stands in the way. */
+/**
+ * Only Android itself can keep a VPN on at every moment. This page leads to its switches and names what stands in the way.
+ * Below them stands the button for the quick settings of the phone.
+ */
 final class AutoScreen extends Screen {
+    private boolean byHand; // Android has not added the button, so the steps for the finger are shown
+
     @Override String title() { return t("auto_title"); }
 
     @Override void build() {
@@ -33,9 +40,35 @@ final class AutoScreen extends Screen {
             if (saved) p.row(list, "bolt", Parts.AZURE, t("auto_battery"), t("auto_battery_hint"), "", () -> app.launch(
                 new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), -1, "error_generic"));
         }
+        if (byHand) {
+            p.section(page, t("tile_add"));
+            LinearLayout hand = p.group(page);
+            p.step(hand, 1, t("tile_step_open"));
+            p.step(hand, 2, t("tile_step_drag"));
+        } else {
+            p.second(page, t("tile_add"), this::add);
+            TextView hint = p.note(page, t("tile_hint"));
+            hint.setGravity(Gravity.CENTER);
+        }
         p.calm();
     }
 
     /** Back from the settings of Android. */
     @Override void resumed() { redrawHere(); }
+
+    private void add() {
+        boolean asked = QuickTile.offer(app, added -> {
+            if (app.isDestroyed() || app.top() != this) return;
+            if (added) app.say(t("tile_added"), Ui.GOOD);
+            else hand(); // refused, or Android no longer asks
+        });
+        if (!asked) hand();
+    }
+
+    /** Every phone lets the person do it, also one that has removed the button by itself. */
+    private void hand() {
+        if (byHand) return;
+        byHand = true;
+        redrawHere();
+    }
 }

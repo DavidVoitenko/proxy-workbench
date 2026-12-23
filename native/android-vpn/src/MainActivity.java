@@ -45,6 +45,8 @@ public final class MainActivity extends Activity {
     private FrameLayout root;
     private ScrollView scroll;
     private Parts.Backdrop light;   // behind all pages
+    private Remote remote;
+    private boolean back;           // the page that comes was left before
     private Screen displayed;
     private Sheet sheet;
     private TextView banner;
@@ -76,8 +78,13 @@ public final class MainActivity extends Activity {
         root.setLayoutDirection(getResources().getConfiguration().getLayoutDirection());
         root.setClipToPadding(false);
         root.setClipChildren(false);
+        remote = new Remote(ui, root);
+        boolean tv = Remote.tv(this);
         root.setOnApplyWindowInsetsListener((view, insets) -> {
             fit(view, insets);
+            // Some televisions cut the edges of the picture off.
+            if (tv) view.setPadding(Math.max(view.getPaddingLeft(), ui.dp(48)), Math.max(view.getPaddingTop(), ui.dp(27)),
+                Math.max(view.getPaddingRight(), ui.dp(48)), Math.max(view.getPaddingBottom(), ui.dp(27)));
             cover();
             return insets;
         });
@@ -297,6 +304,8 @@ public final class MainActivity extends Activity {
         page.setAccessibilityPaneTitle(screen.title());
         ui.tell(banner, message, tone); // TalkBack reads only a change of a text that is on the screen
         screen.refresh();
+        remote.arrive(screen, !changed, back);
+        back = false;
         keepAwake();
     }
 
@@ -318,6 +327,7 @@ public final class MainActivity extends Activity {
     void place(int y) { scroll.post(() -> scroll.scrollTo(0, y)); }
 
     void open(Screen screen) {
+        remote.leave(top());
         top().leave();
         message = "";
         stack.add(screen);
@@ -364,8 +374,11 @@ public final class MainActivity extends Activity {
         top().leave();
         stack.remove(stack.size() - 1).closed();
         message = "";
+        back = true;
         show(top());
     }
+
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent event) { return remote.early(event) || super.dispatchKeyEvent(event); }
 
     void refresh() {
         AutoRun.changed(this);
