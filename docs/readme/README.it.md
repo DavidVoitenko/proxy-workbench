@@ -12,7 +12,7 @@
 
 VPN: con un solo pulsante cerca un server attivo e si connette quando le pagine si aprono tramite quel server.
 
-Proxy: l’app conosce 112 elenchi pubblici e tiene solo quelli che rispondono in questo momento.
+Proxy: l’app conosce 113 elenchi pubblici e tiene solo quelli che rispondono in questo momento.
 
 Windows, macOS, Linux e Android. L’iPhone si connette tramite un computer.
 
@@ -168,7 +168,7 @@ Qualcuno ti chiede l’app? Invia il link a questa pagina, non il file. [Se GitH
 Lo stesso e molto altro, con una guida per ogni funzione:
 
 <details>
-<summary><b>VPN sul computer</b> · <b>19</b></summary>
+<summary><b>VPN sul computer</b> · <b>20</b></summary>
 
 - [Un pulsante](https://davidvoitenko.github.io/proxy-workbench/start/connect.it.html). L’app cerca un modo: senza server, tramite server gratuiti o proxy gratuiti verificati.
 - [Paese](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.it.html). Il più veloce o un paese qualsiasi degli elenchi gratuiti: l’app cerca un server lì e verifica che i siti vedano davvero quel paese.
@@ -189,13 +189,14 @@ Lo stesso e molto altro, con una guida per ogni funzione:
 - [Riconnessione dopo il riavvio](https://davidvoitenko.github.io/proxy-workbench/start/connect.it.html) se selezioni **Connetti all’avvio del computer**. Con **Tutto il computer** attivo, premi tu **Connetti**: il sistema chiede il permesso ogni volta.
 - [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.it.html). I messaggi tornano senza server e senza account altrove.
 - [Perché un sito non si apre](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.it.html). Scrivi l’indirizzo: ricevi una spiegazione semplice e un pulsante che può aiutare.
+- [Browser extension](https://davidvoitenko.github.io/proxy-workbench/start/browser-extension.html)<sup>EN</sup>. One button for Chrome, Edge, Brave, Opera or Firefox when nothing can be installed on the computer.
 
 </details>
 
 <details>
 <summary><b>Proxy</b> · <b>8</b></summary>
 
-- [Elenchi gratuiti](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.it.html). **Cerca** legge 13 elenchi scelti per iniziare in fretta. Seleziona **Tutte le fonti attive** in **Altre impostazioni** per leggerli tutti: 112. Puoi aggiungere i tuoi.
+- [Elenchi gratuiti](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.it.html). **Cerca** legge 14 elenchi scelti per iniziare in fretta. Seleziona **Tutte le fonti attive** in **Altre impostazioni** per leggerli tutti: 113. Puoi aggiungere i tuoi.
 - [Proxy tuoi, in qualsiasi formato](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.it.html). Incolla una riga, una tabella, un messaggio del fornitore o un link.
 - [Una VPN tramite proxy gratuiti](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.it.html). L’app si connette solo se i tuoi siti si aprono attraverso il proxy.
 - [Controlli sui tuoi siti](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.it.html). Richieste vere, ripetute quando vuoi, con la risposta che ti aspetti.
@@ -482,6 +483,7 @@ Python 3.11 o successivo, un’interfaccia web locale e un’app Android nativa.
 - [`frontend`](../../frontend): Le sue pagine, prima della creazione
 - [`native`](../../native): L’app Android e l’app Mac
 - [`docs`](..): Guide, questo sito e traduzioni
+- [`extensions`](../../extensions): The one-button browser extension for Chromium and Firefox
 - [`packaging`](../../packaging): Come vengono preparati i file da scaricare, la demo e questa pagina
 - [`integrations`](../../integrations): n8n, Home Assistant, Grafana, browser e altri
 - [`examples`](../../examples): File da copiare e modificare

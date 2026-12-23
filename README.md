@@ -12,7 +12,7 @@
 
 VPN: one button looks for a live server and connects when pages open through it.
 
-Proxies: the app knows 112 public lists and keeps only the proxies that answer now.
+Proxies: the app knows 113 public lists and keeps only the proxies that answer now.
 
 Windows, macOS, Linux and Android. An iPhone connects through a computer.
 
@@ -168,7 +168,7 @@ Does somebody ask you for the app? Send the link to this page, not the file. [If
 The same and more, each function with its guide:
 
 <details>
-<summary><b>VPN on your computer</b> · <b>19</b></summary>
+<summary><b>VPN on your computer</b> · <b>20</b></summary>
 
 - [One button](https://davidvoitenko.github.io/proxy-workbench/start/connect.html). The app itself looks for a way: without a server, through free servers or through checked free proxies.
 - [Country](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.html). The fastest one, or any country of the free lists: the app looks for a server there and checks that sites really see that country.
@@ -189,13 +189,14 @@ The same and more, each function with its guide:
 - [Connects again after a restart](https://davidvoitenko.github.io/proxy-workbench/start/connect.html) if you tick **Connect when the computer starts**. With **Entire computer** on, press **Connect** yourself: the system asks for permission each time.
 - [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.html). Messages come back without a server and without an account anywhere.
 - [Why a site does not open](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.html). Type the address and get the reason in plain words and a button that can help.
+- [Browser extension](https://davidvoitenko.github.io/proxy-workbench/start/browser-extension.html). One button for Chrome, Edge, Brave, Opera or Firefox when nothing can be installed on the computer.
 
 </details>
 
 <details>
 <summary><b>Proxies</b> · <b>8</b></summary>
 
-- [Free lists](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html). **Find** reads 13 lists chosen for a quick start. Tick **All enabled sources** under **More settings**, and it reads all 112. You can add your own.
+- [Free lists](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html). **Find** reads 14 lists chosen for a quick start. Tick **All enabled sources** under **More settings**, and it reads all 113. You can add your own.
 - [Your own proxies in any spelling](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html). Paste a line, a table, a message from the seller or a link.
 - [A VPN through free proxies](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.html). The app connects only when your sites open through the proxy.
 - [Checks on your sites](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.html). Real requests, repeated as often as you want, with the answer you expect.
@@ -480,6 +481,7 @@ Python 3.11 and later, a local web interface and a native Android app. [How the 
 - [`frontend`](frontend): Its pages, before they are built
 - [`native`](native): The Android app and the Mac app
 - [`docs`](docs): Guides, this website and the translations
+- [`extensions`](extensions): The one-button browser extension for Chromium and Firefox
 - [`packaging`](packaging): How the files for download, the demo and this page are made
 - [`integrations`](integrations): n8n, Home Assistant, Grafana, browsers and others
 - [`examples`](examples): Files to copy and change

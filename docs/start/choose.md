@@ -18,6 +18,7 @@ Pick the line that sounds like you. Every page has a few short steps.
 ## 1. I want sites to open
 
 - **On this computer:** [press one button](connect.md).
+- **In the browser only, without installing:** [browser extension](browser-extension.md).
 - **On an Android phone:** [the same button on the phone](phone-android.md).
 - **On an iPhone:** [three ways](phone-iphone.md).
 - **Through a proxy I bought:** [connect through my own proxy](own-proxy.md).

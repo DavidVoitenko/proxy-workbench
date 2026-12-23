@@ -191,6 +191,7 @@ vpn.notice: "**[A message when the connection is lost](@internet),** also while 
 vpn.restart: "**[Connects again after a restart](@start_connect)** if you tick **Connect when the computer starts**. With **Entire computer** on, press **Connect** yourself: the system asks for permission each time."
 vpn.telegram: "**[Telegram](@start_telegram).** Messages come back without a server and without an account anywhere."
 vpn.why: "**[Why a site does not open](@start_site).** Type the address and get the reason in plain words and a button that can help."
+vpn.extension: "**[Browser extension](@start_extension).** One button for Chrome, Edge, Brave, Opera or Firefox when nothing can be installed on the computer."
 
 # The words for a person who does not see the pictures.
 phone.alt_on: "Workbench VPN on a phone: Connected, the country and the speed"
@@ -376,6 +377,7 @@ folders.proxy_workbench: "The app for the computer, in Python"
 folders.frontend: "Its pages, before they are built"
 folders.native: "The Android app and the Mac app"
 folders.docs: "Guides, this website and the translations"
+folders.extensions: "The one-button browser extension for Chromium and Firefox"
 folders.packaging: "How the files for download, the demo and this page are made"
 folders.integrations: "n8n, Home Assistant, Grafana, browsers and others"
 folders.examples: "Files to copy and change"
