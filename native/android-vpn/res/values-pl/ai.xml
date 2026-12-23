@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="ai_title">Dla usług AI</string>
+    <string name="ai_few">Wybierz tylko potrzebne: im ich więcej, tym trudniej o jeden serwer dla wszystkich.</string>
+    <string name="ai_from">Z Twojego adresu</string>
+    <string name="ai_through">Przez połączenie</string>
+    <string name="ai_seek">Znajdź serwer i połącz się</string>
+    <string name="ai_move">Znajdź dla nich serwer</string>
+    <string name="ai_ready">Wszystko, co wybierzesz, działa</string>
+    <string name="ai_free">Te usługi często blokują darmowe adresy. Własne proxy jest bardziej niezawodne.</string>
+    <string name="ai_account">Adres z obsługiwanego kraju nie zmienia warunków usługi. Może ona ograniczyć konto.</string>
+    <string name="ai_means">„Działa” znaczy, że usługa wpuszcza pod tym adresem. Aplikacja nie loguje się na Twoje konto.</string>
+    <string name="ai_asking">Pytamy usługi…</string>
+</resources>

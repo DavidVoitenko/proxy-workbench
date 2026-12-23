@@ -57,20 +57,6 @@
       "nodes": 840
     },
     {
-      "id": "fastnodes-hysteria2",
-      "url": "https://raw.githubusercontent.com/rtwo2/FastNodes/outputs/sub/protocols/hysteria2.txt",
-      "format": "links",
-      "homepage": "https://github.com/rtwo2/FastNodes",
-      "checked": "2026-12-22",
-      "mirrors": [
-        "https://raw.githack.com/rtwo2/FastNodes/outputs/sub/protocols/hysteria2.txt",
-        "https://cdn.jsdelivr.net/gh/rtwo2/FastNodes@outputs/sub/protocols/hysteria2.txt"
-      ],
-      "region": "any",
-      "purpose": "blocked",
-      "nodes": 998
-    },
-    {
       "id": "mahsa-mci",
       "url": "https://raw.githubusercontent.com/mahsanet/MahsaFreeConfig/main/mci/sub_1.txt",
       "format": "base64",
@@ -282,6 +268,84 @@
       "region": "ru",
       "purpose": "whitelist",
       "nodes": 68
+    },
+    {
+      "id": "radikal-fast",
+      "url": "https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/fast/configs.txt",
+      "format": "links",
+      "homepage": "https://github.com/0xRadikal/Free-v2ray-Configs",
+      "checked": "2026-12-22",
+      "mirrors": [
+        "https://raw.githack.com/0xRadikal/Free-v2ray-Configs/main/fast/configs.txt",
+        "https://cdn.jsdelivr.net/gh/0xRadikal/Free-v2ray-Configs@main/fast/configs.txt"
+      ],
+      "region": "any",
+      "purpose": "blocked",
+      "nodes": 2529,
+      "late": true
+    },
+    {
+      "id": "proxycollector",
+      "url": "https://raw.githubusercontent.com/Mahdi0024/ProxyCollector/master/sub/proxies.txt",
+      "format": "links",
+      "homepage": "https://github.com/Mahdi0024/ProxyCollector",
+      "checked": "2026-12-22",
+      "mirrors": [
+        "https://raw.githack.com/Mahdi0024/ProxyCollector/master/sub/proxies.txt",
+        "https://cdn.jsdelivr.net/gh/Mahdi0024/ProxyCollector@master/sub/proxies.txt"
+      ],
+      "region": "any",
+      "purpose": "blocked",
+      "nodes": 1406,
+      "late": true
+    },
+    {
+      "id": "node-sub-zixf",
+      "url": "https://raw.githubusercontent.com/chenzhihan1751-cyber/node-sub-zixf/main/sub/v2ray.txt",
+      "format": "links",
+      "homepage": "https://github.com/chenzhihan1751-cyber/node-sub-zixf",
+      "checked": "2026-12-22",
+      "mirrors": [
+        "https://raw.githack.com/chenzhihan1751-cyber/node-sub-zixf/main/sub/v2ray.txt",
+        "https://cdn.jsdelivr.net/gh/chenzhihan1751-cyber/node-sub-zixf@main/sub/v2ray.txt"
+      ],
+      "region": "any",
+      "purpose": "blocked",
+      "nodes": 1345,
+      "late": true
+    },
+    {
+      "id": "fastnodes-hysteria2",
+      "url": "https://raw.githubusercontent.com/rtwo2/FastNodes/outputs/sub/protocols/hysteria2.txt",
+      "format": "links",
+      "homepage": "https://github.com/rtwo2/FastNodes",
+      "checked": "2026-12-22",
+      "mirrors": [
+        "https://raw.githack.com/rtwo2/FastNodes/outputs/sub/protocols/hysteria2.txt",
+        "https://cdn.jsdelivr.net/gh/rtwo2/FastNodes@outputs/sub/protocols/hysteria2.txt"
+      ],
+      "region": "any",
+      "purpose": "blocked",
+      "nodes": 998,
+      "late": true
+    }
+  ],
+  "countries": [
+    {
+      "id": "au1rxx-countries",
+      "url": "https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/country/{CC}/v2ray-base64-0001.txt",
+      "format": "base64",
+      "homepage": "https://github.com/Au1rxx/free-vpn-subscriptions",
+      "checked": "2026-12-22",
+      "mirrors": [
+        "https://raw.githack.com/Au1rxx/free-vpn-subscriptions/main/output/country/{CC}/v2ray-base64-0001.txt",
+        "https://cdn.jsdelivr.net/gh/Au1rxx/free-vpn-subscriptions@main/output/country/{CC}/v2ray-base64-0001.txt"
+      ],
+      "region": "any",
+      "purpose": "blocked",
+      "nodes": 1140,
+      "late": true,
+      "places": ["AE", "AL", "AR", "AT", "AU", "BE", "BG", "BR", "CL", "CN", "CO", "CZ", "DK", "EE", "GR", "HR", "HU", "ID", "IE", "IL", "IN", "IQ", "IS", "KR", "KZ", "LT", "LU", "LV", "MD", "MX", "MY", "NG", "NO", "NZ", "PE", "PT", "RO", "RU", "SK", "TH", "TR", "TW", "UA", "VN", "ZA"]
     }
   ]
 }

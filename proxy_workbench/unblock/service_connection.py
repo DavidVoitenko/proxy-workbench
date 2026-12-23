@@ -20,13 +20,16 @@ from .service_jobs import Reported, blocking, code_of
 # that goes past the connection would be a lie. The command line asks for it explicitly, see `start`.
 OPTIONS = dict(mode='all', strategy='auto', domains=[], direct_domains=[], chain=[], system_proxy=True,
                kill_switch=False, allow_public=False, use_desync=False, must_open=[], device=False,
-               auto=False, hide_address=False, country='')
+               auto=False, hide_address=False, country='', tell_lost=True, direct_apps=[], block_ads=False,
+               avoid_countries=[])
 #: Listed sites through the DPI bypass, all others directly. A choice for one connection: saved, it would
 #: send every site past a key that is added later.
 WITHOUT_SERVER = dict(mode='blocked', strategy='auto', chain=[], use_desync=True, kill_switch=False, device=False,
                       without_server=True)
 #: What a person has asked for and the way without a server cannot keep: the setting -> why the way is left out.
 KEPT = dict(hide_address='address_visible', kill_switch='kill_switch_needs_server', device='device_needs_server')
+#: How others reach this computer during a connection of the terminal. Never saved: `listen` holds a password.
+REACHED = 'answer_ports', 'listen'
 _PLATFORMS = {'darwin': 'macos', 'win32': 'windows'}
 _LIVE = 200                         # the longest list that a session keeps whole, see `runtime.LIVE_MAX`
 _PHASES = dict(off='stopped', on='connected', restarting='reconnecting', offline='reconnecting')
@@ -50,6 +53,14 @@ def broken_promise(settings):
     return next((code for name, code in KEPT.items() if settings.get(name)), None)
 
 
+#: The options that come from `service_rules`.
+_EXTRAS = ('direct_apps', 'refused_domains', 'needed_domains')
+
+
+def _extras(options):
+    return {name: value for name in _EXTRAS if (value := getattr(options, name))}
+
+
 class Connection:
     """The one session of the service. The steps run one after another in the background."""
 
@@ -70,19 +81,26 @@ class Connection:
         self._opening = False                       # The first way is open, but not yet the one that was asked for.
         self._own = False                           # A server of the person carried the traffic last.
         self._shut = ()                             # Two servers in a row that were closed by the protection.
+        self.extras, self._ask_again = None, 0.0    # What the running session got from `service_rules`.
 
     # What a person asked for, checked before anything starts
 
     def options(self, settings, port=None, nodes=()):
+        from . import service_rules
         from .profile import Options
         device = dict(tun=True, platform=_PLATFORMS.get(sys.platform, 'linux')) if settings['device'] else {}
+        if settings['device'] and settings.get('answer_ports'):
+            device['answer_ports'] = [str(port) for port in settings['answer_ports']]
+        if settings.get('listen'):
+            device['lan'] = True
         if self._whole(settings):
             for found in filter(None, map(self._apart, nodes)):
                 device.update({name: [*device.get(name, ()), *values] for name, values in found.items()})
         return Options(strategy=settings['strategy'], mode=settings['mode'], domains=settings['domains'],
                        direct_domains=settings['direct_domains'], chain=settings['chain'],
                        allow_public=settings['allow_public'], desync_port=port,
-                       **{**self._service.guard.options(), **device, **self._service.extra})
+                       **{**self._service.guard.options(), **service_rules.given(self._service, settings), **device,
+                          **self._service.extra})
 
     def _whole(self, settings):
         """Whether a virtual network card takes the traffic of the whole computer."""
@@ -104,8 +122,10 @@ class Connection:
         return not self._whole(settings) or not is_local(node.server) or bool(self._apart(node))
 
     def _allowed(self, settings):
-        return self._service.usable(settings['allow_public'], ordered=settings['strategy'] == 'fallback',
-                                    only=settings.get('only'), country=settings.get('country', ''))
+        from .service_rules import allowed
+        return allowed(self._service, self._service.usable(
+            settings['allow_public'], ordered=settings['strategy'] == 'fallback', only=settings.get('only'),
+            country=settings.get('country', '')), settings)
 
     def candidates(self, settings):
         """Every node that these settings allow, whether it opens the sites or not."""
@@ -138,6 +158,8 @@ class Connection:
                                else 'no_free_proxies')
         if not nodes and settings.get('country') and self._service.usable(settings['allow_public'], country=''):
             raise UnblockError('no_server_there')
+        if not nodes and self._service.options()['avoid_countries'] and self._service.usable(settings['allow_public']):
+            raise UnblockError('countries_avoided')
         if not nodes and self._service.usable(True):
             raise UnblockError('public_nodes_need_consent')
         if not nodes and not without:
@@ -178,6 +200,8 @@ class Connection:
                     self._service.private.forget('selected')    # The consent is taken back, and the choice with it.
             elif self._stranger(*(settings['chain'] or [chosen])):
                 raise UnblockError('public_nodes_need_consent')     # Another server would be taken in silence.
+        if self.session is not None and settings.get('listen') != self.settings.get('listen'):
+            raise UnblockError('listen_needs_restart')        # The port and its password belong to the whole session.
         try:
             self.prepare(settings)
         except UnblockError as exc:
@@ -259,7 +283,8 @@ class Connection:
             saved = self._service.options()
             if self._keys(saved) <= self._used:
                 return False
-            settings = dict(everywhere(saved), system_proxy=settings['system_proxy'], once=settings.get('once'))
+            settings = dict(everywhere(saved), system_proxy=settings['system_proxy'], once=settings.get('once'),
+                            **{name: settings[name] for name in REACHED if name in settings})
         self.generation += 1
         self._service.loop.submit(self._start(self.generation, settings))
         return True
@@ -305,6 +330,32 @@ class Connection:
         """Choose the nodes again, because one of them no longer opens what the person needs."""
         self.generation += 1
         await self._start(self.generation, dict(self.settings))
+
+    def look_again(self):
+        """Other servers may be allowed now. The next `tick` compares them, also when none answers at the moment."""
+        self._seen = None
+
+    async def follow(self, given):
+        """Give a changed choice of `service_rules` to the running session, also while no server answers.
+
+        The servers stay and nothing is tested: a list must not wait for a search, and a program that may no longer
+        go past the connection must not go on because a site has just failed.
+        """
+        if self.session is None or self.starting or self.stopping or self._turn.locked() or time.monotonic() < self._ask_again:
+            return
+        if await blocking(given, self._service, self.settings) == self.extras:
+            return
+        async with self._turn:                  # A start can have come first, with settings of its own.
+            wanted = await blocking(given, self._service, self.settings)
+            if self.session is None or self.stopping or wanted == self.extras or self.session.state()['state'] in ('off', 'starting'):
+                return
+            try:
+                await blocking(self.session.change, **{name: wanted.get(name, ()) for name in _EXTRAS})
+                self.extras = wanted
+            except UnblockError as exc:
+                self._ask_again = time.monotonic() + 30     # The old ones go on until then.
+                code, reason = code_of(exc, 'rules')
+                self._service.event(code, reason=reason)
 
     def steady(self):
         """Whether a connection works and nothing is being changed in it."""
@@ -465,7 +516,7 @@ class Connection:
         return [*own, *others][:_LIVE]
 
     async def _open(self, nodes, options):
-        self.session = self._service.session(self.settings)
+        self.session, self.extras = self._service.session(self.settings), _extras(options)
         self.session.held = self.settings['hide_address']
         return await blocking(self.session.start, nodes, options)
 
@@ -473,7 +524,7 @@ class Connection:
         system, public = self._system, any(node.source != 'personal' for node in nodes)
         if system is not None and system.personal and public:
             await blocking(system.disable)      # It was turned on for the owner's nodes only.
-        self.session.kill_switch = self.settings['kill_switch']
+        self.session.kill_switch, self.extras = self.settings['kill_switch'], _extras(options)
         if self.settings['hide_address']:
             self.session.held = True
         elif self._left and self._left['hide_address'] and self._service.guard.silent is None:

@@ -687,7 +687,7 @@ class ReturnTests(auto.Case):
         self.assertTrue(self.service.private.get('resume')['loyal'], 'the next restart has to ask too')
         self.ok('guard.answer', connect=True)
         until(lambda: self.view()['way'] == 'public')
-        self.assertNotIn('loyal', self.service.private.get('resume'), 'he has agreed to this one')
+        until(lambda: 'loyal' not in self.service.private.get('resume'))    # He has agreed to this one.
 
     def test_the_own_server_ends_the_question(self):
         self.restart()

@@ -127,6 +127,23 @@ def _line(name, links):
         link for link in links if link != name and (link.lower().startswith('ppp') or not _TUNNEL.match(link))]
 
 
+def _tunnel(name):
+    """Whether this card of Linux belongs to a VPN."""
+    card = Path('/sys/class/net') / name
+    return bool(_TUNNEL.match(name) or (card / 'tun_flags').exists()
+                or 'DEVTYPE=wireguard' in (card / 'uevent').read_text(encoding='ascii', errors='replace'))
+
+
+def behind_tunnel(address):
+    """Whether this address of a Linux computer is that of a VPN card."""
+    address = ipaddress.ip_address(address)
+    family = socket.AF_INET6 if address.version == 6 else socket.AF_INET
+    with suppress(OSError):
+        name = _linux_link(family, str(address))
+        return name is not None and _tunnel(name) and not _line(name, _default_links(family))
+    return False
+
+
 def _tunnelled(family):
     address = _PUBLIC[family]
     if sys.platform == 'darwin':
@@ -136,10 +153,7 @@ def _tunnelled(family):
     name = _linux_link(family, _source(family, (address, 9)))
     if name is None:
         return False
-    card = Path('/sys/class/net') / name
-    return bool(_TUNNEL.match(name) or (card / 'tun_flags').exists()
-                or 'DEVTYPE=wireguard' in (card / 'uevent').read_text(encoding='ascii', errors='replace')) and not (
-                    _line(name, _default_links(family)))
+    return _tunnel(name) and not _line(name, _default_links(family))
 
 
 def other_vpn():

@@ -90,6 +90,22 @@ class GitHub:
         self.server.server_close()
 
 
+#: A new version as it should be: it answers on its own address with its version and the token of this update.
+COMES = '''import http.server, json, socketserver, sys
+data, version, token = sys.argv[1:4]
+class Answer(http.server.BaseHTTPRequestHandler):
+    def do_HEAD(self):
+        self.send_response(200)
+        self.send_header('X-Workbench-Version', version)
+        self.send_header('X-Workbench-Update', token or json.load(open(data + '/self-update.json'))['installed']['token'])
+        self.end_headers()
+    log_message = print
+server = socketserver.TCPServer(('127.0.0.1', 0), Answer)       # The other one asks for the name of this computer.
+json.dump(dict(port=server.server_address[1]), open(data + '/gui-address.json', 'w'))
+server.timeout = 20
+server.handle_request()'''
+
+
 def script(version, extra=''):
     return f'#!/bin/sh\nif [ "$1" = --version ]; then echo "Proxy Workbench {version}"; exit 0; fi\n{extra}\n'.encode()
 
@@ -154,10 +170,7 @@ class Updates(unittest.TestCase):
         self.assertFalse(list((self.cache / self_update.FOLDER).glob('proxy*')))
 
     def test_one_press_installs_and_starts_again(self):
-        mark = f'"{sys.executable}" -c "import json,sys; p=sys.argv[1]; s=json.load(open(p)); ' \
-               f's[\'installed\'][\'confirmed\']=True; json.dump(s, open(p, \'w\'))" "{self.data}/self-update.json"'
-        self.github.files[self.name] = script(NEW, mark)
-        self.github.sums[self.name] = hashlib.sha256(self.github.files[self.name]).hexdigest()
+        self.publish(self.comes(NEW))
         left = []
         updater = self.updater(leave=lambda: left.append(1) or True, start=self_update.start_program)
         with patch.object(self_update, 'FIRST', 1000):
@@ -170,7 +183,127 @@ class Updates(unittest.TestCase):
         with patch.object(self_update, 'COMES_UP', 20):
             updater.finish(['--no-browser'])
         self.assertEqual(self.version(), NEW)
-        self.assertTrue(json.loads((self.data / 'self-update.json').read_text())['installed']['confirmed'])
+        self.assertEqual(json.loads((self.data / 'self-update.json').read_text())['installed']['version'], NEW)
+
+    def comes(self, version, token=''):
+        (self.home / 'comes.py').write_text(COMES)
+        return f'exec "{sys.executable}" "{self.home}/comes.py" "{self.data}" "{version}" "{token}"'
+
+    def publish(self, extra):
+        self.github.files[self.name] = script(NEW, extra)
+        self.github.sums[self.name] = hashlib.sha256(self.github.files[self.name]).hexdigest()
+
+    def press(self, seconds):
+        """One press. Returns the versions that were started, and the seconds until the end."""
+        started = []
+
+        def start(place, arguments, environment):
+            started.append((self.version(), install.QUIET in (environment or {})))
+            return self_update.start_program(place, arguments, environment)
+
+        updater = self.updater(leave=lambda: True, start=start)
+        updater.look()
+        updater.install()
+        self.assertTrue(updater.hold())
+        begun = time.monotonic()
+        with patch.object(self_update, 'COMES_UP', seconds):
+            updater.finish()
+        return started, time.monotonic() - begun, updater
+
+    def test_nothing_is_imported_after_the_exchange(self):
+        """The file of a packed program on Windows is its library as well, and it has just been exchanged."""
+        import subprocess
+        updater = self.updater()
+        for name, extra in (('good', self.comes(NEW)), ('bad', 'exit 3')):
+            with self.subTest(name):
+                self.program.write_bytes(script(OLD))
+                self.publish(extra)
+                shutil.rmtree(self.cache / self_update.FOLDER, ignore_errors=True)
+                (self.data / self_update.STATE).unlink(missing_ok=True)
+                updater = self.updater()
+                updater.look()
+                done = subprocess.run([sys.executable, '-c', """
+import sys
+from pathlib import Path
+from proxy_workbench import self_update, self_update_install as install
+data, cache, program, old = sys.argv[1:]
+
+class Gone:
+    def find_spec(self, name, path=None, target=None):
+        print('LATE', name)
+        raise ImportError(name)
+
+def apply(self, download, real=install.Exchange.apply):
+    real(self, download)
+    sys.meta_path.insert(0, Gone())
+
+install.Exchange.apply = apply
+updater = self_update.SelfUpdate(data, cache, place=install.Installation('appimage', Path(program), 'linux-x86_64.AppImage'), current=old)
+finish = updater.before_start(quiet=True)
+self_update.COMES_UP = 20
+finish([], None)
+""", self.data, self.cache, self.program, OLD], capture_output=True, text=True, timeout=120,
+                    cwd=Path(__file__).resolve().parents[1], env={**os.environ, 'PYTHONPATH': os.pathsep.join(map(str, sys.path))})
+                self.assertEqual((done.returncode, done.stdout, done.stderr), (0, '', ''))
+                self.assertEqual(self.version(), NEW if name == 'good' else OLD)
+
+    def test_a_process_that_only_lives_is_no_success(self):
+        """On a real Windows a crashed version lived on behind `Unhandled exception in script`, and the old one never came."""
+        alive = self.home / 'alive'
+        self.publish(f'(sleep 60; echo) & echo $! $$ > "{alive}"; wait')
+        started, took, updater = self.press(1.5)
+        self.assertEqual((started, self.version()), ([(NEW, True), (OLD, False)], OLD))
+        self.assertLess(took, 15)
+        self.assertEqual(updater.status()['code'], 'does_not_start')
+        for pid in alive.read_text().split():           # With everything that it had started.
+            with self.assertRaises(ProcessLookupError):
+                for _ in range(100):
+                    os.kill(int(pid), 0)
+                    time.sleep(.05)
+        # And it is not tried again without a person.
+        again = self.updater()
+        again.look()
+        self.assertEqual((again.status()['phase'], again.wanted()), ('ready', False))
+
+    def test_only_the_word_of_this_version_and_this_update_counts(self):
+        for version, token in ((OLD, ''), (NEW, 'f' * 32)):
+            with self.subTest(version=version, token=token):
+                self.publish(self.comes(version, token))
+                started, _, _ = self.press(2)
+                self.assertEqual((self.version(), len(started)), (OLD, 2))
+                (self.data / 'self-update.json').unlink()
+                shutil.rmtree(self.cache / self_update.FOLDER, ignore_errors=True)
+
+    def test_a_new_version_says_its_word_when_it_can_read_the_data(self):
+        updater = self.updater()
+        updater.look()
+        self.quit(updater)
+        token = json.loads((self.data / 'self-update.json').read_text())['installed']['token']
+        new = self.updater(current=NEW)
+        self.assertIsNone(new.word())
+        with patch.object(desktop, 'data_schema_version', return_value=None), patch.object(self_update.time, 'sleep'):
+            new.confirm()
+        self.assertIsNone(new.word())
+        new.confirm()
+        self.assertEqual(new.word(), token)
+        self.assertIsNone(self.updater().word())
+
+    def test_a_version_installed_in_silence_returns_the_old_one_after_its_first_crash(self):
+        updater = self.updater()
+        updater.look()
+        self.quit(updater)
+        new = self.updater(current=NEW)
+        self.assertIsNone(new.before_start(quiet=False))
+        self.assertFalse(new.broken(OSError(28, 'full')), 'the computer is at fault, and the advice says so')
+        with patch.dict(os.environ, {install.QUIET: '1'}):
+            self.assertFalse(new.broken(RuntimeError('mistake')), 'after a press the old program does it')
+        self.assertTrue(new.broken(RuntimeError('mistake')))
+        self.assertIsNotNone(self.updater(current=NEW).before_start(quiet=False))
+        self.assertEqual(self.version(), OLD)
+        # A version that has shown its page once stays, whatever happens later.
+        done = self.updater(current=NEW)
+        done._state['installed'] = dict(version=NEW, before=OLD, backup='', confirmed=True)
+        self.assertFalse(done.broken(RuntimeError('mistake')))
 
     def test_a_new_version_that_does_not_come_up_gives_the_place_back(self):
         self.github.files[self.name] = script(NEW, 'exit 3')
@@ -405,7 +538,7 @@ class Updates(unittest.TestCase):
         updater.look()
         self.assertIsNone(self.updater().before_start(quiet=False))
         before = self.updater().before_start(quiet=True)
-        with patch.object(self_update, 'COMES_UP', 0), patch.object(desktop, 'interface_holder', return_value=True):
+        with patch.object(self_update.SelfUpdate, '_came_up', return_value=True):
             before(['--background'], {})
         self.assertEqual(self.version(), NEW)
         self.assertEqual([args[1] for args in self.started], [['--background']])
@@ -456,6 +589,49 @@ class Updates(unittest.TestCase):
         self.assertEqual((seen['env']['HOME'], seen['cwd']), (str(self.home), str(self.home)))
         self.assertNotIn('XDG_CONFIG_HOME', seen['env'])
         self.assertNotIn('PROXY_WORKBENCH_DATA', seen['env'])
+
+    def test_a_leftover_in_use_is_renamed_and_no_reason_to_fail(self):
+        """A program that still runs cannot be deleted on Windows. Here the deletion is refused in its place."""
+        stage = install.Exchange(self.place, NEW).stage
+        (stage / install.OLD).mkdir(parents=True)
+        (stage / install.OLD / self.program.name).write_bytes(b'still running')
+        updater, real = self.updater(), shutil.rmtree
+
+        def rmtree(path, **options):
+            if Path(path) != stage or not list(stage.rglob('*' + self.program.name)):
+                real(path, **options)
+        updater.look()
+        with patch.object(install.shutil, 'rmtree', rmtree):
+            self.quit(updater)
+        self.assertEqual(self.version(), NEW)
+        self.assertEqual([item.read_bytes() for item in (stage / install.LEFT).iterdir()], [b'still running'])
+        self.assertIn(OLD.encode(), (stage / install.OLD / self.program.name).read_bytes())
+
+    def test_only_the_old_program_is_ended_and_only_when_it_stays(self):
+        old = [[4242, 7, 'C:\\Programs\\gui.exe']]
+        with patch.object(install, 'myself', return_value=old):
+            updater = self.updater()
+            updater.look()
+            self.quit(updater)
+        new, ended = self.updater(current=NEW), []
+        self.assertEqual(new._state['installed']['old'], old)
+        with patch.object(self_update, 'LINGER', .1), patch.object(install, 'end_old', side_effect=ended.append):
+            new.confirm()
+            end = time.monotonic() + 10
+            while new._state['installed']['old'] and time.monotonic() < end:
+                time.sleep(.02)
+        self.assertEqual((ended, new._state['installed']['old'], self.left()), ([old], [], [self.program.name]))
+        with patch.object(install, 'sys', SimpleNamespace(platform='win32')), patch.object(install.os, 'kill') as kill:
+            for found, count in (((7, 'c:\\programs\\GUI.exe'), 1), ((8, 'C:\\Programs\\gui.exe'), 0), ((7, 'C:\\other.exe'), 0), (None, 0)):
+                with self.subTest(found=found), patch.object(install, '_process', return_value=found), \
+                        patch.object(install.os.path, 'normcase', str.lower):
+                    kill.reset_mock()
+                    self.assertEqual((install.end_old(old), kill.call_count), (count, count))
+
+    def test_the_list_of_windows_is_found_under_the_number_of_the_installer(self):
+        script = (Path(__file__).resolve().parents[1] / 'packaging/windows-installer.iss').read_text('utf-8')
+        number = install.UNINSTALL.rsplit('\\', 1)[1].removesuffix('_is1')
+        self.assertIn('AppId={' + number + '\n', script)
 
     def test_a_sealed_folder_stays_as_it_is(self):
         package = self.home / 'sealed' / 'proxy_workbench'
@@ -579,6 +755,43 @@ class Updates(unittest.TestCase):
         actions = lambda **more: [item.get('action') for item in tray_menu(dict(base, **more))]     # noqa: E731
         self.assertIn('update', actions(update_ready=True))
         self.assertIn('version', actions())
+
+
+@unittest.skipUnless(sys.platform == 'win32', 'the processes of Windows')
+class OldProgram(unittest.TestCase):
+    """A copy of Python stands in for an old program that does not end."""
+
+    def test_a_program_that_hangs_is_ended_and_its_file_can_go(self):
+        import subprocess
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+            stage = Path(folder) / 'stage'
+            (stage / install.OLD).mkdir(parents=True)
+            program = stage / install.OLD / install.GUI
+            shutil.copyfile(Path(os.environ['SystemRoot']) / 'System32/PING.EXE', program)
+            hangs, other = [subprocess.Popen([str(program), '-n', '600', '127.0.0.1'], stdout=subprocess.DEVNULL) for _ in range(2)]
+            self.addCleanup(lambda: [item.kill() for item in (hangs, other) if item.poll() is None])
+            found = install._process(hangs.pid)
+            self.assertTrue(os.path.samefile(found[1], program))
+            self.assertEqual(install.end_old([[hangs.pid, found[0] + 1, found[1]], [hangs.pid, found[0], found[1] + 'x']]), 0)
+            self.assertIsNone(hangs.poll())
+            # In use, so it moves aside and the next exchange has its place.
+            install._folder(stage.parent, stage.name)
+            self.assertFalse(program.exists())
+            self.assertEqual(len(list((stage / install.LEFT).iterdir())), 1)
+            self.assertEqual(install.end_old([[hangs.pid, *install._process(hangs.pid)]]), 1)
+            hangs.wait(20)
+            self.assertIsNone(other.poll(), 'the other one was never named')
+            self.assertIsNone(install._process(hangs.pid), 'ended, although its handle is still held here')
+            other.kill()
+            other.wait(20)
+            time.sleep(.5)
+            install._folder(stage.parent, stage.name)
+            self.assertEqual(list(stage.iterdir()), [])
+
+    def test_this_process_knows_itself(self):
+        rows = install.myself()
+        self.assertEqual(rows[0][0], os.getpid())
+        self.assertEqual(install.end_old(rows[:1]), 0, 'never itself')
 
 
 @unittest.skipUnless(sys.platform == 'darwin' and shutil.which('hdiutil'), 'needs the disk images of macOS')

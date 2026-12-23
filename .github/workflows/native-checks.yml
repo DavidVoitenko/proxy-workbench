@@ -20,10 +20,12 @@ on:
     paths:
       - .github/workflows/native-checks.yml
       - packaging/native_checks/device_vpn.py
+      - packaging/native_checks/way_in_linux.py
       - proxy_workbench/unblock/elevated*.py
       - proxy_workbench/unblock/plain_gate.py
       - proxy_workbench/unblock/profile.py
       - proxy_workbench/unblock/runtime.py
+      - proxy_workbench/unblock/remote_access.py
       - proxy_workbench/wireguard_port_guard.py
 
 permissions:

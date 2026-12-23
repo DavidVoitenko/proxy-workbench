@@ -74,10 +74,18 @@ class Seen:
     node: Node
     sites: dict = field(default_factory=dict)
     behind: bool | None = None          # Whether `BEHIND` opened. It is no condition, only a better place.
+    place: str | None = None            # The country in which sites see it. Asked only when one is `wanted`.
+    wanted: str = ''
 
     @property
     def ok(self):
-        return bool(self.sites) and not any(self.sites.values())
+        return bool(self.sites) and not any(self.sites.values()) and not self.elsewhere
+
+    @property
+    def elsewhere(self):
+        """Not in the country that was asked for. A title is a claim, so a stranger has to be seen there."""
+        return bool(self.wanted) and self.place != self.wanted and (
+            self.place is not None or self.node.source == 'public')
 
 
 class Through(diagnose_net.Network):
@@ -239,10 +247,10 @@ def _how(seen):
 class _Scan(controller._Scan):
     """The temporary cores of the ordinary test, with a visit of each site in the place of a ping."""
 
-    def __init__(self, cores, sites, *, timeout, want, dns, cancelled, on_result, on_site, network):
+    def __init__(self, cores, sites, *, timeout, want, dns, cancelled, on_result, on_site, network, country=''):
         super().__init__(cores, url=controller.TEST_URL, timeout=timeout, want=want, parallel=12, dns=dns,
                          cancelled=cancelled, on_result=on_result)
-        self.sites, self.on_site, self.network = sites, on_site, network
+        self.sites, self.on_site, self.network, self.country = sites, on_site, network, country
 
     def _run(self, core, nodes):
         password = secrets.token_urlsafe(24)
@@ -252,14 +260,19 @@ class _Scan(controller._Scan):
 
         def look(user, node):
             more = [BEHIND] if node.source == 'public' and BEHIND not in self.sites else []
-            found = asyncio.run(visits(self.network(port, (user, password)), [*self.sites, *more], self.timeout,
+            network, place = self.network(port, (user, password)), None
+            found = asyncio.run(visits(network, [*self.sites, *more], self.timeout,
                                        lambda site, code: site in self.sites and self.on_site(node, site, code)))
-            return Seen(node, {site: found[site] for site in self.sites}, found[BEHIND] is None if more else None)
+            sites = {site: found[site] for site in self.sites}
+            if self.country and not any(sites.values()):
+                place = asyncio.run(exit_country(network, self.timeout))
+            return Seen(node, sites, found[BEHIND] is None if more else None, place, self.country)
 
         def work(user):
             # The core opens one connection to the server for each site.
             node = named[user]
-            return pace.through_core(lambda: look(user, node), node.server, _how, self.stopped, len(self.sites))
+            return pace.through_core(lambda: look(user, node), node.server, _how, self.stopped,
+                                     len(self.sites) + bool(self.country))
         controller.measure(list(named), work, parallel=self.parallel, stopped=self.stopped, found=self.found)
 
 
@@ -281,6 +294,7 @@ class Sites:
     def __init__(self, service):
         self._service, self._lock = service, threading.Lock()
         self._known, self._sites = {}, ()       # (network, node key) -> (time, {site: code})
+        self._country = ''                      # Where a node has to come out, or nowhere special.
         self._behind = {}                       # node key -> whether `BEHIND` opened
         self._refused, self._deaf = {}, set()   # site -> nodes that it refused, and sites that refuse everybody
         self._rows, self._looks = {}, 0         # What the page shows: {site: [ok, code]}
@@ -441,8 +455,10 @@ class Sites:
         `budget` is a time limit in seconds: what has passed by then is enough.
         """
         self._sites = sites = self.wanted(settings)
-        chosen = self._service.private.get('selected')
+        self._country = settings.get('country', '') if settings.get('ladder') else ''
+        chosen, stars = self._service.private.get('selected'), self._service.private.get('stars', {})
         nodes = self._nearest(self._service.ranked(nodes, settings))
+        nodes.sort(key=lambda node: node.key[:16] not in stars)
         nodes.sort(key=lambda node: node.key[:16] != chosen)
         place = self._service.network()
         good = [node for node in nodes if (found := self._recent(node, place)) and not any(found.values())]
@@ -489,16 +505,16 @@ class Sites:
             raise Reported('sites_not_open', 'whitelist_only' if self._service.limits() else
                            'site_refuses_all' if settings.get('must_open') and self.suspects() else None)
         order = {node.key: index for index, node in enumerate(nodes)}
-        good.sort(key=lambda node: (self._behind.get(node.key) is False, order[node.key]))
-        better = [node for node in good if self._behind.get(node.key) is not False]
+        good.sort(key=lambda node: (node.key[:16] not in stars, self._behind.get(node.key) is False, order[node.key]))
+        better = [node for node in good if self._behind.get(node.key) is not False or node.key[:16] in stars]
         # The core takes the fastest of those it gets, so the lesser ones go along only when there is no choice.
         found = better if len(better) >= min(FEW, want) else good
         # A stranger's server without a proof of its own could be anybody on the way. It is for want of another one.
         return tuple([node for node in found if node.source == 'personal' or _encrypted(node)] or found)
 
     def _look(self, nodes, sites, options, stopped, want, in_order=False):
-        from . import profile, runtime
-        partial = {}
+        from . import profile, runtime, service_countries
+        partial, places, country, stars = {}, {}, self._country, self._service.private.get('stars', {})
 
         def site(node, name, code):
             found = partial.setdefault(node.key, {})
@@ -509,7 +525,13 @@ class Sites:
         def done(row):
             self.done += 1
             if isinstance(row, Seen):
+                if row.place is not None:
+                    places[row.node.key[:16]] = row.place
                 self.keep(row.node, row.sites)
+                if row.elsewhere:               # The sites have opened, and not in the country that was asked for.
+                    self.keep(row.node, dict.fromkeys(sites, 'other_country'))
+                if country and not row.ok:
+                    self._service.lists.note([row.node])
                 if row.behind is not None:
                     self._behind[row.node.key] = row.behind
             else:                               # The core itself did not take the key.
@@ -525,15 +547,23 @@ class Sites:
                 rows = controller.check(self._service.data, nodes, want=_ORDINARY, dns=dns, cancelled=stopped,
                                         cores=cores, **url)
                 self._service.remember(rows)
+                if country:
+                    self._service.lists.note([row.node for row in rows if not row.ok and row.code != 'not_checked'])
                 # `check` keeps the order it got. For the reserve that says more than a delay.
                 nodes = self._nearest([row.node for row in (rows if in_order else controller.rank(rows)) if row.ok])
+                # The favourites first, and those that are said to be in the country before those that name none.
+                nodes.sort(key=lambda node: (node.key[:16] not in stars, bool(country) and service_countries.of(
+                    self._service, node) != country))
                 self.done, self.total = 0, len(nodes)
             scan = _Scan(cores, list(sites), timeout=8.0, want=want, dns=dns, cancelled=stopped, on_result=done,
-                         on_site=site, network=self.network)
-            for start in range(0, len(nodes), 48):
-                if scan.stopped():
-                    break
-                scan.run(nodes[start:start + 48])
+                         on_site=site, network=self.network, country=country)
+            try:
+                for start in range(0, len(nodes), 48):
+                    if scan.stopped():
+                        break
+                    scan.run(nodes[start:start + 48])
+            finally:
+                service_countries.seen(self._service, places)
             good = [row.node for row in scan.results.values() if row.ok]
         return good
 

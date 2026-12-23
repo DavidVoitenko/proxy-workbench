@@ -8,6 +8,7 @@ PAGE = """<!doctype html><title>Page</title><span id=version-notice hidden></spa
 <script>
   let currentTab = 'help';
   const showTab = () => {}, t = key => key, uiLabel = (key, values) => key + ' ' + Object.values(values || {}).join(' ');
+  const told = [], toast = (text, error) => told.push([text.trim(), error]);
   const api = async (path, body) => (await fetch('/ask', {method: 'POST', body: JSON.stringify(body || {})})).json();
 </script><script src="/version-notice.js"></script>"""
 
@@ -18,7 +19,7 @@ class UpdatePage(unittest.TestCase):
             from playwright.sync_api import sync_playwright
         except ImportError:
             self.skipTest('Playwright is not installed')
-        self.instance, self.phases, self.loads = 'old', ['available'], 0
+        self.instance, self.phases, self.loads, self.code = 'old', ['available'], 0, ''
         try:
             chromium = self.enterContext(sync_playwright()).chromium.launch(channel='chrome', headless=True)
         except Exception as exc:
@@ -42,7 +43,8 @@ class UpdatePage(unittest.TestCase):
             self.instance = None                # It answers once more, and before the next question it has left.
         return route.fulfill(content_type='application/json', body=json.dumps(dict(own=dict(
             kind='appimage', can_install=True, auto=True, phase='current' if new else phase, version='' if new else '4.0.1',
-            current='4.0.1' if new else '4.0.0', code='', notes='', url='https://page.test/', command='', updated=''))))
+            current='4.0.1' if new else '4.0.0', code=self.code, failed='4.0.1' if self.code else '', notes='',
+            url='https://page.test/', command='', updated='4.0.0' if new else ''))))
 
     def test_a_program_that_leaves_before_the_second_question_is_waited_for(self):
         """The file came so fast that the page had only seen `looking`. It stayed there with the buttons of the old program."""
@@ -57,6 +59,20 @@ class UpdatePage(unittest.TestCase):
         expect(self.page.locator('#version-settings h3')).to_contain_text('4.0.1', timeout=8000)
         self.assertEqual(self.loads, 2)
         expect(dialog).to_be_hidden()
+        self.assertEqual(self.page.evaluate('told'), [['selfUpdate.done 4.0.1', False]])
+        self.page.reload()
+        expect(self.page.locator('#version-settings h3')).to_contain_text('4.0.1')
+        self.assertEqual(self.page.evaluate('told'), [], 'once is enough')
+
+    def test_the_way_back_is_said_in_one_sentence(self):
+        from playwright.sync_api import expect
+        self.code, self.phases = 'does_not_start', ['current']
+        self.page.goto('https://page.test/')
+        expect(self.page.locator('#self-update-status')).to_contain_text('selfUpdate.failed')
+        self.assertEqual(self.page.evaluate('told'), [['selfUpdate.failed', True]])
+        self.page.reload()
+        expect(self.page.locator('#self-update-status')).to_contain_text('selfUpdate.failed')
+        self.assertEqual(self.page.evaluate('told'), [])
 
 
 if __name__ == '__main__':

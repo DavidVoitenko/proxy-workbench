@@ -12,6 +12,8 @@ from contextlib import ExitStack, suppress
 import json
 import os
 from pathlib import Path
+import secrets
+import socket
 import subprocess
 import sys
 import threading
@@ -29,7 +31,8 @@ FOLDER = 'self-update'
 LOCK = 'install.lock'
 SWITCH = 'PROXY_WORKBENCH_UPDATES'
 FIRST, HOUR, DAY = 20, 3600, version_notice.DAY
-COMES_UP = 90                           # seconds for the new version to show its page
+COMES_UP = 90                           # seconds for the new version to say on its own address that it is there
+LINGER = 20                             # seconds for the old program to end after the new one has said its word
 STARTS = 2                              # how often it may start in vain before the old one returns
 SOON = frozenset(('offline', 'not_ready', 'cut'))       # a download with one of these goes on in an hour
 PASSING = frozenset(('in_use', 'no_space', 'backup_failed', 'not_writable'))
@@ -140,7 +143,7 @@ class SelfUpdate:
                 url=f'{PROJECT_URL}/releases/tag/v{version}' if version else '',
                 command=self.place.command(version) if version else '', checked_at=state['checked_at'],
                 progress=round(self._share * 100) if phase == 'downloading' else None,
-                code=(failed or {}).get('code') or state['code'], file=ready['file'] if ready else '',
+                code=(failed or {}).get('code') or state['code'], failed=(failed or {}).get('version', ''), file=ready['file'] if ready else '',
                 updated=updated['before'] if updated and updated.get('confirmed') and updated['version'] == self.current
                 and self.clock() - updated.get('at', 0) < DAY else '')
 
@@ -320,12 +323,16 @@ class SelfUpdate:
 
     def finish(self, arguments=(), environment=None):
         """Install, and start the program again after a press. Whatever goes wrong, the old version stays."""
+        _nothing_left_to_import(self.data)
         exchange = install.Exchange(self.place, self._state['ready']['version'])
         installed = self._install(exchange)
         self._lock.close()              # The program that starts now must not wait for this one.
         if self._now:
-            child = self.start_program(self.place, arguments, environment)
-            if installed and not self._came_up(child):
+            if not installed:
+                self.start_program(self.place, arguments, environment)
+            elif not self._came_up(child := self.start_program(self.place, arguments, dict(
+                    os.environ if environment is None else environment, **{install.QUIET: '1'}))):
+                install.end(child, self.place)
                 self._give_back(exchange)
                 self.start_program(self.place, arguments, environment)
         return 0
@@ -346,27 +353,37 @@ class SelfUpdate:
                        ready=ready if file.is_file() else None)
             return False
         self._save(ready=None, failed=None, version='', notes='', code='', installed=dict(
-            version=ready['version'], before=self.current, backup=backup, at=int(self.clock()), confirmed=False, starts=0))
+            version=ready['version'], before=self.current, backup=backup, at=int(self.clock()), confirmed=False, starts=0,
+            token=secrets.token_hex(16), old=install.myself()))
         self._clear()
         return True
 
     def _came_up(self, child):
+        """Whether the new version has said so itself: on its own address, with its number and the token of this update.
+
+        A process that lives says nothing. On Windows a program that has crashed lives on behind the window that
+        reports it, and the old version was never given back.
+        """
+        row = self._state['installed']
         end = time.monotonic() + COMES_UP
         while time.monotonic() < end:
-            row = _load(self._path)['installed']
-            if row is None or row.get('confirmed'):
+            if word(self.data) == (row['version'], row['token']):
                 return True
+            now = _load(self._path)['installed']
+            if now is not None and now.get('token') != row['token'] or now is None and self._path.is_file():
+                return True                 # It has given its place back by itself already.
             if child is not None and child.poll() not in (None, 0):
                 return False
             time.sleep(.25)
-        # Slow, but alive.
-        return child is not None and child.poll() is None or desktop.interface_holder(SimpleNamespace(data=self.data))
+        return False
 
     def _give_back(self, exchange):
         """The new version did not start. The old one returns, and with it the data it can read."""
+        _nothing_left_to_import(self.data)
         row = _load(self._path)['installed'] or {}
         if exchange.restore():
             exchange.forget()
+            install.list_version(self.place, row.get('before'))
             install.give_data_back(self.data, row.get('backup'))
             self._state = _load(self._path)
             self._save(installed=None, failed=dict(version=exchange.version, code='does_not_start', at=int(self.clock())))
@@ -377,11 +394,54 @@ class SelfUpdate:
 
     def confirm(self):
         """The page of this version is up, so the old program is not needed any more."""
+        os.environ.pop(install.QUIET, None)
         row = self._state['installed']
         if row and row['version'] == self.current and not row.get('confirmed'):
+            if not self._reads_the_data():
+                return                      # The old version could, so it comes back.
             self._save(installed=dict(row, confirmed=True))
         if self.place.target is not None:
             install.Exchange(self.place, self.current).forget()
+            if row and type(row.get('old')) is list and row['old']:
+                threading.Thread(target=self._see_off, args=(row['old'],), name='self-update-old', daemon=True).start()
+
+    def _see_off(self, rows):
+        """The old program should have ended by now. On a real Windows it stayed after an update at a login: its file could
+        not be deleted, and the next update would have found it in use. So these very processes are ended."""
+        time.sleep(LINGER)
+        with suppress(Exception):               # A row of another version or a system that says no.
+            if install.end_old([row for row in rows if len(row) == 3]):
+                time.sleep(1)
+        install.Exchange(self.place, self.current).forget()
+        row = self._state['installed']
+        if row and row.get('old'):
+            self._save(installed=dict(row, old=[]))
+
+    def _reads_the_data(self):
+        path = self.data / 'proxies.sqlite3'
+        for pause in (0, .5, 2):            # A checkpoint can hold it for a moment.
+            time.sleep(pause)
+            if (path.is_symlink() or not path.is_file() or not path.stat().st_size
+                    or desktop.data_schema_version(self.data) is not None):
+                return True
+        return False
+
+    def word(self):
+        """What an update that waits for this version wants to hear, else nothing."""
+        row = self._state['installed']
+        return row.get('token') if row and row['version'] == self.current and row.get('confirmed') else None
+
+    def broken(self, exc):
+        """This new version has never shown its page, and now it ends with a mistake of its own. The next start, which has
+        to follow at once, gives the place back to the old one: this process still holds the database.
+
+        After a press the old program is still there and does that itself.
+        """
+        from . import startup_help
+        row = self._state['installed']
+        return (row is not None and row['version'] == self.current and not row.get('confirmed')
+                and self.place.target is not None and install.QUIET not in os.environ
+                and startup_help.classify(exc) is None and self._save(installed=dict(row, starts=STARTS)))
 
     def before_start(self, *, quiet):
         """What comes before the application itself, or None.
@@ -428,14 +488,47 @@ def start_program(place, arguments=(), environment=None):
         command = [place.target, *arguments]
     home = env.get('HOME') if os.name == 'posix' else None      # That of the login, not the one inside of a profile.
     flags = 0x00000200 | 0x00000008 if sys.platform == 'win32' else 0       # A group of its own, without a console.
+    with install.without_windows(install.QUIET in env):
+        try:
+            return subprocess.Popen([str(item) for item in command], stdin=subprocess.DEVNULL,
+                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env,
+                                    cwd=home or str(Path.home()), creationflags=flags,
+                                    start_new_session=os.name == 'posix')
+        except OSError:
+            return None
+
+
+def word(data):
+    """(version, token) that the application of this folder gives on its own address, or None."""
     try:
-        child = subprocess.Popen([str(item) for item in command], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                 stderr=subprocess.DEVNULL, env=env, cwd=home or str(Path.home()),
-                                 creationflags=flags,
-                                 start_new_session=os.name == 'posix')
-    except OSError:
+        port = json.loads((Path(data) / 'gui-address.json').read_text(encoding='utf-8'))['port']
+        if type(port) is not int or not 1 <= port <= 65535:
+            return None
+        # By hand, because nothing may be imported here any more, see `_nothing_left_to_import`.
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as link:
+            link.settimeout(2)
+            link.connect(('127.0.0.1', port))
+            link.sendall(f'HEAD / HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n'.encode('ascii'))
+            reply = b''
+            while b'\r\n\r\n' not in reply and len(reply) < 65536 and (part := link.recv(4096)):
+                reply += part
+    except (OSError, ValueError, KeyError, TypeError, RecursionError):
         return None
-    return child
+    rows = dict(line.partition(b': ')[::2] for line in reply.partition(b'\r\n\r\n')[0].lower().split(b'\r\n'))
+    found = [rows.get(name) for name in (b'x-workbench-version', b'x-workbench-update')]
+    return tuple(value and value.decode('ascii', 'replace') for value in found)
+
+
+def _nothing_left_to_import(data):
+    """A packed program on Windows reads its modules out of its own file, at the moment of each import. After the exchange
+    another program has that name, so a late import ends in a crash. At a login the application has not begun, and little
+    is there yet: the old program ended with `Unhandled exception in script` and stayed in the memory behind that window.
+    """
+    from ctypes import wintypes as _
+    import encodings.idna as _                  # noqa: F811
+    from . import db as _, startup_help as _    # noqa: F811
+    install.myself()
+    word(data)
 
 
 def start_again(arguments, environment, place=None):

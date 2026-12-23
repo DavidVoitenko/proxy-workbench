@@ -105,6 +105,8 @@ TEXT = {
                         'A key in the command is visible to other programs. Paste it after the start or pipe it in.'),
     'entry_needed': ('Здесь открываются только разрешённые сайты, и ни один сервер из резерва не прошёл. Нужен вход: unblock relay',
                      'Only approved sites open here, and no server of the reserve got through. An entry is needed: unblock relay'),
+    'countries_avoided': ('Вне стран, которые вы исключили, рабочий сервер не нашёлся. Измените список этих стран.',
+                          'No working server was found outside the countries you chose to avoid. Change that list.'),
     'nothing_worked': ('Ни один способ не сработал.', 'No way worked.'),
     'address_visible': ('сайты видели бы ваш адрес', 'sites would see your address'),
     'address_unknown': ('не проверено, какой адрес видят сайты', 'not checked which address sites see'),
@@ -153,6 +155,28 @@ TEXT = {
                                   'This server is a program on your computer, and it cannot carry the whole computer. '
                                   'It works for the browser: up without --device.'),
     'auth': ('Сервер ответил, но не принял ключ. Попросите новый.', 'The server answered but refused the key. Ask for a new one.'),
+    'remote_port_unknown': ('Вы вошли по SSH, а порт входа узнать не удалось. Чтобы не потерять вход, назовите его: --open-port 22',
+                            'You came in over SSH, and the port could not be found. To keep the way in, name it: --open-port 22'),
+    'remote_login_lost': ('VPN для всего компьютера оборвал бы ваш вход из интернета: здесь оставить его открытым нельзя. '
+                          'Включите VPN за самим компьютером.',
+                          'A VPN for the whole computer would cut your login from the internet: here it cannot be kept open. '
+                          'Turn the VPN on at the computer itself.'),
+    'invalid_port': ('Порт: число от 1 до 65535.', 'A port is a number from 1 to 65535.'),
+    'remote_login_tunnel': ('Вы вошли через другой VPN, например WireGuard или Tailscale. VPN для всего компьютера оборвал бы его, '
+                            'а с ним и ваш вход. Войдите по SSH напрямую и повторите.',
+                            'You came in through another VPN, such as WireGuard or Tailscale. A VPN for the whole computer would '
+                            'cut it, and your login with it. Come in over SSH directly and repeat.'),
+    'lan_needs_password': ('Для --listen нужен пароль: --password-file ФАЙЛ', '--listen needs a password: --password-file FILE'),
+    'listen_port_taken': ('Этот порт занят другой программой. Назовите другой: --listen ПОРТ',
+                          'Another program uses this port. Name another one: --listen PORT'),
+    'weak_secret': ('Пароль: от 12 до 255 латинских букв, цифр и знаков без пробелов.',
+                      'The password: 12 to 255 Latin letters, digits and signs without spaces.'),
+    'invalid_try_minutes': ('Для --try-minutes укажите минуты от 0.05 до 1440.', 'Give --try-minutes minutes from 0.05 to 1440.'),
+    'linux_required': ('Эта команда только для Linux.', 'This command is for Linux only.'),
+    'unit_needs_root': ('Повторите с sudo, как и остальные команды для этого сервера: ключи каждого пользователя лежат отдельно.',
+                        'Repeat with sudo, like the other commands for this server: every account keeps its own keys.'),
+    'try_is_for_up': ('--try-minutes нужен для пробы: unblock up', '--try-minutes is for a trial: unblock up'),
+    'listen_needs_restart': ('Сначала отключитесь: unblock down', 'Disconnect first: unblock down'),
     'session_busy': ('Настройки прокси сейчас использует другая часть приложения.',
                      'Another part of the application is using the proxy settings now.'),
     'dns_not_found': ('Такого сайта нет. Проверьте написание.', 'There is no such site. Check the spelling.'),
@@ -160,6 +184,8 @@ TEXT = {
     'archive_mismatch': ('Это не тот файл: нужен архив Mihomo для этого компьютера, как он скачался.',
                          'This is another file: the Mihomo archive for this computer is needed, exactly as downloaded.'),
     'binary_missing': ('Укажите вашу программу: --program ФАЙЛ', 'Name your program: --program FILE'),
+    'app_only_starts': ('Это только запускающий файл. Выберите саму программу, обычно она лежит в /usr/lib или /opt.',
+                        'This file only starts the program. Choose the program itself, usually in /usr/lib or /opt.'),
     'program_missing': ('Такой программы нет. Проверьте путь.', 'There is no such program. Check the path.'),
     'psiphon_program_missing': ('Такой программы нет. Проверьте путь.', 'There is no such program. Check the path.'),
     'program_not_connected': ('Сначала укажите программу snowflake-proxy: --program ФАЙЛ',
@@ -202,6 +228,8 @@ TEXT = {
                      'Sites see your real address again.'),
     'no_server_there': ('В этой стране сейчас нет работающего сервера. Выберите другую страну или самую быструю.',
                         'No server works in this country now. Choose another country or the fastest one.'),
+    'no_other_server': ('Другого проверенного сервера сейчас нет. Можно поискать ещё.',
+                        'There is no other checked server now. You can search for more.'),
     'sign_in_first': ('Эта сеть сначала просит войти или оплатить доступ. Откройте любой сайт в браузере и сделайте это: '
                       'поиск продолжится сам.',
                       'This network wants a sign-in or a payment first. Open any site in the browser and do that: '

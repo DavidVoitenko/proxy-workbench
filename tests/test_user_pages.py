@@ -115,8 +115,10 @@ class Browser(unittest.TestCase):
                 const box = item => item.getBoundingClientRect(), head = document.querySelector('.catalog-head');
                 const list = document.querySelector('#catalog-list'), row = list.querySelector('.catalog-row');
                 const edges = item => [...item.children].map(cell => Math.round(box(cell).left));
-                return [box(head.lastElementChild).right <= box(head.closest('.card')).right,
-                  list.scrollWidth <= list.clientWidth, JSON.stringify(edges(head)) === JSON.stringify(edges(row))];
+                // The choice stands in the second line of a source and needs no name above it.
+                const names = [...head.children].filter(cell => cell.checkVisibility());
+                return [names.length === 5 && box(names[4]).right <= box(head.closest('.card')).right,
+                  list.scrollWidth <= list.clientWidth, JSON.stringify(edges(head).slice(0, 5)) === JSON.stringify(edges(row).slice(0, 5))];
             })()"""), [True, True, True], width)
 
     def test_menu_without_the_desktop_host(self):

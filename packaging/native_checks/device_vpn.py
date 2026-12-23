@@ -684,6 +684,29 @@ def check_kill_switch(data, rows, server, exit_, root, before, sniffer):
     require(reaches_outside(), 'network_lost_after_kill_switch')
 
 
+def check_way_in(data, rows, before):
+    """The kill switch of a server that is reached over the internet: the named port answers, and only answers."""
+    import way_in_linux as away
+    with away.somebody_away() as pairs:
+        for here, there in pairs:
+            with away.listener(here) as port:
+                require(away.comes_in(here, port), 'way_in_without_a_vpn', here)
+                with session(data, kill_switch=True) as found:
+                    begin(found, rows[:1])
+                    require(not away.comes_in(here, port), 'way_in_was_not_closed', here)   # Or this check proves nothing.
+                    state = found.reload(rows[:1], options(answer_ports=(str(port),)))
+                    require(state['state'] == 'on', 'reload_failed', str(state['code']))
+                    require(away.comes_in(here, port), 'administrator_locked_out', output('nft', 'list', 'ruleset')[-3000:])
+                    require(not reaches_outside(), 'traffic_past_the_exit')
+                    kill(core_pid())
+                    require(away.comes_in(here, port), 'administrator_locked_out_without_a_core', here)
+            with session(data, kill_switch=True) as found:      # The port is free now, and a program takes it.
+                begin(found, rows[:1], answer_ports=(str(port),))
+                require(not away.goes_out(here, there, port), 'connection_begins_at_the_open_port', here)
+    restored(before, 'not_restored_after_way_in')
+    say('the way in stays open, and nothing else')
+
+
 def check_local_helper(data, binary, exit_, before, work):
     """The only server is a program of this computer. Its own connections must not come back to it for ever."""
     from proxy_workbench.unblock import elevated
@@ -871,6 +894,8 @@ def run(archive=None):
             check_local_helper(data, binary, exit_, before, work)
             check_killed_application(data, rows, before)
             check_killed_administrator(data, rows, before)
+            if sys.platform == 'linux':
+                check_way_in(data, rows, before)
             with pushed_routes() as pushed:
                 if pushed:
                     check_pushed_routes(data, rows, exit_, authority.root, sniffer)
