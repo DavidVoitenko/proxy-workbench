@@ -16,7 +16,7 @@ from .jobs import blocking, report
 
 #: Seconds for the tests of one step. What the step needed to get ready ran before that, beside an earlier step.
 BUDGET = dict(network=15.0, own=20.0, without_server=20.0, public=25.0, warp=45.0, proxies=60.0, reserve=45.0,
-              tor=240.0, double=90.0)
+              tor=240.0, double=90.0, sealed=90.0)
 #: The same for public servers of one chosen country: most of them are silent, and nothing else will do.
 COUNTRY = 60.0
 #: Seconds of a search for proxies. What has been found by then is used.
@@ -246,7 +246,7 @@ class Steps:
         from ..nodes import public_nodes
         from . import countries as service_countries
         service, store, country = self._service, self._service.store, self._settings['country']
-        pairs = self._settings['shield'] == 'two'
+        pairs = self._settings['shield'] in ('two', 'sealed')
         near = self._settings['entry_country'] if pairs else ''
         stay = await blocking(service_countries.kept, service)
 

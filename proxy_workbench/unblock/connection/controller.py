@@ -460,9 +460,17 @@ class Result:
         return dict(self.node.public(), delay=self.delay, code=self.code)
 
 
+UNVERIFIED_PENALTY_MS = 300
+
+
 def rank(results):
-    """Working nodes, the fastest first."""
-    return sorted((row for row in results if row.ok), key=lambda row: row.delay)
+    """Working nodes, the fastest first. Servers without a checked identity carry a 300 ms penalty."""
+    from ..nodes.profile import proven
+    return sorted(
+        (row for row in results if row.ok),
+        key=lambda row: ((row.delay or 0) + (0 if proven(row.node) else UNVERIFIED_PENALTY_MS),
+                         not proven(row.node), row.delay or 0),
+    )
 
 
 def expected_status(url):

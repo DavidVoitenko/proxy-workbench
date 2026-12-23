@@ -1343,7 +1343,12 @@ Yes, free of charge. The program is under the AGPL-3.0-only license, the Android
 
 ### How do I hide the sites from the owner of a server?
 
-On the **Internet** page choose **All ways and settings → Protection: usual or double → Double**. The first server then knows you but not the sites, and the second one the sites but not you. [Double protection and its limits](../vpn/double-protection.md).
+On the **Internet** page choose **All ways and settings → Protection: usual, sealed, double or Tor**.
+
+- **Sealed**: your traffic goes through a UDP-capable server (free or your own) and then through Cloudflare WARP. The server owner sees only encrypted traffic to Cloudflare, not the sites you open. Cloudflare sees the sites and the server address, not your address. Accept the Cloudflare terms first on the WARP page; the checkbox is never ticked automatically. When you hide your address or pick Sealed without a key, the device key is registered through the server. If an older key was registered directly from this computer, the app warns you and offers to delete it and register a fresh key through a server. If the sealed path breaks, traffic stops instead of falling back to one server. Limits: Cloudflare is one company and sees the sites you open, some sites refuse WARP addresses or ask more checks, your provider still sees that you use a VPN, and it is slower than one server.
+- **Double**: the first server knows you but not the sites, and the second one the sites but not you. [Double protection and its limits](../vpn/double-protection.md).
+
+Under **What is protected now** and on the connection details page, the app shows whether the way to the server is encrypted and its identity is checked, or encrypted without a checked identity. Automatic choice prefers checked servers even when an unchecked one is up to 300 ms faster. Turn on **Only with a checked identity** in protection settings to skip unchecked servers (fewer servers may be available).
 
 ### How do I suggest a source?
 

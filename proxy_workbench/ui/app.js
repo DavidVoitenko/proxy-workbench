@@ -8717,7 +8717,7 @@ const messages = {
     'workspace.own.turnNext': "Next change at {time}. Servers in turn: {count}.",
     'workspace.own.turnLater': "It starts after you connect.",
     'workspace.own.why.one_server': "There is nothing to change to: one more working server of yours is needed.",
-    'workspace.own.why.shield': "With double protection or Tor the address does not change by the clock.",
+    'workspace.own.why.shield': "With sealed protection, double protection or Tor the address does not change by the clock.",
     'workspace.own.why.constant': "One constant server is chosen, so the address stays.",
     'workspace.own.why.chain': "Double protection is on, so the address does not change.",
     'workspace.own.why.without_server': "Sites open without a server now, so there is no address to change.",
@@ -9016,7 +9016,7 @@ const messages = {
     'workspace.unblock.programs.system': "This Mac does not tell programs apart. List sites instead: choose “Everything except” above.",
     'workspace.unblock.programs.hide': "The list waits: “Always hide my address” is on.",
     'workspace.unblock.programs.chain': "The list waits: double protection is on.",
-    'workspace.unblock.programs.shield': "The list waits: double protection or Tor is chosen.",
+    'workspace.unblock.programs.shield': "The list waits: sealed protection, double protection or Tor is chosen.",
     'workspace.unblock.programs.wrong': "This program cannot be added. Choose another file.",
     'workspace.unblock.programs.tooMany': "There is room for 50 programs. Remove one first.",
     'workspace.unblock.ads.title': "Block ads and trackers",
@@ -10473,7 +10473,7 @@ const messages = {
     'workspace.unblock.step.open': "Opening sites",
     'workspace.unblock.step.component': "Downloading a part of the app",
     'workspace.unblock.shield.title': "Protection",
-    'workspace.unblock.shield.way': "Protection: usual or double",
+    'workspace.unblock.shield.way': "Protection: usual, sealed, double or Tor",
     'workspace.unblock.shield.line.one': "Protection: usual",
     'workspace.unblock.shield.line.two': "Protection: double",
     'workspace.unblock.shield.line.tor': "Protection: through Tor",
@@ -10481,6 +10481,38 @@ const messages = {
     'workspace.unblock.shield.now.two': "Double protection",
     'workspace.unblock.shield.now.tor': "Protection through Tor",
     'workspace.unblock.shield.route': "Double protection: {entry} → {exit}",
+    'workspace.unblock.seal.title': "Sealed",
+    'workspace.unblock.seal.text': "A free server and the network of Cloudflare behind it. The owner of the server does not see which sites you open, and Cloudflare does not see your address.",
+    'workspace.unblock.seal.kind': "Sealed",
+    'workspace.unblock.seal.line': "Protection: sealed",
+    'workspace.unblock.seal.now': "Sealed protection",
+    'workspace.unblock.seal.autoWay': "Server and Cloudflare WARP",
+    'workspace.unblock.seal.route': "Sealed protection: {entry} → {exit} (Cloudflare)",
+    'workspace.unblock.seal.less': "Less than sealed protection right now",
+    'workspace.unblock.seal.proving': "Checking the server and Cloudflare…",
+    'workspace.unblock.seal.spare': "Spare servers: {count}.",
+    'workspace.unblock.seal.noSpare': "No spare server yet.",
+    'workspace.unblock.seal.other': "Another first server",
+    'workspace.unblock.seal.noneLeft': "There is no other working first server right now. The present one stays.",
+    'workspace.unblock.seal.needTerms': "Sealed protection uses Cloudflare WARP. Read and accept the terms of Cloudflare first.",
+    'workspace.unblock.seal.openWarp': "Open Cloudflare terms",
+    'workspace.unblock.seal.viaServerHint': "Your device key for Cloudflare is registered through the server, so Cloudflare does not see your address.",
+    'workspace.unblock.seal.acceptAndUse': "Accept and use sealed protection",
+    'workspace.unblock.seal.directWarn': "An older Cloudflare key was registered directly from this computer, so Cloudflare saw that key together with your address. Replace it through a server to use a fresh key.",
+    'workspace.unblock.seal.reregister': "Replace key through a server",
+    'workspace.unblock.seal.reregistered': "Done. The old key was deleted and a new key was registered through a server.",
+    'workspace.unblock.seal.consent': "Sealed protection needs a server with UDP before Cloudflare. Allow free servers or add your own.",
+    'workspace.unblock.seal.none': "No sealed protection yet: a working UDP server and Cloudflare path were not found. Try again, or choose one server.",
+    'workspace.unblock.seal.noneKept': "No sealed protection yet: a working UDP server and Cloudflare path were not found. Try again.",
+    'workspace.unblock.seal.closed': "The sealed path stopped, so traffic is closed. The app is looking for another first server.",
+    'workspace.unblock.seal.closedWhole': "The sealed path stopped, so traffic is closed. To search again, press Disconnect, then Connect. In between sites see your address.",
+    'workspace.unblock.seal.limits': "Cloudflare is one company and sees the sites you open, without your address. Some sites refuse WARP addresses or ask more checks. Your provider still sees that you use a VPN. It is slower than one server.",
+    'workspace.unblock.seal.way.label': "Way to the server",
+    'workspace.unblock.seal.way.checked': "The way to the server is encrypted and its identity is checked",
+    'workspace.unblock.seal.way.unverified': "Encrypted, but the identity of the server is not checked",
+    'workspace.unblock.seal.way.plain': "The way to the server is not encrypted",
+    'workspace.unblock.seal.checkedOnly.title': "Only with a checked identity",
+    'workspace.unblock.seal.checkedOnly.text': "Skip servers whose identity cannot be checked. Fewer servers may be available.",
     'workspace.unblock.shield.less.one': "Only one server so far, not what you chose",
     'workspace.unblock.shield.less.two': "Still two servers, not what you chose",
     'workspace.unblock.shield.less.tor': "Still through Tor, not what you chose",
@@ -19648,7 +19680,7 @@ const messages = {
     'workspace.own.turnNext': "Следующая смена в {time}. Серверов по кругу: {count}.",
     'workspace.own.turnLater': "Начнётся, когда вы подключитесь.",
     'workspace.own.why.one_server': "Менять не на что: нужен ещё один ваш рабочий сервер.",
-    'workspace.own.why.shield': "При двойной защите и через Tor адрес по времени не меняется.",
+    'workspace.own.why.shield': "При закрытой, двойной защите и через Tor адрес по времени не меняется.",
     'workspace.own.why.constant': "Выбран один постоянный сервер, поэтому адрес не меняется.",
     'workspace.own.why.chain': "Включена двойная защита, поэтому адрес не меняется.",
     'workspace.own.why.without_server': "Сайты сейчас открываются без сервера, менять нечего.",
@@ -19947,7 +19979,7 @@ const messages = {
     'workspace.unblock.programs.system': "На этом Mac программы не различить. Укажите сайты: выберите выше «Все, кроме».",
     'workspace.unblock.programs.hide': "Список пока не действует: включено «Всегда скрывать мой адрес».",
     'workspace.unblock.programs.chain': "Список пока не действует: включена двойная защита.",
-    'workspace.unblock.programs.shield': "Список пока не действует: выбрана двойная защита или Tor.",
+    'workspace.unblock.programs.shield': "Список пока не действует: выбрана закрытая защита, двойная защита или Tor.",
     'workspace.unblock.programs.wrong': "Эту программу добавить нельзя. Выберите другой файл.",
     'workspace.unblock.programs.tooMany': "Можно указать не больше 50 программ. Сначала уберите лишнюю.",
     'workspace.unblock.ads.title': "Блокировать рекламу и слежку",
@@ -21404,7 +21436,7 @@ const messages = {
     'workspace.unblock.step.open': "Открываем сайты",
     'workspace.unblock.step.component': "Скачиваем часть приложения",
     'workspace.unblock.shield.title': "Защита",
-    'workspace.unblock.shield.way': "Защита: обычная или двойная",
+    'workspace.unblock.shield.way': "Защита: обычная, закрытая, двойная или Tor",
     'workspace.unblock.shield.line.one': "Защита: обычная",
     'workspace.unblock.shield.line.two': "Защита: двойная",
     'workspace.unblock.shield.line.tor': "Защита: через Tor",
@@ -21412,6 +21444,38 @@ const messages = {
     'workspace.unblock.shield.now.two': "Двойная защита",
     'workspace.unblock.shield.now.tor': "Защита через Tor",
     'workspace.unblock.shield.route': "Двойная защита: {entry} → {exit}",
+    'workspace.unblock.seal.title': "Закрытая",
+    'workspace.unblock.seal.text': "Бесплатный сервер и за ним сеть Cloudflare. Владелец сервера не видит, какие сайты вы открываете, а Cloudflare не видит ваш адрес.",
+    'workspace.unblock.seal.kind': "Закрытая",
+    'workspace.unblock.seal.line': "Защита: закрытая",
+    'workspace.unblock.seal.now': "Закрытая защита",
+    'workspace.unblock.seal.autoWay': "Сервер и Cloudflare WARP",
+    'workspace.unblock.seal.route': "Закрытая защита: {entry} → {exit} (Cloudflare)",
+    'workspace.unblock.seal.less': "Сейчас защита слабее закрытой",
+    'workspace.unblock.seal.proving': "Проверяем сервер и Cloudflare…",
+    'workspace.unblock.seal.spare': "Серверов в запасе: {count}.",
+    'workspace.unblock.seal.noSpare': "Запасного сервера пока нет.",
+    'workspace.unblock.seal.other': "Другой первый сервер",
+    'workspace.unblock.seal.noneLeft': "Другого рабочего первого сервера сейчас нет. Остался прежний.",
+    'workspace.unblock.seal.needTerms': "Для закрытой защиты используется Cloudflare WARP. Сначала прочитайте и примите условия Cloudflare.",
+    'workspace.unblock.seal.openWarp': "Открыть условия Cloudflare",
+    'workspace.unblock.seal.viaServerHint': "Ключ устройства для Cloudflare регистрируется через сервер, поэтому Cloudflare не видит ваш адрес.",
+    'workspace.unblock.seal.acceptAndUse': "Принять и включить закрытую защиту",
+    'workspace.unblock.seal.directWarn': "Прежний ключ Cloudflare был зарегистрирован напрямую с этого компьютера, поэтому Cloudflare видел его вместе с вашим адресом. Замените его через сервер, чтобы получить новый ключ.",
+    'workspace.unblock.seal.reregister': "Заменить ключ через сервер",
+    'workspace.unblock.seal.reregistered': "Готово. Старый ключ удалён, а новый зарегистрирован через сервер.",
+    'workspace.unblock.seal.consent': "Для закрытой защиты нужен сервер с UDP перед Cloudflare. Разрешите бесплатные серверы или добавьте свой.",
+    'workspace.unblock.seal.none': "Пока закрытой защиты нет: не нашёлся рабочий сервер с UDP и выходом через Cloudflare. Попробуйте ещё раз или выберите один сервер.",
+    'workspace.unblock.seal.noneKept': "Пока закрытой защиты нет: не нашёлся рабочий сервер с UDP и выходом через Cloudflare. Попробуйте ещё раз.",
+    'workspace.unblock.seal.closed': "Закрытый путь прервался, поэтому трафик остановлен. Приложение ищет другой первый сервер.",
+    'workspace.unblock.seal.closedWhole': "Закрытый путь прервался, поэтому трафик остановлен. Чтобы искать снова, нажмите «Отключить», потом «Подключить». В промежутке сайты видят ваш адрес.",
+    'workspace.unblock.seal.limits': "Cloudflare это одна компания, и она видит открываемые сайты, но без вашего адреса. Некоторые сайты не пускают адреса WARP или чаще просят проверки. Провайдер всё равно видит, что используется VPN. Работает медленнее, чем через один сервер.",
+    'workspace.unblock.seal.way.label': "Путь до сервера",
+    'workspace.unblock.seal.way.checked': "Путь до сервера зашифрован, и его подлинность проверяется",
+    'workspace.unblock.seal.way.unverified': "Зашифровано, но подлинность сервера не проверяется",
+    'workspace.unblock.seal.way.plain': "Путь до сервера не зашифрован",
+    'workspace.unblock.seal.checkedOnly.title': "Только с проверкой сервера",
+    'workspace.unblock.seal.checkedOnly.text': "Не брать серверы, подлинность которых нельзя проверить. Серверов станет меньше.",
     'workspace.unblock.shield.less.one': "Пока работает один сервер, а не то, что выбрано",
     'workspace.unblock.shield.less.two': "Пока работают два сервера, а не то, что выбрано",
     'workspace.unblock.shield.less.tor': "Пока работает Tor, а не то, что выбрано",
@@ -25449,7 +25513,7 @@ function getCountryFlag(code) {
 // The page "Protection" of the Internet tab: how much one stranger may learn. unblock.js brings its
 // state and its commands, this file draws the choice, the pair and the way through the servers.
 
-const SHIELD_LEVELS = ['one', 'two', 'tor'];
+const SHIELD_LEVELS = ['one', 'sealed', 'two', 'tor'];
 
 /** The way from this computer to a site: one glass sphere for each server, with a flag where the country is measured. */
 function drawShieldRoute(box, stops) {
@@ -25461,10 +25525,17 @@ function drawShieldRoute(box, stops) {
     icon.append(flagShape('path', {d: path}));
     return icon;
   };
-  const spheres = stops.map(code => {
+  const spheres = stops.map(stop => {
+    const code = typeof stop === 'string' ? stop : stop?.code || '';
+    const isWarp = typeof stop === 'object' && stop?.warp === true;
     const sphere = document.createElement('span');
-    sphere.className = 'ob-sphere';
+    sphere.className = 'ob-sphere' + (isWarp ? ' ob-sphere-warp' : '');
     if (code) sphere.append(drawFlag(code));
+    else if (isWarp) {
+      const icon = flagShape('svg', {viewBox: '0 0 24 24', class: 'ob-sphere-cloud', 'aria-hidden': 'true'});
+      icon.append(flagShape('path', {d: 'M7 18h10a4 4 0 0 0 .5-7.97A5.5 5.5 0 0 0 6.8 9.2 3.5 3.5 0 0 0 7 18z'}));
+      sphere.append(icon);
+    }
     return sphere;
   });
   const line = document.createElement('span');
@@ -25483,10 +25554,12 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
   const write = (item, text) => { if (item.textContent !== text) item.textContent = text; };
   /** The pair in use. Both countries are measured, or the service does not call it a pair. */
   const pair = () => {
-    const found = shield()?.now === 'two' ? shield().pair : null;
+    const now = shield()?.now;
+    const found = now === 'two' || now === 'sealed' ? shield().pair : null;
     return found && country(found.entry) && country(found.exit) ? found : null;
   };
-  const lacking = () => level() !== 'one' && ['no_pair', 'no_first_server', 'second_server_seen', 'address_unknown', 'tor_missing', 'tor_failed', 'tor_bootstrap_timeout']
+  const lacking = () => level() !== 'one' && ['no_pair', 'no_first_server', 'second_server_seen', 'address_unknown', 'tor_missing', 'tor_failed', 'tor_bootstrap_timeout',
+    'terms_required', 'warp_no_endpoint', 'warp_unreachable', 'warp_unavailable', 'warp_rejected', 'warp_rate_limited']
     .includes(state()?.auto?.code) && !state()?.auto?.running;
   /** This level turns "stay offline" on by itself, so a closed connection always needs its way out in sight. */
   const closed = () => running() && state()?.session?.phase === 'blocked';
@@ -25500,6 +25573,13 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
       try { await act('save_options', {shield: next}); } finally { wanted = null; }
     }).then(() => {
       if (level() !== next) return;
+      if (next === 'sealed') {
+        // Cloudflare terms must be accepted on the WARP page first, never ticked by itself.
+        if (options().use_warp !== true) return open('warp');
+        if (!options().allow_public && (shield().own || 0) < 1) return strangers();
+        if (running() || busy()) return search();
+        return;
+      }
       // Two servers of strangers need the same yes as one.
       if (next === 'two' && !options().allow_public && (shield().own || 0) < 2) return strangers();
       if (running() || busy()) return search();
@@ -25509,11 +25589,11 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
     open('');
     try { await reply.done; } catch (error) {
       if (error?.code !== 'no_pair') throw error;
-      notice('guard', {key: 'shield.noneLeft'});
+      notice('guard', {key: level() === 'sealed' ? 'seal.noneLeft' : 'shield.noneLeft'});
     }
   }));
   function change(values) {
-    return work('guard', () => act('save_options', values)).then(() => { if (running() && level() === 'two') return search(); });
+    return work('guard', () => act('save_options', values)).then(() => { if (running() && ['two', 'sealed'].includes(level())) return search(); });
   }
   async function load() {
     if (places || !known()) return;
@@ -25531,19 +25611,31 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
     line.hidden = !known() || searching || !less && !proving && level() === 'one' && now !== 'chain';
     if (known()) {
       line.classList.toggle('ob-open', Boolean(less));
-      write(el('level-text'), proving ? label('shield.proving') : on && now === 'chain' ? label('shield.now.chain') : less ? label('shield.less.' + now) : found ? label('shield.route', {entry: name(country(found.entry)), exit: name(country(found.exit))}) :
-        label((on && now ? 'shield.now.' : 'shield.line.') + (on && now ? now : level())));
+      const text = proving ? label(level() === 'sealed' ? 'seal.proving' : 'shield.proving')
+        : on && now === 'chain' ? label('shield.now.chain')
+        : less ? label(level() === 'sealed' ? 'seal.less' : now === 'sealed' ? 'seal.now' : 'shield.less.' + now)
+        : found ? label(now === 'sealed' ? 'seal.route' : 'shield.route', {entry: name(country(found.entry)), exit: name(country(found.exit))})
+        : on && now === 'sealed' ? label('seal.now')
+        : !(on && now) && level() === 'sealed' ? label('seal.line')
+        : label((on && now ? 'shield.now.' : 'shield.line.') + (on && now ? now : level()));
+      write(el('level-text'), text);
     }
     el('route').hidden = !found;
     line.classList.toggle('ob-glass', Boolean(found));
-    if (found) drawShieldRoute(el('route'), [country(found.entry), country(found.exit)]);
+    if (found) drawShieldRoute(el('route'), now === 'sealed' ? [country(found.entry), {code: country(found.exit), warp: true}] : [country(found.entry), country(found.exit)]);
     // One server is never taken in silence. Whoever always hides his address is not even asked.
-    el('level-one').hidden = !lacking() || searching || on || options().hide_address === true;
-    const why = level() === 'two' && state()?.auto?.code === 'public_nodes_need_consent' ? 'shield.consent' : !lacking() ? '' : level() === 'tor' ? 'shield.noTor' :
+    const code = state()?.auto?.code;
+    el('level-one').hidden = !lacking() || searching || on || options().hide_address === true || code === 'terms_required';
+    const why = level() === 'sealed' && code === 'terms_required' ? 'seal.needTerms'
+      : level() === 'sealed' && code === 'public_nodes_need_consent' ? 'seal.consent'
+      : level() === 'two' && code === 'public_nodes_need_consent' ? 'shield.consent'
+      : !lacking() ? ''
+      : level() === 'tor' ? 'shield.noTor'
+      : level() === 'sealed' ? (running() ? shield().walled === true ? 'seal.closedWhole' : 'seal.closed' : options().hide_address === true ? 'seal.noneKept' : 'seal.none')
       // Inside a card for the whole computer a search would go into the closed connection itself. The service knows that.
-      running() ? shield().walled === true ? 'shield.closedWhole' : 'shield.closed' : options().hide_address === true ? 'shield.noneKept' : 'shield.none';
-    return {routed: Boolean(found), note: problem && why ? label(why) : '', stuck: why === 'shield.closedWhole',
-      proving, told: found?.met === true ? label('shield.met') : ''};
+      : running() ? shield().walled === true ? 'shield.closedWhole' : 'shield.closed' : options().hide_address === true ? 'shield.noneKept' : 'shield.none';
+    return {routed: Boolean(found), note: problem && why ? label(why) : '', stuck: why === 'shield.closedWhole' || why === 'seal.closedWhole',
+      proving, told: found?.met === true && now !== 'sealed' ? label('shield.met') : ''};
   }
 
   function fill(select, chosen, taken, behind = false) {
@@ -25560,7 +25652,7 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
   function render() {
     for (const part of ['guard-levels', 'guard-route']) el(part).hidden = !known();       // An older service has no levels.
     if (!known()) return;
-    const chosen = wanted || level(), found = pair(), now = shield();
+    const chosen = wanted || level(), found = pair(), now = shield(), warpState = now.warp || {};
     for (const item of SHIELD_LEVELS) {
       const card = el('guard-' + item);
       card.setAttribute('aria-checked', String(item === chosen));
@@ -25569,18 +25661,26 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
     el('guard-tor').disabled = now.tor !== true && chosen !== 'tor';
     write(el('guard-tor-text'), label(now.tor === true ? 'shield.tor.text' : 'shield.tor.missing'));
     el('guard-tor-open').hidden = now.tor === true;
-    drawShieldRoute(el('guard-route'), found && chosen === 'two' ? [country(found.entry), country(found.exit)] : chosen === 'one' ? [''] : chosen === 'two' ? ['', ''] : ['', '', '']);
-    el('guard-pair').hidden = chosen !== 'two';
+    drawShieldRoute(el('guard-route'), found && chosen === 'two' ? [country(found.entry), country(found.exit)]
+      : found && chosen === 'sealed' ? [country(found.entry), {code: country(found.exit), warp: true}]
+      : chosen === 'one' ? [''] : chosen === 'sealed' ? ['', {code: '', warp: true}] : chosen === 'two' ? ['', ''] : ['', '', '']);
+    el('guard-seal').hidden = chosen !== 'sealed';
+    el('guard-seal-terms').hidden = chosen !== 'sealed' || options().use_warp === true;
+    el('guard-seal-direct').hidden = chosen !== 'sealed' || warpState.direct !== true;
+    el('guard-pair').hidden = chosen !== 'two' && chosen !== 'sealed';
+    write(el('guard-other'), label(chosen === 'sealed' ? 'seal.other' : 'shield.other'));
     el('guard-now').hidden = !found;
     if (found) {
-      write(el('guard-now-text'), label('shield.route', {entry: name(country(found.entry)), exit: name(country(found.exit))}));
-      write(el('guard-spare'), [found.entry.own ? label('shield.ownIsFirst') : found.exit.own ? label('shield.ownIsLast') : '',
-        found.met === true ? label('shield.met') : '', label(now.spare > 0 ? 'shield.spare' : 'shield.noSpare', {count: now.spare})].filter(Boolean).join(' '));
+      const isSealed = now.now === 'sealed';
+      write(el('guard-now-text'), label(isSealed ? 'seal.route' : 'shield.route', {entry: name(country(found.entry)), exit: name(country(found.exit))}));
+      write(el('guard-spare'), [found.entry.own ? label('shield.ownIsFirst') : !isSealed && found.exit.own ? label('shield.ownIsLast') : '',
+        !isSealed && found.met === true ? label('shield.met') : '',
+        label(now.spare > 0 ? (isSealed ? 'seal.spare' : 'shield.spare') : (isSealed ? 'seal.noSpare' : 'shield.noSpare'), {count: now.spare})].filter(Boolean).join(' '));
     }
-    fill(el('guard-entry'), now.entry_country, options().country);
-    fill(el('guard-exit'), options().country, now.entry_country, true);
-    el('guard-own').hidden = !(now.own > 0);
-    el('guard-own-note').hidden = !(now.own > 0) || now.own_place === 'exit';
+    fill(el('guard-entry'), now.entry_country, chosen === 'sealed' ? '' : options().country);
+    fill(el('guard-exit'), options().country, chosen === 'sealed' ? '' : now.entry_country, chosen !== 'sealed');
+    el('guard-own').hidden = chosen === 'sealed' || !(now.own > 0);
+    el('guard-own-note').hidden = chosen === 'sealed' || !(now.own > 0) || now.own_place === 'exit';
     if (document.activeElement !== el('guard-own-place')) el('guard-own-place').value = now.own_place || '';
   }
 
@@ -25598,6 +25698,11 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
     cards[(at + step + cards.length) % cards.length].focus();
   });
   el('guard-other').addEventListener('click', another);
+  el('guard-seal-rereg').addEventListener('click', () => work('guard', async () => {
+    const reply = await act('warp.reregister', {accept_terms: true});
+    if (reply?.done) await reply.done;
+    notice('guard', {key: 'seal.reregistered', tone: 'good'});
+  }));
   el('guard-entry').addEventListener('change', event => change({entry_country: event.target.value}));
   el('guard-exit').addEventListener('change', event => change({country: event.target.value}));
   el('guard-own-place').addEventListener('change', event => change({own_place: event.target.value}));
@@ -36878,6 +36983,7 @@ function setupDiagnosticsListeners() {
 // the rows calls `pwbGuardRows(box)`. Names of sites and servers reach the page only as text.
 (() => {
   const label = (key, values) => uiLabel('unblock.guard.' + key, values);
+  const sealLabel = (key, values) => uiLabel('unblock.seal.' + key, values);
   const quoted = name => '\u2068' + name + '\u2069';
   const time = stamp => new Date(stamp * 1000).toLocaleTimeString(lang, {hour: '2-digit', minute: '2-digit'});
   const boxes = new Map();                  // Place -> 'now', 'rows' or both.
@@ -36953,13 +37059,19 @@ function setupDiagnosticsListeners() {
     }
     for (const name of Object.keys(answers)) {
       const row = seen[name];
-      if (name === 'plain' && !state.guard?.guards || name === 'server' && !row) continue;
-      const kind = !row || row.ok === null ? 'unknown' : row.ok ? 'yes' : 'no';
+      const quality = name === 'server' ? (row?.quality || state.guard?.server_quality || state.session?.current?.identity || '') : '';
+      if (name === 'plain' && !state.guard?.guards || name === 'server' && !row && !quality) continue;
+      const kind = name === 'server' && row?.ok === false ? 'no'
+        : name === 'server' && quality ? (quality === 'checked' ? 'yes' : 'no')
+        : !row || row.ok === null ? 'unknown' : row.ok ? 'yes' : 'no';
       // Traffic without encryption is refused by a rule. Until that was tried, nothing is promised.
       const key = name === 'plain' && !row ? 'plain.wait' : answers[name][kind];
+      const textValue = name === 'server' && row?.ok === false ? label('server.no')
+        : name === 'server' && ['checked', 'unverified', 'plain'].includes(quality) ? sealLabel('way.' + quality)
+        : label(key);
       const item = make('li'), text = make('span');
       item.dataset.kind = kind;
-      text.append(make('b', '', label(key)));
+      text.append(make('b', '', textValue));
       if (row) text.append(make('small', '', [row.sites?.length && quoted(row.sites.join(', ')), label('at', {time: time(row.at)})].filter(Boolean).join(' · ')));
       item.append(mark(kind), text);
       list.append(item);
@@ -36970,9 +37082,9 @@ function setupDiagnosticsListeners() {
 
   // ---- One row for each protection ------------------------------------------------
 
-  function row(name, {values, more = [], toggle, says = name + '.text'} = {}) {
+  function row(name, {values, more = [], toggle, says = name + '.text', heading, body} = {}) {
     const item = make('section', 'pw-guard-row'), text = make('div');
-    const title = make('b', '', label(name + '.title')), about = make('p', '', label(says, values));
+    const title = make('b', '', heading ?? label(name + '.title')), about = make('p', '', body ?? label(says, values));
     text.append(title, about, ...more);
     item.append(text);
     if (toggle) {
@@ -37020,6 +37132,8 @@ function setupDiagnosticsListeners() {
     }
     found.push(stopped());
     found.push(row('forged', {more: [guard.forged && small('forged.count', {count: guard.forged}), small('forged.limit')].filter(Boolean)}));
+    found.push(row('checkedOnly', {heading: sealLabel('checkedOnly.title'), body: sealLabel('checkedOnly.text'),
+      toggle: {on: options.checked_only === true, run: () => send('save_options', {checked_only: options.checked_only !== true})}}));
     found.push(row('own', {toggle: {on: !guard.helpers, run: () => send('guard.save', {helpers: !guard.helpers})}}));
     return found;
   }
@@ -37090,7 +37204,7 @@ function setupDiagnosticsListeners() {
     const {session = {}, options = {}, guard, capabilities} = state;
     // Only a change is drawn. A poll must not take the focus or speak to a screen reader again.
     const key = JSON.stringify([lang, busy, failed, dismissed, guard, capabilities, session.phase, session.code, session.way, session.device,
-      session.sites, session.running, options.device, options.kill_switch, boxes.size, Math.floor(Date.now() / 60000)]);
+      session.sites, session.running, session.current?.identity, options.device, options.kill_switch, options.checked_only, boxes.size, Math.floor(Date.now() / 60000)]);
     if (key === drawn) return;
     drawn = key;
     for (const [box, part] of boxes) {

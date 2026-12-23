@@ -128,8 +128,15 @@ def _away(service, settings):
 
 
 def allowed(service, nodes, settings=None):
-    """Without the servers of the countries to avoid. One with an unknown place may be tried, and what the person
-    has picked by hand stays: a country, a server, or two in a row."""
+    """Without the servers of the countries to avoid, and unchecked ones when `checked_only` is on.
+
+    One with an unknown place may be tried, and what the person has picked by hand stays: a country, a server, or two in a row.
+    """
+    from ..nodes.profile import proven
+    opts = settings or service.options()
+    if opts.get('checked_only'):
+        local_tools = {tool.node.key for tool in list(service.tools.values()) if tool.node is not None}
+        nodes = [node for node in nodes if proven(node) or node.key in local_tools]
     away = _away(service, settings)
     if not away or settings and settings.get('chain'):
         return nodes
