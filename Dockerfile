@@ -6,7 +6,7 @@ LABEL org.opencontainers.image.title="Proxy Workbench" \
       org.opencontainers.image.url="https://github.com/DavidVoitenko/proxy-workbench" \
       org.opencontainers.image.source="https://github.com/DavidVoitenko/proxy-workbench" \
       org.opencontainers.image.documentation="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/automation/docker.md" \
-      org.opencontainers.image.licenses="MIT"
+      org.opencontainers.image.licenses="AGPL-3.0-only"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

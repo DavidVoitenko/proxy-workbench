@@ -327,7 +327,7 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
     badges = ' '.join([
         badge('version', f'github/v/release/{project}?label={label["version"]}&color=0f9d6b', '#download'),
         badge('downloads', f'github/downloads/{project}/total?label={label["downloads"]}&color=0f9d6b', '#download'),
-        badge('license', f'static/v1?label={label["license"]}&message={quote("MIT · GPL-3.0")}&color=0f9d6b', '#license')]).replace('&', '&amp;')
+        badge('license', f'static/v1?label={label["license"]}&message={quote("AGPL-3.0 · GPL-3.0")}&color=0f9d6b', '#license')]).replace('&', '&amp;')
     live_suffix = '.ru.svg' if code == 'ru' else '.svg'
     live_url = link('live_servers')
     live_badges = ' '.join([
@@ -405,7 +405,7 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
 
         f'## {t("developers.title")}', t('developers.how'), DRAWING, t('developers.text'), MCP_BADGE,
         f'## {t("folders.title")}', '\n'.join(f'- [`{name[8:]}`]({name[8:]}): {t(name)}' for name in lines('folders', english)),
-        '<a id="license"></a>', f'## {t("license.title")}', t('license.text'),
+        '<a id="license"></a>', f'## {t("license.title")}', t('license.text') + ' · ' + t('license.more'),
     ]
     if any('<sup>EN</sup>' in block for block in blocks):
         blocks.insert(blocks.index('<a id="guides"></a>') + 3, t('guides.english'))

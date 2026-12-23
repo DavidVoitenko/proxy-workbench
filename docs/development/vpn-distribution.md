@@ -21,7 +21,7 @@ There are always three files: the unmodified release archive, such as `mihomo-wi
 
 The bare `proxy-workbench-gui.exe` and `proxy-workbench-cli.exe` of a release have nothing inside either. Take the ZIP instead.
 
-Mihomo is a program of other authors under the GPL-3.0. Proxy Workbench starts it as a separate process and stays under the MIT License. [All notices](../../THIRD_PARTY_NOTICES.md).
+Mihomo is a program of other authors under the GPL-3.0. Proxy Workbench starts it as a separate process and stays under the AGPL-3.0-only license. [All notices](../../THIRD_PARTY_NOTICES.md).
 
 ## Choose a source
 

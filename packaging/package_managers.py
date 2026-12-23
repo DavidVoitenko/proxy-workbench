@@ -127,8 +127,8 @@ def project_facts(pyproject=ROOT / 'pyproject.toml', license_file=ROOT / 'LICENS
     import tomllib
     data = tomllib.loads(Path(pyproject).read_text(encoding='utf-8'))
     first = Path(license_file).read_text(encoding='utf-8').splitlines()[0].strip()
-    if first != 'MIT License':
-        raise PackageManagerError(f'LICENSE starts with {first!r}; only MIT is mapped to an identifier')
+    if first != 'GNU AFFERO GENERAL PUBLIC LICENSE':
+        raise PackageManagerError(f'LICENSE starts with {first!r}; only AGPL-3.0-only is mapped to an identifier')
     return project_description(data['project']['description'])
 
 
@@ -137,7 +137,7 @@ def project_description(description):
     # Homebrew and winget want one short sentence without a trailing period.
     short = _strict(description.split(',')[0].strip().rstrip('.'), TEXT_RE, 'short description')
     homepage = _strict(branding.PROJECT_URL, URL_RE, 'PROJECT_URL')
-    return dict(description=description, short=short, license='MIT', homepage=homepage)
+    return dict(description=description, short=short, license='AGPL-3.0-only', homepage=homepage)
 
 
 def release_url(version, name):

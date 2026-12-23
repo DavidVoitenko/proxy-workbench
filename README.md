@@ -16,7 +16,7 @@ Proxies: the app knows 113 public lists and keeps only the proxies that answer n
 
 Windows, macOS, Linux and Android. An iPhone connects through a computer.
 
-<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=version&amp;color=0f9d6b" alt="version" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=downloads&amp;color=0f9d6b" alt="downloads" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=license&amp;message=MIT%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="license" height="20"></a>
+<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=version&amp;color=0f9d6b" alt="version" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=downloads&amp;color=0f9d6b" alt="downloads" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=license&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="license" height="20"></a>
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/start/connect.html"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/readme/connected-dark.webp"><img src="docs/assets/screenshots/readme/connected-light.webp" alt="The page Internet: connected, with the country and the large round button" width="410"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/readme/quick-start-found-dark.webp"><img src="docs/assets/screenshots/readme/quick-start-found-light.webp" alt="The app has found working proxies and shows the button Copy" width="410"></picture></a>
 
@@ -498,6 +498,6 @@ Python 3.11 and later, a local web interface and a native Android app. [How the 
 
 ## License
 
-Code of the program: [MIT](LICENSE). The Android app as a whole: [GPL-3.0](native/android-vpn/LICENSE), with the engine Mihomo inside. [All parts and their licences](THIRD_PARTY_NOTICES.md)
+Code of the program: [AGPL-3.0](LICENSE). The Android app as a whole: [GPL-3.0](native/android-vpn/LICENSE), with the engine Mihomo inside. [All parts and their licences](THIRD_PARTY_NOTICES.md) · [Name and logo](TRADEMARKS.md) · [Closed and paid products](COMMERCIAL.md)
 
 <!-- mcp-name: io.github.DavidVoitenko/proxy-workbench -->

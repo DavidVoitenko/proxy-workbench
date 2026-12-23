@@ -16,7 +16,7 @@ VPN：ボタンを押すと使えるサーバーを探し、サイトを開く�
 
 Windows、macOS、Linux、Android に対応。iPhone はパソコン経由で接続します。
 
-<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3&amp;color=0f9d6b" alt="バージョン" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89%E6%95%B0&amp;color=0f9d6b" alt="ダウンロード数" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%E3%83%A9%E3%82%A4%E3%82%BB%E3%83%B3%E3%82%B9&amp;message=MIT%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="ライセンス" height="20"></a>
+<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3&amp;color=0f9d6b" alt="バージョン" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89%E6%95%B0&amp;color=0f9d6b" alt="ダウンロード数" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%E3%83%A9%E3%82%A4%E3%82%BB%E3%83%B3%E3%82%B9&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="ライセンス" height="20"></a>
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/start/connect.ja.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/connected-dark.ja.webp"><img src="../assets/screenshots/readme/connected-light.ja.webp" alt="「ネット」の画面。接続中で、国名と大きな丸いボタンが表示されています" width="410"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ja.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/quick-start-found-dark.ja.webp"><img src="../assets/screenshots/readme/quick-start-found-light.ja.webp" alt="アプリが使えるプロキシを見つけ、「コピー」ボタンが表示されています" width="410"></picture></a>
 
@@ -184,7 +184,7 @@ Linux · `sha256sum 'FILE'`
 - [自分のプロキシ](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.ja.html)。 販売元から届いた情報を貼り付け、<b>確認して接続</b>を押します。
 - [サーバーが使えなくなったら](https://davidvoitenko.github.io/proxy-workbench/start/connect.ja.html)、 次に使えるサーバーへ切り替えます。無料サーバーを許可していれば、そのひとつに切り替わることもあります。
 - [パソコン全体かブラウザーか](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.ja.html)。 スイッチを入れるとすべてのプログラムが VPN を使います。オフならブラウザーと大半のプログラムが対象です。
-- [ゲーム機、テレビ、ルーター](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.ja.html)。 パソコンからゲーム機やテレビにはアドレスを、ルーターにはファイルを渡します。
+- [ゲーム機、テレビ、ルーター](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.ja.html)。 スマホまたはパソコンが PlayStation、Switch、テレビにアドレスを設定します。ルーター用のファイルはパソコンで作成します。
 - [接続するサイト](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.ja.html)。 すべて、一覧にあるサイトだけ、または銀行など一覧にあるサイト以外のすべてを選べます。
 - [VPN を使わないプログラム](https://davidvoitenko.github.io/proxy-workbench/start/one-program.ja.html)。 プログラム本体のファイルを選びます。Snap、Flatpak、AppImage では使えません。macOS 27 の Mac ではサイトを指定します。
 - [広告と追跡をブロック](../vpn/internet-connection.md)<sup>EN</sup>。 初期設定ではオフです。動画内の広告は残ることがあります。
@@ -196,7 +196,7 @@ Linux · `sha256sum 'FILE'`
 - [再起動後に再接続](https://davidvoitenko.github.io/proxy-workbench/start/connect.ja.html)するには、<b>パソコン起動時に自動接続</b>にチェックを入れます。<b>パソコン全体</b>がオンの場合は、毎回システムの許可が必要なため、<b>接続</b>を押してください。
 - [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.ja.html)。 サーバーを用意したり、どこかに登録したりしなくても、メッセージがまた届くようになります。
 - [サイトが開かない理由](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.ja.html)。 アドレスを入力すると、原因をわかりやすく表示し、役立つ可能性のあるボタンを案内します。
-- [Browser extension](https://davidvoitenko.github.io/proxy-workbench/start/browser-extension.html)<sup>EN</sup>. One button for Chrome, Edge, Brave, Opera or Firefox when nothing can be installed on the computer.
+- [ブラウザー拡張機能](https://davidvoitenko.github.io/proxy-workbench/start/browser-extension.ja.html)。 Chrome、Edge、Brave、Opera、Firefox で使えるボタンひとつの拡張機能。パソコンにプログラムをインストールできないときに使えます。
 
 </details>
 
@@ -418,7 +418,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 EN と表示されたページは英語です。
 
-- <b>サイトを開く：</b> [パソコン](https://davidvoitenko.github.io/proxy-workbench/start/connect.ja.html) · [Android](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html) · [iPhone](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.ja.html) · [国を選ぶ](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ja.html) · [自分のプロキシ](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.ja.html) · [AI サービス](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.ja.html) · [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.ja.html) · [パソコン全体](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.ja.html) · [ひとつのプログラム](https://davidvoitenko.github.io/proxy-workbench/start/one-program.ja.html) · [テレビ、ゲーム機、ルーター](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.ja.html) · [PlayStation](https://davidvoitenko.github.io/proxy-workbench/start/playstation.html)<sup>EN</sup> · [Nintendo Switch](https://davidvoitenko.github.io/proxy-workbench/start/nintendo-switch.html)<sup>EN</sup> · [Xbox](https://davidvoitenko.github.io/proxy-workbench/start/xbox.html)<sup>EN</sup> · [Android TV](https://davidvoitenko.github.io/proxy-workbench/start/android-tv.html)<sup>EN</sup>
+- <b>サイトを開く：</b> [パソコン](https://davidvoitenko.github.io/proxy-workbench/start/connect.ja.html) · [Android](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html) · [iPhone](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.ja.html) · [国を選ぶ](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ja.html) · [自分のプロキシ](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.ja.html) · [AI サービス](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.ja.html) · [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.ja.html) · [パソコン全体](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.ja.html) · [ひとつのプログラム](https://davidvoitenko.github.io/proxy-workbench/start/one-program.ja.html) · [テレビ、ゲーム機、ルーター](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.ja.html) · [PlayStation](https://davidvoitenko.github.io/proxy-workbench/start/playstation.ja.html) · [Nintendo Switch](https://davidvoitenko.github.io/proxy-workbench/start/nintendo-switch.ja.html) · [Xbox](https://davidvoitenko.github.io/proxy-workbench/start/xbox.ja.html) · [Android TV](https://davidvoitenko.github.io/proxy-workbench/start/android-tv.ja.html)
 - <b>プロキシ：</b> [無料のものを探す](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ja.html) · [プロキシ経由で接続](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.ja.html) · [リストをチェック](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.ja.html) · [プログラム用のひとつのアドレス](https://davidvoitenko.github.io/proxy-workbench/start/one-address.ja.html) · [スクリプト、AI エージェント、n8n](https://davidvoitenko.github.io/proxy-workbench/start/api-mcp-n8n.ja.html)
 - <b>アプリを人に渡す：</b> [インターネットなしで](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.ja.html)
 - <b>困ったとき：</b> [動かない](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.ja.html) · [サイトが開かない](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.ja.html) · [このサーバーは使える？](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.ja.html) · [一部のサイトしか開かない](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ja.html) · [新しいパソコンへ移す](https://davidvoitenko.github.io/proxy-workbench/start/new-computer.ja.html) · [アプリを削除](https://davidvoitenko.github.io/proxy-workbench/start/remove-the-app.ja.html)
@@ -490,7 +490,7 @@ Python 3.11 以降、ローカルのウェブ画面、Android ネイティブア
 - [`frontend`](../../frontend): ビルド前の画面
 - [`native`](../../native): Android アプリと Mac アプリ
 - [`docs`](..): ガイド、ウェブサイト、翻訳
-- [`extensions`](../../extensions): The one-button browser extension for Chromium and Firefox
+- [`extensions`](../../extensions): Chromium と Firefox 用のボタンひとつのブラウザー拡張機能
 - [`packaging`](../../packaging): ダウンロードファイル、デモ、このページの作成方法
 - [`integrations`](../../integrations): n8n、Home Assistant、Grafana、ブラウザーなど
 - [`examples`](../../examples): コピーして変更できるファイル
@@ -500,4 +500,4 @@ Python 3.11 以降、ローカルのウェブ画面、Android ネイティブア
 
 ## ライセンス
 
-プログラムのコード：[MIT](../../LICENSE)。Android アプリ全体：[GPL-3.0](../../native/android-vpn/LICENSE)。内部で使うエンジンは Mihomo です。[全構成要素とライセンス](../../THIRD_PARTY_NOTICES.md)
+プログラムのコード：[AGPL-3.0](../../LICENSE)。Android アプリ全体：[GPL-3.0](../../native/android-vpn/LICENSE)。内部で使うエンジンは Mihomo です。[全構成要素とライセンス](../../THIRD_PARTY_NOTICES.md) · [Name and logo](../../TRADEMARKS.md) · [Closed and paid products](../../COMMERCIAL.md)

@@ -16,7 +16,7 @@ VPN: одна кнопка ищет живой сервер и подключа�
 
 Windows, macOS, Linux и Android. iPhone подключается через компьютер.
 
-<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F&amp;color=0f9d6b" alt="версия" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%D1%81%D0%BA%D0%B0%D1%87%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D0%B9&amp;color=0f9d6b" alt="скачиваний" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F&amp;message=MIT%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="лицензия" height="20"></a>
+<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F&amp;color=0f9d6b" alt="версия" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%D1%81%D0%BA%D0%B0%D1%87%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D0%B9&amp;color=0f9d6b" alt="скачиваний" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="лицензия" height="20"></a>
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/start/connect.ru.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/connected-dark.ru.webp"><img src="../assets/screenshots/readme/connected-light.ru.webp" alt="Страница «Интернет»: подключено, видны страна и большая круглая кнопка" width="410"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ru.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/quick-start-found-dark.ru.webp"><img src="../assets/screenshots/readme/quick-start-found-light.ru.webp" alt="Программа нашла рабочие прокси, видна кнопка «Скопировать»" width="410"></picture></a>
 
@@ -500,4 +500,4 @@ Python 3.11 и новее, локальный веб-интерфейс и от�
 
 ## Лицензия
 
-Код программы: [MIT](../../LICENSE). Приложение для Android целиком: [GPL-3.0](../../native/android-vpn/LICENSE), внутри движок Mihomo. [Все части и их лицензии](../../THIRD_PARTY_NOTICES.md)
+Код программы: [AGPL-3.0](../../LICENSE). Приложение для Android целиком: [GPL-3.0](../../native/android-vpn/LICENSE), внутри движок Mihomo. [Все части и их лицензии](../../THIRD_PARTY_NOTICES.md) · [Название и логотип](../../TRADEMARKS.md) · [Закрытые и платные продукты](../../COMMERCIAL.md)

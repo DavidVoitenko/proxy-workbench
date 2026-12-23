@@ -911,6 +911,6 @@ Test only authorized endpoints. Respect site rules and local laws. Do not bypass
 
 ## 📜 License
 
-[MIT](../../LICENSE). Built-in source lists belong to their respective maintainers; their content, availability and licensing may change at any time.
+[AGPL-3.0-only](../../LICENSE). Built-in source lists belong to their respective maintainers; their content, availability and licensing may change at any time.
 
 Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

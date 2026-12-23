@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Run one fixed local plan. The optional inherited owner socket stays silent.
 #![forbid(unsafe_code)]
 

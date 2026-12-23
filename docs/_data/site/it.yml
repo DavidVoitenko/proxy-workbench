@@ -16,7 +16,7 @@ nav:
   here: "Questa pagina c’è anche in italiano"
 
 footer:
-  about: "Gratis e open source, licenza MIT. Versione attuale: {version}."
+  about: "Gratis e open source, licenza AGPL-3.0. Versione attuale: {version}."
   demo: "Demo"
   manual: "Guida utente"
   privacy: "Privacy"

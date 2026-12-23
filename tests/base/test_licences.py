@@ -98,7 +98,7 @@ class Notices(unittest.TestCase):
                             ('xz', {'0BSD'})):
             with self.subTest(text=name):
                 self.assertEqual(notices.identify(notices._text(name)), found)
-        self.assertEqual(notices.identify(licences.own_text()), {'MIT'})
+        self.assertEqual(notices.identify(licences.own_text()), {'AGPL-3.0'})
         self.assertEqual(notices.identify('Business Source License 1.1'), {'BUSL-1.1'})
         self.assertEqual(notices.identify('All rights reserved.'), set())
 
@@ -224,7 +224,7 @@ class Page(unittest.TestCase):
                             self.until("!document.getElementById('licences').open")
                 answer = self.page.request.get(self.url.split('#')[0].rstrip('/') + '/licences.txt')
                 self.assertIn('text/plain', answer.headers['content-type'])
-                self.assertIn('MIT License', answer.text())
+                self.assertIn('GNU AFFERO GENERAL PUBLIC LICENSE', answer.text())
 
 
 if __name__ == '__main__':

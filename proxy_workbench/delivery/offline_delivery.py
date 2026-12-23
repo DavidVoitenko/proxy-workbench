@@ -9,7 +9,7 @@ The delivery folder combines:
   archives verified against the packaged ``vpn-cores.json`` manifest;
 * ``OFFLINE-DELIVERY.json``, ``OFFLINE-GUIDE.html`` and ``OFFLINE-GUIDE.txt`` —
   deterministic UTF-8 metadata and self-contained Russian/English instructions,
-  including explicit code-signature warnings and MIT / GNU GPL v3 license
+  including explicit code-signature warnings and AGPL-3.0-only / GNU GPL v3 license
   notices.
 
 Core bytes are decompressed only for hashing. The app is copied as supplied.
@@ -258,10 +258,10 @@ def _license_notice(core_version: str) -> dict:
     return {
         'app': {
             'name': PRODUCT_NAME,
-            'license': 'MIT License',
+            'license': 'AGPL-3.0-only',
             'url': f'{PROJECT_URL}/blob/main/LICENSE',
-            'ru': 'Proxy Workbench распространяется по лицензии MIT License.',
-            'en': 'Proxy Workbench is distributed under the MIT License.',
+            'ru': 'Proxy Workbench распространяется по лицензии AGPL-3.0-only.',
+            'en': 'Proxy Workbench is distributed under the AGPL-3.0-only license.',
         },
         'cores': {
             'name': 'mihomo',

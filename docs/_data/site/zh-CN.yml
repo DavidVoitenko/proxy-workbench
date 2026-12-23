@@ -16,7 +16,7 @@ nav:
   here: "本页有简体中文版"
 
 footer:
-  about: "免费开源，采用 MIT 许可证。当前版本 {version}。"
+  about: "免费开源，采用 AGPL-3.0 许可证。当前版本 {version}。"
   demo: "在线演示"
   manual: "用户手册"
   privacy: "隐私"

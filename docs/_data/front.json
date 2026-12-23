@@ -1120,8 +1120,8 @@
     "start/site-does-not-open.uk.html"
    ],
    "vpn.extension": [
-    "Browser extension",
-    "start/browser-extension.html"
+    "Розширення для браузера",
+    "start/browser-extension.uk.html"
    ],
    "find.lists": [
     "Безкоштовні списки",
@@ -1530,8 +1530,8 @@
     "start/site-does-not-open.pl.html"
    ],
    "vpn.extension": [
-    "Browser extension",
-    "start/browser-extension.html"
+    "Rozszerzenie do przeglądarki",
+    "start/browser-extension.pl.html"
    ],
    "find.lists": [
     "Darmowe listy",
@@ -1940,8 +1940,8 @@
     "start/site-does-not-open.de.html"
    ],
    "vpn.extension": [
-    "Browser extension",
-    "start/browser-extension.html"
+    "Browser-Erweiterung",
+    "start/browser-extension.de.html"
    ],
    "find.lists": [
     "Kostenlose Listen",
@@ -2350,8 +2350,8 @@
     "start/site-does-not-open.fr.html"
    ],
    "vpn.extension": [
-    "Browser extension",
-    "start/browser-extension.html"
+    "Extension de navigateur",
+    "start/browser-extension.fr.html"
    ],
    "find.lists": [
     "Listes gratuites",
@@ -2760,8 +2760,8 @@
     "start/site-does-not-open.es.html"
    ],
    "vpn.extension": [
-    "Browser extension",
-    "start/browser-extension.html"
+    "Extensión para el navegador",
+    "start/browser-extension.es.html"
    ],
    "find.lists": [
     "Listas gratis",
@@ -3170,8 +3170,8 @@
     "start/site-does-not-open.pt.html"
    ],
    "vpn.extension": [
-    "Browser extension",
-    "start/browser-extension.html"
+    "Extensão para navegador",
+    "start/browser-extension.pt.html"
    ],
    "find.lists": [
     "Listas grátis",
@@ -3580,8 +3580,8 @@
     "start/site-does-not-open.it.html"
    ],
    "vpn.extension": [
-    "Browser extension",
-    "start/browser-extension.html"
+    "Estensione per il browser",
+    "start/browser-extension.it.html"
    ],
    "find.lists": [
     "Elenchi gratuiti",
@@ -3990,8 +3990,8 @@
     "start/site-does-not-open.tr.html"
    ],
    "vpn.extension": [
-    "Browser extension",
-    "start/browser-extension.html"
+    "Tarayıcı eklentisi",
+    "start/browser-extension.tr.html"
    ],
    "find.lists": [
     "Ücretsiz listeler",
@@ -4400,8 +4400,8 @@
     "start/site-does-not-open.ja.html"
    ],
    "vpn.extension": [
-    "Browser extension",
-    "start/browser-extension.html"
+    "ブラウザー拡張機能",
+    "start/browser-extension.ja.html"
    ],
    "find.lists": [
     "無料リスト",
@@ -4810,8 +4810,8 @@
     "start/site-does-not-open.zh-CN.html"
    ],
    "vpn.extension": [
-    "Browser extension",
-    "start/browser-extension.html"
+    "浏览器扩展",
+    "start/browser-extension.zh-CN.html"
    ],
    "find.lists": [
     "免费列表",
@@ -5619,7 +5619,7 @@
    "vpn.proxy": "**[Власний проксі](start/own-proxy.uk.html).** Вставте рядок від продавця й натисніть **Перевірити й підключити**.",
    "vpn.next": "**[Сервер перестав відповідати](start/connect.uk.html)?** Застосунок перейде на наступний робочий. Якщо ви дозволили безкоштовні сервери, це може бути один із них.",
    "vpn.whole": "**[Увесь комп’ютер чи браузер](start/whole-computer.uk.html).** Один перемикач підключає всі програми. Без нього VPN працює для браузера й більшості програм.",
-   "vpn.devices": "**[Приставка, телевізор або роутер](start/tv-console-router.uk.html).** Комп’ютер передає адресу PlayStation, Switch або телевізору, а роутеру — файл.",
+   "vpn.devices": "**[Приставка, телевізор або роутер](start/tv-console-router.uk.html).** Комп’ютер передає адресу PlayStation, Switch або телевізору й готує файл для роутера.",
    "vpn.sites": "**[Які сайти](start/whole-computer.uk.html).** Усі, лише зі списку або всі, крім них, наприклад банку.",
    "vpn.programs": "**[Програми без VPN](start/one-program.uk.html).** Виберіть файл самої програми: зі Snap, Flatpak та AppImage це не працює. На Mac із macOS 27 натомість укажіть сайти.",
    "vpn.ads": "**[Блокувати рекламу й трекери](internet-connection.html).** Спочатку вимкнено. Реклама у відео може залишитися.",
@@ -5631,7 +5631,7 @@
    "vpn.restart": "**[Підключення після перезапуску](start/connect.uk.html)** відновиться, якщо позначити **Підключатися під час увімкнення комп’ютера**. Якщо ввімкнено **Увесь комп’ютер**, щоразу натискайте **Підключити** самі: система проситиме дозволу.",
    "vpn.telegram": "**[Telegram](start/telegram.uk.html).** Повідомлення знову працюють без сервера й облікового запису.",
    "vpn.why": "**[Чому сайт не відкривається](start/site-does-not-open.uk.html).** Введіть адресу й дізнайтеся простими словами причину та який спосіб може допомогти.",
-   "vpn.extension": "**[Browser extension](start/browser-extension.html).** One button for Chrome, Edge, Brave, Opera or Firefox when nothing can be installed on the computer.",
+   "vpn.extension": "**[Розширення для браузера](start/browser-extension.uk.html).** Одна кнопка для Chrome, Edge, Brave, Opera або Firefox, коли на комп’ютер не можна встановити застосунок.",
    "phone.alt_on": "Workbench VPN на телефоні: підключено, показано країну й швидкість",
    "phone.alt_countries": "Workbench VPN: сторінка «Країни», смужки показують швидкість відповіді",
    "phone.alt_proxy": "Workbench VPN: сторінка «Мій проксі» з кнопкою «Перевірити й підключити»",
@@ -5736,7 +5736,7 @@
    "ways.report": "**[Розповісти, що працює у вашого оператора](manual.en.html#open).** Текст без особистих даних ви прочитаєте перед надсиланням.",
    "guides.title": "Інструкції для різних потреб",
    "guides.text": "Не знаєте, з чого почати? [Чотири запитання підкажуть потрібну сторінку](start/choose.uk.html).",
-   "guides.open": "**Відкрити сайти:** [на цьому комп’ютері](start/connect.uk.html) · [на Android](start/phone-android.uk.html) · [на iPhone](start/phone-iphone.uk.html) · [вибрати країну](start/choose-country.uk.html) · [через власний проксі](start/own-proxy.uk.html) · [сервіси ШІ](start/ai-services.uk.html) · [Telegram](start/telegram.uk.html) · [на всьому комп’ютері](start/whole-computer.uk.html) · [в одній програмі](start/one-program.uk.html) · [на телевізорі, приставці або роутері](start/tv-console-router.uk.html) · [PlayStation](start/playstation.html) · [Nintendo Switch](start/nintendo-switch.html) · [Xbox](start/xbox.html) · [Android TV](start/android-tv.html)",
+   "guides.open": "**Відкрити сайти:** [на цьому комп’ютері](start/connect.uk.html) · [на Android](start/phone-android.uk.html) · [на iPhone](start/phone-iphone.uk.html) · [вибрати країну](start/choose-country.uk.html) · [через власний проксі](start/own-proxy.uk.html) · [сервіси ШІ](start/ai-services.uk.html) · [Telegram](start/telegram.uk.html) · [на всьому комп’ютері](start/whole-computer.uk.html) · [в одній програмі](start/one-program.uk.html) · [на телевізорі, приставці або роутері](start/tv-console-router.uk.html) · [PlayStation](start/playstation.uk.html) · [Nintendo Switch](start/nintendo-switch.uk.html) · [Xbox](start/xbox.uk.html) · [Android TV](start/android-tv.uk.html)",
    "guides.proxies": "**Проксі:** [знайти безкоштовні](start/find-free-proxies.uk.html) · [підключитися через них](start/free-proxies-vpn.uk.html) · [перевірити список](start/check-my-list.uk.html) · [одна адреса для програми](start/one-address.uk.html) · [скрипти, ШІ-агенти, n8n](start/api-mcp-n8n.uk.html)",
    "guides.people": "**Передати застосунок:** [без інтернету](start/without-internet.uk.html)",
    "guides.trouble": "**Проблеми:** [не працює](start/it-does-not-work.uk.html) · [сайт не відкривається](start/site-does-not-open.uk.html) · [чи годиться цей сервер?](start/check-connection.uk.html) · [відкриваються лише деякі сайти](start/allowed-sites-only.uk.html) · [перехід на новий комп’ютер](start/new-computer.uk.html) · [видалення застосунку](start/remove-the-app.uk.html)",
@@ -5834,7 +5834,7 @@
    "vpn.restart": "**[Łączy ponownie po uruchomieniu komputera](start/connect.pl.html)**, jeśli zaznaczysz **Łącz po uruchomieniu komputera**. Gdy włączysz **Cały komputer**, sam naciśnij **Połącz** — system za każdym razem poprosi o zgodę.",
    "vpn.telegram": "**[Telegram](start/telegram.pl.html).** Wiadomości wracają bez serwera i bez konta w innym miejscu.",
    "vpn.why": "**[Dlaczego strona się nie otwiera](start/site-does-not-open.pl.html).** Wpisz adres, a aplikacja wyjaśni przyczynę prostymi słowami i pokaże przycisk, który może pomóc.",
-   "vpn.extension": "**[Browser extension](start/browser-extension.html).** One button for Chrome, Edge, Brave, Opera or Firefox when nothing can be installed on the computer.",
+   "vpn.extension": "**[Rozszerzenie do przeglądarki](start/browser-extension.pl.html).** Jeden przycisk dla Chrome, Edge, Brave, Opery lub Firefoksa, gdy nie można niczego zainstalować na komputerze.",
    "phone.alt_on": "Workbench VPN na telefonie: połączenie, kraj i szybkość",
    "phone.alt_countries": "Workbench VPN: strona Kraje, paski pokazują szybkość odpowiedzi",
    "phone.alt_proxy": "Workbench VPN: strona Moje proxy z przyciskiem Sprawdź i połącz",
@@ -5939,7 +5939,7 @@
    "ways.report": "**[Napisz, co działa u Twojego operatora](manual.en.html#open).** To tekst bez danych osobowych, który możesz przeczytać przed wysłaniem.",
    "guides.title": "Instrukcje według potrzeb",
    "guides.text": "Nie wiesz, od czego zacząć? [Odpowiedz na cztery pytania, a trafisz na właściwą stronę](start/choose.pl.html).",
-   "guides.open": "**Otwórz strony:** [na tym komputerze](start/connect.pl.html) · [na Androidzie](start/phone-android.pl.html) · [na iPhonie](start/phone-iphone.pl.html) · [wybierz kraj](start/choose-country.pl.html) · [przez własne proxy](start/own-proxy.pl.html) · [usługi AI](start/ai-services.pl.html) · [Telegram](start/telegram.pl.html) · [na całym komputerze](start/whole-computer.pl.html) · [jeden program](start/one-program.pl.html) · [telewizor, konsola lub router](start/tv-console-router.pl.html) · [PlayStation](start/playstation.html) · [Nintendo Switch](start/nintendo-switch.html) · [Xbox](start/xbox.html) · [Android TV](start/android-tv.html)",
+   "guides.open": "**Otwórz strony:** [na tym komputerze](start/connect.pl.html) · [na Androidzie](start/phone-android.pl.html) · [na iPhonie](start/phone-iphone.pl.html) · [wybierz kraj](start/choose-country.pl.html) · [przez własne proxy](start/own-proxy.pl.html) · [usługi AI](start/ai-services.pl.html) · [Telegram](start/telegram.pl.html) · [na całym komputerze](start/whole-computer.pl.html) · [jeden program](start/one-program.pl.html) · [telewizor, konsola lub router](start/tv-console-router.pl.html) · [PlayStation](start/playstation.pl.html) · [Nintendo Switch](start/nintendo-switch.pl.html) · [Xbox](start/xbox.pl.html) · [Android TV](start/android-tv.pl.html)",
    "guides.proxies": "**Proxy:** [znajdź darmowe](start/find-free-proxies.pl.html) · [połącz się przez nie](start/free-proxies-vpn.pl.html) · [sprawdź listę](start/check-my-list.pl.html) · [jeden adres dla programu](start/one-address.pl.html) · [skrypty, agenci AI, n8n](start/api-mcp-n8n.pl.html)",
    "guides.people": "**Przekaż komuś aplikację:** [bez internetu](start/without-internet.pl.html)",
    "guides.trouble": "**Problemy:** [nie działa](start/it-does-not-work.pl.html) · [strona się nie otwiera](start/site-does-not-open.pl.html) · [czy ten serwer jest dobry?](start/check-connection.pl.html) · [otwierają się tylko niektóre strony](start/allowed-sites-only.pl.html) · [przeniesienie na nowy komputer](start/new-computer.pl.html) · [usunięcie aplikacji](start/remove-the-app.pl.html)",
@@ -6025,7 +6025,7 @@
    "vpn.proxy": "**[Ihr eigener Proxy](start/own-proxy.de.html).** Fügen Sie die Zeile des Anbieters ein und klicken Sie auf **Prüfen und verbinden**.",
    "vpn.next": "**[Wenn ein Server ausfällt](start/connect.de.html),** wechselt die App zum nächsten funktionierenden. Wenn Sie kostenlose Server erlaubt haben, kann es einer davon sein.",
    "vpn.whole": "**[Der ganze Computer oder der Browser](start/whole-computer.de.html).** Mit einem Schalter nehmen Sie alle Programme mit. Ohne ihn bedient das VPN den Browser und die meisten Programme.",
-   "vpn.devices": "**[Eine Konsole, ein Fernseher oder ein Router](start/tv-console-router.de.html).** Der Computer gibt einer PlayStation, einer Switch oder einem Fernseher eine Adresse und einem Router eine Datei.",
+   "vpn.devices": "**[Eine Konsole, ein Fernseher oder ein Router](start/tv-console-router.de.html).** Das Telefon oder der Computer weist einer PlayStation, einer Switch oder einem Fernseher eine Adresse zu. Für einen Router erstellt der Computer eine Datei.",
    "vpn.sites": "**[Welche Webseiten](start/whole-computer.de.html).** Alle, nur die auf Ihrer Liste oder alle außer denen auf Ihrer Liste, zum Beispiel Ihrer Bank.",
    "vpn.programs": "**[Programme ohne VPN](start/one-program.de.html).** Wählen Sie die Datei des Programms selbst aus: Mit Snap, Flatpak und AppImage funktioniert das nicht. Auf einem Mac mit macOS 27 geben Sie stattdessen die Websites an.",
    "vpn.ads": "**[Werbung und Tracker blockieren](internet-connection.html).** Anfangs ausgeschaltet. Werbung in Videos kann weiterhin erscheinen.",
@@ -6037,7 +6037,7 @@
    "vpn.restart": "**[Nach einem Neustart wieder verbinden](start/connect.de.html)**, wenn Sie **Beim Start des Computers verbinden** auswählen. Ist **Ganzer Computer** eingeschaltet, klicken Sie selbst auf **Verbinden**: Das System fragt jedes Mal nach Ihrer Erlaubnis.",
    "vpn.telegram": "**[Telegram](start/telegram.de.html).** Nachrichten kommen ohne Server und ohne Konto irgendwo wieder an.",
    "vpn.why": "**[Warum sich eine Website nicht öffnet](start/site-does-not-open.de.html).** Geben Sie die Adresse ein. Die App erklärt den wahrscheinlichen Grund und zeigt einen passenden Knopf.",
-   "vpn.extension": "**[Browser extension](start/browser-extension.html).** One button for Chrome, Edge, Brave, Opera or Firefox when nothing can be installed on the computer.",
+   "vpn.extension": "**[Browser-Erweiterung](start/browser-extension.de.html).** Ein Knopf für Chrome, Edge, Brave, Opera oder Firefox, wenn auf dem Computer nichts installiert werden kann.",
    "phone.alt_on": "Workbench VPN auf einem Telefon: verbunden, Land und Geschwindigkeit",
    "phone.alt_countries": "Workbench VPN: die Seite Länder; Balken zeigen, wie schnell jedes Land antwortet",
    "phone.alt_proxy": "Workbench VPN: die Seite Eigener Proxy mit der Schaltfläche Prüfen und verbinden",
@@ -6142,7 +6142,7 @@
    "ways.report": "**[Melden, was bei Ihrem Anbieter funktioniert](manual.en.html#open).** Ein Text ohne persönliche Daten, den Sie vor dem Veröffentlichen lesen können.",
    "guides.title": "Anleitungen nach Wunsch",
    "guides.text": "Sie wissen nicht, wo Sie anfangen sollen? [Vier Fragen führen Sie zur passenden Seite](start/choose.de.html).",
-   "guides.open": "**Websites öffnen:** [auf diesem Computer](start/connect.de.html) · [auf Android](start/phone-android.de.html) · [auf einem iPhone](start/phone-iphone.de.html) · [ein Land auswählen](start/choose-country.de.html) · [über meinen eigenen Proxy](start/own-proxy.de.html) · [KI-Dienste](start/ai-services.de.html) · [Telegram](start/telegram.de.html) · [auf dem ganzen Computer](start/whole-computer.de.html) · [ein Programm](start/one-program.de.html) · [ein Fernseher, eine Konsole oder ein Router](start/tv-console-router.de.html) · [PlayStation](start/playstation.html) · [Nintendo Switch](start/nintendo-switch.html) · [Xbox](start/xbox.html) · [Android TV](start/android-tv.html)",
+   "guides.open": "**Websites öffnen:** [auf diesem Computer](start/connect.de.html) · [auf Android](start/phone-android.de.html) · [auf einem iPhone](start/phone-iphone.de.html) · [ein Land auswählen](start/choose-country.de.html) · [über meinen eigenen Proxy](start/own-proxy.de.html) · [KI-Dienste](start/ai-services.de.html) · [Telegram](start/telegram.de.html) · [auf dem ganzen Computer](start/whole-computer.de.html) · [ein Programm](start/one-program.de.html) · [ein Fernseher, eine Konsole oder ein Router](start/tv-console-router.de.html) · [PlayStation](start/playstation.de.html) · [Nintendo Switch](start/nintendo-switch.de.html) · [Xbox](start/xbox.de.html) · [Android TV](start/android-tv.de.html)",
    "guides.proxies": "**Proxys:** [kostenlose finden](start/find-free-proxies.de.html) · [über sie verbinden](start/free-proxies-vpn.de.html) · [eine Liste prüfen](start/check-my-list.de.html) · [eine Adresse für ein Programm](start/one-address.de.html) · [Skripte, KI-Agenten und n8n](start/api-mcp-n8n.de.html)",
    "guides.people": "**Die App weitergeben:** [ohne Internet](start/without-internet.de.html)",
    "guides.trouble": "**Probleme:** [es funktioniert nicht](start/it-does-not-work.de.html) · [eine Website geht nicht auf](start/site-does-not-open.de.html) · [taugt dieser Server etwas?](start/check-connection.de.html) · [nur wenige Websites gehen auf](start/allowed-sites-only.de.html) · [auf einen neuen Computer umziehen](start/new-computer.de.html) · [die App entfernen](start/remove-the-app.de.html)",
@@ -6228,7 +6228,7 @@
    "vpn.proxy": "**[Votre propre proxy](start/own-proxy.fr.html).** Collez la ligne du vendeur et cliquez sur **Vérifier et se connecter**.",
    "vpn.next": "**[Si un serveur ne répond plus](start/connect.fr.html),** l’application passe au suivant qui fonctionne. Si vous avez autorisé les serveurs gratuits, elle peut en choisir un.",
    "vpn.whole": "**[Tout l’ordinateur ou le navigateur](start/whole-computer.fr.html).** Un interrupteur fait passer tous les programmes par le VPN. Sinon, celui-ci sert au navigateur et à la plupart des programmes.",
-   "vpn.devices": "**[Console, télévision ou routeur](start/tv-console-router.fr.html).** L’ordinateur fournit une adresse à une PlayStation, une Switch ou une télévision, et un fichier à un routeur.",
+   "vpn.devices": "**[Console, télévision ou routeur](start/tv-console-router.fr.html).** Le téléphone ou l’ordinateur fournit une adresse à une PlayStation, une Switch ou une télévision. Pour un routeur, l’ordinateur prépare un fichier.",
    "vpn.sites": "**[Quels sites](start/whole-computer.fr.html).** Tous, ceux de votre liste seulement, ou tous sauf ceux de votre liste, comme votre banque.",
    "vpn.programs": "**[Programmes sans VPN](start/one-program.fr.html).** Choisissez le fichier du programme : Snap, Flatpak et AppImage ne fonctionnent pas ainsi. Sur Mac avec macOS 27, indiquez plutôt les sites.",
    "vpn.ads": "**[Bloquer les publicités et les traqueurs](internet-connection.html).** Désactivé au départ. Les publicités dans les vidéos peuvent rester.",
@@ -6240,7 +6240,7 @@
    "vpn.restart": "**[Se reconnecter après un redémarrage](start/connect.fr.html)** si vous cochez **Se connecter au démarrage de l’ordinateur**. Si **Tout l’ordinateur** est activé, cliquez vous-même sur **Se connecter** : le système demande l’autorisation à chaque fois.",
    "vpn.telegram": "**[Telegram](start/telegram.fr.html).** Les messages passent sans serveur et sans compte ailleurs.",
    "vpn.why": "**[Pourquoi un site ne s’ouvre pas](start/site-does-not-open.fr.html).** Saisissez son adresse pour obtenir une explication simple et un bouton qui peut aider.",
-   "vpn.extension": "**[Browser extension](start/browser-extension.html).** One button for Chrome, Edge, Brave, Opera or Firefox when nothing can be installed on the computer.",
+   "vpn.extension": "**[Extension de navigateur](start/browser-extension.fr.html).** Un bouton pour Chrome, Edge, Brave, Opera ou Firefox quand vous ne pouvez rien installer sur l’ordinateur.",
    "phone.alt_on": "Workbench VPN sur un téléphone : connecté, avec le pays et la vitesse",
    "phone.alt_countries": "Workbench VPN : la page Pays, des barres indiquent la vitesse de réponse",
    "phone.alt_proxy": "Workbench VPN : la page Mon proxy avec le bouton Vérifier et se connecter",
@@ -6345,7 +6345,7 @@
    "ways.report": "**[Indiquer ce qui fonctionne avec votre opérateur](manual.en.html#open).** Un texte sans données personnelles, que vous relisez avant de le publier.",
    "guides.title": "Guides selon vos besoins",
    "guides.text": "Vous ne savez pas par où commencer ? [Quatre questions vous orientent vers la bonne page](start/choose.fr.html).",
-   "guides.open": "**Ouvrir des sites :** [sur cet ordinateur](start/connect.fr.html) · [sur Android](start/phone-android.fr.html) · [sur iPhone](start/phone-iphone.fr.html) · [choisir un pays](start/choose-country.fr.html) · [avec mon proxy](start/own-proxy.fr.html) · [services d’IA](start/ai-services.fr.html) · [Telegram](start/telegram.fr.html) · [tout l’ordinateur](start/whole-computer.fr.html) · [un programme](start/one-program.fr.html) · [télévision, console ou routeur](start/tv-console-router.fr.html) · [PlayStation](start/playstation.html) · [Nintendo Switch](start/nintendo-switch.html) · [Xbox](start/xbox.html) · [Android TV](start/android-tv.html)",
+   "guides.open": "**Ouvrir des sites :** [sur cet ordinateur](start/connect.fr.html) · [sur Android](start/phone-android.fr.html) · [sur iPhone](start/phone-iphone.fr.html) · [choisir un pays](start/choose-country.fr.html) · [avec mon proxy](start/own-proxy.fr.html) · [services d’IA](start/ai-services.fr.html) · [Telegram](start/telegram.fr.html) · [tout l’ordinateur](start/whole-computer.fr.html) · [un programme](start/one-program.fr.html) · [télévision, console ou routeur](start/tv-console-router.fr.html) · [PlayStation](start/playstation.fr.html) · [Nintendo Switch](start/nintendo-switch.fr.html) · [Xbox](start/xbox.fr.html) · [Android TV](start/android-tv.fr.html)",
    "guides.proxies": "**Proxys :** [en trouver gratuitement](start/find-free-proxies.fr.html) · [se connecter par leur intermédiaire](start/free-proxies-vpn.fr.html) · [vérifier une liste](start/check-my-list.fr.html) · [une adresse pour un programme](start/one-address.fr.html) · [scripts, agents IA, n8n](start/api-mcp-n8n.fr.html)",
    "guides.people": "**Donner l’application à quelqu’un :** [sans internet](start/without-internet.fr.html)",
    "guides.trouble": "**Problèmes :** [ça ne fonctionne pas](start/it-does-not-work.fr.html) · [un site ne s’ouvre pas](start/site-does-not-open.fr.html) · [ce serveur est-il correct ?](start/check-connection.fr.html) · [seuls quelques sites s’ouvrent](start/allowed-sites-only.fr.html) · [passer à un nouvel ordinateur](start/new-computer.fr.html) · [supprimer l’application](start/remove-the-app.fr.html)",
@@ -6431,7 +6431,7 @@
    "vpn.proxy": "**[Su propio proxy](start/own-proxy.es.html).** Pegue la línea del vendedor y pulse **Comprobar y conectar**.",
    "vpn.next": "**[Si un servidor deja de funcionar](start/connect.es.html),** la aplicación pasa al siguiente que funcione. Si ha permitido usar servidores gratis, puede ser uno de ellos.",
    "vpn.whole": "**[Todo el ordenador o el navegador](start/whole-computer.es.html).** Con un interruptor, todos los programas usan la VPN. Si no lo activa, la VPN protege el navegador y la mayoría de los programas.",
-   "vpn.devices": "**[Una consola, un televisor o un router](start/tv-console-router.es.html).** El ordenador da una dirección a una PlayStation, una Switch o un televisor, y un archivo a un router.",
+   "vpn.devices": "**[Una consola, un televisor o un router](start/tv-console-router.es.html).** El teléfono o el ordenador proporciona una dirección a una PlayStation, una Switch o un televisor. El ordenador prepara un archivo para un router.",
    "vpn.sites": "**[Qué sitios](start/whole-computer.es.html).** Todos, solo los de su lista o todos salvo esos, como el banco.",
    "vpn.programs": "**[Programas sin VPN](start/one-program.es.html).** Elija el archivo del programa. Este método no funciona con Snap, Flatpak ni AppImage. En un Mac con macOS 27, indique los sitios en su lugar.",
    "vpn.ads": "**[Bloquear anuncios y rastreadores](internet-connection.html).** Al principio está desactivado. Puede que sigan apareciendo anuncios dentro de los vídeos.",
@@ -6443,7 +6443,7 @@
    "vpn.restart": "**[Conectarse de nuevo al reiniciar](start/connect.es.html)** si marca **Conectar al encender el ordenador**. Si está activado **Todo el ordenador**, pulse usted **Conectar**: el sistema pide permiso cada vez.",
    "vpn.telegram": "**[Telegram](start/telegram.es.html).** Recupere los mensajes sin servidor ni cuenta en ningún otro sitio.",
    "vpn.why": "**[Por qué no se abre un sitio](start/site-does-not-open.es.html).** Escriba la dirección y verá el motivo explicado con claridad y un botón que puede ayudarle.",
-   "vpn.extension": "**[Browser extension](start/browser-extension.html).** One button for Chrome, Edge, Brave, Opera or Firefox when nothing can be installed on the computer.",
+   "vpn.extension": "**[Extensión para el navegador](start/browser-extension.es.html).** Un botón para Chrome, Edge, Brave, Opera o Firefox cuando no se puede instalar nada en el ordenador.",
    "phone.alt_on": "Workbench VPN en un teléfono: conectada, el país y la velocidad",
    "phone.alt_countries": "Workbench VPN: la página Países, con barras que indican la rapidez de respuesta de cada país",
    "phone.alt_proxy": "Workbench VPN: la página Mi propio proxy con el botón Comprobar y conectar",
@@ -6548,7 +6548,7 @@
    "ways.report": "**[Contar qué funciona con su operador](manual.en.html#open).** Un texto sin datos personales que puede leer antes de publicarlo.",
    "guides.title": "Guías según lo que quiera hacer",
    "guides.text": "¿No sabe por dónde empezar? [Cuatro preguntas le llevan a la página adecuada](start/choose.es.html).",
-   "guides.open": "**Sitios abiertos:** [en este ordenador](start/connect.es.html) · [en Android](start/phone-android.es.html) · [en un iPhone](start/phone-iphone.es.html) · [elegir un país](start/choose-country.es.html) · [mediante su propio proxy](start/own-proxy.es.html) · [servicios de IA](start/ai-services.es.html) · [Telegram](start/telegram.es.html) · [en todo el ordenador](start/whole-computer.es.html) · [un programa](start/one-program.es.html) · [un televisor, una consola o un router](start/tv-console-router.es.html) · [PlayStation](start/playstation.html) · [Nintendo Switch](start/nintendo-switch.html) · [Xbox](start/xbox.html) · [Android TV](start/android-tv.html)",
+   "guides.open": "**Sitios abiertos:** [en este ordenador](start/connect.es.html) · [en Android](start/phone-android.es.html) · [en un iPhone](start/phone-iphone.es.html) · [elegir un país](start/choose-country.es.html) · [mediante su propio proxy](start/own-proxy.es.html) · [servicios de IA](start/ai-services.es.html) · [Telegram](start/telegram.es.html) · [en todo el ordenador](start/whole-computer.es.html) · [un programa](start/one-program.es.html) · [un televisor, una consola o un router](start/tv-console-router.es.html) · [PlayStation](start/playstation.es.html) · [Nintendo Switch](start/nintendo-switch.es.html) · [Xbox](start/xbox.es.html) · [Android TV](start/android-tv.es.html)",
    "guides.proxies": "**Proxies:** [encontrar gratis](start/find-free-proxies.es.html) · [conectarse a través de ellos](start/free-proxies-vpn.es.html) · [comprobar una lista](start/check-my-list.es.html) · [una dirección para un programa](start/one-address.es.html) · [scripts, agentes de IA y n8n](start/api-mcp-n8n.es.html)",
    "guides.people": "**Dar la aplicación a alguien:** [sin internet](start/without-internet.es.html)",
    "guides.trouble": "**Problemas:** [no funciona](start/it-does-not-work.es.html) · [no se abre un sitio](start/site-does-not-open.es.html) · [¿es bueno este servidor?](start/check-connection.es.html) · [solo se abren unos pocos sitios](start/allowed-sites-only.es.html) · [pasar a un ordenador nuevo](start/new-computer.es.html) · [quitar la aplicación](start/remove-the-app.es.html)",
@@ -6634,7 +6634,7 @@
    "vpn.proxy": "**[Seu próprio proxy](start/own-proxy.pt.html).** Cole a linha enviada pelo vendedor e clique em **Verificar e conectar**.",
    "vpn.next": "**[Quando um servidor para](start/connect.pt.html),** o aplicativo passa para o próximo que funciona. Se você permitiu servidores grátis, pode ser um deles.",
    "vpn.whole": "**[O computador inteiro ou o navegador](start/whole-computer.pt.html).** Uma opção inclui todos os programas. Sem ela, a VPN atende ao navegador e à maioria dos programas.",
-   "vpn.devices": "**[Console, TV ou roteador](start/tv-console-router.pt.html).** O computador fornece um endereço para PlayStation, Switch ou TV, e um arquivo para o roteador.",
+   "vpn.devices": "**[Console, TV ou roteador](start/tv-console-router.pt.html).** O celular ou computador fornece um endereço para PlayStation, Switch ou TV. O computador prepara um arquivo para o roteador.",
    "vpn.sites": "**[Quais sites](start/whole-computer.pt.html).** Todos, só os da sua lista ou todos menos eles, como o banco.",
    "vpn.programs": "**[Programas fora da VPN](start/one-program.pt.html).** Escolha o arquivo do próprio programa: Snap, Flatpak e AppImage não funcionam assim. Em Mac com macOS 27, informe os sites.",
    "vpn.ads": "**[Bloquear anúncios e rastreadores](internet-connection.html).** Vem desligado. Anúncios dentro de vídeos podem continuar aparecendo.",
@@ -6646,7 +6646,7 @@
    "vpn.restart": "**[Conecta de novo depois de reiniciar](start/connect.pt.html)** se você marcar **Conectar quando o computador iniciar**. Com **Computador inteiro** ativado, clique em **Conectar** você mesmo: o sistema pede autorização toda vez.",
    "vpn.telegram": "**[Telegram](start/telegram.pt.html).** As mensagens voltam a funcionar sem servidor e sem cadastro.",
    "vpn.why": "**[Por que um site não abre](start/site-does-not-open.pt.html).** Digite o endereço para saber o motivo em palavras simples e ver um botão que pode ajudar.",
-   "vpn.extension": "**[Browser extension](start/browser-extension.html).** One button for Chrome, Edge, Brave, Opera or Firefox when nothing can be installed on the computer.",
+   "vpn.extension": "**[Extensão para navegador](start/browser-extension.pt.html).** Um botão para Chrome, Edge, Brave, Opera ou Firefox quando você não pode instalar programas no computador.",
    "phone.alt_on": "Workbench VPN no celular: conectado, com o país e a velocidade",
    "phone.alt_countries": "Workbench VPN: a página Países, com barras que mostram a velocidade de resposta de cada um",
    "phone.alt_proxy": "Workbench VPN: a página Meu proxy com o botão Verificar e conectar",
@@ -6751,7 +6751,7 @@
    "ways.report": "**[Conte o que funciona com sua operadora](manual.en.html#open).** Um texto sem dados pessoais que você lê antes de publicar.",
    "guides.title": "Guias para o que você precisa",
    "guides.text": "Não sabe por onde começar? [Quatro perguntas levam à página certa](start/choose.pt.html).",
-   "guides.open": "**Abrir sites:** [neste computador](start/connect.pt.html) · [no Android](start/phone-android.pt.html) · [no iPhone](start/phone-iphone.pt.html) · [escolher um país](start/choose-country.pt.html) · [com meu proxy](start/own-proxy.pt.html) · [serviços de IA](start/ai-services.pt.html) · [Telegram](start/telegram.pt.html) · [no computador inteiro](start/whole-computer.pt.html) · [um programa](start/one-program.pt.html) · [TV, console ou roteador](start/tv-console-router.pt.html) · [PlayStation](start/playstation.html) · [Nintendo Switch](start/nintendo-switch.html) · [Xbox](start/xbox.html) · [Android TV](start/android-tv.html)",
+   "guides.open": "**Abrir sites:** [neste computador](start/connect.pt.html) · [no Android](start/phone-android.pt.html) · [no iPhone](start/phone-iphone.pt.html) · [escolher um país](start/choose-country.pt.html) · [com meu proxy](start/own-proxy.pt.html) · [serviços de IA](start/ai-services.pt.html) · [Telegram](start/telegram.pt.html) · [no computador inteiro](start/whole-computer.pt.html) · [um programa](start/one-program.pt.html) · [TV, console ou roteador](start/tv-console-router.pt.html) · [PlayStation](start/playstation.pt.html) · [Nintendo Switch](start/nintendo-switch.pt.html) · [Xbox](start/xbox.pt.html) · [Android TV](start/android-tv.pt.html)",
    "guides.proxies": "**Proxies:** [encontrar grátis](start/find-free-proxies.pt.html) · [conectar por eles](start/free-proxies-vpn.pt.html) · [testar uma lista](start/check-my-list.pt.html) · [um endereço para um programa](start/one-address.pt.html) · [scripts, agentes de IA, n8n](start/api-mcp-n8n.pt.html)",
    "guides.people": "**Passe o aplicativo para alguém:** [sem internet](start/without-internet.pt.html)",
    "guides.trouble": "**Problemas:** [não funciona](start/it-does-not-work.pt.html) · [um site não abre](start/site-does-not-open.pt.html) · [este servidor é bom?](start/check-connection.pt.html) · [só alguns sites abrem](start/allowed-sites-only.pt.html) · [mudar de computador](start/new-computer.pt.html) · [remover o aplicativo](start/remove-the-app.pt.html)",
@@ -6849,7 +6849,7 @@
    "vpn.restart": "**[Riconnessione dopo il riavvio](start/connect.it.html)** se selezioni **Connetti all’avvio del computer**. Con **Tutto il computer** attivo, premi tu **Connetti**: il sistema chiede il permesso ogni volta.",
    "vpn.telegram": "**[Telegram](start/telegram.it.html).** I messaggi tornano senza server e senza account altrove.",
    "vpn.why": "**[Perché un sito non si apre](start/site-does-not-open.it.html).** Scrivi l’indirizzo: ricevi una spiegazione semplice e un pulsante che può aiutare.",
-   "vpn.extension": "**[Browser extension](start/browser-extension.html).** One button for Chrome, Edge, Brave, Opera or Firefox when nothing can be installed on the computer.",
+   "vpn.extension": "**[Estensione per il browser](start/browser-extension.it.html).** Un solo pulsante per Chrome, Edge, Brave, Opera o Firefox, quando non puoi installare programmi sul computer.",
    "phone.alt_on": "Workbench VPN sul telefono: connessa, con paese e velocità",
    "phone.alt_countries": "Workbench VPN: la pagina Paesi, con barre che mostrano la velocità di risposta",
    "phone.alt_proxy": "Workbench VPN: la pagina Il mio proxy con il pulsante Verifica e connetti",
@@ -6954,7 +6954,7 @@
    "ways.report": "**[Raccontare cosa funziona con il tuo operatore](manual.en.html#open).** Un testo senza dati personali, che puoi leggere prima di inviarlo.",
    "guides.title": "Guide in base a quello che ti serve",
    "guides.text": "Non sai da dove cominciare? [Quattro domande ti portano alla pagina giusta](start/choose.it.html).",
-   "guides.open": "**Aprire i siti:** [su questo computer](start/connect.it.html) · [su Android](start/phone-android.it.html) · [su iPhone](start/phone-iphone.it.html) · [scegliere un paese](start/choose-country.it.html) · [tramite il tuo proxy](start/own-proxy.it.html) · [servizi di IA](start/ai-services.it.html) · [Telegram](start/telegram.it.html) · [su tutto il computer](start/whole-computer.it.html) · [un programma](start/one-program.it.html) · [una TV, una console o un router](start/tv-console-router.it.html) · [PlayStation](start/playstation.html) · [Nintendo Switch](start/nintendo-switch.html) · [Xbox](start/xbox.html) · [Android TV](start/android-tv.html)",
+   "guides.open": "**Aprire i siti:** [su questo computer](start/connect.it.html) · [su Android](start/phone-android.it.html) · [su iPhone](start/phone-iphone.it.html) · [scegliere un paese](start/choose-country.it.html) · [tramite il tuo proxy](start/own-proxy.it.html) · [servizi di IA](start/ai-services.it.html) · [Telegram](start/telegram.it.html) · [su tutto il computer](start/whole-computer.it.html) · [un programma](start/one-program.it.html) · [una TV, una console o un router](start/tv-console-router.it.html) · [PlayStation](start/playstation.it.html) · [Nintendo Switch](start/nintendo-switch.it.html) · [Xbox](start/xbox.it.html) · [Android TV](start/android-tv.it.html)",
    "guides.proxies": "**Proxy:** [trovarne gratis](start/find-free-proxies.it.html) · [connettersi tramite proxy](start/free-proxies-vpn.it.html) · [controllare un elenco](start/check-my-list.it.html) · [un indirizzo per un programma](start/one-address.it.html) · [script, agenti IA, n8n](start/api-mcp-n8n.it.html)",
    "guides.people": "**Dare l’app a qualcuno:** [senza internet](start/without-internet.it.html)",
    "guides.trouble": "**Problemi:** [non funziona](start/it-does-not-work.it.html) · [un sito non si apre](start/site-does-not-open.it.html) · [questo server è valido?](start/check-connection.it.html) · [si aprono solo pochi siti](start/allowed-sites-only.it.html) · [passare a un nuovo computer](start/new-computer.it.html) · [rimuovere l’app](start/remove-the-app.it.html)",
@@ -7040,7 +7040,7 @@
    "vpn.proxy": "**[Kendi proxy’niz](start/own-proxy.tr.html).** Satıcının gönderdiği satırı yapıştırın ve **Denetle ve bağlan** düğmesine basın.",
    "vpn.next": "**[Sunucu çalışmazsa](start/connect.tr.html),** uygulama çalışan bir sonrakine geçer. Ücretsiz sunuculara izin verdiyseniz sıradaki onlardan biri olabilir.",
    "vpn.whole": "**[Tüm bilgisayar veya tarayıcı](start/whole-computer.tr.html).** Tek anahtarla tüm programlar VPN’e bağlanır. Bu seçenek kapalıyken VPN tarayıcıya ve çoğu programa hizmet eder.",
-   "vpn.devices": "**[Oyun konsolu, televizyon veya yönlendirici](start/tv-console-router.tr.html).** Bilgisayar PlayStation, Switch veya televizyona adres; yönlendiriciye dosya sağlar.",
+   "vpn.devices": "**[Oyun konsolu, televizyon veya yönlendirici](start/tv-console-router.tr.html).** Telefon veya bilgisayar, PlayStation'a, Switch'e ya da televizyona bir adres verir. Bilgisayar yönlendirici için bir dosya hazırlar.",
    "vpn.sites": "**[Hangi siteler](start/whole-computer.tr.html).** Tümü, yalnızca listenizdekiler veya listenizdekiler hariç tümü; örneğin bankanız.",
    "vpn.programs": "**[VPN dışında kalan programlar](start/one-program.tr.html).** Programın kendi dosyasını seçin: Snap, Flatpak ve AppImage bu şekilde çalışmaz. macOS 27 yüklü Mac’te bunun yerine siteleri listeleyin.",
    "vpn.ads": "**[Reklamları ve izleyicileri engelleyin](internet-connection.html).** Başlangıçta kapalıdır. Videoların içindeki reklamlar kalabilir.",
@@ -7052,7 +7052,7 @@
    "vpn.restart": "**[Yeniden başlatınca yeniden bağlanır](start/connect.tr.html)** seçeneği için **Bilgisayar açıldığında bağlan** kutusunu işaretleyin. **Tüm bilgisayar** açıksa **Bağlan** düğmesine kendiniz basın: sistem her seferinde izin ister.",
    "vpn.telegram": "**[Telegram](start/telegram.tr.html).** Mesajları sunucusuz ve başka yerde hesap açmadan geri getirir.",
    "vpn.why": "**[Bir site neden açılmıyor?](start/site-does-not-open.tr.html).** Adresi yazın; nedeni sade bir dille ve yardımcı olabilecek bir düğmeyle görün.",
-   "vpn.extension": "**[Browser extension](start/browser-extension.html).** One button for Chrome, Edge, Brave, Opera or Firefox when nothing can be installed on the computer.",
+   "vpn.extension": "**[Tarayıcı eklentisi](start/browser-extension.tr.html).** Bilgisayara program yüklemenin mümkün olmadığı durumlarda Chrome, Edge, Brave, Opera veya Firefox için tek düğme.",
    "phone.alt_on": "Telefonda Workbench VPN: bağlı, ülke ve hız bilgileri",
    "phone.alt_countries": "Workbench VPN, Ülkeler sayfası: çubuklar her ülkenin ne kadar hızlı yanıt verdiğini gösteriyor",
    "phone.alt_proxy": "Workbench VPN, Kendi proxy’m sayfası: Denetle ve bağlan düğmesi",
@@ -7157,7 +7157,7 @@
    "ways.report": "**[Operatörünüzde neyin çalıştığını bildirin](manual.en.html#open).** Göndermeden önce okuyabileceğiniz, kişisel veri içermeyen bir metin.",
    "guides.title": "İhtiyacınıza göre kılavuzlar",
    "guides.text": "Nereden başlayacağınızdan emin değil misiniz? [Dört soruyla doğru sayfaya ulaşın](start/choose.tr.html).",
-   "guides.open": "**Siteleri açın:** [bu bilgisayarda](start/connect.tr.html) · [Android’de](start/phone-android.tr.html) · [iPhone’da](start/phone-iphone.tr.html) · [ülke seçin](start/choose-country.tr.html) · [kendi proxy’nizle](start/own-proxy.tr.html) · [yapay zekâ hizmetleri](start/ai-services.tr.html) · [Telegram](start/telegram.tr.html) · [tüm bilgisayarda](start/whole-computer.tr.html) · [tek programda](start/one-program.tr.html) · [televizyon, konsol veya yönlendiricide](start/tv-console-router.tr.html) · [PlayStation](start/playstation.html) · [Nintendo Switch](start/nintendo-switch.html) · [Xbox](start/xbox.html) · [Android TV](start/android-tv.html)",
+   "guides.open": "**Siteleri açın:** [bu bilgisayarda](start/connect.tr.html) · [Android’de](start/phone-android.tr.html) · [iPhone’da](start/phone-iphone.tr.html) · [ülke seçin](start/choose-country.tr.html) · [kendi proxy’nizle](start/own-proxy.tr.html) · [yapay zekâ hizmetleri](start/ai-services.tr.html) · [Telegram](start/telegram.tr.html) · [tüm bilgisayarda](start/whole-computer.tr.html) · [tek programda](start/one-program.tr.html) · [televizyon, konsol veya yönlendiricide](start/tv-console-router.tr.html) · [PlayStation](start/playstation.tr.html) · [Nintendo Switch](start/nintendo-switch.tr.html) · [Xbox](start/xbox.tr.html) · [Android TV](start/android-tv.tr.html)",
    "guides.proxies": "**Proxy’ler:** [ücretsiz olanları bulun](start/find-free-proxies.tr.html) · [üzerlerinden bağlanın](start/free-proxies-vpn.tr.html) · [listeyi kontrol edin](start/check-my-list.tr.html) · [program için tek adres](start/one-address.tr.html) · [betikler, yapay zekâ ajanları, n8n](start/api-mcp-n8n.tr.html)",
    "guides.people": "**Uygulamayı birine verin:** [internet olmadan](start/without-internet.tr.html)",
    "guides.trouble": "**Sorun:** [çalışmıyor](start/it-does-not-work.tr.html) · [site açılmıyor](start/site-does-not-open.tr.html) · [bu sunucu iyi mi?](start/check-connection.tr.html) · [yalnızca birkaç site açılıyor](start/allowed-sites-only.tr.html) · [yeni bilgisayara taşıyın](start/new-computer.tr.html) · [uygulamayı kaldırın](start/remove-the-app.tr.html)",
@@ -7243,7 +7243,7 @@
    "vpn.proxy": "**[自分のプロキシ](start/own-proxy.ja.html)。** 販売元から届いた情報を貼り付け、**確認して接続**を押します。",
    "vpn.next": "**[サーバーが使えなくなったら](start/connect.ja.html)、** 次に使えるサーバーへ切り替えます。無料サーバーを許可していれば、そのひとつに切り替わることもあります。",
    "vpn.whole": "**[パソコン全体かブラウザーか](start/whole-computer.ja.html)。** スイッチを入れるとすべてのプログラムが VPN を使います。オフならブラウザーと大半のプログラムが対象です。",
-   "vpn.devices": "**[ゲーム機、テレビ、ルーター](start/tv-console-router.ja.html)。** パソコンからゲーム機やテレビにはアドレスを、ルーターにはファイルを渡します。",
+   "vpn.devices": "**[ゲーム機、テレビ、ルーター](start/tv-console-router.ja.html)。** スマホまたはパソコンが PlayStation、Switch、テレビにアドレスを設定します。ルーター用のファイルはパソコンで作成します。",
    "vpn.sites": "**[接続するサイト](start/whole-computer.ja.html)。** すべて、一覧にあるサイトだけ、または銀行など一覧にあるサイト以外のすべてを選べます。",
    "vpn.programs": "**[VPN を使わないプログラム](start/one-program.ja.html)。** プログラム本体のファイルを選びます。Snap、Flatpak、AppImage では使えません。macOS 27 の Mac ではサイトを指定します。",
    "vpn.ads": "**[広告と追跡をブロック](internet-connection.html)。** 初期設定ではオフです。動画内の広告は残ることがあります。",
@@ -7255,7 +7255,7 @@
    "vpn.restart": "**[再起動後に再接続](start/connect.ja.html)**するには、**パソコン起動時に自動接続**にチェックを入れます。**パソコン全体**がオンの場合は、毎回システムの許可が必要なため、**接続**を押してください。",
    "vpn.telegram": "**[Telegram](start/telegram.ja.html)。** サーバーを用意したり、どこかに登録したりしなくても、メッセージがまた届くようになります。",
    "vpn.why": "**[サイトが開かない理由](start/site-does-not-open.ja.html)。** アドレスを入力すると、原因をわかりやすく表示し、役立つ可能性のあるボタンを案内します。",
-   "vpn.extension": "**[Browser extension](start/browser-extension.html).** One button for Chrome, Edge, Brave, Opera or Firefox when nothing can be installed on the computer.",
+   "vpn.extension": "**[ブラウザー拡張機能](start/browser-extension.ja.html)。** Chrome、Edge、Brave、Opera、Firefox で使えるボタンひとつの拡張機能。パソコンにプログラムをインストールできないときに使えます。",
    "phone.alt_on": "スマホの Workbench VPN：接続中、国、速度",
    "phone.alt_countries": "Workbench VPN の国の画面：国ごとの応答速度を棒グラフで表示",
    "phone.alt_proxy": "Workbench VPN の自分のプロキシ画面：「確認して接続」ボタン",
@@ -7360,7 +7360,7 @@
    "ways.report": "**[お使いの通信会社で使える方法を知らせる](manual.en.html#open)。** 個人情報を含まない文章を、投稿前に確認できます。",
    "guides.title": "目的から探すガイド",
    "guides.text": "どこから始めるか迷っていますか？[4 つの質問で必要なページが見つかります](start/choose.ja.html)。",
-   "guides.open": "**サイトを開く：** [パソコン](start/connect.ja.html) · [Android](start/phone-android.ja.html) · [iPhone](start/phone-iphone.ja.html) · [国を選ぶ](start/choose-country.ja.html) · [自分のプロキシ](start/own-proxy.ja.html) · [AI サービス](start/ai-services.ja.html) · [Telegram](start/telegram.ja.html) · [パソコン全体](start/whole-computer.ja.html) · [ひとつのプログラム](start/one-program.ja.html) · [テレビ、ゲーム機、ルーター](start/tv-console-router.ja.html) · [PlayStation](start/playstation.html) · [Nintendo Switch](start/nintendo-switch.html) · [Xbox](start/xbox.html) · [Android TV](start/android-tv.html)",
+   "guides.open": "**サイトを開く：** [パソコン](start/connect.ja.html) · [Android](start/phone-android.ja.html) · [iPhone](start/phone-iphone.ja.html) · [国を選ぶ](start/choose-country.ja.html) · [自分のプロキシ](start/own-proxy.ja.html) · [AI サービス](start/ai-services.ja.html) · [Telegram](start/telegram.ja.html) · [パソコン全体](start/whole-computer.ja.html) · [ひとつのプログラム](start/one-program.ja.html) · [テレビ、ゲーム機、ルーター](start/tv-console-router.ja.html) · [PlayStation](start/playstation.ja.html) · [Nintendo Switch](start/nintendo-switch.ja.html) · [Xbox](start/xbox.ja.html) · [Android TV](start/android-tv.ja.html)",
    "guides.proxies": "**プロキシ：** [無料のものを探す](start/find-free-proxies.ja.html) · [プロキシ経由で接続](start/free-proxies-vpn.ja.html) · [リストをチェック](start/check-my-list.ja.html) · [プログラム用のひとつのアドレス](start/one-address.ja.html) · [スクリプト、AI エージェント、n8n](start/api-mcp-n8n.ja.html)",
    "guides.people": "**アプリを人に渡す：** [インターネットなしで](start/without-internet.ja.html)",
    "guides.trouble": "**困ったとき：** [動かない](start/it-does-not-work.ja.html) · [サイトが開かない](start/site-does-not-open.ja.html) · [このサーバーは使える？](start/check-connection.ja.html) · [一部のサイトしか開かない](start/allowed-sites-only.ja.html) · [新しいパソコンへ移す](start/new-computer.ja.html) · [アプリを削除](start/remove-the-app.ja.html)",
@@ -7446,7 +7446,7 @@
    "vpn.proxy": "**[自己的代理](start/own-proxy.zh-CN.html)。** 粘贴卖家发来的那一行，再点击 **检查并连接**。",
    "vpn.next": "**[服务器失效时](start/connect.zh-CN.html)，**应用会自动切换到下一个可用的服务器。",
    "vpn.whole": "**[整台电脑或仅浏览器](start/whole-computer.zh-CN.html)。** 您可以选择哪些程序使用 VPN。",
-   "vpn.devices": "**[游戏机、电视或路由器](start/tv-console-router.zh-CN.html)。** 电脑可以让 PlayStation、Switch 或电视通过它上网，也能为路由器提供配置文件。",
+   "vpn.devices": "**[游戏机、电视或路由器](start/tv-console-router.zh-CN.html)。** 手机或电脑可以为 PlayStation、Switch 或电视提供地址。电脑可以为路由器生成配置文件。",
    "vpn.sites": "**[哪些网站走 VPN](start/whole-computer.zh-CN.html)。** 可以全部使用、只让列表中的网站使用，也可以让除列表外的网站使用，例如网银。",
    "vpn.programs": "**[不使用 VPN 的程序](start/one-program.zh-CN.html)。** 请选择程序本身的文件；Snap、Flatpak 和 AppImage 不能这样设置。使用 macOS 27 的 Mac 用户请改为列出网站。",
    "vpn.ads": "**[屏蔽广告和跟踪器](internet-connection.html)。** 默认关闭。视频中的广告可能仍会显示。",
@@ -7458,7 +7458,7 @@
    "vpn.restart": "**[重启后自动连接](start/connect.zh-CN.html)**：勾选 **电脑启动时自动连接**。如果开启了 **整台电脑**，请自行点击 **连接**；系统每次都会要求您授权。",
    "vpn.telegram": "**[Telegram](start/telegram.zh-CN.html)。** 不用服务器，也不用注册其他账号，就能恢复消息连接。",
    "vpn.why": "**[网站为什么打不开](start/site-does-not-open.zh-CN.html)。** 输入网址，应用会用简单的话说明原因，并提供可能有用的按钮。",
-   "vpn.extension": "**[Browser extension](start/browser-extension.html).** One button for Chrome, Edge, Brave, Opera or Firefox when nothing can be installed on the computer.",
+   "vpn.extension": "**[浏览器扩展](start/browser-extension.zh-CN.html)。** 当电脑上无法安装程序时，只需在 Chrome、Edge、Brave、Opera 或 Firefox 中按一下按钮。",
    "phone.alt_on": "手机上的 Workbench VPN：已连接，显示国家和速度",
    "phone.alt_countries": "Workbench VPN 的“国家/地区”页面：进度条显示各地的响应速度",
    "phone.alt_proxy": "Workbench VPN 的“自己的代理”页面，带有“检查并连接”按钮",
@@ -7563,7 +7563,7 @@
    "ways.report": "**[告诉大家您的运营商下哪些方式可用](manual.en.html#open)。** 提交前可以先查看报告内容，不含个人信息。",
    "guides.title": "按需求查看指南",
    "guides.text": "不知道从哪里开始？[回答四个问题，就能找到合适的页面](start/choose.zh-CN.html)。",
-   "guides.open": "**打开网站：**[在这台电脑上](start/connect.zh-CN.html) · [在 Android 上](start/phone-android.zh-CN.html) · [在 iPhone 上](start/phone-iphone.zh-CN.html) · [选择国家/地区](start/choose-country.zh-CN.html) · [使用自己的代理](start/own-proxy.zh-CN.html) · [AI 服务](start/ai-services.zh-CN.html) · [Telegram](start/telegram.zh-CN.html) · [整台电脑](start/whole-computer.zh-CN.html) · [单个程序](start/one-program.zh-CN.html) · [电视、游戏机或路由器](start/tv-console-router.zh-CN.html) · [PlayStation](start/playstation.html) · [Nintendo Switch](start/nintendo-switch.html) · [Xbox](start/xbox.html) · [Android TV](start/android-tv.html)",
+   "guides.open": "**打开网站：**[在这台电脑上](start/connect.zh-CN.html) · [在 Android 上](start/phone-android.zh-CN.html) · [在 iPhone 上](start/phone-iphone.zh-CN.html) · [选择国家/地区](start/choose-country.zh-CN.html) · [使用自己的代理](start/own-proxy.zh-CN.html) · [AI 服务](start/ai-services.zh-CN.html) · [Telegram](start/telegram.zh-CN.html) · [整台电脑](start/whole-computer.zh-CN.html) · [单个程序](start/one-program.zh-CN.html) · [电视、游戏机或路由器](start/tv-console-router.zh-CN.html) · [PlayStation](start/playstation.zh-CN.html) · [Nintendo Switch](start/nintendo-switch.zh-CN.html) · [Xbox](start/xbox.zh-CN.html) · [Android TV](start/android-tv.zh-CN.html)",
    "guides.proxies": "**代理：**[查找免费代理](start/find-free-proxies.zh-CN.html) · [通过代理连接](start/free-proxies-vpn.zh-CN.html) · [检查列表](start/check-my-list.zh-CN.html) · [给程序使用的单一地址](start/one-address.zh-CN.html) · [脚本、AI 代理和 n8n](start/api-mcp-n8n.zh-CN.html)",
    "guides.people": "**把应用交给别人：**[不通过互联网](start/without-internet.zh-CN.html)",
    "guides.trouble": "**遇到问题：**[应用无法使用](start/it-does-not-work.zh-CN.html) · [网站打不开](start/site-does-not-open.zh-CN.html) · [这台服务器好不好用？](start/check-connection.zh-CN.html) · [只能打开少数网站](start/allowed-sites-only.zh-CN.html) · [换到新电脑](start/new-computer.zh-CN.html) · [卸载应用](start/remove-the-app.zh-CN.html)",

@@ -37,7 +37,7 @@ SOURCE = '''Mihomo {version}: the network component of Proxy Workbench
 
 Mihomo is a separate program of other authors. Proxy Workbench starts it and is not
 affiliated with them. Its licence is the GNU General Public License, version 3. The
-text is in mihomo-LICENSE.txt. Proxy Workbench itself stays under the MIT License.
+text is in mihomo-LICENSE.txt. Proxy Workbench itself stays under the AGPL-3.0-only license.
 
 File in this package: {archive}
 SHA-256:              {sha256}

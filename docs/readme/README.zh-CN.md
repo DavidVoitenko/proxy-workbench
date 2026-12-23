@@ -16,7 +16,7 @@ VPN：按一下按钮，应用就会寻找可用服务器，并在网站能通�
 
 支持 Windows、macOS、Linux 和 Android。iPhone 需要通过电脑连接。
 
-<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%E7%89%88%E6%9C%AC&amp;color=0f9d6b" alt="版本" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%E4%B8%8B%E8%BD%BD%E9%87%8F&amp;color=0f9d6b" alt="下载量" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%E8%AE%B8%E5%8F%AF%E8%AF%81&amp;message=MIT%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="许可证" height="20"></a>
+<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%E7%89%88%E6%9C%AC&amp;color=0f9d6b" alt="版本" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%E4%B8%8B%E8%BD%BD%E9%87%8F&amp;color=0f9d6b" alt="下载量" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%E8%AE%B8%E5%8F%AF%E8%AF%81&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="许可证" height="20"></a>
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/connected-dark.zh-CN.webp"><img src="../assets/screenshots/readme/connected-light.zh-CN.webp" alt="“互联网”页面显示已连接、所在国家和醒目的圆形按钮" width="410"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.zh-CN.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/quick-start-found-dark.zh-CN.webp"><img src="../assets/screenshots/readme/quick-start-found-light.zh-CN.webp" alt="应用找到可用代理，并显示“复制”按钮" width="410"></picture></a>
 
@@ -184,7 +184,7 @@ Linux · `sha256sum 'FILE'`
 - [自己的代理](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.zh-CN.html)。 粘贴卖家发来的那一行，再点击 <b>检查并连接</b>。
 - [服务器失效时](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)，应用会自动切换到下一个可用的服务器。
 - [整台电脑或仅浏览器](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.zh-CN.html)。 您可以选择哪些程序使用 VPN。
-- [游戏机、电视或路由器](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.zh-CN.html)。 电脑可以让 PlayStation、Switch 或电视通过它上网，也能为路由器提供配置文件。
+- [游戏机、电视或路由器](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.zh-CN.html)。 手机或电脑可以为 PlayStation、Switch 或电视提供地址。电脑可以为路由器生成配置文件。
 - [哪些网站走 VPN](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.zh-CN.html)。 可以全部使用、只让列表中的网站使用，也可以让除列表外的网站使用，例如网银。
 - [不使用 VPN 的程序](https://davidvoitenko.github.io/proxy-workbench/start/one-program.zh-CN.html)。 请选择程序本身的文件；Snap、Flatpak 和 AppImage 不能这样设置。使用 macOS 27 的 Mac 用户请改为列出网站。
 - [屏蔽广告和跟踪器](../vpn/internet-connection.md)<sup>EN</sup>。 默认关闭。视频中的广告可能仍会显示。
@@ -196,7 +196,7 @@ Linux · `sha256sum 'FILE'`
 - [重启后自动连接](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)：勾选 <b>电脑启动时自动连接</b>。如果开启了 <b>整台电脑</b>，请自行点击 <b>连接</b>；系统每次都会要求您授权。
 - [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.zh-CN.html)。 不用服务器，也不用注册其他账号，就能恢复消息连接。
 - [网站为什么打不开](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.zh-CN.html)。 输入网址，应用会用简单的话说明原因，并提供可能有用的按钮。
-- [Browser extension](https://davidvoitenko.github.io/proxy-workbench/start/browser-extension.html)<sup>EN</sup>. One button for Chrome, Edge, Brave, Opera or Firefox when nothing can be installed on the computer.
+- [浏览器扩展](https://davidvoitenko.github.io/proxy-workbench/start/browser-extension.zh-CN.html)。 当电脑上无法安装程序时，只需在 Chrome、Edge、Brave、Opera 或 Firefox 中按一下按钮。
 
 </details>
 
@@ -418,7 +418,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 标有 EN 的页面使用英语。
 
-- <b>打开网站：</b>[在这台电脑上](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html) · [在 Android 上](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html) · [在 iPhone 上](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.zh-CN.html) · [选择国家/地区](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.zh-CN.html) · [使用自己的代理](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.zh-CN.html) · [AI 服务](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.zh-CN.html) · [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.zh-CN.html) · [整台电脑](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.zh-CN.html) · [单个程序](https://davidvoitenko.github.io/proxy-workbench/start/one-program.zh-CN.html) · [电视、游戏机或路由器](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.zh-CN.html) · [PlayStation](https://davidvoitenko.github.io/proxy-workbench/start/playstation.html)<sup>EN</sup> · [Nintendo Switch](https://davidvoitenko.github.io/proxy-workbench/start/nintendo-switch.html)<sup>EN</sup> · [Xbox](https://davidvoitenko.github.io/proxy-workbench/start/xbox.html)<sup>EN</sup> · [Android TV](https://davidvoitenko.github.io/proxy-workbench/start/android-tv.html)<sup>EN</sup>
+- <b>打开网站：</b>[在这台电脑上](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html) · [在 Android 上](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html) · [在 iPhone 上](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.zh-CN.html) · [选择国家/地区](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.zh-CN.html) · [使用自己的代理](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.zh-CN.html) · [AI 服务](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.zh-CN.html) · [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.zh-CN.html) · [整台电脑](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.zh-CN.html) · [单个程序](https://davidvoitenko.github.io/proxy-workbench/start/one-program.zh-CN.html) · [电视、游戏机或路由器](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.zh-CN.html) · [PlayStation](https://davidvoitenko.github.io/proxy-workbench/start/playstation.zh-CN.html) · [Nintendo Switch](https://davidvoitenko.github.io/proxy-workbench/start/nintendo-switch.zh-CN.html) · [Xbox](https://davidvoitenko.github.io/proxy-workbench/start/xbox.zh-CN.html) · [Android TV](https://davidvoitenko.github.io/proxy-workbench/start/android-tv.zh-CN.html)
 - <b>代理：</b>[查找免费代理](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.zh-CN.html) · [通过代理连接](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.zh-CN.html) · [检查列表](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.zh-CN.html) · [给程序使用的单一地址](https://davidvoitenko.github.io/proxy-workbench/start/one-address.zh-CN.html) · [脚本、AI 代理和 n8n](https://davidvoitenko.github.io/proxy-workbench/start/api-mcp-n8n.zh-CN.html)
 - <b>把应用交给别人：</b>[不通过互联网](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.zh-CN.html)
 - <b>遇到问题：</b>[应用无法使用](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.zh-CN.html) · [网站打不开](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.zh-CN.html) · [这台服务器好不好用？](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.zh-CN.html) · [只能打开少数网站](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.zh-CN.html) · [换到新电脑](https://davidvoitenko.github.io/proxy-workbench/start/new-computer.zh-CN.html) · [卸载应用](https://davidvoitenko.github.io/proxy-workbench/start/remove-the-app.zh-CN.html)
@@ -490,7 +490,7 @@ Python 3.11 及更高版本、本地网页界面和原生 Android 应用。[了�
 - [`frontend`](../../frontend): 构建前的页面
 - [`native`](../../native): Android 应用和 Mac 应用
 - [`docs`](..): 指南、本网站和翻译
-- [`extensions`](../../extensions): The one-button browser extension for Chromium and Firefox
+- [`extensions`](../../extensions): 适用于 Chromium 和 Firefox 的一键式浏览器扩展
 - [`packaging`](../../packaging): 下载文件、演示和本页面的制作方式
 - [`integrations`](../../integrations): n8n、Home Assistant、Grafana、浏览器等
 - [`examples`](../../examples): 可复制和修改的文件
@@ -500,4 +500,4 @@ Python 3.11 及更高版本、本地网页界面和原生 Android 应用。[了�
 
 ## 许可证
 
-程序代码：[MIT](../../LICENSE)。完整的 Android 应用：[GPL-3.0](../../native/android-vpn/LICENSE)，内含 Mihomo 引擎。[所有组件及其许可证](../../THIRD_PARTY_NOTICES.md)
+程序代码：[AGPL-3.0](../../LICENSE)。完整的 Android 应用：[GPL-3.0](../../native/android-vpn/LICENSE)，内含 Mihomo 引擎。[所有组件及其许可证](../../THIRD_PARTY_NOTICES.md) · [Name and logo](../../TRADEMARKS.md) · [Closed and paid products](../../COMMERCIAL.md)
