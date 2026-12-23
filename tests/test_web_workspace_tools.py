@@ -29,7 +29,7 @@ class WorkspaceToolsTests(unittest.TestCase):
             '/provider-trial.js', '/region-report.js', '/redirect-review.js', '/owner-archive.js',
             '/eco.js', '/quality.js', '/quality-changes.js', '/check-plan.js',
             '/thresholds.js', '/share-report.js', '/selection.js', '/error-help.js',
-            '/personal-ca-panel.js', '/tray-settings.js', '/blocklist-panel.js', '/connection-review.js',
+            '/personal-ca-panel.js', '/tray-settings.js', '/project-sign.js', '/blocklist-panel.js', '/connection-review.js',
             '/developer-export.js', '/region-options.js', '/allowlist-from-usage.js', '/attempt-report.js',
             '/asset-review.js', '/device-bundle.js', '/collection-find.js', '/desktop-batch.js',
             '/scrapoxy-import.js', '/archive-panel.js', '/workspace-panel.js', '/outage-retry.js',

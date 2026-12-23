@@ -243,8 +243,8 @@ class App(
 ):
     def __init__(self, data, *, execute_jobs=False):
         self.data = data.resolve()
-        self.data.mkdir(parents=True, exist_ok=True)
         project_sign.use(self.data)
+        self.data.mkdir(parents=True, exist_ok=True)
         self.instance_lock = (self.data/'gui-instance.lock').open('a+b')
         try:
             if os.name == 'nt':
