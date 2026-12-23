@@ -71,15 +71,18 @@ class Guests:
 
     def _put(self, core, nodes, options):
         """Another document for the running core. The route is the same before and after it."""
-        options = self._hosted(nodes, self.strict(options))
+        strict, closes = self.strict(options), self.closes      # Asked once and remembered as such, see `_load`.
+        options = self._hosted(nodes, strict)
         with self._lock:
             self._epoch += 1                        # What was asked meanwhile may belong to either document.
         config = self._config(core, nodes, options)
         if hasattr(core, 'load'):                   # The administrator's process builds the same document itself.
             core.load(nodes, options, port=self.port, listen=self.port, password=self._password,
-                      kill_switch=self.closes)
+                      kill_switch=closes)
         else:
             core.controller.load(self._builder().encode(dict(config, **{'mixed-port': self.port})))
+        with self._lock:
+            self._loaded, self._locked = strict, closes
         core.listen(self.port)
         current = self._current if self._current and self._still(self._current, options) else None
         if current or self.closes:

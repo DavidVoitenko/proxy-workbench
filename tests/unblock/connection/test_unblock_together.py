@@ -266,7 +266,8 @@ class OneRuleTests(unittest.TestCase):
         found = [row for row in self.lines(r'\.kill_switch\s*[,=]') if 'session' in row]
         self.assertTrue(found and all('_card_closes()' in row for row in found), found)
         text = ''.join(Path(module.__file__).read_text('utf-8') for module in (runtime, runtime_guests))
-        self.assertEqual(text.count('kill_switch=self.closes)'), 2, 'the lock of the administrator asks as well')
+        self.assertEqual((text.count('kill_switch=closes)'), text.count('kill_switch=self.closes')), (2, 0), 'the lock of the administrator')
+        self.assertEqual(text.count('self._loaded, self._locked = strict, closes'), 2, 'what was asked is what is remembered')
 
 
 if __name__ == '__main__':
