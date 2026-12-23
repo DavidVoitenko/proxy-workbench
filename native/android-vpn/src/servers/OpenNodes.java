@@ -37,7 +37,7 @@ import org.proxyworkbench.vpn.update.Updates;
  * entry is Node.outbound() of proxy_workbench/unblock/nodes/model.py. No Android classes here.
  */
 public final class OpenNodes {
-    public static final int MAX_NODES = 512, MAX_BYTES = 1 << 20;
+    public static final int MAX_NODES = 512, MAX_BYTES = 2 << 20;
     static final int MAX_SAVED = 3 << 20; // the engine accepts a request of 4 MiB
     private static final String FORMAT = "pwbpool";
 

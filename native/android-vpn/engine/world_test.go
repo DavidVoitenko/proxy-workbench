@@ -18,9 +18,11 @@ import (
 	"net/http/httptest"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/metacubex/mihomo/adapter/outbound"
 	"github.com/metacubex/mihomo/component/resolver"
 	C "github.com/metacubex/mihomo/constant"
 )
@@ -415,6 +417,83 @@ func TestListsThroughServer(t *testing.T) {
 	}
 	if found := gather(t, task, list...); len(found) != 1 || road.count.Load() != 1 {
 		t.Fatal(found, road.count.Load())
+	}
+}
+
+func TestListsBackoffAndConditionalGet(t *testing.T) {
+	swap(t, &nextMirror, 100*time.Millisecond)
+	swap(t, &backoffBase, 10*time.Second)
+	var busyHits, mirrorHits atomic.Int32
+	_, busy := host(t, func(w http.ResponseWriter, r *http.Request) {
+		busyHits.Add(1)
+		w.Header().Set("Retry-After", "60")
+		w.WriteHeader(http.StatusTooManyRequests)
+	})
+	var sawETag, sawMod atomic.Bool
+	_, good := host(t, func(w http.ResponseWriter, r *http.Request) {
+		mirrorHits.Add(1)
+		if r.Header.Get("If-None-Match") == `"v1"` {
+			sawETag.Store(true)
+			if r.Header.Get("If-Modified-Since") == "Wed, 23 Dec 2026 12:00:00 GMT" {
+				sawMod.Store(true)
+			}
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
+		w.Header().Set("ETag", `"v1"`)
+		w.Header().Set("Last-Modified", "Wed, 23 Dec 2026 12:00:00 GMT")
+		io.WriteString(w, "trojan://x@one.example:443\n")
+	})
+
+	// First call hits busy (429), backs it off, and falls over to good mirror.
+	// Second call sharing the same hosts table skips busy entirely.
+	h := newHosts()
+	task := &gatherTask{
+		Lists: [][]string{{busy + "/1", good + "/1"}},
+		Limit: 1 << 20,
+		Wait:  5,
+	}
+	bypass := &open{Direct: outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}), steps: []step{{}}}
+	direct := func() dialing { return via(bypass) }
+	body1, whole1, _, _, _ := task.raceMeta(context.Background(), h, []string{busy + "/1", good + "/1"}, direct, nil, false)
+	if !whole1 || len(body1) == 0 || !h.cooling(busy+"/1") || h.cooling(good+"/1") {
+		t.Fatalf("first race failed: whole=%v len=%d busyCool=%v goodCool=%v", whole1, len(body1), h.cooling(busy+"/1"), h.cooling(good+"/1"))
+	}
+	body2, whole2, _, _, _ := task.raceMeta(context.Background(), h, []string{busy + "/2", good + "/2"}, direct, nil, false)
+	if !whole2 || len(body2) == 0 || busyHits.Load() != 1 || mirrorHits.Load() != 2 {
+		t.Fatalf("expected backoff to skip repeated 429 hits: busy=%d mirror=%d whole=%v", busyHits.Load(), mirrorHits.Load(), whole2)
+	}
+
+	// Second gather sends If-None-Match / If-Modified-Since and receives NotModified frame with size 0.
+	condTask := &gatherTask{
+		Lists:      [][]string{{good + "/1"}},
+		Limit:      1 << 20,
+		Wait:       5,
+		Validators: map[string]validator{good + "/1": {ETag: `"v1"`, Modified: "Wed, 23 Dec 2026 12:00:00 GMT"}},
+	}
+	near, far := net.Pipe()
+	go func() {
+		defer far.Close()
+		far.Write(frame('R', condTask.run(openRequest{Pick: -1}, far)))
+	}()
+	var gotNotModified bool
+	for {
+		var head [5]byte
+		if _, err := io.ReadFull(near, head[:]); err != nil {
+			t.Fatal(err)
+		}
+		body := make([]byte, binary.BigEndian.Uint32(head[1:]))
+		io.ReadFull(near, body)
+		if head[0] == 'L' {
+			var info arrived
+			json.Unmarshal(body, &info)
+			gotNotModified = info.NotModified && info.Size == 0
+		} else if head[0] == 'R' {
+			break
+		}
+	}
+	if !gotNotModified || !sawETag.Load() || !sawMod.Load() {
+		t.Fatalf("conditional GET failed: notMod=%v etag=%v mod=%v", gotNotModified, sawETag.Load(), sawMod.Load())
 	}
 }
 

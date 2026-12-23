@@ -252,6 +252,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
 
     private Object extending;       // the present look, or null
     private CoreSession extra;
+    private volatile Look.Download extraDownload;
     private String extraOf;         // the last country with such a look
     private int extraDone, extraTotal;
     private boolean extraEnded;     // everybody who names this country has been asked
@@ -270,6 +271,8 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     /** Nobody looks at that page any more. */
     public static void enough() {
         RUN.extending = null;
+        if (RUN.extraDownload != null) RUN.extraDownload.cancel();
+        RUN.extraDownload = null;
         if (RUN.extra != null) RUN.extra.cancel();
         RUN.extra = null;
     }
@@ -286,7 +289,18 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         skip.addAll(silent);
         Queue.Sight seen = sight;
         int most = ReserveKeeper.metered(context) ? SMALL : Known.PORTION;
+        OpenNodes state = saved == null ? OpenNodes.EMPTY : saved.state;
         new Thread(() -> {
+            if (Known.knownCount(context, code) < Known.FEW_COUNTRY && strangers(context)) {
+                Look.Download task = extraDownload = new Look.Download(context, state, READ_MS, null);
+                if (TunnelService.openSession() && TunnelService.health.state == Health.State.CONNECTED && state.index() >= 0)
+                    task.through(state.nodes.get(state.index()), state.hide);
+                try {
+                    Known.fetchCountry(context, code, task, () -> extending == mine && strangers(context));
+                } finally {
+                    if (extraDownload == task) extraDownload = null;
+                }
+            }
             for (OpenNodes.Node node : Known.proven(context, code)) skip.add(node.key);
             OpenNodes list = OpenNodes.strangers(Known.there(context, code, most, node -> skip.contains(node.key), seen, true, false));
             main.post(() -> {
@@ -1654,7 +1668,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         Look.Download task = downloading = new Look.Download(context, state, 30_000, null);
         new Thread(() -> {
             ReserveKeeper.sow(context);
-            OpenNodes old = Known.merge(Known.all(context), AutoWay.candidates(state, true));
+            OpenNodes old = Known.merge(Known.all(context), AutoWay.candidates(state, true, Known.seed(context)));
             main.post(() -> {
                 if (downloading != task || run != search) return;
                 boolean some = there(old).nodes.stream().anyMatch(this::waits);
@@ -1705,6 +1719,14 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
                 // Every one has had its turn, so the first ones get another.
                 if (found.isEmpty()) found = Known.there(context, code, Known.PORTION, node -> silent.contains(node.key) || node.key.equals(avoid), seen);
             } else {
+                if (Known.knownCount(context, code) < Known.FEW_COUNTRY) {
+                    main.post(() -> {
+                        if (downloading != task) return;
+                        reading = true;
+                        refresh();
+                    });
+                    Known.fetchCountry(context, code, task, () -> downloading == task && strangers(context));
+                }
                 if (Known.old(context)) {
                     main.post(() -> {
                         if (downloading != task) return;
@@ -1746,7 +1768,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         new Thread(() -> {
             boolean more = Known.more(context, restricted);
             OpenNodes fresh = Known.renew(context, restricted, task, () -> downloading == task && strangers(context));
-            OpenNodes all = Known.merge(Known.all(context), AutoWay.candidates(state, true));
+            OpenNodes all = Known.merge(Known.all(context), AutoWay.candidates(state, true, Known.seed(context)));
             main.post(() -> {
                 if (downloading != task || run != search || !strangersAllowed()) return;
                 furthest = !more || fresh.nodes.isEmpty(); // a host that has just failed is not asked again in this search
@@ -2082,6 +2104,9 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             if (hunted != null) counted = Math.min(done, all);
             if (strange) shown.look(report);
             int best = -1, delay = Integer.MAX_VALUE, spare = -1, second = Integer.MAX_VALUE;
+            int bestStar = -1, bestStarDelay = Integer.MAX_VALUE;
+            java.util.List<int[]> goodPublic = way == Way.PUBLIC && !forGames ? new java.util.ArrayList<>() : null;
+            Finds knownFinds = goodPublic != null ? Known.finds() : null;
             for (Map.Entry<Integer, Integer> row : report.delays.entrySet()) {
                 if (row.getKey() >= list.nodes.size()) continue;
                 Known.measured(list.nodes.get(row.getKey()).key, row.getValue());
@@ -2115,10 +2140,36 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
                     }
                 } else {
                     alive.add(list.nodes.get(row.getKey()));
+                    if (goodPublic != null) {
+                        Finds.Found foundRow = knownFinds.of(list.nodes.get(row.getKey()).key);
+                        if (foundRow != null && foundRow.star && rank < bestStarDelay) {
+                            bestStar = row.getKey();
+                            bestStarDelay = rank;
+                        }
+                        goodPublic.add(new int[]{row.getKey(), rank});
+                    }
                     if (rank < delay) {
                         best = row.getKey();
                         delay = rank;
                     }
+                }
+            }
+            if (goodPublic != null && !goodPublic.isEmpty()) {
+                if (bestStar >= 0) {
+                    best = bestStar;
+                } else {
+                    long deviceSeed = Known.seed(context);
+                    long bestHash = 0L;
+                    int picked = -1;
+                    for (int[] item : goodPublic) {
+                        if (!Spread.good(item[1], delay)) continue;
+                        long h = Spread.hash(deviceSeed, list.nodes.get(item[0]).key);
+                        if (picked < 0 || Long.compareUnsigned(h, bestHash) < 0) {
+                            picked = item[0];
+                            bestHash = h;
+                        }
+                    }
+                    if (picked >= 0) best = picked;
                 }
             }
             if (forGames) {

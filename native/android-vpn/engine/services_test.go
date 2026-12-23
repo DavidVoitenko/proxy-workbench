@@ -16,6 +16,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	C "github.com/metacubex/mihomo/constant"
 )
 
 type recordedServices struct {
@@ -269,4 +271,37 @@ func TestProofOfAServer(t *testing.T) {
 			t.Error("the check ends with", string(last), end)
 		}
 	}
+}
+
+func TestMeetSpreadsGoodBandWhileCallsStaysExact(t *testing.T) {
+	rawNodes := []map[string]any{
+		parsed(t, `{"type":"trojan","server":"127.0.0.1","port":1,"password":"a"}`),
+		parsed(t, `{"type":"trojan","server":"127.0.0.1","port":2,"password":"b"}`),
+		parsed(t, `{"type":"trojan","server":"127.0.0.1","port":3,"password":"c"}`),
+	}
+	proxies := map[int]C.Proxy{}
+	test := func(map[int]C.Proxy, int, func([]tested)) []tested {
+		return []tested{{at: 0, delay: 90}, {at: 1, delay: 100}, {at: 2, delay: 500}}
+	}
+	view := func(now int, rows []tested) report { return report{Now: now} }
+	// With Seed and Strangers, meet picks among good nodes (0 or 1), never slow node 2 first.
+	seenFirst := map[int]bool{}
+	for seed := uint64(1); seed < 30; seed++ {
+		var out bytes.Buffer
+		r := openRequest{Nodes: rawNodes, Strangers: []int{0, 1, 2}, Seed: seed}
+		r.meet(&out, proxies, test, view, func(int) int { return 0 })
+		reports, _ := readReports(t, out.Bytes())
+		if len(reports) == 0 {
+			t.Fatal("no report")
+		}
+		seenFirst[seedChoice(rawNodes, r.Seed)] = true
+	}
+	if !seenFirst[0] || !seenFirst[1] || seenFirst[2] {
+		t.Fatalf("unexpected good-band picks: %v", seenFirst)
+	}
+}
+
+func seedChoice(nodes []map[string]any, seed uint64) int {
+	rows := []tested{{at: 0, delay: 90}, {at: 1, delay: 100}, {at: 2, delay: 500}}
+	return orderGood(rows, seed, func(at int) string { return nodeSpreadKey(nodes[at], at) })[0].at
 }

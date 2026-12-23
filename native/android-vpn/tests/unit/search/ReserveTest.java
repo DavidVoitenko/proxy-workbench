@@ -188,6 +188,10 @@ public final class ReserveTest {
             large.add(OpenNodes.Node.build(raw, "L" + i));
         }
         expect(Reserve.EMPTY.merge(large, open, 1).list.nodes.size() == Reserve.SIZE);
+        expect(!Reserve.due(5, 1000, 1000 + Reserve.DAY + 599, 600));
+        expect(Reserve.due(5, 1000, 1000 + Reserve.DAY + 600, 600));
+        expect(!Reserve.due(5, 1000, 1000 + Reserve.DAY + Spread.JITTER_S - 1, Spread.JITTER_S + 9999));
+        expect(Reserve.due(5, 1000, 1000 + Reserve.DAY + Spread.JITTER_S, Spread.JITTER_S + 9999));
         System.out.println("Reserve OK");
     }
 }

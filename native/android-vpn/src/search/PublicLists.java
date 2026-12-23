@@ -38,6 +38,8 @@ public final class PublicLists {
             for (String address : new ArrayList<>(addresses)) if (address.startsWith(common))
                 for (String host : new String[]{"fastly", "gcore"}) addresses.add("https://" + host + ".jsdelivr.net/" + address.substring(common.length()));
         }
+
+        List<String> addresses() { return Collections.unmodifiableList(addresses); }
     }
 
     /** Loads lists beside each other, each from the first address that has it. */
@@ -64,11 +66,24 @@ public final class PublicLists {
     }
 
     /** The list that GitHub checks for this project every three hours: servers that have just answered, with their real countries. */
-    private static final String FRESH = "{\"sources\":[{\"id\":\"proxy-workbench-fresh\",\"format\":\"links\",\"region\":\"any\",\"purpose\":\"blocked\",\"nodes\":1500,"
+    private static final String FRESH = "{\"sources\":[{\"id\":\"proxy-workbench-fresh\",\"format\":\"links\",\"region\":\"any\",\"purpose\":\"blocked\",\"nodes\":3000,"
         + "\"homepage\":\"https://github.com/DavidVoitenko/proxy-workbench\",\"checked\":\"2026-12-23\","
         + "\"url\":\"https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt\",\"mirrors\":["
         + "\"https://raw.githack.com/DavidVoitenko/proxy-workbench/servers/fresh.txt\","
         + "\"https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/fresh.txt\"]}]}";
+
+    /** The pre-checked file for one country (`servers/XX.txt`), using the same mirrors as `fresh.txt`. Returns null for invalid codes. */
+    public static Source ofCountry(String code) {
+        if (code == null || !code.matches("[A-Z]{2}")) return null;
+        String json = "{\"sources\":[{\"id\":\"proxy-workbench-country-" + code.toLowerCase(java.util.Locale.ROOT)
+            + "\",\"format\":\"links\",\"region\":\"" + code.toLowerCase(java.util.Locale.ROOT)
+            + "\",\"purpose\":\"blocked\",\"nodes\":400,"
+            + "\"homepage\":\"https://github.com/DavidVoitenko/proxy-workbench\",\"checked\":\"2026-12-23\","
+            + "\"url\":\"https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/" + code + ".txt\",\"mirrors\":["
+            + "\"https://raw.githack.com/DavidVoitenko/proxy-workbench/servers/servers/" + code + ".txt\","
+            + "\"https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/servers/" + code + ".txt\"]}]}";
+        return read(json).get(0);
+    }
 
     /** The checked list, then those of the catalogue inside the app. */
     public static List<Source> all(String catalog) {
@@ -97,9 +112,14 @@ public final class PublicLists {
 
     /** The lists that have come and could be read. `taken` says whether more are wanted. */
     public static void load(List<Source> lists, boolean consent, Network network, BiPredicate<Source, OpenNodes.Import> taken) throws IOException {
+        load(lists, consent, network, 0L, taken);
+    }
+
+    /** The same, sampling long lists with this device's seed when `seed != 0`. */
+    public static void load(List<Source> lists, boolean consent, Network network, long seed, BiPredicate<Source, OpenNodes.Import> taken) throws IOException {
         texts(lists, consent, network, OpenNodes.MAX_BYTES, (source, text) -> {
             OpenNodes.Import nodes;
-            try { nodes = OpenNodes.parse(some(text)).ofStrangers(); }
+            try { nodes = OpenNodes.parse(some(text, seed)).ofStrangers(); }
             catch (OpenNodes.Failure broken) { return true; } // a page about a block, for example
             return taken.test(source, nodes);
         });
@@ -124,10 +144,22 @@ public final class PublicLists {
      * for many seconds, while the core waits with the next ones and the person with a server that may be among them.
      */
     public static String some(String text) {
+        return some(text, 0L);
+    }
+
+    /** Stratified sample across `LINES` strata when `seed != 0`, so different devices pick different lines. */
+    public static String some(String text, long seed) {
         String[] lines = text.split("[\r\n]+");
         if (lines.length <= LINES || !text.contains("://") || text.trim().startsWith("{")) return text;
         StringBuilder rest = new StringBuilder();
-        for (int i = 0; i < LINES; i++) rest.append(lines[(int) ((long) i * lines.length / LINES)]).append('\n');
+        for (int i = 0; i < LINES; i++) {
+            int start = (int) ((long) i * lines.length / LINES);
+            int end = (int) ((long) (i + 1) * lines.length / LINES);
+            int pick = seed == 0L || end <= start
+                ? start
+                : start + (int) Long.remainderUnsigned(Spread.hash(seed, "line:" + i), end - start);
+            rest.append(lines[pick]).append('\n');
+        }
         return rest.toString();
     }
 

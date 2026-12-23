@@ -853,13 +853,25 @@ class Auto(Double, Steps, FarWays):
         last = self._memory().get('node')
         checks = {entry.node.key: entry.check for entry, _ in service.entries()}
         stars = service.private.get('stars', {})
-        nodes.sort(key=lambda node: (node.key[:16] not in stars, node.key[:16] != last))
+        if only == 'public':
+            from ..nodes import spread
+            seed = service.spread_seed()
+            nodes.sort(key=lambda node: (
+                node.key[:16] not in stars,
+                node.key[:16] != last,
+                spread.hash_key(seed, node.key),
+            ))
+        else:
+            nodes.sort(key=lambda node: (node.key[:16] not in stars, node.key[:16] != last))
         head = [node for node in nodes if node.key[:16] == last or node.key[:16] in stars
                 or (checks.get(node.key) or {}).get('ok')][:12]
         if self._anew and only == 'public':
             head = []                           # They have worked, and in one country only. All have the same chance now.
         options, end = service.connection.options(settings), time.monotonic() + budget
         first = service.connection.session is None
+        result = dict(only=only, allow_public=allow_public)
+        if only == 'public' and self._settings['strategy'] == 'auto' and not service.private.get('selected'):
+            result['strategy'] = 'fallback'
 
         def stopped():
             return generation != self._generation
@@ -867,10 +879,10 @@ class Auto(Double, Steps, FarWays):
             with suppress(UnblockError):
                 await blocking(service.sites.choose, head, settings, options, stopped, first=first,
                                budget=max(min(KNOWN, budget), budget / 3), want=2)
-                return dict(only=only, allow_public=allow_public)
+                return result
         await blocking(service.sites.choose, nodes, settings, options, stopped, first=first,
                        budget=max(5.0, end - time.monotonic()), want=3)
-        return dict(only=only, allow_public=allow_public)
+        return result
 
     async def _connect(self, way, extra):
         """Switch the connection on, or over to the new way. Until now nothing has been changed."""

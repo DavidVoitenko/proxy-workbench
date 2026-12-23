@@ -210,12 +210,13 @@ public final class CoreSession implements Runnable {
 
     /** What only the phone knows: the place of tor, the first bytes that opened sites in this network the last time, or what the servers have to open. */
     private Map<String, Object> more() {
-        if (descriptor == null) return open.tor() ? Tor.task(context) : wanted;
-        Map<String, Object> more = new java.util.LinkedHashMap<>(open.tor() ? Tor.task(context) : wanted);
+        Map<String, Object> base = new java.util.LinkedHashMap<>(open.tor() ? Tor.task(context) : wanted);
+        if (AutoRun.strangers(context)) base.put("Seed", Known.seed(context));
+        if (descriptor == null) return base;
         int form = open.mode == OpenNodes.Mode.ALONE ? Where.learned(context, false, false).form : 0;
-        if (form > 0) more.put("Form", (long) form);
-        if (open.hide && !open.tor()) sure(more);
-        return more;
+        if (form > 0) base.put("Form", (long) form);
+        if (open.hide && !open.tor()) sure(base);
+        return base;
     }
 
     /** Servers of the person that may be used in this network without a comparison. */

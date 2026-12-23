@@ -19,12 +19,19 @@ import (
 	C "github.com/metacubex/mihomo/constant"
 )
 
+// validator carries cached HTTP validators for one public list URL.
+type validator struct {
+	ETag     string `json:"etag,omitempty"`
+	Modified string `json:"modified,omitempty"`
+}
+
 // gatherTask loads the lists in this order, some of them beside each other. The app stops when it has enough.
 type gatherTask struct {
-	Lists [][]string // the https addresses of every list
-	Limit int64      // of one list. The rest of a longer one is left out
-	Wait  int        // seconds for everything
-	Only  bool       // through the nodes and no other way: a session is on, and the hosts of the lists need not see this phone
+	Lists      [][]string           // the https addresses of every list
+	Limit      int64                // of one list. The rest of a longer one is left out
+	Wait       int                  // seconds for everything
+	Only       bool                 // through the nodes and no other way: a session is on, and the hosts of the lists need not see this phone
+	Validators map[string]validator `json:"Validators,omitempty"`
 }
 
 const (
@@ -36,9 +43,11 @@ const (
 
 // Variables only for the loopback tests.
 var (
-	nextMirror = 2 * time.Second // of silence, before the next address begins beside the first
-	nodeTurn   = 5 * time.Second // and before a server helps
-	silence    = 6 * time.Second // in the middle of a list
+	nextMirror  = 2 * time.Second // of silence, before the next address begins beside the first
+	nodeTurn    = 5 * time.Second // and before a server helps
+	silence     = 6 * time.Second // in the middle of a list
+	backoffBase = 30 * time.Second
+	backoffMax  = 5 * time.Minute
 )
 
 func (t *gatherTask) valid() bool {
@@ -53,18 +62,24 @@ func (t *gatherTask) valid() bool {
 	})
 }
 
-// arrived tells about one list. Its bytes follow in frames of the kind F.
+// arrived tells about one list. Its bytes follow in frames of the kind F unless NotModified is true.
 type arrived struct {
-	At    int  `json:"at"`
-	Size  int  `json:"size"`
-	Whole bool `json:"whole"` // false when the network or the limit has cut it
+	At          int    `json:"at"`
+	Size        int    `json:"size"`
+	Whole       bool   `json:"whole"` // false when the network or the limit has cut it
+	ETag        string `json:"etag,omitempty"`
+	Modified    string `json:"modified,omitempty"`
+	NotModified bool   `json:"not_modified,omitempty"`
 }
 
 // loaded grows while a list comes, so what is there at the end of the time is not lost.
 type loaded struct {
-	mu    sync.Mutex
-	body  []byte
-	whole bool
+	mu          sync.Mutex
+	body        []byte
+	whole       bool
+	etag        string
+	modified    string
+	notModified bool
 }
 
 func (l *loaded) size() int {
@@ -73,10 +88,15 @@ func (l *loaded) size() int {
 	return len(l.body)
 }
 
-func (l *loaded) copy() ([]byte, bool) {
+func (l *loaded) snapshot() (body []byte, whole bool, etag string, modified string, notModified bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	return slices.Clone(l.body), l.whole
+	return slices.Clone(l.body), l.whole, l.etag, l.modified, l.notModified
+}
+
+func (l *loaded) copy() ([]byte, bool) {
+	body, whole, _, _, _ := l.snapshot()
+	return body, whole
 }
 
 func (t *gatherTask) run(r openRequest, conn io.Writer) map[string]int {
@@ -84,7 +104,7 @@ func (t *gatherTask) run(r openRequest, conn io.Writer) map[string]int {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(t.Wait)*time.Second)
 	defer cancel()
 	bypass := &open{Direct: outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}), steps: append([]step{{}}, serverless[:3]...)}
-	hosts := &hosts{failed: map[string]int{}}
+	hosts := newHosts()
 	node := sync.OnceValue(func() dialing { return r.liveNode() })
 	var out sync.Mutex
 	var group sync.WaitGroup
@@ -100,14 +120,14 @@ func (t *gatherTask) run(r openRequest, conn io.Writer) map[string]int {
 			if t.Only {
 				direct = node
 			}
-			body, whole := t.race(ctx, hosts, addresses, direct, node, len(r.Nodes) > 0 && !t.Only)
-			if len(body) == 0 {
+			body, whole, etag, modified, notModified := t.raceMeta(ctx, hosts, addresses, direct, node, len(r.Nodes) > 0 && !t.Only)
+			if len(body) == 0 && !notModified {
 				return
 			}
 			out.Lock()
 			defer out.Unlock()
 			count++
-			if _, err := conn.Write(frame('L', arrived{at, len(body), whole})); err != nil {
+			if _, err := conn.Write(frame('L', arrived{At: at, Size: len(body), Whole: whole, ETag: etag, Modified: modified, NotModified: notModified})); err != nil {
 				return
 			}
 			for part := range slices.Chunk(body, block) {
@@ -121,10 +141,16 @@ func (t *gatherTask) run(r openRequest, conn io.Writer) map[string]int {
 	return map[string]int{"lists": count}
 }
 
-// hosts remembers which ones have failed, so the next list does not begin with them.
+// hosts remembers which ones have failed or asked to slow down, so the next list does not hammer them.
 type hosts struct {
-	mu     sync.Mutex
-	failed map[string]int
+	mu      sync.Mutex
+	failed  map[string]int
+	backoff map[string]time.Time
+	strikes map[string]int
+}
+
+func newHosts() *hosts {
+	return &hosts{failed: map[string]int{}, backoff: map[string]time.Time{}, strikes: map[string]int{}}
 }
 
 func hostOf(address string) string {
@@ -134,47 +160,109 @@ func hostOf(address string) string {
 	return ""
 }
 
+func throttleKey(address string) string {
+	if u, err := url.Parse(address); err == nil {
+		if port := u.Port(); port != "" && port != "443" {
+			return u.Host
+		}
+		return u.Hostname()
+	}
+	return ""
+}
+
 func (h *hosts) sorted(addresses []string) []string {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	list := slices.Clone(addresses)
-	slices.SortStableFunc(list, func(a, b string) int { return h.failed[hostOf(a)] - h.failed[hostOf(b)] })
+	now := time.Now()
+	slices.SortStableFunc(list, func(a, b string) int {
+		ca, cb := now.Before(h.backoff[throttleKey(a)]), now.Before(h.backoff[throttleKey(b)])
+		if ca != cb {
+			if ca {
+				return 1
+			}
+			return -1
+		}
+		return h.failed[hostOf(a)] - h.failed[hostOf(b)]
+	})
 	return list
 }
 
 func (h *hosts) note(address string, good bool) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	name, tkey := hostOf(address), throttleKey(address)
 	if good {
-		h.failed[hostOf(address)] = -1
+		h.failed[name] = -1
+		delete(h.backoff, tkey)
+		delete(h.strikes, tkey)
 	} else {
-		h.failed[hostOf(address)]++
+		h.failed[name]++
 	}
+}
+
+func (h *hosts) throttle(address string, waitSec *int) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	name, tkey := hostOf(address), throttleKey(address)
+	h.strikes[tkey]++
+	delay := min(backoffMax, backoffBase<<min(h.strikes[tkey]-1, 4))
+	if waitSec != nil && *waitSec > 0 {
+		delay = min(backoffMax, max(delay, time.Duration(*waitSec)*time.Second))
+	}
+	h.backoff[tkey] = time.Now().Add(delay)
+	h.failed[name] += 10
+}
+
+func (h *hosts) cooling(address string) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return time.Now().Before(h.backoff[throttleKey(address)])
 }
 
 // race returns the first whole copy of a list, or the longest piece when there is none.
 func (t *gatherTask) race(ctx context.Context, hosts *hosts, addresses []string, direct, node func() dialing, nodes bool) ([]byte, bool) {
+	body, whole, _, _, _ := t.raceMeta(ctx, hosts, addresses, direct, node, nodes)
+	return body, whole
+}
+
+func (t *gatherTask) raceMeta(ctx context.Context, hosts *hosts, addresses []string, direct, node func() dialing, nodes bool) ([]byte, bool, string, string, bool) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	addresses = hosts.sorted(addresses)
+	var ready []string
+	for _, address := range addresses {
+		if !hosts.cooling(address) {
+			ready = append(ready, address)
+		}
+	}
+	if len(ready) == 0 {
+		return nil, false, "", "", false
+	}
+	addresses = ready
 	copies, ended := []*loaded{}, make(chan *loaded, 2*len(addresses))
 	begin := func(address string, dial func() dialing, own bool) {
 		copied := &loaded{}
 		copies = append(copies, copied)
 		go func() {
 			if way := dial(); way != nil {
-				t.load(ctx, way, address, copied)
+				t.load(ctx, hosts, way, address, copied)
 			}
-			if _, whole := copied.copy(); own && (whole || ctx.Err() == nil) {
-				hosts.note(address, whole)
+			_, whole, _, _, notMod := copied.snapshot()
+			if own && !hosts.cooling(address) && (whole || notMod || ctx.Err() == nil) {
+				hosts.note(address, whole || notMod)
 			}
 			ended <- copied
 		}()
 	}
-	longest := func() (best []byte, whole bool) {
+	longest := func() (best []byte, whole bool, etag string, modified string, notModified bool) {
 		for _, item := range copies {
-			if body, all := item.copy(); all || len(body) > len(best) {
-				if best, whole = body, all; all {
+			body, all, e, m, nm := item.snapshot()
+			if nm {
+				return nil, true, e, m, true
+			}
+			if all || len(body) > len(best) {
+				if best, whole, etag, modified = body, all, e, m; all {
 					break
 				}
 			}
@@ -203,21 +291,32 @@ func (t *gatherTask) race(ctx context.Context, hosts *hosts, addresses []string,
 				turn.Reset(nextMirror)
 			} else if next < len(addresses) {
 				address := addresses[next]
+				next++
+				if hosts.cooling(address) {
+					turn.Reset(0)
+					continue
+				}
 				begin(address, direct, true)
-				running, next = running+1, next+1
+				running++
 				turn.Reset(nextMirror)
+			} else if running == 0 && helped {
+				return longest()
 			}
 		case <-help.C:
 			if comes(&atHelp) {
 				help.Reset(nextMirror)
 			} else if !helped {
 				helped = true
-				begin(addresses[0], node, false)
-				running++
+				if !hosts.cooling(addresses[0]) {
+					begin(addresses[0], node, false)
+					running++
+				} else if running == 0 && next >= len(addresses) {
+					return longest()
+				}
 			}
 		case item := <-ended:
 			running--
-			if _, whole := item.copy(); whole {
+			if _, whole, _, _, notMod := item.snapshot(); whole || notMod {
 				return longest()
 			}
 			// What the failed one has brought is no reason to wait.
@@ -237,7 +336,7 @@ func (t *gatherTask) race(ctx context.Context, hosts *hosts, addresses []string,
 }
 
 // load reads one copy. A silence in the middle ends it, and what has come stays.
-func (t *gatherTask) load(ctx context.Context, dial dialing, address string, into *loaded) {
+func (t *gatherTask) load(ctx context.Context, hosts *hosts, dial dialing, address string, into *loaded) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
@@ -245,6 +344,14 @@ func (t *gatherTask) load(ctx context.Context, dial dialing, address string, int
 		return
 	}
 	request.Header.Set("User-Agent", "WorkbenchVPN")
+	if v, ok := t.Validators[address]; ok {
+		if v.ETag != "" {
+			request.Header.Set("If-None-Match", v.ETag)
+		}
+		if v.Modified != "" {
+			request.Header.Set("If-Modified-Since", v.Modified)
+		}
+	}
 	client := (&fetchTask{URL: address, Limit: t.Limit, Follow: true}).client(dial)
 	// The hosts pack a list to an eighth. That saves mobile data, and more comes before a network stops the connection.
 	client.Transport.(*http.Transport).DisableCompression = false
@@ -253,9 +360,34 @@ func (t *gatherTask) load(ctx context.Context, dial dialing, address string, int
 		return
 	}
 	defer response.Body.Close()
+	if response.StatusCode == http.StatusNotModified {
+		if hosts != nil {
+			hosts.note(address, true)
+		}
+		into.mu.Lock()
+		into.whole = true
+		into.notModified = true
+		into.etag = response.Header.Get("ETag")
+		into.modified = response.Header.Get("Last-Modified")
+		into.mu.Unlock()
+		return
+	}
+	if response.StatusCode == http.StatusTooManyRequests || response.StatusCode >= 500 {
+		if hosts != nil {
+			hosts.throttle(address, retryAfter(response.Header.Get("Retry-After")))
+		}
+		return
+	}
 	if response.StatusCode != http.StatusOK {
 		return
 	}
+	if hosts != nil {
+		hosts.note(address, true)
+	}
+	into.mu.Lock()
+	into.etag = response.Header.Get("ETag")
+	into.modified = response.Header.Get("Last-Modified")
+	into.mu.Unlock()
 	part := make([]byte, 16<<10)
 	for {
 		stall := time.AfterFunc(silence, cancel)

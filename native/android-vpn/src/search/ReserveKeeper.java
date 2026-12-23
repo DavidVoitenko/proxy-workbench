@@ -203,8 +203,9 @@ public final class ReserveKeeper {
         if (now < next || turn != null || Shield.doubled(context)) return; // the test would tell second servers who is here
         next = now + 60_000;
         SharedPreferences memory = memory(context);
+        long jitter = Spread.jitter(Known.seed(context), "reserve", Spread.JITTER_S);
         if (!AutoRun.strangers(context) || AutoRun.view().running() || AutoRun.limited(context)
-            || !Reserve.due(memory.getInt("count", 0), memory.getLong("collected", 0), System.currentTimeMillis() / 1000)) return;
+            || !Reserve.due(memory.getInt("count", 0), memory.getLong("collected", 0), System.currentTimeMillis() / 1000, jitter)) return;
         ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
         Network network = networks.getActiveNetwork();
         NetworkCapabilities caps = network == null ? null : networks.getNetworkCapabilities(network);
@@ -212,7 +213,7 @@ public final class ReserveKeeper {
         // Networks with approved sites are found most on mobile data, so a phone that has nothing else needs a reserve too.
         boolean small = !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED);
         long age = System.currentTimeMillis() / 1000 - memory.getLong("collected", 0);
-        if (small && (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING) || age >= 0 && age < 3 * Reserve.DAY)) return;
+        if (small && (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING) || age >= 0 && age < 3 * Reserve.DAY + jitter)) return;
         next = now + (small ? 6 : 1) * PAUSE_MS;
         collect(context.getApplicationContext(), network, small, false);
     }
@@ -254,9 +255,10 @@ public final class ReserveKeeper {
                 java.util.Set<String> done = new java.util.HashSet<>();
                 List<OpenNodes.Node> nodes = new ArrayList<>();
                 // A look at the lists ends soon after the first one, so what is missing has another turn.
+                long seed = Known.seed(context);
                 for (int before = -1; before < done.size() && done.size() < 64 && nodes.size() < cap && !lists.isEmpty(); ) {
                     before = done.size();
-                    PublicLists.load(lists, true, task, (source, list) -> {
+                    PublicLists.load(lists, true, task, seed, (source, list) -> {
                         done.add(source.id);
                         nodes.addAll(list.nodes);
                         return done.size() < 64 && nodes.size() < cap;

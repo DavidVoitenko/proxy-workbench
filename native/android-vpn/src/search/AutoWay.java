@@ -101,8 +101,19 @@ public final class AutoWay {
 
     /** Check-only requests ignore PICKED and spare priority, so send just the requested group. A found pair is no single server. */
     static OpenNodes candidates(OpenNodes nodes, boolean strangers) {
+        return candidates(nodes, strangers, 0L);
+    }
+
+    /** Same, ordering strangers by this device's seed when `seed != 0`. Own servers keep exact order. */
+    static OpenNodes candidates(OpenNodes nodes, boolean strangers, long seed) {
         OpenNodes result = nodes.only(node -> nodes.strangers.contains(node.key) == strangers && !Pairs.pair(node));
-        return result.nodes.isEmpty() ? result : result.choose(OpenNodes.Mode.AUTO, null);
+        if (result.nodes.isEmpty()) return result;
+        if (strangers && seed != 0L && result.nodes.size() > 1) {
+            java.util.List<OpenNodes.Node> shuffled = new java.util.ArrayList<>(result.nodes);
+            shuffled.sort((a, b) -> Spread.compare(seed, a.key, b.key));
+            return OpenNodes.strangers(shuffled).choose(OpenNodes.Mode.AUTO, null);
+        }
+        return result.choose(OpenNodes.Mode.AUTO, null);
     }
 
     /** Add only the candidate we will use. Keep the subscription, settings and public origin. */

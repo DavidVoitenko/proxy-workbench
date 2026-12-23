@@ -744,3 +744,49 @@ func TestWholeRejectsServerThatCarriesNoData(t *testing.T) {
 		t.Fatalf("expected failure when trip returns 0, got delay=%d err=%v cut=%v", delay, err, cut.Load())
 	}
 }
+
+func TestOrderGoodSpreadsTenThousandDevices(t *testing.T) {
+	rows := make([]tested, 0, 310)
+	for i := range 300 {
+		rows = append(rows, tested{at: i, delay: 80 + i%41})
+	}
+	for i := range 10 {
+		rows = append(rows, tested{at: 300 + i, delay: 450 + i*50})
+	}
+	keyOf := func(at int) string { return fmt.Sprintf("node-%d", at) }
+	counts := make([]int, 300)
+	slow := 0
+	const devices = 10_000
+	var state uint64 = 20261223
+	for range devices {
+		state = state*6364136223846793005 + 1442695040888963407
+		seed := state>>11 | 1
+		ordered := orderGood(rows, seed, keyOf)
+		if ordered[0].at >= 300 {
+			slow++
+		} else {
+			counts[ordered[0].at]++
+		}
+	}
+	if slow != 0 {
+		t.Fatalf("slow server chosen %d times", slow)
+	}
+	fair := float64(devices) / 300.0
+	maxLoad, minLoad := 0, devices
+	for _, c := range counts {
+		if c > maxLoad {
+			maxLoad = c
+		}
+		if c < minLoad {
+			minLoad = c
+		}
+	}
+	if minLoad == 0 || float64(maxLoad) > 3*fair {
+		t.Fatalf("unbalanced spread: min=%d max=%d fair=%.2f", minLoad, maxLoad, fair)
+	}
+	// Seed 0 keeps exact fastest order.
+	exact := orderGood(rows, 0, keyOf)
+	if exact[0].delay != 80 {
+		t.Fatalf("seed 0 did not pick fastest: %+v", exact[0])
+	}
+}

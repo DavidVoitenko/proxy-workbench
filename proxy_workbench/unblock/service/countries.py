@@ -62,6 +62,7 @@ NOWHERE = frozenset({'AP', 'EU', 'UN', 'XX', 'ZZ'})
 #: Servers that one search for a country looks at, and how many it may show in the list of a country.
 PORTION, SHOWN = 300, 50
 MORE_PORTION, MORE_WANT = 60, 8
+FEW_COUNTRY = 20
 ORDERS = ('speed', 'name', 'many', 'region')
 _WORDS = re.compile('|'.join(f'(?P<{code}>{words})' for code, words in NAMES.items()), re.I)
 _CODES = re.compile(r'(?<![A-Za-z0-9])(' + '|'.join(sorted(set(NAMES) - {'IN', 'IS', 'NO', 'BE', 'AT', 'AM'})) + r')(?![A-Za-z])')
@@ -175,6 +176,7 @@ class Lists:
         self._last_total = 0
         self._more = None                       # None or dict(country=..., done=..., total=...)
         self._found = {}                        # {node.key: dict(node=..., latency_ms=..., at=...)} found beside connection
+        self._country_read = {}                 # {country: timestamp} when servers/XX.txt was last tried
 
     # What is in them
 
@@ -184,7 +186,45 @@ class Lists:
 
     def lately(self, at):
         """Whether a reading at that time will do. One that got only a few of the lists is repeated soon."""
-        return at is not None and 0 <= time.time() - at < (self.AGAIN if self._few else self.FRESH)
+        from ..nodes import spread
+        jitter = 0 if self._few else spread.jitter_seconds(self._service.spread_seed(), 'lists', spread.JITTER_SECONDS)
+        return at is not None and 0 <= time.time() - at < ((self.AGAIN if self._few else self.FRESH) + jitter)
+
+    def country_checked(self, country):
+        """True if `servers/XX.txt` for `country` was already tried recently."""
+        at = self._country_read.get(country)
+        return at is not None and 0 <= time.time() - at < self.AGAIN
+
+    async def read_country(self, country, *, strict=False):
+        """Load `servers/XX.txt` for one country using the same mirrors and checks. Returns True if new servers were added."""
+        from ..nodes import public_nodes
+        code = clean(country)
+        if not code or self.country_checked(code):
+            return False
+        self._country_read[code] = time.time()
+        try:
+            source = public_nodes.fresh_country(code)
+            with public_nodes.seeded(self._service.spread_seed()):
+                found = await public_nodes.collect(
+                    self._service.fetch(partial=True, strict=strict),
+                    consent=True,
+                    sources=[source],
+                    limit=400,
+                )
+        except UnblockError:
+            return False
+        matched = [node for node in found.nodes if of(self._service, node) == code]
+        if not matched:
+            return False
+        now = time.time()
+        merged = {node.key: node for node in self.nodes}
+        before = len(merged)
+        for node in matched:
+            merged.setdefault(node.key, node)
+            self._named[node.key] = now
+        self.nodes = tuple(merged.values())
+        await blocking(self._save)
+        return len(merged) > before
 
     async def read(self, early=None, *, strict=False):
         """Download the lists, unless that was done lately. What is known already stays when some do not answer.
@@ -305,19 +345,26 @@ class Lists:
         return len({(node.server, node.port) for node in there}), len({
             (node.server, node.port) for node in self.untried(there)})
 
-    def portion(self, country, size=PORTION):
+    def portion(self, country, size=PORTION, *, seed=None):
         """The next servers to look at: those that are said to be there, then those that name no country. Blocks."""
+        from ..nodes import spread
         away, turns, rows = _banned_keys(self._service), {}, []
-        for node in self.untried(self.nodes):
+        untried = self.untried(self.nodes)
+        if seed:
+            untried = spread.shuffle_order(untried, lambda node: node.key, seed)
+        for node in untried:
             if node.key not in away and (code := of(self._service, node)) in (country, None):
                 turn = turns[node.server] = turns.get(node.server, 0) + 1
                 rows.append((code is None, turn, node))     # Ten keys of one server fall silent together.
         return [row[-1] for row in sorted(rows, key=lambda row: row[:2])[:size]]
 
-    def elsewhere(self, countries, size):
+    def elsewhere(self, countries, size, *, seed=None):
         """Servers outside these countries, as the lists mix them. Blocks."""
+        from ..nodes import spread
         away = _banned_keys(self._service)
-        found = (node for node in self.nodes if node.key not in away and of(self._service, node) not in countries)
+        found = [node for node in self.nodes if node.key not in away and of(self._service, node) not in countries]
+        if seed:
+            found = spread.shuffle_order(found, lambda node: node.key, seed)
         return list(itertools.islice(found, size))
 
 
@@ -432,7 +479,7 @@ async def servers(service, job, country):
         and service.connection.steady()
         and not service.connection.captured()
         and not service.auto.running
-        and (left > 0 or not service.lists.nodes)
+        and (left > 0 or not service.lists.nodes or (known < FEW_COUNTRY and not service.lists.country_checked(country)))
     )
     banned = len(away)
     return dict(country=country, known=known, left=left, can_more=can_more, banned=banned, servers=listed[:SHOWN])
@@ -532,11 +579,13 @@ def now(service):
 
 def _more_candidates(service, country):
     """Untried, non-banned servers that name `country` and are not already working in the store."""
+    from ..nodes import spread
     away = _banned_keys(service)
     working = {entry.node.key for entry, _ in service.entries() if entry.enabled and entry.check and entry.check['ok']}
     found = set(service.lists._found)
+    untried = spread.shuffle_order(service.lists.untried(service.lists.nodes), lambda node: node.key, service.spread_seed())
     turns, rows = {}, []
-    for node in service.lists.untried(service.lists.nodes):
+    for node in untried:
         if node.key in away or node.key in working or node.key in found or of(service, node) != country:
             continue
         turn = turns[node.server] = turns.get(node.server, 0) + 1
@@ -565,6 +614,9 @@ async def more(service, job, country):
     if not service.lists.nodes:
         await service.lists.read(strict=service.options()['hide_address'])
     await blocking(known_places, service)
+    known, _ = await blocking(service.lists.left, country)
+    if known < FEW_COUNTRY:
+        await service.lists.read_country(country, strict=service.options()['hide_address'])
     candidates = await blocking(_more_candidates, service, country)
     if not candidates:
         return dict(country=country, found=0, checked=0, left=0)
@@ -609,7 +661,7 @@ async def more(service, job, country):
         with controller.Cores(service.data) as cores:
             rows = controller.check(service.data, candidates, want=24, dns=dns, cancelled=stopped,
                                     on_result=on_check, cores=cores, **url)
-            alive = [row.node for row in controller.rank(rows) if row.ok]
+            alive = [row.node for row in controller.rank(rows, seed=service.spread_seed()) if row.ok]
             if alive and not stopped():
                 scan = service_sites._Scan(cores, list(needed), timeout=8.0, want=MORE_WANT, dns=dns,
                                            cancelled=stopped, on_result=on_result, on_site=lambda *_: None,
