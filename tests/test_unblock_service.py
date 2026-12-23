@@ -192,7 +192,7 @@ class Case(unittest.TestCase):
         quiet.start()
         self.addCleanup(quiet.stop)
         self.service = self.make()
-        self.addCleanup(self.service.close)
+        self.addCleanup(lambda: self.service.close())           # Also one that a test has made after it.
 
     @staticmethod
     def threads_end():

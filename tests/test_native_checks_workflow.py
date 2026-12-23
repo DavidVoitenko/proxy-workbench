@@ -37,7 +37,8 @@ class Workflow(unittest.TestCase):
     def test_every_check_runs_on_every_system_it_supports(self):
         expected = {'split_tun': {'macos', 'windows'}, 'app_routes': {'macos', 'windows'},
                     'system_dns': {'macos', 'windows', 'ubuntu'}, 'device_vpn': {'macos', 'windows', 'ubuntu'}}
-        scripts = {path.stem for path in FOLDER.glob('*.py')}
+        # The others are parts of a script, such as `way_in_linux.py` of `device_vpn.py`.
+        scripts = {path.stem for path in FOLDER.glob('*.py') if "__name__ == '__main__'" in path.read_text(encoding='utf-8')}
         self.assertGreaterEqual(len(scripts), 12)
         for name in scripts:
             with self.subTest(script=name):
