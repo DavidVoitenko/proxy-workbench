@@ -1,0 +1,77 @@
+name: Where it works
+
+# People tell in a short form whether the app works in their network, and the app can write such a report too.
+# A new report gets its label and is closed at once: it is an answer, not a task, and nobody has to do anything.
+# Once a week the answers are counted for the table in the README, together with the pictures of everybody who has
+# helped. Only counts of five people and more get there, and never a name. See packaging/community/where_it_works.py.
+on:
+  issues:
+    types: [opened]
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUTF8: "1"
+
+jobs:
+  receive:
+    if: >-
+      github.event_name == 'issues' &&
+      (contains(github.event.issue.labels.*.name, 'network report') ||
+      startsWith(github.event.issue.title, 'Network report') || startsWith(github.event.issue.title, 'Field report: '))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      # The form brings its label along, so a changed title does not matter. The text of the report is not touched here. No comment either: the form has said that the page closes.
+      - name: Put the label on it and close it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          gh label create "network report" --repo "$GITHUB_REPOSITORY" --color 0f9d6b 2>/dev/null || true
+          gh issue edit "$NUMBER" --repo "$GITHUB_REPOSITORY" --add-label "network report"
+          gh issue close "$NUMBER" --repo "$GITHUB_REPOSITORY" --reason completed
+
+  count:
+    if: github.event_name != 'issues' && github.repository == 'DavidVoitenko/proxy-workbench' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      issues: read
+      pull-requests: read
+    concurrency:
+      group: where-it-works
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --requirement requirements.txt
+      - name: Count the answers and put them into the README
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue list --repo "$GITHUB_REPOSITORY" --state all --limit 1000 --label "network report" \
+            --json number,author,body,createdAt,labels > "$RUNNER_TEMP/reports.json"
+          python packaging/community/where_it_works.py "$RUNNER_TEMP/reports.json" --write
+          python packaging/community/thanks.py people --write
+          python packaging/readme/build.py
+          python -m unittest tests.project.test_readme_build
+      - name: Commit when something has changed
+        run: |
+          git add README.md docs/readme packaging/readme/works.json packaging/readme/people.json
+          # Nothing else may change here. If something did, a person has to look.
+          test -z "$(git status --porcelain | grep -v '^M  ')"
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Count the network reports and the people who have helped"
+          git push

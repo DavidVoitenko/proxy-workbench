@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tile_off">Désactivé</string>
+    <string name="tile_search">Recherche d’un serveur…</string>
+    <string name="tile_failed">Connexion impossible</string>
+    <string name="tile_add">Ajouter aux réglages rapides</string>
+    <string name="tile_hint">Activez ou désactivez le VPN d’un geste, sans ouvrir l’application.</string>
+    <string name="tile_added">Le bouton est dans les réglages rapides.</string>
+    <string name="tile_step_open">Ouvrez les réglages rapides et appuyez sur le crayon</string>
+    <string name="tile_step_drag">Faites glisser Workbench VPN vers le haut</string>
+    <string name="routes_direct">Directement, sans VPN</string>
+    <string name="routes_direct_hint">Pour les sites qui refusent les visiteurs venant de l’étranger, comme votre banque. Ils verront votre adresse.</string>
+    <string name="routes_direct_waits">Cette liste est en attente : « Toujours masquer mon adresse » est activé.</string>
+    <string name="exit_but">Les sites voient %1$s à votre place, sauf ceux que vous avez choisis</string>
+    <string name="address_hidden_but">Votre adresse est masquée, sauf pour les sites que vous avez choisis</string>
+    <string name="site_past">Ouvrir sans VPN</string>
+    <string name="site_past_added">%1$s s’ouvre maintenant sans VPN et voit votre adresse. Actualisez la page du site.</string>
+    <string name="ads_title">Bloquer les pubs et le suivi</string>
+    <string name="ads_hint">Fonctionne avec le VPN activé. Certaines pubs dans les vidéos peuvent rester.</string>
+    <string name="ads_on">Fonctionne avec le VPN activé. Un site semble cassé ? Désactivez cette option et actualisez la page.</string>
+    <string name="calls_good">Adapté aux appels et aux jeux · réponse en %1$s ms</string>
+    <string name="calls_slow">Les appels peuvent laguer · réponse en %1$s ms</string>
+    <string name="calls_none">Les appels et les jeux risquent de ne pas fonctionner ici</string>
+    <string name="calls_vain">Aucun des serveurs vérifiés ne convient.</string>
+    <string name="calls_find">Trouver un serveur pour les appels</string>
+    <string name="must_title">Sites à ouvrir absolument</string>
+    <string name="must_lead">Jusqu’à 4 sites. Nous nous connectons uniquement via un serveur qui les ouvre tous.</string>
+    <string name="must_find">Trouver un serveur qui les ouvre</string>
+    <string name="must_many">4 sites maximum</string>
+    <string name="must_opens">Vérifié, s’ouvre : %1$s</string>
+    <string name="must_closed">Ne s’ouvre pas pour l’instant : %1$s</string>
+    <string name="must_none">Aucun serveur trouvé pour ouvrir %1$s</string>
+</resources>

@@ -89,27 +89,36 @@ func check(ctx context.Context, p C.Proxy, resolver netip.Addr) bool {
 		len(a.Question) == 1 && a.Question[0] == q.Question[0] && len(a.Answer) > 0
 }
 
-func receive(conn *net.UnixConn) (int, error) {
+// The first byte names the request. 1 and 2 carry one owned server with and
+// without the TUN, 3 and 4 do the same for the open mode. 5 asks a question about
+// the network, see look.go.
+func receive(conn *net.UnixConn) (fd int, kind byte, err error) {
 	var b [1]byte
 	ancillary := make([]byte, syscall.CmsgSpace(4))
 	n, k, flags, _, err := conn.ReadMsgUnix(b[:], ancillary)
 	invalid := errors.New("invalid VPN handoff")
-	if err == nil && n == 1 && b[0] == 2 && k == 0 && flags&syscall.MSG_CTRUNC == 0 {
-		return checkOnly, nil
+	if err != nil || n != 1 || b[0] < 1 || b[0] > 5 || flags&syscall.MSG_CTRUNC != 0 {
+		return -1, 0, invalid
 	}
-	if err != nil || n != 1 || b[0] != 1 || flags&syscall.MSG_CTRUNC != 0 {
-		return -1, invalid
+	if b[0]%2 == 0 || b[0] == 5 {
+		if k != 0 {
+			return -1, 0, invalid
+		}
+		return checkOnly, b[0], nil
 	}
 	control, err := syscall.ParseSocketControlMessage(ancillary[:k])
 	if err != nil || len(control) != 1 {
-		return -1, invalid
+		return -1, 0, invalid
 	}
 	files, err := syscall.ParseUnixRights(&control[0])
 	if err != nil || len(files) != 1 || files[0] < 3 {
-		return -1, invalid
+		return -1, 0, invalid
 	}
-	return files[0], nil
+	return files[0], b[0], nil
 }
+
+// bindTime is for the app to take one socket. While it reads a list of servers it takes none.
+var bindTime = 5 * time.Second
 
 // Serialize descriptor handoffs so a bind acknowledgment always belongs
 // to this socket. Abort the channel on timeout to discard any late reply.
@@ -133,34 +142,85 @@ func cellularHook(conn *net.UnixConn, bound <-chan struct{}) dialer.SocketContro
 			if ok {
 				return nil
 			}
-		case <-time.After(5 * time.Second):
+		case <-time.After(bindTime):
 			conn.Close()
 		}
 		return errors.New("cellular bind unavailable")
 	}
 }
 
-func watchParent(conn *net.UnixConn, bound chan<- struct{}) {
+// watchParent returns when the parent is gone. Until then it takes approvals of sockets,
+// answers for the desk, requests to look at the connection now and questions of the page that checks it.
+func watchParent(conn *net.UnixConn, bound chan<- struct{}, questions *desk) {
 	if bound != nil {
 		defer close(bound)
 	}
 	var b [1]byte
 	for {
-		if _, err := io.ReadFull(conn, b[:]); err != nil || bound == nil || b[0] != 'B' {
+		if _, err := io.ReadFull(conn, b[:]); err != nil {
 			return
 		}
-		select {
-		case bound <- struct{}{}:
+		switch {
+		case b[0] == 'C':
+			select {
+			case nudge <- struct{}{}:
+			default: // one look is already due
+			}
+		case b[0] == 'Q':
+			var e examination
+			if !framed(conn, &e) {
+				return
+			}
+			select {
+			case examinations <- e:
+			default: // the person presses faster than anything can be measured
+			}
+		case b[0] == 'P': // the person opens connections without encryption
+			plainOpen.Store(true)
+		case b[0] == 'p': // and closes them again
+			ward.Load().shut()
+		case b[0] == 'D' && questions != nil:
+			if !questions.answer(conn) {
+				return
+			}
+		case b[0] == 'B' && bound != nil:
+			select {
+			case bound <- struct{}{}:
+			default:
+				return
+			}
 		default:
 			return
 		}
 	}
 }
 
+// Close the process and every copy of the fd even if the parent is killed
+// during initialization or a network operation.
+func guard(conn *net.UnixConn, bind bool, questions *desk) {
+	var bound chan struct{}
+	if bind {
+		bound = make(chan struct{}, 1)
+		dialer.DefaultSocketHook = cellularHook(conn, bound)
+	}
+	go func() {
+		watchParent(conn, bound, questions)
+		os.Exit(0)
+	}()
+}
+
 func run(conn *net.UnixConn) {
 	conn.SetDeadline(time.Now().Add(10 * time.Second))
-	fd, err := receive(conn)
+	fd, kind, err := receive(conn)
 	if err != nil {
+		return
+	}
+	switch kind {
+	case 3, 4:
+		runOpen(conn, fd)
+		return
+	case 5:
+		runLook(conn)
 		return
 	}
 	var n node
@@ -172,17 +232,7 @@ func run(conn *net.UnixConn) {
 		return
 	}
 	conn.SetDeadline(time.Time{})
-	// Close the process and every copy of the fd even if the parent is killed
-	// during initialization or a network operation.
-	var bound chan struct{}
-	if n.CellularOnly || fd == checkOnly {
-		bound = make(chan struct{}, 1)
-		dialer.DefaultSocketHook = cellularHook(conn, bound)
-	}
-	go func() {
-		watchParent(conn, bound)
-		os.Exit(0)
-	}()
+	guard(conn, n.CellularOnly || fd == checkOnly, nil)
 	cfg, err := n.config(fd)
 	if err != nil {
 		return

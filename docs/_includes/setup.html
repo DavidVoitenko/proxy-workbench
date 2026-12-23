@@ -1,0 +1,31 @@
+{%- comment -%}
+Values every page needs: `lang`, the texts `t`, the texts `f` that the README has too,
+the list of page paths and the address of this page in other languages.
+{%- endcomment -%}
+{%- assign stem = page.url | remove_first: "/" | remove: ".html" -%}{%- if stem == "" -%}{%- assign stem = "index" -%}{%- endif -%}
+{%- assign tail = stem | split: "." | last -%}
+{%- assign lang = page.lang -%}
+{%- for item in site.languages -%}
+  {%- if tail == item.code -%}
+    {%- unless lang -%}{%- assign lang = item.code -%}{%- endunless -%}
+    {%- assign cut = tail | size | plus: 1 -%}
+    {%- assign keep = stem | size | minus: cut -%}
+    {%- assign stem = stem | slice: 0, keep -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- unless lang -%}
+  {%- assign lang = "en" -%}
+  {%- if site.russian_pages contains page.path -%}{%- assign lang = "ru" -%}{%- endif -%}
+{%- endunless -%}
+{%- assign t = site.data.site[lang] -%}
+{%- unless t -%}{%- assign t = site.data.site.en -%}{%- endunless -%}
+{%- assign front = site.data.front -%}
+{%- assign f = front.texts[lang] -%}
+{%- unless f -%}{%- assign f = front.texts.en -%}{%- endunless -%}
+{%- assign paths = site.pages | map: "url" | join: "|" | prepend: "|" | append: "|" | replace: "|/", "|" | replace: "||", "|index.html|" -%}
+{%- assign shots = site.static_files | map: "path" | join: "|" | prepend: "|" | append: "|" -%}
+{%- assign key = page.key -%}
+{%- if page.url == "/guides.html" -%}{%- assign key = "guides" -%}{%- endif -%}
+{%- assign repo = site.repo_url -%}
+{%- assign version = site.release.version -%}
+{%- assign files = repo | append: "/releases/download/v" | append: version | append: "/" -%}

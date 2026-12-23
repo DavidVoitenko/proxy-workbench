@@ -942,3 +942,7 @@ html[data-theme="light"] :is(
 html[data-theme="light"] :is(.score.med, .badge.warn, .text-muted-warn) {
   color: var(--warning-hover) !important;
 }
+
+/* Small letters on their own tint need a darker ink: 4.5 on #d1e9e0 and #fbf0e4. */
+html[data-theme="light"] .ticker-item.pass .ticker-badge { color: #065f46 !important; }
+html[data-theme="light"] .badge.warn { color: #92400e !important; }

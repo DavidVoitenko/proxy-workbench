@@ -1,0 +1,74 @@
+---
+layout: guide
+lang: tr
+title: "iPhone'u bağlayın: üç yol"
+description: "Bilgisayarınızdan ücretsiz sunucularla, aynı Wi-Fi'de uygulama olmadan veya kendi proxy'nizle."
+entrance: open
+order: 3
+---
+
+# iPhone'u bağlayın: üç yol
+
+[English](phone-iphone.md)
+
+Kendi iPhone uygulamamız yok. Her şeyi bilgisayarınız hazırlar, iPhone da bir kodu tarar. Bilgisayar ve telefon aynı Wi-Fi ağına bağlı olmalı.
+
+**Önce bilgisayarda:** Proxy Workbench'i açın, **İnternet** bölümünü seçin, **Tüm yöntemler ve ayarlar**, ardından **Telefon, TV, oyun konsolu veya yönlendirici bağlayın** ve **iPhone** seçeneklerine basın. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
+
+| | Gerekenler | Ev dışındayken çalışır mı? |
+| --- | --- | --- |
+| [1. Ücretsiz sunucularla](#1-ücretsiz-sunucularla) | Size ait bir şey gerekmez | Sunucular hâlâ çalışıyorsa |
+| [2. Uygulamasız](#2-uygulamasız-bu-wi-fide) | Açık kalacak bir bilgisayar | Hayır |
+| [3. Kendi proxy'mle](#3-kendi-proxym) | Satın aldığınız bir proxy | Evet |
+
+## 1. Ücretsiz sunucularla
+
+1. Bilgisayarda **Ücretsiz sunucularla** seçeneğine basıp **Sunucu bul ve kodu göster** düğmesine basın. Bilgisayar ücretsiz sunucuları arayıp denetler ve bir kod gösterir.
+2. iPhone kamerasını koda tutup sayfayı açın. Safari bağlantının gizli olmadığını söyler. Bu beklenen bir durumdur; sayfa kendi bilgisayarınızdadır. **Ayrıntıları Göster**, ardından **bu web sitesini ziyaret et** seçeneğine dokunun.
+3. Sayfa bilgileri kendisi doldurur. Yalnızca kod sorarsa bilgisayardaki kodu yazıp **Al** düğmesine dokunun.
+4. Uygulamanın adıyla başlayan **… uygulamasını yükle** düğmesine dokunup App Store'dan indirin.
+5. Sayfaya geri dönün ve aynı adla başlayan **… uygulamasına ekle** düğmesine dokunun.
+6. Uygulamada bağlantıyı açın. iPhone VPN ayarına izin isteyince **İzin ver** düğmesine dokunun.
+7. Daha önce açılmayan siteyi açın.
+
+<img src="../assets/screenshots/open/phone-qr.webp" alt="Bilgisayarda iPhone için bir kod görünüyor" width="440">
+
+Bilgisayar açıkken ve ikisi aynı Wi-Fi ağındayken telefondaki liste yenilenir. Ev dışındayken telefon son listeyi kullanır; ücretsiz sunucular çabuk bozulur.
+
+Bu sunucuları yabancılar işletir ve hangi siteleri açtığınızı görebilirler. Bu sunucular üzerinden parola yazmayın veya bankanızı açmayın.
+
+## 2. Uygulamasız, bu Wi-Fi'de
+
+1. Bilgisayarda **Bağlan** düğmesine basıp **Bağlandınız** yazısını bekleyin.
+2. **Uygulamasız, bu Wi-Fi üzerinden** seçeneğine basın. Bir kod görürsünüz.
+3. iPhone ile kodu tarayın ve sayfadaki **Adresi kopyala** düğmesine dokunun.
+4. iPhone'da **Ayarlar → Wi-Fi** bölümünü açın ve ağınızın yanındaki “i” işaretine dokunun.
+5. En alttaki **Proxy'yi Yapılandır** seçeneğini açın, **Otomatik**'i seçin, adresi **URL** alanına yapıştırıp **Kaydet** düğmesine dokunun.
+6. Sayfaya geri dönüp **Denetle** düğmesine dokunun.
+
+Bu yol Safari'de ve uygulamaların çoğunda çalışır. Aramalar, oyunlar, e-posta ve bazı mesajlaşma uygulamaları bilgisayar üzerinden geçmez. Telegram'ın aynı sayfada kendi düğmesi vardır. Bu yol tek telefon içindir; iki saat sonra veya bilgisayarın bağlantısı kesildikten yaklaşık bir buçuk dakika sonra sona erer. iPhone bunu size bildirmez: doğrudan internete bağlanır ve siteler kendi adresinizi görür. Devam etmek için yeni bir kod gösterip yeni adresi girin.
+
+**İşiniz bitince,** aynı yerde **Kapalı** seçeneğini belirleyin. Yoksa bilgisayar kapandığında siteler çok yavaş açılır veya hiç açılmaz.
+
+## 3. Kendi proxy'm
+
+1. Bilgisayarda [proxy'nizi ekleyip](own-proxy.tr.md) bağlanın.
+2. **Tüm yöntemler ve ayarlar**, ardından **Telefon, TV, oyun konsolu veya yönlendirici bağlayın**, **iPhone** ve **Kendi sunucumla** seçeneklerine basın. Bir kod görürsünüz.
+3. iPhone'da ilk yöntemin 2–7. adımlarını uygulayın.
+
+Bundan sonra telefon bilgisayar olmadan çalışır. Kod proxy'nize erişim verir; yabancılara göstermeyin. [Kendi sunucunuzun](i-have-a-key.tr.md) bağlantısını da aynı şekilde telefona aktarabilirsiniz.
+
+<a id="işe-yaramadıysa"></a>
+
+## İşe yaramadıysa
+
+- **Sayfa telefonda açılmıyor.** Telefonun aynı Wi-Fi ağında olduğunu denetleyin. Misafir ağı cihazların birbirine bağlanmasını engelleyebilir.
+- **App Store’da uygulama yok.** Seçim, hesabınızın ülkesine bağlıdır. Bilgisayarda **Başka bir uygulama seç** düğmesine basın.
+- **Uygulama hemen para istiyor.** Geliştiricinin adını sayfadaki adla karşılaştırın; benzer adla sahte uygulamalar olabilir. Güvenilir uygulamaların bazıları da ücretlidir, bu yüzden başka birini seçin.
+- **Telefon bağlı ama siteler açılmıyor.** Kodu yeniden gösterip yeni bir liste aktarın veya ikinci yolu deneyin.
+- **Kendi proxy'niz uyumlu değil.** Bilgisayar nedenini söyler. **Başka bir uygulama seç** düğmesine basın.
+- **Bilgisayarınız yok.** İlk ve üçüncü yöntem için yakındaki birinin bilgisayarı yeterlidir; telefonun bilgisayara yalnızca bir kez ihtiyacı olur.
+
+Bu uygulamaları başkaları yapar; bu proje onları denetlemez.
+
+Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

@@ -31,7 +31,7 @@
 | `GET /v1/queue`, `GET /v1/jobs` | `jobs.read` |
 | `GET /v1/collections`, `GET /v1/collections/{id}`, `GET /v1/collections/{id}/members` | `collections.read` (scoped to the target collection) |
 
-See [`docs/api.md`](../../docs/api.md) for the full endpoint and permission reference.
+See [`docs/automation/api.md`](../../docs/automation/api.md) for the full endpoint and permission reference.
 
 ## Common error codes
 

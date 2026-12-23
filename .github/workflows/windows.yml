@@ -34,9 +34,12 @@ on:
 permissions:
   contents: read
 
+# A newer commit replaces the running build of its own PR only. CI on main calls this
+# workflow in the slot of its ref, so a manual run gets a slot of its own: in a shared one
+# it would stop the Windows job of CI, or take its place in the queue.
 concurrency:
-  group: windows-${{ github.ref }}
-  cancel-in-progress: true
+  group: windows-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   PYTHONDONTWRITEBYTECODE: "1"

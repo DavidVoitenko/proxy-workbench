@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="project_title">À propos du projet</string>
+    <string name="project_lead">Un VPN gratuit à un bouton et des proxys gratuits, avec son code source ouvert. Tout fonctionne aussi sans GitHub.</string>
+    <string name="project_open">Sans compte</string>
+    <string name="project_account">Avec un compte GitHub</string>
+    <string name="project_tell">En parler à un ami</string>
+    <string name="project_report">L’application remplit le formulaire, vous l’envoyez</string>
+    <string name="project_versions">Nouvelles versions</string>
+    <string name="project_code">Code source</string>
+    <string name="project_star">Ajouter une étoile</string>
+    <string name="project_star_hint">Cela aide d’autres personnes à trouver l’application</string>
+    <string name="project_vote">Discussions et votes</string>
+    <string name="project_vote_hint">Proposez une idée ou soutenez-en une autre</string>
+    <string name="project_words">Améliorer une traduction</string>
+    <string name="project_words_hint">Une phrase suffit</string>
+    <string name="project_list">Envoyer une liste</string>
+    <string name="project_list_hint">Proxys ou serveurs ouverts</string>
+    <string name="project_bug">Signaler un problème</string>
+    <string name="project_public">Vos actions sur GitHub sont visibles de tous, à côté du nom de votre compte.</string>
+    <string name="project_safer">Si c’est dangereux là où vous vivez, parlez-en simplement à un ami.</string>
+    <string name="project_message">Proxy Workbench : un VPN gratuit à un bouton et des proxys gratuits dans une seule application. Pour Windows, Mac, Linux et Android, en open source. Télécharger : %1$s</string>
+    <string name="project_send">Envoyer le lien</string>
+    <string name="project_closed">GitHub ne s’ouvre pas ?</string>
+    <string name="project_closed_hint">Transférer l’application sans internet</string>
+    <string name="project_source">Les nouvelles versions et le code source sont sur GitHub</string>
+    <string name="invite_text">Ça vous a aidé ? Ajoutez une étoile sur GitHub : d’autres personnes trouveront ainsi l’application</string>
+    <string name="invite_public">Les étoiles sont publiques. Pas de compte ? Parlez-en à un ami.</string>
+    <string name="invite_later">Pas maintenant</string>
+    <string name="give_title">Transférer l’application</string>
+    <string name="give_hint">Par fichier via Bluetooth ou votre Wi-Fi. Pas besoin d’internet.</string>
+    <string name="crash_github">Signaler sur GitHub</string>
+    <string name="report_form">Formulaire court sur GitHub</string>
+    <string name="report_form_hint">Quelques choix, rien à rédiger</string>
+</resources>

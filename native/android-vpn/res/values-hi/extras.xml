@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tile_off">बंद</string>
+    <string name="tile_search">सर्वर खोजा जा रहा है…</string>
+    <string name="tile_failed">कनेक्ट नहीं हो पाया</string>
+    <string name="tile_add">क्विक सेटिंग्स में बटन जोड़ें</string>
+    <string name="tile_hint">ऐप खोले बिना, एक बार छूकर VPN चालू या बंद करें।</string>
+    <string name="tile_added">बटन क्विक सेटिंग्स में है।</string>
+    <string name="tile_step_open">क्विक सेटिंग्स खोलें और पेंसिल दबाएँ</string>
+    <string name="tile_step_drag">Workbench VPN को ऊपर खींचें</string>
+    <string name="routes_direct">VPN के बिना, सीधे</string>
+    <string name="routes_direct_hint">उन साइटों के लिए जो विदेश से आने वालों को नहीं खोलतीं, जैसे आपका बैंक। वे आपका पता देख सकेंगी।</string>
+    <string name="routes_direct_waits">यह सूची रुकी हुई है: “हमेशा मेरा पता छिपाएँ” चालू है।</string>
+    <string name="exit_but">आपकी जगह साइटों को %1$s दिखता है, चुनी हुई साइटों को छोड़कर</string>
+    <string name="address_hidden_but">चुनी हुई साइटों को छोड़कर, आपका पता छिपा है</string>
+    <string name="site_past">इसे VPN के बिना खोलें</string>
+    <string name="site_past_added">अब %1$s VPN के बिना खुलेगी और आपका पता देखेगी। साइट का पेज फिर से लोड करें।</string>
+    <string name="ads_title">विज्ञापन और ट्रैकर रोकें</string>
+    <string name="ads_hint">VPN चालू रहने पर काम करता है। वीडियो के अंदर के विज्ञापन दिख सकते हैं।</string>
+    <string name="ads_on">VPN चालू रहने पर काम करता है। साइट ठीक से नहीं दिख रही? इसे बंद करके पेज फिर से लोड करें।</string>
+    <string name="calls_good">कॉल और गेम के लिए ठीक · जवाब %1$s मिलीसेकंड में</string>
+    <string name="calls_slow">कॉल में रुकावट हो सकती है · जवाब %1$s मिलीसेकंड में</string>
+    <string name="calls_none">यहाँ कॉल और गेम शायद काम न करें</string>
+    <string name="calls_vain">जाँचे गए किसी भी सर्वर से काम नहीं बनेगा।</string>
+    <string name="calls_find">कॉल के लिए सर्वर खोजें</string>
+    <string name="must_title">ज़रूरी साइटें</string>
+    <string name="must_lead">4 साइटों तक। हम सिर्फ़ ऐसे सर्वर से कनेक्ट करते हैं जो सभी साइटें खोल सके।</string>
+    <string name="must_find">इन्हें खोलने वाला सर्वर खोजें</string>
+    <string name="must_many">ज़्यादा से ज़्यादा 4 साइटें</string>
+    <string name="must_opens">जाँच पूरी, खुलती हैं: %1$s</string>
+    <string name="must_closed">अभी नहीं खुलती: %1$s</string>
+    <string name="must_none">%1$s खोलने वाला कोई सर्वर नहीं मिला</string>
+</resources>

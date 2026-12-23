@@ -5,10 +5,18 @@
     "version": "1.0.0",
     "summary": "Collect and check proxy lists, manage jobs and stream committed measurements.",
     "description": "Every route lives under /v1. Keys travel in the Authorization header; a query token is a deprecated read-only compatibility path. Long operations answer 202 with a job id and never hold the request. Mutations require an Idempotency-Key. Errors use stable E_* codes with a recovery action. The default bind is loopback; a remote bind needs keys and TLS or a reverse proxy, and a Bearer token is not encryption.",
+    "contact": {
+      "name": "Proxy Workbench",
+      "url": "https://github.com/DavidVoitenko/proxy-workbench"
+    },
     "license": {
       "name": "MIT",
       "identifier": "MIT"
     }
+  },
+  "externalDocs": {
+    "description": "Guide to the API",
+    "url": "https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/automation/api.md"
   },
   "servers": [
     {

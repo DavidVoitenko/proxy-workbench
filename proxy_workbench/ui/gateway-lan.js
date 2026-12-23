@@ -68,7 +68,8 @@
       return;
     }
     const {code, port, at} = notice;
-    const key = [code, port, at, lang, busy].join('/');
+    const layout = document.documentElement.dataset.shellLayout;
+    const key = [code, port, at, lang, busy, layout].join('/');
     if (recoveryKey === key) return;
     recoveryKey = key;
     const message = uiLabel('gatewayRecovery.' + code, {port});
@@ -104,7 +105,8 @@
         recoveryPanel.append(button);
       }
     }
-    status.parentElement.after(recoveryPanel);
+    // The simple view has one card with the switch. What went wrong with it stands right below.
+    (layout && layout !== 'advanced' ? $('shell-gateway-switch-card') : status.parentElement).after(recoveryPanel);
     if (at !== recoveryAt) {
       recoveryAt = at;
       toast(message, problem);

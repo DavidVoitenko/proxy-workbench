@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="apps_except">選んだアプリ以外すべて</string>
+    <string name="apps_only">選んだアプリのみ</string>
+    <string name="apps_only_hint">ほかのアプリは VPN を通さず通信するため、サイトにアドレスが見えます。</string>
+    <string name="apps_only_none">アプリを 1 つ以上選んでください。</string>
+    <string name="apps_reconnect_now">今すぐ再接続</string>
+    <string name="apps_locked">VPN を通さないアプリの通信は Android によってブロックされています。</string>
+    <string name="apps_gap">数秒間、サイトにあなたのアドレスが表示されます。</string>
+</resources>

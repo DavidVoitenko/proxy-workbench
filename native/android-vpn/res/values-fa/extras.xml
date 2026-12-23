@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tile_off">خاموش</string>
+    <string name="tile_search">در حال پیدا کردن سرور…</string>
+    <string name="tile_failed">اتصال برقرار نشد</string>
+    <string name="tile_add">افزودن دکمه به تنظیمات سریع</string>
+    <string name="tile_hint">با یک لمس، بدون باز کردن برنامه، VPN را روشن یا خاموش کنید.</string>
+    <string name="tile_added">دکمه در تنظیمات سریع است.</string>
+    <string name="tile_step_open">تنظیمات سریع را باز کنید و روی مداد بزنید</string>
+    <string name="tile_step_drag">Workbench VPN را به بالا بکشید</string>
+    <string name="routes_direct">بدون VPN، مستقیم</string>
+    <string name="routes_direct_hint">برای سایت‌هایی که بازدیدکننده‌های خارج از کشور را راه نمی‌دهند، مثل بانک شما. آن‌ها آدرس شما را می‌بینند.</string>
+    <string name="routes_direct_waits">این فهرست منتظر است: «همیشه آدرسم را پنهان کن» روشن است.</string>
+    <string name="exit_but">سایت‌ها به‌جز مواردی که انتخاب کرده‌اید، شما را با آدرس %1$s می‌بینند</string>
+    <string name="address_hidden_but">آدرس شما از همهٔ سایت‌ها به‌جز مواردی که انتخاب کرده‌اید پنهان است</string>
+    <string name="site_past">بدون VPN بازش کنید</string>
+    <string name="site_past_added">از این پس %1$s بدون VPN باز می‌شود و آدرس شما را می‌بیند. صفحهٔ سایت را دوباره بارگذاری کنید.</string>
+    <string name="ads_title">مسدود کردن تبلیغات و ردیاب‌ها</string>
+    <string name="ads_hint">وقتی VPN روشن است کار می‌کند. ممکن است تبلیغات داخل ویدیوها بمانند.</string>
+    <string name="ads_on">وقتی VPN روشن است کار می‌کند. سایت درست نمایش داده نمی‌شود؟ این را خاموش کنید و صفحه را دوباره بارگذاری کنید.</string>
+    <string name="calls_good">مناسب تماس و بازی · پاسخ در %1$s میلی‌ثانیه</string>
+    <string name="calls_slow">ممکن است تماس‌ها با تأخیر باشند · پاسخ در %1$s میلی‌ثانیه</string>
+    <string name="calls_none">ممکن است تماس و بازی اینجا کار نکنند</string>
+    <string name="calls_vain">هیچ‌کدام از سرورهای بررسی‌شده مناسب نیست.</string>
+    <string name="calls_find">پیدا کردن سرور برای تماس</string>
+    <string name="must_title">سایت‌هایی که باید باز شوند</string>
+    <string name="must_lead">حداکثر ۴ سایت. فقط از راه سروری وصل می‌شویم که همهٔ آن‌ها را باز کند.</string>
+    <string name="must_find">پیدا کردن سروری که آن‌ها را باز کند</string>
+    <string name="must_many">حداکثر ۴ سایت</string>
+    <string name="must_opens">بررسی شد، باز می‌شود: %1$s</string>
+    <string name="must_closed">فعلاً باز نمی‌شود: %1$s</string>
+    <string name="must_none">سروری پیدا نشد که %1$s را باز کند</string>
+</resources>

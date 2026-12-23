@@ -15,7 +15,7 @@ from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 
-from proxy_workbench import vpn_distribution
+from proxy_workbench.vpn import distribution as vpn_distribution
 from . import https_fixture, prepare
 
 HERE = Path(__file__).resolve().parent

@@ -1,3 +1,4 @@
+# Proxy Workbench: free VPN and free proxies, open source. https://github.com/DavidVoitenko/proxy-workbench
 # Native Linux, trusted host only. The Workbench personal listener runs on the host.
 services:
   monitor:

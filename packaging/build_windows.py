@@ -1,11 +1,17 @@
 """Build the Windows desktop artifacts: a windowed GUI exe, a console CLI exe, an installer, a zip.
 
     python packaging/build_windows.py --dist dist --installer
+    python packaging/build_windows.py --dist dist --installer --portable-kit   # files of a stable release
 
 The GUI executable has no console (``console=False``), so the CLI is a second
 binary: a windowed process has nowhere to print.  The installer is per-user
 (``PrivilegesRequired=lowest``) and installs into ``%LOCALAPPDATA%``, because
 the app writes only to per-user folders and must not need an administrator.
+
+The network component, Mihomo, lies beside the programs as the unchanged archive
+of its authors, with its licence and the address of its source. It is not inside
+the executables: a one-file program unpacks itself at each start, and an
+antivirus that dislikes the component would take the whole program.
 
 Like the macOS build this one does not stop at "PyInstaller exited with 0": the
 GUI executable is started with a throwaway ``%LOCALAPPDATA%``, the page it
@@ -37,7 +43,10 @@ import zipfile
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from proxy_workbench import desktop, vpn_distribution
+from proxy_workbench.desktop import host as desktop
+from proxy_workbench.vpn import distribution as vpn_distribution
+import build_portable
+import pack_core
 from package_managers import CLI_EXE, GUI_EXE, PE_MACHINE_AMD64, pe_info
 from release_manifest import ProvenanceError, build_manifest, write_manifest
 import windows_signing
@@ -55,11 +64,23 @@ PORTABLE_README = '''Proxy Workbench - Windows x64
 =============================
 
 The desktop runs natively on x64 and via x64 emulation on Windows 11
-Arm64. The optional VPN core is separate and uses the host architecture.
-Windows 10 on Arm cannot run these x64 desktop executables.
+Arm64. Windows 10 on Arm cannot run these x64 desktop executables.
 
   proxy-workbench-gui.exe   opens the interface in your browser
   proxy-workbench-cli.exe   the command line tool
+
+Network component:
+  mihomo-windows-amd64-...zip is Mihomo, the unchanged archive of its authors.
+  The program takes it at the first connection, which then needs no download.
+  Leave the file where it is. Mihomo is a separate program under the GNU GPL
+  v3: see mihomo-LICENSE.txt and mihomo-SOURCE.txt. On Windows for Arm the
+  program downloads the component for that processor instead.
+  If an antivirus removes the component, the program offers it again.
+
+Licenses:
+  Proxy Workbench: MIT License. Copyright (c) 2026 Proxy Workbench contributors
+  The text and the parts of other authors are in the program: open it, then
+  How it works, then Licenses.
 
 Data location:
   by default a per-user folder
@@ -69,6 +90,9 @@ Data location:
 
 The files in this folder may be read-only. The application never writes here
 unless you ask for portable mode.
+
+Free VPN and free proxies, open source. New versions, help and the code:
+  https://github.com/DavidVoitenko/proxy-workbench
 '''
 
 
@@ -155,8 +179,8 @@ def inspect_signature(target, thumbprint, *, timestamp=True):
     return dict(info.as_dict(), sha256=digest)
 
 
-def make_portable_zip(dist, version, *, executables, out=None):
-    """Zip the GUI and CLI binaries plus the note that says where data goes."""
+def make_portable_zip(dist, version, *, executables, component=(), out=None):
+    """Zip the GUI and CLI binaries, the note that says where data goes and the network component."""
     out = Path(out or dist / f'proxy-workbench-{version}-windows-x64-portable.zip')
     # The ZIP stem is also the portable kit's unpacked folder. It may
     # already hold a user's profile, so never use it for staging.
@@ -164,7 +188,7 @@ def make_portable_zip(dist, version, *, executables, out=None):
     with tempfile.TemporaryDirectory(dir=out.parent) as temp:
         staged = Path(temp) / 'portable.zip'
         with zipfile.ZipFile(staged, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
-            for source in executables:
+            for source in (*executables, *component):
                 archive.write(source, Path(source).name)
             archive.write(write_portable_readme(staged.parent), PORTABLE_README_NAME)
         os.replace(staged, out)
@@ -226,8 +250,12 @@ def _portable_workspace():
                 time.sleep(0.2)
 
 
-def verify_portable_cli(cli, *, timeout=120):
-    """Probe the frozen CLI offline in a private, marked copy with Unicode paths."""
+def verify_portable_cli(cli, component=(), *, timeout=120):
+    """Probe the frozen CLI offline in a private, marked copy with Unicode paths.
+
+    ``component`` are the files of the network component of an x64 package. With them beside the program, the
+    command that downloads the component must take it from there.
+    """
     try:
         target = vpn_distribution._target()
         if target not in ('windows-amd64', 'windows-arm64'):
@@ -273,6 +301,12 @@ def verify_portable_cli(cli, *, timeout=120):
         if (status.get('ok') is not False or status.get('code') != 'not_installed'
                 or status.get('platform') != target):
             raise BuildError(f'Portable CLI must resolve the {target} core without installing it')
+        if component and target == 'windows-amd64':
+            for path in component:
+                shutil.copy2(path, folder)
+            status = report(0, 'vpn', '--data', str(data), '--download')
+            if status.get('ok') is not True or status.get('platform') != target:
+                raise BuildError('Portable CLI did not take the packed network component')
         return dict(unicode_paths=True, core_target=target,
                     desktop_mode='x64-emulated' if target == 'windows-arm64' else 'x64-native')
 
@@ -353,6 +387,8 @@ def main(argv=None):
                       help='verify the signed programs and build the unsigned SignPath setup input')
     mode.add_argument('--signpath-release', type=Path, metavar='INPUTS',
                       help='verify both SignPath responses and package the final release')
+    parser.add_argument('--portable-kit', action='store_true',
+                        help='also pack the portable kit ZIP from the launched and signed programs')
     parser.add_argument('--channel', default=None)
     parser.add_argument('--notes-url', default=None)
     parser.add_argument('--pyinstaller', default=None, help='path to the pyinstaller entry point')
@@ -363,9 +399,15 @@ def main(argv=None):
     remote = args.signpath_setup or args.signpath_release
     if remote and (not args.installer or args.no_verify or args.channel or args.pyinstaller):
         parser.error('SignPath requires --installer and standard release verification')
+    if args.portable_kit and (args.no_verify or args.signpath_setup):
+        parser.error('--portable-kit needs the final programs and their launch check')
     dist = Path(args.dist).resolve()
 
-    from proxy_workbench.branding import PRODUCT_VERSION
+    from proxy_workbench.base.branding import PRODUCT_VERSION
+    kit_name, _ = build_portable.kit_names(PRODUCT_VERSION)
+    if args.portable_kit and any(os.path.lexists(dist / name) for name in (kit_name, kit_name + '.sha256')):
+        print(f'refusing to replace {kit_name}: choose a new output folder', file=sys.stderr)
+        return 3
     signed_build = args.sign or args.sign_local or bool(remote)
     timestamp = not args.sign_local
     sdk = dict(finder=windows_signing.find_sdk, runner=windows_signing.sdk_runner) if signed_build else {}
@@ -398,10 +440,13 @@ def main(argv=None):
             gui = build_executable(root, dist, 'proxy-workbench-windows-gui.spec', GUI_EXE, args.pyinstaller)
             cli = build_executable(root, dist, 'proxy-workbench-windows-cli.spec', CLI_EXE, args.pyinstaller)
         subsystems = check_subsystems(gui, cli)
+        # In a folder of its own: everything else in the output folder is published as it is.
+        pack_core.pack('windows-amd64', dist / build_portable.CORE_DIR)
+        component = pack_core.packed_files(dist / build_portable.CORE_DIR)
         launch = None
         if not args.no_verify:
             launch = verify_launch(gui)
-            launch['portable_cli'] = verify_portable_cli(cli)
+            launch['portable_cli'] = verify_portable_cli(cli, component)
         if remote and any(desktop.sha256_file(p) != signatures[p.name]['sha256'] for p in (gui, cli)):
             raise BuildError('The signed programs changed during launch verification.')
         if signed_build and not remote:
@@ -420,7 +465,7 @@ def main(argv=None):
                 if args.signpath_setup:
                     return 0  # Only this setup goes to the second signing request.
                 signatures[installer.name] = sign(thumbprint, installer, timestamp=timestamp)
-        portable = make_portable_zip(dist, PRODUCT_VERSION, executables=[gui, cli])
+        portable = make_portable_zip(dist, PRODUCT_VERSION, executables=[gui, cli], component=component)
         artifacts = [gui, cli, portable]
         if installer:
             artifacts.append(installer)
@@ -438,12 +483,17 @@ def main(argv=None):
             expected = thumbprint if timestamp and args.installer else None
             windows_signing.verify_signed_set(manifest, dist, expected, platform='win32')
         path = write_manifest(dist / f'proxy-workbench-{PRODUCT_VERSION}-windows-x64.manifest.json', manifest)
-    except (BuildError, ProvenanceError, windows_signing.SigningError, zipfile.BadZipFile,
-            OSError, subprocess.SubprocessError) as exc:
+        # The kit reads the finished manifest and is not one of its artifacts:
+        # package managers accept only the fixed list written above.
+        kit = build_portable.build_kit(dist, manifest=path) if args.portable_kit else None
+    except (BuildError, ProvenanceError, windows_signing.SigningError, build_portable.PortableError,
+            vpn_distribution.VpnError, zipfile.BadZipFile, OSError, subprocess.SubprocessError) as exc:
         print(f'build failed: {exc}', file=sys.stderr)
         return 2
 
     print(f'manifest: {path}')
+    if kit:
+        print(f'portable kit: {kit.path.name} sha256={kit.sha256}')
     if skipped:
         print(f'installer skipped: {skipped}', file=sys.stderr)
     if launch:

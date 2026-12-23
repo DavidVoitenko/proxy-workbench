@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- One colour for the themed icons of Android 13 and later. The system tints it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="2.1" android:scaleY="2.1" android:translateX="28.8" android:translateY="28.8">
+        <path android:strokeColor="#ffffffff" android:strokeWidth="1.6"
+            android:pathData="M12 .8A11.2 11.2 0 1 0 12 23.2A11.2 11.2 0 1 0 12 .8Z"/>
+        <path android:strokeColor="#ffffffff" android:strokeWidth="2.6" android:strokeLineCap="round"
+            android:pathData="M8.1 9A5.3 5.3 0 1 0 15.9 9M12 5.8V11.4"/>
+    </group>
+</vector>

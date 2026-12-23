@@ -512,6 +512,8 @@ tr{break-inside:avoid}
   }
 
   function reportBlob(doc) {
+    const sign = globalThis.projectSign?.();
+    if (sign) doc.body.insertAdjacentHTML('beforeend', sign);
     return new Blob(['<!doctype html>\n', doc.documentElement.outerHTML], {type:'text/html;charset=utf-8'});
   }
 

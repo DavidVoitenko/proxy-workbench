@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="kind_free">رایگان، متعلق به دیگری</string>
+    <string name="kind_own">مال شما</string>
+    <string name="kind_two">دو سرور</string>
+    <string name="look_title">زبان و تم</string>
+    <string name="expert_ways">روش‌های اتصال</string>
+    <string name="expert_sites">سایت‌ها و تبلیغات</string>
+    <string name="expert_exchange">اشتراک‌گذاری و مجموعه</string>
+    <string name="expert_checks">بررسی‌ها و به‌روزرسانی‌ها</string>
+    <string name="hint_routes">همه یا فقط موارد مسدودشده، به‌علاوه استثناهای شما</string>
+    <string name="hint_must">فقط از سروری استفاده می‌شود که آن‌ها را باز کند</string>
+    <string name="hint_servers">انتخاب، بررسی یا حذف</string>
+    <string name="hint_friend">یکی از نزدیکان اینترنتش را با شما به اشتراک می‌گذارد</string>
+    <string name="hint_report">به دیگران در همان شبکه کمک می‌کند</string>
+    <string name="hint_update">نسخه‌های جدید، خودکار یا دستی</string>
+    <string name="hint_safe">چیزی که در این اتصال اندازه‌گیری شده است</string>
+    <string name="hint_two">دو سرور پشت سر هم، اما کندتر</string>
+</resources>

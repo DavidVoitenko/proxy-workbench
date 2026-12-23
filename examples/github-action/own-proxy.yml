@@ -1,0 +1,25 @@
+# Start your own proxy server in the workflow and make sure that a page opens through it.
+name: Test my proxy server
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start the server that this repository builds
+        run: |
+          ./my-proxy --listen 127.0.0.1:3128 &
+          echo 'http://127.0.0.1:3128' > proxies.txt
+          for attempt in $(seq 20); do (: < /dev/tcp/127.0.0.1/3128) 2>/dev/null && break; sleep 0.5; done
+      - uses: DavidVoitenko/proxy-workbench@v4.0.0
+        with:
+          list: proxies.txt
+          url: https://example.com/
+          contains: Example Domain
+          allow-private: 'true'
+          min-working: '1'

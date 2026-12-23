@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tile_off">Disattivata</string>
+    <string name="tile_search">Cerco un server…</string>
+    <string name="tile_failed">Connessione non riuscita</string>
+    <string name="tile_add">Aggiungi alle impostazioni rapide</string>
+    <string name="tile_hint">Un tocco attiva o disattiva la VPN, senza aprire l’app.</string>
+    <string name="tile_added">Il pulsante è nelle impostazioni rapide.</string>
+    <string name="tile_step_open">Apri le impostazioni rapide e tocca la matita</string>
+    <string name="tile_step_drag">Trascina Workbench VPN verso l’alto</string>
+    <string name="routes_direct">Senza VPN, direttamente</string>
+    <string name="routes_direct_hint">Per i siti che non accettano visitatori dall’estero, come la tua banca. Vedranno il tuo indirizzo.</string>
+    <string name="routes_direct_waits">Questo elenco aspetta: «Nascondi sempre il mio indirizzo» è attivo.</string>
+    <string name="exit_but">I siti vedono %1$s al posto tuo, tranne quelli che hai scelto</string>
+    <string name="address_hidden_but">Il tuo indirizzo è nascosto a tutti i siti tranne quelli che hai scelto</string>
+    <string name="site_past">Aprilo senza VPN</string>
+    <string name="site_past_added">%1$s ora si apre senza VPN e vede il tuo indirizzo. Ricarica la pagina del sito.</string>
+    <string name="ads_title">Blocca pubblicità e tracciamento</string>
+    <string name="ads_hint">Funziona con la VPN attiva. La pubblicità nei video potrebbe restare.</string>
+    <string name="ads_on">Funziona con la VPN attiva. Un sito non funziona bene? Disattiva e ricarica.</string>
+    <string name="calls_good">Adatto a chiamate e giochi · risposta in %1$s ms</string>
+    <string name="calls_slow">Le chiamate potrebbero avere ritardi · risposta in %1$s ms</string>
+    <string name="calls_none">Qui chiamate e giochi potrebbero non funzionare</string>
+    <string name="calls_vain">Nessuno dei server controllati è adatto.</string>
+    <string name="calls_find">Trova un server per le chiamate</string>
+    <string name="must_title">Siti che devono aprirsi</string>
+    <string name="must_lead">Fino a 4 siti. Ci connettiamo solo tramite un server che li apre tutti.</string>
+    <string name="must_find">Trova un server che li apra</string>
+    <string name="must_many">Non più di 4 siti</string>
+    <string name="must_opens">Controllato, si apre: %1$s</string>
+    <string name="must_closed">Ora non si apre: %1$s</string>
+    <string name="must_none">Nessun server trovato che apra %1$s</string>
+</resources>

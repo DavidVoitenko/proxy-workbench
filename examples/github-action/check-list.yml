@@ -1,0 +1,33 @@
+# Check your own list every day and show the result as a badge.
+# Put this file into .github/workflows/ of the repository that holds the list.
+name: Check the list
+
+on:
+  schedule:
+    - cron: '40 3 * * *'      # once a day; choose your own minute, the full hour is crowded
+  workflow_dispatch:
+
+permissions:
+  contents: write             # only to save badge.json
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: DavidVoitenko/proxy-workbench@v4.0.0
+        with:
+          list: proxies.txt
+          url: https://example.com/
+          sample: '500'
+          min-working: '0'
+          badge-file: badge.json
+      - name: Save the badge
+        run: |
+          git add badge.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update the badge"
+          git push

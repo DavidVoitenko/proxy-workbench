@@ -40,7 +40,7 @@ def thumbprint(value):
 
 def tools():
     # Use the same system PowerShell and machine-installed SDK as Desktop updates.
-    from proxy_workbench.desktop_updates_windows import _tools
+    from proxy_workbench.desktop.updates.desktop_windows import _tools
     try:
         return _tools()
     except (ImportError, OSError, ValueError):
@@ -132,7 +132,7 @@ def numeric_version(version):
 
 def version_info(filename):
     """PyInstaller version file for the Foundation's product restrictions."""
-    from proxy_workbench.branding import PRODUCT_NAME, PRODUCT_VERSION
+    from proxy_workbench.base.branding import PRODUCT_NAME, PRODUCT_VERSION
 
     numbers = numeric_version(PRODUCT_VERSION)
     strings = {'ProductName': PRODUCT_NAME, 'ProductVersion': PRODUCT_VERSION,

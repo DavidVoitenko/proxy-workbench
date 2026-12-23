@@ -28,10 +28,10 @@ import warnings
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from proxy_workbench import desktop
-from proxy_workbench import update_preflight as preflight
-from proxy_workbench.branding import PROJECT_URL
-from proxy_workbench.i18n import utf8_output
+from proxy_workbench.desktop import host as desktop
+from proxy_workbench.delivery import update_preflight as preflight
+from proxy_workbench.base.branding import PROJECT_URL
+from proxy_workbench.base.i18n import utf8_output
 
 
 #: Release filenames ``update_preflight._target`` accepts, by host.

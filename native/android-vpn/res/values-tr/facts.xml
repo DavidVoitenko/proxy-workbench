@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="home_bank">Bankayı VPN dışında aç</string>
+    <string name="home_hotspot">İnternetinizi paylaşıyorsunuz. Bu cihazlar VPN dışından bağlanıyor.</string>
+    <string name="home_free">Ücretsiz sunucu</string>
+    <string name="home_partly">Adresiniz her uygulamada gizli değil</string>
+    <string name="key_claimed">Sunucu adındaki ülke</string>
+    <string name="key_use_stranger">Yanıt vermezse uygulama başka bir sunucu seçer.</string>
+    <string name="why_cast">Yayın düğmesi işe yaramaz: TV videoyu VPN’i kullanmadan kendisi yükler. Bunun yerine telefon ekranının tamamını yansıtın.</string>
+    <string name="routes_home">VPN açıkken de evdeki yazıcılar, TV’ler ve diğer cihazlar çalışır.</string>
+    <string name="routes_home_locked">Android VPN dışındaki bağlantıları engellediği için bu cihazları bulmak artık mümkün olmayabilir.</string>
+    <string name="home_sees">Sitelerin gördüğü: %1$s</string>
+    <string name="safe_address_unknown">Adresiniz sitelerin gördüğü adresle karşılaştırılamadı; bu yüzden gizlendiği kesin değil.</string>
+    <string name="trouble_unproven">Sunucu yanıt veriyor, ancak adresinizi gizlediği kesin değil. “Adresimi her zaman gizle” açık, bu yüzden her şey kapalı kalıyor.</string>
+    <string name="home_proving">Adresinizin gizlendiği denetleniyor</string>
+    <string name="health_unproven">Adresinizin gizlendiği kesin değil</string>
+    <string name="health_visible">Bu sunucu sitelere kendi adresinizi gösteriyor</string>
+    <string name="trouble_visible">Bu sunucuyla siteler kendi adresinizi görebilir. “Adresimi her zaman gizle” açık, bu yüzden her şey kapalı kalıyor.</string>
+    <string name="help_trust">Bağlan</string>
+    <string name="help_wait">Bekle</string>
+    <string name="safe_address_pair">İki sunucu kullanıldığında adresler karşılaştırılmaz; böylece kimse iki uçtaki bilgileri birlikte öğrenemez.</string>
+    <string name="trouble_unproven_own">Adresler karşılaştırılamadı. Bu sizin sunucunuz. Bu sunucu evinizdeyse siteler adresinizi görür. Bağlanmak ister misiniz?</string>
+</resources>

@@ -11,9 +11,11 @@ from time import perf_counter
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from proxy_workbench import api, apiv1, db, jobs
-from tests.offline_guard import offline_network
-from tests.test_apiv1_resilience import Keys, request
+from proxy_workbench.web.api import server as api, v1 as apiv1
+from proxy_workbench.base.storage import db
+from proxy_workbench.proxies.jobs import store as jobs
+from tests.support.offline_guard import offline_network
+from tests.web.api.test_apiv1_resilience import Keys, request
 
 
 def benchmark():

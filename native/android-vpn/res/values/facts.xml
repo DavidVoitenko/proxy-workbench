@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="home_free">Free server</string>
+    <string name="home_bank">Bank without the VPN</string>
+    <string name="home_hotspot">You share your internet. Those devices go past the VPN.</string>
+    <string name="home_partly">Your address is not hidden in every app</string>
+    <string name="key_claimed">Country taken from the server’s name</string>
+    <string name="key_use_stranger">If it stops answering, the app takes another server.</string>
+    <string name="why_cast">The cast button does not help: the TV loads the video itself, past the VPN. Mirror the whole phone screen instead.</string>
+    <string name="routes_home">Printers, TVs and other devices at home still work with the VPN on.</string>
+    <string name="routes_home_locked">Searching for such devices may fail now, because Android blocks connections without the VPN.</string>
+    <string name="home_sees">Sites see: %1$s</string>
+    <string name="safe_address_unknown">Your address could not be compared with the one that sites see, so it is not certain that it is hidden</string>
+    <string name="trouble_unproven">A server answers, but it is not certain that it hides your address. “Always hide my address” is on, so everything stays closed.</string>
+    <string name="home_proving">Checking that your address is hidden</string>
+    <string name="health_unproven">It is not certain that your address is hidden</string>
+    <string name="health_visible">This server shows sites your own address</string>
+    <string name="trouble_unproven_own">Could not compare the addresses. This is your server. If this server stands at your home, sites will see your address. Connect?</string>
+    <string name="trouble_visible">With this server sites would see your own address. “Always hide my address” is on, so everything stays closed.</string>
+    <string name="help_trust">Connect</string>
+    <string name="help_wait">Wait</string>
+    <string name="safe_address_pair">With two servers the addresses are not compared, so that nobody hears from both ends</string>
+</resources>

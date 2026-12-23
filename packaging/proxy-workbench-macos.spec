@@ -4,13 +4,13 @@
 #   ARCHFLAGS="$(_PYTHON_SYSCONFIGDATA_NAME -A)" pyinstaller ...
 #
 # The bundle is read-only for a normal user, so nothing may be written next to
-# the executable: proxy_workbench.desktop resolves per-user data/cache/logs and
+# the executable: proxy_workbench.desktop.host resolves per-user data/cache/logs and
 # the worker gets a writable working directory.
 #
 # Runtime dependencies that the bundle must provide:
 #
 #   * the menu bar helper.  The status item is a native Swift program
-#     whose source lives in proxy_workbench.desktop_tray.  On a source checkout the
+#     whose source lives in proxy_workbench.desktop.tray.  On a source checkout the
 #     application compiles it on first run, but an installed application has no
 #     swiftc and no writable cache to compile into, so the build compiles it
 #     here and collects it as data.  Without this the app runs with no menu bar
@@ -18,7 +18,9 @@
 #   * the local explanation helper. It checks FoundationModels availability
 #     on the user's Mac, independently of the build machine's model state.
 #   * the interface assets.  ui/ and sources.json are read at run time, so an
-#     app without them starts and shows nothing.
+#     app without them starts and shows nothing;
+#   * the network component, Mihomo, as the unchanged archive of its authors
+#     with its licence. The first connection then needs no download.
 import os
 from pathlib import Path
 import platform
@@ -32,16 +34,18 @@ package = root / 'proxy_workbench'
 # instead of repeating how the menu bar program is compiled.
 sys.path.insert(0, str(root))
 sys.path.insert(0, str(Path(SPECPATH)))
+import pack_core
+import package_files
 import tray_helper
 from build_macos import cryptography_binaries
-from proxy_workbench import local_explanation
+from proxy_workbench.reports import local_explanation
 
 arch = os.environ.get('PROXY_WORKBENCH_BUILD_ARCH', platform.machine().lower())
 
 # Read the version from the single place that defines it, so the bundle can
 # never advertise a number the program does not report.
 version = re.search(r'PRODUCT_VERSION = "([^"]+)"',
-                    (package / 'branding.py').read_text(encoding='utf-8')).group(1)
+                    (package / 'base/branding.py').read_text(encoding='utf-8')).group(1)
 
 # F22: compile the menu bar helper and collect it.  A missing swiftc stops the
 # build here rather than shipping an application whose menu bar does not exist.
@@ -59,24 +63,24 @@ subprocess.run(['swiftc', '-O', '-target', f'{arch}-apple-macosx{tray_helper.MIN
                check=True, timeout=300)
 os.chmod(staged_local_explanation, 0o755)
 
+# One folder per processor, so that two builds never share it. An archive that is there already is only checked.
+core = root / 'build' / 'core' / arch
+pack_core.pack('darwin-arm64' if arch == 'arm64' else 'darwin-amd64', core)
+
 analysis = Analysis(
     [str(root / 'packaging' / 'desktop_launcher.py')],
     pathex=[str(root)],
     binaries=cryptography_binaries(),
-    datas=[(str(root / 'docs' / 'demo.*'), 'proxy_workbench/demo'),
-           (str(root / 'examples' / 'gallery' / '*.json'), 'proxy_workbench/gallery'),
-           (str(root / 'docs' / 'checksums-v3.2.0.txt'), 'proxy_workbench/demo'),
-           (str(root / 'docs' / 'checksums-v3.1.0.txt'), 'proxy_workbench/demo'),
-           (str(root / 'docs' / 'privacy*.md'), 'proxy_workbench/demo'),
-           (str(package / 'ui'), 'proxy_workbench/ui'),
-           (str(package / 'data'), 'proxy_workbench/data'),
-           (str(package / 'sources.json'), 'proxy_workbench'), (str(package / 'source-catalog.json'), 'proxy_workbench'), (str(package / 'openapi.json'), 'proxy_workbench'), (str(package / 'vpn-cores.json'), 'proxy_workbench'),
-           (str(tray), tray_helper.BUNDLE_SUBFOLDER)],
+    datas=[*package_files.frozen_data(), (str(tray), tray_helper.BUNDLE_SUBFOLDER),
+           *((str(path), 'proxy_workbench/core') for path in pack_core.packed_files(core))],
     # Hooks collect keyring backends and tzdata's IANA files and resource packages.
-    hiddenimports=['socksio', 'keyring', 'tzdata', 'proxy_workbench.desktop', 'proxy_workbench.gui', 'proxy_workbench.proxytool',
-                   'proxy_workbench.local_explanation', 'proxy_workbench.__main__'],
-    excludes=['tkinter', 'unittest', 'pydoc'],
+    hiddenimports=package_files.frozen_imports(),
+    excludes=[*package_files.UNUSED],
 )
+# `unblock/_aes_ctr.py` looks for a shared OpenSSL on Linux only. On an Intel Mac PyInstaller follows its words to the one
+# of Homebrew, which the app never opens and which needs the macOS of the build machine.
+analysis.binaries = [row for row in analysis.binaries if row[0] != 'libcrypto.dylib']
+analysis.datas += package_files.notices(analysis)
 pyz = PYZ(analysis.pure)
 # Onedir inside the bundle, not onefile: PyInstaller 6.22 reports that onefile
 # combined with a .app bundle "clashes with macOS's security" and will be an
@@ -107,6 +111,7 @@ coll = COLLECT(
 app = BUNDLE(
     coll,
     name='Proxy Workbench.app',
+    icon=str(Path(SPECPATH) / 'icon' / 'workbench.icns'),
     bundle_identifier='org.proxyworkbench.app',
     version=version,
     info_plist={

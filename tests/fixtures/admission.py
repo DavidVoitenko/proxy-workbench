@@ -9,7 +9,7 @@ which cases exist at all.
 
 The fixture is deliberately free of imports from the package, so a module that only
 tests a pure function can use it without touching SQLite. `insert_rows` imports
-:mod:`proxy_workbench.db` lazily, and requires a database migrated by
+:mod:`proxy_workbench.base.storage.db` lazily, and requires a database migrated by
 ``db.migrate()`` -- never a schema declared by the caller.
 
 Time is fixed: every case is expressed as an offset from :data:`NOW`, so a test
@@ -182,7 +182,7 @@ def insert_rows(conn, names=None, *, collection_id=None):
     Columns are named explicitly, which is the only way the new code is allowed to
     write (§3.2). Returns the rows that were written.
     """
-    from proxy_workbench import db
+    from proxy_workbench.base.storage import db
 
     written = rows(*(names or []))
     for row in written:

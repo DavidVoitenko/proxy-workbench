@@ -828,3 +828,53 @@
   color: var(--muted);
   text-decoration: none;
 }
+
+/* Exit rotation, antidetect export, IPv6 prefix files and the app-testing command. */
+#exit-rotation .button-row,
+#antidetect-dialog .button-row,
+#ipv6-prefix .button-row,
+#appsec-tools .button-row { margin-top: 12px; }
+
+#ipv6-prefix .catalog-sample,
+#appsec-tools .catalog-sample {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+
+#ipv6-prefix-plan strong { display: block; margin-top: 16px; }
+
+/* Login and password of the running gateway, next to its address. */
+.gw-access {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.gw-access[hidden] { display: none; }
+
+.gw-access > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.gw-access code {
+  font-family: var(--font-mono);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.gw-access .hint {
+  flex-basis: 100%;
+  margin: 0;
+}

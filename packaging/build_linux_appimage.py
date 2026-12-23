@@ -18,6 +18,9 @@ import tempfile
 
 import build_linux_portable as source
 from linux_portable import check_dependencies
+import notices
+import pack_core
+import package_files
 from verify_portable_linux import verify_gnome
 
 
@@ -38,15 +41,18 @@ export APPDIR
 unset PYTHONHOME PYTHONPATH
 exec "$APPDIR/usr/bin/proxy-workbench" "$@"
 '''
-DESKTOP = b'''[Desktop Entry]
+DESKTOP = '''[Desktop Entry]
 Type=Application
 Name=Proxy Workbench
+Comment=Free VPN and free proxies, open source
+Comment[ru]=Бесплатный VPN и бесплатные прокси с открытым кодом
 Exec=AppRun
 Icon=proxy-workbench
 Categories=Network;
 Terminal=false
-'''
+'''.encode()
 MACHINES = {62: 'x86_64', 183: 'aarch64'}
+CORES = {'x86_64': 'linux-amd64', 'aarch64': 'linux-arm64'}
 
 
 def runtime_bytes(path, expected):
@@ -74,7 +80,7 @@ def _metadata(path, payload, launcher):
     (path / 'AppRun').write_bytes(launcher)
     (path / 'AppRun').chmod(0o755)
     (path / 'proxy-workbench.desktop').write_bytes(DESKTOP)
-    shutil.copyfile(payload / 'proxy_workbench/demo/assets/social-preview.png', path / 'proxy-workbench.png')
+    shutil.copyfile(payload / 'proxy_workbench/tray/app-icon.png', path / 'proxy-workbench.png')
 
 
 def appdir(path, *, publishers=None):
@@ -126,17 +132,20 @@ def frozen_appdir(path, stage, arch, *, gnome=False, publishers=None):
     command = [sys.executable, '-I', '-B', '-m', 'PyInstaller', '--onefile', '--noupx',
                '--name', 'proxy-workbench', '--paths', str(payload), '--specpath', str(stage),
                '--workpath', str(stage / 'build'), '--distpath', str(binaries),
-               '--hidden-import', 'socksio', '--hidden-import', 'keyring.backends.null',
+               '--hidden-import', 'keyring.backends.null',
                '--collect-data', 'tzdata',
+               *(part for name in package_files.UNUSED for part in ('--exclude-module', name)),
                # The source builder admits UI files through SOURCE, outside STATIC.
                '--add-data', f'{payload / "proxy_workbench/ui"}:proxy_workbench/ui']
     if gnome:
         # Activate PyInstaller's GI hooks for native libraries, overrides,
         # typelibs, GIO modules and compiled schemas, even for lazy imports.
         for module in ('gi', 'gi._gi', 'gi.repository.GObject', 'gi.repository.GLib', 'gi.repository.Gio',
-                       'proxy_workbench.desktop_linux_events', 'proxy_workbench.system_proxy_gnome'):
+                       'proxy_workbench.desktop.linux_events', 'proxy_workbench.network.system_proxy_gnome'):
             command.extend(('--hidden-import', module))
-    for name in sorted(source.STATIC):
+    for module in package_files.frozen_imports(payload):
+        command.extend(('--hidden-import', module))
+    for name in (*sorted(source.STATIC), *package_files.SCRIPTS):
         relative = Path(source.bundle_name(name))
         if relative.parts[0] == 'proxy_workbench':
             command.extend(('--add-data', f'{payload / relative}:{relative.parent}'))
@@ -148,8 +157,16 @@ def frozen_appdir(path, stage, arch, *, gnome=False, publishers=None):
     if (header[:7] != b'\x7fELF\x02\x01\x01'
             or MACHINES.get(int.from_bytes(header[18:20], 'little')) != arch):
         raise ValueError('frozen Linux application does not match the AppImage runtime')
+    # The network component lies beside the program and not in it: a one-file
+    # program would unpack another 20 MB at each start.
+    pack_core.pack(CORES[arch], binaries)
     _metadata(path, payload, FROZEN_RUN)
     shutil.copyfile(payload / 'LICENSE', path / 'LICENSE')
+    # An unknown licence ends the build here. The GNOME trial takes more of the system, and nobody publishes it.
+    text = notices.appimage(stage / 'build', [payload, stage], strict=not gnome)
+    folder = path / 'usr/share/licenses/proxy-workbench'
+    folder.mkdir(parents=True)
+    (folder / notices.licences.NAME).write_text(text, encoding='utf-8')
     if gnome:
         # Execute only the just-built payload, never the supplied AppImage runtime.
         receipt = dict(receipt, flavor='gnome', gnome_probe=verify_gnome(path))

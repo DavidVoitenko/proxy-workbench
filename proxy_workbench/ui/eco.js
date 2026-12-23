@@ -48,7 +48,9 @@
     const parts = [];
     if (failed) parts.push(t('error.app'));
     if (data) {
-      parts.push(advice.replace('{n}', String(data.recommended_workers)));
+      if (Number.isFinite(data.recommended_workers)) {
+        parts.push(advice.replace('{n}', String(data.recommended_workers)));
+      }
       if (typeof data.on_battery === 'boolean') parts.push(t(data.on_battery ? 'desk.onBattery' : 'desk.onMains'));
     }
     const current = state.running && state.job?.eco;

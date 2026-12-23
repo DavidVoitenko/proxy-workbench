@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tile_off">Aus</string>
+    <string name="tile_search">Server wird gesucht…</string>
+    <string name="tile_failed">Verbindung fehlgeschlagen</string>
+    <string name="tile_add">Schnelleinstellung hinzufügen</string>
+    <string name="tile_hint">Einmal tippen, um das VPN ein- oder auszuschalten, ohne die App zu öffnen.</string>
+    <string name="tile_added">Die Schaltfläche ist in den Schnelleinstellungen.</string>
+    <string name="tile_step_open">Schnelleinstellungen öffnen und auf den Stift tippen</string>
+    <string name="tile_step_drag">Workbench VPN nach oben ziehen</string>
+    <string name="routes_direct">Ohne VPN, direkt</string>
+    <string name="routes_direct_hint">Für Websites, die Besucher aus dem Ausland ablehnen, zum Beispiel Ihre Bank. Sie sehen Ihre Adresse.</string>
+    <string name="routes_direct_waits">Diese Liste wartet: „Meine Adresse immer verbergen“ ist eingeschaltet.</string>
+    <string name="exit_but">Websites sehen %1$s statt Ihrer Adresse, außer den von Ihnen ausgewählten</string>
+    <string name="address_hidden_but">Ihre Adresse ist verborgen, außer vor den von Ihnen ausgewählten Websites</string>
+    <string name="site_past">Ohne VPN öffnen</string>
+    <string name="site_past_added">%1$s wird jetzt ohne VPN geöffnet und sieht Ihre Adresse. Laden Sie die Website neu.</string>
+    <string name="ads_title">Werbung und Tracker blockieren</string>
+    <string name="ads_hint">Funktioniert, solange das VPN eingeschaltet ist. Werbung in Videos wird möglicherweise weiterhin angezeigt.</string>
+    <string name="ads_on">Funktioniert, solange das VPN eingeschaltet ist. Wird eine Website fehlerhaft angezeigt? Schalten Sie die Funktion aus und laden Sie die Seite neu.</string>
+    <string name="calls_good">Gut für Anrufe und Spiele · Antwortzeit %1$s ms</string>
+    <string name="calls_slow">Anrufe können stocken · Antwortzeit %1$s ms</string>
+    <string name="calls_none">Anrufe und Spiele funktionieren hier möglicherweise nicht</string>
+    <string name="calls_vain">Keiner der geprüften Server ist geeignet.</string>
+    <string name="calls_find">Server für Anrufe suchen</string>
+    <string name="must_title">Diese Websites müssen sich öffnen</string>
+    <string name="must_lead">Bis zu 4 Websites. Wir verbinden nur über einen Server, der alle öffnet.</string>
+    <string name="must_find">Server suchen, der sie öffnet</string>
+    <string name="must_many">Höchstens 4 Websites</string>
+    <string name="must_opens">Geprüft, wird geöffnet: %1$s</string>
+    <string name="must_closed">Wird gerade nicht geöffnet: %1$s</string>
+    <string name="must_none">Kein Server gefunden, der %1$s öffnet</string>
+</resources>

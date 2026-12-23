@@ -15,7 +15,7 @@ jobs:
   android-apk-prepare:
     name: Android / unsigned release input
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45  # three cores, each compiled from nothing
     env:
       TAG: v3.3.3
     steps:
@@ -34,8 +34,10 @@ jobs:
       - name: Build and verify unsigned Android input without credentials
         env:
           OUT_DIR: ${{ runner.temp }}/android
+          # As in release.yml. The runner has the Android NDK and names its folder in ANDROID_NDK_HOME.
+          ABIS: arm64-v8a armeabi-v7a x86_64
         run: native/android-vpn/build.sh --prepare-release "$TAG"
-      - name: Inspect prepared release APK
+      - name: Inspect prepared release packages
         env:
           OUT_DIR: ${{ runner.temp }}/android
         run: |
@@ -50,6 +52,10 @@ jobs:
           build = Path(raw).resolve(strict=True)
           tag = os.environ['TAG']
           module = runpy.run_path('native/android-vpn/release/release.py')
-          payload = module['inspect'](build / 'release-input.apk', build / 'aapt2', tag)
-          print(f'Verified {len(payload)} APK entries for {tag}')
+          found = module['inputs'](build)
+          if set(found) != set(module['ABIS']):
+              raise ValueError(f'Packages only for {sorted(found)}')
+          for kind, apk in found.items():
+              payload = module['inspect'](apk, build / 'aapt2', tag, kind)
+              print(f'Verified {len(payload)} APK entries for {tag} on {kind}, {apk.stat().st_size} bytes')
           PY

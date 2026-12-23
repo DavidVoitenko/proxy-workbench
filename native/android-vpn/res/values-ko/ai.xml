@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="ai_title">AI 서비스용</string>
+    <string name="ai_few">필요한 것만 고르세요. 많을수록 모두에 맞는 서버를 찾기 어려워요.</string>
+    <string name="ai_from">내 주소에서</string>
+    <string name="ai_through">연결을 통해</string>
+    <string name="ai_seek">서버를 찾아 연결</string>
+    <string name="ai_move">서비스용 서버 찾기</string>
+    <string name="ai_ready">선택한 서비스가 모두 작동해요</string>
+    <string name="ai_free">이런 서비스는 무료 주소를 자주 차단해요. 내 프록시가 더 안정적이에요.</string>
+    <string name="ai_account">지원 국가의 주소를 사용해도 서비스 약관은 바뀌지 않아요. 계정 사용이 제한될 수 있어요.</string>
+    <string name="ai_means">‘작동해요’는 서비스가 이 주소의 접속을 허용한다는 뜻이에요. 앱은 계정에 로그인하지 않아요.</string>
+    <string name="ai_asking">서비스에 확인 중…</string>
+</resources>

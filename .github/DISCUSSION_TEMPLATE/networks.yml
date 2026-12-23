@@ -1,0 +1,21 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Everybody can read this page and sees your GitHub name. If writing about this can harm you where you live, do not write.** The [short form](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml) is public too.
+        **Эту страницу и ваше имя на GitHub видят все. Если там, где вы живёте, такое сообщение может вам навредить, не пишите.** [Короткую форму](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml) тоже видят все.
+  - type: input
+    id: country
+    attributes:
+      label: Country and kind of network / Страна и вид сети
+      description: No town and no address. Без города и адреса.
+      placeholder: "…, mobile internet / мобильный интернет"
+    validations:
+      required: true
+  - type: textarea
+    id: way
+    attributes:
+      label: What helped, step by step? / Что помогло, по шагам?
+      description: Leave out links to your servers. Без ссылок на свои серверы.
+    validations:
+      required: true

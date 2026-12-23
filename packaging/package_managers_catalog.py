@@ -10,9 +10,9 @@ from pathlib import Path
 
 import package_managers as pm
 
-from proxy_workbench import release_proof
-from proxy_workbench import release_provenance as origin
-from proxy_workbench import update_preflight as local
+from proxy_workbench.delivery import release_proof
+from proxy_workbench.delivery import release_provenance as origin
+from proxy_workbench.delivery import update_preflight as local
 
 # Paths are fixed here, never supplied by a previous report or a checkout.
 LAYOUT = {

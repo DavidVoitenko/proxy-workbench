@@ -12,8 +12,8 @@ import package_managers as pm
 import package_managers_catalog as catalog
 import package_managers_scoop as scoop
 import package_managers_winget_install as winget
-from proxy_workbench import release_provenance as origin
-from proxy_workbench import update_preflight as local
+from proxy_workbench.delivery import release_provenance as origin
+from proxy_workbench.delivery import update_preflight as local
 
 
 CASK = 'tap-and-bucket/homebrew-tap/Casks/proxy-workbench.rb'

@@ -205,7 +205,13 @@ fn rules((ip, port): (Ipv4Addr, u16), n: u32) -> String {
 fn ready(io: &mut impl Backend) -> Result<(), Denied> {
     let enabled = io.pf(&["-s", "info"], None)?;
     let root = io.pf(&["-s", "rules"], None)?;
-    let first = root.lines().next().ok_or(Denied)?.replace("! ", "!");
+    // PF lists normalization before filtering, and /etc/pf.conf of every Mac has a
+    // scrub-anchor. Those lines pass or skip nothing, so the hook follows them.
+    let first = root
+        .lines()
+        .find(|line| !line.starts_with("scrub") && !line.starts_with("no scrub"))
+        .ok_or(Denied)?
+        .replace("! ", "!");
     if !enabled
         .lines()
         .next()

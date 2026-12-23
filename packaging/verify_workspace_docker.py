@@ -8,7 +8,9 @@ import socket
 import sqlite3
 import sys
 
-from proxy_workbench import api, container_health, workspace_plan
+from proxy_workbench.web.api import server as api
+from proxy_workbench.gateway import container_health
+from proxy_workbench.workspace import plan as workspace_plan
 
 
 def require(condition, message):

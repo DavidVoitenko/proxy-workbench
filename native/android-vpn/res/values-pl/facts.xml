@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="home_bank">Bank bez VPN</string>
+    <string name="home_hotspot">Udostępniasz internet. Te urządzenia omijają VPN.</string>
+    <string name="home_free">Darmowy serwer</string>
+    <string name="home_partly">Twój adres nie jest ukryty w każdej aplikacji</string>
+    <string name="key_claimed">Kraj z nazwy serwera</string>
+    <string name="key_use_stranger">Jeśli przestanie odpowiadać, aplikacja wybierze inny serwer.</string>
+    <string name="why_cast">Przycisk przesyłania nie pomoże: telewizor sam pobiera wideo z pominięciem VPN. Zamiast tego wyświetl cały ekran telefonu.</string>
+    <string name="routes_home">Drukarki, telewizory i inne urządzenia w domu działają, gdy VPN jest włączony.</string>
+    <string name="routes_home_locked">Wyszukiwanie takich urządzeń może teraz nie działać, bo Android blokuje połączenia bez VPN.</string>
+    <string name="home_sees">Strony widzą: %1$s</string>
+    <string name="safe_address_unknown">Nie udało się porównać Twojego adresu z adresem widocznym dla stron, więc nie ma pewności, że jest ukryty</string>
+    <string name="trouble_unproven">Serwer odpowiada, ale nie ma pewności, że ukrywa Twój adres. Włączono „Zawsze ukrywaj mój adres”, więc wszystko pozostaje zablokowane.</string>
+    <string name="home_proving">Sprawdzamy, czy Twój adres jest ukryty</string>
+    <string name="health_unproven">Nie ma pewności, że Twój adres jest ukryty</string>
+    <string name="health_visible">Z tym serwerem strony zobaczą Twój adres</string>
+    <string name="trouble_unproven_own">Nie udało się porównać adresów. To Twój serwer. Jeśli znajduje się u Ciebie w domu, strony zobaczą Twój adres. Połączyć?</string>
+    <string name="trouble_visible">Z tym serwerem strony widziałyby Twój adres. Włączono „Zawsze ukrywaj mój adres”, więc wszystko pozostaje zablokowane.</string>
+    <string name="help_trust">Połącz</string>
+    <string name="help_wait">Czekaj</string>
+    <string name="safe_address_pair">Przy dwóch serwerach adresy nie są porównywane, żeby nikt nie poznał obu końców połączenia</string>
+</resources>

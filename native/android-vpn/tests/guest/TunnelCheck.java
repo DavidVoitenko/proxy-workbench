@@ -131,6 +131,29 @@ public final class TunnelCheck extends Instrumentation {
         });
     }
 
+    /** The private pool is behind two pages. A row of a page has its title in the first line. */
+    private void openPool() {
+        click("Ещё");
+        for (String title : new String[]{"Для опытных", "Пул своих серверов"}) onMain(() -> {
+            for (View root : WindowInspector.getGlobalWindowViews()) {
+                TextView row = row(root, title + "\n");
+                if (row != null && row.isEnabled()) return row.performClick();
+            }
+            return false;
+        });
+        onMain(() -> find("Открыть файл") != null || find("Заменить пул") != null);
+    }
+
+    private static TextView row(View view, String start) {
+        if (!view.isShown()) return null;
+        if (view instanceof TextView && ((TextView) view).getText().toString().startsWith(start)) return (TextView) view;
+        for (int i = 0; view instanceof ViewGroup && i < ((ViewGroup) view).getChildCount(); i++) {
+            TextView result = row(((ViewGroup) view).getChildAt(i), start);
+            if (result != null) return result;
+        }
+        return null;
+    }
+
     private void importFile(String text) throws Exception {
         ContentResolver resolver = getTargetContext().getContentResolver();
         ContentValues metadata = new ContentValues();
@@ -312,6 +335,7 @@ public final class TunnelCheck extends Instrumentation {
         for(int i=0;i<3;i++) links.append("trojan://").append(secrets[i]).append("@93.184.216.34:").append(18443+i)
             .append("?sni=").append(i==2?"wrong.invalid":"gateway.invalid").append("\n");
         String pool=links.toString();
+        openPool();
         importFile(pool);
         runOnMainSync(() -> find(null).setText(DNS));
         click("Подтверждаю");

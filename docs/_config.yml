@@ -1,21 +1,154 @@
 # Configuration for the documentation site.
 title: Proxy Workbench
+url: "https://davidvoitenko.github.io"
+baseurl: "/proxy-workbench"
+repo_url: "https://github.com/DavidVoitenko/proxy-workbench"
 plugins:
   - jekyll-sitemap
 
-# Internal checklists stay on the site but out of the sitemap.
+# The pages for downloads follow these values.
+# `version` equals proxy_workbench/base/branding.py, `sources` the lists enabled by default.
+release:
+  version: "4.0.0"
+  sources: 112
+  # Lines of the SHA256SUMS file of the release, for the check on the download page.
+  # Copy them after publishing. While they belong to another version, the page
+  # links to SHA256SUMS instead of showing them.
+  checksums:
+    - "76ef972b241757a53a05dfc66fc4c1e9466884950b933dad1bd06b27c07b5804  proxy-workbench-3.3.3-windows-x64-setup.exe"
+    - "10469fad977ab42a5113dff6a140fd05290c6236967511cb2b781d0aa51490ec  proxy-workbench-3.3.3-windows-x64-portable.zip"
+    - "93d97bd711fb931d559bf43555f8f430abdc81e9573f2d879214aa3785539595  proxy-workbench-3.3.3-macos-arm64.dmg"
+    - "890675f7f0d76dce1df2a99b0722a87ca4da13b513bf6ceab039e399e22ab571  proxy-workbench-3.3.3-macos-arm64.zip"
+    - "7786c4ba5adb0e014269f852f80f8f3845669f50d8bd93644dfd455fa8355d57  proxy-workbench-3.3.3-macos-x86_64.dmg"
+    - "bf26558f48cfe982ff4df1b49970dcfe028550548d87ce98612c518422ddd256  proxy-workbench-3.3.3-macos-x86_64.zip"
+    - "2865015462857508bb398e3c79c05aa84913dcc5b2a7a257ac36e1505794bf51  proxy_workbench-3.3.3-py3-none-any.whl"
+    - "12ce4fc8b7d93081cac90d26d0a0f743d0da349e6665533118f49378233582d3  workbench-vpn-3.3.3-android-arm64.apk"
+    - "9ebe53c24974542da9d0039c782bed346f0b3e10d26120c59acdf9a823b4192f  proxy-workbench-v3.3.3.tar.gz"
+
+# In the order of the language menu. A language appears on the site as soon as
+# _data/site/<code>.yml exists and every page has its <page>.<code>.html stub.
+languages:
+  - code: en
+    name: English
+  - code: ru
+    name: Русский
+  - code: uk
+    name: Українська
+  - code: pl
+    name: Polski
+  - code: de
+    name: Deutsch
+  - code: fr
+    name: Français
+  - code: es
+    name: Español
+  - code: pt
+    name: Português
+  - code: it
+    name: Italiano
+  - code: tr
+    name: Türkçe
+  - code: ja
+    name: 日本語
+  - code: zh-CN
+    name: 简体中文
+
+# Russian guides without the usual .ru.md ending.
+russian_pages:
+  - "gateway/app-routes-windows.md"
+  - "gateway/app-routes.md"
+  - "development/ci-checks.md"
+  - "gateway/corporate-ca.md"
+  - "gateway/corporate-chain.md"
+  - "gateway/corporate-pac.md"
+  - "gateway/corporate-setup.md"
+  - "phone/device-invite.md"
+  - "proxies/gallery-bundle.md"
+  - "gateway/gateway-lan.md"
+  - "proxies/profile-gallery.md"
+  - "gateway/proxmox.md"
+  - "proxies/quick-find.md"
+  - "automation/run-stream-recovery.md"
+  - "gateway/team-access.md"
+  - "development/vpn-platform-evidence.md"
+  - "vpn/wireguard-profile.md"
+  - "gateway/workload-proxy.md"
+
+# Every Markdown page gets the common layout. A page that names its own layout keeps it.
+# The translations for GitHub. The site has pages of its own.
+exclude:
+  - "readme"
+  - "contributing"
 defaults:
-  - scope: {path: "acceptance-22.ru.md"}
-    values: {sitemap: false}
-  - scope: {path: "acceptance-31.ru.md"}
-    values: {sitemap: false}
-  - scope: {path: "acceptance-100.ru.md"}
-    values: {sitemap: false}
-  - scope: {path: "implementation.ru.md"}
-    values: {sitemap: false}
-  - scope: {path: "code-layout.ru.md"}
-    values: {sitemap: false}
-  - scope: {path: "confirmed-3.2.0.ru.md"}
-    values: {sitemap: false}
-  - scope: {path: "ci-checks.md"}
-    values: {sitemap: false}
+  - scope:
+      path: ""
+      type: pages
+    values:
+      layout: doc
+  # The folders are for people who read on GitHub. On the site every page keeps its old address.
+  - scope:
+      path: "automation"
+    values:
+      permalink: "/:basename:output_ext"
+  - scope:
+      path: "development"
+    values:
+      permalink: "/:basename:output_ext"
+  - scope:
+      path: "gateway"
+    values:
+      permalink: "/:basename:output_ext"
+  - scope:
+      path: "pages"
+    values:
+      permalink: "/:basename:output_ext"
+  - scope:
+      path: "phone"
+    values:
+      permalink: "/:basename:output_ext"
+  - scope:
+      path: "program"
+    values:
+      permalink: "/:basename:output_ext"
+  - scope:
+      path: "proxies"
+    values:
+      permalink: "/:basename:output_ext"
+  - scope:
+      path: "vpn"
+    values:
+      permalink: "/:basename:output_ext"
+  # The app ships this file as it is. On the site the same demo is try.html, with the common header.
+  - scope:
+      path: "demo.html"
+    values:
+      sitemap: false
+  # Internal checklists stay on the site but out of the sitemap.
+  - scope:
+      path: "development/acceptance-22.ru.md"
+    values:
+      sitemap: false
+  - scope:
+      path: "development/acceptance-31.ru.md"
+    values:
+      sitemap: false
+  - scope:
+      path: "development/acceptance-100.ru.md"
+    values:
+      sitemap: false
+  - scope:
+      path: "development/implementation.ru.md"
+    values:
+      sitemap: false
+  - scope:
+      path: "development/code-layout.ru.md"
+    values:
+      sitemap: false
+  - scope:
+      path: "development/confirmed-3.2.0.ru.md"
+    values:
+      sitemap: false
+  - scope:
+      path: "development/ci-checks.md"
+    values:
+      sitemap: false

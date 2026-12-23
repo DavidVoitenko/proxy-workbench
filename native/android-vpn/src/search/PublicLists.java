@@ -1,0 +1,146 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.proxyworkbench.vpn.search;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BiPredicate;
+import org.proxyworkbench.vpn.servers.OpenLinks;
+import org.proxyworkbench.vpn.servers.OpenNodes;
+import org.proxyworkbench.vpn.state.Json;
+
+/**
+ * Open lists of other people's servers, from proxy_workbench/unblock/public_sources.json inside the APK.
+ * Nobody knows who runs them, so nothing is downloaded without the consent of the person, and every
+ * node stays marked: the core uses it only when no key of the person answers.
+ */
+public final class PublicLists {
+    /** One list. `region` is a country code or "any", `purpose` is blocked or whitelist. */
+    public static final class Source {
+        public final String id, homepage, region, purpose, checked;
+        final int nodes;                // on the day in `checked`
+        private final List<String> addresses = new ArrayList<>();
+
+        private Source(Map<String, Object> row) {
+            id = Json.string(row, "id");
+            homepage = Json.string(row, "homepage");
+            region = row.get("region") == null ? "any" : Json.string(row, "region");
+            purpose = Json.string(row, "purpose");
+            checked = Json.string(row, "checked");
+            nodes = (int) Json.number(row, "nodes");
+            addresses.add(Json.string(row, "url"));
+            addresses.addAll(Json.strings(row, "mirrors"));
+            // The same delivery network under its other names, which stand at other companies.
+            String common = "https://cdn.jsdelivr.net/";
+            for (String address : new ArrayList<>(addresses)) if (address.startsWith(common))
+                for (String host : new String[]{"fastly", "gcore"}) addresses.add("https://" + host + ".jsdelivr.net/" + address.substring(common.length()));
+        }
+    }
+
+    /** Loads lists beside each other, each from the first address that has it. */
+    public interface Network {
+        /**
+         * `taken` gets the place of a list and its text, and says whether more are wanted. The text of a list that the
+         * network has cut is only a beginning.
+         */
+        void gather(List<List<String>> lists, int limit, BiPredicate<Integer, byte[]> taken) throws IOException;
+    }
+
+    public static final int LINES = 400;
+
+    private PublicLists() { }
+
+    public static List<Source> read(String catalog) {
+        List<Source> result = new ArrayList<>();
+        for (Object item : Json.list(Json.read(catalog), "sources")) {
+            Map<String, Object> row = Json.object(item);
+            // The phone does not read Clash files.
+            if (!"clash".equals(row.get("format"))) result.add(new Source(row));
+        }
+        return Collections.unmodifiableList(result);
+    }
+
+    /** Lists made for a country first, then the general ones. `limited`: the network opens only approved sites. */
+    public static List<Source> suited(List<Source> all, String region, boolean limited) {
+        List<Source> result = new ArrayList<>();
+        for (Source source : all) if (source.region.equals(region) && source.purpose.equals("whitelist") == limited) result.add(source);
+        if (limited) for (Source source : all) if (source.region.equals(region) && !source.purpose.equals("whitelist")) result.add(source);
+        for (Source source : all) if (source.purpose.equals("blocked") && !source.region.equals(region)
+            && !source.region.matches("[a-z]{2}")) result.add(source);
+        return result;
+    }
+
+    /** Every list, for the countries of the whole world: the suited ones in their order, then those made for other places. */
+    static List<Source> every(List<Source> all, String region, boolean limited) {
+        java.util.Set<Source> result = new java.util.LinkedHashSet<>(suited(all, region, limited));
+        for (Source source : all) if (source.purpose.equals("blocked")) result.add(source);
+        result.addAll(all);
+        return new ArrayList<>(result);
+    }
+
+    /** The lists that have come and could be read. `taken` says whether more are wanted. */
+    public static void load(List<Source> lists, boolean consent, Network network, BiPredicate<Source, OpenNodes.Import> taken) throws IOException {
+        texts(lists, consent, network, OpenNodes.MAX_BYTES, (source, text) -> {
+            OpenNodes.Import nodes;
+            try { nodes = OpenNodes.parse(some(text)).ofStrangers(); }
+            catch (OpenNodes.Failure broken) { return true; } // a page about a block, for example
+            return taken.test(source, nodes);
+        });
+    }
+
+    /** The same as text, one server in a line. For Atlas, which needs the titles of all and the settings of none. */
+    static void texts(List<Source> lists, boolean consent, Network network, int limit, BiPredicate<Source, String> taken) throws IOException {
+        if (!consent) throw new OpenNodes.Failure("consent_required");
+        if (lists.isEmpty()) return;
+        List<List<String>> addresses = new ArrayList<>();
+        for (Source source : lists) addresses.add(source.addresses);
+        network.gather(addresses, limit, (at, body) -> {
+            String text;
+            try { text = whole(body); }
+            catch (OpenNodes.Failure broken) { return true; }
+            return taken.test(lists.get(at), text);
+        });
+    }
+
+    /**
+     * Not more lines than a search can use, from all over the list. Some lists have thousands, and a phone would read them
+     * for many seconds, while the core waits with the next ones and the person with a server that may be among them.
+     */
+    public static String some(String text) {
+        String[] lines = text.split("[\r\n]+");
+        if (lines.length <= LINES || !text.contains("://") || text.trim().startsWith("{")) return text;
+        StringBuilder rest = new StringBuilder();
+        for (int i = 0; i < LINES; i++) rest.append(lines[(int) ((long) i * lines.length / LINES)]).append('\n');
+        return rest.toString();
+    }
+
+    /** The whole lines of a list that may end anywhere, also inside a letter. */
+    public static String whole(byte[] body) {
+        String text = letters(body);
+        if (text.trim().startsWith("{")) return text;
+        if (!text.contains("://")) {
+            String packed = text.replaceAll("\\s+", "");
+            try { text = letters(OpenLinks.base64(packed.length() % 4 == 1 ? packed.substring(0, packed.length() - 1) : packed)); }
+            catch (IllegalArgumentException other) { return text; }
+        }
+        int end = text.lastIndexOf('\n');
+        // The last line has no end of its own in many lists. When it was cut it cannot be told from a good one by its look.
+        return end > 0 ? text.substring(0, end) + (complete(text.substring(end + 1)) ? text.substring(end) : "") : text;
+    }
+
+    /** A cut link seldom has a name behind its settings. A lost server of hundreds is nothing, a broken one costs time. */
+    private static boolean complete(String line) { return line.indexOf('#') > 0; }
+
+    private static String letters(byte[] body) {
+        int end = body.length, back = 0;
+        while (back < 3 && back < end && (body[end - 1 - back] & 0xC0) == 0x80) back++;
+        if (back < end && (body[end - 1 - back] & 0xC0) == 0xC0) {
+            int first = body[end - 1 - back] & 0xFF, length = first >= 0xF0 ? 4 : first >= 0xE0 ? 3 : 2;
+            if (back + 1 < length) end -= back + 1;
+        }
+        return OpenLinks.text(Arrays.copyOf(body, end));
+    }
+}

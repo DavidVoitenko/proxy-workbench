@@ -269,17 +269,18 @@ function markCopied(button, html) {
   button.classList.add('copy-pop');
   if (!button.dataset.origHtml) button.dataset.origHtml = button.innerHTML;
 
-  const copiedLabel = t('results.copied') || (lang === 'ru' ? 'Скопировано!' : 'Copied!');
+  const checkSvg = typeof pwIcon === 'function' ? pwIcon('check', 15) : '✓';
+  const copiedLabel = t('results.copied') || 'Copied!';
   if (html) {
     button.innerHTML = html;
   } else {
     const textSpan = button.querySelector('.btn-text');
     const iconSpan = button.querySelector('.btn-icon');
     if (textSpan) {
-      textSpan.textContent = '✓ ' + copiedLabel;
-      if (iconSpan) iconSpan.textContent = '✓';
+      textSpan.textContent = copiedLabel;
+      if (iconSpan) iconSpan.innerHTML = checkSvg;
     } else {
-      button.innerHTML = `<span class="btn-icon">✓</span> <span class="btn-text">${esc('✓ ' + copiedLabel)}</span>`;
+      button.innerHTML = `<span class="btn-icon">${checkSvg}</span> <span class="btn-text">${esc(copiedLabel)}</span>`;
     }
   }
 
@@ -406,7 +407,8 @@ if ($('copy-page')) {
     if (!proxies.length) { toast(t('toast.copyEmpty'), true); return; }
     try {
       await navigator.clipboard.writeText(proxies.join('\n') + '\n');
-      markCopied($('copy-page'), '<span class="btn-icon">✓</span> <span>' + esc(t('results.copied') || 'Скопировано!') + '</span>');
+      const checkSvg = typeof pwIcon === 'function' ? pwIcon('check', 15) : '✓';
+      markCopied($('copy-page'), '<span class="btn-icon">' + checkSvg + '</span> <span>' + esc(t('results.copied')) + '</span>');
       toast(t('toast.copied', {count:fmt(proxies.length)}));
     } catch {
       toast(t('toast.copyFailed'), true);

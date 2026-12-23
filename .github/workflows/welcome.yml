@@ -1,0 +1,36 @@
+name: Welcome
+
+# One friendly comment under the very first pull request of a person: what happens next. Nothing on the second one,
+# nothing under issues. It runs with the rights of this repository, so it never checks out or runs the code of the
+# pull request, and nothing that the person has written gets into a command.
+on:
+  pull_request_target:
+    types: [opened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  first:
+    if: >-
+      github.event.pull_request.user.type != 'Bot' &&
+      contains(fromJSON('["FIRST_TIMER", "FIRST_TIME_CONTRIBUTOR", "NONE"]'), github.event.pull_request.author_association)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Say what happens next
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          PERSON: ${{ github.event.pull_request.user.login }}
+        run: |
+          count=$(gh pr list --state all --author "$PERSON" --limit 2 --json number --jq length)
+          test "$count" -le 1 || exit 0
+          gh pr comment "$NUMBER" --body-file - <<'TEXT'
+          Thank you for your first pull request here!
+
+          The tests start by themselves, or after the maintainer has allowed them once. If one of them fails and you cannot see why, just ask: that is a normal part of the work, not a mistake of yours. After the merge you are named in the text of the next version and on the front page of the project. If you would rather not be shown, say so.
+
+          Спасибо за первый pull request! Тесты запустятся сами или после того, как их один раз разрешит автор проекта. Если какой-то не пройдёт и непонятно почему, просто спросите. После слияния ваше имя появится в тексте следующей версии и на главной странице проекта. Не хотите — напишите об этом.
+          TEXT

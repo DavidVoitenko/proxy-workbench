@@ -1,0 +1,9 @@
+{
+ "announcements": {"name": "Announcements", "emoji": "📣", "format": "Announcement", "description": "New versions and what they change / Новые версии и что в них изменилось"},
+ "q-a": {"name": "Q&A", "emoji": "🙏", "format": "Question and Answer", "description": "Ask anything, in any language / Любые вопросы на любом языке"},
+ "ideas": {"name": "Ideas", "emoji": "💡", "format": "Open-ended discussion", "description": "Press the arrow beside an idea to vote for it / Стрелка рядом с идеей — ваш голос"},
+ "networks": {"name": "Networks", "emoji": "🌍", "format": "Open-ended discussion", "description": "What helps in your network and how you set it up / Что помогает в вашей сети и как вы это настроили"},
+ "show-and-tell": {"name": "Show and tell", "emoji": "🙌", "format": "Open-ended discussion", "description": "What you have built with the app / Что вы сделали с этой программой"},
+ "general": {"name": "General", "emoji": "💬", "format": "Open-ended discussion", "description": "Everything else / Всё остальное"},
+ "polls": {"name": "Polls", "emoji": "🗳️", "format": "Polls", "description": "A quick vote / Быстрое голосование"}
+}

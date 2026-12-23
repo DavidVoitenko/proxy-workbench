@@ -9,6 +9,7 @@ files.
 | Entry | Where to edit |
 | --- | --- |
 | [app](app/entry.js) | Navigation, scan controls, results, jobs, diagnostics, [English](app/en.mjs) and [Russian](app/ru.mjs) |
+| [app/all-tools.js](app/all-tools.js) | The page with all tools and the one index it shares with the finder |
 | [personal](personal/entry.js) | Personal accounts, checks, history and address families |
 | [providers](providers/entry.js) | Quotas, invoices, home addresses and provider connections |
 | [vpn-preview](vpn-preview/entry.js) | Device access, installed tunnels, routes, subscriptions and export |

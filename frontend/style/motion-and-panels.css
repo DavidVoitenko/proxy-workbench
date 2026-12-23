@@ -133,7 +133,7 @@
     line-height: 1.35 !important;
   }
 
-  p,
+  p:where(:not(#page-unblock *)),
   .lead,
   .page-heading p {
     font-size: 13px !important;
@@ -157,8 +157,8 @@
   #nav-key-count,
   .results-scope-hint,
   .export-note,
-  .hint,
-  small,
+  .hint:where(:not(#page-unblock *)),
+  small:where(:not(#page-unblock *)),
   .tb-mini-field,
   .filter-chip,
   .download-chip,
@@ -174,11 +174,11 @@
     font-size: 11px !important;
   }
 
-  input,
-  select,
-  textarea,
-  button,
-  .button,
+  input:where(:not(#page-unblock *)),
+  select:where(:not(#page-unblock *)),
+  textarea:where(:not(#page-unblock *)),
+  button:where(:not(#page-unblock *)),
+  .button:where(:not(#page-unblock *)),
   .mono-input,
   .compact-select,
   .compact-input {

@@ -6,10 +6,21 @@ PRODUCT = 'proxy-workbench'
 GUI_EXE = 'proxy-workbench-gui.exe'
 CLI_EXE = 'proxy-workbench-cli.exe'
 PORTABLE_README = 'portable-README.txt'
+#: The network component beside the programs, as `pack_core.py` writes it: the archive of its authors, licence, source.
+CORE_FILE = re.compile(r'mihomo-(?:windows-amd64-v(?:0|[1-9][0-9]{0,7})(?:\.(?:0|[1-9][0-9]{0,7})){2}\.zip|'
+                       r'LICENSE\.txt|SOURCE\.txt)')
 PE_MACHINE_AMD64 = 0x8664
 PE_SUBSYSTEMS = {2: 'windows-gui', 3: 'windows-console'}
 VERSION_RE = re.compile(r'(?:0|[1-9][0-9]{0,4})\.(?:0|[1-9][0-9]{0,4})\.(?:0|[1-9][0-9]{0,4})')
 SHA256_RE = re.compile(r'[0-9a-f]{64}')
+
+
+def core_files(names):
+    """The three files of the network component among `names`, or none of them: releases before 4.0.0 had none."""
+    found = tuple(sorted(name for name in names if CORE_FILE.fullmatch(name)))
+    if len(found) not in (0, 3):
+        raise ValueError('the network component must be its archive with its licence and source note')
+    return found
 
 
 def pe_info(head):

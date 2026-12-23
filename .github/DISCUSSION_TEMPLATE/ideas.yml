@@ -1,0 +1,17 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One idea in one post, so that others can vote for it. Is it there already? [Look at the list](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas?discussions_q=category%3AIdeas+sort%3Atop) and press the arrow.
+        Одна идея в одном сообщении, чтобы за неё могли проголосовать. Может быть, она уже есть? [Посмотрите список](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas?discussions_q=category%3AIdeas+sort%3Atop) и нажмите стрелку.
+  - type: textarea
+    id: wish
+    attributes:
+      label: What do you want to do? / Что вы хотите сделать?
+      description: The situation matters more than the solution. Ситуация важнее решения.
+    validations:
+      required: true
+  - type: textarea
+    id: help
+    attributes:
+      label: What would help? / Что помогло бы?

@@ -18,21 +18,16 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from proxy_workbench import (
-    db,
-    history_archive,
-    history_job_selection,
-    history_partition,
-    history_snapshots,
-    jobs,
-    orphan_compact,
-    orphan_evidence,
-    orphans,
-    proxytool,
-    secrets,
-    source_catalog,
+from proxy_workbench.base.storage import db
+from proxy_workbench.proxies.history import (
+    archive as history_archive, job_selection as history_job_selection, partition as history_partition,
+    snapshots as history_snapshots, orphan_compact, orphan_evidence, orphans,
 )
-from tests.offline_guard import offline_network
+from proxy_workbench.proxies.jobs import store as jobs
+from proxy_workbench.proxies.checks import engine as proxytool
+from proxy_workbench.base import secrets
+from proxy_workbench.proxies.sources import catalog as source_catalog
+from tests.support.offline_guard import offline_network
 
 DAY = orphans.DAY
 WEEK = 7 * DAY
@@ -1186,7 +1181,7 @@ def _run_scenario(
                     partition_dirs.append(part_dir)
                     retained_reasons_history.append({'week': week, 'reasons': dict(rep['partition']['retained_reasons'])})
 
-                    # Continue operating on a clean complete working copy per docs/orphans.md.
+                    # Continue operating on a clean complete working copy per docs/development/orphans.md.
                     next_work_dir = root / f'work-w{week:02d}'
                     shutil.copytree(work_dir, next_work_dir, ignore=shutil.ignore_patterns(db.DB_FILENAME))
                     shutil.copy2(part_dir / db.DB_FILENAME, next_work_dir / db.DB_FILENAME)

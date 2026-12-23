@@ -17,9 +17,9 @@ if __name__ == '__main__':
     sys.path[:0] = [str(ROOT), str(ROOT / 'packaging')]
 
 import prepare_windows_tunnel as kit
-from proxy_workbench import vpn_windows_service as service, vpn_windows_status as ip
-from proxy_workbench import wireguard_port_windows as local
-from proxy_workbench.vpn_exits import VpnError
+from proxy_workbench.vpn.windows import service, status as ip
+from proxy_workbench.vpn.wireguard import port_windows as local
+from proxy_workbench.vpn.exits import VpnError
 
 
 # Offset, signed image length (including certificate table), SHA-256 in the

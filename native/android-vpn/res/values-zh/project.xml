@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="project_title">关于项目</string>
+    <string name="project_lead">免费的一键 VPN，提供免费代理，代码开源。即使没有 GitHub 也能使用。</string>
+    <string name="project_open">无需账号</string>
+    <string name="project_account">使用 GitHub 账号</string>
+    <string name="project_tell">告诉朋友</string>
+    <string name="project_report">应用会填好内容，由您发送</string>
+    <string name="project_versions">新版本</string>
+    <string name="project_code">源代码</string>
+    <string name="project_star">在 GitHub 上点 Star</string>
+    <string name="project_star_hint">这样其他人就能找到这个应用</string>
+    <string name="project_vote">想法和投票</string>
+    <string name="project_vote_hint">提出想法或支持别人的想法</string>
+    <string name="project_words">改进翻译</string>
+    <string name="project_words_hint">改一句话就够了</string>
+    <string name="project_list">发送列表</string>
+    <string name="project_list_hint">开放代理或服务器</string>
+    <string name="project_bug">报告问题</string>
+    <string name="project_public">您在 GitHub 上的操作都会公开显示在您的账号名旁边。</string>
+    <string name="project_safer">如果您所在的地方这样做有危险，告诉朋友就好。</string>
+    <string name="project_message">Proxy Workbench：免费的一键 VPN，应用内提供免费代理。适用于 Windows、Mac、Linux 和 Android，代码开源。下载：%1$s</string>
+    <string name="project_send">发送链接</string>
+    <string name="project_closed">无法打开 GitHub？</string>
+    <string name="project_closed_hint">不用联网也能把应用传给别人</string>
+    <string name="project_source">新版本和源代码都在 GitHub 上</string>
+    <string name="invite_text">用着还不错？在 GitHub 上点个 Star，帮其他人找到它</string>
+    <string name="invite_public">Star 是公开的。不想登录？告诉朋友吧。</string>
+    <string name="invite_later">暂时不了</string>
+    <string name="give_title">传送应用</string>
+    <string name="give_hint">通过蓝牙或 Wi-Fi 以文件形式传送，无需联网。</string>
+    <string name="crash_github">在 GitHub 上报告</string>
+    <string name="report_form">GitHub 简短表单</string>
+    <string name="report_form_hint">选几项就好，不用写内容</string>
+</resources>

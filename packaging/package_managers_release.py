@@ -14,9 +14,9 @@ import package_managers as pm
 import package_managers_catalog as catalog
 import package_managers_winget as winget
 
-from proxy_workbench import release_proof
-from proxy_workbench import release_provenance as origin
-from proxy_workbench import update_preflight as local
+from proxy_workbench.delivery import release_proof
+from proxy_workbench.delivery import release_provenance as origin
+from proxy_workbench.delivery import update_preflight as local
 
 SKIP_CASK = 'Not all macOS builds were signed and notarized'
 

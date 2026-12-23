@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="kind_free">免费 · 他人提供</string>
+    <string name="kind_own">自己的</string>
+    <string name="kind_two">双重</string>
+    <string name="look_title">语言和主题</string>
+    <string name="expert_ways">连接方式</string>
+    <string name="expert_sites">网站和广告</string>
+    <string name="expert_exchange">分享和代理池</string>
+    <string name="expert_checks">检查和更新</string>
+    <string name="hint_routes">全部网站或仅被屏蔽的网站，以及您的例外设置</string>
+    <string name="hint_must">只能使用能打开这些网站的服务器</string>
+    <string name="hint_servers">选择、检查或删除服务器</string>
+    <string name="hint_friend">亲友与您分享他们的网络</string>
+    <string name="hint_report">帮助使用同一网络的其他人</string>
+    <string name="hint_update">自动或手动获取新版本</string>
+    <string name="hint_safe">此连接的检测结果</string>
+    <string name="hint_two">依次连接两台服务器，但速度较慢</string>
+</resources>

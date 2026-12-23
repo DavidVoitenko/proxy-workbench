@@ -1,0 +1,12 @@
+{
+ "network report": ["0f9d6b", "Works or not in a network. Counted for the table in the README and closed by itself"],
+ "list": ["bfdadc", "A public list of proxies or servers to add or to remove"],
+ "task idea": ["d4c5f9", "A suggestion for a first task, not yet ready to be taken"],
+ "phone": ["1d76db", "The app for Android"],
+ "good first issue": ["7057ff", "Small, with files, steps and a check. Write a comment to take it"],
+ "help wanted": ["008672", "Extra attention is needed"],
+ "translation": ["c5def5", "Translate docs or interface text"],
+ "examples": ["bfd4f2", "Code examples and integration recipes"],
+ "documentation": ["0075ca", "Improvements or additions to documentation"],
+ "github_actions": ["000000", "Pull requests that update GitHub Actions code"]
+}

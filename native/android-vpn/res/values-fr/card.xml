@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="card_share">Partager le résultat</string>
+    <string name="card_safe_vpn">Toute personne qui voit l’image saura que vous utilisez un VPN. Montrez-la uniquement là où vous pouvez le faire sans risque.</string>
+    <string name="card_safe_proxies">Toute personne qui voit l’image saura que vous utilisez des proxys. Montrez-la uniquement là où vous pouvez le faire sans risque.</string>
+    <string name="card_square">Carré</string>
+    <string name="card_wide">Large</string>
+    <string name="card_country">Afficher le pays du serveur</string>
+    <string name="card_save">Enregistrer dans la galerie</string>
+    <string name="card_saved">Enregistrée dans le dossier « Workbench VPN » de la galerie.</string>
+    <string name="card_copy">Copier l’image</string>
+    <string name="card_copy_text">Copier le texte</string>
+    <string name="card_words">Texte à joindre au message</string>
+    <string name="card_note">L’image a été créée sur votre téléphone et n’a été envoyée nulle part. Elle ne montre ni votre adresse, ni votre fournisseur d’accès, ni votre ville.</string>
+    <string name="card_failed">Impossible de créer l’image. Libérez un peu d’espace sur votre téléphone, puis réessayez.</string>
+    <string name="card_clean">Adresse propre</string>
+    <string name="card_hidden">Aucune fuite</string>
+    <string name="card_free">Gratuit</string>
+    <string name="card_countries">Pays : %1$s</string>
+    <string name="card_working">Proxys fonctionnels</string>
+    <string name="card_seconds">en %1$s s</string>
+    <string name="card_minutes">en %1$s min</string>
+    <string name="card_found">Proxys fonctionnels trouvés : %1$s</string>
+    <string name="card_what">VPN et proxys gratuits</string>
+    <string name="card_open">Code source ouvert sur GitHub</string>
+    <string name="card_mine">Mon VPN en ce moment : %1$s</string>
+    <string name="card_about">Proxy Workbench : VPN et proxys gratuits avec le code source ouvert</string>
+</resources>

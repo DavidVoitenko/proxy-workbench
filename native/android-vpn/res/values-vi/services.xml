@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="service_works">hoạt động</string>
+    <string name="service_human">yêu cầu xác nhận bạn là người thật</string>
+    <string name="service_country">không dùng được ở quốc gia của địa chỉ này</string>
+    <string name="service_refused">không chấp nhận địa chỉ này</string>
+    <string name="service_silent">không phản hồi</string>
+    <string name="trouble_services_silent">Không tìm thấy máy chủ nào dùng được với các dịch vụ bạn đã chọn</string>
+    <string name="help_any_server">Dùng máy chủ bất kỳ</string>
+</resources>

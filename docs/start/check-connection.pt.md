@@ -1,0 +1,47 @@
+---
+layout: guide
+lang: pt
+title: "Confira a velocidade e o endereço"
+description: "Um botão mostra a velocidade do servidor, como os sites veem o endereço dele e se algo passa pela VPN."
+entrance: open
+order: 15
+---
+
+# Confira a velocidade e o endereço
+
+[English](check-connection.md)
+
+Você está conectado e quer saber se o servidor é bom? Um botão responde a três perguntas: ele é rápido, os sites aceitam o endereço dele e algo passa pela VPN?
+
+**O botão que você precisa: Velocidade e reputação**
+
+## No computador
+
+1. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download). Pressione **Conectar**.
+2. Pressione **Velocidade e reputação**. Três cartões são preenchidos um após o outro, geralmente em menos de meio minuto.
+3. Um cartão mostra um resultado ruim? Pressione **Outro servidor** nele. O aplicativo passa para o próximo e verifica de novo.
+
+<img src="../assets/screenshots/open/speed-check.webp" alt="Três cartões: velocidade, endereço limpo e vazamentos" width="440">
+
+## No celular Android
+
+1. Em [Workbench VPN](phone-android.pt.md), espere aparecer **Conectado** e toque em **Velocidade e endereço**. A mesma página fica em **Mais**.
+2. Toque em **Verificar**. Leva cerca de meio minuto e usa até 25 MB. Se estiver nos dados móveis, o aplicativo pergunta antes.
+3. O resultado foi ruim? Toque em **Outro servidor** e escolha outro país ou servidor.
+
+## O que significam as palavras
+
+- **Velocidade.** A melhor opção basta para vídeos em 4K; **Boa**, para vídeos em HD; **Lenta**, só para sites e mensagens.
+- **Reputação do IP.** O endereço do servidor está em listas de bloqueio? Os sites o identificam como VPN? Isso acontece bastante com servidores gratuitos: o ChatGPT e as lojas podem pedir que você prove que não é um robô. Está em uma lista? Escolha outro servidor.
+- **Vazamentos.** Os sites conseguem ver seu endereço mesmo com a VPN? Apareceu **Há um vazamento**? Conecte de novo. Se continuar, escolha outro servidor.
+- **Não foi possível verificar, inconclusivo ou não verificado.** Isso não quer dizer que o servidor tenha um problema: algum serviço não respondeu ou dois serviços deram respostas diferentes. Tente de novo mais tarde.
+
+**Uma coisa importante.** Um endereço limpo não torna confiável um servidor de desconhecidos: não use senhas nem acesse o banco por servidores gratuitos. O aplicativo consulta serviços externos sobre o endereço do servidor. Veja quais na página [Privacidade](../privacy.md).
+
+## Se não funcionou
+
+- **Tudo fica lento, qualquer que seja o servidor.** Desconecte e confira de novo. Assim, o aplicativo mede a velocidade da sua internet normal.
+- **Um site não aceita você, embora o endereço esteja limpo.** Ele pode recusar todos os endereços de centros de dados. [Seu próprio proxy](own-proxy.pt.md) com um endereço residencial costuma ajudar mais.
+- **Chamadas no navegador.** A verificação no celular não detecta vazamentos dentro de um navegador. No computador, ela verifica apenas o navegador em que você abrir a página.
+
+Algo não funcionou? Pergunte a uma IA ou [escreva para o projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="service_works">작동해요</string>
+    <string name="service_human">사람인지 확인을 요구해요</string>
+    <string name="service_country">이 주소의 국가에서는 쓸 수 없어요</string>
+    <string name="service_refused">이 주소를 받아 주지 않아요</string>
+    <string name="service_silent">응답이 없어요</string>
+    <string name="trouble_services_silent">선택한 서비스가 모두 작동하는 서버를 찾지 못했어요</string>
+    <string name="help_any_server">아무 서버나 사용</string>
+</resources>

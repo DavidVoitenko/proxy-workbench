@@ -1,0 +1,68 @@
+---
+layout: base
+lang: ru
+title: "Список улучшений до версии 3.3.3"
+description: "Какие функции Proxy Workbench уже проверены, что можно попробовать сейчас и что осталось сделать. Статус каждого из 196 предложений, включая VPN."
+elsewhere: features
+styles: ["development/roadmap.css"]
+scripts: ["development/roadmap-data.js", "development/roadmap.js"]
+---
+<style>
+  /* The page keeps its own stylesheet. Here it takes the colours of the site, in both themes. */
+  .site { --bg: var(--pw-bg); --panel: var(--pw-surface); --raised: var(--pw-sunken); --line: var(--pw-line); --ink: var(--pw-ink); --muted: var(--pw-muted); --mint: var(--pw-open); }
+  .site .wrap { width: min(100% - 2.5rem, 70rem); }
+  @media (max-width: 30rem) { .site .wrap { width: calc(100% - 2rem); } }
+  .site .detail p { color: var(--pw-text); }
+  .site aside [aria-pressed=true], .site aside [aria-pressed=true] b { background: var(--pw-open-soft); }
+  .site #search::placeholder { color: var(--pw-muted); }
+  .site .eyebrow { margin: 0; }
+  .site .closing { margin-top: 3rem; color: var(--pw-muted); font-size: .9375rem; }
+  .site .layout a, .site .plan, .site .closing a, .site noscript a { color: var(--pw-open); text-decoration: underline; text-underline-offset: .22em; }
+  @media (prefers-color-scheme: light) {
+    .site .verified { --tone: #047857; }
+    .site .review { --tone: #0369a1; }
+    .site .partial { --tone: #a14d06; }
+    .site .open { --tone: #7e3bd0; }
+    .site .deferred { --tone: #55637a; }
+    .site .limited { --tone: #be2f3f; }
+  }
+</style>
+<main class="wrap">
+    <div class="intro">
+      <div><p class="eyebrow">История</p><h1>196 улучшений до версии 3.3.3</h1>
+        <p>Выберите раздел или статус. Откройте пункт, чтобы узнать, что проверили и что ещё предстоит сделать.</p>
+      </div>
+      <a class="plan" href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/implementation.ru.md">Отчёты о проверках ↗</a>
+    </div>
+    <noscript>Для поиска нужен JavaScript. <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/implementation.ru.md">Открыть таблицы без JavaScript</a>.</noscript>
+    <section class="summary" aria-label="Готовность выбранного раздела">
+      <div class="labels"><h2 id="scope">Все улучшения</h2><strong id="fraction"></strong></div>
+      <div id="stripe" aria-hidden="true"></div>
+      <div id="statuses" aria-label="Фильтр по статусу" role="group"></div>
+      <p class="legend" id="meaning"></p>
+    </section>
+    <div class="layout">
+      <aside>
+        <h2>Разделы</h2>
+        <div id="lists" role="group" aria-label="Исходный список"></div>
+        <h2>По темам</h2>
+        <div id="topics" role="group" aria-label="Тема"></div>
+        <a class="vpn" href="vpn-preview.ru.html">Как настроить VPN ↗</a>
+      </aside>
+      <section id="items" tabindex="-1" aria-label="Улучшения">
+        <div class="tools">
+          <label class="search"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
+          <input type="search" id="search" placeholder="Поиск по названию или номеру" aria-label="Поиск по названию, описанию или номеру" maxlength="160" autocomplete="off"></label>
+          <button type="button" class="reset" id="clear">Сбросить</button>
+        </div>
+        <div class="result-head">
+          <h2 id="found" aria-live="polite"></h2>
+          <button id="copy" type="button">Скопировать ссылку</button>
+        </div>
+        <div id="filters"></div>
+        <div id="copied" role="status"></div>
+        <div id="rows"></div>
+      </section>
+    </div>
+  </main>
+  <p class="wrap closing">Каждое предложение учтено один раз в своём списке. Проверка относится к указанной среде. <a href="#top">Наверх ↑</a></p>

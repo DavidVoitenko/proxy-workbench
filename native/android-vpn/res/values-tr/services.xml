@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="service_works">çalışıyor</string>
+    <string name="service_human">insan olduğunuzu kanıtlamanızı istiyor</string>
+    <string name="service_country">bu adresin ülkesinde kullanılamıyor</string>
+    <string name="service_refused">bu adresi kabul etmiyor</string>
+    <string name="service_silent">yanıt vermiyor</string>
+    <string name="trouble_services_silent">Seçtiğiniz hizmetlerin çalıştığı bir sunucu bulunamadı</string>
+    <string name="help_any_server">Herhangi bir sunucu olur</string>
+</resources>

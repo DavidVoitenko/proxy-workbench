@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="licences_title">Giấy phép</string>
+    <string name="licences_own">Ứng dụng này được cấp phép theo GPL-3.0. Bạn có thể sử dụng, sao chép, chia sẻ và sửa đổi ứng dụng. Ai chia sẻ ứng dụng cũng phải cung cấp mã nguồn. Ứng dụng không được bảo hành.</string>
+    <string name="licences_source">Mã nguồn</string>
+    <string name="licences_text">Nội dung GPL-3.0</string>
+    <string name="licences_parts">Các phần của tác giả khác: %1$s</string>
+    <string name="licences_core">Kết nối hoạt động nhờ Mihomo, được cấp phép theo GPL-3.0. Mihomo được tích hợp sẵn, nên toàn bộ ứng dụng cũng theo giấy phép này.</string>
+</resources>

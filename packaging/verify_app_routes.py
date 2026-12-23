@@ -19,11 +19,13 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from proxy_workbench import vpn_app_routes, vpn_app_routes_macos, vpn_core, vpn_distribution
-from proxy_workbench.vpn_app_routes_probe import _check_decisions, _native_request, _native_runtime
-from proxy_workbench.vpn_controller import Peer
-from proxy_workbench.vpn_exits import Source, VpnError, parse_exit
-from tests.offline_guard import offline_network
+from proxy_workbench.vpn.clients import app_routes as vpn_app_routes
+from proxy_workbench.vpn.macos import app_routes as vpn_app_routes_macos
+from proxy_workbench.vpn import core as vpn_core, distribution as vpn_distribution
+from proxy_workbench.vpn.clients.app_routes_probe import _check_decisions, _native_request, _native_runtime
+from proxy_workbench.vpn.controller import Peer
+from proxy_workbench.vpn.exits import Source, VpnError, parse_exit
+from tests.support.offline_guard import offline_network
 from vpn_core_lab import PROFILE, _stop, owns
 from vpn_relay_fixture import HOST, _auth, local_relays
 

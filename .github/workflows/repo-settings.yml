@@ -1,7 +1,7 @@
 name: Repository settings
 
 # Applies .github/repo-settings.json (description, homepage, topics,
-# Discussions, GitHub Pages). Run it from the Actions tab. It needs a
+# Discussions, GitHub Pages, private reports of vulnerabilities). Run it from the Actions tab. It needs a
 # repository secret REPO_ADMIN_TOKEN: a fine-grained token for this
 # repository only with "Administration" and "Pages" read/write access.
 on:
@@ -59,4 +59,7 @@ jobs:
               fields['homepage'] = f'https://{owner.lower()}.github.io/{name}/'
           print('repository', call('PATCH', api, fields))
           print('topics', call('PUT', f'{api}/topics', {'names': settings['topics']}))
+          if settings.get('private_vulnerability_reporting'):
+              # SECURITY.md and the forms send people there. While it is off, that page answers 404.
+              print('private reports', call('PUT', f'{api}/private-vulnerability-reporting'))
           PY

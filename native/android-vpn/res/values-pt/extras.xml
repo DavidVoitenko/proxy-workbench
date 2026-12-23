@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tile_off">Desligado</string>
+    <string name="tile_search">Buscando servidor…</string>
+    <string name="tile_failed">Não foi possível conectar</string>
+    <string name="tile_add">Adicionar botão às configurações rápidas</string>
+    <string name="tile_hint">Toque uma vez para ligar ou desligar a VPN sem abrir o app.</string>
+    <string name="tile_added">O botão está nas configurações rápidas.</string>
+    <string name="tile_step_open">Abra as configurações rápidas e toque no lápis</string>
+    <string name="tile_step_drag">Arraste o Workbench VPN para cima</string>
+    <string name="routes_direct">Sem VPN, diretamente</string>
+    <string name="routes_direct_hint">Para sites que não aceitam visitantes de outros países, como o seu banco. Eles verão seu endereço.</string>
+    <string name="routes_direct_waits">Esta lista está aguardando: “Sempre ocultar meu endereço” está ativado.</string>
+    <string name="exit_but">Os sites veem %1$s no seu lugar, exceto os que você escolheu</string>
+    <string name="address_hidden_but">Seu endereço fica oculto, exceto dos sites que você escolheu</string>
+    <string name="site_past">Abrir sem VPN</string>
+    <string name="site_past_added">%1$s agora abre sem VPN e vê seu endereço. Atualize a página do site.</string>
+    <string name="ads_title">Bloquear anúncios e rastreadores</string>
+    <string name="ads_hint">Funciona enquanto a VPN está ligada. Ainda pode haver anúncios nos vídeos.</string>
+    <string name="ads_on">Funciona enquanto a VPN está ligada. O site ficou estranho? Desative e atualize a página.</string>
+    <string name="calls_good">Bom para chamadas e jogos · resposta em %1$s ms</string>
+    <string name="calls_slow">As chamadas podem ter atraso · resposta em %1$s ms</string>
+    <string name="calls_none">Chamadas e jogos podem não funcionar aqui</string>
+    <string name="calls_vain">Nenhum dos servidores verificados serve.</string>
+    <string name="calls_find">Encontrar servidor para chamadas</string>
+    <string name="must_title">Sites que precisam abrir</string>
+    <string name="must_lead">Até 4 sites. Só conectamos por um servidor que abra todos eles.</string>
+    <string name="must_find">Encontrar um servidor que abra todos</string>
+    <string name="must_many">No máximo 4 sites</string>
+    <string name="must_opens">Verificado, abre: %1$s</string>
+    <string name="must_closed">Não abre agora: %1$s</string>
+    <string name="must_none">Não encontramos servidor que abra %1$s</string>
+</resources>

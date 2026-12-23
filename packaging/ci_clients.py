@@ -14,19 +14,19 @@ ROOT = Path(__file__).resolve().parents[1]
 if __name__ == '__main__':
     sys.path.insert(0, str(ROOT))
 
-from proxy_workbench import vpn_distribution as dist
-from proxy_workbench.sing_box_pins import SING, SING_VERSION, VALIDATOR_TARGETS, SingPin as SingPin
+from proxy_workbench.vpn import distribution as dist
+from proxy_workbench.vpn.clients.sing_box_pins import SING, SING_VERSION, VALIDATOR_TARGETS, SingPin as SingPin
 
 
 REQUIRED = (
-    'tests.test_proof227.InstalledMatrixTests.test_installed_server_two_installed_clients_and_reissue',
-    'tests.test_kit239.LocalClients.test_cli_preserves_extra_protocol_only_for_the_client_accepting_it',
-    'tests.test_kit240.InstalledReissue.test_pinned_clients_recheck_each_changed_profile_at_publication',
-    'tests.test_clientgate190.SubscriptionGate.test_native_client_checks_the_exact_generated_file_before_ssh',
-    'tests.test_clientconfig190.MihomoHost.test_installed_mihomo_validates_exact_bytes_offline_before_ssh',
+    'tests.vpn.devices.test_proof227.InstalledMatrixTests.test_installed_server_two_installed_clients_and_reissue',
+    'tests.vpn.devices.test_kit239.LocalClients.test_cli_preserves_extra_protocol_only_for_the_client_accepting_it',
+    'tests.vpn.devices.test_kit240.InstalledReissue.test_pinned_clients_recheck_each_changed_profile_at_publication',
+    'tests.vpn.devices.test_clientgate190.SubscriptionGate.test_native_client_checks_the_exact_generated_file_before_ssh',
+    'tests.vpn.test_clientconfig190.MihomoHost.test_installed_mihomo_validates_exact_bytes_offline_before_ssh',
 )
 LOOPBACK_REQUIRED = (
-    'tests.test_clients155.InstalledBatch.test_exchanges_before_and_after_policy_update',
+    'tests.vpn.devices.test_clients155.InstalledBatch.test_exchanges_before_and_after_policy_update',
 )
 
 

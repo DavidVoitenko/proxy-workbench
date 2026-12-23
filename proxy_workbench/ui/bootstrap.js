@@ -1,8 +1,13 @@
 'use strict';
 
-// Apply the saved theme before the first paint.
+// Dark whatever the system prefers, light only for a person who has chosen it here. Before the first paint,
+// together with the empty page that a browser shows until the styles are there.
+const pwbSetTheme = theme => {
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name="color-scheme"]').content = theme;
+};
 try {
-  document.documentElement.dataset.theme = localStorage.getItem('proxy-workbench-theme') || 'dark';
+  if (localStorage.getItem('proxy-workbench-theme') === 'light') pwbSetTheme('light');
 } catch {}
 
 // Terminal height controller

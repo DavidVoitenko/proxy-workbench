@@ -1,0 +1,151 @@
+name: Nightly tests
+
+# A pull request runs the macOS suite on the oldest and the newest Python only,
+# because GitHub gives the project five macOS machines at a time. This workflow
+# keeps the rest: every macOS Python version, and one more complete pass on
+# Linux and Windows, so every test runs on every system at least once a day.
+#
+# release.yml can require it before publishing:
+#
+#   full-tests:
+#     uses: ./.github/workflows/nightly.yml
+#     permissions:
+#       contents: read
+on:
+  schedule:
+    - cron: '23 1 * * *'
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      macos-tested:
+        description: A commit whose whole suite has passed on a Mac of the owner. Only for this commit the macOS rows are left out.
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+# Only scheduled runs wait for each other. A manual run and a release that calls
+# this workflow get a group of their own: in a shared one GitHub would make them
+# wait and cancel the waiting run when a newer one comes.
+concurrency:
+  group: nightly-tests-${{ github.event_name == 'schedule' && 'schedule' || github.run_id }}
+  cancel-in-progress: false
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUTF8: "1"
+  PYTHON_KEYRING_BACKEND: keyring.backends.null.Keyring
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  macos-tests:
+    name: Python ${{ matrix.python-version }} / ${{ matrix.os }} / shard ${{ matrix.shard-index }}
+    # Some days GitHub has no Mac to give for hours. Then the owner runs packaging/run_tests.py on his own, on the commit of
+    # the release, and names that commit in the variable PWB_MACOS_TESTED of the repository.
+    if: ${{ inputs.macos-tested != github.sha }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 55
+    # If one row fails and another gets no machine, GitHub calls the whole job
+    # "abandoned" (run 50963941118). A row that had a machine reports here.
+    outputs: &row-report
+      failed: >-
+        ${{ steps.tests.outcome != 'success' && format('Python {0} / {1} / shard {2}: {3}',
+        matrix.python-version, matrix.os, matrix.shard-index, steps.tests.outcome || 'not started') || '' }}
+    strategy:
+      fail-fast: false
+      # GitHub runs five macOS jobs at a time for the project. The Intel machines are free when those with Apple silicon
+      # are not: on 23.12.2026 rows of a release got no machine at all. Pull requests go on with Apple silicon.
+      max-parallel: 5
+      matrix:
+        include:
+          - {os: macos-15-intel, python-version: "3.11", shard-index: 0, shard-count: 3}
+          - {os: macos-15-intel, python-version: "3.11", shard-index: 1, shard-count: 3}
+          - {os: macos-15-intel, python-version: "3.11", shard-index: 2, shard-count: 3}
+          - {os: macos-15-intel, python-version: "3.12", shard-index: 0, shard-count: 3}
+          - {os: macos-15-intel, python-version: "3.12", shard-index: 1, shard-count: 3}
+          - {os: macos-15-intel, python-version: "3.12", shard-index: 2, shard-count: 3}
+          - {os: macos-15-intel, python-version: "3.14", shard-index: 0, shard-count: 3}
+          - {os: macos-15-intel, python-version: "3.14", shard-index: 1, shard-count: 3}
+          - {os: macos-15-intel, python-version: "3.14", shard-index: 2, shard-count: 3}
+    steps: &test-steps
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install pinned dependencies
+        # The offline OpenWrt wheel test uses --no-build-isolation.
+        run: python -m pip install --requirement requirements.txt setuptools==84.0.0
+
+      # The same command as in ci.yml: local mocks only, never a live scan.
+      - name: Run local mock unit tests
+        id: tests
+        env:
+          ALL_PROXY: ""
+          HTTP_PROXY: ""
+          HTTPS_PROXY: ""
+          NO_PROXY: "127.0.0.1,localhost"
+        run: python packaging/run_tests.py --shard-index ${{ matrix.shard-index }} --shard-count ${{ matrix.shard-count }} --workers ${{ runner.os == 'Windows' && 3 || 4 }}
+
+  linux-windows-tests:
+    name: Python ${{ matrix.python-version }} / ${{ matrix.os }} / shard ${{ matrix.shard-index }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 55
+    outputs: *row-report
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, python-version: "3.14", shard-index: 0, shard-count: 2}
+          - {os: ubuntu-latest, python-version: "3.14", shard-index: 1, shard-count: 2}
+          - {os: windows-latest, python-version: "3.14", shard-index: 0, shard-count: 3}
+          - {os: windows-latest, python-version: "3.14", shard-index: 1, shard-count: 3}
+          - {os: windows-latest, python-version: "3.14", shard-index: 2, shard-count: 3}
+    steps: *test-steps
+
+  # Without this job a night when GitHub gave no machine would end quietly as
+  # cancelled. A release also gets one answer for all rows.
+  nightly-ready:
+    name: Nightly ready
+    needs:
+      - macos-tests
+      - linux-windows-tests
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 2
+    steps:
+      - name: Require a complete pass on every system
+        env:
+          CHECKS: ${{ toJSON(needs) }}
+          MACOS_TESTED: ${{ inputs.macos-tested == github.sha && github.sha || '' }}
+        shell: python
+        run: |
+          import json, os
+
+          reasons = {"abandoned": "GitHub gave no machine for some rows, so their tests did not run",
+                     "cancelled": "stopped before the end by hand or by the time limit",
+                     "failure": "a row failed"}
+          checks = json.loads(os.environ["CHECKS"])
+          if checks.keys() != {"macos-tests", "linux-windows-tests"}:
+              raise SystemExit(f"Unexpected or missing jobs: {sorted(checks)}")
+          problems = []
+          for name, check in sorted(checks.items()):
+              result, failed = check.get("result"), check.get("outputs", {}).get("failed")
+              if name == "macos-tests" and result == "skipped" and os.environ["MACOS_TESTED"]:
+                  print(f"::notice::The macOS tests of {os.environ['MACOS_TESTED']} have passed on a Mac of the owner")
+                  continue
+              if failed:  # the last such row, there may be more
+                  problems.append(f"{name}: did not pass, for example {failed}")
+              if result != "success" and not (failed and result == "failure"):
+                  problems.append(f"{name}: {reasons.get(result, result)}")
+          if problems:
+              raise SystemExit("The nightly pass is incomplete.\n" + "\n".join(problems))

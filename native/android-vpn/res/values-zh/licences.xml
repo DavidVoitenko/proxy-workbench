@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="licences_title">许可证</string>
+    <string name="licences_own">本应用采用 GPL-3.0 许可证。您可以使用、复制、转发和修改本应用。转发本应用的人也必须提供其源代码。本应用不提供任何保证。</string>
+    <string name="licences_source">源代码</string>
+    <string name="licences_text">GPL-3.0 许可证全文</string>
+    <string name="licences_parts">其他作者的部分：%1$s</string>
+    <string name="licences_core">连接由 Mihomo 提供支持，它采用 GPL-3.0 许可证。该组件已集成在应用中，因此整个应用也采用该许可证。</string>
+</resources>

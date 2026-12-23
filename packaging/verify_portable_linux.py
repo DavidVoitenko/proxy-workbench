@@ -149,17 +149,17 @@ if __name__ == '__main__':
                 parser.error('--backup-id is required only for restore')
         import sqlite3
         sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-        from proxy_workbench import portable_upgrade as upgrade
+        from proxy_workbench.desktop.updates import portable_upgrade as upgrade
         try:
             os.umask(0o077)
             if args.verify_restored_appimage:
-                from proxy_workbench.portable_appimage import verify_restored
+                from proxy_workbench.desktop.updates.portable_appimage import verify_restored
                 report = verify_restored(args.verify_restored_appimage, args.current_sha256.lower(), args.backup_id)
             elif args.upgrade_appimage:
                 report = upgrade.upgrade(args.upgrade_appimage, args.image, args.into,
                                          args.current_sha256.lower(), args.sha256.lower(), args.confirm)
             else:
-                from proxy_workbench.portable_appimage import recover
+                from proxy_workbench.desktop.updates.portable_appimage import recover
                 report = recover(args.backup_appimage or args.restore_appimage, args.into,
                                  args.current_sha256.lower(), args.backup_id, args.confirm)
             print(json.dumps(report))

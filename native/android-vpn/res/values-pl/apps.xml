@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="apps_except">Wszystkie oprócz wybranych</string>
+    <string name="apps_only">Tylko wybrane</string>
+    <string name="apps_only_hint">Pozostałe aplikacje łączą się bezpośrednio, a strony widzą Twój adres.</string>
+    <string name="apps_only_none">Wybierz co najmniej jedną aplikację.</string>
+    <string name="apps_reconnect_now">Połącz ponownie</string>
+    <string name="apps_locked">Android blokuje teraz internet aplikacjom bez VPN.</string>
+    <string name="apps_gap">Przez kilka sekund strony będą widzieć Twój adres.</string>
+</resources>

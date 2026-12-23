@@ -2,8 +2,16 @@
   "name": "proxy-workbench-crawlee",
   "version": "0.1.0",
   "private": true,
-  "description": "Crawlee health checks through an approved personal Proxy Workbench listener",
+  "description": "Crawlee health checks through an approved personal listener of Proxy Workbench, the free VPN and free proxy app",
   "license": "MIT",
+  "homepage": "https://github.com/DavidVoitenko/proxy-workbench#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DavidVoitenko/proxy-workbench.git",
+    "directory": "integrations/crawlee"
+  },
+  "bugs": { "url": "https://github.com/DavidVoitenko/proxy-workbench/issues" },
+  "keywords": ["crawlee", "proxy", "free proxy", "free vpn", "proxy-checker", "proxy-workbench"],
   "type": "module",
   "exports": "./index.mjs",
   "files": ["index.mjs", "monitor.mjs"],

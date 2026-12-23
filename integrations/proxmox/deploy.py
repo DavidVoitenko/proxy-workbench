@@ -14,6 +14,7 @@ import zipfile
 
 APP = re.compile(r'proxy_workbench-[0-9][A-Za-z0-9.]{0,40}-py3-none-any\.whl')
 HASH = re.compile('[a-f0-9]{64}')
+VERIFIER = re.compile(r'proxy_workbench/(?:[a-z_]+/)*portable_wheels\.py')
 RECOVERY_ID = re.compile('[a-f0-9]{32}')
 MAX = 330 << 20
 USER = 'proxy-workbench'
@@ -61,7 +62,8 @@ def build(args):
         raise ValueError('invalid inputs')
     app = checked(args.wheel, args.app_sha256, 64 << 20)
     with zipfile.ZipFile(io.BytesIO(app)) as package:
-        if 'proxy_workbench/portable_wheels.py' not in package.namelist():
+        # Its folder depends on the release, its name does not.
+        if len([name for name in package.namelist() if VERIFIER.fullmatch(name)]) != 1:
             raise ValueError('missing offline verifier')
     lock = checked(args.kit / 'requirements.lock', args.lock_sha256, 65536)
     lines = lock.decode('ascii').splitlines()

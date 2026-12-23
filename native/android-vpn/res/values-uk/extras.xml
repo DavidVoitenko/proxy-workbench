@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tile_off">Вимкнено</string>
+    <string name="tile_search">Шукаємо сервер…</string>
+    <string name="tile_failed">Не вдалося підключитися</string>
+    <string name="tile_add">Додати кнопку в шторку</string>
+    <string name="tile_hint">Одне натискання вмикає та вимикає VPN, не відкриваючи додаток.</string>
+    <string name="tile_added">Кнопка вже в шторці.</string>
+    <string name="tile_step_open">Відкрийте шторку й натисніть олівець</string>
+    <string name="tile_step_drag">Перетягніть Workbench VPN угору</string>
+    <string name="routes_direct">Напряму, без VPN</string>
+    <string name="routes_direct_hint">Для сайтів, які не пускають з-за кордону, наприклад вашого банку. Вони бачитимуть вашу адресу.</string>
+    <string name="routes_direct_waits">Цей список чекає: увімкнено «Завжди приховувати мою адресу».</string>
+    <string name="exit_but">Сайти бачать %1$s замість вас, крім вибраних вами</string>
+    <string name="address_hidden_but">Вашу адресу приховано від усіх сайтів, крім вибраних вами</string>
+    <string name="site_past">Відкривати без VPN</string>
+    <string name="site_past_added">%1$s тепер відкривається без VPN і бачить вашу адресу. Перезавантажте сторінку сайту.</string>
+    <string name="ads_title">Блокувати рекламу й стеження</string>
+    <string name="ads_hint">Працює, коли VPN увімкнено. Реклама у відео може залишитися.</string>
+    <string name="ads_on">Працює, коли VPN увімкнено. Сайт працює неправильно? Вимкніть це й перезавантажте сторінку.</string>
+    <string name="calls_good">Підходить для дзвінків та ігор · відгук %1$s мс</string>
+    <string name="calls_slow">У дзвінках можуть бути затримки · відгук %1$s мс</string>
+    <string name="calls_none">Дзвінки та ігри тут можуть не працювати</string>
+    <string name="calls_vain">Серед перевірених серверів немає відповідного.</string>
+    <string name="calls_find">Знайти сервер для дзвінків</string>
+    <string name="must_title">Сайти, які мають відкриватися</string>
+    <string name="must_lead">До 4 сайтів. Підключаємося лише через сервер, через який відкриваються всі ці сайти.</string>
+    <string name="must_find">Знайти сервер, через який вони відкриваються</string>
+    <string name="must_many">Не більше ніж 4 сайти</string>
+    <string name="must_opens">Перевірено, відкривається: %1$s</string>
+    <string name="must_closed">Зараз не відкривається: %1$s</string>
+    <string name="must_none">Не знайшли сервера, через який відкривається %1$s</string>
+</resources>

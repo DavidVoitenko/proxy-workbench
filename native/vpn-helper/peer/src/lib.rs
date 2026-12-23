@@ -30,7 +30,7 @@
 //!
 //! Both kernels record the credentials when the connection is made
 //! (`connect` or `socketpair`), not when this function runs. See
-//! `docs/vpn-helper.md` for what that does and does not prove.
+//! `docs/development/vpn-helper.md` for what that does and does not prove.
 #![cfg(unix)]
 #![deny(unsafe_op_in_unsafe_fn, missing_docs)]
 #![warn(clippy::undocumented_unsafe_blocks)]

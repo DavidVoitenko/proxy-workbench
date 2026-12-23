@@ -103,7 +103,7 @@ class StatusControls:
         hwnds = self._windows()
         if len(hwnds) != 1 or not self._u.IsWindowVisible(hwnds[0]) or not self._u.IsWindowEnabled(hwnds[0]):
             return None
-        from proxy_workbench import platform_tray
+        from proxy_workbench.desktop import platform_tray
 
         hwnd, out = hwnds[0], {}
         if self._text(hwnd) != platform_tray.tray_title(state):

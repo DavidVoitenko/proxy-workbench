@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="card_share">Compartilhar resultado</string>
+    <string name="card_safe_vpn">Quem vir a imagem vai saber que você usa VPN. Mostre-a só onde isso for seguro para você.</string>
+    <string name="card_safe_proxies">Quem vir a imagem vai saber que você usa proxies. Mostre-a só onde isso for seguro para você.</string>
+    <string name="card_square">Quadrado</string>
+    <string name="card_wide">Horizontal</string>
+    <string name="card_country">Mostrar o país do servidor</string>
+    <string name="card_save">Salvar na galeria</string>
+    <string name="card_saved">Salvo na galeria, na pasta “Workbench VPN”.</string>
+    <string name="card_copy">Copiar imagem</string>
+    <string name="card_copy_text">Copiar texto</string>
+    <string name="card_words">Texto para a mensagem</string>
+    <string name="card_note">A imagem foi criada no seu celular e não foi enviada para lugar nenhum. Ela não mostra seu endereço, provedor nem cidade.</string>
+    <string name="card_failed">Não foi possível criar a imagem. Libere espaço no celular e tente de novo.</string>
+    <string name="card_clean">Endereço limpo</string>
+    <string name="card_hidden">Sem vazamentos</string>
+    <string name="card_free">Grátis</string>
+    <string name="card_countries">Países: %1$s</string>
+    <string name="card_working">Proxies funcionando</string>
+    <string name="card_seconds">em %1$s s</string>
+    <string name="card_minutes">em %1$s min</string>
+    <string name="card_found">Proxies funcionando encontrados: %1$s</string>
+    <string name="card_what">VPN e proxies grátis</string>
+    <string name="card_open">Código aberto no GitHub</string>
+    <string name="card_mine">Minha VPN agora: %1$s</string>
+    <string name="card_about">Proxy Workbench: VPN e proxies grátis de código aberto</string>
+</resources>

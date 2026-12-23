@@ -360,39 +360,6 @@ summary {
   }
 }
 
-/* ── Patch: topbar row brand/header collision at ≤480px ─────────────────── */
-@media (max-width: 480px) {
-  aside.sidebar .brand {
-    flex-shrink: 1 !important;
-    min-width: 0 !important;
-    margin-right: 8px !important;
-  }
-  aside.sidebar .brand span:last-child {
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    max-width: 108px !important;
-  }
-  header {
-    flex-shrink: 0 !important;
-  }
-}
-
-/* ── Patch 2: fixed header chip anchors right; brand owns the left zone ─── */
-@media (max-width: 480px) {
-  header {
-    left: auto !important;
-    right: 10px !important;
-    width: auto !important;
-    max-width: 46vw !important;
-  }
-  aside.sidebar .brand {
-    margin-right: 150px !important;
-    max-width: calc(100vw - 175px) !important;
-    justify-content: flex-start !important;
-  }
-}
-
 /* ── Patch 3: section header wrap + add-button crush at tablet band ─────── */
 @media (max-width: 1100px) {
   .add-target-btn, #add-target { flex-shrink: 0 !important; white-space: nowrap !important; }

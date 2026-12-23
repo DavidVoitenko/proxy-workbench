@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="ai_title">Para serviços de IA</string>
+    <string name="ai_few">Escolha só o necessário: quanto mais, mais difícil achar um servidor para todos.</string>
+    <string name="ai_from">Do seu endereço</string>
+    <string name="ai_through">Pela conexão</string>
+    <string name="ai_seek">Encontre um servidor e conecte-se</string>
+    <string name="ai_move">Encontre um servidor para eles</string>
+    <string name="ai_ready">Todos os que você escolheu funcionam</string>
+    <string name="ai_free">Esses serviços costumam bloquear endereços gratuitos. Seu próprio proxy é mais confiável.</string>
+    <string name="ai_account">Um endereço de um país aceito não muda os termos do serviço: sua conta ainda pode ser restringida.</string>
+    <string name="ai_means">“Funciona” quer dizer que o serviço permite o acesso por esse endereço. O app não entra na sua conta.</string>
+    <string name="ai_asking">Consultando os serviços…</string>
+</resources>

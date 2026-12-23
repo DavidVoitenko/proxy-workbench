@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="kind_free">Безплатний, чужий</string>
+    <string name="kind_own">Ваш</string>
+    <string name="kind_two">Подвійний</string>
+    <string name="look_title">Мова й тема</string>
+    <string name="expert_ways">Варіанти підключення</string>
+    <string name="expert_sites">Сайти й реклама</string>
+    <string name="expert_exchange">Спільний доступ і пул</string>
+    <string name="expert_checks">Перевірки й оновлення</string>
+    <string name="hint_routes">Усі або лише заблоковані, а також винятки</string>
+    <string name="hint_must">Використовується лише сервер, через який вони відкриваються</string>
+    <string name="hint_servers">Виберіть, перевірте або видаліть сервер</string>
+    <string name="hint_friend">Хтось поруч ділиться з вами інтернетом</string>
+    <string name="hint_report">Допомагає іншим людям у тій самій мережі</string>
+    <string name="hint_update">Нові версії: автоматично або вручну</string>
+    <string name="hint_safe">Що перевірено в цьому підключенні</string>
+    <string name="hint_two">Два сервери поспіль, але повільніше</string>
+</resources>

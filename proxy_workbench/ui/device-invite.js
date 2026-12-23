@@ -4,7 +4,7 @@
   let current;
 
   // Shared with /invite.js. Sources match mobile.ios1 / mobile.android1
-  // and the import handlers documented in docs/vpn-share-tls.md.
+  // and the import handlers documented in docs/vpn/vpn-share-tls.md.
   function familyGuide(lang, platform, kind) {
     const ru = lang === 'ru';
     const android = platform === 'android';

@@ -15,8 +15,9 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from proxy_workbench import branding, corporate_bundle, personal_vpn_macos as vpn
-from proxy_workbench.vpn_exits import VpnError
+from proxy_workbench.base import branding, local_files as corporate_bundle
+from proxy_workbench.vpn.macos import personal_app as vpn
+from proxy_workbench.vpn.exits import VpnError
 
 SOURCES = ROOT / 'native' / 'personal-vpn'
 ARCHES = ('arm64', 'x86_64')

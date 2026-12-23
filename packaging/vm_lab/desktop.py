@@ -15,7 +15,7 @@ else:
     from prepare import prepare
 
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from proxy_workbench.vpn_lab_inputs import create
+from proxy_workbench.vpn.lab_inputs import create
 
 
 def stage(boot, archive, parent, launcher, digest):

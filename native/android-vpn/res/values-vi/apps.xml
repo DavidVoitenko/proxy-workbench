@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="apps_except">Tất cả, trừ ứng dụng đã chọn</string>
+    <string name="apps_only">Chỉ ứng dụng đã chọn</string>
+    <string name="apps_only_hint">Các ứng dụng khác kết nối trực tiếp và trang web thấy địa chỉ của bạn.</string>
+    <string name="apps_only_none">Chọn ít nhất một ứng dụng.</string>
+    <string name="apps_reconnect_now">Kết nối lại</string>
+    <string name="apps_locked">Android hiện chặn Internet của các ứng dụng không dùng VPN.</string>
+    <string name="apps_gap">Trong vài giây, các trang web sẽ thấy địa chỉ của bạn.</string>
+</resources>

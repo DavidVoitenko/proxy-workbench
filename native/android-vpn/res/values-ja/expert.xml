@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="kind_free">無料（他の人のサーバー）</string>
+    <string name="kind_own">自分のサーバー</string>
+    <string name="kind_two">二重接続</string>
+    <string name="look_title">言語とテーマ</string>
+    <string name="expert_ways">接続方法</string>
+    <string name="expert_sites">サイトと広告</string>
+    <string name="expert_exchange">共有とプール</string>
+    <string name="expert_checks">確認と更新</string>
+    <string name="hint_routes">すべてのサイト、ブロックされたサイトのみ、例外設定</string>
+    <string name="hint_must">指定したサイトを開けるサーバーだけを使います</string>
+    <string name="hint_servers">選択、確認、削除</string>
+    <string name="hint_friend">身近な人がインターネットを共有してくれます</string>
+    <string name="hint_report">同じネットワークを使う人の役に立ちます</string>
+    <string name="hint_update">新しいバージョンを自動または手動で入手</string>
+    <string name="hint_safe">この接続で確認した内容</string>
+    <string name="hint_two">サーバーを2台経由します。速度は遅くなります</string>
+</resources>

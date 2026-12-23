@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="licences_title">Licenze</string>
+    <string name="licences_own">Questa app è distribuita con licenza GPL-3.0. Puoi usarla, copiarla, condividerla e modificarla. Chi la ridistribuisce deve fornire anche il codice sorgente. Non è fornita alcuna garanzia.</string>
+    <string name="licences_source">Codice sorgente</string>
+    <string name="licences_text">Testo della GPL-3.0</string>
+    <string name="licences_parts">Parti di altri autori: %1$s</string>
+    <string name="licences_core">La connessione usa Mihomo, distribuito con licenza GPL-3.0. È integrato nell’app, quindi anche tutta l’app è soggetta a quella licenza.</string>
+</resources>

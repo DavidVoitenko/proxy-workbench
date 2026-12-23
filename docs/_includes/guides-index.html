@@ -1,0 +1,35 @@
+{%- assign p = t.guides -%}
+<section class="opening site-wrap">
+  <h1>{{ p.heading }}</h1>
+  <p class="lead">{{ p.lead }}</p>
+  <p class="choose">{% include line.html key="guides.text" %}</p>
+</section>
+<div class="site-wrap pair">
+  <section class="is-open" id="open" aria-labelledby="open-title">
+    <h2 id="open-title">{{ t.jobs.open }}</h2>
+    {% include guide-list.html entrance="open" promise=true class="tasks" %}
+  </section>
+  <div>
+    <section class="is-proxies" id="proxies" aria-labelledby="proxies-title">
+      <h2 id="proxies-title">{{ t.jobs.proxies }}</h2>
+      {% include guide-list.html entrance="proxies" promise=true class="tasks" %}
+    </section>
+    <section class="is-neutral" id="help" aria-labelledby="help-title">
+      <h2 id="help-title">{{ p.both }}</h2>
+      {% include guide-list.html entrance="both" promise=true class="tasks" %}
+    </section>
+    <section class="is-neutral" id="experts" aria-labelledby="experts-title">
+      <h2 id="experts-title">{{ f["expert.title"] }}</h2>
+      {% include guide-list.html entrance="expert" promise=true class="tasks" %}
+    </section>
+  </div>
+</div>
+<section class="site-wrap block" id="reference" aria-labelledby="reference-title">
+  <h2 id="reference-title">{{ p.reference }}</h2>
+  <p>{{ p.reference_text }}</p>
+  <ul class="plain links columns">
+    {%- for item in p.items %}{% include link.html path=item.path %}
+    <li><a href="{{ url }}">{{ item.title }}</a>{% if url_foreign %} <span class="small">{{ t.common.foreign }}</span>{% endif %}</li>
+    {%- endfor %}
+  </ul>
+</section>

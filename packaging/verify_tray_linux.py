@@ -40,7 +40,8 @@ def process(*args):
 
 def exercise(home):
     from Xlib import X, display
-    from proxy_workbench import desktop, gateway, platform_tray
+    from proxy_workbench.desktop import host as desktop, platform_tray
+    from proxy_workbench.gateway import server as gateway
 
     layout = desktop.resolve_layout({desktop.DATA_ENV: str(home / 'Data Folder')})
     desktop.ensure_layout(layout)

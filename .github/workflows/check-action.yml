@@ -1,0 +1,61 @@
+name: Action for lists
+
+# action.yml as other projects use it, against a proxy and a page on the runner itself.
+on:
+  push:
+    branches: [main]
+    paths: &files [action.yml, 'packaging/action/**', requirements.txt, .github/workflows/check-action.yml]
+  pull_request:
+    paths: *files
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Start a page and a proxy, and write a list with one dead address
+        run: |
+          python3 packaging/action/fixture.py > fixture.log 2>&1 &
+          printf '%s\n' '127.0.0.1:18081' 'http://127.0.0.1:1' > proxies.txt
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do curl -sf http://127.0.0.1:18080/ > page.txt && break; sleep 1; done
+          test -s page.txt
+      - id: good
+        uses: ./
+        with:
+          list: proxies.txt
+          url: http://127.0.0.1:18080/
+          contains: the right page
+          allow-private: 'true'
+          working-file: working.txt
+          badge-file: badge.json
+      - id: strict
+        uses: ./
+        continue-on-error: true
+        with:
+          list: proxies.txt
+          url: http://127.0.0.1:18080/
+          allow-private: 'true'
+          min-working: '2'
+      - name: Compare
+        env:
+          NUMBERS: ${{ steps.good.outputs.total }} ${{ steps.good.outputs.checked }} ${{ steps.good.outputs.working }} ${{ steps.good.outputs.share }}
+          STRICT: ${{ steps.strict.outcome }}
+        run: |
+          test "$NUMBERS" = '2 2 1 50.0'
+          test "$STRICT" = failure
+          test "$(tr -d '\r' < working.txt)" = 'http://127.0.0.1:18081'
+          grep -q '1 of 2 answered' badge.json

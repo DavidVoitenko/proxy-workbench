@@ -1,7 +1,7 @@
 """The menu bar helper the macOS bundle has to contain.
 
 F22 uses a small native Swift program for the status item. The source is
-embedded in ``proxy_workbench.desktop_tray``, compiled once per machine
+embedded in ``proxy_workbench.desktop.tray``, compiled once per machine
 and cached under a digest of that source.  A build that does not compile it
 first produces a bundle that starts, serves its page and has **no menu bar at
 all** - and the application would honestly say "this build has no menu bar
@@ -40,7 +40,7 @@ def build(cache, *, finder=None, runner=None):
     reason is the product's own, so the build log and the running application
     say the same thing about why there is no menu bar.
     """
-    from proxy_workbench import desktop
+    from proxy_workbench.desktop import host as desktop
     target = f'{platform.machine().lower()}-apple-macosx{MIN_MACOS_VERSION}'
     cache = Path(cache) / target
     layout = desktop.Layout(data=cache, cache=cache, logs=cache, mode='build',
@@ -64,7 +64,7 @@ def stage(cache, staging=None):
     path, and that path must not change when the source does.  Returns
     ``(path, reason)``; ``path`` is ``None`` when the helper cannot be built.
     """
-    from proxy_workbench import desktop
+    from proxy_workbench.desktop import host as desktop
     path, reason = build(cache)
     if path is None:
         return None, reason
@@ -78,6 +78,6 @@ def stage(cache, staging=None):
 
 def in_bundle(bundle):
     """The helper inside a built bundle, or None when the spec forgot it."""
-    from proxy_workbench import desktop
+    from proxy_workbench.desktop import host as desktop
     candidate = Path(bundle) / BUNDLE_DATA_DIR / BUNDLE_SUBFOLDER / desktop.TRAY_HELPER_NAME
     return candidate if candidate.is_file() else None

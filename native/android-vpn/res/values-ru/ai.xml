@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="ai_title">Для ИИ-сервисов</string>
+    <string name="ai_few">Отметьте только нужные: чем их больше, тем труднее найти один сервер для всех.</string>
+    <string name="ai_from">С вашего адреса</string>
+    <string name="ai_through">Через подключение</string>
+    <string name="ai_seek">Найти сервер и подключиться</string>
+    <string name="ai_move">Найти сервер для них</string>
+    <string name="ai_ready">Все выбранные работают</string>
+    <string name="ai_free">Бесплатные адреса эти сервисы часто блокируют. Свой прокси надёжнее.</string>
+    <string name="ai_account">Адрес в поддерживаемой стране не меняет условий сервиса: он может ограничить аккаунт.</string>
+    <string name="ai_means">«Работает» значит, что сервис пускает этот адрес. В ваш аккаунт приложение не входит.</string>
+    <string name="ai_asking">Спрашиваем сервисы…</string>
+</resources>

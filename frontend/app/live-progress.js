@@ -270,7 +270,7 @@ function renderState(value) {
         node.classList.remove('has-qr');
         node.innerHTML = `
           <div class="qr-placeholder-wrap" title="${esc(t('connect.lanOptIn'))}">
-            <div class="qr-placeholder-icon">📱</div>
+            <div class="qr-placeholder-icon">${typeof pwIcon === 'function' ? pwIcon('phone', 26) : ''}</div>
             <div class="qr-placeholder-title">${esc(t('gateway.lanModeTitle'))}</div>
             <div class="qr-placeholder-desc">${esc(t('connect.lanOptIn'))}</div>
           </div>
@@ -295,6 +295,9 @@ function renderState(value) {
     renderQr($('mobile-tg-qr-box'));
   } else {
     if ($('gateway-address')) $('gateway-address').textContent = '—';
+    // These numbers belonged to the listener that is closed now.
+    animateNumber($('gw-pool-size'), 0);
+    animateNumber($('gw-conns-size'), 0);
     ['copy-gateway', 'copy-gateway-hero'].forEach(id => { if ($(id)) $(id).disabled = true; });
     ['telegram-gateway', 'gw-tg-link', 'mobile-tg-btn-link'].forEach(id => {
       const link = $(id);
@@ -310,7 +313,7 @@ function renderState(value) {
       node.classList.remove('has-qr');
       node.innerHTML = `
         <div class="qr-placeholder-wrap">
-          <div class="qr-placeholder-icon">⚡</div>
+          <div class="qr-placeholder-icon">${typeof pwIcon === 'function' ? pwIcon('bolt', 26) : ''}</div>
           <div class="qr-placeholder-title">${esc(t('gateway.offline'))}</div>
         </div>
       `;
@@ -331,6 +334,8 @@ function renderState(value) {
     const button = $(name === 'singbox.json' ? 'btn-copy-singbox' : 'btn-copy-clash');
     if (button) button.disabled = snapshotUnavailable || !(value.downloads || []).includes(name) || value.running;
   });
+  // The other page asks for consent and connects. This button only leads there.
+  if ($('results-connect')) $('results-connect').hidden = !canUnblock() || snapshotUnavailable || !(exportReport.available > 0);
   if ($('copy-page')) $('copy-page').disabled = snapshotUnavailable || value.running;
   if ($('action-copy-selected')) $('action-copy-selected').disabled = snapshotUnavailable || value.running;
   document.querySelectorAll('[data-copy-proxy]').forEach(node => {

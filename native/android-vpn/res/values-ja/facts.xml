@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="home_bank">銀行アプリは VPN なしで</string>
+    <string name="home_hotspot">インターネットを共有中です。接続先の端末は VPN を経由しません。</string>
+    <string name="home_free">無料サーバー</string>
+    <string name="home_partly">アドレスはすべてのアプリで隠れるわけではありません</string>
+    <string name="key_claimed">サーバー名から判定した国</string>
+    <string name="key_use_stranger">応答がなくなると、アプリが別のサーバーに切り替えます。</string>
+    <string name="why_cast">キャストボタンではVPNを通りません。テレビが動画を直接読み込むためです。スマホの画面全体をミラーリングしてください。</string>
+    <string name="routes_home">VPN接続中も、自宅のプリンターやテレビなどの機器を使えます。</string>
+    <string name="routes_home_locked">AndroidがVPNなしの接続をブロックするため、こうした機器を検索できないことがあります。</string>
+    <string name="home_sees">サイトから見えるアドレス：%1$s</string>
+    <string name="safe_address_unknown">サイトから見えるアドレスと比較できなかったため、隠れているとは確認できません</string>
+    <string name="trouble_unproven">サーバーは応答していますが、アドレスが隠れているとは確認できません。「常に自分のアドレスを隠す」がオンのため、すべて閉じたままです。</string>
+    <string name="home_proving">アドレスが隠れているか確認しています</string>
+    <string name="health_unproven">アドレスが隠れているとは確認できません</string>
+    <string name="health_visible">このサーバーでは、サイトにあなた自身のアドレスが表示されます</string>
+    <string name="trouble_unproven_own">アドレスを比較できませんでした。これはあなたのサーバーです。自宅にあるサーバーの場合、サイトにあなたのアドレスが表示されます。接続しますか？</string>
+    <string name="trouble_visible">このサーバーでは、サイトにあなた自身のアドレスが表示されます。「常に自分のアドレスを隠す」がオンのため、すべて閉じたままです。</string>
+    <string name="help_trust">接続</string>
+    <string name="help_wait">待つ</string>
+    <string name="safe_address_pair">2台のサーバーを使う場合、両方の接続元が知られないよう、アドレスは比較しません</string>
+</resources>

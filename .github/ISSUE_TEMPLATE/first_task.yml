@@ -1,0 +1,38 @@
+name: First task for a newcomer / Первая задача для новичка
+description: Describe a small piece of work that somebody can finish in an evening. Опишите небольшую работу на один вечер.
+labels: ["task idea"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        To **take** a task, choose one from [this list](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) and write a comment there. This form is for **suggesting** one.
+        Чтобы **взять** задачу, выберите её в [этом списке](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) и напишите в ней комментарий. Эта форма нужна, чтобы **предложить** новую.
+  - type: textarea
+    id: result
+    attributes:
+      label: What will be better for people? / Что станет лучше для людей?
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Which files? / Какие файлы?
+      placeholder: "docs/…, proxy_workbench/…"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps / Шаги
+      placeholder: |
+        1. …
+        2. …
+    validations:
+      required: true
+  - type: textarea
+    id: check
+    attributes:
+      label: How to check the result / Как проверить результат
+      placeholder: "python -m unittest tests.test_…"
+    validations:
+      required: true

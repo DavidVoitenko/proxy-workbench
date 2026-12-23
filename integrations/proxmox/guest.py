@@ -22,6 +22,7 @@ BASE = Path('/var/lib/proxy-workbench')
 RUNTIME = Path('/run/user') / str(os.geteuid())
 DIGEST = re.compile('[a-f0-9]{64}')
 APP = re.compile(r'proxy_workbench-([0-9][A-Za-z0-9.]{0,40})-py3-none-any\.whl')
+VERIFIER = re.compile(r'proxy_workbench/(?:[a-z_]+/)*portable_wheels\.py')
 UNIT = 'proxy-workbench.service'
 SERVICE = """[Unit]
 Description=Proxy Workbench local API
@@ -101,7 +102,8 @@ def install(source, digest, release):
         # Reuse the standalone verifier from the independently pinned application wheel.
         verifier = scratch / 'verify.py'
         with zipfile.ZipFile(app) as wheel:
-            verifier.write_bytes(wheel.read('proxy_workbench/portable_wheels.py'))
+            name, = (name for name in wheel.namelist() if VERIFIER.fullmatch(name))
+            verifier.write_bytes(wheel.read(name))
         lock = (kit / 'requirements.lock').read_bytes()
         target = f'# target {sys.implementation.cache_tag}-{sys.platform}-{platform.machine()}'
         if lock.decode('ascii').splitlines()[1] != target:
@@ -128,7 +130,7 @@ def validate(release):
     if not re.fullmatch(r'[0-9][A-Za-z0-9.]{0,40}', version):
         raise ValueError('invalid version')
     run(release / 'bin/python', '-I', '-B', '-c',
-        'import sys,proxy_workbench.api; from importlib.metadata import version; '
+        'import sys,proxy_workbench.web.api.server; from importlib.metadata import version; '
         'sys.exit(version("proxy-workbench") != sys.argv[1])', version)
 
 

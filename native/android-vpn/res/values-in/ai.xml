@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="ai_title">Untuk layanan AI</string>
+    <string name="ai_few">Pilih yang Anda perlukan saja: makin banyak, makin sulit menemukan satu server untuk semuanya.</string>
+    <string name="ai_from">Dari alamat Anda</string>
+    <string name="ai_through">Melalui koneksi</string>
+    <string name="ai_seek">Cari server dan hubungkan</string>
+    <string name="ai_move">Cari server untuk layanan itu</string>
+    <string name="ai_ready">Semua pilihan Anda berfungsi</string>
+    <string name="ai_free">Layanan ini sering memblokir alamat gratis. Proxy pribadi lebih andal.</string>
+    <string name="ai_account">Alamat di negara yang didukung tidak mengubah ketentuan layanan: akun Anda mungkin dibatasi.</string>
+    <string name="ai_means">“Berfungsi” berarti layanan mengizinkan alamat ini masuk. Aplikasi tidak masuk ke akun Anda.</string>
+    <string name="ai_asking">Menghubungi layanan…</string>
+</resources>

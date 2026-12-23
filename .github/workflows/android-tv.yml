@@ -1,0 +1,129 @@
+name: Android on more devices
+
+# Builds the test package for every processor and starts the one for x86_64 on emulators: a television, a television whose memory
+# has pages of 16 KiB, and a phone with the oldest Android that the app supports. A script presses the keys of a remote control.
+# No release key is used, and no VPN is started.
+on:
+  pull_request:
+    paths:
+      - 'native/android-vpn/**'
+      - '.github/workflows/android-tv.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-tv-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  packages:
+    name: Test packages / arm64, armv7, x86_64
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Test the core as a 32-bit program
+        working-directory: native/android-vpn/engine
+        # No emulator here has a 32-bit ARM. This finds what is wrong with numbers and addresses of 32 bits.
+        run: CGO_ENABLED=0 GOARCH=386 go test -count=1 -mod=readonly -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -timeout 1200s .
+      - name: Build a package for each processor
+        env:
+          OUT_DIR: ${{ runner.temp }}/android
+          ABIS: arm64-v8a armeabi-v7a x86_64
+        run: |
+          native/android-vpn/build.sh --test-only
+          mkdir packages
+          cp "$OUT_DIR"/build.*/workbench-vpn-*-test.apk packages/
+          ls -l packages
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: test-packages
+          path: packages/
+          retention-days: 3
+          if-no-files-found: error
+
+  emulator:
+    name: ${{ matrix.name }}
+    needs: packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: Android TV, image: 'system-images;android-36;android-tv;x86_64', device: tv_1080p, options: --tv}
+          - {name: Google TV with 16 KiB pages, image: 'system-images;android-36;google-tv-ps16k;x86_64', device: tv_1080p, options: --tv}
+          - {name: Phone with Android 10, image: 'system-images;android-29;default;x86_64', device: pixel, options: ''}
+    env:
+      SDK: /usr/local/lib/android/sdk
+      SERIAL: emulator-5554
+      # avdmanager and the emulator look in different places otherwise.
+      ANDROID_AVD_HOME: /tmp/avd
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: test-packages
+          path: packages
+      - name: Allow the emulator to use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Get the image
+        env:
+          IMAGE: ${{ matrix.image }}
+          DEVICE: ${{ matrix.device }}
+        run: |
+          set -eu
+          tools="$SDK/cmdline-tools/latest/bin"
+          # The machines of GitHub have accepted the only licence of these images. For another one this step stops.
+          mkdir -p "$ANDROID_AVD_HOME"
+          "$tools/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null
+          echo no | "$tools/avdmanager" create avd --name walk --package "$IMAGE" --device "$DEVICE"
+          echo "$SDK/platform-tools" >> "$GITHUB_PATH"
+          echo "$SDK/emulator" >> "$GITHUB_PATH"
+      - name: Start it and wait
+        run: |
+          set -eu
+          nohup emulator -avd walk -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
+          timeout 120 adb -s "$SERIAL" wait-for-device
+          for _ in $(seq 120); do
+            if [ "$(adb -s "$SERIAL" shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi
+            sleep 3
+          done
+          test "$(adb -s "$SERIAL" shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb -s "$SERIAL" shell settings put global window_animation_scale 0
+          adb -s "$SERIAL" shell settings put global transition_animation_scale 0
+          adb -s "$SERIAL" shell settings put global animator_duration_scale 0
+          sleep 20
+      - name: Walk through the app with the keys of a remote control
+        env:
+          OPTIONS: ${{ matrix.options }}
+        run: python3 -I -B native/android-vpn/tests/device/remote.py packages/workbench-vpn-x86_64-test.apk "$SERIAL" ${OPTIONS:+"$OPTIONS"}
+      - name: What Android said
+        if: failure()
+        timeout-minutes: 3
+        run: |
+          tail -40 emulator.log || true
+          timeout 60 adb -s "$SERIAL" logcat -d | grep -E 'proxyworkbench|libowned|AndroidRuntime|DEBUG' | tail -200 || true

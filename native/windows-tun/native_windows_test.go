@@ -3,12 +3,15 @@
 package main
 
 import (
+	"bytes"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/tailscale/wf"
 	"golang.org/x/sys/windows"
 )
 
@@ -98,4 +101,90 @@ func TestAtomicJob(t *testing.T) {
 	if !ready || !done {
 		t.Fatal("job lifetime mismatch")
 	}
+}
+
+// The real engine validates each production object inside transactions that
+// are always aborted. No filter ever takes effect, so the network and any
+// installed guard stay as they were. packaging/native_checks/windows_tunnel.py
+// covers enforcement on a disposable machine.
+func TestEngineAcceptsGuard(t *testing.T) {
+	if !windows.GetCurrentProcessToken().IsElevated() {
+		t.Skip("the filtering engine requires an elevated session")
+	}
+	s, err := openEngine(false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if data, err := owned(s); err != nil {
+		t.Fatal(err)
+	} else if data != nil {
+		t.Skip("an existing guard registration is left alone")
+	}
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	app, err := wf.AppID(self)
+	if err != nil || app == "" {
+		t.Fatal("no application identity", err)
+	}
+	first, err := guardStart{identity: installationID("service", "core", "profile")}.registration(nil, guardDPAPI)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inspect := func(name string, steps func(t *testing.T)) {
+		t.Run(name, func(t *testing.T) {
+			tx, err := s.BeginTransaction()
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() {
+				if err := tx.Abort(); err != nil {
+					t.Error(err)
+				}
+				if data, err := owned(s); err != nil || data != nil {
+					t.Error("aborted transaction left a registration", err)
+				}
+			}()
+			steps(t)
+		})
+	}
+	install := func(t *testing.T) {
+		t.Helper()
+		if err := replaceGuard(s, guardPlan{next: first}); err != nil {
+			t.Fatal(err)
+		}
+		if data, err := owned(s); err != nil || !bytes.Equal(data, first) {
+			t.Fatal("registration not read back", err)
+		}
+	}
+	inspect("install, restart and release", func(t *testing.T) {
+		install(t)
+		if replaceGuard(s, guardPlan{next: first}) == nil {
+			t.Fatal("stale plan replaced a registration")
+		}
+		if err := replaceGuard(s, guardPlan{previous: first, next: first}); err != nil {
+			t.Fatal(err)
+		}
+		if err := replaceGuard(s, guardPlan{release: true}); err != nil {
+			t.Fatal(err)
+		}
+		if data, err := owned(s); err != nil || data != nil {
+			t.Fatal("registration survived release", err)
+		}
+	})
+	inspect("lingering session blocks release", func(t *testing.T) {
+		install(t)
+		rules, err := sessionRules(netip.MustParseAddrPort("93.184.216.34:8443"), app, 66, 77)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = addRules(s, rules); err != nil {
+			t.Fatal(err)
+		}
+		if replaceGuard(s, guardPlan{release: true}) == nil {
+			t.Fatal("released a sublayer that is still in use")
+		}
+	})
 }

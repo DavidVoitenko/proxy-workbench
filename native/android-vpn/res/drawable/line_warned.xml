@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:strokeColor="#ffffffff" android:strokeWidth="1.9"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M12,2.6 L19.8,5.6 V11.6 C19.8,16.4 16.6,19.8 12,21.6 C7.4,19.8 4.2,16.4 4.2,11.6 V5.6 Z"/>
+    <path android:strokeColor="#bfffffff" android:strokeWidth="1.9"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M12,7.8 V12.4 M12,15.8 V15.9"/>
+</vector>

@@ -1,3 +1,4 @@
+# Proxy Workbench: free VPN and free proxies, open source. https://github.com/DavidVoitenko/proxy-workbench
 # Build the two local converters with Docker Compose. At check time Workbench
 # pins the chosen image ID and feeds one approved document on stdin.
 x-worker: &worker

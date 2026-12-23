@@ -13,9 +13,10 @@ function anonymityBadge(row) {
   const level = row && row.anonymity && row.anonymity.level;
   if (!level) return `<span class="anonymity anonymity-off">${esc(t('anon.off'))}</span>`;
   const label = messages.en['anon.' + level] ? t('anon.' + level) : level;
-  let icon = '🔒';
-  if (level === 'transparent') icon = '🔓';
-  else if (level === 'unknown') icon = '❓';
+  let iconName = 'lock';
+  if (level === 'transparent') iconName = 'unlock';
+  else if (level === 'unknown') iconName = 'help';
+  const icon = typeof pwIcon === 'function' ? pwIcon(iconName, 13) : '';
   return `<span class="anonymity anonymity-${esc(level)}"><span class="badge-icon">${icon}</span><span>${esc(label)}</span></span>`;
 }
 
@@ -42,9 +43,10 @@ function referenceBadge(row) {
 
 function reputationBadge(row) {
   const status = reputationStatus(row);
-  let icon = '🛡️';
-  if (status === 'listed' || status === 'local_denied') icon = '🚫';
-  else if (status === 'unknown') icon = '⚠️';
+  let iconName = 'shield';
+  if (status === 'listed' || status === 'local_denied') iconName = 'ban';
+  else if (status === 'unknown') iconName = 'alert';
+  const icon = typeof pwIcon === 'function' ? pwIcon(iconName, 13) : '';
   return `<span class="cleanliness cleanliness-${esc(status)}"><span class="badge-icon">${icon}</span><span>${esc(reputationLabel(status))}</span></span>`;
 }
 
@@ -104,8 +106,10 @@ function renderResultRows(rowsContainer, data, page, start) {
     const telegram = telegramResultLink(rawProxy);
     const tgBtn = telegram ? `<a href="${esc(telegram)}" class="button chip row-tg-btn" title="Telegram" target="_blank" rel="noopener">TG</a>` : '';
 
-    const testBtn = `<button type="button" class="button chip quick-test-btn" data-test-proxy="${esc(row.proxy)}" title="${esc(t('action.test') || 'Test')}">⚡</button>`;
-    const favBtn = `<button type="button" class="button chip fav-btn${row.favorite ? ' is-favorite' : ''}" data-favorite="${esc(row.proxy)}" title="${esc(t(row.favorite ? 'results.unfavorite' : 'results.favorite'))}" aria-pressed="${row.favorite ? 'true' : 'false'}">★</button>`;
+    const boltSvg = typeof pwIcon === 'function' ? pwIcon('bolt', 13) : '!';
+    const starSvg = typeof pwIcon === 'function' ? pwIcon('star', 13) : '★';
+    const testBtn = `<button type="button" class="button chip quick-test-btn" data-test-proxy="${esc(row.proxy)}" title="${esc(t('action.test') || 'Test')}" aria-label="${esc(t('action.test') || 'Test')} · ${esc(rawProxy)}">${boltSvg}</button>`;
+    const favBtn = `<button type="button" class="button chip fav-btn${row.favorite ? ' is-favorite' : ''}" data-favorite="${esc(row.proxy)}" title="${esc(t(row.favorite ? 'results.unfavorite' : 'results.favorite'))}" aria-label="${esc(t(row.favorite ? 'results.unfavorite' : 'results.favorite'))} · ${esc(rawProxy)}" aria-pressed="${row.favorite ? 'true' : 'false'}">${starSvg}</button>`;
 
     return `<tr>
       <td class="td-check" data-col="col-check"><input type="checkbox" class="proxy-select-box" data-proxy="${esc(row.proxy)}" aria-label="${esc(t('results.selectProxy', {proxy:row.proxy}))}" ${isChecked}></td>
@@ -136,7 +140,7 @@ function renderResultRows(rowsContainer, data, page, start) {
         </div>
       </td>
     </tr>`;
-  }).join('') : `<tr><td colspan="16" class="empty"><div class="empty-table-state"><div class="empty-table-icon">🔍</div><div class="empty-table-title">${esc(t(unreadableResultsOnly(data) ? 'recovery.unreadable' : data ? 'results.noneMatching' : 'results.noneYet'))}</div></div></td></tr>`;
+  }).join('') : `<tr><td colspan="16" class="empty"><div class="empty-table-state"><div class="empty-table-icon" aria-hidden="true">${typeof pwIcon === 'function' ? pwIcon('search', 22) : ''}</div><div class="empty-table-title">${esc(t(unreadableResultsOnly(data) ? 'recovery.unreadable' : data ? 'results.noneMatching' : 'results.noneYet'))}</div></div></td></tr>`;
 
   $('result-rows').querySelectorAll('[data-ranking]').forEach(node => {
     node.onclick = () => openRanking(data, node.dataset.ranking);
@@ -187,7 +191,7 @@ function renderResultRows(rowsContainer, data, page, start) {
       rowCheckRunning = true;
       const proxy = btn.dataset.testProxy;
       btn.disabled = true;
-      btn.innerHTML = '⏳';
+      btn.innerHTML = typeof pwIcon === 'function' ? pwIcon('clock', 13) : '…';
       try {
         const res = await api('/api/test-proxy', {
           proxy,
@@ -197,11 +201,13 @@ function renderResultRows(rowsContainer, data, page, start) {
           requests: res.scope.planned_requests ?? 0, seconds: Math.round(res.scope.whole_deadline_s || 0)}) : '';
         const detail = [volume, res.scope ? t('quick.skipped') : '', res.scope ? t('quick.storedNo') : ''].filter(Boolean).join(' · ');
         if (res.ok) {
-          btn.innerHTML = `✓ ${Math.round(res.latency_ms)}ms`;
+          const checkSvg = typeof pwIcon === 'function' ? pwIcon('check', 13) : '✓';
+          btn.innerHTML = `${checkSvg} ${Math.round(res.latency_ms)}ms`;
           btn.className = 'button chip pass test-badge';
           toast(`${proxy} · ${Math.round(res.latency_ms)}ms · ${detail}`);
         } else {
-          btn.textContent = '✕ ' + uiLabel('personal.checkFailed');
+          const xSvg = typeof pwIcon === 'function' ? pwIcon('x', 13) : '×';
+          btn.innerHTML = `${xSvg} ${esc(uiLabel('personal.checkFailed'))}`;
           btn.className = 'button chip fail test-badge';
           const issue = serverText(res.error, {api:true, code:res.code || res.error});
           toast([issue, detail].filter(Boolean).join(' · '), true);
@@ -210,14 +216,14 @@ function renderResultRows(rowsContainer, data, page, start) {
         // to refresh the row is offered as its own action, next to the answer.
         offerFullRecheck(btn, proxy, res);
       } catch (err) {
-        btn.innerHTML = '✕';
+        btn.innerHTML = typeof pwIcon === 'function' ? pwIcon('x', 13) : '×';
         toast(err.message, true);
       } finally {
         rowCheckRunning = false;
         setTimeout(() => {
           btn.disabled = false;
           if (!btn.classList.contains('pass') && !btn.classList.contains('fail')) {
-            btn.innerHTML = '⚡';
+            btn.innerHTML = typeof pwIcon === 'function' ? pwIcon('bolt', 13) : '!';
           }
         }, 5000);
       }

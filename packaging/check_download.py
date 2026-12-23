@@ -9,8 +9,8 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from proxy_workbench import update_preflight as preflight
-from proxy_workbench.i18n import tr, utf8_output
+from proxy_workbench.delivery import update_preflight as preflight
+from proxy_workbench.base.i18n import tr, utf8_output
 
 
 MAX_LIST_BYTES = 1024 * 1024

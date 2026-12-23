@@ -16,7 +16,7 @@ from xml.parsers.expat import ExpatError
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_macos as mac
-from proxy_workbench.branding import PRODUCT_VERSION
+from proxy_workbench.base.branding import PRODUCT_VERSION
 
 BUNDLE = mac.APP_NAME + '.app'
 IDENTIFIER = 'org.proxyworkbench.app'

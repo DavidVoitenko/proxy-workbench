@@ -249,12 +249,13 @@ def settings(url, enabled, status='running'):
 @contextmanager
 def simulated_proxy(home):
     """Keep the Windows adapter, journal and watch protocol. Substitute both OS views."""
-    from proxy_workbench import personal_check, system_proxy as sp, system_proxy_runtime as runtime
-    from proxy_workbench import system_proxy_watch as watch
-    from tests.offline_guard import offline_network
-    from tests.test_provider_limits import PASSED
-    from tests.test_sysrestore199 import _native
-    from tests.test_system_proxy_watch150 import _command
+    from proxy_workbench.proxies.own import check as personal_check
+    from proxy_workbench.network import system_proxy as sp, system_proxy_runtime as runtime
+    from proxy_workbench.network import system_proxy_watch as watch
+    from tests.support.offline_guard import offline_network
+    from tests.proxies.own.test_provider_limits import PASSED
+    from tests.network.test_sysrestore199 import _native
+    from tests.network.test_system_proxy_watch150 import _command
 
     def spawn():
         # This fixture disables the platform bindings in the child before
@@ -278,8 +279,9 @@ def simulated_proxy(home):
 
 def proxy_session(home, state, native, request, ready, api):
     """Exercise reviewed activation and gateway loss via the same desktop owner."""
-    from proxy_workbench import platform_tray, system_proxy as sp
-    from tests.test_system_proxy_windows136 import encode
+    from proxy_workbench.desktop import platform_tray
+    from proxy_workbench.network import system_proxy as sp
+    from tests.network.test_system_proxy_windows136 import encode
 
     original = api.values.copy()
     journal = home / 'journal' / 'system-proxy-recovery.json'
@@ -297,7 +299,9 @@ def proxy_session(home, state, native, request, ready, api):
 
     with owner_session(state['url']) as client:
         def personal(action, **body):
-            return client.post('/api/personal/' + action, json=body).raise_for_status().json()
+            answer = client.post('/api/personal/' + action, json=body)
+            require(answer.is_success, f'{action}: {answer.status_code} {answer.text[:200]}')
+            return answer.json()
 
         def proxy(action, **body):
             return client.post('/api/system-proxy', json=dict(action=action, **body)).raise_for_status().json()
@@ -373,7 +377,8 @@ def exercise(home, enabled, simulated, simulate_proxy=False, status_window=False
 
 
 def _exercise(home, enabled, simulated, api, status_window=False):
-    from proxy_workbench import desktop, gateway, platform_tray, tray_windows
+    from proxy_workbench.desktop import host as desktop, platform_tray, tray_windows
+    from proxy_workbench.gateway import server as gateway
     import pystray
     from pystray._util import win32
 
@@ -560,7 +565,7 @@ def closed(host, port):
 
 def login_command(home, enabled, simulated, simulate_proxy=False, status_window=False):
     """Wrap the generated source command with an explicit, process-local test driver."""
-    from proxy_workbench import desktop
+    from proxy_workbench.desktop import host as desktop
 
     require(not (status_window and (simulated or simulate_proxy)),
             'status window mode cannot use shell or proxy simulation')
@@ -571,7 +576,7 @@ def login_command(home, enabled, simulated, simulate_proxy=False, status_window=
         entry = desktop.enable_autostart(layout, platform='win32', gateway=enabled, tray_enabled=True)
     program = str(desktop._windows_programs(sys.executable)[0])
     require(entry.enabled and registry.line == subprocess.list2cmdline(entry.command)
-            and entry.command == (program, str(Path(desktop.__file__).resolve()),
+            and entry.command == (program, str(Path(desktop.LOGIN_SCRIPT).resolve()),
                                   '--background', '--data', str(layout.data)),
             'incorrect Windows login command')
     # Preserve the executable and the complete quoted argument tail. Windows

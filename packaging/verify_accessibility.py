@@ -1,4 +1,4 @@
-"""Opt-in desktop audit against a disposable loopback Workbench. See docs/accessibility.md."""
+"""Opt-in desktop audit against a disposable loopback Workbench. See docs/program/accessibility.md."""
 from __future__ import annotations
 
 import argparse
@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if __name__ == '__main__':
     sys.path.insert(0, str(ROOT))
 
-from tests.offline_guard import offline_network
+from tests.support.offline_guard import offline_network
 
 
 TABS = ('scan', 'results', 'gateway', 'sources')
@@ -80,8 +80,8 @@ def failed(report):
 
 def audit(args, script):
     from playwright.sync_api import sync_playwright
-    from proxy_workbench import version_notice
-    from tests import web_support as ws
+    from proxy_workbench.desktop.updates import version_notice
+    from tests.support import web_support as ws
 
     report = dict(views=[], totals=Counter(critical=0, serious=0, moderate=0, minor=0))
     with ExitStack() as stack:
@@ -152,7 +152,7 @@ def main():
         parser.error('Wrong SHA-256 for axe-core 4.14.1')
     with offline_network() as guard, patch.dict(os.environ, PROXY_WORKBENCH_TEST_CHROME='1'):
         report = audit(args, script.decode())
-        suite = unittest.defaultTestLoader.loadTestsFromName('tests.test_web_accessibility')
+        suite = unittest.defaultTestLoader.loadTestsFromName('tests.web.test_web_accessibility')
         result = unittest.TextTestRunner().run(suite)
         guard.collect_children()
         if guard or result.skipped or not result.testsRun:

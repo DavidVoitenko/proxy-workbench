@@ -1,0 +1,57 @@
+name: List of proxies or servers / Список прокси или серверов
+description: Suggest a free list for the app, or say that one has died. Предложите бесплатный список или сообщите, что список умер.
+title: "List: "
+labels: ["list"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Only lists that anybody may use: no login, no key, no payment. Please do not send single servers or somebody else’s private links.
+        **What you post is public and shows your GitHub name.**
+
+        Только списки, которыми может пользоваться любой: без входа, ключа и оплаты. Не присылайте отдельные серверы и чужие личные ссылки.
+        **Всё, что вы отправите, видно всем вместе с вашим именем на GitHub.**
+  - type: input
+    id: address
+    attributes:
+      label: Address of the list / Адрес списка
+      description: The direct link to the file or page that is updated. Прямая ссылка на файл или страницу, которая обновляется.
+      placeholder: "https://example.org/list.txt"
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is in it? / Что в нём?
+      multiple: true
+      options:
+        - "HTTP or HTTPS proxies / Прокси HTTP или HTTPS"
+        - "SOCKS4 or SOCKS5 proxies / Прокси SOCKS4 или SOCKS5"
+        - "VPN servers (VLESS, VMess, Trojan and others) / Серверы VPN (VLESS, VMess, Trojan и другие)"
+        - "Something else / Другое"
+    validations:
+      required: true
+  - type: dropdown
+    id: wish
+    attributes:
+      label: What should happen? / Что сделать?
+      options:
+        - "Add the list / Добавить список"
+        - "Remove it, it is dead or harmful / Убрать, он умер или вредит"
+    validations:
+      required: true
+  - type: dropdown
+    id: fresh
+    attributes:
+      label: How often is it updated? / Как часто обновляется?
+      options:
+        - "Every hour or more often / Каждый час или чаще"
+        - "Every day / Каждый день"
+        - "Less often / Реже"
+        - "I do not know / Не знаю"
+  - type: checkboxes
+    id: own
+    attributes:
+      label: Is it yours? / Он ваш?
+      options:
+        - label: I keep this list myself and agree that the app reads it. Я сам веду этот список и согласен, чтобы программа его читала.

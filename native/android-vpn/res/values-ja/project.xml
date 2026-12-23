@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="project_title">プロジェクトについて</string>
+    <string name="project_lead">ワンタップで使える無料VPNと無料プロキシ。オープンソースです。GitHubがなくても使えます。</string>
+    <string name="project_open">アカウントなし</string>
+    <string name="project_account">GitHubアカウントで</string>
+    <string name="project_tell">友達に教える</string>
+    <string name="project_report">アプリが入力し、あなたが送信</string>
+    <string name="project_versions">新しいバージョン</string>
+    <string name="project_code">ソースコード</string>
+    <string name="project_star">スターを付ける</string>
+    <string name="project_star_hint">ほかの人がアプリを見つけやすくなります</string>
+    <string name="project_vote">ディスカッション</string>
+    <string name="project_vote_hint">アイデアを投稿したり、ほかの人の案を応援したりできます</string>
+    <string name="project_words">翻訳を改善</string>
+    <string name="project_words_hint">一文だけでも大丈夫です</string>
+    <string name="project_list">リストを送る</string>
+    <string name="project_list_hint">公開プロキシやサーバー</string>
+    <string name="project_bug">問題を報告</string>
+    <string name="project_public">GitHubでの操作はすべて、アカウント名とともに誰でも見ることができます。</string>
+    <string name="project_safer">お住まいの地域で危険なら、友達に教えるだけにしてください。</string>
+    <string name="project_message">Proxy Workbench：ワンタップで使える無料VPNと無料プロキシをひとつのアプリに。Windows、Mac、Linux、Androidに対応。オープンソースです。ダウンロード：%1$s</string>
+    <string name="project_send">リンクを送る</string>
+    <string name="project_closed">GitHubが開きませんか？</string>
+    <string name="project_closed_hint">インターネットなしでアプリを渡す</string>
+    <string name="project_source">新しいバージョンとソースコードはGitHubにあります</string>
+    <string name="invite_text">役に立ちましたか？GitHubでスターを付けると、ほかの人が見つけやすくなります</string>
+    <string name="invite_public">スターは公開されます。アカウントがない場合は、友達に教えてください。</string>
+    <string name="invite_later">今はしない</string>
+    <string name="give_title">アプリを渡す</string>
+    <string name="give_hint">BluetoothまたはWi-Fiでファイルを送れます。インターネットは不要です。</string>
+    <string name="crash_github">GitHubで報告</string>
+    <string name="report_form">GitHubの簡単なフォーム</string>
+    <string name="report_form_hint">選択肢を選ぶだけで、入力は不要です</string>
+</resources>

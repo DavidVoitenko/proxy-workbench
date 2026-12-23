@@ -17,6 +17,44 @@ fn terminal_confirmation_requires_the_current_digits_and_a_complete_line() {
     }
 }
 
+// The first line that `pfctl -s rules` prints with Apple's own /etc/pf.conf.
+const SCRUB: &str = "scrub-anchor \"com.apple/*\" all fragment reassemble\n";
+
+#[test]
+fn the_hook_follows_scrub_lines_and_precedes_every_filter_rule() {
+    struct Listing(String);
+    impl Backend for Listing {
+        fn pf(&mut self, args: &[&str], _: Option<&str>) -> Result<String, Denied> {
+            Ok(match args {
+                ["-s", "info"] => "Status: Enabled for 1 day".into(),
+                ["-s", "rules"] => self.0.clone(),
+                _ => panic!(),
+            })
+        }
+        fn tunnel(&mut self, _: i32) -> Result<u32, Denied> {
+            panic!()
+        }
+    }
+    let hook = format!("anchor \"{ANCHOR}\" out on ! lo0 all\n");
+    let apple = "anchor \"com.apple/*\" all\n";
+    for (root, accepted) in [
+        (format!("{hook}{apple}"), true),
+        (format!("{SCRUB}{hook}{apple}"), true),
+        (format!("no scrub on lo0 all\n{SCRUB}{hook}"), true),
+        (format!("{SCRUB}{apple}{hook}"), false),
+        (format!("{SCRUB}pass out quick all\n{hook}"), false),
+        (format!("{SCRUB}{hook}{apple}{hook}"), false),
+        (SCRUB.into(), false),
+        (String::new(), false),
+    ] {
+        assert_eq!(
+            ready(&mut Listing(root.clone())).is_ok(),
+            accepted,
+            "{root}"
+        );
+    }
+}
+
 #[derive(Default)]
 struct Fake {
     live: String,
@@ -45,7 +83,7 @@ impl Backend for Fake {
                 "pass quick all\nanchor \"{ANCHOR}\" out on ! lo0 all"
             )),
             (["-s", "rules"], None) => Ok(format!(
-                "anchor \"{ANCHOR}\" out on ! lo0 all\nblock out all\n"
+                "{SCRUB}anchor \"{ANCHOR}\" out on ! lo0 all\nblock out all\n"
             )),
             (SHOW, None) => Ok(self.live.clone()),
             (DRY, Some(data)) => {
@@ -96,7 +134,7 @@ impl Backend for Fake {
 }
 
 #[test]
-#[ignore = "tests.test_macpf204 generates a simulated installation"]
+#[ignore = "tests.vpn.macos.test_macpf204 generates a simulated installation"]
 fn pf_handoff() {
     let root = PathBuf::from(std::env::var_os("VPN_PF_FIXTURE").unwrap());
     let uid = fs::metadata(&root).unwrap().uid();
@@ -216,7 +254,7 @@ fn pf_handoff() {
 }
 
 #[test]
-#[ignore = "tests.test_macguard155 generates private Desktop handoffs"]
+#[ignore = "tests.vpn.macos.test_macguard155 generates private Desktop handoffs"]
 fn macguard_handoff() {
     let root = PathBuf::from(std::env::var_os("VPN_MACGUARD_FIXTURE").unwrap());
     let load = |name| fs::read_to_string(root.join(name)).unwrap();

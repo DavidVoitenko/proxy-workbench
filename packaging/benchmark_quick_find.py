@@ -9,8 +9,10 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from proxy_workbench import db, proxytool, quick_find
-from tests.offline_guard import offline_network
+from proxy_workbench.base.storage import db
+from proxy_workbench.proxies.checks import engine as proxytool
+from proxy_workbench.proxies.results import quick_find
+from tests.support.offline_guard import offline_network
 
 
 def populate(conn):

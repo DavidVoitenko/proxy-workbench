@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="home_bank">Banca senza VPN</string>
+    <string name="home_hotspot">Stai condividendo la connessione. Quei dispositivi passano fuori dalla VPN.</string>
+    <string name="home_free">Server gratuito</string>
+    <string name="home_partly">Il tuo indirizzo non è nascosto in tutte le app</string>
+    <string name="key_claimed">Paese ricavato dal nome del server</string>
+    <string name="key_use_stranger">Se smette di rispondere, l’app passa a un altro server.</string>
+    <string name="why_cast">Il pulsante di trasmissione non serve: è la TV a caricare il video, senza passare dalla VPN. Proietta tutto lo schermo del telefono.</string>
+    <string name="routes_home">Stampanti, TV e altri dispositivi di casa continuano a funzionare con la VPN attiva.</string>
+    <string name="routes_home_locked">La ricerca di questi dispositivi potrebbe non funzionare, perché Android blocca le connessioni fuori dalla VPN.</string>
+    <string name="home_sees">I siti vedono: %1$s</string>
+    <string name="safe_address_unknown">Non è stato possibile confrontare il tuo indirizzo con quello che vedono i siti, quindi non sappiamo se è nascosto.</string>
+    <string name="trouble_unproven">Il server risponde, ma non sappiamo se nasconde il tuo indirizzo. «Nascondi sempre il mio indirizzo» è attivo, quindi tutto resta bloccato.</string>
+    <string name="home_proving">Controllo che il tuo indirizzo sia nascosto</string>
+    <string name="health_unproven">Non sappiamo se il tuo indirizzo è nascosto</string>
+    <string name="health_visible">Con questo server, i siti vedrebbero il tuo indirizzo</string>
+    <string name="trouble_visible">Con questo server, i siti vedrebbero il tuo indirizzo. «Nascondi sempre il mio indirizzo» è attivo, quindi tutto resta bloccato.</string>
+    <string name="help_trust">Connetti</string>
+    <string name="help_wait">Attendi</string>
+    <string name="safe_address_pair">Con due server gli indirizzi non vengono confrontati, così nessuno può sapere cosa succede a entrambe le estremità.</string>
+    <string name="trouble_unproven_own">Non è stato possibile confrontare gli indirizzi. Questo è il tuo server. Se si trova a casa tua, i siti vedranno il tuo indirizzo. Connetti?</string>
+</resources>

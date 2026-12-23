@@ -30,7 +30,8 @@ def pixels():
 
 def exercise(home):
     from gi.repository import Gio, GLib
-    from proxy_workbench import desktop, gateway
+    from proxy_workbench.desktop import host as desktop
+    from proxy_workbench.gateway import server as gateway
 
     bus = Gio.bus_get_sync(Gio.BusType.SESSION)
 
@@ -167,7 +168,7 @@ def main():
             os.environ['WAYLAND_DISPLAY'] = display.name
             # GTK's XEmbed backend can import successfully yet draw nothing here.
             reason = subprocess.check_output(
-                [sys.executable, '-c', 'from proxy_workbench.platform_tray import PystrayBackend; '
+                [sys.executable, '-c', 'from proxy_workbench.desktop.platform_tray import PystrayBackend; '
                  'print(PystrayBackend().probe())'],
                 env=dict(os.environ, PYSTRAY_BACKEND='gtk'), text=True, timeout=10)
             if 'Wayland' not in reason or 'AppIndicator' not in reason:

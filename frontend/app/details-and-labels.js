@@ -446,6 +446,7 @@ async function details(summary, focusNote = false, context = null) {
     detailRow = row;
     renderDetails(row);
     openMarkEditor(row);
+    if (focusNote || Number.isInteger(context.service)) $('shell-detail-more').open = true;
     if (Number.isInteger(context.service)) {
       const field = $('attempt-service');
       (field.disabled ? $('attempt-view') : field).focus({preventScroll:true});

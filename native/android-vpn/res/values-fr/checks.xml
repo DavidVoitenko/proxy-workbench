@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="shows_address">Les sites verront votre vraie adresse. Vérifier quand même ?</string>
+    <string name="site_server_opens">Il s’ouvre par ce serveur</string>
+    <string name="site_server_refuses">Le site n’accepte pas l’adresse de ce serveur</string>
+    <string name="site_find">Trouver un serveur qui ouvre ce site</string>
+    <string name="site_direct">Vérifier sans serveur</string>
+    <string name="site_direct_opens">Il s’ouvre aussi sans serveur</string>
+    <string name="trouble_site_silent">Aucun des serveurs essayés n’a permis d’ouvrir ce site. Un proxy personnel avec une adresse domestique aide souvent.</string>
+    <string name="note_closed">Aucun serveur ne répond, l’accès à Internet est bloqué.</string>
+    <string name="note_closed_more">L’appli continue de chercher. Sans serveur, les sites voient votre adresse.</string>
+    <string name="note_closed_search">L’appli continue de chercher.</string>
+    <string name="note_open">Ouvrir sans serveur</string>
+    <string name="sign_in_past">Seule cette page passe hors du VPN</string>
+    <string name="trouble_clock">La date ou l’heure de ce téléphone est incorrecte, c’est pourquoi les sites ne s’ouvrent pas.</string>
+    <string name="help_date">Réglages de date</string>
+    <string name="health_clock">La date de ce téléphone est incorrecte</string>
+    <string name="auto_step_block">Pour masquer votre adresse à tout moment, activez aussi « Bloquer les connexions sans VPN »</string>
+    <string name="auto_block_hint">Les applis laissées hors du VPN n’ont alors plus accès à internet. Pour tout désactiver, ouvrez le même endroit.</string>
+    <string name="auto_is_on">« VPN permanent » est activé</string>
+    <string name="auto_is_locked">« VPN permanent » est activé et rien ne passe hors du VPN</string>
+    <string name="auto_silent">Notifications désactivées</string>
+    <string name="auto_silent_hint">Vous ne saurez pas si le VPN se coupe</string>
+    <string name="auto_battery">Le VPN s’arrête tout seul ?</string>
+    <string name="auto_battery_hint">Autorisez l’appli à fonctionner sans limite de batterie</string>
+    <string name="routes_lock">Même quand l’appli ne fonctionne pas</string>
+    <string name="routes_lock_hint">Seul Android peut le faire</string>
+    <string name="review_over">Une liste peut contenir jusqu’à %1$s serveurs. Non ajoutés : %2$s.</string>
+    <string name="review_add_alive">Ajouter ceux qui marchent : %1$s</string>
+    <string name="review_add_all">Tout ajouter : %1$s</string>
+    <string name="home_unproven">Pays non confirmé</string>
+</resources>

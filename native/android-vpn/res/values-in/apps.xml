@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="apps_except">Semua kecuali yang dipilih</string>
+    <string name="apps_only">Hanya yang dipilih</string>
+    <string name="apps_only_hint">Aplikasi lain terhubung langsung ke internet, dan situs melihat alamat Anda.</string>
+    <string name="apps_only_none">Pilih setidaknya satu aplikasi.</string>
+    <string name="apps_reconnect_now">Hubungkan ulang sekarang</string>
+    <string name="apps_locked">Android kini memutus koneksi internet aplikasi tanpa VPN.</string>
+    <string name="apps_gap">Selama beberapa detik, situs akan melihat alamat Anda.</string>
+</resources>

@@ -118,6 +118,8 @@
   function record(path, value, status=0, retryAt=0, line=0) {
     const known = typeof value === 'string' && value.length <= 64 &&
       (Object.hasOwn(aliases, value) || catalogCode(value) || serverCodeText(value));
+    // The open internet page explains its refusals next to the button, and this panel has no words for them.
+    if (!known && value && path === '/api/unblock') return;
     const code = known ? value : 'UNCLASSIFIED';
     const area = areaOf(path);
     if (!Number.isInteger(status) || status < 100 || status > 599) status = 0;
@@ -178,12 +180,14 @@
       }
     };
     action.append(copy, feedback, fallback);
+    // The other kinds say what the reader can do about them.
+    if (['unknown', 'service', 'badReply', 'storage'].includes(row.kind) && globalThis.problemLink) action.append(problemLink(row.area, row.code));
     return action;
   }
   function render() {
     trim();
     open.hidden = !entries.length;
-    open.textContent = text('open', {count:entries.length});
+    open.textContent = open.title = text('open', {count:entries.length});
     if (!dialog.open) return;
     title.textContent = text('title');
     close.textContent = t('common.close');

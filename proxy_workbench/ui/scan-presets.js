@@ -39,7 +39,7 @@ function syncQuickServiceChips() {
     btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
     const iconSpan = btn.querySelector('.service-chip-icon');
     if (iconSpan) {
-      iconSpan.textContent = isActive ? '✓' : '＋';
+      iconSpan.innerHTML = typeof pwIcon === 'function' ? pwIcon(isActive ? 'check' : 'plus', 12) : (isActive ? '✓' : '+');
     }
   });
 }
@@ -84,15 +84,15 @@ function fillTargetPresetSelect(select) {
 
 function fillTargetPresetChips(chipsContainer) {
   const TARGET_ICONS = {
-    'Google': '🔍',
-    'YouTube': '🎬',
-    'Telegram': '✈️',
-    'Discord': '💬',
-    'Instagram': '📷',
-    'OpenAI API': '🤖',
-    'GitHub': '🐙',
-    'Wikipedia': '📖',
-    'Cloudflare': '☁️'
+    'Google': 'search',
+    'YouTube': 'play',
+    'Telegram': 'send',
+    'Discord': 'chat',
+    'Instagram': 'camera',
+    'OpenAI API': 'cpu',
+    'GitHub': 'gitBranch',
+    'Wikipedia': 'book',
+    'Cloudflare': 'cloud'
   };
 
   chipsContainer.replaceChildren();
@@ -101,8 +101,10 @@ function fillTargetPresetChips(chipsContainer) {
     btn.type = 'button';
     btn.className = 'quick-service-chip';
     btn.dataset.presetName = preset.name;
-    const sEmoji = TARGET_ICONS[preset.name] || '🌐';
-    btn.innerHTML = `<span class="service-chip-icon">＋</span> <span class="service-chip-emoji">${sEmoji}</span> <span class="service-chip-name">${esc(preset.name)}</span>`;
+    const iconName = TARGET_ICONS[preset.name] || 'globe';
+    const plusSvg = typeof pwIcon === 'function' ? pwIcon('plus', 12) : '+';
+    const svcSvg = typeof pwIcon === 'function' ? pwIcon(iconName, 13) : '';
+    btn.innerHTML = `<span class="service-chip-icon">${plusSvg}</span> <span class="service-chip-emoji">${svcSvg}</span> <span class="service-chip-name">${esc(preset.name)}</span>`;
     btn.onclick = (e) => {
       e.preventDefault();
       togglePresetTarget(preset);

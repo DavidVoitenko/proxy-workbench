@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tile_off">已关闭</string>
+    <string name="tile_search">正在查找服务器…</string>
+    <string name="tile_failed">连接失败</string>
+    <string name="tile_add">添加快捷设置按钮</string>
+    <string name="tile_hint">轻点即可开关 VPN，无需打开应用。</string>
+    <string name="tile_added">按钮已添加到快捷设置。</string>
+    <string name="tile_step_open">打开快捷设置，然后点按铅笔图标</string>
+    <string name="tile_step_drag">将 Workbench VPN 拖到上方</string>
+    <string name="routes_direct">不使用 VPN，直接连接</string>
+    <string name="routes_direct_hint">适用于不允许境外访客访问的网站，例如您的银行网站。它们会看到您的地址。</string>
+    <string name="routes_direct_waits">此列表暂不可用：已开启“始终隐藏我的地址”。</string>
+    <string name="exit_but">除您选择的网站外，其他网站会看到 %1$s</string>
+    <string name="address_hidden_but">除您选择的网站外，其他网站看不到您的地址</string>
+    <string name="site_past">不使用 VPN 打开</string>
+    <string name="site_past_added">%1$s 现在会在不使用 VPN 的情况下打开，并能看到您的地址。请重新加载该网站页面。</string>
+    <string name="ads_title">拦截广告和跟踪器</string>
+    <string name="ads_hint">VPN 开启时生效。视频中的广告可能仍会显示。</string>
+    <string name="ads_on">VPN 开启时生效。网站显示异常？请关闭此功能并重新加载。</string>
+    <string name="calls_good">适合通话和游戏 · 响应时间 %1$s 毫秒</string>
+    <string name="calls_slow">通话可能卡顿 · 响应时间 %1$s 毫秒</string>
+    <string name="calls_none">通话和游戏可能无法使用</string>
+    <string name="calls_vain">检查过的服务器都不合适。</string>
+    <string name="calls_find">查找适合通话的服务器</string>
+    <string name="must_title">必须能打开的网站</string>
+    <string name="must_lead">最多可添加 4 个网站。我们只通过能打开所有这些网站的服务器连接。</string>
+    <string name="must_find">查找能打开这些网站的服务器</string>
+    <string name="must_many">最多只能添加 4 个网站</string>
+    <string name="must_opens">已检查，可打开：%1$s</string>
+    <string name="must_closed">目前无法打开：%1$s</string>
+    <string name="must_none">找不到能打开 %1$s 的服务器</string>
+</resources>

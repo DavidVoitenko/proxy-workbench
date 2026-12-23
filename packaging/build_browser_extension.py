@@ -5,7 +5,8 @@
 
 Nothing is downloaded, no runtime dependencies are added, and no browser is
 started.  Only an explicit, verified allowlist of text files from
-``integrations/browser/`` is packed into deterministic ZIP archives.
+``integrations/browser/`` and the four pictures of the application icon is
+packed into deterministic ZIP archives.
 """
 from __future__ import annotations
 
@@ -21,12 +22,13 @@ import stat
 import sys
 import tempfile
 import zipfile
+import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from proxy_workbench import branding
+from proxy_workbench.base import branding
 
 
 DEFAULT_SOURCE_DIR = ROOT / 'integrations' / 'browser'
@@ -36,6 +38,11 @@ ZIP_TIME = (1980, 1, 1, 0, 0, 0)
 TEXT_MODE = 0o100644
 MAX_SOURCE_BYTES = 262144
 SHA256_RE = re.compile(r'^[0-9a-f]{64}$')
+
+#: The application icon, made by ``packaging/icon/build.py``.  No other picture is admitted.
+ICONS = {str(size): f'icon-{size}.png' for size in (16, 32, 48, 128)}
+MAX_ICON_BYTES = 32768
+_ICON_FILES = {name: f'shared/{name}' for name in ICONS.values()}
 
 #: Exact mapping from archive member name to relative path inside ``integrations/browser/``.
 TARGET_FILES: dict[str, dict[str, str]] = {
@@ -48,6 +55,7 @@ TARGET_FILES: dict[str, dict[str, str]] = {
         'popup.css': 'shared/popup.css',
         'popup.html': 'shared/popup.html',
         'popup.js': 'shared/popup.js',
+        **_ICON_FILES,
     },
     'firefox': {
         'adapter.js': 'firefox/adapter.js',
@@ -58,6 +66,7 @@ TARGET_FILES: dict[str, dict[str, str]] = {
         'popup.css': 'shared/popup.css',
         'popup.html': 'shared/popup.html',
         'popup.js': 'shared/popup.js',
+        **_ICON_FILES,
     },
 }
 
@@ -71,7 +80,6 @@ FORBIDDEN_MANIFEST_KEYS = frozenset({
     'optional_permissions',
     'optional_host_permissions',
     'content_scripts',
-    'icons',
     'externally_connectable',
     'web_accessible_resources',
     'chrome_settings_overrides',
@@ -194,6 +202,9 @@ def _validate_manifest_bytes(target: str, raw: bytes, echo_host: str | None = No
     if permissions != ['proxy', 'storage', 'alarms']:
         raise ExtensionBuildError('invalid_permissions', 'Expected exact permissions [proxy, storage, alarms]')
 
+    if manifest.get('icons') != ICONS:
+        raise ExtensionBuildError('invalid_manifest', 'icons must name the four pictures of the application icon')
+
     if target == 'chrome':
         if manifest.get('manifest_version') != 3:
             raise ExtensionBuildError('invalid_manifest', 'Chrome extension requires manifest_version 3')
@@ -230,6 +241,26 @@ def _validate_manifest_bytes(target: str, raw: bytes, echo_host: str | None = No
     return manifest
 
 
+def _validate_icon(member_name: str, raw: bytes) -> None:
+    """A square RGBA PNG of the size in its name, without text, metadata or trailing bytes."""
+    side = next(int(size) for size, name in ICONS.items() if name == member_name)
+    kinds, offset = [], 8
+    while raw[:8] == b'\x89PNG\r\n\x1a\n' and len(raw) <= MAX_ICON_BYTES and offset + 12 <= len(raw):
+        length = int.from_bytes(raw[offset:offset + 4], 'big')
+        chunk = raw[offset + 4:offset + 8 + length]
+        if zlib.crc32(chunk) != int.from_bytes(raw[offset + 8 + length:offset + 12 + length], 'big'):
+            break
+        kinds.append(chunk[:4])
+        offset += 12 + length
+    if (offset != len(raw) or kinds[:1] != [b'IHDR'] or kinds[-1:] != [b'IEND'] or set(kinds[1:-1]) != {b'IDAT'}
+            or raw[16:29] != side.to_bytes(4, 'big') * 2 + b'\x08\x06\x00\x00\x00'):
+        raise ExtensionBuildError('invalid_icon', f'{member_name} is not a plain {side}x{side} PNG')
+
+
+def _validate_member(member_name: str, raw: bytes) -> None:
+    (_validate_icon if member_name in _ICON_FILES else _validate_text_member)(member_name, raw)
+
+
 def _validate_text_member(member_name: str, raw: bytes) -> None:
     if len(raw) > MAX_SOURCE_BYTES:
         raise ExtensionBuildError('file_too_large', f'{member_name} exceeds {MAX_SOURCE_BYTES} bytes')
@@ -239,6 +270,8 @@ def _validate_text_member(member_name: str, raw: bytes) -> None:
         text = raw.decode('utf-8')
     except UnicodeDecodeError:
         raise ExtensionBuildError('invalid_utf8', f'{member_name} is not valid UTF-8') from None
+    if member_name == 'popup.html':     # The only address outside: a link that the person has to click.
+        text = text.replace(f'<a href="{branding.PROJECT_URL}" target="_blank" rel="noopener noreferrer">', '', 1)
     for code, pattern in _FORBIDDEN_TEXT_PATTERNS:
         if code == 'fetch_api' and member_name == 'popup.js':
             text = text.replace('root.fetch(echoUrl, {', '', 1)
@@ -255,7 +288,7 @@ def _scan_source_tree(source_dir: Path) -> None:
         if path.is_dir():
             continue
         rel = path.relative_to(source_dir).as_posix()
-        if path.suffix.lower() in IMAGE_SUFFIXES:
+        if path.suffix.lower() in IMAGE_SUFFIXES and rel not in expected_rel:
             raise ExtensionBuildError('image_file_refused', f'Image file not allowed: {rel}')
         actual_rel.add(rel)
 
@@ -292,7 +325,7 @@ def verify_sources(source_dir: Path | str = DEFAULT_SOURCE_DIR, *, target: str =
             if member_name == 'manifest.json':
                 _validate_manifest_bytes(t, raw)
             else:
-                _validate_text_member(member_name, raw)
+                _validate_member(member_name, raw)
             bundle[member_name] = raw
         loaded[t] = bundle
     return loaded
@@ -473,7 +506,7 @@ def verify_archive(
                         'bytes': len(raw_archive),
                         'problem': f'Symlink entry refused in archive: {name}',
                     }
-                if Path(name).suffix.lower() in IMAGE_SUFFIXES:
+                if Path(name).suffix.lower() in IMAGE_SUFFIXES and name not in _ICON_FILES:
                     return {
                         'ok': False,
                         'sha256': actual_sha256,
@@ -519,7 +552,7 @@ def verify_archive(
             manifest = _validate_manifest_bytes(detected_target, contents['manifest.json'], echo_host)
             for name in sorted(contents):
                 if name != 'manifest.json':
-                    _validate_text_member(name, contents[name])
+                    _validate_member(name, contents[name])
 
             return {
                 'ok': True,

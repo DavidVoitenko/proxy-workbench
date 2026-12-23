@@ -1,0 +1,188 @@
+---
+layout: base
+---
+{%- include setup.html -%}
+{%- assign p = t.download -%}
+{%- capture stamp -%}-{{ version }}-{%- endcapture -%}
+{%- assign sums = false -%}
+{%- if site.release.checksums[0] contains stamp -%}{%- assign sums = true -%}{%- endif -%}
+<main>
+  <section class="opening site-wrap">
+    <h1>{% include text.html s=p.heading %}</h1>
+    <p class="lead">{% include text.html s=p.lead %}</p>
+    <div class="caution" id="unsigned" role="note"><p>{% include text.html s=p.notice %} <a href="#check">{{ p.notice_link }}</a></p></div>
+  </section>
+
+  <div class="site-wrap files" id="files" data-label="{{ p.recommended }}">
+    <section id="windows">
+      <h2>{{ p.windows.heading }}</h2>
+      <div>
+        <p>{% include text.html s=p.windows.text %}</p>
+        <p class="actions"><a class="button" href="{{ files }}proxy-workbench-{{ version }}-windows-x64-setup.exe">{{ p.windows.installer }} <small>.exe</small></a>
+          <a class="button quiet" href="{{ files }}proxy-workbench-{{ version }}-windows-x64-portable.zip">{{ p.windows.portable }}</a></p>
+        <p class="small">{{ p.windows.portable_text }}</p>
+      </div>
+    </section>
+    <section id="mac">
+      <h2>{{ p.mac.heading }}</h2>
+      <div>
+        <p>{% include text.html s=p.mac.text %}</p>
+        <p class="actions"><a class="button" id="mac-arm" href="{{ files }}proxy-workbench-{{ version }}-macos-arm64.dmg">{{ p.mac.arm }} <small>.dmg</small></a>
+          <a class="button" id="mac-intel" href="{{ files }}proxy-workbench-{{ version }}-macos-x86_64.dmg">{{ p.mac.intel }} <small>.dmg</small></a></p>
+      </div>
+    </section>
+    <section id="linux">
+      <h2>{{ p.linux.heading }}</h2>
+      <div>
+        <p>{{ p.linux.appimage_text }}</p>
+        <p class="actions"><a class="button" href="{{ files }}proxy-workbench-{{ version }}-linux-x86_64.AppImage">{{ p.linux.appimage }}</a>
+          <a class="button quiet" href="{{ files }}proxy-workbench-{{ version }}-linux-arm64.AppImage">{{ p.linux.appimage_arm }}</a></p>
+        <p>{% include text.html s=p.linux.wheel_text %}</p>
+        <p class="actions"><a class="button quiet" href="{{ files }}proxy_workbench-{{ version }}-py3-none-any.whl">{{ p.linux.wheel }} <small>.whl</small></a>
+          {% include link.html path=p.linux.setup_path %}<a href="{{ url }}#{{ p.linux.setup_anchor }}">{{ p.linux.setup }}</a></p>
+      </div>
+    </section>
+    <section id="android">
+      <h2>{{ p.android.heading }}</h2>
+      <div>
+        <p class="actions"><a class="button" href="{{ files }}workbench-vpn-{{ version }}-android-arm64.apk">{{ p.android.apk }} <small>.apk</small></a>
+          {% include link.html path=p.android.setup_path %}<a href="{{ url }}">{{ p.android.setup }}</a>
+          <a href="{{ files }}workbench-vpn-{{ version }}-android-arm64.apk.sha256">{{ p.android.sum }}</a></p>
+        <p>{{ p.android.permission }}</p>
+        <p>{% include text.html s=p.android.text %}</p>
+        {%- comment -%}The names of processors are the same in all languages. The guide says which device needs which file.{%- endcomment %}
+        <p class="actions"><a class="button quiet" href="{{ files }}workbench-vpn-{{ version }}-android-armv7.apk">{{ p.android.apk }} <small>ARMv7</small></a>
+          <a class="button quiet" href="{{ files }}workbench-vpn-{{ version }}-android-x86_64.apk">{{ p.android.apk }} <small>x86-64</small></a></p>
+      </div>
+    </section>
+    <section id="iphone">
+      <h2>{{ p.iphone.heading }}</h2>
+      <div>
+        <p>{{ p.iphone.text }}</p>
+        {% include link.html path=p.iphone.setup_path %}{% unless url == "" %}<p><a href="{{ url }}">{{ p.iphone.setup }}</a></p>{% endunless %}
+      </div>
+    </section>
+    <section id="docker">
+      <h2>{{ p.docker.heading }}</h2>
+      <div>
+        <p>{{ p.docker.text }}</p>
+        {% include link.html path=p.docker.setup_path %}<p><a href="{{ url }}">{{ p.docker.setup }}</a></p>
+      </div>
+    </section>
+  </div>
+
+  <section class="site-wrap block" id="check" aria-labelledby="check-title">
+    <h2 id="check-title">{{ p.check.heading }}</h2>
+    <ol class="steps">
+      <li>
+        <h3>{{ p.check.file.title }}</h3>
+        {%- comment -%}The script below shows this part. Without it the steps by hand stand open.{%- endcomment %}
+        <div id="by-page" hidden>
+          <p>{% include text.html s=p.check.file.text %}</p>
+          <p class="actions"><input class="site-hidden" type="file" id="picked"><label class="button" for="picked">{{ p.check.file.choose }}</label></p>
+          <p id="verdict" role="status" data-busy="{{ p.check.file.busy }}" data-match="{{ p.check.file.match }}" data-differs="{% include text.html s=p.check.file.differs %}" data-failed="{{ p.check.file.failed }}"></p>
+          <p id="ask" hidden><a href="{{ repo }}/discussions">{{ t.footer.ask }}</a></p>
+        </div>
+        <details id="by-hand" open>
+          <summary>{{ p.check.hand.title }}</summary>
+          <ol>
+            {%- for item in p.check.hand.steps %}
+            <li>{% include text.html s=item %}
+              {%- if forloop.first %}
+              <p><a href="{{ files }}SHA256SUMS">SHA256SUMS</a></p>
+              {%- if sums %}
+              <table class="sums">
+                <caption>{% include text.html s=p.check.hand.sums %}</caption>
+                {%- for line in site.release.checksums %}
+                {%- assign pair = line | split: "  " %}
+                <tr data-sum="{{ pair[0] }}"><th scope="row">{{ pair[1] }}</th><td><code>{{ pair[0] }}</code></td></tr>
+                {%- endfor %}
+              </table>
+              {%- endif %}
+              {%- elsif forloop.index == 2 %}
+              <dl class="commands">
+                <dt>Windows PowerShell</dt><dd><pre tabindex="0"><code>(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash</code></pre></dd>
+                <dt>macOS</dt><dd><pre tabindex="0"><code>shasum -a 256 'FILE'</code></pre></dd>
+                <dt>Linux</dt><dd><pre tabindex="0"><code>sha256sum 'FILE'</code></pre></dd>
+              </dl>
+              {%- endif -%}
+            </li>
+            {%- endfor %}
+          </ol>
+        </details>
+        <p class="small">{{ p.check.file.proof }}</p>
+      </li>
+      <li>
+        <h3>{{ p.check.open.title }}</h3>
+        <p><b>Windows.</b> {% include text.html s=p.check.open.windows %}</p>
+        <p><b>Mac.</b> {% include text.html s=p.check.open.mac %}</p>
+        {% include link.html path=p.check.open.path %}<p><a href="{{ url }}#{{ p.check.open.anchor }}">{{ p.check.open.more }}</a></p>
+      </li>
+    </ol>
+    {% include link.html path=p.update_path %}<p>{{ p.update }} <a href="{{ url }}#{{ p.update_anchor }}">{{ p.update_more }}</a>{% if url_foreign %} ({{ t.common.foreign }}){% endif %}.</p>
+  </section>
+
+  <section class="site-wrap block" aria-labelledby="other-title">
+    <h2 id="other-title">{{ p.other }}</h2>
+    <ul class="plain links">
+      <li><a href="{{ repo }}/releases/tag/v{{ version }}">{% include text.html s=p.all %}</a></li>
+      <li><a href="{{ files }}proxy-workbench-v{{ version }}.tar.gz">{{ p.source }}</a></li>
+      <li><a href="{{ repo }}/releases">{{ p.older }}</a></li>
+    </ul>
+  </section>
+</main>
+<script>
+  // Moves the section for this device to the top. Everything stays usable without it.
+  (async () => {
+    const agent = navigator.userAgent, hints = navigator.userAgentData;
+    const id = /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1) ? 'iphone'
+      : /Android/.test(agent) ? 'android' : /Windows/.test(agent) ? 'windows' : /Macintosh/.test(agent) ? 'mac'
+      : /Linux|X11/.test(agent) ? 'linux' : '';
+    const list = document.getElementById('files'), row = document.getElementById(id);
+    if (!row) return;
+    const badge = document.createElement('span');
+    badge.className = 'site-tag';
+    badge.textContent = list.dataset.label;
+    row.querySelector('h2').append(' ', badge);
+    row.classList.add('chosen');
+    if (!location.hash) list.prepend(row);
+    // The warning belongs to the files for Windows and Mac: on a phone it stands above them and not above its own file.
+    if (id === 'android' || id === 'iphone') document.getElementById('windows').before(document.getElementById('unsigned'));
+    // Only some browsers tell an Apple chip from Intel. Otherwise both buttons stay equal.
+    if (id === 'mac' && hints?.getHighEntropyValues) {
+      const { architecture } = await hints.getHighEntropyValues(['architecture']);
+      const other = { arm: 'mac-intel', x86: 'mac-arm' }[architecture];
+      if (other) document.getElementById(other).classList.add('quiet');
+    }
+  })();
+
+  // Compares the SHA-256 of the chosen file with the list. The file stays in the browser.
+  (() => {
+    const rows = [...document.querySelectorAll('[data-sum]')], verdict = document.getElementById('verdict');
+    const picked = document.getElementById('picked');
+    if (!rows.length || !globalThis.crypto?.subtle) return;
+    document.getElementById('by-page').hidden = false;
+    document.getElementById('by-hand').open = false;
+    const say = (state, name = '') => {
+      verdict.className = state;
+      verdict.textContent = `${verdict.dataset[state]} ${name}`;
+      document.getElementById('ask').hidden = state !== 'differs';
+      if (state === 'failed') document.getElementById('by-hand').open = true;
+    };
+    picked.addEventListener('change', async () => {
+      const file = picked.files[0];
+      if (!file) return;
+      say('busy');
+      try {
+        const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()));
+        if (picked.files[0] !== file) return;
+        const sum = [...bytes].map(byte => byte.toString(16).padStart(2, '0')).join('');
+        const row = rows.find(item => item.dataset.sum === sum);
+        if (row) say('match', row.cells[0].textContent);
+        else say('differs');
+      } catch {
+        say('failed');
+      }
+    });
+  })();
+</script>

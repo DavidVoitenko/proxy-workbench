@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="service_works">使えます</string>
+    <string name="service_human">人間であることの確認を要求</string>
+    <string name="service_country">このアドレスの国では利用不可</string>
+    <string name="service_refused">このアドレスを拒否</string>
+    <string name="service_silent">応答なし</string>
+    <string name="trouble_services_silent">選んだサービスが使えるサーバーが見つかりませんでした</string>
+    <string name="help_any_server">どのサーバーでも使えます</string>
+</resources>

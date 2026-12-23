@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="licences_title">مجوزها</string>
+    <string name="licences_own">این برنامه تحت مجوز GPL-3.0 منتشر شده است. می‌توانید از آن استفاده کنید، آن را کپی کنید، به دیگران بدهید و تغییر دهید. هرکس آن را به دیگران می‌دهد، باید کد منبعش را هم بدهد. هیچ ضمانتی ندارد.</string>
+    <string name="licences_source">کد منبع</string>
+    <string name="licences_text">متن GPL-3.0</string>
+    <string name="licences_parts">بخش‌هایی از دیگران: %1$s</string>
+    <string name="licences_core">اتصال با Mihomo برقرار می‌شود که تحت مجوز GPL-3.0 است. Mihomo در برنامه تعبیه شده، پس کل برنامه هم تحت همین مجوز است.</string>
+</resources>

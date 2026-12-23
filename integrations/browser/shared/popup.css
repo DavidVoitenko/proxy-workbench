@@ -255,8 +255,13 @@ details.settings-box {
 
 .footer {
   font-size: 11px;
+  line-height: 1.5;
   color: #64748b;
   text-align: center;
+}
+
+.footer a {
+  color: inherit;
 }
 
 @media (prefers-color-scheme: dark) {

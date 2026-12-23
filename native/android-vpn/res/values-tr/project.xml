@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="project_title">Proje hakkında</string>
+    <string name="project_lead">Tek düğmeli, ücretsiz proxy’ler sunan açık kaynaklı VPN. GitHub olmadan da her şey çalışır.</string>
+    <string name="project_open">Hesap gerekmez</string>
+    <string name="project_account">GitHub hesabıyla</string>
+    <string name="project_tell">Bir arkadaşınıza söyleyin</string>
+    <string name="project_report">Uygulama formu doldurur, siz gönderirsiniz</string>
+    <string name="project_versions">Yeni sürümler</string>
+    <string name="project_code">Kaynak kodu</string>
+    <string name="project_star">Yıldız verin</string>
+    <string name="project_star_hint">Başkalarının uygulamayı bulmasına yardımcı olur</string>
+    <string name="project_vote">Fikirler ve oylar</string>
+    <string name="project_vote_hint">Bir fikir yazın veya başka bir fikri destekleyin</string>
+    <string name="project_words">Çeviriyi iyileştirin</string>
+    <string name="project_words_hint">Tek bir ifade yeterli</string>
+    <string name="project_list">Liste gönderin</string>
+    <string name="project_list_hint">Açık proxy’ler veya sunucular</string>
+    <string name="project_bug">Sorun bildirin</string>
+    <string name="project_public">GitHub’da yaptıklarınız, hesabınızın adının yanında herkes tarafından görülebilir.</string>
+    <string name="project_safer">Yaşadığınız yerde bu tehlikeliyse bir arkadaşınıza söylemeniz yeterli.</string>
+    <string name="project_message">Proxy Workbench: tek düğmeli, ücretsiz proxy’ler sunan ücretsiz VPN uygulaması. Windows, Mac, Linux ve Android için, açık kaynaklı. İndirin: %1$s</string>
+    <string name="project_send">Bağlantıyı gönderin</string>
+    <string name="project_closed">GitHub açılmıyor mu?</string>
+    <string name="project_closed_hint">Uygulamayı internet olmadan aktarın</string>
+    <string name="project_source">Yeni sürümler ve kaynak kodu GitHub’da</string>
+    <string name="invite_text">İşinize yaradı mı? GitHub’da Yıldız verin; böylece başkaları da bulabilir</string>
+    <string name="invite_public">Yıldızlar herkese açıktır. Hesabınız yok mu? Bir arkadaşınıza söyleyin.</string>
+    <string name="invite_later">Şimdi değil</string>
+    <string name="give_title">Uygulamayı aktarın</string>
+    <string name="give_hint">Bluetooth ile dosya olarak veya Wi-Fi ağınız üzerinden. İnternet gerekmez.</string>
+    <string name="crash_github">GitHub’da bildirin</string>
+    <string name="report_form">GitHub’da kısa form</string>
+    <string name="report_form_hint">Birkaç seçenek, yazı yazmanız gerekmez</string>
+</resources>
