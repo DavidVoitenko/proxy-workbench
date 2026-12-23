@@ -345,4 +345,4 @@ folders.examples: "कॉपी करके बदलने वाली फ़
 folders.tests: "हर वर्शन से पहले चलने वाली जाँचें"
 license.title: "लाइसेंस"
 license.text: "प्रोग्राम का कोड: [AGPL-3.0](@license)। Android ऐप पूरा: [GPL-3.0](@license_android), इसमें Mihomo इंजन है। [सभी हिस्से और उनके लाइसेंस](@notices)"
-license.more: "[नाम और लोगो](@trademarks) · [बंद स्रोत वाले उत्पाद](@commercial)"
+license.more: "[नाम और लोगो](@trademarks)"

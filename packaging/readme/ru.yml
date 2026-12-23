@@ -389,4 +389,4 @@ folders.tests: "Проверки перед каждой версией"
 
 license.title: "Лицензия"
 license.text: "Код программы: [AGPL-3.0](@license). Приложение для Android целиком: [GPL-3.0](@license_android), внутри движок Mihomo. [Все части и их лицензии](@notices)"
-license.more: "[Название и логотип](@trademarks) · [Продукты с закрытым кодом](@commercial)"
+license.more: "[Название и логотип](@trademarks)"

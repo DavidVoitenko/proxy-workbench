@@ -382,4 +382,4 @@ folders.tests: "每次发布前都会运行的检查"
 
 license.title: "许可证"
 license.text: "程序代码：[AGPL-3.0](@license)。完整的 Android 应用：[GPL-3.0](@license_android)，内含 Mihomo 引擎。[所有组件及其许可证](@notices)"
-license.more: "[名称和标志](@trademarks) · [闭源产品](@commercial)"
+license.more: "[名称和标志](@trademarks)"

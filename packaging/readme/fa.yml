@@ -345,4 +345,4 @@ folders.examples: "فایل‌هایی برای کپی‌کردن و تغییر 
 folders.tests: "چیزی که پیش از هر نسخه اجرا می‌شود"
 license.title: "مجوز"
 license.text: "کد برنامه: [AGPL-3.0](@license). کل برنامهٔ Android: [GPL-3.0](@license_android)، با موتور Mihomo درون آن. [همهٔ بخش‌ها و مجوزهایشان](@notices)"
-license.more: "[نام و نشان](@trademarks) · [محصولات با کد منبع بسته](@commercial)"
+license.more: "[نام و نشان](@trademarks)"

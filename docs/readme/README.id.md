@@ -500,4 +500,4 @@ Python 3.11 atau lebih baru, antarmuka web lokal, dan aplikasi Android bawaan. [
 
 ## Lisensi
 
-Kode program: [AGPL-3.0](../../LICENSE). Seluruh aplikasi Android: [GPL-3.0](../../native/android-vpn/LICENSE), termasuk mesin Mihomo. [Semua bagian dan lisensinya](../../THIRD_PARTY_NOTICES.md) · [Nama dan logo](../../TRADEMARKS.md) · [Produk dengan kode sumber tertutup](../../COMMERCIAL.md)
+Kode program: [AGPL-3.0](../../LICENSE). Seluruh aplikasi Android: [GPL-3.0](../../native/android-vpn/LICENSE), termasuk mesin Mihomo. [Semua bagian dan lisensinya](../../THIRD_PARTY_NOTICES.md) · [Nama dan logo](../../TRADEMARKS.md)

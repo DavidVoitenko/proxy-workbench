@@ -208,8 +208,6 @@ links:
     default: docs/start/tv-console-router.md
   trademarks:
     default: TRADEMARKS.md
-  commercial:
-    default: COMMERCIAL.md
   start_playstation:
     default: docs/start/playstation.md
   start_switch:

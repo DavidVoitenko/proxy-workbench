@@ -500,4 +500,4 @@ Python 3.11 ve sonrası, yerel web arayüzü ve yerel Android uygulaması. [Kodu
 
 ## Lisans
 
-Program kodu: [AGPL-3.0](../../LICENSE). Android uygulamasının tamamı: içinde Mihomo motoru bulunan [GPL-3.0](../../native/android-vpn/LICENSE). [Tüm parçalar ve lisansları](../../THIRD_PARTY_NOTICES.md) · [Ad ve logo](../../TRADEMARKS.md) · [Kaynak kodu kapalı ürünler](../../COMMERCIAL.md)
+Program kodu: [AGPL-3.0](../../LICENSE). Android uygulamasının tamamı: içinde Mihomo motoru bulunan [GPL-3.0](../../native/android-vpn/LICENSE). [Tüm parçalar ve lisansları](../../THIRD_PARTY_NOTICES.md) · [Ad ve logo](../../TRADEMARKS.md)

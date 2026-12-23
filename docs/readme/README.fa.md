@@ -518,6 +518,6 @@ Python 3.11 و نسخه‌های جدیدتر، رابط وب محلی و برن
 
 ## مجوز
 
-کد برنامه: [AGPL-3.0](../../LICENSE). کل برنامهٔ Android: [GPL-3.0](../../native/android-vpn/LICENSE)، با موتور Mihomo درون آن. [همهٔ بخش‌ها و مجوزهایشان](../../THIRD_PARTY_NOTICES.md) · [نام و نشان](../../TRADEMARKS.md) · [محصولات با کد منبع بسته](../../COMMERCIAL.md)
+کد برنامه: [AGPL-3.0](../../LICENSE). کل برنامهٔ Android: [GPL-3.0](../../native/android-vpn/LICENSE)، با موتور Mihomo درون آن. [همهٔ بخش‌ها و مجوزهایشان](../../THIRD_PARTY_NOTICES.md) · [نام و نشان](../../TRADEMARKS.md)
 
 </div>

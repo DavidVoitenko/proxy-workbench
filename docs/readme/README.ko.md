@@ -500,4 +500,4 @@ Python 3.11 이상, 로컬 웹 인터페이스, Android 기본 앱을 제공해�
 
 ## 라이선스
 
-프로그램 코드: [AGPL-3.0](../../LICENSE). Android 앱 전체: [GPL-3.0](../../native/android-vpn/LICENSE), 내부 엔진은 Mihomo예요. [모든 구성 요소와 라이선스](../../THIRD_PARTY_NOTICES.md) · [이름과 로고](../../TRADEMARKS.md) · [소스 코드 비공개 제품](../../COMMERCIAL.md)
+프로그램 코드: [AGPL-3.0](../../LICENSE). Android 앱 전체: [GPL-3.0](../../native/android-vpn/LICENSE), 내부 엔진은 Mihomo예요. [모든 구성 요소와 라이선스](../../THIRD_PARTY_NOTICES.md) · [이름과 로고](../../TRADEMARKS.md)

@@ -500,4 +500,4 @@ Python 3.11 trở lên, giao diện web cục bộ và ứng dụng Android gố
 
 ## Giấy phép
 
-Mã nguồn chương trình: [AGPL-3.0](../../LICENSE). Toàn bộ ứng dụng Android: [GPL-3.0](../../native/android-vpn/LICENSE), có bộ máy Mihomo bên trong. [Tất cả thành phần và giấy phép](../../THIRD_PARTY_NOTICES.md) · [Tên và biểu trưng](../../TRADEMARKS.md) · [Sản phẩm mã nguồn đóng](../../COMMERCIAL.md)
+Mã nguồn chương trình: [AGPL-3.0](../../LICENSE). Toàn bộ ứng dụng Android: [GPL-3.0](../../native/android-vpn/LICENSE), có bộ máy Mihomo bên trong. [Tất cả thành phần và giấy phép](../../THIRD_PARTY_NOTICES.md) · [Tên và biểu trưng](../../TRADEMARKS.md)

@@ -518,6 +518,6 @@ Python 3.11 وما بعده، وواجهة ويب محلية وتطبيق Androi
 
 ## الترخيص
 
-كود البرنامج: [AGPL-3.0](../../LICENSE). تطبيق Android كاملًا: [GPL-3.0](../../native/android-vpn/LICENSE)، ويتضمن محرك Mihomo. [كل المكونات وتراخيصها](../../THIRD_PARTY_NOTICES.md) · [الاسم والشعار](../../TRADEMARKS.md) · [منتجات ذات شيفرة مصدرية مغلقة](../../COMMERCIAL.md)
+كود البرنامج: [AGPL-3.0](../../LICENSE). تطبيق Android كاملًا: [GPL-3.0](../../native/android-vpn/LICENSE)، ويتضمن محرك Mihomo. [كل المكونات وتراخيصها](../../THIRD_PARTY_NOTICES.md) · [الاسم والشعار](../../TRADEMARKS.md)
 
 </div>
