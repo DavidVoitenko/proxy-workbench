@@ -170,7 +170,7 @@ class Case(unittest.TestCase):
         self.enterContext(mock.patch.object(seed, 'nodes', lambda limited=False: list(self.packed)))
         Session.alive, Session.gate, Session.answer = {'One', 'Two'}, None, 'auth'
         self.service = self.make()
-        self.addCleanup(self.service.close)
+        self.addCleanup(lambda: self.service.close())           # Also one that a test has made after it.
 
     @staticmethod
     def threads_end():
