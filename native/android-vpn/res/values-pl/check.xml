@@ -39,13 +39,13 @@
     <string name="check_clean_listed_more">Niektóre strony mogą Cię nie wpuścić.</string>
     <string name="check_clean_unknown_more">Usługi nie odpowiedziały lub nie są zgodne. Sprawdź ponownie później.</string>
     <string name="check_clean_own">To Twój własny adres</string>
-    <string name="check_clean_own_more">Strony widzą bezpośrednio Twój telefon. Wybierz serwer, aby ukryć adres.</string>
+    <string name="check_clean_own_more">Strony widzą Twój adres bezpośrednio z telefonu. Aby go ukryć, wybierz serwer.</string>
     <string name="check_leaks">Wycieki</string>
     <string name="check_leaks_none">Brak wycieków</string>
     <string name="check_leaks_none_more">Wszystko przechodzi przez VPN.</string>
     <string name="check_leaks_apart">Wszystko przechodzi przez VPN oprócz wykluczonych aplikacji: %1$s.</string>
     <string name="check_leaks_part">Ukryte są tylko niektóre strony</string>
-    <string name="check_leaks_part_more">Tak ustawiono w opcji „Które strony korzystają z VPN”. Pozostałe strony widzą Twój adres.</string>
+    <string name="check_leaks_part_more">Tak ustawiono w opcji „Strony przez VPN”. Pozostałe strony widzą Twój adres.</string>
     <string name="check_leaks_open">Wyciek danych</string>
     <string name="check_leaks_open_more">Coś omija VPN. Połącz się ponownie.</string>
     <string name="check_leaks_unknown_more">Nie na każde pytanie przyszła odpowiedź. Sprawdź ponownie później.</string>

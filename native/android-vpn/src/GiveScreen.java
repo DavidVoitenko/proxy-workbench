@@ -17,8 +17,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Gives this app, and own servers if the person wants, to somebody close: a code for the camera at once, a file through any
- * app, or a page in the Wi-Fi of this phone. Servers leave only sealed with a new password that is shown here.
+ * Gives this app, and own servers if the person wants, to somebody close where GitHub does not open: a file through any app, or
+ * a page in the Wi-Fi of this phone. Servers leave only sealed with a new password that is shown here.
  */
 final class GiveScreen extends Screen {
     private static final String KEYS = "workbench-keys.pwb";
@@ -38,7 +38,7 @@ final class GiveScreen extends Screen {
     /** `key` is chosen from the start, or null. */
     GiveScreen(String key) { if (key != null) chosen.add(key); }
 
-    @Override String title() { return t("share_title"); }
+    @Override String title() { return t("give_title"); }
 
     @Override void build() {
         Parts p = new Parts(this);
@@ -54,9 +54,8 @@ final class GiveScreen extends Screen {
     }
 
     private void menu(Parts p) {
-        TextView needs = p.note(p.code(page, Updates.PROJECT + "/releases/latest", t("share_code"), t("share_scan"), true), t("share_scan_hint"));
-        needs.setTextSize(15);
-        needs.setGravity(Gravity.CENTER_HORIZONTAL);
+        p.art(page, "share", 170);
+        p.lead(page, t("give_hint"), true);
         boolean servers = !chosen.isEmpty();
         p.row(page, "file", Parts.GREEN, t("share_file"), () -> { if (servers) seal(Way.FILE); else sendApp(); });
         p.row(page, "wifi", Parts.GREEN, t("give_page"), t("share_wifi_hint"), "", this::page);

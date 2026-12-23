@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="project_title">Giới thiệu dự án</string>
+    <string name="project_lead">VPN miễn phí với một nút bấm và các proxy miễn phí, mã nguồn mở. Ứng dụng vẫn hoạt động dù không có GitHub.</string>
+    <string name="project_open">Không cần tài khoản</string>
+    <string name="project_account">Có tài khoản GitHub</string>
+    <string name="project_tell">Kể cho bạn bè</string>
+    <string name="project_report">Ứng dụng điền sẵn, bạn gửi đi</string>
+    <string name="project_versions">Phiên bản mới</string>
+    <string name="project_code">Mã nguồn</string>
+    <string name="project_star">Đánh dấu sao</string>
+    <string name="project_star_hint">Việc này giúp người khác tìm thấy ứng dụng</string>
+    <string name="project_vote">Thảo luận và bình chọn</string>
+    <string name="project_vote_hint">Đề xuất ý tưởng hoặc ủng hộ ý tưởng khác</string>
+    <string name="project_words">Cải thiện bản dịch</string>
+    <string name="project_words_hint">Chỉ cần sửa một câu</string>
+    <string name="project_list">Gửi danh sách</string>
+    <string name="project_list_hint">Proxy hoặc máy chủ đang hoạt động</string>
+    <string name="project_bug">Báo lỗi</string>
+    <string name="project_public">Mọi hoạt động của bạn trên GitHub đều hiển thị công khai bên cạnh tên tài khoản.</string>
+    <string name="project_safer">Nếu việc đó nguy hiểm ở nơi bạn sống, chỉ cần kể cho một người bạn.</string>
+    <string name="project_message">Proxy Workbench: VPN miễn phí với một nút bấm và các proxy miễn phí trong cùng một ứng dụng. Dành cho Windows, Mac, Linux và Android, mã nguồn mở. Tải xuống: %1$s</string>
+    <string name="project_send">Gửi liên kết</string>
+    <string name="project_closed">Không mở được GitHub?</string>
+    <string name="project_closed_hint">Chuyển ứng dụng cho người khác khi không có Internet</string>
+    <string name="project_source">Có phiên bản mới và mã nguồn trên GitHub</string>
+    <string name="invite_text">Có ích chứ? Hãy đánh dấu sao trên GitHub để người khác tìm thấy ứng dụng</string>
+    <string name="invite_public">Số sao hiển thị công khai. Không có tài khoản? Hãy kể cho bạn bè.</string>
+    <string name="invite_later">Để lúc khác</string>
+    <string name="give_title">Chuyển ứng dụng cho người khác</string>
+    <string name="give_hint">Gửi dưới dạng tệp qua Bluetooth hoặc Wi-Fi. Không cần Internet.</string>
+    <string name="crash_github">Báo lỗi trên GitHub</string>
+    <string name="report_form">Biểu mẫu ngắn trên GitHub</string>
+    <string name="report_form_hint">Chỉ cần chọn vài mục, không phải viết gì</string>
+</resources>

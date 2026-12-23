@@ -16,7 +16,6 @@
     <string name="face_progress">%1$s из %2$s</string>
     <string name="face_way_title">Бесплатные серверы</string>
     <string name="face_way_fast">Понятно, подключить</string>
-    <string name="face_way_own">Только без чужих серверов</string>
     <string name="face_download">Загрузка</string>
     <string name="face_upload">Отдача</string>
     <string name="face_exit">Для сайтов вы здесь: %1$s</string>

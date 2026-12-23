@@ -129,6 +129,18 @@ class Notices(unittest.TestCase):
             with self.assertRaisesRegex(notices.LicenceError, 'libstrange'):
                 notices.python_parts([*own, ('libstrange.so.1', str(strange), 'BINARY')])
 
+    def test_a_module_of_openssl_is_known_by_its_folder(self):
+        with tempfile.TemporaryDirectory() as folder:
+            files = [Path(folder) / place / 'legacy.dylib' for place in ('ossl-modules', 'elsewhere')]
+            for file in files:
+                file.parent.mkdir()
+                file.touch()
+            known, strange = [(f'{file.parent.name}/legacy.dylib', str(file), 'BINARY') for file in files]
+            part = next(part for part in notices.python_parts([known]) if part.name == 'OpenSSL')
+            self.assertEqual(part.licence, 'Apache-2.0')
+            with self.assertRaisesRegex(notices.LicenceError, 'elsewhere'):
+                notices.python_parts([strange])
+
     def test_libraries_of_the_system_are_known_and_readline_is_refused(self):
         for file, name in {'libssl.so.3': 'OpenSSL', 'libcrypto-3.dll': 'OpenSSL', 'sqlite3.dll': 'SQLite', 'libffi-8.dll': 'libffi',
                            'libz.so.1': 'zlib', 'libuuid.so.1': 'libuuid', 'libgcc_s.so.1': 'GCC run-time libraries',

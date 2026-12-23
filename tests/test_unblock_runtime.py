@@ -834,6 +834,8 @@ class SessionTests(SessionCase):
         self.assertTrue(self.closed(sock))
         self.wait(lambda: self.current(session) == 'b')
         self.assertEqual(request(port), 'b')
+        # The state names the new node first, then the old connections close, and only then comes the event.
+        self.wait(lambda: any(row['event'] == 'switched' for row in session.state()['events'][before:]))
         events = session.state()['events'][before:]     # On a busy computer 'b' may have been the first one.
         names = [row['event'] for row in events]
         self.assertLess(names.index('node_failed'), names.index('switched'))

@@ -1,9 +1,11 @@
 """CI runner, network isolation and unittest fixture lifecycle."""
 import asyncio
+from contextlib import nullcontext, redirect_stderr, redirect_stdout
 import importlib.util
 import io
 import os
 from pathlib import Path
+import re
 import socket
 import sys
 import types
@@ -120,6 +122,19 @@ class RunnerShardingTests(unittest.TestCase):
             self.assertEqual(run.call_count, 2)
             roots = {call.kwargs['env']['TMPDIR'] for call in run.call_args_list}
             self.assertEqual(len(roots), 2)
+            self.assertEqual([call.args[0][-2:] for call in run.call_args_list], [['--minutes', '48']] * 2)
+
+    def test_a_worker_that_hangs_ends_before_the_job_and_shows_where(self):
+        suite = unittest.TestSuite([unittest.FunctionTestCase(lambda: None)])
+        with patch.object(runner.unittest.defaultTestLoader, 'discover', return_value=suite), \
+                patch.object(runner, 'faulthandler') as later, patch.object(runner, 'offline_network', nullcontext), \
+                patch.object(runner, 'shard_suite', return_value=suite), redirect_stderr(io.StringIO()), \
+                redirect_stdout(io.StringIO()):
+            self.assertEqual(runner.main(['--shard-count', '2', '--minutes', '7']), 0)
+        later.dump_traceback_later.assert_called_once_with(420, exit=True)
+        minutes = re.search(r'local-mock-unit-tests:.*?timeout-minutes: (\d+)', (
+            Path(runner.__file__).resolve().parents[1] / '.github/workflows/ci.yml').read_text(encoding='utf-8'), re.S)[1]
+        self.assertGreater(int(minutes), 48 + 5)
 
     def test_invalid_shard_arguments_are_refused(self):
         for index, count in [(-1, 3), (3, 3), (0, 0), (0, -1)]:

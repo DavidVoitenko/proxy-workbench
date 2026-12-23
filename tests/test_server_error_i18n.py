@@ -15,7 +15,7 @@ class ServerErrorLanguageTests(unittest.TestCase):
         cls.script = ('const assert = require("node:assert/strict"); const window = {}; let lang = "en";\n'
                       + ws.js_slice('const messages = {', '// Built-in languages live', source) + packs
                       + ws.js_slice('function t(key, values={})', 'function applyI18n(', source)
-                      + ws.js_slice('async function requestApi(', 'function showTab(', source))
+                      + ws.js_slice('async function requestApi(', '/* Proxy Workbench — Micro-Interaction Kit', source))
 
     def run_js(self, checks):
         with offline_network() as attempts:

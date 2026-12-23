@@ -391,7 +391,7 @@ public final class PhoneTest {
         return new Updates.Apk(name, Updates.code(version), version, new HashSet<>(Collections.singletonList(signer)), false);
     }
 
-    /** Pages of an invented network. An APK is the text "name version signer". */
+    /** Pages of an invented network. An APK is the text "name version signer", or with a processor after it. */
     private static final class Web implements Updates.Source, Updates.Inspector {
         final Map<String, String> pages = new java.util.HashMap<>();
         final List<String> asked = new ArrayList<>();
@@ -410,6 +410,7 @@ public final class PhoneTest {
         @Override public Updates.Apk inspect(File file) {
             try {
                 String[] words = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8).split(" ");
+                if (words.length == 4) return new Updates.Apk(words[0], Updates.code(words[1]), words[1], Collections.singleton(words[2]), false, Collections.singleton(words[3]));
                 return words.length == 3 ? apk(words[0], words[1], words[2]) : null;
             } catch (IOException impossible) { throw new AssertionError(impossible); }
         }
@@ -518,6 +519,27 @@ public final class PhoneTest {
             {new Updates.Apk(name, 9, "9", Collections.emptySet(), false), "DAMAGED"},
             {new Updates.Apk(name, 9_000_000, "9.0.0", installed.signers, true), "OTHER_PUBLISHER"}};
         for (Object[] row : cases) same(Updates.judge(installed, (Updates.Apk) row[0]), row[1]);
+
+        // A phone may understand the package of another processor too. An update is always of the kind that is installed.
+        java.util.Set<String> wide = Collections.singleton("arm64-v8a"), narrow = Collections.singleton("armeabi-v7a");
+        Updates.Apk here = new Updates.Apk(name, 1, "1", installed.signers, false, narrow);
+        same(Updates.judge(here, new Updates.Apk(name, 2, "2", installed.signers, false, narrow)), Updates.Verdict.NEWER);
+        same(Updates.judge(here, new Updates.Apk(name, 2, "2", installed.signers, false, wide)), Updates.Verdict.OTHER_DEVICE);
+        same(Updates.judge(here, new Updates.Apk(name, 2, "2", Collections.singleton("theirs"), false, wide)), Updates.Verdict.OTHER_PUBLISHER);
+        // A mirror with another kind under the right name is of no use, however genuine and new the file is. The next one is asked.
+        Updates.installed("/data/app/x/lib/arm");
+        Updates.Apk box = new Updates.Apk(name, installed.code, installed.version, installed.signers, false, narrow);
+        web.pages.put(gitlab.file("3.4.0"), name + " 3.4.0 ours arm64-v8a");
+        refuse("mirrors_failed", () -> Updates.download(found, box, target, web, web));
+        expect(!target.exists());
+        web.pages.put(own.file("3.4.0"), name + " 3.4.0 ours armeabi-v7a");
+        same(Updates.download(found, box, target, web, web).processors, narrow);
+        expect(target.delete());
+        for (String[] row : new String[][]{{"arm", "armv7"}, {"x86_64", "x86_64"}, {"arm64", "arm64"}}) {
+            Updates.installed("/data/app/~~a==/" + name + "-b==/lib/" + row[0]);
+            same(Updates.fileName("4.0.0"), "workbench-vpn-4.0.0-android-" + row[1] + ".apk");
+            expect(Updates.GITHUB.file("4.0.0").endsWith("/v4.0.0/workbench-vpn-4.0.0-android-" + row[1] + ".apk"));
+        }
         System.out.println("Updates OK");
     }
 

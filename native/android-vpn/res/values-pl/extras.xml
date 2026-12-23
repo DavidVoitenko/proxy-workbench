@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tile_off">Wyłączono</string>
+    <string name="tile_search">Szukam serwera…</string>
+    <string name="tile_failed">Nie udało się połączyć</string>
+    <string name="tile_add">Dodaj przycisk do szybkich ustawień</string>
+    <string name="tile_hint">Jednym dotknięciem włączysz lub wyłączysz VPN bez otwierania aplikacji.</string>
+    <string name="tile_added">Przycisk jest w szybkich ustawieniach.</string>
+    <string name="tile_step_open">Otwórz szybkie ustawienia i dotknij ołówka</string>
+    <string name="tile_step_drag">Przeciągnij Workbench VPN w górę</string>
+    <string name="routes_direct">Bez VPN, bezpośrednio</string>
+    <string name="routes_direct_hint">Do stron, które nie wpuszczają osób z zagranicy, na przykład do banku. Zobaczą Twój adres.</string>
+    <string name="routes_direct_waits">Ta lista czeka: włączono „Zawsze ukrywaj mój adres”.</string>
+    <string name="exit_but">Strony widzą %1$s zamiast Twojego adresu, poza wybranymi przez Ciebie</string>
+    <string name="address_hidden_but">Twój adres jest ukryty przed wszystkimi stronami poza wybranymi przez Ciebie</string>
+    <string name="site_past">Otwieraj bez VPN</string>
+    <string name="site_past_added">%1$s otwiera się teraz bez VPN i widzi Twój adres. Odśwież stronę.</string>
+    <string name="ads_title">Blokuj reklamy i śledzenie</string>
+    <string name="ads_hint">Działa, gdy VPN jest włączony. Reklamy w filmach mogą pozostać.</string>
+    <string name="ads_on">Działa, gdy VPN jest włączony. Strona źle działa? Wyłącz tę opcję i odśwież stronę.</string>
+    <string name="calls_good">Dobre do rozmów i gier · odpowiedź %1$s ms</string>
+    <string name="calls_slow">Rozmowy mogą się zacinać · odpowiedź %1$s ms</string>
+    <string name="calls_none">Rozmowy i gry mogą tu nie działać</string>
+    <string name="calls_vain">Żaden ze sprawdzonych serwerów się nie nadaje.</string>
+    <string name="calls_find">Znajdź serwer do rozmów</string>
+    <string name="must_title">Strony, które muszą się otwierać</string>
+    <string name="must_lead">Maksymalnie 4 strony. Łączymy się tylko przez serwer, który otwiera je wszystkie.</string>
+    <string name="must_find">Znajdź serwer, który je otwiera</string>
+    <string name="must_many">Maksymalnie 4 strony</string>
+    <string name="must_opens">Sprawdzono, otwiera: %1$s</string>
+    <string name="must_closed">Teraz się nie otwiera: %1$s</string>
+    <string name="must_none">Nie znaleziono serwera, który otwiera %1$s</string>
+</resources>

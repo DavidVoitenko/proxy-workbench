@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tile_off">Desactivada</string>
+    <string name="tile_search">Buscando servidor…</string>
+    <string name="tile_failed">No se pudo conectar</string>
+    <string name="tile_add">Añadir botón a ajustes rápidos</string>
+    <string name="tile_hint">Toque una vez para activar o desactivar la VPN sin abrir la aplicación.</string>
+    <string name="tile_added">El botón está en ajustes rápidos.</string>
+    <string name="tile_step_open">Abra ajustes rápidos y toque el lápiz</string>
+    <string name="tile_step_drag">Arrastre Workbench VPN hacia arriba</string>
+    <string name="routes_direct">Sin VPN, directamente</string>
+    <string name="routes_direct_hint">Para sitios que no aceptan visitas desde otros países, como su banco. Verán su dirección.</string>
+    <string name="routes_direct_waits">Esta lista está en espera: «Ocultar siempre mi dirección» está activado.</string>
+    <string name="exit_but">Los sitios ven %1$s en vez de su dirección, salvo los que elija</string>
+    <string name="address_hidden_but">Su dirección está oculta, salvo para los sitios que elija</string>
+    <string name="site_past">Abrirlo sin VPN</string>
+    <string name="site_past_added">%1$s se abre ahora sin VPN y ve su dirección. Recargue la página del sitio.</string>
+    <string name="ads_title">Bloquear anuncios y rastreadores</string>
+    <string name="ads_hint">Funciona con la VPN activada. Puede que sigan apareciendo anuncios dentro de los vídeos.</string>
+    <string name="ads_on">Funciona con la VPN activada. ¿Un sitio no funciona bien? Desactívelo y recargue la página.</string>
+    <string name="calls_good">Apto para llamadas y juegos · respuesta en %1$s ms</string>
+    <string name="calls_slow">Las llamadas pueden tener retraso · respuesta en %1$s ms</string>
+    <string name="calls_none">Puede que las llamadas y los juegos no funcionen aquí</string>
+    <string name="calls_vain">Ninguno de los servidores probados es adecuado.</string>
+    <string name="calls_find">Buscar servidor para llamadas</string>
+    <string name="must_title">Sitios que deben abrirse</string>
+    <string name="must_lead">Hasta 4 sitios. Solo conectamos a través de un servidor que los abra todos.</string>
+    <string name="must_find">Buscar servidor que los abra</string>
+    <string name="must_many">No más de 4 sitios</string>
+    <string name="must_opens">Comprobado; se abre: %1$s</string>
+    <string name="must_closed">Ahora no se abre: %1$s</string>
+    <string name="must_none">No se encontró ningún servidor que abra %1$s</string>
+</resources>

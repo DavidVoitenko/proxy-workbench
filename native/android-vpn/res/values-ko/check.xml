@@ -31,7 +31,7 @@
     <string name="check_speed_unknown_more">테스트 파일이 열리지 않았어요. 잠시 후 다시 확인하세요.</string>
     <string name="check_clean">주소 신뢰도</string>
     <string name="check_clean_clean">양호</string>
-    <string name="check_clean_clean_more">일반적인 주소로 보여요. 사이트에서 별도 확인 없이 접속을 허용할 거예요.</string>
+    <string name="check_clean_clean_more">일반적인 주소로 보여요. 사이트에서 추가 확인 없이 접속을 허용할 가능성이 높아요.</string>
     <string name="check_clean_quiet">문제 없음</string>
     <string name="check_clean_quiet_more">차단 목록에 없고, VPN 주소로도 분류되지 않았어요.</string>
     <string name="check_clean_seen">VPN으로 보여요</string>

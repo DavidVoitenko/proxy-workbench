@@ -16,7 +16,6 @@
     <string name="face_progress">%1$s / %2$s</string>
     <string name="face_way_title">免费服务器</string>
     <string name="face_way_fast">了解并连接</string>
-    <string name="face_way_own">不使用他人的服务器</string>
     <string name="face_download">下载</string>
     <string name="face_upload">上传</string>
     <string name="face_exit">网站看到的位置：%1$s</string>

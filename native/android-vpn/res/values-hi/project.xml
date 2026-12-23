@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="project_title">प्रोजेक्ट के बारे में</string>
+    <string name="project_lead">एक बटन वाला मुफ़्त VPN और मुफ़्त प्रॉक्सी, ओपन सोर्स। GitHub के बिना भी सब काम करता है।</string>
+    <string name="project_open">खाता ज़रूरी नहीं</string>
+    <string name="project_account">GitHub खाते के साथ</string>
+    <string name="project_tell">दोस्त को बताएँ</string>
+    <string name="project_report">ऐप फ़ॉर्म भर देगा, आप भेजें</string>
+    <string name="project_versions">नए वर्शन</string>
+    <string name="project_code">सोर्स कोड</string>
+    <string name="project_star">स्टार दें</string>
+    <string name="project_star_hint">इससे दूसरों को ऐप ढूँढने में मदद मिलती है</string>
+    <string name="project_vote">आइडिया और वोट</string>
+    <string name="project_vote_hint">कोई आइडिया लिखें या दूसरे आइडिया का समर्थन करें</string>
+    <string name="project_words">अनुवाद सुधारें</string>
+    <string name="project_words_hint">एक वाक्य काफ़ी है</string>
+    <string name="project_list">सूची भेजें</string>
+    <string name="project_list_hint">खुले प्रॉक्सी या सर्वर</string>
+    <string name="project_bug">समस्या बताएँ</string>
+    <string name="project_public">GitHub पर आप जो भी करते हैं, वह आपके खाते के नाम के साथ सबको दिखता है।</string>
+    <string name="project_safer">अगर आप जहाँ रहते हैं वहाँ ऐसा करना जोखिम भरा है, तो बस किसी दोस्त को बताएँ।</string>
+    <string name="project_message">Proxy Workbench: एक बटन वाला मुफ़्त VPN और एक ही ऐप में मुफ़्त प्रॉक्सी। Windows, Mac, Linux और Android के लिए, ओपन सोर्स। डाउनलोड करें: %1$s</string>
+    <string name="project_send">लिंक भेजें</string>
+    <string name="project_closed">GitHub नहीं खुल रहा?</string>
+    <string name="project_closed_hint">ऐप बिना इंटरनेट के दें</string>
+    <string name="project_source">नए वर्शन और सोर्स कोड GitHub पर हैं</string>
+    <string name="invite_text">मदद मिली? GitHub पर स्टार दें, इससे दूसरों को ऐप मिलेगा</string>
+    <string name="invite_public">स्टार सबको दिखते हैं। खाता नहीं है? दोस्त को बताएँ।</string>
+    <string name="invite_later">अभी नहीं</string>
+    <string name="give_title">ऐप दें</string>
+    <string name="give_hint">Bluetooth से फ़ाइल भेजें या अपने Wi-Fi पर दें। इंटरनेट की ज़रूरत नहीं।</string>
+    <string name="crash_github">GitHub पर समस्या बताएँ</string>
+    <string name="report_form">GitHub पर छोटा फ़ॉर्म</string>
+    <string name="report_form_hint">कुछ विकल्प चुनें, कुछ लिखना नहीं है</string>
+</resources>

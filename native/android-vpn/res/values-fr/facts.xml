@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="home_bank">Banque sans VPN</string>
+    <string name="home_hotspot">Vous partagez votre connexion. Ces appareils passent hors du VPN.</string>
+    <string name="home_free">Serveur gratuit</string>
+    <string name="home_partly">Votre adresse n’est pas masquée dans toutes les applications</string>
+    <string name="key_claimed">Pays indiqué dans le nom du serveur</string>
+    <string name="key_use_stranger">S’il ne répond plus, l’application choisit un autre serveur.</string>
+    <string name="why_cast">Le bouton de diffusion ne sert à rien : le téléviseur charge lui-même la vidéo, sans passer par le VPN. Dupliquez plutôt tout l’écran du téléphone.</string>
+    <string name="routes_home">Les imprimantes, téléviseurs et autres appareils de la maison fonctionnent toujours avec le VPN.</string>
+    <string name="routes_home_locked">La recherche de ces appareils peut échouer, car Android bloque les connexions sans VPN.</string>
+    <string name="home_sees">Les sites voient : %1$s</string>
+    <string name="safe_address_unknown">Impossible de comparer votre adresse à celle que voient les sites. On ne peut donc pas confirmer qu’elle est masquée.</string>
+    <string name="trouble_unproven">Un serveur répond, mais on ne peut pas confirmer qu’il masque votre adresse. « Toujours masquer mon adresse » est activé : tout reste donc bloqué.</string>
+    <string name="home_proving">Vérification du masquage de votre adresse</string>
+    <string name="health_unproven">Impossible de confirmer que votre adresse est masquée</string>
+    <string name="health_visible">Avec ce serveur, les sites verront votre adresse</string>
+    <string name="trouble_visible">Avec ce serveur, les sites verraient votre propre adresse. « Toujours masquer mon adresse » est activé : tout reste donc bloqué.</string>
+    <string name="help_trust">Se connecter</string>
+    <string name="help_wait">Attendre</string>
+    <string name="safe_address_pair">Avec deux serveurs, les adresses ne sont pas comparées, pour que personne ne puisse faire le lien entre votre adresse et les sites consultés</string>
+    <string name="trouble_unproven_own">Impossible de comparer les adresses. C’est votre serveur. Si ce serveur se trouve chez vous, les sites verront votre adresse. Se connecter ?</string>
+</resources>

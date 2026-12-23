@@ -29,4 +29,5 @@
     <string name="review_over">A list holds up to %1$s servers. Not added: %2$s.</string>
     <string name="review_add_alive">Add those that work: %1$s</string>
     <string name="review_add_all">Add all: %1$s</string>
+    <string name="home_unproven">Country not confirmed</string>
 </resources>

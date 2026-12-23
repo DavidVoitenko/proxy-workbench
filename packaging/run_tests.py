@@ -1,6 +1,7 @@
 """Run local mocks, optionally sharded, retaining tracebacks if CI times out."""
 import argparse
 from contextlib import ExitStack, contextmanager, nullcontext
+import faulthandler
 import hashlib
 import os
 import socket
@@ -154,7 +155,7 @@ def worker_shards(index, count, workers):
     return [(index + i * count, count * workers) for i in range(workers)]
 
 
-def run_parallel(index, count, workers):
+def run_parallel(index, count, workers, minutes):
     def run_child(shard):
         part, total = shard
         # The runner's private workspace is much shorter than the Windows
@@ -166,7 +167,7 @@ def run_parallel(index, count, workers):
             root = str(Path(directory).resolve())
             env = dict(os.environ, TEMP=root, TMP=root, TMPDIR=root)
             command = [sys.executable, '-B', str(Path(__file__).resolve()),
-                       '--shard-index', str(part), '--shard-count', str(total)]
+                       '--shard-index', str(part), '--shard-count', str(total), '--minutes', str(minutes)]
             with tempfile.TemporaryFile() as output:
                 result = subprocess.run(command, env=env, stdout=output, stderr=subprocess.STDOUT)
                 output.seek(0)
@@ -189,7 +190,11 @@ def main(argv=None):
     parser.add_argument('--shard-index', type=int, default=0, help='zero-indexed shard number')
     parser.add_argument('--shard-count', type=int, default=1, help='number of disjoint shards')
     parser.add_argument('--workers', type=int, default=1, help='independent Python processes per shard')
+    parser.add_argument('--minutes', type=int, default=48,
+                        help='a process that is still busy then shows where every thread stands and ends')
     args = parser.parse_args(argv)
+    if args.minutes < 1:
+        parser.error('minutes must be positive')
     if not 1 <= args.workers <= 16:
         parser.error('workers must be between 1 and 16')
     if args.shard_count < 1 or not 0 <= args.shard_index < args.shard_count:
@@ -197,7 +202,7 @@ def main(argv=None):
     if args.desktop_workflows and (args.shard_count != 1 or args.workers != 1):
         parser.error('the required Desktop workflows run together')
     if args.workers > 1:
-        return run_parallel(args.shard_index, args.shard_count, args.workers)
+        return run_parallel(args.shard_index, args.shard_count, args.workers, args.minutes)
     chrome = patch.dict(os.environ, PROXY_WORKBENCH_TEST_CHROME='1') if args.desktop_workflows else nullcontext()
     with chrome, offline_network() as violations:
         suite = (unittest.defaultTestLoader.loadTestsFromNames(DESKTOP_WORKFLOWS) if args.desktop_workflows
@@ -212,6 +217,9 @@ def main(argv=None):
         with windows_self_pipe() if sys.platform == 'win32' else nullcontext():
             runner = ImmediateRunner(verbosity=2)
             runner.violations = violations
+            if args.shard_count > 1:
+                # The log of a worker appears when it ends. GitHub stops a job after 55 minutes without a word of it.
+                faulthandler.dump_traceback_later(args.minutes * 60, exit=True)
             result = runner.run(suite)
     if args.desktop_workflows and (result.testsRun != len(DESKTOP_WORKFLOWS) or result.skipped
                                    or result.expectedFailures):

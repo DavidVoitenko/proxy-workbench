@@ -349,6 +349,7 @@ func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, test func(map
 		begun[best.at] = true
 		return best.at, over && best.at < 0
 	}
+	mine := sync.OnceValue(func() []*exit { return myself("", true) })
 	var group sync.WaitGroup
 	for range asking {
 		group.Go(func() {
@@ -361,7 +362,8 @@ func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, test func(map
 					time.Sleep(100 * time.Millisecond)
 					continue
 				}
-				work := r.serves(consult(via(C.ProxyAdapter(proxies[at]))))
+				dial := via(C.ProxyAdapter(proxies[at]))
+				work := (!r.Hide || r.harmless(at, seen(dial), mine())) && r.serves(consult(dial))
 				mu.Lock()
 				if asked++; work {
 					passed = append(passed, at)

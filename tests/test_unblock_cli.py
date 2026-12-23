@@ -17,8 +17,8 @@ import unittest
 from unittest import mock
 
 from proxy_workbench import __main__ as entry, completion, i18n
-from proxy_workbench.unblock import (cli, service, service_actions, service_commands, service_files, service_jobs,  # noqa: F401
-                                     service_terminal)
+from proxy_workbench.unblock import (cli, service, service_actions, service_auto, service_commands,  # noqa: F401
+                                     service_files, service_jobs, service_terminal, service_truth)
 from tests import test_unblock_service as base
 
 
@@ -43,7 +43,11 @@ class Case(unittest.TestCase):
                 self.sessions.append(base.Session(settings['kill_switch'], found._session_event))
                 return self.sessions[-1]
             found.session = session
-        for target, name, value in ((service.Service, '__init__', init), (i18n, 'LANG', 'en'), (service_terminal, 'POLL', .02)):
+        for target, name, value in ((service.Service, '__init__', init), (i18n, 'LANG', 'en'), (service_terminal, 'POLL', .02),
+                                    # These would ask sites, or the system for its way out.
+                                    (service_truth, '_other_vpn', lambda: False),
+                                    (service_truth, 'clock_wrong', mock.AsyncMock(return_value=False)),
+                                    (service_auto, 'exit_address', mock.AsyncMock(return_value=None))):
             patch = mock.patch.object(target, name, value)
             patch.start()
             self.addCleanup(patch.stop)

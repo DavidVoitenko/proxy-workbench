@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="check_first">Спершу підключіться. Потім одним натисканням можна перевірити швидкість, яку адресу бачать сайти та чи не йде щось повз VPN.</string>
+    <string name="check_first">Спершу підключіться. Потім одним натисканням можна перевірити швидкість, побачити, яку адресу бачать сайти, і з’ясувати, чи не йде щось повз VPN.</string>
     <string name="check_start">Перевірити</string>
     <string name="check_stop">Зупинити</string>
     <string name="check_other">Інший сервер</string>
@@ -16,8 +16,8 @@
     <string name="check_when">Перевірено: %1$s</string>
     <string name="check_unit">Мбіт/с</string>
     <string name="check_download">Завантаження</string>
-    <string name="check_upload">Віддавання</string>
-    <string name="check_up">Віддавання %1$s</string>
+    <string name="check_upload">Вивантаження</string>
+    <string name="check_up">Вивантаження %1$s</string>
     <string name="check_delay">Затримка %1$s</string>
     <string name="check_speed">Швидкість</string>
     <string name="check_speed_fast">Швидко</string>
@@ -39,7 +39,7 @@
     <string name="check_clean_listed_more">Деякі сайти можуть не пустити.</string>
     <string name="check_clean_unknown_more">Служби не відповіли або дають різні відповіді. Перевірте ще раз пізніше.</string>
     <string name="check_clean_own">Це ваша власна адреса</string>
-    <string name="check_clean_own_more">Сайти бачать сам телефон. Щоб приховати його, виберіть сервер.</string>
+    <string name="check_clean_own_more">Сайти бачать вашу власну адресу. Щоб приховати її, виберіть сервер.</string>
     <string name="check_leaks">Витоки</string>
     <string name="check_leaks_none">Витоків немає</string>
     <string name="check_leaks_none_more">Усе проходить через VPN.</string>
@@ -77,7 +77,7 @@
     <string name="check_state_hidden">приховано</string>
     <string name="check_state_closed">закрито, нічого не виходить назовні</string>
     <string name="check_state_visible">видно</string>
-    <string name="check_asked">Про швидкість застосунок запитав Cloudflare або CacheFly, а про адресу сервера — proxycheck.io, IPQuery, Tor Project і три чорні списки. Нам нічого не надсилається.</string>
+    <string name="check_asked">Щоб перевірити швидкість, застосунок звернувся до Cloudflare або CacheFly, а щоб перевірити адресу сервера — до proxycheck.io, IPQuery, Tor Project і трьох чорних списків. Нам нічого не надсилається.</string>
     <string name="check_title">Швидкість і адреса</string>
     <string name="check_clean_listed">У чорному списку</string>
 </resources>

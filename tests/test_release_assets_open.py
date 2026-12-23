@@ -63,6 +63,11 @@ class ReleaseInventory(unittest.TestCase):
         names = {f'{base}-windows-x64-portable-kit.zip', f'{base}-linux-x86_64.AppImage', f'{base}-linux-arm64.AppImage'}
         return names | {name + '.sha256' for name in names}
 
+    def phones(self, version):
+        """The packages for older phones and boxes and for Chromebooks."""
+        apks = {f'workbench-vpn-{version}-android-{kind}.apk' for kind in ('armv7', 'x86_64') if int(version.split('.')[0]) >= 4}
+        return apks | {name + '.sha256' for name in apks}
+
     def test_published_releases_keep_their_exact_files(self):
         self.assertEqual(origin.asset_names('v3.3.3'), RELEASE_333)
         without_android = {name.replace('3.3.3', '3.3.2') for name in RELEASE_333 if not name.startswith('workbench-vpn')}
@@ -76,7 +81,9 @@ class ReleaseInventory(unittest.TestCase):
             tag = 'v' + version
             self.assertTrue(origin.includes_portable(tag))
             older = {name.replace('3.3.3', version) for name in RELEASE_333}
-            self.assertEqual(origin.asset_names(tag), older | self.added(version))
+            self.assertEqual(origin.asset_names(tag), older | self.added(version) | self.phones(version))
+            for kind in ('armv7', 'x86_64'):
+                self.assertEqual(origin.asset_names(tag, ['android-' + kind]), {name for name in self.phones(version) if kind in name})
             linux = origin.asset_names(tag, ['linux'])
             self.assertEqual({name for name in linux if '.AppImage' in name},
                              {name for name in self.added(version) if '.AppImage' in name})
@@ -147,10 +154,10 @@ class ReleaseWorkflow(unittest.TestCase):
                 'linux-desktop': {name for name in linux if '.AppImage' in name},
                 'windows-desktop': origin.asset_names(tag, ['windows-x64']),
                 'macos-desktop': origin.asset_names(tag, ['macos-arm64', 'macos-x86_64']),
-                'android-apk': origin.asset_names(tag, ['android-arm64'])}[job]
+                'android-apk': origin.asset_names(tag, ['android-arm64', 'android-armv7', 'android-x86_64'])}[job]
 
     def test_jobs_upload_exactly_the_inventory_of_the_tag(self):
-        for tag in ('v3.3.4', 'v3.4.0', 'v3.4.0b1'):
+        for tag in ('v3.3.4', 'v3.4.0', 'v3.4.0b1', 'v4.0.0'):
             total = []
             for job in BUILDERS:
                 made = self.made_by(job, tag)
@@ -166,6 +173,11 @@ class ReleaseWorkflow(unittest.TestCase):
                     self.assertTrue([name for name in made if fnmatchcase(name, pattern)], f'{tag} {job}: {pattern}')
                 self.assertEqual({name for name in made if any(fnmatchcase(name, p) for p in attached)}, made)
             self.assertEqual(sorted(total), sorted(origin.asset_names(tag)))
+
+    def test_every_kind_of_android_package_is_built_and_missed_when_it_is_not(self):
+        job = JOBS['android-apk']
+        self.assertIn('ABIS: arm64-v8a armeabi-v7a x86_64\n', job)
+        self.assertIn('for kind in arm64 armv7 x86_64; do test -s "dist/workbench-vpn-${TAG#v}-android-$kind.apk"; done', job)
 
     def test_a_release_becomes_the_latest_one_only_when_it_is_complete(self):
         steps = re.findall(r'uses: softprops/action-gh-release@v3\n        with:\n((?: {10}.+\n)+)', WORKFLOW)
