@@ -29920,6 +29920,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
 .lic-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
 #licences-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
 #licences-card :is(h2, p) { margin: 0; }
+#gh-about [data-licences] { margin-inline-start: 20px; }
 
 /* ==========================================================================
    The page with all tools, the line "Try this too" under the simple pages and
