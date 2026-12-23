@@ -158,16 +158,18 @@ def _country(service):
     return found.lower() if found else None
 
 
-def ask_bridges(service, country, proxy, cancel, *, front=False, always=False):
+def ask_bridges(service, country, proxy, cancel, *, front=False, always=False, tools=None):
     """The advice for a country, directly or through a content network with the program of an installed Tor. Blocks.
 
-    No offers mean that Tor works there without a bridge. With `always` the common bridges are named then.
+    No offers mean that Tor works there without a bridge. With `always` the common bridges are named then. `tools` is
+    the Tor that will use them: without it the answer may name bridges for which that one has no program.
     """
     from . import tor_bridges
+    kinds = (*tools.transports, 'vanilla') if tools else ()
 
     def ask(fetch):
         if always:
-            return tor_bridges.recommend(fetch, country)
+            return tor_bridges.recommend(fetch, country, kinds)
         try:
             return tor_bridges.settings(fetch, country)
         except UnblockError as exc:
@@ -176,7 +178,7 @@ def ask_bridges(service, country, proxy, cancel, *, front=False, always=False):
             return tor_bridges.defaults(fetch)
     if not front:
         return ask(tor_bridges.fetcher(proxy, 10))
-    plugin = installation(service, None, False, cancel, auto=True).plugin('meek_lite')
+    plugin = tools and tools.plugin('meek_lite') or installation(service, None, False, cancel, auto=True).plugin('meek_lite')
     if plugin is None:
         raise UnblockError('moat_unavailable')
     with tor_bridges.Front(plugin.path, plugin.sha256, cancel=cancel) as way:

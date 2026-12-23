@@ -122,15 +122,21 @@ async def tor_bridges_find(service, job, country):
     Its address is often blocked as well. Then the request goes the way Tor Browser uses, through a
     large content network, with the transport program of the installed Tor.
     """
-    proxy, cancel = through(service), threading.Event()
+    proxy, cancel, tools = through(service), threading.Event(), None
     try:
+        try:                                    # Without any Tor the bridges can still be asked for.
+            tools = await blocking(service_ways.installation, service, None, False, cancel)
+        except UnblockError as exc:
+            if exc.code == 'cancelled':
+                raise
         try:
-            advice = await blocking(service_ways.ask_bridges, service, country, proxy, cancel, always=True)
+            advice = await blocking(service_ways.ask_bridges, service, country, proxy, cancel, always=True, tools=tools)
         except UnblockError as exc:
             if exc.code != 'moat_unavailable':
                 raise
             try:
-                advice = await blocking(service_ways.ask_bridges, service, country, None, cancel, front=True, always=True)
+                advice = await blocking(service_ways.ask_bridges, service, country, None, cancel, front=True, always=True,
+                                        tools=tools)
             except UnblockError as other:       # Without a program for the front the first reason stays the reason.
                 raise (exc if other.code.startswith('tor') else other) from None
     except asyncio.CancelledError:
