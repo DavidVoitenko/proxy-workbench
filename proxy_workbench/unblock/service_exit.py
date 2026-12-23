@@ -136,7 +136,8 @@ class Exits:
     def _name(way):
         return '>'.join(node.key for node in way)
 
-    def _place(self):
+    def here(self):
+        """The network of now. An answer to a question that was asked in another one says nothing about this one."""
         return self._service.network(), self._epoch
 
     def moved(self):
@@ -144,15 +145,17 @@ class Exits:
         self._epoch += 1
         self._mute, self._elsewhere, self._soon = None, True, 0.0
 
-    def keep(self, way, seen):
+    def keep(self, way, seen, asked=None):
         """Sites have seen this address behind the way, or nothing."""
-        self._seen[self._place(), self._name(way)] = time.monotonic(), seen
+        if asked is not None and asked != self.here():
+            return
+        self._seen[self.here(), self._name(way)] = time.monotonic(), seen
         while len(self._seen) > 2000:
             del self._seen[next(iter(self._seen))]
 
     def _known(self, way, old=False):
         """(whether there is an answer that still counts, the address)."""
-        at, seen = self._seen.get((self._place(), self._name(way)), (None, None))
+        at, seen = self._seen.get((self.here(), self._name(way)), (None, None))
         if at is None or seen is None:          # A lost answer is worth a new question soon.
             return at is not None and time.monotonic() - at < SILENT, None
         return old or time.monotonic() - at < FRESH, seen
@@ -188,18 +191,24 @@ class Exits:
         return None
 
     def forget(self):
-        self._seen, self._mute = {}, None
+        """A press asks anew. What is in use stays proved: its session watches the network, and nobody does without one."""
+        session, self._mute = self._service.connection.session, None
+        if session is None:
+            self._seen, self._service.auto._direct = {}, None
+        else:
+            used = {node.key for node in self._service.auto._running_nodes()}
+            self._seen = {name: row for name, row in self._seen.items() if used.issuperset(name[1].split('>'))}
 
     async def own(self):
         """The address of the person, asked directly and at most once a minute."""
-        place = self._service.network()
+        place, here = self._service.network(), self.here()
         if self._mute is not None and self._mute[0] == place and time.monotonic() - self._mute[1] < SILENT:
             return None
         found, connection = await self._service.auto.own_address(), self._service.connection
         if found is None and connection.captured():     # Only the core gets past its own card.
             with suppress(UnblockError):
                 found = await blocking(self._own_beside, connection.session)
-            if found is not None:
+            if found is not None and here == self.here():
                 self._service.auto._direct = place, found
         self._mute = (place, time.monotonic()) if found is None else None
         return found
@@ -317,7 +326,7 @@ class Exits:
     def _apart(self, ways, options, stopped, verdict, want):
         """In a core of its own. The traffic of this computer goes on as it is."""
         from . import profile, runtime
-        last = [way[-1] for way in ways]
+        last, here = [way[-1] for way in ways], self.here()
         dns = None
         with suppress(UnblockError):            # The servers are found the way the connection will find them.
             dns = runtime.Session._resolver(profile.build(
@@ -325,7 +334,7 @@ class Exits:
         via = {way[-1].key: way[:-1] for way in ways if len(way) > 1}
 
         def done(row):
-            self.keep((*via.get(row.node.key, ()), row.node), getattr(row, 'seen', None))
+            self.keep((*via.get(row.node.key, ()), row.node), getattr(row, 'seen', None), here)
         with controller.Cores(self._service.data) as cores:
             _Look(cores, via=via, address=self._address(), verdict=verdict, want=want, dns=dns, cancelled=stopped,
                   on_result=done).run(last)
@@ -337,12 +346,12 @@ class Exits:
 
     def _beside(self, session, ways):
         """As guests of the running core, see there why."""
-        address = self._address()
+        address, here = self._address(), self.here()
 
         async def all_of(rows):
             seen = await asyncio.gather(*(look(address, *login) for _, *login in rows))
             for (way, *_), found in zip(rows, seen):
-                self.keep(way, found)
+                self.keep(way, found, here)
         session.beside(ways, lambda rows: asyncio.run(all_of(rows)))
 
     # Once a second
@@ -370,7 +379,7 @@ class Exits:
             session.look()
         elif settings.get('ladder'):
             self._service.auto.lost()
-        elif not connection.starting:
+        elif not (connection.starting or self._service.auto.running):
             connection.generation += 1
             self._service.loop.submit(connection._start(connection.generation, dict(settings)))
 

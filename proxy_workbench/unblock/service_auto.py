@@ -745,6 +745,8 @@ class Auto(Double, Steps, FarWays):
                     continue
                 if not extra.get('only') or time.monotonic() - begun - self._waited + waited > self._budget(way):
                     raise
+                if exc.code in _ONE and exc.detail is None and not self._service.exits.untold:
+                    raise                               # Everybody was asked before he was taken, and nobody is left.
                 nodes = self._usable(True, only=extra['only'])
                 if exc.code in _ONE:                    # Only this one, the others may be well.
                     nodes = [node for node in nodes if node.key[:16] == exc.detail]
@@ -919,8 +921,10 @@ class Auto(Double, Steps, FarWays):
         """The address of this computer, once for each network and never through the connection itself."""
         place, connection = self._service.network(), self._service.connection
         if (self._direct is None or self._direct[0] != place) and not connection.captured():
+            here = self._service.exits.here()
             found = await exit_address()
-            if connection.captured():           # Began meanwhile, so this may be the address of the server.
+            # A card has begun meanwhile, so this may be the address of the server, or the computer is somewhere else now.
+            if connection.captured() or here != self._service.exits.here():
                 return
             self._direct = (place, found) if found else None
 
@@ -951,15 +955,15 @@ class Auto(Double, Steps, FarWays):
         await self._ask_direct()                # Nothing to do when it is known for this network.
         if self._service.connection.session is None:
             return None                         # It has ended during the question before.
-        place = self._service.network()
+        place, here = self._service.network(), self._service.exits.here()
         connection = self._service.connection
         found = self._address = await exit_address(connection.through())
         if found is not None and place == self._service.network() and (connection.view()['current'] or {}).get('id') == ident and not (
                 connection.settings.get('pairs')):
             with suppress(UnblockError):        # The rule goes by the last answer, also when it is a worse one.
-                self._service.exits.keep(tuple(map(self._service.find, connection.settings['chain'] or [ident])), found)
+                self._service.exits.keep(tuple(map(self._service.find, connection.settings['chain'] or [ident])), found, here)
             connection.look()
-        if self._exit[0] == ident:
+        if self._exit[0] == ident and here == self._service.exits.here():
             self._exit, self._where = (ident, None), place
             with suppress(UnblockError):        # Deleted meanwhile, and then nobody can tell.
                 node = self._service.find(ident)

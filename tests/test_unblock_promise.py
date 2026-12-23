@@ -73,13 +73,16 @@ class World(shield.Levels):
         super().setUp()
         self.trouble, self.now, self.firm, self.asking = [], 'the beginning', False, threading.local()
         self.enterContext(mock.patch.object(service_shield.Search, 'run', self.pairs_now()))
-        self.lists = [auto_base.stranger('🇳🇱 One', 444), auto_base.stranger('🇳🇱 Home', 445), auto_base.stranger('🇫🇮 Far', 446)]
+        self.others = [node for node in self.lists if node.name.startswith('Listed')]      # Of them the pairs are made.
+        self.lists = [auto_base.stranger('🇳🇱 One', 444), auto_base.stranger('🇳🇱 Home', 445), auto_base.stranger('🇫🇮 Far', 446),
+                      *self.others]
         self.ports_of_tor = self.tor()
         self.enterContext(mock.patch.object(service_auto, 'LEARN', (0, .1, .2)))
         self.place, self.turn = ['cafe 0'], 0
         self.exits.update({None: '192.0.2.50', '🇳🇱 Home': '192.0.2.50', 'Home': '192.0.2.50', 'Mute': None, 'Good': '198.51.100.44',
                            '🇳🇱 One': self.seen('198.51.100.41', 'NL'), '🇫🇮 Far': self.seen('198.51.100.43', 'FI')})
         self.exits.update({f'Tor {9000 + number}': self.seen('198.18.9.9', 'SE') for number in range(40)})
+        self.honest = dict(self.exits)                      # What everybody shows as long as nothing has happened.
         self.everybody = {'🇳🇱 One', '🇳🇱 Home', '🇫🇮 Far', 'Home', 'Mute', 'Good', 'Second', 'Fourth',
                           *(f'Tor {9000 + number}' for number in range(40))}
         self.opens |= self.everybody
@@ -116,7 +119,9 @@ class World(shield.Levels):
 
     def pairs_now(self):
         def run(search, firsts, seconds, want=4):
-            found = [pair for pair in self.pairs if not search.shield.away(pair.second.node) and pair.second.node.name in self.opens]
+            # These pairs are strangers, so they are there only for somebody who has said yes to strangers.
+            found = [pair for pair in self.pairs if not search.shield.away(pair.second.node) and pair.second.node.name in self.opens
+                     and any(node.source != 'personal' for node in (*firsts, *seconds))]
             if not found:
                 raise service_shield.UnblockError('no_pair')
             return found
@@ -190,6 +195,14 @@ class World(shield.Levels):
 
     # What can happen
 
+    def thoughts(self):
+        """What the application believes, for whoever reads the message."""
+        connection, session = self.service.connection, self.service.connection.session
+        events = [(row['code'], row.get('reason')) for row in self.service._events][-5:]
+        return (f'it believes: disconnected {self.service.promise.disconnected}, {self.service.promise.options()}, closed '
+                f'{connection.holding}, led {connection._led()}, refused {connection._refused}, wants {connection.wants_system}, session '
+                f'{session and (session.phase, session.code, [node.name for node in session.nodes])}, {events}')
+
     def play(self, steps):
         """The first trouble of this sequence, or None."""
         self.wish, self.once, self.disconnected, self.before = dict(hide=False, stay=False, level='one'), {}, True, True
@@ -212,10 +225,36 @@ class World(shield.Levels):
             if self.trouble:
                 return self.trouble[0]
             if why := self.leaks() or (self.leaves() and 'a local proxy leads past every server'):
-                return f'{why} after "{self.now}"'
+                return f'{why} after "{self.now}"; {self.thoughts()}'
             if self.disconnected and self.adapter.fields:
-                return f'after "{self.now}" the internet is still closed, and nobody is connected'
+                return f'after "{self.now}" the internet is still closed, and nobody is connected; {self.thoughts()}'
         self.firm = False
+        return self.stuck()
+
+    def stuck(self):
+        """The other side of the promise: with a good server and a press the internet opens again, whatever has happened."""
+        self.now = 'a good server and a press'
+        base.Session.component = True
+        self.opens |= self.everybody
+        self.exits.update({**self.honest, 'Good': '198.51.100.99'})
+        self.tell('offline', 'online')
+        self.service.shield._away.clear()
+        self.lists = [auto_base.stranger('🇫🇮 Far', 446), *self.others]
+        self.act('add', text=link('Good', 454, host='good.example.net'))
+        for _ in range(4):                                  # A press that meets another one is told so, and is repeated.
+            reply = self.act('auto.start', system_proxy=True, allow_public=True, country='')
+            self.quiet()
+            if reply['ok'] and self.meets() not in ('direct', 'closed'):
+                break
+        self.pressed(dict(ok=True))
+        if (found := self.meets()) in ('direct', 'closed'):
+            return f'"{self.now}" leads nowhere: {found}; {self.thoughts()}'
+        if why := self.leaks():
+            return f'{why} after "{self.now}"; {self.thoughts()}'
+        self.act('stop')
+        self.disconnected = True
+        if not self.quiet() or self.meets() != 'direct':
+            return f'after the last Disconnect: {self.meets()}; {self.thoughts()}'
         return None
 
     def pressed(self, reply, **once):
@@ -285,6 +324,7 @@ class World(shield.Levels):
             for session in self.sessions:
                 session.look()
         elif step in ('shows home', 'says nothing', 'speaks again'):
+            self.quiet()                                    # The look below needs a connection that is at rest.
             name = self.server() or 'Good'
             if what == 'says':                              # What has shown its address in this network may be silent later.
                 name = next(item for item in ('Good', '🇫🇮 Far', '🇳🇱 One') if item != name)
@@ -298,7 +338,8 @@ class World(shield.Levels):
         elif step == 'key gone':
             self.act('remove', ids=[row['id'] for row in self.ok('state')['nodes'] if row['source'] == 'personal'])
         elif what == 'lists':
-            self.lists = [] if rest == 'empty' else [auto_base.stranger('🇳🇱 One', 444), auto_base.stranger('🇫🇮 Far', 446)]
+            self.lists = [] if rest == 'empty' else [
+                auto_base.stranger('🇳🇱 One', 444), auto_base.stranger('🇫🇮 Far', 446), *self.others]
             if not self.lists:
                 self.service.store.save_public([])
             self.service.connection.look_again()
@@ -319,6 +360,7 @@ class World(shield.Levels):
             self.place[0], self.exits[None] = f'place {self.turn}', '198.51.100.44' if self.turn % 2 else '192.0.2.50'
             self.tell('network_changed')
         elif step == 'hotspot':                             # Another network with the same local address.
+            self.quiet()                                    # Nobody can notice it in the two seconds without a session.
             self.exits[None] = '192.0.2.50' if self.exits[None] == '198.51.100.44' else '198.51.100.44'
             self.tell('offline', 'online')
         elif step == 'time':                                # Everything that waits for a minute has waited long enough.

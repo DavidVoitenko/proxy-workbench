@@ -161,6 +161,7 @@ class Session(Guests, Ruled):
         self._failed = self._restarts = self._crashes = self._scans = self._mute = 0
         self._next, self._signal, self._sweep_now, self._seek = 0.0, None, False, False
         self._leaving = []              # (time, core, connections) that may still end on a server we have left
+        self._cut = False               # There is no network, while the port is held without a core.
         self._target = None             # What the main group was pointed at last: a server, or the automatic group.
         self._locked = False            # What the process of the administrator was told about the lock.
         self._walled = False            # The port is held without a core: nothing gets in, whatever happens to a core.
@@ -582,7 +583,16 @@ class Session(Guests, Ruled):
     def _leave_wall(self, pool, live, options, device):
         old, self._device = self._device, device
         try:
-            self._launch(pool, live, options)
+            for left in (2, 1, 0):
+                try:
+                    self._launch(pool, live, options)
+                    break
+                except UnblockError as exc:     # Somebody took the port in the short gap, or connections are still closing.
+                    if exc.code != 'port_unavailable' or not left or self._stop.wait(.3):
+                        raise
+                    self._keep_port()
+                    if self._barrier is None:
+                        raise
         except BaseException:
             self._device = old                  # The wall is still there.
             raise
@@ -924,6 +934,18 @@ class Session(Guests, Ruled):
             self._sweep_now = True              # Somebody has asked meanwhile.
         return False
 
+    def _watch_wall(self, online):
+        """Nothing gets through, but another network has to be told all the same."""
+        self._first.set()
+        if not online:
+            if not self._cut:
+                self._cut = True
+                self._event('offline')
+        elif self._cut or self._signal:
+            reason, self._signal, self._cut = self._signal, None, False
+            self._event({'wake': 'woke', 'network': 'network_changed'}.get(reason, 'online'))
+        return None
+
     def _carriers(self):
         """Everybody whom the core may send the traffic to by itself now."""
         names = self._groups[AUTO].members if AUTO in self._groups and self._target == AUTO else [self._current]
@@ -931,7 +953,7 @@ class Session(Guests, Ruled):
 
     def _step(self, online):
         if self._walled:
-            return self._first.set()
+            return self._watch_wall(online)
         core = self._core
         if core is None or not core.alive():
             return self._restart(core)
@@ -996,7 +1018,7 @@ class Session(Guests, Ruled):
         if self._crashes > 1:
             self._first.set()               # `start` reports the trouble instead of waiting for its end.
         with self._op:
-            if self._stop.is_set():
+            if self._stop.is_set() or self._walled:     # Nobody has crashed: the wall has no core.
                 return
             if self._core is not seen:      # A reload put another one in its place while this thread waited here.
                 self._crashes -= 1
@@ -1019,7 +1041,7 @@ class Session(Guests, Ruled):
         if self._crashes % 3 == 0 and len(live) > 1 and not _route(self._options):
             live = self._harmless(live)
         with self._op:
-            if self._stop.is_set():
+            if self._stop.is_set() or self._walled:
                 return
             self._keep_port()               # Windows can refuse it while connections of the old core are closing.
             try:

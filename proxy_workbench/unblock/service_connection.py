@@ -320,6 +320,8 @@ class Connection:
             if not self._service.auto.running:
                 self._service.auto.lost()
             return False
+        if self._service.auto.running:
+            return False                        # A search reads the list itself and takes over. Else `tick` looks again after it.
         if settings.get('ladder') and settings.get('without_server'):
             return False                        # `service_auto` decides what comes after it.
         if self._shut and self._shut == tuple(settings['chain']):
@@ -447,6 +449,8 @@ class Connection:
             await self._close({**everywhere(saved), **{name: self.settings[name] for name in ('system_proxy', 'once', *REACHED)
                                                        if name in self.settings}}, self.captured())
             self._later = 0.0                   # One of the person may take over at once.
+        elif self.settings.get('device') and not settings.get('device') and self.session.state()['state'] != 'on':
+            await self._close(settings, False)  # The next connection has no card, and behind a dead one nothing can be found.
         else:
             self.look()
         await self._lead(settings)
@@ -712,8 +716,8 @@ class Connection:
         """
         options, chosen = self.options(settings, port, nodes), self._service.private.get('selected')
         if sites and nodes and not settings['chain'] and not settings.get('pairs'):
-            nodes = await blocking(self._service.sites.choose, nodes, {**settings, 'ladder': True} if shut else settings,
-                                   options, stopped, first=first and not shut)
+            nodes = await blocking(self._service.sites.choose, nodes, {
+                **settings, 'ladder': True, 'needed': list(sites)} if shut else settings, options, stopped, first=first and not shut)
         elif self._spare and len(nodes) > _LIVE:
             nodes = await self._shorter(nodes, stopped)
         if self._spare and len(nodes) <= 40:    # An own node that is back takes over within a minute.
@@ -797,8 +801,10 @@ class Connection:
         await self._met(nodes)
         self.session, self.extras = self._service.session(self.settings), _extras(options)
         self.session.rule = self._service.promise
-        self.session.kill_switch, self._card = self._card_closes(), options if options.tun else None
-        return await blocking(self.session.start, nodes, options)
+        self.session.kill_switch, self._card = self._card_closes(), None
+        state = await blocking(self.session.start, nodes, options)
+        self._card = options if options.tun else None
+        return state
 
     async def _reload(self, nodes, options):
         nodes = await self._proven(nodes, options)
@@ -814,10 +820,9 @@ class Connection:
                 await blocking(self.session.reload, [CLOSED], self._card)
             self.wants_system = True
             await self._switch()
-        try:
-            return await blocking(self.session.reload, nodes, options, finish=self._may_finish())
-        finally:
-            self._card = options if options.tun else None
+        state = await blocking(self.session.reload, nodes, options, finish=self._may_finish())
+        self._card = options if options.tun else None       # A refused card is none.
+        return state
 
     def _may_finish(self):
         """Whether open pages may end on the servers that the search leaves, unless they are no longer wanted."""
@@ -1029,7 +1034,7 @@ class Connection:
             await blocking(self._service.shield.carried, alone['id'])
             if self.session is None or self._turn.locked():
                 return
-        if entries is not self._seen and not self._awaited:
+        if entries is not self._seen and not self._awaited and not self._service.auto.running:
             self._seen = entries                # A held session of the person goes on with a server that has come.
             nodes = self.candidates(self._asked if self.holding else self.settings)
             if self.settings.get('without_server') or self.settings.get('only') == 'double':

@@ -68,7 +68,8 @@ class Promise:
         if self.disconnected == wanted:
             self._wanted = wanted
             with suppress(UnblockError):        # A full disk must not keep anybody connected.
-                self._service.private.set(wanted=wanted)
+                # Who has disconnected, or has given up his press, does not want to come back after a restart either.
+                self._service.private.set(wanted=wanted, **({} if wanted else dict(resume=None)))
 
     def press(self, changes, once=False):
         """He connects. `changes` are the choices of this press, which are not saved when it is for one time."""

@@ -499,6 +499,48 @@ class RealSessionTests(SessionCase):
             self.fails('core_missing', session.reload, [node('a')], Options())
         self.assertTrue(session._walled and refusal(session.port).startswith(b'HTTP/1.1 503'), 'the wall is still there')
 
+    def test_the_watch_takes_no_wall_for_a_crash(self):
+        """It looks at the very moment in which the core is gone and the wall is not there yet. A core that it started then
+        held the port behind the wall, and the next server could never get in.
+        """
+        self.health(a=1)
+        session, rule = self.session(kill_switch=False), Rule()
+        session.rule, port = rule, session.start([node('a')], Options())['port']
+        for number in range(6):
+            session.reload([service_promise.CLOSED], Options())
+            session._restart(None)
+            self.assertIsNone(session._core, 'behind a wall there is nobody')
+            self.assertTrue(refusal(port).startswith(b'HTTP/1.1 503'))
+            session.reload([node('a')], Options())
+            self.wait(lambda: self.current(session) == 'a')
+            self.assertEqual((request(port), session.port), ('a', port), number)
+
+    def test_a_port_that_is_not_free_at_once_gets_a_second_chance(self):
+        session, rule = self.ruled('a', health=dict(a=1))
+        session.reload([service_promise.CLOSED], Options())
+        launch, tries = session._launch, []
+
+        def late(*arguments):
+            tries.append(1)
+            if len(tries) < 3:
+                raise UnblockError('port_unavailable')
+            return launch(*arguments)
+        with mock.patch.object(session, '_launch', late):
+            session.reload([node('a')], Options())
+        self.wait(lambda: self.current(session) == 'a')
+        self.assertEqual(len(tries), 3)
+
+    def test_a_wall_tells_of_another_network(self):
+        seen, there = [], ['10.0.0.7']
+        session, rule = self.session(kill_switch=False), Rule()
+        session.rule, rule.may, session._route = rule, False, lambda: list(there)
+        session._on_event = lambda row: seen.append(row['event'])
+        session.start([service_promise.CLOSED], Options())
+        there.clear()
+        self.wait(lambda: 'offline' in seen)
+        there.append('10.0.0.7')                            # The same address, and perhaps another network.
+        self.wait(lambda: {'online', 'network_changed'} & {*seen})
+
     def test_a_wall_from_the_start_without_a_component(self):
         session, rule = self.session(kill_switch=False), Rule()
         session.rule, rule.may = rule, False

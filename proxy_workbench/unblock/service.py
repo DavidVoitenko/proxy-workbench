@@ -756,7 +756,7 @@ class Service:
         """Note how to connect again if the application ends now. The end of the connection (None) removes the note,
         unless the application is what ends it. A connection for one time and one of the terminal are not repeated.
         """
-        if self.application is None or settings is None and self._closed:
+        if self.application is None or settings is None and self._closed or settings is not None and self.promise.disconnected:
             return
         if settings is None:
             way = self.returning
