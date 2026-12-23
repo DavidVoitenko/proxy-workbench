@@ -48,9 +48,8 @@ def offline(folder):
         subprocess.run([netsh, 'advfirewall', 'firewall', 'delete', 'rule', rule], check=True, timeout=60)
 
 
-def component(folder, env, expected):
+def component(folder, env, data, expected):
     """Ask the command line for the network component, as the first connection does."""
-    data = Path(env['USERPROFILE']) / f'component {folder.name}'
     result = subprocess.run([folder / kit.CLI_EXE, 'vpn', '--data', str(data), '--download'], env=env,
                             cwd=env['USERPROFILE'], capture_output=True, timeout=200)
     answer = json.loads(result.stdout)
@@ -166,7 +165,8 @@ def verify(dist, work):
         check_programs(folder, expected)
         with offline(folder):
             launch(folder, env, portable=name == 'portable-kit')
-            component(folder, env, 'ok')
+            # A marked copy takes no other data folder than its own.
+            component(folder, env, folder / 'data' if name == 'portable-kit' else work / f'{name} component', 'ok')
         check_programs(folder, expected)
         completed.append(name)
     # The same program without the packed files proves that the firewall was closed.
@@ -174,7 +174,7 @@ def verify(dist, work):
     bare.mkdir()
     shutil.copy2(folder / kit.CLI_EXE, bare)
     with offline(bare):
-        component(bare, env, 'download_failed')
+        component(bare, env, work / 'bare component', 'download_failed')
     return ','.join(completed)
 
 
