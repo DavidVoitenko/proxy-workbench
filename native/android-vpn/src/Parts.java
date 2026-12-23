@@ -315,15 +315,13 @@ final class Parts {
 
     /** What strangers can see, in one sentence. The card leads to the page about safety. */
     void risk(LinearLayout parent, String text) {
-        Screen page = MoreScreen.page("RiskScreen");
         TextView words = hint(parent, "lock", text, AMBER);
-        if (page == null) return;
-        android.text.SpannableStringBuilder line = new android.text.SpannableStringBuilder(text).append("\n").append(page.title());
+        android.text.SpannableStringBuilder line = new android.text.SpannableStringBuilder(text).append("\n").append(Lang.t("risk_title"));
         line.setSpan(new android.text.style.UnderlineSpan(), text.length() + 1, line.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         line.setSpan(new android.text.style.ForegroundColorSpan(tints()[AMBER][2]), text.length() + 1, line.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         words.setText(line);
         LinearLayout row = (LinearLayout) words.getParent();
-        press(row, 20, () -> app.open(page));
+        press(row, 20, () -> app.open(new RiskScreen()));
         button(row);
     }
 

@@ -242,7 +242,8 @@ final class HomeScreen extends Screen {
             now.server != null ? Lang.quoted(Flag.plain(now.server)) : now.others ? t("home_free") : Face.word("country");
         // Tor, WARP and a page without a server belong to nobody of whom the person has to know.
         Kind kind = weak || now.serverless || now.service != null || now.server == null && !now.others ? null : now.others ? Kind.FREE : Kind.OWN;
-        country(code,name,kind,weak ? t("home_weak_more") : unproven() ? t("home_unproven") : Countries.Speed.of(now.ms).word());
+        // Beside the longer sign there is no place for the speed, which stands in the graphs.
+        country(code,name,kind,weak ? t("home_weak_more") : unproven() ? t("home_unproven") : kind == Kind.FREE ? "" : Countries.Speed.of(now.ms).word());
         if (weak) {
             steps();
             return;
