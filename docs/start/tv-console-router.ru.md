@@ -11,13 +11,16 @@ order: 18
 
 [English](tv-console-router.md)
 
-На приставку или телевизор не всегда можно поставить VPN. Поможет ваш компьютер или роутер. Найдите своё устройство.
+На приставку или телевизор не всегда можно поставить VPN. Поможет ваш компьютер, телефон Android или роутер. Найдите своё устройство.
 
 | Устройство | Что поможет | Нужен ли включённый компьютер |
 | --- | --- | --- |
-| PlayStation, Nintendo Switch, телевизор, где можно указать прокси | Адрес от вашего компьютера | Да |
-| Xbox, другие телевизоры | Кабель от компьютера или роутер | Да, или роутер |
+| [PlayStation (PS5, PS4)](playstation.ru.md), [Nintendo Switch и Switch 2](nintendo-switch.ru.md), телевизор, где можно указать прокси | Адрес от телефона Android или компьютера | Да (или телефон) |
+| [Android TV, Google TV, приставки, Fire TV](android-tv.ru.md) | Наше приложение прямо на телевизоре | Нет |
+| [Xbox](xbox.ru.md), [телевизоры без Android (Samsung, LG)](android-tv.ru.md#телевизоры-без-android-samsung-lg-и-другие) | Точка доступа Windows, кабель или роутер | Да, или роутер |
 | Всё дома | Роутер и ваш собственный сервер | Нет |
+
+Короткие инструкции по устройствам: [PlayStation](playstation.ru.md) · [Nintendo Switch](nintendo-switch.ru.md) · [Xbox](xbox.ru.md) · [Android TV, Samsung и LG](android-tv.ru.md).
 
 ## PlayStation, Nintendo Switch, телевизор, где можно указать прокси
 

@@ -347,7 +347,7 @@ public final class Parts {
     public TextView lead(LinearLayout parent, String text, boolean centred) {
         TextView view = words(parent, text, 17, 400, dark ? 0xFFC9D8D5 : 0xFF3B544D);
         view.setLineSpacing(0, 1.18f);
-        view.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
+        view.setBreakStrategy(centred || text.length() <= 60 ? Layout.BREAK_STRATEGY_BALANCED : Layout.BREAK_STRATEGY_HIGH_QUALITY);
         view.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
         view.setGravity(centred ? Gravity.CENTER_HORIZONTAL : Gravity.START);
         if (!centred) view.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
@@ -380,8 +380,7 @@ public final class Parts {
         TextView view = words(parent, text, 15, 400, ui.muted());
         view.setLineSpacing(0, 1.2f);
         view.setGravity(Gravity.START);
-        view.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        view.setBreakStrategy(text != null && text.length() <= 220 ? Layout.BREAK_STRATEGY_BALANCED : Layout.BREAK_STRATEGY_HIGH_QUALITY);
+        view.setBreakStrategy(text != null && text.length() <= 60 ? Layout.BREAK_STRATEGY_BALANCED : Layout.BREAK_STRATEGY_HIGH_QUALITY);
         view.setPadding(0, 0, 0, 0);
         view.setLayoutParams(Ui.wide(gap(parent, 8)));
         return view;
@@ -561,7 +560,7 @@ public final class Parts {
         if (hint.isEmpty()) return text;
         TextView more = words(text, hint, 15, 400, ui.muted());
         more.setPadding(0, dp(4), 0, 0);
-        more.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
+        more.setBreakStrategy(hint.length() <= 40 ? Layout.BREAK_STRATEGY_BALANCED : Layout.BREAK_STRATEGY_HIGH_QUALITY);
         more.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         return text;
     }

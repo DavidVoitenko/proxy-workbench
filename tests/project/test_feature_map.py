@@ -40,8 +40,8 @@ class FeatureMap(unittest.TestCase):
                         self.assertEqual(len(list(DOCS.rglob(item['guide']))), 1, item['guide'])
                     totals[status] += 1
         self.assertFalse(indexed)
-        self.assertEqual(len(items), 239)
-        self.assertEqual(sum(item['id'].startswith('mob-') for item in items), 43)
+        self.assertEqual(len(items), 242)
+        self.assertEqual(sum(item['id'].startswith('mob-') for item in items), 46)
         self.assertEqual(sum(item['id'].startswith('vpn-v') for item in items), 31)
         next_items = [item for item in items if item.get('next')]
         self.assertEqual(len(next_items), 13)

@@ -70,6 +70,10 @@
     <string name="face_ago_minutes">проверен %1$s мин назад</string>
     <string name="face_ago_hours">проверен %1$s ч назад</string>
     <string name="face_ago_days">проверен %1$s д назад</string>
+    <string name="face_brief_now">только что</string>
+    <string name="face_brief_ago_minutes">%1$s мин назад</string>
+    <string name="face_brief_ago_hours">%1$s ч назад</string>
+    <string name="face_brief_ago_days">%1$s д назад</string>
     <string name="face_about">Подробнее: %1$s</string>
     <string name="face_use">Подключиться через него</string>
     <string name="face_ban">Больше не использовать</string>

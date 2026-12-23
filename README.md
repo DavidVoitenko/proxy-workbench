@@ -489,6 +489,6 @@ Python 3.11 and later, a local web interface and a native Android app. [How the 
 
 ## License
 
-Code of the program: [MIT](LICENSE). The Android app as a whole: [GPL-3.0](native/android-vpn/LICENSE), with the engine Mihomo inside. [All parts and their licences](THIRD_PARTY_NOTICES.md)
+Code of the program: [MIT](LICENSE). The Android app as a whole: [GPL-3.0](native/android-vpn/LICENSE), with the engine Mihomo inside. [All parts and their licences](THIRD_PARTY_NOTICES.md) · [Name and logo](TRADEMARKS.md)
 
 <!-- mcp-name: io.github.DavidVoitenko/proxy-workbench -->
