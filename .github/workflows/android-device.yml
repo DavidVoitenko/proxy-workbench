@@ -1,58 +1,17 @@
-name: Android on a device
+name: Android cold start
 on:
   push:
     branches:
-    - ci/next
+    - ci/start
 permissions:
   contents: read
+  actions: read
 concurrency:
-  group: android-${{ github.ref }}
+  group: start-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  build:
-    name: Build
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      OUT_DIR: ${{ github.workspace }}/../android
-    steps:
-    - &id001
-      name: Check out source
-      uses: actions/checkout@v7
-      with:
-        persist-credentials: false
-    - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
-      with:
-        go-version: 1.27.5
-        cache-dependency-path: native/android-vpn/engine/go.sum
-    - uses: actions/setup-java@v5
-      with:
-        distribution: temurin
-        java-version: '21'
-    - name: Build the test APK
-      env:
-        ABIS: x86_64
-      run: |
-        mkdir -p "$OUT_DIR"
-        OUT_DIR=$(cd "$OUT_DIR" && pwd)
-        echo "OUT_DIR=$OUT_DIR" >> "$GITHUB_ENV"
-        native/android-vpn/build.sh --test-only
-        cp "$OUT_DIR"/build.*/workbench-vpn-x86_64-test.apk "$OUT_DIR/test.apk"
-        mkdir "$OUT_DIR/eyes"
-        javac --release 8 -Xlint:-options -cp "$(echo "$OUT_DIR"/build.*/android.jar)" -d "$OUT_DIR/eyes" native/android-vpn/tests/device/Eyes.java
-        jar cf "$OUT_DIR/eyes-in.jar" -C "$OUT_DIR/eyes" .
-        java -cp "$OUT_DIR/r8.jar" com.android.tools.r8.D8 --min-api 29 --lib "$(echo "$OUT_DIR"/build.*/android.jar)" \
-          --output "$OUT_DIR/eyes.jar" "$OUT_DIR/eyes-in.jar"
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-      with:
-        name: built
-        path: |
-          ${{ env.OUT_DIR }}/test.apk
-          ${{ env.OUT_DIR }}/eyes.jar
-        retention-days: 5
   device:
     name: Android / ${{ matrix.name }}
-    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
@@ -61,50 +20,11 @@ jobs:
         include:
         - name: '29'
           api: 29
-          scenes: install,pages,connect,news,countries
-          screen: -1
           width: 720
           height: 1280
           density: 320
         - name: '34'
           api: 34
-          scenes: install,pages,connect,news,countries
-          screen: -1
-          width: 1080
-          height: 2400
-          density: 420
-        - name: layout-0
-          api: 34
-          scenes: install,start,layout
-          screen: 0
-          width: 1080
-          height: 2400
-          density: 420
-        - name: layout-1
-          api: 34
-          scenes: install,start,layout
-          screen: 1
-          width: 1080
-          height: 2400
-          density: 420
-        - name: layout-2
-          api: 34
-          scenes: install,start,layout
-          screen: 2
-          width: 1080
-          height: 2400
-          density: 420
-        - name: layout-3
-          api: 34
-          scenes: install,start,layout
-          screen: 3
-          width: 1080
-          height: 2400
-          density: 420
-        - name: layout-4
-          api: 34
-          scenes: install,start,layout
-          screen: 4
           width: 1080
           height: 2400
           density: 420
@@ -112,7 +32,10 @@ jobs:
       OUT_DIR: ${{ github.workspace }}/../android
       IMAGE: system-images;android-${{ matrix.api }};google_apis;x86_64
     steps:
-    - *id001
+    - name: Check out source
+      uses: actions/checkout@v7
+      with:
+        persist-credentials: false
     - name: Let this job use KVM
       run: |
         echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
@@ -129,6 +52,8 @@ jobs:
       with:
         name: built
         path: ${{ env.OUT_DIR }}/built
+        run-id: 51366475751
+        github-token: ${{ github.token }}
     - name: Start Android
       id: phone
       run: |
@@ -146,13 +71,12 @@ jobs:
           'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' || { tail -40 "$OUT_DIR/emulator.log"; exit 1; }
     - name: Open every page and connect
       run: |
-        python3 -I -B native/android-vpn/tests/device/walk.py "$OUT_DIR/built/test.apk" "$OUT_DIR/first" \
-          --adb "$ANDROID_HOME/platform-tools/adb" --eyes "$OUT_DIR/built/eyes.jar" --api "${{ matrix.api }}" --scenes ${{ matrix.scenes }} --screen ${{ matrix.screen }}
+        python3 -I -B native/android-vpn/tests/device/coldstart.py "$OUT_DIR/built/test.apk" "$OUT_DIR/first" "$ANDROID_HOME/platform-tools/adb"
     - name: Keep the first pictures
       if: always()
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
       with:
-        name: walk-${{ matrix.name }}
+        name: start-${{ matrix.name }}
         path: |
           ${{ env.OUT_DIR }}/first
           ${{ env.OUT_DIR }}/emulator.log
