@@ -412,6 +412,7 @@ func signOfTheApp() -> NSImage {
         switch action {
         case "activate": return #selector(activate)
         case "version": return #selector(showVersion)
+        case "update": return #selector(installUpdate)
         case "pause": return #selector(pause)
         case "resume": return #selector(resume)
         case "system-proxy-stop": return #selector(stopSystemProxy)
@@ -423,6 +424,7 @@ func signOfTheApp() -> NSImage {
 
     @objc private func activate() { send("activate") }
     @objc private func showVersion() { send("version") }
+    @objc private func installUpdate() { send("update") }
     @objc private func pause() { send("pause") }
     @objc private func resume() { send("resume") }
     @objc private func stopSystemProxy() { send("system-proxy-stop") }

@@ -227,6 +227,9 @@ class VersionNoticeTests(unittest.TestCase):
         self.assertEqual(len(self.requests), 1)
         self.assertIn('case "version": return #selector(showVersion)', vn.desktop.TRAY_HELPER_SOURCE)
         self.assertIn('func showVersion() { send("version") }', vn.desktop.TRAY_HELPER_SOURCE)
+        # One click installs a version that is ready. On a Mac that line did nothing.
+        self.assertIn('case "update": return #selector(installUpdate)', vn.desktop.TRAY_HELPER_SOURCE)
+        self.assertIn('func installUpdate() { send("update") }', vn.desktop.TRAY_HELPER_SOURCE)
 
     def test_local_ui_shows_plain_notes_and_skip_through_the_authenticated_gui_api(self):
         from tests.web_support import node_ok, panel_script
