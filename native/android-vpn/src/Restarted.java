@@ -16,5 +16,6 @@ public final class Restarted extends BroadcastReceiver {
             AutoUpdate.plan(context);
         }
         if (updated || Intent.ACTION_BOOT_COMPLETED.equals(action)) TunnelService.restarted(context);
+        if (updated || Intent.ACTION_BOOT_COMPLETED.equals(action)) AutoNetWatch.sync(context, true);
     }
 }

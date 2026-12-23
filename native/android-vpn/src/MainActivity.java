@@ -218,6 +218,7 @@ public final class MainActivity extends Activity {
         super.onStart();
         TunnelService.changed = onChanged;
         TunnelService.syncRotate();
+        AutoNetWatch.sync(this);
         TunnelService.look();
         ReserveKeeper.consider(this);
         Known.preload(this);

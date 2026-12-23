@@ -126,6 +126,8 @@
         </receiver>
         <!-- Fires when a timed pause ends or a one-hour auto turn-off is due. -->
         <receiver android:name=".PauseAlarm" android:exported="false"/>
+        <!-- Receives PendingIntent network callbacks for automatic VPN in strange Wi-Fi or mobile networks. -->
+        <receiver android:name=".AutoNetReceiver" android:exported="false"/>
         <!-- Home screen widget (2x1 and larger). -->
         <receiver android:name=".Widget" android:exported="false" android:label="Workbench VPN">
             <intent-filter>

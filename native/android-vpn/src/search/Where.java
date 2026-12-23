@@ -37,8 +37,10 @@ public final class Where {
     private static String name(Context context) {
         ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
         Network network = networks.getActiveNetwork();
-        NetworkCapabilities caps = networks.getNetworkCapabilities(network);
-        LinkProperties link = networks.getLinkProperties(network);
+        return describe(context, networks.getNetworkCapabilities(network), networks.getLinkProperties(network), false);
+    }
+
+    private static String describe(Context context, NetworkCapabilities caps, LinkProperties link, boolean requireLocalSigns) {
         if (caps == null || link == null || caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return null;
         if (TunnelService.cellular(caps)) {
             TelephonyManager phone = context.getSystemService(TelephonyManager.class);
@@ -47,7 +49,9 @@ public final class Where {
         TreeSet<String> signs = new TreeSet<>();
         for (InetAddress server : link.getDnsServers()) if (server.isSiteLocalAddress() || server.isLinkLocalAddress()) signs.add(plain(server));
         for (RouteInfo route : link.getRoutes()) if (route.isDefaultRoute() && route.getGateway() != null) signs.add(plain(route.getGateway()));
-        return "local " + link.getDomains() + " " + signs;
+        String domains = link.getDomains();
+        if (requireLocalSigns && signs.isEmpty() && (domains == null || domains.trim().isEmpty())) return null;
+        return "local " + domains + " " + signs;
     }
 
     private static String plain(InetAddress address) { return address.getHostAddress().replaceFirst("%.*$", ""); }
@@ -59,14 +63,30 @@ public final class Where {
     private static String id(Context context, boolean hide, boolean limited) {
         String name = name(context);
         if (name == null) return null;
-        SharedPreferences memory = memory(context);
-        String salt = memory.getString("salt", null);
-        if (salt == null) {
-            salt = java.util.UUID.randomUUID().toString();
-            memory.edit().putString("salt", salt).apply();
+        return hash(context, name, (hide ? " hidden" : "") + (limited ? " limited" : ""));
+    }
+
+    /** Salted print of a physical network without location permission or network names. Null when incomplete or another VPN. */
+    public static String print(Context context, Network network) {
+        if (network == null) return null;
+        ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
+        if (networks == null) return null;
+        String raw = describe(context, networks.getNetworkCapabilities(network), networks.getLinkProperties(network), true);
+        return raw == null ? null : hash(context, raw, "");
+    }
+
+    private static String hash(Context context, String name, String suffix) {
+        String salt;
+        synchronized (Where.class) {
+            SharedPreferences memory = memory(context);
+            salt = memory.getString("salt", null);
+            if (salt == null) {
+                salt = java.util.UUID.randomUUID().toString();
+                memory.edit().putString("salt", salt).apply();
+            }
         }
         try {
-            byte[] hash = MessageDigest.getInstance("SHA-256").digest((salt + '\n' + name + (hide ? " hidden" : "") + (limited ? " limited" : ""))
+            byte[] hash = MessageDigest.getInstance("SHA-256").digest((salt + '\n' + name + suffix)
                 .getBytes(StandardCharsets.UTF_8));
             StringBuilder text = new StringBuilder();
             for (int i = 0; i < 12; i++) text.append(String.format(Locale.ROOT, "%02x", hash[i]));
