@@ -153,6 +153,7 @@ public final class KeysScreen extends Screen {
         LinearLayout row = p.bare(list, action);
         boolean picked = node.key.equals(state.picked);
         if (picked && list.getTag() == p.page) row.setBackground(new Parts.Pane(p, Parts.Pane.SELECTED, Ui.RADIUS_CARD, null));
+        row.setSelected(picked);
         p.flag(row, Flag.code(node.name), p.large() ? 36 : Parts.TILE);
         String status = speed(node); // the flag says the country
         double measured = Checkup.rate(p.app, node.key); // of the page "check the connection", through this very server
@@ -161,7 +162,9 @@ public final class KeysScreen extends Screen {
         LinearLayout words = p.text(row, Lang.quoted(Flag.plain(node.name)), kind.text());
         boolean lit = picked && list.getTag() == p.page; // no second colour on the bright glass
         ((TextView) words.getChildAt(1)).setText(Ui.tidy(lit ? kind.before(p.dark, status).toString() : kind.before(p.dark, status)));
-        row.setContentDescription(Lang.join(Flag.plain(node.name), Lang.join(kind.text() + ".", status(node))));
+        String countryCode = Flag.code(node.name);
+        String spoken = countryCode == null ? status : status.isEmpty() ? Countries.name(countryCode) : Countries.name(countryCode) + " · " + status;
+        row.setContentDescription(Lang.join(Flag.plain(node.name), Lang.join(kind.text() + ".", spoken)));
         if (picked) {
             View mark = new View(p.app);
             boolean bright = list.getTag() == p.page;

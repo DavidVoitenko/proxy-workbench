@@ -176,6 +176,8 @@ public final class GiveScreen extends Screen {
         p.words(card, t("password"), 15, 500, ui.muted());
         TextView shown = p.words(card, "", 22, 700, ui.text());
         shown.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
+        shown.setTextDirection(android.view.View.TEXT_DIRECTION_LTR);
+        shown.setTextAlignment(android.view.View.TEXT_ALIGNMENT_VIEW_START);
         shown.setText(password);
         shown.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
         shown.setPadding(0, p.dp(8), 0, p.dp(8));
