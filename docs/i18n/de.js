@@ -3525,7 +3525,7 @@
     'workspace.unblock.bare.hide': "Ohne Server würden Websites Ihre Adresse sehen. Sie haben festgelegt, sie immer zu verbergen.",
     'workspace.unblock.routes.exceptWait': "Solange Ihre Adresse verborgen ist, gelten die Ausnahmen nicht.",
     'workspace.unblock.programs.chain': "Die Liste wartet, der doppelte Schutz ist aktiv.",
-    'workspace.unblock.shield.way': "Schutz: normal, abgeschirmt, doppelt oder Tor",
+    'workspace.unblock.shield.way': "Schutz: normal, abgeschirmt oder doppelt",
     'workspace.own.why.shield': "Bei abgeschirmtem oder doppeltem Schutz und über Tor ändert sich die Adresse nicht nach einem Zeitplan.",
     'workspace.unblock.chain.title': "Doppelter Schutz mit zwei Servern Ihrer Wahl",
     'workspace.unblock.guard.all': "Was Sie sonst noch schützt",

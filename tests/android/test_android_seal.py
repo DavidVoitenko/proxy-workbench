@@ -124,3 +124,23 @@ class SealWiring(unittest.TestCase):
         self.assertIn('Только с проверкой сервера', ru_guide)
         self.assertIn('Sealed', en_manual)
         self.assertIn('Закрытая', ru_manual)
+
+
+class OneKeyOneWay(unittest.TestCase):
+    """Cloudflare answers only the way that has greeted it last with a key, so two ways of one key never greet together."""
+
+    def test_the_core_asks_sealed_ways_one_after_the_other(self):
+        engine = ROOT / 'native/android-vpn/engine'
+        session, health, policy = ((engine / name).read_text(encoding='utf-8') for name in ('session.go', 'health.go', 'policy.go'))
+        self.assertIn('rows = append(rows, oneByOne(', session)
+        self.assertIn('node.Type() == C.WireGuard && !r.isSealed()', session)  # a spare does not greet at the start
+        self.assertRegex(health, r'if p\.request\.isSealed\(\) \{\s+return p\.relieve\(\)')
+        self.assertRegex(policy, r'if r\.isSealed\(\) \{\s+//[^\n]+\s+groups = append\(groups, map\[string\]any\{"name": autoGroup, "type": "select"')
+
+    def test_a_search_beside_a_running_connection_has_a_key_of_its_own(self):
+        search = ROOT / 'native/android-vpn/src/search'
+        run, warp = ((search / name).read_text(encoding='utf-8') for name in ('AutoRun.java', 'Warp.java'))
+        self.assertIn('Warp.free(context, busy)', run)
+        self.assertIn('TunnelService.openSession() && Pairs.chosenWarp(state)', run)
+        forget = warp[warp.index('public static void forget('):warp.index('public static void cleared(')]
+        self.assertIn('new String[]{SECOND, FILE}', forget)  # the consent taken back deletes both

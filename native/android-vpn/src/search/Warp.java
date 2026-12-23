@@ -20,6 +20,8 @@ import org.proxyworkbench.vpn.state.Json;
 public final class Warp {
     public static final String TERMS = "https://www.cloudflare.com/application/terms/";
     private static final String FILE = "warp-v1";
+    /** A second registration for a search beside a running sealed connection: Cloudflare answers only the way that has greeted it last. */
+    private static final String SECOND = "warp-v1-second";
     private static final int GOOD = 4; // addresses that have worked
 
     interface Found {
@@ -72,6 +74,16 @@ public final class Warp {
         return saved == null ? null : Json.read(saved);
     }
 
+    /** A registration that the running connection does not use, or null when there is none yet. `busy` is the private key of that connection. */
+    static Map<String, Object> free(Context context, String busy) {
+        for (String file : new String[]{FILE, SECOND}) {
+            String saved = OpenStore.secret(context, file);
+            Map<String, Object> account = saved == null ? null : Json.read(saved);
+            if (account != null && !String.valueOf(account.get("private")).equals(busy)) return account;
+        }
+        return null;
+    }
+
     /** Registers this phone strictly through a server from `servers` so Cloudflare never sees its address. */
     public static Map<String, Object> registerThrough(Context context, OpenNodes servers, Look.Download network) {
         if (!accepted(context)) throw new OpenNodes.Failure("consent_required");
@@ -82,8 +94,11 @@ public final class Warp {
             Map<String, Object> answer = network.warp(task, servers, null);
             failed(answer);
             Map<String, Object> acct = Json.object(answer.get("account"));
-            OpenStore.secret(context, FILE, Json.text(acct));
-            memory(context).edit().putBoolean("warp_left", true).putString("warp_origin", "server").apply();
+            if (OpenStore.secret(context, FILE) != null) OpenStore.secret(context, SECOND, Json.text(acct));
+            else {
+                OpenStore.secret(context, FILE, Json.text(acct));
+                memory(context).edit().putBoolean("warp_left", true).putString("warp_origin", "server").apply();
+            }
             return acct;
         } catch (OpenNodes.Failure known) {
             throw known;
@@ -154,13 +169,15 @@ public final class Warp {
      */
     public static void forget(Context context, OpenNodes keys, Look.Download network) {
         try {
-            Map<String, Object> account = account(context);
-            if (account != null) {
-                Map<String, Object> task = task("forget", account);
-                if (keys.hide || Shield.level(context) == Shield.Level.SEALED) task.put("ThroughOnly", true);
-                failed(network.warp(task, keys, null));
+            for (String file : new String[]{SECOND, FILE}) {
+                String saved = OpenStore.secret(context, file);
+                if (saved != null) {
+                    Map<String, Object> task = task("forget", Json.read(saved));
+                    if (file.equals(SECOND) || keys.hide || Shield.level(context) == Shield.Level.SEALED) task.put("ThroughOnly", true);
+                    failed(network.warp(task, keys, null));
+                }
+                OpenStore.secret(context, file, null);
             }
-            OpenStore.secret(context, FILE, null);
         } catch (OpenNodes.Failure known) {
             throw known;
         } catch (Exception broken) {

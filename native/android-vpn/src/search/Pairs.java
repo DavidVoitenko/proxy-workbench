@@ -73,6 +73,9 @@ public final class Pairs {
     /** The saved choice is a pair. */
     public static boolean chosen(OpenNodes state) { return state.mode == OpenNodes.Mode.PICKED && pair(state.nodes.get(state.index())); }
 
+    /** The private key of a sealed chain, or null. Two chains with the same one take the answers from each other. */
+    static String warpKey(OpenNodes.Node node) { return warp(node) ? String.valueOf(node.options.get("private-key")) : null; }
+
     /** The saved choice is a sealed chain (server -> WARP). */
     public static boolean chosenWarp(OpenNodes state) { return chosen(state) && warp(state.nodes.get(state.index())); }
 

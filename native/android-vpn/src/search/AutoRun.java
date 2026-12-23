@@ -2093,6 +2093,8 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         Queue.Kind known = learned.kind;
         Set<String> mine = new HashSet<>();
         for (OpenNodes.Node node : own) mine.add(node.key);
+        // A search beside a running sealed connection takes the other registration, or it would steal the answers of that connection.
+        String busy = TunnelService.openSession() && Pairs.chosenWarp(state) ? Pairs.warpKey(state.nodes.get(state.index())) : null;
         new Thread(() -> {
             OpenNodes others = !strange ? OpenNodes.EMPTY : way == Way.RESERVE
                 ? Known.welcome(context, Known.merge(some, Known.all(context)))
@@ -2101,7 +2103,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             strangers.removeIf(node -> mine.contains(node.key) || Safety.bad(context, node) || !Pairs.canCarryWarp(node) || needChecked && !Verify.checked(node));
             java.util.List<OpenNodes.Node> ownFiltered = new java.util.ArrayList<>(own);
             ownFiltered.removeIf(node -> !Pairs.canCarryWarp(node) || needChecked && !Verify.checked(node));
-            Map<String, Object> account = Warp.account(context);
+            Map<String, Object> account = Warp.free(context, busy);
             if (account == null) {
                 java.util.List<OpenNodes.Node> helpers = new java.util.ArrayList<>(ownFiltered);
                 for (OpenNodes.Node sNode : strangers) if (helpers.size() < 24) helpers.add(sNode);

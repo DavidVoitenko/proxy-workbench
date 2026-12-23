@@ -3525,7 +3525,7 @@
     'workspace.unblock.bare.hide': "Sans serveur, les sites verraient votre adresse, et vous avez choisi de toujours la masquer.",
     'workspace.unblock.routes.exceptWait': "Tant que votre adresse est masquée, les exceptions ne s’appliquent pas.",
     'workspace.unblock.programs.chain': "La liste est en attente : la double protection est activée.",
-    'workspace.unblock.shield.way': "Protection : normale, cloisonnée, double ou via Tor",
+    'workspace.unblock.shield.way': "Protection : normale, cloisonnée ou double",
     'workspace.own.why.shield': "Avec la protection cloisonnée, la protection double ou Tor, l’adresse ne change pas selon l’heure.",
     'workspace.unblock.chain.title': "Double protection avec deux serveurs de votre choix",
     'workspace.unblock.guard.all': "Qu’est-ce qui vous protège aussi",

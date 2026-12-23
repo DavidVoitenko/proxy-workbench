@@ -9519,7 +9519,7 @@
     'workspace.unblock.bare.hide': "Sunucu olmadan siteler adresinizi görürdü; siz adresinizi her zaman gizlemeyi seçtiniz.",
     'workspace.unblock.routes.exceptWait': "Adresiniz gizliyken istisnalar geçerli olmaz.",
     'workspace.unblock.programs.chain': "Çift koruma açık. Liste beklemede.",
-    'workspace.unblock.shield.way': "Koruma: normal, mühürlü, çift veya Tor",
+    'workspace.unblock.shield.way': "Koruma: normal, mühürlü veya çift",
     'workspace.own.why.shield': "Mühürlü koruma, çift koruma veya Tor kullanıldığında adres zamana göre değişmez.",
     'workspace.unblock.chain.title': "Seçtiğiniz iki sunucuyla çift koruma",
     'workspace.unblock.guard.all': "Sizi başka neler korur",
