@@ -13,6 +13,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -119,7 +120,7 @@ func start(t *testing.T, r openRequest) *session {
 			if _, err := io.ReadFull(near, tag[:]); err != nil {
 				return
 			}
-			if tag[0] != 'S' {
+			if tag[0] != 'S' && tag[0] != 'Q' {
 				s.events <- tag[0]
 				continue
 			}
@@ -127,6 +128,12 @@ func start(t *testing.T, r openRequest) *session {
 			io.ReadFull(near, size[:])
 			body := make([]byte, binary.BigEndian.Uint16(size[:]))
 			io.ReadFull(near, body)
+			if tag[0] == 'Q' {
+				var answer map[string]any
+				json.Unmarshal(body, &answer)
+				s.events <- answer
+				continue
+			}
 			var found report
 			json.Unmarshal(body, &found)
 			s.events <- found
@@ -326,6 +333,49 @@ func TestSessionTellsWhatSitesSee(t *testing.T) {
 		}
 		if r := s.until("its exit", known(1)).(report); *r.Exit.Own != same || asked.Load() != 4 {
 			t.Fatal("wrong exit of the second node", *r.Exit, asked.Load())
+		}
+		s.stop()
+	}
+}
+
+// The page "check the connection" goes the way of every app: through the server, and past it only to compare.
+func TestSessionExaminesItself(t *testing.T) {
+	files := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			io.Copy(io.Discard, r.Body)
+			return
+		}
+		size, _ := strconv.Atoi(r.URL.Query().Get("bytes"))
+		w.Write(make([]byte, size))
+	}))
+	defer files.Close()
+	swap(t, &speedSources, []speedSource{{Name: "files", Down: files.URL + "/?bytes=%d", Up: files.URL}})
+	swap(t, &traceURL6, "")
+	swap(t, &resolverNames, nil)
+	for _, same := range []bool{true, false} {
+		origin(t)
+		tracer(t, same, "loc=NL\nwarp=off")
+		list, roads := lines(t, 1)
+		s := start(t, openRequest{Nodes: list, Pick: -1, Prefer: 1, Everything: true})
+		s.until("a connection", working(0))
+		last := func(kind string) func(any) bool {
+			return func(event any) bool {
+				answer, ok := event.(map[string]any)
+				return ok && answer["kind"] == kind && (kind != "speed" || answer["step"] == "done")
+			}
+		}
+		examinations <- examination{1, "leaks"}
+		if answer := s.until("the leaks", last("leaks")).(map[string]any); answer["address"] != sure(same, "visible", "hidden") || answer["names"] != "unknown" {
+			t.Fatal(same, answer)
+		}
+		before := roads[0].count.Load()
+		examinations <- examination{2, "speed"}
+		answer := s.until("the speed", last("speed")).(map[string]any)
+		if speed, _ := answer["down"].(float64); speed < 1000 || answer["source"] != "files" || answer["id"] != 2.0 {
+			t.Fatal(answer)
+		}
+		if roads[0].count.Load() == before {
+			t.Fatal("the speed of another way")
 		}
 		s.stop()
 	}

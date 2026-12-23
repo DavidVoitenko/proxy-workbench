@@ -266,7 +266,7 @@ func judged(chain []*x509.Certificate, name string, roots *x509.CertPool) error 
 		if time.Now().Before(invalid.Cert.NotBefore) {
 			options.CurrentTime = invalid.Cert.NotBefore
 		}
-		if _, err = chain[0].Verify(options); err == nil {
+		if _, err = chain[0].Verify(options); err == nil && chain[0].VerifyHostname(name) == nil {
 			return verdict("expired")
 		}
 	}

@@ -10,6 +10,7 @@ final class LanguageScreen extends Screen {
 
     /** Null is the language of the phone: `shown` is the one that it gives. */
     static String name(String code, String shown) {
+        if ("in".equals(code == null ? shown : code)) return "Bahasa Indonesia"; // Android says only the name of the country
         Locale locale = Locale.forLanguageTag(code == null ? shown : code);
         String name = locale.getDisplayLanguage(locale);
         return name.substring(0, 1).toUpperCase(locale) + name.substring(1);

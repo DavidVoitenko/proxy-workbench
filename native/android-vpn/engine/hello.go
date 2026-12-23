@@ -41,6 +41,7 @@ type open struct {
 	steps []step
 	mu    sync.Mutex
 	known map[string]lesson
+	best  int // the form that has opened a site after others had failed. New sites begin with it
 }
 
 type lesson struct {
@@ -78,6 +79,37 @@ func (o *open) recall(key string) int {
 	return 0
 }
 
+// turns lists the forms in the order to try them: from the one that is known for this site, or all of them with
+// the one that this network lets through in front. The same filter stands before every site.
+func (o *open) turns(key string) []int {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	l, known := o.known[key]
+	known = known && time.Now().Before(l.until)
+	order := make([]int, 0, len(o.steps))
+	if !known && o.best > 0 {
+		order = append(order, o.best)
+	}
+	for at := range o.steps {
+		if known && at >= l.at || !known && (o.best == 0 || at != o.best) {
+			order = append(order, at)
+		}
+	}
+	return order
+}
+
+// proven is called when a site has answered.
+func (o *open) proven(key string, at int) {
+	o.learn(key, at)
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if o.node == nil && at > 0 && o.steps[at].cut != nil {
+		o.best = at
+	} else if at == 0 && o.best > 0 {
+		o.known[key] = lesson{0, time.Now().Add(lessonTime)}
+	}
+}
+
 func (o *open) learn(key string, at int) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
@@ -101,10 +133,15 @@ func (o *open) DialContext(ctx context.Context, m *C.Metadata) (C.Conn, error) {
 	if key == "" {
 		key = target.DstIP.String()
 	}
+	order := o.turns(key)
+	steps := make([]step, len(order))
+	for i, at := range order {
+		steps[i] = o.steps[at]
+	}
 	dial := func(ctx context.Context, at int) (net.Conn, int, error) {
 		var failed error
-		for ; at < len(o.steps); at++ {
-			if o.steps[at].relay {
+		for ; at < len(steps); at++ {
+			if steps[at].relay {
 				copied := target
 				conn, err := o.node.DialContext(ctx, &copied)
 				return conn, at, err
@@ -126,12 +163,13 @@ func (o *open) DialContext(ctx context.Context, m *C.Metadata) (C.Conn, error) {
 		}
 		return nil, at, failed
 	}
-	conn, at, err := dial(ctx, o.recall(key))
+	conn, at, err := dial(ctx, 0)
 	if err != nil {
 		o.learn(key, 0)
 		return nil, err
 	}
-	f := &flow{conn: conn, at: at, steps: o.steps, dial: dial, learn: func(at int) { o.learn(key, at) }}
+	f := &flow{conn: conn, at: at, steps: steps, dial: dial, learn: func(at int) { o.learn(key, order[at]) },
+		proven: func(at int) { o.proven(key, order[at]) }, forget: func() { o.learn(key, 0) }}
 	f.ctx, f.cancel = context.WithCancel(context.Background())
 	return outbound.NewConn(f, o), nil
 }
@@ -142,7 +180,9 @@ type flow struct {
 	ctx    context.Context
 	cancel context.CancelFunc
 	dial   func(ctx context.Context, at int) (net.Conn, int, error)
-	learn  func(at int)
+	learn  func(at int) // the form that is being tried
+	proven func(at int) // and the one that has brought an answer
+	forget func()
 	steps  []step
 
 	mu     sync.Mutex // serializes the first flight and its repeats
@@ -263,7 +303,7 @@ func (f *flow) Read(b []byte) (int, error) {
 			if f.state == collecting && len(f.flight) > 0 {
 				f.send() // the server spoke first, the held bytes are not a hello
 			}
-			f.learn(f.at)
+			f.proven(f.at)
 			f.state, f.flight = relaying, nil
 			f.limit()
 			f.mu.Unlock()
@@ -274,7 +314,7 @@ func (f *flow) Read(b []byte) (int, error) {
 			continue
 		}
 		if f.ctx.Err() == nil {
-			f.learn(0) // an app that gave up continues with this form next time
+			f.forget() // an app that gave up continues with this form next time
 		}
 		f.mu.Unlock()
 		return 0, err
