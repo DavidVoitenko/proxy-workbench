@@ -48,7 +48,7 @@ Mamlakat yonidagi strelka uning sahifasini ochadi. Unda topilgan 50 tagacha serv
 - **U yerdan server qidiramiz.** Bugungi ro‘yxatlarda bu mamlakatda server yo‘q. Kompyuterda mamlakatni bosing, ilova yana bir marta qidiradi. Telefonda bunday mamlakatlar ko‘rsatilmaydi.
 - **Yulduzcha.** Telefon yoki kompyuteringiz avval yulduzchali serverni sinaydi. Yulduzchani o‘zingiz qo‘yasiz.
 
-Masalan, o‘z mamlakatingiz orqali hech qachon ulanishni istamaysizmi? Kompyuterda ro‘yxat oxiridagi **Quyidagi mamlakatlar orqali ulanmaslik…**ni bosing va mamlakatni belgilang.
+Masalan, o‘z mamlakatingiz orqali hech qachon ulanishni istamaysizmi? Kompyuterda ro‘yxat oxiridagi <b>Quyidagi mamlakatlar orqali ulanmaslik…</b>ni bosing va mamlakatni belgilang.
 
 Orqaga qaytish uchun **Eng tezi**ni, Android telefonda **Eng tez**ni tanlang.
 

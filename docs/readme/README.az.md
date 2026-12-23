@@ -69,11 +69,11 @@ Android telefonda: **Daha çox → Pulsuz proxy-lər → Proxy tapın**.
 
 ## Təhlükəsizdirmi?
 
-| İstifadə etdiyiniz | Saytlarınızı kim görür | Nə üçün |
+| İstifadə etdi­yi­niz | Sayt­la­rı­nızı kim görür | Nə üçün |
 | --- | --- | --- |
-| **Pulsuz, başqasının**<br><sub>Pulsuz</sub> | Serverin sahibi, tanımadığınız şəxs | Saytlar və videolar, hesaba girmədən<br>**Heç vaxt:** parollar və bank |
-| **Öz proxy-niz**<br><sub>Satıcının qiyməti</sub> | Satıcı və internet provayderiniz | Hər gün<br>**Heç vaxt:** HTTPS olmayan parollar |
-| **Öz serveriniz**<br><sub>Server icarəsi</sub> | Yalnız hostinq şirkəti | Poçt və hesablar, hər gün<br>**Heç vaxt:** onun linkini tanımadığınız adamlara vermək |
+| **Pulsuz, baş­qa­sı­nın**<br><sub>Pulsuz</sub> | Serverin sahibi, tanı­ma­dı­ğı­nız şəxs | Saytlar və videolar, hesaba girmədən<br>**Heç vaxt:** parollar və bank |
+| **Öz proxy-niz**<br><sub>Satı­cı­nın qiyməti</sub> | Satıcı və internet pro­vay­de­ri­niz | Hər gün<br>**Heç vaxt:** HTTPS olmayan parollar |
+| **Öz ser­ve­ri­niz**<br><sub>Server icarəsi</sub> | Yalnız hostinq şirkəti | Poçt və hesablar, hər gün<br>**Heç vaxt:** onun linkini tanı­ma­dı­ğı­nız adamlara vermək |
 
 Ünvanınız həmişə gizlənmir. Ekranda **Yandırılıb, serversiz** yazılıbsa, saytlar həqiqi ünvanınızı görür. [Ünvanımı həmişə gizlət](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> seçimi bunun qarşısını alır. [Kimin nə gördüyü barədə ətraflı](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.html)<sup>EN</sup>
 
@@ -123,13 +123,13 @@ Linux · `sha256sum 'FILE'`
 
 | Sistem | Yüklə |
 | --- | --- |
-| **Android** 10 və ya daha yenisi (ARM64, telefonların çoxu) | [Workbench VPN-i yüklə (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [Addım-addım quraşdırma qaydası](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.az.html) · [Televizor, köhnə telefon, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
+| **Android** 10 və ya daha yenisi (ARM64, tele­fon­la­rın çoxu) | [Work­bench VPN-i yüklə (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [Addım-addım quraş­dırma qaydası](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.az.html) · [Tele­vi­zor, köhnə telefon, Chro­me­book](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
 | **iPhone** | [Kompüter də lazımdır: addım-addım üç üsul](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html) |
-| **Windows** (x64, demək olar ki, istənilən kompüter) | [Quraşdırıcı](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [Quraşdırmasız ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
+| **Windows** (x64, demək olar ki, istə­ni­lən kompüter) | [Quraş­dı­rıcı](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [Quraş­dır­ma­sız ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
 | **Mac**, Apple çipi (M1 və daha yenisi) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
-| **Mac**, Intel prosessoru | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
+| **Mac**, Intel pro­ses­soru | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
 | **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
-| Python 3.11+ olan istənilən sistem | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [Quraşdırma](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
+| Python 3.11+ olan istə­ni­lən sistem | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [Quraş­dırma](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
 
 [Bütün yükləmələr](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) · [Mənbə kodu](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-v4.1.0.tar.gz)
 
@@ -149,28 +149,28 @@ Kimsə tətbiqi istəyir? Faylı yox, bu səhifənin linkini göndərin. [Orada 
 
 | Funksiya | <sub>Kompüter</sub> | <sub>Android</sub> |
 | --- | :---: | :---: |
-| Bloklanmış saytları bir düymə ilə açın | ✓ | ✓ |
-| Pulsuz siyahılardan istənilən ölkəni seçin | ✓ | ✓ |
-| Sürəti, ünvanın təmizliyini və sızmaları yoxlayın | ✓ | ✓ |
+| Blok­lan­mış saytları bir düymə ilə açın | ✓ | ✓ |
+| Pulsuz siya­hı­lar­dan istə­ni­lən ölkəni seçin | ✓ | ✓ |
+| Sürəti, ünvanın təmiz­li­yini və sız­ma­ları yoxlayın | ✓ | ✓ |
 | Öz proxy-nizlə qoşulun | ✓ | ✓ |
-| AI xidmətlərinin qəbul etdiyi yolu tapın | ✓ | ✓ |
+| AI xid­mət­lə­ri­nin qəbul etdiyi yolu tapın | ✓ | ✓ |
 | Ölkələr üzrə pulsuz proxy-lər tapın və biri ilə qoşulun | ✓ | ✓ |
-| Bir saytın niyə açılmadığını öyrənin | ✓ | ✓ |
-| Bankı və başqa tətbiqləri VPN-dən kənarda saxlayın | ✓ | ✓ |
-| Yalnız adını çəkdiyiniz saytları açan serverlə qoşulun | ✓ | ✓ |
-| Ardıcıl iki server: heç kim həm sizi, həm də saytlarınızı tanımır | ✓ | ✓ |
-| Saytları saxtalaşdıran tanımadığınız şəxsin serverini ayırın | ✓ | ✓ |
-| Reklamları və izləyiciləri bloklayın | ✓ | ✓ |
-| Zənglərin və oyunların işləyib-işləmədiyini öyrənin | ✓ | ✓ |
-| Yalnız icazə verilən saytların açıldığı şəbəkələr üçün server ehtiyatı saxlayın | ✓ | ✓ |
-| Tətbiqi internet olmadan başqasına verin | ✓ | ✓ |
-| Yenidən başladıqdan sonra yenidən qoşulun | ✓ | ✓ |
-| Android TV və Google TV üçün tətbiqimiz | – | ✓ |
-| Telegram-ı serversiz geri qaytarın | ✓ | – |
-| İstəmədiyiniz ölkələri çıxarın | ✓ | – |
-| Konsol, televizor və ya yönləndirici qoşun | ✓ | – |
-| Proxy-ləri öz saytınızda yoxlayın | ✓ | – |
-| Proxy-lərin sürətinə və qara siyahılara baxın | ✓ | – |
+| Bir saytın niyə açıl­ma­dı­ğını öyrənin | ✓ | ✓ |
+| Bankı və başqa tət­biq­ləri VPN-dən kənarda saxlayın | ✓ | ✓ |
+| Yalnız adını çək­di­yi­niz saytları açan serverlə qoşulun | ✓ | ✓ |
+| Ardıcıl iki server: heç kim həm sizi, həm də sayt­la­rı­nızı tanımır | ✓ | ✓ |
+| Saytları sax­ta­laş­dı­ran tanı­ma­dı­ğı­nız şəxsin ser­ve­rini ayırın | ✓ | ✓ |
+| Rek­lam­ları və izlə­yi­ci­ləri blok­la­yın | ✓ | ✓ |
+| Zəng­lə­rin və oyun­la­rın işləyib-işlə­mə­di­yini öyrənin | ✓ | ✓ |
+| Yalnız icazə verilən sayt­la­rın açıldığı şəbə­kə­lər üçün server ehtiyatı saxlayın | ✓ | ✓ |
+| Tətbiqi internet olmadan baş­qa­sına verin | ✓ | ✓ |
+| Yenidən baş­la­dıq­dan sonra yenidən qoşulun | ✓ | ✓ |
+| Android TV və Google TV üçün tət­bi­qi­miz | – | ✓ |
+| Telegram-ı ser­ver­siz geri qaytarın | ✓ | – |
+| İstə­mə­di­yi­niz ölkələri çıxarın | ✓ | – |
+| Konsol, tele­vi­zor və ya yön­lən­di­rici qoşun | ✓ | – |
+| Proxy-ləri öz say­tı­nızda yoxlayın | ✓ | – |
+| Proxy-lərin sürətinə və qara siya­hı­lara baxın | ✓ | – |
 
 Eyni şeylər və daha çoxu, hər funksiyanın öz təlimatı var:
 
@@ -388,10 +388,10 @@ Başlamaq üçün bunlar lazım deyil.
 
 |  | Hazır siyahı | Tətbiq |
 | --- | --- | --- |
-| **Nə vaxt** | Fayl hazırlananda: bir neçə dəqiqə, saat və ya gün əvvəl | İndi, **Tap** düyməsinə basdıqdan sonra |
-| **Haradan** | Siyahını hazırlayanın kompüterindən | Sizin kompüterdən və şəbəkənizdən |
-| **Nədə** | Müəllif seçibsə, onun seçdiyi saytda | Sizin yazdığınız saytda |
-| **Biri işləmədikdə** | Skriptiniz xəta verir | Şlüz növbəti proxy-ni götürür |
+| **Nə vaxt** | Fayl hazır­la­nanda: bir neçə dəqiqə, saat və ya gün əvvəl | İndi, **Tap** düy­mə­sinə bas­dıq­dan sonra |
+| **Haradan** | Siyahını hazır­la­ya­nın kom­pü­te­rin­dən | Sizin kom­pü­ter­dən və şəbə­kə­niz­dən |
+| **Nədə** | Müəllif seçibsə, onun seçdiyi saytda | Sizin yaz­dı­ğı­nız saytda |
+| **Biri işlə­mə­dikdə** | Skrip­ti­niz xəta verir | Şlüz növbəti proxy-ni götürür |
 
 Bir çox pulsuz proxy bir neçə dəqiqəyə işləməz olur. Lazım olan vaxtdan dərhal əvvəl axtarın.
 

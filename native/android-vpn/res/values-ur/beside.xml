@@ -30,7 +30,7 @@
     <string name="beside_allowed_empty">اس سیشن میں ابھی کوئی آلہ منظور نہیں کیا گیا۔</string>
     <string name="beside_disconnect">منقطع کریں</string>
     <string name="beside_honest_title">VPN سے کیا گزرتا ہے</string>
-    <string name="beside_honest_text">براؤزر، ویڈیو اور ڈاؤن لوڈ اس فون سے گزرتے ہیں۔ زیادہ تر آن لائن گیمز اور پراکسی کو نظر انداز کرنے والی ایپس اس سے باہر جاتی ہیں۔ آلے کی اجازت صرف اسی سیشن کے لیے رہتی ہے۔</string>
+    <string name="beside_honest_text">پراکسی کے ذریعے براؤزر، ویڈیو اور ڈاؤن لوڈ اس فون سے گزرتے ہیں، جبکہ زیادہ تر آن لائن گیمز اور وہ ایپس جو پراکسی کو نظر انداز کرتی ہیں، اس فون سے باہر جاتی ہیں۔ اس ایپ والا دوسرا فون بھی کالیں اور گیمز چلا سکتا ہے، اگر سرور ان کی سہولت دیتا ہو۔ آلات کو صرف اس نشست کے دوران اجازت رہتی ہے۔</string>
     <string name="beside_honest_off">شیئرنگ رکنے پر دوسرے آلے میں پراکسی بند کریں تاکہ انٹرنیٹ پھر چلنے لگے۔</string>
     <string name="beside_note_on">شیئرنگ %1$s:%2$s</string>
     <string name="beside_note_ask">نیا آلہ %1$s</string>

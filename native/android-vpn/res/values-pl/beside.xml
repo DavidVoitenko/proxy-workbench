@@ -30,7 +30,7 @@
     <string name="beside_allowed_empty">W tej sesji nie ma jeszcze dozwolonych urządzeń.</string>
     <string name="beside_disconnect">Rozłącz</string>
     <string name="beside_honest_title">Co przechodzi przez VPN</string>
-    <string name="beside_honest_text">Przeglądarka, filmy i pobierane pliki przechodzą przez ten telefon. Większość gier online i aplikacji ignorujących serwer proxy go omija. Urządzenia są dozwolone tylko podczas tej sesji.</string>
+    <string name="beside_honest_text">Przez serwer proxy przeglądanie stron, filmy i pobierane pliki przechodzą przez ten telefon, a większość gier internetowych i aplikacji ignorujących serwer proxy omija go. Na drugim telefonie z tą aplikacją działają też rozmowy i gry, jeśli obsługuje je serwer. Urządzenia są dozwolone tylko podczas tej sesji.</string>
     <string name="beside_honest_off">Po zakończeniu udostępniania wyłącz serwer proxy na drugim urządzeniu, aby znów miało dostęp do internetu.</string>
     <string name="beside_note_on">Udostępnianie %1$s:%2$s</string>
     <string name="beside_note_ask">Nowe urządzenie %1$s</string>

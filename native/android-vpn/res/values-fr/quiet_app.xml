@@ -8,6 +8,7 @@
     <string name="discreet_app_notes">Notes</string>
     <string name="discreet_app_weather">Météo</string>
     <string name="discreet_app_clock">Horloge</string>
+    <string name="discreet_limits_short">Android affiche tout de même le vrai nom dans ses paramètres, ainsi que l’icône VPN lorsque vous êtes connecté.</string>
     <string name="discreet_limits_note">Android conserve certains éléments : le vrai nom dans les réglages Android, l’icône VPN dans la barre d’état pendant la connexion et la notification exigée par le système.</string>
     <string name="discreet_tile_widget_note">Avec une autre icône, la notification reste neutre et masquée sur l’écran de verrouillage. Le bouton des réglages rapides et celui de l’écran d’accueil restent aussi neutres, ou vous pouvez les retirer de l’écran.</string>
     <string name="discreet_switch_failed">Impossible de changer l’icône sur l’écran d’accueil pour le moment.</string>

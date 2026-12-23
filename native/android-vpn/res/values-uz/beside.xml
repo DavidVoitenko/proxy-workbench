@@ -30,7 +30,7 @@
     <string name="beside_allowed_empty">Bu seansda hali hech bir qurilmaga ruxsat berilmadi.</string>
     <string name="beside_disconnect">Uzish</string>
     <string name="beside_honest_title">VPN orqali nimalar o‘tadi</string>
-    <string name="beside_honest_text">Brauzer, video va yuklamalar shu telefon orqali o‘tadi. Aksariyat onlayn o‘yinlar va proksidan foydalanmaydigan ilovalar bu yo‘ldan o‘tmaydi. Qurilmalarga faqat shu seans davomida ruxsat beriladi.</string>
+    <string name="beside_honest_text">Proksi orqali brauzerlar, videolar va yuklamalar shu telefon orqali o‘tadi. Aksariyat onlayn o‘yinlar va proksidan foydalanmaydigan ilovalar esa bu telefondan chetlab o‘tadi. Server qo‘llab-quvvatlasa, shu ilova o‘rnatilgan boshqa telefonda qo‘ng‘iroqlar va o‘yinlar ham ishlaydi. Qurilmalarga faqat shu seans davomida ruxsat beriladi.</string>
     <string name="beside_honest_off">Ulashish to‘xtaganda, internet yana ishlashi uchun boshqa qurilmadagi proksini o‘chiring.</string>
     <string name="beside_note_on">Ulashish %1$s:%2$s</string>
     <string name="beside_note_ask">Yangi qurilma %1$s</string>

@@ -69,11 +69,11 @@ Android телефонында: **Тағы → Тегін прокси → Пр�
 
 ## Бұл қауіпсіз бе?
 
-| Пайдаланатыныңыз | Сайттарыңызды кім көреді | Не үшін |
+| Пай­да­ла­на­ты­ны­ңыз | Сайт­та­ры­ңызды кім көреді | Не үшін |
 | --- | --- | --- |
-| **Тегін, басқа біреудікі**<br><sub>Тегін</sub> | Иесі, бейтаныс адам | Сайттар мен бейнені тіркелгіге кірмей ашу<br>**Болмайды:** құпиясөздер мен банк |
-| **Өз проксиіңіз**<br><sub>Сатушы қойған баға</sub> | Сатушы және интернет қызметін ұсынушыңыз | Күнделікті қолдануға<br>**Болмайды:** HTTPS-сіз құпиясөздер |
-| **Өз серверіңіз**<br><sub>Серверді жалға алу ақысы</sub> | Тек хостинг компаниясы | Пошта мен сайттарға кіру, күнделікті қолдануға<br>**Болмайды:** сілтемесін бейтаныс адамдарға беру |
+| **Тегін, басқа біреу­дікі**<br><sub>Тегін</sub> | Иесі, бейтаныс адам | Сайттар мен бейнені тір­кел­гіге кірмей ашу<br>**Болмайды:** құпия­сөз­дер мен банк |
+| **Өз прок­сиі­ңіз**<br><sub>Сатушы қойған баға</sub> | Сатушы және интернет қызметін ұсы­ну­шы­ңыз | Күн­де­лікті қол­да­нуға<br>**Болмайды:** HTTPS-сіз құпия­сөз­дер |
+| **Өз сер­ве­рі­ңіз**<br><sub>Серверді жалға алу ақысы</sub> | Тек хостинг ком­па­ниясы | Пошта мен сайт­тарға кіру, күн­де­лікті қол­да­нуға<br>**Болмайды:** сіл­те­ме­сін бейтаныс адам­дарға беру |
 
 Мекенжайыңыз әрдайым жасырылмайды. Экранда **Қосулы, серверсіз** деп тұрса, сайттар нақты мекенжайыңызды көреді. [Мекенжайымды әрдайым жасыру](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> параметрі бұған жол бермейді. [Кім нені көретінін толық білу](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.html)<sup>EN</sup>
 
@@ -123,13 +123,13 @@ Linux · `sha256sum 'FILE'`
 
 | Жүйе | Жүктеп алу |
 | --- | --- |
-| **Android** 10 не жаңасы (ARM64, телефондардың көбі) | [Workbench VPN жүктеп алу (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [Кезең-кезеңімен орнату жолы](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.kk.html) · [Теледидар, ескі телефон, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
-| **iPhone** | [Компьютер де керек: үш жол, кезең-кезеңімен](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html) |
-| **Windows** (x64, кез келген дерлік компьютер) | [Орнатқыш](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [Орнатусыз ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
+| **Android** 10 не жаңасы (ARM64, теле­фон­дар­дың көбі) | [Work­bench VPN жүктеп алу (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [Кезең-кезе­ңі­мен орнату жолы](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.kk.html) · [Теле­ди­дар, ескі телефон, Chro­me­book](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
+| **iPhone** | [Комп­ью­тер де керек: үш жол, кезең-кезе­ңі­мен](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html) |
+| **Windows** (x64, кез келген дерлік комп­ью­тер) | [Орнатқыш](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [Орна­ту­сыз ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
 | **Mac**, Apple чипі (M1 және жаңасы) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
-| **Mac**, Intel процессоры | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
+| **Mac**, Intel про­цес­соры | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
 | **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
-| Python 3.11+ орнатылған кез келген жүйе | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [Орнату](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
+| Python 3.11+ орна­тыл­ған кез келген жүйе | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [Орнату](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
 
 [Барлық жүктеулер](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) · [Бастапқы код](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-v4.1.0.tar.gz)
 
@@ -147,30 +147,30 @@ Linux · `sha256sum 'FILE'`
 
 ## Оңай
 
-| Мүмкіндік | <sub>Компьютер</sub> | <sub>Android</sub> |
+| Мүм­кін­дік | <sub>Комп­ью­тер</sub> | <sub>Android</sub> |
 | --- | :---: | :---: |
-| Бұғатталған сайттарды бір түймемен ашу | ✓ | ✓ |
-| Тегін тізімдерден кез келген елді таңдау | ✓ | ✓ |
-| Жылдамдықты, мекенжайдың тазалығын және дерек сыртқа шығуын тексеру | ✓ | ✓ |
-| Өз проксиіңіз арқылы қосылу | ✓ | ✓ |
-| ЖИ қызметтері қабылдайтын жолды табу | ✓ | ✓ |
-| Тегін проксилерді ел бойынша тауып, біреуі арқылы қосылу | ✓ | ✓ |
-| Сайт неге ашылмайтынын білу | ✓ | ✓ |
-| Банк пен басқа қолданбаларды VPN-нен тыс қалдыру | ✓ | ✓ |
-| Тек сіз атаған сайттарды ашатын сервер арқылы қосылу | ✓ | ✓ |
-| Қатарынан екі сервер: ешкім сізді де, кірген сайттарыңызды да білмейді | ✓ | ✓ |
-| Сайттарды қолдан жасайтын бейтаныс адамның серверін ажырату | ✓ | ✓ |
-| Жарнама мен бақылағыштарды бұғаттау | ✓ | ✓ |
-| Қоңыраулар мен ойындардың өтетін-өтпейтінін білу | ✓ | ✓ |
-| Тек рұқсат етілген сайттар ашылатын желілерге сервер қорын сақтау | ✓ | ✓ |
-| Интернетсіз қолданбаны басқаға беру | ✓ | ✓ |
-| Қайта іске қосылғаннан кейін қайта қосылу | ✓ | ✓ |
-| Android TV мен Google TV-ге арналған қолданбамыз | – | ✓ |
-| Telegram-ды серверсіз қайта қосу | ✓ | – |
+| Бұғат­тал­ған сайт­тарды бір түймемен ашу | ✓ | ✓ |
+| Тегін тізім­дер­ден кез келген елді таңдау | ✓ | ✓ |
+| Жыл­дам­дықты, мекен­жай­дың таза­лы­ғын және дерек сыртқа шығуын тексеру | ✓ | ✓ |
+| Өз прок­сиі­ңіз арқылы қосылу | ✓ | ✓ |
+| ЖИ қыз­мет­тері қабыл­дай­тын жолды табу | ✓ | ✓ |
+| Тегін прок­си­лерді ел бойынша тауып, біреуі арқылы қосылу | ✓ | ✓ |
+| Сайт неге ашыл­май­ты­нын білу | ✓ | ✓ |
+| Банк пен басқа қол­дан­ба­ларды VPN-нен тыс қалдыру | ✓ | ✓ |
+| Тек сіз атаған сайт­тарды ашатын сервер арқылы қосылу | ✓ | ✓ |
+| Қата­ры­нан екі сервер: ешкім сізді де, кірген сайт­та­ры­ңызды да білмейді | ✓ | ✓ |
+| Сайт­тарды қолдан жасайтын бейтаныс адамның серверін ажырату | ✓ | ✓ |
+| Жарнама мен бақы­ла­ғыш­тарды бұғаттау | ✓ | ✓ |
+| Қоңы­рау­лар мен ойын­дар­дың өтетін-өтпей­ті­нін білу | ✓ | ✓ |
+| Тек рұқсат етілген сайттар ашылатын желі­лерге сервер қорын сақтау | ✓ | ✓ |
+| Интер­нет­сіз қол­дан­баны басқаға беру | ✓ | ✓ |
+| Қайта іске қосыл­ған­нан кейін қайта қосылу | ✓ | ✓ |
+| Android TV мен Google TV-ге арналған қол­дан­ба­мыз | – | ✓ |
+| Telegram-ды сер­вер­сіз қайта қосу | ✓ | – |
 | Қажет емес елдерді алып тастау | ✓ | – |
-| Ойын консолін, теледидарды немесе роутерді қосу | ✓ | – |
-| Өз сайтыңызда проксилерді тексеру | ✓ | – |
-| Прокси жылдамдығы мен қара тізімдерді көру | ✓ | – |
+| Ойын консолін, теле­ди­дарды немесе роутерді қосу | ✓ | – |
+| Өз сай­ты­ңызда прок­си­лерді тексеру | ✓ | – |
+| Прокси жыл­дам­дығы мен қара тізім­дерді көру | ✓ | – |
 
 Осы және басқа мүмкіндіктер, әрқайсысына жеке нұсқаулық бар:
 
@@ -388,10 +388,10 @@ Linux · `sha256sum 'FILE'`
 
 |  | Дайын тізім | Қолданба |
 | --- | --- | --- |
-| **Қашан** | Файл жасалғанда: бірнеше минут, сағат не күн бұрын | Қазір, **Іздеу** түймесін басқаннан кейін |
-| **Қайдан** | Тізімді жасаған адамның компьютерінен | Компьютеріңіз бен желіңізден |
-| **Нені тексереді** | Автор таңдаған сайтты, егер таңдаса | Өзіңіз жазған сайтты |
-| **Біреуі істемей қалса** | Скриптіңіз қате береді | Шлюз келесісін алады |
+| **Қашан** | Файл жасал­ғанда: бірнеше минут, сағат не күн бұрын | Қазір, **Іздеу** түймесін бас­қан­нан кейін |
+| **Қайдан** | Тізімді жасаған адамның комп­ью­те­рі­нен | Комп­ью­те­рі­ңіз бен желі­ңіз­ден |
+| **Нені тек­се­реді** | Автор таңдаған сайтты, егер таңдаса | Өзіңіз жазған сайтты |
+| **Біреуі істемей қалса** | Скрип­ті­ңіз қате береді | Шлюз келе­сі­сін алады |
 
 Көп тегін прокси бірнеше минутта істемей қалады. Қажет болардың алдында іздеңіз.
 

@@ -30,7 +30,7 @@
     <string name="beside_allowed_empty">Belum ada perangkat yang diizinkan dalam sesi ini.</string>
     <string name="beside_disconnect">Putuskan</string>
     <string name="beside_honest_title">Yang melewati VPN</string>
-    <string name="beside_honest_text">Peramban, video, dan unduhan melewati ponsel ini. Kebanyakan game online dan aplikasi yang mengabaikan proxy melewatinya langsung. Perangkat hanya diizinkan selama sesi ini.</string>
+    <string name="beside_honest_text">Melalui proxy, peramban, video, dan unduhan melewati ponsel ini, sedangkan sebagian besar permainan daring dan aplikasi yang mengabaikan proxy tidak melewatinya. Panggilan dan permainan dari ponsel lain yang memasang aplikasi ini juga dapat menggunakan ponsel ini jika didukung server. Izin untuk perangkat hanya berlaku selama sesi ini.</string>
     <string name="beside_honest_off">Setelah berbagi dihentikan, matikan proxy di perangkat lain agar internet bisa digunakan lagi.</string>
     <string name="beside_note_on">Berbagi %1$s:%2$s</string>
     <string name="beside_note_ask">Perangkat baru %1$s</string>

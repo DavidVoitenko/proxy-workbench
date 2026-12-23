@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="loss_good">yaxşı</string>
+    <string name="loss_fair">orta</string>
+    <string name="loss_poor">zəif</string>
+    <string name="loss_line">İtirilmiş paketlər: %1$s · %2$s</string>
+    <string name="loss_measuring">İtirilmiş paketlər yoxlanılır…</string>
+</resources>

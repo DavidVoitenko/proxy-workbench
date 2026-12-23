@@ -8,6 +8,7 @@
     <string name="discreet_app_notes">Notas</string>
     <string name="discreet_app_weather">Tiempo</string>
     <string name="discreet_app_clock">Reloj</string>
+    <string name="discreet_limits_short">Android seguirá mostrando el nombre real en los ajustes de Android y el icono de VPN durante la conexión.</string>
     <string name="discreet_limits_note">Android mantiene algunos elementos: el nombre real en los ajustes de Android, el icono de VPN en la barra de estado mientras está conectada y el aviso que exige el sistema.</string>
     <string name="discreet_tile_widget_note">Con otro icono, el aviso es neutro y se oculta en la pantalla de bloqueo. El botón de ajustes rápidos y el de la pantalla principal también son neutros; puedes quitarlos de la pantalla.</string>
     <string name="discreet_switch_failed">Ahora no se pudo cambiar el icono de la pantalla principal.</string>

@@ -30,7 +30,7 @@
     <string name="beside_allowed_empty">Nessun dispositivo autorizzato in questa sessione.</string>
     <string name="beside_disconnect">Disconnetti</string>
     <string name="beside_honest_title">Cosa passa dalla VPN</string>
-    <string name="beside_honest_text">Browser, video e download passano da questo telefono. La maggior parte dei giochi in rete e delle applicazioni che ignorano il proxy lo aggira. I dispositivi restano autorizzati solo per questa sessione.</string>
+    <string name="beside_honest_text">La navigazione web, i video e i file scaricati passano da questo telefono tramite un proxy, mentre la maggior parte dei giochi online e delle app che non lo usano non passa da qui. Su un altro telefono con questa app sono disponibili anche chiamate e giochi, se il server li supporta. I dispositivi restano autorizzati solo per questa sessione.</string>
     <string name="beside_honest_off">Quando interrompi la condivisione, disattiva il proxy sull’altro dispositivo per ripristinare la connessione alla rete.</string>
     <string name="beside_note_on">Condivisione %1$s:%2$s</string>
     <string name="beside_note_ask">Nuovo dispositivo %1$s</string>

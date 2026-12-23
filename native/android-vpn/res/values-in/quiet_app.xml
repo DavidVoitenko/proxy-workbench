@@ -8,6 +8,7 @@
     <string name="discreet_app_notes">Catatan</string>
     <string name="discreet_app_weather">Cuaca</string>
     <string name="discreet_app_clock">Jam</string>
+    <string name="discreet_limits_short">Android tetap menampilkan nama sebenarnya di pengaturan, serta ikon VPN selama Anda terhubung.</string>
     <string name="discreet_limits_note">Android tidak mengubah beberapa hal: nama asli di Setelan Android, ikon VPN di bilah status saat tersambung, dan notifikasi wajib dari sistem.</string>
     <string name="discreet_tile_widget_note">Dengan ikon lain, notifikasi tampak netral dan tersembunyi di layar kunci. Tombol Setelan Cepat dan tombol di layar utama juga tetap netral, atau dapat dihapus dari layar.</string>
     <string name="discreet_switch_failed">Ikon di layar utama belum dapat diganti.</string>

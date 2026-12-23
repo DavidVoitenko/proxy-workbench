@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="loss_good">اچھا</string>
+    <string name="loss_fair">قابلِ قبول</string>
+    <string name="loss_poor">خراب</string>
+    <string name="loss_line">ضائع شدہ پیکٹ: %1$s · %2$s</string>
+    <string name="loss_measuring">پیکٹ کے ضیاع کی جانچ جاری ہے…</string>
+</resources>

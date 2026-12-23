@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="loss_good">ကောင်း</string>
+    <string name="loss_fair">အသင့်အတင့်</string>
+    <string name="loss_poor">ညံ့</string>
+    <string name="loss_line">ပျောက်ဆုံးသည့် ပက်ကတ်များ: %1$s · %2$s</string>
+    <string name="loss_measuring">ပျောက်ဆုံးသည့် ပက်ကတ်များကို စစ်ဆေးနေသည်…</string>
+</resources>

@@ -30,7 +30,7 @@
     <string name="beside_allowed_empty">In dieser Sitzung sind noch keine Geräte zugelassen.</string>
     <string name="beside_disconnect">Trennen</string>
     <string name="beside_honest_title">Was durch das VPN läuft</string>
-    <string name="beside_honest_text">Browser, Videos und Downloads laufen über dieses Handy. Die meisten Online-Spiele und Apps, die einen Proxy ignorieren, umgehen es. Geräte bleiben nur für diese Sitzung zugelassen.</string>
+    <string name="beside_honest_text">Über einen Proxy laufen Internetbrowser, Videos und heruntergeladene Dateien über dieses Handy. Die meisten Online-Spiele und Anwendungen, die einen Proxy ignorieren, umgehen es. Auf einem anderen Handy mit dieser Anwendung laufen auch Anrufe und Spiele, wenn der Server sie unterstützt. Geräte sind nur während dieser Sitzung zugelassen.</string>
     <string name="beside_honest_off">Wenn Sie das Teilen beenden, schalten Sie den Proxy auf dem anderen Gerät aus, damit es wieder Internet hat.</string>
     <string name="beside_note_on">Teilen: %1$s:%2$s</string>
     <string name="beside_note_ask">Neues Gerät %1$s</string>

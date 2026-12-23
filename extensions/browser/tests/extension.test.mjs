@@ -631,7 +631,7 @@ test('formatNumber formats via Intl.NumberFormat per language with plain fallbac
   }
 });
 
-test('manifests, locales, popup markup, and accessibility wiring are complete for 18 languages', () => {
+test('manifests, locales, popup markup, and accessibility wiring are complete for 24 languages', () => {
   for (const manifestFile of ['manifest.chrome.json', 'manifest.firefox.json']) {
     const manifest = JSON.parse(fs.readFileSync(path.join(EXT_ROOT, manifestFile), 'utf8'));
     assert.equal(manifest.default_locale, 'en');

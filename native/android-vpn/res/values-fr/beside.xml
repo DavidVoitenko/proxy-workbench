@@ -30,7 +30,7 @@
     <string name="beside_allowed_empty">Aucun appareil autorisé pour cette session.</string>
     <string name="beside_disconnect">Déconnecter</string>
     <string name="beside_honest_title">Ce qui passe par le VPN</string>
-    <string name="beside_honest_text">Navigateurs, vidéos et téléchargements passent par ce téléphone. La plupart des jeux en ligne et des applications ignorant le proxy passent directement. Les appareils restent autorisés pour cette session seulement.</string>
+    <string name="beside_honest_text">Par un proxy, la navigation, les vidéos et les téléchargements passent par ce téléphone, tandis que la plupart des jeux en ligne et des applications qui ignorent le proxy le contournent. Un autre téléphone équipé de cette application reçoit aussi les appels et les jeux si le serveur les prend en charge. L’autorisation des appareils ne vaut que pour cette session.</string>
     <string name="beside_honest_off">À l’arrêt du partage, désactivez le proxy sur l’autre appareil pour retrouver Internet.</string>
     <string name="beside_note_on">Partage %1$s:%2$s</string>
     <string name="beside_note_ask">Nouvel appareil %1$s</string>

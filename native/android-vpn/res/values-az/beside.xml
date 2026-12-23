@@ -30,7 +30,7 @@
     <string name="beside_allowed_empty">Bu sessiyada hələ icazə verilən cihaz yoxdur.</string>
     <string name="beside_disconnect">Bağlantını kəsin</string>
     <string name="beside_honest_title">VPN-dən keçənlər</string>
-    <string name="beside_honest_text">Brauzer, video və yükləmələr bu telefondan keçir. Proksi ayarını nəzərə almayan əksər onlayn oyun və tətbiqlər bu telefondan keçmir. Cihazlara yalnız bu sessiya ərzində icazə verilir.</string>
+    <string name="beside_honest_text">Proxy vasitəsilə brauzerlər, videolar və yükləmələr bu telefondan keçir, proxy ayarını nəzərə almayan əksər onlayn oyunlar və tətbiqlər isə bu telefondan yan keçir. Server dəstəkləyirsə, bu tətbiqin olduğu başqa telefonda zənglər və oyunlar da VPN-dən keçir. Cihazlara yalnız bu sessiya ərzində icazə verilir.</string>
     <string name="beside_honest_off">Paylaşım dayananda internetin yenidən işləməsi üçün başqa cihazda proksini söndürün.</string>
     <string name="beside_note_on">Paylaşım %1$s:%2$s</string>
     <string name="beside_note_ask">Yeni cihaz %1$s</string>

@@ -8,6 +8,7 @@
     <string name="discreet_app_notes">Eslatmalar</string>
     <string name="discreet_app_weather">Ob-havo</string>
     <string name="discreet_app_clock">Soat</string>
+    <string name="discreet_limits_short">Android sozlamalarida haqiqiy nom baribir ko‘rinadi, ulanganingizda esa VPN belgisi ham ko‘rinadi.</string>
     <string name="discreet_limits_note">Android ayrim narsalarni o‘zgartirmaydi: Android sozlamalaridagi haqiqiy nom, ulangan paytda holat satridagi VPN belgisi va tizim talab qiladigan bildirishnoma.</string>
     <string name="discreet_tile_widget_note">Boshqa belgi tanlansa, bildirishnoma betaraf ko‘rinadi va qulflangan ekranda yashiriladi. Tezkor sozlamalar tugmasi va bosh ekran tugmasi ham betaraf bo‘ladi; ularni ekrandan olib tashlashingiz ham mumkin.</string>
     <string name="discreet_switch_failed">Hozir bosh ekrandagi belgini o‘zgartirib bo‘lmadi.</string>

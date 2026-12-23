@@ -8,6 +8,7 @@
     <string name="discreet_app_notes">Notatki</string>
     <string name="discreet_app_weather">Pogoda</string>
     <string name="discreet_app_clock">Zegar</string>
+    <string name="discreet_limits_short">Android nadal pokazuje prawdziwą nazwę w ustawieniach, a podczas połączenia także ikonę VPN.</string>
     <string name="discreet_limits_note">Android nie zmienia niektórych rzeczy: prawdziwej nazwy w ustawieniach Androida, ikony VPN na pasku stanu podczas połączenia ani wymaganego przez system powiadomienia.</string>
     <string name="discreet_tile_widget_note">Przy innej ikonie powiadomienie jest neutralne i ukryte na ekranie blokady. Przycisk szybkich ustawień i przycisk na ekranie głównym też pozostają neutralne. Możesz je usunąć z ekranu.</string>
     <string name="discreet_switch_failed">Nie udało się teraz zmienić ikony na ekranie głównym.</string>

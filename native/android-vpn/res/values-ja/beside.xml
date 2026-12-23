@@ -30,7 +30,7 @@
     <string name="beside_allowed_empty">このセッションで許可した端末はまだありません。</string>
     <string name="beside_disconnect">切断</string>
     <string name="beside_honest_title">VPNを通る通信</string>
-    <string name="beside_honest_text">ブラウザー、動画、ダウンロードはこのスマホを経由します。ほとんどのオンラインゲームと、プロキシを使わないアプリは経由しません。端末の許可はこのセッション中のみ有効です。</string>
+    <string name="beside_honest_text">プロキシ経由では、ブラウザー、動画、ダウンロードの通信はこのスマートフォンを経由します。一方、オンラインゲームの大半や、プロキシを使わないアプリの通信はこのスマートフォンを経由しません。このアプリを入れた別のスマートフォンでも、サーバーが対応していれば通話やゲームを利用できます。端末の許可はこのセッション中のみ有効です。</string>
     <string name="beside_honest_off">共有を停止したら、ほかの端末でプロキシをオフにすると、再びインターネットを使えます。</string>
     <string name="beside_note_on">共有中 %1$s:%2$s</string>
     <string name="beside_note_ask">新しい端末 %1$s</string>
