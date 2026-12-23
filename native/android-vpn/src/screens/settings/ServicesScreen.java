@@ -68,28 +68,32 @@ public final class ServicesScreen extends Screen {
         asked = true;
     }
 
-    /** One service and what it has said. `tap`: what helps when it does not open, or null. */
+    /** One service and what it has said. Fixed 2-line height prevents rows from jumping while checking. */
     public static void answer(Parts p, Ui ui, LinearLayout list, Services.Row row, boolean asking, Runnable tap) {
         LinearLayout line = p.bare(list, tap);
+        line.setMinimumHeight(p.dp(64));
         Services.Answer said = row.answer;
         boolean works = said == Services.Answer.WORKS;
         boolean checking = said == null && asking;
         boolean silent = said == Services.Answer.SILENT;
         boolean human = said == Services.Answer.HUMAN;
+        int tileDp = p.large() ? 36 : Parts.TILE;
         if (checking) {
             StepMark mark = new StepMark(ui, 0);
             mark.active(true);
-            int side = p.dp(p.narrow() ? 24 : 26);
+            int side = p.dp(24);
             android.widget.FrameLayout slot = new android.widget.FrameLayout(p.app);
             slot.addView(mark, new android.widget.FrameLayout.LayoutParams(side, side, android.view.Gravity.CENTER));
-            int tileSize = p.dp(p.narrow() ? 40 : 44);
+            int tileSize = p.dp(tileDp);
             line.addView(slot, new LinearLayout.LayoutParams(tileSize, tileSize));
         } else {
             String icon = works ? "check" : silent ? "warned" : said == null ? "clock" : human ? "help" : "close";
             int tint = works ? Parts.GREEN : silent || human ? Parts.AMBER : said == null ? Parts.BLUE : Parts.RED;
-            p.tile(line, icon, tint, p.narrow() ? 40 : 44);
+            p.tile(line, icon, tint, tileDp);
         }
-        p.text(line, row.name, said != null ? said.text() : asking ? "\u2026" : "");
+        String detail = said != null ? said.text() : asking ? "\u2026" : "";
+        LinearLayout text = p.text(line, row.name, detail.isEmpty() ? " " : detail);
+        if (detail.isEmpty()) text.getChildAt(1).setVisibility(android.view.View.INVISIBLE);
         if (tap != null) p.arrow(line);
     }
 

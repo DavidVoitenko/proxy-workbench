@@ -20,12 +20,11 @@ public final class TorScreen extends Screen {
 
     @Override public void build() {
         Parts p = new Parts(this);
-        p.head(title(), true, true);
-        p.emblem(page, "globe", Parts.PURPLE);
-        p.lead(page, t("tor_hint"), true);
+        p.head(title(), false, true);
+        p.lead(page, t("tor_hint"), false);
         p.risk(page, t("way_risk"));
         LinearLayout allow = p.bare(page, null);
-        p.tile(allow, "globe", Parts.PURPLE, 44);
+        p.tile(allow, "globe", Parts.PURPLE, p.large() ? 36 : Parts.TILE);
         p.text(allow, t("tor_allow"), "");
         p.toggle(allow, Tor.on(app), on -> {
             Tor.on(app, on);
@@ -64,6 +63,5 @@ public final class TorScreen extends Screen {
             redrawHere();
             app.say(t("saved"), Ui.GOOD);
         });
-        p.calm();
     }
 }

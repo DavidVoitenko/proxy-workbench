@@ -45,22 +45,25 @@ final class ConnectionScreen extends Screen {
             this.p = p;
             this.icon = icon;
             row = p.tall(p.bare(page, null));
+            row.setMinimumHeight(p.dp(72));
             LinearLayout text = new LinearLayout(app);
             text.setOrientation(LinearLayout.VERTICAL);
             LinearLayout.LayoutParams place = Ui.share();
-            place.setMarginStart(p.dp(p.narrow() ? 12 : 16));
-            TextView name = p.words(text, title, 16, 500, ui.muted());
+            place.setMarginStart(p.dp(12));
+            TextView name = p.words(text, title, 15, 500, ui.muted());
             name.setAccessibilityHeading(true);
-            word = p.words(text, "", p.narrow() ? 20 : 22, 700, ui.text());
-            word.setPadding(0, p.dp(3), 0, 0);
+            word = p.words(text, "", p.narrow() ? 18 : 20, 700, ui.text());
+            word.setPadding(0, p.dp(4), 0, 0);
             word.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-            advice = p.words(text, "", 16, 400, ui.ink());
+            advice = p.words(text, "", 15, 400, ui.ink());
             advice.setPadding(0, p.dp(4), 0, 0);
-            advice.setLineSpacing(0, 1.12f);
+            advice.setLineSpacing(0, 1.15f);
             row.addView(text, place);
             wheel = new StepMark(ui, 0);
             wheel.active(true);
-            row.addView(wheel, new LinearLayout.LayoutParams(p.dp(26), p.dp(26)));
+            LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(p.dp(24), p.dp(24));
+            wp.setMarginStart(p.dp(12));
+            row.addView(wheel, wp);
         }
 
         private boolean wasRunning;
@@ -76,7 +79,7 @@ final class ConnectionScreen extends Screen {
             if (tile != null) row.removeView(tile);
             // The tick on the shield is an answer, so nothing but a good one has it.
             String sign = !icon.equals("shield") || tone == Ui.GOOD ? icon : tone == Ui.BAD || tone == Ui.WAIT ? "warned" : "guard";
-            tile = p.tile(row, sign, tone == Ui.BAD ? Parts.RED : tone == Ui.WAIT ? Parts.AMBER : tone == Ui.GOOD || runs ? Parts.GREEN : Parts.AZURE, p.narrow() ? 40 : 44);
+            tile = p.tile(row, sign, tone == Ui.BAD ? Parts.RED : tone == Ui.WAIT ? Parts.AMBER : tone == Ui.GOOD || runs ? Parts.GREEN : Parts.AZURE, p.large() ? 36 : Parts.TILE);
             row.removeView(tile);
             row.addView(tile, 0);
             if (completed && Ui.motion()) {
@@ -93,30 +96,29 @@ final class ConnectionScreen extends Screen {
         drawn = null;
         Checkup.changed = this::refresh;
         Parts p = new Parts(this);
-        p.head(title(), true, true);
+        p.head(title(), false, true);
         Checkup.Result result = Checkup.result(app);
         boolean on = Checkup.possible(), runs = Checkup.stage() != null;
         if (!on && result == null) {
-            p.emblem(page, "gauge", Parts.GREEN);
-            p.lead(page, t("check_first"), true);
+            p.lead(page, t("check_first"), false);
             LinearLayout preview = p.group(page);
             previewRow(p, preview, "gauge", Parts.GREEN, t("check_speed"));
             previewRow(p, preview, "globe", Parts.AZURE, t("check_clean"));
             previewRow(p, preview, "shield", Parts.GREEN, t("check_leaks"));
             connecting(p);
-            p.calm();
             return;
         }
         int high = app.getResources().getConfiguration().screenHeightDp;
-        gauge = new Gauge(ui, high < 700 ? 158 : high < 830 ? 176 : 214);
+        gauge = new Gauge(ui, high < 700 ? 156 : high < 830 ? 176 : 212);
         LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-1, -2);
         place.topMargin = p.dp(4);
         page.addView(gauge, place);
-        numbers = p.words(page, "", 16, 500, ui.ink());
+        numbers = p.words(page, "", 15, 500, ui.ink());
         numbers.setGravity(Gravity.CENTER);
+        numbers.setMinLines(2);
         numbers.setLineSpacing(0, 1.15f);
         numbers.setFontFeatureSettings("tnum");
-        numbers.setPadding(0, p.dp(4), 0, p.dp(6));
+        numbers.setPadding(0, p.dp(4), 0, p.dp(8));
         cards[0] = new Card(p, "gauge", t("check_speed"));
         cards[1] = new Card(p, "globe", t("check_clean"));
         cards[2] = new Card(p, "shield", t("check_leaks"));
@@ -146,14 +148,14 @@ final class ConnectionScreen extends Screen {
             if (result.leaks != null && result.leaks.verdict != AddressCheck.Leaks.Verdict.OWN) facts += result.leaks.facts() + "\n";
             if (!facts.isEmpty()) p.note(more, facts.trim()).setTextIsSelectable(true);
             p.note(more, t("check_asked"));
-        } else if (!runs && result == null) p.note(page, t("check_hint", SpeedTest.MEGABYTES)).setGravity(Gravity.CENTER);
+        } else if (!runs && result == null) p.note(page, t("check_hint", SpeedTest.MEGABYTES));
         drawn = state();
         fill();
     }
 
     private void previewRow(Parts p, LinearLayout group, String icon, int tint, String label) {
         LinearLayout row = p.bare(group, null);
-        p.tile(row, icon, tint, p.narrow() ? 40 : 44);
+        p.tile(row, icon, tint, p.large() ? 36 : Parts.TILE);
         p.text(row, label, "");
     }
 
@@ -255,7 +257,7 @@ final class ConnectionScreen extends Screen {
         if (row != null && row.delay > 0) text += (text.isEmpty() ? "" : " · ") + t("check_delay", t("ms", row.delay).replace(' ', '\u00A0'));
         if (stage == null && result != null) text += (text.isEmpty() ? "" : "\n") + when(result);
         Ui.put(numbers, text);
-        numbers.setVisibility(text.isEmpty() && stage == null ? View.GONE : View.VISIBLE);
+        numbers.setVisibility(text.isEmpty() && stage == null ? View.INVISIBLE : View.VISIBLE);
 
         SpeedTest.Level level = speed == null ? null : speed.level();
         card(0, stage, speed != null, level == null ? t("check_unknown") : level.word(), level == null ? t("check_speed_unknown_more") : level.advice(),

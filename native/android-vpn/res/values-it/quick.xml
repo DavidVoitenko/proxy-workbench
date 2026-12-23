@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="quick_pause">Pausa</string>
+    <string name="quick_pause_hint">Per una banca o un negozio che non accetta la VPN</string>
+    <string name="quick_pause_5">5 minuti</string>
+    <string name="quick_pause_15">15 minuti</string>
+    <string name="quick_pause_60">1 ora</string>
+    <string name="quick_paused_until">In pausa fino alle %1$s</string>
+    <string name="quick_resume_now">Attiva ora</string>
+    <string name="quick_pause_hide_ask">Durante la pausa, i siti vedranno l’indirizzo di questo telefono. Mettere in pausa la VPN?</string>
+    <string name="quick_off_hour">Disattiva tra un’ora</string>
+    <string name="quick_off_at">Si disattiva alle %1$s</string>
+    <string name="quick_off_cancel">Annulla timer</string>
+    <string name="quick_widget_off">Spenta</string>
+    <string name="quick_widget_desc">Attiva e disattiva Workbench VPN dalla schermata principale</string>
+    <string name="quick_widget_pin">Aggiungi un pulsante alla schermata principale</string>
+    <string name="quick_widget_manual">Tieni premuto uno spazio vuoto nella schermata principale, apri i widget e aggiungi Workbench VPN.</string>
+    <string name="quick_remove">Rimuovi</string>
+    <string name="quick_recent_hide_ask">Nascondere i Paesi recenti dalla schermata principale?</string>
+    <string name="quick_recent_connect">Connetti a %1$s</string>
+</resources>

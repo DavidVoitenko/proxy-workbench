@@ -54,7 +54,7 @@ public final class RiskScreen extends Screen {
         LinearLayout card = p.card(page), head = new LinearLayout(app);
         head.setGravity(android.view.Gravity.CENTER_VERTICAL);
         card.addView(head, Ui.wide(0));
-        p.tile(head, icon, tint, 40);
+        p.tile(head, icon, tint, p.large() ? 36 : Parts.TILE);
         p.text(head, name, "");
         fact(card, t("risk_sees"), sees, ui.text());
         fact(card, t("risk_good"), good, ui.text());
@@ -62,24 +62,24 @@ public final class RiskScreen extends Screen {
     }
 
     private void fact(LinearLayout card, String question, String answer, int color) {
-        p.words(card, question, 15, 500, ui.muted()).setPadding(0, p.dp(12), 0, p.dp(2));
-        TextView view = p.words(card, answer, 17, 450, color);
-        view.setLineSpacing(0, 1.14f);
+        p.words(card, question, 15, 500, ui.muted()).setPadding(0, p.dp(12), 0, p.dp(4));
+        TextView view = p.words(card, answer, 16, 450, color);
+        view.setLineSpacing(0, 1.15f);
         view.setContentDescription(question + ": " + answer);
     }
 
     private void shield(String icon, String name, String text) {
         LinearLayout row = p.tall(p.bare(page, null));
-        p.tile(row, icon, Parts.GREEN, 44);
+        p.tile(row, icon, Parts.GREEN, p.large() ? 36 : Parts.TILE);
         p.text(row, name, text);
     }
 
     private void list(String... sentences) {
         LinearLayout card = p.card(page);
         for (int i = 0; i < sentences.length; i++) {
-            TextView view = p.words(card, sentences[i], 17, 400, ui.text());
-            view.setLineSpacing(0, 1.14f);
-            view.setPadding(0, p.dp(i == 0 ? 0 : 14), 0, 0);
+            TextView view = p.words(card, sentences[i], 16, 400, ui.text());
+            view.setLineSpacing(0, 1.15f);
+            view.setPadding(0, p.dp(i == 0 ? 0 : 12), 0, 0);
         }
     }
 }

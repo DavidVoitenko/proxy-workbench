@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="quick_pause">Tạm dừng</string>
+    <string name="quick_pause_hint">Dành cho ngân hàng hoặc cửa hàng không chấp nhận VPN</string>
+    <string name="quick_pause_5">5 phút</string>
+    <string name="quick_pause_15">15 phút</string>
+    <string name="quick_pause_60">1 giờ</string>
+    <string name="quick_paused_until">Đã tạm dừng đến %1$s</string>
+    <string name="quick_resume_now">Bật lại ngay</string>
+    <string name="quick_pause_hide_ask">Trong lúc tạm dừng, các trang web sẽ thấy địa chỉ của điện thoại này. Tạm dừng VPN?</string>
+    <string name="quick_off_hour">Tắt sau 1 giờ</string>
+    <string name="quick_off_at">Sẽ tắt lúc %1$s</string>
+    <string name="quick_off_cancel">Hủy tự động tắt</string>
+    <string name="quick_widget_off">Tắt</string>
+    <string name="quick_widget_desc">Bật và tắt Workbench VPN từ màn hình chính</string>
+    <string name="quick_widget_pin">Thêm nút vào màn hình chính</string>
+    <string name="quick_widget_manual">Nhấn giữ chỗ trống trên màn hình chính, mở «Tiện ích» rồi thêm Workbench VPN.</string>
+    <string name="quick_remove">Xóa</string>
+    <string name="quick_recent_hide_ask">Ẩn các quốc gia gần đây khỏi trang chủ?</string>
+    <string name="quick_recent_connect">Kết nối với %1$s</string>
+</resources>

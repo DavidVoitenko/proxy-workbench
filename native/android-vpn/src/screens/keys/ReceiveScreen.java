@@ -42,25 +42,22 @@ public final class ReceiveScreen extends Screen {
 
     @Override public void build() {
         Parts p = new Parts(this);
-        p.head(title(), true, true);
+        p.head(title(), false, true);
         if (checking) {
             p.busy(page, t("receive_checking"), () -> {
                 leave();
                 redraw();
             });
-            p.calm();
             return;
         }
-        p.art(page, "share", bundle == null ? 220 : 130);
         if (bundle == null) {
-            p.lead(page, t("receive_hint"), true);
+            p.lead(page, t("receive_hint"), false);
             p.pair(page, t("add_file"), () -> app.pick("*/*"), "scan", t("add_scan"), () -> app.open(new ScanScreen(null)));
         } else if (!opened) {
             locked(p);
         } else {
             contents(p);
         }
-        p.calm();
     }
 
     @Override public void picked(Uri document) { app.openFile(document); }
@@ -79,14 +76,14 @@ public final class ReceiveScreen extends Screen {
         LinearLayout card = p.group(page);
         if (bundle.hasKeys) {
             LinearLayout row = p.bare(card, null);
-            p.tile(row, "server", Parts.BLUE, 46);
+            p.tile(row, "server", Parts.BLUE, p.large() ? 36 : Parts.TILE);
             p.text(row, t("servers"), keys == null ? t("receive_has_keys") : t("receive_keys", keys.nodes.size()));
         }
         for (Handoff.Item item : bundle.files) {
             Updates.Verdict verdict = apps.get(item);
             boolean good = verdict == Updates.Verdict.NEWER || verdict == Updates.Verdict.SAME || verdict == Updates.Verdict.OLDER;
             LinearLayout row = p.bare(card, null);
-            p.tile(row, item.apk() ? "phone" : "file", !opened ? Parts.GREEN : good ? Parts.GREEN : Parts.AMBER, 46);
+            p.tile(row, item.apk() ? "phone" : "file", !opened ? Parts.GREEN : good ? Parts.GREEN : Parts.AMBER, p.large() ? 36 : Parts.TILE);
             p.text(row, item.name, !opened ? Lang.size(item.size) : item.apk() ? verdict(verdict) : t("receive_other"));
         }
     }

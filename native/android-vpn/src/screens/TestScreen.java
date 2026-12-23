@@ -43,26 +43,27 @@ public final class TestScreen extends Screen {
 
     @Override public void build() {
         Parts p = new Parts(this);
-        p.head(title(), true, true);
+        p.head(title(), false, true);
         if (!asked) {
             asked = true;
             start();
         }
         if (running) {
             words = p.busy(page, t(alone ? "testing_sites" : "testing_keys"), this::finish);
-            p.calm();
             return;
         }
         boolean answers = alone && sites != null;
         if (answers) show(p, sites);
-        else p.art(page, "empty", 128);
+        else Parts.fit(page, p.art(page, "empty", 128), p.dp(80));
         Runnable again = () -> {
             asked = false;
             redraw();
         };
         if (answers) p.quiet(page, t("again"), again);
-        else p.main(page, t("again"), again);
-        p.calm();
+        else {
+            p.main(page, t("again"), again);
+            p.calm();
+        }
     }
 
     private void finish() {
@@ -156,7 +157,7 @@ public final class TestScreen extends Screen {
             around |= helped;
             closed |= !opens;
             LinearLayout row = p.bare(list, null);
-            p.tile(row, opens ? "check" : "close", opens ? Parts.GREEN : Parts.RED, 44);
+            p.tile(row, opens ? "check" : "close", opens ? Parts.GREEN : Parts.RED, p.large() ? 36 : Parts.TILE);
             p.text(row, Health.SITES[i], t(helped ? "test_around" : opens ? "test_open" : "test_closed"));
         }
         if (around && !Shield.unseen(app)) p.main(page, t("bypass_on"), () -> { // that way shows the address

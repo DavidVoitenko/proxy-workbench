@@ -49,7 +49,7 @@ public final class ReviewScreen extends Screen {
 
     @Override public void build() {
         Parts p = new Parts(this);
-        p.head(title(), true, true);
+        p.head(title(), false, true);
         int known = 0, unverified = 0;
         for (OpenNodes.Node node : list.nodes) {
             if (node.unverified()) unverified++;
@@ -82,19 +82,18 @@ public final class ReviewScreen extends Screen {
             page.post(this::check);
         }
         tell();
-        p.calm();
     }
 
     private void one(Parts p, OpenNodes.Node node) {
         LinearLayout card = p.card(page);
-        card.setBackground(new Parts.Pane(p, Parts.Pane.FRESH, 26, null));
-        card.setGravity(Gravity.CENTER_HORIZONTAL);
-        card.setPadding(p.dp(18), p.dp(28), p.dp(18), p.dp(26));
+        card.setBackground(new Parts.Pane(p, Parts.Pane.FRESH, Ui.RADIUS_CARD, null));
+        LinearLayout head = new LinearLayout(app);
+        head.setGravity(Gravity.CENTER_VERTICAL);
         String code = Flag.code(node.name);
-        p.flag(card, code, 104);
-        p.headline(card, Lang.quoted(Flag.plain(node.name)), 27).setPadding(0, p.dp(18), 0, 0);
-        if (code != null) p.lead(card, Countries.name(code), true).setPadding(0, p.dp(6), 0, 0);
-        state = badge(p, card);
+        p.flag(head, code, p.large() ? 36 : Parts.TILE);
+        p.text(head, Lang.quoted(Flag.plain(node.name)), code == null ? "" : Countries.name(code));
+        card.addView(head, Ui.wide(0));
+        state = badge(p, card, true);
     }
 
     private void many(Parts p) {
@@ -103,28 +102,25 @@ public final class ReviewScreen extends Screen {
         for (OpenNodes.Node node : list.nodes.subList(0, Math.min(SHOWN, list.nodes.size()))) {
             LinearLayout row = p.bare(card, null);
             String code = Flag.code(node.name);
-            p.flag(row, code, 44);
+            p.flag(row, code, p.large() ? 36 : Parts.TILE);
             p.text(row, Lang.quoted(Flag.plain(node.name)), code == null ? "" : Countries.name(code));
         }
-        if (shown.nodes.size() > SHOWN) p.note(card, t("review_more", list.nodes.size() - SHOWN)).setPadding(p.dp(18), p.dp(8), p.dp(18), p.dp(12));
-        LinearLayout foot = new LinearLayout(app);
-        foot.setGravity(Gravity.CENTER);
-        foot.setPadding(0, p.dp(16), 0, 0);
-        page.addView(foot, Ui.wide(0));
-        state = badge(p, foot);
+        if (shown.nodes.size() > SHOWN) p.note(card, t("review_more", list.nodes.size() - SHOWN)).setPadding(p.dp(16), p.dp(8), p.dp(16), p.dp(12));
+        state = badge(p, page, false);
     }
 
-    /** One word about whether it works, on a small light. */
-    private TextView badge(Parts p, LinearLayout parent) {
-        TextView badge = p.words(parent, "", 17, 600, ui.text());
-        badge.setGravity(Gravity.CENTER);
-        badge.setPadding(p.dp(18), p.dp(10), p.dp(18), p.dp(10));
-        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-2, -2);
-        place.topMargin = p.dp(16);
-        place.gravity = Gravity.CENTER_HORIZONTAL;
+    /** One status line about whether it works; inside a card it uses colour only, with no nested frame. */
+    private TextView badge(Parts p, LinearLayout parent, boolean inside) {
+        TextView badge = p.words(parent, "", 15, 600, ui.text());
+        badge.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        badge.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        badge.setMinHeight(p.dp(24));
+        badge.setPadding(inside ? 0 : p.dp(16), inside ? p.dp(12) : p.dp(8), inside ? 0 : p.dp(16), inside ? 0 : p.dp(8));
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(inside ? -1 : -2, -2);
+        place.topMargin = inside ? 0 : p.dp(12);
         badge.setLayoutParams(place);
         badge.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        badge.setTag(p);
+        badge.setTag(new Object[]{p, inside});
         return badge;
     }
 
@@ -134,12 +130,14 @@ public final class ReviewScreen extends Screen {
         String text = checking && alive == 0 ? t("review_checking") : !answered ? ""
             : all > 1 ? t("review_works_of", alive, all) : alive > 0 ? t("review_works") : t("review_silent");
         if (all == 1 && alive > 0) text += " · " + Countries.Speed.of(fastest).word();
-        state.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
+        state.setVisibility(text.isEmpty() ? (given && !answered ? View.INVISIBLE : View.GONE) : View.VISIBLE);
         Ui.put(state, text);
-        Parts p = (Parts) state.getTag();
+        Object[] meta = (Object[]) state.getTag();
+        Parts p = (Parts) meta[0];
+        boolean inside = (Boolean) meta[1];
         int[] colours = p.tints()[checking && alive == 0 ? Parts.BLUE : alive > 0 ? Parts.GREEN : Parts.AMBER];
         state.setTextColor(colours[2]);
-        state.setBackground(new Parts.Pane(p, Parts.Pane.TINTED, 20, colours));
+        state.setBackground(inside ? null : new Parts.Pane(p, Parts.Pane.TINTED, Ui.RADIUS_CARD, colours));
     }
 
     /** In parts, because a list of proxies in both readings can be twice as long as a list may be. */

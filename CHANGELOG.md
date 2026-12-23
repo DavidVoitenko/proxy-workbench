@@ -12,6 +12,11 @@ The format follows Keep a Changelog and semantic versioning.
 - **Все серверы страны.** До 20 найденных серверов с откликом и временем проверки. Можно перейти на любой, поставить звёздочку, отключить или найти ещё, не прерывая подключение.
 - **Что открывается.** Приложение проверит YouTube, Telegram, Instagram, ChatGPT и другие через текущий сервер, а для закрытого поищет подходящий.
 - **Закрытые сети.** Видно, открывает ли сеть только разрешённые сайты и готов ли запас серверов. Запас собирается одной кнопкой.
+- **Раздать VPN на телевизор.** Телефон даёт свой VPN телевизору, PlayStation, Switch или планшету рядом. Только тем устройствам, которые вы разрешили, и только через сервер. [Как подключить](docs/start/tv-console-router.ru.md)
+- **Игры и звонки.** Видно, как быстро отвечает сервер для игр. Одна кнопка сравнивает несколько серверов и берёт самый быстрый. Через VPN можно пустить только игру.
+- **Пауза** на 5, 15 или 60 минут для банка или магазина: VPN включится сам. Ещё можно отключить его через час.
+- **Под рукой:** кнопка на главный экран телефона, «Другой сервер» и «Пауза» в уведомлении, последние страны на главной.
+- **Все страницы выстроены одинаково** и помещаются на маленьком экране.
 - **Ход подключения** показан четырьмя шагами. После неудачи остаётся одна кнопка, которая поможет, остальное рядом под «Другие способы».
 
 **На компьютере**
@@ -21,7 +26,7 @@ The format follows Keep a Changelog and semantic versioning.
 
 **Для всех**
 
-- **Проверенный список.** GitHub каждые три часа проверяет открытые списки и выкладывает серверы, которые ответили, с их настоящей страной. Приложение и программа читают его первым и всё равно проверяют каждый сервер у вас.
+- **Проверенный список.** GitHub каждые три часа проверяет открытые списки и выкладывает серверы и бесплатные прокси, которые ответили, с их настоящей страной. Приложение и программа читают его первым и всё равно проверяют каждый сервер у вас.
 
 
 **You see what is going on: which countries and servers there are, what is being checked and what opens.**
@@ -32,6 +37,11 @@ The format follows Keep a Changelog and semantic versioning.
 - **All servers of a country.** Up to 20 servers with their speed and the time of the check. Change to any of them, give it a star, switch it off, or find more without interrupting the connection.
 - **What opens.** The app checks YouTube, Telegram, Instagram, ChatGPT and others through the present server and looks for another one when something does not open.
 - **Closed networks.** You see whether the network opens only approved sites and whether the reserve of servers is ready. One button collects it.
+- **Share the VPN with a TV.** The phone gives its VPN to a TV, PlayStation, Switch or tablet beside it. Only to devices that you allow, and only through the server. [How to connect](docs/start/tv-console-router.md)
+- **Games and calls.** You see how fast the server answers for games. One button compares several servers and takes the fastest. You can send only the game through the VPN.
+- **A pause** of 5, 15 or 60 minutes for a bank or a shop: the VPN comes back by itself. It can also turn off in an hour.
+- **Close at hand:** a button for the home screen of the phone, “Another server” and “Pause” in the notification, the countries used last on the main page.
+- **All pages are built the same way** and fit a small screen.
 - **Connecting** is shown in four steps. After a failure there is one button that helps, the rest is under “Other ways”.
 
 **On the computer**
@@ -41,7 +51,7 @@ The format follows Keep a Changelog and semantic versioning.
 
 **For everybody**
 
-- **A checked list.** Every three hours GitHub checks the open lists and publishes the servers that answered, with their real country. The phone and the computer read it first and still check each server on your side.
+- **A checked list.** Every three hours GitHub checks the open lists and publishes the servers and free proxies that answered, with their real country. The phone and the computer read it first and still check each server on your side.
 
 ## [4.0.0] — 2026-12-23
 

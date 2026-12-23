@@ -36,33 +36,30 @@ public final class UpdateScreen extends Screen {
 
     @Override public void build() {
         Parts p = new Parts(this);
-        p.head(title(), true, true);
+        p.head(title(), false, true);
         shown = null;
         if (busy != null) {
             words = p.busy(page, t(busy), busy.equals("update_installing") ? null : () -> {
                 leave();
                 redraw();
             });
-            p.calm();
             return;
         }
         String ready = AutoUpdate.ready(app), known = AutoUpdate.known(app);
         shown = ready + " " + known;
         Parts.Field[] mirror = new Parts.Field[1];
         if (ready != null) {
-            p.art(page, "open", 124);
-            p.headline(page, t("update_new_ready"), 24);
-            if (TunnelService.active >= 0 && TunnelService.openSession()) p.lead(page, t("update_install_hint"), true);
+            p.headline(page, t("update_new_ready"), 22);
+            if (TunnelService.active >= 0 && TunnelService.openSession()) p.lead(page, t("update_install_hint"), false);
             p.main(page, t("update_install", ready), this::install);
         } else {
-            p.emblem(page, "update", known != null ? Parts.GREEN : Parts.AMBER);
-            p.headline(page, known != null ? t("update_found", known) : t("update_now", app.version()), 24);
-            p.lead(page, !AutoUpdate.on(app) ? t("update_hint_off") : known != null ? t("update_data") : t("update_hint"), true);
+            p.headline(page, known != null ? t("update_found", known) : t("update_now", app.version()), 22);
+            p.lead(page, !AutoUpdate.on(app) ? t("update_hint_off") : known != null ? t("update_data") : t("update_hint"), false);
             if (known != null) p.main(page, t("update_download"), () -> { if (remember(mirror[0].text())) download(); });
             else p.main(page, t("update_check"), () -> { if (remember(mirror[0].text())) check(); });
         }
         LinearLayout row = p.tall(p.bare(page, null));
-        p.tile(row, "swap", Parts.GREEN, 44);
+        p.tile(row, "swap", Parts.GREEN, p.large() ? 36 : Parts.TILE);
         p.text(row, t("update_auto"), t("update_auto_hint"));
         p.toggle(row, AutoUpdate.on(app), on -> {
             AutoUpdate.on(app, on);
@@ -74,7 +71,6 @@ public final class UpdateScreen extends Screen {
         mirror[0] = p.new Field(more, "link", t("update_mirror"), "https://…", false);
         mirror[0].edit.setText(AutoUpdate.mirror(app));
         if (known != null) p.second(more, t("update_check"), () -> { if (remember(mirror[0].text())) check(); });
-        p.calm();
         // Android 11 and older always show a question of their own, so the tap on the notice leads straight to it.
         if (atOnce && ready != null && android.os.Build.VERSION.SDK_INT < 31) page.post(this::install);
         atOnce = false;
