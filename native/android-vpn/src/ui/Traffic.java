@@ -38,8 +38,7 @@ public final class Traffic extends LinearLayout {
     private final Spark spark;
     private final ValueAnimator downAnim, upAnim;
     private float targetDown, shownDown, targetUp, shownUp;
-    private long todayBytes, lastUidBytes, savedTotalBytes;
-    private int currentDay;
+    private Rate.Today daily;
     private boolean modeActive;
     private boolean initialized;
 
@@ -159,12 +158,7 @@ public final class Traffic extends LinearLayout {
     }
 
     private void loadToday() {
-        int today = todayKey();
-        int savedDay = prefs.getInt(KEY_DAY, -1);
-        todayBytes = savedDay == today ? Math.max(0L, prefs.getLong(KEY_TOTAL, 0L)) : 0L;
-        lastUidBytes = prefs.getLong(KEY_LAST, -1L);
-        savedTotalBytes = todayBytes;
-        currentDay = today;
+        daily = new Rate.Today(prefs.getInt(KEY_DAY, -1), prefs.getLong(KEY_TOTAL, 0L), prefs.getLong(KEY_LAST, -1L), todayKey());
         updateTodayBytes(false);
     }
 
@@ -173,21 +167,8 @@ public final class Traffic extends LinearLayout {
         long rx = TrafficStats.getUidRxBytes(uid);
         long tx = TrafficStats.getUidTxBytes(uid);
         if (rx < 0 || tx < 0) return;
-        long total = rx + tx;
-        int day = todayKey();
-        if (day != currentDay) {
-            currentDay = day;
-            todayBytes = 0L;
-            savedTotalBytes = -1L;
-        }
-        if (lastUidBytes >= 0) {
-            long delta = total >= lastUidBytes ? total - lastUidBytes : total; // reboot resets UID counter
-            if (delta > 0) todayBytes += delta;
-        }
-        lastUidBytes = total;
-        if (forceSave || Math.abs(todayBytes - savedTotalBytes) >= FLUSH_DELTA_BYTES) {
-            savedTotalBytes = todayBytes;
-            prefs.edit().putInt(KEY_DAY, currentDay).putLong(KEY_TOTAL, todayBytes).putLong(KEY_LAST, lastUidBytes).apply();
+        if (daily.update(todayKey(), rx + tx, FLUSH_DELTA_BYTES, forceSave)) {
+            prefs.edit().putInt(KEY_DAY, daily.day).putLong(KEY_TOTAL, daily.bytes).putLong(KEY_LAST, daily.lastUid).apply();
         }
     }
 
@@ -208,7 +189,7 @@ public final class Traffic extends LinearLayout {
     }
 
     private void updateTodayText() {
-        String formatted = formatToday(todayBytes);
+        String formatted = formatToday(daily.bytes);
         Ui.put(todayValue, formatted);
         Ui.put(activeToday, Lang.t("ui_today") + " \u00B7 " + formatted);
     }
@@ -221,6 +202,7 @@ public final class Traffic extends LinearLayout {
         float curDown = down[Rate.SIZE - 1];
         float curUp = up[Rate.SIZE - 1];
         boolean nowActive = curDown >= ACTIVE_BYTES_PER_SEC || curUp >= ACTIVE_BYTES_PER_SEC;
+        boolean enteredActive = (!initialized || !modeActive) && nowActive;
         spark.sample(down, up, rate.peak(), nowActive);
 
         if (!initialized || nowActive != modeActive) {
@@ -245,6 +227,10 @@ public final class Traffic extends LinearLayout {
         }
 
         if (nowActive) {
+            if (enteredActive) {
+                Ui.put(downVal, formatSpeed(curDown));
+                Ui.put(upVal, formatSpeed(curUp));
+            }
             animateSpeed(downAnim, curDown, true);
             animateSpeed(upAnim, curUp, false);
         } else {
@@ -253,7 +239,7 @@ public final class Traffic extends LinearLayout {
             shownDown = targetDown = 0f;
             shownUp = targetUp = 0f;
         }
-        String todayStr = Lang.t("ui_today") + ": " + formatToday(todayBytes);
+        String todayStr = Lang.t("ui_today") + ": " + formatToday(daily.bytes);
         setContentDescription(nowActive
             ? Lang.join(todayStr, Face.word("download") + " " + formatSpeed(curDown), Face.word("upload") + " " + formatSpeed(curUp))
             : Lang.join(todayStr, Lang.t("ui_traffic_idle")));
@@ -262,7 +248,11 @@ public final class Traffic extends LinearLayout {
     private void animateSpeed(ValueAnimator anim, float target, boolean isDown) {
         float prevTarget = isDown ? targetDown : targetUp;
         float currentShown = isDown ? shownDown : shownUp;
-        if (Math.abs(target - prevTarget) < 1f) return;
+        TextView view = isDown ? downVal : upVal;
+        if (Math.abs(target - prevTarget) < 1f) {
+            if (view.getText().length() == 0) Ui.put(view, formatSpeed(target));
+            return;
+        }
         if (isDown) targetDown = target;
         else targetUp = target;
         anim.cancel();

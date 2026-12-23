@@ -213,8 +213,8 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         OpenNodes state = app.state();
         RUN.tapped = first;
         if (first != null && strangers(app)) Safety.agree(); // the tap on that server is the answer to the question before one of a stranger
-        RUN.avoid = other && state.mode == OpenNodes.Mode.PICKED ? state.picked : null;
-        if (other) RUN.wear(state, state.picked);
+        RUN.avoid = other ? (state.mode == OpenNodes.Mode.PICKED ? state.picked : TunnelService.lastKey()) : null;
+        if (RUN.avoid != null) RUN.wear(state, RUN.avoid);
         choose(app, code, true);
     }
 
@@ -435,9 +435,10 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
 
     /** The servers of the chosen country, or all of them without a choice. */
     private OpenNodes there(OpenNodes list) {
+        OpenNodes allowed = Known.welcome(context, list);
         String wanted = Shield.doubled(context) ? null : wanted(context, saved.state); // a pair has a first server elsewhere
-        return wanted == null && bare.isEmpty() && avoid == null && !Safety.any(context) ? list
-            : list.only(node -> !bare.contains(node.key) && !node.key.equals(avoid) && !(list.strangers.contains(node.key) && Safety.bad(context, node)) && (wanted == null || wanted.equals(Known.place(context, node))));
+        return wanted == null && bare.isEmpty() && avoid == null && !Safety.any(context) ? allowed
+            : allowed.only(node -> !bare.contains(node.key) && !node.key.equals(avoid) && !(list.strangers.contains(node.key) && Safety.bad(context, node)) && (wanted == null || wanted.equals(Known.place(context, node))));
     }
 
     private void finishRotate(Rotate.Outcome outcome) {
@@ -881,7 +882,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     }
 
     static boolean limited(Context context) {
-        return WhyScreen.limited() || RUN.closed && RUN.judged != null && SystemClock.elapsedRealtime() - RUN.judgedAt < JUDGED_MS
+        return WhyScreen.limited(context) || RUN.closed && RUN.judged != null && SystemClock.elapsedRealtime() - RUN.judgedAt < JUDGED_MS
             && RUN.judged.equals(context.getSystemService(ConnectivityManager.class).getActiveNetwork());
     }
 
@@ -1441,6 +1442,8 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     @Override public void use(Way way) {
         if (AutoWay.strange(way) && !partner()) Safety.agree(); // it was allowed when it began, and a change on a page must not end the session
         cancelCheck();
+        gamesEnd = 0;
+        gamesSampled = 0;
         pending = null;
         applied = null;
         OpenNodes state = saved.state;
@@ -1448,7 +1451,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         else if (way == Way.WITHOUT_SERVER) {
             judge();
             apply(state.choose(OpenNodes.Mode.ALONE, null));
-        } else if (way == Way.OWN && !Shield.doubled(context) && !games && pinnedByHand(context, state) && !bare.contains(state.picked)) apply(state);
+        } else if (way == Way.OWN && !Shield.doubled(context) && !games && pinnedByHand(context, state) && !bare.contains(state.picked) && !state.picked.equals(avoid)) apply(state);
         else if (way == Way.OWN && !Shield.doubled(context) && state.strangers.isEmpty() && bare.isEmpty() && avoid == null && wish() == null && !search.quiet()) apply(Pairs.without(state).choose(OpenNodes.Mode.AUTO, null));
         else if (way == Way.WARP) warping();
         else if (way == Way.TOR) tor(state.through(OpenNodes.TOR));
@@ -1936,7 +1939,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         for (OpenNodes.Node node : own) mine.add(node.key);
         new Thread(() -> {
             // Behind the reserve of a closed network any server may stand, because only the first one has to be reached here.
-            OpenNodes others = !strange ? OpenNodes.EMPTY : way == Way.RESERVE ? Known.merge(some, Known.all(context)) : Known.ordered(context, Known.merge(some, Known.all(context)), now, known);
+            OpenNodes others = !strange ? OpenNodes.EMPTY : way == Way.RESERVE ? Known.welcome(context, Known.merge(some, Known.all(context))) : Known.ordered(context, Known.merge(some, Known.all(context)), now, known);
             java.util.List<OpenNodes.Node> strangers = new java.util.ArrayList<>(others.nodes);
             strangers.removeIf(node -> mine.contains(node.key) || Safety.bad(context, node));
             Pairs.Quest quest = Pairs.quest(own, strangers, later, first, wanted, node -> Known.place(context, node),
@@ -2014,6 +2017,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         boolean forGames = games;
         if (forGames && gamesEnd == 0) gamesEnd = SystemClock.elapsedRealtime() + Calls.LIMIT_MS;
         long leftMs = forGames ? Math.max(0, gamesEnd - SystemClock.elapsedRealtime()) : 0;
+        int priorSampled = gamesSampled;
         Map<Integer, Integer> measuredUdp = new java.util.LinkedHashMap<>();
         boolean[] settled = {false};
         Known.Shown shown = new Known.Shown(context, list);
@@ -2044,7 +2048,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             checking = null;
             if (strange) for (OpenNodes.Node node : list.nodes) silent.add(node.key);
             if (strange) shown.end();
-            if (more && way == Way.PUBLIC && search.current() == way && measuredUdp.size() < Calls.SAMPLE && SystemClock.elapsedRealtime() < gamesEnd) further();
+            if (more && way == Way.PUBLIC && search.current() == way && priorSampled + measuredUdp.size() < Calls.SAMPLE && SystemClock.elapsedRealtime() < gamesEnd) further();
             else none("no_key");
             refresh();
         };
@@ -2100,9 +2104,9 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             }
             if (forGames) {
                 if (strange && !alive.isEmpty()) ReserveKeeper.alive(context, alive);
-                gamesSampled = measuredUdp.size();
+                gamesSampled = priorSampled + measuredUdp.size();
                 long elapsed = SystemClock.elapsedRealtime() - (gamesEnd - Calls.LIMIT_MS);
-                if (Calls.enough(measuredUdp.size(), 1, elapsed)) settleGames.run();
+                if (Calls.enough(gamesSampled, 1, elapsed)) settleGames.run();
                 refresh();
                 return;
             }

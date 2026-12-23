@@ -89,6 +89,21 @@ public final class AtlasTest {
         same(Atlas.open(packed.head).servers("SE", body(packed), 9, node -> true).get(0).options.get("server"), "a.example.org");
     }
 
+    private static void closedOnly() throws IOException {
+        String plainVless = "vless://11111111-1111-4111-8111-111111111111@plain.example.org:80?security=none#DE";
+        String plainVmessJson = "{\"v\":\"2\",\"ps\":\"🇩🇪 plain\",\"add\":\"plain2.example.org\",\"port\":\"80\",\"id\":\"11111111-1111-4111-8111-111111111111\",\"aid\":\"0\",\"scy\":\"none\",\"net\":\"tcp\",\"tls\":\"\"}";
+        String plainVmess = "vmess://" + Base64.getEncoder().encodeToString(plainVmessJson.getBytes(StandardCharsets.UTF_8));
+        String plainOnly = "vless://11111111-1111-4111-8111-111111111111@only.example.org:80?security=none#FR";
+        Atlas.Maker maker = new Atlas.Maker();
+        maker.add(plainVless + "\n" + plainVmess + "\n" + link(9, "🇩🇪 safe") + "\n" + plainOnly);
+        Atlas.Packed packed = maker.pack(2);
+        Atlas atlas = Atlas.open(packed.head);
+        List<OpenNodes.Node> de = atlas.servers("DE", body(packed), 10, node -> true);
+        same(de.size(), 1);
+        same(de.get(0).options.get("server"), "h9.example.org");
+        same(atlas.servers("FR", body(packed), 10, node -> true).size(), 0);
+    }
+
     /** Without a network nothing comes, without the consent nothing is asked, and a list that is a page is none. */
     private static void lists() throws IOException {
         List<PublicLists.Source> all = PublicLists.read("{\"sources\":[" + row("far", "xx", "blocked") + "," + row("any", "any", "blocked") + "," + row("here", "aa", "blocked") + ","
@@ -245,6 +260,7 @@ public final class AtlasTest {
         claims();
         tenThousand();
         vmess();
+        closedOnly();
         lists();
         lies();
         page();

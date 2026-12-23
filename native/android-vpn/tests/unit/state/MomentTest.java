@@ -282,6 +282,36 @@ public final class MomentTest {
         expect(!rate.known(), "A phone without counters");
     }
 
+    private static void todayCounter() {
+        long flush = 64L * 1024L;
+        // 1. Cold start on a new day after 1 GB background traffic: must NOT count prior-day backlog.
+        Rate.Today nextDay = new Rate.Today(2026356, 500_000L, 1_000_000L, 2026357);
+        expect(nextDay.update(2026357, 1_001_000_000L, flush, false), "Persist baseline on new day");
+        expect(nextDay.day == 2026357 && nextDay.bytes == 0L && nextDay.lastUid == 1_001_000_000L, "No cross-day backlog");
+        expect(!nextDay.update(2026357, 1_001_004_000L, flush, false), "Small delta below flush");
+        expect(nextDay.bytes == 4_000L, "Only new-day delta counted");
+
+        // 2. Live midnight day rollover after 1 GB overnight: resets to 0 and re-baselines cleanly.
+        expect(nextDay.update(2026358, 2_001_004_000L, flush, false), "Persist baseline on midnight rollover");
+        expect(nextDay.day == 2026358 && nextDay.bytes == 0L && nextDay.lastUid == 2_001_004_000L, "Rollover reset");
+        expect(!nextDay.update(2026358, 2_001_014_000L, flush, false), "Post-rollover small delta");
+        expect(nextDay.bytes == 10_000L, "Only post-rollover delta counted");
+
+        // 3. Same-day reopen adds same-day delta; reboot on same day resets counter and adds new boot traffic.
+        Rate.Today sameDay = new Rate.Today(2026358, 100_000L, 500_000L, 2026358);
+        expect(sameDay.update(2026358, 600_000L, flush, false), "Flush when delta >= 64 KiB");
+        expect(sameDay.bytes == 200_000L && sameDay.lastUid == 600_000L, "Same-day delta");
+        expect(!sameDay.update(2026358, 25_000L, flush, false), "Small reboot delta");
+        expect(sameDay.bytes == 225_000L && sameDay.lastUid == 25_000L, "Reboot counter reset handled");
+
+        // 4. Negative TrafficStats counter is ignored and preserves baseline-needed state.
+        Rate.Today cold = new Rate.Today(2026356, 500_000L, 1_000_000L, 2026357);
+        expect(!cold.update(2026357, -1L, flush, true), "Negative counter ignored");
+        expect(cold.bytes == 0L && cold.lastUid == -1L, "Still unbaselined");
+        expect(cold.update(2026357, 9_000_000L, flush, false), "First valid sample persists baseline");
+        expect(cold.bytes == 0L && cold.lastUid == 9_000_000L, "Still zero after first valid sample");
+    }
+
     /** A hotel asks for a sign-in on its own page. The search follows by itself, so the page offers that first. */
     private static void signIn() {
         expect(Trouble.of("sign_in") == Trouble.Reason.SIGN_IN, "sign-in");
@@ -327,6 +357,7 @@ public final class MomentTest {
         portals();
         countries();
         rates();
+        todayCounter();
         System.out.println("The model of the pages OK");
     }
 }

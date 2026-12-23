@@ -25,7 +25,7 @@ public final class RotateScreen extends Screen {
         int current = RotateStore.minutes(app);
         shownMinutes = current;
         shownState = statusKey();
-        if (PauseAlarm.current(app).paused(System.currentTimeMillis())) {
+        if (PauseAlarm.peek(app).paused(System.currentTimeMillis())) {
             p.hint(page, "clock", t("rotate_waits_pause"), Parts.AMBER);
         } else if (TunnelService.beside().phase != Beside.Phase.OFF) {
             p.hint(page, "help", t("rotate_waits_tv"), Parts.AMBER);
@@ -52,7 +52,7 @@ public final class RotateScreen extends Screen {
     private String statusKey() {
         return RotateStore.minutes(app) + ":" + TunnelService.rotateMinutesLeft() + ":"
             + TunnelService.beside().phase + ":" + AutoRun.pinnedByHand(app, app.state()) + ":"
-            + PauseAlarm.current(app).paused(System.currentTimeMillis());
+            + PauseAlarm.peek(app).paused(System.currentTimeMillis());
     }
 
     @Override public void refresh() {

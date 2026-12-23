@@ -158,6 +158,54 @@ class QuickPurityAndWiring(unittest.TestCase):
             code = (PHONE / rel).read_text(encoding='utf-8')
             self.assertNotRegex(code, r'\bandroid\.util\.Log\b|printStackTrace|System\.(?:out|err)\.', rel)
 
+    def test_pause_resume_only_mutates_prefs_after_start_and_warns_clearly(self):
+        pause = (PHONE / 'src/PauseAlarm.java').read_text(encoding='utf-8')
+        resume = pause[pause.index('public static void resumeNow('):pause.index('@Override public void onReceive(')]
+        self.assertLess(resume.index('startForegroundService('), resume.index('AutoRun.searchNext(context);'))
+        self.assertIn('== null', resume)
+        self.assertIn('catch (RuntimeException', resume)
+        self.assertGreaterEqual(resume.count('TunnelService.pauseMissed(context);'), 3)
+        service = (PHONE / 'src/TunnelService.java').read_text(encoding='utf-8')
+        missed = service[service.index('static void pauseMissed('):service.index('static void restarted(')]
+        self.assertIn('warn(context, Lang.t("note_off"), Lang.t("health_stopped_more"), true);', missed)
+
+    def test_widget_reads_pause_without_side_effects(self):
+        pause = (PHONE / 'src/PauseAlarm.java').read_text(encoding='utf-8')
+        start = pause.index('public static PauseTimer peek(Context context)')
+        peek = pause[start:pause.index('\n    }\n', start)]
+        for forbidden in ('resumeNow', 'startForegroundService', 'stopService', 'cancel'):
+            self.assertNotIn(forbidden, peek)
+        widget = (PHONE / 'src/Widget.java').read_text(encoding='utf-8')
+        self.assertIn('PauseAlarm.peek(', widget)
+        self.assertNotIn('PauseAlarm.current(', widget)
+        rotate = (PHONE / 'src/screens/settings/RotateScreen.java').read_text(encoding='utf-8')
+        self.assertIn('PauseAlarm.peek(', rotate)
+        self.assertNotIn('PauseAlarm.current(', rotate)
+
+    def test_auto_off_cancelled_on_destroy_and_clear_wipes_quick_state(self):
+        service = (PHONE / 'src/TunnelService.java').read_text(encoding='utf-8')
+        destroy = service[service.index('@Override public void onDestroy()'):service.index('public static boolean usable(')]
+        self.assertIn('QuickStore.timer(this).kind == PauseTimer.Kind.AUTO_OFF', destroy)
+        self.assertIn('PauseAlarm.cancel(this)', destroy)
+        establish = service[service.index('private void establish('):service.index('private void closeTunnel()')]
+        self.assertIn('if (!request.open) PauseAlarm.cancel(this);', establish)
+        quick = (PHONE / 'src/QuickStore.java').read_text(encoding='utf-8')
+        self.assertRegex(quick, r'public static void cleared\(Context context\)\s*\{\s*prefs\(context\)\.edit\(\)\.clear\(\)\.apply\(\);')
+        store = (PHONE / 'src/servers/OpenStore.java').read_text(encoding='utf-8')
+        clear = store[store.index('public synchronized static void clear('):]
+        self.assertIn('QuickStore.cleared(context);', clear)
+        self.assertIn('PauseAlarm.cancel(context);', clear)
+
+    def test_widget_changed_deduplicates_redraws_while_on_update_forces(self):
+        widget = (PHONE / 'src/Widget.java').read_text(encoding='utf-8')
+        self.assertIn('private static String shown;', widget)
+        self.assertIn('draw(context, manager, ids, true);', widget)
+        self.assertIn('draw(context, manager, ids, false);', widget)
+        draw = widget[widget.index('private static void draw('):widget.index('private static void toggle(')]
+        self.assertIn('if (!force &&', draw)
+        self.assertLess(draw.index('if (!force &&'), draw.index('WidgetFlag.draw('))
+        self.assertLess(draw.index('if (!force &&'), draw.index('updateAppWidget('))
+
 
 if __name__ == '__main__':
     unittest.main()

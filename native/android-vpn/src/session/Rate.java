@@ -54,4 +54,46 @@ public final class Rate {
         float value = rate * 8 / 1_000_000; // from bytes
         return Lang.t("rate_mbit", String.format(words, value < .05 || value >= 9.95 ? "%.0f" : "%.1f", value)).replace(' ', '\u00A0');
     }
+
+    /** Daily UID byte counter. Resets and re-baselines cleanly on day rollover without counting prior-day backlog. */
+    public static final class Today {
+        public int day;
+        public long bytes, lastUid;
+        private long savedBytes;
+
+        public Today(int savedDay, long savedBytes, long savedLastUid, int today) {
+            day = today;
+            if (savedDay == today) {
+                bytes = Math.max(0L, savedBytes);
+                lastUid = savedLastUid;
+                this.savedBytes = bytes;
+            } else {
+                bytes = 0L;
+                lastUid = -1L;
+                this.savedBytes = -1L;
+            }
+        }
+
+        /** Updates today's byte total from UID rx+tx counters. Returns true when preferences should be persisted. */
+        public boolean update(int today, long totalUid, long flushDelta, boolean forceSave) {
+            if (totalUid < 0L) return false;
+            boolean rolled = today != day;
+            if (rolled) {
+                day = today;
+                bytes = 0L;
+                lastUid = -1L;
+                savedBytes = -1L;
+            }
+            if (lastUid >= 0L) {
+                long delta = totalUid >= lastUid ? totalUid - lastUid : totalUid;
+                if (delta > 0L) bytes += delta;
+            }
+            lastUid = totalUid;
+            if (forceSave || rolled || savedBytes < 0L || Math.abs(bytes - savedBytes) >= flushDelta) {
+                savedBytes = bytes;
+                return true;
+            }
+            return false;
+        }
+    }
 }

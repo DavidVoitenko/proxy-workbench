@@ -138,6 +138,19 @@ public final class ReserveTest {
         same(names(PublicLists.read(more), "bb"), "[b-day]");
         same(names(PublicLists.read(more), "cc"), "[]");
         same(names(PublicLists.read(more), ""), "[a-day, a-small, b-day]");
+        // Manual "Get ready" falls back to suited general lists outside whitelist regions, while keeping Reserve.sources() empty.
+        List<PublicLists.Source> ruFull = Reserve.prepareSources(all, "ru", false);
+        List<PublicLists.Source> ruSmall = Reserve.prepareSources(all, "ru", true);
+        expect(!ruFull.isEmpty() && ruFull.stream().anyMatch(s -> s.purpose.equals("whitelist")));
+        expect(!ruSmall.isEmpty() && ruSmall.stream().allMatch(s -> s.purpose.equals("whitelist")));
+        List<PublicLists.Source> deFull = Reserve.prepareSources(all, "de", false);
+        List<PublicLists.Source> deSmall = Reserve.prepareSources(all, "de", true);
+        expect(Reserve.sources(all, "de").isEmpty());
+        expect(!deFull.isEmpty() && deFull.get(0).id.equals("proxy-workbench-fresh"));
+        expect(!deSmall.isEmpty() && deSmall.get(0).id.equals("proxy-workbench-fresh"));
+        List<PublicLists.Source> irFull = Reserve.prepareSources(all, "ir", false);
+        expect(!irFull.isEmpty() && irFull.stream().anyMatch(s -> s.region.equals("ir")));
+        expect(irFull.stream().anyMatch(s -> s.id.equals("proxy-workbench-fresh")));
         System.out.println("Reserve OK");
     }
 }

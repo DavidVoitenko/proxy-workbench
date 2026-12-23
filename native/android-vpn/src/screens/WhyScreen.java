@@ -52,7 +52,7 @@ public final class WhyScreen extends Screen {
     static Boolean active() { return network == null || SystemClock.elapsedRealtime() - asked > 30 * 60_000L ? null : network.active; }
 
     /** For a search. Operators switch the limits on and off within minutes, so only a fresh answer counts. */
-    public static boolean limited() { return Boolean.TRUE.equals(active()) && SystemClock.elapsedRealtime() - asked < 60_000 || TunnelService.health.state == Health.State.ALLOWED_ONLY; }
+    public static boolean limited(Context context) { return Boolean.TRUE.equals(active(context)) && SystemClock.elapsedRealtime() - asked < 60_000 || TunnelService.health.state == Health.State.ALLOWED_ONLY; }
 
     @Override public String title() { return t("site_title"); }
 

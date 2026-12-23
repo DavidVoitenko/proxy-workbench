@@ -155,6 +155,12 @@ public final class Known {
         return result;
     }
 
+    static OpenNodes welcome(Context context, OpenNodes nodes) {
+        if (nodes.strangers.isEmpty()) return nodes;
+        Set<String> banned = new HashSet<>(banned(context));
+        return banned.isEmpty() ? nodes : nodes.only(node -> !nodes.strangers.contains(node.key) || !banned.contains(brief(node.key)));
+    }
+
     /** Servers that were silent while others have answered. */
     static void silent(Context context, java.util.Collection<String> keys) { change(context, old -> old.silent(keys)); }
 
@@ -456,9 +462,11 @@ public final class Known {
         // Hundreds of short connections are too much for a data limit, and a new test says the same.
         ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
         Network network = networks.getActiveNetwork();
+        NetworkCapabilities caps = network == null ? null : networks.getNetworkCapabilities(network);
         long now = SystemClock.elapsedRealtime();
-        if (Shield.doubled(context) || AutoRun.view().running() || tested != 0 && now - tested < TEST_AGAIN_MS || !CoreSession.current(networks, network, false)
-            || !networks.getNetworkCapabilities(network).hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) return;
+        if (Shield.doubled(context) || AutoRun.view().running() || tested != 0 && now - tested < TEST_AGAIN_MS
+            || !CoreSession.eligible(caps, false)
+            || !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) return;
         tested = now;
         Object mine = turn = new Object();
         boolean others = AutoRun.strangers(context);
@@ -534,8 +542,8 @@ public final class Known {
             if (rest > 0) try { all.addAll(now.servers(code, body, rest, node -> true)); }
             catch (IOException damaged) { /* the others are enough */ }
         }
-        OpenNodes own = AutoWay.candidates(saved, false);
-        return all.isEmpty() ? own : own.nodes.isEmpty() ? OpenNodes.strangers(all) : own.add(OpenNodes.parse(OpenNodes.strangers(all).export()).ofStrangers());
+        OpenNodes own = AutoWay.candidates(saved, false), strange = OpenNodes.strangers(all);
+        return strange.nodes.isEmpty() ? own : own.nodes.isEmpty() ? strange : own.add(OpenNodes.parse(strange.export()).ofStrangers());
     }
 
     // ---- What was learned about the servers ----
