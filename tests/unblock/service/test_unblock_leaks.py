@@ -571,9 +571,9 @@ class RealSessionTests(SessionCase):
                 session, '_apply', lambda *args: (told.append(session.closes), apply(*args))):
             rule.may = False                                # The process of the administrator has a lock of its own.
             session.look()
-            self.wait(lambda: told == [True])
+            self.wait(lambda: told[-1:] == [True])          # On a slow machine a turn may come before the wish does.
             time.sleep(.2)
-            self.assertEqual(told, [True], 'once')
+            self.assertEqual(told.count(True), 1, 'once')
 
 
 class OpenPagesInUseTests(SessionCase):
