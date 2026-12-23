@@ -100,7 +100,7 @@ def collect(app):
 
     names = {path.stem: loads_own_texts(path.read_bytes())['nav']['download'] for path in (ROOT / 'docs/_data/site').glob('*.yml')}
     data = {
-        'note': NOTE, 'download': {code.split('-')[0]: name for code, name in sorted(names.items())}, 'places': PLACES,
+        'note': NOTE, 'download': {code.split('-')[0]: name for code, name in sorted(names.items()) if code.split('-')[0] in NOTE}, 'places': PLACES,
         'releases': RELEASES, 'codes': {name: share.qr_svg(text).replace('"', "'") for name, text in (('app', RELEASES), ('example', 'https://example.org/'))},
         'settings': gui.defaults(), 'ai': service_actions.ai_services(None),
         'catalog': {'revision': 0, 'published_at': None, 'total': 0, 'sets': [], 'access_groups': [], 'facets': {}, 'supports': {}, 'sources': []},
