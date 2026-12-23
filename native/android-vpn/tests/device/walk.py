@@ -316,9 +316,9 @@ class Walk:
         self.sh(f'pm grant {APP} android.permission.POST_NOTIFICATIONS')
 
     #: The rows of the page "More", and those of the two pages behind it that have rows of their own.
-    MORE = ('share_title', 'check_title', 'opens_title', 'site_title', 'games_title', 'beside_title', 'proxies_title', 'ai_title', 'more_apps', 'help_own_server', 'closed_title', 'auto_title', 'look_title', 'support_title',
+    MORE = ('share_title', 'check_title', 'opens_title', 'site_title', 'games_title', 'beside_title', 'proxies_title', 'seal_page', 'ai_title', 'more_apps', 'help_own_server', 'closed_title', 'auto_title', 'look_title', 'support_title',
             'project_title', 'expert_title')
-    INSIDE = [('expert_title', name) for name in ('guard_two_title', 'help_warp', 'help_tor', 'menu_sites', 'must_title', 'own_all', 'help_ask_friend', 'pool_title',
+    INSIDE = [('expert_title', name) for name in ('help_warp', 'help_tor', 'menu_sites', 'must_title', 'own_all', 'help_ask_friend', 'pool_title',
                                                  'safe_now', 'bypass_test', 'menu_report', 'menu_update')] \
         + [('support_title', name) for name in ('health_title', 'risk_title', 'receive_title', 'entry_title', 'licences_title')]
 
