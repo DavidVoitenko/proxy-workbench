@@ -35,6 +35,7 @@ import org.proxyworkbench.vpn.search.Shield;
 import org.proxyworkbench.vpn.search.Tor;
 import org.proxyworkbench.vpn.servers.Flag;
 import org.proxyworkbench.vpn.servers.Kind;
+import org.proxyworkbench.vpn.servers.LocalPage;
 import org.proxyworkbench.vpn.session.Rate;
 import org.proxyworkbench.vpn.state.Calls;
 import org.proxyworkbench.vpn.state.Invite;
@@ -258,9 +259,10 @@ public final class HomeScreen extends Screen {
         }
         // Step and proving update StepTrack in place without rebuilding foot.
         String stepKey = search || weak ? "" : (now.step + ":" + now.proving);
+        boolean hotspot = on && !pool && LocalPage.hotspot();
         String key = (pool ? TunnelService.status() : "") + Safety.notice() + now.state + ":" + code + ":" + stepKey + ":" + now.reason + ":" + now.help + ":" +
             (now.exit == null ? null : now.exit.address + now.exit.hidden) + ":" + Model.apart(app) + ":" + Model.past(app) + ":" + TunnelService.apart() + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
-            Countries.Speed.of(now.ms) + ":" + Shield.version(app) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + Model.askingServices() + ":" + offer() + ":" + now.service + ":" + unproven() + ":" + canSwitch() + ":" + pauseTimer.kind + ":" + pauseTimer.untilMs + ":" + QuickStore.recentKey(app, code) + ":" + rotateMin + ":" + Model.summaryKey() + ":" + net;
+            Countries.Speed.of(now.ms) + ":" + Shield.version(app) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + Model.askingServices() + ":" + offer() + ":" + now.service + ":" + unproven() + ":" + canSwitch() + ":" + pauseTimer.kind + ":" + pauseTimer.untilMs + ":" + QuickStore.recentKey(app, code) + ":" + rotateMin + ":" + Model.summaryKey() + ":" + hotspot + ":" + net;
         if (!key.equals(content)) {
             content = key;
             if (stepTrack != null) stepTrack.stop();
@@ -365,6 +367,12 @@ public final class HomeScreen extends Screen {
         exit(code);
         graphs();
         quickActions();
+        if (LocalPage.hotspot()) {
+            Parts p = new Parts(this, false);
+            LinearLayout card = p.card(foot);
+            p.hint(card, "wifi", t("home_hotspot"), Parts.AMBER);
+            p.second(card, t("beside_title"), () -> app.open(new ShareVpnScreen()));
+        }
         rotateLine();
         recentCountries(code);
         if (now.reason != null) {

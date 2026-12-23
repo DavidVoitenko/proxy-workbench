@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import org.proxyworkbench.vpn.servers.OpenNodes;
 import org.proxyworkbench.vpn.state.Json;
 import org.proxyworkbench.vpn.state.Lang;
 
@@ -68,8 +69,12 @@ public final class Beside {
     private final Set<String> allowed = new LinkedHashSet<>();
     private final Set<String> asking = new LinkedHashSet<>();
     private String error = "";
+    private String apkPath = "";
+    private String apkName = "";
     private String resumeHost = "";
     private int resumePort;
+    private String resumeApkPath = "";
+    private String resumeApkName = "";
     private final Set<String> resumeAllowed = new LinkedHashSet<>();
 
     public synchronized Snapshot snapshot() {
@@ -152,6 +157,11 @@ public final class Beside {
 
     /** Transitions to STARTING and returns the JSON command for the core, or null if invalid. */
     public synchronized String begin(String selectedHost, int preferredPort) {
+        return begin(selectedHost, preferredPort, "", "");
+    }
+
+    /** Transitions to STARTING with optional local APK metadata for Android devices. */
+    public synchronized String begin(String selectedHost, int preferredPort, String apkPath, String apkName) {
         if (!isPrivateIpv4(selectedHost)) {
             error = CODE_INVALID_HOST;
             return null;
@@ -164,17 +174,35 @@ public final class Beside {
         allowed.clear();
         asking.clear();
         clearResumeLocked();
+        String safeApkPath = "";
+        String safeApkName = "";
+        if (apkPath != null && !apkPath.isEmpty() && validApkName(apkName)) {
+            safeApkPath = apkPath;
+            safeApkName = apkName;
+        }
+        this.apkPath = safeApkPath;
+        this.apkName = safeApkName;
         Map<String, Object> cmd = new java.util.LinkedHashMap<>();
         cmd.put("action", ACTION_START);
         cmd.put("host", host);
         cmd.put("port", (long) targetPort);
+        if (!safeApkPath.isEmpty()) {
+            cmd.put("apk_path", safeApkPath);
+            cmd.put("apk_name", safeApkName);
+        }
         return Json.text(cmd);
+    }
+
+    private static boolean validApkName(String name) {
+        return name != null && name.matches("[A-Za-z0-9._-]{1,100}\\.apk") && !name.contains("..");
     }
 
     public synchronized String stopCommand() {
         phase = Phase.OFF;
         host = "";
         port = 0;
+        apkPath = "";
+        apkName = "";
         allowed.clear();
         asking.clear();
         error = "";
@@ -217,6 +245,8 @@ public final class Beside {
         phase = Phase.OFF;
         host = "";
         port = 0;
+        apkPath = "";
+        apkName = "";
         allowed.clear();
         asking.clear();
         clearResumeLocked();
@@ -226,6 +256,8 @@ public final class Beside {
     private void clearResumeLocked() {
         resumeHost = "";
         resumePort = 0;
+        resumeApkPath = "";
+        resumeApkName = "";
         resumeAllowed.clear();
     }
 
@@ -242,6 +274,8 @@ public final class Beside {
         if (phase != Phase.OFF && isPrivateIpv4(host)) {
             resumeHost = host;
             resumePort = port > 0 ? port : DEFAULT_PORT;
+            resumeApkPath = apkPath;
+            resumeApkName = apkName;
             resumeAllowed.clear();
             for (String item : allowed) {
                 if (resumeAllowed.size() >= MAX_ALLOWED) break;
@@ -251,6 +285,8 @@ public final class Beside {
         phase = Phase.OFF;
         host = "";
         port = 0;
+        apkPath = "";
+        apkName = "";
         allowed.clear();
         asking.clear();
         error = "";
@@ -265,11 +301,15 @@ public final class Beside {
         }
         String savedHost = resumeHost;
         int savedPort = resumePort > 0 ? resumePort : DEFAULT_PORT;
+        String savedApkPath = resumeApkPath;
+        String savedApkName = resumeApkName;
         List<String> savedAllowed = new ArrayList<>(resumeAllowed);
         clearResumeLocked();
         phase = Phase.STARTING;
         host = savedHost;
         port = 0;
+        apkPath = savedApkPath;
+        apkName = savedApkName;
         error = "";
         allowed.clear();
         asking.clear();
@@ -277,6 +317,10 @@ public final class Beside {
         cmd.put("action", ACTION_START);
         cmd.put("host", savedHost);
         cmd.put("port", (long) savedPort);
+        if (!savedApkPath.isEmpty() && validApkName(savedApkName)) {
+            cmd.put("apk_path", savedApkPath);
+            cmd.put("apk_name", savedApkName);
+        }
         if (!savedAllowed.isEmpty()) cmd.put("allowed", savedAllowed);
         return Json.text(cmd);
     }
@@ -360,6 +404,34 @@ public final class Beside {
 
     public static String askText(String address) {
         return Lang.t("beside_ask_device", address);
+    }
+
+    public static String setupUrl(Snapshot snap) {
+        if (snap == null || !snap.on() || !isPrivateIpv4(snap.host) || snap.port < 1 || snap.port > 65535) return "";
+        return "http://" + snap.host + ":" + snap.port + "/";
+    }
+
+    public static String pacUrl(Snapshot snap) {
+        if (snap == null || !snap.on() || !isPrivateIpv4(snap.host) || snap.port < 1 || snap.port > 65535) return "";
+        return "http://" + snap.host + ":" + snap.port + "/proxy.pac";
+    }
+
+    /** True for a user-added HTTP or SOCKS5 proxy pointing at a private IPv4 phone address. */
+    public static boolean isPhoneProxy(OpenNodes.Node node) {
+        if (node == null || !node.proxy()) return false;
+        Object server = node.options.get("server");
+        return server instanceof String && isPrivateIpv4((String) server);
+    }
+
+    /** True when the report indicates a local phone proxy refused connections (first phone stopped sharing). */
+    public static boolean hasDeadPhoneProxy(OpenNodes nodes, OpenNodes.Report report) {
+        if (nodes == null || report == null || nodes.service != null) return false;
+        for (Integer idx : report.denied) {
+            if (idx != null && idx >= 0 && idx < nodes.nodes.size() && isPhoneProxy(nodes.nodes.get(idx))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static String errorText(String code) {
