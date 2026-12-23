@@ -4,6 +4,7 @@ package org.proxyworkbench.vpn;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -120,14 +121,17 @@ final class KeysScreen extends Screen {
         return result;
     }
 
-    /** The country and one word about the speed. */
-    static String status(OpenNodes state, OpenNodes.Node node) {
+    /** One word about the last check, or nothing. */
+    private static String speed(OpenNodes.Node node) {
         Integer delay = delay(node.key);
-        String place = Flag.code(node.name), speed = delay == null ? "" : delay > 0 ? Countries.Speed.of(delay).word() : Lang.t(delay == -2 ? "key_cut" : "key_dead");
+        return delay == null ? "" : delay > 0 ? Countries.Speed.of(delay).word() : Lang.t(delay == -2 ? "key_cut" : "key_dead");
+    }
+
+    /** The country and one word about the speed. */
+    static String status(OpenNodes.Node node) {
+        String place = Flag.code(node.name), speed = speed(node);
         place = place == null ? "" : Countries.name(place);
-        String text = place.isEmpty() || speed.isEmpty() ? place + speed : place + " · " + speed;
-        if (!state.strangers.contains(node.key)) return text;
-        return text.isEmpty() ? Lang.t("key_public") : Lang.t("key_public") + " · " + text;
+        return place.isEmpty() || speed.isEmpty() ? place + speed : place + " · " + speed;
     }
 
     static LinearLayout server(Parts p, LinearLayout list, OpenNodes state, OpenNodes.Node node, Runnable action) {
@@ -135,10 +139,14 @@ final class KeysScreen extends Screen {
         boolean picked = node.key.equals(state.picked);
         if (picked && list.getTag() == p.page) row.setBackground(new Parts.Pane(p, Parts.Pane.SELECTED, 24, null));
         p.flag(row, Flag.code(node.name), p.narrow() ? 40 : 46);
-        String status = status(state, node);
+        String status = speed(node); // the flag says the country
         double measured = Checkup.rate(p.app, node.key); // of the page "check the connection", through this very server
         if (measured > 0) status = (status.isEmpty() ? "" : status + " · ") + SpeedTest.text(measured);
-        LinearLayout words = p.text(row, Lang.quoted(Flag.plain(node.name)), status);
+        Kind kind = Kind.of(state, node);
+        LinearLayout words = p.text(row, Lang.quoted(Flag.plain(node.name)), kind.text());
+        boolean lit = picked && list.getTag() == p.page; // no second colour on the bright glass
+        ((TextView) words.getChildAt(1)).setText(lit ? kind.before(p.dark, status).toString() : kind.before(p.dark, status));
+        row.setContentDescription(Lang.join(Flag.plain(node.name), Lang.join(kind.text() + ".", status(node))));
         if (picked) {
             View mark = new View(p.app);
             boolean bright = list.getTag() == p.page;

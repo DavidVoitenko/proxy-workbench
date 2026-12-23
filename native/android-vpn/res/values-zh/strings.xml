@@ -172,7 +172,6 @@
     <string name="own_line">粘贴服务商提供的代理链接</string>
     <string name="own_paste">粘贴链接</string>
     <string name="own_yours">您自己的服务器</string>
-    <string name="public_short">陌生人的服务器。可以浏览网站和看视频，最好不要输入密码或使用网银。</string>
     <string name="review_add">添加并连接</string>
     <string name="review_checking">正在检查是否可用…</string>
     <string name="review_silent">目前没有响应</string>
@@ -655,7 +654,6 @@
     <string name="help_tor">通过 Tor</string>
     <string name="help_warp">通过 WARP</string>
     <string name="way_on">已开启</string>
-    <string name="way_off">已关闭</string>
     <string name="tor_ask_more">网页会经过志愿者运营的三个中继节点。最后一个节点可以读取未加密的页面，因此请勿输入密码或打开银行网站。通话和游戏无法使用。网络可能会发现您正在使用 Tor。</string>
     <string name="tor_yes">试试看</string>
     <string name="tor_allow">其他方式都无效时再试</string>

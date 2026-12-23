@@ -100,7 +100,7 @@ final class Model extends Moment {
             case SETTINGS: app.vpnSettings(); break;
             case OWN_SERVER: app.open(new AddScreen()); break;
             case ALLOW_OTHERS:
-                app.confirm(Lang.t("way_risk"), Lang.t("allow_public"), () -> {
+                app.consent(Lang.t("way_risk"), Lang.t("allow_public"), () -> {
                     AutoRun.strangers(app, true);
                     connect(app);
                 });
@@ -195,7 +195,7 @@ final class Model extends Moment {
         for (Countries.Server row : servers(app)) own |= row.own && code.equals(row.code);
         app.say("", Ui.IDLE);
         if (own || others(app)) AutoRun.hunt(app, code, server, other);
-        else app.confirm(Lang.t("way_risk"), Lang.t("allow_public"), () -> {
+        else app.consent(Lang.t("way_risk"), Lang.t("allow_public"), () -> {
             AutoRun.strangers(app, true);
             AutoRun.hunt(app, code, server, other);
         });

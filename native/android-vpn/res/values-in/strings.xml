@@ -172,7 +172,6 @@
     <string name="own_line">Tempel baris dari penjual</string>
     <string name="own_paste">Tempel tautan</string>
     <string name="own_yours">Server Anda</string>
-    <string name="public_short">Server milik orang lain. Cocok untuk membuka situs dan menonton video, tetapi sebaiknya jangan gunakan untuk memasukkan kata sandi atau melakukan transaksi perbankan.</string>
     <string name="review_add">Tambahkan dan hubungkan</string>
     <string name="review_checking">Memeriksa apakah berfungsi…</string>
     <string name="review_silent">Tidak merespons saat ini</string>
@@ -655,7 +654,6 @@
     <string name="help_tor">Lewat Tor</string>
     <string name="help_warp">Lewat WARP</string>
     <string name="way_on">Aktif</string>
-    <string name="way_off">Mati</string>
     <string name="tor_ask_more">Halaman melewati tiga relay sukarelawan. Relay terakhir dapat membaca halaman tanpa perlindungan, jadi jangan masukkan kata sandi atau buka aplikasi bank. Panggilan dan game tidak berfungsi. Jaringan mungkin mengetahui bahwa Anda memakai Tor.</string>
     <string name="tor_yes">Coba</string>
     <string name="tor_allow">Coba jika cara lain tidak berhasil</string>

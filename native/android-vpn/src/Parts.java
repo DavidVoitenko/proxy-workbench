@@ -63,7 +63,10 @@ final class Parts {
     private int order;
 
     /** Called at the start of build(). */
-    Parts(Screen screen) {
+    Parts(Screen screen) { this(screen, true); }
+
+    /** Not `whole`: a few parts on a page that keeps its own edges. */
+    Parts(Screen screen, boolean whole) {
         app = screen.app;
         ui = screen.ui;
         page = screen.page;
@@ -71,6 +74,7 @@ final class Parts {
         scale = app.getResources().getConfiguration().fontScale;
         first = drawn != System.identityHashCode(screen);
         drawn = System.identityHashCode(screen);
+        if (!whole) return;
         page.setClipChildren(false);
         page.setClipToPadding(false);
         edges(app.getResources().getDisplayMetrics().widthPixels);
@@ -307,6 +311,20 @@ final class Parts {
         view.setPadding(dp(6), dp(22), dp(6), dp(4));
         view.setAccessibilityHeading(true);
         return view;
+    }
+
+    /** What strangers can see, in one sentence. The card leads to the page about safety. */
+    void risk(LinearLayout parent, String text) {
+        Screen page = MoreScreen.page("RiskScreen");
+        TextView words = hint(parent, "lock", text, AMBER);
+        if (page == null) return;
+        android.text.SpannableStringBuilder line = new android.text.SpannableStringBuilder(text).append("\n").append(page.title());
+        line.setSpan(new android.text.style.UnderlineSpan(), text.length() + 1, line.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        line.setSpan(new android.text.style.ForegroundColorSpan(tints()[AMBER][2]), text.length() + 1, line.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        words.setText(line);
+        LinearLayout row = (LinearLayout) words.getParent();
+        press(row, 20, () -> app.open(page));
+        button(row);
     }
 
     /** One sentence that matters, on its own warm or green glass. */

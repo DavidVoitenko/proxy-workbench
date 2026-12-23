@@ -26,8 +26,6 @@ final class RoutesScreen extends Screen {
         });
         // The app can close the internet only while it runs itself.
         if (Model.alwaysHide(app) && !TunnelService.lockdown()) p.row(page, "power", Parts.AZURE, t("routes_lock"), t("routes_lock_hint"), "", () -> app.open(new AutoScreen()));
-        int must = Model.mustOpen(app).size();
-        p.row(page, "check", Parts.GREEN, t("must_title"), "", must > 0 ? Lang.number(must) : "", () -> app.open(new MustScreen()));
 
         LinearLayout more = p.details(page, !state.sites.isEmpty() || !state.direct.isEmpty());
         p.section(more, t("routes_sites"));

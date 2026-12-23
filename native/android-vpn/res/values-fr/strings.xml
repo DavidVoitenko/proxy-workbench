@@ -172,7 +172,6 @@
     <string name="own_line">Collez la ligne fournie par le vendeur</string>
     <string name="own_paste">Coller le lien</string>
     <string name="own_yours">Vos propres serveurs</string>
-    <string name="public_short">Serveur d’un inconnu. Bien pour les sites et vidéos, à éviter pour les mots de passe et la banque.</string>
     <string name="review_add">Ajouter et connecter</string>
     <string name="review_checking">Vérification en cours…</string>
     <string name="review_silent">Ne répond pas pour l’instant</string>
@@ -655,7 +654,6 @@
     <string name="help_tor">Via Tor</string>
     <string name="help_warp">Via WARP</string>
     <string name="way_on">Activé</string>
-    <string name="way_off">Désactivé</string>
     <string name="tor_ask_more">Les pages passent par trois relais bénévoles. Le dernier peut lire les pages non protégées : ne saisissez pas de mots de passe et n’ouvrez pas votre banque. Les appels et les jeux ne fonctionnent pas. Le réseau peut remarquer que vous utilisez Tor.</string>
     <string name="tor_yes">Essayer</string>
     <string name="tor_allow">Essayer si rien d’autre n’a fonctionné</string>

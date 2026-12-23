@@ -1208,7 +1208,7 @@ IPv4, IPv6 and DNS leave only through the node, including during a change from
 Wi-Fi to mobile data. Without it confirm that an ordinary site sees your own
 address. Verify that an app marked in **Apps without the VPN** does not see a VPN.
 The test build starts in Russian so that the acceptance checks above find
-their labels. **More → Language** changes it.
+their labels. **More → Language and theme** changes it.
 
 The pages have not run on a phone or an emulator yet, so check each of them by hand:
 

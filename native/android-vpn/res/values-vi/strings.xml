@@ -172,7 +172,6 @@
     <string name="own_line">Dán dòng từ nhà cung cấp</string>
     <string name="own_paste">Dán liên kết</string>
     <string name="own_yours">Máy chủ của bạn</string>
-    <string name="public_short">Máy chủ của người lạ. Dùng để mở trang web và xem video thì được, nhưng tránh nhập mật khẩu hoặc dùng ngân hàng.</string>
     <string name="review_add">Thêm và kết nối</string>
     <string name="review_checking">Đang kiểm tra…</string>
     <string name="review_silent">Hiện không phản hồi</string>
@@ -655,7 +654,6 @@
     <string name="help_tor">Qua Tor</string>
     <string name="help_warp">Qua WARP</string>
     <string name="way_on">Bật</string>
-    <string name="way_off">Tắt</string>
     <string name="tor_ask_more">Các trang web đi qua ba nút mạng do tình nguyện viên vận hành. Nút cuối có thể đọc các trang không được bảo vệ, vì vậy đừng nhập mật khẩu hoặc mở trang ngân hàng. Cuộc gọi và trò chơi không hoạt động. Mạng có thể phát hiện bạn đang dùng Tor.</string>
     <string name="tor_yes">Dùng thử</string>
     <string name="tor_allow">Dùng thử khi các cách khác đều không hiệu quả</string>

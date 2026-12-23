@@ -18,8 +18,10 @@ final class FirstScreen extends Screen {
         risk.setGravity(Gravity.CENTER);
         risk.setLineSpacing(0,1.13f);
         risk.setPadding(0,ui.dp(6),0,ui.dp(14));
+        Screen about = MoreScreen.page("RiskScreen");
         card("people",true,permission);
         card("shield",false,permission);
+        if (about != null) new Parts(this,false).quiet(page,about.title(),() -> app.open(about));
     }
 
     private void card(String icon,boolean others,String permission) {

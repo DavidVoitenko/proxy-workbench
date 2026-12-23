@@ -172,7 +172,6 @@
     <string name="own_line">خطی را که فروشنده داده است وارد کنید</string>
     <string name="own_paste">چسباندن پیوند</string>
     <string name="own_yours">سرورهای خودتان</string>
-    <string name="public_short">سرور دیگران است. برای سایت و ویدیو مناسب است؛ برای رمز و کار بانکی بهتر است استفاده نکنید.</string>
     <string name="review_add">افزودن و اتصال</string>
     <string name="review_checking">در حال بررسی…</string>
     <string name="review_silent">فعلاً پاسخ نمی‌دهد</string>
@@ -655,7 +654,6 @@
     <string name="help_tor">از راه Tor</string>
     <string name="help_warp">از راه WARP</string>
     <string name="way_on">روشن</string>
-    <string name="way_off">خاموش</string>
     <string name="tor_ask_more">صفحه‌ها از سه ایستگاه داوطلبان عبور می‌کنند. ایستگاه آخر می‌تواند صفحه‌های بدون محافظت را بخواند، پس رمز عبور وارد نکنید و سایت بانک را باز نکنید. تماس و بازی کار نمی‌کنند. ممکن است شبکه متوجه شود که از Tor استفاده می‌کنید.</string>
     <string name="tor_yes">امتحان کردن</string>
     <string name="tor_allow">وقتی هیچ‌چیز دیگری جواب نداد امتحان شود</string>

@@ -437,6 +437,27 @@ public final class MainActivity extends Activity {
         });
     }
 
+    /** The same before something that strangers can see. Whoever wants to know more reads the page about it, and nothing is agreed. */
+    void consent(String question, String yes, Runnable action) {
+        confirm(question, yes, action);
+        Screen risk = MoreScreen.page("RiskScreen");
+        if (risk == null || preview == null) return;
+        AlertDialog window = preview;
+        TextView words = window.findViewById(android.R.id.message);
+        if (words == null) return;
+        String link = risk.title();
+        android.text.SpannableString text = new android.text.SpannableString(question + "\n\n" + link);
+        text.setSpan(new android.text.style.ClickableSpan() {
+            @Override public void onClick(View view) {
+                if (preview != window) return;
+                dismissPreview();
+                open(risk);
+            }
+        }, text.length() - link.length(), text.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        words.setText(text);
+        words.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
+    }
+
     // ---- Saved keys ----
 
     void load() {

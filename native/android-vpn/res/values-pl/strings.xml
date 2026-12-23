@@ -172,7 +172,6 @@
     <string name="own_line">Wklej wiersz od sprzedawcy</string>
     <string name="own_paste">Wklej link</string>
     <string name="own_yours">Twoje serwery</string>
-    <string name="public_short">Obcy serwer. Dobry do stron i filmów, lepiej nie do haseł i banku.</string>
     <string name="review_add">Dodaj i połącz</string>
     <string name="review_checking">Sprawdzamy, czy działa…</string>
     <string name="review_silent">Teraz nie odpowiada</string>
@@ -655,7 +654,6 @@
     <string name="help_tor">Przez Tor</string>
     <string name="help_warp">Przez WARP</string>
     <string name="way_on">Włączone</string>
-    <string name="way_off">Wyłączone</string>
     <string name="tor_ask_more">Strony przechodzą przez trzy węzły obsługiwane przez wolontariuszy. Ostatni może czytać strony bez ochrony, więc nie wpisuj haseł ani nie otwieraj strony banku. Rozmowy i gry nie działają. Sieć może wykryć, że korzystasz z Tor.</string>
     <string name="tor_yes">Wypróbuj</string>
     <string name="tor_allow">Wypróbuj, gdy nic innego nie działa</string>

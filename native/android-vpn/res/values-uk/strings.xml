@@ -172,7 +172,6 @@
     <string name="own_line">Вставте рядок від продавця</string>
     <string name="own_paste">Вставити посилання</string>
     <string name="own_yours">Ваші сервери</string>
-    <string name="public_short">Чужий сервер. Сайти й відео дивитися можна, паролі та банк краще без нього.</string>
     <string name="review_add">Додати й підключити</string>
     <string name="review_checking">Перевіряємо, чи працює…</string>
     <string name="review_silent">Зараз не відповідає</string>
@@ -655,7 +654,6 @@
     <string name="help_tor">Через Tor</string>
     <string name="help_warp">Через WARP</string>
     <string name="way_on">Увімкнено</string>
-    <string name="way_off">Вимкнено</string>
     <string name="tor_ask_more">Сторінки проходять через три вузли волонтерів. Останній може читати незахищені сторінки, тому не вводьте паролі й не відкривайте сайт банку. Дзвінки та ігри не працюватимуть. Мережа може помітити, що ви користуєтеся Tor.</string>
     <string name="tor_yes">Спробувати</string>
     <string name="tor_allow">Спробувати, якщо більше нічого не допомогло</string>

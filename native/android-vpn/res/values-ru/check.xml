@@ -47,7 +47,7 @@
     <string name="check_leaks_none_more">Всё идёт через VPN.</string>
     <string name="check_leaks_apart">Всё идёт через VPN, кроме приложений, которые вы исключили: %1$s.</string>
     <string name="check_leaks_part">Скрыта только часть сайтов</string>
-    <string name="check_leaks_part_more">Так выбрано в настройке «Какие сайты через VPN». Остальные сайты видят ваш адрес.</string>
+    <string name="check_leaks_part_more">Так выбрано в настройке «Какие сайты через VPN». Остальные сайты видят ваш адрес.</string>
     <string name="check_leaks_open">Есть утечка</string>
     <string name="check_leaks_open_more">Что-то идёт мимо VPN. Подключитесь заново.</string>
     <string name="check_leaks_unknown_more">Не на все вопросы пришёл ответ. Проверьте ещё раз позже.</string>

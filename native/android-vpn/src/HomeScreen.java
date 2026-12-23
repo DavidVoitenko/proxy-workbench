@@ -200,9 +200,7 @@ final class HomeScreen extends Screen {
             else if (search) searching();
             else if (on || weak) connected(code,weak);
             else {
-                country(code,Face.word("country"),code == null ? Face.word("fastest") : Countries.name(code));
-                LinearLayout site = ui.pane(foot,13,compact ? 68 : 76,() -> app.open(new WhyScreen()));
-                Face.action(ui,site,"link",t("site_title"),false);
+                country(code,Face.word("country"),null,code == null ? Face.word("fastest") : Countries.name(code));
             }
             if (animate) ui.enter(foot,0,false);
             if (changed && active && body.isLaidOut()) app.place(0);
@@ -221,63 +219,43 @@ final class HomeScreen extends Screen {
         } else if (pair != null) rates();
     }
 
-    private void country(String code,String name,String hint) {
+    private void country(String code,String name,Kind kind,String hint) {
         LinearLayout row = ui.pane(foot,0,compact ? 78 : 91,() -> app.tab(1));
         int side = ui.large() ? 38 : compact ? 48 : 58;
         Flags.add(row,ui,code,side);
         LinearLayout text = Face.words(ui,row);
         ui.type(text,name,ui.large() ? 19 : compact ? 20 : 23,730);
-        if (!hint.isEmpty()) {
+        if (kind != null || !hint.isEmpty()) {
             TextView detail = ui.type(text,hint,compact ? 16 : 18,400);
+            if (kind != null) detail.setText(kind.before(ui.dark,hint));
             detail.setTextColor(ui.ink());
             detail.setPadding(0,ui.dp(4),0,0);
         }
         ui.arrow(row);
-        row.setContentDescription(Lang.join(name,hint));
+        row.setContentDescription(Lang.join(name,kind == null ? hint : kind.before(ui.dark,hint).toString()));
         row.setTooltipText(t("home_change"));
     }
 
     private void connected(String code,boolean weak) {
         String name = now.service == AutoWay.Way.TOR ? t("help_tor") : code != null ? Countries.name(code) : now.serverless ? t("without_server") :
             now.server != null ? Lang.quoted(Flag.plain(now.server)) : Face.word("country");
-        country(code,name,weak ? t("home_weak_more") : Countries.Speed.of(now.ms).word());
+        // Tor, WARP and a page without a server belong to nobody of whom the person has to know.
+        Kind kind = weak || now.serverless || now.service != null || now.server == null && !now.others ? null : now.others ? Kind.FREE : Kind.OWN;
+        country(code,name,kind,weak ? t("home_weak_more") : Countries.Speed.of(now.ms).word());
         if (weak) {
             steps();
             return;
         }
-        if (now.others || now.cut) caution(!now.cut ? t("way_risk") : !now.others ? Face.word("cut") : t("way_risk") + "\n" + Face.word("cut"));
-        if (!now.services.isEmpty()) services();
-        // On a low screen, or below a warning, the graphs may lie below the edge. What sites see of the person may not.
-        boolean first = now.others || now.cut || app.getResources().getConfiguration().screenHeightDp < 730;
-        if (first) exit(code);
-        must(); // the person has named these sites, so the answer is not below the graphs
+        if (now.others) new Parts(this,false).risk(foot,t("way_risk"));
+        if (!now.services.isEmpty()) services(); // these two only for whoever has chosen services or sites
+        must();
+        exit(code);
         graphs();
-        if (!first) exit(code);
-        calls();
-        Face.action(ui,ui.pane(foot,compact ? 12 : 16,compact ? 62 : 68,() -> app.open(new ConnectionScreen())),"gauge",t("check_title"),false);
         if (now.reason != null) {
             ui.note(foot,Model.why(app,now.reason)).setTextColor(ui.warn());
             for (Trouble.Help help : now.help)
                 ui.button(foot,help.text(),Ui.SECONDARY,() -> Model.take(app,help));
         }
-    }
-
-    /** Directly below the country, because nobody scrolls to a warning. */
-    private void caution(String text) {
-        LinearLayout row = ui.horizontal(foot,compact ? 8 : 10);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(ui.dp(14),ui.dp(9),ui.dp(14),ui.dp(9));
-        row.setBackground(ui.box(ui.warnSurface(),ui.warnBorder(),18));
-        android.widget.ImageView sign = new android.widget.ImageView(app);
-        android.graphics.drawable.Drawable lock = ui.line("lock");
-        lock.setTint(ui.warn());
-        sign.setImageDrawable(lock);
-        sign.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        row.addView(sign,new LinearLayout.LayoutParams(ui.dp(24),ui.dp(24)));
-        TextView words = ui.type(row,text,compact ? 15 : 16,550);
-        words.setTextColor(ui.warn());
-        words.setPaddingRelative(ui.dp(11),0,0,0);
-        words.setLayoutParams(Ui.share());
     }
 
     /** The AI services that the person has chosen: all of them work, or the first one that does not and why. */
@@ -343,15 +321,6 @@ final class HomeScreen extends Screen {
         line.setTooltipText(now.serverless ? t("bypass_hint") : Lang.join(Face.word(Model.everything(app) ? "route_all" : "route_blocked"),
             now.server == null ? "" : t("route_server",Lang.quoted(now.server))));
         Ui.hug(line);
-    }
-
-    /** Whether calls and games get through this server. Nothing while nobody has asked. */
-    private void calls() {
-        String words = Calls.text(now.calls,AutoRun.callsMissed());
-        if (words == null) return;
-        fact("call",words,now.calls < 0 || now.calls > Calls.LAG_MS);
-        if (now.calls < 0 && (Model.others(app) || Model.ownServers(app) > 1))
-            ui.button(foot,t("calls_find"),Ui.SECONDARY,() -> AutoRun.forCalls(app));
     }
 
     /** The sites that have to open: this server was asked before it was taken. */

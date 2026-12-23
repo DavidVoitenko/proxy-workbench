@@ -91,6 +91,10 @@ final class ConnectionScreen extends Screen {
         cards[0] = new Card(p, "gauge", t("check_speed"));
         cards[1] = new Card(p, "globe", t("check_clean"));
         cards[2] = new Card(p, "shield", t("check_leaks"));
+        Model.Now now = Model.now(app);
+        String calls = on && !runs ? Calls.text(now.calls, AutoRun.callsMissed()) : null;
+        if (calls != null) p.hint(page, "call", calls, now.calls < 0 || now.calls > Calls.LAG_MS ? Parts.AMBER : Parts.GREEN);
+        if (on && now.cut) p.hint(page, "help", Face.word("cut"), Parts.AMBER);
         if (runs) p.second(page, t("check_stop"), () -> {
             if (SystemClock.uptimeMillis() - began < 700) return; // the second tap of a quick finger, on the place of the button before
             Checkup.stop();
@@ -98,6 +102,10 @@ final class ConnectionScreen extends Screen {
         });
         else buttons(p, result, on);
         boolean own = result != null && result.clean != null && result.clean.verdict == AddressCheck.Clean.Verdict.OWN;
+        if (calls != null && now.calls < 0 && (Model.others(app) || Model.ownServers(app) > 1)) p.second(page, t("calls_find"), () -> {
+            app.home("", Ui.IDLE);
+            AutoRun.forCalls(app);
+        });
         if (!runs && result != null && !own) { // about an own address nobody was asked
             LinearLayout more = p.details(page, false);
             String facts = "";
@@ -159,7 +167,7 @@ final class ConnectionScreen extends Screen {
 
     private Object state() {
         Checkup.Result result = Checkup.result(app);
-        return java.util.Arrays.asList(Checkup.stage() != null, Checkup.possible(), result == null ? 0L : result.at, result == null || result.here());
+        return java.util.Arrays.asList(Model.now(app).calls, AutoRun.callsMissed(), Checkup.stage() != null, Checkup.possible(), result == null ? 0L : result.at, result == null || result.here());
     }
 
     @Override void refresh() {

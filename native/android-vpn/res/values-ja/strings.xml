@@ -172,7 +172,6 @@
     <string name="own_line">販売元から届いた接続情報を貼り付けてください</string>
     <string name="own_paste">リンクを貼り付ける</string>
     <string name="own_yours">自分のサーバー</string>
-    <string name="public_short">知らない人のサーバーです。サイトや動画には使えますが、パスワードや銀行には向きません。</string>
     <string name="review_add">追加して接続</string>
     <string name="review_checking">使えるか確認しています…</string>
     <string name="review_silent">今は応答しません</string>
@@ -655,7 +654,6 @@
     <string name="help_tor">Tor経由</string>
     <string name="help_warp">WARP経由</string>
     <string name="way_on">オン</string>
-    <string name="way_off">オフ</string>
     <string name="tor_ask_more">ページはボランティアの中継地点を3つ経由します。最後の中継地点は保護されていないページを読めるため、パスワードを入力したり、銀行サイトを開いたりしないでください。通話やゲームは使えません。Torの利用がネットワークに知られることがあります。</string>
     <string name="tor_yes">試す</string>
     <string name="tor_allow">ほかの方法でつながらないときに試す</string>

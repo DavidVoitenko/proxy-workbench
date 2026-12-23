@@ -172,7 +172,6 @@
     <string name="own_line">सेवा देने वाले की लाइन पेस्ट करें</string>
     <string name="own_paste">लिंक पेस्ट करें</string>
     <string name="own_yours">आपके सर्वर</string>
-    <string name="public_short">अनजान व्यक्ति का सर्वर। साइट और वीडियो के लिए ठीक, पासवर्ड और बैंकिंग के लिए नहीं।</string>
     <string name="review_add">जोड़ें और कनेक्ट करें</string>
     <string name="review_checking">जाँच रहे हैं कि काम करता है या नहीं…</string>
     <string name="review_silent">अभी जवाब नहीं देता</string>
@@ -655,7 +654,6 @@
     <string name="help_tor">Tor के ज़रिए</string>
     <string name="help_warp">WARP के ज़रिए</string>
     <string name="way_on">चालू</string>
-    <string name="way_off">बंद</string>
     <string name="tor_ask_more">पेज स्वयंसेवकों के तीन पड़ावों से होकर जाते हैं। आख़िरी पड़ाव बिना सुरक्षा वाले पेज पढ़ सकता है, इसलिए पासवर्ड न डालें और बैंक न खोलें। कॉल और गेम काम नहीं करते। नेटवर्क को पता चल सकता है कि आप Tor इस्तेमाल करते हैं।</string>
     <string name="tor_yes">आज़माएँ</string>
     <string name="tor_allow">बाकी कुछ काम न करे, तो आज़माएँ</string>

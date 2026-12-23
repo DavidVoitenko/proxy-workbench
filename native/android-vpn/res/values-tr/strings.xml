@@ -139,7 +139,7 @@
     <string name="home_no_keys">Dokunun, uygulama bağlanmanın yolunu bulsun</string>
     <string name="interrupted">Uygulamadan çıktığınız için işlem durdu. Yeniden başlatın.</string>
     <string name="invite_paste">Daveti yapıştır</string>
-    <string name="key_chosen">Sunucu seçildi. “Bağlanın” düğmesine dokunun.</string>
+    <string name="key_chosen">Sunucu seçildi. “Bağlan” düğmesine dokunun.</string>
     <string name="key_cut">indirmeler kesiliyor</string>
     <string name="key_dead">yanıt vermiyor</string>
     <string name="key_delete_ask">“%1$s” sunucusu silinsin mi? Bu geri alınamaz.</string>
@@ -172,7 +172,6 @@
     <string name="own_line">Satıcıdan aldığınız satırı yapıştırın</string>
     <string name="own_paste">Bağlantıyı yapıştır</string>
     <string name="own_yours">Kendi sunucularınız</string>
-    <string name="public_short">Tanımadığınız birinin sunucusu. Siteler ve videolar için uygun; parola girmek veya bankacılık işlemleri yapmak için kullanmayın.</string>
     <string name="review_add">Ekle ve bağlan</string>
     <string name="review_checking">Çalışıyor mu, kontrol ediliyor…</string>
     <string name="review_silent">Şu an yanıt vermiyor</string>
@@ -341,9 +340,9 @@
     <string name="pool_first">En üste taşı</string>
     <string name="pool_hint">En çok sekiz kendi Trojan sunucunuz</string>
     <string name="pool_import">Havuz içe aktar</string>
-    <string name="pool_import_help">Bilgisayardaki Proxy Workbench’te şifreli bir .pwb dosyası kaydedip telefona aktarın. “Dosyayı açın” düğmesine dokunun, ifadeyi girin, sunucuları denetleyin ve genel IPv4 DNS adresinizi yazın. İçe aktarma internetsiz çalışır.</string>
+    <string name="pool_import_help">Bilgisayardaki Proxy Workbench’te şifreli bir .pwb dosyası kaydedip telefona aktarın. “Dosya aç” düğmesine dokunun, ifadeyi girin, sunucuları denetleyin ve genel IPv4 DNS adresinizi yazın. İçe aktarma internetsiz çalışır.</string>
     <string name="pool_limits">Bir PWB veya TXT dosyası size ait 1–8 Trojan/TLS sunucusu içerir. Havuzu, ağ kipini veya yedeği değiştirmeden önce bağlantıyı kesin.</string>
-    <string name="pool_loaded">Havuzdaki sunucu: %1$s. Birini seçin, isterseniz havuzu VPN olmadan denetleyin ve “Bağlanın” düğmesine dokunun.</string>
+    <string name="pool_loaded">Havuzdaki sunucu: %1$s. Birini seçin, isterseniz havuzu VPN olmadan denetleyin ve “Bağlan” düğmesine dokunun.</string>
     <string name="pool_mobile_only">Bağlantıyı kesene kadar yalnızca mobil veri. Wi-Fi ve diğer ağlarda VPN kapsamındaki uygulamalar engellenir, asla doğrudan çıkmaz. Mobil veri ana ağ olunca VPN DNS’i denetleyip devam eder. Ücret yansıyabilir.</string>
     <string name="pool_mode_any">Telefonun ana ağı.</string>
     <string name="pool_mode_backup">Yedek sunuculara izin var.</string>
@@ -395,7 +394,7 @@
     <string name="pool_traffic">Varsayılan olarak diğer tüm uygulamaların IPv4 ve IPv6 trafiği VPN’den geçer. Bağlantıyı kesince trafik her zamanki gibi akar.</string>
     <string name="pool_unlock">Kilidi aç</string>
     <string name="pool_unlocked">Korumalı dosyanın kilidi açıldı.</string>
-    <string name="pool_unreadable">Kayıtlı havuz okunamıyor. “Havuzu silin” düğmesine dokunup dosyayı yeniden açın.</string>
+    <string name="pool_unreadable">Kayıtlı havuz okunamıyor. “Havuzu sil” düğmesine dokunup dosyayı yeniden açın.</string>
     <string name="public_risk">Bu sunucuları tanımadığınız kişiler işletir. Sahibi hangi siteleri açtığınızı görür ve korumasız sayfaları okuyabilir. Bunlar üzerinden parola girmeyin ve bankanızı açmayın.</string>
     <string name="quic">Videolar daha erken başlayabilir ama sunucusuz siteler daha zor açılır</string>
     <string name="receive_add">Sunuculara bak ve ekle</string>
@@ -655,7 +654,6 @@
     <string name="help_tor">Tor üzerinden</string>
     <string name="help_warp">WARP üzerinden</string>
     <string name="way_on">Açık</string>
-    <string name="way_off">Kapalı</string>
     <string name="tor_ask_more">Sayfalar gönüllülerin üç sunucusundan geçer. Sonuncusu şifrelenmemiş sayfaları okuyabilir; parola girmeyin ve bankanızı açmayın. Aramalar ve oyunlar çalışmaz. Ağ, Tor kullandığınızı fark edebilir.</string>
     <string name="tor_yes">Dene</string>
     <string name="tor_allow">Diğer yöntemler işe yaramadığında dene</string>

@@ -172,7 +172,6 @@
     <string name="own_line">Cole a linha enviada pelo vendedor</string>
     <string name="own_paste">Colar o link</string>
     <string name="own_yours">Seus servidores</string>
-    <string name="public_short">Servidor de um desconhecido. Serve para sites e vídeos, melhor não para senhas e banco.</string>
     <string name="review_add">Adicionar e conectar</string>
     <string name="review_checking">Verificando se funciona…</string>
     <string name="review_silent">Não responde agora</string>
@@ -655,7 +654,6 @@
     <string name="help_tor">Pelo Tor</string>
     <string name="help_warp">Pelo WARP</string>
     <string name="way_on">Ligado</string>
-    <string name="way_off">Desligado</string>
     <string name="tor_ask_more">As páginas passam por três servidores de voluntários. O último pode ler páginas sem proteção, então não digite senhas nem acesse seu banco. Chamadas e jogos não funcionam. A rede pode perceber que você está usando Tor.</string>
     <string name="tor_yes">Experimentar</string>
     <string name="tor_allow">Tentar quando nada mais funcionar</string>

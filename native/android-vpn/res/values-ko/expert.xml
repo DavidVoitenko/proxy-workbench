@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="kind_free">무료 · 다른 사람 서버</string>
+    <string name="kind_own">내 서버</string>
+    <string name="kind_two">이중</string>
+    <string name="look_title">언어 및 테마</string>
+    <string name="expert_ways">연결 방법</string>
+    <string name="expert_sites">사이트 및 광고</string>
+    <string name="expert_exchange">공유 및 풀</string>
+    <string name="expert_checks">확인 및 업데이트</string>
+    <string name="hint_routes">모두 또는 차단된 사이트만, 예외도 설정할 수 있어요</string>
+    <string name="hint_must">해당 사이트가 열리는 서버만 사용해요</string>
+    <string name="hint_servers">서버를 선택하거나 확인하거나 삭제해요</string>
+    <string name="hint_friend">가까운 사람이 인터넷을 나눠 줘요</string>
+    <string name="hint_report">같은 네트워크를 쓰는 다른 사람에게 도움이 돼요</string>
+    <string name="hint_update">새 버전을 자동 또는 수동으로 설치해요</string>
+</resources>

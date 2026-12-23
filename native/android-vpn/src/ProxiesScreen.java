@@ -46,7 +46,7 @@ final class ProxiesScreen extends Screen {
             if (!p.large()) Parts.fit(page, p.art(page, "empty", p.narrow() ? 150 : 200), p.dp(96)); // the button stays in sight
             p.lead(page, t("proxies_lead"), true);
         }
-        p.hint(page, "people", t("proxies_risk"), Parts.AMBER);
+        p.risk(page, t("proxies_risk"));
         choice();
         if (searching) status();
         else p.main(page, t(FINDER.fresh(SystemClock.elapsedRealtime()) ? "proxies_more" : "proxies_find"), this::start);
@@ -113,7 +113,7 @@ final class ProxiesScreen extends Screen {
             then.run();
             return;
         }
-        app.confirm(String.join("\n\n", news.values()), yes, () -> {
+        app.consent(String.join("\n\n", news.values()), yes, () -> {
             SharedPreferences.Editor edit = memory.edit();
             for (String name : news.keySet()) edit.putBoolean(name, true);
             edit.apply();

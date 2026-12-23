@@ -172,7 +172,6 @@
     <string name="own_line">판매자가 준 문자열 붙여넣기</string>
     <string name="own_paste">링크 붙여넣기</string>
     <string name="own_yours">내 서버</string>
-    <string name="public_short">다른 사람의 서버예요. 사이트와 동영상에는 괜찮지만 비밀번호나 은행 앱에는 사용하지 않는 게 좋아요.</string>
     <string name="review_add">추가하고 연결</string>
     <string name="review_checking">작동하는지 확인 중…</string>
     <string name="review_silent">지금 응답 없음</string>
@@ -655,7 +654,6 @@
     <string name="help_tor">Tor로 연결</string>
     <string name="help_warp">WARP로 연결</string>
     <string name="way_on">켜짐</string>
-    <string name="way_off">꺼짐</string>
     <string name="tor_ask_more">페이지는 자원봉사자가 운영하는 중계 서버 세 곳을 거쳐요. 마지막 서버는 보호되지 않은 페이지를 읽을 수 있으니 비밀번호를 입력하거나 은행 사이트를 열지 마세요. 통화와 게임은 작동하지 않아요. 네트워크에서 Tor 사용을 알아챌 수도 있어요.</string>
     <string name="tor_yes">사용해 보기</string>
     <string name="tor_allow">다른 방법이 모두 안 될 때 사용해 보기</string>

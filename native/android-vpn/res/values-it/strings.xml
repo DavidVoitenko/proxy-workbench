@@ -172,7 +172,6 @@
     <string name="own_line">Incolla la riga del venditore</string>
     <string name="own_paste">Incolla il link</string>
     <string name="own_yours">I tuoi server</string>
-    <string name="public_short">Server di sconosciuti. Vanno bene per siti e video, ma è meglio evitare password e operazioni bancarie.</string>
     <string name="review_add">Aggiungi e connetti</string>
     <string name="review_checking">Controllo se funziona…</string>
     <string name="review_silent">Ora non risponde</string>
@@ -655,7 +654,6 @@
     <string name="help_tor">Tramite Tor</string>
     <string name="help_warp">Tramite WARP</string>
     <string name="way_on">Attiva</string>
-    <string name="way_off">Disattivata</string>
     <string name="tor_ask_more">Le pagine passano attraverso tre nodi gestiti da volontari. L’ultimo può leggere le pagine non protette, quindi non inserire password e non aprire la tua banca. Chiamate e giochi non funzionano. La rete potrebbe accorgersi che usi Tor.</string>
     <string name="tor_yes">Prova</string>
     <string name="tor_allow">Provalo quando nient’altro funziona</string>

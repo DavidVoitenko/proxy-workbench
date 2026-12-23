@@ -172,7 +172,6 @@
     <string name="own_line">الصق السطر من البائع</string>
     <string name="own_paste">الصق الرابط</string>
     <string name="own_yours">خوادمك</string>
-    <string name="public_short">خادم شخص آخر. مناسب للمواقع والفيديو، لكن لا تستخدمه لكلمات المرور أو الخدمات المصرفية.</string>
     <string name="review_add">إضافة واتصال</string>
     <string name="review_checking">جارٍ التحقق من عمله…</string>
     <string name="review_silent">لا يستجيب الآن</string>
@@ -655,7 +654,6 @@
     <string name="help_tor">عبر Tor</string>
     <string name="help_warp">عبر WARP</string>
     <string name="way_on">تشغيل</string>
-    <string name="way_off">إيقاف</string>
     <string name="tor_ask_more">تمر الصفحات عبر ثلاث محطات يديرها متطوعون. يمكن للمحطة الأخيرة قراءة الصفحات غير المحمية، لذا لا تدخل كلمات المرور ولا تفتح موقع مصرفك. لا تعمل المكالمات والألعاب. قد تكتشف الشبكة أنك تستخدم Tor.</string>
     <string name="tor_yes">جرّبه</string>
     <string name="tor_allow">جرّبه عندما لا ينجح أي خيار آخر</string>
