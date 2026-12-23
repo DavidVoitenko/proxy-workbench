@@ -316,10 +316,11 @@ class Walk:
         self.sh(f'pm grant {APP} android.permission.POST_NOTIFICATIONS')
 
     #: The rows of the page "More", and those of the two pages behind it that have rows of their own.
-    MORE = ('share_title', 'check_title', 'opens_title', 'site_title', 'games_title', 'beside_title', 'proxies_title', 'seal_page', 'ai_title', 'more_apps', 'help_own_server', 'closed_title', 'auto_title', 'look_title', 'support_title',
+    MORE = ('share_title', 'check_title', 'opens_title', 'site_title', 'games_title', 'beside_title', 'proxies_title', 'seal_page', 'ai_title', 'more_apps', 'help_own_server', 'closed_title', 'auto_title', 'look_title', 'move_title', 'discreet_title', 'support_title',
             'project_title', 'expert_title')
     INSIDE = [('expert_title', name) for name in ('help_warp', 'help_tor', 'menu_sites', 'must_title', 'own_all', 'help_ask_friend', 'pool_title',
                                                  'safe_now', 'bypass_test', 'menu_report', 'menu_update')] \
+        + [('auto_title', 'autonet_title')] \
         + [('support_title', name) for name in ('health_title', 'risk_title', 'receive_title', 'entry_title', 'licences_title')]
 
     def pages(self):
@@ -748,6 +749,34 @@ class Walk:
         self.tab(0)
         self.step('the network is back', wait=10)
 
+    def quiet(self):
+        """Another sign and name on the home screen, back again, and everything erased."""
+        def icon():
+            found = self.sh(f'cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER {APP}').split()
+            return found[-1] if found else ''
+        for row, alias in (('discreet_app_calc', 'DiscreetCalc'), ('discreet_app_default', 'DiscreetDefault')):
+            self.go(['discreet_title'])
+            self.press(row)
+            time.sleep(3)
+            if alias not in icon():
+                raise AssertionError(f'the sign is {icon()!r} after {row}')
+            self.sh('input keyevent 3')
+            time.sleep(1)
+            self.sh(f'monkey -p {APP} -c android.intent.category.LAUNCHER 1')
+            self.step('started from the sign ' + alias, wait=3)
+        self.go(['discreet_title'])
+        self.press('discreet_erase_button')
+        time.sleep(1)
+        self.step('erase, the question')
+        self.press('discreet_erase_yes', scroll=False)
+        time.sleep(4)
+        if self.sh(f'pidof {APP}').strip():
+            print('    the app still runs after it has erased everything', flush=True)
+        self.start()
+        nodes = self.step('after erasing everything', wait=3)
+        if not self.find(nodes, 'face_start'):
+            raise AssertionError('not as after an installation')
+
     def outside(self):
         """Links and texts from other apps, good and broken."""
         for name, args in (
@@ -820,7 +849,7 @@ def main():
     scenes = {'install': (walk.install,), 'pages': (walk.pages,), 'connect': (walk.connect,), 'countries': (walk.countries,), 'news': (walk.fresh_pages,),
               'looks': (walk.looks,), 'layout': (walk.layout,), 'start': (walk.begin,),
               'proxies': (walk.proxies,), 'everything': (walk.crawl, args.crawl), 'life': (walk.life,),
-              'outside': (walk.outside,), 'monkey': (walk.monkey, (11, 42, 2026), args.events)}
+              'outside': (walk.outside,), 'quiet': (walk.quiet,), 'monkey': (walk.monkey, (11, 42, 2026), args.events)}
     for name in args.scenes.split(',') if args.scenes else scenes:
         if not walk.gone:
             walk.scene(name, *scenes[name])

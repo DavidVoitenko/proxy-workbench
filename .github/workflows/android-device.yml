@@ -61,14 +61,14 @@ jobs:
         include:
         - name: '29'
           api: 29
-          scenes: install,pages,connect,news,countries
+          scenes: install,pages,connect,news,countries,quiet
           screen: -1
           width: 720
           height: 1280
           density: 320
         - name: '34'
           api: 34
-          scenes: install,pages,connect,news,countries
+          scenes: install,pages,connect,news,countries,quiet
           screen: -1
           width: 1080
           height: 2400
