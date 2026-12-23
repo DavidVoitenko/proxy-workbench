@@ -31,6 +31,7 @@ import org.proxyworkbench.vpn.state.Json;
  * Updates.judge. Nothing here installs or starts a file.
  */
 public final class Handoff implements java.io.Closeable {
+    public static final String PHONE_MOVE = "phone-settings.pwb";
     static final String SUFFIX = ".pwopen";
     private static final String FORMAT = "proxy-workbench/open/v1", MANIFEST = "manifest.json", SEAL = "seal.pwb",
         KEYS = "pool.pwb", FILES = "files/";
@@ -213,6 +214,53 @@ public final class Handoff implements java.io.Closeable {
     }
 
     public boolean expired(long unixTime) { return expires > 0 && unixTime >= expires; }
+
+    public boolean hasPhoneMove() {
+        if (!sealed) return false;
+        for (Item item : files) if (PHONE_MOVE.equals(item.name)) return true;
+        return false;
+    }
+
+    /**
+     * Checks the seal and returns {keysText_or_null, settingsText} for a phone move bundle.
+     * Slow on purpose: call it on another thread. The password is erased.
+     */
+    public String[] unlockMove(char[] password, long unixTime) throws IOException {
+        char[] right = null;
+        try {
+            if (!sealed) throw bad("not_encrypted");
+            Item moveItem = null;
+            for (Item item : files) if (PHONE_MOVE.equals(item.name)) moveItem = item;
+            if (moveItem == null) throw bad("bundle_damaged");
+            String seal = null;
+            byte[] box = read(SEAL, null);
+            for (char[] spelling : spellings(password)) {
+                if (seal != null) break;
+                right = spelling;
+                seal = open(box, spelling);
+            }
+            if (seal == null) throw bad("wrong_password");
+            Map<String, Object> document;
+            try {
+                document = Json.read(seal);
+                Json.number(document, "created");
+            } catch (OpenNodes.Failure broken) {
+                throw bad("bundle_damaged");
+            }
+            if (!hex(sha256().digest(manifest)).equals(document.get("manifest"))) throw bad("bundle_altered");
+            String keysText = null;
+            if (hasKeys && !expired(unixTime)) {
+                keysText = open(read(KEYS, keysDigest), right);
+                if (keysText == null) throw bad("wrong_password");
+            }
+            String settingsText = open(read(FILES + PHONE_MOVE, moveItem.sha256), right);
+            if (settingsText == null) throw bad("wrong_password");
+            return new String[]{keysText, settingsText};
+        } finally {
+            Arrays.fill(password, '\0');
+            if (right != null) Arrays.fill(right, '\0');
+        }
+    }
 
     /**
      * Checks the seal and returns the text of the keys for OpenNodes.parse, or null when the bundle holds

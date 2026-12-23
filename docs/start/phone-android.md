@@ -48,6 +48,7 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 - **Home screen widget.** Add the 2x1 button from **More → Turn on automatically → Put a button on the home screen** to see the state and turn the VPN on or off.
 - **Recent countries.** On the main page, tap one of the last three country flags to connect there; long press to remove them.
 - **Give the app to someone near you.** Tap **More**, then **Share the app**. The code needs internet on the other phone. Without internet use **Share over Wi-Fi** or **Send as a file**.
+- **Move to another phone.** Tap **More**, then **Move to another phone** (or **I already have this app** on the first page of a new install). See below.
 - **Always hide your address.** Tap **More → For experienced people → Which sites use the VPN**, and turn on **Always hide my address**. Sites then open only through a server. If Android closes the app by itself, they see your address again. **Block connections without VPN** in the VPN settings of Android prevents that.
 - **Is everything all right.** Tap **More → Help → Is everything all right** to check the phone, the network and the app in one tap and copy a private report. [More about it](it-does-not-work.md#is-everything-all-right)
 - **Get new versions.** The app updates itself. Sometimes Android asks you to confirm. Everything about it is under **More → For experienced people → Update** (and **More → Update** when an update is ready).
@@ -57,6 +58,16 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 **After the installation.** Take the permission from step 2 back: in the phone settings, search for “unknown apps”, choose your browser and turn it off.
 
 **What the app may do.** Camera: only to scan a code, and Android asks first. Install apps: only its own updates. It does not ask for contacts, location, files or messages.
+
+## Move to another phone
+
+One step moves your own servers with their names, your chosen country and protection level, starred and hidden servers, app and site rules, rotation, language and theme. Public lists, check results, logs and device registrations (including Cloudflare) stay on the old phone.
+
+1. On the old phone, open **More → Move to another phone** (also in **More → Help**), tap **Send from this phone**, and choose **Code on screen**, **File** or **Over Wi-Fi without internet**. The app makes up a one-time phrase and shows it once.
+2. On the new phone, tap **I already have this app** on the first page (or open **More → Move to another phone → Bring to this phone**), then scan the code or open the file and enter the phrase.
+3. Read what will arrive, then choose **Replace everything on this phone** or **Add to what is here**. Nothing connects by itself after the move.
+
+Never send the file together with its phrase. An older phone app refuses newer move codes politely. The same `.pwopen` file can also be opened on the computer program: it imports your own servers and leaves phone settings out without an error.
 
 ## If it did not work
 

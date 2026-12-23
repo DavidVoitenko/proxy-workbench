@@ -26,13 +26,14 @@ import org.proxyworkbench.vpn.servers.OpenNodes;
 public final class QrSeries {
     public static final int MAX = 16 << 10, SIZE = 240; // the size of one part is read from a screen without trouble
     private static final int MAX_PARTS = 200, MAX_RAW = MAX + 64;
-    private static final Pattern CODE = Pattern.compile("(PWQ1/([0-9a-f]{16})/([1-9][0-9]{0,2})/([1-9][0-9]{0,2})/)([0-9a-f]{8})/([A-Za-z0-9_-]+)");
+    private static final Pattern CODE = Pattern.compile("(PWQ(1|M1)/([0-9a-f]{16})/([1-9][0-9]{0,2})/([1-9][0-9]{0,2})/)([0-9a-f]{8})/([A-Za-z0-9_-]+)");
 
     /** What a scanned code changed. */
     public enum Seen { NEW, AGAIN, DAMAGED, OTHER_SERIES, NEWER_VERSION, NOT_A_PART }
 
     private final TreeMap<Integer, byte[]> parts = new TreeMap<>();
     private String ident;
+    private String kind;
     private int total;
     private int received;
 
@@ -40,6 +41,7 @@ public final class QrSeries {
 
     public static boolean recognized(String text) { return text.trim().startsWith("PWQ"); }
 
+    public boolean isMove() { return "M1".equals(kind); }
     public int total() { return total; }
     public int have() { return parts.size(); }
     public boolean complete() { return total > 0 && parts.size() == total; }
@@ -54,22 +56,24 @@ public final class QrSeries {
     public Seen add(String text) {
         text = text.trim();
         if (!text.startsWith("PWQ")) return Seen.NOT_A_PART;
-        if (!text.startsWith("PWQ1/")) return Seen.NEWER_VERSION;
+        if (!text.startsWith("PWQ1/") && !text.startsWith("PWQM1/")) return Seen.NEWER_VERSION;
         Matcher code = CODE.matcher(text);
         byte[] part;
         try {
-            if (!code.matches() || !checksum(code.group(1) + code.group(6)).equals(code.group(5))) return Seen.DAMAGED;
-            part = Base64.getUrlDecoder().decode(code.group(6));
+            if (!code.matches() || !checksum(code.group(1) + code.group(7)).equals(code.group(6))) return Seen.DAMAGED;
+            part = Base64.getUrlDecoder().decode(code.group(7));
         } catch (IllegalArgumentException broken) {
             return Seen.DAMAGED;
         }
-        int number = Integer.parseInt(code.group(3)), count = Integer.parseInt(code.group(4));
+        String tag = code.group(2), id = code.group(3);
+        int number = Integer.parseInt(code.group(4)), count = Integer.parseInt(code.group(5));
         if (number > count || count > MAX_PARTS || part.length == 0 || part.length > MAX_RAW) return Seen.DAMAGED;
-        if (ident != null && (!ident.equals(code.group(2)) || total != count)) return Seen.OTHER_SERIES;
+        if (ident != null && (!tag.equals(kind) || !ident.equals(id) || total != count)) return Seen.OTHER_SERIES;
         byte[] known = parts.get(number);
         if (known != null) return Arrays.equals(known, part) ? Seen.AGAIN : Seen.OTHER_SERIES;
         if (received + part.length > MAX_RAW) return Seen.DAMAGED;
-        ident = code.group(2);
+        kind = tag;
+        ident = id;
         total = count;
         parts.put(number, part);
         received += part.length;
@@ -109,7 +113,12 @@ public final class QrSeries {
     }
 
     /** Texts for codes on the screen of this phone. */
-    public static List<String> split(byte[] data) {
+    public static List<String> split(byte[] data) { return split(data, "1"); }
+
+    /** Texts for a phone move bundle (PWQM1). Older apps refuse it immediately as newer version. */
+    public static List<String> splitMove(byte[] data) { return split(data, "M1"); }
+
+    private static List<String> split(byte[] data, String tag) {
         if (data.length == 0 || data.length > MAX) throw bad(data.length == 0 ? "nothing_to_share" : "too_large_for_qr");
         Deflater deflater = new Deflater(9);
         deflater.setInput(data);
@@ -124,7 +133,7 @@ public final class QrSeries {
         int count = (body.length + SIZE - 1) / SIZE;
         List<String> codes = new ArrayList<>();
         for (int number = 1; number <= count; number++) {
-            String head = "PWQ1/" + name(data) + "/" + number + "/" + count + "/", text = Base64.getUrlEncoder().withoutPadding()
+            String head = "PWQ" + tag + "/" + name(data) + "/" + number + "/" + count + "/", text = Base64.getUrlEncoder().withoutPadding()
                 .encodeToString(Arrays.copyOfRange(body, (number - 1) * SIZE, Math.min(body.length, number * SIZE)));
             codes.add(head + checksum(head + text) + "/" + text);
         }

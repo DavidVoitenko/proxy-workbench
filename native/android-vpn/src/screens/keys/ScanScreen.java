@@ -18,10 +18,13 @@ import org.proxyworkbench.vpn.check.Look;
 import org.proxyworkbench.vpn.qr.CodeCamera;
 import org.proxyworkbench.vpn.qr.QrReader;
 import org.proxyworkbench.vpn.qr.QrSeries;
+import org.proxyworkbench.vpn.screens.MoveScreen;
 import org.proxyworkbench.vpn.screens.Screen;
+import org.proxyworkbench.vpn.servers.Handoff;
 import org.proxyworkbench.vpn.servers.OpenNodes;
 import org.proxyworkbench.vpn.servers.PoolFile;
 import org.proxyworkbench.vpn.state.Lang;
+import org.proxyworkbench.vpn.state.PhoneMove;
 import org.proxyworkbench.vpn.state.Problem;
 import org.proxyworkbench.vpn.ui.Parts;
 import org.proxyworkbench.vpn.ui.Remote;
@@ -163,6 +166,14 @@ public final class ScanScreen extends Screen {
     private void finish() {
         QrSeries complete = series;
         run(() -> {
+            if (complete.isMove()) {
+                Handoff bundle = new Handoff(PhoneMove.channel(complete.join()));
+                if (!bundle.hasPhoneMove()) {
+                    bundle.close();
+                    throw new OpenNodes.Failure("bundle_damaged");
+                }
+                return bundle;
+            }
             PoolFile file;
             try { file = new PoolFile(new ByteArrayInputStream(complete.join()), true); }
             catch (OpenNodes.Failure failure) { throw failure; }
@@ -170,7 +181,8 @@ public final class ScanScreen extends Screen {
             return file.open == null ? file : OpenNodes.parse(file.open);
         }, null, new Look.Answer<Object>() {
             @Override public void done(Object found) {
-                app.replace(found instanceof PoolFile ? new PasswordScreen((PoolFile) found) : new ReviewScreen((OpenNodes.Import) found, null));
+                if (found instanceof Handoff) app.replace(new MoveScreen((Handoff) found));
+                else app.replace(found instanceof PoolFile ? new PasswordScreen((PoolFile) found) : new ReviewScreen((OpenNodes.Import) found, null));
             }
             @Override public void failed(String code) {
                 series = new QrSeries();
