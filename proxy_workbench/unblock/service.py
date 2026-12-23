@@ -17,9 +17,12 @@ import atexit
 from collections import deque
 from contextlib import suppress
 from dataclasses import replace
+import hashlib
+import hmac
 import json
 import os
 from pathlib import Path
+import secrets
 import socket
 import threading
 import time
@@ -122,15 +125,19 @@ class Service:
         self.picked, self.rotator, self.wizard, self.dns_switch = None, None, None, None
         self._tries, self._uploads, self.dns_recovery = deque(maxlen=500), None, False
         self.returning = None           # how `_come_back` connects, until it is done or the person presses Stop
+        self.restoring = False          # The start is giving back the settings of a run that was cut off.
         self._cloud_environment = None
         self.application = None         # the proxy part of the desktop application, see `service_proxies`
-        self._sites = self._found = self._approved = self._auto = self._reserve = None
+        self._sites = self._found = self._approved = self._auto = self._reserve = self._passing = None
+        self.warp = None                # the WARP node that the search tries or uses, see `service_ways`
         self.essential = set()          # tasks that must end by themselves, such as a modem that comes back
         self._life, self._lock, self._server = threading.RLock(), None, None
         self._want_control, self._closed, self._watching = control, False, False
         self._events, self._store, self._friend, self._bridge = deque(maxlen=100), None, None, None
         self._list, self._core, self._tor, self._network = (None, ()), (None, None), (0.0, False), (float('-inf'), '')
         self._giving = asyncio.Lock()
+        #: One download of Tor and one registration at WARP at a time, whether a search needs it or a quiet hour.
+        self.fetching, self.registering = asyncio.Lock(), asyncio.Lock()
 
     # Life
 
@@ -158,6 +165,7 @@ class Service:
             if self.store.repair():
                 self.event('keys_recovered')
         if self.marks.get('system_proxy') or self.marks.get('sharing') or self._left_connected():
+            self.restoring = bool(self.marks.get('system_proxy'))
             self.loop.submit(self._recover())
         if self._want_control and (self.folder / 'volunteer.json').exists():
             self.loop.submit(self._volunteer())
@@ -165,6 +173,8 @@ class Service:
         if self._want_control:
             self.loop.submit(self._look_at_dns())
             self.loop.submit(self.reserve.keep())
+            from . import service_ways
+            self.loop.submit(service_ways.keep(self))
         return self
 
     async def _look_at_dns(self):
@@ -204,8 +214,11 @@ class Service:
 
     async def _recover(self):
         """Finish what a crash interrupted: the system proxy first, then the router ports."""
-        if self.marks.get('system_proxy'):
-            await self.give_back()
+        try:
+            if self.marks.get('system_proxy'):
+                await self.give_back()
+        finally:
+            self.restoring = False
         await self.close_ports()
         if self._left_connected():
             await self._come_back()
@@ -418,6 +431,24 @@ class Service:
             self._network = time.monotonic(), name
         return name
 
+    def place(self, more=''):
+        """The current network as a salted hash. What opens under limits and without them is remembered apart."""
+        salt = self.private.get('auto_salt')
+        if not salt:
+            salt = secrets.token_hex(16)
+            with suppress(UnblockError):
+                self.private.set(auto_salt=salt)
+        name = self.network() + more + (' limited' if self.auto.limits else '')
+        return hmac.new(salt.encode(), name.encode(), hashlib.sha256).hexdigest()[:32]
+
+    @property
+    def passing(self):
+        with self._life:
+            if self._passing is None:
+                from .passing import Passing
+                self._passing = Passing(self)
+            return self._passing
+
     def entries(self):
         """Saved nodes under the names the person gave them. Read again only after a change."""
         try:
@@ -470,12 +501,14 @@ class Service:
         """Enabled nodes for a session. `ordered` keeps the person's order, otherwise the best come first.
 
         `only` is one group: `found`, `own` or `public` of the store, `keys` for everything of the person,
-        `reserve`, or `tor` for the running Tor. `country` is the choice of a search or a connection that is not
+        `reserve`, `tor` for the running Tor or `warp` for the WARP of the search. `country` is the choice of a search or a connection that is not
         saved, "" for every country. By default it is the saved one.
         """
         from . import service_countries
         if only == 'reserve':
             return service_countries.only(self, self.reserve.nodes(packed=True), country) if public else []
+        if only == 'warp':
+            return [self.warp] if self.warp is not None else []
         if only == 'tor':
             return [tool.node for name, tool in list(self.tools.items()) if name == 'tor' and tool.node]
         entries = [entry for entry, _ in self.entries() if entry.enabled and (
@@ -498,7 +531,7 @@ class Service:
         """One node by its public id, whether it is saved or belongs to a running tool."""
         tools = [tool.node for tool in list(self.tools.values()) if tool.node]
         reserve = self.reserve.nodes(packed=True) if self.connection.settings.get('only') == 'reserve' else ()
-        for node in (*(entry.node for entry, _ in self.entries()), *tools, *reserve):
+        for node in (*(entry.node for entry, _ in self.entries()), *tools, *reserve, *filter(None, [self.warp])):
             if node.key[:16] == ident:
                 return node
         raise UnblockError('unknown_node')
@@ -657,12 +690,18 @@ class Service:
             self.private.set(resume=way)
 
     def strategy(self):
-        """The way of sending that worked last, or the lightest one."""
+        """The way of sending that worked last in this network, else the last one anywhere, or the lightest one."""
         from .desync import DEFAULTS, Strategy
-        saved = self.private.get('desync')
-        with suppress(UnblockError):
-            return Strategy.from_dict(saved) if saved else DEFAULTS[0]
+        for saved in (self.passing.known('form'), self.private.get('desync')):
+            if saved:
+                with suppress(UnblockError):
+                    return Strategy.from_dict(saved)
         return DEFAULTS[0]
+
+    def keep_strategy(self, strategy):
+        form = strategy.to_dict()
+        self.private.set(desync=form)
+        self.passing.note(form=form)
 
     async def hold(self, name, tool):
         """Register a running tool. An earlier one of the same name is closed first."""
@@ -784,10 +823,18 @@ class Service:
         return sorted({*self._cloud_environment, *self.private.get('cloud_keys', {})})
 
     def tor_available(self):
-        from . import tor
+        """Whether a Tor can be started here: the one of the person or our own component."""
+        from . import tor, tor_bundle
         if time.monotonic() >= self._tor[0]:
-            self._tor = time.monotonic() + 30, bool(tor.find())
+            self._tor = time.monotonic() + 30, bool(tor_bundle.installed(self.data) or tor.find())
         return self._tor[1]
+
+    @staticmethod
+    def _tor_size():
+        from . import tor_bundle
+        with suppress(Exception):               # An unknown computer has no such component.
+            return tor_bundle.pin().archive_size
+        return 0
 
     def rows(self):
         from . import service_countries
@@ -825,7 +872,7 @@ class Service:
     def state(self):
         """Everything the page shows. No keys, passwords, links or subscription addresses."""
         tools = {name: dict(values) for name, values in _TOOLS.items()}
-        tools['tor']['available'] = self.tor_available()
+        tools['tor'].update(available=self.tor_available(), download_bytes=0 if self.tor_available() else self._tor_size())
         tools['proxies'] = self.proxies.view()
         for name, tool in list(self.tools.items()):
             tools[name] = {**tools.get(name, {}), 'running': True, **tool.view(),
@@ -841,7 +888,9 @@ class Service:
                     auto=self.auto.view(), reserve=self.reserve.view(),
                     saved=dict(address_link=self.private.get('mobile') is not None, cloud=self.cloud_keys(),
                                programs=_kept(self.private.get('programs', {}))),
-                    recovery=bool(self.marks.get('system_proxy')) and self.connection.unsettled(),
+                    # The start does it alone in a few seconds. Until then there is nothing to report or to press.
+                    recovery=not self.restoring and bool(self.marks.get('system_proxy')) and self.connection.unsettled(),
+                    restoring=self.restoring,
                     dns_recovery=self.dns_recovery)
 
 

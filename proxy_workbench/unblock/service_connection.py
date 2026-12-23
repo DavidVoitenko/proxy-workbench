@@ -16,11 +16,12 @@ from .model import Node, UnblockError
 from .service_jobs import Reported, blocking, code_of
 
 
+# `use_tor` lets a search download and use Tor. `use_warp` is the person's acceptance of Cloudflare's terms.
 # The page connects the whole computer unless the person has chosen otherwise: "connected" with a browser
 # that goes past the connection would be a lie. The command line asks for it explicitly, see `start`.
 OPTIONS = dict(mode='all', strategy='auto', domains=[], direct_domains=[], chain=[], system_proxy=True,
                kill_switch=False, allow_public=False, use_desync=False, must_open=[], device=False,
-               auto=False, hide_address=False, country='')
+               auto=False, hide_address=False, country='', use_tor=False, use_warp=False)
 #: Listed sites through the DPI bypass, all others directly. A choice for one connection: saved, it would
 #: send every site past a key that is added later.
 WITHOUT_SERVER = dict(mode='blocked', strategy='auto', chain=[], use_desync=True, kill_switch=False, device=False,

@@ -45,7 +45,7 @@ class Desktop(Case):
                                    token='owner', vpn_preview=None, gateway=None)
         self.server = SimpleNamespace(server_port=12345, server_address=('127.0.0.1', 12345), app=self.app)
         self.host = SimpleNamespace(platform=sys.platform, _quitting=False, _defer_gateway=False,
-                                    observer=None, instance=None, tray=None, layout=None)
+                                    observer=None, updater=None, instance=None, tray=None, layout=None)
         with patch.object(desktop, 'journal'):
             desktop.DesktopHost.adopt(self.host, self.server)
         self.panel = self.app._wireguard_port

@@ -15,7 +15,8 @@ from .service_jobs import blocking, report
 
 
 #: Seconds for the tests of one step. What the step needed to get ready ran before that, beside an earlier step.
-BUDGET = dict(network=15.0, own=20.0, without_server=20.0, public=25.0, proxies=60.0, reserve=45.0, tor=60.0)
+BUDGET = dict(network=15.0, own=20.0, without_server=20.0, public=25.0, warp=45.0, proxies=60.0, reserve=45.0,
+              tor=240.0)
 #: Seconds of a search for proxies. What has been found by then is used.
 SEARCH = 45
 #: Under limits a step that needs a foreign address gets this long: somebody may be waiting at a bus stop.
@@ -117,7 +118,8 @@ class Steps:
             raise _Skip(reason)                 # However well it opens the sites: they see who asks, or nothing guards.
         if self.network == 'limited':
             raise _Skip('whitelist_only')
-        needed, sites = self._settings['needed'], self._service.sites
+        sites = self._service.sites
+        needed = sites.ours(self._settings)
         strategy, found = await (self._ready.pop('without_server', None) or self._bypass())
         settings = {**WITHOUT_SERVER, 'domains': domains([*needed, *BLOCKED])}
         if strategy is None and any(found.values()):
@@ -130,7 +132,7 @@ class Steps:
                 raise _Skip('already_open')
             self._note = 'already_open'         # No stranger has to see anything.
         else:
-            self._service.private.set(desync=strategy.to_dict())
+            self._service.keep_strategy(strategy)
         sites.show(needed, dict.fromkeys(needed))
         return settings
 
@@ -153,11 +155,15 @@ class Steps:
         All sites open and no strategy: nothing is closed here.
         """
         from .desync import DEFAULTS
-        needed, service, busy = self._settings['needed'], self._service, self._downloading
+        service, busy = self._service, self._downloading
+        needed = list(service.sites.ours(self._settings))
+
+        async def probe(strategy):
+            return service.sites.lenient(self._settings, await self.probe(strategy, needed))
         saved = service.strategy()
         order = [saved, *(item for item in DEFAULTS if item != saved)]
         chosen, found, opened = None, {}, False
-        plain = asyncio.ensure_future(self.probe(None, needed))
+        plain = asyncio.ensure_future(probe(None))
         self._ready['plain'] = plain            # Cancelled together with everything else.
         with suppress(TimeoutError):
             async with asyncio.timeout(BUDGET['without_server']):
@@ -166,7 +172,7 @@ class Steps:
                     if plain.done() and not any(plain.result().values()):
                         break
                     part = order[start:start + 4]
-                    rows = await asyncio.gather(*(self.probe(item, needed) for item in part))
+                    rows = await asyncio.gather(*map(probe, part))
                     found = found or rows[0]
                     opened = opened or any(code is None for row in rows for code in row.values())
                     chosen = next((item for item, row in zip(part, rows, strict=True) if not any(row.values())), None)
@@ -208,7 +214,7 @@ class Steps:
         lists, ready = self._ready.get('public'), bool(self._usable(True, only='public'))
         if not ready and lists is not None:
             # Under limits the reserve has just tried them.
-            ready = not lists.done() if await self._first(lists) else not self._limits and await self._packed()
+            ready = not lists.done() if await self._first(lists) else not self.limits and await self._packed()
         if ready:
             with suppress(UnblockError):
                 return await self._test('public', BUDGET['public'] / 2, allow_public=True)
@@ -221,7 +227,7 @@ class Steps:
             return await self._test('public', BUDGET['public'], allow_public=True)
         except UnblockError as exc:
             # Fresh is not alive: a network can close whole lists by address. Under limits the reserve had them already.
-            if exc.code != 'sites_not_open' or self._limits or not (fresh := await self._packed(fresh=True)):
+            if exc.code != 'sites_not_open' or self.limits or not (fresh := await self._packed(fresh=True)):
                 raise
         return await self._test('public', BUDGET['public'] / 2, allow_public=True, among=fresh)
 
@@ -279,7 +285,7 @@ class Steps:
         service, generation = self._service, self._generation
         _, usable, _ = await blocking(service.proxies.rows)
         if not usable:
-            sites = self._settings['must_open'] or list(SITES[:1])
+            sites = self._settings['must_open'] or [SITES[2]]       # One that asks programs for nothing.
             await service_proxies.search(service, sites, self._settings['country'], 10,
                                          lambda: generation != self._generation, seconds=SEARCH)
         await service_proxies.take(service, None, 60, tested=False)
@@ -291,7 +297,7 @@ class Steps:
             raise UnblockError('whitelist_only' if self.network == 'limited' else 'no_nodes')
         try:
             async with asyncio.timeout(seconds):
-                await asyncio.shield(task)
+                return await asyncio.shield(task)
         except TimeoutError:
             raise UnblockError('timeout') from None
 
@@ -304,39 +310,3 @@ class Steps:
         # The app knows the approved sites of one country. Elsewhere such a network looks as if there were none.
         return await self._test('reserve', LIMITED if self.network == 'offline' else BUDGET['reserve'],
                                 allow_public=True)
-
-    async def _step_tor(self):
-        """The installed Tor. It is not started in advance: a connection to Tor can be noticed."""
-        from .service_programs import tor_start
-        service = self._service
-        if not service.tor_available():
-            raise _Skip('tor_missing')
-        mine, began, good = 'tor' not in service.tools, None, False
-        if (country := self._settings['country'] or None) and not mine:
-            raise _Skip('other_country')        # It runs already, and its exits are anywhere.
-        try:
-            if mine:
-                began = asyncio.ensure_future(blocking(
-                    tor_start, service, country=country, path=None, approve=False,
-                    bridges='saved' if service.private.get('bridges') else None))
-                await asyncio.shield(began)
-            # Without bridges Tor has no chance under limits. With them it needs its time.
-            hopeless = self.network == 'limited' and not service.private.get('bridges')
-            async with asyncio.timeout(LIMITED if hopeless else BUDGET['tor']):
-                while (tool := service.tools.get('tor')) is not None and tool.node is None:
-                    await asyncio.sleep(.2)
-            if tool is None:
-                raise UnblockError('tor_failed')
-            found = await self._test('tor', 30.0)
-            good = True
-            return found
-        except TimeoutError:
-            raise UnblockError('tor_bootstrap_timeout') from None
-        finally:
-            if mine and not good:               # Also after a cancellation, and when the start was still under way.
-                await _surely(self._end_tor(began))
-
-    async def _end_tor(self, began):
-        await asyncio.wait({began}, timeout=30)
-        began.cancelled() or not began.done() or began.exception()
-        await self._service.drop('tor')

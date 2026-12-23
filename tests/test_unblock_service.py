@@ -156,6 +156,7 @@ class Case(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
+        self.addCleanup(self.threads_end)
         self.data = Path(folder.name).resolve()
         self.adapter = Adapter()
         self.sessions = []
@@ -164,6 +165,14 @@ class Case(unittest.TestCase):
         Session.alive, Session.gate, Session.answer = {'One', 'Two'}, None, 'auth'
         self.service = self.make()
         self.addCleanup(self.service.close)
+
+    @staticmethod
+    def threads_end():
+        """A cancelled call ends by itself and may still write a file, so its folder has to wait."""
+        end = time.monotonic() + 5
+        for thread in threading.enumerate():
+            if thread.name == 'unblock-call':
+                thread.join(max(0, end - time.monotonic()))
 
     def manager(self):
         return runtime._Manager(None, self.data / 'system-proxy', system_proxy.MacOS, self.adapter)
@@ -360,7 +369,7 @@ class RequestTests(Case):
         self.ok('add', text=link('One'))
         self.service.store.add_subscription('https://sub.example.org/very-secret-token')
         state = self.ok('state')
-        self.assertEqual(state.keys() - {'recovery', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'reserve'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
+        self.assertEqual(state.keys() - {'recovery', 'restoring', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'reserve'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
                                                                        'jobs', 'events', 'options'})
         self.assertLessEqual({'running', 'phase', 'mode', 'strategy', 'current', 'port', 'system_proxy',
                               'kill_switch', 'up', 'down', 'since'}, state['session'].keys())
@@ -792,6 +801,23 @@ class SystemProxyTests(Case):
         until(lambda: self.view()['system_proxy'])
         self.assertIs(self.service.options()['system_proxy'], False)
 
+    def test_a_desktop_that_takes_only_a_personal_gateway_follows_this_connection(self):
+        """On GNOME nobody who had agreed to free servers ever got the system proxy, not even for an own one."""
+        from proxy_workbench import system_proxy_runtime
+        self.adapter.personal_only = True
+        native = lambda: (system_proxy.MacOS, self.adapter)
+        with mock.patch.object(system_proxy_runtime, 'native', native), \
+                mock.patch.object(system_proxy_runtime, 'default_dir', lambda: self.data / 'system-proxy'):
+            self.assertTrue(system_proxy_runtime.Manager(None, self.data / 'gateway', *native()).personal_only)
+            self.service.manager = None
+            self.ok('add', text=link('One'))
+            self.ok('start', system_proxy=True, allow_public=True)
+            until(lambda: self.view()['system_proxy'])
+            self.assertEqual(self.adapter.fields, system_proxy.MacOS.target(41234))
+            self.ok('stop')
+            self.phase('stopped')
+        self.assertEqual(self.adapter.fields, {})
+
     def test_a_refusal_names_its_reason_and_is_not_asked_again(self):
         calls = []
 
@@ -973,9 +999,12 @@ class SystemProxyTests(Case):
         self.adapter.fields = system_proxy.MacOS.target(41234)
         self.service.marks.set(system_proxy=41234)
         self.assertTrue(self.service.left_behind())
-        self.ok('state')
+        first = self.ok('state')            # Its own work of a few seconds is no failure that a person has to repair.
+        self.assertEqual((first['restoring'], first['recovery']), (True, False))
         until(lambda: self.adapter.fields == before)
         until(lambda: 'system_proxy_restored' in self.codes())
+        until(lambda: not self.ok('state')['restoring'])
+        self.assertFalse(self.ok('state')['recovery'])
         self.assertFalse(self.service.left_behind())
 
     def test_the_journal_of_another_feature_is_left_alone(self):
@@ -1384,8 +1413,8 @@ class ToolTests(Case):
         from proxy_workbench.unblock import tor
         from proxy_workbench.unblock.model import Node
         gate, client = threading.Event(), mock.Mock()
-        client.wait_ready.side_effect = lambda: gate.wait(5)
-        client.state.return_value = dict(status='bootstrapping', progress=45, reason=None, warnings=[], version='0.4')
+        client.state.side_effect = lambda: dict(status='ready' if gate.is_set() else 'bootstrapping', progress=45,
+                                                reason=None, warnings=[], version='0.4')
         client.to_node.return_value = Node.build(dict(type='socks5', server='127.0.0.1', port=9), 'Tor')
         with mock.patch.object(tor, 'find', return_value=[]):
             self.assertEqual(self.act('tor.start')['code'], 'tor_missing')

@@ -220,9 +220,9 @@ class ResearchFactsTest(unittest.TestCase):
         aggregator = self.by_id['new-043']
         self.assertEqual(aggregator['category'], 'aggregator')
         self.assertTrue(sc.collectable_source(aggregator))
-        # A 500k-address list is a budget question, not a claim. It takes a minute
-        # to read and brought nothing new, so a person has to switch it on.
-        self.assertFalse(aggregator['enabled_by_default'])
+        # A 500k-address list is a budget question, not a claim. Every readable list
+        # is on, and this one is read last, so it does not hold up the first finds.
+        self.assertTrue(aggregator['enabled_by_default'])
         self.assertIn('499', aggregator['priority_reason'])
         self.assertNotIn('verified', aggregator['name'].lower())
 

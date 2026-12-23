@@ -95,6 +95,8 @@ async def _collect(fetch=None):
 
 def build(found, *, alive=None, today=None):
     """The document out of {list: servers}. `alive` keeps those that answer."""
+    # What comes with the application is chosen by us, so each of these servers has to prove its certificate.
+    found = {name: [node for node in nodes if not node.options.get('skip-cert-verify')] for name, nodes in found.items()}
     limited = {item.id for item in public_nodes.catalog() if item.purpose == 'whitelist'}
     special = [node for name in found if name in limited for node in found[name]]
     usual = list(public_nodes._merge([found[name] for name in found if name not in limited], MAX_NODES,
