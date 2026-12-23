@@ -261,6 +261,22 @@ class SiteSources(unittest.TestCase):
         readme_index = (DOCS / 'README.md').read_text(encoding='utf-8')
         self.assertIn('servers.html', readme_index)
         self.assertIn('servers.ru.html', readme_index)
+        self.assertEqual(data['en']['history_heading'], 'How the list changes')
+        self.assertEqual(data['ru']['history_heading'], 'Как меняется список')
+        self.assertEqual(data['ru']['works_heading'], 'Где это работает у людей')
+        layout = (DOCS / '_layouts' / 'servers.html').read_text(encoding='utf-8')
+        for marker in ('id="history-section"', 'id="history-sr-table"', 'id="works-section"',
+                       'data-works-url=', 'issues/new?template=where-it-works.yml', 'history.json'):
+            self.assertIn(marker, layout, marker)
+        works_doc = json.loads((DOCS / 'works.json').read_text(encoding='utf-8'))
+        self.assertIn('updated', works_doc)
+        self.assertIsInstance(works_doc['rows'], list)
+        privacy_en = (DOCS / 'privacy.md').read_text(encoding='utf-8')
+        privacy_ru = (DOCS / 'privacy.ru.md').read_text(encoding='utf-8')
+        self.assertIn('history.json', privacy_en)
+        self.assertIn('counts nobody', privacy_en)
+        self.assertIn('history.json', privacy_ru)
+        self.assertIn('никого не считает', privacy_ru)
 
 
 class Page(HTMLParser):

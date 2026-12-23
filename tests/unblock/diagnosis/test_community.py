@@ -92,6 +92,48 @@ class NetworkReports(unittest.TestCase):
         self.assertNotRegex(text, r'type: (input|textarea)')
         self.assertIn('required: true', text.split('id: public')[1])
 
+    def test_site_payload_and_write_enforce_five_people(self):
+        import tempfile
+
+        raw_table = {
+            'updated': '2026-12-23',
+            'rows': [
+                {'country': 'Kenya', 'mobile': [4, 5], 'way': 'direct'},
+                {'country': 'Peru', 'mobile': [2, 4], 'home': [3, 4], 'way': 'server'},
+                {'country': 'Germany', 'mobile': [True, 6], 'way': 'server'},
+                {'country': 'Japan', 'home': [5, 7], 'way': 'bogus'},
+            ],
+        }
+        payload = WORKS['site_payload'](raw_table)
+        self.assertEqual(payload['updated'], '2026-12-23')
+        self.assertEqual(payload['rows'], [
+            {'country': 'Kenya', 'country_ru': 'Кения', 'mobile': [4, 5], 'way': 'direct'},
+            {'country': 'Japan', 'country_ru': 'Япония', 'home': [5, 7], 'way': None},
+        ])
+        self.assertEqual(WORKS['site_payload']({'updated': '2026-12-23', 'rows': []}), {'updated': None, 'rows': []})
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            reports = root / 'reports.json'
+            out_readme = root / 'readme-works.json'
+            out_site = root / 'site-works.json'
+            issues = [issue(number, answer(country='Kenya', way='Free proxy')) for number in range(5)]
+            reports.write_text(json.dumps(issues), encoding='utf-8')
+            WORKS['main']([str(reports), '--write', '--out', str(out_readme), '--site-out', str(out_site)])
+            site_doc = json.loads(out_site.read_text(encoding='utf-8'))
+            self.assertEqual(len(site_doc['rows']), 1)
+            self.assertEqual(site_doc['rows'][0]['country_ru'], 'Кения')
+            self.assertEqual(site_doc['rows'][0]['mobile'], [5, 5])
+            self.assertEqual(site_doc['rows'][0]['way'], 'server')
+
+            # A new run with identical rows leaves existing files untouched.
+            out_site.write_text(json.dumps({'updated': '2026-01-01', 'rows': site_doc['rows']}), encoding='utf-8')
+            WORKS['main']([str(reports), '--write', '--out', str(out_readme), '--site-out', str(out_site)])
+            self.assertEqual(json.loads(out_site.read_text(encoding='utf-8'))['updated'], '2026-01-01')
+
+        works_wf = (WORKFLOWS / 'where-it-works.yml').read_text(encoding='utf-8')
+        self.assertIn('docs/works.json', works_wf)
+
 
 class Page(unittest.TestCase):
     def test_first_tasks_are_complete_and_name_real_files(self):

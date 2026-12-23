@@ -39,6 +39,7 @@ def _load_sibling(name: str, filename: str):
 
 fresh_servers = _load_sibling('fresh_servers', 'fresh_servers.py')
 fresh_proxies = _load_sibling('fresh_proxies', 'fresh_proxies.py')
+fresh_history = _load_sibling('fresh_history', 'fresh_history.py')
 
 DEFAULT_REPO = 'DavidVoitenko/proxy-workbench'
 DEFAULT_BRANCH = 'servers'
@@ -282,6 +283,7 @@ def render_readme(
     best_ms: dict[str, int] | None = None,
     server_files: set[str] | None = None,
     proxy_kinds: dict[str, int] | None = None,
+    survival: dict | None = None,
     repo: str = DEFAULT_REPO,
     branch: str = DEFAULT_BRANCH,
 ) -> str:
@@ -321,6 +323,11 @@ def render_readme(
         f'{_plural(proxy_count, "proxy", "proxies")}**'
     )
 
+    clean_survival = fresh_history.sanitize_survival(survival)
+    if clean_survival is None and isinstance(fresh_summary, dict):
+        clean_survival = fresh_history.sanitize_survival(fresh_summary.get('survival'))
+    survival_pct_val = fresh_history.survival_pct(clean_survival)
+
     lines = [
         f'Made by [Proxy Workbench]({repo_url}), the free VPN with one button '
         f'([live page]({LIVE_PAGE_URL})). A star helps others to find the list.',
@@ -330,6 +337,13 @@ def render_readme(
         summary_line,
         '',
         time_line,
+    ]
+    if survival_pct_val is not None:
+        lines.extend([
+            '',
+            f'Of the servers checked three hours ago {survival_pct_val} % still work.',
+        ])
+    lines.extend([
         '',
         'Each VPN server opened a page and showed its real exit country without WARP. '
         'Each HTTP and SOCKS5 proxy opened an HTTPS page twice without a login.',
@@ -338,7 +352,7 @@ def render_readme(
         '',
         '| List | Raw GitHub | jsDelivr mirror |',
         '| --- | --- | --- |',
-    ]
+    ])
 
     def _link_row(title: str, rel_path: str) -> str:
         return f'| {title} | `{raw_base}/{rel_path}` | `{cdn_base}/{rel_path}` |'
@@ -355,6 +369,7 @@ def render_readme(
         lines.append(_link_row(socks5_label, 'proxies/socks5.txt'))
     lines.append(_link_row('Summary JSON (servers and proxies)', 'fresh.json'))
     lines.append(_link_row('Proxy counts JSON', 'proxies.json'))
+    lines.append(_link_row('History JSON (last 90 days)', 'history.json'))
     lines.append(_link_row('One country (replace DE)', 'servers/DE.txt'))
     lines.append('')
 
@@ -420,11 +435,26 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path) -> d
             json.dumps(proxies_summary, ensure_ascii=False, indent=2) + '\n',
         )
 
+    clean_survival = fresh_history.sanitize_survival(fresh_proxies._read_json_dict(new_dir / 'survival.json'))
+    summary_changed = False
+    if clean_survival is not None:
+        summary['survival'] = {
+            **clean_survival,
+            'pct': fresh_history.survival_pct(clean_survival),
+        }
+        summary_changed = True
+
     best_ms: dict[str, int] = {}
     server_files: set[str] = set()
+    protocols: dict[str, int] = {}
     fresh_path = out_dir / 'fresh.txt'
     if fresh_path.is_file():
-        by_country, best_ms = split_servers_by_country(fresh_path.read_text(encoding='utf-8'))
+        fresh_text = fresh_path.read_text(encoding='utf-8')
+        protocols = fresh_history.count_server_protocols(fresh_text)
+        if protocols:
+            summary['protocols'] = protocols
+            summary_changed = True
+        by_country, best_ms = split_servers_by_country(fresh_text)
         servers_dir = out_dir / 'servers'
         servers_dir.mkdir(parents=True, exist_ok=True)
         for code, rows in by_country.items():
@@ -433,10 +463,13 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path) -> d
                 server_files.add(code)
         if best_ms:
             summary['best_ms'] = best_ms
-            fresh_servers._atomic_write(
-                out_dir / 'fresh.json',
-                json.dumps(summary, ensure_ascii=False, indent=2) + '\n',
-            )
+            summary_changed = True
+
+    if summary_changed:
+        fresh_servers._atomic_write(
+            out_dir / 'fresh.json',
+            json.dumps(summary, ensure_ascii=False, indent=2) + '\n',
+        )
 
     proxy_kinds: dict[str, int] = {}
     proxies_path = out_dir / 'proxies.txt'
@@ -450,6 +483,21 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path) -> d
             if rows:
                 fresh_servers._atomic_write(proxies_dir / f'{kind}.txt', '\n'.join(rows) + '\n')
 
+    effective_survival = clean_survival or fresh_history.sanitize_survival(summary.get('survival'))
+    prev_history = fresh_history.load_history(prev_dir / 'history.json') if prev_dir is not None else []
+    new_row = fresh_history.build_history_row(
+        summary,
+        proxies_summary,
+        protocols=protocols or None,
+        proxy_kinds=proxy_kinds or None,
+        survival=effective_survival,
+    )
+    history_doc = fresh_history.merge_history(prev_history, new_row)
+    fresh_servers._atomic_write(
+        out_dir / 'history.json',
+        fresh_history.format_history(history_doc),
+    )
+
     badges = render_badges(summary, proxies_summary)
     for rel_path, svg in badges.items():
         target = out_dir / rel_path
@@ -462,6 +510,7 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path) -> d
         best_ms=best_ms,
         server_files=server_files,
         proxy_kinds=proxy_kinds or None,
+        survival=effective_survival,
     )
     fresh_servers._atomic_write(out_dir / 'README.md', readme)
     return {
@@ -469,6 +518,7 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path) -> d
         'countries': len(server_files),
         'proxy_kinds': proxy_kinds,
         'badges': len(badges),
+        'history_rows': len(history_doc['rows']),
     }
 
 

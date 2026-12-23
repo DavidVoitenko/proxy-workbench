@@ -6,7 +6,7 @@ layout: base
 {%- assign raw_base = "https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers" -%}
 {%- assign cdn_base = "https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers" -%}
 {%- assign branch_url = repo | append: "/tree/servers" -%}
-<main class="live-page" data-lang="{{ lang }}" data-fresh-url="{{ raw_base }}/fresh.txt">
+<main class="live-page" data-lang="{{ lang }}" data-fresh-url="{{ raw_base }}/fresh.txt" data-works-url="{{ '/works.json' | relative_url }}">
   <section class="opening site-wrap">
     <h1>{{ p.heading }}</h1>
     <p class="lead">{{ p.lead }}</p>
@@ -95,6 +95,48 @@ layout: base
     <p class="small" id="country-empty" hidden>{{ p.no_matches }}</p>
   </section>
 
+  <section class="site-wrap block" id="history-section" aria-labelledby="history-title" hidden>
+    <div class="live-section-head">
+      <h2 id="history-title">{{ p.history_heading }}</h2>
+      <p class="small live-history-range" id="history-range"></p>
+    </div>
+    <div class="live-charts" id="history-charts"></div>
+    <table class="site-hidden" id="history-sr-table">
+      <caption>{{ p.history_table_caption }}</caption>
+      <thead>
+        <tr>
+          <th scope="col">{{ p.history_col_time }}</th>
+          <th scope="col">{{ p.history_col_servers }}</th>
+          <th scope="col">{{ p.history_col_survival }}</th>
+          <th scope="col">{{ p.history_col_countries }}</th>
+        </tr>
+      </thead>
+      <tbody id="history-sr-rows"></tbody>
+    </table>
+  </section>
+
+  <section class="site-wrap block" id="works-section" aria-labelledby="works-title">
+    <h2 id="works-title">{{ p.works_heading }}</h2>
+    <p class="small" id="works-empty">{{ p.works_empty }}</p>
+    <p class="small" id="works-intro" hidden>{{ p.works_intro }}</p>
+    <table class="stacking live-table live-works-table" id="works-table" hidden>
+      <thead>
+        <tr>
+          <th scope="col">{{ p.works_col_country }}</th>
+          <th scope="col" class="num">{{ p.works_col_mobile }}</th>
+          <th scope="col" class="num">{{ p.works_col_home }}</th>
+          <th scope="col">{{ p.works_col_way }}</th>
+        </tr>
+      </thead>
+      <tbody id="works-rows"></tbody>
+    </table>
+    <p class="small live-works-meta" id="works-meta" hidden></p>
+    <p class="actions live-works-actions">
+      <a class="button quiet" href="{{ repo }}/issues/new?template=where-it-works.yml">{{ p.works_form_btn }}</a>
+    </p>
+    <p class="small live-works-public">{{ p.works_public_note }}</p>
+  </section>
+
   <section class="site-wrap block" id="links" aria-labelledby="links-title">
     <h2 id="links-title">{{ p.links_heading }}</h2>
     <p class="lead">{{ p.links_lead }}</p>
@@ -160,6 +202,16 @@ layout: base
           <span class="live-link-actions">
             <a href="{{ raw_base }}/proxies.json">proxies.json ({{ p.link_raw }})</a>
             <a href="{{ cdn_base }}/proxies.json">{{ p.link_mirror }}</a>
+          </span>
+        </span>
+      </li>
+      <li>
+        <b>{{ p.link_history_json }}</b>
+        <span>
+          {{ p.link_history_json_desc }}
+          <span class="live-link-actions">
+            <a href="{{ raw_base }}/history.json">history.json ({{ p.link_raw }})</a>
+            <a href="{{ cdn_base }}/history.json">{{ p.link_mirror }}</a>
           </span>
         </span>
       </li>
