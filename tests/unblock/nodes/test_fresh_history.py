@@ -7,6 +7,7 @@ import datetime
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import random
 import subprocess
@@ -94,24 +95,36 @@ class SurvivalChecks(unittest.TestCase):
     def test_measure_survival_and_cli_behavior(self):
         text = _sample_links(400)
         seen_batch_sizes = []
+        seen_speed_env = []
 
         def ok_runner(cmd, *, input, capture_output, text, timeout, check):
             batch = json.loads(input)
             seen_batch_sizes.append(len(batch))
+            seen_speed_env.append(os.environ.get('SEEDTOOL_SPEED_BUDGET'))
             self.assertEqual(cmd, ['/fake/engine', '--placed'])
             rows = [{'at': i, 'delay': 120, 'country': 'DE'} for i in range(180)]
             return types.SimpleNamespace(stdout=json.dumps(rows))
 
-        res = fresh_history.measure_survival(
-            Path('/fake/engine'),
-            text,
-            prev_checked_at='2026-12-23T09:00:00Z',
-            sample_size=300,
-            runner=ok_runner,
-            rng=random.Random(7),
-            checked_at='2026-12-23T12:00:00Z',
-        )
+        old_env = os.environ.get('SEEDTOOL_SPEED_BUDGET')
+        os.environ['SEEDTOOL_SPEED_BUDGET'] = '99'
+        try:
+            res = fresh_history.measure_survival(
+                Path('/fake/engine'),
+                text,
+                prev_checked_at='2026-12-23T09:00:00Z',
+                sample_size=300,
+                runner=ok_runner,
+                rng=random.Random(7),
+                checked_at='2026-12-23T12:00:00Z',
+            )
+            self.assertEqual(os.environ.get('SEEDTOOL_SPEED_BUDGET'), '99')
+        finally:
+            if old_env is None:
+                os.environ.pop('SEEDTOOL_SPEED_BUDGET', None)
+            else:
+                os.environ['SEEDTOOL_SPEED_BUDGET'] = old_env
         self.assertEqual(seen_batch_sizes, [300])
+        self.assertEqual(seen_speed_env, ['0'])
         self.assertEqual(res, {
             'checked_at': '2026-12-23T12:00:00Z',
             'prev_checked_at': '2026-12-23T09:00:00Z',

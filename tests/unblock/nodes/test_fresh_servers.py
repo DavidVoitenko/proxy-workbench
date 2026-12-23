@@ -61,6 +61,22 @@ class TitlesAndCountries(unittest.TestCase):
         self.assertEqual(fresh.format_title('de', 140), '🇩🇪 Germany 140 ms')
         self.assertEqual(fresh.format_title('US', 0), '🇺🇸 United States 1 ms')
         self.assertEqual(fresh.format_title('JP', 87.6), '🇯🇵 Japan 88 ms')
+        self.assertEqual(
+            fresh.format_title('DE', 120, life_hours=36, kbps=14_000),
+            '🇩🇪 Germany 120 ms · 36 h · 14 Mbps',
+        )
+        self.assertEqual(
+            fresh.format_title('NL', 90, life_hours=12, kbps=2_500),
+            '🇳🇱 Netherlands 90 ms · 12 h · 2.5 Mbps',
+        )
+        self.assertEqual(
+            fresh.format_title('FR', 80, life_hours=0, kbps=640),
+            '🇫🇷 France 80 ms · 640 kbps',
+        )
+        self.assertEqual(
+            fresh.format_title('DE', 120, life_hours=6),
+            '🇩🇪 Germany 120 ms · 6 h',
+        )
         with self.assertRaises(ValueError):
             fresh.format_title('XX', 100)
         with self.assertRaises(ValueError):
@@ -167,15 +183,50 @@ class SelectionAndOrdering(unittest.TestCase):
         self.assertEqual((len(files['DE']), len(files['AL'])), (400, 3))
         self.assertEqual([r.delay for r in files['DE']], sorted(r.delay for r in files['DE']))
 
+    def test_rank_formula_prefers_life_then_speed_class_then_delay(self):
+        self.assertEqual(
+            [fresh.life_tier(c) for c in (1, 2, 4, 5, 8, 9, 16, 17, 50)],
+            [4, 3, 3, 2, 2, 1, 1, 0, 0],
+        )
+        self.assertEqual(
+            [fresh.speed_class(k) for k in (15_000, 10_000, 5_000, 3_000, 1_500, 1_000, 0, 999, 100)],
+            [0, 0, 1, 1, 2, 2, 3, 4, 4],
+        )
+        rows = [
+            fresh.Measured(make_node('trojan', '10.1.0.1'), 'DE', 30, kbps=20_000, checks=1, life_hours=0),
+            fresh.Measured(make_node('trojan', '10.2.0.1'), 'DE', 200, kbps=500, checks=17, life_hours=48),
+            fresh.Measured(make_node('trojan', '10.3.0.1'), 'DE', 250, kbps=12_000, checks=10, life_hours=27),
+            fresh.Measured(make_node('trojan', '10.4.0.1'), 'DE', 90, kbps=0, checks=10, life_hours=27),
+            fresh.Measured(make_node('trojan', '10.5.0.1'), 'DE', 150, kbps=4_000, checks=10, life_hours=27),
+            fresh.Measured(make_node('trojan', '10.6.0.1'), 'DE', 80, kbps=11_000, checks=10, life_hours=27),
+        ]
+        chosen = fresh.choose_for_country(rows, limit=10, per_subnet=3)
+        self.assertEqual(
+            [r.node.server for r in chosen],
+            ['10.2.0.1', '10.6.0.1', '10.3.0.1', '10.5.0.1', '10.4.0.1', '10.1.0.1'],
+        )
+        # Subnet cap still applies with ranking.
+        same_net = [
+            fresh.Measured(make_node('trojan', f'198.51.100.{i}'), 'DE', 50 + i, kbps=12_000, checks=12, life_hours=30)
+            for i in range(1, 5)
+        ]
+        other_net = [
+            fresh.Measured(make_node('trojan', '203.0.113.10'), 'DE', 180, kbps=0, checks=1, life_hours=0),
+        ]
+        limited = fresh.choose_for_country(same_net + other_net, limit=4, per_subnet=3)
+        self.assertEqual(len(limited), 4)
+        self.assertEqual(sum(1 for r in limited if fresh.subnet(r.node.server) == '198.51.100.0/24'), 3)
+        self.assertEqual(limited[-1].node.server, '203.0.113.10')
+
 
 class RenderingAndSummary(unittest.TestCase):
     def test_render_links_round_trips_supported_protocols(self):
         measured = [
-            fresh.Measured(make_node('vless', '198.51.100.1'), 'DE', 140),
-            fresh.Measured(make_node('vmess', '198.51.100.2'), 'NL', 85),
-            fresh.Measured(make_node('trojan', '198.51.100.3'), 'JP', 210),
-            fresh.Measured(make_node('ss', '198.51.100.4'), 'SG', 175),
-            fresh.Measured(make_node('hysteria2', '198.51.100.5'), 'GB', 60),
+            fresh.Measured(make_node('vless', '198.51.100.1'), 'DE', 140, kbps=14_200, checks=13, life_hours=36),
+            fresh.Measured(make_node('vmess', '198.51.100.2'), 'NL', 85, kbps=2_500, checks=5, life_hours=12),
+            fresh.Measured(make_node('trojan', '198.51.100.3'), 'JP', 210, kbps=0, checks=1, life_hours=0),
+            fresh.Measured(make_node('ss', '198.51.100.4'), 'SG', 175, kbps=850, checks=2, life_hours=3),
+            fresh.Measured(make_node('hysteria2', '198.51.100.5'), 'GB', 60, kbps=10_000, checks=17, life_hours=48),
         ]
         chosen, counts = fresh.select_servers(measured)
         text = fresh.render_links(chosen)
@@ -184,9 +235,12 @@ class RenderingAndSummary(unittest.TestCase):
         parsed = [links.parse_link(line) for line in lines]
         self.assertEqual({p.kind for p in parsed}, {'vless', 'vmess', 'trojan', 'ss', 'hysteria2'})
         by_kind = {p.kind: p for p in parsed}
-        self.assertEqual(by_kind['vless'].name, '🇩🇪 Germany 140 ms')
+        self.assertEqual(by_kind['vless'].name, '🇩🇪 Germany 140 ms · 36 h · 14 Mbps')
         self.assertEqual(countries.from_title(by_kind['vless'].name), 'DE')
-        self.assertEqual(by_kind['hysteria2'].name, '🇬🇧 United Kingdom 60 ms')
+        self.assertEqual(by_kind['vmess'].name, '🇳🇱 Netherlands 85 ms · 12 h · 2.5 Mbps')
+        self.assertEqual(by_kind['trojan'].name, '🇯🇵 Japan 210 ms')
+        self.assertEqual(by_kind['ss'].name, '🇸🇬 Singapore 175 ms · 3 h · 850 kbps')
+        self.assertEqual(by_kind['hysteria2'].name, '🇬🇧 United Kingdom 60 ms · 48 h · 10 Mbps')
         self.assertEqual(countries.from_title(by_kind['hysteria2'].name), 'GB')
         summary = fresh.build_summary(chosen, asked=20, opened=7, answered=5, checked_at='2026-12-23T12:00:00Z')
         self.assertEqual(summary, {
@@ -197,6 +251,9 @@ class RenderingAndSummary(unittest.TestCase):
             'answered': 5,
             'published': 5,
             'countries': counts,
+            'median_ms': {'DE': 140, 'GB': 60, 'JP': 210, 'NL': 85, 'SG': 175},
+            'median_life_h': {'DE': 36, 'GB': 48, 'JP': 0, 'NL': 12, 'SG': 3},
+            'median_kbps': {'DE': 14200, 'GB': 10000, 'NL': 2500, 'SG': 850},
         })
 
 
@@ -288,7 +345,7 @@ class EngineAndCli(unittest.TestCase):
         def ok_runner(cmd, *, input, **kwargs):
             batch = json.loads(input)
             return types.SimpleNamespace(stdout=json.dumps([
-                {'at': i, 'delay': 100 + i * 10, 'country': 'DE' if i % 2 == 0 else 'NL'}
+                {'at': i, 'delay': 100 + i * 10, 'country': 'DE' if i % 2 == 0 else 'NL', 'kbps': 12_000 if i == 0 else 0}
                 for i in range(len(batch))
             ]))
 
@@ -312,10 +369,29 @@ class EngineAndCli(unittest.TestCase):
             self.assertEqual(summary['asked'], 5)
             self.assertEqual(summary['opened'], 5)
             self.assertEqual(summary['answered'], 5)
+            self.assertEqual(summary['median_kbps'], {'DE': 12000})
+            self.assertTrue((out_dir / 'life.json').is_file())
             self.assertTrue((out_dir / 'servers' / 'DE.txt').is_file())
             self.assertTrue((out_dir / 'servers' / 'NL.txt').is_file())
             self.assertEqual(len((out_dir / 'servers' / 'DE.txt').read_text(encoding='utf-8').splitlines()), 3)
             self.assertEqual(len((out_dir / 'servers' / 'NL.txt').read_text(encoding='utf-8').splitlines()), 2)
+
+            # Second run 3 hours later using --prev-dir increments checks and adds life mark.
+            out_dir2 = Path(tmp) / 'out2'
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc2 = fresh.main(
+                    ['--engine', '/fake/engine', '--prev-dir', str(out_dir), '--out-dir', str(out_dir2), '--least', '3'],
+                    fetch=ok_fetch,
+                    runner=ok_runner,
+                    now='2026-12-23T15:00:00Z',
+                )
+            self.assertEqual(rc2, 0)
+            summary2 = json.loads((out_dir2 / 'fresh.json').read_text(encoding='utf-8'))
+            self.assertEqual(summary2['median_life_h'], {'DE': 3, 'NL': 3})
+            life2 = json.loads((out_dir2 / 'life.json').read_text(encoding='utf-8'))
+            self.assertEqual(len(life2['entries']), 5)
+            self.assertTrue(all(v[0] == 2 and v[2] == 0 for v in life2['entries'].values()))
+            self.assertIn('%203%20h', (out_dir2 / 'fresh.txt').read_text(encoding='utf-8'))
 
     def test_main_returns_1_on_engine_failure(self):
         async def ok_fetch(url):
@@ -335,13 +411,17 @@ class WorkflowContract(unittest.TestCase):
     def test_schedule_limits_permissions_and_pins(self):
         self.assertIn("cron: '17 */3 * * *'", WORKFLOW)
         self.assertIn('workflow_dispatch:', WORKFLOW)
-        self.assertNotIn('secrets.', WORKFLOW)
+        secret_refs = re.findall(r'secrets\.[A-Za-z0-9_]+', WORKFLOW)
+        self.assertEqual(secret_refs, ['secrets.LIST_SIGNING_KEY'])
         timeouts = [int(x) for x in re.findall(r'timeout-minutes:\s*(\d+)', WORKFLOW)]
         self.assertEqual(len(timeouts), 2)
         self.assertLessEqual(sum(timeouts), 40)
 
         head, publish = WORKFLOW.split('\n  publish:\n', 1)
         collect = head.split('\n  collect:\n', 1)[1]
+        self.assertNotIn('secrets.', publish)
+        self.assertIn('SEEDTOOL_SPEED_BUDGET=0', collect)
+        self.assertIn('--prev-dir "$RUNNER_TEMP/prev-survival"', collect)
         self.assertIn('permissions:\n  contents: read', head.split('\njobs:\n', 1)[0])
         self.assertIn('contents: read', collect)
         self.assertNotIn('contents: write', collect)
@@ -353,6 +433,11 @@ class WorkflowContract(unittest.TestCase):
         self.assertLess(collect.index('Check survival of previous list'), collect.index('Collect and check public servers'))
         self.assertIn('packaging/fresh_readme.py', collect)
         self.assertIn('test -s "$OUT/history.json"', collect)
+        self.assertIn('packaging/fresh_sign.py sign', collect)
+        self.assertIn('Sign branch manifest', collect)
+        sign_block = collect.split('- name: Sign branch manifest\n', 1)[1].split('      - uses:', 1)[0]
+        self.assertIn('LIST_SIGNING_KEY: ${{ secrets.LIST_SIGNING_KEY }}', sign_block)
+        self.assertNotIn('secrets.', sign_block.split('run: |', 1)[1])
         self.assertIn('uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9', collect)
 
         self.assertIn('needs: collect', publish)
@@ -361,7 +446,7 @@ class WorkflowContract(unittest.TestCase):
         self.assertIn('uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333', publish)
         self.assertIn('git init -b servers', publish)
         self.assertIn('git push --force', publish)
-        for item in ('fresh.txt', 'proxies.txt', 'fresh.json', 'proxies.json', 'history.json', 'README.md', 'servers', 'proxies'):
+        for item in ('fresh.txt', 'proxies.txt', 'fresh.json', 'proxies.json', 'history.json', 'life.json', 'manifest.txt', 'manifest.sig', 'README.md', 'servers', 'proxies'):
             self.assertIn(item, publish)
 
     @staticmethod
