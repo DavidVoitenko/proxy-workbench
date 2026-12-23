@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
+const EXT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const C = require('../shared/constants.js');
 const L = require('../shared/list.js');
 const P = require('../shared/pac.js');
@@ -322,6 +326,7 @@ test('disconnect cancels an in-progress search cleanly', async () => {
     }),
     applyProxy: async () => {},
     clearProxy: async () => {},
+    isControllingProxy: async () => false,
     setWebRtcProtected: async () => false,
     probe: () => new Promise((r) => { resolveProbe = r; }),
   });
@@ -333,4 +338,328 @@ test('disconnect cancels an in-progress search cleanly', async () => {
   resolveProbe(true);
   await connecting;
   assert.equal(machine.getState().status, 'off');
+});
+
+test('PAC script and decideRoute catch canonical IPv4-mapped IPv6, NAT64, 6to4, and non-canonical loopback', () => {
+  const proxy = { kind: 'http', host: '45.10.20.30', port: 8080 };
+  const script = P.buildPacScript({
+    proxy,
+    isStranger: true,
+    mode: 'all',
+    sites: [],
+    bypass: [],
+    testUrl: C.DEFAULT_TEST_URL,
+  });
+
+  for (const [url, host] of [
+    ['https://[::ffff:7f00:1]/', '::ffff:7f00:1'],
+    ['https://[::ffff:c0a8:101]/', '::ffff:c0a8:101'],
+    ['https://[::ffff:a00:1]/', '::ffff:a00:1'],
+    ['https://[64:ff9b::7f00:1]/', '64:ff9b::7f00:1'],
+    ['https://[64:ff9b::192.168.1.1]/', '64:ff9b::192.168.1.1'],
+    ['https://[64:ff9b:1::1.1.1.1]/', '64:ff9b:1::1.1.1.1'],
+    ['https://[2002:7f00:1::1]/', '2002:7f00:1::1'],
+    ['https://[2002:c0a8:101::1]/', '2002:c0a8:101::1'],
+    ['https://[0::1]/', '0::1'],
+    ['https://[::0:1]/', '::0:1'],
+  ]) {
+    assert.equal(evalPac(script, url, host), 'DIRECT', url);
+    assert.equal(P.decideRoute({ url, host, proxy, isStranger: true, mode: 'all', bypass: [], testUrl: C.DEFAULT_TEST_URL }).action, 'direct', url);
+  }
+
+  // Public IPv6 and mapped/NAT64 public IPv4 must still go through proxy
+  for (const [url, host] of [
+    ['https://[2606:4700:4700::1111]/', '2606:4700:4700::1111'],
+    ['https://[::ffff:101:101]/', '::ffff:101:101'],
+    ['https://[64:ff9b::101:101]/', '64:ff9b::101:101'],
+  ]) {
+    assert.equal(evalPac(script, url, host), 'PROXY 45.10.20.30:8080', url);
+    assert.equal(P.decideRoute({ url, host, proxy, isStranger: true, mode: 'all', bypass: [], testUrl: C.DEFAULT_TEST_URL }).action, 'proxy', url);
+  }
+});
+
+test('Chrome and Firefox adapters reject onMessage from foreign or tab senders', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const extRoot = path.resolve(path.dirname(require.resolve('../shared/constants.js')), '..');
+
+  for (const [name, globalKey, file, exportName] of [
+    ['chrome', 'chrome', 'chrome/adapter.js', 'PwbChromeAdapter'],
+    ['firefox', 'browser', 'firefox/adapter.js', 'PwbFirefoxAdapter'],
+  ]) {
+    let listener = null;
+    const apiStub = {
+      runtime: {
+        id: 'our-ext-id',
+        onMessage: { addListener: (fn) => { listener = fn; } },
+      },
+      proxy: { settings: {}, onError: { addListener: () => {} } },
+      privacy: { network: {} },
+      storage: { local: {} },
+      action: {},
+      browserAction: {},
+    };
+    const ctx = {
+      PwbConstants: C,
+      PwbList: L,
+      PwbPac: P,
+      [globalKey]: apiStub,
+    };
+    ctx.globalThis = ctx;
+    vm.createContext(ctx);
+    vm.runInContext(fs.readFileSync(path.join(extRoot, file), 'utf8'), ctx);
+    const adapter = ctx[exportName].createAdapter();
+    const calls = [];
+    adapter.onMessage((msg) => { calls.push(msg); return true; });
+
+    assert.equal(listener({ op: 'x' }, null, () => {}), false, name + ' null sender');
+    assert.equal(listener({ op: 'x' }, { id: 'evil-id' }, () => {}), false, name + ' foreign id');
+    assert.equal(listener({ op: 'x' }, { id: 'our-ext-id', tab: { id: 1 } }, () => {}), false, name + ' tab sender');
+    assert.equal(calls.length, 0, name + ' dropped unauthorized senders');
+
+    assert.equal(listener({ op: 'ok' }, { id: 'our-ext-id' }, () => {}), true, name + ' own popup sender');
+    assert.equal(calls.length, 1, name + ' forwarded authorized sender');
+  }
+});
+
+test('runtime fetchTextWithTimeout aborts oversized streams before reading remainder', async () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const extRoot = path.resolve(path.dirname(require.resolve('../shared/constants.js')), '..');
+  const chunk = new Uint8Array(Math.floor(C.MAX_LIST_BYTES / 2) + 1024);
+  let pulls = 0;
+  let cancelled = false;
+  const fakeStream = {
+    getReader() {
+      return {
+        async read() {
+          pulls += 1;
+          if (pulls > 10) return { done: true, value: undefined };
+          return { done: false, value: chunk };
+        },
+        async cancel() {
+          cancelled = true;
+        },
+      };
+    },
+  };
+  const ctx = {
+    PwbConstants: C,
+    PwbList: L,
+    PwbPac: P,
+    PwbMachine: M,
+    URL,
+    TextDecoder,
+    AbortController,
+    setTimeout,
+    clearTimeout,
+    console,
+    fetch: async (url) => {
+      if (String(url).includes('/meta')) {
+        return { ok: false, status: 404, headers: { get: () => null } };
+      }
+      return {
+        ok: true,
+        status: 200,
+        headers: { get: () => null },
+        body: fakeStream,
+        text: async () => { throw new Error('must not buffer via response.text()'); },
+      };
+    },
+    PwbAdapter: {},
+  };
+  ctx.globalThis = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(extRoot, 'shared/runtime.js'), 'utf8'), ctx);
+  const adapter = {
+    storageGet: async (key) => (key === C.STORAGE_KEYS.TEST_OVERRIDE
+      ? { metaUrls: ['https://example.test/meta'], listUrls: ['https://example.test/list'] }
+      : null),
+    storageSet: async () => {},
+    onMessage: () => {},
+    onProxyError: () => {},
+    setBadge: () => {},
+    applyProxy: async () => {},
+    clearProxy: async () => {},
+    isControllingProxy: async () => false,
+    setWebRtcProtected: async () => false,
+  };
+  const runtime = ctx.PwbRuntime.start(adapter);
+  await runtime.ensureInit();
+  const res = await runtime.handleMessage({ action: 'refreshList' });
+  assert.equal(res.ok, false);
+  assert.equal(res.error, 'list_too_large');
+  assert.equal(cancelled, true);
+  assert.equal(pulls, 2);
+});
+
+const EXPECTED_LANGS = [
+  'en', 'ru', 'uk', 'pl', 'de', 'fr', 'es', 'pt_BR', 'it',
+  'tr', 'ja', 'zh_CN', 'fa', 'ar', 'hi', 'id', 'vi', 'ko',
+];
+
+function loadRuntime() {
+  const ctx = {
+    console,
+    URL,
+    AbortController,
+    setTimeout,
+    clearTimeout,
+    fetch: () => { throw new Error('unexpected fetch'); },
+  };
+  ctx.globalThis = ctx;
+  ctx.self = ctx;
+  vm.createContext(ctx);
+  for (const rel of ['shared/constants.js', 'shared/list.js', 'shared/pac.js', 'shared/machine.js', 'shared/runtime.js']) {
+    const src = fs.readFileSync(path.join(EXT_ROOT, rel), 'utf8');
+    vm.runInContext(src, ctx, { filename: rel });
+  }
+  return ctx.PwbRuntime;
+}
+
+test('supported language metadata covers all 18 languages with unique native labels and RTL flags', () => {
+  assert.deepEqual([...C.SUPPORTED_LANGS], EXPECTED_LANGS);
+  assert.equal(C.LANG_OPTIONS.length, 18);
+  assert.deepEqual(C.LANG_OPTIONS.map((o) => o.code), EXPECTED_LANGS);
+  assert.equal(new Set(C.LANG_OPTIONS.map((o) => o.label)).size, 18);
+  assert.deepEqual([...C.RTL_LANGS], ['fa', 'ar']);
+  assert.equal(C.isRtlLang('fa'), true);
+  assert.equal(C.isRtlLang('ar'), true);
+  assert.equal(C.isRtlLang('en'), false);
+  assert.equal(C.isRtlLang('de'), false);
+  assert.equal(C.toBcp47Lang('pt_BR'), 'pt-BR');
+  assert.equal(C.toBcp47Lang('zh_CN'), 'zh-CN');
+});
+
+test('browser language detection and preference normalization follow exact rules', () => {
+  // auto aliases and fallbacks
+  assert.equal(C.matchBrowserLang('pt'), 'pt_BR');
+  assert.equal(C.matchBrowserLang('pt-PT'), 'pt_BR');
+  assert.equal(C.matchBrowserLang('pt-BR'), 'pt_BR');
+  assert.equal(C.matchBrowserLang('pt_PT'), 'pt_BR');
+  assert.equal(C.matchBrowserLang('zh'), 'zh_CN');
+  assert.equal(C.matchBrowserLang('zh-Hans'), 'zh_CN');
+  assert.equal(C.matchBrowserLang('zh-Hans-CN'), 'zh_CN');
+  assert.equal(C.matchBrowserLang('zh-CN'), 'zh_CN');
+  assert.equal(C.matchBrowserLang('zh_CN'), 'zh_CN');
+  assert.equal(C.matchBrowserLang('zh-TW'), 'en');
+  assert.equal(C.matchBrowserLang('zh-Hant'), 'en');
+  assert.equal(C.matchBrowserLang('in'), 'id');
+  assert.equal(C.matchBrowserLang('in-ID'), 'id');
+  assert.equal(C.matchBrowserLang('id-ID'), 'id');
+  assert.equal(C.matchBrowserLang('sv-SE'), 'en');
+  assert.equal(C.matchBrowserLang('fi'), 'en');
+  assert.equal(C.matchBrowserLang(''), 'en');
+  assert.equal(C.matchBrowserLang(null), 'en');
+
+  for (const code of EXPECTED_LANGS) {
+    assert.equal(C.normalizeLangPref(code), code);
+    assert.equal(C.resolveLang(code, 'sv-SE'), code);
+    const bcp47 = code.replace('_', '-');
+    assert.equal(C.matchBrowserLang(bcp47), code);
+    assert.equal(C.resolveLang('auto', bcp47), code);
+  }
+  assert.equal(C.normalizeLangPref('auto'), 'auto');
+  assert.equal(C.normalizeLangPref('xx'), 'auto');
+  assert.equal(C.normalizeLangPref('en-US'), 'auto');
+  assert.equal(C.normalizeLangPref('PT_BR'), 'auto');
+  assert.equal(C.normalizeLangPref(''), 'auto');
+  assert.equal(C.normalizeLangPref(undefined), 'auto');
+  assert.equal(C.normalizeLangPref(42), 'auto');
+});
+
+test('runtime sanitizeSettings keeps auto and all 18 codes and turns invalid values into auto', () => {
+  const runtime = loadRuntime();
+  assert.equal(runtime.sanitizeSettings({ lang: 'auto' }).lang, 'auto');
+  assert.equal(runtime.sanitizeSettings({ lang: 'en' }).lang, 'en');
+  assert.equal(runtime.sanitizeSettings({ lang: 'ru' }).lang, 'ru');
+  for (const code of EXPECTED_LANGS) {
+    assert.equal(runtime.sanitizeSettings({ lang: code }).lang, code);
+  }
+  for (const bad of ['xx', 'en-US', 'fr-FR', 'PT_BR', '', null, 123, {}]) {
+    assert.equal(runtime.sanitizeSettings({ lang: bad }).lang, 'auto');
+  }
+});
+
+test('getCountryName uses Intl.DisplayNames per language with static table fallback', () => {
+  const de = C.getCountryName('DE', 'de');
+  const ja = C.getCountryName('DE', 'ja');
+  const fa = C.getCountryName('DE', 'fa');
+  const en = C.getCountryName('DE', 'en');
+  const ru = C.getCountryName('DE', 'ru');
+  const ptBR = C.getCountryName('DE', 'pt_BR');
+  const zhCN = C.getCountryName('DE', 'zh_CN');
+  assert.equal(en, 'Germany');
+  assert.equal(de, 'Deutschland');
+  assert.equal(ru, 'Германия');
+  assert.notEqual(ja, en);
+  assert.notEqual(fa, en);
+  assert.ok(ptBR && ptBR !== 'DE');
+  assert.ok(zhCN && zhCN !== 'DE');
+
+  // Verify fallback when Intl.DisplayNames is missing
+  const origDisplayNames = Intl.DisplayNames;
+  try {
+    Intl.DisplayNames = undefined;
+    assert.equal(C.getCountryName('DE', 'en'), 'Germany');
+    assert.equal(C.getCountryName('DE', 'ru'), 'Германия');
+    assert.equal(C.getCountryName('DE', 'de'), 'Germany');
+    assert.equal(C.getCountryName('ZZ', 'en'), 'ZZ');
+  } finally {
+    Intl.DisplayNames = origDisplayNames;
+  }
+});
+
+test('formatNumber formats via Intl.NumberFormat per language with plain fallback', () => {
+  assert.equal(C.formatNumber(1234, 'en'), new Intl.NumberFormat('en').format(1234));
+  assert.equal(C.formatNumber(1234, 'de'), new Intl.NumberFormat('de').format(1234));
+  assert.equal(C.formatNumber(1234, 'fa'), new Intl.NumberFormat('fa').format(1234));
+  assert.equal(C.formatNumber(1234, 'ar'), new Intl.NumberFormat('ar').format(1234));
+  assert.equal(C.formatNumber(1234, 'pt_BR'), new Intl.NumberFormat('pt-BR').format(1234));
+  assert.equal(C.formatNumber(1234, 'zh_CN'), new Intl.NumberFormat('zh-CN').format(1234));
+
+  const origNumberFormat = Intl.NumberFormat;
+  try {
+    Intl.NumberFormat = undefined;
+    assert.equal(C.formatNumber(1234, 'de'), '1234');
+  } finally {
+    Intl.NumberFormat = origNumberFormat;
+  }
+});
+
+test('manifests, locales, popup markup, and accessibility wiring are complete for 18 languages', () => {
+  for (const manifestFile of ['manifest.chrome.json', 'manifest.firefox.json']) {
+    const manifest = JSON.parse(fs.readFileSync(path.join(EXT_ROOT, manifestFile), 'utf8'));
+    assert.equal(manifest.default_locale, 'en');
+    assert.equal(manifest.name, '__MSG_ext_name__');
+    assert.equal(manifest.description, '__MSG_ext_description__');
+    const action = manifest.action || manifest.browser_action;
+    assert.equal(action.default_title, '__MSG_ext_name__');
+  }
+
+  const localeDirs = fs.readdirSync(path.join(EXT_ROOT, '_locales')).sort();
+  assert.deepEqual(localeDirs, [...EXPECTED_LANGS].sort());
+  const enDoc = JSON.parse(fs.readFileSync(path.join(EXT_ROOT, '_locales/en/messages.json'), 'utf8'));
+  for (const code of EXPECTED_LANGS) {
+    const doc = JSON.parse(fs.readFileSync(path.join(EXT_ROOT, '_locales', code, 'messages.json'), 'utf8'));
+    assert.deepEqual(Object.keys(doc).sort(), Object.keys(enDoc).sort());
+  }
+
+  const html = fs.readFileSync(path.join(EXT_ROOT, 'shared/popup.html'), 'utf8');
+  assert.match(html, /id="lang-picker"/);
+  assert.match(html, /id="lang-btn"[^>]*aria-haspopup="menu"[^>]*aria-expanded="false"[^>]*aria-controls="lang-menu"/);
+  assert.match(html, /id="lang-menu"[^>]*role="menu"/);
+  for (const ltrId of ['status-meta', 'own-paste', 'own-port', 'own-host', 'own-user', 'own-pass', 'gw-host', 'gw-port', 'custom-sites', 'bypass-sites']) {
+    assert.match(html, new RegExp(`id="${ltrId}"[^>]*dir="ltr"`), `${ltrId} should keep dir="ltr"`);
+  }
+
+  const js = fs.readFileSync(path.join(EXT_ROOT, 'shared/popup.js'), 'utf8');
+  assert.match(js, /document\.documentElement\.dir = dir/);
+  assert.match(js, /role', 'menuitemradio'/);
+  assert.match(js, /C\.formatNumber/);
+  assert.match(js, /ArrowDown/);
+  assert.match(js, /ArrowUp/);
+  assert.match(js, /Home/);
+  assert.match(js, /End/);
+  assert.match(js, /Escape/);
 });

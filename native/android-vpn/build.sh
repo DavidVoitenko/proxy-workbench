@@ -60,7 +60,7 @@ export GOTOOLCHAIN=local CGO_ENABLED=0
   cd engine
   go mod download
   go mod verify
-  tags=with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier
+  tags=with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier,with_low_memory,no_fake_tcp
   go test -count=1 -mod=readonly -tags $tags -timeout 900s .
   # The calls of Snowflake need the list of network interfaces, which Android gives to nobody in the usual way. The library
   # that reads it another way (github.com/wlynxg/anet) reaches into the package net, so the linker must let it.
@@ -85,7 +85,7 @@ for file in $(find src -name '*.java' | sort); do
 done
 # shellcheck disable=SC2086  # The names have no spaces.
 javac -encoding UTF-8 -d "$out/jvm" $plain $(find tests/unit -name '*.java')
-for name in state.CallsTest state.PauseTimerTest state.RotateTest state.WidgetFaceTest state.RecentCountriesTest state.OfferTest servers.PoolTest session.RecoveryTest session.VpnRequestTest session.BesideTest usb.UsbProxyTest servers.OpenNodesTest session.HealthTest search.AutoWayTest search.LearnedTest state.MomentTest servers.ProxyLinesTest search.ReserveTest search.QueueTest search.AtlasTest search.NetStateTest check.CheckTest state.CardTest state.PhoneTest qr.QrTest state.TraceTest check.ProofTest search.PairsTest check.ServicesTest servers.ProxyFinderTest state.TileTest state.ProjectTest; do
+for name in search.SealTest state.CallsTest state.PauseTimerTest state.RotateTest state.WidgetFaceTest state.RecentCountriesTest state.PolishTest state.OfferTest servers.PoolTest session.RecoveryTest session.VpnRequestTest session.BesideTest usb.UsbProxyTest servers.OpenNodesTest session.HealthTest search.AutoWayTest search.LearnedTest state.MomentTest servers.ProxyLinesTest search.ReserveTest search.QueueTest search.AtlasTest search.NetStateTest check.CheckTest state.CardTest state.PhoneTest qr.QrTest state.TraceTest check.ProofTest search.PairsTest check.ServicesTest servers.ProxyFinderTest state.TileTest state.ProjectTest; do
   PWB_SEEDS="$seeds" PWB_PROXY_LISTS="$out/proxy_lists.json" java -cp "$out/jvm" "org.proxyworkbench.vpn.$name"
 done
 
@@ -222,7 +222,7 @@ for program in programs:
             fields = struct.unpack("<IIQQQQQQ", f.read(56)) if wide else struct.unpack("<8I", f.read(32))
             if fields[0] == 1 and fields[-1] < 16384:
                 raise SystemExit("ELF segment lacks 16 KiB alignment: " + program.name)
-with zipfile.ZipFile(apk, "a", compression=zipfile.ZIP_DEFLATED) as z:
+with zipfile.ZipFile(apk, "a", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as z:
     # Android runs programs only from this folder of an installed app, and only under such a name.
     for program in programs:
         z.write(program, f"lib/{abi}/{program.name}")

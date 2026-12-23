@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="polish_checking">Yoxlanılır</string>
+    <string name="polish_opens_summary">%1$s/%2$s açıqdır</string>
+    <string name="polish_was_place_vol">%1$s: %2$s müddətində, %3$s</string>
+    <string name="polish_was_place">%1$s: %2$s müddətində</string>
+    <string name="polish_was_vol">%1$s qoşulu, %2$s</string>
+    <string name="polish_was">%1$s müddətində qoşulu</string>
+    <string name="polish_under_min">bir dəqiqədən az</string>
+    <string name="polish_min_one">%1$s dəqiqə</string>
+    <string name="polish_min_few">%1$s dəqiqə</string>
+    <string name="polish_min_many">%1$s dəqiqə</string>
+    <string name="polish_hour_one">%1$s saat</string>
+    <string name="polish_hour_few">%1$s saat</string>
+    <string name="polish_hour_many">%1$s saat</string>
+    <string name="polish_connect_again">Yenidən qoşul</string>
+    <string name="polish_connect_there">Oraya yenidən qoşul</string>
+</resources>

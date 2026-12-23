@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seal_name">Tertutup</string>
+    <string name="seal_hint">Server gratis dengan jaringan Cloudflare di belakangnya. Pemilik server tidak melihat situs yang Anda buka, dan Cloudflare tidak melihat alamat Anda.</string>
+    <string name="seal_kind">Tertutup</string>
+    <string name="seal_finding">Mencari jalur tertutup</string>
+    <string name="seal_route">%1$s → Cloudflare (%2$s)</string>
+    <string name="seal_route_unknown">Jalur tertutup berfungsi. Negara server keluar belum diketahui.</string>
+    <string name="seal_other">Server pertama lain</string>
+    <string name="seal_who_title">Siapa melihat apa</string>
+    <string name="seal_who_one">Server melihat alamat dan situs yang Anda buka. Situs melihat server.</string>
+    <string name="seal_who_sealed">Server pertama melihat alamat Anda, bukan situsnya. Cloudflare melihat situs dan server pertama, bukan alamat Anda. Situs melihat Cloudflare.</string>
+    <string name="seal_who_two">Server pertama melihat alamat Anda, bukan situsnya. Server kedua melihat situs dan server pertama, bukan alamat Anda. Situs melihat server kedua.</string>
+    <string name="seal_limits">Lebih lambat daripada memakai satu server karena lalu lintas melewati keduanya. Cloudflare adalah satu perusahaan yang melihat situs yang Anda buka. Beberapa situs menolak alamat WARP atau lebih sering meminta verifikasi. Penyedia internet Anda tetap melihat bahwa Anda menggunakan VPN. Jika Anda masuk ke akun, situs itu mengenali Anda.</string>
+    <string name="seal_exit_note">Cloudflare memilih server keluar yang dekat dengan server pertama. Negara yang ditampilkan di halaman utama adalah negara yang dilihat situs.</string>
+    <string name="seal_need_others">Server gratis dikelola orang lain. Dalam mode tertutup, server pertama melihat alamat Anda, sedangkan Cloudflare di belakangnya melihat situs yang Anda buka.</string>
+    <string name="seal_warp_consent">Setujui ketentuan Cloudflare terlebih dahulu untuk menggunakan perlindungan tertutup. Perangkat Anda akan didaftarkan melalui server agar Cloudflare tidak melihat alamat Anda.</string>
+    <string name="seal_direct_reg">Pendaftaran WARP Anda sebelumnya dibuat secara langsung, sehingga Cloudflare melihatnya bersama alamat Anda. Hapus pendaftaran itu, lalu daftar ulang melalui server.</string>
+    <string name="seal_reregister">Daftar ulang melalui server</string>
+    <string name="seal_reregistered">Pendaftaran baru dibuat melalui server.</string>
+    <string name="seal_reregister_fail">Pendaftaran melalui server belum dapat dilakukan. Coba lagi nanti.</string>
+    <string name="seal_all_sites">Dengan perlindungan tertutup, semua situs melewati VPN. Untuk merutekan hanya situs yang diblokir, pilih perlindungan Standar terlebih dahulu.</string>
+    <string name="seal_only_sealed">Perlindungan tertutup hanya menggunakan server dengan Cloudflare di belakangnya. Pilih perlindungan Standar terlebih dahulu.</string>
+    <string name="seal_games">Tidak tersedia saat perlindungan tertutup aktif.</string>
+    <string name="seal_no_pair">Jalur tertutup belum ditemukan. Hubungkan melalui satu server?</string>
+    <string name="seal_no_pair_closed">Jalur tertutup belum ditemukan. Anda memilih untuk selalu menyembunyikan alamat, jadi perlindungan yang lebih lemah tidak digunakan.</string>
+    <string name="seal_id_checked">Jalur ke server dienkripsi dan identitas server diperiksa</string>
+    <string name="seal_id_checked_hint">Reality, TLS terverifikasi, WireGuard, atau Shadowsocks dengan sandi modern.</string>
+    <string name="seal_id_unchecked">Dienkripsi, tetapi identitas server tidak diperiksa</string>
+    <string name="seal_id_unchecked_hint">Pihak lain di jalur koneksi dapat memberikan sertifikat lain. Aplikasi otomatis memilih server yang identitasnya sudah diperiksa.</string>
+    <string name="seal_guard_line">Server pertama tidak melihat situs Anda</string>
+    <string name="seal_guard_line_hint">Lalu lintas melewati Cloudflare WARP, sehingga server pertama tidak dapat membaca atau mengubah halaman.</string>
+    <string name="seal_checked_only">Hanya dengan identitas terverifikasi</string>
+    <string name="seal_checked_only_hint">Server lebih sedikit</string>
+</resources>

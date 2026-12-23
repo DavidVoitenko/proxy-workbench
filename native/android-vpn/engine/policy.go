@@ -204,6 +204,7 @@ type openRequest struct {
 	Country      string   // two letters of the mobile network, or empty. Only for the reason of a failure
 	CellularOnly bool
 	Slow         bool     // a check in this network a moment ago needed the patient pace
+	Light        bool     // reduce concurrent probes on weak phones or metered mobile data
 	Whole        bool     // of a check: a server that answers also has to carry more than the first kilobytes
 	Proof        bool     // of a check: a server also has to open some of the sites that are often blocked
 	Services     []need   // AI services that have to work through the node
@@ -215,15 +216,17 @@ type openRequest struct {
 	Form         int      // place in serverless of the first bytes that opened sites in this network the last time
 	gate         *gateway // into tor, once it runs
 	Double       *quest   // two servers in a row, see double.go. Of a session: nothing but pairs may carry it
+	Sealed       bool     // phone -> server -> Cloudflare WARP -> site
 	// About servers of other people, see guard.go.
-	Strangers []int    // their positions
-	Hide      bool     // of a session: nothing of an app passes before sites are known to see another address, see hide.go
-	Sure      []int    // servers of the person that may be used in this network although nobody can compare the addresses
-	Aliases   [][]int  // groups of strangers at the same address
-	Bad       []int    // those that have shown false certificates. Nothing goes through them any more
-	Proven    []int    // watched sites whose certificate this phone has recognised lately
-	Plain     bool     // the person has opened connections without encryption until the end of the session
-	Notice    []string // title and text of the page in place of one without encryption
+	Strangers   []int    // their positions
+	Hide        bool     // of a session: nothing of an app passes before sites are known to see another address, see hide.go
+	CheckedOnly bool     // refuse servers whose identity is not checked
+	Sure        []int    // servers of the person that may be used in this network although nobody can compare the addresses
+	Aliases     [][]int  // groups of strangers at the same address
+	Bad         []int    // those that have shown false certificates. Nothing goes through them any more
+	Proven      []int    // watched sites whose certificate this phone has recognised lately
+	Plain       bool     // the person has opened connections without encryption until the end of the session
+	Notice      []string // title and text of the page in place of one without encryption
 }
 
 // report holds list positions and times. Names and addresses stay in the parent.
@@ -458,7 +461,7 @@ func (r openRequest) config(fd int, nodes []map[string]any) (*config.Config, err
 		direct.best = r.Form
 	}
 	ward.Store(r.sentry())
-	if veiled.Store(nil); r.Hide {
+	if veiled.Store(nil); r.Hide || r.isSealed() {
 		veiled.Store(&veil{good: map[int]bool{}})
 	}
 	if group := cfg.Proxies[autoGroup]; group != nil {
@@ -582,10 +585,69 @@ func (r openRequest) settle() {
 	if r.Slow {
 		nodeTimeout = patient().limit
 	}
-	if r.Double != nil {
+	if r.Double != nil || r.Sealed {
 		pairTime = max(pairTime, nodeTimeout)
 		stayApart()
 	}
+}
+
+func (r openRequest) isSealed() bool {
+	return r.Sealed || r.Double != nil && r.Double.Sealed
+}
+
+// nodeUnverified reports true when someone on the path could present another certificate or weaken encryption.
+func nodeUnverified(item map[string]any) bool {
+	if front, ok := item[before].(map[string]any); ok {
+		item = front
+	}
+	kind, _ := item["type"].(string)
+	if kind == "wireguard" || kind == "tor" {
+		return false
+	}
+	if ro, ok := item["reality-opts"].(map[string]any); ok {
+		if pub, _ := ro["public-key"].(string); pub != "" {
+			if tlsOn, _ := item["tls"].(bool); tlsOn {
+				return false
+			}
+		}
+	}
+	cipher := ""
+	if c, ok := item["cipher"].(string); ok {
+		cipher = strings.ToLower(c)
+	}
+	switch kind {
+	case "ss":
+		return !slices.Contains([]string{
+			"aes-128-gcm", "aes-192-gcm", "aes-256-gcm",
+			"chacha20-ietf-poly1305", "xchacha20-ietf-poly1305",
+			"2022-blake3-aes-128-gcm", "2022-blake3-aes-256-gcm", "2022-blake3-chacha20-poly1305",
+		}, cipher)
+	case "vless":
+		if tlsOn, _ := item["tls"].(bool); !tlsOn {
+			enc, _ := item["encryption"].(string)
+			return enc == "" || strings.EqualFold(enc, "none")
+		}
+	case "vmess":
+		if tlsOn, _ := item["tls"].(bool); !tlsOn {
+			var aid int64
+			switch v := item["alterId"].(type) {
+			case int64:
+				aid = v
+			case float64:
+				aid = int64(v)
+			case int:
+				aid = int64(v)
+			}
+			return aid != 0 || !slices.Contains([]string{"auto", "aes-128-gcm", "chacha20-poly1305"}, cipher)
+		}
+	case "socks5", "http":
+		if tlsOn, _ := item["tls"].(bool); !tlsOn {
+			return true
+		}
+	}
+	skip, _ := item["skip-cert-verify"].(bool)
+	fp, hasFP := item["fingerprint"].(string)
+	return skip && (!hasFP || fp == "")
 }
 
 func validDomains(domains []string) bool {

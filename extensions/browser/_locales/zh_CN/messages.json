@@ -1,0 +1,226 @@
+{
+  "ext_name": {
+    "message": "Proxy Workbench"
+  },
+  "ext_description": {
+    "message": "一键让此浏览器通过已检测的免费代理、自己的代理或本地 Proxy Workbench 网关连接。"
+  },
+  "connect": {
+    "message": "连接"
+  },
+  "disconnect": {
+    "message": "断开连接"
+  },
+  "searching_short": {
+    "message": "正在搜索"
+  },
+  "status_off": {
+    "message": "未连接"
+  },
+  "status_connected": {
+    "message": "已连接"
+  },
+  "status_searching": {
+    "message": "正在检测代理 $1/$2",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_searching_list": {
+    "message": "正在读取代理列表…"
+  },
+  "status_failover": {
+    "message": "代理失效，正在检测下一个（$1/$2）",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_failed": {
+    "message": "未找到可用代理。代理已关闭。"
+  },
+  "err_list_unavailable": {
+    "message": "无法从 GitHub 或其镜像加载代理列表。代理已关闭。"
+  },
+  "err_no_candidates": {
+    "message": "代理列表为空，请稍后重试。"
+  },
+  "err_no_country_candidates": {
+    "message": "当前没有该国家/地区的代理，请选择最快。"
+  },
+  "err_invalid_own_proxy": {
+    "message": "请输入有效的代理主机和端口。"
+  },
+  "err_invalid_gateway": {
+    "message": "请输入有效的本地主机和端口。"
+  },
+  "err_proxy_stopped": {
+    "message": "代理已停止响应并关闭。"
+  },
+  "err_consent_required": {
+    "message": "使用免费代理前，请阅读并确认警告。"
+  },
+  "warning_stranger": {
+    "message": "他人的代理：只有 HTTPS 流量会经过此代理。请勿输入密码或访问银行网站。"
+  },
+  "country_label": {
+    "message": "国家/地区"
+  },
+  "country_auto": {
+    "message": "最快"
+  },
+  "country_unverified_note": {
+    "message": "纯文本列表没有逐行标注国家/地区。正在检测最快的已检测条目。"
+  },
+  "source_label": {
+    "message": "代理来源"
+  },
+  "source_free": {
+    "message": "免费且已检测"
+  },
+  "source_own": {
+    "message": "自己的代理"
+  },
+  "source_gateway": {
+    "message": "本地网关"
+  },
+  "mode_label": {
+    "message": "哪些网站通过代理连接"
+  },
+  "mode_all": {
+    "message": "所有网站"
+  },
+  "mode_sites": {
+    "message": "仅限列表中的网站"
+  },
+  "sites_presets_label": {
+    "message": "快捷按钮"
+  },
+  "sites_custom_label": {
+    "message": "自己的网站（每行一个域名）"
+  },
+  "sites_custom_placeholder": {
+    "message": "example.org"
+  },
+  "bypass_label": {
+    "message": "绕过代理"
+  },
+  "bypass_hint": {
+    "message": "银行网站和本地地址直接连接。localhost 和私有地址段始终直接连接。"
+  },
+  "bypass_placeholder": {
+    "message": "bank.example"
+  },
+  "own_paste_label": {
+    "message": "粘贴代理地址（可选）"
+  },
+  "own_paste_placeholder": {
+    "message": "http://user:pass@host:8080"
+  },
+  "own_scheme": {
+    "message": "协议"
+  },
+  "own_host": {
+    "message": "主机"
+  },
+  "own_port": {
+    "message": "端口"
+  },
+  "own_user": {
+    "message": "用户名（可选）"
+  },
+  "own_pass": {
+    "message": "密码（可选）"
+  },
+  "own_auth_perm": {
+    "message": "允许代理登录"
+  },
+  "own_auth_granted": {
+    "message": "已允许代理登录。"
+  },
+  "gateway_hint": {
+    "message": "使用此电脑上运行的 Proxy Workbench（默认地址 127.0.0.1:8899）。"
+  },
+  "save": {
+    "message": "保存"
+  },
+  "saved": {
+    "message": "已保存"
+  },
+  "refresh_list": {
+    "message": "刷新列表"
+  },
+  "list_meta": {
+    "message": "列表中有 $1 个代理",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "consent_title": {
+    "message": "使用免费代理前"
+  },
+  "consent_body": {
+    "message": "这些服务器由陌生人运行。所有者能看到您访问的网站，也能读取未受保护的网页。请勿通过这些代理输入密码或访问银行网站。"
+  },
+  "consent_https_note": {
+    "message": "此扩展程序只通过免费代理发送 HTTPS 流量。普通 HTTP 页面（http://）会被拦截，不会以明文发送。"
+  },
+  "consent_accept": {
+    "message": "了解并连接"
+  },
+  "consent_cancel": {
+    "message": "取消"
+  },
+  "honest_browser_only": {
+    "message": "仅更改此浏览器的连接地址，不影响整台电脑。这不是系统 VPN。"
+  },
+  "honest_webrtc_on": {
+    "message": "连接期间，未经过代理的 WebRTC 数据流量会受到限制。"
+  },
+  "honest_webrtc_off": {
+    "message": "如果浏览器阻止此设置，WebRTC 仍可能显示您的真实地址。"
+  },
+  "honest_nothing_sent": {
+    "message": "不会收集或发送任何信息。"
+  },
+  "theme_toggle_label": {
+    "message": "主题"
+  },
+  "theme_auto": {
+    "message": "自动"
+  },
+  "theme_dark": {
+    "message": "深色"
+  },
+  "theme_light": {
+    "message": "浅色"
+  },
+  "lang_toggle_label": {
+    "message": "语言"
+  },
+  "latency_ms": {
+    "message": "$1 毫秒",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "details_toggle": {
+    "message": "设置"
+  },
+  "popup_title": {
+    "message": "Proxy Workbench"
+  }
+}

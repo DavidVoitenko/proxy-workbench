@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<sub><a href="../../README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.ja.md">日本語</a> · <b>简体中文</b></sub>
+<sub><a href="../../README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.ja.md">日本語</a> · <b>简体中文</b> · <a href="README.fa.md">فارسی</a> · <a href="README.ar.md">العربية</a> · <a href="README.hi.md">हिन्दी</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.ko.md">한국어</a></sub>
 
 <img src="../assets/icon.png" alt="" width="88">
 
@@ -22,7 +22,7 @@ VPN：按一下按钮，应用就会寻找可用服务器，并在网站能通�
 
 <sub>带示例数据的应用。</sub>
 
-<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="下载 Android 版"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="下载 Windows 版"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="选择 Mac 版文件"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="下载 Linux 版"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.zh-CN.html"><img src="../assets/buttons/iphone.svg" height="44" alt="一步步连接 iPhone"></a>
+<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="下载 Android 版"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="下载 Windows 版"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="选择 Mac 版文件"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="下载 Linux 版"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.zh-CN.html"><img src="../assets/buttons/iphone.svg" height="44" alt="一步步连接 iPhone"></a>
 
 <sub>这些文件目前还没有发布者签名：[了解如何检查并打开文件](#check-the-file)。</sub>
 
@@ -71,9 +71,9 @@ VPN：按一下按钮，应用就会寻找可用服务器，并在网站能通�
 
 | 您使用的是 | 谁能看到您访问的网站 | 适合做什么 |
 | --- | --- | --- |
-| **免费，使用别人的服务器**<br><sub>免费</sub> | 服务器的所有者，也就是陌生人 | 不登录也能浏览网站和看视频<br>**从不:** 密码和网银 |
-| **您的代理**<br><sub>卖家定价</sub> | 卖家和您的网络服务提供商 | 日常使用<br>**从不:** 未使用 HTTPS 时输入密码 |
-| **您的服务器**<br><sub>租用服务器的费用</sub> | 只有主机服务商 | 收发邮件、使用账号和日常工作<br>**从不:** 把它的链接给陌生人 |
+| <b>免费，使用别人的服务器</b><br><sub>免费</sub> | 服务器的所有者，也就是陌生人 | 不登录也能浏览网站和看视频<br><b>从不:</b> 密码和网银 |
+| <b>您的代理</b><br><sub>卖家定价</sub> | 卖家和您的网络服务提供商 | 日常使用<br><b>从不:</b> 未使用 HTTPS 时输入密码 |
+| <b>您的服务器</b><br><sub>租用服务器的费用</sub> | 只有主机服务商 | 收发邮件、使用账号和日常工作<br><b>从不:</b> 把它的链接给陌生人 |
 
 您的地址并不总是隐藏的。如果屏幕显示 <b>已开启，不经过服务器</b>，网站就能看到您的真实地址。[始终隐藏我的地址](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html) 会排除这种连接方式。[完整了解谁能看到什么](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.zh-CN.html)
 
@@ -102,14 +102,14 @@ VPN：按一下按钮，应用就会寻找可用服务器，并在网站能通�
 
 <a id="download"></a>
 
-## 下载 4.0.0
+## 下载 4.1.0
 
 <a id="check-the-file"></a>
 
 <details>
 <summary>Windows 或 macOS 提示文件有风险？了解如何检查并打开</summary>
 
-Mac 和 Windows 版 4.0.0 没有发布者签名，因此系统会发出警告。 先确认文件没有被替换：由 64 个字符组成的 SHA-256 校验和，必须与 [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) 中对应的一行一致。 如果没有校验和、校验和不一致，或文件来自您不认识的网站，<b>不要打开文件</b>。 校验和一致，并不能证实发布者的身份。
+Mac 和 Windows 版 4.1.0 没有发布者签名，因此系统会发出警告。 先确认文件没有被替换：由 64 个字符组成的 SHA-256 校验和，必须与 [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) 中对应的一行一致。 如果没有校验和、校验和不一致，或文件来自您不认识的网站，<b>不要打开文件</b>。 校验和一致，并不能证实发布者的身份。
 
 把 `FILE` 换成文件名：
 
@@ -123,15 +123,15 @@ Linux · `sha256sum 'FILE'`
 
 | 系统 | 下载 |
 | --- | --- |
-| <b>Android</b> 10 或更高版本（ARM64，适用于大多数手机） | [下载 Workbench VPN（APK）](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) · [安装步骤说明](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html) · [电视、旧手机、Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
+| <b>Android</b> 10 或更高版本（ARM64，适用于大多数手机） | [下载 Workbench VPN（APK）](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [安装步骤说明](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html) · [电视、旧手机、Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
 | <b>iPhone</b> | [您还需要一台电脑：三种方式，分步说明](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.zh-CN.html) |
-| <b>Windows</b>（x64，几乎所有电脑） | [安装程序](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe) · [便携版 ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-portable.zip) |
-| <b>Mac</b>，Apple 芯片（M1 及更新型号） | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.zip) |
-| <b>Mac</b>，Intel 处理器 | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.zip) |
-| <b>Linux</b> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-arm64.AppImage) |
-| 任何安装了 Python 3.11 或更高版本的系统 | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy_workbench-4.0.0-py3-none-any.whl) · [安装说明](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
+| <b>Windows</b>（x64，几乎所有电脑） | [安装程序](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [便携版 ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
+| <b>Mac</b>，Apple 芯片（M1 及更新型号） | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
+| <b>Mac</b>，Intel 处理器 | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
+| <b>Linux</b> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
+| 任何安装了 Python 3.11 或更高版本的系统 | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [安装说明](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
 
-[全部下载](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) · [源代码](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz)
+[全部下载](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) · [源代码](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-v4.1.0.tar.gz)
 
 觉得有帮助？在[项目页面](https://github.com/DavidVoitenko/proxy-workbench)点个星，能让更多人找到这个应用。所有人都能看到是谁点的。
 
@@ -377,14 +377,14 @@ Linux · `sha256sum 'FILE'`
 
 |  | 现成的列表 | 应用 |
 | --- | --- | --- |
-| **什么时候** | 列表文件的制作时间：几分钟前、几小时前或几天前 | 现在，按下 <b>查找</b> 后 |
-| **连接位置** | 列表作者的电脑 | 您的电脑和网络 |
-| **会检查什么** | 由您选择的网站（如果有） | 您输入的网站 |
-| **有一个已经失效** | 您的脚本会报错 | 网关会接着尝试下一个 |
+| <b>什么时候</b> | 列表文件的制作时间：几分钟前、几小时前或几天前 | 现在，按下 <b>查找</b> 后 |
+| <b>连接位置</b> | 列表作者的电脑 | 您的电脑和网络 |
+| <b>会检查什么</b> | 由您选择的网站（如果有） | 您输入的网站 |
+| <b>有一个已经失效</b> | 您的脚本会报错 | 网关会接着尝试下一个 |
 
 很多免费代理几分钟内就会失效。需要时再搜索。
 
-**每个代理的检查结果**
+<b>每个代理的检查结果</b>
 
 - <b>每次搜索都会检查：</b>能否打开您的网站、响应速度；如果失败，也会说明原因。
 - <b>再按一个按钮，</b> <b>检查速度和纯净度</b>：查看速度（Mbit/s），以及该地址是否出现在黑名单中。
@@ -500,4 +500,4 @@ Python 3.11 及更高版本、本地网页界面和原生 Android 应用。[了�
 
 ## 许可证
 
-程序代码：[AGPL-3.0](../../LICENSE)。完整的 Android 应用：[GPL-3.0](../../native/android-vpn/LICENSE)，内含 Mihomo 引擎。[所有组件及其许可证](../../THIRD_PARTY_NOTICES.md) · [名称和标志](../../TRADEMARKS.md) · [闭源和付费产品](../../COMMERCIAL.md)
+程序代码：[AGPL-3.0](../../LICENSE)。完整的 Android 应用：[GPL-3.0](../../native/android-vpn/LICENSE)，内含 Mihomo 引擎。[所有组件及其许可证](../../THIRD_PARTY_NOTICES.md) · [名称和标志](../../TRADEMARKS.md)

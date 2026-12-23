@@ -13,14 +13,20 @@ public final class Exit {
     /** No proof, and no page may call the address hidden because of it: see distant() in engine/health.go. */
     public final boolean apart;
     public final boolean settled;      // nothing more will be known about it
+    public final boolean warp;         // trace reported warp=on or warp=plus
 
-    public Exit(String country, String address, Boolean hidden) { this(country, address, hidden, false, hidden != null); }
+    public Exit(String country, String address, Boolean hidden) { this(country, address, hidden, false, hidden != null, false); }
 
     public Exit(String country, String address, Boolean hidden, boolean apart, boolean settled) {
+        this(country, address, hidden, apart, settled, false);
+    }
+
+    public Exit(String country, String address, Boolean hidden, boolean apart, boolean settled, boolean warp) {
         this.country = country;
         this.address = address;
         this.hidden = hidden;
         this.apart = apart;
         this.settled = settled;
+        this.warp = warp;
     }
 }

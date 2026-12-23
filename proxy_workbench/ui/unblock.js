@@ -3976,7 +3976,7 @@
     const available = !el('whole').hidden || !el('all-sites').hidden || !el('more-proxies').hidden;
     const row = current && nodes().find(item => item.id === current.id);
     // Of a pair both countries are measured, or the service does not call it one. Sites see the second.
-    const code = view?.shield?.now === 'two' && view.shield.pair ? view.shield.pair.exit?.country || '' : row?.country_checked === true ? countryOf(row) : '';
+    const code = ['two', 'sealed'].includes(view?.shield?.now) && view.shield.pair ? view.shield.pair.exit?.country || '' : row?.country_checked === true ? countryOf(row) : '';
     const name = !current ? '' : code ? countryName(code) : stranger ? label('home.freeServer') : quoted(routeName(current));
     const nothingClosed = title === 'bypass' && list(auto().steps).some(item => item.state === 'chosen' && item.code === 'already_open');
     const looked = auto().country?.country === wantedCountry() ? auto().country : null;
@@ -4084,7 +4084,7 @@
     el('again').dataset.clock = clock ? 'yes' : '';
     el('open-anyway').hidden = !pictured || !running() || unrestored;
     write(el('open-anyway'), label(session().sites === 'closed' ? 'home.openAnyway' : 'disconnect'));
-    write(el('again'), clock ? label('home.clockOpen') : unrestored ? label('recoverRun') : strangersOff() ? label('home.allowFree') : label(looked?.more && auto().code === 'nothing_worked' ? 'countries.searchMore' : 'home.again') + (pictured && downloadSize() ? ' · ' + label('plusDownload', {size: downloadSize()}) : ''));
+    write(el('again'), clock ? label('home.clockOpen') : unrestored ? label('recoverRun') : guard?.level() === 'sealed' && auto().code === 'terms_required' ? label('seal.openWarp') : strangersOff() ? label('home.allowFree') : label(looked?.more && auto().code === 'nothing_worked' ? 'countries.searchMore' : 'home.again') + (pictured && downloadSize() ? ' · ' + label('plusDownload', {size: downloadSize()}) : ''));
     const devOk = on && (view?.capabilities?.device === true || session().device === true) && !bypassing() && !busy;
     el('device-row').hidden = !devOk;
     if (devOk) {
@@ -4676,8 +4676,8 @@
   /** Only a newer service can look for a way. A key of the person, or a list of sites from before, needs no search.
       Servers of strangers are no key: most of those from yesterday are gone, and the search begins with the last good one. */
   const findsWay = () => Boolean(view && 'auto' in view) && !options().chain.length && !enabledKeys().some(item => item.source !== 'public') && !withoutServer();
-  const autoWays = {own: 'own', without_server: 'bare', public: 'public', warp: 'warp', proxies: 'proxies', reserve: 'reserve', tor: 'tor', double: 'double'};
-  const autoReasons = {no_nodes: 'nokeys', sites_not_open: 'sites', address_visible: 'visible', address_unknown: 'unknown', kill_switch_needs_server: 'killSwitch', device_needs_server: 'device', not_needed: 'needless', whitelist_only: 'closed', tor_missing: 'absent', reserve_empty: 'none', tor_not_allowed: 'needsYes', warp_not_allowed: 'needsYes', quic_blocked: 'closed',
+  const autoWays = {own: 'own', without_server: 'bare', public: 'public', warp: 'warp', proxies: 'proxies', reserve: 'reserve', tor: 'tor', double: 'double', sealed: 'sealed'};
+  const autoReasons = {no_nodes: 'nokeys', sites_not_open: 'sites', address_visible: 'visible', address_unknown: 'unknown', kill_switch_needs_server: 'killSwitch', device_needs_server: 'device', not_needed: 'needless', whitelist_only: 'closed', tor_missing: 'absent', reserve_empty: 'none', tor_not_allowed: 'needsYes', warp_not_allowed: 'needsYes', terms_required: 'needsYes', quic_blocked: 'closed',
     warp_no_endpoint: 'silent', warp_unreachable: 'silent', warp_unavailable: 'silent', warp_rejected: 'refused', download_failed: 'silent',
     no_free_proxies: 'none', consent_required: 'consent', auth: 'refused', timeout: 'silent', no_working_node: 'silent', tor_failed: 'silent',
     tor_bootstrap_timeout: 'silent', public_sources_unavailable: 'silent', no_sources: 'silent', check_failed: 'silent', offline: 'silent', no_pair: 'none', no_first_server: 'silent', public_nodes_need_consent: 'consent'};
@@ -4727,6 +4727,7 @@
   let onlyMore = false, withWarp = false;
   /** One question about everything that belongs to others. `more`: free servers are allowed already, only the rest is asked. */
   function askStrangers(more = false, warp = false) {
+    if (guard?.level() === 'sealed' && options().use_warp !== true) return goTo('warp', false, true);
     if (panel.open) goTo('', false, true);
     onlyMore = more === true;
     withWarp = warp === true;                // It has terms of its own, so it is not part of the first question.
@@ -4800,7 +4801,7 @@
       const status = {chosen: 'done', trying: 'active', failed: 'failed', skipped: 'skipped'}[state] || 'waiting';
       const progress = state === 'trying' && total > 0 ? Math.min(done || 0, total) : null;
       return {
-        id: way, status, label: label('auto.w.' + (autoWays[way] || 'other')),
+        id: way, status, label: way === 'sealed' ? label('seal.autoWay') : label('auto.w.' + (autoWays[way] || 'other')),
         prefix: progress !== null && !stage ? label('auto.s.trying') + ' ' : '',
         statusText: state === 'trying' && stage ? stageText({stage, done, total}) : progress !== null ? label('progress', {done: progress, total}) :
           label(reason ? 'auto.r.' + reason : 'auto.s.' + (status === 'waiting' ? 'waiting' : state)),
@@ -4926,13 +4927,14 @@
       .map(text => text.replace(/\.$/, '')).join('. ') + (notes[phase].filter(Boolean).length > 1 || refused ? '.' : '');
     if (!homeReady) write(el('note'), fullNote);
     // The same small sign everywhere: whose server this is. A way without a server has none.
-    const kind = !on ? '' : ['chain', 'double'].includes(session().way) || view?.shield?.now === 'two' ? 'double' : stranger ? 'free' : session().way === 'key' ? 'own' : '';
+    const kind = !on ? '' : session().way === 'sealed' || view?.shield?.now === 'sealed' ? 'sealed' : ['chain', 'double'].includes(session().way) || view?.shield?.now === 'two' ? 'double' : stranger ? 'free' : session().way === 'key' ? 'own' : '';
     el('public-mark').hidden = !kind;
     if (kind) {
       // Amber says that a stranger is part of it, also of a pair.
-      const pair = kind === 'double' && view?.shield?.now === 'two' ? view.shield.pair : null;
-      el('public-mark').className = 'badge ' + (pair && !(pair.entry?.own && pair.exit?.own) ? kindTone.free : kindTone[kind]);
-      write(el('public-mark'), label('kind.' + kind));
+      const pair = (kind === 'double' && view?.shield?.now === 'two') || (kind === 'sealed' && view?.shield?.now === 'sealed') ? view.shield.pair : null;
+      const ownOnly = kind === 'sealed' ? Boolean(pair?.entry?.own) : Boolean(pair && pair.entry?.own && pair.exit?.own);
+      el('public-mark').className = 'badge ' + (pair && !ownOnly ? kindTone.free : kind === 'sealed' ? kindTone.own : kindTone[kind]);
+      write(el('public-mark'), label(kind === 'sealed' ? 'seal.kind' : 'kind.' + kind));
     }
     const button = el('connect'), download = downloadSize();
     const busy = Boolean(flow) || Boolean(looking);
@@ -4956,6 +4958,10 @@
     el('more-proxies').hidden = !low;
 
     el('facts').hidden = !running();
+    const identity = running() ? (current?.identity || view?.guard?.server_quality || '') : '';
+    const wayText = ['checked', 'unverified', 'plain'].includes(identity) ? label('seal.way.' + identity) : '';
+    write(el('connection-way'), wayText);
+    el('connection-way').hidden = !wayText;
     if (running()) {
       const row = nodes().find(item => item.id === current?.id);
       write(el('traffic'), label('traffic', {down: size(live.down), up: size(live.up),
@@ -4963,6 +4969,11 @@
       facts(el('facts-list'), [['address', address], ['server', row && row.server + ':' + row.port],
         ['kind', row?.kind], ['transport', row?.transport], ['security', protection(row)], ['sni', row?.sni],
         ['version', view.core?.version]]);
+      if (wayText) {
+        const dd = node('dd', '', wayText);
+        dd.dir = 'auto';
+        el('facts-list').append(node('dt', '', label('seal.way.label')), dd);
+      }
     }
     // The page of the project without a version shows another program, so the link leads to the source of this very one.
     if (/^[\w.-]+$/.test(view?.core?.version || '')) el('core-source').href = 'https://github.com/MetaCubeX/mihomo/tree/' + view.core.version;
@@ -4998,7 +5009,7 @@
   // ---- Jobs in progress. Drawn from the state, so a reload keeps them ----------
 
   const jobKeys = {'core.install': 'install', 'auto.start': 'install', subscribe: 'subscribe', refresh: 'subscribe', test: 'test', diagnose: 'why',
-    'whitelist.check': 'why', 'desync.find': 'desync', 'public.collect': 'public', 'warp.register': 'wait', 'cdn.scan': 'scan', 'tor.install': 'tor',
+    'whitelist.check': 'why', 'desync.find': 'desync', 'public.collect': 'public', 'warp.register': 'wait', 'warp.reregister': 'wait', 'cdn.scan': 'scan', 'tor.install': 'tor',
     'server.install': 'server', 'server.remove': 'server', 'server.status': 'server', 'server.preview': 'server', 'server.host_key': 'server', 'entry.act': 'wait', 'entry.answer_task': 'wait', 'handoff.download': 'download',
     'proxies.find': 'wait', 'proxies.use': 'test', 'proxies.detect': 'test', 'proxies.check': 'test', 'share.find': 'test', 'address.change': 'wait', 'modem.change': 'wait', 'cloud.rotate': 'wait', 'cloud.recover': 'wait'};
   const slots = [...page.querySelectorAll('[data-ob-job]')].map(box => {
@@ -6255,6 +6266,14 @@
     el('tor-progress').hidden = !tor.running || ready;
     el('tor-progress').value = percent;
     toolNotice('tor', Boolean(ready), {key: 'tor.on', tone: 'good'});
+    const warpState = view?.shield?.warp || {};
+    const sealedLevel = (guard?.level() || view?.shield?.level || view?.options?.shield) === 'sealed';
+    el('warp-sealed-hint').hidden = !(sealedLevel || options().hide_address === true);
+    el('warp-direct').hidden = warpState.direct !== true;
+    const sealNeedsTerms = sealedLevel && options().use_warp !== true;
+    el('warp-accept').hidden = !sealNeedsTerms;
+    el('warp-accept').disabled = !el('warp-agree').checked;
+    el('warp-run').disabled = !el('warp-agree').checked;
     el('public-remove').hidden = !nodes().some(item => item.source === 'public');
     el('help-stop').hidden = !sharing.running;
     el('help-form').hidden = Boolean(sharing.running);
@@ -7757,7 +7776,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   }));
   el('hide').addEventListener('change', showKill);
   el('kill').addEventListener('change', () => { el('kill').dataset.own = el('kill').checked ? 'yes' : ''; });
-  click('again', () => el('again').dataset.clock ? openClock() : view?.recovery || view?.dns_recovery ? recover() : findsWay() ? openAuto() : connect({}, true));
+  click('again', () => el('again').dataset.clock ? openClock() : view?.recovery || view?.dns_recovery ? recover() : guard?.level() === 'sealed' && auto().code === 'terms_required' ? goTo('warp', false, true) : findsWay() ? openAuto() : connect({}, true));
   click('device-switch', async () => {
     if (inWays) goTo('', false);             // What happens now, and what the system answers, stands beside the button.
     deviceAsked = session().device !== true;
@@ -7910,7 +7929,25 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   }));
   click('tor-get', () => work('tor', () => task('tor.install')));
   click('tor-stop', () => work('tor', () => act('tor.stop')));
-  el('warp-agree').addEventListener('change', () => { el('warp-run').disabled = !el('warp-agree').checked; });
+  el('warp-agree').addEventListener('change', () => {
+    const agreed = el('warp-agree').checked;
+    el('warp-run').disabled = !agreed;
+    el('warp-accept').disabled = !agreed;
+  });
+  click('warp-accept', () => work('warp', async () => {
+    if (!el('warp-agree').checked) return;
+    await act('save_options', {use_warp: true});
+    if (!options().allow_public && (view?.shield?.own || 0) < 1) {
+      hiding = false;
+      return askStrangers();
+    }
+    goTo('', false, true);
+    return startAnew(() => findWay(options().allow_public));
+  }));
+  click('warp-rereg', () => work('warp', async () => {
+    await task('warp.reregister', {accept_terms: true});
+    notice('warp', {key: 'seal.reregistered', tone: 'good', buttons: [connectButton()]});
+  }));
   click('warp-run', () => work('warp', async () => {
     await task('warp.register', {accept_terms: true});
     notice('warp', {key: 'keyReady', tone: 'good', buttons: [connectButton()]});

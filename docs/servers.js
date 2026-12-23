@@ -141,15 +141,16 @@
     return [x, y];
   };
 
+  const pluralRules = (() => {
+    try { return new Intl.PluralRules(lang); } catch { return null; }
+  })();
+
   const pluralKey = (n, base) => {
-    if (lang === 'ru' || lang === 'uk' || (lang === 'pl' && n !== 1)) {
-      const m10 = n % 10;
-      const m100 = n % 100;
-      if (lang !== 'pl' && m10 === 1 && m100 !== 11) return `${base}_one`;
-      if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return `${base}_few`;
-      return `${base}_many`;
-    }
-    return n === 1 ? `${base}_one` : `${base}_many`;
+    if (!pluralRules) return n === 1 ? `${base}_one` : `${base}_many`;
+    const cat = pluralRules.select(n);
+    if (cat === 'one') return `${base}_one`;
+    if (cat === 'two' || cat === 'few') return `${base}_few`;
+    return `${base}_many`;
   };
 
   const relativeTime = iso => {
@@ -158,19 +159,51 @@
     const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
     if (diffSec < 60) return T.just_now || 'just now';
     const min = Math.floor(diffSec / 60);
-    if (min < 60) return fmt(T[pluralKey(min, 'min')] || '{n} minutes ago', { n: min });
+    if (min < 60) return fmt(T[pluralKey(min, 'min')] || '{n} minutes ago', { n: fmtNum(min) });
     const hours = Math.floor(min / 60);
-    if (hours < 24) return fmt(T[pluralKey(hours, 'hour')] || '{n} hours ago', { n: hours });
+    if (hours < 24) return fmt(T[pluralKey(hours, 'hour')] || '{n} hours ago', { n: fmtNum(hours) });
     const days = Math.floor(hours / 24);
-    return fmt(T[pluralKey(days, 'day')] || '{n} days ago', { n: days });
+    return fmt(T[pluralKey(days, 'day')] || '{n} days ago', { n: fmtNum(days) });
   };
+
+  const utcDateFormatter = (() => {
+    try {
+      return new Intl.DateTimeFormat(lang, {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'UTC',
+        timeZoneName: 'short',
+      });
+    } catch {
+      return null;
+    }
+  })();
 
   const formatUtc = iso => {
     const ts = Date.parse(iso || '');
     if (!Number.isFinite(ts)) return '';
     const d = new Date(ts);
+    if (utcDateFormatter) {
+      try { return utcDateFormatter.format(d); } catch { /* fallback below */ }
+    }
     const pad = v => String(v).padStart(2, '0');
     return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} UTC`;
+  };
+
+  const fullDateFormatter = (() => {
+    try { return new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }); } catch { return null; }
+  })();
+
+  const formatDate = isoDate => {
+    const ts = Date.parse(`${isoDate}T00:00:00Z`);
+    if (!Number.isFinite(ts)) return isoDate;
+    if (fullDateFormatter) {
+      try { return fullDateFormatter.format(new Date(ts)); } catch { /* fallback below */ }
+    }
+    return isoDate;
   };
 
   const cleanCounts = obj => {
@@ -393,7 +426,7 @@
       tip.append(el('span', null, text));
     }
     if (row.bestMs > 0) {
-      tip.append(el('span', null, fmt(T.map_tip_best || 'best {ms} ms', { ms: row.bestMs })));
+      tip.append(el('span', null, fmt(T.map_tip_best || 'best {ms} ms', { ms: fmtNum(row.bestMs) })));
     }
     if (row.servers === 0 && row.proxies === 0) {
       tip.append(el('span', null, T.map_tip_none || 'none'));
@@ -476,9 +509,9 @@
       const haloR = coreR * (1.5 + t * 0.65);
       const isSelected = state.selectedCountry === row.code;
       const ariaParts = [`${row.name}:`];
-      if (row.servers > 0) ariaParts.push(fmt(T.map_tip_servers || '{n} VPN servers', { n: row.servers }));
-      if (row.proxies > 0) ariaParts.push(fmt(T.map_tip_proxies || '{n} proxies', { n: row.proxies }));
-      if (row.bestMs > 0) ariaParts.push(fmt(T.map_tip_best || 'best {ms} ms', { ms: row.bestMs }));
+      if (row.servers > 0) ariaParts.push(fmt(T.map_tip_servers || '{n} VPN servers', { n: fmtNum(row.servers) }));
+      if (row.proxies > 0) ariaParts.push(fmt(T.map_tip_proxies || '{n} proxies', { n: fmtNum(row.proxies) }));
+      if (row.bestMs > 0) ariaParts.push(fmt(T.map_tip_best || 'best {ms} ms', { ms: fmtNum(row.bestMs) }));
 
       const g = svgEl('g', {
         class: `map-marker${isSelected ? ' is-selected' : ''}${t > 0.78 ? ' is-top' : ''}`,
@@ -605,7 +638,7 @@
       tdProxies.textContent = row.proxies > 0 ? fmtNum(row.proxies) : '-';
 
       const tdBest = el('td', { class: 'num', 'data-label': T.col_best || 'Best answer' });
-      tdBest.textContent = row.bestMs > 0 ? `${row.bestMs} ms` : '-';
+      tdBest.textContent = row.bestMs > 0 ? `${fmtNum(row.bestMs)} ms` : '-';
 
       const tdList = el('td', { 'data-label': T.col_list || 'List' });
       if (row.servers > 0) {
@@ -633,7 +666,7 @@
 
     if (els.empty) els.empty.hidden = list.length > 0;
     if (els.found) {
-      els.found.textContent = `${T.found_label || 'Countries shown:'} ${list.length}`;
+      els.found.textContent = `${T.found_label || 'Countries shown:'} ${fmtNum(list.length)}`;
       els.found.hidden = false;
     }
   }
@@ -878,7 +911,7 @@
       tr.append(
         el('th', { scope: 'row' }, formatUtc(row.t) || row.t),
         el('td', null, fmtNum(row.servers)),
-        el('td', null, row.survival !== null ? `${row.survival.pct}%` : '-'),
+        el('td', null, row.survival !== null ? `${fmtNum(row.survival.pct)}%` : '-'),
         el('td', null, fmtNum(row.countries)),
       );
       els.historySrRows.append(tr);
@@ -909,8 +942,8 @@
       const label = lang === 'ru' ? row.countryRu : row.country;
       tr.append(
         el('th', { scope: 'row' }, label),
-        el('td', { class: 'num', 'data-label': T.works_col_mobile || 'Mobile internet' }, row.mobile ? `${row.mobile[0]} / ${row.mobile[1]}` : '-'),
-        el('td', { class: 'num', 'data-label': T.works_col_home || 'Home internet' }, row.home ? `${row.home[0]} / ${row.home[1]}` : '-'),
+        el('td', { class: 'num', 'data-label': T.works_col_mobile || 'Mobile internet' }, row.mobile ? `${fmtNum(row.mobile[0])} / ${fmtNum(row.mobile[1])}` : '-'),
+        el('td', { class: 'num', 'data-label': T.works_col_home || 'Home internet' }, row.home ? `${fmtNum(row.home[0])} / ${fmtNum(row.home[1])}` : '-'),
         el('td', { 'data-label': T.works_col_way || 'What helped' }, row.way ? (wayLabels[row.way] || '-') : '-'),
       );
       els.worksRows.append(tr);
@@ -921,7 +954,7 @@
     els.worksTable.hidden = false;
     if (els.worksMeta) {
       if (works.updated) {
-        els.worksMeta.textContent = fmt(T.works_updated || 'Updated {date}', { date: works.updated });
+        els.worksMeta.textContent = fmt(T.works_updated || 'Updated {date}', { date: formatDate(works.updated) });
         els.worksMeta.hidden = false;
       } else {
         els.worksMeta.hidden = true;

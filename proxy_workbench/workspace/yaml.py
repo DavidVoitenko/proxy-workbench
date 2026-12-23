@@ -503,3 +503,19 @@ def loads_yaml(
         max_depth=max_depth,
     )
     return doc
+
+
+#: Persian parts the letters of a word with this sign. The reader above refuses it, because it can hide something in a
+#: file of a stranger.
+_PART, _PART_NAME = '\u200c', '&zwnj;'
+
+
+def loads_own_texts(raw: bytes, **options: Any) -> Any:
+    """The same reader for the texts of this project, in which a Persian word may hold its sign."""
+    def back(item: Any) -> Any:
+        if isinstance(item, dict):
+            return {key: back(value) for key, value in item.items()}
+        if isinstance(item, list):
+            return [back(value) for value in item]
+        return item.replace(_PART_NAME, _PART) if isinstance(item, str) else item
+    return back(loads_yaml(raw.replace(_PART.encode(), _PART_NAME.encode()), **options))

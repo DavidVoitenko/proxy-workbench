@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<sub><a href="../../README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <b>日本語</b> · <a href="README.zh-CN.md">简体中文</a></sub>
+<sub><a href="../../README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <b>日本語</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.fa.md">فارسی</a> · <a href="README.ar.md">العربية</a> · <a href="README.hi.md">हिन्दी</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.ko.md">한국어</a></sub>
 
 <img src="../assets/icon.png" alt="" width="88">
 
@@ -22,7 +22,7 @@ Windows、macOS、Linux、Android に対応。iPhone はパソコン経由で接
 
 <sub>サンプルデータを使ったアプリ画面</sub>
 
-<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="Android 版をダウンロード"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="Windows 版をダウンロード"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="Mac 用のファイルを選ぶ"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="Linux 版をダウンロード"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.ja.html"><img src="../assets/buttons/iphone.svg" height="44" alt="iPhone の接続方法を順番に見る"></a>
+<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="Android 版をダウンロード"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="Windows 版をダウンロード"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="Mac 用のファイルを選ぶ"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="Linux 版をダウンロード"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.ja.html"><img src="../assets/buttons/iphone.svg" height="44" alt="iPhone の接続方法を順番に見る"></a>
 
 <sub>ファイルには発行元の署名がありません：[確認して開く方法](#check-the-file)</sub>
 
@@ -71,9 +71,9 @@ Android スマホでは <b>その他 → 無料プロキシ → プロキシを�
 
 | 使うもの | 開いたサイトを見られる人 | 向いている用途 |
 | --- | --- | --- |
-| **他の人の無料サーバー**<br><sub>無料</sub> | サーバーの運営者（見知らぬ人） | ログインせずにサイトや動画を見る<br>**使わない用途:** パスワードや銀行 |
-| **自分のプロキシ**<br><sub>販売元の料金</sub> | 販売元とプロバイダー | 毎日の利用<br>**使わない用途:** HTTPS でないサイトでのパスワード |
-| **自分のサーバー**<br><sub>サーバーのレンタル料</sub> | ホスティング会社のみ | メールやアカウントを含む日常利用<br>**使わない用途:** リンクを知らない人に渡す |
+| <b>他の人の無料サーバー</b><br><sub>無料</sub> | サーバーの運営者（見知らぬ人） | ログインせずにサイトや動画を見る<br><b>使わない用途:</b> パスワードや銀行 |
+| <b>自分のプロキシ</b><br><sub>販売元の料金</sub> | 販売元とプロバイダー | 毎日の利用<br><b>使わない用途:</b> HTTPS でないサイトでのパスワード |
+| <b>自分のサーバー</b><br><sub>サーバーのレンタル料</sub> | ホスティング会社のみ | メールやアカウントを含む日常利用<br><b>使わない用途:</b> リンクを知らない人に渡す |
 
 アドレスは常に隠れるとは限りません。<b>オン（サーバーなし）</b>と表示された場合、サイトには本当のアドレスが見えます。[常にアドレスを隠す](https://davidvoitenko.github.io/proxy-workbench/start/connect.ja.html)を有効にすれば防げます。[誰に何が見えるか、詳しく](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.ja.html)
 
@@ -102,14 +102,14 @@ Android スマホでは <b>その他 → 無料プロキシ → プロキシを�
 
 <a id="download"></a>
 
-## 4.0.0 をダウンロード
+## 4.1.0 をダウンロード
 
 <a id="check-the-file"></a>
 
 <details>
 <summary>Windows や macOS にファイルを止められましたか？確認して開く方法</summary>
 
-Mac と Windows 用の 4.0.0 には発行元の署名がないため、システムに警告が表示されます。 まず、ファイルが置き換えられていないか確認します。64 文字の指紋である SHA-256 が、[SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) の該当行と一致する必要があります。 チェックサムがない、値が違う、または知らないサイトから入手した場合は、<b>ファイルを開かないでください</b>。 チェックサムが一致しても、発行元が確認されたことにはなりません。
+Mac と Windows 用の 4.1.0 には発行元の署名がないため、システムに警告が表示されます。 まず、ファイルが置き換えられていないか確認します。64 文字の指紋である SHA-256 が、[SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) の該当行と一致する必要があります。 チェックサムがない、値が違う、または知らないサイトから入手した場合は、<b>ファイルを開かないでください</b>。 チェックサムが一致しても、発行元が確認されたことにはなりません。
 
 `FILE` をファイル名に置き換えてください：
 
@@ -123,15 +123,15 @@ Linux · `sha256sum 'FILE'`
 
 | システム | ダウンロード |
 | --- | --- |
-| <b>Android</b> 10 以降（ARM64、ほとんどのスマホ） | [Workbench VPN をダウンロード（APK）](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) · [インストール方法を順番に見る](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html) · [テレビ、古いスマホ、Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
+| <b>Android</b> 10 以降（ARM64、ほとんどのスマホ） | [Workbench VPN をダウンロード（APK）](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [インストール方法を順番に見る](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html) · [テレビ、古いスマホ、Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
 | <b>iPhone</b> | [パソコンも必要です：3 つの接続方法を順番に見る](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.ja.html) |
-| <b>Windows</b>（x64、ほとんどのパソコン） | [インストーラー](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe) · [インストール不要の ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-portable.zip) |
-| <b>Mac</b>、Apple チップ（M1 以降） | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.zip) |
-| <b>Mac</b>、Intel プロセッサ | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.zip) |
-| <b>Linux</b> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-arm64.AppImage) |
-| Python 3.11 以降が使えるシステム | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy_workbench-4.0.0-py3-none-any.whl) · [セットアップ](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
+| <b>Windows</b>（x64、ほとんどのパソコン） | [インストーラー](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [インストール不要の ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
+| <b>Mac</b>、Apple チップ（M1 以降） | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
+| <b>Mac</b>、Intel プロセッサ | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
+| <b>Linux</b> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
+| Python 3.11 以降が使えるシステム | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [セットアップ](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
 
-[すべてのダウンロード](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) · [ソースコード](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz)
+[すべてのダウンロード](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) · [ソースコード](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-v4.1.0.tar.gz)
 
 役に立ちましたか？[プロジェクトページ](https://github.com/DavidVoitenko/proxy-workbench)にスターを付けると、アプリを見つける人が増えます。誰が付けたかは公開されます。
 
@@ -377,14 +377,14 @@ Linux · `sha256sum 'FILE'`
 
 |  | 既成のリスト | アプリ |
 | --- | --- | --- |
-| **いつ** | リスト作成から数分、数時間、数日後 | <b>検索</b>を押した直後 |
-| **どこから** | リストを作った人のパソコン | あなたのパソコンとネットワーク |
-| **何に対して** | 作成者が選んだサイト（指定があれば） | あなたが入力したサイト |
-| **使えなくなったら** | スクリプトでエラーになる | ゲートウェイが次に切り替える |
+| <b>いつ</b> | リスト作成から数分、数時間、数日後 | <b>検索</b>を押した直後 |
+| <b>どこから</b> | リストを作った人のパソコン | あなたのパソコンとネットワーク |
+| <b>何に対して</b> | 作成者が選んだサイト（指定があれば） | あなたが入力したサイト |
+| <b>使えなくなったら</b> | スクリプトでエラーになる | ゲートウェイが次に切り替える |
 
 無料プロキシの多くは数分で使えなくなります。必要なときに検索してください。
 
-**プロキシごとにわかること**
+<b>プロキシごとにわかること</b>
 
 - <b>検索のたびに：</b> 指定サイトを開けるか、応答速度、失敗した場合はその理由。
 - <b>もうひとつのボタン、</b> <b>速度と安全性を確認：</b> 速度（Mbit/s）とブラックリスト掲載の有無。
@@ -500,4 +500,4 @@ Python 3.11 以降、ローカルのウェブ画面、Android ネイティブア
 
 ## ライセンス
 
-プログラムのコード：[AGPL-3.0](../../LICENSE)。Android アプリ全体：[GPL-3.0](../../native/android-vpn/LICENSE)。内部で使うエンジンは Mihomo です。[全構成要素とライセンス](../../THIRD_PARTY_NOTICES.md) · [名称とロゴ](../../TRADEMARKS.md) · [非公開・有料製品](../../COMMERCIAL.md)
+プログラムのコード：[AGPL-3.0](../../LICENSE)。Android アプリ全体：[GPL-3.0](../../native/android-vpn/LICENSE)。内部で使うエンジンは Mihomo です。[全構成要素とライセンス](../../THIRD_PARTY_NOTICES.md) · [名称とロゴ](../../TRADEMARKS.md)

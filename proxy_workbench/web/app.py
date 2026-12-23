@@ -44,7 +44,7 @@ from proxy_workbench.proxies.checks import check_plan as check_plan
 from proxy_workbench.base import http_outcomes as http_outcomes
 from proxy_workbench.network import facts as network_facts
 from proxy_workbench.proxies.results import mark_scope as mark_scope
-from proxy_workbench.base.local_network import LocalHTTPServer
+from proxy_workbench.base.local_network import BoundedLocalHTTPServer, LocalHTTPServer
 from .api import server as api
 from .api import keys as apikeys
 from proxy_workbench.base import admission
@@ -698,6 +698,7 @@ class Handler(
     BrowserSessionMixin, OwnerPanelsMixin, StrictPostMixin, PostRoutesMixin, BaseHTTPRequestHandler,
 ):
     server_version = f'{PRODUCT_ID}/{PRODUCT_VERSION}'
+    timeout = 15
 
     def do_GET(self):
         path = urlsplit(self.path)
@@ -999,8 +1000,12 @@ class Handler(
                                    % (type(exc).__name__,)))
 
 
+class _GuiHTTPServer(BoundedLocalHTTPServer):
+    max_connections = 64
+
+
 def make_server(data, port=0, *, execute_jobs=False):
-    server = LocalHTTPServer(('127.0.0.1', port), Handler, bind_and_activate=False)
+    server = _GuiHTTPServer(('127.0.0.1', port), Handler, bind_and_activate=False)
     server.daemon_threads = True
     try:
         if port and sys.platform == 'win32':

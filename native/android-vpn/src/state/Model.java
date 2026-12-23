@@ -105,9 +105,20 @@ public final class Model extends Moment {
     }
 
     private static void connect(MainActivity app) {
+        dismissSummary();
         app.say("", Ui.IDLE);
         Shield.again();
         AutoRun.start(app, others(app));
+    }
+
+    /** In-memory summary of the most recently ended connection, shown once on the main page. */
+    public static SessionSummary.Summary lastSummary() { return TunnelService.sessionSummary.current(); }
+
+    public static void dismissSummary() { TunnelService.sessionSummary.clear(); }
+
+    public static String summaryKey() {
+        SessionSummary.Summary s = lastSummary();
+        return s == null ? "" : s.country + ":" + s.durationMs + ":" + s.bytes;
     }
 
     /** A button of a failure. */
@@ -269,6 +280,7 @@ public final class Model extends Moment {
         }
         boolean own = false;
         for (Countries.Server row : servers(app)) own |= row.own && code.equals(row.code);
+        dismissSummary();
         app.say("", Ui.IDLE);
         if (own || others(app)) AutoRun.hunt(app, code, server, other);
         else app.consent(Lang.t("way_risk"), Lang.t("allow_public"), () -> {
@@ -328,6 +340,10 @@ public final class Model extends Moment {
 
     /** Why the search has ended, with the names of the sites when it was only about them. */
     public static String why(MainActivity app, Trouble.Reason reason) {
+        if (Shield.sealed(app)) {
+            if (reason == Trouble.Reason.NO_PAIR) return Lang.t("seal_no_pair");
+            if (reason == Trouble.Reason.NO_PAIR_CLOSED) return Lang.t("seal_no_pair_closed");
+        }
         List<String> sites = mustOpen(app);
         return reason == Trouble.Reason.SERVICES_SILENT && !sites.isEmpty() && ServiceDesk.ticked(app).isEmpty() ? Must.none(sites) : reason.text();
     }
@@ -383,6 +399,10 @@ public final class Model extends Moment {
     public static boolean everything(MainActivity app, boolean all) {
         if (!all && Shield.level(app) == Shield.Level.TWO) {
             app.say(Lang.t("guard_all_sites"), Ui.WAIT);
+            return false;
+        }
+        if (!all && Shield.level(app) == Shield.Level.SEALED) {
+            app.say(Lang.t("seal_all_sites"), Ui.WAIT);
             return false;
         }
         return app.save(app.state().rules(all, app.state().quic));

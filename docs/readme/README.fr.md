@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<sub><a href="../../README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <b>Français</b> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a></sub>
+<sub><a href="../../README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <b>Français</b> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.fa.md">فارسی</a> · <a href="README.ar.md">العربية</a> · <a href="README.hi.md">हिन्दी</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.ko.md">한국어</a></sub>
 
 <img src="../assets/icon.png" alt="" width="88">
 
@@ -22,7 +22,7 @@ Windows, macOS, Linux et Android. Pour connecter un iPhone, il faut un ordinateu
 
 <sub>L’application avec des exemples.</sub>
 
-<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="Télécharger pour Android"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="Télécharger pour Windows"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="Choisir le fichier pour un Mac"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="Télécharger pour Linux"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.fr.html"><img src="../assets/buttons/iphone.svg" height="44" alt="Connecter un iPhone, étape par étape"></a>
+<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="Télécharger pour Android"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="Télécharger pour Windows"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="Choisir le fichier pour un Mac"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="Télécharger pour Linux"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.fr.html"><img src="../assets/buttons/iphone.svg" height="44" alt="Connecter un iPhone, étape par étape"></a>
 
 <sub>Les fichiers n’ont pas encore de signature d’éditeur : [comment les vérifier et les ouvrir](#check-the-file).</sub>
 
@@ -102,14 +102,14 @@ L’application contient [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo),
 
 <a id="download"></a>
 
-## Télécharger la version 4.0.0
+## Télécharger la version 4.1.0
 
 <a id="check-the-file"></a>
 
 <details>
 <summary>Windows ou macOS vous avertit au sujet du fichier ? Comment le vérifier et l’ouvrir</summary>
 
-Les versions 4.0.0 pour Mac et Windows n’ont pas de signature d’éditeur. Le système affiche donc un avertissement. Vérifiez d’abord que personne n’a remplacé le fichier : son empreinte SHA-256, composée de 64 caractères, doit correspondre à la ligne indiquée dans [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS). **N’ouvrez pas le fichier** si la somme de contrôle est absente ou différente, ou si le fichier vient d’un site que vous ne connaissez pas. Une somme de contrôle identique ne confirme pas l’identité de l’éditeur.
+Les versions 4.1.0 pour Mac et Windows n’ont pas de signature d’éditeur. Le système affiche donc un avertissement. Vérifiez d’abord que personne n’a remplacé le fichier : son empreinte SHA-256, composée de 64 caractères, doit correspondre à la ligne indiquée dans [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS). **N’ouvrez pas le fichier** si la somme de contrôle est absente ou différente, ou si le fichier vient d’un site que vous ne connaissez pas. Une somme de contrôle identique ne confirme pas l’identité de l’éditeur.
 
 Remplacez `FILE` par le nom du fichier :
 
@@ -123,15 +123,15 @@ Linux · `sha256sum 'FILE'`
 
 | Système | Téléchargement |
 | --- | --- |
-| **Android** 10 ou plus récent (ARM64, la plupart des téléphones) | [Télécharger Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) · [Installation, étape par étape](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.fr.html) · [Télévision, ancien téléphone, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
+| **Android** 10 ou plus récent (ARM64, la plupart des téléphones) | [Télécharger Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [Installation, étape par étape](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.fr.html) · [Télévision, ancien téléphone, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
 | **iPhone** | [Un ordinateur aussi est nécessaire : trois façons, étape par étape](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.fr.html) |
-| **Windows** (x64, presque tous les PC) | [Programme d’installation](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe) · [Archive ZIP portable](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-portable.zip) |
-| **Mac**, puce Apple (M1 ou plus récente) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.zip) |
-| **Mac**, processeur Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.zip) |
-| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-arm64.AppImage) |
-| Tout système avec Python 3.11 ou plus récent | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy_workbench-4.0.0-py3-none-any.whl) · [Installation](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
+| **Windows** (x64, presque tous les PC) | [Programme d’installation](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [Archive ZIP portable](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
+| **Mac**, puce Apple (M1 ou plus récente) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
+| **Mac**, processeur Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
+| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
+| Tout système avec Python 3.11 ou plus récent | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [Installation](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
 
-[Tous les fichiers](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) · [Code source](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz)
+[Tous les fichiers](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) · [Code source](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-v4.1.0.tar.gz)
 
 Cela vous a aidé ? Une étoile sur la [page du projet](https://github.com/DavidVoitenko/proxy-workbench) aide les gens à trouver l’application. Tout le monde voit qui l’a donnée.
 
@@ -500,4 +500,4 @@ Python 3.11 ou plus récent, interface web locale et application Android native.
 
 ## Licence
 
-Code du programme : [AGPL-3.0](../../LICENSE). Application Android entière : [GPL-3.0](../../native/android-vpn/LICENSE), avec le moteur Mihomo. [Toutes les parties et leurs licences](../../THIRD_PARTY_NOTICES.md) · [Nom et logo](../../TRADEMARKS.md) · [Produits fermés et payants](../../COMMERCIAL.md)
+Code du programme : [AGPL-3.0](../../LICENSE). Application Android entière : [GPL-3.0](../../native/android-vpn/LICENSE), avec le moteur Mihomo. [Toutes les parties et leurs licences](../../THIRD_PARTY_NOTICES.md) · [Nom et logo](../../TRADEMARKS.md)

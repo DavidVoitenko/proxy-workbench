@@ -1053,6 +1053,16 @@ public final class OpenNodes {
     }
 
     /** Positions and times. 0 did not answer, -1 was refused by the core, -2 stopped after the first kilobytes. */
+    /** One node of a report, as the core sends it back. */
+    public static Map<String, Integer> delayIndex(List<Node> nodes, Map<Integer, Integer> delays) {
+        Map<String, Integer> index = new HashMap<>(Math.max(16, delays.size() * 2));
+        for (Map.Entry<Integer, Integer> row : delays.entrySet()) {
+            int i = row.getKey();
+            if (i >= 0 && i < nodes.size()) index.put(nodes.get(i).key, row.getValue());
+        }
+        return index;
+    }
+
     public static final class Report {
         public final int now;                                       // the node in use, or -1
         public final int real;                                      // ms of a request that went the whole way, or 0
@@ -1114,7 +1124,7 @@ public final class OpenNodes {
             String country = seen.get("country") == null ? "" : Json.string(seen, "country"), address = Json.string(seen, "ip");
             require(literal(address), "invalid_json");
             Boolean own = (Boolean) seen.get("own");
-            return new Exit(Flag.country(country) ? country : null, address, own == null ? null : !own, Json.flag(seen, "apart"), Json.flag(seen, "settled"));
+            return new Exit(Flag.country(country) ? country : null, address, own == null ? null : !own, Json.flag(seen, "apart"), Json.flag(seen, "settled"), Json.flag(seen, "warp"));
         }
 
         private static Map<Integer, Integer> pairs(Map<String, Object> document, String name) {

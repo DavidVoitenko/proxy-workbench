@@ -99,6 +99,9 @@ class APIBackoffTests(unittest.TestCase):
                 def sendall(self, chunk):
                     sent.extend(chunk)
 
+                def settimeout(self, seconds):
+                    pass
+
             server.RequestHandlerClass(Transport(), (peer, 1234), server)
             return int(sent.split()[1])
 

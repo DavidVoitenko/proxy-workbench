@@ -14,11 +14,14 @@ import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.NetworkRequest;
+import android.net.TrafficStats;
 import android.net.VpnService;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.os.PatternMatcher;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -39,6 +42,7 @@ import org.proxyworkbench.vpn.search.Shield;
 import org.proxyworkbench.vpn.search.Tor;
 import org.proxyworkbench.vpn.search.Warp;
 import org.proxyworkbench.vpn.search.Where;
+import org.proxyworkbench.vpn.servers.Flag;
 import org.proxyworkbench.vpn.servers.OpenNodes;
 import org.proxyworkbench.vpn.servers.OpenStore;
 import org.proxyworkbench.vpn.servers.Pool;
@@ -56,6 +60,7 @@ import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Locales;
 import org.proxyworkbench.vpn.state.PauseTimer;
 import org.proxyworkbench.vpn.state.Rotate;
+import org.proxyworkbench.vpn.state.SessionSummary;
 import org.proxyworkbench.vpn.state.Trouble;
 
 public final class TunnelService extends VpnService {
@@ -93,7 +98,7 @@ public final class TunnelService extends VpnService {
     static final long OPEN_RETRY_MS = 60_000L, OPEN_RESTART_MS = 3_000L;
     // A person who leaves home sees Wi-Fi go and mobile data come within seconds.
     private static final long OPEN_SETTLE_MS = 1_000L, OPEN_RESUME_MS = 5_000L;
-    private static final long BESIDE_CHECK_MS = 4_000L;
+    private static final long BESIDE_CHECK_MS = 15_000L;
     // Read and published only on the main thread in this app process.
     public static Runnable changed;
     public static int active = -1;
@@ -111,6 +116,15 @@ public final class TunnelService extends VpnService {
     private static volatile TunnelService instance;
     private static final Beside beside = new Beside();
     private static final Rotate rotate = new Rotate();
+    /** In-memory summary of the last ended session, never saved to disk. */
+    public static final SessionSummary.Tracker sessionSummary = new SessionSummary.Tracker();
+
+    private static long uidBytes() {
+        int uid = android.os.Process.myUid();
+        long rx = TrafficStats.getUidRxBytes(uid);
+        long tx = TrafficStats.getUidTxBytes(uid);
+        return rx >= 0L && tx >= 0L ? rx + tx : -1L;
+    }
     /** The state in words of the present language. */
     public static String status() {
         if (active >= 0 && openSession()) {
@@ -296,27 +310,40 @@ public final class TunnelService extends VpnService {
 
     private void checkBesideNow() {
         main.removeCallbacks(besideTick);
+        if (worker.isShutdown() || !screenOn && !beside.hasPendingResume()) return;
         Beside.Snapshot shared = beside.snapshot();
         if (shared.phase == Beside.Phase.OFF) {
-            if (beside.dropSuspendedIfUnavailable(Beside.localAddresses())) notifyBesideChanged();
+            // Who was allowed before a change of the server is forgotten with the network. The worker is busy with that change now.
+            if (beside.hasPendingResume() && beside.dropSuspendedIfUnavailable(Beside.localAddresses())) notifyBesideChanged();
             return;
         }
-        if (!Beside.stillAvailable(shared.host, Beside.localAddresses())) {
-            stopBeside();
-            return;
-        }
-        main.postDelayed(besideTick, BESIDE_CHECK_MS);
+        // A thread of its own: the worker carries the session and has no time until its end.
+        new Thread(() -> {
+            boolean ok = Beside.stillAvailable(shared.host, Beside.localAddresses());
+            main.post(() -> {
+                Beside.Snapshot now = beside.snapshot();
+                if (now.phase == Beside.Phase.OFF || !shared.host.equals(now.host)) return;
+                if (!ok) {
+                    stopBeside();
+                    return;
+                }
+                if (screenOn) {
+                    main.removeCallbacks(besideTick);
+                    main.postDelayed(besideTick, BESIDE_CHECK_MS);
+                }
+            });
+        }, "beside-check").start();
     }
 
     private static void notifyBesideChanged() {
         TunnelService service = instance;
         if (service != null) {
             service.main.removeCallbacks(service.besideTick);
-            if (beside.snapshot().phase != Beside.Phase.OFF || beside.hasPendingResume())
-                service.main.postDelayed(service.besideTick, BESIDE_CHECK_MS);
+            Beside.Phase now = beside.snapshot().phase;
+            if (beside.hasPendingResume() || service.screenOn && now != Beside.Phase.OFF) service.main.postDelayed(service.besideTick, BESIDE_CHECK_MS);
         }
         if (service != null && service.foreground && active >= 0) {
-            service.getSystemService(NotificationManager.class).notify(1, service.notification(status()));
+            service.notifyStatus();
         }
         if (changed != null) changed.run();
     }
@@ -335,15 +362,40 @@ public final class TunnelService extends VpnService {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private ParcelFileDescriptor tun;
     private Connection connection;
-    private volatile boolean revoked;
-    private boolean foreground;
+    private volatile boolean revoked, screenOn = true;
+    private boolean foreground, watchingScreen;
+    private String lastNotification;
     private String[] stopped = {IDLE};
+    private final BroadcastReceiver screenState = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            String action = intent == null ? null : intent.getAction();
+            if (Intent.ACTION_SCREEN_OFF.equals(action)) {
+                screenOn = false;
+                if (connection != null && connection.session != null) connection.session.screen(false);
+                main.removeCallbacks(besideTick);
+                updateRotate();
+            } else if (Intent.ACTION_SCREEN_ON.equals(action)) {
+                screenOn = true;
+                if (connection != null && connection.session != null) connection.session.screen(true);
+                if (beside.snapshot().phase != Beside.Phase.OFF) checkBesideNow();
+                updateRotate();
+                AutoRun.screenOn();
+            }
+        }
+    };
 
     @Override public void onCreate() {
         super.onCreate();
         instance = this;
         Crash.watch(this);
         Locales.load(this);
+        PowerManager power = getSystemService(PowerManager.class);
+        screenOn = power == null || power.isInteractive();
+        IntentFilter filter = new IntentFilter(Intent.ACTION_SCREEN_OFF);
+        filter.addAction(Intent.ACTION_SCREEN_ON);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(screenState, filter, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(screenState, filter);
+        watchingScreen = true;
     }
 
     private void onRotateTick() {
@@ -362,6 +414,7 @@ public final class TunnelService extends VpnService {
         boolean pinnedOwn = sessionOpen && connection.nodes != null && AutoRun.pinnedByHand(this, connection.nodes);
         int minutes = RotateStore.minutes(this);
         boolean due = rotate.sync(minutes, sessionOpen, connected, serverKey, paused, userSearching, sharing, pinnedOwn, nowMs);
+        if (due && !screenOn) return;
         if (due) {
             rotate.startAttempt(nowMs);
             if (!AutoRun.rotateBackground(getApplication(), this::onRotateOutcome)) {
@@ -372,7 +425,7 @@ public final class TunnelService extends VpnService {
         }
         if (rotate.counting()) {
             long rem = rotate.remainingMs(nowMs);
-            long delay = Math.max(250L, Math.min(rem, 60_000L));
+            long delay = Rotate.nextTickDelayMs(rem, changed != null);
             main.postDelayed(rotateTick, delay);
         }
     }
@@ -543,10 +596,27 @@ public final class TunnelService extends VpnService {
         return builder.build();
     }
 
+    private String notificationKey(String message) {
+        boolean good = connection != null && connection.request.open && health.good();
+        boolean canOther = good && !alone();
+        boolean canPause = good && PauseTimer.canPause(true, true, isLockdownEnabled());
+        boolean hide = connection != null && connection.nodes != null && connection.nodes.hide;
+        return message + "|" + canOther + "|" + canPause + "|" + hide;
+    }
+
+    private void notifyStatus() {
+        String message = TunnelService.status();
+        String key = notificationKey(message);
+        if (key.equals(lastNotification)) return;
+        lastNotification = key;
+        getSystemService(NotificationManager.class).notify(1, notification(message));
+    }
+
     private void enterForeground(String message) {
         if (foreground) return;
         getSystemService(NotificationManager.class).createNotificationChannel(
             new NotificationChannel(CHANNEL, "VPN", NotificationManager.IMPORTANCE_LOW));
+        lastNotification = notificationKey(message);
         startForeground(1, notification(message));
         foreground = true;
     }
@@ -568,7 +638,7 @@ public final class TunnelService extends VpnService {
         try {
             OpenStore saved = OpenStore.load(this);
             // The consent to WARP or to Tor may be gone since the last session.
-            if (saved.state.tor() && !Tor.on(this) || saved.state.warp() && !Warp.accepted(this)) {
+            if (saved.state.tor() && !Tor.on(this) || saved.state.warp() && !Warp.accepted(this) || Shield.sealed(this) && !Warp.accepted(this)) {
                 stopped = new String[]{"note_not_started", "home_no_keys"};
                 return null;
             }
@@ -650,6 +720,7 @@ public final class TunnelService extends VpnService {
         VpnRequest request = resumed != null ? resumed : queued;
         queued = null;
         if (connection != null || active >= 0) return kept();
+        sessionSummary.clear();
         establish(request, resumed != null);
         return kept();
     }
@@ -747,10 +818,16 @@ public final class TunnelService extends VpnService {
     }
 
     @Override public void onDestroy() {
+        if (watchingScreen) {
+            watchingScreen = false;
+            try { unregisterReceiver(screenState); }
+            catch (RuntimeException ignored) { }
+        }
         closeTunnel();
         main.removeCallbacksAndMessages(null);
         worker.shutdownNow();
         stopForeground(STOP_FOREGROUND_REMOVE);
+        lastNotification = null;
         memory(this).edit().putBoolean("on", false).apply();
         hidden(this);
         // "Block connections without VPN" goes on without this service.
@@ -760,6 +837,11 @@ public final class TunnelService extends VpnService {
         }
         usesBackup = usesCellularOnly = false;
         Safety.ended(this);
+        if (stopped[0].equals(IDLE) && !QuickStore.timer(this).paused(System.currentTimeMillis())) {
+            sessionSummary.disconnected(SystemClock.elapsedRealtime(), uidBytes());
+        } else {
+            sessionSummary.abort();
+        }
         exit = null;
         if (QuickStore.timer(this).kind == PauseTimer.Kind.AUTO_OFF) PauseAlarm.cancel(this);
         health = stopped[0].equals(IDLE) ? Health.OFF : Health.stopped(SystemClock.elapsedRealtime());
@@ -944,6 +1026,9 @@ public final class TunnelService extends VpnService {
                 else if (health.good() && nodes.hide) hidden(TunnelService.this);
                 if (health.state == Health.State.CONNECTED) {
                     if (exit != null && exit.country != null) QuickStore.recordCountry(TunnelService.this, exit.country);
+                    String seenCountry = exit != null && exit.country != null ? exit.country
+                        : (health.stranger || health.pair ? null : Flag.code(health.server));
+                    sessionSummary.connected(seenCountry, now(), uidBytes());
                     OpenNodes.Node current = nodes.used().get(report.now);
                     if (!current.key.equals(lastKey) && nodes.strangers.contains(current.key)) {
                         String contact = Pairs.publicContact(nodes, current);
@@ -974,7 +1059,7 @@ public final class TunnelService extends VpnService {
                     if (!AutoRun.view().running()) Known.warm(TunnelService.this, nodes);
                 }
             }
-            getSystemService(NotificationManager.class).notify(1, notification(TunnelService.status()));
+            notifyStatus();
         }
 
         boolean update(OpenNodes next) {
@@ -1034,7 +1119,10 @@ public final class TunnelService extends VpnService {
             // child before the next child can receive this same TUN.
             session = nodes != null
                 ? new CoreSession(TunnelService.this, nodes, tun.getFileDescriptor(), network, Long.MAX_VALUE,
-                    this::reported, () -> checked(choice), result -> failed(choice, result == Pool.Check.FAILED)).remember(lastKey, network.equals(silentDns))
+                    this::reported, () -> {
+                        if (!screenOn && session != null) session.screen(false);
+                        checked(choice);
+                    }, result -> failed(choice, result == Pool.Check.FAILED)).remember(lastKey, network.equals(silentDns))
                 : new CoreSession(TunnelService.this, account, choice.index, tun.getFileDescriptor(),
                     network, cellularOnly, () -> checked(choice), result -> failed(choice, result == Pool.Check.FAILED));
             status(choice.index, "note_checking_dns", "note_blocked");

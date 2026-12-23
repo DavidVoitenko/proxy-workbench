@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="polish_checking">正在检查</string>
+    <string name="polish_opens_summary">可打开 %1$s / %2$s 个</string>
+    <string name="polish_was_place_vol">您曾在%1$s：停留%2$s，流量%3$s</string>
+    <string name="polish_was_place">您曾在%1$s停留%2$s</string>
+    <string name="polish_was_vol">连接时长：%1$s，流量：%2$s</string>
+    <string name="polish_was">连接时长：%1$s</string>
+    <string name="polish_under_min">不到一分钟</string>
+    <string name="polish_min_one">%1$s 分钟</string>
+    <string name="polish_min_few">%1$s 分钟</string>
+    <string name="polish_min_many">%1$s 分钟</string>
+    <string name="polish_hour_one">%1$s 小时</string>
+    <string name="polish_hour_few">%1$s 小时</string>
+    <string name="polish_hour_many">%1$s 小时</string>
+    <string name="polish_connect_again">再次连接</string>
+    <string name="polish_connect_there">再次连接到那里</string>
+</resources>

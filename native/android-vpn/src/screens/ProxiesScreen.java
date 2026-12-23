@@ -263,8 +263,7 @@ final class ProxiesScreen extends Screen {
         fill(proxy);
         if (searching && Ui.motion()) {
             place.setAlpha(0f);
-            place.setTranslationY(-p.dp(12));
-            place.animate().alpha(1f).translationY(0f).setDuration(220).setInterpolator(Ui.EASE).start();
+            place.animate().alpha(1f).setDuration(180).setInterpolator(Ui.EASE).start();
         }
     }
 

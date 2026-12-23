@@ -32,14 +32,30 @@ import (
 
 // Variables only for the loopback tests.
 var (
-	glance    = 5 * time.Second  // a look at the counters, without any traffic
-	checkup   = 5 * time.Minute  // a request after bytes that nobody has answered
-	idle      = 30 * time.Minute // and while nobody uses the session. Traffic that comes back needs no request
-	retry     = 30 * time.Second // the first new attempt when nothing works
-	testRoots *x509.CertPool
+	glance       = 5 * time.Second  // a look at the counters, without any traffic
+	glanceAsleep = 60 * time.Second // slower polling while the screen is off
+	checkup      = 5 * time.Minute  // a request after bytes that nobody has answered
+	idle         = 30 * time.Minute // and while nobody uses the session. Traffic that comes back needs no request
+	retry        = 30 * time.Second // the first new attempt when nothing works
+	testRoots    *x509.CertPool
 	// Names of loopback servers instead of the encrypted resolvers.
 	pinnedNames *ordered
 )
+
+var (
+	asleep     atomic.Bool
+	screenWake = make(chan struct{}, 1)
+)
+
+func setScreen(awake bool) {
+	asleep.Store(!awake)
+	if awake {
+		select {
+		case screenWake <- struct{}{}:
+		default:
+		}
+	}
+}
 
 // dialing opens a connection to a site by its name.
 type dialing func(ctx context.Context, host string, port int) (net.Conn, error)
@@ -122,15 +138,18 @@ type exit struct {
 	// call the address hidden because of it. Only the search for somebody who always hides decides by it.
 	Apart   bool `json:"apart,omitempty"`
 	Settled bool `json:"settled,omitempty"` // nothing more will be known about this server
+	Warp    bool `json:"warp,omitempty"`    // trace reported warp=on or warp=plus
 	hint    bool // of the phone itself: told by STUN, which nothing protects on the way
 	weak    bool // and by one server only
 }
 
 // seen asks for the address that a request comes from. Behind WARP the answer proves nothing: the
 // service knows the real address there.
-func seen(dial dialing) *exit { return seenAt(dial, traceURL) }
+func seen(dial dialing) *exit { return seenTrace(dial, traceURL, false) }
 
-func seenAt(dial dialing, address string) *exit {
+func seenAt(dial dialing, address string) *exit { return seenTrace(dial, address, false) }
+
+func seenTrace(dial dialing, address string, allowWarp bool) *exit {
 	stream, m, target := reach(dial, address, nodeTimeout)
 	if stream == nil {
 		return nil
@@ -151,11 +170,12 @@ func seenAt(dial dialing, address string) *exit {
 		name, value, _ := strings.Cut(strings.TrimSpace(line), "=")
 		rows[name] = value
 	}
+	isWarp := rows["warp"] == "on" || rows["warp"] == "plus"
 	ip, err := netip.ParseAddr(rows["ip"])
-	if err != nil || rows["warp"] != "off" {
+	if err != nil || !allowWarp && rows["warp"] != "off" {
 		return nil
 	}
-	found := &exit{Address: ip.Unmap().WithZone("").String()}
+	found := &exit{Address: ip.Unmap().WithZone("").String(), Warp: isWarp}
 	if place := rows["loc"]; len(place) == 2 && place == strings.ToUpper(place) {
 		found.Country = place
 	}
@@ -231,6 +251,7 @@ type pilot struct {
 	used    bool      // bytes left since then
 	quiet   int       // glances in a row that saw only outgoing bytes
 	traffic map[string][2]int64
+	seen    map[string][2]int64
 	names   *ordered
 	running bool   // the app has been told that the session works
 	exit    *exit  // of the node `asked`
@@ -350,12 +371,32 @@ func (p *pilot) use(at int) {
 	p.syncCarrier()
 }
 
-// ranked lists the nodes that answered, those with whole connections first and then by delay.
+// ranked lists the nodes that answered, those with whole connections first and then by delay (preferring verified servers within 300 ms).
 func (p *pilot) ranked() (list []int) {
 	rows := slices.DeleteFunc(slices.Clone(p.rows), func(row tested) bool { return row.delay == 0 || p.members[row.at] == nil })
+	unverified := func(at int) bool {
+		return at >= 0 && at < len(p.request.Nodes) && nodeUnverified(p.request.Nodes[at])
+	}
 	slices.SortStableFunc(rows, func(a, b tested) int {
 		if p.cut[a.at] != p.cut[b.at] {
 			return map[bool]int{true: 1, false: -1}[p.cut[a.at]]
+		}
+		ua, ub := unverified(a.at), unverified(b.at)
+		da, db := a.delay, b.delay
+		if ua {
+			da += 300
+		}
+		if ub {
+			db += 300
+		}
+		if da != db {
+			return da - db
+		}
+		if ua != ub {
+			if ua {
+				return 1
+			}
+			return -1
 		}
 		return a.delay - b.delay
 	})
@@ -381,7 +422,7 @@ func (p *pilot) check() bool {
 			return false
 		}
 	}
-	p.rows = survey(context.Background(), nodeTimeout, p.members, func(int) string { return testURL }, 0, func([]tested) {})
+	p.rows = surveyed(context.Background(), surveyPace(p.request.Slow, p.request.Light, nodeTimeout), p.members, func(int) string { return testURL }, 0, func([]tested) {})
 	for _, at := range p.ranked() {
 		p.use(at)
 		if real := p.test(false); real > 0 {
@@ -429,6 +470,23 @@ func (p *pilot) locate() {
 	p.asked, p.exit = p.chosen, nil
 	p.round++
 	at, round, request := p.chosen, p.round, p.request
+	if request.isSealed() {
+		go func() {
+			dial := throughCore("n" + strconv.Itoa(at))
+			found := seenTrace(dial, traceURL, true)
+			if found == nil {
+				found = seenTrace(dial, traceTwin, true)
+			}
+			if found == nil || !found.Warp || request.sameAsFirst(at, found.Address) {
+				p.exits <- located{at, round, nil}
+				return
+			}
+			own := false
+			view := exit{Address: found.Address, Country: found.Country, Own: &own, Apart: true, Settled: true, Warp: true}
+			p.exits <- located{at, round, &view}
+		}()
+		return
+	}
 	// A direct question would tell one service both ends. Only compare a pair with a personal exit.
 	silent := p.request.Double != nil && !slices.Contains(p.request.Double.Own, at)
 	go func() {
@@ -509,7 +567,12 @@ func (p *pilot) sample() {
 // stalled notices bytes that leave through a node, or past them without any, while nothing comes back, and
 // connections that fail one after another. It opens no connection.
 func (p *pilot) stalled() bool {
-	seen, up, down := map[string][2]int64{}, int64(0), int64(0)
+	if p.seen == nil {
+		p.seen = map[string][2]int64{}
+	} else {
+		clear(p.seen)
+	}
+	seen, up, down := p.seen, int64(0), int64(0)
 	through := autoGroup
 	if p.group == nil {
 		through = openDirect
@@ -523,7 +586,7 @@ func (p *pilot) stalled() bool {
 		}
 		return true
 	})
-	p.traffic = seen
+	p.traffic, p.seen = seen, p.traffic
 	if down > 0 {
 		p.quiet, p.used, p.heard = 0, false, time.Now()
 	} else if up > 0 || p.quiet > 0 && len(seen) > 0 {
@@ -646,7 +709,7 @@ func (p *pilot) fly(names *ordered) {
 		moved := !leave && position(p.group.now()) != p.chosen
 		quiet := p.stalled()
 		silence := min(time.Since(p.checked), time.Since(p.heard))
-		due := silence > idle || p.used && silence > checkup
+		due := (!asleep.Load() && silence > idle) || p.used && silence > checkup
 		if !asked && !moved && !quiet && !due && !leave {
 			continue
 		}
@@ -701,7 +764,7 @@ func (p *pilot) lost(names *ordered) {
 // answers tells whether any node of the list works again.
 func (r openRequest) answers() bool {
 	_, proxies, _ := r.prepare(r.Pick)
-	rows := survey(context.Background(), nodeTimeout, proxies, func(int) string { return testURL }, 1, func([]tested) {})
+	rows := surveyed(context.Background(), surveyPace(r.Slow, r.Light, nodeTimeout), proxies, func(int) string { return testURL }, 1, func([]tested) {})
 	for _, proxy := range proxies {
 		proxy.Close()
 	}
@@ -721,10 +784,18 @@ func (p *pilot) beat(last *time.Time) bool {
 var nudge = make(chan struct{}, 1)
 
 func (p *pilot) wait() (asked bool) {
-	for over := time.After(glance); ; {
+	step := glance
+	if asleep.Load() {
+		step = glanceAsleep
+	}
+	timer := time.NewTimer(step)
+	defer timer.Stop()
+	for {
 		select {
 		case <-nudge:
 			return true
+		case <-screenWake:
+			return false
 		case row := <-p.exits:
 			if p.hear(row); p.leave {
 				return false // sites would see the phone behind that node, or nobody can tell
@@ -735,7 +806,7 @@ func (p *pilot) wait() (asked bool) {
 			if p.learn(found); p.leave {
 				return false // nothing goes through that node any more, so the next one is due now
 			}
-		case <-over:
+		case <-timer.C:
 			return false
 		}
 	}

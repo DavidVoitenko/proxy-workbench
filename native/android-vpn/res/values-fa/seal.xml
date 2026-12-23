@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seal_name">مهروموم‌شده</string>
+    <string name="seal_hint">یک سرور رایگان و شبکهٔ Cloudflare پشت آن. گردانندهٔ سرور نمی‌بیند کدام سایت‌ها را باز می‌کنید و Cloudflare آدرس شما را نمی‌بیند.</string>
+    <string name="seal_kind">مهروموم‌شده</string>
+    <string name="seal_finding">در حال پیدا کردن مسیر مهروموم‌شده</string>
+    <string name="seal_route">%1$s → Cloudflare (%2$s)</string>
+    <string name="seal_route_unknown">مسیر مهروموم‌شده کار می‌کند. کشور خروج هنوز تأیید نشده است.</string>
+    <string name="seal_other">سرور اول دیگر</string>
+    <string name="seal_who_title">چه کسی چه چیزی را می‌بیند</string>
+    <string name="seal_who_one">سرور آدرس شما و سایت‌هایی را که باز می‌کنید می‌بیند. سایت‌ها سرور را می‌بینند.</string>
+    <string name="seal_who_sealed">سرور اول آدرس شما را می‌بیند، نه سایت‌ها را. Cloudflare سایت‌ها و سرور اول را می‌بیند، نه آدرس شما را. سایت‌ها Cloudflare را می‌بینند.</string>
+    <string name="seal_who_two">سرور اول آدرس شما را می‌بیند، نه سایت‌ها را. سرور دوم سایت‌ها و سرور اول را می‌بیند، نه آدرس شما را. سایت‌ها سرور دوم را می‌بینند.</string>
+    <string name="seal_limits">از یک سرور کندتر است، چون ترافیک از هر دو می‌گذرد. Cloudflare یک شرکت است که سایت‌هایی را که باز می‌کنید می‌بیند. بعضی سایت‌ها آدرس‌های WARP را نمی‌پذیرند یا بیشتر پرس‌وجو می‌کنند. ارائه‌دهندهٔ اینترنتتان همچنان می‌بیند که از VPN استفاده می‌کنید. اگر وارد حسابی شوید، سایت شما را می‌شناسد.</string>
+    <string name="seal_exit_note">Cloudflare خروجی را نزدیک سرور اول انتخاب می‌کند. کشور نمایش‌داده‌شده در صفحهٔ اصلی همان کشوری است که سایت‌ها می‌بینند.</string>
+    <string name="seal_need_others">سرورهای رایگان را دیگران اداره می‌کنند. در حالت مهروموم‌شده، سرور اول آدرس شما را می‌بیند و Cloudflare پشت آن سایت‌ها را می‌بیند.</string>
+    <string name="seal_warp_consent">برای استفاده از محافظت مهروموم‌شده، اول شرایط Cloudflare را بپذیرید. دستگاهتان از راه یک سرور ثبت می‌شود تا Cloudflare آدرس شما را نبیند.</string>
+    <string name="seal_direct_reg">ثبت‌نام WARP قبلی‌تان مستقیم انجام شده بود، پس Cloudflare آن را همراه آدرس شما دید. آن را حذف کنید و این بار از راه یک سرور دوباره ثبت‌نام کنید.</string>
+    <string name="seal_reregister">ثبت‌نام دوباره از راه سرور</string>
+    <string name="seal_reregistered">ثبت‌نام تازه از راه سرور انجام شد.</string>
+    <string name="seal_reregister_fail">فعلاً ثبت‌نام از راه سرور انجام نشد. بعداً دوباره تلاش کنید.</string>
+    <string name="seal_all_sites">در محافظت مهروموم‌شده، همهٔ سایت‌ها از VPN می‌گذرند. برای عبور فقط سایت‌های مسدودشده، اول محافظت معمولی را انتخاب کنید.</string>
+    <string name="seal_only_sealed">محافظت مهروموم‌شده فقط از سروری استفاده می‌کند که Cloudflare پشت آن باشد. اول محافظت معمولی را انتخاب کنید.</string>
+    <string name="seal_games">هنگام روشن بودن محافظت مهروموم‌شده در دسترس نیست.</string>
+    <string name="seal_no_pair">فعلاً مسیر مهروموم‌شده‌ای پیدا نشد. از راه یک سرور وصل شوید؟</string>
+    <string name="seal_no_pair_closed">فعلاً مسیر مهروموم‌شده‌ای پیدا نشد. انتخاب کرده‌اید که همیشه آدرستان پنهان بماند، پس راه ضعیف‌تری را به‌کار نمی‌گیریم.</string>
+    <string name="seal_id_checked">راه تا سرور رمزگذاری شده و هویت آن بررسی شده است</string>
+    <string name="seal_id_checked_hint">Reality، TLS بررسی‌شده، WireGuard یا Shadowsocks با رمزنگاری نوین.</string>
+    <string name="seal_id_unchecked">رمزگذاری شده، اما هویت سرور بررسی نشده است</string>
+    <string name="seal_id_unchecked_hint">ممکن است کسی در مسیر گواهی دیگری ارائه کند. برنامه خودکار سرورهای تأییدشده را ترجیح می‌دهد.</string>
+    <string name="seal_guard_line">سرور اول سایت‌های شما را نمی‌بیند</string>
+    <string name="seal_guard_line_hint">ترافیک از Cloudflare WARP می‌گذرد، بنابراین سرور اول نمی‌تواند صفحه‌ها را بخواند یا تغییر دهد.</string>
+    <string name="seal_checked_only">فقط با هویت تأییدشده</string>
+    <string name="seal_checked_only_hint">سرورهای کمتر</string>
+</resources>

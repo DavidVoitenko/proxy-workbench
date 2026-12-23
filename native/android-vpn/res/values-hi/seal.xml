@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seal_name">सीलबंद</string>
+    <string name="seal_hint">Cloudflare के नेटवर्क के पीछे एक मुफ़्त सर्वर है। सर्वर का मालिक यह नहीं देखता कि आप कौन-सी साइटें खोलते हैं, और Cloudflare आपका पता नहीं देखता।</string>
+    <string name="seal_kind">सीलबंद</string>
+    <string name="seal_finding">सीलबंद रास्ता ढूँढ रहे हैं</string>
+    <string name="seal_route">%1$s → Cloudflare (%2$s)</string>
+    <string name="seal_route_unknown">सीलबंद रास्ता काम कर रहा है। बाहर निकलने वाला देश अभी तय नहीं है।</string>
+    <string name="seal_other">कोई दूसरा पहला सर्वर</string>
+    <string name="seal_who_title">कौन क्या देखता है</string>
+    <string name="seal_who_one">सर्वर आपका पता और वे साइटें देखता है जिन्हें आप खोलते हैं। साइटें सर्वर को देखती हैं।</string>
+    <string name="seal_who_sealed">पहला सर्वर आपका पता देखता है, साइटें नहीं। Cloudflare साइटें और पहला सर्वर देखता है, आपका पता नहीं। साइटें Cloudflare को देखती हैं।</string>
+    <string name="seal_who_two">पहला सर्वर आपका पता देखता है, साइटें नहीं। दूसरा सर्वर साइटें और पहला सर्वर देखता है, आपका पता नहीं। साइटें दूसरे सर्वर को देखती हैं।</string>
+    <string name="seal_limits">एक सर्वर से धीमा है, क्योंकि डेटा दोनों से होकर जाता है। Cloudflare एक कंपनी है जो वे साइटें देखती है जिन्हें आप खोलते हैं। कुछ साइटें WARP के पते स्वीकार नहीं करतीं या ज़्यादा जाँच माँगती हैं। आपका इंटरनेट सेवा प्रदाता फिर भी देखता है कि VPN इस्तेमाल हो रहा है। अगर आप खाते में साइन इन करते हैं, तो साइट आपको पहचान लेती है।</string>
+    <string name="seal_exit_note">Cloudflare पहले सर्वर के पास से बाहर निकलने का रास्ता चुनता है। मुख्य पेज पर वही देश दिखता है जो साइटों को दिखता है।</string>
+    <string name="seal_need_others">मुफ़्त सर्वर दूसरे लोग चलाते हैं। सीलबंद तरीके में पहला सर्वर आपका पता देखता है और उसके पीछे Cloudflare साइटें देखता है।</string>
+    <string name="seal_warp_consent">सीलबंद सुरक्षा चालू करने से पहले Cloudflare की शर्तें मानें। आपका पता Cloudflare को न दिखे, इसलिए आपका डिवाइस सर्वर के ज़रिए वहाँ पंजीकृत होगा।</string>
+    <string name="seal_direct_reg">आपका WARP पंजीकरण पहले सीधे हुआ था, इसलिए Cloudflare ने उसे आपके पते के साथ देखा। उसे मिटाकर सर्वर के ज़रिए फिर से पंजीकरण करें।</string>
+    <string name="seal_reregister">सर्वर के ज़रिए फिर से पंजीकरण करें</string>
+    <string name="seal_reregistered">सर्वर के ज़रिए नया पंजीकरण हो गया।</string>
+    <string name="seal_reregister_fail">अभी सर्वर के ज़रिए पंजीकरण नहीं हो सका। बाद में फिर कोशिश करें।</string>
+    <string name="seal_all_sites">सीलबंद सुरक्षा में सभी साइटें VPN से होकर जाती हैं। सिर्फ़ ब्लॉक की गई साइटों के लिए पहले सामान्य सुरक्षा चुनें।</string>
+    <string name="seal_only_sealed">सीलबंद सुरक्षा सिर्फ़ उस सर्वर से चलती है जिसके पीछे Cloudflare है। पहले सामान्य सुरक्षा चुनें।</string>
+    <string name="seal_games">सीलबंद सुरक्षा चालू होने पर उपलब्ध नहीं है।</string>
+    <string name="seal_no_pair">अभी सीलबंद रास्ता नहीं मिला। क्या एक सर्वर से कनेक्ट करें?</string>
+    <string name="seal_no_pair_closed">अभी सीलबंद रास्ता नहीं मिला। आपने हमेशा अपना पता छिपाने का विकल्प चुना है, इसलिए कम सुरक्षा वाला तरीका इस्तेमाल नहीं होगा।</string>
+    <string name="seal_id_checked">सर्वर तक का रास्ता एन्क्रिप्ट है और उसकी पहचान जाँची गई है</string>
+    <string name="seal_id_checked_hint">Reality, जाँचा हुआ TLS, WireGuard या आधुनिक कूटलेखन वाला Shadowsocks।</string>
+    <string name="seal_id_unchecked">एन्क्रिप्ट है, लेकिन सर्वर की पहचान नहीं जाँची गई</string>
+    <string name="seal_id_unchecked_hint">रास्ते में कोई दूसरा प्रमाणपत्र दिखा सकता है। ऐप अपने आप जाँचे हुए सर्वर चुनता है।</string>
+    <string name="seal_guard_line">पहला सर्वर आपकी साइटें नहीं देखता</string>
+    <string name="seal_guard_line_hint">डेटा Cloudflare WARP से होकर जाता है, इसलिए पहला सर्वर पेज पढ़ या बदल नहीं सकता।</string>
+    <string name="seal_checked_only">सिर्फ़ जाँची हुई पहचान के साथ</string>
+    <string name="seal_checked_only_hint">कम सर्वर</string>
+</resources>

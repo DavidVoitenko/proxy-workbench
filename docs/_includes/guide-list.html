@@ -3,10 +3,22 @@ The beginner guides of one `entrance` in the language of the page. Titles, promi
 order come from the front matter of start/*.md, so a link to a missing guide is impossible.
 {%- endcomment -%}
 {%- assign guides = site.pages | where: "entrance", include.entrance | sort: "order" -%}
+{%- assign base_guides = guides | where: "lang", "en" -%}
 <ul class="{{ include.class | default: 'rows' }}">
-{%- for guide in guides -%}
-  {%- if guide.order and guide.lang == lang %}
-  <li><a href="{{ guide.url | relative_url }}">{{ guide.title }}</a>{% if include.promise %}<span>{{ guide.description }}</span>{% endif %}</li>
+{%- for base in base_guides -%}
+  {%- if base.order -%}
+    {%- assign guide = base -%}
+    {%- assign foreign = false -%}
+    {%- unless lang == "en" -%}
+      {%- capture own_url -%}{{ base.url | remove: ".html" }}.{{ lang }}.html{%- endcapture -%}
+      {%- assign found = guides | where: "url", own_url | first -%}
+      {%- if found -%}
+        {%- assign guide = found -%}
+      {%- else -%}
+        {%- assign foreign = true -%}
+      {%- endif -%}
+    {%- endunless %}
+  <li><a href="{{ guide.url | relative_url }}">{{ guide.title }}</a>{% if foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}{% if include.promise %}<span>{{ guide.description }}</span>{% endif %}</li>
   {%- endif -%}
 {%- endfor %}
 </ul>

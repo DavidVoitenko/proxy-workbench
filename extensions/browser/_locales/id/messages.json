@@ -1,0 +1,226 @@
+{
+  "ext_name": {
+    "message": "Proxy Workbench"
+  },
+  "ext_description": {
+    "message": "Satu tombol untuk menghubungkan peramban lewat proxy gratis terverifikasi, proxy Anda, atau gerbang Proxy Workbench lokal."
+  },
+  "connect": {
+    "message": "Hubungkan"
+  },
+  "disconnect": {
+    "message": "Putuskan"
+  },
+  "searching_short": {
+    "message": "Mencari"
+  },
+  "status_off": {
+    "message": "Tidak terhubung"
+  },
+  "status_connected": {
+    "message": "Terhubung"
+  },
+  "status_searching": {
+    "message": "Memeriksa proxy $1 dari $2",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_searching_list": {
+    "message": "Membaca daftar proxy..."
+  },
+  "status_failover": {
+    "message": "Proxy terhenti, memeriksa berikutnya ($1 dari $2)",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_failed": {
+    "message": "Tidak ada proxy yang berfungsi. Proxy dimatikan."
+  },
+  "err_list_unavailable": {
+    "message": "Tidak dapat memuat daftar proxy dari GitHub atau cerminnya. Proxy dimatikan."
+  },
+  "err_no_candidates": {
+    "message": "Daftar proxy kosong. Coba lagi nanti."
+  },
+  "err_no_country_candidates": {
+    "message": "Belum ada proxy untuk negara ini. Coba Tercepat."
+  },
+  "err_invalid_own_proxy": {
+    "message": "Masukkan alamat dan port proxy yang valid."
+  },
+  "err_invalid_gateway": {
+    "message": "Masukkan alamat dan port gerbang lokal yang valid."
+  },
+  "err_proxy_stopped": {
+    "message": "Proxy berhenti merespons dan dimatikan."
+  },
+  "err_consent_required": {
+    "message": "Baca dan setujui peringatan sebelum memakai proxy gratis."
+  },
+  "warning_stranger": {
+    "message": "Proxy milik orang asing: hanya HTTPS yang melewatinya. Jangan masukkan kata sandi atau buka situs bank."
+  },
+  "country_label": {
+    "message": "Negara"
+  },
+  "country_auto": {
+    "message": "Tercepat"
+  },
+  "country_unverified_note": {
+    "message": "Daftar teks tidak mencantumkan negara di tiap baris. Memeriksa entri terverifikasi tercepat."
+  },
+  "source_label": {
+    "message": "Sumber proxy"
+  },
+  "source_free": {
+    "message": "Gratis terverifikasi"
+  },
+  "source_own": {
+    "message": "Proxy Anda"
+  },
+  "source_gateway": {
+    "message": "Gerbang"
+  },
+  "mode_label": {
+    "message": "Situs yang melewati proxy"
+  },
+  "mode_all": {
+    "message": "Semua situs"
+  },
+  "mode_sites": {
+    "message": "Hanya situs dalam daftar"
+  },
+  "sites_presets_label": {
+    "message": "Tombol cepat"
+  },
+  "sites_custom_label": {
+    "message": "Situs Anda (satu domain per baris)"
+  },
+  "sites_custom_placeholder": {
+    "message": "example.org"
+  },
+  "bypass_label": {
+    "message": "Lewati proxy"
+  },
+  "bypass_hint": {
+    "message": "Bank dan alamat lokal terhubung langsung. localhost dan rentang privat selalu terhubung langsung."
+  },
+  "bypass_placeholder": {
+    "message": "bank.example"
+  },
+  "own_paste_label": {
+    "message": "Tempel baris proxy (opsional)"
+  },
+  "own_paste_placeholder": {
+    "message": "http://user:pass@host:8080"
+  },
+  "own_scheme": {
+    "message": "Protokol"
+  },
+  "own_host": {
+    "message": "Alamat proxy"
+  },
+  "own_port": {
+    "message": "Port"
+  },
+  "own_user": {
+    "message": "Nama pengguna (opsional)"
+  },
+  "own_pass": {
+    "message": "Kata sandi (opsional)"
+  },
+  "own_auth_perm": {
+    "message": "Izinkan masuk ke proxy"
+  },
+  "own_auth_granted": {
+    "message": "Izin masuk ke proxy aktif."
+  },
+  "gateway_hint": {
+    "message": "Menggunakan Proxy Workbench di komputer ini (setelan awal 127.0.0.1:8899)."
+  },
+  "save": {
+    "message": "Simpan"
+  },
+  "saved": {
+    "message": "Tersimpan"
+  },
+  "refresh_list": {
+    "message": "Perbarui daftar"
+  },
+  "list_meta": {
+    "message": "Daftar: $1 proxy",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "consent_title": {
+    "message": "Sebelum memakai proxy gratis"
+  },
+  "consent_body": {
+    "message": "Server ini dikelola orang asing. Pemiliknya dapat melihat situs yang Anda buka dan membaca halaman tanpa perlindungan. Jangan masukkan kata sandi atau buka situs bank lewat server ini."
+  },
+  "consent_https_note": {
+    "message": "Ekstensi ini hanya mengirim HTTPS lewat proxy gratis. Halaman http:// biasa diblokir, bukan dikirim tanpa perlindungan."
+  },
+  "consent_accept": {
+    "message": "Mengerti, hubungkan"
+  },
+  "consent_cancel": {
+    "message": "Batal"
+  },
+  "honest_browser_only": {
+    "message": "Hanya mengubah browser ini, bukan seluruh komputer. Ini bukan VPN sistem."
+  },
+  "honest_webrtc_on": {
+    "message": "UDP WebRTC yang tidak lewat proxy dibatasi saat terhubung."
+  },
+  "honest_webrtc_off": {
+    "message": "WebRTC masih dapat menampilkan alamat asli Anda jika browser memblokir pengaturan ini."
+  },
+  "honest_nothing_sent": {
+    "message": "Tidak ada yang dikumpulkan atau dikirim ke mana pun."
+  },
+  "theme_toggle_label": {
+    "message": "Tema"
+  },
+  "theme_auto": {
+    "message": "Otomatis"
+  },
+  "theme_dark": {
+    "message": "Gelap"
+  },
+  "theme_light": {
+    "message": "Terang"
+  },
+  "lang_toggle_label": {
+    "message": "Bahasa"
+  },
+  "latency_ms": {
+    "message": "$1 ms",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "details_toggle": {
+    "message": "Pengaturan"
+  },
+  "popup_title": {
+    "message": "Proxy Workbench"
+  }
+}
