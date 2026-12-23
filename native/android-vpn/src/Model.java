@@ -316,8 +316,11 @@ final class Model extends Moment {
         return true;
     }
 
-    /** Apps that stay outside, such as banks. The page AppsScreen changes them, the sentence is Lang.t("apps_hint"). */
-    static int apart(MainActivity app) { return app.state().outside.isEmpty() ? 0 : app.state().outside.split(",").length; }
+    /** Zero only when every app will use the next connection. */
+    static int apart(MainActivity app) {
+        OpenNodes state = app.state();
+        return !state.only && state.outside.isEmpty() ? 0 : state.packages().split(",").length;
+    }
 
     /** Some sites go past the server and see this phone, as the person has chosen on the page RoutesScreen. */
     static boolean past(MainActivity app) { return !app.state().hide && !app.state().direct.isEmpty(); }

@@ -428,8 +428,13 @@ public final class MainActivity extends Activity {
 
     /** For a step that cannot be undone. */
     void confirm(String question, String yes, Runnable action) {
+        confirm(question, yes, action, () -> { });
+    }
+
+    void confirm(String question, String yes, Runnable action, Runnable cancel) {
         AlertDialog window = window(new AlertDialog.Builder(this).setMessage(question)
-            .setNegativeButton(Lang.t("cancel"), null).setPositiveButton(yes, null));
+            .setNegativeButton(Lang.t("cancel"), (d, which) -> cancel.run()).setPositiveButton(yes, null));
+        window.setOnCancelListener(d -> cancel.run());
         window.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             if (preview != window) return;
             dismissPreview();
@@ -457,12 +462,27 @@ public final class MainActivity extends Activity {
      * also when it was saved and the session had to end: that is no success to talk about.
      */
     boolean save(OpenNodes next) {
+        if (!write(next)) return false;
+        if (!TunnelService.update(store.state)) {
+            home("", Ui.IDLE); // the session has ended rather than go on without its key, and the main page says it
+            return false;
+        }
+        return true;
+    }
+
+    /** Android fixes the apps when the tunnel opens. Leave the running core alone until then. */
+    boolean saveApps(OpenNodes next) {
+        if (!write(next)) return false;
+        AutoRun.changed(this);
+        return true;
+    }
+
+    private boolean write(OpenNodes next) {
         if (!readable()) return false;
         if (starting()) {
             say(Lang.t("error_busy"), Ui.WAIT);
             return false;
         }
-        boolean outside = !next.outside.equals(store.state.outside);
         try {
             store = OpenStore.save(this, store, next);
         } catch (Exception failed) {
@@ -470,11 +490,6 @@ public final class MainActivity extends Activity {
             say(Problem.text(failed instanceof OpenNodes.Failure ? ((OpenNodes.Failure) failed).code : "not_saved"), Ui.BAD);
             return false;
         }
-        if (!TunnelService.update(store.state)) {
-            home("", Ui.IDLE); // the session has ended rather than go on without its key, and the main page says it
-            return false;
-        }
-        if (outside && TunnelService.openSession()) say(Lang.t("apps_reconnect"), Ui.WAIT);
         return true;
     }
 
@@ -504,18 +519,28 @@ public final class MainActivity extends Activity {
     void connect() {
         if (TunnelService.active >= 0 && !TunnelService.openSession()) say(Lang.t("disconnect_first"), Ui.WAIT);
         if (!idle() || store == null) return;
-        VpnRequest request;
+        VpnRequest request = openRequest();
+        if (request != null) start(request);
+    }
+
+    void reconnect() {
+        if (!TunnelService.openSession() || starting() || store == null) return;
+        VpnRequest request = openRequest();
+        if (request != null) TunnelService.reconnect(request);
+    }
+
+    private VpnRequest openRequest() {
         try {
-            request = VpnRequest.open(store.identity(), store.state.outside, getPackageName(), android.os.Process.myUid(),
-                new AndroidApps(this), SystemClock.elapsedRealtime());
+            VpnRequest request = VpnRequest.open(store.identity(), store.state.packages(), store.state.only, getPackageName(),
+                android.os.Process.myUid(), new AndroidApps(this), SystemClock.elapsedRealtime());
             request.confirmOpen(OpenStore.load(this).identity());
+            return request;
         } catch (Exception stale) {
             load();
             top().redraw();
-            say(Lang.t("error_generic"), Ui.BAD);
-            return;
+            say(Lang.t(stale instanceof IllegalArgumentException && state().only ? "apps_only_none" : "error_generic"), Ui.BAD);
+            return null;
         }
-        start(request);
     }
 
     /** The page has already confirmed the exact saved choice. */

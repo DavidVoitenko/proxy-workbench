@@ -439,6 +439,41 @@ public final class OpenNodesTest {
         expect(!hidden.past("bank.example") && !body(hidden.request(false, Collections.emptyList())).contains("Direct") && hidden.direct.size() == 2);
     }
 
+    private static void apps(OpenNodes state) throws Exception {
+        String old = "{\"pwbpool\":2,\"nodes\":[],\"own\":[],\"mode\":\"ALONE\",\"picked\":null,\"everything\":true,"
+            + "\"hide\":false,\"quic\":false,\"sites\":[],\"outside\":\"org.bank.app\",\"strangers\":[]}";
+        OpenNodes earlier = OpenNodes.restore(old);
+        expect(!earlier.only && earlier.inside.isEmpty() && earlier.packages().equals("org.bank.app"));
+        same(earlier.save(), old);
+        same(OpenNodes.EMPTY.apps(false, "org.bank.app").save(), old);
+
+        String outside = "org.bank.app,org.shop.app", inside = "org.mail.app,org.chat.app";
+        OpenNodes chosen = state.apps(false, outside).apps(true, inside);
+        expect(chosen.only && chosen.packages().equals(inside) && chosen.save().contains("\"only\":true"));
+        expect(!chosen.export().contains("org.mail.app") && !chosen.export().contains("org.bank.app"));
+        OpenNodes except = OpenNodes.restore(chosen.apps(false, outside).save());
+        expect(!except.only && except.packages().equals(outside) && except.inside.equals(inside));
+        expect(!except.save().contains("\"only\"") && except.save().contains("\"inside\""));
+        expect(except.apps(true, "org.other.app").outside.equals(outside));
+        expect(chosen.apps(false, "").inside.equals(inside));
+        OpenNodes.Import more = OpenNodes.parse("trojan://x@n.example:1");
+        for (OpenNodes both : new OpenNodes[]{chosen, except}) {
+            for (OpenNodes next : new OpenNodes[]{OpenNodes.restore(both.save()), both.through(OpenNodes.TOR), both.choose(OpenNodes.Mode.AUTO, null),
+                    both.only(node -> node.name.equals("a")), both.remove(both.picked), both.without(both.nodes.get(0)), both.withoutNodes(),
+                    both.add(more), both.subscribe(more, "https://sub.example/y"), both.rules(false, true), both.hide(true), both.blockAds(true),
+                    both.details("one.example", outside), both.details("one.example", "two.example", outside)}) {
+                expect(next.only == both.only && next.inside.equals(inside) && next.outside.equals(outside));
+                same(next.packages(), both.packages());
+            }
+        }
+        List<String> many = new ArrayList<>();
+        for (int i = 0; i < VpnRequest.APART; i++) many.add("org.example.n" + i);
+        String full = String.join(",", many);
+        OpenNodes maximum = OpenNodes.restore(state.apps(false, full).apps(true, full).save());
+        expect(maximum.inside.equals(full) && maximum.outside.equals(full));
+        for (boolean only : new boolean[]{true, false}) refuse("too_large", () -> state.apps(only, full + ",org.one.more"));
+    }
+
     private static void choices() throws Exception {
         String a = "trojan://x@a.example:1#a", b = "trojan://x@b.example:1#b", c = "trojan://x@c.example:1#c";
         expect(OpenNodes.EMPTY.mode == OpenNodes.Mode.ALONE && OpenNodes.EMPTY.nodes.isEmpty());
@@ -455,6 +490,7 @@ public final class OpenNodesTest {
         for (String bad : new String[]{"localhost", "1.2.3.4", "a_b.example", "a..b", "exa mple"})
             refuse(bad.equals("a..b") ? "invalid_server" : "invalid_site", () -> state.details(bad, ""));
         sitesPast(state.choose(OpenNodes.Mode.PICKED, key));
+        apps(picked);
         // A refreshed list keeps the choice only while the same server and account remain.
         OpenNodes kept = picked.subscribe(OpenNodes.parse(c + "\n" + b.replace("#b", "#renamed")), address);
         expect(kept.mode == OpenNodes.Mode.PICKED && kept.index() == 1 && kept.nodes.get(1).name.equals("renamed") && kept.nodes.size() == 2);
