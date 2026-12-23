@@ -175,6 +175,14 @@ func watchParent(conn *net.UnixConn, bound chan<- struct{}, questions *desk) {
 			case examinations <- e:
 			default: // the person presses faster than anything can be measured
 			}
+		case b[0] == 'L':
+			var cmd besideCommand
+			if !framed(conn, &cmd) {
+				return
+			}
+			if h := activeBeside.Load(); h != nil {
+				h.handle(cmd)
+			}
 		case b[0] == 'P': // the person opens connections without encryption
 			plainOpen.Store(true)
 		case b[0] == 'p': // and closes them again
@@ -205,6 +213,9 @@ func guard(conn *net.UnixConn, bind bool, questions *desk) {
 	}
 	go func() {
 		watchParent(conn, bound, questions)
+		if h := activeBeside.Load(); h != nil {
+			h.stop("ended")
+		}
 		os.Exit(0)
 	}()
 }

@@ -340,6 +340,7 @@ func (p *pilot) decide(at int, view *exit) {
 	hangUp(func(used int) bool { return used == at })
 	if at == p.chosen {
 		p.chosen, p.leave = -1, true
+		p.syncCarrier()
 	}
 }
 

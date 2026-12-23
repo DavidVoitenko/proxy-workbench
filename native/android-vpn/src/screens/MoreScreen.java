@@ -28,6 +28,7 @@ import org.proxyworkbench.vpn.screens.settings.UpdateScreen;
 import org.proxyworkbench.vpn.screens.settings.WarpScreen;
 import org.proxyworkbench.vpn.search.NetState;
 import org.proxyworkbench.vpn.search.ReserveKeeper;
+import org.proxyworkbench.vpn.session.Beside;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Model;
 import org.proxyworkbench.vpn.ui.Parts;
@@ -61,6 +62,7 @@ public final class MoreScreen extends Screen {
         ReserveKeeper.Status reserve = ReserveKeeper.status(app);
         p.row(way, "wifi", net == NetState.Kind.APPROVED_ONLY ? Parts.AMBER : Parts.AZURE, t("closed_title"),
             NetState.moreSummary(net, reserve.count, reserve.running), "", () -> app.open(new ClosedNetScreen()));
+        p.row(way, "phone", Parts.PURPLE, t("beside_title"), Beside.moreSummary(TunnelService.beside()), "", () -> app.open(new ShareVpnScreen()));
         p.row(way, "swap", Parts.GREEN, t("proxies_title"), () -> app.open(new ProxiesScreen()));
 
         LinearLayout phone = group(p, "more_phone");
@@ -142,6 +144,7 @@ public final class MoreScreen extends Screen {
             case "SupportScreen": return new SupportScreen();
             case "HowScreen": return new HowScreen();
             case "OpensScreen": return new OpensScreen();
+            case "ShareVpnScreen": return new ShareVpnScreen();
             case "GamesScreen": return new GamesScreen();
             case "RiskScreen": return new RiskScreen();
             case "LicencesScreen": return new LicencesScreen();

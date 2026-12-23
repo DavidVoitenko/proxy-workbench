@@ -136,6 +136,10 @@ func (o *open) DialContext(ctx context.Context, m *C.Metadata) (C.Conn, error) {
 		return nil, err
 	}
 	target := *known
+	beside := fromBeside(&target)
+	if beside && target.DstIP.IsValid() && isBlockedTargetIP(target.DstIP) {
+		return nil, errBesideTarget
+	}
 	key := site(target.RuleHost())
 	if key == "" {
 		key = target.DstIP.String()
@@ -160,8 +164,12 @@ func (o *open) DialContext(ctx context.Context, m *C.Metadata) (C.Conn, error) {
 			if o.node != nil {
 				attempt, cancel = context.WithTimeout(ctx, dialTime)
 			}
+			nameResolver := resolver.DirectHostResolver
+			if beside && nameResolver != nil {
+				nameResolver = &afar{Resolver: nameResolver}
+			}
 			conn, err := dialer.DialContext(attempt, "tcp", target.RemoteAddress(),
-				dialer.WithResolver(resolver.DirectHostResolver))
+				dialer.WithResolver(nameResolver))
 			cancel()
 			if err == nil {
 				return conn, at, nil
