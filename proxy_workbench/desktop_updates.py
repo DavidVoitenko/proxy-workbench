@@ -726,6 +726,9 @@ class DesktopUpdates(version_notice.VersionNotice):
         updater.confirm()
         updater.run()
 
+    def word(self):
+        return None if self.own is None else self.own.word()
+
     def close(self):
         if self.own is not None:
             self.own.close()

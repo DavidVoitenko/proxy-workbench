@@ -791,7 +791,7 @@
    ],
    "auto.docker": [
     "Docker",
-    "docker.html"
+    "docker.ru.html"
    ],
    "auto.more": [
     "Расширение для браузера",
@@ -4606,7 +4606,7 @@
    "auto.mcp": "**[MCP](mcp-status.html).** Локальный сервер для ИИ-агентов. Он только читает, пока вы не разрешите большее.",
    "auto.n8n": "**[n8n](n8n.html).** Узлы сообщества `n8n-nodes-proxy-workbench`.",
    "auto.action": "**[GitHub Action](github-action.ru.html).** Проверяет в репозитории список прокси или ваш прокси-сервер и делает значок с настоящими числами.",
-   "auto.docker": "**[Docker](docker.html).** Проверки, API и шлюз на сервере или NAS.",
+   "auto.docker": "**[Docker](docker.ru.html).** Проверки, API и шлюз на сервере или NAS.",
    "auto.more": "**[Расширение для браузера](browser-extension.html)** для Chrome и Firefox. Есть готовые файлы и для [Home Assistant](home-assistant.ru.html), [Grafana](group-metrics.html) и [Crawlee](crawlee.html).",
    "auto.cli": "**[Командная строка](guide.ru.html).** Почти всё работает и в терминале: `proxy-workbench --help` с пакетом Python, `proxy-workbench-cli --help` после установщика Windows.",
    "comfort.title": "Удобство и конфиденциальность",

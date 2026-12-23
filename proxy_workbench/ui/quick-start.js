@@ -20,13 +20,14 @@
     ja: ['クイックスタート', '詳細モード', 'プロキシの用途', 'ウェブデータ収集', '自分のサイト', '有効なすべての取得元', '検出数', '国や取得元を追加するか、現在の結果を使ってください。', '詳細設定', '詳細モードに切り替えますか？', 'すべての国', '許可された URL のみ確認してください。保存済みの設定は変わりません。', 'サービスを利用できません。URL を確認して、しばらくしてからもう一度お試しください。', '未保存の変更を置き換えますか？']
   };
   const modeKey = 'proxy-workbench-advanced-v1';
-  const basic = new Set(['scan', 'results', 'sources', 'gateway', 'unblock']);
+  const basic = new Set(['scan', 'results', 'sources', 'gateway', 'unblock', 'tools']);
   const mode = $('workspace-mode'), goal = $('quick-goal'), form = $('quick-form');
   const status = $('quick-status'), address = $('quick-url'), count = $('quick-count');
   const country = $('quick-countries'), output = $('quick-output'), list = $('quick-list');
   const controls = ['check-advanced-accordion', 'open-target-health', 'matrix-health', 'report-comparison',
     'collection-comparison', 'result-read-backups', 'redirect-review-panel', 'activity-open'].map($).filter(Boolean);
   let preference = null, known = false, initialized = false, submitting = false, job = null;
+  let borrowed = '';     // The advanced page that a tool has opened from the simple view.
   try {
     preference = localStorage.getItem(modeKey);
     known = Boolean(localStorage.getItem('proxy-workbench-start-guide-v1'));
@@ -142,15 +143,28 @@
       changeMode(mode.getAttribute('aria-pressed') === 'true');
     }
   });
-  mode.addEventListener('click', () => changeMode(mode.getAttribute('aria-pressed') !== 'true'));
+  mode.addEventListener('click', () => {
+    borrowed = '';
+    changeMode(mode.getAttribute('aria-pressed') !== 'true');
+  });
   document.addEventListener('pwb:tool', event => {
-    const {tab, target} = event.detail;
+    const {tab, target, borrow} = event.detail;
     if (mode.getAttribute('aria-pressed') === 'true' || (basic.has(tab) && !target.closest('[data-mode-hidden]'))) return;
-    if (window.confirm(words().enable)) changeMode(true);
+    if (borrow) {
+      changeMode(true, false);
+      borrowed = tab;
+    } else if (window.confirm(words().enable)) changeMode(true);
     else event.preventDefault();
   });
   document.addEventListener('pwb:tab', () => {
-    if (!basic.has(currentTab)) changeMode(true, false);
+    const advanced = mode.getAttribute('aria-pressed') === 'true';
+    if (!basic.has(currentTab)) {
+      if (initialized && !advanced) borrowed = currentTab;
+      if (!advanced) changeMode(true, false);
+    } else if (borrowed && borrowed !== currentTab) {
+      borrowed = '';
+      if (advanced) changeMode(false, false);
+    }
   });
 
   function configure() {
@@ -192,7 +206,18 @@
       const text = await response.text();
       const latest = await api('/api/state');
       if (task !== job || !currentPublication(task, latest) || task.generation !== latest.export.generation) return;
-      list.value = text.trim().split(/\r?\n/).slice(0, task.want).join('\n');
+      let lines = text.trim().split(/\r?\n/).slice(0, task.want);
+      if (task.need && lines[0]) {
+        // "Only fast" and "only clean": what was found is measured before it is offered.
+        const fits = await globalThis.pwbCheck.sift(lines, task.need, task.wanted, message => {
+          if (task === job) { task.message = message; update(); }
+        });
+        if (task !== job) return;
+        task.message = !fits ? t('shell.siftFailed') : t(fits.length ? 'shell.sifted' : 'shell.siftedNone', {count: fits.length, total: lines.length});
+        lines = fits || lines;
+        update();
+      }
+      list.value = lines.join('\n');
       output.hidden = !list.value;
       // Only follow the operation while the user is still waiting here.
       if (!output.hidden && panel.open && currentTab === 'scan' && document.activeElement === status) {
@@ -222,6 +247,7 @@
     if (progress.stop_reason === 'TARGET_UNAVAILABLE') message += ' · ' + text.unavailable;
     else if (!state.running && !valid) message += ' · ' + t(progress.phase === 'stopped' ? 'phase.stopped' : 'phase.error');
     else if (!state.running && found < job.want) message += ' · ' + text.partial;
+    if (valid && job.message) message = job.message;
     if (message !== status.textContent) status.textContent = message;
     if (!valid || !found) { resetOutput(); return; }
     $('quick-connect').textContent = job.telegram ? t('gateway.telegram') : t('mobile.downloadConfig') + ' · Clash';
@@ -243,11 +269,13 @@
     if (document.activeElement === $('quick-run')) status.focus();
     update();
     try {
-      const profile = configure();
+      const profile = configure(), need = globalThis.pwbCheck?.need?.(), wanted = profile.want;
+      // Many of them will not pass, so more are looked for.
+      if (need) profile.want = profile.top = Math.max(wanted, Math.min(200, wanted * 3));
       if (profile.denylist !== settings.denylist) throw Error(t('common.saveSettings'));
       const submitted = await api('/api/start', {action:'run', settings:profile, quick_start:true,
         quick_all_sources:$('quick-all').checked});
-      job = {id:submitted.id, want:profile.want, telegram:profile.protocol === 'socks5'};
+      job = {id:submitted.id, want:profile.want, telegram:profile.protocol === 'socks5', need, wanted};
       if (preference === null) changeMode(mode.getAttribute('aria-pressed') === 'true');
       await poll();
     } catch (error) {

@@ -45,6 +45,7 @@ _BLOCKED_PORTS = frozenset({25})
 _CHUNK = 64 * 1024
 _CONNECT = 5.0                      # The core itself gives up after the same time.
 _IDLE = 900.0
+_LAST = 1.0                         # For the last bytes of a connection that was ended on purpose or has failed.
 _PROOF = 8.0                        # For the listeners of the core to open.
 _UDP_IDLE = 120.0
 _MAX_STREAMS = 256                  # Connections of one guest at a time.
@@ -184,6 +185,7 @@ class Relay:
         self.accounts, self.own = {}, ()
         self._resolve, self._permit = resolver, permit
         self._loop = self._thread = self.port = None
+        self._ending = set()                # Connections that wait for their last bytes.
 
     def start(self):
         ready = threading.Event()
@@ -202,10 +204,12 @@ class Relay:
                 ready.set()
             await self._stop.wait()
             server.close()
-            tasks = [task for task in asyncio.all_tasks() if task is not asyncio.current_task()]
-            for task in tasks:
-                task.cancel()
-            await asyncio.gather(*tasks, return_exceptions=True)
+            # Every connection that ends here leaves one more task, for its last bytes.
+            while tasks := [task for task in asyncio.all_tasks() if task is not asyncio.current_task()]:
+                for task in tasks:
+                    task.cancel()
+                await asyncio.gather(*tasks, return_exceptions=True)
+                await asyncio.sleep(0)
 
         self._thread = threading.Thread(target=lambda: asyncio.run(main()), name='unblock-friend-relay', daemon=True)
         self._thread.start()
@@ -251,7 +255,22 @@ class Relay:
         finally:
             if account is not None:
                 account.tasks.pop(task, None)
-            writer.close()
+            self._end(writer, account is None or not (account.refusal or task.cancelling()))
+
+    def _end(self, writer, whole):
+        """Close after the last bytes. Whoever does not take them must not hold the connection for ever."""
+        async def last():
+            try:
+                writer.transport.set_write_buffer_limits(0)     # `drain` waits for the very last byte now.
+                async with asyncio.timeout(_IDLE if whole else _LAST):
+                    await writer.drain()
+            except (OSError, TimeoutError):
+                pass
+            finally:
+                writer.transport.abort()        # Not `close` first: after it Python 3.11 on Windows ignores this.
+        task = asyncio.ensure_future(last())
+        self._ending.add(task)
+        task.add_done_callback(self._ending.discard)
 
     async def _login(self, reader, writer):
         version, count = await reader.readexactly(2)
@@ -320,17 +339,18 @@ class Relay:
                 writer.close()
 
     async def _connect(self, account, name, number, reader, writer):
-        remote = await self._dial(await self._addresses(name, number), number)
+        remote, whole = await self._dial(await self._addresses(name, number), number), False
         try:
             writer.write(b'\5\0\0\1' + bytes(6))
             moved = [time.monotonic()]
             async with asyncio.TaskGroup() as group:
                 group.create_task(self._pump(reader, remote[1], account, account.pace[0], moved))
                 group.create_task(self._pump(remote[0], writer, account, account.pace[1], moved))
+            whole = True
         except* (OSError, EOFError, TimeoutError, _Denied):
             pass
         finally:
-            remote[1].close()
+            self._end(remote[1], whole)
 
     @staticmethod
     async def _pump(reader, writer, account, pace, moved):

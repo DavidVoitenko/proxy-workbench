@@ -37,7 +37,7 @@ def payload(apk):
                     if not path.parent.name.startswith("values") and not path.name.startswith(".")}
         expected = {"AndroidManifest.xml", "resources.arsc", "classes.dex",
                     "lib/arm64-v8a/libowned.so", "assets/LICENSE", "assets/public_sources.json",
-                    "assets/whitelist_data.json"} | pictures
+                    "assets/whitelist_data.json", "assets/seed_servers.json"} | pictures
         require(len(names) == len(expected) and set(names) == expected and
                 all(archive.read(name).startswith(b"\x03\x00\x08\x00") for name in pictures if name.endswith(".xml")),
                 "Unexpected test APK contents")

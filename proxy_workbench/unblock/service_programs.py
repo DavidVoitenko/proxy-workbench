@@ -199,6 +199,7 @@ _NAMES = dict(psiphon=('psiphon-tunnel-core*', 'consoleclient*'), tunnel=('dnstt
 
 def _titles():
     return dict(
+        direct=tr('Выберите программу', 'Choose a program'),
         psiphon=tr('Выберите программу Psiphon', 'Choose the Psiphon program'),
         psiphon_config=tr('Выберите файл настроек Psiphon', 'Choose the Psiphon configuration file'),
         tunnel=tr('Выберите программу dnstt-client', 'Choose the dnstt-client program'),

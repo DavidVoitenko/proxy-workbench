@@ -250,7 +250,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 - **[MCP](docs/mcp-status.md)<sup>EN</sup>.** Локальный сервер для ИИ-агентов. Он только читает, пока вы не разрешите большее.
 - **[n8n](docs/n8n.md)<sup>EN</sup>.** Узлы сообщества `n8n-nodes-proxy-workbench`.
 - **[GitHub Action](docs/github-action.ru.md).** Проверяет в репозитории список прокси или ваш прокси-сервер и делает значок с настоящими числами.
-- **[Docker](docs/docker.md)<sup>EN</sup>.** Проверки, API и шлюз на сервере или NAS.
+- **[Docker](docs/docker.ru.md).** Проверки, API и шлюз на сервере или NAS.
 - **[Расширение для браузера](docs/browser-extension.md)<sup>EN</sup>** для Chrome и Firefox. Есть готовые файлы и для [Home Assistant](docs/home-assistant.ru.md), [Grafana](docs/group-metrics.md)<sup>EN</sup> и [Crawlee](docs/crawlee.md)<sup>EN</sup>.
 - **[Командная строка](docs/guide.ru.md).** Почти всё работает и в терминале: `proxy-workbench --help` с пакетом Python, `proxy-workbench-cli --help` после установщика Windows.
 
@@ -335,7 +335,7 @@ Linux · `sha256sum 'FILE'`
 ### Как нас проверить
 
 - Файлы собирает GitHub из этого исходного кода и подписывает запись об этом. Проверьте свой файл: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
-- Больше 17 000 автоматических тестов идут на Windows, macOS и Linux. [Посмотреть запуски](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Больше 18 000 автоматических тестов идут на Windows, macOS и Linux. [Посмотреть запуски](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - **Закрытые сети в лаборатории, а не в настоящей сети.** Компьютер с Linux фильтрует связь так, как это делают такие сети, а у обеих программ есть только их одна кнопка. За тремя видами фильтров телефон вышел в сеть примерно за 2 секунды, а там, где открыты только разрешённые сайты, примерно за 12, если в запасе был живой сервер с разрешённым адресом. Если вам закрыли всё, кроме нескольких сайтов, не выйдет никто. [Как это устроено и чего не доказывает](https://github.com/DavidVoitenko/proxy-workbench/blob/main/packaging/closed_networks/README.md)
 - [Что проверено, а что нет](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel). Внешней проверки безопасности ещё не было.
 - Нашли уязвимость? Сообщите о ней [закрыто](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), а не в открытом issue.

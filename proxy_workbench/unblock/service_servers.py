@@ -98,6 +98,14 @@ def _access(saved):
     return Access(saved['host'], saved['user'], saved['identity'], saved['host_key'], saved['port'])
 
 
+@action('server.create_key')
+def server_create_key(service):
+    """An SSH key of the application for the person's server, made once. Only its public half leaves this computer."""
+    from .entry_wizard import add_key, new_identity
+    found = new_identity(service.folder, 'server-ssh')
+    return dict(found, command=add_key(found['public']))
+
+
 @job('server.host_key', key='server', host=str, ssh_port=(int, 22))
 async def server_host_key(service, job, host, ssh_port):
     """The key the server shows now. It proves nothing until the person compares the fingerprint."""

@@ -6,7 +6,7 @@
   const path = '/api/rotation';
   const text = (key, values) => uiLabel('exitRotate.' + key, values);
   const TIERS = {public: 'free', personal: 'own', paid: 'paid'};
-  const ORDERS = ['public', 'public,personal', 'public,personal,paid', 'personal', 'personal,paid', 'personal,public', 'paid'];
+  const ORDERS = ['personal', 'personal,public', 'personal,paid', 'public', 'public,personal', 'public,personal,paid', 'paid'];
   const ERRORS = {
     rotation_budget: 'errBudget', rotation_reason: 'errReason', rotation_loop: 'errLoop', rotation_link: 'errLink',
     rotation_interval: 'errCheck', rotation_invalid: 'errCheck', own_locked: 'errLocked', gateway_stopped: 'stopped',
@@ -91,7 +91,7 @@
     node('div', 'button-row', keep), saved);
   mobile.id = 'exit-rotation-mobile';
   root.replaceChildren(node('div', 'card-title', said('h2', own('title')), now), said('p', own('intro'), 'hint'),
-    said('p', own('https'), 'hint'), ticked('enabled', enabled), node('div', 'button-row', ticked('refusal', refusal),
+    said('p', own('https'), 'hint'), said('p', own('session'), 'hint'), ticked('enabled', enabled), node('div', 'button-row', ticked('refusal', refusal),
       ticked('broken', broken)), node('div', 'field-grid two', labelled('every', every), labelled('pause', pause),
       labelled('sites', sites), labelled('order', order)), paidBox, node('div', 'button-row', save), notice, state, counters,
     mobile);
@@ -138,6 +138,8 @@
     now.disabled = busy || !live;
     save.disabled = busy;
     if (data.error) lines.push(text(ERRORS[data.error] || 'failed'));
+    if (data.chosen === false && settings.enabled) lines.push(text('ownFirst', {count: fmt(data.own.personal)}));
+    if (!settings.enabled && data.own.personal) lines.push(text('ownOff'));
     if (settings.enabled && !data.running) lines.push(text('stopped'));
     if (live) for (const [name, tier] of Object.entries(live.tiers)) {
       if (tier.state === 'no_exits') lines.push(text('noExits', {tier: text(TIERS[name])}));
