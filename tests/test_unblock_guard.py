@@ -6,6 +6,7 @@ sees, changes a page and forges certificates. It needs PROXY_WORKBENCH_TEST_CORE
 from __future__ import annotations
 
 import asyncio
+from contextlib import suppress
 from pathlib import Path
 import shutil
 import socket
@@ -829,13 +830,18 @@ class BadServerTests(unittest.TestCase):
             patch.start()
             self.addCleanup(patch.stop)
         self.evil, self.other = (Evil(self, contexts[0][0], contexts[1][0]) for _ in range(2))
-        adapter = base.Adapter()                # Never the settings of this computer.
-        self.service = service.Service(self.data, timing=runtime.Timing(probe=.5, retry=.1, timeout=2), extra=dict(
+        self.adapter = base.Adapter()           # Never the settings of this computer.
+        self.networks = Through, Direct
+        self.service = self.make()
+
+    def make(self):
+        found = service.Service(self.data, timing=runtime.Timing(probe=.5, retry=.1, timeout=2), extra=dict(
             test_url='http://target.test:9999/generate_204'), manager=runtime._Manager(
-                None, self.data / 'system-proxy', system_proxy.MacOS, adapter))
-        self.addCleanup(self.service.close)
-        self.service.sites.network, self.service.sites.direct = Through, Direct
-        self.service.guard.known = ('one.test', 'two.test', 'three.test')
+                None, self.data / 'system-proxy', system_proxy.MacOS, self.adapter))
+        self.addCleanup(found.close)
+        found.sites.network, found.sites.direct = self.networks
+        found.guard.known = ('one.test', 'two.test', 'three.test')
+        return found
 
     def act(self, action, **fields):
         reply = self.service.act({'action': action, **fields})
@@ -929,6 +935,37 @@ class BadServerTests(unittest.TestCase):
         codes = [row['code'] for row in self.state()['events']]
         self.assertIn('server_forged', codes)
         self.assertNotIn('own_server_forges', codes)
+
+    def test_a_restart_with_a_silent_own_server_stays_closed_and_asks(self):
+        self.service.application = SimpleNamespace()
+        self.service.save_nodes([self.other.node('Mine', 'personal')])
+        self.service.store.save_public([self.evil.node('Evil')])
+        self.act('start', allow_public=True, system_proxy=True)
+        until(lambda: (self.service.private.get('resume') or {}).get('loyal') and self.adapter.fields, 100)
+        self.service.close()
+        self.assertFalse(self.adapter.fields)
+        self.other.server.shutdown()
+        self.other.server.server_close()
+        self.evil.seen.clear()
+        self.service = self.make()
+        self.service.application, self.service.returns = SimpleNamespace(), (0,)
+        self.service.open()
+        silent = until(lambda: self.state()['guard']['silent'], 60)
+        self.assertEqual(silent['name'], 'Mine')
+        until(lambda: self.adapter.fields, 20)
+        time.sleep(1)
+        view = self.state()['session']
+        self.assertEqual((view['phase'], view['sites'], view['current']), ('blocked', 'closed', None))
+        with socket.create_connection(('127.0.0.1', view['port']), 5) as raw:
+            raw.sendall(b'CONNECT any.test:9000 HTTP/1.1\r\nHost: any.test\r\n\r\n')
+            raw.settimeout(10)
+            with suppress(ConnectionError):
+                raw.recv(4096)                  # The core agrees first and closes then.
+                raw.sendall(b'hello')
+                self.assertEqual(raw.recv(4096), b'')
+        self.assertEqual(self.evil.seen, [], 'a stranger was asked')
+        self.act('guard.answer', connect=True)
+        until(lambda: self.state()['session']['way'] == 'public', 60)
 
     def test_an_own_server_is_not_touched(self):
         self.start(self.evil.node('Mine', 'personal'))

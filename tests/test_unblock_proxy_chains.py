@@ -753,6 +753,7 @@ class ChainTests(Trusting, Live):
         time.sleep(3)
         self.assertEqual((view['way'], self.view()['way'], self.lab.hits.get('free')), ('key', 'key', None))
         self.service.extra['interval'] = 10
+        self.ok('guard.save', helpers=True)     # Without this the person is asked first, see test_unblock_guard.
         self.lab.kill('mine')
         until(lambda: (found := self.view())['phase'] == 'connected' and found['way'] == 'public', 40)
         self.assertEqual(self.request(view['port']), b'the target')
