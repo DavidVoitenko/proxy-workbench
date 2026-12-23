@@ -1,12 +1,12 @@
-name: Android on a device
+name: Android leak test
 on:
   push:
     branches:
-    - ci/next
+    - ci/soak
 permissions:
   contents: read
 concurrency:
-  group: android-${{ github.ref }}
+  group: soak-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   build:
@@ -54,57 +54,32 @@ jobs:
     name: Android / ${{ matrix.name }}
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 70
     strategy:
       fail-fast: false
       matrix:
         include:
-        - name: '29'
+        - name: pages-29
           api: 29
-          scenes: install,pages,connect,news,countries
-          screen: -1
+          rounds: 12
+          connections: 0
+          countries: 0
           width: 720
           height: 1280
           density: 320
-        - name: '34'
+        - name: pages-34
           api: 34
-          scenes: install,pages,connect,news,countries
-          screen: -1
+          rounds: 12
+          connections: 0
+          countries: 0
           width: 1080
           height: 2400
           density: 420
-        - name: layout-0
+        - name: lines-34
           api: 34
-          scenes: install,start,layout
-          screen: 0
-          width: 1080
-          height: 2400
-          density: 420
-        - name: layout-1
-          api: 34
-          scenes: install,start,layout
-          screen: 1
-          width: 1080
-          height: 2400
-          density: 420
-        - name: layout-2
-          api: 34
-          scenes: install,start,layout
-          screen: 2
-          width: 1080
-          height: 2400
-          density: 420
-        - name: layout-3
-          api: 34
-          scenes: install,start,layout
-          screen: 3
-          width: 1080
-          height: 2400
-          density: 420
-        - name: layout-4
-          api: 34
-          scenes: install,start,layout
-          screen: 4
+          rounds: 2
+          connections: 10
+          countries: 10
           width: 1080
           height: 2400
           density: 420
@@ -146,13 +121,13 @@ jobs:
           'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' || { tail -40 "$OUT_DIR/emulator.log"; exit 1; }
     - name: Open every page and connect
       run: |
-        python3 -I -B native/android-vpn/tests/device/walk.py "$OUT_DIR/built/test.apk" "$OUT_DIR/first" \
-          --adb "$ANDROID_HOME/platform-tools/adb" --eyes "$OUT_DIR/built/eyes.jar" --api "${{ matrix.api }}" --scenes ${{ matrix.scenes }} --screen ${{ matrix.screen }}
+        python3 -I -B native/android-vpn/tests/device/soak.py "$OUT_DIR/built/test.apk" "$OUT_DIR/first" \
+          --adb "$ANDROID_HOME/platform-tools/adb" --eyes "$OUT_DIR/built/eyes.jar" --api "${{ matrix.api }}" --rounds ${{ matrix.rounds }} --connections ${{ matrix.connections }} --countries ${{ matrix.countries }}
     - name: Keep the first pictures
       if: always()
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
       with:
-        name: walk-${{ matrix.name }}
+        name: soak-${{ matrix.name }}
         path: |
           ${{ env.OUT_DIR }}/first
           ${{ env.OUT_DIR }}/emulator.log
