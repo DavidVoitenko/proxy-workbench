@@ -513,7 +513,8 @@ class ReasonTests(base.Case, Trusting):
 
     def test_a_login_is_not_shown_to_a_proxy_with_a_wrong_certificate(self):
         report, _ = self.examine(f'https://bob:pw@{self.lab.sell("tls", "http", secure=True)}')
-        self.assertEqual((report.code, self.lab.logins), ('proxy_certificate', []))
+        self.assertEqual(report.code, 'proxy_certificate')
+        self.assertEqual([login for _, login in self.lab.logins if login], [], 'a question without a login may reach it')
 
     def test_a_silent_proxy_is_not_said_to_hang_up_and_an_open_line_is_not_waited_for(self):
         self.assertEqual(self.examine(f'http://{self.lab.sell("mute", "http", mute=True)}', .3)[0].code, 'proxy_silent')
