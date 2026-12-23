@@ -25,14 +25,15 @@ with patch.object(sys, 'path', [str(GITHUB.parent / 'packaging'), *sys.path]):
     import ci_appimage
 
 MATRIX_SMOKES = {
-    'package': ('ubuntu-latest', 'macos-latest', 'windows-latest'),
+    'package': ('ubuntu-latest', 'macos-15-intel', 'windows-latest'),
     'docker-image': ('amd64', 'arm64'),
-    'macos-artifact': ('arm64', 'x86_64'),
+    'macos-artifact': ('x86_64',),
 }
 PYTHONS = ('3.11', '3.12', '3.14')
-# Test jobs per system and Python version. GitHub runs five macOS jobs at a time
-# for the project, so a PR gets two of them and nightly.yml runs the full set.
-CI_PASSES = {**{('ubuntu', version): 2 for version in PYTHONS}, ('macos', '3.11'): 1, ('macos', '3.14'): 1,
+# Test jobs per system and Python version. GitHub drops Apple silicon macOS
+# jobs when arm64 capacity is exhausted, so a PR runs the oldest and newest
+# Python in thirds on Intel Macs and nightly.yml runs all three versions.
+CI_PASSES = {**{('ubuntu', version): 2 for version in PYTHONS}, ('macos', '3.11'): 3, ('macos', '3.14'): 3,
              **{('windows', version): 3 for version in PYTHONS}}
 NIGHTLY_PASSES = {**{('macos', version): 3 for version in PYTHONS}, ('ubuntu', '3.14'): 2, ('windows', '3.14'): 3}
 TEST_ROWS = {
@@ -112,7 +113,7 @@ class CIGateTests(unittest.TestCase):
         for job in ('local-mock-unit-tests', 'package', 'macos-artifact', 'docker-image'):
             self.assertIn('fail-fast: false', JOBS[job])
             self.assertIn('matrix:', JOBS[job])
-        for os_name in ('ubuntu-latest', 'macos-latest', 'windows-latest'):
+        for os_name in ('ubuntu-latest', 'macos-15-intel', 'windows-latest'):
             self.assertIn(os_name, JOBS['package'])
         unit = JOBS['local-mock-unit-tests']
         self.assertCountEqual(matrix_rows(unit), TEST_ROWS.values())
@@ -128,7 +129,8 @@ class CIGateTests(unittest.TestCase):
         self.assertEqual(versions['macos'], [PYTHONS[0], PYTHONS[-1]])
         self.assertEqual(project['requires-python'], '>=' + PYTHONS[0])
         self.assertEqual([row for row in matrix_rows(JOBS['local-mock-unit-tests']) if row[0] == 'macos'],
-                         [('macos', PYTHONS[0], 0, 1), ('macos', PYTHONS[-1], 0, 1)])
+                         [('macos', PYTHONS[0], index, 3) for index in range(3)]
+                         + [('macos', PYTHONS[-1], index, 3) for index in range(3)])
 
     def test_only_a_pr_cancels_its_own_running_checks(self):
         block = CI.split('\nconcurrency:\n', 1)[1].split('\n\n', 1)[0]
@@ -145,7 +147,8 @@ class CIGateTests(unittest.TestCase):
         folded = ' '.join(outputs.split())
         for key, (system, version, index, count) in TEST_ROWS.items():
             with self.subTest(row=key):
-                row = (f"matrix.os == '{system}-latest' && matrix.python-version == '{version}' && "
+                os_name = 'macos-15-intel' if system == 'macos' else f'{system}-latest'
+                row = (f"matrix.os == '{os_name}' && matrix.python-version == '{version}' && "
                        f"matrix.shard-index == {index} && matrix.shard-count == {count}")
                 self.assertIn(key + ': >- ${{ ' + row + " && steps.tests.outcome || '' }}", folded)
         step = job.split('        id: tests\n', 1)[1].split('      - name:', 1)[0]
@@ -207,10 +210,10 @@ class CIGateTests(unittest.TestCase):
 
         checks = green_checks()
         lose(checks, unit, 'macos-311-0')
-        lose(checks, package, 'macos-latest')
+        lose(checks, package, 'macos-15-intel')
         code, log = run_step(gate, checks)
         self.assertRegex(code, r'^GitHub gave no machine, so these checks never started: '
-                               r'local-mock-unit-tests/macos-311-0, package/macos-latest\. .*Re-run failed jobs')
+                               r'local-mock-unit-tests/macos-311-0, package/macos-15-intel\. .*Re-run failed jobs')
         self.assertNotIn('did not succeed', code)
         self.assertRegex(log, r'(?m)^::warning title=GitHub gave no machine::Not a test failure\. .*macos-311-0')
         self.assertNotIn('::error', log)
@@ -223,7 +226,7 @@ class CIGateTests(unittest.TestCase):
         failed, lost = code.split('\n')
         self.assertEqual(failed, 'Required CI checks did not succeed: '
                                  'local-mock-unit-tests/windows-314-1, package/ubuntu-latest')
-        self.assertIn('never started: local-mock-unit-tests/macos-311-0, package/macos-latest.', lost)
+        self.assertIn('never started: local-mock-unit-tests/macos-311-0, package/macos-15-intel.', lost)
         self.assertRegex(log, r'(?m)^::error title=CI checks failed::.*windows-314-1')
 
         # A job without rows, the reusable Windows workflow and the first job.
@@ -599,24 +602,46 @@ class NightlyTests(unittest.TestCase):
         self.assertIn('    if: ${{ always() }}\n', job)
         self.assertIn('    permissions: {}\n', job)
         gate = python_step(job)
-        good = {name: dict(result='success', outputs={}) for name in self.unit}
-        self.assertEqual(run_step(gate, good)[0], 0)
+        good = {name: dict(result='success', outputs={}) for name in (*self.unit, 'macos-arm64-artifact')}
+        self.assertEqual(run_step(gate, good, event='schedule')[0], 0)
         for name in good:
             for status, reason in (('abandoned', 'GitHub gave no machine'), ('failure', 'a row failed'),
                                    ('cancelled', 'stopped before the end'), ('skipped', 'skipped'), (None, 'None')):
                 with self.subTest(job=name, status=status):
-                    code = run_step(gate, {**good, name: dict(result=status, outputs={})})[0]
+                    code = run_step(gate, {**good, name: dict(result=status, outputs={})}, event='schedule')[0]
                     self.assertIn(f'{name}: {reason}', code)
-            self.assertTrue(run_step(gate, {key: value for key, value in good.items() if key != name})[0])
+            self.assertTrue(run_step(gate, {key: value for key, value in good.items() if key != name}, event='schedule')[0])
+
+    def test_macos_arm64_app_runs_nightly_and_is_skipped_only_for_releases(self):
+        arm = self.jobs['macos-arm64-artifact']
+        self.assertIn('    runs-on: macos-15\n', arm)
+        self.assertIn("    if: ${{ github.event_name != 'workflow_call' }}\n", arm)
+        for required in ('packaging/build_macos.py --dist dist --arch arm64 --no-dmg --no-tray',
+                         'packaging/verify_release.py', 'packaging/smoke.py "$binary"',
+                         'packaging/verify_https.py "$binary"', '/usr/bin/sandbox-exec'):
+            self.assertIn(required, arm)
+        gate = python_step(self.jobs['nightly-ready'])
+        base = {name: dict(result='success', outputs={}) for name in (*self.unit, 'macos-arm64-artifact')}
+        skipped = {**base, 'macos-arm64-artifact': dict(result='skipped', outputs={})}
+        self.assertEqual(run_step(gate, skipped, event='workflow_call')[0], 0)
+        for event in ('schedule', 'workflow_dispatch'):
+            with self.subTest(event=event):
+                self.assertIn('macos-arm64-artifact: skipped', run_step(gate, skipped, event=event)[0])
+        for bad in ('failure', 'abandoned', 'cancelled'):
+            with self.subTest(status=bad):
+                broken = {**base, 'macos-arm64-artifact': dict(result=bad, outputs={})}
+                self.assertIn('macos-arm64-artifact', run_step(gate, broken, event='workflow_call')[0])
 
     def test_the_mac_rows_are_left_out_only_for_a_commit_that_the_owner_has_tested(self):
         gate = python_step(self.jobs['nightly-ready'])
-        checks = {'macos-tests': dict(result='skipped', outputs={}), 'linux-windows-tests': dict(result='success', outputs={})}
-        self.assertEqual(run_step(gate, checks, MACOS_TESTED='a' * 40)[0], 0)
-        self.assertIn('macos-tests: skipped', run_step(gate, checks)[0])
+        checks = {'macos-tests': dict(result='skipped', outputs={}),
+                  'linux-windows-tests': dict(result='success', outputs={}),
+                  'macos-arm64-artifact': dict(result='skipped', outputs={})}
+        self.assertEqual(run_step(gate, checks, event='workflow_call', MACOS_TESTED='a' * 40)[0], 0)
+        self.assertIn('macos-tests: skipped', run_step(gate, checks, event='workflow_call')[0])
         for name, result in (('macos-tests', 'failure'), ('macos-tests', 'cancelled'), ('linux-windows-tests', 'skipped')):
             broken = {**checks, name: dict(result=result, outputs={})}
-            self.assertIn(name, run_step(gate, broken, MACOS_TESTED='a' * 40)[0])
+            self.assertIn(name, run_step(gate, broken, event='workflow_call', MACOS_TESTED='a' * 40)[0])
 
     def test_a_failed_row_is_named_even_if_another_row_got_no_machine(self):
         # GitHub reported run 50963941118 as "abandoned" although two rows failed.
@@ -630,11 +655,12 @@ class NightlyTests(unittest.TestCase):
                                  "format('Python {0} / {1} / shard {2}: {3}', matrix.python-version, matrix.os, "
                                  "matrix.shard-index, steps.tests.outcome || 'not started') || '' }}")
         gate = python_step(self.jobs['nightly-ready'])
-        good = {name: dict(result='success', outputs={}) for name in self.unit}
+        good = {name: dict(result='success', outputs={}) for name in (*self.unit, 'macos-arm64-artifact')}
         row = 'Python 3.14 / macos-latest / shard 1: failure'
         for status, lost in (('abandoned', True), ('failure', False), ('success', False)):
             with self.subTest(status=status):
-                code = run_step(gate, {**good, 'macos-tests': dict(result=status, outputs=dict(failed=row))})[0]
+                code = run_step(gate, {**good, 'macos-tests': dict(result=status, outputs=dict(failed=row))},
+                                event='schedule')[0]
                 self.assertIn('macos-tests: did not pass, for example ' + row, code)
                 self.assertEqual('GitHub gave no machine' in code, lost)
                 self.assertNotIn('linux-windows-tests', code)

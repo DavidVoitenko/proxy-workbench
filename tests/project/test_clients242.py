@@ -20,22 +20,26 @@ class ClientMatrixTests(unittest.TestCase):
     def test_required_job_fetches_pinned_archives_then_runs_the_isolated_cli(self):
         self.assertIn('client-matrix', NEEDS)
         job = JOBS['client-matrix']
-        self.assertIn('runs-on: macos-26', job)
+        self.assertIn('runs-on: ubuntu-latest', job)
         self.assertIn('persist-credentials: false', job)
-        for forbidden in ('secrets.', 'continue-on-error', 'sudo ', 'token:', 'upload-artifact'):
+        for forbidden in ('secrets.', 'continue-on-error', 'token:', 'upload-artifact'):
             self.assertNotIn(forbidden, job)
         fetch, run = job.split('        id: clients\n')
-        core = next(iter(ci.dist._pins('darwin-arm64').values()))
+        sudos = [line.strip() for line in fetch.splitlines() if 'sudo ' in line]
+        self.assertEqual(sudos, ['run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0'])
+        self.assertNotIn('sudo ', run)
+        core = next(iter(ci.dist._pins('linux-amd64').values()))
         self.assertIn(f'https://github.com/MetaCubeX/mihomo/releases/download/{core.version}/{core.archive}', fetch)
         self.assertIn(f'https://github.com/SagerNet/sing-box/releases/download/v{ci.SING_VERSION}/'
-                      f'sing-box-{ci.SING_VERSION}-darwin-arm64.tar.gz', fetch)
+                      f'sing-box-{ci.SING_VERSION}-linux-amd64.tar.gz', fetch)
         self.assertIn("always() && (steps.clients.outcome != 'success' || steps.client_exchange.outcome != 'success')", run)
-        for required in ('env -i ', '/usr/bin/sandbox-exec', '(deny network*)', '-IB packaging/ci_clients.py',
+        for required in ('env -i ', '/usr/bin/unshare --user --map-current-user --net --', '-IB packaging/ci_clients.py',
                          '--mihomo-archive', '--sing-box-archive', 'run: exit 1'):
             self.assertIn(required, run)
         self.assertNotIn('curl ', run)
         offline, exchange = run.split('        id: client_exchange\n')
-        self.assertIn('(deny network*)', offline)
+        self.assertIn('/usr/bin/unshare --user --map-current-user --net --', offline)
+        self.assertNotIn('/usr/bin/unshare', exchange)
         self.assertNotIn('--confirm-loopback', offline)
         self.assertIn('--confirm-loopback-only', exchange)
         self.assertIn("steps.client_exchange.outcome != 'success'", exchange)

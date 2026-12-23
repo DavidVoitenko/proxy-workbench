@@ -1,20 +1,24 @@
 name: Welcome
 
 # One friendly comment under the very first pull request of a person: what happens next. Nothing on the second one,
-# nothing under issues. It runs with the rights of this repository, so it never checks out or runs the code of the
-# pull request, and nothing that the person has written gets into a command.
+# nothing under issues. GitHub blocks privileged pull-request target triggers on public repositories by default, so this
+# runs on a schedule instead. It never inspects or runs code from any pull request, and nothing a person wrote enters a
+# shell command.
 on:
-  pull_request_target:
-    types: [opened]
+  schedule:
+    - cron: '41 * * * *'
+  workflow_dispatch:
 
 permissions:
   pull-requests: write
 
+concurrency:
+  group: welcome
+  cancel-in-progress: false
+
 jobs:
   first:
-    if: >-
-      github.event.pull_request.user.type != 'Bot' &&
-      contains(fromJSON('["FIRST_TIMER", "FIRST_TIME_CONTRIBUTOR", "NONE"]'), github.event.pull_request.author_association)
+    if: github.repository == 'DavidVoitenko/proxy-workbench'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -22,15 +26,53 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          NUMBER: ${{ github.event.pull_request.number }}
-          PERSON: ${{ github.event.pull_request.user.login }}
+        shell: python
         run: |
-          count=$(gh pr list --state all --author "$PERSON" --limit 2 --json number --jq length)
-          test "$count" -le 1 || exit 0
-          gh pr comment "$NUMBER" --body-file - <<'TEXT'
-          Thank you for your first pull request here!
+          import json
+          import os
+          import subprocess
 
-          The tests start by themselves, or after the maintainer has allowed them once. If one of them fails and you cannot see why, just ask: that is a normal part of the work, not a mistake of yours. After the merge you are named in the text of the next version and on the front page of the project. If you would rather not be shown, say so.
+          FIRST_TIME = {"FIRST_TIMER", "FIRST_TIME_CONTRIBUTOR", "NONE"}
+          MESSAGE = (
+              "Thank you for your first pull request here!\n\n"
+              "The tests start by themselves, or after the maintainer has allowed them once. "
+              "If one of them fails and you cannot see why, just ask: that is a normal part of the work, "
+              "not a mistake of yours. After the merge you are named in the text of the next version "
+              "and on the front page of the project. If you would rather not be shown, say so.\n\n"
+              "Спасибо за первый pull request! Тесты запустятся сами или после того, как их один раз "
+              "разрешит автор проекта. Если какой-то не пройдёт и непонятно почему, просто спросите. "
+              "После слияния ваше имя появится в тексте следующей версии и на главной странице проекта. "
+              "Не хотите — напишите об этом.\n"
+          )
 
-          Спасибо за первый pull request! Тесты запустятся сами или после того, как их один раз разрешит автор проекта. Если какой-то не пройдёт и непонятно почему, просто спросите. После слияния ваше имя появится в тексте следующей версии и на главной странице проекта. Не хотите — напишите об этом.
-          TEXT
+          def gh_json(*args):
+              output = subprocess.check_output(["gh", *args], text=True)
+              return json.loads(output)
+
+          def pages(endpoint):
+              result = []
+              for page in gh_json("api", "--paginate", "--slurp", endpoint):
+                  result.extend(page)
+              return result
+
+          repo = os.environ["GH_REPO"]
+          for pull in pages(f"repos/{repo}/pulls?state=open&per_page=100"):
+              user = pull.get("user") or {}
+              login = user.get("login")
+              if not login or user.get("type") == "Bot":
+                  continue
+              if pull.get("author_association") not in FIRST_TIME:
+                  continue
+              number = str(pull["number"])
+              comments = pages(f"repos/{repo}/issues/{number}/comments?per_page=100")
+              if any((comment.get("user") or {}).get("login") == "github-actions[bot]" for comment in comments):
+                  continue
+              authored = gh_json("pr", "list", "--state", "all", "--author", login, "--limit", "2", "--json", "number")
+              if len(authored) > 1:
+                  continue
+              subprocess.run(
+                  ["gh", "pr", "comment", number, "--body-file", "-"],
+                  input=MESSAGE,
+                  text=True,
+                  check=True,
+              )
