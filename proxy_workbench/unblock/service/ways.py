@@ -223,40 +223,63 @@ def _shape(disguise):
     return dict(i1=f'<b 0x{packet.hex()}>')
 
 
-async def warp_account(service):
-    """The registration of this computer. A new one only after the yes to the terms, also through the bypass."""
+def _server_proxy(service):
+    """Loopback proxy of a running server connection, or None if not connected through a server."""
+    view = service.connection.view()
+    if view['phase'] != 'connected' or view['way'] in (None, 'without_server') or not view['port']:
+        return None
+    if view['current'] and view['current'].get('tool') == 'warp':
+        return None
+    return f'http://127.0.0.1:{view["port"]}'
+
+
+async def warp_account(service, proxy=None):
+    """The registration of this computer. A new one only after the yes to the terms, also through the bypass.
+
+    When hiding the address or using sealed protection, registration never leaves this computer directly.
+    """
     from ..ways import warp
     account = await blocking(warp.load, service.folder / 'warp.json')
     if account is not None:
         return account
     if service.auto.wishes('use_warp') is not True:
         raise UnblockError('terms_required')
+    strict = service.promise.hidden_wish()
+    chosen = proxy or _server_proxy(service)
+    if strict and chosen is None:
+        raise UnblockError('shows_address')
     # Whoever ends the search meanwhile must not leave a registration that nobody can delete any more.
-    return await asyncio.shield(_register(service))
+    return await asyncio.shield(_register(service, proxy=chosen, strict=strict))
 
 
-async def _register(service):
+async def _register(service, *, proxy=None, strict=False):
+    from dataclasses import replace
     from ..ways import desync, warp
     path = service.folder / 'warp.json'
     async with service.registering:
         if (account := await blocking(warp.load, path)) is not None:
             return account                      # The quiet hour and a search have asked at the same time.
-        account = await _new_account(service, warp, desync)
+        account, via = await _new_account(service, warp, desync, proxy=proxy, strict=strict)
+        account = replace(account, via_server=via)
         await blocking(warp.save, account, path)
         return account
 
 
-async def _new_account(service, warp, desync):
-
-    async def register(proxy=None):
-        return await warp.register(partial(warp.http_fetch, proxy=proxy, timeout=10.0), accept_terms=True)
+async def _new_account(service, warp, desync, *, proxy=None, strict=False):
+    async def register(target=None):
+        return await warp.register(partial(warp.http_fetch, proxy=target, timeout=10.0), accept_terms=True)
+    target = proxy if strict else (proxy or through(service))
+    if strict:
+        if target is None:
+            raise UnblockError('shows_address')
+        return await register(target), True
     try:
-        return await register(through(service))
+        return await register(target), bool(target)
     except UnblockError as exc:
         if exc.code not in ('warp_unreachable', 'warp_unavailable'):
             raise
-        async with desync.Proxy(service.strategy()) as proxy:
-            return await register(f'http://127.0.0.1:{proxy.port}')
+        async with desync.Proxy(service.strategy()) as bypass:
+            return await register(f'http://127.0.0.1:{bypass.port}'), False
 
 
 class WarpSearch:
@@ -427,7 +450,8 @@ def wanted(service):
     if options['use_tor'] and not (tor_bundle.current(service.data) or _capable(service)):
         found.append('tor')
     if options['use_warp'] and not (service.folder / 'warp.json').exists():
-        found.append('warp')
+        if not service.promise.hidden_wish() or _server_proxy(service) is not None:
+            found.append('warp')
     return found
 
 

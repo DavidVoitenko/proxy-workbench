@@ -16,7 +16,7 @@ from .tools import Tool
 
 def _upstream(service):
     """What `WifiProxy` lends: the local port, and whether every site goes through a server."""
-    view = service.connection.view()
+    view = service.shield.shown(service.connection.view())
     return (view['port'], view['mode'] == 'all' and view['way'] != 'without_server') if (
         view['phase'] == 'connected' and view['port']) else None
 

@@ -460,17 +460,30 @@ class Result:
         return dict(self.node.public(), delay=self.delay, code=self.code)
 
 
+UNVERIFIED_PENALTY_MS = 300
+
+
 def rank(results, *, seed=None):
-    """Working nodes, the fastest first. With `seed`, public nodes in the good-speed band follow device order."""
+    """Working nodes, the fastest first. Servers without a checked identity carry a 300 ms penalty.
+
+    With `seed`, public nodes in the good-speed band follow the order of this device.
+    """
+    from ..nodes.profile import proven
     ok = [row for row in results if row.ok]
+
+    def worth(row):
+        return (row.delay or 0) + (0 if proven(row.node) else UNVERIFIED_PENALTY_MS)
+
+    def order(rows):
+        return sorted(rows, key=lambda row: (worth(row), not proven(row.node), row.delay or 0))
+
     if not seed or len(ok) <= 1:
-        return sorted(ok, key=lambda row: row.delay)
+        return order(ok)
     from ..nodes import spread
-    own = sorted((row for row in ok if row.node.source == 'personal'), key=lambda row: row.delay)
     public = [row for row in ok if row.node.source != 'personal']
     if public:
-        public = spread.order_by_speed(public, lambda row: row.delay, lambda row: row.node.key, seed)
-    return own + public
+        public = spread.order_by_speed(public, worth, lambda row: row.node.key, seed)
+    return order(row for row in ok if row.node.source == 'personal') + public
 
 
 def expected_status(url):

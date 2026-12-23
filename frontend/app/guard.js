@@ -3,6 +3,7 @@
 // the rows calls `pwbGuardRows(box)`. Names of sites and servers reach the page only as text.
 (() => {
   const label = (key, values) => uiLabel('unblock.guard.' + key, values);
+  const sealLabel = (key, values) => uiLabel('unblock.seal.' + key, values);
   const quoted = name => '\u2068' + name + '\u2069';
   const time = stamp => new Date(stamp * 1000).toLocaleTimeString(lang, {hour: '2-digit', minute: '2-digit'});
   const boxes = new Map();                  // Place -> 'now', 'rows' or both.
@@ -78,13 +79,19 @@
     }
     for (const name of Object.keys(answers)) {
       const row = seen[name];
-      if (name === 'plain' && !state.guard?.guards || name === 'server' && !row) continue;
-      const kind = !row || row.ok === null ? 'unknown' : row.ok ? 'yes' : 'no';
+      const quality = name === 'server' ? (row?.quality || state.guard?.server_quality || state.session?.current?.identity || '') : '';
+      if (name === 'plain' && !state.guard?.guards || name === 'server' && !row && !quality) continue;
+      const kind = name === 'server' && row?.ok === false ? 'no'
+        : name === 'server' && quality ? (quality === 'checked' ? 'yes' : 'no')
+        : !row || row.ok === null ? 'unknown' : row.ok ? 'yes' : 'no';
       // Traffic without encryption is refused by a rule. Until that was tried, nothing is promised.
       const key = name === 'plain' && !row ? 'plain.wait' : answers[name][kind];
+      const textValue = name === 'server' && row?.ok === false ? label('server.no')
+        : name === 'server' && ['checked', 'unverified', 'plain'].includes(quality) ? sealLabel('way.' + quality)
+        : label(key);
       const item = make('li'), text = make('span');
       item.dataset.kind = kind;
-      text.append(make('b', '', label(key)));
+      text.append(make('b', '', textValue));
       if (row) text.append(make('small', '', [row.sites?.length && quoted(row.sites.join(', ')), label('at', {time: time(row.at)})].filter(Boolean).join(' · ')));
       item.append(mark(kind), text);
       list.append(item);
@@ -95,9 +102,9 @@
 
   // ---- One row for each protection ------------------------------------------------
 
-  function row(name, {values, more = [], toggle, says = name + '.text'} = {}) {
+  function row(name, {values, more = [], toggle, says = name + '.text', heading, body} = {}) {
     const item = make('section', 'pw-guard-row'), text = make('div');
-    const title = make('b', '', label(name + '.title')), about = make('p', '', label(says, values));
+    const title = make('b', '', heading ?? label(name + '.title')), about = make('p', '', body ?? label(says, values));
     text.append(title, about, ...more);
     item.append(text);
     if (toggle) {
@@ -145,6 +152,8 @@
     }
     found.push(stopped());
     found.push(row('forged', {more: [guard.forged && small('forged.count', {count: guard.forged}), small('forged.limit')].filter(Boolean)}));
+    found.push(row('checkedOnly', {heading: sealLabel('checkedOnly.title'), body: sealLabel('checkedOnly.text'),
+      toggle: {on: options.checked_only === true, run: () => send('save_options', {checked_only: options.checked_only !== true})}}));
     found.push(row('own', {toggle: {on: !guard.helpers, run: () => send('guard.save', {helpers: !guard.helpers})}}));
     return found;
   }
@@ -215,7 +224,7 @@
     const {session = {}, options = {}, guard, capabilities} = state;
     // Only a change is drawn. A poll must not take the focus or speak to a screen reader again.
     const key = JSON.stringify([lang, busy, failed, dismissed, guard, capabilities, session.phase, session.code, session.way, session.device,
-      session.sites, session.running, options.device, options.kill_switch, boxes.size, Math.floor(Date.now() / 60000)]);
+      session.sites, session.running, session.current?.identity, options.device, options.kill_switch, options.checked_only, boxes.size, Math.floor(Date.now() / 60000)]);
     if (key === drawn) return;
     drawn = key;
     for (const [box, part] of boxes) {

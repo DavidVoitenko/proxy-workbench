@@ -25600,6 +25600,10 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
   background: radial-gradient(circle at 34% 26%, #a8f5da, #1a8f68 46%, #07352a 82%); box-shadow: 0 0 0 1px rgb(168 226 207 / 34%), 0 0 26px rgb(52 211 153 / 26%);
 }
 .ob-sphere svg { width: 46px; height: 46px; border-radius: 50%; }
+.ob-sphere-warp { background: radial-gradient(circle at 34% 26%, #fde68a, #d97706 48%, #451a03 86%); box-shadow: 0 0 0 1px rgb(253 230 138 / 38%), 0 0 26px rgb(245 158 11 / 28%); }
+.ob-sphere-warp svg.ob-sphere-cloud { width: 32px; height: 32px; border-radius: 0; fill: none; stroke: #fff7ed; stroke-width: 1.8; stroke-linejoin: round; }
+#ob-guard-seal { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+#ob-guard-seal > .hint { font-size: 16px !important; line-height: 1.5; }
 .ob-sphere::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 32% 20%, rgb(255 255 255 / 62%), transparent 34%), radial-gradient(circle at 50% 112%, rgb(255 255 255 / 24%), transparent 46%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 22%); }
 .ob-route-line { position: absolute; left: 66px; right: 66px; top: 50%; height: 2px; margin-top: -1px; border-radius: 2px; background: linear-gradient(90deg, rgb(52 211 153 / 18%), rgb(52 211 153 / 62%), rgb(52 211 153 / 18%)); }
 .ob-route-line i { position: absolute; top: -4px; left: 0; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #d8fff0; box-shadow: 0 0 14px 4px rgb(94 240 184 / 75%); opacity: 0; }

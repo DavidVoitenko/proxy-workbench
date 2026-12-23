@@ -446,7 +446,7 @@
             </div>
             <button type="button" data-ob-open="guard">
               <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
-              <span data-i18n="workspace.unblock.shield.way">Protection: usual, double or through Tor</span>
+              <span data-i18n="workspace.unblock.shield.way">Protection: usual, sealed, double or Tor</span>
             </button>
             <button type="button" data-ob-open="routes">
               <span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h4m6 0h10M2 18h10m6 0h4"/><circle cx="9" cy="6" r="3"/><circle cx="15" cy="18" r="3"/></svg></span>
@@ -570,6 +570,7 @@
         <div id="ob-panel-body">
           <section id="ob-connection">
             <p id="ob-summary"></p>
+            <p id="ob-connection-way" hidden></p>
             <div id="ob-alerts"></div>
             <button type="button" class="button light" data-ob-open="routes" data-i18n="workspace.unblock.reach.title">Where the connection applies</button>
           </section>
@@ -682,8 +683,21 @@
         <div class="ob-route" id="ob-guard-route" aria-hidden="true"></div>
         <div class="ob-levels" id="ob-guard-levels" role="radiogroup" aria-label="Protection" data-i18n-aria-label="workspace.unblock.shield.title">
           <button type="button" role="radio" class="ob-levelcard" id="ob-guard-one" data-level="one" aria-checked="true"><b data-i18n="workspace.unblock.shield.one.title">Usual</b><span data-i18n="workspace.unblock.shield.one.text">Sites see the server and not you. The owner of the server sees the addresses of the sites you open.</span></button>
+          <button type="button" role="radio" class="ob-levelcard" id="ob-guard-sealed" data-level="sealed" aria-checked="false"><b data-i18n="workspace.unblock.seal.title">Sealed</b><span data-i18n="workspace.unblock.seal.text">A free server and the network of Cloudflare behind it. The owner of the server does not see which sites you open, and Cloudflare does not see your address.</span></button>
           <button type="button" role="radio" class="ob-levelcard" id="ob-guard-two" data-tool-for="chain" data-level="two" aria-checked="false"><b data-i18n="workspace.unblock.shield.two.title">Double</b><span data-i18n="workspace.unblock.shield.two.text">The first server knows you but not the sites. The second one is the other way round. It is slower.</span></button>
           <button type="button" role="radio" class="ob-levelcard" id="ob-guard-tor" data-level="tor" aria-checked="false"><b data-i18n="workspace.unblock.shield.tor.title">Through Tor</b><span id="ob-guard-tor-text"></span></button>
+        </div>
+        <div id="ob-guard-seal" hidden>
+          <div class="ob-risk" id="ob-guard-seal-terms" hidden>
+            <p data-i18n="workspace.unblock.seal.needTerms">Sealed protection uses Cloudflare WARP. Read and accept the terms of Cloudflare first.</p>
+            <div class="ob-actions"><button type="button" class="button light" id="ob-guard-seal-warp" data-ob-open="warp" data-i18n="workspace.unblock.seal.openWarp">Open Cloudflare terms</button></div>
+          </div>
+          <div class="ob-risk" id="ob-guard-seal-direct" hidden>
+            <p data-i18n="workspace.unblock.seal.directWarn">An older Cloudflare key was registered directly from this computer, so Cloudflare saw that key together with your address. Replace it through a server to use a fresh key.</p>
+            <div class="ob-actions"><button type="button" class="button light" id="ob-guard-seal-rereg" data-i18n="workspace.unblock.seal.reregister">Replace key through a server</button></div>
+            <div class="ob-job" data-ob-job="warp.reregister" hidden></div>
+          </div>
+          <p class="hint" id="ob-guard-seal-limits" data-i18n="workspace.unblock.seal.limits">Cloudflare is one company and sees the sites you open, without your address. Some sites refuse WARP addresses or ask more checks. Your provider still sees that you use a VPN. It is slower than one server.</p>
         </div>
         <button type="button" class="ob-link" id="ob-guard-tor-open" data-ob-open="tor" data-i18n="workspace.unblock.shield.tor.open" hidden>About Tor</button>
         <div id="ob-guard-message" role="status"></div>
@@ -1634,8 +1648,15 @@
         <details class="ob-section" id="ob-warp">
           <summary><span data-i18n="workspace.unblock.warp.title">Free Cloudflare WARP key</span></summary>
           <p class="hint" data-i18n="workspace.unblock.warp.hint">Cloudflare issues a key for this computer. Networks that block VPNs often block it too.</p>
+          <p class="hint" id="ob-warp-sealed-hint" hidden data-i18n="workspace.unblock.seal.viaServerHint">Your device key for Cloudflare is registered through the server, so Cloudflare does not see your address.</p>
+          <div class="ob-risk" id="ob-warp-direct" hidden>
+            <p data-i18n="workspace.unblock.seal.directWarn">An older Cloudflare key was registered directly from this computer, so Cloudflare saw that key together with your address. Replace it through a server to use a fresh key.</p>
+            <div class="ob-actions"><button type="button" class="button light" id="ob-warp-rereg" data-i18n="workspace.unblock.seal.reregister">Replace key through a server</button></div>
+            <div class="ob-job" data-ob-job="warp.reregister" hidden></div>
+          </div>
           <label class="check-label"><input type="checkbox" id="ob-warp-agree" autocomplete="off"><span data-i18n="workspace.unblock.warp.agree">I accept the Cloudflare terms</span></label>
           <div class="ob-actions">
+            <button type="button" class="button primary" id="ob-warp-accept" disabled hidden data-i18n="workspace.unblock.seal.acceptAndUse">Accept and use sealed protection</button>
             <button type="button" class="button light" id="ob-warp-run" disabled data-i18n="workspace.unblock.warp.get">Get a key</button>
             <a class="button light" href="https://www.cloudflare.com/application/terms/" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.warp.terms">Read the terms</a>
           </div>
