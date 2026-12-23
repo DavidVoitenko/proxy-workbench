@@ -32,9 +32,11 @@ def packed(folder):
 PICTURES = {f'res/{packed(path.parent.name)}/{path.name}': path for path in (HERE.parent / 'res').glob('*/*')
             if not path.parent.name.startswith('values') and not path.name.startswith('.')}
 PAYLOAD = {'AndroidManifest.xml', 'classes.dex', 'lib/arm64-v8a/libowned.so', 'resources.arsc', 'assets/LICENSE',
-           'assets/THIRD_PARTY_NOTICES.txt',
            'assets/public_sources.json', 'assets/service_sets.json', 'assets/whitelist_data.json', 'assets/seed_servers.json',
            'assets/proxy_lists.json'} | set(PICTURES)
+
+#: What packaging/notices.py says about the libraries of others in the engine.
+PAYLOAD.add('assets/THIRD_PARTY_NOTICES.txt')
 
 
 def version(tag):
