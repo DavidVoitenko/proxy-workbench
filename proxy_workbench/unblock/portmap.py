@@ -318,7 +318,8 @@ def own_networks(outside=None):
 def is_free(protocol, number):
     """Whether nobody listens on this port, for IPv4 or for IPv6.
 
-    The core has one socket for both. Windows lets another one for IPv4 alone stand beside it, so that is no proof.
+    The core has one socket for both. Windows lets one for IPv4 alone and one for IPv6 alone stand beside it, and
+    refuses only another one for both.
     """
     kind = socket.SOCK_STREAM if protocol == 'tcp' else socket.SOCK_DGRAM
     for family, address in ((socket.AF_INET, '0.0.0.0'), (socket.AF_INET6, '::')):
@@ -327,12 +328,27 @@ def is_free(protocol, number):
                 if hasattr(socket, 'SO_EXCLUSIVEADDRUSE'):
                     probe.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
                 if family == socket.AF_INET6:
-                    probe.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
+                    probe.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
                 probe.bind((address, number))
         except OSError as exc:                  # A system without IPv6 cannot have a listener there.
             if family == socket.AF_INET or exc.errno in (errno.EADDRINUSE, errno.EACCES, 10013, 10048):
                 return False
     return True
+
+
+_UDP4, _UDP6 = struct.Struct('<4x2s2xI'), struct.Struct('<20x2s2xI')     # MIB_UDPROW_OWNER_PID, MIB_UDP6ROW_OWNER_PID
+
+
+def udp_holders(number, query=None):
+    """The processes that have this UDP port open, as Windows itself lists them."""
+    from ..vpn_port_windows import _rows
+    if query is None:
+        import ctypes as c
+        query = c.WinDLL('iphlpapi.dll', winmode=0x800).GetExtendedUdpTable
+        query.argtypes = [c.c_void_p, c.POINTER(c.c_uint32), c.c_int, c.c_uint32, c.c_int, c.c_uint32]
+        query.restype = c.c_uint32
+    return {owner for family, row in ((2, _UDP4), (23, _UDP6))      # AF_INET, AF_INET6; UDP_TABLE_OWNER_PID
+            for port, owner in _rows(query, family, 1, row, 4) if int.from_bytes(port, 'big') == number}
 
 
 def free_port(protocol, preferred=()):

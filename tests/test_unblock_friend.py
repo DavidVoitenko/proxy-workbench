@@ -5,6 +5,7 @@ PROXY_WORKBENCH_TEST_CORE_DATA names a data folder that contains it.
 """
 import asyncio
 from contextlib import suppress
+import ctypes
 from datetime import datetime
 import http.server
 import ipaddress
@@ -620,6 +621,32 @@ class FreePorts(unittest.TestCase):
                     self.assertTrue(portmap.is_free(protocol, number))
 
 
+    def test_windows_names_the_process_that_has_a_port(self):
+        def table(buf, size, order, family, kind, reserved):
+            row, rows = ((portmap._UDP4, ((443, 7), (5353, 8))) if family == 2 else (portmap._UDP6, ((443, 9), (443, 7))))
+            data = struct.pack('<I', len(rows)) + b''.join(row.pack(port.to_bytes(2, 'big'), pid) for port, pid in rows)
+            self.assertEqual((order, kind, reserved, row.size), (0, 1, 0, 12 if family == 2 else 28))
+            ctypes.memmove(buf, data, len(data))
+            size._obj.value = len(data)
+            return 0
+        self.assertEqual([portmap.udp_holders(number, table) for number in (443, 5353, 80)], [{7, 9}, {8}, set()])
+        if sys.platform == 'win32':
+            with socket.socket(type=socket.SOCK_DGRAM) as listener:
+                listener.bind((LOCAL, 0))
+                self.assertEqual(portmap.udp_holders(listener.getsockname()[1]), {os.getpid()})
+
+    def test_sharing_on_windows_asks_whose_port_it_is(self):
+        sharing = SimpleNamespace(plan=SimpleNamespace(hysteria_port=443), internal=dict(tcp=0, udp=50443), _core=SimpleNamespace(pid=7))
+        with socket.create_server((LOCAL, 0)) as listener, patch.object(friend, 'sys', SimpleNamespace(platform='win32')):
+            sharing.internal['tcp'] = listener.getsockname()[1]
+            for holders, found in (({7}, True), ({8}, False), (set(), False)):
+                with patch.object(portmap, 'udp_holders', return_value=holders):
+                    self.assertIs(friend.Sharing._listening(sharing), found)
+            with patch.object(portmap, 'udp_holders', side_effect=friend.VpnError('not_owned')), \
+                    patch.object(portmap, 'is_free', return_value=False):
+                self.assertTrue(friend.Sharing._listening(sharing))
+
+
 class Policy(Case):
     def test_home_and_special_addresses_are_closed(self):
         own = (ipaddress.ip_network('9.9.9.7/32'), ipaddress.ip_network('2a02:a317:1200::/56'))
@@ -972,6 +999,8 @@ class RelayTests(Case):
 
 class FakeCore:
     """Opens the listeners of the document it is given, as the real core does."""
+
+    pid = os.getpid()                           # Windows names this process as the one that has the port.
 
     def __init__(self):
         self.documents, self.dropped, self.live, self.table, self.socks = [], [], True, [], []
