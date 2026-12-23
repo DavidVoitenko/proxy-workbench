@@ -735,10 +735,22 @@ class LevelTests(Levels):
     def test_withdrawal_in_saved_settings_also_ends_public_pairs(self):
         self.start(allow_public=True, shield='two')
         self.ok('save_options', allow_public=False)
-        until(lambda: self.view()['phase'] == 'blocked')
+        # Closed at once, and ended a moment later with the reason: only the port was open, and no program is sent to it.
+        until(lambda: self.view()['phase'] == 'stopped')
+        self.assertEqual(self.view()['code'], 'public_nodes_need_consent')
         self.assertFalse(self.service.connection.settings['pairs'])
         self.assertEqual(len(self.searches), 1)
         until(lambda: not self.service.auto._consent)
+
+    def test_withdrawal_leaves_a_computer_closed_that_goes_through_the_pair(self):
+        self.start(allow_public=True, shield='two', system_proxy=True)
+        self.ok('save_options', allow_public=False)
+        # The reason comes with the end of the search, so nothing changes after it by itself.
+        until(lambda: 'public_nodes_need_consent' in self.codes() and self.view()['phase'] == 'blocked')
+        view = self.view()
+        self.assertEqual((view['kill_switch'], view['current'], view['sites']), (True, None, 'closed'), view)
+        self.assertNotIn('stop', self.sessions[-1].log)
+        self.assertFalse([node for node in self.sessions[-1].nodes if node.source == 'public'])
 
     def test_a_change_of_pairs_that_comes_after_the_withdrawal_brings_no_stranger_back(self):
         self.start(allow_public=True, shield='two')
@@ -746,12 +758,12 @@ class LevelTests(Levels):
         before, first = connection.settings, self.pairs[0].second.node.key[:16]
         self.assertEqual(len(before['pairs']), 2)
         self.ok('save_options', allow_public=False)
-        until(lambda: self.view()['phase'] == 'blocked')
+        until(lambda: self.view()['phase'] in ('blocked', 'stopped') and not self.service.auto.running)
         begun = len(self.sessions)
         self.service.loop.run(connection.without(first, before, ()))    # It has waited for its turn with the old settings.
         self.assertEqual(connection.settings['pairs'], [], 'not even until the next look')
         self.assertFalse([node for session in self.sessions[begun:] for node in session.nodes if node.source == 'public'])
-        until(lambda: not connection.settings['pairs'] and self.view()['phase'] == 'blocked')
+        until(lambda: not connection.settings['pairs'] and self.view()['phase'] in ('blocked', 'stopped'))
 
     def test_lists_and_subscription_updates_never_fall_back_to_direct_inside_a_pair(self):
         self.start(allow_public=True, shield='two')
