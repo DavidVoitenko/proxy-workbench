@@ -6514,7 +6514,7 @@ const messages = {
     'workspace.unblock.programs.more': "If a program starts another one, such as a game, add that one too.",
     'workspace.unblock.programs.system': "This Mac does not tell programs apart. List sites instead: choose “Everything except” above.",
     'workspace.unblock.programs.hide': "The list waits: “Always hide my address” is on.",
-    'workspace.unblock.programs.chain': "The list waits: your own chain of servers is on.",
+    'workspace.unblock.programs.chain': "The list waits: double protection is on.",
     'workspace.unblock.programs.shield': "The list waits: double protection or Tor is chosen.",
     'workspace.unblock.programs.wrong': "This program cannot be added. Choose another file.",
     'workspace.unblock.programs.tooMany': "There is room for 50 programs. Remove one first.",
@@ -7414,6 +7414,14 @@ const messages = {
     'shell.gatewayIsOn': "On",
     'shell.gatewayIsOff': "Off",
     'shell.moreDetails': "More details",
+    'workspace.unblock.ev.pastStopped': "The way past the server was stopped: you chose to hide your address",
+    'workspace.unblock.home.signInClosed': "This network wants a sign-in or a payment first, and the internet is closed to hide your address. Press “Disconnect”, sign in, then connect again.",
+    'workspace.unblock.bare.change': "Change the setting",
+    'workspace.unblock.bare.device': "“Entire computer” works only through a server.",
+    'workspace.unblock.bare.kill': "You chose to stay offline without a working server, so sites do not open without one.",
+    'workspace.unblock.bare.hide': "Without a server sites would see your address, and you chose to hide it always.",
+    'workspace.unblock.routes.exceptWait': "While your address is hidden, the exceptions do not count.",
+    'workspace.unblock.err.showsAddress': "This goes out without the server. Your provider and the sites will see your address. Go on?",
     'workspace.unblock.guard.all': "What else protects you",
     'workspace.unblock.buy.few': "Do only some sites open?",
     'workspace.unblock.buy.own.text': "Nobody else uses it. Three steps, about ten minutes.",
@@ -7963,7 +7971,7 @@ const messages = {
     'workspace.unblock.step.open': "Opening sites",
     'workspace.unblock.step.component': "Downloading a part of the app",
     'workspace.unblock.shield.title': "Protection",
-    'workspace.unblock.shield.way': "Protection: usual, double or through Tor",
+    'workspace.unblock.shield.way': "Protection: usual or double",
     'workspace.unblock.shield.line.one': "Protection: usual",
     'workspace.unblock.shield.line.two': "Protection: double",
     'workspace.unblock.shield.line.tor': "Protection: through Tor",
@@ -8133,7 +8141,6 @@ const messages = {
     'workspace.unblock.guard.ask.always': "Next time connect a free one without asking",
     'workspace.unblock.guard.ask.connect': "Connect a free one",
     'workspace.unblock.guard.ask.wait': "Wait for mine",
-    'workspace.unblock.guard.ask.stop': "Disconnect",
     'workspace.unblock.guard.page.title': "Page stopped: {site}",
     'workspace.unblock.guard.page.text': "It has no encryption. The owner of the stranger’s server could read and change it.",
     'workspace.unblock.guard.page.close': "Close",
@@ -9237,7 +9244,7 @@ const messages = {
     'help.title': 'От списков до проверенных рабочих прокси',
     'help.lead': 'Proxy Workbench автоматически находит тысячи публичных прокси, проверяет их на реальных сайтах и предоставляет единый адрес для всех ваших программ.',
     'help.s1.title': 'Выберите ваши сервисы',
-    'help.s1.p1': 'Укажите сайты или API, для которых вам нужны прокси (например, YouTube или Telegram). Прокси отбирается только в том случае, если гарантированно открывает каждый из них.',
+    'help.s1.p1': 'Укажите сайты или API, для которых вам нужны прокси (например, YouTube или Telegram). Прокси отбирается только если открывает каждый из них.',
     'help.s1.p2': 'Для защиты от страниц-заглушек провайдера можно указать ключевое слово, которое обязательно должно присутствовать в ответе сервиса.',
     'help.s2.title': 'Умная проверка и замер скорости',
     'help.s2.p1': 'Приложение тестирует отклик, стабильность и скорость прокси несколькими повторными запросами. Это отсеивает нестабильные адреса, которые рвут соединение.',
@@ -11319,7 +11326,7 @@ const messages = {
     'workspace.unblock.programs.more': "Если программа запускает другую, например игру, добавьте и её.",
     'workspace.unblock.programs.system': "На этом Mac программы не различить. Укажите сайты: выберите выше «Все, кроме».",
     'workspace.unblock.programs.hide': "Список пока не действует: включено «Всегда скрывать мой адрес».",
-    'workspace.unblock.programs.chain': "Список пока не действует: включена ваша цепочка серверов.",
+    'workspace.unblock.programs.chain': "Список пока не действует: включена двойная защита.",
     'workspace.unblock.programs.shield': "Список пока не действует: выбрана двойная защита или Tor.",
     'workspace.unblock.programs.wrong': "Эту программу добавить нельзя. Выберите другой файл.",
     'workspace.unblock.programs.tooMany': "Можно указать не больше 50 программ. Сначала уберите лишнюю.",
@@ -12219,6 +12226,14 @@ const messages = {
     'shell.gatewayIsOn': "Включён",
     'shell.gatewayIsOff': "Выключен",
     'shell.moreDetails': "Подробнее",
+    'workspace.unblock.ev.pastStopped': "Обход без сервера остановлен: вы выбрали скрывать адрес",
+    'workspace.unblock.home.signInClosed': "Эта сеть сначала просит войти или оплатить доступ, а интернет закрыт, чтобы скрыть ваш адрес. Нажмите «Отключить», войдите в сеть и подключитесь снова.",
+    'workspace.unblock.bare.change': "Изменить настройку",
+    'workspace.unblock.bare.device': "«Весь компьютер» работает только через сервер.",
+    'workspace.unblock.bare.kill': "Вы выбрали не выходить в интернет без рабочего сервера, поэтому без него сайты не откроются.",
+    'workspace.unblock.bare.hide': "Без сервера сайты увидят ваш адрес, а вы выбрали всегда его скрывать.",
+    'workspace.unblock.routes.exceptWait': "Пока адрес скрыт, исключения не действуют.",
+    'workspace.unblock.err.showsAddress': "Это пойдёт без сервера. Провайдер и сайты увидят ваш адрес. Продолжить?",
     'workspace.unblock.guard.all': "Что ещё вас защищает",
     'workspace.unblock.buy.few': "Открываются только некоторые сайты?",
     'workspace.unblock.buy.own.text': "Им пользуетесь только вы. Три шага, около десяти минут.",
@@ -12768,7 +12783,7 @@ const messages = {
     'workspace.unblock.step.open': "Открываем сайты",
     'workspace.unblock.step.component': "Скачиваем часть приложения",
     'workspace.unblock.shield.title': "Защита",
-    'workspace.unblock.shield.way': "Защита: обычная, двойная или через Tor",
+    'workspace.unblock.shield.way': "Защита: обычная или двойная",
     'workspace.unblock.shield.line.one': "Защита: обычная",
     'workspace.unblock.shield.line.two': "Защита: двойная",
     'workspace.unblock.shield.line.tor': "Защита: через Tor",
@@ -12938,7 +12953,6 @@ const messages = {
     'workspace.unblock.guard.ask.always': "В следующий раз подключать бесплатный без вопроса",
     'workspace.unblock.guard.ask.connect': "Подключить бесплатный",
     'workspace.unblock.guard.ask.wait': "Ждать свой",
-    'workspace.unblock.guard.ask.stop': "Отключить",
     'workspace.unblock.guard.page.title': "Страница остановлена: {site}",
     'workspace.unblock.guard.page.text': "Она без шифрования. Владелец чужого сервера мог бы её прочитать и изменить.",
     'workspace.unblock.guard.page.close': "Закрыть",
@@ -28292,10 +28306,10 @@ function setupDiagnosticsListeners() {
       box.addEventListener('change', () => { always = box.checked; });
       agree.append(box, make('span', '', label('ask.always')));
       const line = make('div', 'pw-guard-line');
-      // The answer without a risk stands first and is the strong one.
-      line.append(waiting || why === 'address' ? press('ask.stop', 'ob-quiet', () => send('stop')) :
-        press(why === 'sites' ? 'ask.stay' : 'ask.wait', 'ob-go', () => send('guard.answer', {connect: false})));
-      line.append(press('ask.connect', waiting || why === 'address' ? 'ob-go' : 'ob-go ob-second', () => send('guard.answer', {connect: true, always})));
+      // The answer without a risk stands first and is the strong one. The way out is the same as from every closed internet, below.
+      const answered = waiting || why === 'address';
+      if (!answered) line.append(press(why === 'sites' ? 'ask.stay' : 'ask.wait', 'ob-go', () => send('guard.answer', {connect: false})));
+      line.append(press('ask.connect', answered ? 'ob-go' : 'ob-go ob-second', () => send('guard.answer', {connect: true, always})));
       if (failed) card.append(small('failed'));
       card.append(line, agree);
       return card;
@@ -31810,28 +31824,28 @@ if ($('gh-problem')) {
         uiLabel('clients.startTheGatewayInProxyWorkbench'),
         uiLabel('clients.checkItsPortAndPasswordSettings'),
         uiLabel('clients.runTheSnippetInPython'),
-      ], 'from proxy_workbench.gateway.client_adapters import check_gateway\nprint(check_gateway())',
+      ], 'from proxy_workbench.clients import check_gateway\nprint(check_gateway())',
       uiLabel('clients.youShouldSeeAPositiveNumber'),
       uiLabel('clients.ifThePoolIsEmptyRun')),
       recipe(uiLabel('clients.createARequestsSession'), [
         uiLabel('clients.installRequestsInYourPythonEnvironment'),
         uiLabel('clients.checkThePoolUsingTheFirst'),
         uiLabel('clients.runThisCodeAndUseSession'),
-      ], 'from proxy_workbench.gateway.client_adapters import requests_session\nwith requests_session() as session:\n    print(session.proxies["https"])',
+      ], 'from proxy_workbench.clients import requests_session\nwith requests_session() as session:\n    print(session.proxies["https"])',
       uiLabel('clients.theSessionPrintsTheLocalGateway'),
       uiLabel('clients.ifTheImportFailsCheckWhich')),
       recipe(uiLabel('clients.createAnHttpxClient'), [
         uiLabel('clients.activateTheProjectEnvironment'),
         uiLabel('clients.checkTheLocalPool2'),
         uiLabel('clients.runThisCodeAndUseClient'),
-      ], 'from proxy_workbench.gateway.client_adapters import httpx_client\nwith httpx_client() as client:\n    print("HTTPX ready")',
+      ], 'from proxy_workbench.clients import httpx_client\nwith httpx_client() as client:\n    print("HTTPX ready")',
       uiLabel('clients.httpxReadyConfirmsClientCreationNo'),
       uiLabel('clients.forAnAuthenticationErrorCheckThe')),
       recipe(uiLabel('clients.launchChromiumWithPlaywright'), [
         uiLabel('clients.installPlaywrightAndItsChromiumBrowser'),
         uiLabel('clients.checkTheLocalPool2'),
         uiLabel('clients.runTheExampleInASynchronous'),
-      ], 'from playwright.sync_api import sync_playwright\nfrom proxy_workbench.gateway.client_adapters import launch_chromium\nwith sync_playwright() as pw:\n    browser = launch_chromium(pw)\n    try:\n        print(browser.version)\n    finally:\n        browser.close()',
+      ], 'from playwright.sync_api import sync_playwright\nfrom proxy_workbench.clients import launch_chromium\nwith sync_playwright() as pw:\n    browser = launch_chromium(pw)\n    try:\n        print(browser.version)\n    finally:\n        browser.close()',
       uiLabel('clients.chromiumStartsInTheBackgroundPrints'),
       uiLabel('clients.ifChromiumIsMissingRunPython')),
       recipe(uiLabel('clients.connectAScrapyProject'), [
@@ -32634,7 +32648,13 @@ if ($('gh-problem')) {
     draw();
     try {
       const browser = await browserAddresses();
-      if (!halted) job = (await ask('check.line', browser ? {browser} : {})).job;
+      const wish = browser ? {browser} : {};
+      if (!halted) job = (await ask('check.line', wish).catch(error => {
+        // The person has asked for a hidden address, and this look would show it. Nothing has gone out yet.
+        if (error.code !== 'shows_address') throw error;
+        if (!window.confirm(uiLabel('unblock.err.showsAddress'))) throw Object.assign(Error('no'), {code: 'cancelled'});
+        return ask('check.line', {...wish, agree: true});
+      })).job;
       if (halted && job) await ask('cancel', {job});
       line = await first();
       if (line?.code) failed = label('notReady');
@@ -32642,7 +32662,7 @@ if ($('gh-problem')) {
       // After a reload of the page, or in a second window: the check that runs already is as good as a new one.
       const now = error.code === 'busy' && (await ask('check.now').catch(() => ({}))).line;
       if (now?.running) [line, job] = [now, now.job];
-      else failed = label(error.code === 'busy' ? 'busy' : 'failedHint');
+      else failed = error.code === 'cancelled' ? '' : label(error.code === 'busy' ? 'busy' : 'failedHint');
     } finally {
       starting = false;
       draw();
@@ -32760,7 +32780,10 @@ if ($('gh-problem')) {
 
   /** The loaded rows in the order and with the filters of the person. */
   function arrange(rows) {
+    const had = shown.length > 0;
     shown = rows.map(row => String(row.proxy)).filter(can);
+    // The list may come after the answer about the checks. Then the bar above it has to appear now.
+    if (had !== shown.length > 0) queueMicrotask(drawBar);
     let result = rows.filter(row => (!order.clean || isClean(of(row.proxy))) && (!order.fast || isFast(of(row.proxy))));
     if (order.first) result = [...result].sort((a, b) => (Number(of(b.proxy)?.mbps) || 0) - (Number(of(a.proxy)?.mbps) || 0));
     return result;
@@ -33741,7 +33764,7 @@ if ($('gh-problem')) {
     failed: 'node_failed node_rejected', network: 'network_changed online woke', restarted: 'core_restarted reloaded port_changed',
     restored: 'system_proxy_restored', offline: 'offline', siteStopped: 'site_stopped_opening', fewProxies: 'proxies_running_low', searching: 'looking_for_another_way',
     recovered: 'keys_recovered', helper: 'local_helper_needs_bypass', deviceLost: 'device_lost', addressOpen: 'address_open',
-    serverForged: 'server_forged', ownForges: 'own_server_forges', ownSilent: 'own_silent', wayIn: 'way_in_open', onlyBrowser: 'only_browser'
+    serverForged: 'server_forged', ownForges: 'own_server_forges', ownSilent: 'own_silent', wayIn: 'way_in_open', onlyBrowser: 'only_browser', pastStopped: 'past_stopped'
   }).flatMap(([key, codes]) => codes.split(' ').map(code => [code, 'ev.' + key])));
   const codeText = value => typeof value === 'string' && /^[\w.:-]{1,64}$/.test(value) ? value : '';
 
@@ -33791,6 +33814,8 @@ if ($('gh-problem')) {
     ads: () => adsAsked ? 'ads.failed' : '',
     own: (key, code, reason) => reason === 'login_refused' ? 'own.refused' : code === 'port_busy' ? 'own.portBusy' : ''
   };
+  const broken = {address_visible: ['bare.hide', 'hide'], kill_switch_needs_server: ['bare.kill', 'kill'], device_needs_server: ['bare.device', 'hide']};
+  let bareWish = false;                         // Sites are to be opened without a server.
   function report(area, error) {
     const code = error?.code;
     if (code === 'cancelled') return notice(area, {key: 'err.cancelled'});
@@ -33799,6 +33824,10 @@ if ($('gh-problem')) {
       buttons: [['must.title', () => openSection('must')], ['own.link', openAdd]]});
     if (code === 'clock_wrong' || String(error?.reason || '').includes('clock_wrong')) return notice(area, {key: 'home.clock', values: clockNow, tone: 'bad', buttons: [['home.clockOpen', openClock]]});
     if (code === 'sites_not_open') return notice(area, {key: 'err.sitesNotOpen', values: () => ({sites: siteNames(failedSites().length ? failedSites() : mustOpen())}), tone: 'bad', code, buttons: nextWays(error.reason)});
+    // Opening sites without a server would break something that the person has chosen. The reason, and two ways on.
+    const [why, setting] = broken[code] || [];
+    if (why && (bareWish || code !== 'address_visible')) return notice(area, {key: why, tone: 'bad', code, buttons: [
+      ['auto.hide', () => { notice(area); goTo('', false); return findsWay() ? openAuto() : connect({}, true); }], ['bare.change', () => openSection('routes', setting)]]});
     // Without the whole computer a torrent program would show the address, so there is no second best.
     if (torrents && /^(other_vpn|device_|tun_failed|pkexec_missing|local_helper_needs_bypass|kill_switch_unavailable)/.test(code || '')) {
       torrents = false;
@@ -37167,7 +37196,7 @@ if ($('gh-problem')) {
     // One number at a time: nothing can be tried before the missing part of the application is here.
     const loading = !packedCore() && (auto().installing || (auto().running && !view.core?.installed));
     const items = [{id: 'network', status: network, label: label('step.network')},
-      {id: 'servers', status: loading && serving === 'active' ? 'waiting' : serving, label: label(trying?.stage ? 'shield.step.' + trying.stage : far || 'step.servers'), statusText: counted && !loading ? count : '', progress: counted && !loading ? counted.done / counted.total : null},
+      {id: 'servers', status: loading && serving === 'active' ? 'waiting' : serving, label: label(['first', 'second'].includes(trying?.stage) ? 'shield.step.' + trying.stage : far || 'step.servers'), statusText: counted && !loading ? count : '', progress: counted && !loading ? counted.done / counted.total : null},
       {id: 'open', status: chosen ? 'active' : 'waiting', label: label('step.open')}];
     if (loading) {
       const job = jobs().findLast(item => ['auto.start', 'core.install'].includes(item.action) && item.state === 'running' && Number(item.total) > 0);
@@ -37203,7 +37232,7 @@ if ($('gh-problem')) {
   /** The network itself is in the way, and what to do about it is known. */
   /** Servers were not even tried, because the person leaves out their countries. */
   const leftOut = () => auto().code === 'nothing_worked' && session().reason === 'countries_avoided';
-  const networkWants = () => session().reason === 'clock_wrong' ? 'home.clock' : auto().code === 'nothing_worked' && {sign_in_first: 'home.signIn', names_only: 'home.namesOnly'}[session().reason] || '';
+  const networkWants = () => session().reason === 'clock_wrong' ? 'home.clock' : auto().code === 'nothing_worked' && {sign_in_first: session().sites === 'closed' ? 'home.signInClosed' : 'home.signIn', names_only: 'home.namesOnly'}[session().reason] || '';
   // What somebody has measured or found out. An older service tells nothing, and then nothing is said.
   const truth = () => view?.truth || {};
   const clockNow = () => ({now: new Intl.DateTimeFormat(lang, {dateStyle: 'long', timeStyle: 'short'}).format(new Date())});
@@ -37587,17 +37616,30 @@ if ($('gh-problem')) {
       revision += 1;
       await refresh();
     }
+    if (reply?.code === 'shows_address' && mayShow(fields)) return Object.assign(await act(action, {...fields, agree: true}), {agreed: true});
     if (reply?.ok !== true) throw fault(reply?.code, reply?.reason);
     return reply;
   }
-  async function task(action, fields) {
+  /** The person has asked for a hidden address, and this look would go past the server. Nothing has left the computer yet. */
+  function mayShow(fields) {
+    if (fields.agree === true) return false;
+    if (!window.confirm(label('err.showsAddress'))) throw fault('cancelled');
+    return true;
+  }
+  async function task(action, fields = {}) {
+    try { return await begun(action, fields); } catch (error) {
+      if (error?.code !== 'shows_address' || !mayShow(fields)) throw error;
+      return Object.assign(await begun(action, {...fields, agree: true}) || {}, {agreed: true});
+    }
+  }
+  async function begun(action, fields) {
     const reply = await act(action, fields);
     if (!reply.job) return reply;
     if (flow) flow.job = reply.job;
     const end = follow(reply.job);
     // "Cancel" was pressed before the job had a number.
     if (flow?.stopped) act('cancel', {job: reply.job}).catch(() => {});
-    return end;
+    return reply.agreed ? Object.assign(await end || {}, {agreed: true}) : end;
   }
   const follow = job => new Promise((resolve, reject) => {
     waiters.set(job, {resolve, reject, missed: 0});
@@ -38640,6 +38682,7 @@ if ($('gh-problem')) {
     el('programs-add').hidden = now.waits === 'system';
     el('programs-linux').hidden = now.waits === 'system' || !String(view?.core?.platform || '').startsWith('linux');
     el('programs-wait').hidden = !why || !listed.length && now.waits !== 'system';
+    el('sites-wait').hidden = !now?.sites_wait;
     el('programs-hint').hidden = !el('programs-wait').hidden;     // They do not go directly while the list waits.
     write(el('programs-wait'), why ? label(why) : '');
     const busy = loadingAds(), on = working.has('ads') ? adsAsked : busy || view.options?.block_ads === true;
@@ -39084,7 +39127,8 @@ if ($('gh-problem')) {
       // Nothing to work around: say so instead of switching something on.
       if (result.code === 'direct') return notice('desync', {key: 'why.ok', tone: 'good'});
       if (!result.strategy) return notice('desync', {key: 'desync.none', buttons: enabledKeys().length ? [['a.through', () => through(host)]] : [['addKey', openAdd]]});
-      await act('desync.start', {strategy: result.strategy});
+      // To look for a way and to switch it on is one wish, so one yes is enough for both.
+      await act('desync.start', {strategy: result.strategy, ...(result.agreed && {agree: true})});
     });
   }
   /** Send the site around the block for every program, not only for a browser with a proxy address. */
@@ -39093,7 +39137,10 @@ if ($('gh-problem')) {
     const domains = [...new Set([...bareSites(), bypassed.replace(/^www\./, '')])];
     // Remember the site, not the mode: after a restart the main card can switch this way on again.
     if (!('without_server' in view)) try { await act('save_options', {...options(), use_desync: true, domains}); } catch (error) { return report('desync', error); }
-    if (await connect({mode: 'blocked', use_desync: true, domains, system_proxy: true, remember: false}, true)) showState();
+    bareWish = true;
+    try {
+      if (await connect({mode: 'blocked', use_desync: true, domains, system_proxy: true, remember: false}, true)) showState();
+    } finally { bareWish = false; }
   }
   /** Install the component, or explain why not and offer to go on. False: do not go on now. */
   async function needComponent(again) {
