@@ -76,6 +76,9 @@ type couple struct {
 	Node       map[string]any `json:"node,omitempty"` // inner WARP node when Sealed
 	whole      time.Duration  // for a page and the 40 KB after it
 	unverified bool
+	kbps       int
+	udpMs      int
+	spreadMs   int
 }
 
 // half is one server that may take part.
@@ -621,7 +624,11 @@ func (s *search) try(first, second *half) (*couple, int) {
 	if (len(s.Services) > 0 || s.Proof) && !s.serves(consult(via(proxy))) {
 		return nil, 0 // the wish of the person counts for two servers as for one
 	}
-	return &couple{First: first.at, Second: second.at, MS: delay, From: first.country, To: last.country, whole: whole}, delay
+	pair := couple{First: first.at, Second: second.at, MS: delay, From: first.country, To: last.country, whole: whole}
+	if s.Task != "" {
+		pair.measureTask(s.ctx, proxy, s.Task, s.TaskMetered)
+	}
+	return &pair, delay
 }
 
 // carried times up to 40 KiB of a real page. A quick 204 and outgoing padding say nothing about download speed.
@@ -813,7 +820,11 @@ func (r openRequest) seek(conn io.Writer) {
 			view.Rows = append(view.Rows, [2]int{row.at, row.delay})
 		}
 		s.mu.Unlock()
-		view.Pairs = chosenPairs(pairs)
+		chosen, matched := chosenPairsForTask(pairs, r.Task, r.TaskMetered)
+		view.Pairs = chosen
+		if r.Task != "" && len(pairs) > 0 && !matched {
+			view.TaskMissed = true
+		}
 		return view.send(conn)
 	}
 	tick := time.NewTicker(500 * time.Millisecond)
@@ -1138,8 +1149,7 @@ func (r openRequest) seekSealed(conn io.Writer) {
 			proxy.Close()
 			return nil
 		}
-		proxy.Close()
-		return &couple{
+		pair := couple{
 			First:      h.at,
 			Second:     -1,
 			MS:         delay,
@@ -1149,6 +1159,11 @@ func (r openRequest) seekSealed(conn io.Writer) {
 			whole:      whole,
 			unverified: nodeUnverified(h.item),
 		}
+		if s.Task != "" {
+			pair.measureTask(ctx, proxy, s.Task, s.TaskMetered)
+		}
+		proxy.Close()
+		return &pair
 	}
 	var pairs []couple
 	send := func() error {
@@ -1158,7 +1173,11 @@ func (r openRequest) seekSealed(conn io.Writer) {
 			view.Rows = append(view.Rows, [2]int{row.at, row.delay})
 		}
 		s.mu.Unlock()
-		view.Pairs = chosenPairs(pairs)
+		chosen, matched := chosenPairsForTask(pairs, r.Task, r.TaskMetered)
+		view.Pairs = chosen
+		if r.Task != "" && len(pairs) > 0 && !matched {
+			view.TaskMissed = true
+		}
 		return view.send(conn)
 	}
 	tick := time.NewTicker(500 * time.Millisecond)

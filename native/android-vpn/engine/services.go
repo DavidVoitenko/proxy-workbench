@@ -332,9 +332,26 @@ func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, test func(map
 	var mu sync.Mutex
 	var rows []tested
 	begun, passed, asked, over := map[int]bool{}, []int{}, 0, false
+	doTask := r.Task != "" && !(r.Task == "video" && r.TaskMetered)
+	var taskOnce sync.Once
+	var taskCtx context.Context
+	var taskCancel context.CancelFunc
+	taskClaimed := 0
+	kbpsMap := map[int]int{}
+	udpMap := map[int]int{}
+	spreadMap := map[int]int{}
 	tell := func() {
 		now := view(-1, rows)
 		now.Passed, now.Asked = passed, asked
+		if len(kbpsMap) > 0 {
+			now.Kbps = pairList(kbpsMap)
+		}
+		if len(udpMap) > 0 {
+			now.Udp = pairList(udpMap)
+		}
+		if len(spreadMap) > 0 {
+			now.Spread = spreadList(spreadMap)
+		}
 		_ = now.send(conn)
 	}
 	next := func() (at int, last bool) {
@@ -413,9 +430,39 @@ func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, test func(map
 				}
 				dial := via(C.ProxyAdapter(proxies[at]))
 				work := (!r.Hide || r.harmless(at, seen(dial), mine())) && r.serves(consult(dial))
+				measureNow := false
+				if work && doTask {
+					mu.Lock()
+					if taskClaimed < taskCandidates {
+						taskClaimed++
+						measureNow = true
+						taskOnce.Do(func() {
+							taskCtx, taskCancel = context.WithTimeout(context.Background(), taskBudget)
+						})
+					}
+					mu.Unlock()
+				}
+				var mKbps, mUdp, mSpread int
+				if measureNow {
+					if r.Task == "video" {
+						mKbps = measureTaskVideo(taskCtx, dial)
+					} else {
+						mUdp, mSpread = measureTaskUDP(taskCtx, proxies[at], stunServers)
+					}
+				}
 				mu.Lock()
 				if asked++; work {
 					passed = append(passed, at)
+					if measureNow {
+						if r.Task == "video" && mKbps > 0 {
+							kbpsMap[at] = mKbps
+						} else if r.Task != "video" {
+							udpMap[at] = mUdp
+							if mUdp > 0 {
+								spreadMap[at] = mSpread
+							}
+						}
+					}
 				}
 				tell()
 				mu.Unlock()
@@ -432,6 +479,9 @@ func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, test func(map
 	rows, over = done, true
 	mu.Unlock()
 	group.Wait()
+	if taskCancel != nil {
+		taskCancel()
+	}
 	for _, proxy := range proxies {
 		proxy.Close()
 	}

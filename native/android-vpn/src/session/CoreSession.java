@@ -31,6 +31,8 @@ import org.proxyworkbench.vpn.search.Known;
 import org.proxyworkbench.vpn.search.Pairs;
 import org.proxyworkbench.vpn.search.ReserveKeeper;
 import org.proxyworkbench.vpn.search.Shield;
+import org.proxyworkbench.vpn.search.Task;
+import org.proxyworkbench.vpn.search.TaskStore;
 import org.proxyworkbench.vpn.search.Tor;
 import org.proxyworkbench.vpn.search.Where;
 import org.proxyworkbench.vpn.servers.OpenNodes;
@@ -233,6 +235,11 @@ public final class CoreSession implements Runnable {
         if (AutoRun.strangers(context)) base.put("Seed", Known.seed(context));
         if (Safety.checkedOnly(context)) base.put("CheckedOnly", true);
         if (descriptor == null) return base;
+        Task.Kind task = TaskStore.get(context);
+        if (!task.wire().isEmpty()) {
+            base.put("Task", task.wire());
+            if (ReserveKeeper.metered(context)) base.put("TaskMetered", true);
+        }
         if (Shield.sealed(context)) base.put("Sealed", true);
         int form = open.mode == OpenNodes.Mode.ALONE ? Where.learned(context, false, false).form : 0;
         if (form > 0) base.put("Form", (long) form);
