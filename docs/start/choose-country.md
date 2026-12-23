@@ -37,6 +37,8 @@ Some sites open only for visitors from certain countries. Choose one, and the ap
 - **The country is not there.** The free lists have no server in it today.
 - **A star.** Your phone or computer tries the server with the star first. You set it yourself.
 
+You never want a certain country, for example your own? On a computer press **Don’t connect through…** at the end of the list and mark it.
+
 To go back, choose **The fastest one**, on an Android phone **Fastest**.
 
 **One thing to know.** Strangers run these servers and see which sites you open: no passwords and no bank through them.

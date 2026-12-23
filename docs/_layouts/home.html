@@ -45,9 +45,8 @@ layout: base
     <section class="road is-{{ job }}" id="{{ anchor }}" aria-labelledby="road-{{ job }}">
       <div>
         <p class="kicker">{{ t.jobs[job] }}</p>
-        {%- capture title %}{{ job }}.title{% endcapture %}{% capture who %}{{ job }}.who{% endcapture %}{% capture alt %}{{ job }}.alt{% endcapture %}{% capture more %}{{ job }}.link{% endcapture %}
+        {%- capture title %}{{ job }}.title{% endcapture %}{% capture alt %}{{ job }}.alt{% endcapture %}{% capture more %}{{ job }}.link{% endcapture %}
         <h2 id="road-{{ job }}">{{ f[title] }}</h2>
-        <p>{% include line.html key=who %}</p>
         <ol class="numbers">
           {%- for number in (1..3) %}{% capture step %}{{ job }}.step{{ number }}{% endcapture %}
           <li>{% include line.html key=step %}</li>
@@ -81,10 +80,18 @@ layout: base
     <h2 id="functions-title">{{ f["features.title"] }}</h2>
     {% include link.html path="features" %}{% assign all = url %}
     {%- assign names = front.names[lang] | default: front.names.en %}
+    <h3 class="level">{{ f["easy.title"] }}</h3>
     <div class="parts">
+      {%- assign level = false %}
       {%- for part in front.parts %}{% capture title %}{{ part.id }}.title{% endcapture %}
+      {%- if part.expert and level == false %}{% assign level = true %}
+    </div>
+    <h3 class="level" id="experts">{{ f["expert.title"] }}</h3>
+    <p>{% include line.html key="expert.text" %}</p>
+    <div class="parts">
+      {%- endif %}
       <details class="card fold"{% if forloop.first %} data-first{% endif %} open>
-        <summary><h3>{{ f[title] }}</h3> <span class="count">{{ part.lines.size }}</span></summary>
+        <summary><h4>{{ f[title] }}</h4> <span class="count">{{ part.lines.size }}</span></summary>
         <ul>
           {%- for key in part.lines %}{% assign name = names[key] %}
           <li>{% if name[1] == "" %}{{ name[0] }}{% else %}<a href="{{ name[1] }}">{{ name[0] }}</a>{% endif %}</li>

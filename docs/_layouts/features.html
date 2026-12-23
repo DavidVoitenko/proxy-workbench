@@ -24,7 +24,12 @@ from the strings of the README. The filter is made of radio buttons and CSS, the
     </div>
     <p id="found" role="status" class="site-hidden" data-found="{{ p.found }}" data-none="{{ p.none }}"></p>
     {%- for part in front.parts %}{% capture title %}{{ part.id }}.title{% endcapture %}{% capture note %}{{ part.id }}.note{% endcapture %}
-    <section class="group{% unless 'find address export auto' contains part.id %} has-open{% endunless %}{% if 'find address export auto comfort' contains part.id %} has-proxies{% endif %}" id="{{ part.id }}">
+    {%- if part.expert and level != true %}{% assign level = true %}
+    <h2 class="level" id="experts">{{ f["expert.title"] }}</h2>
+    {%- elsif forloop.first %}
+    <h2 class="level">{{ f["easy.title"] }}</h2>
+    {%- endif %}
+    <section class="group{% unless 'find proof address export auto' contains part.id %} has-open{% endunless %}{% if 'find proof address export auto comfort' contains part.id %} has-proxies{% endif %}" id="{{ part.id }}">
       <h2>{{ f[title] }}</h2>
       <ul class="functions">
         {%- for key in part.lines %}

@@ -23,7 +23,9 @@
     {country: 'NL', working: 4, latency_ms: 42}, {country: 'DE', working: 3, latency_ms: 58}, {country: 'PL', working: 2, latency_ms: 74},
     {country: 'FI', working: 2, latency_ms: 118}, {country: 'US', working: 3, latency_ms: 164}, {country: 'JP', working: 1, latency_ms: 236},
     {country: 'BR', working: 1, latency_ms: 341}
-  ].map(item => ({...item, own: 0}));
+  ].map((item, at) => ({...item, own: 0, count: 90 - at * 11}));
+  // The lists name servers in these countries too. Nobody has checked them yet.
+  const NAMED = DEMO.places.filter(code => !place(code)).map((country, at) => ({country, own: 0, working: 0, latency_ms: null, count: 64 - at * 5}));
   const PAGE = {address: 'https://192.0.2.10:8443/', url: 'https://example.org/', code: '482913', qr_svg: DEMO.codes.example};
   const APP = {id: 'workbench-vpn', name: 'Workbench VPN', platform: 'android', kinds: [], install_url: DEMO.releases, install_qr: DEMO.codes.app};
   const PHONE = {id: 'happ@ios', name: 'Happ', platform: 'ios', kinds: ['vless'], count: 1, skipped: [], one_tap: true, qr: true, updates: true, url: null, install_url: DEMO.releases, install_qr: null};
@@ -138,11 +140,38 @@
     return {ok: true, added: rows.length, duplicates: 0, skipped, ids: rows.map(item => item.id)};
   }
 
+  // ---- Speed, cleanliness and leaks ---------------------------------------------
+
+  const stars = new Set(), tested = {};
+  let gauge = null, line = null, signs = null;
+  /** Three cards one after the other, and the signs of the found proxies row by row. */
+  function measure() {
+    if (gauge) {
+      const age = now() - gauge.at, server = gauge.way === 'server', wave = 1 + Math.sin(age * 5) * .06, part = (begin, end, value, running = {}) =>
+        age < begin ? {state: 'waiting'} : age < end ? {state: 'running', ...running} : {state: 'done', ...value};
+      line = {job: gauge.job, running: age < 4.2, way: gauge.way, at: now(), moved: false,
+        speed: part(0, 2.6, {down: 47.3, up: 11.8, delay_ms: 42, good: '4k'}, {part: age < 1.6 ? 'down' : 'up', now: Math.min(1, age / 1.1) * 47 * wave, delay_ms: 42}),
+        address: part(2.6, 3.4, {address: server ? '192.0.2.30' : '198.51.100.61', country: server ? session.current?.country : null, provider: 'Example Hosting', kind: server ? 'hosting' : 'home',
+          signs: [], known: true, lists: [], asked: 4, verdict: 'clean'}),
+        leaks: part(3.4, 4.2, {rows: server ? {address: 'ok', dns: 'ok', ipv6: 'none', webrtc: 'ok'} : {address: 'open', dns: 'open', ipv6: 'none', webrtc: 'open'}, resolvers: ['Example'],
+          verdict: server ? 'ok' : 'open', device: session.device})};
+    }
+    if (signs?.state === 'running') {
+      const done = Math.min(signs.names.length, Math.floor((now() - signs.at) * 6));
+      signs.names.slice(0, done).forEach(name => {
+        const at = PROXIES.findIndex(([, address]) => name.endsWith(address)), silent = at % 7 === 5;
+        signs.rows[name] ??= tested[name] = {tried: true, silent, mbps: silent ? null : PROXIES[at]?.[4] ?? 12, least: false, clean: silent ? 'unknown' : at % 5 === 3 ? 'listed' : 'clean',
+          lists: !silent && at % 5 === 3 ? ['DroneBL'] : [], tor: false, country: PROXIES[at]?.[2]};
+      });
+      if (done === signs.names.length) signs.state = 'done';
+    }
+  }
+
   const known = {
     state: () => { tick(); return copy(view); },
     add: body => add(body.text),
     'auto.start': body => {
-      Object.assign(options, {allow_public: Boolean(body.allow_public), auto: true}, body.must_open && {must_open: body.must_open});
+      Object.assign(options, {allow_public: Boolean(body.allow_public), auto: true}, body.must_open && {must_open: body.must_open}, 'country' in body && {country: body.country});
       Object.assign(view.auto, {asked: true, running: true, code: null});
       Object.assign(session, {running: true, phase: 'starting', code: null, current: null});
       const reply = job('auto.start', 3600);
@@ -184,7 +213,23 @@
     rename: body => { view.nodes.find(item => item.id === body.id).name = String(body.name).slice(0, 60); return {ok: true}; },
     test: () => job('test', 1.5, {}, () => view.nodes.forEach(item => { item.last = passed(item.last?.latency_ms || 58); })),
     recheck: () => job('recheck', 1, () => ({checks: options.must_open.map(site => ({site, ok: true, code: null}))})),
-    countries: () => job('countries', 0, {countries: PLACES, usual: DEMO.places.filter(code => !place(code))}),
+    countries: () => job('countries', 0, {countries: [...PLACES, ...NAMED], usual: [], due: false, unnamed: 0}),
+    'countries.servers': body => job('countries.servers', 0, {country: body.country, known: 0, left: 0, servers: [0, 1, 2].map(at => (
+      {id: `free-${body.country}${at || ''}`, name: null, own: false, star: stars.has(`free-${body.country}${at || ''}`), ok: true, latency_ms: (place(body.country)?.latency_ms || 190) + at * 23, checked: true}))}),
+    'countries.star': body => { stars[body.on ? 'add' : 'delete'](body.id); return {ok: true}; },
+    'check.known': () => ({ok: true, rows: tested, fast: 5}),
+    'check.now': () => { tick(); measure(); return {ok: true, line, proxies: signs && {job: signs.job, state: signs.state, done: Object.keys(signs.rows).length, total: signs.names.length, rows: signs.rows}}; },
+    'check.line': () => {
+      const reply = job('check.line', 4.4);
+      gauge = {at: now(), job: reply.job, way: session.phase === 'connected' ? 'server' : 'none'};
+      measure();
+      return reply;
+    },
+    'check.proxies': body => {
+      const reply = job('check.proxies', 4);
+      signs = {job: reply.job, state: 'running', at: now(), names: body.proxies, rows: {}};
+      return reply;
+    },
     'ai.services': () => ({ok: true, ...DEMO.ai}),
     'sites.check': body => job('sites.check', 1.2, () => ({through: session.phase === 'connected', country: session.current?.country || null,
       checks: DEMO.ai.services.filter(item => (body.sites || []).includes(item.id)).map((item, at) => (
@@ -247,7 +292,7 @@
   function state() {
     const {part, passed: found} = progress(), checked = Math.round(part * TOTAL);
     return {
-      running: program.running, job: {id: program.id, action: 'run', ...(!program.running && {exit_code: 0})},
+      line_check: true, running: program.running, job: {id: program.id, action: 'run', ...(!program.running && {exit_code: 0})},
       progress: {phase: program.running ? 'scanning' : 'done', generation: 'demo-' + program.revision, found, passed: found, checked, candidates: TOTAL},
       export: {published: true, stale: false, generation: 'demo-' + program.revision, available: found, exported: found, passed: found, published_checked: checked,
         scope_candidates: TOTAL, state: 'complete', profile: 'demo', reputation: {counts: {clean: found, listed: 0, unknown: 0}}},

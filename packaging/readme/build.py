@@ -49,12 +49,12 @@ README_ONLY = ('top', 'badge', 'button', 'can', 'better', 'measure', 'script', '
                'download', 'developers', 'contributing', 'license', 'works', 'help')
 FIELD = re.compile(r'\{([^{}]*)\}')
 LINK = re.compile(r'\]\(@([a-z0-9_]+)\)')
-# The functions by what a person came for. The lines of a part and their order come from en.yml.
-VPN = ('vpn', 'android', 'iphone', 'ai', 'allowed', 'people')
-PROXIES = ('find', 'address', 'export', 'auto')
-FEATURES = (*VPN, *PROXIES, 'comfort', 'expert')
+# All functions in two parts: for everybody, and for experienced people. The lines of a theme and their order come from en.yml.
+EASY = ('vpn', 'find', 'android', 'iphone', 'ai', 'allowed', 'people', 'comfort')
+EXPERT = ('ways', 'fine', 'proof', 'address', 'export', 'auto')
+FEATURES = (*EASY, *EXPERT)
 CHOICES = ('free', 'paid', 'own')
-CHOICE_ROWS = ('price', 'speed', 'sees', 'hides', 'good', 'begin')
+CHOICE_ROWS = ('price', 'sees', 'hides', 'good', 'never', 'begin')
 #: The buttons under the first pictures: a file of the release or the name of a link.
 BUTTONS = {'android': 'workbench-vpn-{version}-android-arm64.apk', 'iphone': '@start_iphone', 'windows': 'proxy-workbench-{version}-windows-x64-setup.exe',
            'mac': '#download', 'linux': 'proxy-workbench-{version}-linux-x86_64.AppImage'}
@@ -201,7 +201,7 @@ def front(common, texts, version=PRODUCT_VERSION):
     # The front page names every function in a word or two: the bold words of its line.
     names = {code: {key: function_name(page[key]) for part in FEATURES for key in lines(part, english)}
              for code, page in pages.items()}
-    parts = [{'id': part, 'lines': lines(part, english), 'note': f'{part}.note' in english} for part in FEATURES]
+    parts = [{'id': part, 'lines': lines(part, english), 'note': f'{part}.note' in english, 'expert': part in EXPERT} for part in FEATURES]
     data = {'parts': parts, 'limits': lines('limits', english), 'choices': CHOICES, 'rows': CHOICE_ROWS, 'names': names, 'texts': pages}
     return json.dumps(data, ensure_ascii=False, indent=1) + '\n'
 
@@ -251,9 +251,13 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
     def steps(name):
         return '\n'.join(f'{number}. {t(f"{name}.step{number}")}' for number in (1, 2, 3))
 
+    def closed(title, *parts):
+        """A long part of the page, closed until somebody wants it."""
+        return '\n\n'.join([f'<details>\n<summary><b>{title}</b></summary>', *parts, '</details>'])
+
     def fold(part):
         """A long list, closed: its name and how many functions it has."""
-        return '\n\n'.join([f'<details>\n<summary><b>{t(f"{part}.title")}</b> · {len(lines(part, english))}</summary>', *items(part), '</details>'])
+        return closed(f'{t(f"{part}.title")}</b> · <b>{len(lines(part, english))}', *items(part))
 
     def works(group):
         """What a part of the app can do and where, one short line each. A column without a mark would say nothing."""
@@ -261,7 +265,7 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
         if not any('phone' in places for places in shown.values()):
             return '\n\n'.join([f'**{t("can.only")}**', '\n'.join(f'- {t(f"can.{name}")}' for name in shown)])
         # Small words over the marks: with large ones the last column is cut on a phone.
-        return table([t('can.what'), *(f'<sub>{t(f"can.{place}")}</sub>' for place in ('computer', 'phone'))],
+        return table([t(f'can.head_{group}'), *(f'<sub>{t(f"can.{place}")}</sub>' for place in ('computer', 'phone'))],
                      [[t(f'can.{name}'), *('✓' if place in places else '–' for place in ('computer', 'phone'))] for name, places in shown.items()],
                      marks=True)
 
@@ -313,24 +317,25 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
         *(t(f'intro.{name}') for name in ('vpn', 'proxies', 'check')), badges,
         ' '.join([linked('connected', 'open.alt', 410, 'start_connect'), linked('quick-start-found', 'proxies.alt', 410, 'start_find')]), sample,
         ' '.join(button(name, BUTTONS[name]) for name in BUTTON_ORDER), f'<sub>{t("top.files")}</sub>', t('top.jump'), '</div>',
-        f'> {t("intro.free")} {t("top.trust")}',
+        f'> {t("intro.free")}',
 
-        '<a id="free-vpn"></a>', f'## {t("open.heading")}', t('open.who'), steps('open'), f'**[{t("open.link")} →]({link("start_connect")})**',
+        # Two roads of three steps. Whoever knows nothing about networks needs nothing below the files.
+        '<a id="free-vpn"></a>', f'## {t("open.heading")}', steps('open'), f'**[{t("open.link")} →]({link("start_connect")})**',
         '<p align="center">' + ' '.join(linked(name, f'phone.alt_{words}', '31%', 'start_android')
-                                 for name, words in (('android-on', 'on'), ('android-countries', 'countries'), ('android-own-proxy', 'proxy'))) + f'<br><sub>{t("top.short")}</sub></p>',
-        works('vpn'), *map(fold, VPN), t('guides.open'),
+                                 for name, words in (('android-on', 'on'), ('android-countries', 'countries'), ('android-own-proxy', 'proxy'))) + f'<br><sub>{t("top.phone")}</sub></p>',
 
-        '<a id="free-proxies"></a>', f'## {t("proxies.heading")}', t('proxies.who'), steps('proxies'), f'**[{t("proxies.link")} →]({link("start_find")})**',
-        f'<p align="center">{linked("proxies", "proxies.alt_list", "100%", "start_find")}<br><sub>{t("top.short")}</sub></p>',
-        f'### {t("better.title")}', t('better.text'),
-        table(['', t('better.list'), t('better.app')], [[f'**{t(f"better.{row}")}**', t(f'better.{row}.list'), t(f'better.{row}.app')] for row in ('when', 'where', 'what', 'dead')]),
-        t('better.last'),
-        f'### {t("measure.title")}', '\n'.join(f'- {t(f"measure.{name}")}' for name in ('always', 'button', 'country', 'advanced')),
-        works('proxies'),
-        f'### {t("script.title")}', SCRIPT.format(one=t('script.one'), five=t('script.five')), t('script.more'),
-        *map(fold, PROXIES), t('guides.proxies'),
+        '<a id="free-proxies"></a>', f'## {t("proxies.heading")}', steps('proxies'), t('proxies.phone'), f'**[{t("proxies.link")} →]({link("start_find")})**',
 
-        '<a id="download"></a>', f'## {t("download.title")}', f'{t("download.first")} {t("download.component")}',
+        # Everything about safety in one place: a small table, the one surprise, the rest closed.
+        '<a id="know"></a>', f'## {t("limits.title")}',
+        table([t('choice.what'), t('choice.row.sees'), t('choice.row.good')],
+              [[f'**{t(f"choice.{name}")}**<br><sub>{t(f"choice.{name}.price")}</sub>', t(f'choice.{name}.sees'),
+                f'{t(f"choice.{name}.good")}<br>**{t("choice.row.never")}:** {t(f"choice.{name}.never")}'] for name in CHOICES]),
+        t('limits.owner'), closed(t('more.limits'), '\n'.join(f'- {t(name)}' for name in lines('limits', english) if name != 'limits.owner'),
+                                  f'{t("privacy.local")} {t("privacy.others")}'),
+        closed(t('verify.title'), '\n'.join(f'- {t(name)}' for name in lines('verify', english)), t('download.component')),
+
+        '<a id="download"></a>', f'## {t("download.title")}',
         # The way to check a file stands before the table of the files.
         f'<a id="check-the-file"></a>\n\n<details>\n<summary>{t("unsigned.title")}</summary>',
         ' '.join(t(f'unsigned.{name}') for name in ('warning', 'compare', 'stop', 'meaning')),
@@ -340,24 +345,24 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
               [[t(row['system']), ' · '.join(map(cell, row['files']))] for row in common['downloads']]),
         ' · '.join([f'[{t("asset.all")}]({REPOSITORY}/releases/tag/v{version})', f'[SHA256SUMS]({link("sums")})',
                     f'[{t("asset.source")}]({download}proxy-workbench-v{version}.tar.gz)']),
-        # Asked once, after everything it can do and the files.
+        # Asked once, after everything a beginner needs.
         t('star.give'), f'<a href="{REPOSITORY}"><img src="{STAR}" height="44" alt="Star"></a>', t('download.pass'),
 
-        '<a id="who-sees-what"></a>', f'## {t("choice.title")}', t('choice.text'),
-        '\n'.join(f'- **{t(f"choice.{name}")}.** {t(f"choice.{name}.price")}. {t(f"choice.{name}.good")}. {t(f"choice.{name}.begin")}' for name in CHOICES),
-        # Three rows and three columns of a few words: that fits on a phone.
-        table([t('choice.what'), t('choice.row.sees'), t('choice.row.hides')],
-              [[f'**{t(f"choice.{name}")}**', t(f'choice.{name}.sees'), t(f'choice.{name}.hides')] for name in CHOICES]),
+        # Below this line stands everything, first for everybody, then for experienced people.
+        '---', '<a id="everything"></a>', f'# {t("features.title")}',
+        f'## {t("easy.title")}', works('vpn'), works('proxies'), t('easy.text'), *map(fold, EASY),
 
-        '<a id="know"></a>', f'## {t("limits.title")}', *items('limits'), f'{t("privacy.local")} {t("privacy.others")}',
-        f'### {t("verify.title")}', '\n'.join(f'- {t(name)}' for name in lines('verify', english)),
-
-        '<a id="where-it-works"></a>', f'## {t("works.title")}', *where(),
-
-        f'## {t("comfort.title")}', *items('comfort'), fold('expert'), t('more.all'),
+        '<a id="experts"></a>', f'## {t("expert.title")}', t('expert.text'), works('expert'), *map(fold, EXPERT),
+        closed(t('better.title'), f'<p align="center">{linked("proxies", "proxies.alt_list", "100%", "start_find")}<br><sub>{t("top.short")}</sub></p>', t('better.text'),
+               table(['', t('better.list'), t('better.app')], [[f'**{t(f"better.{row}")}**', t(f'better.{row}.list'), t(f'better.{row}.app')] for row in ('when', 'where', 'what', 'dead')]),
+               t('better.last'), f'**{t("measure.title")}**', '\n'.join(f'- {t(f"measure.{name}")}' for name in ('always', 'button', 'country', 'advanced'))),
+        closed(t('script.title'), SCRIPT.format(one=t('script.one'), five=t('script.five')), t('script.more')),
+        t('more.all'),
 
         '<a id="guides"></a>', f'## {t("guides.title")}', t('guides.text'),
-        '\n'.join(f'- {t(f"guides.{name}")}' for name in ('people', 'trouble', 'expert')), t('guides.line'),
+        '\n'.join(f'- {t(f"guides.{name}")}' for name in ('open', 'proxies', 'people', 'trouble', 'expert')), t('guides.line'),
+
+        '<a id="where-it-works"></a>', f'## {t("works.title")}', *where(),
 
         '<a id="help"></a>', f'## {t("help.title")}', t('help.public'), '\n'.join(f'- {t(name)}' for name in lines('help', english)),
         t('contributing.text'), t('contributing.thanks'), faces(),

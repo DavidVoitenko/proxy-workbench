@@ -35,7 +35,8 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 
 <p><img src="../assets/screenshots/open/android-countries.webp" alt="The page Countries: Fastest and the list, bars show how fast each country answers" width="260"> <img src="../assets/screenshots/open/android-own-proxy.webp" alt="The page My own proxy with the button Check and connect" width="260"></p>
 
-- **Another country.** Tap **Countries** at the bottom and choose. At the start it is **Fastest**.
+- **Another country.** Tap **Countries** at the bottom and choose. At the start it is **Fastest**. [More about it](choose-country.md)
+- **Is this server any good?** Tap **Speed and address**, then **Check**. [What the words mean](check-connection.md)
 - **Keep the bank outside.** Tap **More**, then **Which apps use the VPN**, and turn the bank off in the list.
 - **Your own proxy.** Tap **More**, then **My own proxy**. Paste the line from the seller and tap **Check and connect**. [More about it](own-proxy.md)
 - **ChatGPT and other AI services.** Tap **More**, then **For AI services**. Choose the ones you need, and the app looks for a server that they accept. [More about it](ai-services.md)
@@ -43,8 +44,8 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 - **Give the app to someone near you.** Tap **More**, then **Share the app**. The code needs internet on the other phone. Without internet use **Share over Wi-Fi** or **Send as a file**.
 - **Always hide your address.** Tap **More**, then **Which sites use the VPN**, and turn on **Always hide my address**. Sites then open only through a server. If Android closes the app by itself, they see your address again. **Block connections without VPN** in the VPN settings of Android prevents that.
 - **Get new versions.** The app updates itself. Sometimes Android asks you to confirm. Everything about it is under **More → Update**.
-
-The app gives you a connection, not a list of proxies. To find and copy proxies, [use a computer](find-free-proxies.md).
+- **Free proxies for another app.** Tap **More**, then **Free proxies**. [More about it](find-free-proxies.md#on-an-android-phone)
+- **Your language.** The app speaks 18 languages and follows the phone. **More → Language** changes only the app.
 
 **What the app may do.** Camera: only to scan a code, and Android asks first. Install apps: only its own updates. It does not ask for contacts, location, files or messages.
 

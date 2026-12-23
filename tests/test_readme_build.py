@@ -48,10 +48,21 @@ class ReadmeBuild(unittest.TestCase):
                 for file in re.findall(r'releases/download/v[^/]+/([^"]+)"><img', first):
                     self.assertIn(file, asset_names('v' + PRODUCT_VERSION))
                 # Why it is free, the VPN, the proxies, all files, who sees what, is it safe.
-                parts = ['> **', *(f'<a id="{name}"></a>' for name in ('free-vpn', 'free-proxies', 'download', 'who-sees-what', 'know', 'where-it-works', 'guides', 'help', 'license'))]
+                parts = ['> **', *(f'<a id="{name}"></a>' for name in ('free-vpn', 'free-proxies', 'know', 'download', 'everything', 'experts', 'guides', 'where-it-works', 'help', 'license'))]
                 self.assertEqual([text.index(part) for part in parts], sorted(text.index(part) for part in parts))
                 for anchor in re.findall(r'\]\(#([a-z-]+)\)|href="#([a-z-]+)"', text):
                     self.assertIn(f'<a id="{anchor[0] or anchor[1]}"></a>', text)
+
+    def test_nothing_technical_stands_before_the_line(self):
+        for code in ('en', 'ru'):
+            simple, rest = page(code, PRODUCT_VERSION).split('\n---\n')
+            self.assertLess(simple.index('<a id="know"></a>'), simple.index('<a id="download"></a>'))
+            for word in ('API', 'MCP', 'n8n', 'Docker', 'WARP', 'DNSBL', 'VLESS', 'PAC'):
+                self.assertNotIn(word, re.sub(r'<details>.*?</details>', '', simple, flags=re.S), word)
+            for part in (*BUILD['EASY'], *BUILD['EXPERT']):
+                self.assertIn(f'<summary><b>{TEXTS[code][part + ".title"]}</b> · <b>', rest)
+            self.assertLess(rest.index(f'<b>{TEXTS[code]["comfort.title"]}</b>'), rest.index('<a id="experts"></a>'))
+            self.assertLess(rest.index('<a id="experts"></a>'), rest.index(f'<b>{TEXTS[code]["ways.title"]}</b>'))
 
     def test_the_star_is_asked_once_after_the_functions(self):
         for code in TEXTS:
@@ -83,11 +94,12 @@ class ReadmeBuild(unittest.TestCase):
     def test_the_vpn_and_the_proxies_have_three_steps_a_picture_and_a_guide(self):
         for code in TEXTS:
             text = page(code, PRODUCT_VERSION)
-            for name, following, picture, guide in (('free-vpn', 'free-proxies', 'android-on', 'connect'), ('free-proxies', 'download', 'proxies', 'find-free-proxies')):
+            for name, following, picture, guide in (('free-vpn', 'free-proxies', 'android-on', 'connect'), ('free-proxies', 'know', '', 'find-free-proxies')):
                 with self.subTest(language=code, part=name):
                     part = text[text.index(f'<a id="{name}"></a>'):text.index(f'<a id="{following}"></a>')]
                     self.assertEqual(re.findall(r'^([0-9])\. \S', part, re.M), ['1', '2', '3'])
-                    self.assertRegex(part, rf'screenshots/readme/{picture}\S*\.webp')
+                    self.assertIn(f'screenshots/readme/{picture}' if picture else '1. ', part)
+                    self.assertNotIn('<details>', part)
                     self.assertRegex(part, rf' →\]\(https://davidvoitenko\.github\.io/proxy-workbench/start/{guide}\S*\.html\)')
 
     def test_the_pictures_are_real_files(self):
@@ -103,7 +115,7 @@ class ReadmeBuild(unittest.TestCase):
 
     def test_the_table_of_functions_names_a_place_for_each(self):
         rows = {name: places for group in COMMON['can'].values() for name, places in group.items()}
-        self.assertEqual(set(rows), {key.partition('.')[2] for key in ENGLISH if key.startswith('can.')} - {'what', 'computer', 'phone', 'only'})
+        self.assertEqual(set(rows), {key.partition('.')[2] for key in ENGLISH if key.startswith('can.')} - {'head_vpn', 'head_proxies', 'computer', 'phone', 'only'})
         for name, places in rows.items():
             self.assertTrue(places == 'later' or places and set(places.split()) <= {'computer', 'phone'}, name)
         for code in ('en', 'ru'):

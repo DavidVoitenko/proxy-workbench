@@ -179,7 +179,11 @@ figcaption { margin-top: .6rem; color: var(--pw-muted); font-size: .9375rem; }
 .choices dd { margin: .1rem 0 0; color: var(--pw-ink); font-weight: 560; }
 .parts { columns: 3 17rem; column-gap: 1.25rem; margin-bottom: 1.75rem; }
 .parts .card { break-inside: avoid; margin-bottom: 1.25rem; }
-.parts h3 { margin: 0 0 .6rem; font-size: 1.25rem; letter-spacing: -.012em; }
+.level { margin: 2rem 0 .9rem; font-size: clamp(1.4rem, 1.2rem + .9vw, 1.85rem); font-weight: 700; }
+.level + p { margin-top: 0; color: var(--pw-muted); }
+.filter > .level { margin: 2.5rem 0 -1.25rem; }
+#job-open:checked ~ .level, #job-proxies:checked ~ .level { display: none; }
+.parts h4 { margin: 0 0 .6rem; color: var(--pw-ink); line-height: 1.2; font-size: 1.25rem; letter-spacing: -.012em; }
 .parts ul { margin: 0; padding: 0; list-style: none; }
 .parts li { padding: .3rem 0; line-height: 1.4; }
 .site .parts li a { color: var(--pw-text); text-decoration-color: var(--pw-line-strong); }
@@ -187,7 +191,7 @@ figcaption { margin-top: .6rem; color: var(--pw-muted); font-size: .9375rem; }
 /* Blocks that a narrow screen folds. On a wide one the title is only a title. */
 .fold > summary { display: flex; align-items: center; gap: .7rem; list-style: none; pointer-events: none; }
 .fold > summary::-webkit-details-marker { display: none; }
-.fold > summary h2, .fold > summary h3 { margin-bottom: 0; }
+.fold > summary h2, .fold > summary h3, .fold > summary h4 { margin-bottom: 0; }
 .fold[open] > summary { margin-bottom: .6rem; }
 .count { display: none; }
 .phones { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
@@ -339,7 +343,7 @@ main:not(.doc) p code, main:not(.doc) li code { white-space: nowrap; }
 @media (max-width: 48rem) {
   .hero-art { width: 150%; margin-inline: -25%; }
   .fold > summary { min-height: 2.75rem; pointer-events: auto; cursor: pointer; }
-  .fold > summary h2, .fold > summary h3 { font-size: 1.125rem; letter-spacing: -.01em; }
+  .fold > summary h2, .fold > summary h3, .fold > summary h4 { font-size: 1.125rem; letter-spacing: -.01em; }
   .fold > summary::after { content: ""; flex: none; width: .5rem; height: .5rem; margin: -.2rem .3rem 0 auto; border: solid var(--pw-muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
   .fold[open] > summary::after { margin-top: .25rem; transform: rotate(-135deg); }
   .count { display: inline; padding: .05rem .55rem; border-radius: 999px; background: var(--tone-soft); color: var(--tone); font-size: .9375rem; font-weight: 650; }

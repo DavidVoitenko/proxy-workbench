@@ -90,6 +90,11 @@ def found(page):
     page.locator('.nav[data-tab=scan]').click()
     page.locator('#shell-submit button').first.click()
     page.wait_for_timeout(8000)
+    # In a low window the page moves to the result. The picture begins above the field for the site.
+    page.evaluate("""() => {
+      const field = document.querySelector('#shell-site');
+      if (innerHeight < 800) scrollBy(0, field.getBoundingClientRect().top - 22);
+    }""")
 
 
 def tab(page, name):
@@ -101,12 +106,29 @@ def tab(page, name):
 def proxies(page):
     found(page)
     tab(page, 'results')
+    page.locator('#shell-check-run').click()        # The speed and the sign "clean" of every row.
+    page.locator('#shell-check-run').wait_for(state='visible', timeout=20000)
+    page.wait_for_timeout(900)
 
 
 def details(page):
     proxies(page)
     page.get_by_text('192.0.2.11:8080', exact=False).first.click()
     page.wait_for_timeout(1200)
+
+
+def countries(page):
+    connect(page)
+    page.locator('#ob-place').click()
+    page.wait_for_timeout(1500)
+
+
+def speed(page):
+    connect(page)
+    page.locator('#ob-check-open').click()
+    page.wait_for_timeout(500)
+    page.locator('#ob-check-again').click()
+    page.wait_for_timeout(7500)
 
 
 def gateway(page):
@@ -184,6 +206,9 @@ PICTURES = {
     'quick-start-found': found,
     'whole-computer': whole,
     'proxies': proxies,
+    'countries': countries,
+    'speed-check': speed,
+    'tools': lambda page: tab(page, 'tools'),
     'proxy-details': details,
     'gateway': gateway,
     'sources': lambda page: tab(page, 'sources'),
@@ -201,7 +226,7 @@ PICTURES = {
 
 
 #: These show one panel at the side of the window. The rest of the window is blurred, so only the panel is kept.
-PANELS = set(PICTURES) - {'connect', 'connected', 'quick-start-found', 'whole-computer', 'proxies', 'gateway', 'sources'}
+PANELS = set(PICTURES) - {'connect', 'connected', 'quick-start-found', 'whole-computer', 'proxies', 'gateway', 'sources', 'tools'}
 EDGES = """() => {
   const panel = [...document.querySelectorAll('#ob-panel, #details-dialog')].find(item => item.checkVisibility());
   const box = panel.getBoundingClientRect();
@@ -263,7 +288,7 @@ def readme(codes):
                     way(page)
                     shoot(page, name, code, theme)
                     if way is found:
-                        tab(page, 'results')
+                        proxies(page)
                         shoot(page, 'proxies', code, theme)
                     page.close()
             for name in ('android-on', 'android-countries', 'android-own-proxy'):

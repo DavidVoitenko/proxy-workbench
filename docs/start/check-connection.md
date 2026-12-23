@@ -23,7 +23,7 @@ You are connected and want to know whether the server is any good? One button an
 
 ## On an Android phone
 
-1. In [Workbench VPN](phone-android.md), wait for **Connected** and tap **Speed and address**. The same page is under **More → Check the connection**.
+1. In [Workbench VPN](phone-android.md), wait for **Connected** and tap **Speed and address**. The same page is under **More**.
 2. Tap **Check**. It takes about half a minute and up to 25 MB. On mobile data the app asks first.
 3. A bad result? Tap **Another server** and choose another country or server.
 

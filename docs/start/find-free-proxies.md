@@ -15,7 +15,7 @@ A proxy is somebody else’s computer that passes your requests on. The site the
 
 > **You just want blocked sites to open?** Then [press one button](connect.md) instead: that is easier and faster.
 
-Finding and copying proxies works on a computer. On an Android phone, [the button](phone-android.md) finds free servers by itself.
+This works on a computer and [on an Android phone](#on-an-android-phone).
 
 **The button you need: Find**
 
@@ -30,11 +30,19 @@ Finding and copying proxies works on a computer. On an Android phone, [the butto
 
 ![The app has found proxies that work](../assets/screenshots/open/quick-start-found.webp)
 
+## On an Android phone
+
+1. In [Workbench VPN](phone-android.md), tap **More**, then **Free proxies**.
+2. Tap **Find proxies**. The first ones usually come within ten seconds. The search ends at 30 proxies or after four minutes, or when you leave the page.
+3. You need a certain country or only **HTTP** or **SOCKS5**? Choose it above the list.
+4. Tap a proxy to copy its address or to connect through it. **Copy all** takes the whole list.
+
 **One thing to know.** Strangers run free proxies: never type passwords or open your bank through them.
 
 ## If it did not work
 
 - **Few or none were found.** Open **More settings**, empty the **Countries** field, tick **All enabled sources** and press **Find** again.
+- **They are slow, or sites take you for a robot.** Tick **Only fast** or **Only clean** under **Find** and search again. The search then takes longer.
 - **“Service unavailable.”** The site itself does not answer or asks you to wait. Check its address and try later.
 - **They worked an hour ago and no longer do.** That is normal for free proxies. Check again right before you use them.
 - **You want to know why a proxy failed.** Choose **Proxies** on the left, open **More settings** and choose **Failed**.

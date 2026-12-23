@@ -2,7 +2,7 @@
 layout: guide
 lang: en
 title: "Remove the app"
-description: "Give the computer its own settings back first, then delete the program and its data."
+description: "One button gives the computer its own settings back. Then you delete the program."
 entrance: open
 order: 13
 ---
@@ -13,19 +13,21 @@ order: 13
 
 You no longer need Proxy Workbench? First let it give the computer its own settings back, then delete it.
 
+**The button you need: Remove everything from this computer**
+
 ## On a computer
 
-1. Open the app, choose **Internet** and press **Disconnect**.
-2. Press **All ways and settings**, then **Choose which sites go through the connection**. Clear **Connect when the computer starts** and press **Save**.
-3. You turned on Telegram here? In Telegram, choose **Settings → Advanced → Connection type** and **Disable proxy**.
-4. Quit the app: on a Mac in the menu next to the clock, on Windows with **Quit Proxy Workbench** in the Start menu.
-5. Delete the program.
+1. Open the app and choose **Internet** on the left. Press **All ways and settings**, then **Remove everything from this computer**.
+2. Press **Put everything back**. The app disconnects, gives the internet settings back, closes the access for others and no longer starts with the computer. It checks each of these.
+3. Wait for **The computer is set up as before.** A line without a tick says what is left to do.
+4. You no longer need your servers, passwords and results either? Tick **I understand that nothing can be brought back** and press **Delete everything and close the app**. They cannot be restored.
+5. You turned on Telegram here? In Telegram, choose **Settings → Advanced → Connection type** and **Disable proxy**.
+6. Quit the app and delete the program.
    - **Windows:** open **Settings → Apps → Installed apps**, find **Proxy Workbench** and press **Uninstall**. You use the portable version? Delete its folder.
    - **Mac:** in **Applications**, drag **Proxy Workbench** to the Trash.
    - **Linux:** delete the AppImage file.
-6. Your links, proxies and results stay on the computer. You do not need them? Delete [the folder with the data](new-computer.md#what-to-do) too.
 
-Did the app set up a server for you? Before step 4, press **Remove from the server** as [described here](own-server.md#if-it-did-not-work). Then end the rent on the hosting site, or you will keep paying.
+Did the app set up a server for you? Before step 1, press **Remove from the server** as [described here](own-server.md#if-it-did-not-work). Then end the rent on the hosting site, or you will keep paying.
 
 ## On a phone
 
@@ -35,4 +37,5 @@ Did the app set up a server for you? Before step 4, press **Remove from the serv
 ## If it did not work
 
 - **The internet is gone.** Install the app again, start it and let it [give the settings back](it-does-not-work.md#the-internet-is-gone-completely). Then delete it once more.
-- **Telegram does not connect.** Its proxy is still on: do step 3.
+- **You have already deleted the program.** Install it again, do steps 1 to 3 and delete it once more.
+- **Telegram does not connect.** Its proxy is still on: do step 5.

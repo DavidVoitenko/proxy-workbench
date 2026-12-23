@@ -43,26 +43,31 @@ can:
     ai: computer phone
     why: computer phone
     bank: computer phone
+    programs: computer phone
     reserve: computer phone
     pass: computer phone
     start: computer phone
+    notice: computer phone
     telegram: computer
+    ads: computer
+    avoid: computer
+    devices: computer
+    tools: computer
+    move: computer
     double: later
     guard: later
     mustopen: later
-    programs: computer
-    ads: later
-    avoid: later
-    notice: later
     calls: later
-    devices: later
     television: later
     tile: later
   proxies:
-    find: computer
+    find: computer phone
+    use: computer phone
+    where: computer phone
     site: computer
     list: computer
     clean: computer
+  expert:
     address: computer
     rotate: computer
     profiles: computer
@@ -180,6 +185,18 @@ links:
     default: docs/start/new-computer.md
   start_remove:
     default: docs/start/remove-the-app.md
+  start_oneprogram:
+    default: docs/start/one-program.md
+  start_tv:
+    default: docs/start/tv-console-router.md
+  ownproxies:
+    default: docs/own-proxies.md
+  tools:
+    default: docs/all-tools.md
+  internet:
+    default: docs/internet-connection.md
+  linux:
+    default: docs/linux-server.md
   start_country:
     default: docs/start/choose-country.md
   start_check:
