@@ -45,3 +45,5 @@ A key is a line of text that lets your computer use a server in another country.
 - **The Mac asks for your password.** Some Macs do so before their network settings change. The window belongs to the system, and the app does not see the password.
 - **A bank or a state service refuses to open.** Click **Disconnect** while you use it. To avoid that next time, open **Keys and settings**, then **Which sites go through the connection**. Choose **Everything except**, type the site and click **Save**.
 - **One program still does not open anything.** The word “Connected” is about browsers and most programs. Some ignore the settings of the computer and go online past the key, as before. Open **Details** and enter the **Local address** from there in the proxy settings of that program.
+
+Did it not work? Ask an AI, or write to the [support of the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -49,3 +49,5 @@ An AI service may show its page and still refuse your country or your address. T
 - **It worked and stopped.** The service has blocked the address. Click **Find a way and connect** again.
 - **You prefer a terminal.** `proxy-workbench unblock check` looks from here, and `proxy-workbench unblock up --auto --for chatgpt` finds a way. For all services, write `ai`.
 - **Something else.** Read [It does not work: what now](it-does-not-work.md).
+
+Did it not work? Ask an AI, or write to the [support of the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

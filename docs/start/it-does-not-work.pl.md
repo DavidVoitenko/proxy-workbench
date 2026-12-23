@@ -48,3 +48,5 @@ Zrób zdjęcie tego fragmentu już teraz: bez internetu go nie otworzysz.
 - **System nie pozwala otworzyć aplikacji.** Zobacz, [jak ją bezpiecznie otworzyć](../download-warnings.md#if-your-system-warns-about-a-download).
 - **Za mało proxy.** Zobacz [Znajdź działające darmowe proxy](find-free-proxies.pl.md).
 - **Chcesz kogoś zapytać.** Włącz **Tryb zaawansowany**, otwórz **Jak to działa** i kliknij **Zgłoś problem**. Opisz po kolei, co robisz, kliknij **Kopiuj zgłoszenie** i wklej je w [dyskusjach projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions). Potrzebujesz bezpłatnego konta w serwisie GitHub, a sam serwis jest po angielsku. Możesz pisać po angielsku lub po rosyjsku. Każdy może to przeczytać, więc nigdy nie publikuj swoich kluczy, haseł ani adresów serwerów.
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

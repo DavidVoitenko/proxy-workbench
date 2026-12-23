@@ -46,3 +46,5 @@ Adresi yazın. Uygulama neyin engel olduğunu bulur ve işe yarayabilecek tek bi
 - **Yalnızca bankalar ve devlet hizmetleri açılıyor.** [Yalnızca izin verilen birkaç site açılıyor](allowed-sites-only.tr.md) sayfasını okuyun.
 - **Solda “Açık internet” yok.** Bu bölüm yalnızca 3.3.3'ten yeni sürümlerde bulunur. Sizdeki sürümün numarası, uygulama sayfasının en altında yazar. Yeni sürümler [sürümler listesinde](https://github.com/DavidVoitenko/proxy-workbench/releases) yayımlanır.
 - **Başka bir şey.** [Çalışmıyor: şimdi ne yapmalı](it-does-not-work.tr.md) sayfasını okuyun.
+
+Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

@@ -276,7 +276,13 @@
     draw();
     try {
       const browser = await browserAddresses();
-      if (!halted) job = (await ask('check.line', browser ? {browser} : {})).job;
+      const wish = browser ? {browser} : {};
+      if (!halted) job = (await ask('check.line', wish).catch(error => {
+        // The person has asked for a hidden address, and this look would show it. Nothing has gone out yet.
+        if (error.code !== 'shows_address') throw error;
+        if (!window.confirm(uiLabel('unblock.err.showsAddress'))) throw Object.assign(Error('no'), {code: 'cancelled'});
+        return ask('check.line', {...wish, agree: true});
+      })).job;
       if (halted && job) await ask('cancel', {job});
       line = await first();
       if (line?.code) failed = label('notReady');
@@ -284,7 +290,7 @@
       // After a reload of the page, or in a second window: the check that runs already is as good as a new one.
       const now = error.code === 'busy' && (await ask('check.now').catch(() => ({}))).line;
       if (now?.running) [line, job] = [now, now.job];
-      else failed = label(error.code === 'busy' ? 'busy' : 'failedHint');
+      else failed = error.code === 'cancelled' ? '' : label(error.code === 'busy' ? 'busy' : 'failedHint');
     } finally {
       starting = false;
       draw();
@@ -402,7 +408,10 @@
 
   /** The loaded rows in the order and with the filters of the person. */
   function arrange(rows) {
+    const had = shown.length > 0;
     shown = rows.map(row => String(row.proxy)).filter(can);
+    // The list may come after the answer about the checks. Then the bar above it has to appear now.
+    if (had !== shown.length > 0) queueMicrotask(drawBar);
     let result = rows.filter(row => (!order.clean || isClean(of(row.proxy))) && (!order.fast || isFast(of(row.proxy))));
     if (order.first) result = [...result].sort((a, b) => (Number(of(b.proxy)?.mbps) || 0) - (Number(of(a.proxy)?.mbps) || 0));
     return result;

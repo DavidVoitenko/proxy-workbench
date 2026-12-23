@@ -46,3 +46,5 @@ Tapez l’adresse. L’application cherche d’où vient le problème et propose
 - **Seuls les sites des banques et des services publics s’ouvrent.** Lisez [Seuls quelques sites autorisés s’ouvrent](allowed-sites-only.fr.md).
 - **Il n’y a pas « Internet ouvert » à gauche.** Cette partie n’existe que dans les versions plus récentes que la 3.3.3. Le numéro de la vôtre est écrit en bas de la page de l’application. Les nouvelles versions apparaissent dans la [liste des versions](https://github.com/DavidVoitenko/proxy-workbench/releases).
 - **Autre chose.** Lisez [Ça ne marche pas : que faire ?](it-does-not-work.fr.md).
+
+Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

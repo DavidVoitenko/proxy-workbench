@@ -47,3 +47,5 @@ Lassen Sie Ihren Computer nicht einschlafen. Wenn Sie aufhören möchten, klicke
 - **Es hat funktioniert und dann aufgehört.** Wahrscheinlich hat sich die Internetadresse Ihres Anschlusses zu Hause geändert. Klicken Sie neben dem Namen des Gasts auf **Einladung kopieren** und schicken Sie die Einladung noch einmal.
 - **Es ist langsam.** Jede Seite geht zweimal durch Ihre Leitung, hinein und wieder hinaus.
 - **Sie leben beide dort, wo Webseiten gesperrt sind.** Dann hilft das Teilen nicht. Wenn Sie einen Schlüssel haben, der funktioniert, [geben Sie ihn weiter](without-internet.de.md).
+
+Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

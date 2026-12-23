@@ -47,3 +47,5 @@ Fai in modo che il computer non vada in sospensione. Per finire, premi **Smetti 
 - **Funzionava e poi ha smesso.** Probabilmente è cambiato l’indirizzo internet di casa tua. Premi **Copia l’invito** accanto al nome dell’ospite e mandalo di nuovo.
 - **È lento.** Ogni pagina passa due volte dalla tua connessione, in entrata e in uscita.
 - **Vivete tutti e due dove i siti sono bloccati.** Condividere non servirà. Se hai una chiave che funziona, [passala](without-internet.it.md).
+
+Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

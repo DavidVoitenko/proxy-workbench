@@ -34,3 +34,5 @@ Ein Proxy ist ein fremder Computer, der Ihre Anfragen weiterleitet. Die Website 
 - **„Dienst nicht verfügbar.“** Die Website selbst antwortet nicht oder bittet Sie zu warten. Prüfen Sie ihre Adresse und versuchen Sie es später.
 - **Vor einer Stunde gingen sie noch, jetzt nicht mehr.** Das ist bei kostenlosen Proxys normal. Prüfen Sie sie noch einmal, kurz bevor Sie sie benutzen.
 - **Sie möchten wissen, warum ein Proxy durchgefallen ist.** Öffnen Sie links **Ergebnisse** und wählen Sie **Fehlgeschlagen**.
+
+Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

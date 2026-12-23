@@ -38,3 +38,5 @@ No cierre Proxy Workbench mientras su programa trabaja. La página del navegador
 - **Unos sitios se abren y otros no.** Un proxy que abre un sitio puede estar bloqueado en otro. Compruebe los proxies con el sitio que necesita.
 - **Su programa es un script.** Vea ejemplos listos para [varios lenguajes](../clients-other-languages.md) (en inglés) o [conéctelo a la API](api-mcp-n8n.es.md).
 - **Quiere volver a como estaba antes.** Desactive el proxy en los ajustes de su programa.
+
+¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

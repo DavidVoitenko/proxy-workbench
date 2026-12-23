@@ -46,3 +46,5 @@ Digite o endereço. O aplicativo descobre o que está atrapalhando e mostra um b
 - **Só abrem bancos e serviços do governo.** Leia [Só abrem alguns sites permitidos](allowed-sites-only.pt.md).
 - **Não há “Internet aberta” à esquerda.** Essa seção só existe em versões mais novas que a 3.3.3. O número da sua fica no fim da página do aplicativo. As novas versões aparecem na [lista de versões](https://github.com/DavidVoitenko/proxy-workbench/releases).
 - **É outra coisa.** Leia [Não funciona: e agora?](it-does-not-work.pt.md)
+
+Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

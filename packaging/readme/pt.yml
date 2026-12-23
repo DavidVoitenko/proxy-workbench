@@ -72,7 +72,6 @@ limits.servers: "O projeto não mantém servidores nem vende chaves. Servidores 
 limits.anonymity: "Isto não é anonimato. O dono do servidor vê quais sites você visita, e a empresa de hospedagem geralmente sabe quem aluga o servidor."
 limits.checks: "Um resultado positivo vale para aquele site, naquele momento."
 limits.laws: "As leis sobre VPNs e sites bloqueados variam de país para país e mudam. Antes de tudo, descubra quais valem para você."
-limits.tested: "Nem tudo foi testado em redes reais, e o aplicativo para Android nunca foi testado em celulares de verdade. Resultados até agora, em russo: [proxies](@map), [VPN](@map_vpn)."
 
 privacy.title: "Privacidade"
 privacy.local: "Sem conta, sem estatísticas de uso e sem relatórios automáticos de falhas. As chaves e os resultados ficam no seu computador."

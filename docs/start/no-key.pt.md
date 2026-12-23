@@ -47,3 +47,5 @@ Precisa de mais um site? Repita os passos 3 a 5 para ele. Todos os outros sites 
 - **Servidores públicos.** A última opção, porque são mantidos por desconhecidos. O dono vê quais sites você abre. Nunca digite senhas nem acesse o seu banco por eles.
 
 Se só abrem bancos e serviços do governo, leia [Só abrem alguns sites permitidos](allowed-sites-only.pt.md).
+
+Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

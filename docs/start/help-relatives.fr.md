@@ -47,3 +47,5 @@ Ne laissez pas votre ordinateur se mettre en veille. Pour arrêter, cliquez sur 
 - **Ça marchait, puis ça s’est arrêté.** L’adresse internet de votre domicile a sans doute changé. Cliquez sur **Copier l’invitation** à côté du nom de l’invité et envoyez-la de nouveau.
 - **C’est lent.** Chaque page passe deux fois par votre connexion : elle entre, puis elle ressort.
 - **Vous vivez tous les deux là où des sites sont bloqués.** Le partage n’aidera pas. Si vous avez une clé qui fonctionne, [transmettez-la](without-internet.fr.md).
+
+Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

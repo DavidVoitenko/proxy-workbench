@@ -51,3 +51,5 @@ Tak było w amerykańskim i rosyjskim App Store 22 grudnia 2026 roku. Cena jest 
 - **Bezpłatna aplikacja od razu chce pieniędzy.** To prawdopodobnie nie ta. Porównaj nazwę dewelopera.
 - **„Klucze, których ta aplikacja nie obsługuje”.** Wybierz inną aplikację lub inny klucz.
 - **Telefon się łączy, ale strony się nie otwierają.** Spróbuj innego klucza. Jeśli otwierają się tylko strony banków i urzędów, przeczytaj [Otwierają się tylko dozwolone strony](allowed-sites-only.pl.md).
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

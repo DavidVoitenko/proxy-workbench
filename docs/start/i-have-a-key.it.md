@@ -45,3 +45,5 @@ Una chiave è una riga di testo che permette al tuo computer di usare un server 
 - **Il Mac ti chiede la password.** Alcuni Mac lo fanno prima di cambiare le impostazioni di rete. La finestra è del sistema e l’app non vede la password.
 - **Una banca o un servizio pubblico non si apre.** Premi **Disconnetti** mentre lo usi. Per non doverlo rifare la prossima volta, apri **Chiavi e impostazioni**, poi **Quali siti passano dalla connessione**. Scegli **Tutti tranne**, scrivi il sito e premi **Salva**.
 - **Un programma continua a non aprire niente.** La parola «Connesso» vale per i browser e per la maggior parte dei programmi. Alcuni ignorano le impostazioni del computer e vanno su internet senza passare dalla chiave, come prima. Apri **Dettagli**, copia l’**Indirizzo locale** che trovi lì e scrivilo nelle impostazioni proxy di quel programma.
+
+Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

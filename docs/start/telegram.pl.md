@@ -42,3 +42,5 @@ W Telegramie otwórz **Ustawienia → Zaawansowane → Typ połączenia** i wybi
 - **Telegram ciągle się łączy.** W aplikacji kliknij **Wyłącz**, a potem znowu **Włącz dla Telegrama** i **Otwórz w Telegramie**.
 - **Telegram przestał działać po zamknięciu aplikacji.** Uruchom aplikację ponownie albo wyłącz proxy tak, jak opisano wyżej.
 - **Nic nie pomaga.** Twoja sieć może blokować także stronę Telegrama. Wtedy potrzebujesz [klucza](i-have-a-key.pl.md) albo [innego sposobu, bez klucza](no-key.pl.md).
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

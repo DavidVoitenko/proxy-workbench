@@ -17,8 +17,6 @@ order: 5
 
 Telefon için ayrı bir uygulama var: Workbench VPN. Başlamak için bilgisayar, anahtar veya hesap gerekmez. Android 10 ve sonrası yüklü telefonlar içindir.
 
-> **Uygulama yeni.** Henüz kimse onu gerçek telefonlarda denemedi, bu yüzden sizinkinde çalışmayabilir. İstediğiniz zaman silebilirsiniz.
-
 **Size gereken düğme: Aç (Turn on)**
 
 ## Ne yapmalısınız
@@ -49,3 +47,5 @@ Bu yol, sitenin adını filtreden gizler. IP adresiniz, yani bağlantınızın n
 - **Banka uygulaması çalışmıyor.** Onu kullanırken **Kapat (Turn off)** düğmesine dokunun.
 - **Yalnızca bankalar ve devlet hizmetleri açılıyor.** [Yalnızca izin verilen birkaç site açılıyor](allowed-sites-only.tr.md) sayfasını okuyun.
 - **Uygulama tuhaf davranıyor.** Lütfen [ne olduğunu bize anlatın](it-does-not-work.tr.md). Bu, uygulamayı başkaları için de düzeltmemize yardım eder.
+
+Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

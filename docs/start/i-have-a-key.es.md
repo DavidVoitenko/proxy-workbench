@@ -45,3 +45,5 @@ Una clave es una línea de texto que permite a su ordenador usar un servidor de 
 - **El Mac le pide la contraseña.** Algunos Mac la piden antes de cambiar los ajustes de red. La ventana es del sistema, y la aplicación no ve la contraseña.
 - **Un banco o una página del Estado no se abre.** Pulse **Desconectar** mientras la use. Para no tener que hacerlo la próxima vez, abra **Claves y ajustes** y después **Qué sitios pasan por la conexión**. Elija **Todos excepto**, escriba el sitio y pulse **Guardar**.
 - **Un programa sigue sin abrir nada.** La palabra «Conectado» se refiere a los navegadores y a la mayoría de los programas. Algunos no hacen caso de los ajustes del ordenador y salen a internet sin pasar por la clave, como antes. Abra **Detalles**, copie la **Dirección local** y péguela en los ajustes de proxy de ese programa.
+
+¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

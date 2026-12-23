@@ -47,3 +47,5 @@ Need one more site? Repeat steps 3 to 5 for it. All other sites open directly, a
 - **Public servers.** The last choice, because strangers run them. The owner sees which sites you open. Never enter passwords or open your bank through them.
 
 If only banks and state services open, read [Only a few allowed sites open](allowed-sites-only.md).
+
+Did it not work? Ask an AI, or write to the [support of the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

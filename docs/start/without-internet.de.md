@@ -48,3 +48,5 @@ Bei der ersten Verbindung holt die App trotzdem noch etwa 20 MB von GitHub. Dies
 - **Das Passwort passt nicht.** Vergleichen Sie es mit dem Zettel, Gruppe für Gruppe. Die Buchstaben I, L, O und U kommen darin nie vor.
 - **Beide Geräte sind im selben Raum.** **Über WLAN teilen** macht dasselbe ohne Stick.
 - **Die andere Person hat ein Handy.** Kopieren Sie die Android-Datei per Kabel auf das Handy. Die App [funktioniert ohne Schlüssel](phone-android.de.md). Ein Schlüssel für ein iPhone passt in [einen Code auf Ihrem Bildschirm](phone-iphone.de.md).
+
+Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

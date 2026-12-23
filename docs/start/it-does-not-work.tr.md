@@ -48,3 +48,5 @@ Bu bölümün fotoğrafını şimdi çekin: internet yokken bu sayfayı açamazs
 - **Sistem uygulamayı açmanıza izin vermiyor.** [Uygulamayı güvenle nasıl açacağınıza](../download-warnings.md#if-your-system-warns-about-a-download) bakın.
 - **Çok az proxy var.** [Çalışan ücretsiz proxy bulun](find-free-proxies.tr.md) sayfasına bakın.
 - **Birilerine sormak istiyorsunuz.** **Gelişmiş mod** düğmesini açın, **Nasıl çalışır** bölümüne girin ve **Sorun bildir** düğmesine tıklayın. Ne yaptığınızı anlatın, **Raporu kopyala** düğmesine tıklayın ve raporu [proje tartışmalarında](https://github.com/DavidVoitenko/proxy-workbench/discussions) paylaşın. Ücretsiz bir GitHub hesabı gerekir, o site de İngilizcedir. İngilizce veya Rusça yazabilirsiniz. Yazdıklarınızı herkes okuyabilir, bu yüzden anahtarlarınızı, parolalarınızı ve sunucu adreslerinizi asla yazmayın.
+
+Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

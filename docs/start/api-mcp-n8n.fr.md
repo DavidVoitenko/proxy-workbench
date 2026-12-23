@@ -42,3 +42,5 @@ Commencez par [trouver des proxys gratuits](find-free-proxies.fr.md) ou par [vé
 - **Le navigateur n’arrive pas à ouvrir l’adresse.** Proxy Workbench doit être ouvert sur le même ordinateur. Comparez le port avec celui qu’affiche l’application.
 - **L’API répond 403.** La clé n’a pas le droit nécessaire. Créez-en une autre avec ce droit.
 - **Vous utilisez Docker.** Dans un conteneur, `127.0.0.1` désigne le conteneur lui-même. Lisez le [guide Docker](../docker.md) (en anglais).
+
+Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

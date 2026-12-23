@@ -48,3 +48,5 @@ Sie mieten einen kleinen Server in einem anderen Land, und die App richtet ihn e
 - **„Diese Website eignet sich nicht zur Tarnung.“** Geben Sie eine andere große Website ein.
 - **Es hat funktioniert und dann aufgehört.** Klicken Sie auf **Server prüfen**. Wenn der Server funktioniert, ist vielleicht seine Adresse gesperrt: Bitten Sie den Hoster um eine andere.
 - **Sie brauchen ihn nicht mehr.** Klicken Sie auf **Vom Server entfernen**. Löschen Sie danach den Server auf der Website des Hosters, sonst zahlen Sie weiter.
+
+Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

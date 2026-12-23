@@ -110,7 +110,6 @@ Linux · `sha256sum 'FILE'`
 - 这不等于匿名。服务器的主人能看到您访问了哪些网站，出租服务器的公司通常也知道是谁租的。
 - “通过检测”只针对那个网站和那一刻。
 - 关于 VPN 和被屏蔽网站的法律，各国不同，也会变化。请先了解哪些规定适用于您。
-- 并非所有功能都在真实网络中测试过，Android 应用还从未在真实手机上测试过。目前的结果（俄文）：[代理](https://davidvoitenko.github.io/proxy-workbench/roadmap.html)、[VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)。
 
 ## 隐私
 

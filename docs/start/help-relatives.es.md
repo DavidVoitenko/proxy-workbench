@@ -47,3 +47,5 @@ No deje que su ordenador entre en reposo. Para terminar, pulse **Dejar de compar
 - **Funcionaba y ha dejado de funcionar.** Lo más probable es que haya cambiado la dirección de internet de su casa. Pulse **Copiar invitación** junto al nombre del invitado y envíela otra vez.
 - **Va lento.** Cada página pasa dos veces por su conexión: al entrar y al salir.
 - **Los dos viven donde los sitios están bloqueados.** Compartir no servirá. Si tiene una clave que funciona, [pásesela](without-internet.es.md).
+
+¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

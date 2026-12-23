@@ -34,3 +34,5 @@ Un proxy est un ordinateur qui appartient à quelqu’un d’autre et qui transm
 - **« Service indisponible ».** Le site lui-même ne répond pas ou vous demande d’attendre. Vérifiez son adresse et réessayez plus tard.
 - **Ils marchaient il y a une heure, et plus maintenant.** C’est normal pour des proxys gratuits. Vérifiez-les de nouveau juste avant de les utiliser.
 - **Vous voulez savoir pourquoi un proxy a échoué.** Ouvrez **Résultats** à gauche et choisissez **Échoué**.
+
+Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

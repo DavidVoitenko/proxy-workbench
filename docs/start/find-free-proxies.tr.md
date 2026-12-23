@@ -34,3 +34,5 @@ Proxy, isteklerinizi sizin yerinize ileten, başkasına ait bir bilgisayardır. 
 - **“Hizmet kullanılamıyor.”** Sitenin kendisi yanıt vermiyor veya beklemenizi istiyor. Adresini kontrol edip daha sonra deneyin.
 - **Bir saat önce çalışıyorlardı, şimdi çalışmıyorlar.** Ücretsiz proxy'lerde bu normaldir. Kullanmadan hemen önce yeniden kontrol edin.
 - **Bir proxy'nin neden çalışmadığını bilmek istiyorsunuz.** Solda **Sonuçlar** bölümünü açıp **Başarısız** seçeneğini seçin.
+
+Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

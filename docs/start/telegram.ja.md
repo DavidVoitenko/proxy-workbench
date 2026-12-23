@@ -42,3 +42,5 @@ Telegram で**設定 → 詳細設定 → 接続の種類**（Settings → Advan
 - **Telegram がずっと接続中のまま。** アプリで**オフにする**を押し、もう一度 **Telegram 用にオンにする**、**Telegram で開く**の順に押します。
 - **アプリを閉じたら Telegram が使えなくなった。** アプリをもう一度起動するか、上の説明のとおりにプロキシを無効にしてください。
 - **何をしても使えない。** お使いのネットワークが、Telegram の公式サイトもブロックしているのかもしれません。その場合は、[キー](i-have-a-key.ja.md)か、[キーを使わない別の方法](no-key.ja.md)が必要です。
+
+うまくいきませんでしたか。AI に尋ねるか、[プロジェクトのサポート](https://github.com/DavidVoitenko/proxy-workbench/discussions)に書いてください。

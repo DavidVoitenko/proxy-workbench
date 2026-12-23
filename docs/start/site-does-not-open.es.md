@@ -46,3 +46,5 @@ Escriba la dirección. La aplicación averigua por qué no se abre y le ofrece u
 - **Solo se abren los bancos y las páginas del Estado.** Lea [Solo se abren algunos sitios permitidos](allowed-sites-only.es.md).
 - **A la izquierda no aparece «Internet abierto».** Solo existe en las versiones posteriores a la 3.3.3. El número de la suya está al final de la página de la aplicación. Las versiones nuevas aparecen en la [lista de versiones](https://github.com/DavidVoitenko/proxy-workbench/releases).
 - **Otra cosa.** Lea [No funciona: qué hacer](it-does-not-work.es.md).
+
+¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

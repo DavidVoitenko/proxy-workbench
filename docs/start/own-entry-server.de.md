@@ -45,3 +45,5 @@ Die App zählt zusammen, was Sie bezahlt haben. So sehen Sie, wie viel Sie schon
 - **Sie können nicht von diesem Computer prüfen.** Der Knopf **Jemanden vor Ort bitten** erstellt einen Link. Die andere Person öffnet ihn in ihrer eigenen App und schickt Ihnen die Antwort.
 - **Es hat funktioniert und dann aufgehört.** Öffnen Sie denselben Bereich und prüfen Sie noch einmal. Die App sagt, welcher der beiden Server nicht antwortet.
 - **Sie geben auf.** Löschen Sie beide Server auf den Webseiten der Hoster, sonst zahlen Sie weiter.
+
+Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -45,3 +45,5 @@ L’app somma quello che hai pagato, così vedi quanto hai speso.
 - **Non puoi verificare da questo computer.** Il pulsante **Chiedi a qualcuno sul posto** crea un link. Quella persona lo apre nella propria app e ti manda la risposta.
 - **Funzionava e poi ha smesso.** Apri la stessa sezione e ripeti la verifica. L’app dice quale dei due server non risponde.
 - **Vuoi lasciar perdere.** Elimina entrambi i server sui siti delle aziende di hosting, altrimenti continuerai a pagare.
+
+Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -34,3 +34,5 @@ Elinizde bir proxy listesi var ve hangilerinin size gereken siteyi açtığını
 - **Hiçbir şey bulunamadı.** Nedenlerini görmek için **Sonuçlar** bölümünü açıp **Başarısız** seçeneğini seçin. Satırlarda protokol yazmıyorsa **Kaynaklar** bölümünde **Protokolü olmayan adresler için HTTP, SOCKS4 ve SOCKS5 dene** kutusunu işaretleyin.
 - **Size ait olmayan adresler var.** Uygulama daha önce topladıklarını hatırlar.
 - **Listenin tamamını kontrol etmeye süre yetmedi.** Bu hızlı kontrol üç dakika sonra durur. Uzun bir liste için **Tarama** sayfasındaki tam formu kullanın. [Kılavuz](../manual.en.md#check) bunu anlatıyor.
+
+Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

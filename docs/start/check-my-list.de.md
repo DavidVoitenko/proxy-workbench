@@ -34,3 +34,5 @@ Sie haben eine Liste mit Proxys und möchten wissen, welche davon die Website ö
 - **Es wurde nichts gefunden.** Öffnen Sie **Ergebnisse** und wählen Sie **Fehlgeschlagen**, dann sehen Sie die Gründe. Steht in den Zeilen kein Protokoll, setzen Sie unter **Quellen** das Häkchen bei **Für Adressen ohne Protokoll HTTP, SOCKS4 und SOCKS5 ausprobieren**.
 - **Da stehen Adressen, die nicht von Ihnen sind.** Die App merkt sich, was sie früher gesammelt hat.
 - **Die Zeit hat nicht für alle gereicht.** Diese schnelle Prüfung hört nach drei Minuten auf. Nehmen Sie für eine lange Liste das vollständige Formular auf der Seite **Scan**. [Das Handbuch](../manual.en.md#check) (auf Englisch) erklärt es.
+
+Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

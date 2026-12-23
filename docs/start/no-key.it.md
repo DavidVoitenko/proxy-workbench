@@ -47,3 +47,5 @@ Ti serve anche un altro sito? Ripeti per quello i passaggi da 3 a 5. Tutti gli a
 - **Server pubblici.** Sono l’ultima scelta, perché li gestiscono degli sconosciuti. Il proprietario vede quali siti apri. Quando li usi, non scrivere mai password e non aprire mai il sito della banca.
 
 Se si aprono solo banche e servizi pubblici, leggi [Si aprono solo pochi siti consentiti](allowed-sites-only.it.md).
+
+Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

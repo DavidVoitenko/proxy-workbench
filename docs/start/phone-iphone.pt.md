@@ -51,3 +51,5 @@ Isto é o que a App Store americana e a russa mostravam em 22 de dezembro de 202
 - **Um aplicativo gratuito pede dinheiro logo de cara.** Provavelmente não é o certo. Confira o desenvolvedor.
 - **“Chaves que este aplicativo não aceita.”** Escolha outro aplicativo ou outra chave.
 - **O celular conecta, mas os sites não abrem.** Tente outra chave. Se só abrem bancos e serviços do governo, leia [Só abrem alguns sites permitidos](allowed-sites-only.pt.md).
+
+Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

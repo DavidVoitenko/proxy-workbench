@@ -110,7 +110,6 @@ Linux · `sha256sum 'FILE'`
 - 匿名になるわけではありません。サーバーの持ち主には、あなたがどのサイトを開いたかが見えます。また、サーバーを貸している会社は、たいてい誰が借りているかを知っています。
 - チェックの合格は、そのサイトで、その時点で使えたという意味です。
 - VPN やブロックされたサイトについての法律は、国によって違い、変わることもあります。自分に何が当てはまるかを、先に確認してください。
-- すべてを実際のネットワークでテストしたわけではありません。Android アプリは、実際のスマホで一度も試していません。これまでの結果（ロシア語）：[プロキシ](https://davidvoitenko.github.io/proxy-workbench/roadmap.html)、[VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)。
 
 ## プライバシー
 

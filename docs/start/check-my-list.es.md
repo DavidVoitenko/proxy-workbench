@@ -34,3 +34,5 @@ Tiene una lista de proxies y quiere saber cuáles abren el sitio que necesita.
 - **No se ha encontrado nada.** Abra **Resultados** y elija **Fallida** para ver los motivos. Si las líneas no indican el protocolo, marque **Probar HTTP, SOCKS4 y SOCKS5 en las direcciones sin protocolo** en **Fuentes**.
 - **Hay direcciones que no son suyas.** La aplicación recuerda las que reunió antes.
 - **No ha dado tiempo a comprobarlo todo.** Esta comprobación rápida se detiene a los tres minutos. Para una lista larga, use el formulario completo de la página **Escanear**. Lo explica [el manual](../manual.en.md#check) (en inglés).
+
+¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

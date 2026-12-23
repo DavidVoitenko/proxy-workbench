@@ -48,3 +48,5 @@ order: 11
 - **パスワードが合わない。** 紙に書いたものと、区切りごとに見比べてください。I、L、O、U の文字が使われることはありません。
 - **2 台とも同じ部屋にある。** **Wi-Fi で共有**を使えば、USB メモリーなしで同じことができます。
 - **相手が使うのはスマホ。** Android 用のファイルを、ケーブルでスマホにコピーします。[キーがなくても使えます](phone-android.ja.md)。iPhone 用のキーは、[画面に出すコード](phone-iphone.ja.md)で渡せます。
+
+うまくいきませんでしたか。AI に尋ねるか、[プロジェクトのサポート](https://github.com/DavidVoitenko/proxy-workbench/discussions)に書いてください。

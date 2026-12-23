@@ -34,3 +34,5 @@ Você tem uma lista de proxies e quer saber quais deles abrem o site de que prec
 - **Nada foi encontrado.** Abra **Resultados** e escolha **Com falha** para ver os motivos. Se as linhas não têm protocolo, marque **Testar HTTP, SOCKS4 e SOCKS5 para endereços sem protocolo** em **Fontes**.
 - **Há endereços que não são seus.** O aplicativo se lembra do que reuniu antes.
 - **Não deu tempo de verificar tudo.** Esta verificação rápida termina depois de três minutos. Para uma lista longa, use o formulário completo na página **Varredura**. [O manual](../manual.en.md#check) (em inglês) explica como.
+
+Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

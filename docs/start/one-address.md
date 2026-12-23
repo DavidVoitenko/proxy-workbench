@@ -38,3 +38,5 @@ Keep Proxy Workbench running while your program works. You may close its page in
 - **Some sites open and others do not.** A proxy that opens one site may be blocked by another. Check the proxies against the site you need.
 - **Your program is a script.** See ready examples for [several languages](../clients-other-languages.md) or [connect it to the API](api-mcp-n8n.md).
 - **You want to go back.** Turn the proxy off in the settings of your program.
+
+Did it not work? Ask an AI, or write to the [support of the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

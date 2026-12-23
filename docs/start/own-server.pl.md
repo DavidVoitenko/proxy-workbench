@@ -48,3 +48,5 @@ Wynajmujesz mały serwer w innym kraju, a aplikacja go konfiguruje. Nikt inny z 
 - **„Ta strona maskująca się nie nadaje”.** Wpisz inną dużą stronę.
 - **Działało i przestało.** Kliknij **Sprawdź serwer**. Jeśli serwer działa, jego adres może być zablokowany: poproś firmę hostingową o inny.
 - **Serwer nie jest już potrzebny.** Kliknij **Usuń z serwera**. Potem usuń sam serwer na stronie firmy hostingowej, inaczej nadal będziesz płacić.
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -47,3 +47,5 @@ Vous voulez quand même essayer ? Passez à [Votre propre serveur d’entrée](
 - **La vérification ne donne pas de réponse claire.** Attendez quelques minutes et recommencez. Les restrictions vont et viennent.
 - **Hier, ça marchait.** La liste change. Refaites la vérification et essayez encore une fois l’autre réseau.
 - **Vous voulez seulement appeler ou écrire.** Les appels téléphoniques ordinaires et les SMS n’ont pas besoin d’internet.
+
+Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

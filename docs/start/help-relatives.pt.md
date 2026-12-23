@@ -47,3 +47,5 @@ Não deixe o seu computador entrar em repouso. Para encerrar, clique em **Parar 
 - **Funcionava e parou.** O endereço de internet da sua casa provavelmente mudou. Clique em **Copiar convite** ao lado do nome do convidado e envie de novo.
 - **Está lento.** Cada página passa duas vezes pela sua conexão, na entrada e na saída.
 - **Vocês dois moram onde os sites são bloqueados.** Compartilhar não vai ajudar. Se você tem uma chave que funciona, [passe-a adiante](without-internet.pt.md).
+
+Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

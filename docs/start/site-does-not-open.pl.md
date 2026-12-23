@@ -46,3 +46,5 @@ Wpisz adres. Aplikacja sprawdzi, co przeszkadza, i pokaże jeden przycisk, któr
 - **Otwierają się tylko strony banków i urzędów.** Przeczytaj [Otwierają się tylko dozwolone strony](allowed-sites-only.pl.md).
 - **Po lewej nie ma sekcji „Otwarty internet”.** Jest tylko w wersjach nowszych niż 3.3.3. Numer Twojej wersji widać na dole strony aplikacji. Nowe wersje pojawiają się na [liście wydań](https://github.com/DavidVoitenko/proxy-workbench/releases).
 - **Coś innego.** Przeczytaj [Nie działa: co teraz](it-does-not-work.pl.md).
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

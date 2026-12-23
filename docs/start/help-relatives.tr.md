@@ -47,3 +47,5 @@ Bilgisayarınızın uyku moduna geçmesine izin vermeyin. Bitirmek için **Payla
 - **Çalışıyordu, sonra durdu.** Büyük olasılıkla evinizin internet adresi değişti. Konuğun adının yanındaki **Daveti kopyala** düğmesine tıklayın ve daveti yeniden gönderin.
 - **Yavaş.** Her sayfa bağlantınızdan iki kez geçer: bir girerken, bir çıkarken.
 - **İkiniz de sitelerin engellendiği yerde yaşıyorsunuz.** Paylaşmak işe yaramaz. Çalışan bir anahtarınız varsa [onu verin](without-internet.tr.md).
+
+Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

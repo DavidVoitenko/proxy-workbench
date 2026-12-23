@@ -48,3 +48,5 @@ The first connection still fetches about 20 MB from GitHub or from a copy at Sou
 - **The password does not fit.** Compare it with the paper, group by group. It never has the letters I, L, O or U.
 - **Both devices are in one room.** **Share over Wi-Fi** does the same without a stick.
 - **The other person has a phone.** Copy the Android file to the phone by cable. It [works without a key](phone-android.md). A key for an iPhone fits into [a code on your screen](phone-iphone.md).
+
+Did it not work? Ask an AI, or write to the [support of the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

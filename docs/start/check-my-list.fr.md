@@ -34,3 +34,5 @@ Vous avez une liste de proxys et vous voulez savoir lesquels ouvrent le site don
 - **Rien n’a été trouvé.** Ouvrez **Résultats** et choisissez **Échoué** pour voir les raisons. Si vos lignes n’indiquent pas de protocole, cochez **Essayer HTTP, SOCKS4 et SOCKS5 pour les adresses sans protocole** dans **Sources**.
 - **Vous voyez des adresses qui ne sont pas les vôtres.** L’application garde en mémoire ce qu’elle a récupéré auparavant.
 - **Tout n’a pas été vérifié à temps.** Cette vérification rapide s’arrête au bout de trois minutes. Pour une longue liste, utilisez le formulaire complet de la page **Recherche**. Le [guide d’utilisation](../manual.en.md#check) (en anglais) l’explique.
+
+Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

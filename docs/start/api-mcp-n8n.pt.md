@@ -42,3 +42,5 @@ Primeiro [encontre proxies gratuitos](find-free-proxies.pt.md) ou [verifique a s
 - **O navegador não abre o endereço.** O Proxy Workbench precisa estar aberto no mesmo computador. Compare a porta com a que aparece no aplicativo.
 - **A API responde 403.** A chave não tem a permissão necessária. Emita outra com essa permissão.
 - **Você usa Docker.** Dentro de um contêiner, `127.0.0.1` é o próprio contêiner. Veja o [guia do Docker](../docker.md) (em inglês).
+
+Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

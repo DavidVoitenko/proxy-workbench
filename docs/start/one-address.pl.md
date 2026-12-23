@@ -38,3 +38,5 @@ Proxy Workbench musi działać tak długo, jak długo działa Twój program. Jeg
 - **Jedne strony się otwierają, a inne nie.** Proxy, które otwiera jedną stronę, na innej może być zablokowane. Sprawdź proxy na tej stronie, której potrzebujesz.
 - **Twój program to skrypt.** Zobacz gotowe przykłady dla [kilku języków](../clients-other-languages.md) (po angielsku) albo [podłącz go do API](api-mcp-n8n.pl.md).
 - **Chcesz wrócić do poprzedniego stanu.** Wyłącz proxy w ustawieniach swojego programu.
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

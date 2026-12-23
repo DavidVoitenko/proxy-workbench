@@ -34,3 +34,5 @@ Un proxy è il computer di qualcun altro che inoltra le tue richieste. Così il 
 - **«Servizio non disponibile».** È il sito stesso che non risponde o ti chiede di aspettare. Controlla l’indirizzo e riprova più tardi.
 - **Un’ora fa funzionavano e adesso no.** Per i proxy gratuiti è normale. Ripeti la verifica subito prima di usarli.
 - **Vuoi sapere perché un proxy non va bene.** A sinistra apri **Risultati** e scegli **Fallito**.
+
+Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

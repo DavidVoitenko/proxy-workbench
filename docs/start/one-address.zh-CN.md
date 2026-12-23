@@ -38,3 +38,5 @@ order: 14
 - **有些网站能打开，有些不能。** 能打开一个网站的代理，可能被另一个网站屏蔽。请用您需要的那个网站来检测代理。
 - **您的程序是一个脚本。** 请看[多种编程语言](../clients-other-languages.md)的现成例子（英文页面），或者[把它连接到 API](api-mcp-n8n.zh-CN.md)。
 - **想恢复原样。** 请在您程序的设置里关闭代理。
+
+没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。

@@ -48,3 +48,5 @@ Przy pierwszym połączeniu aplikacja i tak pobiera około 20 MB z serwisu GitHu
 - **Hasło nie pasuje.** Porównaj je z kartką, grupa po grupie. Nigdy nie ma w nim liter I, L, O ani U.
 - **Oba urządzenia są w jednym pokoju.** Przycisk **Udostępnij przez Wi-Fi** robi to samo bez pendrive’a.
 - **Druga osoba ma telefon.** Skopiuj plik dla Androida na telefon za pomocą kabla. Aplikacja [działa bez klucza](phone-android.pl.md). Klucz dla iPhone’a mieści się w [kodzie na Twoim ekranie](phone-iphone.pl.md).
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -17,8 +17,6 @@ order: 5
 
 The phone has its own app, Workbench VPN. You need no computer, key or account to start. It is made for phones with Android 10 or later.
 
-> **The app is new.** Nobody has checked it on real phones yet, so it may not work on yours. You can delete it at any time.
-
 **The button you need: Turn on**
 
 ## What to do
@@ -49,3 +47,5 @@ This way hides the name of the site from the filter. Your IP address, the number
 - **A bank app refuses to work.** Tap **Turn off** while you use it.
 - **Only banks and state services open.** Read [Only a few allowed sites open](allowed-sites-only.md).
 - **It behaves strangely.** [Tell us what happened](it-does-not-work.md), please. It helps to fix the app for others.
+
+Did it not work? Ask an AI, or write to the [support of the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

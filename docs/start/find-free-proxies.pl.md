@@ -34,3 +34,5 @@ Proxy to cudzy komputer, który przekazuje dalej Twoje zapytania. Strona widzi w
 - **„Usługa niedostępna”.** Sama strona nie odpowiada albo każe poczekać. Sprawdź jej adres i spróbuj później.
 - **Godzinę temu działały, a teraz już nie.** Przy darmowych proxy to normalne. Sprawdź je ponownie tuż przed użyciem.
 - **Chcesz wiedzieć, dlaczego któreś proxy odpadło.** Otwórz po lewej **Wyniki** i wybierz **Nieudane**.
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

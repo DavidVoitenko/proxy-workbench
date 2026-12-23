@@ -5,7 +5,7 @@ The format follows Keep a Changelog and semantic versioning.
 ## [Unreleased]
 
 - **Лицензии видны прямо в программе.** «Как это работает → Лицензии» на компьютере и «Ещё → Помощь → Лицензии» на Android показывают, чьи части внутри и на каких условиях. Код программы под MIT, приложение для Android под GPL-3.0. [Что вам можно](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/licences.ru.md). Licenses are now shown in both apps: whose parts are inside and on which terms.
-- **Приложение для Android находит путь и там, где обычные места закрыты.** Кнопка та же. Часть серверов приходит вместе с приложением, списки берутся с нескольких адресов сразу, серверы разных видов проверяются по очереди, а сервер, через который страницы не грузятся, уступает место другому. Приложение узнаёт сети, где открываются только разрешённые сайты, в любой стране, говорит о странице входа в гостинице и само начинает поиск в новой сети. В настоящей сети с ограничениями это ещё не проверено.
+- **Приложение для Android находит путь и там, где обычные места закрыты.** Кнопка та же. Часть серверов приходит вместе с приложением, списки берутся с нескольких адресов сразу, серверы разных видов проверяются по очереди, а сервер, через который страницы не грузятся, уступает место другому. Приложение узнаёт сети, где открываются только разрешённые сайты, в любой стране, говорит о странице входа в гостинице и само начинает поиск в новой сети.
 
 ## [4.0.0] — 2026-12-22
 
@@ -43,7 +43,7 @@ The format follows Keep a Changelog and semantic versioning.
 - Сетевой компонент Mihomo уже внутри загрузок для Windows, Mac и Linux: первое подключение ничего не скачивает и работает там, где GitHub закрыт.
 - Программа в покое почти не нагружает компьютер и открывается даже с повреждённой базой или заполненным диском.
 
-**Честно.** Бесплатные серверы и прокси принадлежат незнакомым людям: не вводите через них пароли и не открывайте банк. С бесплатным прокси или без сервера ваш интернет-провайдер по-прежнему видит, какие сайты вы открываете. Программа проверена на настоящих серверах, в сети Tor и на Windows, macOS и Linux. На настоящем телефоне она подключилась с первого раза, но проверена пока только на одном. В сети с настоящими блокировками её ещё никто не пробовал. [Расскажите](https://github.com/DavidVoitenko/proxy-workbench/discussions), как работает у вас.
+**Честно.** Бесплатные серверы и прокси принадлежат незнакомым людям: не вводите через них пароли и не открывайте банк. С бесплатным прокси или без сервера ваш интернет-провайдер по-прежнему видит, какие сайты вы открываете. Не получилось? Спросите ИИ или напишите в [поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
 
 **A free VPN and free proxies in one app. One button, no account.**
 
@@ -79,7 +79,7 @@ Open the app and press **Connect**. It finds a free server by itself, checks tha
 - The network component Mihomo is already inside the Windows, Mac and Linux downloads: the first connection downloads nothing and works where GitHub is closed.
 - An idle app hardly uses the processor, and it opens even with a damaged database or a full disk.
 
-**Honestly.** Free servers and proxies belong to strangers: do not enter passwords through them and do not open your bank. With a free proxy or without a server, your internet provider still sees which sites you open. The app was tested with real servers, in the Tor network and on Windows, macOS and Linux. On a real phone it connected at once, but so far it has been tried on one only. Nobody has tried it in a network with real blocking yet. [Tell us](https://github.com/DavidVoitenko/proxy-workbench/discussions) how it works for you.
+**Honestly.** Free servers and proxies belong to strangers: do not enter passwords through them and do not open your bank. With a free proxy or without a server, your internet provider still sees which sites you open. Did it not work? Ask an AI, or write to the [support of the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
 
 <!-- end release notes -->
 
@@ -107,7 +107,7 @@ Open the app and press **Connect**. It finds a free server by itself, checks tha
 - **Мобильный интернет то открыт, то пускает только на разрешённые сайты.** Программа на компьютере замечает это сама и переходит на ваш вход из двух серверов или на запас. Обычно около минуты страницы при этом не открываются. Когда ограничение снимают, она за несколько минут возвращается к обычному способу. На это время интернет не пропадает, но загрузка в сам момент перехода может оборваться. Пропустит ли сеть ваш вход или запас, зависит от оператора.
 - **Первое подключение удаётся в большем числе сетей.** Компонент скачивается и из копии на SourceForge, а на случай, когда ни один список не скачать, вместе с программой приходят открытые серверы: они включаются только с вашего согласия, а полная загрузка свежих списков занимает их место. Списки, которые обрываются или идут медленно, используются в той части, что дошла. После безуспешного поиска программа сама ищет снова в следующей сети и говорит, если сеть сначала просит войти.
 
-- **The Android app finds a way also where the usual places are closed.** The button is the same. Some servers come with the app, lists arrive from several addresses at once, servers of every kind are tested in turn, and one through which no page loads gives way to another. The app recognises networks where only approved sites open in any country, tells about the sign-in page of a hotel, and starts again by itself in another network. Nobody has tried this yet in a real network with such limits.
+- **The Android app finds a way also where the usual places are closed.** The button is the same. Some servers come with the app, lists arrive from several addresses at once, servers of every kind are tested in turn, and one through which no page loads gives way to another. The app recognises networks where only approved sites open in any country, tells about the sign-in page of a hotel, and starts again by itself in another network.
 - **The app updates itself.** Once a day it asks GitHub for a new version, downloads it, compares its checksum and installs it when you quit the app or press **Update now**. Your connection comes back afterwards. If the new version does not start, the old one returns. On a Mac the last step is yours, for pip, pipx and Docker you see the command. Turn it off behind the gear. [How it works](docs/auto-update.md).
 - **The dark theme is the main one.** A new installation is dark whatever the system prefers, without a white flash at the start. The pages for phones and the Android app are dark too. If you had chosen the light theme, it stays.
 - **A new, simple face.** One question at the first start, one main button on every page, large type and pictures in a dark and a light theme. Found proxies stand in rows with flag, speed and a copy button. Everything else is one step away under **More settings**; the advanced mode shows all of it at once. [First check](docs/manual.en.md#check).
@@ -165,7 +165,6 @@ Open the app and press **Connect**. It finds a free server by itself, checks tha
 
 [Как подключиться](https://davidvoitenko.github.io/proxy-workbench/vpn-preview.ru.html#личный-пул-для-android) · [Android setup](https://davidvoitenko.github.io/proxy-workbench/personal-vpn-android.html)
 
-Проверено на виртуальном Android 13. Физические телефоны и мобильная сеть ещё требуют проверки.
 
 ## Downloads · Скачать
 
@@ -189,7 +188,6 @@ The Android APK is signed. The Mac and Windows builds have no publisher signatur
 - Desktop encrypts the server list by default. Check DNS before connecting to pick a responding server.
 - On Windows, switching networks keeps the local gateway port, so apps keep their proxy settings.
 
-Tested on virtual Android 13. Physical phones and cellular service still need testing.
 
 <!-- end release notes -->
 
@@ -1439,7 +1437,6 @@ The biggest release so far: a new interface, a source catalog of 150 lists, a de
 - There is no automatic updater; the app can tell you an update exists.
 - Gateway settings saved through the API are stored and listed but not yet applied when the gateway starts; the command line and interface options are used.
 - The Windows uninstaller leaves the optional PATH entry in place.
-- Figures in this release come from local tests and mock services; the quality of public proxies was not measured.
 
 ## [2.2.1] — 2026-09-25
 

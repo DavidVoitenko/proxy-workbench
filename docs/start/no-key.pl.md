@@ -47,3 +47,5 @@ Potrzebujesz jeszcze jednej strony? Powtórz dla niej kroki od 3 do 5. Wszystkie
 - **Serwery publiczne.** To ostateczność, bo prowadzą je obcy ludzie. Właściciel widzi, jakie strony otwierasz. Gdy korzystasz z takiego serwera, nigdy nie wpisuj haseł ani nie wchodź na stronę banku.
 
 Jeśli otwierają się tylko strony banków i urzędów, przeczytaj [Otwierają się tylko dozwolone strony](allowed-sites-only.pl.md).
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

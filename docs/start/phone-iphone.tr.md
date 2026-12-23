@@ -51,3 +51,5 @@ order: 6
 - **Ücretsiz uygulama hemen para istiyor.** Büyük olasılıkla yanlış uygulama. Geliştiriciyi karşılaştırın.
 - **“Bu uygulamanın desteklemediği anahtar.”** Başka bir uygulama veya başka bir anahtar seçin.
 - **Telefon bağlanıyor ama siteler açılmıyor.** Başka bir anahtar deneyin. Yalnızca bankalar ve devlet hizmetleri açılıyorsa [Yalnızca izin verilen birkaç site açılıyor](allowed-sites-only.tr.md) sayfasını okuyun.
+
+Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

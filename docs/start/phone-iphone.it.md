@@ -51,3 +51,5 @@ order: 6
 - **Un’app gratuita chiede subito soldi.** Probabilmente è quella sbagliata. Confronta lo sviluppatore.
 - **«Chiavi non supportate da questa app».** Scegli un’altra app o un’altra chiave.
 - **Il telefono si connette, ma i siti non si aprono.** Prova un’altra chiave. Se si aprono solo banche e servizi pubblici, leggi [Si aprono solo pochi siti consentiti](allowed-sites-only.it.md).
+
+Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -17,8 +17,6 @@ order: 5
 
 Na telefon jest osobna aplikacja, Workbench VPN. Na początek nie potrzebujesz komputera, klucza ani konta. Aplikacja jest przeznaczona dla telefonów z Androidem 10 lub nowszym.
 
-> **Aplikacja jest nowa.** Nikt jeszcze nie sprawdził jej na prawdziwych telefonach, więc na Twoim może nie zadziałać. Możesz ją usunąć w każdej chwili.
-
 **Potrzebny przycisk: Włącz (Turn on)**
 
 ## Co zrobić
@@ -49,3 +47,5 @@ Ten sposób ukrywa przed filtrem nazwę strony. Twój adres IP, czyli numer Twoj
 - **Aplikacja banku nie chce działać.** Gdy z niej korzystasz, wyłącz obejście: dotknij **Wyłącz (Turn off)**.
 - **Otwierają się tylko strony banków i urzędów.** Przeczytaj [Otwierają się tylko dozwolone strony](allowed-sites-only.pl.md).
 - **Aplikacja zachowuje się dziwnie.** Prosimy, [napisz nam, co się stało](it-does-not-work.pl.md). To pomoże naprawić aplikację dla innych.
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

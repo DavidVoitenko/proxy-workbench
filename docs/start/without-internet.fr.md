@@ -48,3 +48,5 @@ La première connexion télécharge tout de même environ 20 Mo depuis GitHub :
 - **Le mot de passe ne convient pas.** Comparez-le avec le papier, groupe par groupe. Il ne contient jamais les lettres I, L, O ni U.
 - **Les deux appareils sont dans la même pièce.** **Partager par Wi-Fi** fait la même chose sans clé USB.
 - **L’autre personne a un téléphone.** Copiez le fichier pour Android sur le téléphone avec un câble. L’application [fonctionne sans clé](phone-android.fr.md). Une clé pour un iPhone tient dans [un code sur votre écran](phone-iphone.fr.md).
+
+Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

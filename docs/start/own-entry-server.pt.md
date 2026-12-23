@@ -45,3 +45,5 @@ O aplicativo soma o que você pagou, e assim você vê quanto já gastou.
 - **Você não consegue verificar deste computador.** O botão **Pedir a alguém que está lá** cria um link. Essa pessoa abre o link no aplicativo dela e envia a resposta a você.
 - **Funcionava e parou.** Abra a mesma seção e verifique de novo. O aplicativo diz qual dos dois servidores não responde.
 - **Você desistiu.** Apague os dois servidores nos sites de hospedagem, senão você continua pagando.
+
+Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

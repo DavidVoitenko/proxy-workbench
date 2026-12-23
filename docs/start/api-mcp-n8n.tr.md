@@ -42,3 +42,5 @@ Bu sayfa, betik (script) yazan veya otomasyon kuranlar içindir. Betiğiniz, ken
 - **Tarayıcı adresi açamıyor.** Proxy Workbench aynı bilgisayarda çalışıyor olmalı. Bağlantı noktasını (port) uygulamadakiyle karşılaştırın.
 - **API 403 yanıtı veriyor.** Anahtarın gereken yetkisi yok. Bu yetkiye sahip başka bir anahtar oluşturun.
 - **Docker kullanıyorsunuz.** Bir kapsayıcının içinde `127.0.0.1`, kapsayıcının kendisidir. [Docker kılavuzuna](../docker.md) bakın.
+
+Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

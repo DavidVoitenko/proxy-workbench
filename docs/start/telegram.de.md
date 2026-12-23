@@ -42,3 +42,5 @@ Lassen Sie die App laufen, solange Sie Telegram benutzen. Die Seite der App im B
 - **Telegram versucht ständig, sich zu verbinden.** Klicken Sie in der App auf **Ausschalten**, dann wieder auf **Für Telegram einschalten** und **In Telegram öffnen**.
 - **Telegram geht nicht mehr, seit Sie die App geschlossen haben.** Starten Sie die App wieder oder schalten Sie den Proxy aus, wie oben beschrieben.
 - **Nichts hilft.** Vielleicht sperrt Ihr Netz auch die Website von Telegram. Dann brauchen Sie [einen Schlüssel](i-have-a-key.de.md) oder [einen anderen Weg ohne Schlüssel](no-key.de.md).
+
+Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

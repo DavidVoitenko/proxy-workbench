@@ -75,3 +75,5 @@ The lists change every hour, so your numbers will differ.
 ## From the command line
 
 The commands of the terminal follow the saved level: `up` finds a pair when **Double** is chosen. A command that would use one server is refused with an explanation.
+
+Did it not work? Ask an AI, or write to the [support of the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

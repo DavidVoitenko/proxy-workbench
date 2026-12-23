@@ -45,3 +45,5 @@ La aplicación suma lo que ha pagado, así que siempre ve cuánto lleva gastado.
 - **No puede comprobar desde este ordenador.** El botón **Pedírselo a alguien que esté allí** crea un enlace. Esa persona lo abre en su propia aplicación y le envía la respuesta.
 - **Funcionaba y ha dejado de funcionar.** Abra la misma sección y compruebe otra vez. La aplicación dice cuál de los dos servidores no responde.
 - **Ha decidido dejarlo.** Borre los dos servidores en las webs de las empresas de alojamiento, o seguirá pagando.
+
+¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

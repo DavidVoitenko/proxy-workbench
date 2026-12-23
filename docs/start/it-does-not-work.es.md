@@ -48,3 +48,5 @@ Haga ahora una foto de esta parte: sin internet no podrá abrirla.
 - **El sistema no le deja abrir la aplicación.** Vea [cómo abrirla de forma segura](../download-warnings.md#if-your-system-warns-about-a-download) (en inglés).
 - **Hay muy pocos proxies.** Vea [Encontrar proxies gratis que funcionen](find-free-proxies.es.md).
 - **Quiere preguntar a alguien.** Active **Modo avanzado**, abra **Cómo funciona** y pulse **Informar de un problema**. Cuente qué hizo, pulse **Copiar informe** y péguelo en los [debates del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions). Necesita una cuenta gratis de GitHub, y ese sitio está en inglés. Puede escribir en inglés o en ruso. Lo puede leer todo el mundo, así que no publique nunca sus claves, contraseñas ni direcciones de servidores.
+
+¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

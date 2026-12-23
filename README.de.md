@@ -110,7 +110,6 @@ Nehmen Sie die erste Datei in Ihrer Zeile. Den Chip oder Prozessor nennt Ihnen *
 - Das ist keine Anonymität. Der Betreiber eines Servers sieht, welche Webseiten Sie besuchen, und die Firma, die den Server vermietet, weiß meist, wer ihn mietet.
 - Eine bestandene Prüfung gilt für diese Website in diesem Moment.
 - Gesetze zu VPNs und gesperrten Webseiten sind von Land zu Land verschieden und ändern sich. Informieren Sie sich zuerst, was für Sie gilt.
-- Nicht alles wurde in echten Netzen getestet, und die Android-App noch nie auf echten Handys. Bisherige Ergebnisse, auf Russisch: [Proxys](https://davidvoitenko.github.io/proxy-workbench/roadmap.html), [VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel).
 
 ## Datenschutz
 

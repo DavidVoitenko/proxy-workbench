@@ -34,3 +34,5 @@ Masz listę proxy i chcesz wiedzieć, które z nich otwierają potrzebną Ci str
 - **Nic nie znaleziono.** Otwórz **Wyniki** i wybierz **Nieudane**, żeby zobaczyć przyczyny. Jeśli w wierszach nie ma protokołu, zaznacz w sekcji **Źródła** pole **Próbuj HTTP, SOCKS4 i SOCKS5 dla adresów bez protokołu**.
 - **Są tam adresy, które nie są Twoje.** Aplikacja pamięta to, co zebrała wcześniej.
 - **Nie wszystko zdążyło się sprawdzić.** To szybkie sprawdzanie kończy się po trzech minutach. Przy długiej liście użyj pełnego formularza w sekcji **Skanowanie**. Objaśnia go [podręcznik](../manual.en.md#check) (po angielsku).
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

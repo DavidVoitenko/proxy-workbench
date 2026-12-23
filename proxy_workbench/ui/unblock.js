@@ -279,6 +279,8 @@
     ads: () => adsAsked ? 'ads.failed' : '',
     own: (key, code, reason) => reason === 'login_refused' ? 'own.refused' : code === 'port_busy' ? 'own.portBusy' : ''
   };
+  const broken = {address_visible: ['bare.hide', 'hide'], kill_switch_needs_server: ['bare.kill', 'kill'], device_needs_server: ['bare.device', 'hide']};
+  let bareWish = false;                         // Sites are to be opened without a server.
   function report(area, error) {
     const code = error?.code;
     if (code === 'cancelled') return notice(area, {key: 'err.cancelled'});
@@ -287,6 +289,10 @@
       buttons: [['must.title', () => openSection('must')], ['own.link', openAdd]]});
     if (code === 'clock_wrong' || String(error?.reason || '').includes('clock_wrong')) return notice(area, {key: 'home.clock', values: clockNow, tone: 'bad', buttons: [['home.clockOpen', openClock]]});
     if (code === 'sites_not_open') return notice(area, {key: 'err.sitesNotOpen', values: () => ({sites: siteNames(failedSites().length ? failedSites() : mustOpen())}), tone: 'bad', code, buttons: nextWays(error.reason)});
+    // Opening sites without a server would break something that the person has chosen. The reason, and two ways on.
+    const [why, setting] = broken[code] || [];
+    if (why && (bareWish || code !== 'address_visible')) return notice(area, {key: why, tone: 'bad', code, buttons: [
+      ['auto.hide', () => { notice(area); goTo('', false); return findsWay() ? openAuto() : connect({}, true); }], ['bare.change', () => openSection('routes', setting)]]});
     // Without the whole computer a torrent program would show the address, so there is no second best.
     if (torrents && /^(other_vpn|device_|tun_failed|pkexec_missing|local_helper_needs_bypass|kill_switch_unavailable)/.test(code || '')) {
       torrents = false;
@@ -3655,7 +3661,7 @@
     // One number at a time: nothing can be tried before the missing part of the application is here.
     const loading = !packedCore() && (auto().installing || (auto().running && !view.core?.installed));
     const items = [{id: 'network', status: network, label: label('step.network')},
-      {id: 'servers', status: loading && serving === 'active' ? 'waiting' : serving, label: label(trying?.stage ? 'shield.step.' + trying.stage : far || 'step.servers'), statusText: counted && !loading ? count : '', progress: counted && !loading ? counted.done / counted.total : null},
+      {id: 'servers', status: loading && serving === 'active' ? 'waiting' : serving, label: label(['first', 'second'].includes(trying?.stage) ? 'shield.step.' + trying.stage : far || 'step.servers'), statusText: counted && !loading ? count : '', progress: counted && !loading ? counted.done / counted.total : null},
       {id: 'open', status: chosen ? 'active' : 'waiting', label: label('step.open')}];
     if (loading) {
       const job = jobs().findLast(item => ['auto.start', 'core.install'].includes(item.action) && item.state === 'running' && Number(item.total) > 0);
@@ -4075,10 +4081,23 @@
       revision += 1;
       await refresh();
     }
+    if (reply?.code === 'shows_address' && mayShow(fields)) return act(action, {...fields, agree: true});
     if (reply?.ok !== true) throw fault(reply?.code, reply?.reason);
     return reply;
   }
-  async function task(action, fields) {
+  /** The person has asked for a hidden address, and this look would go past the server. Nothing has left the computer yet. */
+  function mayShow(fields) {
+    if (fields.agree === true) return false;
+    if (!window.confirm(label('err.showsAddress'))) throw fault('cancelled');
+    return true;
+  }
+  async function task(action, fields = {}) {
+    try { return await begun(action, fields); } catch (error) {
+      if (error?.code !== 'shows_address' || !mayShow(fields)) throw error;
+      return Object.assign(await begun(action, {...fields, agree: true}) || {}, {agreed: true});
+    }
+  }
+  async function begun(action, fields) {
     const reply = await act(action, fields);
     if (!reply.job) return reply;
     if (flow) flow.job = reply.job;
@@ -5128,6 +5147,7 @@
     el('programs-add').hidden = now.waits === 'system';
     el('programs-linux').hidden = now.waits === 'system' || !String(view?.core?.platform || '').startsWith('linux');
     el('programs-wait').hidden = !why || !listed.length && now.waits !== 'system';
+    el('sites-wait').hidden = !now?.sites_wait;
     el('programs-hint').hidden = !el('programs-wait').hidden;     // They do not go directly while the list waits.
     write(el('programs-wait'), why ? label(why) : '');
     const busy = loadingAds(), on = working.has('ads') ? adsAsked : busy || view.options?.block_ads === true;
@@ -5572,7 +5592,8 @@
       // Nothing to work around: say so instead of switching something on.
       if (result.code === 'direct') return notice('desync', {key: 'why.ok', tone: 'good'});
       if (!result.strategy) return notice('desync', {key: 'desync.none', buttons: enabledKeys().length ? [['a.through', () => through(host)]] : [['addKey', openAdd]]});
-      await act('desync.start', {strategy: result.strategy});
+      // To look for a way and to switch it on is one wish, so one yes is enough for both.
+      await act('desync.start', {strategy: result.strategy, ...(result.agreed && {agree: true})});
     });
   }
   /** Send the site around the block for every program, not only for a browser with a proxy address. */
@@ -5581,7 +5602,10 @@
     const domains = [...new Set([...bareSites(), bypassed.replace(/^www\./, '')])];
     // Remember the site, not the mode: after a restart the main card can switch this way on again.
     if (!('without_server' in view)) try { await act('save_options', {...options(), use_desync: true, domains}); } catch (error) { return report('desync', error); }
-    if (await connect({mode: 'blocked', use_desync: true, domains, system_proxy: true, remember: false}, true)) showState();
+    bareWish = true;
+    try {
+      if (await connect({mode: 'blocked', use_desync: true, domains, system_proxy: true, remember: false}, true)) showState();
+    } finally { bareWish = false; }
   }
   /** Install the component, or explain why not and offer to go on. False: do not go on now. */
   async function needComponent(again) {

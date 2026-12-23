@@ -19,15 +19,13 @@
 - **Ротирующий шлюз:** автоматическая смена выхода, когда сайт отказывает, выгрузка в антидетект-браузеры, прокси с множеством адресов IPv6 своего сервера.
 - **Исправлено:** защита банков и почты в шлюзе Docker, системный прокси на macOS и Windows, несколько ошибок Windows.
 
-Новая часть проверена на настоящем ядре, настоящей Ubuntu и в настоящей сети Tor. В сети с настоящими блокировками и на физическом телефоне её ещё никто не пробовал.
-
 ## Новые возможности версии 3.3.3
 
 - В **Шлюзе** [проверьте свой IP или измеренный выход](connection-review.md#check-my-ip-or-a-measured-exit). Для передачи адреса внешнему сервису требуется отдельное согласие.
 - В **Результатах** [уточните номер сервиса с ошибкой шлюза](target-health.md#identify-a-gateway-error-when-the-direct-check-covered-another-service). В Linux можно [поставить новый AppImage рядом с прежним](portable.md#upgrade-a-linux-appimage-and-keep-the-previous-copy).
 - В Desktop доступны [пакетный импорт профилей](asset-catalog.md#import-selected-profiles-in-desktop), [очередь Webshare](provider-replacement.md#work-through-a-webshare-queue-in-desktop) и [выгрузка личного шлюза в ZeroOmega](omega-profile.md#download-from-desktop).
 - При обрыве связи [сравните результаты проверки DNS](target-health.md#distinguish-dns-failures-from-connection-loss). На выделенном шлюзе Linux можно [вернуть раздачу на том же подключении](vpn-linux-tun.md#restore-active-home-sharing).
-- [Служба Windows](vpn-preview.ru.md#установленная-служба-windows) экспериментальная. Для установки требуется [комплект администратора](windows-tunnel-kit.md). После сбоя компьютер может остаться без сети. Сохраните [инструкцию восстановления](vpn-windows-service.md#local-recovery) заранее. На Windows фильтрация ещё не проверена.
+- [Служба Windows](vpn-preview.ru.md#установленная-служба-windows) экспериментальная. Для установки требуется [комплект администратора](windows-tunnel-kit.md). После сбоя компьютер может остаться без сети. Сохраните [инструкцию восстановления](vpn-windows-service.md#local-recovery) заранее. Не полагайтесь в Windows только на эту фильтрацию.
 - В Desktop доступны [сверка клиента для подписки](vpn-subscription.md#check-the-installed-mihomo-core-from-desktop) и [загрузка выпуска с доверенных зеркал](update-mirrors.md#download-in-desktop).
 - В **Результатах** можно [показать последние личные узлы](personal-nodes.md#see-live-results-and-continue-a-stopped-check) и [сопоставить интервалы прямого контроля](control-intervals.md). После отмены в **Шлюз → Мои узлы TLS** нажмите **Сверить незавершённые строки**.
 - На выделенном компьютере Linux [разрешайте возврат туннеля](vpn-preview.ru.md#восстановление-после-потери-сети), только если согласны на повторное подключение в другой сети.

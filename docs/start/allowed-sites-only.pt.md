@@ -47,3 +47,5 @@ Ainda quer tentar? Vá para [Seu próprio servidor de entrada](own-entry-server.
 - **A verificação não dá uma resposta clara.** Espere alguns minutos e tente de novo. As restrições vão e voltam.
 - **Ontem funcionava.** A lista muda. Faça a verificação de novo e tente a outra rede mais uma vez.
 - **Você só precisa ligar ou escrever.** Ligações telefônicas comuns e SMS não precisam de internet.
+
+Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

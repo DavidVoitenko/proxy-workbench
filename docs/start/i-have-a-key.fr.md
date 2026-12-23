@@ -45,3 +45,5 @@ Une clé est une ligne de texte qui permet à votre ordinateur d’utiliser un s
 - **Le Mac demande votre mot de passe.** Certains Mac le font avant de changer leurs réglages réseau. Cette fenêtre est celle du système, et l’application ne voit pas le mot de passe.
 - **Le site d’une banque ou d’un service public refuse de s’ouvrir.** Cliquez sur **Se déconnecter** le temps de l’utiliser. Pour éviter cela la prochaine fois, ouvrez **Clés et réglages**, puis **Quels sites passent par la connexion**. Choisissez **Tous sauf**, tapez le site et cliquez sur **Enregistrer**.
 - **Un programme n’ouvre toujours rien.** Le mot « Connecté » concerne les navigateurs et la plupart des programmes. Certains ignorent les réglages de l’ordinateur et vont sur internet sans passer par la clé, comme avant. Ouvrez **Détails**, copiez l’**Adresse locale** et collez-la dans les réglages de proxy de ce programme.
+
+Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

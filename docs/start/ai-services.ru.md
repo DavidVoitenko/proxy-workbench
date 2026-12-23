@@ -49,3 +49,5 @@ order: 4.5
 - **Работало и перестало.** Сервис заблокировал адрес. Снова нажмите **Найти способ и подключиться**.
 - **Вам удобнее терминал.** `proxy-workbench unblock check` проверяет отсюда, а `proxy-workbench unblock up --auto --for chatgpt` находит способ. Для всех сервисов напишите `ai`.
 - **Другое.** Прочитайте [Не работает: что делать](it-does-not-work.ru.md).
+
+Не получилось? Спросите ИИ или напишите в [поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).

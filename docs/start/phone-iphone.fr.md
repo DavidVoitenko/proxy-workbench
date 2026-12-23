@@ -51,3 +51,5 @@ C’est ce qu’affichaient l’App Store américain et l’App Store russe le 2
 - **Une application gratuite demande tout de suite de l’argent.** Ce n’est probablement pas la bonne. Comparez le nom du développeur.
 - **« Clés non prises en charge par cette application ».** Choisissez une autre application ou une autre clé.
 - **Le téléphone se connecte, mais les sites ne s’ouvrent pas.** Essayez une autre clé. Si seuls les sites des banques et des services publics s’ouvrent, lisez [Seuls quelques sites autorisés s’ouvrent](allowed-sites-only.fr.md).
+
+Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

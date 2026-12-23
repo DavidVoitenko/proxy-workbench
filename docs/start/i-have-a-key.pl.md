@@ -45,3 +45,5 @@ Klucz to linijka tekstu, dzięki której Twój komputer może korzystać z serwe
 - **Mac prosi o hasło.** Niektóre Maki robią to przed zmianą ustawień sieci. To okno należy do systemu, a aplikacja nie widzi hasła.
 - **Bank lub strona urzędu nie chce się otworzyć.** Gdy korzystasz z takiej strony, wyłącz połączenie: kliknij **Rozłącz**. Żeby następnym razem tego uniknąć, otwórz **Klucze i ustawienia**, a potem **Które strony idą przez połączenie**. Wybierz **Wszystkie oprócz**, wpisz adres tej strony i kliknij **Zapisz**.
 - **Jeden z programów nadal niczego nie otwiera.** Słowo „Połączono” dotyczy przeglądarek i większości programów. Niektóre pomijają ustawienia komputera i łączą się z internetem bez klucza, tak jak wcześniej. Otwórz **Szczegóły** i wpisz podany tam **Adres lokalny** w ustawieniach proxy tego programu.
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

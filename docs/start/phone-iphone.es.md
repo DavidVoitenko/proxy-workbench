@@ -51,3 +51,5 @@ Esto es lo que mostraban el App Store de Estados Unidos y el de Rusia el 22 de d
 - **Una aplicación gratis le pide dinero nada más abrirla.** Seguramente no es la correcta. Compare el desarrollador.
 - **«Claves que esta aplicación no admite».** Elija otra aplicación u otra clave.
 - **El teléfono se conecta, pero los sitios no se abren.** Pruebe otra clave. Si solo se abren los bancos y las páginas del Estado, lea [Solo se abren algunos sitios permitidos](allowed-sites-only.es.md).
+
+¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

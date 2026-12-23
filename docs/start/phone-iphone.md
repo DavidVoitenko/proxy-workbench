@@ -51,3 +51,5 @@ This is what the American and the Russian App Store showed on 22 December 2026. 
 - **A free app wants money at once.** It is probably the wrong one. Compare the developer.
 - **“Keys this app does not support.”** Choose another app or another key.
 - **The phone connects, but sites do not open.** Try another key. If only banks and state services open, read [Only a few allowed sites open](allowed-sites-only.md).
+
+Did it not work? Ask an AI, or write to the [support of the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
