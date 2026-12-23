@@ -511,6 +511,14 @@ type relay struct {
 	failed *atomic.Int32
 }
 
+// hanging counts the connections of apps that wait longer than greets for a greeting of the server, since one was greeted.
+// The second one wakes the pilot through hung.
+var (
+	hanging atomic.Int32
+	hung    = make(chan struct{}, 1)
+	greets  = 1800 * time.Millisecond
+)
+
 func (r relay) DialContext(ctx context.Context, m *C.Metadata) (C.Conn, error) {
 	target, err := named(m)
 	if err != nil {
@@ -520,7 +528,19 @@ func (r relay) DialContext(ctx context.Context, m *C.Metadata) (C.Conn, error) {
 	if !v.passes(r.current(), target) {
 		return nil, errVeiled
 	}
-	conn, err := ward.Load().dial(ctx, r, target)
+	// A server that has fallen silent leaves new connections without an answer to their greeting. No byte is counted then.
+	late := time.AfterFunc(greets, func() {
+		if hanging.Add(1) >= 2 {
+			select {
+			case hung <- struct{}{}:
+			default:
+			}
+		}
+	})
+	conn, err := r.follow(ctx, target)
+	if late.Stop(); err == nil {
+		hanging.Store(0)
+	}
 	if err == nil && v != nil && !v.through(conn.Chains(), target) {
 		conn.Close()
 		return nil, errVeiled
@@ -531,6 +551,42 @@ func (r relay) DialContext(ctx context.Context, m *C.Metadata) (C.Conn, error) {
 		r.failed.Add(1)
 	}
 	return conn, err
+}
+
+// follow opens a connection, and when the pilot changes the server in the meantime it begins again there. The app that has
+// asked for the connection only waits a little longer.
+func (r relay) follow(ctx context.Context, target *C.Metadata) (conn C.Conn, err error) {
+	for range 3 {
+		turn := changed.Load()
+		attempt, cancel := context.WithCancel(ctx)
+		stop := func() bool { return false }
+		if turn != nil {
+			stop = context.AfterFunc(turn.Context, cancel)
+		}
+		conn, err = ward.Load().dial(attempt, r, target)
+		stop()
+		cancel()
+		if err == nil || ctx.Err() != nil || turn == nil || turn.Err() == nil {
+			break
+		}
+	}
+	return
+}
+
+// turn lasts as long as one server is in use.
+type turn struct {
+	context.Context
+	end context.CancelFunc
+}
+
+var changed atomic.Pointer[turn]
+
+// another tells the connections that are still being opened that another server is in use now.
+func another() {
+	ctx, end := context.WithCancel(context.Background())
+	if old := changed.Swap(&turn{ctx, end}); old != nil {
+		old.end()
+	}
 }
 
 func (r relay) ListenPacketContext(ctx context.Context, m *C.Metadata) (C.PacketConn, error) {

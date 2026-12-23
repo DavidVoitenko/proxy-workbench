@@ -35,6 +35,8 @@ import (
 var (
 	glance       = 5 * time.Second  // a look at the counters, without any traffic
 	glanceAsleep = 60 * time.Second // slower polling while the screen is off
+	glanceBusy   = time.Second      // while apps exchange bytes, so that a silence does not last
+	cutPause     = 3 * time.Minute  // between two proofs that a way carries more than the first kilobytes, while they come out well
 	checkup      = 5 * time.Minute  // a request after bytes that nobody has answered
 	idle         = 30 * time.Minute // and while nobody uses the session. Traffic that comes back needs no request
 	retry        = 30 * time.Second // the first new attempt when nothing works
@@ -246,13 +248,19 @@ type pilot struct {
 	rows    []tested
 	chosen  int          // the node in use, -1 while none answers
 	cut     map[int]bool // nodes whose connections stop halfway
+	short   []time.Time  // when connections of apps ended after their first kilobytes, since one has got further
+	carried time.Time    // when one got further
+	proof   time.Time    // the last proof that the way is whole
+	pause   time.Duration
+	busy    bool      // apps exchange bytes just now
+	vain    time.Time // when a silence turned out to be none
 	now     report
 	checked time.Time
 	heard   time.Time // the last bytes that came back to an app, the best proof of all
 	used    bool      // bytes left since then
 	quiet   int       // glances in a row that saw only outgoing bytes
-	traffic map[string][2]int64
-	seen    map[string][2]int64
+	traffic map[string]tally
+	seen    map[string]tally
 	names   *ordered
 	running bool   // the app has been told that the session works
 	exit    *exit  // of the node `asked`
@@ -310,7 +318,7 @@ func lockedWriter(w io.Writer) io.Writer {
 
 func (r openRequest) pilot(conn io.Writer, cfg *config.Config, rows []tested, view func(int, []tested) report) *pilot {
 	p := &pilot{request: r, conn: lockedWriter(conn), members: map[int]C.Proxy{}, view: view, rows: rows, chosen: -1, cut: map[int]bool{},
-		traffic: map[string][2]int64{}, now: report{Now: -1}, asked: -1, exits: make(chan located, 16),
+		traffic: map[string]tally{}, now: report{Now: -1}, asked: -1, exits: make(chan located, 16),
 		called: -1, rings: make(chan rung, 16), proved: -1, proofs: make(chan finding, 1)}
 	p.carrier.Store(-1)
 	for name, proxy := range cfg.Proxies {
@@ -326,7 +334,10 @@ func (r openRequest) pilot(conn io.Writer, cfg *config.Config, rows []tested, vi
 		p.direct, _ = proxy.ProxyAdapter.(*open)
 	}
 	p.test = func(sample bool) int {
-		return trip(throughCore(autoGroup), testURL, nodeTimeout, sample)
+		if sample {
+			return trip(throughCore(autoGroup), testURL, nodeTimeout*2/5, true)
+		}
+		return trip(throughCore(autoGroup), testURL, nodeTimeout, false)
 	}
 	return p
 }
@@ -372,6 +383,9 @@ func (p *pilot) use(at int) {
 			return true
 		})
 	}
+	if p.chosen != at {
+		another()
+	}
 	p.chosen = at
 	p.syncCarrier()
 }
@@ -414,23 +428,35 @@ func (p *pilot) ranked() (list []int) {
 // check makes a request through the node in use, then tests all of them and tries the others.
 func (p *pilot) check() bool {
 	p.checked, p.used, p.quiet = time.Now(), false, 0
+	urgent := hanging.Swap(0) >= 2 // apps have waited already, so nobody waits for the node in use alone
+	var rest map[int]C.Proxy       // that are still to be asked
 	if p.chosen >= 0 {
-		if real := p.test(false); real > 0 {
+		if p.request.isSealed() || len(p.members) == 1 {
+			if real := p.test(false); real > 0 {
+				p.report(real)
+				return true
+			}
+			p.search() // until then nothing is connected
+			if len(p.members) == 1 && time.Since(p.checked) > nodeTimeout*9/10 {
+				// The only node was silent for the whole limit, so the same question again would only take as long.
+				p.rows, p.chosen = []tested{{at: p.chosen}}, -1
+				p.syncCarrier()
+				return false
+			}
+		} else if real, rows := p.race(urgent); real > 0 {
 			p.report(real)
 			return true
-		}
-		p.search() // until then nothing is connected
-		if len(p.members) == 1 && time.Since(p.checked) > nodeTimeout*9/10 {
-			// The only node was silent for the whole limit, so the same question again would only take as long.
-			p.rows, p.chosen = []tested{{at: p.chosen}}, -1
-			p.syncCarrier()
-			return false
+		} else {
+			p.search()
+			p.rows, rest = rows, map[int]C.Proxy{}
 		}
 	}
 	if p.request.isSealed() {
 		return p.relieve()
 	}
-	p.rows = surveyed(context.Background(), surveyPace(p.request.Slow, p.request.Light, nodeTimeout), p.members, func(int) string { return testURL }, 0, func([]tested) {})
+	if rest == nil {
+		p.rows = surveyed(context.Background(), surveyPace(p.request.Slow, p.request.Light, nodeTimeout), p.members, func(int) string { return testURL }, 0, func([]tested) {})
+	}
 	for _, at := range p.ranked() {
 		p.use(at)
 		if real := p.test(false); real > 0 {
@@ -442,6 +468,62 @@ func (p *pilot) check() bool {
 	p.chosen = -1
 	p.syncCarrier()
 	return false
+}
+
+// race asks the node in use and, when it hesitates, all others at the same time: whoever waits for a dead server until the
+// end of its limit loses these seconds. The node in use wins when it answers at all before another one has answered and
+// half of the limit is over. Otherwise it returns zero and what the others have said.
+func (p *pilot) race(urgent bool) (int, []tested) {
+	alone, least := nodeTimeout*3/10, nodeTimeout/2
+	if urgent {
+		alone, least = nodeTimeout/50, nodeTimeout/4
+	}
+	mine, others := make(chan int, 1), make(chan []tested, 1)
+	go func() { mine <- p.test(false) }()
+	select {
+	case real := <-mine:
+		if real > 0 {
+			return real, nil
+		}
+		mine <- 0
+	case <-time.After(alone):
+	}
+	list := maps.Clone(p.members)
+	delete(list, p.chosen)
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+	go func() {
+		others <- surveyed(ctx, surveyPace(p.request.Slow, p.request.Light, nodeTimeout), list, func(int) string { return testURL }, 1, func([]tested) {})
+	}()
+	began, end := time.Now().Add(-alone), time.After(time.Hour)
+	var rows []tested
+	for asked, heard, over := true, false, false; asked || !heard; {
+		select {
+		case real := <-mine:
+			if real > 0 {
+				return real, nil
+			}
+			asked = false
+		case rows = <-others:
+			heard, others = true, nil
+			best := 0
+			for _, row := range rows {
+				if row.delay > 0 && (best == 0 || row.delay < best) {
+					best = row.delay
+				}
+			}
+			if best > 0 { // on a slow line everybody is slow, so the node in use has twice the time of the other one
+				limit := max(least, 2*time.Duration(best)*time.Millisecond)
+				end = time.After(time.Until(began.Add(limit)))
+			}
+		case <-end:
+			over = true
+		}
+		if heard && (over || !asked) && slices.ContainsFunc(rows, func(row tested) bool { return row.delay > 0 }) {
+			break
+		}
+	}
+	return 0, append(rows, tested{at: p.chosen})
 }
 
 // relieve tries the other sealed ways one after the other, see oneByOne, and the silent one again at the end.
@@ -607,11 +689,11 @@ func (p *pilot) sample() {
 // connections that fail one after another. It opens no connection.
 func (p *pilot) stalled() bool {
 	if p.seen == nil {
-		p.seen = map[string][2]int64{}
+		p.seen = map[string]tally{}
 	} else {
 		clear(p.seen)
 	}
-	seen, up, down := p.seen, int64(0), int64(0)
+	seen, up, down, now := p.seen, int64(0), int64(0), time.Now()
 	through := autoGroup
 	if p.group == nil {
 		through = openDirect
@@ -619,21 +701,60 @@ func (p *pilot) stalled() bool {
 	statistic.DefaultManager.Range(func(c statistic.Tracker) bool {
 		if slices.Contains(c.Chains(), through) {
 			info, before := c.Info(), p.traffic[c.ID()]
-			now := [2]int64{info.UploadTotal.Load(), info.DownloadTotal.Load()}
-			seen[c.ID()] = now
-			up, down = up+now[0]-before[0], down+now[1]-before[1]
+			f := tally{up: info.UploadTotal.Load(), down: info.DownloadTotal.Load(), moved: before.moved, told: before.told}
+			if f.up != before.up || f.down != before.down || f.moved.IsZero() {
+				f.moved = now
+			}
+			if f.down > before.down && f.down >= whole64 {
+				p.short, p.carried = p.short[:0], now // this way carries more than the first kilobytes
+			}
+			if !f.told && f.short() && now.Sub(f.moved) >= 3*glanceBusy {
+				f.told, p.short = true, append(p.short, now)
+			}
+			seen[c.ID()] = f
+			up, down = up+f.up-before.up, down+f.down-before.down
 		}
 		return true
 	})
+	for id, before := range p.traffic {
+		if _, open := seen[id]; !open && !before.told && before.short() {
+			p.short = append(p.short, now) // closed by the app, which has waited in vain
+		}
+	}
 	p.traffic, p.seen = seen, p.traffic
+	p.busy = up > 0 || down > 0
 	if down > 0 {
-		p.quiet, p.used, p.heard = 0, false, time.Now()
+		p.quiet, p.used, p.heard = 0, false, now
 	} else if up > 0 || p.quiet > 0 && len(seen) > 0 {
 		p.used = true
 		p.quiet++
 	}
+	// A long upload is silent as well, so after a good answer the next question waits.
+	silent := now.Sub(p.vain) > 2*glance && p.quiet >= int(min(3, max(2, 3*glanceBusy/min(glance, glanceBusy))))
 	// Some nodes report an unreachable site in the same way, so a new look at them has to wait.
-	return p.quiet >= 2 || p.group != nil && p.group.failed.Load() >= 2 && time.Since(p.checked) > 3*glance
+	if hanging.Load() >= 2 && now.Sub(p.vain) > 2*glance {
+		silent = true
+	}
+	return silent || p.group != nil && p.group.failed.Load() >= 2 && now.Sub(p.checked) > 3*glance
+}
+
+// tally is what one connection of an app has carried.
+type tally struct {
+	up, down int64
+	moved    time.Time // when its last byte went
+	told     bool      // counted as short already
+}
+
+const whole64 = 64 << 10
+
+// short tells that a connection has ended or stands still about where filters stop foreign servers.
+func (f tally) short() bool { return f.down >= 6<<10 && f.down <= 48<<10 }
+
+// clipped tells that a filter may have begun to stop connections after their first kilobytes: several have ended there in
+// a row and none has got further. Small pages look the same, so a proof follows, and it is seldom while it comes out well.
+func (p *pilot) clipped() bool {
+	p.short = slices.DeleteFunc(p.short, func(at time.Time) bool { return time.Since(at) > 30*time.Second })
+	return len(p.short) >= 3 && p.group != nil && !p.request.isSealed() && time.Since(p.proof) > p.pause
 }
 
 // tour opens the test sites through the running core, with the divided first bytes. A site that opens is
@@ -747,6 +868,19 @@ func (p *pilot) fly(names *ordered) {
 		}
 		moved := !leave && position(p.group.now()) != p.chosen
 		quiet := p.stalled()
+		if !leave && !quiet && !moved && p.running && p.clipped() {
+			before := p.chosen
+			p.proof, p.short = time.Now(), p.short[:0]
+			delete(p.cut, p.chosen)
+			p.sample()
+			if p.pause = min(max(2*p.pause, cutPause), idle); p.chosen != before || p.cut[p.chosen] {
+				p.pause = 0 // the next way is looked at just as soon
+			}
+			if !p.send() {
+				return
+			}
+			continue
+		}
 		silence := min(time.Since(p.checked), time.Since(p.heard))
 		due := (!asleep.Load() && silence > idle) || p.used && silence > checkup
 		if !asked && !moved && !quiet && !due && !leave {
@@ -780,6 +914,9 @@ func (p *pilot) fly(names *ordered) {
 				p.say('!')
 			}
 			return
+		}
+		if quiet && p.chosen == before {
+			p.vain = time.Now()
 		}
 		if moved || p.chosen != before {
 			p.sample()
@@ -833,6 +970,8 @@ func (p *pilot) wait() (asked bool) {
 	step := glance
 	if asleep.Load() {
 		step = glanceAsleep
+	} else if p.busy || p.quiet > 0 || len(p.short) > 0 {
+		step = min(glance, glanceBusy)
 	}
 	timer := time.NewTimer(step)
 	defer timer.Stop()
@@ -841,6 +980,8 @@ func (p *pilot) wait() (asked bool) {
 		case <-nudge:
 			return true
 		case <-screenWake:
+			return false
+		case <-hung:
 			return false
 		case row := <-p.exits:
 			if p.hear(row); p.leave {
