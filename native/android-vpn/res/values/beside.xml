@@ -30,7 +30,7 @@
     <string name="beside_allowed_empty">No devices allowed in this session yet.</string>
     <string name="beside_disconnect">Disconnect</string>
     <string name="beside_honest_title">What goes through the VPN</string>
-    <string name="beside_honest_text">Browsers, video and downloads go through this phone. Most online games and apps that ignore a proxy go past it. Devices stay allowed only for this session.</string>
+    <string name="beside_honest_text">Through a proxy, browsers, video and downloads go through this phone, while most online games and apps that ignore a proxy go past it. Another phone with this app also gets calls and games when the server supports them. Devices stay allowed only for this session.</string>
     <string name="beside_honest_off">When sharing stops, turn the proxy off on the other device so it gets internet again.</string>
     <string name="beside_note_on">Sharing %1$s:%2$s</string>
     <string name="beside_note_ask">New device %1$s</string>

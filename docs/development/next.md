@@ -15,7 +15,7 @@ The goal: **one button that opens the internet on every device at home.** Next i
 | **Our own app for iPhone and Apple TV** | No need to look for other apps | Needs a paid Apple developer account first. |
 | **Signed apps for Windows and Mac** | Installation without warnings from the system | Signed installers for Windows and Mac, plus WinGet, Microsoft Store and Homebrew. |
 | **Google Play and F-Droid** | Install and update the Android app in one step | Publish Workbench VPN in Google Play and F-Droid. |
-| **UDP and voice when the phone shares its VPN** | Online play and voice chat through a phone without a router | Pass UDP and voice chat when sharing the VPN from Android (store, video and downloads already go through the proxy). |
+| **Online play and voice on a console through a phone** | Online play and voice chat on a PlayStation or Switch without a router | A second phone with the app already gets UDP, calls and games through phone sharing; consoles only accept an HTTP proxy, so full UDP sharing for them is still ahead. |
 | **Only these programs through the VPN** | The browser through the VPN, the bank and games directly | One switch on the computer, as on Android. |
 | **A map of what works where** | Know beforehand which way works with your operator | Voluntary reports without addresses or names, a summary by country. |
 | **Family server** | One server for everybody close to you, nothing for them to set up | An invitation by link, limits, a new address when the old one is closed. |
@@ -44,7 +44,7 @@ The complete list of functions and their state is in the [interactive map](https
 | **Своё приложение для iPhone и Apple TV** | Чтобы не искать чужие приложения | Сначала нужна платная учётная запись разработчика Apple. |
 | **Подписанные приложения для Windows и Mac** | Установка без предупреждений системы | Подписанные установщики для Windows и Mac, а также WinGet, Microsoft Store и Homebrew. |
 | **Google Play и F-Droid** | Ставить и обновлять приложение для Android в один шаг | Публикация Workbench VPN в Google Play и F-Droid. |
-| **UDP и голос при раздаче VPN с телефона** | Онлайн-игры и голосовой чат с приставки или телевизора через телефон без роутера | Передача UDP и голосового чата при раздаче VPN с Android (магазин, видео и загрузки уже идут через прокси). |
+| **Онлайн-игры и голос на приставке через телефон** | Онлайн-игры и голосовой чат на приставке без роутера | Второй телефон с приложением уже получает UDP, звонки и игры при раздаче с телефона; приставки поддерживают только HTTP-прокси, поэтому полная передача UDP для них ещё впереди. |
 | **Через VPN только эти программы** | Браузер через VPN, банк и игры напрямую | Один переключатель на компьютере, как на Android. |
 | **Карта: что и где работает** | Заранее знать, какой способ сработает у вашего оператора | Добровольные отчёты без адресов и имён, сводка по странам. |
 | **Семейный сервер** | Один сервер на всех близких, им ничего не нужно настраивать | Приглашение ссылкой, лимиты, новый адрес, если старый закрыли. |
