@@ -266,6 +266,14 @@ class Walk:
             if node:
                 self.tap(*node.middle)
                 return True
+            if turn == 0 and scroll:  # a page keeps the place where it was left
+                for _ in range(3):
+                    self.swipe(up=False)
+                time.sleep(.4)
+                node = self.find(self.dump(), *names)
+                if node:
+                    self.tap(*node.middle)
+                    return True
             if turn < 4 and scroll:
                 self.swipe()
                 time.sleep(.5)
