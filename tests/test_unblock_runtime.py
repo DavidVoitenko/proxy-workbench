@@ -425,6 +425,30 @@ class ReasonTests(unittest.TestCase):
         self.assertEqual(controller.reason('a.test:443 connect error: EOF'), 'unknown')
 
 
+class ExplainTests(unittest.TestCase):
+    def test_the_reason_ends_the_wait_where_nothing_wakes_the_socket(self):
+        """On Windows every refused server cost the whole time: a waiting socket sleeps on when another thread ends it."""
+        errors = SimpleNamespace(watch=lambda *_: None, known=lambda user: time.monotonic() >= told,
+                                 code=lambda user, wait: 'auth' if time.monotonic() >= told else None)
+        made = Node.build({'type': 'trojan', 'server': 'one.test', 'port': 443, 'password': 'p'})
+        for scheme in ('http', 'https'):
+            for after in (0, 1):                        # Silent from the start, or after the answer to CONNECT.
+                with self.subTest(scheme, after=after), socket.create_server(('127.0.0.1', 0)) as server:
+                    def core():
+                        with server.accept()[0] as peer:
+                            peer.recv(4096)
+                            if after:
+                                peer.sendall(b'HTTP/1.1 200 OK\r\n\r\n')
+                            while peer.recv(4096):
+                                pass
+                    threading.Thread(target=core, daemon=True).start()
+                    began = time.monotonic()
+                    told = began + .4
+                    self.assertEqual(controller._explain(server.getsockname()[1], 'p', 'n0', made, f'{scheme}://site.test/',
+                                                         errors, 5), 'auth')
+                    self.assertLess(time.monotonic() - began, 3)
+
+
 class ControllerTests(unittest.TestCase):
     """Exact requests and the handling of answers, against a scripted server."""
 
@@ -1825,8 +1849,8 @@ class LiveTests(unittest.TestCase):
                 session.stop()
                 if second is not None:
                     second.__exit__(None, None, None)
-        self.assertIsNotNone(child.poll())
-        if os.name != 'nt':                 # There number 0 is not a question but Ctrl+C.
+        if os.name != 'nt':                 # There `stop` has waited for the end and closed the handle of the process.
+            self.assertIsNotNone(child.poll())
             self.assertTrue(gone(child.pid))
 
     @unittest.skipIf(os.name == 'nt', 'a job object does this on Windows')

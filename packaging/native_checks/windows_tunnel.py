@@ -549,6 +549,11 @@ class Machine:
         adapter, ipv4, ipv6, _ = vpn_windows_status._read()
         return adapter, ipv4, ipv6
 
+    def attached(self):
+        """Whether the network of Windows has pwbtun0. Its list of all adapters keeps a removed one as not present."""
+        return any(b'pwbtun0' in self._run(_tool('netsh.exe'), 'interface', family, 'show', 'interfaces').stdout.lower()
+                   for family in FAMILIES)
+
     def core_pids(self):
         text = self._run(_tool('tasklist.exe'), '/FI', f'IMAGENAME eq {CORE}', '/FO', 'CSV', '/NH').stdout
         rows = (line.split('","') for line in text.decode('utf-8', 'replace').splitlines() if CORE in line)
@@ -714,7 +719,7 @@ def crashed(machine, report, label, registration):
     state = settled(machine, 'stopped', 20)
     report.check(f'{label}: Windows reports the crash', state.name == 'stopped' and state.error == CRASHED,
                  state=state._asdict())
-    gone = until(machine, lambda: machine.network()[0] == 'missing' and not machine.core_pids(), 20)
+    gone = until(machine, lambda: not machine.attached() and not machine.core_pids(), 20)
     report.check(f'{label}: core and adapter are gone', gone, network=machine.network())
     until(machine, lambda: not machine.guard().session, 10)
     guard = machine.guard()
@@ -742,7 +747,8 @@ def released(machine, report, label):
 
 def armed(machine, report, label):
     left = machine.arm()
-    report.check(f'{label}: rescue is scheduled', 0 < left <= RESCUE_SECONDS, seconds=left)
+    # A machine without a network for minutes corrects its clock meanwhile: 14 seconds have been seen.
+    report.check(f'{label}: rescue is scheduled', 0 < left <= RESCUE_SECONDS + 60, seconds=left)
 
 
 def rescued(machine, report, label):
@@ -780,7 +786,7 @@ def exercise(machine, report):
     machine.stop()
     state = settled(machine, 'stopped', 30)
     report.check('stop: clean exit', state == State('stopped'), state=state._asdict())
-    report.check('stop: adapter is gone', until(machine, lambda: machine.network()[0] == 'missing', 15))
+    report.check('stop: adapter is gone', until(machine, lambda: not machine.attached(), 15))
     released(machine, report, 'stop')
 
     # A console administrator and the rescue task each lift a guard left by a crash.

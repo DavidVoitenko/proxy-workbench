@@ -51,8 +51,12 @@ class Attempts(list):
 
 
 @contextmanager
-def guard_sockets(record):
-    """Reject before any implicit hostname resolution. Keep evidence even if caught."""
+def guard_sockets(record, *, no_route=False):
+    """Reject before any implicit hostname resolution. Keep evidence even if caught.
+
+    With `no_route` a UDP socket finds no way outside, as on a machine without a network. An application asks that
+    at its start and sends nothing.
+    """
     global _installed
 
     def reject(operation):
@@ -98,6 +102,8 @@ def guard_sockets(record):
                     return method(sock, *args)
                 address = args[-1]
                 host = address[0]
+                if no_route and name == 'connect' and sock.type == socket.SOCK_DGRAM and host not in ('127.0.0.1', '::1', 'localhost'):
+                    raise OSError('Offline fixture has no default route')
                 if name == 'bind' and host in ('', '0.0.0.0', '::'):
                     # Configuration still requests the wildcard. The test
                     # listener must never be exposed to other machines.
