@@ -1406,7 +1406,7 @@ public final class Parts {
             float cx = columns * .98f, cy = 96 * ground, rad = far * .95f, radSq = rad * rad, invRad = 1f / rad;
             float invFoldY = 1f / (34 * ground), invTideY = 1f / (38 * ground);
             float maxDown = 240 * ground, maxUp = 266 * ground;
-            float hazeScale = dark ? .2f : .34f, foldScale = dark ? .34f : .42f, tideScale = dark ? .24f : .38f;
+            float hazeScale = dark ? .2f : .24f, foldScale = dark ? .34f : .3f, tideScale = dark ? .24f : .26f;
             float[] foldX = new float[columns], tideX = new float[columns];
             for (int x = 0; x < columns; x++) {
                 foldX[x] = fade((x - columns + far * .38f) / (far * .3f)) * foldScale;
@@ -1819,7 +1819,7 @@ public final class Parts {
         @Override protected void onDraw(Canvas canvas) {
             float h = getHeight(), w = getWidth(), r = h / 2;
             brush.setStyle(Paint.Style.FILL);
-            brush.setColor(blend(dark ? 0xFF5A6F72 : 0xFF708780, dark ? 0xFF0E9465 : 0xFF058C60, place));
+            brush.setColor(blend(dark ? 0xFF5A6F72 : 0xFF708780, dark ? 0xFF0E9465 : 0xFF08805A, place));
             canvas.drawRoundRect(0, 0, w, h, r, r, brush);
             if (shine == null) shine = new LinearGradient(0, 0, 0, h * .62f, 0x20FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP);
             brush.setShader(shine); // the light has the shape of the track, so nothing of it lies outside
