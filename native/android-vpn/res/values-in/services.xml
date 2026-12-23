@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="service_works">berfungsi</string>
+    <string name="service_human">meminta Anda membuktikan bahwa Anda manusia</string>
+    <string name="service_country">tidak tersedia di negara alamat ini</string>
+    <string name="service_refused">menolak alamat ini</string>
+    <string name="service_silent">tidak merespons</string>
+    <string name="trouble_services_silent">Tidak ditemukan server yang cocok untuk layanan pilihan Anda</string>
+    <string name="help_any_server">Gunakan server apa saja</string>
+</resources>

@@ -4,6 +4,7 @@ Resolve the session clock and listener dependencies on gui at call time.
 """
 from __future__ import annotations
 
+from contextlib import suppress
 import math
 import re
 import sqlite3
@@ -175,6 +176,7 @@ class GatewayMixin:
             self._gateway_notice(reason, self.gateway.port)
 
     def _watch_gateway(self, runner, stop, addresses):
+        from .rotation_settings import desk
         heartbeat = gateway_recovery.Heartbeat()
         while not stop.wait(gateway_recovery.CHECK_INTERVAL):
             if addresses:
@@ -192,6 +194,8 @@ class GatewayMixin:
                 with self.mutex:
                     if not stop.is_set() and (getattr(self, '_gateway_recovery', None) or {}).get('code') != result:
                         self._gateway_notice(result, runner.port)
+            with suppress(Exception):    # A failure here must not end the watch over the listener.
+                desk(self).follow(runner)
 
     def recover_gateway(self, payload):
         """Retry the failing local port or explicitly ask the OS for a free one."""

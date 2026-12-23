@@ -366,7 +366,7 @@ public final class OpenNodesTest {
         StringBuilder many = new StringBuilder();
         for (int i = 1; i <= OpenNodes.MAX_NODES + 7; i++) many.append("trojan://x@t.example:").append(i).append('\n');
         OpenNodes.Import large = OpenNodes.parse(many.toString());
-        expect(large.nodes.size() == OpenNodes.MAX_NODES && large.skipped == 7);
+        expect(large.nodes.size() == OpenNodes.MAX_NODES && large.skipped == 0 && large.over() == 7);
 
         same(OpenNodes.subscription(" https://sub.example/a?b=c\n"), "https://sub.example/a?b=c");
         same(OpenNodes.subscription("https://sub.example/a#Мой%20VPN"), "https://sub.example/a"); // other clients show this name
@@ -609,10 +609,12 @@ public final class OpenNodesTest {
         expect(both.nodes.size() == 2 && both.mode == OpenNodes.Mode.AUTO);
         OpenNodes.Report none = new OpenNodes.Report("{\"now\":-1,\"rows\":[[0,0],[1,0]]}"), second = new OpenNodes.Report("{\"now\":-1,\"rows\":[[0,0],[1,90]]}"),
             first = new OpenNodes.Report("{\"now\":-1,\"rows\":[[0,70],[1,0]]}"), mixed = new OpenNodes.Report("{\"now\":-1,\"rows\":[[0,70],[1,90]]}");
-        expect(list.alive(both, none) == 0 && list.alive(both, second) == 1 && list.alive(both, first) == 1 && list.alive(both, mixed) == 1);
-        same(OpenNodes.EMPTY.add(list.settled(both, second)).nodes.get(0).kind() + OpenNodes.EMPTY.add(list.settled(both, second)).nodes.size(), "http1");
-        same(OpenNodes.EMPTY.add(list.settled(both, first)).nodes.get(0).kind() + OpenNodes.EMPTY.add(list.settled(both, mixed)).nodes.size(), "socks51");
-        expect(OpenNodes.EMPTY.add(list.settled(both, none)).nodes.size() == 2); // it may only be asleep
+        expect(list.alive(none.alive(both)) == 0 && list.alive(second.alive(both)) == 1 && list.alive(first.alive(both)) == 1 && list.alive(mixed.alive(both)) == 1);
+        same(OpenNodes.EMPTY.add(list.settled(second.alive(both))).nodes.get(0).kind() + OpenNodes.EMPTY.add(list.settled(second.alive(both))).nodes.size(), "http1");
+        same(OpenNodes.EMPTY.add(list.settled(first.alive(both))).nodes.get(0).kind() + OpenNodes.EMPTY.add(list.settled(mixed.alive(both))).nodes.size(), "socks51");
+        expect(OpenNodes.EMPTY.add(list.settled(none.alive(both))).nodes.size() == 2); // it may only be asleep
+        expect(both.without(socks).nodes.isEmpty() && socks.account().equals(http.account())); // one server for the person
+        many();
         // Saved without a test: the connection itself settles it later, and nothing else is touched.
         OpenNodes more = both.add(OpenNodes.parse("1.2.3.4:80:eve:word\n" + REALITY)).choose(OpenNodes.Mode.PICKED, http.key);
         OpenNodes settled = more.settled(http.key);
@@ -662,14 +664,46 @@ public final class OpenNodesTest {
         StringBuilder cards = new StringBuilder(), names = new StringBuilder("a");
         for (int i = 0; i < 8000; i++) cards.append("IP: 1.2.").append(i / 250).append('.').append(i % 250).append("\nPort: 80\nLogin: b\nPassword: w\n");
         for (int i = 0; i < 60000; i++) names.append(".a");
-        long begun = System.nanoTime();
+        java.lang.management.ThreadMXBean clock = java.lang.management.ManagementFactory.getThreadMXBean();
+        long begun = clock.getCurrentThreadCpuTime(); // the machine may be busy with other work
         for (String text : new String[]{"a" + repeat(" ", 60000) + "b", "password" + repeat("\t", 60000), "port" + repeat(" ", 60000) + "(", cards.toString(), names.toString(),
                 "host: " + names + ":80", repeat("ip:", 20000), repeat("1.2.3.4:80 ", 5000)}) {
             try { OpenNodes.parse(text); }
             catch (OpenNodes.Failure nothing) { /* no proxy, or too many */ }
         }
-        expect(System.nanoTime() - begun < 8_000_000_000L);
+        expect(clock.getCurrentThreadCpuTime() - begun < 8_000_000_000L);
         System.out.println("Proxies OK");
+    }
+
+    /** Hundreds of lines without a scheme: every one is asked in both readings, and nothing is cut without a word. */
+    private static void many() throws Exception {
+        for (int count : new int[]{200, 500, 600}) {
+            StringBuilder text = new StringBuilder();
+            for (int i = 0; i < count; i++) text.append("10.1.").append(i / 250).append('.').append(i % 250 + 1).append(":8000:bob:word\n");
+            OpenNodes.Import list = OpenNodes.parse(text.toString());
+            int kept = Math.min(count, OpenNodes.MAX_NODES);
+            expect(list.nodes.size() == kept && list.over() == count - kept && list.skipped == 0);
+            // The seller has sold HTTP proxies, and every third of them is dead.
+            java.util.Set<String> tested = new java.util.HashSet<>(), alive = new java.util.HashSet<>();
+            int parts = 0;
+            for (OpenNodes part; (part = list.untested(tested, alive)) != null; parts++) {
+                expect(part.nodes.size() <= OpenNodes.MAX_NODES && part.mode == OpenNodes.Mode.AUTO);
+                for (OpenNodes.Node node : part.nodes) {
+                    expect(tested.add(node.key));
+                    if (node.kind().equals("http") && Integer.parseInt(((String) node.options.get("server")).split("[.]")[3]) % 3 != 0) alive.add(node.key);
+                }
+            }
+            int works = alive.size();
+            expect(parts == (count == 200 ? 1 : 2) && works > kept / 2 && list.alive(alive) == works);
+            OpenNodes.Import only = list.only(alive);
+            expect(only.nodes.size() == works && only.second.isEmpty() && only.nodes.stream().allMatch(node -> node.kind().equals("http")));
+            expect(OpenNodes.EMPTY.add(only).nodes.size() == works);
+        }
+        // Whatever has answered in the first reading is not asked in the second one.
+        OpenNodes.Import list = OpenNodes.parse("1.2.3.4:80\n1.2.3.5:80");
+        java.util.Set<String> first = new java.util.HashSet<>(java.util.Arrays.asList(list.nodes.get(0).key, list.nodes.get(1).key));
+        OpenNodes rest = list.untested(first, java.util.Collections.singleton(list.nodes.get(0).key));
+        expect(rest.nodes.size() == 1 && rest.nodes.get(0).twin(list.nodes.get(1)));
     }
 
     /** A session that uses a key never goes on without one, unless the person has chosen exactly that. */

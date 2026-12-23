@@ -9,6 +9,7 @@ from __future__ import annotations
 import ast
 import asyncio
 import base64
+from dataclasses import replace
 import functools
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import importlib
@@ -100,6 +101,11 @@ class Session:
         self.nodes, self.options = tuple(nodes), options
         self.log.append('reload')
         self.settle()
+        return self.state()
+
+    def change(self, **options):
+        self.options = replace(self.options, **options)
+        self.log.append('change')
         return self.state()
 
     def select(self, ident):
@@ -369,7 +375,7 @@ class RequestTests(Case):
         self.ok('add', text=link('One'))
         self.service.store.add_subscription('https://sub.example.org/very-secret-token')
         state = self.ok('state')
-        self.assertEqual(state.keys() - {'recovery', 'restoring', 'returning', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'reserve'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
+        self.assertEqual(state.keys() - {'recovery', 'restoring', 'returning', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'reserve', 'many'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
                                                                        'jobs', 'events', 'options'})
         self.assertLessEqual({'running', 'phase', 'mode', 'strategy', 'current', 'port', 'system_proxy',
                               'kill_switch', 'up', 'down', 'since'}, state['session'].keys())

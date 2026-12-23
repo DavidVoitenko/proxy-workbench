@@ -214,15 +214,8 @@ class Invented(Replay):
         return outcome
 
 
-async def _unasked(*_):
-    return 'unknown'
-
-
-# The examples hold what both programs do step by step. The second look at a network, after only services have opened
-# that an approved list may contain, the question about datagrams and the lists of more countries are not in them: the
-# phone has those in a form of its own, above `allowedOnly` and with tests of its own. The clock of this computer
-# must not choose a list either.
-@mock.patch.multiple(diagnose, ALLOWED_IN={'RU': diagnose.ALLOWED}, COMMON=frozenset(), here=lambda: None, _datagrams=_unasked)
+#: The clock of this computer must not choose the list of a country.
+@mock.patch.object(diagnose, 'here', lambda: None)
 @mock.patch.object(diagnose, 'BUSY', 0)     # A recorded router needs no time to recover.
 def measured(case, network):
     """What the desktop says about one example."""
@@ -251,7 +244,8 @@ def _features(case):
     """What an example can teach: every verdict, and every step that led to one."""
     report = case['report']
     if case['kind'] == 'allowed':
-        return {('allowed', report['active'], report['confidence'], report['name_passes'], report['address_passes'])}
+        others = any(item['probe'] == 'other' for item in report['evidence'])       # the second look at a network
+        return {('allowed', others, report['active'], report['confidence'], report['name_passes'], report['address_passes'])}
     verdict = report['code'], report['confidence'], report['redirect'] is None
     steps = [item['probe'] for item in report['evidence']]
     return {verdict, (report['code'], report['udp']), (report['code'], case['port'] == 80, tuple(steps[-3:])),

@@ -56,6 +56,12 @@ class RecordedExamples(unittest.TestCase):
             with self.subTest(text=row['text']):
                 self.assertEqual(row, fresh, HINT.replace('golden.py', 'proxies.py'))
 
+    def test_ai_services(self):
+        spec = importlib.util.spec_from_file_location('android_services', PHONE / 'tests/desktop/services.py')
+        services = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(services)
+        self.assertEqual(json.loads(services.FILE.read_text(encoding='utf-8')), plain(services.table()), HINT.replace('golden.py', 'services.py'))
+
     def test_everything_else(self):
         saved, fresh = json.loads(golden.PHONE.read_text(encoding='utf-8')), plain(golden.phone())
         for name in ('qr', 'reports', 'ways', 'public', 'approved', 'pinned', 'weeks', 'words', 'mirrors', 'tasks'):
@@ -88,6 +94,12 @@ class SharedConstants(unittest.TestCase):
         self.assertEqual(tuple(re.search(r'entrySites\s*= strings\.Fields\("([^"]+)"\)', look)[1].split()), entry_wizard.SITES)
         block = look[look.index('entryControl = '):look.index('func (t *entryTask) valid')]
         self.assertEqual(tuple(re.findall(r'\{"([^"]+)", "([^"]+)"\}', block)), entry_wizard.CONTROL)
+
+    def test_sites_that_prove_a_server(self):
+        from proxy_workbench.unblock import blocked_sites
+        engine = (golden.ENGINE.parent / 'services.go').read_text(encoding='utf-8')
+        listed = re.findall(r'"([^"]+)"', re.search(r'var proofSites = \[\]string\{([^}]*)\}', engine)[1])
+        self.assertEqual(listed, [site for site in blocked_sites.SITES if site != 'www.gstatic.com'])
 
     def test_block_pages(self):
         net, probes = golden.net, self.source('probes.go')

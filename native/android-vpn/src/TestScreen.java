@@ -16,7 +16,7 @@ final class TestScreen extends Screen {
 
     private final boolean alone, report;
     private CoreSession session;
-    private boolean asked, running;
+    private boolean asked, running, agreed;
     private TextView words;
 
     /** `report`: the person is on the way to a report and goes back to it with the answers. */
@@ -88,6 +88,16 @@ final class TestScreen extends Screen {
     }
 
     private void start() {
+        if (alone && app.state().hide && !agreed) { // the sites would see this phone
+            page.post(() -> {
+                if (app.top() == this) app.confirm(t("shows_address"), t("check"), () -> {
+                    agreed = true;
+                    asked = false;
+                    redraw();
+                });
+            });
+            return;
+        }
         OpenNodes state = alone ? app.state().choose(OpenNodes.Mode.ALONE, null) : app.state();
         if (!alone && state.mode == OpenNodes.Mode.ALONE) state = state.choose(OpenNodes.Mode.AUTO, null);
         OpenNodes list = state;
