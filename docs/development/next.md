@@ -10,11 +10,6 @@ The goal: **one button that opens the internet on every device at home.** Next i
 
 | What | Why | What will be there |
 | --- | --- | --- |
-| **An app that does not stand out** | Safety where a VPN is not welcome | Another icon and another name of the app, a lock with a fingerprint. |
-| **The VPN turns on in a strange Wi-Fi** | Nothing to remember in a hotel or a café | On by itself in unknown networks, off at home, if you wish. |
-| **Two connections at once** | A call goes on when a server dies | The second server is kept ready, and the change takes no time. |
-| **Move to a new phone** | Nothing is set up twice | Your own servers, stars and settings in one protected code. |
-| **What do you need it for** | No thinking about servers | Video, calls, games or AI: the app chooses the server by the task. |
 | **Browser extension in the stores** | For computers where nothing can be installed | Chrome, Firefox and Edge: one button and a list of sites, installed from the browser stores. |
 | **Router** | Set up once, and the whole home works | A package for OpenWrt routers with the same button, then other routers. |
 | **Our own app for iPhone and Apple TV** | No need to look for other apps | Needs a paid Apple developer account first. |
@@ -31,9 +26,9 @@ The goal: **one button that opens the internet on every device at home.** Next i
 
 These are plans, not promises: there are no dates, and the order may change. [Vote for what comes first](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [Suggest your own](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [Take a small task](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue)
 
-## In 4.0.0 already
+## In 4.1.0 already
 
-One button for the VPN on computers and on Android (including Android TV with a remote), double protection, free proxies on the computer and on the phone, iPhone through the computer, a console, a TV or a router through the computer. In the next version: the phone shares its VPN with a TV, console or tablet over Wi-Fi or hotspot (store, video and downloads through a proxy; UDP and voice chat are still open), separate guides for PlayStation, Nintendo Switch, Xbox and TVs, "Games and calls" with response-time checks and game-only routing on Android, and a list of servers and free proxies checked by GitHub every three hours. [Everything the app can do](../../README.md#everything)
+One button for the VPN on computers and on Android (including Android TV with a remote), “sealed” and double protection, free proxies on the computer and on the phone, iPhone through the computer, a console, a TV or a router through the computer. The phone shares its VPN by a QR code, turns it on by itself in a strange Wi-Fi, can hide behind another sign and a lock, moves to a new phone with one code, and changes to another server in about three seconds when one falls silent. The server is chosen by the task: video, calls, games or AI. GitHub checks a list of servers and free proxies every three hours. [Everything the app can do](../../README.md#everything)
 
 The complete list of functions and their state is in the [interactive map](https://davidvoitenko.github.io/proxy-workbench/roadmap.html), in Russian.
 
@@ -45,11 +40,6 @@ The complete list of functions and their state is in the [interactive map](https
 
 | Что | Зачем | Что появится |
 | --- | --- | --- |
-| **Незаметное приложение** | Безопаснее там, где VPN не рады | Другой значок и другое название, вход по отпечатку. |
-| **VPN сам включается в чужом Wi-Fi** | Не вспоминать о нём в гостинице или кафе | Включается сам в незнакомых сетях, а дома выключается, если вы так хотите. |
-| **Два подключения сразу** | Звонок не прервётся, когда сервер пропадёт | Второй сервер держится наготове, и переход незаметен. |
-| **Переезд на новый телефон** | Ничего не настраивать дважды | Свои серверы, звёздочки и настройки в одном защищённом коде. |
-| **Выбор по задаче** | Не думать о серверах | Видео, звонки, игры или ИИ: приложение само подберёт сервер. |
 | **Расширение для браузера в магазинах** | Для компьютеров, на которые ничего нельзя поставить | Chrome, Firefox и Edge: одна кнопка и список сайтов, установка из магазинов браузеров. |
 | **Роутер** | Настроил один раз, и работает весь дом | Пакет для роутеров OpenWrt с той же кнопкой, затем другие роутеры. |
 | **Своё приложение для iPhone и Apple TV** | Чтобы не искать чужие приложения | Сначала нужна платная учётная запись разработчика Apple. |
@@ -66,8 +56,8 @@ The complete list of functions and their state is in the [interactive map](https
 
 Это планы, а не обещания: дат нет, порядок может измениться. [Проголосовать, что делать первым](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [Предложить своё](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [Взять небольшую задачу](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue)
 
-## Уже есть в 4.0.0
+## Уже есть в 4.1.0
 
-VPN одной кнопкой на компьютере и на Android (включая Android TV с пультом), двойная защита, бесплатные прокси на компьютере и на телефоне, iPhone через компьютер, приставка, телевизор и роутер через компьютер. В следующей версии добавлены: раздача VPN с телефона на телевизор, приставку или планшет по Wi-Fi или точке доступа (магазин, видео и загрузки через прокси; UDP и голосовой чат пока открыты), отдельные инструкции для PlayStation, Nintendo Switch, Xbox и телевизоров, «Игры и звонки» с проверкой отклика и выбором только игр на Android, а также список серверов и бесплатных прокси, который GitHub проверяет каждые три часа. [Всё, что умеет программа](../readme/README.ru.md#everything)
+VPN одной кнопкой на компьютере и на Android (включая Android TV с пультом), «Закрытая» и двойная защита, бесплатные прокси на компьютере и на телефоне, iPhone через компьютер, приставка, телевизор и роутер через компьютер. Телефон раздаёт свой VPN по QR-коду, сам включает его в чужом Wi-Fi, умеет прятаться за другим значком и блокировкой, переезжает на новый телефон одним кодом и примерно за три секунды переходит на другой сервер, если прежний замолчал. Сервер подбирается по задаче: видео, звонки, игры или ИИ. GitHub каждые три часа проверяет список серверов и бесплатных прокси. [Всё, что умеет программа](../readme/README.ru.md#everything)
 
 Полный список функций и их состояние есть в [интерактивной карте](https://davidvoitenko.github.io/proxy-workbench/roadmap.html).

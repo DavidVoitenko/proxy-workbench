@@ -39,6 +39,10 @@ jobs:
         working-directory: native/android-vpn/engine
         # No emulator here has a 32-bit ARM. This finds what is wrong with numbers and addresses of 32 bits.
         run: CGO_ENABLED=0 GOARCH=386 go test -count=1 -mod=readonly -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -timeout 1200s .
+      - name: Measure how fast a broken connection comes back
+        working-directory: native/android-vpn/engine
+        # A server that refuses, falls silent or cuts after the first kilobytes, two silent ones, and a network that is gone.
+        run: RECOVERY=1 go test -count=1 -mod=readonly -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -timeout 300s -run '^TestRecovery' -v . | grep -E 'RECOVERY|^(---|FAIL|ok)' && test "${PIPESTATUS[0]}" -eq 0
       - name: Build a package for each processor
         env:
           OUT_DIR: ${{ runner.temp }}/android
