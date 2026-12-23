@@ -173,7 +173,7 @@ a `curl` command. `tests/desktop/proxies.json` holds the answers of the desktop,
 
 ### Free proxies of strangers
 
-`ProxiesScreen` shows them, `ProxyFinder` keeps them in memory, `engine/proxies.go` finds them. `release/proxy_lists.py` writes
+`ProxiesScreen` shows them, `ProxyPlaces` chooses the country, `ProxyFinder` keeps them in memory, `engine/proxies.go` finds them. `release/proxy_lists.py` writes
 the set `quick` of `proxy_workbench/source-catalog.json` into the APK, so the phone and the computer read the same lists first.
 Lists on GitHub also have their addresses on the delivery network.
 

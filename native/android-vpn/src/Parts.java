@@ -476,6 +476,13 @@ final class Parts {
 
     LinearLayout row(LinearLayout parent, String icon, int tint, String title, Runnable action) { return row(parent, icon, tint, title, "", "", action); }
 
+    /** A row that does something here. An arrow would promise another page. */
+    LinearLayout deed(LinearLayout parent, String icon, int tint, String title, Runnable action) {
+        LinearLayout row = row(parent, icon, tint, title, action);
+        row.removeViewAt(row.getChildCount() - 1);
+        return row;
+    }
+
     void arrow(LinearLayout row) { row.addView(image("next", 22, ui.ink()), new LinearLayout.LayoutParams(dp(22), dp(22))); }
 
     /** TalkBack reads the whole row once and calls it a button. */
@@ -536,7 +543,7 @@ final class Parts {
         return row;
     }
 
-    private static void radio(View row, boolean chosen) {
+    static void radio(View row, boolean chosen) {
         row.setAccessibilityDelegate(new View.AccessibilityDelegate() {
             @Override public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
                 super.onInitializeAccessibilityNodeInfo(host, info);
