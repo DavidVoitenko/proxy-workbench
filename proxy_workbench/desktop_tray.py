@@ -432,6 +432,7 @@ func signOfTheApp(_ state: String = "") -> NSImage {
         switch action {
         case "activate": return #selector(activate)
         case "version": return #selector(showVersion)
+        case "update": return #selector(installUpdate)
         case "pause": return #selector(pause)
         case "resume": return #selector(resume)
         case "system-proxy-stop": return #selector(stopSystemProxy)
@@ -448,6 +449,7 @@ func signOfTheApp(_ state: String = "") -> NSImage {
 
     @objc private func activate() { send("activate") }
     @objc private func showVersion() { send("version") }
+    @objc private func installUpdate() { send("update") }
     @objc private func pause() { send("pause") }
     @objc private func resume() { send("resume") }
     @objc private func stopSystemProxy() { send("system-proxy-stop") }
@@ -468,8 +470,10 @@ guard !socketPath.isEmpty else {
 }
 
 do {
-    let tray = Tray(channel: try Channel(path: socketPath), token: argument("--token"))
+    // First the application, then its item in the menu bar: macOS 15 ends a program that asks for the item before it has
+    // a connection to the window server.
     let app = NSApplication.shared
+    let tray = Tray(channel: try Channel(path: socketPath), token: argument("--token"))
     app.delegate = tray
     app.run()
 } catch {

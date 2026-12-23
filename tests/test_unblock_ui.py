@@ -708,6 +708,30 @@ class Desktop(unittest.TestCase):
             self.page.wait_for_timeout(50)
         self.assertIn('stop', self.stub.actions())
 
+    def test_a_preview_that_takes_long_can_still_be_confirmed(self):
+        """On a slow Windows the look for a DNS server took 69 seconds. After 55 the service answers with a job, and the page
+        took its result without the confirmation: "Turn on" could not work, and passwords of files were lost in the same way."""
+        from playwright.sync_api import expect
+        preview = self.stub.do_dns_preview(dict(action='dns.preview'))
+        plan = {key: value for key, value in preview.items() if key not in ('ok', 'confirm')}
+
+        def slow(body):
+            reply = self.stub.job('dns.preview', lambda: self.stub.state['jobs'][-1].update(more=True), plan)
+            return reply
+        self.stub.replies['dns.preview'] = slow
+        self.stub.replies['answer'] = lambda body: self.stub.state['jobs'][-1].pop('more') and dict(plan, ok=True, confirm=preview['confirm'])
+        self.open()
+        area = self.section('dns')
+        area.locator('#ob-dns-switch').click()
+        expect(area.locator('#ob-dns-review')).to_be_visible(timeout=15000)
+        area.locator('#ob-dns-apply').click()
+        for _ in range(60):
+            if 'dns.apply' in self.stub.actions():
+                break
+            self.page.wait_for_timeout(50)
+        self.assertEqual(self.last('dns.apply')['confirm'], preview['confirm'])
+        self.assertEqual(self.stub.actions().count('answer'), 1)
+
     def test_an_existing_installation_is_not_asked(self):
         from playwright.sync_api import expect
         # The same sign of earlier work that keeps the advanced tools on screen.
