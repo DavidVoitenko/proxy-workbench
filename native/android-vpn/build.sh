@@ -48,7 +48,7 @@ for file in src/*.java; do
 done
 # shellcheck disable=SC2086  # The names have no spaces.
 javac -encoding UTF-8 -d "$out/jvm" $plain tests/Texts.java tests/*Test.java
-for name in TextsTest OfferTest PoolTest RecoveryTest VpnRequestTest UsbProxyTest OpenNodesTest HealthTest AutoWayTest MomentTest ProxyLinesTest ReserveTest QueueTest AtlasTest CheckTest PhoneTest QrTest TraceTest ServicesTest ProxyFinderTest; do
+for name in TextsTest OfferTest PoolTest RecoveryTest VpnRequestTest UsbProxyTest OpenNodesTest HealthTest AutoWayTest MomentTest ProxyLinesTest ReserveTest QueueTest AtlasTest CheckTest PhoneTest QrTest TraceTest ServicesTest ProxyFinderTest TileTest; do
   PWB_SEEDS="$seeds" PWB_PROXY_LISTS="$out/proxy_lists.json" java -cp "$out/jvm" "org.proxyworkbench.vpn.$name"
 done
 

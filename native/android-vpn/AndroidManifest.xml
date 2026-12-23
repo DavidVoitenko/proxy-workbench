@@ -97,6 +97,14 @@
             <!-- Android then starts the saved choice of the open mode by itself, never the private pool. -->
             <meta-data android:name="android.net.VpnService.SUPPORTS_ALWAYS_ON" android:value="true"/>
         </service>
+        <!-- The button in the quick settings. Exported because Android itself binds it, and the permission keeps everybody else out. -->
+        <service android:name=".QuickTile" android:exported="true" android:icon="@drawable/ic_sign" android:label="Workbench VPN"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true"/>
+        </service>
         <!-- Looks for a new version once a day. Only Android can start it. -->
         <service android:name=".UpdateJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
         <receiver android:name=".Installed" android:exported="false"/>

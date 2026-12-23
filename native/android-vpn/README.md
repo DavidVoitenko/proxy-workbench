@@ -429,7 +429,7 @@ tags:
 | Tag | Content |
 | --- | --- |
 | `B` | One unconnected socket to bind to the network. The app answers `B` |
-| `S` | uint16 length and a report: `now`, `rows`, `denied`, `cuts`, `slow`, `forms`, and for a session `real`, `cut`, `sites`, `why`, `silent` |
+| `S` | uint16 length and a report: `now`, `rows`, `denied`, `cuts`, `slow`, `forms`, and for a session `real`, `cut`, `sites`, `why`, `calls`, `silent` |
 | `+` | The session works or the check passed. Repeated every ten minutes |
 | `!` | Nothing answers, or it is time to choose again. The child ends |
 | `D` | uint32 length and `{"id", "name"}`: a name for Android's resolver. The app answers `D` with `{"id", "outcome", "addresses"}` |
@@ -438,6 +438,30 @@ tags:
 | `R` | uint32 length and the result of a question. The child ends |
 
 `C` from the app asks a session to check its connection now.
+
+### The button in the quick settings
+
+`QuickTile` belongs to Android's `TileService`, `TileFace` decides what it shows and what a tap does. It is lit only for
+`CONNECTED` and `BYPASS`. It is no "active" tile: Android then asks for the state whenever the person opens the quick settings,
+so an ended process or a restart never leaves a lit button behind. While they are open, `QuickTile.changed()` follows every
+message of the service and of the search. A tap starts `TunnelService.AGAIN` only when the question about strangers is answered,
+Android allows the VPN, no other VPN runs and a choice is saved. Otherwise it opens the window. `AutoRun.searchNext` lets the search go on
+without the window when the saved server is silent. On a locked phone only switching off asks for the PIN.
+
+### Sites past the VPN, sites that must open, ads and calls
+
+* `sites.go`: `Direct` in the request lists the sites that the person has sent past the nodes. Their rules stand right after those of the
+  private networks and lead to `DIRECT`, never to the outbound that takes a closed site to a node. When a longer name of `Domains`
+  lies below one of them, it goes first. Datagrams to such a site are refused, because the core sends every datagram of one local socket
+  the way of the first. The app sends no list while **Always hide my address** is on.
+* `ads.go`: `BlockAds` puts one rule in front of all others. It refuses the exact names of `ads.gz`, about 92,000 of Steven Black's
+  hosts file (MIT, `ads.LICENSE`), except below the names of `Domains` and `Direct`. The set takes about 1 MiB of memory and 0.5 MB in the
+  APK. Checks of a node do not run through the rules. `release/ads.py` renews the file from a pinned commit, and the tests
+  fail when a name that the app needs is in it.
+* The sites that have to open (`MustScreen`, up to four) take the way of the AI services, as questions with `Site` in `services.go`. `Must`
+  holds the words, `ServiceDesk.wanted()` joins them with the ticked services, and `AutoRun.seek()` looks for the server.
+* `calls.go`: after the first proof of a node that carries all sites, STUN questions go through that node to two operators.
+  `calls` in the report is the shortest answer in milliseconds, `-1` when no datagram came back, and is missing while nobody knows.
 
 ### Questions about the network
 

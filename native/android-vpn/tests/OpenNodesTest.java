@@ -409,6 +409,36 @@ public final class OpenNodesTest {
         System.out.println("Pool v2 OK");
     }
 
+    /** Sites that never use a server. */
+    private static void sitesPast(OpenNodes state) throws Exception {
+        expect(state.direct.isEmpty() && !state.save().contains("\"direct\"") && !body(state.request(false, Collections.emptyList())).contains("Direct"));
+        OpenNodes both = state.details("mail.bank.example mine.example", "https://bank.example/login\nshop.example", "org.bank.app");
+        same(both.sites + " " + both.direct, "[mail.bank.example, mine.example] [bank.example, shop.example]");
+        expect(both.past("bank.example") && both.past("www.bank.example") && !both.past("mail.bank.example") && !both.past("notbank.example") && !both.past("mine.example"));
+        // Every other change leaves the list alone, and an old file without it still opens.
+        for (OpenNodes same : new OpenNodes[]{OpenNodes.restore(both.save()), both.rules(false, true), both.withoutNodes(), both.choose(OpenNodes.Mode.AUTO, null),
+                both.hide(true).hide(false), both.details("one.example", ""), both.only(node -> node.name.equals("a")), both.add(OpenNodes.parse("trojan://x@n.example:1"))})
+            same(same.direct, "[bank.example, shop.example]");
+        expect(OpenNodes.restore(state.save()).direct.isEmpty());
+        // A site belongs to the list where it was written last.
+        OpenNodes moved = both.details("mail.bank.example\nmine.example", "bank.example\nmine.example", "");
+        same(moved.sites + " " + moved.direct, "[mail.bank.example] [bank.example, mine.example]");
+        moved = moved.details("mail.bank.example\nmine.example", "bank.example\nmine.example", "");
+        same(moved.sites + " " + moved.direct, "[mail.bank.example, mine.example] [bank.example]");
+        for (String bad : new String[]{"localhost", "1.2.3.4", "a_b.example", "exa mple"}) refuse("invalid_site", () -> state.details("", bad, ""));
+        expect(body(both.request(false, Collections.emptyList())).contains("\"Direct\":[\"bank.example\",\"shop.example\"]"));
+        // The switch for ads survives the other changes, is off in an old file and has nothing to do with the check of a server.
+        OpenNodes calm = both.blockAds(true);
+        expect(!both.ads && calm.ads && calm.direct.size() == 2 && !calm.blockAds(false).ads);
+        for (OpenNodes same : new OpenNodes[]{OpenNodes.restore(calm.save()), calm.rules(false, true), calm.withoutNodes(), calm.choose(OpenNodes.Mode.AUTO, null), calm.hide(true),
+                calm.details("one.example", ""), calm.only(node -> node.name.equals("a")), calm.add(OpenNodes.parse("trojan://x@n.example:1"))}) expect(same.ads);
+        expect(!OpenNodes.restore(both.save()).ads && body(calm.request(false, Collections.emptyList())).contains("\"BlockAds\":true")
+            && !body(calm.request(true, Collections.emptyList())).contains("BlockAds") && !body(both.request(false, Collections.emptyList())).contains("BlockAds"));
+        // "Always hide my address" is stronger than the list, which waits.
+        OpenNodes hidden = both.hide(true);
+        expect(!hidden.past("bank.example") && !body(hidden.request(false, Collections.emptyList())).contains("Direct") && hidden.direct.size() == 2);
+    }
+
     private static void choices() throws Exception {
         String a = "trojan://x@a.example:1#a", b = "trojan://x@b.example:1#b", c = "trojan://x@c.example:1#c";
         expect(OpenNodes.EMPTY.mode == OpenNodes.Mode.ALONE && OpenNodes.EMPTY.nodes.isEmpty());
@@ -424,6 +454,7 @@ public final class OpenNodesTest {
         same(picked.sites, "[one.example, two.example, three.example]");
         for (String bad : new String[]{"localhost", "1.2.3.4", "a_b.example", "a..b", "exa mple"})
             refuse(bad.equals("a..b") ? "invalid_server" : "invalid_site", () -> state.details(bad, ""));
+        sitesPast(state.choose(OpenNodes.Mode.PICKED, key));
         // A refreshed list keeps the choice only while the same server and account remain.
         OpenNodes kept = picked.subscribe(OpenNodes.parse(c + "\n" + b.replace("#b", "#renamed")), address);
         expect(kept.mode == OpenNodes.Mode.PICKED && kept.index() == 1 && kept.nodes.get(1).name.equals("renamed") && kept.nodes.size() == 2);

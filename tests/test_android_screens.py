@@ -42,7 +42,11 @@ class Manifest(unittest.TestCase):
 
     def test_only_the_window_is_open_to_other_apps(self):
         exported = [row.get(NS + 'name') for row in self.app if row.get(NS + 'exported') == 'true']
-        self.assertEqual(exported, ['.MainActivity'])
+        # Android itself binds the button of the quick settings, and nobody else may.
+        self.assertEqual(exported, ['.MainActivity', '.QuickTile'])
+        tile = next(row for row in self.app.findall('service') if row.get(NS + 'name') == '.QuickTile')
+        self.assertEqual(tile.get(NS + 'permission'), 'android.permission.BIND_QUICK_SETTINGS_TILE')
+        self.assertEqual([row.get(NS + 'name') for row in tile.iter('action')], ['android.service.quicksettings.action.QS_TILE'])
         self.assertEqual(self.app.get(NS + 'allowBackup'), 'false')
         # Only for the sign-in page of a cafe. No other class opens an address with Android or Java.
         self.assertEqual(self.app.get(NS + 'usesCleartextTraffic'), 'true')
@@ -67,6 +71,15 @@ class Manifest(unittest.TestCase):
         source = (PHONE / 'src/MainActivity.java').read_text(encoding='utf-8')
         self.assertLess(source.index('Theme.apply(this)'), source.index('super.onCreate(state)'))
         self.assertIn('getString("theme", "dark")', (PHONE / 'src/Theme.java').read_text(encoding='utf-8'))
+
+    def test_the_button_of_the_quick_settings_asks_before_it_touches_another_vpn(self):
+        source = (PHONE / 'src/QuickTile.java').read_text(encoding='utf-8')
+        self.assertRegex(source, r'!face\.on && !"vpn"\.equals\(Look\.link\(this\)\) && VpnService\.prepare\(this\) == null')
+        self.assertEqual(source.count('VpnService.prepare('), 1)
+        # A finder of a locked phone may hide its owner, and not expose him.
+        self.assertIn('if (isLocked()) unlockAndRun(this::stop);', source)
+        # Not an "active" tile: Android would show the last state of a process that it has ended, also after a restart.
+        self.assertNotIn('ACTIVE_TILE', (PHONE / 'AndroidManifest.xml').read_text(encoding='utf-8'))
 
     def test_links_and_files_that_open_the_app(self):
         filters = self.app.find('activity').findall('intent-filter')
@@ -107,7 +120,7 @@ class Manifest(unittest.TestCase):
     def test_opening_a_page_never_takes_the_place_of_another_vpn(self):
         # VpnService.prepare() stops the VPN of another app that runs now.
         calls = {path.name for path in (PHONE / 'src').glob('*.java') if re.search(r'\bprepare\(this\)', path.read_text(encoding='utf-8'))}
-        self.assertEqual(calls, {'MainActivity.java', 'TunnelService.java'})
+        self.assertEqual(calls, {'MainActivity.java', 'TunnelService.java', 'QuickTile.java'})
         source = (PHONE / 'src/MainActivity.java').read_text(encoding='utf-8')
         self.assertEqual(source.count('VpnService.prepare(this)'), 1)
         self.assertGreater(source.index('VpnService.prepare(this)'), source.index('void start(VpnRequest request)'))

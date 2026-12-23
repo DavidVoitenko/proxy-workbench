@@ -42,6 +42,7 @@ class Moment {
         final boolean serverless;       // sites open without a server and see this phone
         final boolean others;           // the server belongs to a stranger: no passwords, no bank
         final boolean cut;              // the network cuts long downloads
+        final int calls;                // whether calls get through the server, for Calls.text(). 0 while nobody knows
 
         final List<Services.Row> services; // the ticked AI services with their answers, only in CONNECTED
 
@@ -67,6 +68,7 @@ class Moment {
             serverless = on && !server;
             others = server && health.stranger;
             cut = on && health.cut;
+            calls = server ? health.calls : 0;
             services = on ? facts.services : Collections.emptyList();
             this.reason = reason;
             help = reason == null ? Collections.emptyList() : state == State.CONNECTED ? Trouble.kept(reason)

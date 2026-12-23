@@ -212,6 +212,20 @@ final class Model extends Moment {
         AutoRun.seek(app);
     }
 
+    /** Up to Must.MOST sites that the next server has to open. An empty list asks nothing of it. The search begins with seekServices(). */
+    static void mustOpen(MainActivity app, List<String> sites) {
+        ServiceDesk.sites(app, sites);
+        AutoRun.need(app, "", false);
+    }
+
+    static List<String> mustOpen(MainActivity app) { return ServiceDesk.sites(app); }
+
+    /** Why the search has ended, with the names of the sites when it was only about them. */
+    static String why(MainActivity app, Trouble.Reason reason) {
+        List<String> sites = mustOpen(app);
+        return reason == Trouble.Reason.SERVICES_SILENT && !sites.isEmpty() && ServiceDesk.ticked(app).isEmpty() ? Must.none(sites) : reason.text();
+    }
+
     /** The same for a server through which one site opens. It is a wish for this search alone. */
     static void seekSite(MainActivity app, String host) {
         app.say("", Ui.IDLE);
@@ -274,6 +288,14 @@ final class Model extends Moment {
 
     /** Apps that stay outside, such as banks. The page AppsScreen changes them, the sentence is Lang.t("apps_hint"). */
     static int apart(MainActivity app) { return app.state().outside.isEmpty() ? 0 : app.state().outside.split(",").length; }
+
+    /** Some sites go past the server and see this phone, as the person has chosen on the page RoutesScreen. */
+    static boolean past(MainActivity app) { return !app.state().hide && !app.state().direct.isEmpty(); }
+
+    /** Names of ads and trackers are refused in every app that uses the VPN. Off by default. */
+    static boolean blockAds(MainActivity app) { return app.state().ads; }
+
+    static boolean blockAds(MainActivity app, boolean on) { return app.save(app.state().blockAds(on)); }
 
     /** The person's own servers, for the page "own server". */
     static int ownServers(MainActivity app) { return KeysScreen.own(app.state()).size(); }

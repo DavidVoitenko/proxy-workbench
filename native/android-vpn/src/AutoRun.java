@@ -56,6 +56,9 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     private boolean hid;            // sites see a server, or did until it was lost
     private String hider;           // key of the server that was proven to hide the address
     private boolean denied;         // the server in use now works and leads elsewhere, or shows the address
+    private boolean wished, calls, callsMissed; // a server for calls is looked for: from the button, now, and in vain
+    private long callsEnd;
+    private static final long CALLS_MS = 7_000, CALLS_LIMIT_MS = 60_000; // for the answer of one server, and for the whole search
     private final Set<String> bare = new HashSet<>(); // servers of this search through which sites see the phone itself
     // The network that has been asked whether only approved sites open in it.
     private static final long JUDGED_MS = 30 * 60_000L, FRESH_MS = 60_000; // for ReserveKeeper, and for a search
@@ -200,7 +203,8 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
 
     /** The ticked ones, which the next server has to serve. A search for them in vain, or a tick alone, asks nothing of a later one. */
     static Set<String> needed(Context context, OpenNodes state) {
-        Set<String> wanted = pinnedByHand(context, state) || prefs(context).getBoolean("services_rest", false) ? java.util.Collections.emptySet() : ServiceDesk.ticked(context);
+        Set<String> wanted = pinnedByHand(context, state) || prefs(context).getBoolean("services_rest", false) ? java.util.Collections.emptySet() : ServiceDesk.wanted(context);
+        if (!wanted.isEmpty()) wanted.removeIf(state::past); // goes past every server, so none has to open it
         if (RUN.site == null) return wanted;
         wanted = new java.util.LinkedHashSet<>(wanted);
         wanted.add(RUN.site);
@@ -249,6 +253,19 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
 
     static String wanted(Context context, OpenNodes state) { return pinnedByHand(context, state) ? null : country(context); }
 
+    /**
+     * Another server, one through which datagrams come back, as calls and games need them. When none of those tested in a minute
+     * does, the present connection goes on and callsMissed() is true.
+     */
+    static void forCalls(MainActivity app) {
+        if (!TunnelService.openSession() || !TunnelService.health.good() || app.starting()) return;
+        RUN.wished = true;
+        RUN.begin(app, strangers(app), country(app), false);
+        RUN.wished = false;
+    }
+
+    static boolean callsMissed() { return RUN.callsMissed; }
+
     /** The servers of the chosen country, or all of them without a choice. */
     private OpenNodes there(OpenNodes list) {
         String wanted = wanted(context, saved.state);
@@ -277,6 +294,10 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         silent.clear();
         dead.clear();
         bare.clear();
+        calls = wished;
+        wished = callsMissed = false;
+        callsEnd = SystemClock.elapsedRealtime() + CALLS_LIMIT_MS;
+        if (calls && TunnelService.lastKey() != null) bare.add(TunnelService.lastKey()); // the one that does not carry them
         denied = false;
         hider = null;
         Way last = null;
@@ -378,9 +399,25 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         if (RUN.active()) RUN.adopt(app);
         if (!RUN.search.giveUp()) RUN.search.cancel();
         RUN.missed = RUN.vain = RUN.tapped = RUN.avoid = null;
+        RUN.callsMissed = false; // nobody has waited for the end
         RUN.unmet = null;
         RUN.site = null;
         RUN.refresh();
+    }
+
+    /** The button of the quick settings switches off: whatever was being looked for, nothing goes on. */
+    static void halt() {
+        if (!RUN.active()) return;
+        RUN.search.cancel();
+        RUN.missed = null;
+        RUN.refresh();
+    }
+
+    /** The next session starts without the window. When its server is silent, another one is looked for, as after a press in the app. */
+    static void searchNext(Context context) {
+        SharedPreferences.Editor edit = prefs(context).edit().remove("services_rest"); // as start() does
+        if (!prefs(context).contains("auto")) edit.putString("auto", "search");
+        edit.apply();
     }
 
     /** From the window, which may show a session that no search has started. */
@@ -449,7 +486,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         return false;
     }
     @Override public String wish() {
-        return site != null ? AutoWay.SITE : !needed(context, saved.state).isEmpty() ? AutoWay.SERVICES : wanted(context, saved.state) != null ? "country_silent" : null;
+        return site != null ? AutoWay.SITE : !needed(context, saved.state).isEmpty() ? AutoWay.SERVICES : calls || wanted(context, saved.state) != null ? "country_silent" : null; // or one for calls
     }
     @Override public boolean strangersAllowed() { return strangers(context); }
     @Override public boolean limited() { return limited(context); }
@@ -631,6 +668,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             if (search.mark(Way.OWN) == AutoWay.Mark.FAILED) edit.putInt("tired_keys", ownKeysHash());
             edit.apply();
             origin = null;
+            calls = false; // whatever replaces this server later only has to work
             sought = false;
             site = null; // the next loss asks for any server again
             tapped = avoid = null; // later any of them may serve again
@@ -656,6 +694,13 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
      * next server gets its turn, and this one has shown where it is.
      */
     private boolean there(Health health) {
+        if (calls && search.running() && health.state == Health.State.CONNECTED && health.calls <= 0) {
+            if (health.calls == 0 && SystemClock.elapsedRealtime() - health.since < CALLS_MS) return false; // the answer is on its way
+            if (saved.state.picked != null) bare.add(saved.state.picked);
+            denied = true;
+            if (SystemClock.elapsedRealtime() < callsEnd || !search.giveUp()) use(search.current());
+            return false;
+        }
         String wanted = saved == null ? null : wanted(context, saved.state);
         if (wanted == null && !hid || !search.running() || health.state != Health.State.CONNECTED) return true;
         Exit exit = TunnelService.exit;
@@ -738,6 +783,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         refreshing = true;
         try { if (TunnelService.changed != null) TunnelService.changed.run(); }
         finally { refreshing = false; }
+        QuickTile.changed();
     }
 
     // ---- After a search in vain ----
@@ -885,14 +931,16 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         cancelCheck();
         pending = null;
         denied = false;
-        String wished = country(context);
+        String asked = country(context);
         if (!saved.state.save().equals(origin.save())) {
             if (app == null ? !save(origin) : !app.save(origin)) return null;
             if (app != null) saved = app.store;
         }
         prefs(context).edit().putString("country", previous).putString("auto_pick", previousPick).apply();
         // Without a network nobody knows whether a server of that country lives.
-        missed = Objects.equals(wished, previous) || !Trouble.servers(search.given()) ? null : wished;
+        missed = Objects.equals(asked, previous) || !Trouble.servers(search.given()) ? null : asked;
+        callsMissed = calls && Look.link(context) != null; // a network that has gone says nothing about the servers
+        calls = false;
         if (sought) { // the ticks stay on the page, and a lost connection must not wait for them
             unmet = site != null ? Trouble.Reason.SITE_SILENT : Trouble.Reason.SERVICES_SILENT;
             if (site == null) prefs(context).edit().putBoolean("services_rest", true).apply();
