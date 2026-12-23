@@ -121,7 +121,7 @@ public final class TextsTest {
             }
         }
         for (String name : english.keySet())
-            expect(literals.contains(name) || name.matches("(?:health|why|advice|region|report|trouble|help|step|check_(?:speed|clean|leaks|place|known|state))_.*"), "Nothing shows " + name);
+            expect(literals.contains(name) || name.matches("(?:health|why|advice|region|report|trouble|help|step|check_(?:speed|clean|leaks|place|known|state)|face_(?:order|region|how))_.*"), "Nothing shows " + name);
     }
 
     private static void shown(String name, int limit) throws Exception {

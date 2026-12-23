@@ -114,6 +114,8 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     // ---- One country: servers that have shown it before, then a portion of those that claim it or say nothing ----
     private String hunted;          // the country, or null while the fastest server of all is looked for
     private int stage;              // of that hunt
+    private boolean widened;        // nobody who names the country has answered, so those that name none are asked
+    private int counted, all;       // the last numbers of that hunt. They stay while the next servers are being prepared
     private boolean reading;        // the lists are on their way, and nothing can be tested before
     private String tapped, avoid;   // keys: the server that the person has tapped, and the one that has to be replaced
     private String vain, ended;     // the country of a hunt in vain, after which the connection before goes on, and why it was
@@ -226,6 +228,91 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         prefs(app).edit().putString("country", code).putString("auto_pick", brief(state.picked)).apply();
         RUN.missed = RUN.vain = null;
         RUN.refresh();
+    }
+
+    /** How many servers the search in a country has asked in this step, and of how many. */
+    public static int counted() { return RUN.counted; }
+    public static int all() { return RUN.all; }
+
+    /** Whether that search has gone on to servers that name no country. */
+    public static boolean widened() { return RUN.widened; }
+
+    // ---- More servers of a country beside a connection ----
+
+    private Object extending;       // the present look, or null
+    private CoreSession extra;
+    private String extraOf;         // the last country with such a look
+    private int extraDone, extraTotal;
+    private boolean extraEnded;     // everybody who names this country has been asked
+
+    /** Whether the page may ask further servers of a country beside the connection. Two servers in a row are found by their own search. */
+    public static boolean more(Context context, String code) {
+        return strangers(context) && !Shield.doubled(context) && !RUN.search.running() && !(RUN.extraEnded && code.equals(RUN.extraOf));
+    }
+
+    /** The numbers of that look, or null while there is none in this country. */
+    public static int[] extra(String code) { return RUN.extending != null && code.equals(RUN.extraOf) ? new int[]{RUN.extraDone, RUN.extraTotal} : null; }
+
+    /** Asks further servers that name this country. The connection goes on and does not move: who answers stands on the page then. */
+    public static void extend(Context context, String code) { RUN.extend(code, context.getApplicationContext()); }
+
+    /** Nobody looks at that page any more. */
+    public static void enough() {
+        RUN.extending = null;
+        if (RUN.extra != null) RUN.extra.cancel();
+        RUN.extra = null;
+    }
+
+    private void extend(String code, Context context) {
+        ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
+        Network network = networks.getActiveNetwork();
+        if (extending != null || !more(context, code) || !CoreSession.current(networks, network, false)) return;
+        Object mine = extending = new Object();
+        extraOf = code;
+        extraEnded = false;
+        extraDone = extraTotal = 0;
+        Set<String> skip = new HashSet<>(ASKED.getOrDefault(code, java.util.Collections.emptySet()));
+        skip.addAll(silent);
+        Queue.Sight seen = sight;
+        int most = ReserveKeeper.metered(context) ? SMALL : Known.PORTION;
+        new Thread(() -> {
+            for (OpenNodes.Node node : Known.proven(context, code)) skip.add(node.key);
+            OpenNodes list = OpenNodes.strangers(Known.there(context, code, most, node -> skip.contains(node.key), seen, true, false));
+            main.post(() -> {
+                if (extending != mine) return;
+                if (list.nodes.isEmpty() || search.running()) {
+                    extraEnded = list.nodes.isEmpty();
+                    extending = null;
+                } else ask(context, code, list, network, mine);
+                refresh();
+            });
+        }, "more-servers").start();
+        refresh();
+    }
+
+    private void ask(Context context, String code, OpenNodes list, Network network, Object mine) {
+        extraTotal = list.nodes.size();
+        Known.Shown shown = new Known.Shown(context, list);
+        Set<String> gone = ASKED.computeIfAbsent(code, key -> new HashSet<>());
+        CoreSession run = extra = new CoreSession(context, list, null, network, SystemClock.elapsedRealtime() + 110_000, report -> {
+            if (extending != mine) return;
+            extraDone = report.delays.size();
+            shown.look(report);
+            for (int at : report.delays.keySet()) if (at < list.nodes.size() && !report.stands(at, code)) gone.add(list.nodes.get(at).key);
+            if (Known.finds().in(code, System.currentTimeMillis()).size() >= Finds.OF_COUNTRY) enough(); // the page shows no more
+            refresh();
+        }, null, result -> {
+            if (extending != mine) return;
+            shown.end();
+            extending = null;
+            extra = null;
+            refresh();
+        });
+        Map<String, Object> question = ServiceDesk.catalog(context).question(java.util.Collections.emptySet());
+        question.put("Proof", true);
+        run.needs(question);
+        run.places();
+        new Thread(run, "more-servers").start();
     }
 
     /** The country that a search looks for now, or null. */
@@ -1370,6 +1457,9 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         judge();
         candidates = null;
         furthest = false;
+        widened = false;
+        counted = all = 0;
+        enough();
         Known.stop(); // its download asks for the same lists
         OpenNodes state = saved.state;
         hunted = wanted(context, state);
@@ -1398,13 +1488,14 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
 
     /**
      * The next servers of the chosen country. A tapped one comes first, then those that have shown this country, then a
-     * portion from the lists, which are read before when they are old. A later search goes on behind that portion.
+     * portion of those that claim it in the lists, which are read before when they are old. Only when all of them are in
+     * vain, a portion of those that name no country. A later search goes on behind these portions.
      */
     private void portion(boolean first) {
         String code = hunted, only = tapped;
         tapped = null;
         int step = only != null ? -1 : stage++;
-        if (step > 1) {
+        if (step > 2) {
             none("no_key");
             return;
         }
@@ -1427,7 +1518,11 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             java.util.List<OpenNodes.Node> found = Known.proven(context, code);
             if (step < 0) found.removeIf(node -> !node.key.equals(only));
             else if (step == 0) found.removeIf(node -> skip.contains(node.key));
-            else {
+            else if (step == 2) {
+                found = Known.there(context, code, Known.PORTION, node -> skip.contains(node.key), seen, false, true);
+                // Every one has had its turn, so the first ones get another.
+                if (found.isEmpty()) found = Known.there(context, code, Known.PORTION, node -> silent.contains(node.key) || node.key.equals(avoid), seen);
+            } else {
                 if (Known.old(context)) {
                     main.post(() -> {
                         if (downloading != task) return;
@@ -1436,18 +1531,20 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
                     });
                     Known.gather(context, task, () -> downloading == task && strangers(context));
                 }
-                found = Known.there(context, code, Known.PORTION, node -> skip.contains(node.key), seen);
-                // Every one has had its turn, so the first ones get another.
-                if (found.isEmpty()) found = Known.there(context, code, Known.PORTION, node -> silent.contains(node.key) || node.key.equals(avoid), seen);
+                found = Known.there(context, code, Known.PORTION, node -> skip.contains(node.key), seen, true, false);
             }
             OpenNodes some = OpenNodes.strangers(found);
             main.post(() -> {
                 if (downloading != task || run != search || !strangersAllowed()) return;
                 downloading = null;
                 reading = false;
-                if (step == 1) for (OpenNodes.Node node : some.nodes) asked().remove(node.key);
-                if (some.nodes.isEmpty() && step < 1) portion(first);
+                if (step > 0) for (OpenNodes.Node node : some.nodes) asked().remove(node.key);
+                if (some.nodes.isEmpty() && step < 2) portion(first);
                 else {
+                    if (step == 2 && !widened) {
+                        widened = true;
+                        counted = all = 0;
+                    }
                     candidates = some;
                     if (first) search.collected(some.nodes.size());
                     else if (search.current() == Way.PUBLIC && applied == null && pending == null) check(some, true);
@@ -1737,6 +1834,10 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         Set<String> services = needed(context, saved.state);
         boolean asks = strange || !services.isEmpty(); // a free server has to open sites that are often blocked, and what is wanted
         total = list.nodes.size();
+        if (hunted != null) {
+            counted = 0;
+            all = total;
+        }
         String wanted = strange ? wanted(context, saved.state) : null; // then a server counts only when sites see this country behind it
         Known.Shown shown = new Known.Shown(context, list);
         int[] cut = {-1}, sure = {-1}; // the best server through which no page loads, and the best one of a country
@@ -1750,6 +1851,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
                 return;
             }
             done = report.delays.size();
+            if (hunted != null) counted = Math.min(done, all);
             if (strange) shown.look(report);
             int best = -1, delay = Integer.MAX_VALUE, spare = -1, second = Integer.MAX_VALUE;
             for (Map.Entry<Integer, Integer> row : report.delays.entrySet()) {

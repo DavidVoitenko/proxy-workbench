@@ -88,9 +88,15 @@ public final class Countries {
         public final List<Country> near;           // checked countries near by, for VAIN
         public final Trouble.Reason trouble;       // REST: the search has ended for a reason that says nothing about the country, or null
         public final Trouble.Help help;            // the button for that, or null
+        public final boolean widened;              // nobody who names this country works, and servers that name none are asked now
+        public final int[] extra;                  // done and total of the look for more servers beside the connection, or null
+        public final boolean more;                 // such a look can begin
 
         public Place(Stage stage, int done, int total, int asked, boolean keeps, boolean hidden, boolean vain, String using, List<Finds.Found> servers, List<Country> near,
-              Trouble.Reason trouble, Trouble.Help help) {
+              Trouble.Reason trouble, Trouble.Help help, boolean widened, int[] extra, boolean more) {
+            this.widened = widened;
+            this.extra = extra;
+            this.more = more;
             this.trouble = trouble;
             this.help = help;
             this.stage = stage;
@@ -134,13 +140,40 @@ public final class Countries {
         return name.isEmpty() ? code : name;
     }
 
+    /** How the page Countries is sorted. The person's own servers always come first. */
+    public enum Order {
+        SPEED,      // the checked ones by speed, then all others by name
+        NAME,
+        MANY,       // most servers first
+        REGION      // by part of the world, inside it as with SPEED
+    }
+
+    /** Parts of the world in the order of the page. A country that none of them names stands in the last one. */
+    public enum Region {
+        EUROPE("AD AL AT AX BA BE BG BY CH CY CZ DE DK EE ES FI FO FR GB GG GI GR HR HU IE IM IS IT JE LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS RU SE SI SK SM UA VA XK"),
+        ASIA("AE AF AM AZ BD BH BN BT CN GE HK ID IL IN IQ IR JO JP KG KH KP KR KW KZ LA LB LK MM MN MO MV MY NP OM PH PK PS QA SA SG SY TH TJ TL TM TR TW UZ VN YE"),
+        AMERICA("AG AI AR AW BB BL BM BO BR BS BZ CA CL CO CR CU CW DM DO EC FK GD GF GL GP GT GY HN HT JM KN KY LC MF MQ MS MX NI PA PE PM PR PY SR SV SX TC TT US UY VC VE VG VI"),
+        OCEANIA("AS AU CK FJ FM GU KI MH MP NC NF NR NU NZ PF PG PW SB TK TO TV VU WF WS"),
+        AFRICA("");
+
+        private final String codes;
+        Region(String codes) { this.codes = codes; }
+
+        public static Region of(String code) {
+            for (Region region : values()) if (region.codes.contains(code)) return region;
+            return AFRICA;
+        }
+    }
+
     public static List<Country> list(List<Server> servers, String chosen) { return list(servers, Collections.emptyMap(), chosen); }
+
+    public static List<Country> list(List<Server> servers, Map<String, Integer> claimed, String chosen) { return list(servers, claimed, chosen, Order.SPEED); }
 
     /**
      * Countries with a server of the person first, then the checked ones by speed, then all others by name. `claimed`: how
      * many servers of the lists name the country. `chosen` can be null.
      */
-    public static List<Country> list(List<Server> servers, Map<String, Integer> claimed, String chosen) {
+    public static List<Country> list(List<Server> servers, Map<String, Integer> claimed, String chosen, Order sorted) {
         Map<String, Country> rows = new TreeMap<>();
         for (Map.Entry<String, Integer> row : claimed.entrySet())
             if (row.getValue() > 0) rows.put(row.getKey(), new Country(row.getKey(), 0, row.getValue(), false, 0, row.getKey().equals(chosen)));
@@ -154,8 +187,10 @@ public final class Countries {
         Collator names = Collator.getInstance(words());
         Map<String, java.text.CollationKey> order = new TreeMap<>();
         for (Country row : list) order.put(row.code, names.getCollationKey(row.name()));
-        list.sort(Comparator.comparing((Country row) -> !row.own).thenComparing(row -> !row.checked()).thenComparing(Country::speed)
-            .thenComparing(row -> order.get(row.code)));
+        Comparator<Country> own = Comparator.comparing(row -> !row.own), name = Comparator.comparing(row -> order.get(row.code)),
+            speed = Comparator.comparing((Country row) -> !row.checked()).thenComparing(Country::speed).thenComparing(name);
+        list.sort(own.thenComparing(sorted == Order.NAME ? name : sorted == Order.MANY ? Comparator.comparingInt((Country row) -> -Math.max(row.claimed, row.servers)).thenComparing(name)
+            : sorted == Order.REGION ? Comparator.comparing((Country row) -> Region.of(row.code)).thenComparing(speed) : speed));
         return Collections.unmodifiableList(list);
     }
 

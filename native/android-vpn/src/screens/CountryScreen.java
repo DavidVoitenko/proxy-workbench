@@ -11,6 +11,7 @@ import org.proxyworkbench.vpn.search.AutoRun;
 import org.proxyworkbench.vpn.search.Countries;
 import org.proxyworkbench.vpn.search.Finds;
 import org.proxyworkbench.vpn.search.Known;
+import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Model;
 import org.proxyworkbench.vpn.state.Trouble;
 import org.proxyworkbench.vpn.ui.Face;
@@ -19,12 +20,14 @@ import org.proxyworkbench.vpn.ui.Ui;
 
 /** One country: how far the search is, what was found there, and what to do when nothing answers. */
 final class CountryScreen extends Screen {
-    private static final int SERVERS = 6;
+    private static final int SERVERS = 20, FEW = 8;
     private final String code;
     private Parts p;
     private LinearLayout state, list;
     private TextView busy;
+    private TextView extra;
     private String shape, rows;
+    private boolean asked;      // more servers have been looked for since this page was opened
 
     CountryScreen(String code) { this.code = code; }
 
@@ -52,9 +55,9 @@ final class CountryScreen extends Screen {
         p.head(title(), true, true);
         LinearLayout flag = new LinearLayout(app);
         flag.setGravity(Gravity.CENTER);
-        flag.setPadding(0, p.dp(14), 0, p.dp(20));
+        flag.setPadding(0, p.dp(4), 0, p.dp(12));
         page.addView(flag, Ui.wide(0));
-        p.flag(flag, code, p.flat() ? 56 : 104);
+        p.flag(flag, code, p.flat() ? 36 : 48); // the servers matter more than the picture
         state = part();
         list = p.column(page);
         shape = rows = null;
@@ -72,11 +75,11 @@ final class CountryScreen extends Screen {
         if (state == null) return;
         Countries.Place now = Model.place(app, code);
         boolean works = now.stage == Countries.Stage.READING || now.stage == Countries.Stage.TESTING || now.stage == Countries.Stage.OPENING;
-        String next = (works ? "works" : now.stage.name() + now.asked) + now.keeps + now.hidden + now.vain + now.trouble + now.help;
+        String next = (works ? "works" : now.stage.name() + now.asked) + now.keeps + now.hidden + now.vain + now.trouble + now.help + now.widened + now.more + (now.extra != null);
         if (!next.equals(shape)) {
             shape = next;
             state.removeAllViews();
-            busy = null;
+            busy = extra = null;
             if (works) works(now);
             else switch (now.stage) {
                 case HERE: here(now); break;
@@ -84,14 +87,32 @@ final class CountryScreen extends Screen {
                 default: rest(now);
             }
         }
+        // The numbers of the last servers stay until the next ones are there, so nobody has to wonder where they went.
         if (busy != null) Ui.put(busy, now.stage == Countries.Stage.READING ? Face.word("reading")
-            : now.stage == Countries.Stage.OPENING ? t("step_sites")
-            : now.total > 0 ? Face.word("checking", now.done, now.total) : t("step_servers"));
+            : now.stage == Countries.Stage.OPENING ? Face.word("found_opening")
+            : now.total > 0 ? Face.word(now.widened ? "checking_rest" : "checking", now.done, now.total) : t("step_servers"));
+        if (extra != null && now.extra != null) Ui.put(extra, now.extra[1] > 0 ? Face.word("more_busy", now.extra[0], now.extra[1]) : t("step_servers"));
         servers(now);
+        // Who opens this page wants to choose. On Wi-Fi the choice fills by itself, the connection does not move.
+        if (now.stage == Countries.Stage.HERE && now.more && now.extra == null && !asked && now.servers.size() < FEW && !Model.metered(app)) {
+            asked = true;
+            Model.more(app, code);
+        }
+    }
+
+    @Override public void leave() {
+        super.leave();
+        Model.enough();
+    }
+
+    @Override public void paused() {
+        super.paused();
+        Model.enough();
     }
 
     private void works(Countries.Place now) {
         busy = p.busy(state, "", () -> AutoRun.cancel(app));
+        if (now.widened) p.lead(state, Face.word("widened"), true).setPadding(p.dp(10), p.dp(14), p.dp(10), 0);
         if (now.keeps) p.lead(state, Face.word("keeps"), true).setPadding(p.dp(10), p.dp(14), p.dp(10), 0);
     }
 
@@ -102,6 +123,14 @@ final class CountryScreen extends Screen {
         if (now.hidden) p.lead(state, t("address_hidden"), true); // the headline has the country already
         if (now.vain) p.hint(state, "help", Face.word("no_other"), Parts.AMBER);
         p.second(state, Face.word("other"), () -> Model.hunt(app, code, null, true));
+        if (now.extra != null) {
+            extra = p.lead(state, "", true);
+            extra.setPadding(p.dp(10), p.dp(10), p.dp(10), 0);
+        } else if (now.more && now.servers.size() < SERVERS) p.quiet(state, Face.word("more"), () -> {
+            asked = true;
+            Model.more(app, code);
+            refresh();
+        });
     }
 
     private void rest(Countries.Place now) {
@@ -123,8 +152,8 @@ final class CountryScreen extends Screen {
         TextView why = p.lead(state, now.asked > 0 ? Face.word("silent", now.asked) : t("trouble_country_silent"), true);
         why.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         if (now.keeps) p.lead(state, Face.word("kept"), true);
-        p.main(state, Face.word("seek_more"), () -> Model.hunt(app, code, null, false));
         if (now.near.isEmpty()) {
+            p.main(state, Face.word("seek_more"), () -> Model.hunt(app, code, null, false));
             if (!now.keeps) p.second(state, t("help_fastest"), () -> take(Trouble.Help.FASTEST));
             return;
         }
@@ -133,9 +162,10 @@ final class CountryScreen extends Screen {
         for (Countries.Country item : now.near) {
             LinearLayout row = p.bare(near, () -> open(app, item.code));
             p.flag(row, item.code, p.narrow() ? 38 : 44);
-            p.text(row, item.name(), CountriesScreen.detail(item));
+            p.text(row, item.name(), item.speed().word());
             p.arrow(row);
         }
+        p.second(state, Face.word("seek_more"), () -> Model.hunt(app, code, null, false));
     }
 
     /** What was found here before, or just now. A star makes a server the first one to try. */
@@ -147,7 +177,7 @@ final class CountryScreen extends Screen {
         rows = version.toString();
         list.removeAllViews();
         if (count == 0) return;
-        p.section(list, t("servers"));
+        p.section(list, Face.word("found", now.servers.size()));
         for (int i = 0; i < count; i++) {
             Finds.Found item = now.servers.get(i);
             String key = item.node.key, name = Face.word("server", i + 1);
@@ -163,10 +193,16 @@ final class CountryScreen extends Screen {
                 refresh();
             });
             star.setSelected(item.star);
+            p.square(row, "dots", Face.word("about", name), 48, () -> app.open(new ServerScreen(code, key, name)));
         }
     }
 
-    private static String pace(Finds.Found row) {
-        return row.fresh(System.currentTimeMillis()) ? Countries.Speed.of(row.ms).word() : Face.word("untested");
+    /** "340 ms · fast · checked 5 min ago" */
+    static String pace(Finds.Found row) {
+        long now = System.currentTimeMillis(), minutes = Math.max(0, now - row.at) / 60_000;
+        if (!row.fresh(now)) return Face.word("untested");
+        String when = minutes < 1 ? Face.word("now") : minutes < 60 ? Face.word("ago_minutes", minutes) : minutes < 48 * 60 ? Face.word("ago_hours", minutes / 60) : Face.word("ago_days", minutes / 1440);
+        String word = Countries.Speed.of(row.ms).word();
+        return word.isEmpty() ? when : word + " · " + Lang.t("ms", row.ms) + " · " + when;
     }
 }

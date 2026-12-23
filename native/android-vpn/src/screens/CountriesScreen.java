@@ -35,7 +35,8 @@ import org.proxyworkbench.vpn.ui.Ui;
 public final class CountriesScreen extends Screen {
     /** Rows of the first frame, and of every frame behind it: a hundred at once would hold the page for too long. */
     private static final int AT_ONCE = 7, LATER = 6;
-    private LinearLayout rows;
+    private LinearLayout rows, sorts;
+    private TextView status;
     private Runnable rest = () -> { };
     private EditText search;
     private String query = "", snapshot;
@@ -70,6 +71,11 @@ public final class CountriesScreen extends Screen {
         search.setPadding(ui.dp(16),ui.dp(12),ui.dp(16),ui.dp(12));
         Glass.apply(ui,search,Glass.CARD,24);
         search.setText(query);
+        status = ui.note(page, "");
+        status.setPadding(ui.dp(8), ui.dp(10), ui.dp(8), 0);
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        sorts = ui.column(page);
+        sorts();
         if (rows != null) rows.removeCallbacks(rest);
         rows = ui.column(page);
         rows.setClipChildren(false);
@@ -90,10 +96,11 @@ public final class CountriesScreen extends Screen {
     @Override public void refresh() {
         if (rows == null) return;
         List<Countries.Country> list = Model.countries(app);
+        news(list);
         String selected = Model.country(app);
         OpenNodes saved = app.state();
         int own = Model.ownServers(app);
-        String asked = query + ':' + own + ':' + saved.picked + ':' + selected + ':' + Model.loading() + Model.others(app);
+        String asked = query + ':' + own + ':' + saved.picked + ':' + selected + ':' + Model.loading() + Model.others(app) + Model.order(app);
         StringBuilder version = new StringBuilder(asked);
         for (Countries.Country item : list) version.append(':').append(item.code).append(item.own).append(detail(item));
         if (version.toString().equals(snapshot)) return;
@@ -106,6 +113,7 @@ public final class CountriesScreen extends Screen {
         rows.removeAllViews();
         boolean empty = list.isEmpty() && own==0;
         search.setVisibility(empty ? View.GONE : View.VISIBLE);
+        sorts.setVisibility(empty ? View.GONE : View.VISIBLE);
         if (empty) {
             if (Model.loading()) {
                 ui.note(rows,Face.word("reading")).setGravity(Gravity.CENTER);
@@ -162,15 +170,53 @@ public final class CountriesScreen extends Screen {
         appeared = true;
     }
 
-    /** One line below the name: a word for a measured speed, or how many servers there are to try. */
-    static String detail(Countries.Country item) { return item.checked() ? item.speed().word() : Face.word("try",item.claimed); }
+    /** One line below the name: a word for a measured speed, how many servers this phone has seen there, and how many the lists promise. */
+    static String detail(Countries.Country item) {
+        if (!item.checked()) return Face.word("try",item.claimed);
+        String word = item.speed().word(), count = item.claimed > 0 ? Face.word("counts",item.servers,item.claimed) : Face.word("found",item.servers);
+        return word.isEmpty() ? count : word + " · " + count;
+    }
+
+    /** What happens with the lists just now, so that a country which comes later is no riddle. */
+    private void news(List<Countries.Country> list) {
+        String text = "";
+        if (Model.others(app) && Model.loading()) text = Face.word("updating",list.size());
+        else if (Model.others(app) && Model.listed()>0) {
+            long at = Model.listed();
+            int parts = android.text.format.DateUtils.FORMAT_SHOW_TIME | (android.text.format.DateUtils.isToday(at) ? 0
+                : android.text.format.DateUtils.FORMAT_SHOW_DATE | android.text.format.DateUtils.FORMAT_NO_YEAR | android.text.format.DateUtils.FORMAT_ABBREV_MONTH);
+            text = Face.word("updated",android.text.format.DateUtils.formatDateTime(app,at,parts),list.size());
+        }
+        Ui.put(status,text);
+        status.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    private void sorts() {
+        sorts.removeAllViews();
+        Parts p = new Parts(this);
+        Parts.Flow flow = p.chips(sorts);
+        Countries.Order now = Model.order(app);
+        for (Countries.Order order : Countries.Order.values()) p.chip(flow,null,Face.word("order_" + order.name().toLowerCase(Locale.ROOT)),order==now,() -> {
+            if (order==Model.order(app)) return;
+            Model.order(app,order);
+            snapshot = null;
+            sorts();
+            refresh();
+        });
+    }
 
     /** These rows now and the others with the next frames. */
     private void add(List<Countries.Country> list,int from,int count) {
         int end = Math.min(list.size(),from+count);
         for (int i=from;i<end;i++) {
             Countries.Country item = list.get(i);
-            if (!item.checked() && (i==0 || list.get(i-1).checked())) {
+            Countries.Order order = Model.order(app);
+            if (order==Countries.Order.REGION && (i==0 || Countries.Region.of(list.get(i-1).code)!=Countries.Region.of(item.code) || list.get(i-1).own && !item.own)) {
+                TextView part = ui.type(rows,Face.word("region_" + Countries.Region.of(item.code).name().toLowerCase(Locale.ROOT)),18,700);
+                part.setPadding(ui.dp(6),ui.dp(22),ui.dp(6),0);
+                part.setAccessibilityHeading(true);
+            }
+            if (order==Countries.Order.SPEED && !item.checked() && (i==0 || list.get(i-1).checked())) {
                 TextView part = ui.type(rows,Face.word("unchecked"),18,700);
                 part.setPadding(ui.dp(6),ui.dp(22),ui.dp(6),0);
                 part.setAccessibilityHeading(true);
@@ -179,7 +225,18 @@ public final class CountriesScreen extends Screen {
             option(item);
         }
         if (end<list.size()) rows.postOnAnimation(rest = () -> add(list,end,LATER));
-        else if (Model.asked(app) && !Model.others(app)) ui.button(rows,Trouble.Help.ALLOW_OTHERS.text(),Ui.SECONDARY,this::allow);
+        else {
+            if (Model.asked(app) && !Model.others(app)) ui.button(rows,Trouble.Help.ALLOW_OTHERS.text(),Ui.SECONDARY,this::allow);
+            Parts p = new Parts(this);
+            LinearLayout foot = p.column(rows);
+            int bans = org.proxyworkbench.vpn.search.Known.bans(app);
+            if (bans>0) p.quiet(foot,Face.word("pardon",bans),() -> {
+                org.proxyworkbench.vpn.search.Known.pardon(app);
+                snapshot = null;
+                refresh();
+            });
+            p.quiet(foot,Face.word("how_title"),() -> app.open(new HowScreen()));
+        }
     }
 
     /** Only own servers are used, so most countries are missing here. */

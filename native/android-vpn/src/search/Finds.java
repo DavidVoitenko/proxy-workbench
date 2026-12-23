@@ -20,7 +20,7 @@ import org.proxyworkbench.vpn.state.Json;
  * with them. One immutable value, sealed in a file of its own. No Android here.
  */
 public final class Finds {
-    static final int OF_COUNTRY = 12, MOST = 160;
+    static final int OF_COUNTRY = 20, MOST = 400;
     /** So long the page calls a country checked. Later its servers are still the first ones to try. */
     static final long FRESH_MS = 3 * 86_400_000L;
 
@@ -28,7 +28,7 @@ public final class Finds {
         public final OpenNodes.Node node;
         final String country;       // what sites have seen
         public final int ms;               // of its last answer
-        final long at;              // when that was
+        public final long at;              // when that was
         public final boolean star;         // the person wants it to be tried first
 
         private Found(OpenNodes.Node node, String country, int ms, long at, boolean star) {
@@ -78,6 +78,13 @@ public final class Finds {
         for (Found row : next) // the latest ones come first, and a star is never forgotten
             if (row.star || count.merge(row.country, 1, Integer::sum) <= OF_COUNTRY && kept.size() < MOST) kept.add(row);
         return new Finds(kept);
+    }
+
+    /** The person never wants it again. */
+    Finds without(String key) {
+        List<Found> next = new ArrayList<>(rows);
+        next.removeIf(row -> row.node.key.equals(key));
+        return new Finds(next);
     }
 
     Finds star(String key, boolean on) {

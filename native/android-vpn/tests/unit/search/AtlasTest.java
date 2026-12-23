@@ -8,8 +8,10 @@ import java.util.Arrays;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.proxyworkbench.vpn.servers.OpenNodes;
 import org.proxyworkbench.vpn.session.Exit;
 import org.proxyworkbench.vpn.session.Health;
@@ -156,6 +158,13 @@ public final class AtlasTest {
     }
 
     private static void page() throws Exception {
+        // Every country of the map stands in one part of the world, and the page has a word for each.
+        Set<String> once = new HashSet<>();
+        for (String code : java.util.Locale.getISOCountries()) if (Countries.Region.of(code) != Countries.Region.AFRICA) expect(once.add(code), code);
+        expect(once.size() > 150 && Countries.Region.of("NG") == Countries.Region.AFRICA && Countries.Region.of("UA") == Countries.Region.EUROPE, "Regions");
+        Finds kept = Finds.EMPTY.add(OpenNodes.parse(link(700, "x")).nodes.get(0), "DE", 5, 10);
+        kept = kept.star(kept.rows.get(0).node.key, true);
+        expect(kept.without(kept.rows.get(0).node.key).rows.isEmpty() && kept.without("other").rows.size() == 1, "Nobody wants it again");
         same(Finds.near("JP", Arrays.asList("US", "KR", "DE", "JP", "TW", "XX"), 2), "[KR, TW]");
         same(Finds.near("FI", Arrays.asList("SE", "AU", "EE"), 2), "[EE, SE]");
         for (String language : new String[]{"ru", "en"}) {
@@ -166,6 +175,13 @@ public final class AtlasTest {
             StringBuilder order = new StringBuilder();
             for (Countries.Country row : Countries.list(servers, claimed, "JP")) order.append(row.code).append(row.checked() ? "+" : "").append(row.chosen ? "!" : "").append(' ');
             same(order, language.equals("ru") ? "US+ DE+ GB CI AE KR CH JP! " : "US+ DE+ CI JP! KR CH AE GB "); // the checked ones by speed, the others by name
+            for (Countries.Order sorted : Countries.Order.values()) {
+                StringBuilder codes = new StringBuilder();
+                for (Countries.Country row : Countries.list(servers, claimed, "JP", sorted)) codes.append(row.code).append(' ');
+                String wanted = sorted == Countries.Order.MANY ? "US DE JP GB CH KR AE CI " : sorted == Countries.Order.REGION ? language.equals("ru") ? "DE GB CH AE KR JP US CI " : "DE CH GB JP KR AE US CI "
+                    : sorted == Countries.Order.NAME ? language.equals("ru") ? "GB DE CI AE KR US CH JP " : "CI DE JP KR CH AE GB US " : order.toString().replace("+", "").replace("!", "");
+                same(sorted + " " + codes, sorted + " " + wanted);
+            }
             Countries.Country japan = Countries.list(Collections.emptyList(), claimed, null).stream().filter(row -> row.code.equals("JP")).findFirst().get();
             expect(japan.claimed == 288 && japan.ms == 0 && japan.speed() == Countries.Speed.UNKNOWN, "Nobody has measured it");
             for (String query : new String[]{"jp", "JP", "japan", " Jap", language.equals("ru") ? "япон" : "Japan", ""}) expect(Countries.matches("JP", query), language + " " + query);

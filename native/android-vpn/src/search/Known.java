@@ -99,7 +99,7 @@ public final class Known {
     static OpenNodes ordered(Context context, OpenNodes nodes, Queue.Sight sight, Queue.Kind passes) {
         Finds found = finds();
         Worked worked = worked(context);
-        return OpenNodes.strangers(Queue.order(nodes.nodes, key -> {
+        return OpenNodes.strangers(Queue.order(welcome(context, nodes.nodes), key -> {
             Finds.Found row = found.of(key);
             return row != null && row.star || worked.contains(key);
         }, sight, passes));
@@ -122,6 +122,38 @@ public final class Known {
     }
 
     public static void star(Context context, String key, boolean on) { change(context, old -> old.star(key, on)); }
+
+    // ---- Servers that the person never wants again. Like the countries they stand here as a part of a hash ----
+
+    private static final String BANNED = "banned";
+    private static final int MOST_BANNED = 500;
+
+    public static void ban(Context context, String key) {
+        List<String> all = banned(context);
+        all.remove(brief(key));
+        all.add(0, brief(key));
+        memory(context).edit().putString(BANNED, String.join(" ", all.subList(0, Math.min(MOST_BANNED, all.size())))).apply();
+        change(context, old -> old.without(key));
+    }
+
+    public static int bans(Context context) { return banned(context).size(); }
+
+    /** All of them may serve again. */
+    public static void pardon(Context context) { memory(context).edit().remove(BANNED).apply(); }
+
+    private static List<String> banned(Context context) {
+        String saved = memory(context).getString(BANNED, "");
+        return saved.isEmpty() ? new ArrayList<>() : new ArrayList<>(java.util.Arrays.asList(saved.split(" ")));
+    }
+
+    /** Without the banned ones. Only servers of strangers can be banned, the person's own ones have a switch. */
+    private static List<OpenNodes.Node> welcome(Context context, List<OpenNodes.Node> list) {
+        Set<String> banned = new HashSet<>(banned(context));
+        if (banned.isEmpty()) return list;
+        List<OpenNodes.Node> result = new ArrayList<>(list);
+        result.removeIf(node -> banned.contains(brief(node.key)));
+        return result;
+    }
 
     /** Servers that were silent while others have answered. */
     static void silent(Context context, java.util.Collection<String> keys) { change(context, old -> old.silent(keys)); }
@@ -147,7 +179,7 @@ public final class Known {
     }
 
     /** When all lists were read, or 0. */
-    static long read() { return atlas == null ? 0 : atlas.at; }
+    public static long read() { return atlas == null ? 0 : atlas.at; }
 
     /** Whether the lists are too old to begin a search in one country with them. Mobile data is not spent every day. */
     static boolean old(Context context) {
@@ -167,22 +199,28 @@ public final class Known {
      * Only a check with CoreSession.places() tells where one really is. Not on the main thread. Nothing is downloaded: see gather().
      */
     static List<OpenNodes.Node> there(Context context, String country, int most, java.util.function.Predicate<OpenNodes.Node> skip, Queue.Sight sight) {
-        List<OpenNodes.Node> result = proven(context, country);
+        return there(context, country, most, skip, sight, true, true);
+    }
+
+    /** The same for one step of a search. `named`: those that have shown the country or claim it. `others`: those that name none. */
+    static List<OpenNodes.Node> there(Context context, String country, int most, java.util.function.Predicate<OpenNodes.Node> skip, Queue.Sight sight, boolean named, boolean rest) {
+        List<OpenNodes.Node> result = named ? proven(context, country) : new ArrayList<>();
         result.removeIf(skip);
         Set<String> keys = new HashSet<>();
         for (OpenNodes.Node node : result) keys.add(node.key);
         SharedPreferences memory = memory(context);
+        Set<String> banned = new HashSet<>(banned(context));
         java.util.function.Predicate<OpenNodes.Node> fits = node -> {
             String seen = memory.getString(brief(node.key), null);
-            return (seen == null || seen.equals(country)) && !skip.test(node) && keys.add(node.key);
+            return (seen == null || seen.equals(country)) && !banned.contains(brief(node.key)) && !skip.test(node) && keys.add(node.key);
         };
         Atlas now = load(context, atlas -> atlas);
         List<OpenNodes.Node> claimed = new ArrayList<>(), others = new ArrayList<>();
-        for (OpenNodes.Node node : strangers()) if (country.equals(place(context, node)) && fits.test(node)) claimed.add(node);
+        if (named) for (OpenNodes.Node node : strangers()) if (country.equals(place(context, node)) && fits.test(node)) claimed.add(node);
         try {
             Atlas.Body body = OpenStore.body(context, now);
-            claimed.addAll(now.servers(country, body, Math.max(0, most - result.size() - claimed.size()), fits));
-            others = now.servers(Atlas.NOWHERE, body, Math.max(0, most - result.size() - claimed.size()), fits);
+            if (named) claimed.addAll(now.servers(country, body, Math.max(0, most - result.size() - claimed.size()), fits));
+            if (rest) others = now.servers(Atlas.NOWHERE, body, Math.max(0, most - result.size() - claimed.size()), fits);
         } catch (IOException damaged) { /* what is here is enough */ }
         result.addAll(Queue.order(claimed, key -> false, sight));
         result.addAll(Queue.order(others, key -> false, sight));

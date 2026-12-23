@@ -193,7 +193,7 @@ public final class Model extends Moment {
     // ---- Countries ----
 
     /** Own countries first, then the checked ones by speed, then every other one that a list names. Empty while nothing is known: see loading(). */
-    public static List<Countries.Country> countries(MainActivity app) { return Countries.list(servers(app), Known.claimed(app, others(app)), country(app)); }
+    public static List<Countries.Country> countries(MainActivity app) { return Countries.list(servers(app), Known.claimed(app, others(app)), country(app), order(app)); }
 
     /** The page of one country at this moment. */
     public static Countries.Place place(MainActivity app, String code) {
@@ -211,9 +211,31 @@ public final class Model extends Moment {
             java.util.Map<String, Integer> working = Known.finds().working(time);
             for (String other : Finds.near(code, working.keySet(), 3)) near.add(new Countries.Country(other, 1, 0, false, working.get(other), false));
         }
-        return new Countries.Place(stage, AutoRun.progress().done(), AutoRun.progress().total(), AutoRun.asked(code), TunnelService.health.good() && !there,
+        return new Countries.Place(stage, AutoRun.counted(), AutoRun.all(), AutoRun.asked(code), TunnelService.health.good() && !there,
             now.hidden, ended == Trouble.Reason.COUNTRY_SILENT, there ? picked : null, others(app) ? Known.finds().in(code, time) : java.util.Collections.emptyList(), near,
-            rest ? ended : null, rest && ended != null && now.state == State.FAILED ? Countries.help(now.help) : null);
+            rest ? ended : null, rest && ended != null && now.state == State.FAILED ? Countries.help(now.help) : null, looks && AutoRun.widened(), AutoRun.extra(code), !looks && AutoRun.more(app, code));
+    }
+
+    /** Asks further servers of a country beside the connection, which stays where it is. */
+    public static void more(MainActivity app, String code) { AutoRun.extend(app, code); }
+
+    /** The page with these servers is closed. */
+    public static void enough() { AutoRun.enough(); }
+
+    /** Every test costs a little, so on mobile data nothing begins without a tap. */
+    public static boolean metered(MainActivity app) { return org.proxyworkbench.vpn.search.ReserveKeeper.metered(app); }
+
+    /** When the lists of servers were read, or 0. */
+    public static long listed() { return Known.read(); }
+
+    public static Countries.Order order(MainActivity app) {
+        String saved = app.getSharedPreferences("screen", android.content.Context.MODE_PRIVATE).getString("countries", "");
+        for (Countries.Order order : Countries.Order.values()) if (order.name().equals(saved)) return order;
+        return Countries.Order.SPEED;
+    }
+
+    public static void order(MainActivity app, Countries.Order order) {
+        app.getSharedPreferences("screen", android.content.Context.MODE_PRIVATE).edit().putString("countries", order.name()).apply();
     }
 
     /** The connection leads to this country already, and from now on the person wants it. */
