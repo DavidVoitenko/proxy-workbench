@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discreet_title">برنامه‌ای که جلب توجه نمی‌کند</string>
+    <string name="discreet_lead">نام و نماد را در صفحهٔ اصلی عوض کنید، صفحه‌ها را با قفل گوشی پنهان کنید یا همهٔ داده‌های ذخیره‌شده را پاک کنید.</string>
+    <string name="discreet_icon_section">نماد و نام در صفحهٔ اصلی</string>
+    <string name="discreet_app_default">Workbench VPN</string>
+    <string name="discreet_app_calc">ماشین‌حساب</string>
+    <string name="discreet_app_notes">یادداشت‌ها</string>
+    <string name="discreet_app_weather">آب‌وهوا</string>
+    <string name="discreet_app_clock">ساعت</string>
+    <string name="discreet_limits_note">Android بعضی چیزها را تغییر نمی‌دهد: نام واقعی در تنظیمات Android، نماد VPN در نوار وضعیت هنگام اتصال و اعلان الزامی سیستم.</string>
+    <string name="discreet_tile_widget_note">با نماد دیگری، اعلان خنثی است و در صفحهٔ قفل پنهان می‌ماند. دکمهٔ تنظیمات سریع و دکمهٔ صفحهٔ اصلی هم خنثی می‌مانند؛ می‌توانید آن‌ها را از صفحه بردارید.</string>
+    <string name="discreet_switch_failed">فعلاً نمی‌توان نماد صفحهٔ اصلی را عوض کرد.</string>
+    <string name="discreet_lock_section">قفل برنامه</string>
+    <string name="discreet_lock_title">برای باز کردن، قفل گوشی را بخواهد</string>
+    <string name="discreet_lock_hint">اثر انگشت، چهره، PIN یا الگو</string>
+    <string name="discreet_lock_short">قفل‌شده</string>
+    <string name="discreet_no_screen_lock">ابتدا در تنظیمات Android یک PIN، الگو یا گذرواژه بگذارید.</string>
+    <string name="discreet_lock_enable_ask">برای روشن‌کردن قفل برنامه تأیید کنید</string>
+    <string name="discreet_lock_disable_ask">برای خاموش‌کردن قفل برنامه تأیید کنید</string>
+    <string name="discreet_delay_section">پس از خروج از برنامه، دوباره بپرسد</string>
+    <string name="discreet_delay_now">فوراً</string>
+    <string name="discreet_delay_1m">پس از ۱ دقیقه</string>
+    <string name="discreet_delay_5m">پس از ۵ دقیقه</string>
+    <string name="discreet_lock_note">اتصال، دکمهٔ تنظیمات سریع و دکمه‌های اعلان هنگام قفل کار می‌کنند. صفحه‌ها هرگز در فهرست برنامه‌های اخیر نمایش داده نمی‌شوند.</string>
+    <string name="discreet_locked_title">قفل‌شده</string>
+    <string name="discreet_locked_hint">برای ادامه، با قفل گوشی تأیید کنید.</string>
+    <string name="discreet_unlock">باز کردن قفل</string>
+    <string name="discreet_erase_section">پاک‌کردن داده‌ها</string>
+    <string name="discreet_erase_hint">همهٔ اتصال‌ها، تنظیمات، فهرست‌ها و گزارش‌های ذخیره‌شده را از این گوشی پاک کنید و برنامه را مانند پس از نصب ببندید.</string>
+    <string name="discreet_erase_button">پاک‌کردن همه‌چیز</string>
+    <string name="discreet_erase_ask">همهٔ اتصال‌ها، تنظیمات، فهرست‌ها و گزارش‌های ذخیره‌شده از این گوشی پاک و برنامه بسته شود؟ این کار برگشت‌پذیر نیست.</string>
+    <string name="discreet_erase_yes">پاک‌کردن</string>
+    <string name="discreet_channel">سرویس پس‌زمینه</string>
+    <string name="discreet_note_on">فعال</string>
+    <string name="discreet_note_wait">در حال انجام</string>
+    <string name="discreet_note_check">بررسی وضعیت</string>
+    <string name="discreet_note_off">متوقف</string>
+    <string name="discreet_state_off">خاموش</string>
+    <string name="discreet_state_on">روشن</string>
+    <string name="discreet_state_paused">مکث‌شده</string>
+    <string name="discreet_act_start">شروع</string>
+    <string name="discreet_act_stop">توقف</string>
+    <string name="discreet_act_next">تعویض</string>
+    <string name="discreet_update_title">به‌روزرسانی آماده است</string>
+    <string name="discreet_update_note">برای دیدن به‌روزرسانی، برنامه را باز کنید.</string>
+</resources>

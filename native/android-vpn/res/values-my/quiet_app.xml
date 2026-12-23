@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discreet_title">ထင်ရှားမနေသော အက်ပ်</string>
+    <string name="discreet_lead">ပင်မမျက်နှာပြင်ရှိ အမည်နှင့် အိုင်ကွန်ကို ပြောင်းပါ၊ ဖုန်းလော့ခ်ဖြင့် စာမျက်နှာများကို ဖုံးထားပါ၊ သို့မဟုတ် သိမ်းထားသော အချက်အလက်အားလုံးကို ဖျက်ပါ။</string>
+    <string name="discreet_icon_section">ပင်မမျက်နှာပြင် အိုင်ကွန်နှင့် အမည်</string>
+    <string name="discreet_app_default">Workbench VPN</string>
+    <string name="discreet_app_calc">ဂဏန်းတွက်စက်</string>
+    <string name="discreet_app_notes">မှတ်စုများ</string>
+    <string name="discreet_app_weather">ရာသီဥတု</string>
+    <string name="discreet_app_clock">နာရီ</string>
+    <string name="discreet_limits_note">Android တွင် မပြောင်းလဲနိုင်သည့်အရာများ ရှိသည်။ Android ဆက်တင်ရှိ အမည်အမှန်၊ ချိတ်ဆက်ထားချိန် အခြေအနေပြဘားရှိ VPN အိုင်ကွန်နှင့် စနစ်က လိုအပ်သော အသိပေးချက်တို့ ဖြစ်သည်။</string>
+    <string name="discreet_tile_widget_note">အိုင်ကွန်ပြောင်းထားလျှင် အသိပေးချက်သည် ရိုးရိုးပုံစံဖြစ်ပြီး လော့ခ်မျက်နှာပြင်တွင် မပေါ်ပါ။ အမြန်ဆက်တင်ခလုတ်နှင့် ပင်မမျက်နှာပြင်ခလုတ်လည်း ရိုးရိုးပုံစံဖြစ်မည်၊ သို့မဟုတ် မျက်နှာပြင်မှ ဖယ်ရှားနိုင်သည်။</string>
+    <string name="discreet_switch_failed">ပင်မမျက်နှာပြင်ရှိ အိုင်ကွန်ကို ယခု မပြောင်းနိုင်ပါ။</string>
+    <string name="discreet_lock_section">အက်ပ်လော့ခ်</string>
+    <string name="discreet_lock_title">ဖွင့်ရန် ဖုန်းလော့ခ် အတည်ပြုခိုင်းရန်</string>
+    <string name="discreet_lock_hint">လက်ဗွေ၊ မျက်နှာ၊ PIN သို့မဟုတ် ပုံစံကို သုံးပါ</string>
+    <string name="discreet_lock_short">လော့ခ်ချထားသည်</string>
+    <string name="discreet_no_screen_lock">Android ဆက်တင်တွင် PIN၊ ပုံစံ သို့မဟုတ် စကားဝှက်ကို ဦးစွာ သတ်မှတ်ပါ။</string>
+    <string name="discreet_lock_enable_ask">အက်ပ်လော့ခ် ဖွင့်ရန် အတည်ပြုပါ</string>
+    <string name="discreet_lock_disable_ask">အက်ပ်လော့ခ် ပိတ်ရန် အတည်ပြုပါ</string>
+    <string name="discreet_delay_section">အက်ပ်မှ ထွက်ပြီးနောက် ထပ်မေးရန်</string>
+    <string name="discreet_delay_now">ချက်ချင်း</string>
+    <string name="discreet_delay_1m">၁ မိနစ်အကြာ</string>
+    <string name="discreet_delay_5m">၅ မိနစ်အကြာ</string>
+    <string name="discreet_lock_note">လော့ခ်ချထားချိန်တွင်လည်း ချိတ်ဆက်မှု၊ အမြန်ဆက်တင်ခလုတ်နှင့် အသိပေးချက်ခလုတ်များ အလုပ်လုပ်နေမည်။ စာမျက်နှာများကို လတ်တလောအက်ပ်စာရင်းတွင် မပြပါ။</string>
+    <string name="discreet_locked_title">လော့ခ်ချထားသည်</string>
+    <string name="discreet_locked_hint">ဆက်လုပ်ရန် ဖုန်းလော့ခ်ဖြင့် အတည်ပြုပါ။</string>
+    <string name="discreet_unlock">လော့ခ်ဖွင့်ရန်</string>
+    <string name="discreet_erase_section">အချက်အလက်ဖျက်ရန်</string>
+    <string name="discreet_erase_hint">ဒီဖုန်းမှ သိမ်းထားသော ချိတ်ဆက်မှုများ၊ ဆက်တင်များ၊ စာရင်းများနှင့် မှတ်တမ်းများအားလုံးကို ဖျက်ပြီးနောက် အက်ပ်ကို တပ်ဆင်ပြီးစအတိုင်း ပြန်ထားမည်။</string>
+    <string name="discreet_erase_button">အားလုံးဖျက်ရန်</string>
+    <string name="discreet_erase_ask">ဒီဖုန်းမှ သိမ်းထားသော ချိတ်ဆက်မှုများ၊ ဆက်တင်များ၊ စာရင်းများနှင့် မှတ်တမ်းများအားလုံးကို ဖျက်ပြီး အက်ပ်ကို ပိတ်မလား။ ပြန်ပြင်၍မရပါ။</string>
+    <string name="discreet_erase_yes">ဖျက်ရန်</string>
+    <string name="discreet_channel">နောက်ခံဝန်ဆောင်မှု</string>
+    <string name="discreet_note_on">အသုံးပြုနေသည်</string>
+    <string name="discreet_note_wait">လုပ်ဆောင်နေသည်</string>
+    <string name="discreet_note_check">အခြေအနေစစ်ရန်</string>
+    <string name="discreet_note_off">ရပ်ထားသည်</string>
+    <string name="discreet_state_off">ပိတ်ထားသည်</string>
+    <string name="discreet_state_on">ဖွင့်ထားသည်</string>
+    <string name="discreet_state_paused">ခေတ္တရပ်ထားသည်</string>
+    <string name="discreet_act_start">စရန်</string>
+    <string name="discreet_act_stop">ရပ်ရန်</string>
+    <string name="discreet_act_next">ပြောင်းရန်</string>
+    <string name="discreet_update_title">အပ်ဒိတ် ရနိုင်သည်</string>
+    <string name="discreet_update_note">အပ်ဒိတ်ကို ကြည့်ရန် အက်ပ်ဖွင့်ပါ။</string>
+</resources>

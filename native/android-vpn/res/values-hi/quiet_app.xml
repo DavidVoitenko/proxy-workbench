@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discreet_title">सबकी नज़र में न आने वाला ऐप</string>
+    <string name="discreet_lead">मुख्य स्क्रीन पर नाम और आइकन बदलें, पन्नों को फ़ोन के लॉक के पीछे रखें या सहेजा हुआ सारा डेटा मिटाएँ।</string>
+    <string name="discreet_icon_section">मुख्य स्क्रीन का आइकन और नाम</string>
+    <string name="discreet_app_default">Workbench VPN</string>
+    <string name="discreet_app_calc">कैलकुलेटर</string>
+    <string name="discreet_app_notes">नोट्स</string>
+    <string name="discreet_app_weather">मौसम</string>
+    <string name="discreet_app_clock">घड़ी</string>
+    <string name="discreet_limits_note">Android कुछ चीज़ें नहीं बदलता: Android सेटिंग में असली नाम, कनेक्ट रहने पर स्थिति पट्टी में VPN का निशान और सिस्टम का ज़रूरी संदेश।</string>
+    <string name="discreet_tile_widget_note">दूसरा आइकन रखने पर सूचना सामान्य दिखती है और लॉक स्क्रीन पर छिपी रहती है। क्विक सेटिंग्स और मुख्य स्क्रीन के बटन भी सामान्य दिखते हैं; चाहें तो इन्हें स्क्रीन से हटा दें।</string>
+    <string name="discreet_switch_failed">अभी मुख्य स्क्रीन का आइकन नहीं बदला जा सका।</string>
+    <string name="discreet_lock_section">ऐप खोलने की रोक</string>
+    <string name="discreet_lock_title">ऐप खोलने के लिए फ़ोन का लॉक माँगें</string>
+    <string name="discreet_lock_hint">फ़िंगरप्रिंट, चेहरा, PIN या पैटर्न इस्तेमाल करें</string>
+    <string name="discreet_lock_short">लॉक है</string>
+    <string name="discreet_no_screen_lock">पहले Android सेटिंग में PIN, पैटर्न या पासवर्ड सेट करें।</string>
+    <string name="discreet_lock_enable_ask">ऐप लॉक चालू करने की पुष्टि करें</string>
+    <string name="discreet_lock_disable_ask">ऐप लॉक बंद करने की पुष्टि करें</string>
+    <string name="discreet_delay_section">ऐप से बाहर जाने के बाद फिर पूछें</string>
+    <string name="discreet_delay_now">तुरंत</string>
+    <string name="discreet_delay_1m">1 मिनट बाद</string>
+    <string name="discreet_delay_5m">5 मिनट बाद</string>
+    <string name="discreet_lock_note">लॉक रहने पर भी कनेक्शन, क्विक सेटिंग्स का बटन और सूचना के बटन काम करते रहते हैं। पन्ने हाल के ऐप्स की सूची में कभी नहीं दिखते।</string>
+    <string name="discreet_locked_title">लॉक है</string>
+    <string name="discreet_locked_hint">जारी रखने के लिए फ़ोन के लॉक से पुष्टि करें।</string>
+    <string name="discreet_unlock">खोलें</string>
+    <string name="discreet_erase_section">डेटा मिटाएँ</string>
+    <string name="discreet_erase_hint">इस फ़ोन से सभी सहेजे हुए कनेक्शन, सेटिंग, सूचियाँ और रिपोर्ट मिटाएँ, फिर ऐप को पहली बार इंस्टॉल करने जैसी स्थिति में बंद करें।</string>
+    <string name="discreet_erase_button">सब कुछ मिटाएँ</string>
+    <string name="discreet_erase_ask">इस फ़ोन से सभी सहेजे हुए कनेक्शन, सेटिंग, सूचियाँ और रिपोर्ट मिटाकर ऐप बंद करें? इसे वापस नहीं किया जा सकता।</string>
+    <string name="discreet_erase_yes">मिटाएँ</string>
+    <string name="discreet_channel">पृष्ठभूमि में काम</string>
+    <string name="discreet_note_on">सक्रिय</string>
+    <string name="discreet_note_wait">काम जारी है</string>
+    <string name="discreet_note_check">स्थिति देखें</string>
+    <string name="discreet_note_off">रुका हुआ</string>
+    <string name="discreet_state_off">बंद</string>
+    <string name="discreet_state_on">चालू</string>
+    <string name="discreet_state_paused">रुका हुआ</string>
+    <string name="discreet_act_start">शुरू करें</string>
+    <string name="discreet_act_stop">रोकें</string>
+    <string name="discreet_act_next">बदलें</string>
+    <string name="discreet_update_title">अपडेट उपलब्ध है</string>
+    <string name="discreet_update_note">अपडेट देखने के लिए ऐप खोलें।</string>
+</resources>

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discreet_title">Aplikasi yang tidak mencolok</string>
+    <string name="discreet_lead">Ganti nama dan ikon di layar utama, kunci halaman dengan kunci ponsel, atau hapus semua data tersimpan.</string>
+    <string name="discreet_icon_section">Ikon dan nama di layar utama</string>
+    <string name="discreet_app_default">Workbench VPN</string>
+    <string name="discreet_app_calc">Kalkulator</string>
+    <string name="discreet_app_notes">Catatan</string>
+    <string name="discreet_app_weather">Cuaca</string>
+    <string name="discreet_app_clock">Jam</string>
+    <string name="discreet_limits_note">Android tidak mengubah beberapa hal: nama asli di Setelan Android, ikon VPN di bilah status saat tersambung, dan notifikasi wajib dari sistem.</string>
+    <string name="discreet_tile_widget_note">Dengan ikon lain, notifikasi tampak netral dan tersembunyi di layar kunci. Tombol Setelan Cepat dan tombol di layar utama juga tetap netral, atau dapat dihapus dari layar.</string>
+    <string name="discreet_switch_failed">Ikon di layar utama belum dapat diganti.</string>
+    <string name="discreet_lock_section">Kunci aplikasi</string>
+    <string name="discreet_lock_title">Minta kunci ponsel saat membuka</string>
+    <string name="discreet_lock_hint">Gunakan sidik jari, wajah, PIN, atau pola</string>
+    <string name="discreet_lock_short">Terkunci</string>
+    <string name="discreet_no_screen_lock">Atur PIN, pola, atau sandi di Setelan Android terlebih dahulu.</string>
+    <string name="discreet_lock_enable_ask">Konfirmasi untuk mengaktifkan kunci aplikasi</string>
+    <string name="discreet_lock_disable_ask">Konfirmasi untuk menonaktifkan kunci aplikasi</string>
+    <string name="discreet_delay_section">Minta lagi setelah keluar dari aplikasi</string>
+    <string name="discreet_delay_now">Langsung</string>
+    <string name="discreet_delay_1m">Setelah 1 menit</string>
+    <string name="discreet_delay_5m">Setelah 5 menit</string>
+    <string name="discreet_lock_note">Koneksi, tombol Setelan Cepat, dan tombol notifikasi tetap berfungsi saat terkunci. Halaman tidak pernah muncul di daftar aplikasi terbaru.</string>
+    <string name="discreet_locked_title">Terkunci</string>
+    <string name="discreet_locked_hint">Konfirmasi dengan kunci ponsel untuk melanjutkan.</string>
+    <string name="discreet_unlock">Buka kunci</string>
+    <string name="discreet_erase_section">Hapus data</string>
+    <string name="discreet_erase_hint">Hapus semua koneksi, setelan, daftar, dan laporan tersimpan dari ponsel ini, lalu tutup aplikasi seperti setelah dipasang.</string>
+    <string name="discreet_erase_button">Hapus semua</string>
+    <string name="discreet_erase_ask">Hapus semua koneksi, setelan, daftar, dan laporan tersimpan dari ponsel ini lalu tutup aplikasi? Tindakan ini tidak dapat dibatalkan.</string>
+    <string name="discreet_erase_yes">Hapus</string>
+    <string name="discreet_channel">Layanan latar belakang</string>
+    <string name="discreet_note_on">Aktif</string>
+    <string name="discreet_note_wait">Berjalan</string>
+    <string name="discreet_note_check">Periksa status</string>
+    <string name="discreet_note_off">Berhenti</string>
+    <string name="discreet_state_off">Mati</string>
+    <string name="discreet_state_on">Aktif</string>
+    <string name="discreet_state_paused">Dijeda</string>
+    <string name="discreet_act_start">Mulai</string>
+    <string name="discreet_act_stop">Hentikan</string>
+    <string name="discreet_act_next">Ganti</string>
+    <string name="discreet_update_title">Pembaruan tersedia</string>
+    <string name="discreet_update_note">Buka aplikasi untuk melihat pembaruan.</string>
+</resources>

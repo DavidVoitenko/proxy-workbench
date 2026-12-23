@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discreet_title">Ko‘zga tashlanmaydigan ilova</string>
+    <string name="discreet_lead">Bosh ekrandagi nom va belgini o‘zgartiring, sahifalarni telefon qulfi ortiga yashiring yoki saqlangan barcha ma’lumotlarni o‘chiring.</string>
+    <string name="discreet_icon_section">Bosh ekrandagi belgi va nom</string>
+    <string name="discreet_app_default">Workbench VPN</string>
+    <string name="discreet_app_calc">Kalkulyator</string>
+    <string name="discreet_app_notes">Eslatmalar</string>
+    <string name="discreet_app_weather">Ob-havo</string>
+    <string name="discreet_app_clock">Soat</string>
+    <string name="discreet_limits_note">Android ayrim narsalarni o‘zgartirmaydi: Android sozlamalaridagi haqiqiy nom, ulangan paytda holat satridagi VPN belgisi va tizim talab qiladigan bildirishnoma.</string>
+    <string name="discreet_tile_widget_note">Boshqa belgi tanlansa, bildirishnoma betaraf ko‘rinadi va qulflangan ekranda yashiriladi. Tezkor sozlamalar tugmasi va bosh ekran tugmasi ham betaraf bo‘ladi; ularni ekrandan olib tashlashingiz ham mumkin.</string>
+    <string name="discreet_switch_failed">Hozir bosh ekrandagi belgini o‘zgartirib bo‘lmadi.</string>
+    <string name="discreet_lock_section">Ilovani qulflash</string>
+    <string name="discreet_lock_title">Ochish uchun telefon qulfini so‘rash</string>
+    <string name="discreet_lock_hint">Barmoq izi, yuz, PIN yoki chizma</string>
+    <string name="discreet_lock_short">Qulflangan</string>
+    <string name="discreet_no_screen_lock">Avval Android sozlamalarida PIN, chizma yoki parol o‘rnating.</string>
+    <string name="discreet_lock_enable_ask">Ilova qulfini yoqishni tasdiqlang</string>
+    <string name="discreet_lock_disable_ask">Ilova qulfini o‘chirishni tasdiqlang</string>
+    <string name="discreet_delay_section">Ilovadan chiqqach, qayta so‘rash</string>
+    <string name="discreet_delay_now">Darhol</string>
+    <string name="discreet_delay_1m">1 daqiqadan keyin</string>
+    <string name="discreet_delay_5m">5 daqiqadan keyin</string>
+    <string name="discreet_lock_note">Qulflanganda ham ulanish, tezkor sozlamalar tugmasi va bildirishnoma tugmalari ishlashda davom etadi. Sahifalar yaqinda ishlatilgan ilovalar ro‘yxatida hech qachon ko‘rinmaydi.</string>
+    <string name="discreet_locked_title">Qulflangan</string>
+    <string name="discreet_locked_hint">Davom etish uchun telefon qulfini tasdiqlang.</string>
+    <string name="discreet_unlock">Qulfni ochish</string>
+    <string name="discreet_erase_section">Ma’lumotlarni o‘chirish</string>
+    <string name="discreet_erase_hint">Telefondan barcha saqlangan ulanishlar, sozlamalar, ro‘yxatlar va hisobotlarni o‘chirib, ilovani o‘rnatilgandagi holatiga qaytaring.</string>
+    <string name="discreet_erase_button">Hammasini o‘chirish</string>
+    <string name="discreet_erase_ask">Telefondan barcha saqlangan ulanishlar, sozlamalar, ro‘yxatlar va hisobotlar o‘chirilsinmi va ilova yopilsinmi? Buni ortga qaytarib bo‘lmaydi.</string>
+    <string name="discreet_erase_yes">O‘chirish</string>
+    <string name="discreet_channel">Fon xizmati</string>
+    <string name="discreet_note_on">Faol</string>
+    <string name="discreet_note_wait">Bajarilmoqda</string>
+    <string name="discreet_note_check">Holatni tekshirish</string>
+    <string name="discreet_note_off">To‘xtatildi</string>
+    <string name="discreet_state_off">O‘chiq</string>
+    <string name="discreet_state_on">Yoqilgan</string>
+    <string name="discreet_state_paused">To‘xtatib turilgan</string>
+    <string name="discreet_act_start">Boshlash</string>
+    <string name="discreet_act_stop">To‘xtatish</string>
+    <string name="discreet_act_next">Almashtirish</string>
+    <string name="discreet_update_title">Yangilanish mavjud</string>
+    <string name="discreet_update_note">Yangilanishni ko‘rish uchun ilovani oching.</string>
+</resources>

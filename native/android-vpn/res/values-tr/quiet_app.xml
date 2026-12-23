@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discreet_title">Dikkat çekmeyen bir uygulama</string>
+    <string name="discreet_lead">Ana ekrandaki adı ve simgeyi değiştirin, sayfaları telefon kilidinin arkasına alın veya kayıtlı tüm verileri silin.</string>
+    <string name="discreet_icon_section">Ana ekran simgesi ve adı</string>
+    <string name="discreet_app_default">Workbench VPN</string>
+    <string name="discreet_app_calc">Hesap Makinesi</string>
+    <string name="discreet_app_notes">Notlar</string>
+    <string name="discreet_app_weather">Hava Durumu</string>
+    <string name="discreet_app_clock">Saat</string>
+    <string name="discreet_limits_note">Android bazı şeyleri değiştirmez: Android ayarlarındaki gerçek ad, bağlıyken durum çubuğundaki VPN simgesi ve sistemin zorunlu tuttuğu bildirim.</string>
+    <string name="discreet_tile_widget_note">Başka bir simge kullanıldığında bildirim sıradan görünür ve kilit ekranında gizlenir. Hızlı ayarlar düğmesi ile ana ekran düğmesi de sıradan görünür; isterseniz bunları ekranınızdan kaldırabilirsiniz.</string>
+    <string name="discreet_switch_failed">Ana ekran simgesi şu anda değiştirilemedi.</string>
+    <string name="discreet_lock_section">Uygulama kilidi</string>
+    <string name="discreet_lock_title">Açmak için telefon kilidini iste</string>
+    <string name="discreet_lock_hint">Parmak izi, yüz, PIN veya desen kullanın</string>
+    <string name="discreet_lock_short">Kilitli</string>
+    <string name="discreet_no_screen_lock">Önce Android ayarlarından PIN, desen veya parola belirleyin.</string>
+    <string name="discreet_lock_enable_ask">Uygulama kilidini açmak için onaylayın</string>
+    <string name="discreet_lock_disable_ask">Uygulama kilidini kapatmak için onaylayın</string>
+    <string name="discreet_delay_section">Uygulamadan ayrıldıktan sonra yeniden sor</string>
+    <string name="discreet_delay_now">Hemen</string>
+    <string name="discreet_delay_1m">1 dakika sonra</string>
+    <string name="discreet_delay_5m">5 dakika sonra</string>
+    <string name="discreet_lock_note">Kilitliyken bağlantı, hızlı ayarlar düğmesi ve bildirim düğmeleri çalışmaya devam eder. Sayfalar son kullanılan uygulamalar listesinde görünmez.</string>
+    <string name="discreet_locked_title">Kilitli</string>
+    <string name="discreet_locked_hint">Devam etmek için telefon kilidinizle doğrulayın.</string>
+    <string name="discreet_unlock">Kilidi aç</string>
+    <string name="discreet_erase_section">Verileri sil</string>
+    <string name="discreet_erase_hint">Bu telefondaki kayıtlı tüm bağlantıları, ayarları, listeleri ve raporları silin; ardından uygulamayı yeni yüklenmiş gibi kapatın.</string>
+    <string name="discreet_erase_button">Her şeyi sil</string>
+    <string name="discreet_erase_ask">Bu telefondaki kayıtlı tüm bağlantılar, ayarlar, listeler ve raporlar silinip uygulama kapatılsın mı? Bu işlem geri alınamaz.</string>
+    <string name="discreet_erase_yes">Sil</string>
+    <string name="discreet_channel">Arka plan hizmeti</string>
+    <string name="discreet_note_on">Etkin</string>
+    <string name="discreet_note_wait">Çalışıyor</string>
+    <string name="discreet_note_check">Durumu denetle</string>
+    <string name="discreet_note_off">Durduruldu</string>
+    <string name="discreet_state_off">Kapalı</string>
+    <string name="discreet_state_on">Açık</string>
+    <string name="discreet_state_paused">Duraklatıldı</string>
+    <string name="discreet_act_start">Başlat</string>
+    <string name="discreet_act_stop">Durdur</string>
+    <string name="discreet_act_next">Değiştir</string>
+    <string name="discreet_update_title">Güncelleme var</string>
+    <string name="discreet_update_note">Güncellemeyi incelemek için uygulamayı açın.</string>
+</resources>

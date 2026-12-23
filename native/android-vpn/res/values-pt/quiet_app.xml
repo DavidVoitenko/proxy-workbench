@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discreet_title">Um aplicativo que não chama atenção</string>
+    <string name="discreet_lead">Mude o nome e o ícone na tela inicial, proteja as páginas com o bloqueio do celular ou apague todos os dados salvos.</string>
+    <string name="discreet_icon_section">Ícone e nome na tela inicial</string>
+    <string name="discreet_app_default">Workbench VPN</string>
+    <string name="discreet_app_calc">Calculadora</string>
+    <string name="discreet_app_notes">Notas</string>
+    <string name="discreet_app_weather">Clima</string>
+    <string name="discreet_app_clock">Relógio</string>
+    <string name="discreet_limits_note">O Android mantém alguns itens iguais: o nome real nas configurações do Android, o ícone VPN na barra de status durante a conexão e a notificação exigida pelo sistema.</string>
+    <string name="discreet_tile_widget_note">Com outro ícone, a notificação é neutra e fica oculta na tela de bloqueio. O botão nas configurações rápidas e o botão na tela inicial também ficam neutros, ou você pode removê-los da tela.</string>
+    <string name="discreet_switch_failed">Não foi possível mudar o ícone na tela inicial agora.</string>
+    <string name="discreet_lock_section">Bloqueio do aplicativo</string>
+    <string name="discreet_lock_title">Pedir o bloqueio do celular para abrir</string>
+    <string name="discreet_lock_hint">Use impressão digital, rosto, PIN ou padrão</string>
+    <string name="discreet_lock_short">Bloqueado</string>
+    <string name="discreet_no_screen_lock">Primeiro, defina um PIN, padrão ou senha nas configurações do Android.</string>
+    <string name="discreet_lock_enable_ask">Confirme para ativar o bloqueio do aplicativo</string>
+    <string name="discreet_lock_disable_ask">Confirme para desativar o bloqueio do aplicativo</string>
+    <string name="discreet_delay_section">Pedir de novo ao sair do aplicativo</string>
+    <string name="discreet_delay_now">Imediatamente</string>
+    <string name="discreet_delay_1m">Após 1 minuto</string>
+    <string name="discreet_delay_5m">Após 5 minutos</string>
+    <string name="discreet_lock_note">A conexão, o botão nas configurações rápidas e os botões da notificação continuam funcionando enquanto o aplicativo está bloqueado. As páginas nunca aparecem na lista de aplicativos recentes.</string>
+    <string name="discreet_locked_title">Bloqueado</string>
+    <string name="discreet_locked_hint">Confirme com o bloqueio do celular para continuar.</string>
+    <string name="discreet_unlock">Desbloquear</string>
+    <string name="discreet_erase_section">Apagar dados</string>
+    <string name="discreet_erase_hint">Apague deste celular todas as conexões, configurações, listas e registros salvos. Depois, feche o aplicativo como após a instalação.</string>
+    <string name="discreet_erase_button">Apagar tudo</string>
+    <string name="discreet_erase_ask">Apagar deste celular todas as conexões, configurações, listas e registros salvos e fechar o aplicativo? Não é possível desfazer.</string>
+    <string name="discreet_erase_yes">Apagar</string>
+    <string name="discreet_channel">Serviço em segundo plano</string>
+    <string name="discreet_note_on">Ativo</string>
+    <string name="discreet_note_wait">Em andamento</string>
+    <string name="discreet_note_check">Verificar estado</string>
+    <string name="discreet_note_off">Parado</string>
+    <string name="discreet_state_off">Desativado</string>
+    <string name="discreet_state_on">Ativado</string>
+    <string name="discreet_state_paused">Pausado</string>
+    <string name="discreet_act_start">Iniciar</string>
+    <string name="discreet_act_stop">Parar</string>
+    <string name="discreet_act_next">Trocar</string>
+    <string name="discreet_update_title">Atualização disponível</string>
+    <string name="discreet_update_note">Abra o aplicativo para conferir a atualização.</string>
+</resources>
