@@ -27,6 +27,9 @@ class WordTests(unittest.TestCase):
             rows = ElementTree.parse(ROOT / 'native/android-vpn/res' / folder / 'risk.xml').getroot()
             phone = {row.get('name'): row.text for row in rows}
             words = {'risk_' + name.replace('.', '_'): text for name, text in computer(language).items() if name not in ONLY_COMPUTER}
+            # The phone never says "key": its own test of texts refuses the word.
+            self.assertIn({'en': 'a stranger runs it', 'ru': 'его держит незнакомый человек'}[language], phone.pop('risk_who_note'))
+            del words['risk_who_note']
             self.assertEqual(phone, words, language)
 
     def test_the_guide_says_the_same(self):
@@ -35,6 +38,17 @@ class WordTests(unittest.TestCase):
             for name, text in computer(language).items():
                 if name not in OUTSIDE | SHORTER:
                     self.assertIn(text.rstrip('.'), guide, (language, name))
+
+    def test_the_first_question_on_the_phone_says_what_the_owner_sees(self):
+        # A person agrees here, so the main fact has to stand here and not only behind the link.
+        screen = (ROOT / 'native/android-vpn/src/FirstScreen.java').read_text(encoding='utf-8')
+        name = re.search(r'TextView risk = ui\.type\(page,t\("(\w+)"\)', screen)[1]
+        for folder, owner, password in (('values', 'sees which sites you open', 'Do not enter passwords'),
+                                        ('values-ru', 'видит, какие сайты вы открываете', 'Не вводите')):
+            texts = {row.get('name'): row.text for path in (ROOT / 'native/android-vpn/res' / folder).glob('*.xml')
+                     for row in ElementTree.parse(path).getroot().iter('string')}
+            self.assertIn(owner, texts[name])
+            self.assertIn(password, texts[name])
 
     def test_no_sign_that_browsers_no_longer_show(self):
         # Chrome has had no lock in the address bar since version 117. It marks only pages without encryption.

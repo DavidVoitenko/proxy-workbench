@@ -15,7 +15,6 @@
     <string name="face_home_connecting">در حال پیدا کردن سرور</string>
     <string name="face_progress">%1$s از %2$s</string>
     <string name="face_way_title">سرورهای رایگان</string>
-    <string name="face_risk">افراد دیگری این سرورها را راه‌اندازی می‌کنند. برای سایت‌ها و ویدیوها از آن‌ها استفاده کنید. رمز و اطلاعات بانکی وارد نکنید.</string>
     <string name="face_way_fast">متوجه شدم، وصل شوید</string>
     <string name="face_way_own">بدون سرورهای اشتراکی</string>
     <string name="face_download">دریافت</string>

@@ -23,7 +23,7 @@
     <string name="risk_none_sees">Your provider, as usual.</string>
     <string name="risk_none_good">Everything you do on the ordinary internet, your bank included</string>
     <string name="risk_none_never">Hiding your address: sites see it</string>
-    <string name="risk_who_note">A key that somebody posts for everyone in a chat or a channel is a free server too: a stranger runs it.</string>
+    <string name="risk_who_note">A server that somebody posts for everyone in a chat or a channel is a free one too: a stranger runs it.</string>
     <string name="risk_sees">Who sees</string>
     <string name="risk_good">Good for</string>
     <string name="risk_never">Not for</string>

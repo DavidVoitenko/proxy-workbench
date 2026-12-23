@@ -23,7 +23,7 @@
     <string name="risk_none_sees">Ваш провайдер, как обычно.</string>
     <string name="risk_none_good">Всё, что вы делаете в обычном интернете, и банк тоже</string>
     <string name="risk_none_never">Скрывать свой адрес: сайты его видят</string>
-    <string name="risk_who_note">Ключ, который кто-то выложил для всех в чате или канале, тоже бесплатный сервер: его держит незнакомый человек.</string>
+    <string name="risk_who_note">Сервер, который кто-то выложил для всех в чате или канале, тоже бесплатный: его держит незнакомый человек.</string>
     <string name="risk_sees">Кто видит</string>
     <string name="risk_good">Подходит</string>
     <string name="risk_never">Не подходит</string>
