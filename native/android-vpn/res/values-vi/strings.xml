@@ -164,7 +164,7 @@
     <string name="keys_unreadable_more">Hãy xóa rồi thêm lại.</string>
     <string name="language">Ngôn ngữ</string>
     <string name="language_code">vi</string>
-    <string name="menu_public_hint">Miễn phí, do người lạ mở</string>
+    <string name="menu_public_hint">Miễn phí, do người lạ vận hành</string>
     <string name="more_apps">Ứng dụng nào dùng VPN</string>
     <string name="own_all">Tất cả máy chủ</string>
     <string name="own_check">Kiểm tra và kết nối</string>
@@ -267,7 +267,7 @@
     <string name="note_blocked_dns">Lưu lượng truy cập bị chặn trong khi chờ kiểm tra DNS.</string>
     <string name="note_blocked_manual">Lưu lượng truy cập bị chặn cho đến khi bạn tự kết nối.</string>
     <string name="note_blocked_retry">Lưu lượng truy cập bị chặn, lần thử tiếp theo sau 15 phút.</string>
-    <string name="note_check_apps">Kiểm tra ứng dụng, nhóm máy chủ và quyền. Lưu lượng truy cập vẫn hoạt động bình thường.</string>
+    <string name="note_check_apps">Kiểm tra ứng dụng, nhóm máy chủ và quyền. Lưu lượng vẫn hoạt động bình thường.</string>
     <string name="note_check_failed">Kiểm tra không thành công.</string>
     <string name="note_check_keys">Kiểm tra quyền và máy chủ của bạn.</string>
     <string name="note_check_pool">Kiểm tra quyền và nhóm máy chủ đã lưu.</string>
@@ -289,7 +289,7 @@
     <string name="note_wait_mobile">Tạm dừng đến khi có lại dữ liệu di động.</string>
     <string name="note_wait_network">Đang chờ mạng.</string>
     <string name="other_address">Dùng địa chỉ khác</string>
-    <string name="page_app">Tải ứng dụng xuống rồi mở tệp. Android sẽ hỏi bạn có cho phép trình duyệt cài ứng dụng không. Điện thoại cần ARM64 và Android 10 trở lên.</string>
+    <string name="page_app">Tải ứng dụng xuống rồi mở tệp. Android sẽ hỏi bạn có cho phép trình duyệt cài ứng dụng không. Cần điện thoại dùng kiến trúc ARM64 và Android 10 trở lên.</string>
     <string name="page_app_button">Ứng dụng</string>
     <string name="page_keys">Tải tệp máy chủ xuống. Mở tệp trong ứng dụng rồi nhập mật khẩu do chủ điện thoại cung cấp.</string>
     <string name="page_keys_button">Máy chủ</string>
@@ -306,7 +306,7 @@
     <string name="pool_change">Đổi nhóm máy chủ</string>
     <string name="pool_change_note">VPN vẫn tắt. Bạn sẽ chọn lại máy chủ dự phòng, chế độ mạng và ứng dụng.</string>
     <string name="pool_check">Kiểm tra nhóm máy chủ khi không bật VPN</string>
-    <string name="pool_check_about">Số máy chủ trong nhóm: %1$s. Mỗi máy chủ gửi một yêu cầu DNS qua TCP đến %2$s. Mỗi lần kiểm tra tối đa hai máy chủ.</string>
+    <string name="pool_check_about">Số máy chủ trong nhóm: %1$s. Một yêu cầu DNS qua TCP được gửi qua từng máy chủ đến %2$s. Mỗi lần kiểm tra tối đa hai máy chủ.</string>
     <string name="pool_check_all">Kiểm tra tất cả</string>
     <string name="pool_check_changed">Nhóm máy chủ đã thay đổi hoặc không khả dụng. Hãy kiểm tra lại</string>
     <string name="pool_check_choose">Đánh dấu máy chủ có phản hồi DNS rồi xác nhận lựa chọn. VPN vẫn tắt.</string>
@@ -441,7 +441,7 @@
     <string name="report_hint">Một đoạn ngắn, không có địa chỉ hay tên, sẽ giúp ích cho người khác. Nội dung sẽ không được gửi đi nếu bạn không tự gửi.</string>
     <string name="report_home">Mạng nhà</string>
     <string name="report_mobile">Di động</string>
-    <string name="report_narrow">Nếu ghi rõ khu vực, sẽ ít người có thể gặp tình trạng này hơn.</string>
+    <string name="report_narrow">Nếu ghi rõ khu vực, sẽ có ít người có thể viết nội dung này hơn.</string>
     <string name="report_need_operator">Hãy chọn nhà mạng trước.</string>
     <string name="report_network">Loại kết nối internet</string>
     <string name="report_no_region">Không nêu khu vực</string>
@@ -528,7 +528,7 @@
     <string name="update_note_ready">Phiên bản %1$s. Chạm để cài đặt.</string>
     <string name="update_now">Đã cài phiên bản %1$s.</string>
     <string name="usb_address">IPv4 công khai của máy chủ</string>
-    <string name="usb_allow">Tôi cho phép lưu lượng TLS di động theo cả hai chiều.</string>
+    <string name="usb_allow">Tôi cho phép lưu lượng TLS qua mạng di động theo cả hai chiều.</string>
     <string name="usb_bad_limits">Nhập số nguyên từ 1 đến 8192 KiB và từ 1 đến 300 giây</string>
     <string name="usb_bad_target">Nhập tên miền bằng chữ Latin thường và IPv4 công khai, không kèm cổng</string>
     <string name="usb_check_server">Kiểm tra dữ liệu di động và máy chủ.</string>
@@ -648,7 +648,7 @@
     <string name="proxies_no_lists">Không mở được danh sách trên mạng này. Hãy thử mạng khác.</string>
     <string name="proxies_hidden">Địa chỉ của bạn luôn được ẩn. Hãy kết nối trước để tìm proxy qua máy chủ của bạn.</string>
     <string name="proxies_old">Đã kiểm tra %1$s phút trước. Một số proxy có thể đã ngừng hoạt động.</string>
-    <string name="proxies_how">Proxy chỉ được thêm vào danh sách sau khi một trang được bảo vệ bằng chứng chỉ hợp lệ mở thành công qua proxy đó hai lần. Quốc gia là nơi trang web nhận diện được. Số giây càng ít thì phản hồi càng nhanh.</string>
+    <string name="proxies_how">Proxy chỉ được thêm vào danh sách sau khi một trang được bảo vệ bằng chứng chỉ hợp lệ mở thành công qua proxy đó hai lần. Quốc gia là quốc gia mà trang web nhận diện được. Số giây càng ít thì phản hồi càng nhanh.</string>
     <string name="proxies_sources">Địa chỉ được lấy từ các danh sách công khai này:</string>
     <string name="apk_device">Từ nhà phát triển, nhưng dành cho loại thiết bị khác nên không dùng được ở đây.</string>
     <string name="scan_no_camera">Thiết bị này không có camera. Hãy mở ảnh mã hoặc một tệp.</string>

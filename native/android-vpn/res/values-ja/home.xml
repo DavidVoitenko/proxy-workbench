@@ -22,7 +22,7 @@
     <string name="face_upload">送信</string>
     <string name="face_exit">サイトから見ると、あなたは%1$sにいることになります</string>
     <string name="face_home_weak">接続が不安定です。再接続中</string>
-    <string name="face_home_stopped">接続できませんでした</string>
+    <string name="face_home_stopped">まだ接続できていません</string>
     <string name="face_home_own">自分のサーバー</string>
     <string name="face_cut">長いダウンロードは途中で切断されます。</string>
     <string name="face_find">国を検索</string>

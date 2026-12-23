@@ -14,7 +14,7 @@
     <string name="note_open">Otwórz bez serwera</string>
     <string name="sign_in_past">Tylko ta strona omija VPN</string>
     <string name="trouble_clock">Data lub godzina w telefonie są nieprawidłowe, dlatego strony się nie otwierają.</string>
-    <string name="help_date">Ustaw datę</string>
+    <string name="help_date">Otwórz ustawienia daty</string>
     <string name="health_clock">Nieprawidłowa data w telefonie</string>
     <string name="auto_step_block">Aby adres nie był widoczny ani przez chwilę, włącz też „Blokuj połączenia bez VPN”</string>
     <string name="auto_block_hint">Aplikacje pozostawione poza VPN nie mają wtedy internetu. Aby to wyłączyć, otwórz to samo miejsce.</string>

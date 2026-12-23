@@ -7,7 +7,7 @@
     <string name="add_scan">Inquadra un codice QR</string>
     <string name="advice_cdn_front">L’indirizzo del server è bloccato, ma un altro può portare allo stesso server.</string>
     <string name="advice_chain">Quando la via diretta è chiusa, aiuta un server intermedio.</string>
-    <string name="advice_change_exit_ip">Al sito non piace l’indirizzo da cui arrivi. Prendine un altro.</string>
+    <string name="advice_change_exit_ip">Al sito non piace l’indirizzo da cui ti colleghi. Prova un altro indirizzo.</string>
     <string name="advice_desync">Spesso questi siti si aprono senza alcun server.</string>
     <string name="advice_dns_tunnel">Qui non passa quasi nulla. Chiedi a chi ti ha dato il server la variante «tunnel DNS». È lenta, ma può funzionare.</string>
     <string name="advice_encrypted_dns">L’app trova il vero indirizzo del sito tramite un canale protetto.</string>
@@ -29,7 +29,7 @@
     <string name="apk_other">Un’altra app. Non si sa chi l’ha fatta.</string>
     <string name="apk_stranger">Si spaccia per questa app, ma l’ha firmata qualcun altro. Non installarla.</string>
     <string name="apps_direct">Senza VPN, direttamente</string>
-    <string name="apps_lead">Banche e app pubbliche spesso non funzionano con una VPN. Disattivale qui.</string>
+    <string name="apps_lead">Le banche e le app della pubblica amministrazione spesso non funzionano tramite VPN. Escludile dalla VPN qui.</string>
     <string name="apps_limit">Puoi scegliere fino a %1$s app.</string>
     <string name="apps_loading">Preparazione dell’elenco delle app…</string>
     <string name="apps_none">Questa app non c’è.</string>
@@ -172,7 +172,7 @@
     <string name="own_line">Incolla la riga del venditore</string>
     <string name="own_paste">Incolla il link</string>
     <string name="own_yours">I tuoi server</string>
-    <string name="public_short">Server di uno sconosciuto. Va bene per siti e video, meglio non per password e banca.</string>
+    <string name="public_short">Server di sconosciuti. Vanno bene per siti e video, ma è meglio evitare password e operazioni bancarie.</string>
     <string name="review_add">Aggiungi e connetti</string>
     <string name="review_checking">Controllo se funziona…</string>
     <string name="review_silent">Ora non risponde</string>
@@ -218,7 +218,7 @@
     <string name="trouble_no_network">Nessuna rete. Attiva il Wi-Fi o i dati mobili.</string>
     <string name="trouble_no_internet">La rete c’è, ma internet non risponde.</string>
     <string name="trouble_sign_in">Questa rete ti chiede di accedere prima dalla sua pagina. Poi la ricerca parte da sola.</string>
-    <string name="trouble_only_approved">In questa rete ora si aprono solo i siti autorizzati.</string>
+    <string name="trouble_only_approved">In questa rete ora si aprono solo i siti autorizzati. Se usi i dati mobili, prova ad attivare e disattivare la modalità aereo.</string>
     <string name="trouble_country_silent">Nessun server di questo Paese risponde ora.</string>
     <string name="trouble_servers_silent">Nessun server risponde ora.</string>
     <string name="trouble_blocked">Internet funziona, ma questa rete blocca tutto ciò che abbiamo provato.</string>
@@ -323,7 +323,7 @@
     <string name="pool_choice_stale">La scelta non è aggiornata. Controlla di nuovo il server e le app.</string>
     <string name="pool_choose">Scegli</string>
     <string name="pool_choose_number">Scegli il n. %1$s</string>
-    <string name="pool_confirm">Confermo</string>
+    <string name="pool_confirm">Conferma</string>
     <string name="pool_connection">Server e connessione</string>
     <string name="pool_delete">Elimina il gruppo</string>
     <string name="pool_delete_ask">Eliminare da questo telefono i server e la chiave di cifratura?</string>
@@ -376,7 +376,7 @@
     <string name="pool_retry_number">Riprova il n. %1$s</string>
     <string name="pool_review">Controlla i server</string>
     <string name="pool_saved">Gruppo di server</string>
-    <string name="pool_saved_first">Gruppo salvato. È scelto il primo server</string>
+    <string name="pool_saved_first">Il gruppo è stato salvato. È selezionato il primo server.</string>
     <string name="pool_select">Scegli un server.</string>
     <string name="pool_selected">Scelto: n. %1$s</string>
     <string name="pool_servers">Server</string>
@@ -407,7 +407,7 @@
     <string name="receive_keys">contiene: %1$s</string>
     <string name="receive_other">Questo file è per un computer. Il telefono non lo verifica.</string>
     <string name="receive_title">Ho ricevuto un file</string>
-    <string name="receive_unsealed">Il file non ha una password, quindi qualcuno potrebbe averlo cambiato lungo la strada.</string>
+    <string name="receive_unsealed">Il file non ha una password, quindi qualcuno potrebbe averlo modificato durante il trasferimento.</string>
     <string name="region_cn_central_south">Centro e sud</string>
     <string name="region_cn_east">Est</string>
     <string name="region_cn_north">Nord</string>
@@ -441,7 +441,7 @@
     <string name="report_hint">Un breve testo senza indirizzi e nomi aiuta gli altri. Senza di te non parte nulla.</string>
     <string name="report_home">Di casa</string>
     <string name="report_mobile">Mobile</string>
-    <string name="report_narrow">Con la regione, meno persone potrebbero esserne l’autore.</string>
+    <string name="report_narrow">Indicando la regione, si restringe il gruppo dei possibili autori.</string>
     <string name="report_need_operator">Scegli prima l’operatore.</string>
     <string name="report_network">Tipo di internet</string>
     <string name="report_no_region">Non indicare</string>
@@ -465,7 +465,7 @@
     <string name="routes_all_hint">I siti vedono il server, non te</string>
     <string name="routes_alone">Ora i siti si aprono senza server, quindi tutti vedono il tuo indirizzo.</string>
     <string name="routes_blocked">Solo quelli bloccati</string>
-    <string name="routes_blocked_hint">Gli altri si aprono prima, ma vedono il tuo indirizzo</string>
+    <string name="routes_blocked_hint">Gli altri si aprono più velocemente, ma vedono il tuo indirizzo</string>
     <string name="routes_sites">Sempre tramite il server</string>
     <string name="routes_sites_hint">L’app conosce già molti siti bloccati. Scrivi qui quelli che non apre.</string>
     <string name="routes_sites_list">Siti, uno per riga</string>
@@ -493,7 +493,7 @@
     <string name="subscription_done">L’elenco è aggiornato. Server: %1$s.</string>
     <string name="subscription_load">Carica</string>
     <string name="subscription_loading">Caricamento dei server da %1$s…</string>
-    <string name="subscription_refresh">Aggiorna l’abbonamento</string>
+    <string name="subscription_refresh">Aggiorna l’elenco dei server</string>
     <string name="subscription_title">Elenco dei server</string>
     <string name="take_answer">È una risposta per il computer. Incollala dove è stato creato il compito.</string>
     <string name="take_page">È l’indirizzo di una pagina normale, non di un server.</string>
@@ -523,21 +523,21 @@
     <string name="update_loading_start">Scaricamento dell’app…</string>
     <string name="update_mirror">Altro indirizzo di download, se il sito del progetto è chiuso</string>
     <string name="update_new_ready">È pronta una nuova versione</string>
-    <string name="update_no_installer">Android non ha aperto l’installazione. Riprova o installa l’app dal file.</string>
+    <string name="update_no_installer">Android non ha aperto la schermata di installazione. Riprova oppure installa l’app dal file.</string>
     <string name="update_none">Non c’è nulla di più recente della tua versione.</string>
     <string name="update_note_ready">Versione %1$s. Tocca per installarla.</string>
     <string name="update_now">È installata la versione %1$s.</string>
     <string name="usb_address">IPv4 pubblico del server</string>
     <string name="usb_allow">Consento il traffico TLS mobile in entrambe le direzioni.</string>
     <string name="usb_bad_limits">Inserisci numeri interi da 1 a 8192 KiB e da 1 a 300 secondi</string>
-    <string name="usb_bad_target">Servono un dominio in minuscole latine e un IPv4 pubblico senza porta</string>
+    <string name="usb_bad_target">Inserisci un dominio composto da lettere latine minuscole e un IPv4 pubblico senza porta</string>
     <string name="usb_check_server">Controlla i dati mobili e il server.</string>
     <string name="usb_confirm">Conferma e avvia</string>
     <string name="usb_confirm_again">Conferma una nuova sessione</string>
     <string name="usb_cost">L’operatore può contare più traffico e addebitarlo. Il proxy si ferma se esci dall’app o perdi la rete.</string>
     <string name="usb_domain">Dominio senza https://</string>
     <string name="usb_expired">Il tempo è scaduto</string>
-    <string name="usb_forward">Per un inoltro manuale metti il numero di serie USB al posto di SERIAL</string>
+    <string name="usb_forward">Per un inoltro manuale, inserisci il numero di serie del dispositivo USB al posto di SERIAL</string>
     <string name="usb_forward_remove">Dopo l’arresto rimuovi la porta sul computer</string>
     <string name="usb_hidden">password nascosta</string>
     <string name="usb_hint">Per un tuo servizio HTTPS, con la VPN spenta</string>
@@ -600,10 +600,10 @@
     <string name="address_hidden">Il tuo indirizzo è nascosto</string>
     <string name="address_visible">I siti vedono il tuo indirizzo</string>
     <string name="without_server">Senza server</string>
-    <string name="best_auto">Scegli il migliore in automatico</string>
+    <string name="best_auto">Miglior server disponibile</string>
     <string name="way_risk">Non inserire password e non aprire l’app della banca</string>
     <string name="settings">Impostazioni</string>
-    <string name="menu_sites">Siti che usano la VPN</string>
+    <string name="menu_sites">Quali siti usano la VPN</string>
     <string name="menu_public">Server di altre persone</string>
     <string name="allow_public">Consenti</string>
     <string name="menu_report">Segnala cosa funziona qui</string>

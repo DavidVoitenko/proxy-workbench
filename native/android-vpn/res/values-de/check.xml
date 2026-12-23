@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="check_first">Verbinden Sie sich zuerst. Danach zeigt ein Tipp die Geschwindigkeit, wie Websites Ihre Adresse sehen und ob etwas am VPN vorbeigeht.</string>
+    <string name="check_first">Verbinden Sie sich zuerst. Danach zeigt ein Tipp die Geschwindigkeit, die Adresse, die Websites sehen, und ob etwas am VPN vorbeigeht.</string>
     <string name="check_start">Prüfen</string>
     <string name="check_stop">Stopp</string>
     <string name="check_other">Anderer Server</string>
@@ -31,7 +31,7 @@
     <string name="check_speed_unknown_more">Die Testdateien ließen sich nicht öffnen. Prüfen Sie es später noch einmal.</string>
     <string name="check_clean">Unauffällige Adresse</string>
     <string name="check_clean_clean">Unauffällig</string>
-    <string name="check_clean_clean_more">Sie sieht wie eine gewöhnliche Adresse aus. Websites sollten Sie ohne Rückfragen reinlassen.</string>
+    <string name="check_clean_clean_more">Sie wirkt wie eine gewöhnliche Adresse. Websites sollten Sie ohne Rückfragen aufrufen können.</string>
     <string name="check_clean_quiet">Keine Auffälligkeiten</string>
     <string name="check_clean_quiet_more">Sie steht auf keiner schwarzen Liste und wird von niemandem als VPN-Adresse erkannt.</string>
     <string name="check_clean_seen">Sieht nach VPN aus</string>
@@ -39,7 +39,7 @@
     <string name="check_clean_listed_more">Manche Websites lassen Sie möglicherweise nicht rein.</string>
     <string name="check_clean_unknown_more">Die Dienste haben nicht geantwortet oder sind uneinig. Prüfen Sie es später erneut.</string>
     <string name="check_clean_own">Das ist Ihre eigene Adresse</string>
-    <string name="check_clean_own_more">Websites sehen Ihr Telefon selbst. Wählen Sie einen Server, um es zu verbergen.</string>
+    <string name="check_clean_own_more">Websites sehen Ihre eigene Adresse. Wählen Sie einen Server, um sie zu verbergen.</string>
     <string name="check_leaks">Datenlecks</string>
     <string name="check_leaks_none">Keine Datenlecks</string>
     <string name="check_leaks_none_more">Alles läuft über das VPN.</string>
@@ -71,7 +71,7 @@
     <string name="check_no">nein</string>
     <string name="check_address">Ihre echte Adresse</string>
     <string name="check_six">Dasselbe für IPv6</string>
-    <string name="check_names">Abfrage von Websitenamen (DNS)</string>
+    <string name="check_names">Abfrage von Website-Namen (DNS)</string>
     <string name="check_routes">Android leitet alles durch das VPN</string>
     <string name="check_apart">Apps außerhalb des VPN</string>
     <string name="check_state_hidden">verborgen</string>

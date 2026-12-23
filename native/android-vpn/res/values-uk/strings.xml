@@ -7,7 +7,7 @@
     <string name="add_scan">Відсканувати QR-код</string>
     <string name="advice_cdn_front">Адресу сервера заблоковано, але до нього може вести інша адреса.</string>
     <string name="advice_chain">Коли прямий шлях закрито, допомагає проміжний сервер.</string>
-    <string name="advice_change_exit_ip">Сайту не подобається адреса, з якої ви прийшли. Візьміть іншу.</string>
+    <string name="advice_change_exit_ip">Сайту не подобається адреса, з якої ви зайшли. Виберіть іншу.</string>
     <string name="advice_desync">Такі сайти часто відкриваються без жодного сервера.</string>
     <string name="advice_dns_tunnel">Тут майже нічого не проходить. Попросіть у того, хто дав вам сервер, варіант «DNS-тунель». Він повільний, але може спрацювати.</string>
     <string name="advice_encrypted_dns">Застосунок дізнається справжню адресу сайту захищеним каналом.</string>
@@ -56,7 +56,7 @@
     <string name="copy">Копіювати</string>
     <string name="crash_title">Застосунок закрився через помилку</string>
     <string name="crash_show">Показати, що сталося</string>
-    <string name="crash_more">Нижче немає сайтів, серверів і адрес. Застосунок нікому це не надсилає. Скопіюйте текст, якщо хочете повідомити про помилку.</string>
+    <string name="crash_more">У тексті нижче немає назв сайтів, серверів чи адрес. Застосунок нікому його не надсилає. Скопіюйте текст, якщо хочете повідомити про помилку.</string>
     <string name="delete">Видалити</string>
     <string name="details">Докладніше</string>
     <string name="details_hide">Сховати</string>
@@ -275,7 +275,7 @@
     <string name="note_connecting">Підключення</string>
     <string name="note_dns_failed">DNS не підтверджено.</string>
     <string name="note_dns_works">DNS через тунель працює.</string>
-    <string name="note_manual">Повторіть вручну або відключіть VPN.</string>
+    <string name="note_manual">Спробуйте ще раз або відключіть VPN.</string>
     <string name="note_need_mobile">Пауза. Потрібен мобільний інтернет.</string>
     <string name="note_network_back">Мережа доступна.</string>
     <string name="note_network_changed">Мережа змінилася.</string>
@@ -301,7 +301,7 @@
     <string name="pool_active">Активний сервер: №%1$s</string>
     <string name="pool_apps_inside">Решта трафіку йде як звичайно. Під VPN лише ці застосунки</string>
     <string name="pool_apps_outside">Без VPN</string>
-    <string name="pool_backup">Якщо перевірка DNS не пройде, дозволяю пробувати інші сервери цього пулу по порядку</string>
+    <string name="pool_backup">Якщо перевірка DNS не пройде, автоматично переходити до інших серверів цього пулу по черзі</string>
     <string name="pool_cancel_switch">Скасувати перехід</string>
     <string name="pool_change">Зміна пулу</string>
     <string name="pool_change_note">VPN залишиться вимкненим. Резерв, режим мережі й застосунки треба буде вибрати знову.</string>
@@ -323,7 +323,7 @@
     <string name="pool_choice_stale">Вибір застарів. Перевірте сервер і застосунки ще раз.</string>
     <string name="pool_choose">Вибрати</string>
     <string name="pool_choose_number">Вибрати №%1$s</string>
-    <string name="pool_confirm">Підтверджую</string>
+    <string name="pool_confirm">Підтвердити</string>
     <string name="pool_connection">Сервер і підключення</string>
     <string name="pool_delete">Видалити пул</string>
     <string name="pool_delete_ask">Видалити з телефону сервери й ключ шифрування?</string>
@@ -532,8 +532,8 @@
     <string name="usb_bad_limits">Введіть цілі числа від 1 до 8192 КіБ і від 1 до 300 секунд</string>
     <string name="usb_bad_target">Потрібні домен малими латинськими літерами й публічний IPv4 без порту</string>
     <string name="usb_check_server">Перевірте мобільну мережу й сервер.</string>
-    <string name="usb_confirm">Підтверджую і запускаю</string>
-    <string name="usb_confirm_again">Підтверджую новий сеанс</string>
+    <string name="usb_confirm">Підтвердити й запустити</string>
+    <string name="usb_confirm_again">Підтвердити новий сеанс</string>
     <string name="usb_cost">Оператор може врахувати більше трафіку й стягнути плату. Проксі зупиниться, якщо згорнути застосунок або втратити мережу.</string>
     <string name="usb_domain">Домен без https://</string>
     <string name="usb_expired">Час вийшов</string>
@@ -587,7 +587,7 @@
     <string name="why_sni_blocked">Мережа впізнає цей сайт за іменем і обриває з’єднання.</string>
     <string name="why_throttled">Сайт починає завантажуватися, але мережа обриває завантаження.</string>
     <string name="why_through">Відкрити через підключення</string>
-    <string name="why_tls_intercepted">Хтось у цій мережі розкриває захищені з’єднання замість сайту. Не вводьте тут паролі. Підключіться через сервер або змініть мережу.</string>
+    <string name="why_tls_intercepted">Хтось у цій мережі перехоплює захищені з’єднання замість сайту. Не вводьте тут паролі. Підключіться через сервер або змініть мережу.</string>
     <string name="why_unknown">Точну причину з’ясувати не вдалося. Повторіть перевірку або відкрийте сайт через сервер.</string>
     <string name="why_unsure">Це припущення: частина перевірок залишилася без відповіді.</string>
     <string name="why_via_vpn">Увімкнено інший VPN, тому результат стосується його шляху.</string>
