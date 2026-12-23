@@ -4488,6 +4488,8 @@
         ['kind', row?.kind], ['transport', row?.transport], ['security', protection(row)], ['sni', row?.sni],
         ['version', view.core?.version]]);
     }
+    // The page of the project without a version shows another program, so the link leads to the source of this very one.
+    if (/^[\w.-]+$/.test(view?.core?.version || '')) el('core-source').href = 'https://github.com/MetaCubeX/mihomo/tree/' + view.core.version;
     el('recover').hidden = view?.recovery !== true && view?.dns_recovery !== true;
     if (view?.core?.installed) el('core-file').hidden = true;
     // Only this very file fits, so a friend must see the whole name and where it lies.
@@ -6022,9 +6024,8 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     return work('handoff', async () => {
       const files = await installers();
       if (!ids.length && !files.length && !givesReserve()) throw fault('nothing_to_share');
-      // With the component inside, the receiver connects for the first time without any download.
-      const components = [...el('handoff-apps').querySelectorAll('input:checked')].map(box => box.dataset.component).filter(Boolean);
-      const made = await task('handoff.create', {ids, files, ...(components.length && {components}), ...(givesReserve() && {reserve: true})});
+      // The installers bring the component along, so the receiver connects for the first time without any download.
+      const made = await task('handoff.create', {ids, files, ...(givesReserve() && {reserve: true})});
       const skippedCount = Array.isArray(made.skipped) ? made.skipped.length : Number(made.skipped) || 0;
       showHandoff(node('p', '', label('handoff.fileReady', {size: size(made.size)})), copyPath(made.path, true),
         ...(skippedCount > 0 ? [node('p', 'hint', label('handoff.skipped', {count: skippedCount}))] : []),
