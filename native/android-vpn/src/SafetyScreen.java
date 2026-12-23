@@ -25,6 +25,7 @@ final class SafetyScreen extends Screen {
         Screen screen = app.top();
         Parts p = new Parts(screen);
         boolean stranger = stranger();
+        long connection = Safety.connection();
         p.section(page, Lang.t("safe_now"));
         java.util.List<Safety.Line> lines = Safety.lines(app, Model.everything(app));
         if (lines.isEmpty()) p.note(page, Lang.t(app.idle() ? "safe_now_off" : "safe_now_none"));
@@ -49,7 +50,7 @@ final class SafetyScreen extends Screen {
                 Safety.plain(false);
                 again(app, screen);
             } else app.confirm(Lang.t("safe_plain_ask"), Lang.t("safe_plain_open_now"), () -> {
-                if (stranger()) Safety.plain(true); // the connection may have ended meanwhile, and the next one begins closed
+                if (stranger() && connection == Safety.connection()) Safety.plain(true);
                 again(app, screen);
             });
             return on;
@@ -63,7 +64,7 @@ final class SafetyScreen extends Screen {
         if (Model.ownServers(app) > 0 && Model.others(app)) {
             LinearLayout ask = p.tall(p.bare(page, null));
             p.tile(ask, "server", Parts.BLUE, 46);
-            p.text(ask, Lang.t("safe_own"), Lang.t("safe_own_hint"));
+            p.text(ask, Lang.t("safe_own"), Lang.t(Model.everything(app) ? "safe_own_hint" : "health_ordinary_open"));
             p.toggle(ask, Safety.asking(app), on -> {
                 Safety.asking(app, on);
                 return true;

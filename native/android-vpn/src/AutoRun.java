@@ -91,6 +91,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     static void strangers(Context context, boolean allowed) {
         prefs(context).edit().putBoolean("strangers", allowed).apply();
         if (!allowed) {
+            Safety.revoked(context);
             ReserveKeeper.stop();
             Known.stop();
         }
@@ -750,7 +751,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         pending = null;
         applied = search.chosen();
         // The network itself is at fault otherwise, and no answer of a person would open anything.
-        if (asks() && Trouble.servers(search.reason())) Safety.silent(context); // one notice is enough
+        if (asks() && Trouble.servers(search.reason())) Safety.silent(context, saved.state.everything); // one notice is enough
         else if (hid && TunnelService.changed == null && Trouble.servers(search.reason())) {
             told = true;
             TunnelService.closed(context, !saved.state.hide && wish() == null && !limited(context));

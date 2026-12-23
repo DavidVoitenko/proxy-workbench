@@ -83,11 +83,19 @@ final class Look {
     }
 
     /** What AI services say through `node`, or without one to this phone itself: codes by the names of the services. */
-    static Look services(Context context, Map<String, Object> question, OpenNodes.Node node, Answer<Map<String, Object>> answer) {
-        Look look = new Look(context, "services");
+    static Look services(MainActivity app, Map<String, Object> question, OpenNodes.Node node, Answer<Map<String, Object>> answer) {
+        Look look = new Look(app, "services");
         look.request.putAll(question);
-        if (node != null) look.request.put("Nodes", java.util.Collections.singletonList(node.outbound()));
+        if (node != null) look.servers(app.state(), java.util.Collections.singletonList(node));
         return look.start(90_000, codes -> codes, answer);
+    }
+
+    private OpenNodes source;
+    private List<OpenNodes.Node> selected;
+
+    private void servers(OpenNodes source, List<OpenNodes.Node> selected) {
+        this.source = source;
+        this.selected = selected;
     }
 
     static Look allowed(Context context, Answer<SiteCheck.Allowed> answer) {
@@ -190,13 +198,13 @@ final class Look {
             task.put("Limit", limit);
             task.put("Follow", follow);
             look.request.put("Fetch", task);
-            List<Object> nodes = new ArrayList<>();
+            List<OpenNodes.Node> nodes = new ArrayList<>();
             if (carrier != null) {
                 task.put("Through", true);
                 if (only) task.put("Only", true);
-                nodes.add(carrier.outbound());
-            } else for (OpenNodes.Node node : keys.nodes) if (!keys.strangers.contains(node.key)) nodes.add(node.outbound());
-            look.request.put("Nodes", nodes);
+                nodes.add(carrier);
+            } else for (OpenNodes.Node node : keys.nodes) if (!keys.strangers.contains(node.key)) nodes.add(node);
+            look.servers(keys, nodes);
             look.target = target;
             look.progress = progress;
             running = look;
@@ -227,10 +235,12 @@ final class Look {
             task.put("Wait", Math.max(1, limitMs / 1000 - 1)); // what has come by then is still told
             task.put("Only", only);
             look.request.put("Lists", task);
-            List<Object> nodes = new ArrayList<>();
-            if (carrier != null) nodes.add(carrier.outbound());
-            else for (OpenNodes.Node node : keys.nodes) if (!keys.strangers.contains(node.key) || node.key.equals(keys.picked)) nodes.add(node.outbound());
-            look.request.put("Nodes", nodes);
+            List<OpenNodes.Node> nodes = new ArrayList<>();
+            if (carrier != null) nodes.add(carrier);
+            else for (OpenNodes.Node node : keys.nodes) if (!keys.strangers.contains(node.key) ||
+                    node.key.equals(keys.picked) && node.key.equals(TunnelService.lastKey()) && TunnelService.health.state == Health.State.CONNECTED)
+                nodes.add(node);
+            look.servers(keys, nodes);
             look.taken = taken;
             running = look;
             if (cancelled) throw new IOException();
@@ -276,6 +286,9 @@ final class Look {
     private boolean expired() { return cancelled || SystemClock.elapsedRealtime() >= deadline; }
 
     private Map<String, Object> ask(long limitMs) throws IOException {
+        // Check just before starting the process. Losing permission must not turn a request through a server into a direct one.
+        if (selected != null) Proof.carriers(request, source, selected,
+            node -> AutoRun.strangers(context) && !Safety.bad(context, node) && !AutoRun.asks(context, source));
         deadline = SystemClock.elapsedRealtime() + limitMs;
         String link = link(context);
         if (link == null || link.equals("vpn")) throw new OpenNodes.Failure(link == null ? "no_network" : "vpn_is_on");

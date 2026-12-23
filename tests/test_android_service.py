@@ -132,6 +132,50 @@ class Service(unittest.TestCase):
             for site in sites:
                 self.assertIn(f'`{site}`', text)
 
+    def test_safety_uses_only_the_current_measurements(self):
+        safety = (PHONE / 'src/Safety.java').read_text(encoding='utf-8')
+        # A new core can have the same server after a crash or network change.
+        begins = safety[safety.index('static void begins()'):safety.index('static void state(')]
+        for part in ('about("");', 'certificates = null;', 'opened = null;', 'address = plainClosed = null;'):
+            self.assertIn(part, begins)
+        heard = safety[safety.index('static void heard('):safety.index('private static void tell(')]
+        self.assertNotIn('equals("silent")', heard)
+        self.assertIn('certificates = new Fact<>(proof)', heard)
+        self.assertEqual(safety.count('certificates.value.genuine()'), 2)  # main page and the protection page
+        self.assertIn('int apart = TunnelService.apart();', safety)
+        self.assertIn('Lang.t("pool_apps_outside")', safety)
+        self.assertIn('Lang.number(apart)', safety)
+        end = safety[safety.index('static void ended('):safety.index('static void heard(')]
+        self.assertIn('lockdown = null;', end)
+        self.assertIn('connection++;', end)
+        screen = (PHONE / 'src/SafetyScreen.java').read_text(encoding='utf-8')
+        self.assertIn('stranger() && connection == Safety.connection()', screen)
+        self.assertIn('Model.everything(app) ? "safe_own_hint" : "health_ordinary_open"', screen)
+        self.assertIn('everything ? "safe_own_silent_more" : "health_ordinary_open"', safety)
+        self.assertIn('Safety.silent(context, saved.state.everything)', (PHONE / 'src/AutoRun.java').read_text(encoding='utf-8'))
+
+    def test_no_saved_choice_can_override_consent_or_a_ban(self):
+        safety = (PHONE / 'src/Safety.java').read_text(encoding='utf-8')
+        self.assertIn('!AutoRun.strangers(context) || !check && AutoRun.asks(context, nodes)', safety)
+        self.assertIn('if (Safety.continuing(this, saved.state)) Safety.resumed(saved.state);', self.method('private VpnRequest again(boolean killed)'))
+        self.assertIn('state.picked.substring(0, 16).equals(memory(context).getString(RESUME, ""))', safety)
+        for method in ('ended', 'revoked'):
+            start = safety.index('static void ' + method + '(')
+            self.assertIn('remove(RESUME)', safety[start:safety.index('\n    }', start)])
+        self.assertIn('Safety.revoked(context);', (PHONE / 'src/AutoRun.java').read_text(encoding='utf-8'))
+        core = (PHONE / 'src/CoreSession.java').read_text(encoding='utf-8')
+        # Checks have a null descriptor but still use the same bans and DNS protection as the VPN.
+        self.assertIn('output.write(open == null ? request() : Safety.guarded(context, open, request(), descriptor == null))', core)
+        self.assertIn('catch (IOException ended) { core.kill(); }', core[core.index('synchronized void plain('):core.index('private synchronized void control(')])
+        look = (PHONE / 'src/Look.java').read_text(encoding='utf-8')
+        self.assertEqual(look.count('look.servers(keys, nodes);'), 2)  # fetch and lists
+        self.assertIn('look.servers(app.state(), java.util.Collections.singletonList(node))', look)
+        self.assertIn('Proof.carriers(request, source, selected,', look)
+        self.assertIn('AutoRun.strangers(context) && !Safety.bad(context, node) && !AutoRun.asks(context, source)', look)
+        self.assertEqual((PHONE / 'engine/look.go').read_text().count('Strangers: r.Strangers'), 3)
+        update = (PHONE / 'src/AutoUpdate.java').read_text(encoding='utf-8')
+        self.assertRegex(update, r'catch \(Exception unreadable\) \{\s+if \(!asked\) return null;')
+
     def test_a_switch_that_was_turned_while_the_core_started_reaches_it(self):
         run = (PHONE / 'src/CoreSession.java').read_text(encoding='utf-8')
         run = run[run.index('@Override public void run()'):]

@@ -364,7 +364,12 @@ func (p *pilot) locate() {
 	go func() {
 		direct := make(chan *exit, 1)
 		go func() {
-			direct <- seen(via(&open{Direct: outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}), steps: []step{{}}}))
+			bare := via(&open{Direct: outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}), steps: []step{{}}})
+			here := seen(bare)
+			if here == nil {
+				here = seen(bare) // one lost answer proves nothing
+			}
+			direct <- here
 		}()
 		found := seen(throughCore(autoGroup))
 		if found == nil {
@@ -374,7 +379,8 @@ func (p *pilot) locate() {
 		if found == nil {
 			return
 		}
-		// Without a direct answer that way is closed, and what has answered did not come by it.
+		// Twice nothing, while the page has answered by the server: the way of the phone itself is closed, so the answer did not
+		// come by it. Many networks close it. Without a verdict there, each search would leave every server that works.
 		here := <-direct
 		own := here != nil && here.Address == found.Address
 		p.exits <- located{at, &exit{found.Address, found.Country, &own}}

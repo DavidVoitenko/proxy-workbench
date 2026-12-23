@@ -92,10 +92,14 @@ func (g *sentry) banned(at int) bool {
 	return g.bad[at]
 }
 
-func (g *sentry) ban(at int) {
+func (g *sentry) ban(group []int) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	g.bad[at] = true
+	for _, at := range group {
+		if g.strange(at) {
+			g.bad[at] = true
+		}
+	}
 }
 
 // hangUp ends the connections that go through some of the nodes.
@@ -165,30 +169,87 @@ func (g *sentry) listen(ctx context.Context, r relay, m *C.Metadata) (C.PacketCo
 		return refusing.ListenPacketContext(ctx, m)
 	}
 	conn, err := r.ProxyAdapter.ListenPacketContext(ctx, m)
-	if err != nil {
-		return nil, err
+	if err != nil || g == nil {
+		return conn, err
 	}
 	for _, name := range conn.Chains() {
-		if used := position(name); g.banned(used) || g.closes(used, m) {
+		used := position(name)
+		if g.banned(used) || g.closes(used, m) {
 			conn.Close()
 			return nil, errPlain
+		}
+		if g.strange(used) {
+			return &sifted{PacketConn: conn, guard: g}, nil
 		}
 	}
 	return conn, nil
 }
 
-// listened hears the first word of a connection through a stranger. A page without encryption begins with the name of a
-// method, on whatever port.
+// sifted looks at every datagram of a socket. An app may send to many places from one, and the core asks here only about the
+// first of them.
+type sifted struct {
+	C.PacketConn
+	guard *sentry
+	told  atomic.Bool // the socket counts once, however often the app repeats itself
+}
+
+func (s *sifted) WriteTo(b []byte, to net.Addr) (int, error) {
+	if !plainOpen.Load() && slices.Contains(plainPorts, portOf(to)) {
+		if !s.told.Swap(true) {
+			s.guard.stopped.Add(1)
+		}
+		return 0, errPlain
+	}
+	return s.PacketConn.WriteTo(b, to)
+}
+
+func portOf(address net.Addr) uint16 {
+	if udp, ok := address.(*net.UDPAddr); ok {
+		return uint16(udp.Port)
+	}
+	_, text, _ := net.SplitHostPort(address.String())
+	port, _ := strconv.ParseUint(text, 10, 16)
+	return uint16(port)
+}
+
+// listened hears the first word of a connection through a stranger. A page without encryption begins with a method, on
+// whatever port.
 type listened struct {
 	C.Conn
 	guard *sentry
 	plain bool // of one of the ports above, opened while the person allowed them
 	begun bool
-	head  []byte // the beginning of a method, when an app writes it in pieces
+	head  []byte // the beginning of a request, when an app writes it in pieces
 }
 
-var spoken = [][]byte{[]byte("GET "), []byte("POST "), []byte("HEAD "), []byte("PUT "), []byte("DELETE "), []byte("OPTIONS "),
-	[]byte("PATCH "), []byte("PRI * HTTP/2")}
+const longestMethod = 20
+
+// requested tells whether these first bytes ask for a page: a method, a space and an address. No list of methods is enough,
+// because files over the web (WebDAV) have a dozen of their own, with the password in every request. `perhaps`: the next
+// bytes decide, and until then nothing but the name of a method has been said.
+func requested(head []byte) (page, perhaps bool) {
+	end := bytes.IndexFunc(head, func(r rune) bool { return (r < 'A' || r > 'Z') && r != '-' })
+	if end < 0 {
+		return false, len(head) <= longestMethod
+	}
+	if end < 3 || end > longestMethod || head[end] != ' ' {
+		return false, false
+	}
+	target := head[end+1:]
+	if len(target) == 0 {
+		return false, true
+	}
+	if first := target[0]; first == '/' || first == '*' || string(head[:end]) == http.MethodConnect && (first == '[' || first >= '0' && first <= '9' || first|32 >= 'a' && first|32 <= 'z') {
+		return true, false
+	}
+	for _, scheme := range []string{"http://", "https://"} {
+		size := min(len(scheme), len(target))
+		if strings.EqualFold(string(target[:size]), scheme[:size]) {
+			page, perhaps = page || size == len(scheme), perhaps || size < len(scheme)
+		}
+	}
+	return page, perhaps && !page
+}
 
 // readable stands in the request of a browser for a page, and hardly ever in that of an app in the background.
 const readable = "text/html"
@@ -197,9 +258,10 @@ func (h *listened) allows(first []byte) bool {
 	if h.begun || len(first) == 0 {
 		return true
 	}
-	h.head = append(h.head, first[:min(len(first), 16)]...)
-	if !h.plain && slices.ContainsFunc(spoken, func(word []byte) bool { return len(h.head) < len(word) && bytes.HasPrefix(word, h.head) }) {
-		return true // three letters tell nobody anything, and the next piece decides
+	h.head = append(h.head, first[:min(len(first), longestMethod+len(" https://"))]...)
+	page, perhaps := requested(h.head)
+	if !h.plain && perhaps {
+		return true
 	}
 	h.begun = true
 	if plainOpen.Load() {
@@ -210,17 +272,14 @@ func (h *listened) allows(first []byte) bool {
 		h.Close()
 		return false
 	}
-	for _, word := range spoken {
-		if rest, found := bytes.CutPrefix(h.head, word); found && (len(rest) == 0 || bytes.IndexByte([]byte("/*h\r"), rest[0]) >= 0) {
-			h.guard.stopped.Add(1)
-			if bytes.Contains(first, []byte(readable)) {
-				h.guard.pages.Add(1)
-			}
-			h.Close()
-			return false
+	if page {
+		h.guard.stopped.Add(1)
+		if bytes.Contains(first, []byte(readable)) {
+			h.guard.pages.Add(1)
 		}
+		h.Close()
 	}
-	return true
+	return !page
 }
 
 func (h *listened) Write(b []byte) (int, error) {
@@ -264,7 +323,7 @@ func (g *sentry) serve(conn net.Conn, dial dialing, usual bool) {
 	input := bufio.NewReader(io.LimitReader(conn, maxHeader))
 	// Messengers try port 80 as well, with an encryption of their own. They hear at once that they need another port.
 	first, err := input.Peek(4)
-	if err == nil && !slices.ContainsFunc(spoken, func(word []byte) bool { return bytes.HasPrefix(word, first) }) {
+	if page, perhaps := requested(first); err == nil && !page && !perhaps {
 		err = errPlain
 	}
 	var ask *http.Request
@@ -552,11 +611,23 @@ func (p *pilot) learn(found finding) {
 		p.send()
 		return
 	}
-	ward.Load().ban(found.at)
-	p.request.Bad = append(p.request.Bad, found.at)
-	delete(p.members, found.at)
-	hangUp(func(at int) bool { return at == found.at })
-	if found.at == p.chosen {
+	g := ward.Load()
+	closed := []int{found.at}
+	for _, aliases := range p.request.Aliases {
+		if slices.Contains(aliases, found.at) {
+			closed = aliases
+			break
+		}
+	}
+	g.ban(closed)
+	for _, at := range closed {
+		if g.banned(at) {
+			p.request.Bad = append(p.request.Bad, at)
+			delete(p.members, at)
+		}
+	}
+	hangUp(g.banned)
+	if g.banned(p.chosen) {
 		p.chosen, p.leave = -1, true
 		p.now = p.view(-1, p.rows)
 	}

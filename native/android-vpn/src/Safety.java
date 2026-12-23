@@ -21,7 +21,7 @@ import java.util.Set;
  */
 final class Safety {
     private static final int KEPT = 400; // servers with false certificates
-    private static final String FILE = "safety", BAD = "bad", ASK = "ask_own";
+    private static final String FILE = "safety", BAD = "bad", ASK = "ask_own", RESUME = "resume";
     private static final int LEFT = 6, SILENT = 7; // notifications. TunnelService has 1 to 3, AutoUpdate 4
 
     // ---- What was measured in this connection. Main thread, never written to a file ----
@@ -42,9 +42,10 @@ final class Safety {
     private static int stopped, raised, before, beforeRaised; // of this core, and of those before it in the same connection
     private static int pages;                 // of this core: those of `stopped` that a browser was opening
     private static long stoppedAt;            // SystemClock.elapsedRealtime() of the last page, or 0
-    private static Boolean lockdown;          // "Block connections without VPN", as Android says it. Null before the first connection
+    private static Boolean lockdown;          // Android can report this setting only while the VPN is running
 
     private static volatile boolean open;     // pages without encryption, until the end of the connection
+    private static long connection;           // a confirmation dialog can outlive the connection that opened it
     private static volatile boolean agreed;   // to a stranger's server while the own one is silent
     private static boolean told;              // that the own server is silent
     private static volatile Set<String> bad;  // for good, as Node.place()
@@ -56,7 +57,7 @@ final class Safety {
 
     // ---- Servers with false certificates ----
 
-    private static Set<String> bad(Context context) {
+    private static synchronized Set<String> bad(Context context) {
         Set<String> known = bad;
         if (known == null) {
             known = new LinkedHashSet<>(Arrays.asList(memory(context).getString(BAD, "").split(" ")));
@@ -74,7 +75,7 @@ final class Safety {
         return bad(context).contains(place) || doubtful.contains(place);
     }
 
-    private static void condemn(Context context, String place) {
+    private static synchronized void condemn(Context context, String place) {
         Set<String> next = new LinkedHashSet<>(bad(context));
         next.add(place);
         while (next.size() > KEPT) next.remove(next.iterator().next());
@@ -87,15 +88,18 @@ final class Safety {
     private static long day() { return System.currentTimeMillis() / 86_400_000; }
 
     /** On the thread of the session. */
-    static byte[] guarded(Context context, OpenNodes nodes, byte[] request) {
+    static byte[] guarded(Context context, OpenNodes nodes, byte[] request, boolean check) {
         Set<String> closed = new HashSet<>(bad(context));
         synchronized (doubtful) { closed.addAll(doubtful); }
-        return Proof.guarded(request, nodes, closed, AutoRun.asks(context, nodes), memory(context).getString("proven", ""), day(), open,
+        // A check carries nothing of the person. Closed to it, a server that nobody has asked would stand on the page as dead.
+        boolean refused = !AutoRun.strangers(context) || !check && AutoRun.asks(context, nodes);
+        return Proof.guarded(request, nodes, closed, refused, memory(context).getString("proven", ""), day(), open,
             Lang.t("safe_home_stopped"), Lang.t("safe_page_text"));
     }
 
     /** Another core starts, and it counts from zero. */
     static void begins() {
+        about(""); // a new core or network needs its own measurements even at the same server
         before += stopped;
         beforeRaised += raised;
         stopped = raised = pages = 0;
@@ -114,11 +118,16 @@ final class Safety {
         if (health.state != Health.State.CONNECTED) return;
         // The next loss of the own server is asked about again. While a search with strangers runs beside it, the answer counts.
         if (health.stranger || !AutoRun.view().running()) agreed = health.stranger;
+        // A saved choice alone proves no consent. Remember only a connection that actually worked, until it ends.
+        String resume = health.stranger && server != null && !server.isEmpty() && AutoRun.strangers(context) ? server.substring(0, 16) : "";
+        if (!resume.equals(memory(context).getString(RESUME, ""))) memory(context).edit().putString(RESUME, resume).apply();
         untell(context);
     }
 
-    static void ended(Context context, boolean locked) {
-        lockdown = locked;
+    static void ended(Context context) {
+        lockdown = null; // Android can change it while no VPN is running
+        connection++;
+        memory(context).edit().remove(RESUME).apply();
         untell(context);
         server = null;
         about("");
@@ -187,6 +196,16 @@ final class Safety {
     /** For this connection. */
     static void agree() { agreed = true; }
 
+    static boolean continuing(Context context, OpenNodes state) {
+        return AutoRun.strangers(context) && state.picked != null && state.picked.substring(0, 16).equals(memory(context).getString(RESUME, ""));
+    }
+
+    static void revoked(Context context) {
+        over();
+        memory(context).edit().remove(RESUME).apply();
+        if (open) plain(false);
+    }
+
     /** Android or an update has interrupted a connection, and it goes on without a press. The answer of that time still counts. */
     static void resumed(OpenNodes state) {
         if (state.mode == OpenNodes.Mode.PICKED && state.strangers.contains(state.picked)) agree();
@@ -195,11 +214,12 @@ final class Safety {
     /** The search has ended without a connection or on the own server, so the next one asks again. */
     static void over() { agreed = false; }
 
-    /** The own server is silent, and everything stays closed until the person answers. */
-    static void silent(Context context) {
+    /** In split mode ordinary sites can still open directly while the person decides. */
+    static void silent(Context context, boolean everything) {
         boolean first = !told;
         told = true;
-        if (first && TunnelService.changed == null) tell(context, SILENT, Lang.t("safe_own_silent"), Lang.t("safe_own_silent_more"));
+        if (first && TunnelService.changed == null) tell(context, SILENT, Lang.t("safe_own_silent"),
+            Lang.t(everything ? "safe_own_silent_more" : "health_ordinary_open"));
     }
 
     /** Pages without encryption through a stranger's server, until the end of the connection. */
@@ -212,6 +232,7 @@ final class Safety {
     // ---- For the page ----
 
     static boolean plain() { return open; }
+    static long connection() { return connection; }
     static Boolean lockdown() { return lockdown; }
     static int stopped() { return before + stopped; }
     /**
@@ -221,7 +242,7 @@ final class Safety {
     static String notice() {
         if (stoppedAt > 0 && SystemClock.elapsedRealtime() - stoppedAt < 120_000) return Lang.t("safe_home_stopped");
         Health health = TunnelService.health;
-        return health.state == Health.State.CONNECTED && health.stranger && certificates != null && !certificates.value.word.equals("genuine")
+        return health.state == Health.State.CONNECTED && health.stranger && certificates != null && !certificates.value.genuine()
             ? Lang.t("safe_home_unclear") : null;
     }
     static int raised() { return beforeRaised + raised; }
@@ -260,11 +281,15 @@ final class Safety {
         if (health.state != Health.State.CONNECTED) return lines;
         if (address == null) lines.add(new Line(Line.WAIT, Lang.t("safe_address_wait"), ""));
         else if (!address.value) lines.add(new Line(Line.BAD, Lang.t("safe_address_bad"), at(context, address.at)));
-        else if (everything) lines.add(new Line(Line.GOOD, Lang.t("safe_address"), at(context, address.at)));
-        else lines.add(new Line(Line.GOOD, Lang.t("safe_address_some"), at(context, Lang.t("safe_address_some_more"), address.at)));
+        else {
+            int apart = TunnelService.apart();
+            String exceptions = apart == 0 ? "" : Lang.t("pool_apps_outside") + " (" + Lang.number(apart) + ").";
+            String more = Lang.join(everything ? "" : Lang.t("safe_address_some_more"), exceptions);
+            lines.add(new Line(Line.GOOD, Lang.t(everything ? "safe_address" : "safe_address_some"), at(context, more, address.at)));
+        }
         if (!health.stranger) return lines; // the rest is about servers of strangers
         if (certificates == null) lines.add(new Line(Line.WAIT, Lang.t("safe_certificates_wait"), ""));
-        else if (certificates.value.word.equals("genuine")) lines.add(new Line(Line.GOOD, Lang.t("safe_certificates"), at(context, names(certificates.value.sites, Proof.WATCHED) + ".", certificates.at)));
+        else if (certificates.value.genuine()) lines.add(new Line(Line.GOOD, Lang.t("safe_certificates"), at(context, names(certificates.value.sites, Proof.WATCHED) + ".", certificates.at)));
         else lines.add(new Line(Line.BAD, Lang.t("safe_certificates_unclear"), at(context, Lang.t("safe_browser"), certificates.at)));
         if (open) lines.add(new Line(Line.BAD, Lang.t("safe_plain_open"), Lang.t("safe_plain_open_more")));
         else if (plainClosed != null && plainClosed.value) lines.add(new Line(Line.GOOD, Lang.t("safe_plain_closed"), at(context, plainClosed.at)));

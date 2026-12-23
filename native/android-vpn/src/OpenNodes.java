@@ -232,7 +232,24 @@ final class OpenNodes {
         }
 
         /** Part of a hash of the address of the server, the same for every account and every way to it. */
-        String place() { return hash("server\0" + ((String) options.get("server")).replaceFirst("\\.$", "").toLowerCase(Locale.ROOT)).substring(0, 16); }
+        String place() {
+            Object server = options.get("server");
+            if (kind().equals("tuic") && !String.valueOf(options.getOrDefault("ip", "")).isEmpty()) server = options.get("ip");
+            return hash("server\0" + address(server)).substring(0, 16);
+        }
+
+        /** One spelling for each literal. The well-known NAT64 prefix leads to the IPv4 address in its last four bytes. */
+        private static String address(Object server) {
+            String name = host(server).replaceFirst("\\.$", "");
+            if (name.indexOf(':') < 0) return name;
+            try {
+                java.net.InetAddress ip = java.net.InetAddress.getByName(name); // host() has required a literal IPv6 address
+                byte[] bytes = ip.getAddress();
+                if (bytes.length == 16 && Arrays.equals(Arrays.copyOf(bytes, 12), new byte[]{0, 100, -1, -101, 0, 0, 0, 0, 0, 0, 0, 0}))
+                    ip = java.net.InetAddress.getByAddress(Arrays.copyOfRange(bytes, 12, 16));
+                return ip.getHostAddress();
+            } catch (java.net.UnknownHostException invalid) { throw new Failure("invalid_server"); }
+        }
 
         private static String hash(String body) {
             try {
@@ -309,16 +326,21 @@ final class OpenNodes {
          * internet, or a list could point this phone at a device of the home network.
          */
         boolean closed() {
+            // A Realm peer supplies UDP destinations after the list has been read. Checking the meeting URL alone
+            // cannot keep its packets out of the home network. Only a personally added server may use it.
+            if (kind().equals("hysteria2") && options.containsKey("realm-opts")) return false;
+            if (kind().equals("tuic") && options.containsKey("ip") && !remote(options.get("ip"))) return false;
             Map<String, Object> down = copy(copy(options.get("xhttp-opts")).get("download-settings")); // answers may come from there
             return !bare(down) && remote(options.get("server")) && remote(down.getOrDefault("server", options.get("server")));
         }
 
         private boolean bare(Map<String, Object> down) {
             boolean secure = Boolean.TRUE.equals(options.get("tls"));
-            Object cipher = options.get("cipher"), inside = options.getOrDefault("encryption", "none");
+            String cipher = String.valueOf(options.get("cipher")).toLowerCase(Locale.ROOT);
+            String inside = String.valueOf(options.getOrDefault("encryption", "none")).toLowerCase(Locale.ROOT);
             switch (kind()) {
-                case "vless": return (!secure || Boolean.FALSE.equals(down.get("tls"))) && (inside.equals("") || inside.equals("none"));
-                case "vmess": return !secure && ("none".equals(cipher) || "zero".equals(cipher));
+                case "vless": return (!secure || !Boolean.TRUE.equals(down.getOrDefault("tls", true))) && (inside.isEmpty() || inside.equals("none"));
+                case "vmess": return (!secure || !Boolean.TRUE.equals(down.getOrDefault("tls", true))) && ("none".equals(cipher) || "zero".equals(cipher));
                 case "ss": return "none".equals(cipher) || "plain".equals(cipher) || "dummy".equals(cipher);
                 default: return open();
             }
@@ -326,7 +348,9 @@ final class OpenNodes {
 
         /** False for this phone, its network and other addresses outside the internet. A name without a dot is looked up at home. */
         private static boolean remote(Object server) {
-            String name = String.valueOf(server).replaceFirst("\\.$", "").toLowerCase(Locale.ROOT);
+            String name;
+            try { name = address(server); }
+            catch (Failure invalid) { return false; }
             if (literal(name)) return !TunnelRoutes.near(name, NOWHERE);
             return name.indexOf('.') > 0 && !HOME.matcher(name).find() && !name.matches("(?:0x[0-9a-f]+|\\d+)(?:\\.(?:0x[0-9a-f]+|\\d+)){0,3}");
         }

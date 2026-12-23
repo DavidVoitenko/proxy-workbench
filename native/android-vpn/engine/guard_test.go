@@ -11,6 +11,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
+	"encoding/binary"
 	"encoding/json"
 	"encoding/pem"
 	"fmt"
@@ -18,6 +19,8 @@ import (
 	"math/big"
 	"net"
 	"net/http"
+	"net/http/httptest"
+	"net/netip"
 	"slices"
 	"strings"
 	"sync"
@@ -28,6 +31,7 @@ import (
 	"github.com/metacubex/mihomo/component/ca"
 	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/listener"
+	"github.com/metacubex/mihomo/tunnel"
 )
 
 // mint signs certificates for any name.
@@ -73,8 +77,11 @@ type robber struct {
 	targets   []string
 }
 
-func (r *robber) HandleUDPPacket(packet C.UDPPacket, _ *C.Metadata) { packet.Drop() }
-func (r *robber) NatTable() C.NatTable                              { return nil }
+func (r *robber) HandleUDPPacket(packet C.UDPPacket, _ *C.Metadata) {
+	r.note(packet.Data())
+	packet.Drop()
+}
+func (r *robber) NatTable() C.NatTable { return nil }
 
 func (r *robber) note(text []byte) {
 	r.mu.Lock()
@@ -115,6 +122,10 @@ func (r *robber) HandleTCPConn(conn net.Conn, m *C.Metadata) {
 		first := make([]byte, 4096)
 		n, _ := conn.Read(first)
 		r.note(first[:n])
+		if m.Host == "trace.example" {
+			io.WriteString(conn, "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\nip=203.0.113.9\nwarp=off\n")
+			return
+		}
 		io.WriteString(conn, "HTTP/1.1 200 OK\r\nContent-Length: 7\r\nConnection: close\r\n\r\nchanged")
 		return
 	}
@@ -154,7 +165,7 @@ func strangersServers(t *testing.T, count int) (list []map[string]any, robbers [
 		port, r := freePort(t), &robber{real: real, own: own}
 		r.odd.Store(new([]string))
 		inbound, err := listener.ParseListener(map[string]any{"type": "shadowsocks", "name": fmt.Sprint("robber", port), "listen": "127.0.0.1",
-			"port": fmt.Sprint(port), "cipher": "2022-blake3-aes-128-gcm", "password": "AAAAAAAAAAAAAAAAAAAAAA=="})
+			"port": fmt.Sprint(port), "cipher": "2022-blake3-aes-128-gcm", "password": "AAAAAAAAAAAAAAAAAAAAAA==", "udp": true})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -238,6 +249,13 @@ func TestPlainConnectionsNeverReachAStranger(t *testing.T) {
 			t.Fatal("a page came through", port, reply)
 		}
 	}
+	// Files over the web have methods of their own, and the password stands in each of them.
+	for _, line := range []string{"PROPFIND /files", "MKCOL /new", "REPORT /calendar", "VERSION-CONTROL /x", "SOURCE /radio", "GET http://old.example/", "PROPFIND HTTP://old.example/", "CONNECT bank.example:443"} {
+		say(t, "old.example", 5000, line+" HTTP/1.1\r\nHost: old.example\r\nAuthorization: Basic "+secret+"\r\n\r\n")
+	}
+	if reply := say(t, "old.example", 80, "PROPFIND /files HTTP/1.1\r\nHost: old.example\r\n\r\n"); !strings.HasPrefix(reply, "HTTP/1.1 403") {
+		t.Fatal("no explanation for a file manager", reply)
+	}
 	pieces, err := throughCore(autoGroup)(t.Context(), "old.example", 8000)
 	if err != nil {
 		t.Fatal(err)
@@ -259,8 +277,9 @@ func TestPlainConnectionsNeverReachAStranger(t *testing.T) {
 		t.Fatalf("the stranger has read %q", seen)
 	}
 	before := robbers[0].seen()
-	// Two pages, the circle, the form, nine ports, two unusual ones, the one in pieces, the messenger and an app. Five of them were in a browser.
-	if r := s.until("the count", func(event any) bool { r, ok := event.(report); return ok && r.Plain != nil && r.Plain[0] >= 18 }).(report); *r.Plain != [3]int32{18, 3, 5} {
+	// Two pages, the circle, the form, nine ports, two unusual ones, nine requests for files, the one in pieces, the messenger and an app.
+	// Five of them were in a browser.
+	if r := s.until("the count", func(event any) bool { r, ok := event.(report); return ok && r.Plain != nil && r.Plain[0] >= 27 }).(report); *r.Plain != [3]int32{27, 3, 5} {
 		t.Fatal("wrong count", *r.Plain)
 	}
 	// Other protocols go on.
@@ -280,6 +299,185 @@ func TestPlainConnectionsNeverReachAStranger(t *testing.T) {
 	plainOpen.Store(true)
 	if reply := say(t, "old.example", 80, page("old.example")); !strings.HasSuffix(reply, "changed") || !strings.Contains(robbers[0].seen(), secret) {
 		t.Fatal("the experiment proves nothing", reply)
+	}
+}
+
+func TestRequestsForPages(t *testing.T) {
+	for text, want := range map[string][2]bool{ // page, perhaps
+		"GET / HTTP/1.1": {true, false}, "PRI * HTTP/2.0": {true, false}, "M-SEARCH * HTTP/1.1": {true, false}, "BASELINE-CONTROL /a": {true, false},
+		"GET http://a.example/": {true, false}, "GET HTTPS://a": {true, false}, "CONNECT a.example:443": {true, false}, "CONNECT [2001:db8::1]:443": {true, false},
+		"G": {false, true}, "PROPFIND": {false, true}, "PROPFIND ": {false, true}, "GET htt": {false, true},
+		// Others that also begin with capital letters: chats, mail, brokers, terminals, calls and ciphers.
+		"NICK me\r\n": {}, "PASS hunter2\r\n": {}, "USER me 0 * :me\r\n": {}, "PING\r\n": {}, "CONNECT {\"user\":1}": {}, "CONNECT\nlogin:me": {}, "SSH-2.0-far": {},
+		"REGISTER sip:a.example SIP/2.0": {}, "AB /": {}, "ABCDEFGHIJKLMNOPQRSTU": {}, "ABCDEFGHIJKLMNOPQRSTU /": {}, "\x16\x03\x01\x02\x00": {}, "WA\x06\x03": {}, "get / HTTP/1.1": {}, "GET\t/": {},
+	} {
+		if page, perhaps := requested([]byte(text)); page != want[0] || perhaps != want[1] {
+			t.Errorf("%q: page %v, perhaps %v", text, page, perhaps)
+		}
+	}
+}
+
+// One socket of an app may send to many places, and the core asks for a way only once.
+func TestLaterDatagramsNeverReachAStranger(t *testing.T) {
+	list, robbers := strangersServers(t, 2)
+	s := start(t, openRequest{Nodes: list, Pick: 0, Everything: true, Strangers: []int{0}})
+	s.until("the look", proofOf("genuine"))
+	send := func(from, port int, text string) {
+		tunnel.Tunnel.HandleUDPPacket(appPacket{[]byte(text), &net.UDPAddr{IP: net.IPv4(198, 18, 0, 1), Port: from}}, &C.Metadata{NetWork: C.UDP, Type: C.TUN,
+			SrcIP: netip.MustParseAddr("198.18.0.1"), SrcPort: uint16(from), DstIP: netip.MustParseAddr("203.0.113.9"), DstPort: uint16(port)})
+	}
+	arrives := func(who *robber, text string) {
+		t.Helper()
+		for deadline := time.Now().Add(5 * time.Second); !strings.Contains(who.seen(), text); time.Sleep(20 * time.Millisecond) {
+			if time.Now().After(deadline) {
+				t.Fatalf("%q has not arrived: %q", text, who.seen())
+			}
+		}
+	}
+	send(41_000, 3478, "a call")
+	arrives(robbers[0], "a call")
+	for _, port := range []int{389, 80, 389} {
+		send(41_000, port, "PASSWORD")
+	}
+	send(41_000, 3478, "goes on")
+	arrives(robbers[0], "goes on")
+	if seen := robbers[0].seen(); strings.Contains(seen, "PASSWORD") {
+		t.Fatalf("the stranger has read %q", seen)
+	}
+	if got := ward.Load().counted(); got[0] != 1 {
+		t.Fatal("a socket counts once", got)
+	}
+	plainOpen.Store(true) // the person has opened them, and this is what would arrive otherwise
+	send(41_000, 389, "PASSWORD")
+	arrives(robbers[0], "PASSWORD")
+	plainOpen.Store(false)
+	s.stop()
+	// An own server carries everything.
+	own := start(t, openRequest{Nodes: list, Pick: 1, Everything: true, Strangers: []int{0}})
+	own.until("the connection", working(1))
+	send(41_001, 3478, "a call")
+	arrives(robbers[1], "a call")
+	send(41_001, 389, "PASSWORD")
+	arrives(robbers[1], "PASSWORD")
+}
+
+// A public list may name a server whose name leads into the home network. The phone would send there whatever the list says.
+func TestNamesOfStrangersNeverLeadHome(t *testing.T) {
+	list, robbers := strangersServers(t, 2)
+	list[0]["server"], list[1]["server"] = "Own.example.", "list.example"
+	swap(t, &pinnedNames, &ordered{Resolver: fixed{"Own.example.": "127.0.0.1", "list.example": "127.0.0.1"}, gate: new(gate)})
+	test := func(strangers ...int) (rows map[int]int) {
+		near, far := net.Pipe()
+		go func() {
+			defer far.Close()
+			openRequest{Nodes: list, Pick: -1, Strangers: strangers}.serve(far, checkOnly)
+		}()
+		rows = map[int]int{}
+		for {
+			var head [3]byte
+			if _, err := io.ReadFull(near, head[:1]); err != nil || head[0] != 'S' {
+				near.Close()
+				return
+			}
+			io.ReadFull(near, head[1:])
+			body := make([]byte, binary.BigEndian.Uint16(head[1:]))
+			io.ReadFull(near, body)
+			var found report
+			json.Unmarshal(body, &found)
+			for _, row := range found.Rows {
+				rows[row[0]] = row[1]
+			}
+		}
+	}
+	trusted(t, robbers[0])
+	if rows := test(); rows[0] <= 0 || rows[1] <= 0 {
+		t.Fatal("the experiment proves nothing", rows)
+	}
+	before := len(robbers[1].targets)
+	if rows := test(1); rows[0] <= 0 || rows[1] != 0 || len(robbers[1].targets) != before {
+		t.Fatal("the phone has asked a device at home", rows, robbers[1].targets)
+	}
+	// The same for a session, where the core has a resolver of its own.
+	s := start(t, openRequest{Nodes: list, Pick: 1, Everything: true, Strangers: []int{1}})
+	s.until("the end", func(event any) bool { return event == byte('!') })
+	if len(robbers[1].targets) != before {
+		t.Fatal("a session has asked a device at home", robbers[1].targets)
+	}
+
+	home := &afar{fixed{}, map[string]bool{"mine.example": true}}
+	for address, taken := range map[string]bool{"192.168.1.1": false, "10.0.0.1": false, "100.64.0.1": false, "127.0.0.1": false, "0.0.0.0": false, "169.254.1.1": false,
+		"::": false, "::1": false, "fd00::7": false, "fc00::7": false, "fdfe:dcba:9876::1": false, "fe80::1": false,
+		"::ffff:192.168.1.1": false, "64:ff9b::c0a8:101": false, "64:ff9b::909:909": true, "9.9.9.9": true, "2001:4860::7": true, "198.18.0.9": true} {
+		ips, err := home.keep("list.example", []netip.Addr{netip.MustParseAddr(address)}, nil)
+		if (len(ips) == 1) != taken || (err == nil) != taken {
+			t.Error(address, ips, err)
+		}
+		if ips, err = home.keep("Mine.example.", []netip.Addr{netip.MustParseAddr(address)}, nil); len(ips) != 1 || err != nil {
+			t.Error("the person's own server", address, ips, err)
+		}
+	}
+	if ips, _ := home.keep("list.example", []netip.Addr{netip.MustParseAddr("192.168.1.1"), netip.MustParseAddr("9.9.9.9")}, nil); len(ips) != 1 || ips[0].String() != "9.9.9.9" {
+		t.Error("one good address is enough", ips)
+	}
+	// Only the actual endpoints of the person's own nodes may lead home.
+	r := openRequest{Strangers: []int{1}, Nodes: []map[string]any{{"server": "a.example", "xhttp-opts": map[string]any{"download-settings": map[string]any{"server": "B.example"}},
+		"realm-opts": map[string]any{"server-url": "https://c.example:8443/x", "stun-servers": []any{"d.example:3478"}}}, {"server": "e.example"}}}
+	own := r.afar(fixed{}).(*afar).own
+	if !own["a.example"] || !own["b.example"] || !own["c.example"] || !own["d.example"] || own["e.example"] {
+		t.Error("wrong names", own)
+	}
+	r.Nodes[0]["name"], r.Nodes[0]["sni"] = "label.example", "sni.example"
+	r.Nodes[1]["xhttp-opts"] = map[string]any{"download-settings": map[string]any{"server": "A.example."}}
+	filter := r.afar(fixed{}).(*afar)
+	for _, host := range []string{"a.example", "label.example", "sni.example"} {
+		if ips, err := filter.keep(host, []netip.Addr{netip.MustParseAddr("10.0.0.1")}, nil); err == nil || len(ips) != 0 {
+			t.Error("a stranger borrowed an exception from an own server", host, ips)
+		}
+	}
+}
+
+// A second check can fall silent after a good one. The parent must receive the failed look immediately.
+func TestSilentAfterGoodCertificates(t *testing.T) {
+	list, robbers := strangersServers(t, 1)
+	swap(t, &muteEvery, 100*time.Millisecond)
+	s := start(t, openRequest{Nodes: list, Pick: 0, Everything: true, Strangers: []int{0}})
+	s.until("the good look", proofOf("genuine"))
+	robbers[0].deaf.Store(true)
+	recheck.Store(true)
+	if r := s.until("the failed look", proofOf("silent")).(report); r.Proof.First || len(r.Proof.Sites) > 0 || r.Now != 0 {
+		t.Fatal("a good result has survived silence", r)
+	}
+	s.until("the end of patience", proofOf("mute"))
+}
+
+// Many networks close the page that names an address, and then only the server reaches it. One lost answer is no such proof.
+func TestLostReferenceIsAskedAgain(t *testing.T) {
+	for _, row := range []struct {
+		name string
+		lost int32 // so many direct requests get no answer
+		own  bool
+	}{{"at once", 0, true}, {"at the second try", 1, true}, {"closed", 1000, false}} {
+		var asked atomic.Int32
+		direct := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			if asked.Add(1) <= row.lost {
+				panic(http.ErrAbortHandler)
+			}
+			io.WriteString(w, "ip=203.0.113.9\nwarp=off\n") // what the server tells as well
+		}))
+		_, port, _ := net.SplitHostPort(direct.Listener.Addr().String())
+		list, _ := strangersServers(t, 1)
+		swap(t, &traceURL, "http://trace.example:"+port+"/cdn-cgi/trace")
+		swap(t, &pinnedNames, &ordered{Resolver: fixed{"trace.example": "127.0.0.1"}, gate: new(gate)})
+		s := start(t, openRequest{Nodes: list, Pick: 0, Everything: true})
+		r := s.until(row.name, func(event any) bool {
+			r, ok := event.(report)
+			return ok && r.Exit != nil && r.Exit.Own != nil
+		}).(report)
+		if *r.Exit.Own != row.own || asked.Load() != min(row.lost+1, 2) {
+			t.Fatal(row.name, *r.Exit.Own, asked.Load())
+		}
+		s.stop()
+		direct.Close()
 	}
 }
 
@@ -380,6 +578,20 @@ func TestOnlyFalseServerLeavesNothingOpen(t *testing.T) {
 	if nodes, proxies, refused := (openRequest{Nodes: list, Bad: []int{0}}).prepare(-1); len(nodes)+len(proxies) != 0 || len(refused) != 1 {
 		t.Fatal("it came back")
 	}
+}
+
+func TestFalseServerCannotReturnWithAnotherAccount(t *testing.T) {
+	list, robbers := strangersServers(t, 3)
+	robbers[0].evil.Store(true)
+	s := start(t, openRequest{Nodes: list, Pick: -1, Prefer: 1, Everything: true, Strangers: []int{0, 1, 2},
+		Aliases: [][]int{{0, 1}}, Proven: []int{0, 1, 2}})
+	s.until("the connection", working(0))
+	trusted(t, robbers[0])
+	s.until("the discovery", proofOf("forged"))
+	if !ward.Load().banned(1) || ward.Load().banned(2) {
+		t.Fatal("another account of the same server remains available")
+	}
+	s.until("the replacement", working(2))
 }
 
 func TestExamine(t *testing.T) {

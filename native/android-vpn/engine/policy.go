@@ -201,6 +201,7 @@ type openRequest struct {
 	Trace        string // the page that names the country of an exit, for their published lists
 	// About servers of other people, see guard.go.
 	Strangers []int    // their positions
+	Aliases   [][]int  // groups of strangers at the same address
 	Bad       []int    // those that have shown false certificates. Nothing goes through them any more
 	Proven    []int    // watched sites whose certificate this phone has recognised lately
 	Plain     bool     // the person has opened connections without encryption until the end of the session

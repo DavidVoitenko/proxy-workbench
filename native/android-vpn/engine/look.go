@@ -43,6 +43,7 @@ type lookRequest struct {
 	Trace    string
 	// DNS of the physical network, for fetch, lists, names and services.
 	Resolvers []string
+	Strangers []int // positions in Nodes, as in openRequest
 }
 
 // desk asks the app for answers of Android's resolver, which the core cannot reach.
@@ -132,13 +133,13 @@ func runLook(conn *net.UnixConn) {
 		if r.Fetch == nil || len(r.Nodes) > maxNodes {
 			return
 		}
-		result = r.Fetch.run(openRequest{Nodes: r.Nodes, Pick: -1, Resolvers: r.Resolvers}, conn)
+		result = r.Fetch.run(openRequest{Nodes: r.Nodes, Pick: -1, Resolvers: r.Resolvers, Strangers: r.Strangers}, conn)
 	case "lists":
 		if r.Lists == nil || !r.Lists.valid() || len(r.Nodes) > maxNodes {
 			return
 		}
 		bindTime = 20 * time.Second
-		result = r.Lists.run(openRequest{Nodes: r.Nodes, Pick: -1, Resolvers: r.Resolvers}, conn)
+		result = r.Lists.run(openRequest{Nodes: r.Nodes, Pick: -1, Resolvers: r.Resolvers, Strangers: r.Strangers}, conn)
 	case "names":
 		if len(r.Names) > maxNodes {
 			return
@@ -149,7 +150,7 @@ func runLook(conn *net.UnixConn) {
 		if len(r.Services) == 0 || !validNeeds(r.Services, r.Trace) || len(r.Nodes) > 1 {
 			return
 		}
-		request := openRequest{Nodes: r.Nodes, Pick: -1, Resolvers: r.Resolvers}
+		request := openRequest{Nodes: r.Nodes, Pick: -1, Resolvers: r.Resolvers, Strangers: r.Strangers}
 		request.install()
 		dial := via(outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}))
 		if len(r.Nodes) > 0 {

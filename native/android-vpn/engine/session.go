@@ -232,7 +232,7 @@ func (r openRequest) install() (names, sites *ordered) {
 		names, sites = pinnedNames, pinnedNames
 	}
 	resolver.DisableIPv6 = false
-	resolver.DefaultResolver, resolver.ProxyServerHostResolver, resolver.DirectHostResolver = names, names, names
+	resolver.DefaultResolver, resolver.ProxyServerHostResolver, resolver.DirectHostResolver = names, r.afar(names), names
 	return
 }
 
@@ -440,7 +440,7 @@ func (r openRequest) begin(cfg *config.Config, names, sites resolver.Resolver) b
 	tun, providers := cfg.General.Tun, cfg.Providers
 	cfg.General.Tun.Enable, cfg.Providers = false, nil
 	executor.ApplyConfig(cfg, true)
-	resolver.ProxyServerHostResolver, resolver.DirectHostResolver = names, sites
+	resolver.ProxyServerHostResolver, resolver.DirectHostResolver = r.afar(names), sites
 	if !r.Everything {
 		// WireGuard resolves the names of sites itself and has no other way when the encrypted
 		// servers are blocked. In the full mode the profile already asks them through the node.

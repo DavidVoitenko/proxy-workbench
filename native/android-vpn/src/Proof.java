@@ -44,6 +44,9 @@ final class Proof {
     /** The server has certainly shown false certificates. It never comes back. */
     boolean forged() { return word.equals("forged"); }
 
+    /** A silent look replaces even a previously good result. A tick must have sites to name. */
+    boolean genuine() { return word.equals("genuine") && !sites.isEmpty(); }
+
     /** Again and again it has opened other pages but none of the watched sites. */
     boolean mute() { return word.equals("mute"); }
 
@@ -51,6 +54,21 @@ final class Proof {
     boolean over() { return forged() || mute() || word.equals("doubt"); }
 
     // ---- What the core has to know ----
+
+    /** Look may use just one server or a subset of a saved list. Its positions belong to that smaller list. */
+    static void carriers(Map<String, Object> request, OpenNodes source, List<OpenNodes.Node> selected,
+                         java.util.function.Predicate<OpenNodes.Node> allowed) {
+        List<Object> nodes = new ArrayList<>(), strangers = new ArrayList<>();
+        for (OpenNodes.Node node : selected) {
+            if (source.strangers.contains(node.key)) {
+                if (!allowed.test(node)) throw new OpenNodes.Failure("consent_required");
+                strangers.add((long) nodes.size());
+            }
+            nodes.add(node.outbound());
+        }
+        request.put("Nodes", nodes);
+        if (!strangers.isEmpty()) request.put("Strangers", strangers);
+    }
 
     /**
      * The request of a session with what this phone knows about the servers of strangers in it. `ask`: the person has a server
@@ -60,14 +78,20 @@ final class Proof {
     static byte[] guarded(byte[] frame, OpenNodes open, Set<String> bad, boolean ask, String proven, long day, boolean plain, String... notice) {
         if (open.mode == OpenNodes.Mode.ALONE || open.strangers.isEmpty()) return frame;
         List<Object> strangers = new ArrayList<>(), closed = new ArrayList<>(), known = new ArrayList<>();
+        Map<String, List<Long>> places = new LinkedHashMap<>();
         for (int i = 0; i < open.nodes.size(); i++) {
             if (!open.strangers.contains(open.nodes.get(i).key)) continue;
             strangers.add((long) i);
-            if (ask || bad.contains(open.nodes.get(i).place())) closed.add((long) i);
+            String place = open.nodes.get(i).place();
+            if (ask || bad.contains(place)) closed.add((long) i);
+            else places.computeIfAbsent(place, key -> new ArrayList<>()).add((long) i);
         }
         for (int site : days(proven, day).keySet()) known.add((long) site);
         Map<String, Object> more = new LinkedHashMap<>();
         more.put("Strangers", strangers);
+        // After the first false certificate another account at this address must not take over in this same core.
+        places.values().removeIf(group -> group.size() < 2);
+        if (!places.isEmpty()) more.put("Aliases", new ArrayList<>(places.values()));
         if (!closed.isEmpty()) more.put("Bad", closed);
         if (!known.isEmpty()) more.put("Proven", known);
         if (plain) more.put("Plain", true);

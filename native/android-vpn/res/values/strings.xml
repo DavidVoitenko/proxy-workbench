@@ -623,8 +623,8 @@
     <string name="safe_now_off">Connect. Then you will see here what has been checked in this connection.</string>
     <string name="safe_now_none">There is no working connection now, so nothing has been checked.</string>
     <string name="safe_at">Checked at %1$s</string>
-    <string name="safe_address">Sites see the address of the server, not yours</string>
-    <string name="safe_address_some">Only blocked sites see the address of the server</string>
+    <string name="safe_address">The test site saw a different IP address through the VPN</string>
+    <string name="safe_address_some">Only blocked sites use the server. The test showed a different IP address</string>
     <string name="safe_address_bad">Sites see your own address</string>
     <string name="safe_address_wait">Not checked yet which address sites see</string>
     <string name="safe_certificates">The sites we checked are genuine</string>
@@ -638,11 +638,11 @@
     <string name="safe_sites_none">YouTube, Discord and Instagram did not open through this server</string>
     <string name="safe_strangers">On other people’s servers</string>
     <string name="safe_plain">Stop pages without encryption</string>
-    <string name="safe_plain_hint">The owner of the server could read and change them. Unprotected mail and files are stopped too.</string>
+    <string name="safe_plain_hint">The server owner could read and change these pages. The app also blocks common ports for unencrypted mail and file transfers.</string>
     <string name="safe_plain_off_hint">Everything is open until you disconnect.</string>
     <string name="safe_plain_stopped">Stopped: %1$s.</string>
     <string name="safe_plain_raised">Opened with encryption instead: %1$s.</string>
-    <string name="safe_plain_ask">The owner of this server will be able to read and change pages, mail and files without encryption. Open them until you disconnect?</string>
+    <string name="safe_plain_ask">Until you disconnect, the owners of any servers the VPN switches to can read and change unencrypted pages, mail and files. Allow this?</string>
     <string name="safe_plain_open_now">Open until I disconnect</string>
     <string name="safe_page_text">The owner of this server could read and change it. To open it anyway, go to “Protection from bad servers” in Workbench VPN.</string>
     <string name="safe_watch">Leave a server that replaces sites</string>
@@ -653,9 +653,9 @@
     <string name="safe_left_doubt">A server showed sites that were not genuine</string>
     <string name="safe_left_mute">A server did not let us check sites</string>
     <string name="safe_own">Ask before another person’s server</string>
-    <string name="safe_own_hint">If your server stops answering, everything stays closed until you decide.</string>
+    <string name="safe_own_hint">If your server stops responding, the app waits for your permission before using a stranger’s server.</string>
     <string name="safe_own_silent">Your server does not answer</string>
-    <string name="safe_own_silent_more">Everything is closed and waits for it. In the app you can connect a free server of strangers.</string>
+    <string name="safe_own_silent_more">The VPN is waiting for your server. You can allow a free server run by a stranger in the app.</string>
     <string name="safe_ask">Your server does not answer. Connect a free server of strangers? Its owner sees which sites you open. Do not enter passwords or open your bank.</string>
     <string name="safe_risk">Strangers run these servers. The owner sees which sites you open. Do not enter passwords or open your bank.</string>
     <string name="safe_own_only">Without strangers’ servers</string>
@@ -665,8 +665,8 @@
     <string name="safe_locked">Sites stay closed</string>
     <string name="safe_locked_hint">Android itself blocks connections without VPN.</string>
     <string name="safe_limits">What this does not hide</string>
-    <string name="safe_limits_hint">The owner of a stranger’s server sees which sites you open and when, but not what is inside protected pages. The app checks only a few well-known sites. It does not notice when others are replaced: your browser warns you then, so do not go on. And when you sign in, the site knows who you are.</string>
-    <string name="safe_address_some_more">The other sites see yours.</string>
+    <string name="safe_limits_hint">A server owner can see which sites you visit and when. The app checks only a few sites. If your browser warns you about a certificate, stop. Signing in identifies you to the site. Some public servers skip certificate verification, so someone on the network could impersonate them. Servers you add yourself count as yours unless marked public. These protections do not apply to them.</string>
+    <string name="safe_address_some_more">Other sites open directly and can see your address.</string>
     <string name="safe_browser">If the browser warns you, do not open the site.</string>
     <string name="safe_plain_open_more">The owner of the server can read and change them.</string>
     <string name="safe_left_doubt_more">We left it.</string>

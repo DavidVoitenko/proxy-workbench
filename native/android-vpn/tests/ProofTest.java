@@ -52,8 +52,22 @@ public final class ProofTest {
         OpenNodes many = own.add(OpenNodes.parse("trojan://x@Bad.example.:1?fp=chrome#1\ntrojan://x@bad.example:1?fp=firefox#2\ntrojan://y@bad.example:2#3\ntrojan://x@good.example:1#4").ofStrangers());
         expect(many.nodes.size() == 5 && !many.nodes.get(1).key.equals(many.nodes.get(2).key));
         expect(request(many, Collections.singleton(many.nodes.get(1).place()), false, "", false).get("Bad").equals(list(1L, 2L, 3L)));
+        expect(request(many, Collections.emptySet(), false, "", false).get("Aliases").equals(Collections.singletonList(list(1L, 2L, 3L))));
+        expect(!sent.containsKey("Aliases"));
         // The own server is never closed, whatever the file says.
         expect(!request(both, Collections.singleton(both.nodes.get(0).place()), false, "", false).containsKey("Bad"));
+        // A service check, lists and updates number their own shorter list. A refused carrier fails closed.
+        Map<String, Object> look = new java.util.LinkedHashMap<>();
+        Proof.carriers(look, both, Arrays.asList(both.nodes.get(2), both.nodes.get(0)), node -> true);
+        expect(look.get("Strangers").equals(list(0L)) && ((List<?>) look.get("Nodes")).size() == 2);
+        look.clear();
+        Proof.carriers(look, both, Collections.singletonList(both.nodes.get(0)), node -> false);
+        expect(!look.containsKey("Strangers"));
+        look.clear();
+        try {
+            Proof.carriers(look, both, Collections.singletonList(both.nodes.get(2)), node -> false);
+            throw new AssertionError();
+        } catch (OpenNodes.Failure refused) { expect(look.isEmpty()); }
 
         // Every good certificate is remembered, and a site that has changed is not held against the next server.
         expect(proof("\"word\":\"unclear\",\"sites\":[4,0]").proven("0:19990 2:19000", 20_000).equals("0:20000 4:20000") && proof("\"word\":\"silent\"").proven("", 1).isEmpty());
@@ -65,6 +79,10 @@ public final class ProofTest {
         report = new OpenNodes.Report("{\"now\":-1,\"rows\":null,\"proof\":{\"at\":0,\"word\":\"forged\"}}");
         expect(report.proof.forged() && report.proof.over() && !report.proof.closed && report.stopped == 0 && report.pages == 0);
         expect(proof("\"word\":\"doubt\"").over() && proof("\"word\":\"mute\"").over() && !proof("\"word\":\"mute\"").forged() && !proof("\"word\":\"silent\"").over());
+        expect(!proof("\"word\":\"genuine\"").genuine());
+        expect(proof("\"word\":\"genuine\",\"sites\":[0,1]").genuine());
+        expect(!proof("\"word\":\"silent\"").genuine());
+        expect(!proof("\"word\":\"unclear\",\"sites\":[0,1]").genuine());
         expect(new OpenNodes.Report("{\"now\":-1,\"rows\":null}").proof == null);
         System.out.println("Servers of strangers OK");
     }

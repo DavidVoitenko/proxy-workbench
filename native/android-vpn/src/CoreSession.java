@@ -115,13 +115,13 @@ final class CoreSession implements Runnable {
     /** Asks the core to make a request now. The answer is a report. */
     synchronized void look() {
         try { if (control != null && !cancelled) control.write('C'); }
-        catch (IOException ended) { control = null; }
+        catch (IOException ended) { core.kill(); } // a core we can no longer control must not carry traffic
     }
 
     /** Opens connections without encryption through a server of strangers until this session ends, or closes them again. */
     synchronized void plain(boolean opened) {
         try { if (control != null && !cancelled) control.write(opened ? 'P' : 'p'); }
-        catch (IOException ended) { control = null; }
+        catch (IOException ended) { core.kill(); } // especially when permission has just been withdrawn
     }
 
     private synchronized void control(OutputStream output) { control = output; }
@@ -189,7 +189,7 @@ final class CoreSession implements Runnable {
                 channel.setFileDescriptorsForSend(null);
             }
             boolean allowed = Safety.plain(), heeds = false;
-            output.write(descriptor == null || open == null ? request() : Safety.guarded(context, open, request()));
+            output.write(open == null ? request() : Safety.guarded(context, open, request(), descriptor == null));
             long heard = SystemClock.uptimeMillis(), limitMs = silenceMs;
             byte[] signal = new byte[1];
             while (!cancelled) {

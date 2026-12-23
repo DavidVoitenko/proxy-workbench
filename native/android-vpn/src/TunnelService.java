@@ -277,7 +277,7 @@ public final class TunnelService extends VpnService {
             VpnRequest request = VpnRequest.open(saved.identity(), saved.state.outside, getPackageName(), android.os.Process.myUid(),
                 new AndroidApps(this), SystemClock.elapsedRealtime());
             request.confirmOpen(saved.identity());
-            Safety.resumed(saved.state);
+            if (Safety.continuing(this, saved.state)) Safety.resumed(saved.state);
             return request;
         } catch (Exception unreadable) {
             stopped = new String[]{"note_not_started", "note_check_keys"};
@@ -403,7 +403,7 @@ public final class TunnelService extends VpnService {
             stopped[stopped.length - 1] = "note_blocked";
         }
         usesBackup = usesCellularOnly = false;
-        Safety.ended(this, isLockdownEnabled());
+        Safety.ended(this);
         exit = null;
         health = stopped[0].equals(IDLE) ? Health.OFF : Health.stopped(SystemClock.elapsedRealtime());
         publish(-1, stopped);
