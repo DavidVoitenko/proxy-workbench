@@ -747,7 +747,8 @@ def released(machine, report, label):
 
 def armed(machine, report, label):
     left = machine.arm()
-    report.check(f'{label}: rescue is scheduled', 0 < left <= RESCUE_SECONDS, seconds=left)
+    # A machine without a network for minutes corrects its clock meanwhile: 14 seconds have been seen.
+    report.check(f'{label}: rescue is scheduled', 0 < left <= RESCUE_SECONDS + 60, seconds=left)
 
 
 def rescued(machine, report, label):
