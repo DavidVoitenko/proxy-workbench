@@ -100,15 +100,15 @@ public final class PoolScreen extends Screen {
             problem = "";
             app.pick("*/*");
         });
-        p.note(box, t("pool_limits")).setPadding(p.dp(4), p.dp(12), p.dp(4), 0);
+        p.note(box, t("pool_limits"));
         promote = p.second(box, t("pool_first"), () -> edit(Pool.Edit.MOVE_FIRST));
         remove = p.second(box, t("pool_remove"), () -> edit(Pool.Edit.REMOVE));
         forget = p.second(box, t("pool_delete"), this::askDelete);
     }
 
     private TextView head(LinearLayout box, String text) {
-        TextView view = p.words(box, text, 20, 700, ui.text());
-        view.setPadding(p.dp(4), 0, p.dp(4), p.dp(4));
+        TextView view = p.words(box, text, 18, 700, ui.text());
+        view.setPadding(0, 0, 0, p.dp(4));
         view.setAccessibilityHeading(true);
         return view;
     }
@@ -272,8 +272,8 @@ public final class PoolScreen extends Screen {
         if (!open) ui.small(words, (saved ? "\nDNS  " + vault.dns : "") + TunnelService.appDetails());
         if (!words.toString().contentEquals(status.getText())) status.setText(words);
         int tone = open ? Ui.IDLE : tone();
-        card.setBackground(tone == Ui.IDLE ? new Parts.Pane(p, Parts.Pane.CARD, 24, null)
-            : new Parts.Pane(p, Parts.Pane.TINTED, 24, p.tints()[tone == Ui.GOOD ? Parts.GREEN : tone == Ui.BAD ? Parts.RED : Parts.AMBER]));
+        card.setBackground(tone == Ui.IDLE ? new Parts.Pane(p, Parts.Pane.CARD, Ui.RADIUS_CARD, null)
+            : new Parts.Pane(p, Parts.Pane.TINTED, Ui.RADIUS_CARD, p.tints()[tone == Ui.GOOD ? Parts.GREEN : tone == Ui.BAD ? Parts.RED : Parts.AMBER]));
     }
 
     private void selected(int choice, boolean up, boolean saved) {

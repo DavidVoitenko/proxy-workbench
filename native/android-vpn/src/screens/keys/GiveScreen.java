@@ -59,7 +59,7 @@ public final class GiveScreen extends Screen {
 
     @Override public void build() {
         Parts p = new Parts(this);
-        p.head(choosing ? t("share_what") : title(), !choosing, true);
+        p.head(choosing ? t("share_what") : title(), false, true);
         if (sealing) p.busy(page, t("give_sealing"), null);
         else if (server != null) serving(p);
         else if (codes != null) codes(p);
@@ -67,22 +67,20 @@ public final class GiveScreen extends Screen {
         else if (choosing) choose(p);
         else if (alone) alone(p);
         else menu(p);
-        if (!choosing && codes == null && server == null) p.calm();
     }
 
     private void menu(Parts p) {
-        p.art(page, "share", 170);
-        p.lead(page, t("give_hint"), true);
+        p.lead(page, t("give_hint"), false);
         boolean servers = !chosen.isEmpty();
         p.row(page, "file", Parts.GREEN, t("share_file"), () -> { if (servers) seal(Way.FILE); else sendApp(); });
         p.row(page, "wifi", Parts.GREEN, t("give_page"), t("share_wifi_hint"), "", this::page);
         if (servers) p.row(page, "code", Parts.GREEN, t("give_codes"), () -> seal(Way.CODES));
         LinearLayout what = new LinearLayout(app);
         what.setGravity(Gravity.CENTER_VERTICAL);
-        what.setPaddingRelative(p.dp(8), p.dp(10), 0, 0);
+        what.setPaddingRelative(0, p.dp(8), 0, 0);
         if (p.large()) what.setOrientation(LinearLayout.VERTICAL);
         page.addView(what, Ui.wide(0));
-        TextView now = p.words(what, servers ? t("share_both", chosen.size()) : t("share_app"), 16, 400, ui.muted());
+        TextView now = p.words(what, servers ? t("share_both", chosen.size()) : t("share_app"), 15, 400, ui.muted());
         if (!p.large()) now.setLayoutParams(Ui.share());
         Button change = p.quiet(what, t("share_change"), () -> {
             choosing = true;
@@ -100,11 +98,13 @@ public final class GiveScreen extends Screen {
     private void choose(Parts p) {
         LinearLayout list = p.group(page);
         LinearLayout always = p.bare(list, null);
-        p.tile(always, "phone", Parts.GREEN, 46);
+        p.tile(always, "phone", Parts.GREEN, p.large() ? 36 : Parts.TILE);
         p.text(always, "Workbench VPN", t("share_app_hint"));
         android.view.View mark = new android.view.View(app);
         mark.setBackground(new Parts.Mark(p));
-        always.addView(mark, new LinearLayout.LayoutParams(p.dp(26), p.dp(26)));
+        LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(p.dp(Parts.MARK), p.dp(Parts.MARK));
+        mp.setMarginStart(p.dp(12));
+        always.addView(mark, mp);
         List<OpenNodes.Node> own = KeysScreen.own(app.state());
         if (!own.isEmpty()) {
             p.section(page, t("own_yours"));
@@ -113,7 +113,7 @@ public final class GiveScreen extends Screen {
             for (OpenNodes.Node node : own.subList(0, Math.min(MOST, own.size()))) {
                 LinearLayout row = p.bare(servers, null);
                 String code = Flag.code(node.name);
-                p.flag(row, code, 44);
+                p.flag(row, code, p.large() ? 36 : Parts.TILE);
                 p.text(row, Lang.quoted(Flag.plain(node.name)), code == null ? "" : Countries.name(code));
                 p.toggle(row, chosen.contains(node.key), on -> {
                     if (on) chosen.add(node.key);
@@ -173,18 +173,16 @@ public final class GiveScreen extends Screen {
     private void password(Parts p) {
         if (password == null) return;
         LinearLayout card = p.card(page);
-        p.words(card, t("password"), 16, 500, ui.muted()).setGravity(Gravity.CENTER_HORIZONTAL);
-        TextView shown = p.words(card, password, 24, 700, ui.text());
+        p.words(card, t("password"), 15, 500, ui.muted());
+        TextView shown = p.words(card, "", 22, 700, ui.text());
         shown.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
+        shown.setText(password);
         shown.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
-        shown.setGravity(Gravity.CENTER_HORIZONTAL);
-        shown.setPadding(0, p.dp(10), 0, p.dp(10));
-        TextView note = p.note(card, t("give_password"));
-        note.setGravity(Gravity.CENTER_HORIZONTAL);
+        shown.setPadding(0, p.dp(8), 0, p.dp(8));
+        p.note(card, t("give_password"));
     }
 
     private void ready(Parts p) {
-        p.art(page, "share", 170);
         password(p);
         p.main(page, t("share_servers"), () -> app.launch(ShareFiles.share(file, LocalPage.FILE, t("share")), -1, "error_generic"));
         p.second(page, t("give_app_share"), this::sendApp);
@@ -195,7 +193,7 @@ public final class GiveScreen extends Screen {
         String place = t("give_place", number + 1, codes.size());
         p.code(page, codes.get(number), place, codes.size() > 1 ? place : t("give_codes_hint"), false);
         if (codes.size() > 1) {
-            p.lead(page, t("give_codes_hint"), true).setPadding(p.dp(10), p.dp(14), p.dp(10), 0);
+            p.lead(page, t("give_codes_hint"), false);
             p.main(page, t("next_code"), () -> turn(1));
         }
         password(p);
@@ -237,8 +235,7 @@ public final class GiveScreen extends Screen {
 
     /** Neither Wi-Fi nor a hotspot is on. The page goes on by itself when the person comes back with one of them. */
     private void alone(Parts p) {
-        p.emblem(page, "wifi", Parts.AMBER);
-        p.lead(page, t("give_no_network"), true);
+        p.lead(page, t("give_no_network"), false);
         p.main(page, t("give_hotspot"), app::networks);
         p.quiet(page, t("help_retry"), this::page);
     }
@@ -253,8 +250,7 @@ public final class GiveScreen extends Screen {
         p.step(steps, 1, t("share_step_wifi"));
         p.step(steps, 2, t("share_step_scan"));
         password(p);
-        served = p.lead(page, "", true);
-        served.setPadding(p.dp(8), p.dp(16), p.dp(8), 0);
+        served = p.lead(page, "", false);
         served.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);
         tick(server);
         p.second(page, t("give_hotspot"), app::networks);

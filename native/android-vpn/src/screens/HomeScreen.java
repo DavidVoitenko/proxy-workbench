@@ -88,8 +88,8 @@ public final class HomeScreen extends Screen {
         stage.addView(column,new FrameLayout.LayoutParams(-1,-1));
         int width = app.getResources().getConfiguration().screenWidthDp;
         landscape = app.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE && width >= 568 && !ui.large();
-        int pad = ui.dp(landscape ? Math.max(12,(width-940)/2) : Math.max(16,(width-500)/2));
-        column.setPadding(pad,ui.top(),pad,ui.dp(low ? 8 : 10));
+        int pad = landscape ? Math.max(ui.dp(20),(app.getResources().getDisplayMetrics().widthPixels-ui.dp(940))/2) : ui.edge();
+        column.setPadding(pad,ui.top(),pad,ui.dp(16));
         column.setClipToPadding(false);
         if (landscape) {
             column.setOrientation(LinearLayout.HORIZONTAL);
@@ -104,12 +104,12 @@ public final class HomeScreen extends Screen {
         body.setLayoutParams(landscape ? Ui.share() : new LinearLayout.LayoutParams(-1,-2,1));
         body.setClipChildren(false);
         body.setGravity(Gravity.CENTER_HORIZONTAL);
-        ui.space(body,compact ? 4 : 8,.45f);
+        ui.space(body,4,.5f);
         heading = new StateText(ui,compact ? 26 : 30,800,ui.text(),true);
         body.addView(heading,Ui.wide(0));
         timer = new StateText(ui,compact ? 30 : 36,750,ui.text(),false);
         timer.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        body.addView(timer,Ui.wide(ui.dp(2)));
+        body.addView(timer,Ui.wide(ui.dp(4)));
         lens = new ConnectView(ui,() -> press(app));
         (landscape ? control : body).addView(lens,Ui.wide(0));
         lens.active(active);
@@ -285,16 +285,16 @@ public final class HomeScreen extends Screen {
     }
 
     private void country(String code,String name,Kind kind,String hint) {
-        LinearLayout row = ui.pane(foot,0,compact ? 68 : 78,() -> app.tab(1));
-        int side = ui.large() ? 36 : compact ? 42 : 48;
+        LinearLayout row = ui.pane(foot,0,compact ? 60 : 68,() -> app.tab(1));
+        int side = ui.large() ? 36 : Parts.TILE;
         Flags.add(row,ui,code,side);
         LinearLayout text = Face.words(ui,row);
-        ui.type(text,name,ui.large() ? 18 : compact ? 19 : 21,730);
+        ui.type(text,name,ui.large() ? 18 : compact ? 18 : 20,730);
         if (kind != null || !hint.isEmpty()) {
             TextView detail = ui.type(text,hint,compact ? 15 : 16,400);
-            if (kind != null) detail.setText(kind.before(ui.dark,hint));
+            if (kind != null) detail.setText(Ui.tidy(kind.before(ui.dark,hint)));
             detail.setTextColor(ui.ink());
-            detail.setPadding(0,ui.dp(3),0,0);
+            detail.setPadding(0,ui.dp(4),0,0);
         }
         ui.arrow(row);
         row.setContentDescription(Lang.join(name,kind == null ? hint : kind.before(ui.dark,hint).toString()));
@@ -309,7 +309,7 @@ public final class HomeScreen extends Screen {
         // Beside the longer sign there is no place for the speed, which stands in the traffic card.
         if (weak || !ShieldScreen.route(app,ui,foot)) country(code,name,kind,weak ? t("home_weak_more") : unproven() ? t("home_unproven") : kind == Kind.FREE ? "" : Countries.Speed.of(now.ms).word());
         if (weak) {
-            steps(10);
+            steps(12);
             return;
         }
         if (now.others) new Parts(this,false).risk(foot,t("way_risk"));
@@ -325,7 +325,7 @@ public final class HomeScreen extends Screen {
                 ui.button(foot,help.text(),Ui.SECONDARY,() -> Model.take(app,help));
         }
         String notice = Safety.notice();
-        if (notice != null) Face.action(ui,ui.pane(foot,10,compact ? 60 : 66,() -> app.open(new SafetyScreen())),"lock",notice,true);
+        if (notice != null) Face.action(ui,ui.pane(foot,12,58,() -> app.open(new SafetyScreen())),"lock",notice,true);
     }
 
     private void pausedFoot(String code) {
@@ -338,7 +338,7 @@ public final class HomeScreen extends Screen {
             code == null ? Face.word("fastest") : Countries.name(code));
         if (foot.getChildCount() > 1) {
             LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) foot.getChildAt(1).getLayoutParams();
-            lp.topMargin = ui.dp(compact ? 8 : 10);
+            lp.topMargin = ui.dp(12);
         }
     }
 
@@ -346,7 +346,7 @@ public final class HomeScreen extends Screen {
         boolean switcher = canSwitch();
         boolean canPause = PauseTimer.canPause(TunnelService.active >= 0, TunnelService.openSession(), TunnelService.lockdown());
         if (switcher && canPause) {
-            LinearLayout bar = ui.horizontal(foot, compact ? 8 : 10);
+            LinearLayout bar = ui.horizontal(foot, 12);
             if (ui.large()) bar.setOrientation(LinearLayout.VERTICAL);
             LinearLayout other = actionChip(bar, "swap", Face.word("other"), this::switchServer);
             LinearLayout pause = actionChip(bar, "clock", t("quick_pause"), () -> PauseSheet.show(app));
@@ -386,9 +386,9 @@ public final class HomeScreen extends Screen {
     }
 
     private LinearLayout actionChip(LinearLayout parent, String iconName, String text, Runnable action) {
-        LinearLayout row = ui.pane(parent, parent == foot ? (compact ? 8 : 10) : 0, 50, action);
+        LinearLayout row = ui.pane(parent, parent == foot ? 12 : 0, 50, action);
         row.setGravity(Gravity.CENTER);
-        row.setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8));
+        row.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
         android.graphics.drawable.Drawable icon = ui.line(iconName);
         icon.setTint(ui.ink());
         ImageView view = new ImageView(app);
@@ -428,7 +428,7 @@ public final class HomeScreen extends Screen {
             chip.setGravity(Gravity.CENTER);
             Flags.add(chip, ui, countryCode, flagDp);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ui.dp(48), ui.dp(48));
-            if (i > 0) lp.setMarginStart(ui.dp(6));
+            if (i > 0) lp.setMarginStart(ui.dp(8));
             row.addView(chip, lp);
             ui.touch(chip, () -> {
                 PauseAlarm.clearPauseIfPaused(app);
@@ -467,7 +467,7 @@ public final class HomeScreen extends Screen {
         TextView line = ui.type(foot,words,compact ? 15 : 16,500);
         line.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         line.setTextColor(color);
-        line.setPadding(ui.dp(10),ui.dp(low ? 4 : 6),ui.dp(10),ui.dp(low ? 4 : 6));
+        line.setPadding(ui.dp(8),ui.dp(4),ui.dp(8),ui.dp(4));
         line.setCompoundDrawablePadding(ui.dp(8));
         android.graphics.drawable.Drawable sign = ui.line(amber ? "warned" : "wifi");
         sign.setTint(color);
@@ -475,7 +475,7 @@ public final class HomeScreen extends Screen {
         line.setCompoundDrawablesRelative(sign,null,null,null);
         LinearLayout.LayoutParams middle = new LinearLayout.LayoutParams(-2,-2);
         middle.gravity = Gravity.CENTER_HORIZONTAL;
-        middle.topMargin = ui.dp(low ? 2 : 6);
+        middle.topMargin = ui.dp(low ? 4 : 8);
         line.setLayoutParams(middle);
         ui.touch(line,() -> app.open(new ClosedNetScreen()));
         line.setContentDescription(Lang.join(words + ".",t("closed_title")));
@@ -512,7 +512,7 @@ public final class HomeScreen extends Screen {
         TextView line = ui.type(foot,wrong == null ? String.join(" \u00B7 ",names) : wrong.name + ": " + wrong.answer.text(),compact ? 15 : 16,500);
         line.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         line.setTextColor(wrong == null ? ui.good() : ui.warn());
-        line.setPadding(ui.dp(8),ui.dp(compact ? 6 : 8),ui.dp(8),0);
+        line.setPadding(ui.dp(8),ui.dp(8),ui.dp(8),0);
         line.setCompoundDrawablePadding(ui.dp(8));
         android.graphics.drawable.Drawable sign = ui.line(wrong == null ? "check" : "spark");
         sign.setTint(wrong == null ? ui.good() : ui.warn());
@@ -528,7 +528,7 @@ public final class HomeScreen extends Screen {
 
     private void graphs() {
         traffic = new Traffic(ui, () -> app.open(new ConnectionScreen()));
-        foot.addView(traffic, Ui.wide(ui.dp(compact ? 8 : 10)));
+        foot.addView(traffic, Ui.wide(ui.dp(12)));
     }
 
     /** Where sites see the person, or that they see the phone itself. */
@@ -545,7 +545,7 @@ public final class HomeScreen extends Screen {
         TextView line = ui.type(foot,who,compact ? 15 : 16,500);
         LinearLayout.LayoutParams middle = new LinearLayout.LayoutParams(-2,-2);
         middle.gravity = Gravity.CENTER_HORIZONTAL;
-        middle.topMargin = ui.dp(compact ? 8 : 10);
+        middle.topMargin = ui.dp(8);
         line.setLayoutParams(middle);
         line.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         line.setCompoundDrawablePadding(ui.dp(8));
@@ -567,7 +567,7 @@ public final class HomeScreen extends Screen {
         TextView line = ui.type(foot,words,compact ? 15 : 16,500);
         LinearLayout.LayoutParams middle = new LinearLayout.LayoutParams(-2,-2);
         middle.gravity = Gravity.CENTER_HORIZONTAL;
-        middle.topMargin = ui.dp(compact ? 6 : 8);
+        middle.topMargin = ui.dp(8);
         line.setLayoutParams(middle);
         line.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         line.setCompoundDrawablePadding(ui.dp(8));
@@ -583,8 +583,8 @@ public final class HomeScreen extends Screen {
 
     private void searching() {
         steps(0);
-        if (offer()) ui.button(foot,t("home_tor_offer"),Ui.SECONDARY,() -> Model.tor(app,this::refresh)).setLayoutParams(Ui.wide(ui.dp(10)));
-        ui.button(foot,t("cancel"),Ui.SECONDARY,() -> Model.press(app)).setLayoutParams(Ui.wide(ui.dp(10)));
+        if (offer()) ui.button(foot,t("home_tor_offer"),Ui.SECONDARY,() -> Model.tor(app,this::refresh)).setLayoutParams(Ui.wide(ui.dp(12)));
+        ui.button(foot,t("cancel"),Ui.SECONDARY,() -> Model.press(app)).setLayoutParams(Ui.wide(ui.dp(12)));
     }
 
     private void steps(int topDp) {

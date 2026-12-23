@@ -48,15 +48,15 @@ public final class Traffic extends LinearLayout {
         this.ui = ui;
         prefs = ui.activity.getSharedPreferences(PREF, Context.MODE_PRIVATE);
         setOrientation(VERTICAL);
-        Glass.apply(ui, this, Glass.CARD, 24);
-        int hPad = ui.dp(ui.compact() ? 13 : 16);
-        int vPad = ui.dp(ui.compact() ? 10 : 12);
-        setPadding(hPad, vPad, hPad, ui.dp(ui.compact() ? 8 : 10));
-        setMinimumHeight(ui.dp(ui.compact() ? 82 : 90));
+        Glass.apply(ui, this, Glass.CARD, Ui.RADIUS_CARD);
+        int hPad = ui.dp(16);
+        int vPad = ui.dp(12);
+        setPadding(hPad, vPad, hPad, vPad);
+        setMinimumHeight(ui.dp(ui.compact() ? 84 : 92));
         ui.touch(this, onTap);
         setForeground(new android.graphics.drawable.RippleDrawable(
             android.content.res.ColorStateList.valueOf(ui.dark ? 0x2234D399 : 0x18059669),
-            null, ui.box(0xFFFFFFFF, 0, 24)));
+            null, ui.box(0xFFFFFFFF, 0, Ui.RADIUS_CARD)));
         setAccessibilityDelegate(new AccessibilityDelegate() {
             @Override public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
                 super.onInitializeAccessibilityNodeInfo(host, info);
@@ -94,10 +94,11 @@ public final class Traffic extends LinearLayout {
         activeRow = new LinearLayout(ui.activity);
         activeRow.setOrientation(VERTICAL);
         LinearLayout speeds = new LinearLayout(ui.activity);
-        speeds.setOrientation(ui.large() ? VERTICAL : HORIZONTAL);
+        boolean stack = ui.large() || (ui.compact() && ui.activity.getResources().getConfiguration().fontScale >= 1.25f);
+        speeds.setOrientation(stack ? VERTICAL : HORIZONTAL);
         speeds.setBaselineAligned(false);
-        downVal = speedMetric(speeds, false);
-        upVal = speedMetric(speeds, true);
+        downVal = speedMetric(speeds, false, stack);
+        upVal = speedMetric(speeds, true, stack);
         activeRow.addView(speeds, Ui.wide(0));
         activeToday = ui.type(activeRow, "", 14, 400);
         activeToday.setTextColor(ui.muted());
@@ -133,12 +134,12 @@ public final class Traffic extends LinearLayout {
         updateTodayText();
     }
 
-    private TextView speedMetric(LinearLayout parent, boolean upload) {
+    private TextView speedMetric(LinearLayout parent, boolean upload, boolean stack) {
         LinearLayout col = new LinearLayout(ui.activity);
         col.setOrientation(HORIZONTAL);
         col.setGravity(Gravity.CENTER_VERTICAL);
-        LayoutParams lp = ui.large() ? Ui.wide(upload ? ui.dp(2) : 0) : Ui.share();
-        if (!ui.large() && upload) lp.setMarginStart(ui.dp(10));
+        LayoutParams lp = stack ? Ui.wide(upload ? ui.dp(4) : 0) : Ui.share();
+        if (!stack && upload) lp.setMarginStart(ui.dp(12));
         parent.addView(col, lp);
         TextView title = ui.type(col, "", 14, 500);
         title.setContentDescription(Face.word(upload ? "upload" : "download"));

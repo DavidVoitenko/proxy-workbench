@@ -28,7 +28,7 @@ public final class LoadScreen extends Screen {
 
     @Override public void build() {
         Parts p = new Parts(this);
-        p.head(title(), true, true);
+        p.head(title(), false, true);
         if (start) {
             start = false;
             load();
@@ -40,14 +40,12 @@ public final class LoadScreen extends Screen {
                 app.onBackPressed();
             });
         } else {
-            p.art(page, "server", 172);
-            p.lead(page, t("subscription_ask", host), true);
+            p.lead(page, t("subscription_ask", host), false);
             p.main(page, t("subscription_load"), () -> {
                 start = true;
                 redraw();
             });
         }
-        p.calm();
     }
 
     @Override public void leave() {
