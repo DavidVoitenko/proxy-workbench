@@ -2,7 +2,7 @@ name: Android on a device
 on:
   push:
     branches:
-    - ci/probe2
+    - ci/update
 permissions:
   contents: read
 concurrency:
@@ -59,10 +59,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-        - name: '13'
-          api: 33
+        - name: '10'
+          api: 29
           gpu: swiftshader_indirect
-          scenes: install,pages,connect,english,quiet,news,countries
+          scenes: install,update,connect
+          screen: -1
+          width: 1080
+          height: 2400
+          density: 420
+        - name: '14'
+          api: 34
+          gpu: swiftshader_indirect
+          scenes: install,update,connect
           screen: -1
           width: 1080
           height: 2400
@@ -104,7 +112,11 @@ jobs:
         timeout 240 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell \
           'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' || { tail -40 "$OUT_DIR/emulator.log"; exit 1; }
     - name: Open every page and connect
+      env:
+        WALK_APP: org.proxyworkbench.vpn
+        WALK_WANTED: 4.1.0
       run: |
+        curl -sSfL -o "$OUT_DIR/built/test.apk" https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-x86_64.apk
         python3 -I -B native/android-vpn/tests/device/walk.py "$OUT_DIR/built/test.apk" "$OUT_DIR/first" \
           --adb "$ANDROID_HOME/platform-tools/adb" --eyes "$OUT_DIR/built/eyes.jar" --api "${{ matrix.api }}" --scenes ${{ matrix.scenes }} --screen ${{ matrix.screen }}
     - name: Keep the first pictures

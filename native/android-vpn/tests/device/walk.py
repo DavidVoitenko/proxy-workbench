@@ -15,7 +15,7 @@ import time
 import xml.etree.ElementTree as ET
 
 RES = Path(__file__).resolve().parents[2] / 'res'
-APP = 'org.proxyworkbench.vpn.test'
+APP = os.environ.get('WALK_APP', 'org.proxyworkbench.vpn.test')
 MAIN = APP + '/org.proxyworkbench.vpn.MainActivity'
 BAD = re.compile(r'FATAL EXCEPTION|Fatal signal|am_crash|am_anr|ANR in ')
 
@@ -867,6 +867,42 @@ class Walk:
             self.step('another tab', wait=3)
         alive('the other tabs')
 
+    def version(self):
+        found = re.search(r'versionName=(\S+)', self.sh(f'dumpsys package {APP}'))
+        return found and found[1]
+
+    def update(self):
+        """The released app of before renews itself from GitHub, as a person would do it."""
+        before, wanted = self.version(), os.environ['WALK_WANTED']
+        print('    installed:', before, flush=True)
+        self.begin()
+        self.sh(f'appops set {APP} REQUEST_INSTALL_PACKAGES allow')
+        nodes = self.go(['expert_title', 'menu_update'])
+        self.step('the page of updates')
+        self.press('update_check', nodes=nodes, scroll=False)
+        for turn in range(70):
+            nodes = self.step(f'update {turn}', picture=turn % 6 == 0, wait=4) or []
+            if self.version() == wanted:
+                break
+            named = {node.name.strip(): node for node in nodes if node.click or node.text}
+            for name, node in named.items():
+                if node.package != APP and name in ('Update', 'Install', 'Обновить', 'Установить', 'Continue', 'Продолжить', 'OK'):
+                    self.tap(*node.middle)
+                    print('    the system asks:', name, flush=True)
+                    break
+                if node.package == APP and name.startswith(('Установить версию', 'Install version', 'Скачать', 'Download')):
+                    self.tap(*node.middle)
+                    print('    pressed:', name, flush=True)
+                    break
+        time.sleep(4)
+        if self.version() != wanted:
+            raise AssertionError(f'still {self.version()} and not {wanted}')
+        self.start()
+        nodes = self.step('after the update', wait=5)
+        if self.find(nodes, 'face_start'):
+            raise AssertionError('the app has forgotten the person')
+        print('    now:', self.version(), flush=True)
+
     def quiet(self):
         """Another sign and name on the home screen, back again, and everything erased."""
         def icon():
@@ -970,7 +1006,7 @@ def main():
     scenes = {'install': (walk.install,), 'pages': (walk.pages,), 'connect': (walk.connect,), 'countries': (walk.countries,), 'news': (walk.fresh_pages,),
               'looks': (walk.looks,), 'layout': (walk.layout,), 'start': (walk.begin,),
               'proxies': (walk.proxies,), 'everything': (walk.crawl, args.crawl), 'life': (walk.life,),
-              'outside': (walk.outside,), 'quiet': (walk.quiet,), 'task': (walk.task,), 'day': (walk.day,), 'probe': (walk.probe,), 'english': (walk.english,), 'monkey': (walk.monkey, (11, 42, 2026), args.events)}
+              'outside': (walk.outside,), 'quiet': (walk.quiet,), 'task': (walk.task,), 'day': (walk.day,), 'update': (walk.update,), 'probe': (walk.probe,), 'english': (walk.english,), 'monkey': (walk.monkey, (11, 42, 2026), args.events)}
     for name in args.scenes.split(',') if args.scenes else scenes:
         if not walk.gone:
             walk.scene(name, *scenes[name])
