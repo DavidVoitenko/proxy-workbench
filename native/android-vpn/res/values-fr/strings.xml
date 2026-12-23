@@ -718,7 +718,6 @@
     <string name="safe_own_silent">Votre serveur ne répond pas</string>
     <string name="safe_own_silent_more">Le VPN attend votre serveur. Vous pouvez autoriser dans l’application un serveur gratuit géré par un inconnu.</string>
     <string name="safe_ask">Votre serveur ne répond pas. Se connecter à un serveur gratuit géré par des inconnus ? Son propriétaire voit les sites que vous ouvrez. Ne saisissez pas de mot de passe et n’ouvrez pas votre banque.</string>
-    <string name="safe_risk">Ces serveurs sont gérés par des inconnus. Leur propriétaire voit les sites que vous ouvrez. Ne saisissez pas de mot de passe et n’ouvrez pas votre banque.</string>
     <string name="safe_own_only">Sans serveurs gérés par des inconnus</string>
     <string name="safe_closing">Si Android ferme l’application</string>
     <string name="safe_unlocked">Les sites s’ouvriront sans protection</string>

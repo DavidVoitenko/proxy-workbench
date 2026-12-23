@@ -718,7 +718,6 @@
     <string name="safe_own_silent">내 서버가 응답하지 않아요</string>
     <string name="safe_own_silent_more">VPN이 내 서버의 응답을 기다리고 있어요. 앱에서 낯선 사람이 운영하는 무료 서버 연결을 허용할 수 있어요.</string>
     <string name="safe_ask">내 서버가 응답하지 않아요. 낯선 사람의 무료 서버에 연결할까요? 운영자는 내가 여는 사이트를 볼 수 있어요. 비밀번호를 입력하거나 은행 사이트를 열지 마세요.</string>
-    <string name="safe_risk">이 서버는 낯선 사람들이 운영해요. 운영자는 내가 여는 사이트를 볼 수 있어요. 비밀번호를 입력하거나 은행 사이트를 열지 마세요.</string>
     <string name="safe_own_only">낯선 사람의 서버 제외</string>
     <string name="safe_closing">Android가 앱을 종료하면</string>
     <string name="safe_unlocked">사이트가 보호 없이 열려요</string>

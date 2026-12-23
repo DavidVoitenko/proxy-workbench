@@ -15,7 +15,6 @@
     <string name="face_home_connecting">Sunucu aranıyor</string>
     <string name="face_progress">%1$s / %2$s</string>
     <string name="face_way_title">Ücretsiz sunucular</string>
-    <string name="face_risk">Bu sunucuları başkaları işletiyor. Siteler ve videolar için kullanın. Parola girmek veya bankacılık işlemleri yapmak için kullanmayın.</string>
     <string name="face_way_fast">Anladım, bağlan</string>
     <string name="face_download">İndirme</string>
     <string name="face_upload">Yükleme</string>

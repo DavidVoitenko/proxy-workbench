@@ -718,7 +718,6 @@
     <string name="safe_own_silent">Máy chủ của bạn không phản hồi</string>
     <string name="safe_own_silent_more">VPN đang chờ máy chủ của bạn. Bạn có thể cho phép ứng dụng dùng máy chủ miễn phí của người khác.</string>
     <string name="safe_ask">Máy chủ của bạn không phản hồi. Kết nối với máy chủ miễn phí của người khác? Chủ máy chủ sẽ thấy bạn mở những trang web nào. Đừng nhập mật khẩu hoặc mở trang ngân hàng.</string>
-    <string name="safe_risk">Những máy chủ này do người khác vận hành. Chủ máy chủ sẽ thấy bạn mở những trang web nào. Đừng nhập mật khẩu hoặc mở trang ngân hàng.</string>
     <string name="safe_own_only">Không dùng máy chủ của người khác</string>
     <string name="safe_closing">Nếu Android đóng ứng dụng</string>
     <string name="safe_unlocked">Các trang web sẽ mở mà không được bảo vệ</string>

@@ -718,7 +718,6 @@
     <string name="safe_own_silent">خادمك لا يستجيب</string>
     <string name="safe_own_silent_more">ينتظر VPN خادمك. يمكنك السماح في التطبيق باستخدام خادم مجاني يديره شخص غريب.</string>
     <string name="safe_ask">خادمك لا يستجيب. هل تتصل بخادم مجاني يديره غرباء؟ يرى مالكه المواقع التي تفتحها. لا تُدخل كلمات المرور ولا تفتح موقع مصرفك.</string>
-    <string name="safe_risk">يدير غرباء هذه الخوادم. يرى مالك الخادم المواقع التي تفتحها. لا تُدخل كلمات المرور ولا تفتح موقع مصرفك.</string>
     <string name="safe_own_only">من دون خوادم يديرها غرباء</string>
     <string name="safe_closing">إذا أغلق Android التطبيق</string>
     <string name="safe_unlocked">ستفتح المواقع من دون حماية</string>

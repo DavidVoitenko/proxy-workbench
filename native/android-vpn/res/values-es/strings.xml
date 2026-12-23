@@ -718,7 +718,6 @@
     <string name="safe_own_silent">Tu servidor no responde</string>
     <string name="safe_own_silent_more">La VPN está esperando a tu servidor. Puedes permitir en la aplicación que se conecte a un servidor gratuito de otra persona.</string>
     <string name="safe_ask">Tu servidor no responde. ¿Conectar a un servidor gratuito de otras personas? Su dueño ve qué sitios abres. No introduzcas contraseñas ni abras tu banco.</string>
-    <string name="safe_risk">Otras personas administran estos servidores. Su dueño ve qué sitios abres. No introduzcas contraseñas ni abras tu banco.</string>
     <string name="safe_own_only">Sin servidores de otras personas</string>
     <string name="safe_closing">Si Android cierra la aplicación</string>
     <string name="safe_unlocked">Los sitios se abrirán sin protección</string>

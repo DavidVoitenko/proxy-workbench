@@ -58,7 +58,7 @@
   function fill(box) {
     const more = [go('own', 'unblock.ways.w.own'), go('more-keys', 'unblock.own.link')].filter(Boolean);
     box.replaceChildren(make('p', 'pw-safe-lead', label('lead')),
-      part('who', ...ways.map(row => way(...row)), ...more),
+      part('who', ...ways.map(row => way(...row)), make('p', 'pw-safe-note', label('who.note')), ...more),
       part('protects', shield('lock', 'lock'), shield('forged', 'checkCircle'), shield('plain', 'ban'), shield('two', 'layers'),
         ...[$('ob-guard') && go('guard', 'unblock.guard.title')].filter(Boolean)),
       part('limits', list('ul', ['owner', 'sites', 'copied', 'account', 'files', 'vpn'].map(name => 'limits.' + name))),

@@ -718,7 +718,6 @@
     <string name="safe_own_silent">Sunucunuz yanıt vermiyor</string>
     <string name="safe_own_silent_more">VPN sunucunuzu bekliyor. Uygulamada bir yabancının işlettiği ücretsiz sunucuya izin verebilirsiniz.</string>
     <string name="safe_ask">Sunucunuz yanıt vermiyor. Yabancıların işlettiği ücretsiz bir sunucuya bağlanılsın mı? Sahibi hangi siteleri açtığınızı görür. Parola girmeyin, bankanızın sitesini açmayın.</string>
-    <string name="safe_risk">Bu sunucuları yabancılar işletiyor. Sahibi hangi siteleri açtığınızı görür. Parola girmeyin, bankanızın sitesini açmayın.</string>
     <string name="safe_own_only">Yabancıların sunucuları olmadan</string>
     <string name="safe_closing">Android uygulamayı kapatırsa</string>
     <string name="safe_unlocked">Siteler koruma olmadan açılır</string>

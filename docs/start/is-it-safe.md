@@ -20,19 +20,23 @@ Strangers run the free servers and proxies. We do not know them and cannot vouch
 | Way | Who sees which sites you open | Good for | Not for |
 | --- | --- | --- | --- |
 | **Free server** | Its owner, a stranger. The owner also sees your address. | Sites and videos without signing in | Passwords, your bank, work, documents, torrents |
-| **Free proxy** | Its owner, a stranger, and your provider too: the link to a proxy is usually not encrypted. | Public pages, and seeing how a site looks from another country | Passwords, your bank, work, documents, torrents |
-| **Paid proxy or VPN** | The seller, who also knows who paid. With a proxy without encryption, your provider too. | Whatever you would trust the seller with | Your bank and documents, unless you are sure of the seller |
-| [**Your own server**](own-server.md) | The hosting company sees where its traffic goes and knows who pays. No strangers. | Accounts, mail and everyday things. A bank may refuse the address of a server. | Sharing it with strangers: whatever they do will look as if you did it |
+| **Free proxy** | Its owner, a stranger, who also sees your address. Your provider too: the link to a proxy is usually not encrypted. | Public pages, and seeing how a site looks from another country | Passwords, your bank, work, documents, torrents |
+| **Paid proxy or VPN** | The seller, who also sees your address and usually knows who paid. With a proxy without encryption, your provider too. | Whatever you would trust the seller with | Your bank and documents, unless you are sure of the seller |
+| [**Your own server**](own-server.md) | The hosting company sees where the traffic of the server goes and usually knows who pays. No strangers. | Accounts, mail and everyday things. A bank may refuse the address of a server. | Sharing it with strangers: whatever they do will look as if you did it |
 | **Without a server** | Your provider, as usual. | Everything you do on the ordinary internet, your bank included | Hiding your address: sites see it |
+
+A key that somebody posts for everyone in a chat or a channel is a free server too: a stranger runs it. The app cannot tell such a key from your own and treats it as yours.
+
+A free WARP key is different: there Cloudflare, a company, is in the place of the owner and also sees your address.
 
 Why not torrents: everybody who shares the same file sees the address of the server, and its owner gets the complaints. A torrent program may also go past the connection and show your own address.
 
 ## What protects you
 
-- **The lock in the browser.** On an `https://` page the owner of the server sees the name of the site, but not what you read and type. A page without the lock can be read and changed. If the browser warns about the certificate, close the page.
+- **Encryption of sites: `https://`.** With it the owner of the server sees the name of the site, but not what you read and type. A page that the browser marks “Not secure” can be read and changed. If the browser warns about the certificate, close the page.
 - **Certificate checks.** Before connecting, the app opens a real site through the server and checks its certificate. A server that swaps it is not used.
-- **Pages without encryption.** On the computer the app does not let ordinary `http://` pages through a stranger's server: the owner could read and change them.
-- **Two servers.** On the computer the connection can go through two servers in a row. The first sees your address but not the sites, the second sees the sites but not your address. It is slower and does not help if both belong to one person.
+- **Pages without encryption.** On the computer the app does not let ordinary `http://` pages through the free servers and proxies that it finds: the owner could read and change them. Through a key that you add yourself they do open.
+- **Two servers.** On the computer the connection can go through two servers in a row. The first sees your address but not the sites, the second sees the sites but not your address. It is slower. It does not help if both belong to one person or if the second is a proxy without encryption.
 
 ## What the app cannot do
 
@@ -45,13 +49,13 @@ Why not torrents: everybody who shares the same file sees the address of the ser
 
 ## If you have already entered something through a stranger's server
 
-1. Disconnect. Do the rest over your ordinary internet.
+1. Disconnect. Do the rest over your ordinary internet. If the site does not open there, use your own server or a VPN that you trust.
 2. Change the password on that site, and everywhere else you use the same one.
 3. Turn on two-step sign-in: a password and a code.
 4. In the settings of the account, sign out all other devices.
 5. Was it a card? Call the bank on the number printed on the card.
 
-If the page had the lock and the browser gave no warning, most likely nobody saw the password. It is still worth changing.
+If the address of the site was right, and the browser neither marked it “Not secure” nor warned you, most likely nobody saw the password. It is still worth changing.
 
 ## What is up to you
 

@@ -718,7 +718,6 @@
     <string name="safe_own_silent">Ihr Server antwortet nicht</string>
     <string name="safe_own_silent_more">Das VPN wartet auf Ihren Server. In der App können Sie einen kostenlosen Server eines Fremden zulassen.</string>
     <string name="safe_ask">Ihr Server antwortet nicht. Einen kostenlosen Server von Fremden verbinden? Sein Betreiber sieht, welche Websites Sie öffnen. Geben Sie keine Passwörter ein und öffnen Sie nicht Ihre Bank.</string>
-    <string name="safe_risk">Diese Server werden von Fremden betrieben. Der Betreiber sieht, welche Websites Sie öffnen. Geben Sie keine Passwörter ein und öffnen Sie nicht Ihre Bank.</string>
     <string name="safe_own_only">Ohne Server anderer</string>
     <string name="safe_closing">Wenn Android die App schließt</string>
     <string name="safe_unlocked">Websites öffnen sich ohne Schutz</string>

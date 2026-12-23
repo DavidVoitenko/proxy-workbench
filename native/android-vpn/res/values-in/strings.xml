@@ -718,7 +718,6 @@
     <string name="safe_own_silent">Server Anda tidak merespons</string>
     <string name="safe_own_silent_more">VPN sedang menunggu server Anda. Anda bisa mengizinkan penggunaan server gratis milik orang lain di aplikasi.</string>
     <string name="safe_ask">Server Anda tidak merespons. Hubungkan ke server gratis milik orang lain? Pemiliknya bisa melihat situs yang Anda buka. Jangan masukkan kata sandi atau buka situs bank.</string>
-    <string name="safe_risk">Server ini dikelola orang lain. Pemiliknya bisa melihat situs yang Anda buka. Jangan masukkan kata sandi atau buka situs bank.</string>
     <string name="safe_own_only">Tanpa server milik orang lain</string>
     <string name="safe_closing">Jika Android menutup aplikasi</string>
     <string name="safe_unlocked">Situs akan terbuka tanpa perlindungan</string>

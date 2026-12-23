@@ -15,7 +15,6 @@
     <string name="face_home_connecting">Cerco un server</string>
     <string name="face_progress">%1$s di %2$s</string>
     <string name="face_way_title">Server gratuiti</string>
-    <string name="face_risk">Questi server sono gestiti da altre persone. Usali per siti e video. Evitali per le password e le operazioni bancarie.</string>
     <string name="face_way_fast">Ho capito, connetti</string>
     <string name="face_download">Download</string>
     <string name="face_upload">Upload</string>

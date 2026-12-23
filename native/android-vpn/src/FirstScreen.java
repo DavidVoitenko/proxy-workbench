@@ -14,7 +14,7 @@ final class FirstScreen extends Screen {
     @Override void build() {
         String permission = app.permitted() ? null : t("vpn_permission");
         page.addView(Parts.picture(ui,"gift"),new LinearLayout.LayoutParams(-1,ui.dp(ui.compact() ? 156 : 196)));
-        TextView risk = ui.type(page,t("safe_risk"),ui.compact() ? 18 : 20,500);
+        TextView risk = ui.type(page,t("public_risk"),ui.compact() ? 17 : 19,500);
         risk.setGravity(Gravity.CENTER);
         risk.setLineSpacing(0,1.13f);
         risk.setPadding(0,ui.dp(6),0,ui.dp(14));

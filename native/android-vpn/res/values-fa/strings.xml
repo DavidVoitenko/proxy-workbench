@@ -718,7 +718,6 @@
     <string name="safe_own_silent">سرور شما پاسخ نمی‌دهد</string>
     <string name="safe_own_silent_more">VPN منتظر سرور شماست. می‌توانید در برنامه اجازه دهید به سرور رایگان یک غریبه وصل شود.</string>
     <string name="safe_ask">سرور شما پاسخ نمی‌دهد. به سرور رایگان دیگران وصل شوید؟ صاحبش می‌بیند چه سایت‌هایی را باز می‌کنید. رمز وارد نکنید و سایت بانک را باز نکنید.</string>
-    <string name="safe_risk">این سرورها را غریبه‌ها اداره می‌کنند. صاحب سرور می‌بیند چه سایت‌هایی را باز می‌کنید. رمز وارد نکنید و سایت بانک را باز نکنید.</string>
     <string name="safe_own_only">بدون سرورهای غریبه‌ها</string>
     <string name="safe_closing">اگر Android برنامه را ببندد</string>
     <string name="safe_unlocked">سایت‌ها بدون محافظت باز می‌شوند</string>

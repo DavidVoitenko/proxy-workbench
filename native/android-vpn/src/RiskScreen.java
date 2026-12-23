@@ -23,10 +23,12 @@ final class RiskScreen extends Screen {
         way("star", Parts.BLUE, t("risk_paid"), t("risk_paid_sees"), t("risk_paid_good"), t("risk_paid_never"));
         way("server", Parts.GREEN, t("risk_own"), t("risk_own_sees"), t("risk_own_good"), t("risk_own_never"));
         way("direct", Parts.AZURE, t("risk_none"), t("risk_none_sees"), t("risk_none_good"), t("risk_none_never"));
+        p.note(page, t("risk_who_note"));
         p.second(page, t("help_own_server"), () -> app.open(new AddScreen()));
 
         p.section(page, t("risk_protects"));
         shield("lock", t("risk_lock"), t("risk_lock_text"));
+        shield("close", t("risk_plain"), t("risk_plain_text"));
         shield("check", t("risk_forged"), t("risk_forged_text"));
 
         p.section(page, t("risk_limits"));

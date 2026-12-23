@@ -718,7 +718,6 @@
     <string name="safe_own_silent">自分のサーバーが応答しません</string>
     <string name="safe_own_silent_more">VPNは自分のサーバーからの応答を待っています。アプリで他人が運営する無料サーバーの使用を許可できます。</string>
     <string name="safe_ask">自分のサーバーが応答しません。他人が運営する無料サーバーに接続しますか？所有者には、開いたサイトがわかります。パスワードを入力したり、銀行サイトを開いたりしないでください。</string>
-    <string name="safe_risk">これらは他人が運営するサーバーです。所有者には、開いたサイトがわかります。パスワードを入力したり、銀行サイトを開いたりしないでください。</string>
     <string name="safe_own_only">他人のサーバーは使わない</string>
     <string name="safe_closing">Androidがアプリを終了した場合</string>
     <string name="safe_unlocked">サイトが保護されずに開く可能性があります</string>

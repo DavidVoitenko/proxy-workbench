@@ -718,7 +718,6 @@
     <string name="safe_own_silent">Twój serwer nie odpowiada</string>
     <string name="safe_own_silent_more">VPN czeka na Twój serwer. Możesz zezwolić w aplikacji na połączenie z darmowym serwerem innej osoby.</string>
     <string name="safe_ask">Twój serwer nie odpowiada. Połączyć się z darmowym serwerem innej osoby? Jego właściciel widzi, jakie strony otwierasz. Nie wpisuj haseł ani nie otwieraj strony banku.</string>
-    <string name="safe_risk">Te serwery prowadzą obce osoby. Właściciel widzi, jakie strony otwierasz. Nie wpisuj haseł ani nie otwieraj strony banku.</string>
     <string name="safe_own_only">Bez serwerów innych osób</string>
     <string name="safe_closing">Jeśli Android zamknie aplikację</string>
     <string name="safe_unlocked">Strony otworzą się bez ochrony</string>

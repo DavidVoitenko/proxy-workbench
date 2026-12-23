@@ -718,7 +718,6 @@
     <string name="safe_own_silent">Your server does not answer</string>
     <string name="safe_own_silent_more">The VPN is waiting for your server. You can allow a free server run by a stranger in the app.</string>
     <string name="safe_ask">Your server does not answer. Connect a free server of strangers? Its owner sees which sites you open. Do not enter passwords or open your bank.</string>
-    <string name="safe_risk">Strangers run these servers. The owner sees which sites you open. Do not enter passwords or open your bank.</string>
     <string name="safe_own_only">Without strangers’ servers</string>
     <string name="safe_closing">If Android closes the app</string>
     <string name="safe_unlocked">Sites will open without protection</string>

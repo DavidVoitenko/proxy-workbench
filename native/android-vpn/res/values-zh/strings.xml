@@ -718,7 +718,6 @@
     <string name="safe_own_silent">您的服务器没有响应</string>
     <string name="safe_own_silent_more">VPN 正在等待您的服务器响应。您可以在应用中允许连接到他人运营的免费服务器。</string>
     <string name="safe_ask">您的服务器没有响应。要连接到他人运营的免费服务器吗？服务器所有者可以看到您打开了哪些网站。请勿输入密码或访问银行网站。</string>
-    <string name="safe_risk">这些服务器由他人运营。服务器所有者可以看到您打开了哪些网站。请勿输入密码或访问银行网站。</string>
     <string name="safe_own_only">不使用他人的服务器</string>
     <string name="safe_closing">如果 Android 关闭应用</string>
     <string name="safe_unlocked">网站会在没有防护的情况下打开</string>
