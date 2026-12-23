@@ -811,6 +811,32 @@ class Walk:
         self.speak('Русский')
         self.complete()
 
+    def day(self):
+        """The light theme with the VPN on and off, and every page in it."""
+        self.go(['look_title'])
+        if not self.press('theme_light'):
+            raise AssertionError('the light theme cannot be chosen')
+        time.sleep(1.5)
+        self.back()
+        for index, name in enumerate(('home', 'countries', 'more')):
+            self.tab(index)
+            self.step(f'light, {name}, connected', wait=2.5)
+        for path in [(name,) for name in self.MORE] + self.INSIDE:
+            self.page(*path, suffix=', light')
+        self.tab(0)
+        time.sleep(1)
+        self.press('disconnect', scroll=False)
+        self.step('light, home, off', wait=4)
+        nodes = self.dump()
+        self.press('connect', nodes=nodes, scroll=False)
+        self.step('light, searching', wait=1.2)
+        time.sleep(14)
+        self.step('light, home after the search')
+        self.go(['look_title'])
+        self.press('theme_dark')
+        time.sleep(1)
+        self.complete()
+
     def quiet(self):
         """Another sign and name on the home screen, back again, and everything erased."""
         def icon():
