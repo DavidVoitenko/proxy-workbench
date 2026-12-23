@@ -14,7 +14,7 @@ One person maintains the project in his free time, so there is no promised time 
 
 ## Which versions get fixes
 
-Only the newest [release](https://github.com/DavidVoitenko/proxy-workbench/releases/latest). The app updates itself unless you have turned that off.
+Only the newest [release](https://github.com/DavidVoitenko/proxy-workbench/releases/latest). The installed app updates itself unless you have turned that off.
 
 ## What belongs here
 
@@ -30,6 +30,8 @@ A free server or proxy belongs to a stranger who can see which sites you open. T
 
 The app opens blocked sites and checks proxies. It contains no exploits and takes nobody else's servers or accounts. Lists come from public pages. Does your server or proxy stand in such a list against your will? Whoever keeps that list can take it out, and we take it out of our own files: write in an [issue](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=list.yml), or in the private way above if the address must not be seen.
 
+**Have you posted something here that can harm you?** Write in the same private way and give the link. You can delete the text yourself, but only the maintainer can remove a whole page.
+
 ## Как написать
 
 - Что может сделать злоумышленник и что ему для этого нужно.
@@ -38,8 +40,10 @@ The app opens blocked sites and checks proxies. It contains no exploits and take
 
 Проект ведёт один человек в свободное время, поэтому срок ответа не обещаем. Дайте на исправление разумное время, прежде чем публиковать. Если захотите, мы назовём вас в описании версии с исправлением. Денег за сообщения нет.
 
-Исправления получает только последняя [версия](https://github.com/DavidVoitenko/proxy-workbench/releases/latest). Программа обновляется сама, если вы это не выключили.
+Исправления получает только последняя [версия](https://github.com/DavidVoitenko/proxy-workbench/releases/latest). Установленная программа обновляется сама, если вы это не выключили.
 
-Бесплатный сервер или прокси принадлежит незнакомому человеку, и он видит, какие сайты вы открываете. Это [известное ограничение](README.ru.md#know), а не уязвимость. А вот сервер, который подменяет страницы, и программа этого не замечает, — уязвимость.
+Бесплатный сервер или прокси принадлежит незнакомому человеку, и он видит, какие сайты вы открываете. Это [известное ограничение](docs/readme/README.ru.md#know), а не уязвимость. А вот сервер, который подменяет страницы, и программа этого не замечает, — уязвимость.
 
 Ваш сервер или прокси попал в список против вашей воли? Напишите в [issue](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=list.yml) или закрыто, если адрес нельзя показывать: мы уберём его из своих файлов.
+
+**Написали здесь то, что может вам навредить?** Сообщите так же закрыто и дайте ссылку. Текст вы можете стереть сами, а убрать страницу целиком может только автор проекта.

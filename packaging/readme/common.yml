@@ -31,48 +31,33 @@ languages:
 # Made by packaging/icon/build.py.
 icon: docs/assets/icon.png
 
-# The two tables of functions in their order: where each one works today. The words are can.<name> in <language>.yml.
+# The table of functions in its order: where each one works today. The words are can.<name> in <language>.yml.
 # A function that is still being checked says later: nobody sees its line. To switch it on, write computer, phone or both
 # and move the line to its place.
 can:
-  vpn:
-    button: computer phone
-    country: computer phone
-    speed: computer phone
-    proxy: computer phone
-    ai: computer phone
-    why: computer phone
-    bank: computer phone
-    programs: computer phone
-    reserve: computer phone
-    pass: computer phone
-    start: computer phone
-    notice: computer phone
-    telegram: computer
-    ads: computer
-    avoid: computer
-    devices: computer
-    tools: computer
-    move: computer
-    double: later
-    guard: later
-    mustopen: later
-    calls: later
-    television: later
-    tile: later
-  proxies:
-    find: computer phone
-    use: computer phone
-    where: computer phone
-    site: computer
-    list: computer
-    clean: computer
-  expert:
-    address: computer
-    rotate: computer
-    profiles: computer
-    save: computer
-    auto: computer
+  button: computer phone
+  country: computer phone
+  speed: computer phone
+  proxy: computer phone
+  ai: computer phone
+  find: computer phone
+  why: computer phone
+  bank: computer phone
+  reserve: computer phone
+  pass: computer phone
+  start: computer phone
+  telegram: computer
+  ads: computer
+  avoid: computer
+  devices: computer
+  site: computer
+  clean: computer
+  double: later
+  guard: later
+  mustopen: later
+  calls: later
+  television: later
+  tile: later
 
 # A string uses [text](@name). {version} works in links too.
 # A page PAGE.md is replaced by PAGE.<code>.md as soon as that file exists, so only exceptions are named here.
@@ -277,6 +262,17 @@ links:
     default: CHANGELOG.md
   contributing:
     default: CONTRIBUTING.md
+    ru: docs/contributing/CONTRIBUTING.ru.md
+    uk: docs/contributing/CONTRIBUTING.uk.md
+    pl: docs/contributing/CONTRIBUTING.pl.md
+    de: docs/contributing/CONTRIBUTING.de.md
+    fr: docs/contributing/CONTRIBUTING.fr.md
+    es: docs/contributing/CONTRIBUTING.es.md
+    pt: docs/contributing/CONTRIBUTING.pt.md
+    it: docs/contributing/CONTRIBUTING.it.md
+    tr: docs/contributing/CONTRIBUTING.tr.md
+    ja: docs/contributing/CONTRIBUTING.ja.md
+    zh-CN: docs/contributing/CONTRIBUTING.zh-CN.md
   license:
     default: LICENSE
   license_android:
@@ -295,20 +291,10 @@ links:
     default: "https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=list.yml"
   ideas:
     default: "https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas?discussions_q=category%3AIdeas+sort%3Atop"
-  # One dictionary of the app, opened in the editor of GitHub. English and Russian are put together
-  # from several files, so a correction for them goes through the form.
+  # The form for one phrase. It leads on to docs/translating.md, for whoever wants to change the file: a dictionary
+  # has almost ten thousand lines, too much for the first page that a reader opens.
   wording:
     default: "https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=translation.yml"
-    uk: "https://github.com/DavidVoitenko/proxy-workbench/edit/main/proxy_workbench/ui/i18n/uk.js"
-    pl: "https://github.com/DavidVoitenko/proxy-workbench/edit/main/proxy_workbench/ui/i18n/pl.js"
-    de: "https://github.com/DavidVoitenko/proxy-workbench/edit/main/proxy_workbench/ui/i18n/de.js"
-    fr: "https://github.com/DavidVoitenko/proxy-workbench/edit/main/proxy_workbench/ui/i18n/fr.js"
-    es: "https://github.com/DavidVoitenko/proxy-workbench/edit/main/proxy_workbench/ui/i18n/es.js"
-    pt: "https://github.com/DavidVoitenko/proxy-workbench/edit/main/proxy_workbench/ui/i18n/pt.js"
-    it: "https://github.com/DavidVoitenko/proxy-workbench/edit/main/proxy_workbench/ui/i18n/it.js"
-    tr: "https://github.com/DavidVoitenko/proxy-workbench/edit/main/proxy_workbench/ui/i18n/tr.js"
-    ja: "https://github.com/DavidVoitenko/proxy-workbench/edit/main/proxy_workbench/ui/i18n/ja.js"
-    zh-CN: "https://github.com/DavidVoitenko/proxy-workbench/edit/main/proxy_workbench/ui/i18n/zh.js"
 
 # Every file must belong to the release, see release_provenance.asset_names.
 # `system` and `text` are keys of <language>.yml, `label` is the same in every language, `link` is a name from above.

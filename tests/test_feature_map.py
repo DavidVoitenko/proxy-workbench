@@ -46,7 +46,7 @@ class FeatureMap(unittest.TestCase):
         self.assertIn('| ' + ' | '.join(cells) + ' |', (DOCS / 'implementation.ru.md').read_text(encoding='utf-8'))
 
     def test_map_is_linked_from_both_manuals_and_readmes(self):
-        for file in ('manual.ru.md', 'manual.en.md', '../README.md', '../README.ru.md', 'next.md'):
+        for file in ('manual.ru.md', 'manual.en.md', '../README.md', 'readme/README.ru.md', 'next.md'):
             self.assertIn('roadmap.html?list=tunnel', (DOCS / file).read_text(encoding='utf-8'))
         html = (DOCS / 'roadmap.html').read_text(encoding='utf-8')
         for file in ('roadmap.js', 'roadmap.css', 'roadmap-data.js'):

@@ -96,7 +96,7 @@ The base supports only `apiVersion`, `kind`, and `resources`, up to 34 resources
 
 ## Checking against the examples
 
-Run the commands from the project root. [Examples](../examples/workload-proxy/) contain synthetic data. Addresses illustrate the format and do not guarantee proxy availability. Use local UTF-8 files up to 256 KiB in JSON format (a subset of YAML 1.2). Indented YAML and anchors are not supported. Pick a new path for `--output`; without it, the command prints the manifest.
+Run the commands from the project root. [Examples](../examples/workload-proxy) contain synthetic data. Addresses illustrate the format and do not guarantee proxy availability. Use local UTF-8 files up to 256 KiB in JSON format (a subset of YAML 1.2). Indented YAML and anchors are not supported. Pick a new path for `--output`; without it, the command prints the manifest.
 
 ```sh
 python -m proxy_workbench workload-proxy compose \

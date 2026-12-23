@@ -130,6 +130,11 @@ class SiteSources(unittest.TestCase):
         self.assertEqual((args.url, args.want, args.check_as_collected, args.cancel_on_goal),
                          ('https://example.com/', 5, True, True))
 
+    def test_links_out_of_the_docs_lead_to_github(self):
+        layout = (DOCS / '_layouts/doc.html').read_text(encoding='utf-8')
+        self.assertIn('''{%- assign body = content | replace: 'href="../../', outside | replace: 'href="../', outside -%}''', layout)
+        self.assertEqual(re.findall(r'\{\{ content', layout), [])
+
     def test_named_pages_exist(self):
         for code, data in self.languages.items():
             for trail, text in texts(data):
@@ -225,7 +230,7 @@ class SiteSources(unittest.TestCase):
             for key, text in own.items():
                 self.assertNotRegex(text, r'\]\(@|\]\(docs/|\.md[)#]|\{\w+\}', f'{code} {key}')
         home = (DOCS / '_layouts/home.html').read_text(encoding='utf-8')
-        order = [home.index(part) for part in ('intro.line', 'hero-light', 'id="workflow"', 'id="choice"', 'id="functions"',
+        order = [home.index(part) for part in ('intro.line', 'readme/connected-light', 'id="workflow"', 'id="choice"', 'id="functions"',
                                                'id="phones"', 'id="limits"')]
         self.assertEqual(order, sorted(order))
         for name in ('home', 'features'):
@@ -305,6 +310,10 @@ class BuiltSite(unittest.TestCase):
                 elif anchor and target.endswith('.html') and anchor not in self.pages[target].ids:
                     broken.append(f'{name}: no section {link}')
         self.assertEqual(broken, [])
+
+    def test_no_page_leads_out_of_the_site_by_a_relative_link(self):
+        for path in self.folder.glob('*.html'):
+            self.assertNotIn('href="../', path.read_text(encoding='utf-8'), path.name)
 
     def test_every_page_has_its_own_header_title_and_language(self):
         for name, page in self.pages.items():

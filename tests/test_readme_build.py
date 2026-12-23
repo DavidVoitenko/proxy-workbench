@@ -21,7 +21,14 @@ AVATARS = 'https://avatars.githubusercontent.com/u/'
 
 
 def page(code, version, assets=None, community=None):
-    return BUILD['render'](code, TEXTS[code], ENGLISH, COMMON, version, assets, community)
+    """The page with its addresses as seen from the root of the repository."""
+    def from_root(match):
+        path = match[2]
+        return match[0] if path[0] == '#' or '://' in path else match[1] + os.path.normpath(os.path.join(folder, path)).replace(os.sep, '/') + match[3]
+
+    folder = os.path.dirname(BUILD['readme_name'](code))
+    text = BUILD['render'](code, TEXTS[code], ENGLISH, COMMON, version, assets, community)
+    return re.sub(r'(\]\(|(?:href|src|srcset)=")([^)"\s]+)([)"])', from_root, text)
 
 
 class ReadmeBuild(unittest.TestCase):
@@ -30,7 +37,7 @@ class ReadmeBuild(unittest.TestCase):
         with redirect_stdout(out), redirect_stderr(out):
             status = BUILD['main'](['--check'])
         self.assertEqual(status, 0, out.getvalue())
-        self.assertEqual({path.name for path in ROOT.glob('README*.md')}, set(map(BUILD['readme_name'], TEXTS)))
+        self.assertEqual({'README.md', *(f'docs/readme/{path.name}' for path in (ROOT / 'docs/readme').iterdir())}, set(map(BUILD['readme_name'], TEXTS)))
 
     def test_the_first_screen_names_the_app_the_languages_and_the_downloads(self):
         for code in TEXTS:
@@ -39,9 +46,9 @@ class ReadmeBuild(unittest.TestCase):
                 first = text[:text.index('</div>')]
                 own = next(item['name'] for item in COMMON['languages'] if item['code'] == code)
                 self.assertIn(f'<b>{own}</b>', first)
-                self.assertEqual(len(re.findall(r'href="README[^"]*\.md"', first)), len(TEXTS) - 1)
+                self.assertEqual(len(re.findall(r'href="(?:docs/readme/)?README[^"]*\.md"', first)), len(TEXTS) - 1)
                 # Languages, the three free things, the application itself, the files, and how to check a file.
-                marks = ['href="README', '# Proxy Workbench', words['intro.vpn'], words['intro.proxies'], words['intro.check'], 'readme/connected',
+                marks = ['README.md' if code != 'en' else 'README.ru.md', '# Proxy Workbench', words['intro.vpn'], words['intro.proxies'], words['intro.check'], 'readme/connected',
                          'readme/quick-start-found', 'buttons/android.svg', 'buttons/windows.svg', 'buttons/iphone.svg', '(#check-the-file)']
                 marks = [re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', mark) if code in BUILD['NO_SPACES'] and mark in TEXTS[code].values() else mark for mark in marks]
                 self.assertEqual([first.index(mark) for mark in marks], sorted(first.index(mark) for mark in marks))
@@ -70,6 +77,10 @@ class ReadmeBuild(unittest.TestCase):
             with self.subTest(language=code):
                 self.assertEqual((text.count('☆'), text.count(BUILD['STAR'])), (words['star.give'].count('☆'), 1))
                 self.assertLess(text.index('<a id="download"></a>'), text.index(BUILD['STAR']))
+                # Nobody who wants to correct one phrase is sent into a file of ten thousand lines.
+                self.assertNotIn('/edit/main/', text)
+        for code, public in (('en', 'Everybody can see'), ('ru', 'видят все')):
+            self.assertIn(public, TEXTS[code]['star.give'])
         for path in (ROOT / 'docs/assets/buttons').glob('*.svg'):
             self.assertTrue(ElementTree.parse(path).getroot().tag.endswith('svg'), path.name)
 
@@ -100,7 +111,7 @@ class ReadmeBuild(unittest.TestCase):
                     self.assertEqual(re.findall(r'^([0-9])\. \S', part, re.M), ['1', '2', '3'])
                     self.assertIn(f'screenshots/readme/{picture}' if picture else '1. ', part)
                     self.assertNotIn('<details>', part)
-                    self.assertRegex(part, rf' →\]\(https://davidvoitenko\.github\.io/proxy-workbench/start/{guide}\S*\.html\)')
+                    self.assertRegex(part, rf'[^\]]\]\(https://davidvoitenko\.github\.io/proxy-workbench/start/{guide}\S*\.html\)')
 
     def test_the_pictures_are_real_files(self):
         for code in TEXTS:
@@ -114,22 +125,23 @@ class ReadmeBuild(unittest.TestCase):
                 self.assertEqual(sum(picture.startswith(BUILD['BADGES'] + '/') for picture in pictures), 3)
 
     def test_the_table_of_functions_names_a_place_for_each(self):
-        rows = {name: places for group in COMMON['can'].values() for name, places in group.items()}
-        self.assertEqual(set(rows), {key.partition('.')[2] for key in ENGLISH if key.startswith('can.')} - {'head_vpn', 'head_proxies', 'computer', 'phone', 'only'})
-        for name, places in rows.items():
+        self.assertEqual(set(COMMON['can']), {key.partition('.')[2] for key in ENGLISH if key.startswith('can.')} - {'title', 'computer', 'phone'})
+        for name, places in COMMON['can'].items():
             self.assertTrue(places == 'later' or places and set(places.split()) <= {'computer', 'phone'}, name)
         for code in ('en', 'ru'):
             text = page(code, PRODUCT_VERSION)
-            for group, functions in COMMON['can'].items():
-                table = any('phone' in places for places in functions.values())
-                for name, places in functions.items():
-                    words = TEXTS[code][f'can.{name}']
-                    if places == 'later':
-                        self.assertNotIn(words, text)
-                    elif table:
-                        self.assertIn(f"| {words} | {' | '.join('✓' if place in places.split() else '–' for place in ('computer', 'phone'))} |", text)
-                    else:
-                        self.assertIn(f'- {words}\n', text)
+            for name, places in COMMON['can'].items():
+                words = TEXTS[code][f'can.{name}']
+                if places == 'later':
+                    self.assertNotIn(words, text)
+                else:
+                    self.assertIn(f"| {words} | {' | '.join('✓' if place in places.split() else '–' for place in ('computer', 'phone'))} |", text)
+
+    def test_every_folder_of_the_top_level_is_explained(self):
+        folders = {path.name for path in ROOT.iterdir() if path.is_dir() and not path.name.startswith('.') and any(path.rglob('*.*'))}
+        named = {key.partition('.')[2] for key in ENGLISH if key.startswith('folders.')} - {'title'}
+        self.assertLessEqual(named, folders)
+        self.assertLessEqual(folders - named, {'data', 'dist', 'build', 'node_modules', 'results'})
 
     def test_every_function_and_every_guide_is_linked(self):
         shown = {key.partition('.')[0] for key in ENGLISH}
@@ -138,8 +150,8 @@ class ReadmeBuild(unittest.TestCase):
             text = page(code, PRODUCT_VERSION)
             for key in ENGLISH:
                 if key.partition('.')[0] in BUILD['FEATURES']:
-                    line = BUILD['LINK'].sub('](', TEXTS[code][key]).split('](')[0]
-                    self.assertIn(line.partition('{')[0], text, key)
+                    line = BUILD['LINK'].sub('](', TEXTS[code][key]).replace('**', '').split('](')[0]
+                    self.assertIn(line.partition('{')[0], text.replace('**', ''), key)
             own = {path.name for path in (ROOT / 'docs/start').glob('*.ru.md')}
             guides = own if code == 'ru' else {name.replace('.ru.md', '.md') for name in own}
             linked = {name + '.md' for name in re.findall(r'\(https://davidvoitenko\.github\.io/proxy-workbench/start/([^)#]+)\.html', text)}

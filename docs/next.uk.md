@@ -27,7 +27,7 @@
 
 [Інтерактивний список завдань російською](https://davidvoitenko.github.io/proxy-workbench/roadmap.html) · [Потрібна перевірка](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review) · [У роботі](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial) · [VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
 
-[Русский](next.md#ru) · [Поточні можливості](../README.uk.md) · [Завантажити](https://github.com/DavidVoitenko/proxy-workbench#download)
+[Русский](next.md#ru) · [Поточні можливості](readme/README.uk.md) · [Завантажити](https://github.com/DavidVoitenko/proxy-workbench#download)
 
 | Напрям | Наступні кроки |
 | --- | --- |

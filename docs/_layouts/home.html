@@ -36,12 +36,13 @@ layout: base
       </ul>
     </div>
     <p class="site-wrap why">{% include line.html key="intro.free" %}</p>
-    <picture class="hero-art"><source media="(prefers-color-scheme: light)" srcset="{{ '/assets/hero-light.webp' | relative_url }}"><img src="{{ '/assets/hero-dark.webp' | relative_url }}" alt="{{ f["intro.alt"] | escape }}" width="1600" height="750" fetchpriority="high"></picture>
+    {%- capture own %}.{{ lang }}{% endcapture %}{% if lang == "en" %}{% assign own = "" %}{% endif %}
+    <picture class="hero-art"><source media="(prefers-color-scheme: light)" srcset="{{ '/assets/screenshots/readme/connected-light' | append: own | append: '.webp' | relative_url }}"><img src="{{ '/assets/screenshots/readme/connected-dark' | append: own | append: '.webp' | relative_url }}" alt="{{ f["open.alt"] | escape }}" width="1560" height="1002" fetchpriority="high"></picture>
   </section>
 
   <div class="site-wrap" id="workflow">
     {%- for job in jobs %}
-    {%- if job == "open" %}{% assign shot = "open/connected" %}{% assign anchor = "vpn" %}{% else %}{% assign shot = "open/quick-start-found" %}{% assign anchor = "proxies" %}{% endif %}
+    {%- if job == "open" %}{% assign shot = "open/tools" %}{% assign anchor = "vpn" %}{% else %}{% assign shot = "open/quick-start-found" %}{% assign anchor = "proxies" %}{% endif %}
     <section class="road is-{{ job }}" id="{{ anchor }}" aria-labelledby="road-{{ job }}">
       <div>
         <p class="kicker">{{ t.jobs[job] }}</p>

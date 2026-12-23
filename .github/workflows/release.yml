@@ -20,6 +20,7 @@ permissions:
   contents: write
   id-token: write
   attestations: write
+  pull-requests: read
 
 env:
   PYTHON_KEYRING_BACKEND: keyring.backends.null.Keyring

@@ -1,6 +1,6 @@
 # Как помочь Proxy Workbench
 
-[English](CONTRIBUTING.md) · **Русский** · [Українська](CONTRIBUTING.uk.md) · [Deutsch](CONTRIBUTING.de.md) · [Español](CONTRIBUTING.es.md) · [Français](CONTRIBUTING.fr.md) · [Italiano](CONTRIBUTING.it.md) · [Polski](CONTRIBUTING.pl.md) · [Português](CONTRIBUTING.pt.md) · [Türkçe](CONTRIBUTING.tr.md) · [日本語](CONTRIBUTING.ja.md) · [简体中文](CONTRIBUTING.zh-CN.md)
+[English](../../CONTRIBUTING.md) · **Русский** · [Українська](CONTRIBUTING.uk.md) · [Deutsch](CONTRIBUTING.de.md) · [Español](CONTRIBUTING.es.md) · [Français](CONTRIBUTING.fr.md) · [Italiano](CONTRIBUTING.it.md) · [Polski](CONTRIBUTING.pl.md) · [Português](CONTRIBUTING.pt.md) · [Türkçe](CONTRIBUTING.tr.md) · [日本語](CONTRIBUTING.ja.md) · [简体中文](CONTRIBUTING.zh-CN.md)
 
 Спасибо, что помогаете. Нужны сообщения об ошибках, новые публичные источники прокси, переводы, документация и код. Писать можно по-русски или по-английски.
 
@@ -8,7 +8,7 @@
 
 **За пять минут и без кода.** Всё, что вы пишете на GitHub, видно всем вместе с вашим именем там. Если это может вам навредить, не пишите.
 
-- **[Рассказать, работает ли в вашей сети](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml).** Четыре ответа на выбор. Из них складывается таблица [«Где работает»](README.ru.md#where-it-works).
+- **[Рассказать, работает ли в вашей сети](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml).** Четыре ответа на выбор. Из них складывается таблица [«Где работает»](../readme/README.ru.md#where-it-works).
 - **[Проголосовать за идею](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas?discussions_q=category%3AIdeas+sort%3Atop)** стрелкой рядом с ней или предложить свою.
 - **[Прислать список](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=list.yml)** бесплатных прокси или серверов, который обновляется сам.
 - **[Назвать фразу, которая звучит неправильно](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=translation.yml)** на вашем языке.
@@ -16,11 +16,11 @@
 **Если времени больше**
 
 - **Сообщить об ошибке.** Заполните [форму](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=bug_report.yml): система, версия программы и что вы ожидали увидеть.
-- **Улучшить перевод.** Следуйте [инструкции по переводу](docs/translating.md).
+- **Улучшить перевод.** Следуйте [инструкции по переводу](../translating.md).
 - **Задать вопрос.** Пишите в [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions).
 - **Взять задачу** с меткой [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) или [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted).
 
-Каждый, чьё изменение принято, назван в тексте следующей версии и показан на главной странице. Не хотите — напишите об этом в pull request. Прочитайте, пожалуйста, [как мы общаемся](CODE_OF_CONDUCT.md).
+Каждый, чьё изменение принято, назван в тексте следующей версии и показан на главной странице. Не хотите — напишите об этом в pull request. Прочитайте, пожалуйста, [как мы общаемся](../../.github/CODE_OF_CONDUCT.md).
 
 ## Первый pull request
 
@@ -47,10 +47,10 @@ python -m proxy_workbench --version
 ## Правила для pull request
 
 - Одно изменение на один pull request, с новыми или обновлёнными тестами.
-- Если меняется то, что видит пользователь, обновите [руководство на русском](docs/manual.ru.md) и [на английском](docs/manual.en.md) вместе.
-- Добавьте строку в раздел **Unreleased** в [CHANGELOG.md](CHANGELOG.md).
+- Если меняется то, что видит пользователь, обновите [руководство на русском](../manual.ru.md) и [на английском](../manual.en.md) вместе.
+- Добавьте строку в раздел **Unreleased** в [CHANGELOG.md](../../CHANGELOG.md).
 
-Подробности о сборке интерфейса, проверках и API — в [английской версии](CONTRIBUTING.md).
+Подробности о сборке интерфейса, проверках и API — в [английской версии](../../CONTRIBUTING.md).
 
 ## Безопасность
 

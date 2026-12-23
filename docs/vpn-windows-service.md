@@ -9,7 +9,7 @@ firewall enforcement have not been verified on Windows. Do not rely on
 this build to prevent leaks. Close sensitive applications and stop other
 tunnels first.
 
-The [standalone service](../native/windows-tun/) is separate from the
+The [standalone service](../native/windows-tun) is separate from the
 Desktop package. Desktop never installs a service or driver, requests
 elevation, accepts an executable or profile path from the page, or changes
 service permissions. The administrator chooses and installs one profile.

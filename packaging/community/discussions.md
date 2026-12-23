@@ -24,7 +24,7 @@ Any language is fine.
 
 Привет, и добро пожаловать!
 
-Proxy Workbench — бесплатный VPN и бесплатные прокси в одной программе, для компьютера и телефона Android. Одна кнопка, без регистрации. [Скачать](https://github.com/DavidVoitenko/proxy-workbench/blob/main/README.ru.md#download).
+Proxy Workbench — бесплатный VPN и бесплатные прокси в одной программе, для компьютера и телефона Android. Одна кнопка, без регистрации. [Скачать](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/readme/README.ru.md#download).
 
 **Куда писать**
 - [Q&A](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/q-a): что-то непонятно или не работает.
@@ -32,7 +32,7 @@ Proxy Workbench — бесплатный VPN и бесплатные прокс�
 - [Networks](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/networks): что помогает в вашей стране и как вы это настроили.
 - [Show and tell](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/show-and-tell): что вы сделали сами.
 
-**Хотите помочь?** [На некоторые дела хватит пяти минут](https://github.com/DavidVoitenko/proxy-workbench/blob/main/README.ru.md#help). Пишете код, тексты или переводы? Возьмите [первую задачу](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue): в каждой названы файлы, шаги и проверка. Напишите в ней комментарий, и она ваша. Это ваш первый pull request? Спрашивайте о чём угодно.
+**Хотите помочь?** [На некоторые дела хватит пяти минут](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/readme/README.ru.md#help). Пишете код, тексты или переводы? Возьмите [первую задачу](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue): в каждой названы файлы, шаги и проверка. Напишите в ней комментарий, и она ваша. Это ваш первый pull request? Спрашивайте о чём угодно.
 
 Здесь всё видно всем, вместе с вашим именем на GitHub. Если это может вам навредить, просто читайте: программе не нужны ни аккаунт, ни сообщения.
 
@@ -46,7 +46,7 @@ Proxy Workbench is now a free VPN as well. Press one button on the computer or t
 
 **What we know too little about:** networks with real blocking. If you can write about it without danger, [four choices](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml) help everybody in your country. What you post is public.
 
-Seventeen people have sent changes for this version. Thank you!
+Everybody who has sent changes for this version is named at the end of the release text. Thank you!
 
 ---
 
@@ -57,7 +57,7 @@ Seventeen people have sent changes for this version. Thank you!
 
 **О чём мы знаем слишком мало:** о сетях с настоящими блокировками. Если вам не опасно об этом писать, [четыре ответа на выбор](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml) помогут всем в вашей стране. Ответ видно всем.
 
-Изменения для этой версии прислали семнадцать человек. Спасибо!
+Все, кто прислал изменения для этой версии, названы в конце текста выпуска. Спасибо!
 
 ## q-a: How to get an answer quickly / Как быстро получить ответ
 Three things help most:

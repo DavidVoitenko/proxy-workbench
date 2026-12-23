@@ -1,6 +1,6 @@
 # Руководство по Proxy Workbench
 
-[На главную](../README.ru.md) · [English](guide.md) · [Все инструкции](README.md)
+[На главную](readme/README.ru.md) · [English](guide.md) · [Все инструкции](README.md)
 
 [Выпуск 4.0.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [Быстрый старт](#-быстрый-старт) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS)
 
@@ -392,7 +392,7 @@ python -m venv .venv
 ./run.sh run --url https://example.org/health
 ```
 
-Для проверки определённого HTTP-кода, содержимого или нескольких адресов скопируйте `service.example.json` в `data/service.json`, укажите свои URL и запустите:
+Для проверки определённого HTTP-кода, содержимого или нескольких адресов скопируйте `examples/service.example.json` в `data/service.json`, укажите свои URL и запустите:
 
 ```sh
 ./run.sh run --config data/service.json

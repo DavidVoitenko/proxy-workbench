@@ -16,7 +16,7 @@ COPY proxy_workbench/*.py proxy_workbench/*.json ./proxy_workbench/
 COPY proxy_workbench/data/*.json ./proxy_workbench/data/
 COPY proxy_workbench/unblock/*.py proxy_workbench/unblock/*.json ./proxy_workbench/unblock/
 COPY examples/gallery/*.json ./proxy_workbench/gallery/
-COPY proxytool.py service.example.json ./
+COPY proxytool.py examples/service.example.json ./
 RUN groupadd --gid 10001 workbench \
     && useradd --create-home --uid 10001 --gid 10001 --shell /usr/sbin/nologin workbench \
     && install -d -m 0700 -o workbench -g workbench /app/data

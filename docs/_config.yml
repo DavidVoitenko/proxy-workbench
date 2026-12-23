@@ -75,6 +75,10 @@ russian_pages:
   - "workload-proxy.md"
 
 # Every Markdown page gets the common layout. A page that names its own layout keeps it.
+# The translations for GitHub. The site has pages of its own.
+exclude:
+  - "readme"
+  - "contributing"
 defaults:
   - scope:
       path: ""

@@ -4,7 +4,7 @@
 
 <a id="ru"></a>
 
-[English](#en) · [Что уже доступно](manual.ru.md) · [Скачать](https://github.com/DavidVoitenko/proxy-workbench/blob/main/README.ru.md#download)
+[English](#en) · [Что уже доступно](manual.ru.md) · [Скачать](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/readme/README.ru.md#download)
 
 ## Куда развиваемся дальше
 

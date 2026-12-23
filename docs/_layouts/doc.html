@@ -2,16 +2,22 @@
 layout: base
 ---
 {%- include setup.html -%}
+{%- comment -%} A link out of docs/, such as ../SECURITY.md, works on GitHub. The site has no such file, so it leads there. {%- endcomment -%}
+{%- capture outside -%}href="{{ repo }}/blob/main/{%- endcapture -%}
+{%- assign body = content | replace: 'href="../../', outside | replace: 'href="../', outside -%}
+{%- capture translated -%}{{ outside }}docs/{%- endcapture -%}
+{%- capture readme -%}{{ translated }}readme/{%- endcapture -%}{%- capture contributing -%}{{ translated }}contributing/{%- endcapture -%}
+{%- assign body = body | replace: 'href="readme/', readme | replace: 'href="contributing/', contributing -%}
 {%- if key == "guides" -%}
 <main>
   {% include guides-index.html %}
   <section class="site-wrap block" id="tutorials">
     <h2>{{ t.guides.tutorials }}</h2>
-    <article class="prose">{{ content | split: "</h1>" | last }}</article>
+    <article class="prose">{{ body | split: "</h1>" | last }}</article>
   </section>
 </main>
 {%- else -%}
-{%- assign parts = content | split: '<h2 id="' -%}
+{%- assign parts = body | split: '<h2 id="' -%}
 <main class="site-wrap doc{% if parts.size > 3 %} has-contents{% endif %}">
   {% include link.html path="guides" %}<p class="crumb"><a href="{{ url }}">{{ t.doc.back }}</a></p>
   {%- if parts.size > 3 %}
@@ -27,7 +33,7 @@ layout: base
   </details>
   {%- endif %}
   <article class="prose">
-    {{ content }}
+    {{ body }}
   </article>
   <p class="after"><a href="{{ repo }}/discussions">{{ t.doc.ask }}</a> <a href="{{ repo }}/blob/main/docs/{{ page.path }}">{{ t.doc.edit }}</a></p>
 </main>

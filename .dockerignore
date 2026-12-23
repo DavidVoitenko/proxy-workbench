@@ -3,7 +3,7 @@
 !Dockerfile
 !requirements.txt
 !proxytool.py
-!service.example.json
+!examples/service.example.json
 !proxy_workbench/
 proxy_workbench/**
 !proxy_workbench/*.py

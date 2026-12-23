@@ -1,4 +1,4 @@
-"""Render every README*.md of the repository from the strings in this folder.
+"""Render README.md and its translations in docs/readme/ from the strings in this folder.
 
     python packaging/readme/build.py                    write the files
     python packaging/readme/build.py --check            fail when a file differs from its source
@@ -18,6 +18,7 @@ import argparse
 from functools import lru_cache
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -46,7 +47,7 @@ WORKS, PEOPLE = 'works.json', 'people.json'
 MAX_COUNTRIES = 12
 #: Strings of the README that the website has no place for or says in its own words.
 README_ONLY = ('top', 'badge', 'button', 'can', 'better', 'measure', 'script', 'verify', 'star', 'more', 'table', 'system', 'asset', 'unsigned',
-               'download', 'developers', 'contributing', 'license', 'works', 'help')
+               'download', 'developers', 'contributing', 'license', 'works', 'help', 'folders')
 FIELD = re.compile(r'\{([^{}]*)\}')
 LINK = re.compile(r'\]\(@([a-z0-9_]+)\)')
 # All functions in two parts: for everybody, and for experienced people. The lines of a theme and their order come from en.yml.
@@ -103,7 +104,17 @@ def load(name, folder=HERE):
 
 
 def readme_name(code):
-    return 'README.md' if code == 'en' else f'README.{code}.md'
+    return 'README.md' if code == 'en' else f'docs/readme/README.{code}.md'
+
+
+def near(text, code):
+    """The page with addresses as seen from its own folder. They are written as seen from the root."""
+    folder = Path(readme_name(code)).parent
+
+    def one(match):
+        path = match[2]
+        return match[0] if path[0] == '#' or '://' in path else match[1] + os.path.relpath(path, folder).replace(os.sep, '/') + match[3]
+    return re.sub(r'(\]\(|(?:href|src|srcset)=")([^)"\s]+)([)"])', one, text)
 
 
 def problems(code, own, english, links):
@@ -218,7 +229,8 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
 
     def items(part):
         note = [t(f'{part}.note')] if f'{part}.note' in english else []
-        return ['\n'.join(f'- {t(name)}' for name in lines(part, english)), *note]
+        # On the page itself the link is enough, the website needs the bold words as names.
+        return ['\n'.join('- ' + re.sub(r'(\*\*|<b>)(.+?)(\*\*|</b>)', r'\2', t(name), count=1) for name in lines(part, english)), *note]
 
     def shot(name):
         own_picture = f'{SHOTS}/{name}.{code}.webp'
@@ -259,15 +271,11 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
         """A long list, closed: its name and how many functions it has."""
         return closed(f'{t(f"{part}.title")}</b> · <b>{len(lines(part, english))}', *items(part))
 
-    def works(group):
-        """What a part of the app can do and where, one short line each. A column without a mark would say nothing."""
-        shown = {name: places.split() for name, places in common['can'][group].items() if places != 'later'}
-        if not any('phone' in places for places in shown.values()):
-            return '\n\n'.join([f'**{t("can.only")}**', '\n'.join(f'- {t(f"can.{name}")}' for name in shown)])
-        # Small words over the marks: with large ones the last column is cut on a phone.
-        return table([t(f'can.head_{group}'), *(f'<sub>{t(f"can.{place}")}</sub>' for place in ('computer', 'phone'))],
-                     [[t(f'can.{name}'), *('✓' if place in places else '–' for place in ('computer', 'phone'))] for name, places in shown.items()],
-                     marks=True)
+    def works():
+        """What the app can do and where, one short line each. Small words over the marks: with large ones a phone cuts the last column."""
+        return table([t('can.title'), *(f'<sub>{t(f"can.{place}")}</sub>' for place in ('computer', 'phone'))],
+                     [[t(f'can.{name}'), *('✓' if place in places.split() else '–' for place in ('computer', 'phone'))]
+                      for name, places in common['can'].items() if places != 'later'], marks=True)
 
     def cell(file):
         label = t(file['text']) if 'text' in file else file['label']
@@ -320,11 +328,11 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
         f'> {t("intro.free")}',
 
         # Two roads of three steps. Whoever knows nothing about networks needs nothing below the files.
-        '<a id="free-vpn"></a>', f'## {t("open.heading")}', steps('open'), f'**[{t("open.link")} →]({link("start_connect")})**',
+        '<a id="free-vpn"></a>', f'## {t("open.heading")}', steps('open'), f'[{t("open.link")}]({link("start_connect")})',
         '<p align="center">' + ' '.join(linked(name, f'phone.alt_{words}', '31%', 'start_android')
                                  for name, words in (('android-on', 'on'), ('android-countries', 'countries'), ('android-own-proxy', 'proxy'))) + f'<br><sub>{t("top.phone")}</sub></p>',
 
-        '<a id="free-proxies"></a>', f'## {t("proxies.heading")}', steps('proxies'), t('proxies.phone'), f'**[{t("proxies.link")} →]({link("start_find")})**',
+        '<a id="free-proxies"></a>', f'## {t("proxies.heading")}', steps('proxies'), t('proxies.phone'), f'[{t("proxies.link")}]({link("start_find")})',
 
         # Everything about safety in one place: a small table, the one surprise, the rest closed.
         '<a id="know"></a>', f'## {t("limits.title")}',
@@ -339,7 +347,7 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
         # The way to check a file stands before the table of the files.
         f'<a id="check-the-file"></a>\n\n<details>\n<summary>{t("unsigned.title")}</summary>',
         ' '.join(t(f'unsigned.{name}') for name in ('warning', 'compare', 'stop', 'meaning')),
-        t('unsigned.file'), HASH_COMMANDS, t('unsigned.chat'), f'{t("unsigned.link")}. {t("unsigned.mac")} {t("unsigned.update")}',
+        t('unsigned.file'), HASH_COMMANDS, f'{t("unsigned.link")}. {t("unsigned.mac")} {t("unsigned.update")}',
         '</details>',
         table([t('table.system'), t('table.download')],
               [[t(row['system']), ' · '.join(map(cell, row['files']))] for row in common['downloads']]),
@@ -350,9 +358,9 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
 
         # Below this line stands everything, first for everybody, then for experienced people.
         '---', '<a id="everything"></a>', f'# {t("features.title")}',
-        f'## {t("easy.title")}', works('vpn'), works('proxies'), t('easy.text'), *map(fold, EASY),
+        f'## {t("easy.title")}', works(), t('easy.text'), *map(fold, EASY),
 
-        '<a id="experts"></a>', f'## {t("expert.title")}', t('expert.text'), works('expert'), *map(fold, EXPERT),
+        '<a id="experts"></a>', f'## {t("expert.title")}', t('expert.text'), *map(fold, EXPERT),
         closed(t('better.title'), f'<p align="center">{linked("proxies", "proxies.alt_list", "100%", "start_find")}<br><sub>{t("top.short")}</sub></p>', t('better.text'),
                table(['', t('better.list'), t('better.app')], [[f'**{t(f"better.{row}")}**', t(f'better.{row}.list'), t(f'better.{row}.app')] for row in ('when', 'where', 'what', 'dead')]),
                t('better.last'), f'**{t("measure.title")}**', '\n'.join(f'- {t(f"measure.{name}")}' for name in ('always', 'button', 'country', 'advanced'))),
@@ -364,17 +372,18 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
 
         '<a id="where-it-works"></a>', f'## {t("works.title")}', *where(),
 
-        '<a id="help"></a>', f'## {t("help.title")}', t('help.public'), '\n'.join(f'- {t(name)}' for name in lines('help', english)),
+        '<a id="help"></a>', f'## {t("help.title")}', '\n'.join(f'- {t(name)}' for name in lines('help', english)),
         t('contributing.text'), t('contributing.thanks'), faces(),
 
         f'## {t("developers.title")}', t('developers.how'), DRAWING, t('developers.text'), MCP_BADGE,
+        f'## {t("folders.title")}', '\n'.join(f'- [`{name[8:]}`]({name[8:]}): {t(name)}' for name in lines('folders', english)),
         '<a id="license"></a>', f'## {t("license.title")}', t('license.text'),
     ]
     if any('<sup>EN</sup>' in block for block in blocks):
         blocks.insert(blocks.index('<a id="guides"></a>') + 3, t('guides.english'))
     if code == 'en':
         blocks.append(MCP_NAME)
-    return '\n\n'.join(blocks) + '\n'
+    return near('\n\n'.join(blocks) + '\n', code)
 
 
 def catalog(folder=HERE):
@@ -430,6 +439,7 @@ def main(argv=None):
              if not (ROOT / name).is_file() or (ROOT / name).read_text(encoding='utf-8') != text]
     if not args.check:
         for name in stale:
+            (ROOT / name).parent.mkdir(exist_ok=True)
             (ROOT / name).write_text(pages[name], encoding='utf-8', newline='\n')
         print(f'Written: {", ".join(stale) or "nothing, all files are current"}')
     elif stale:

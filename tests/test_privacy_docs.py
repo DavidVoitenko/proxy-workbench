@@ -152,7 +152,7 @@ class PrivacyDocs(unittest.TestCase):
         self.assert_documented(set(destinations(json.dumps(links))))
 
     def test_fixed_runtime_hosts_and_non_http_diagnostics(self):
-        files = [ROOT / 'service.example.json', ROOT / 'gui.py', ROOT / 'proxytool.py']
+        files = [ROOT / 'examples' / 'service.example.json', ROOT / 'gui.py', ROOT / 'proxytool.py']
         files.extend(ROOT / 'docs' / ('demo.' + ext) for ext in ('js', 'html', 'css'))
         files.extend(path for path in PACKAGE.rglob('*') if path.suffix in {'.py', '.js', '.html', '.json', '.css'}
                      and path != PACKAGE / 'source-catalog.json')
@@ -224,7 +224,7 @@ socket.create_connection(('tcp.privacy-test.invalid', 443))
         self.assert_documented(set(destinations(settings.text)))
 
     def test_local_routes_readmes_and_linked_manifests(self):
-        for page, readme in zip(PAGES, ('README.md', 'README.ru.md')):
+        for page, readme in zip(PAGES, ('README.md', 'docs/readme/README.ru.md')):
             path, mime = gui.UI_ASSETS['/' + page]
             self.assertEqual(mime, 'text/plain')
             self.assertEqual(path.resolve(), (ROOT / 'docs' / page).resolve())

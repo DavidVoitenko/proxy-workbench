@@ -17,6 +17,7 @@ body:
     id: country
     attributes:
       label: Country or region / Страна или регион
+      description: "“Another country” has no line in the table. Для ответа «Другая страна» в таблице нет строки."
       options:
         - "Afghanistan / Афганистан"
         - "Albania / Албания"
@@ -179,6 +180,7 @@ body:
     id: network
     attributes:
       label: Kind of network / Вид сети
+      description: The table shows mobile and home internet. В таблице есть мобильный и домашний интернет.
       options:
         - "Mobile internet / Мобильный интернет"
         - "Home internet / Домашний интернет"

@@ -1,6 +1,6 @@
 # 为 Proxy Workbench 做贡献
 
-[English](CONTRIBUTING.md) · [Русский](CONTRIBUTING.ru.md) · [Українська](CONTRIBUTING.uk.md) · [Deutsch](CONTRIBUTING.de.md) · [Español](CONTRIBUTING.es.md) · [Français](CONTRIBUTING.fr.md) · [Italiano](CONTRIBUTING.it.md) · [Polski](CONTRIBUTING.pl.md) · [Português](CONTRIBUTING.pt.md) · [Türkçe](CONTRIBUTING.tr.md) · [日本語](CONTRIBUTING.ja.md) · **简体中文**
+[English](../../CONTRIBUTING.md) · [Русский](CONTRIBUTING.ru.md) · [Українська](CONTRIBUTING.uk.md) · [Deutsch](CONTRIBUTING.de.md) · [Español](CONTRIBUTING.es.md) · [Français](CONTRIBUTING.fr.md) · [Italiano](CONTRIBUTING.it.md) · [Polski](CONTRIBUTING.pl.md) · [Português](CONTRIBUTING.pt.md) · [Türkçe](CONTRIBUTING.tr.md) · [日本語](CONTRIBUTING.ja.md) · **简体中文**
 
 感谢您的帮助。欢迎报告问题、提供新的公开代理来源、改进翻译和文档，也欢迎贡献代码。
 
@@ -8,7 +8,7 @@
 
 - **报告问题：**提交一个 [issue](https://github.com/DavidVoitenko/proxy-workbench/issues)，写明您的操作系统、应用版本以及预期结果。**工作原理**中的诊断信息会很有帮助。
 - **推荐来源：**在 [issue #6](https://github.com/DavidVoitenko/proxy-workbench/issues/6) 中提供网址和该来源提供的数据格式。
-- **改进翻译：**按照[单页翻译指南](docs/translating.md)操作。运行 `python packaging/locale_coverage.py --summary`，查看 12 个界面语言文件中哪些需要帮助。
+- **改进翻译：**按照[单页翻译指南](../translating.md)操作。运行 `python packaging/locale_coverage.py --summary`，查看 12 个界面语言文件中哪些需要帮助。
 - **认领任务：**查看带有 [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) 或 [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted) 标签的问题，也可以查看[路线图](https://github.com/DavidVoitenko/proxy-workbench/issues/17)。
 
 ## 您的第一个 pull request
@@ -22,21 +22,21 @@
 
 ## 维护赞助链接
 
-在此工作副本中，唯一配置的资助平台是 [GitHub Sponsors](.github/FUNDING.yml)。用户名与上游仓库所有者一致。发布之前，请确认所有者有公开且有效的 Sponsors 个人页面，并且仓库已启用赞助功能。如果链接跳转到普通用户页面，就不能证明该用户可以接收捐款。请按照 [GitHub 的赞助按钮说明](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository)操作。如果您维护的是 fork，请在启用赞助前核实收款人。Workbench 不处理付款、不展示联盟推广内容，也不会更改贡献者需要通过的检查。
+在此工作副本中，唯一配置的资助平台是 [GitHub Sponsors](../../.github/FUNDING.yml)。用户名与上游仓库所有者一致。发布之前，请确认所有者有公开且有效的 Sponsors 个人页面，并且仓库已启用赞助功能。如果链接跳转到普通用户页面，就不能证明该用户可以接收捐款。请按照 [GitHub 的赞助按钮说明](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository)操作。如果您维护的是 fork，请在启用赞助前核实收款人。Workbench 不处理付款、不展示联盟推广内容，也不会更改贡献者需要通过的检查。
 
 ## 保持指南更新
 
-如果用户可见的行为发生变化，同一个 pull request 中也要更新相应文档。用户操作有变化时，请同时更新[英文手册](docs/manual.en.md)和[俄文手册](docs/manual.ru.md)。两个版本的章节标识要保持一致，这样切换语言时读者仍能留在原来的位置。新增功能时，请在[文档索引](docs/README.md)中链接到对应指南。标明需要开发环境副本的功能。两个 README 中的安装说明要与实际发布版本一致。
+如果用户可见的行为发生变化，同一个 pull request 中也要更新相应文档。用户操作有变化时，请同时更新[英文手册](../manual.en.md)和[俄文手册](../manual.ru.md)。两个版本的章节标识要保持一致，这样切换语言时读者仍能留在原来的位置。新增功能时，请在[文档索引](../README.md)中链接到对应指南。标明需要开发环境副本的功能。两个 README 中的安装说明要与实际发布版本一致。
 
 ## 保持模块专注
 
-在仓库根目录运行 `python -I -B -S packaging/module_sizes.py`，列出手写源文件中最长的十个。要按建议的 2,000 行标准检查，请在同一命令后加上 `--limit 2000`。该工具统计受版本控制文件中的实际行数，不包括测试、目录、数据和六个[组装后的浏览器文件](frontend/README.md)。统计新文件前，先将文件加入暂存区。设置可选上限后，工具会列出所有超出该行数的文件；只要有文件超出，就会以状态码 1 退出。该检查不会阻止发布或合并。
+在仓库根目录运行 `python -I -B -S packaging/module_sizes.py`，列出手写源文件中最长的十个。要按建议的 2,000 行标准检查，请在同一命令后加上 `--limit 2000`。该工具统计受版本控制文件中的实际行数，不包括测试、目录、数据和六个[组装后的浏览器文件](../../frontend/README.md)。统计新文件前，先将文件加入暂存区。设置可选上限后，工具会列出所有超出该行数的文件；只要有文件超出，就会以状态码 1 退出。该检查不会阻止发布或合并。
 
 按职责拆分大型模块。保留公开导入路径，并在拆分前后运行相同的行为测试。行为变化应单独提交，便于审查者比较两个版本。
 
 ## 开发环境设置
 
-请使用 Python 3.11 或更新版本，并安装 Git。[API 指南](docs/api.md)介绍了如何提交任务、查看进度和结果，以及如何重试。
+请使用 Python 3.11 或更新版本，并安装 Git。[API 指南](../api.md)介绍了如何提交任务、查看进度和结果，以及如何重试。
 
 ```sh
 git clone https://github.com/DavidVoitenko/proxy-workbench.git
@@ -51,7 +51,7 @@ python -m proxy_workbench --version
 
 ## 浏览器代码
 
-请在 [frontend](frontend/README.md) 中修改 `index.html`、`style.css`、`app.js`、`personal.js`、`providers.js` 和 `vpn-preview.js` 的源文件。运行 `python -I -B -S frontend/build.py --write`，并一并提交更新后的源文件和生成文件。浏览器实际加载的文件也用于现有浏览器测试。其他脚本和另外十种语言包可直接在 `proxy_workbench/ui` 中修改。
+请在 [frontend](../../frontend/README.md) 中修改 `index.html`、`style.css`、`app.js`、`personal.js`、`providers.js` 和 `vpn-preview.js` 的源文件。运行 `python -I -B -S frontend/build.py --write`，并一并提交更新后的源文件和生成文件。浏览器实际加载的文件也用于现有浏览器测试。其他脚本和另外十种语言包可直接在 `proxy_workbench/ui` 中修改。
 
 ## 验证
 
@@ -66,13 +66,13 @@ node --check proxy_workbench/ui/app.js
 
 常规网关测试会提供模拟接口，并在监听器服务于回环地址时检查所请求的绑定地址。要在可信网络中检查真实的私有局域网接口，请单独运行 `python -m unittest tests.live_lan.LiveLanRecipeTests`。它会在所选接口上短暂开启一个经过身份验证的监听器；如果没有可用的私有接口，则会报告跳过测试。
 
-如果修改控制 API，请同时更新对应路由和打包的 [OpenAPI 文档](proxy_workbench/openapi.json)。运行 `python -m unittest tests.test_apiv1_service tests.test_api_combined_run` 验证 API。可选的 API 长时间运行测试支持 macOS 和 Linux，运行命令为 `python -m tests.soak_api --seconds 900`。
+如果修改控制 API，请同时更新对应路由和打包的 [OpenAPI 文档](../../proxy_workbench/openapi.json)。运行 `python -m unittest tests.test_apiv1_service tests.test_api_combined_run` 验证 API。可选的 API 长时间运行测试支持 macOS 和 Linux，运行命令为 `python -m tests.soak_api --seconds 900`。
 
 ## Pull request
 
 - 每个 pull request 只包含一项修改，并为修改添加或更新测试。
 - 说明用户在修改前后会看到什么。
-- 在 [CHANGELOG.md](CHANGELOG.md) 的 **Unreleased** 下添加一行。
+- 在 [CHANGELOG.md](../../CHANGELOG.md) 的 **Unreleased** 下添加一行。
 - CI 必须在 Linux、macOS 和 Windows 上全部通过。
 
 ## 安全
@@ -81,4 +81,4 @@ node --check proxy_workbench/ui/app.js
 
 ## 负责任地使用
 
-贡献内容应符合项目用途：工程实验、可用性基准测试和质量检查。请参阅[README](README.zh-CN.md)中的**负责任地使用**。
+贡献内容应符合项目用途：工程实验、可用性基准测试和质量检查。请参阅[README](../readme/README.zh-CN.md)中的**负责任地使用**。

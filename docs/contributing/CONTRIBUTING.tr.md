@@ -1,6 +1,6 @@
 # Proxy Workbench'e katkıda bulunun
 
-[English](CONTRIBUTING.md) · [Русский](CONTRIBUTING.ru.md) · [Українська](CONTRIBUTING.uk.md) · [Deutsch](CONTRIBUTING.de.md) · [Español](CONTRIBUTING.es.md) · [Français](CONTRIBUTING.fr.md) · [Italiano](CONTRIBUTING.it.md) · [Polski](CONTRIBUTING.pl.md) · [Português](CONTRIBUTING.pt.md) · **Türkçe** · [日本語](CONTRIBUTING.ja.md) · [简体中文](CONTRIBUTING.zh-CN.md)
+[English](../../CONTRIBUTING.md) · [Русский](CONTRIBUTING.ru.md) · [Українська](CONTRIBUTING.uk.md) · [Deutsch](CONTRIBUTING.de.md) · [Español](CONTRIBUTING.es.md) · [Français](CONTRIBUTING.fr.md) · [Italiano](CONTRIBUTING.it.md) · [Polski](CONTRIBUTING.pl.md) · [Português](CONTRIBUTING.pt.md) · **Türkçe** · [日本語](CONTRIBUTING.ja.md) · [简体中文](CONTRIBUTING.zh-CN.md)
 
 Yardımınız için teşekkürler. Hata bildirimleri, yeni herkese açık proxy kaynakları, çeviriler, belgeler ve kod katkıları memnuniyetle karşılanır.
 
@@ -8,7 +8,7 @@ Yardımınız için teşekkürler. Hata bildirimleri, yeni herkese açık proxy 
 
 - **Hata bildirin:** İşletim sisteminizi, uygulama sürümünü ve ne olmasını beklediğinizi yazarak bir [issue](https://github.com/DavidVoitenko/proxy-workbench/issues) açın. **Nasıl çalışır** bölümündeki tanılama bilgileri çok yardımcı olur.
 - **Kaynak önerin:** URL’yi ve sunduğu biçimi ekleyerek [issue #6](https://github.com/DavidVoitenko/proxy-workbench/issues/6) altına yazın.
-- **Çeviriyi iyileştirin.** [Tek sayfalık çeviri kılavuzunu](docs/translating.md) izleyin. Yardım gereken 12 arayüz sözlüğünü görmek için `python packaging/locale_coverage.py --summary` komutunu çalıştırın.
+- **Çeviriyi iyileştirin.** [Tek sayfalık çeviri kılavuzunu](../translating.md) izleyin. Yardım gereken 12 arayüz sözlüğünü görmek için `python packaging/locale_coverage.py --summary` komutunu çalıştırın.
 - **Bir görev alın:** [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) veya [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted) etiketli issue’lara ya da [yol haritasındaki](https://github.com/DavidVoitenko/proxy-workbench/issues/17) maddelere bakın.
 
 ## İlk pull request'iniz
@@ -22,21 +22,21 @@ Sorularınızı issue altında veya [Discussions](https://github.com/DavidVoiten
 
 ## Sponsor bağlantısını yönetme
 
-Bu çalışma kopyasında yapılandırılmış tek finansman platformu [GitHub Sponsors](.github/FUNDING.yml). Kullanıcı adı ana deponun sahibine aittir. Yayımlamadan önce sahibin herkese açık ve etkin bir Sponsors profili olduğunu, ayrıca depo için sponsorluğun açıldığını doğrulayın. Bağlantının sıradan bir kullanıcı profiline yönlenmesi bağış kabul edildiğini göstermez. [GitHub'ın sponsor düğmesi yönergelerini](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository) izleyin. Bir fork'u yönetiyorsanız sponsorluğu açmadan önce alıcıyı kontrol edin. Workbench ödeme almaz, satış ortaklığı teklifleri göstermez ve katkıda bulunanların kullanabileceği kontrolleri değiştirmez.
+Bu çalışma kopyasında yapılandırılmış tek finansman platformu [GitHub Sponsors](../../.github/FUNDING.yml). Kullanıcı adı ana deponun sahibine aittir. Yayımlamadan önce sahibin herkese açık ve etkin bir Sponsors profili olduğunu, ayrıca depo için sponsorluğun açıldığını doğrulayın. Bağlantının sıradan bir kullanıcı profiline yönlenmesi bağış kabul edildiğini göstermez. [GitHub'ın sponsor düğmesi yönergelerini](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository) izleyin. Bir fork'u yönetiyorsanız sponsorluğu açmadan önce alıcıyı kontrol edin. Workbench ödeme almaz, satış ortaklığı teklifleri göstermez ve katkıda bulunanların kullanabileceği kontrolleri değiştirmez.
 
 ## Kılavuzu güncel tutun
 
-Kullanıcının gördüğü davranış değiştiğinde aynı pull request içinde ilgili belgeleri de güncelleyin. Kullanıcının yaptığı işlem değişiyorsa [İngilizce kılavuzu](docs/manual.en.md) ve [Rusça kılavuzu](docs/manual.ru.md) birlikte güncelleyin. Dil değiştirildiğinde okurun aynı yerde kalması için bölümlerin kimliklerini diller arasında aynı tutun. Yeni özellikler için ilgili kılavuza [belge dizininden](docs/README.md) bağlantı verin. Geliştirme deposu gerektiren özellikleri belirtin. Her iki README’deki kurulum yönergeleri gerçek sürümlerle uyumlu olmalı.
+Kullanıcının gördüğü davranış değiştiğinde aynı pull request içinde ilgili belgeleri de güncelleyin. Kullanıcının yaptığı işlem değişiyorsa [İngilizce kılavuzu](../manual.en.md) ve [Rusça kılavuzu](../manual.ru.md) birlikte güncelleyin. Dil değiştirildiğinde okurun aynı yerde kalması için bölümlerin kimliklerini diller arasında aynı tutun. Yeni özellikler için ilgili kılavuza [belge dizininden](../README.md) bağlantı verin. Geliştirme deposu gerektiren özellikleri belirtin. Her iki README’deki kurulum yönergeleri gerçek sürümlerle uyumlu olmalı.
 
 ## Modülleri amacına uygun tutun
 
-En uzun on el yazımı kaynak dosyasını listelemek için deponun kökünde `python -I -B -S packaging/module_sizes.py` komutunu çalıştırın. Önerilen 2.000 satır sınırını kontrol etmek için aynı komutu `--limit 2000` ile çalıştırın. Takip edilen dosyalardaki fiziksel satırlar sayılır; testler, kataloglar, veriler ve altı [derlenmiş tarayıcı dosyası](frontend/README.md) sayılmaz. Sayımdan önce yeni dosyaları ekleme alanına alın. İsteğe bağlı sınır, bu boyutu aşan her dosyayı bildirir ve herhangi biri sınırı aşarsa 1 koduyla çıkar. Bir sürümü yayımlamayı veya birleştirmeyi engellemez.
+En uzun on el yazımı kaynak dosyasını listelemek için deponun kökünde `python -I -B -S packaging/module_sizes.py` komutunu çalıştırın. Önerilen 2.000 satır sınırını kontrol etmek için aynı komutu `--limit 2000` ile çalıştırın. Takip edilen dosyalardaki fiziksel satırlar sayılır; testler, kataloglar, veriler ve altı [derlenmiş tarayıcı dosyası](../../frontend/README.md) sayılmaz. Sayımdan önce yeni dosyaları ekleme alanına alın. İsteğe bağlı sınır, bu boyutu aşan her dosyayı bildirir ve herhangi biri sınırı aşarsa 1 koduyla çıkar. Bir sürümü yayımlamayı veya birleştirmeyi engellemez.
 
 Büyük modülleri sorumluluklarına göre ayırın. Herkese açık içe aktarmaların çalışmasını koruyun ve kodu taşımadan önce ve sonra aynı davranış testlerini çalıştırın. İnceleyenlerin iki sürümü karşılaştırabilmesi için davranış değişikliklerini ayrı gönderin.
 
 ## Geliştirme ortamının kurulumu
 
-Python 3.11 veya üzeri ve Git kullanın. [API kılavuzu](docs/api.md), görev gönderme, ilerleme, sonuçlar ve yeniden denemeleri açıklar.
+Python 3.11 veya üzeri ve Git kullanın. [API kılavuzu](../api.md), görev gönderme, ilerleme, sonuçlar ve yeniden denemeleri açıklar.
 
 ```sh
 git clone https://github.com/DavidVoitenko/proxy-workbench.git
@@ -51,7 +51,7 @@ Windows'ta PowerShell üzerinden `.venv\Scripts\Activate.ps1` komutuyla ortamı 
 
 ## Tarayıcı kodu
 
-`index.html`, `style.css`, `app.js`, `personal.js`, `providers.js` ve `vpn-preview.js` dosyalarının kaynaklarını [frontend](frontend/README.md) klasöründe düzenleyin. `python -I -B -S frontend/build.py --write` komutunu çalıştırın ve kaynak dosyalarla oluşturulan dosyaları birlikte commit edin. Tarayıcıya gönderilen dosyalar, değiştirilmemiş tarayıcı testlerinde de kullanılır. Diğer betikleri ve ek on dil paketini doğrudan `proxy_workbench/ui` altında düzenleyin.
+`index.html`, `style.css`, `app.js`, `personal.js`, `providers.js` ve `vpn-preview.js` dosyalarının kaynaklarını [frontend](../../frontend/README.md) klasöründe düzenleyin. `python -I -B -S frontend/build.py --write` komutunu çalıştırın ve kaynak dosyalarla oluşturulan dosyaları birlikte commit edin. Tarayıcıya gönderilen dosyalar, değiştirilmemiş tarayıcı testlerinde de kullanılır. Diğer betikleri ve ek on dil paketini doğrudan `proxy_workbench/ui` altında düzenleyin.
 
 ## Doğrulama
 
@@ -66,13 +66,13 @@ Testler bulunurken ve çalıştırılırken Python socket ve DNS çağrıları l
 
 Normal ağ geçidi testleri taklit edilmiş bir arayüz sağlar ve dinleyici loopback üzerinde hizmet verirken istenen bağlanma adresini kontrol eder. Güvenilir bir ağda gerçek bir özel LAN arayüzünü denemek için ayrıca `python -m unittest tests.live_lan.LiveLanRecipeTests` komutunu çalıştırın. Test seçilen arayüzde kısa süreliğine kimlik doğrulamalı bir dinleyici açar; özel bir arayüz yoksa atlandığını bildirir.
 
-Kontrol API’sindeki değişikliklerde ilgili rotaları ve paketlenmiş [OpenAPI belgesini](proxy_workbench/openapi.json) birlikte güncelleyin. API’yi `python -m unittest tests.test_apiv1_service tests.test_api_combined_run` komutuyla doğrulayın. İsteğe bağlı API dayanıklılık testi macOS ve Linux'ta `python -m tests.soak_api --seconds 900` komutuyla çalışır.
+Kontrol API’sindeki değişikliklerde ilgili rotaları ve paketlenmiş [OpenAPI belgesini](../../proxy_workbench/openapi.json) birlikte güncelleyin. API’yi `python -m unittest tests.test_apiv1_service tests.test_api_combined_run` komutuyla doğrulayın. İsteğe bağlı API dayanıklılık testi macOS ve Linux'ta `python -m tests.soak_api --seconds 900` komutuyla çalışır.
 
 ## Pull request'ler
 
 - Her pull request'i tek değişiklikle sınırlayın; test ekleyin veya mevcut testleri güncelleyin.
 - Kullanıcının değişiklikten önce ve sonra ne göreceğini açıklayın.
-- [CHANGELOG.md](CHANGELOG.md) dosyasındaki **Unreleased** bölümüne bir satır ekleyin.
+- [CHANGELOG.md](../../CHANGELOG.md) dosyasındaki **Unreleased** bölümüne bir satır ekleyin.
 - CI, Linux, macOS ve Windows'ta başarılı olmalı.
 
 ## Güvenlik
@@ -81,4 +81,4 @@ Güvenlik açıklarını herkese açık issue yerine [GitHub güvenlik bildiriml
 
 ## Sorumlu kullanım
 
-Katkılar projenin amacına uygun olmalı: mühendislik deneyleri, erişilebilirlik ölçümleri ve kalite kontrolleri. [README](README.md) dosyasındaki **Sorumlu kullanım** bölümüne bakın.
+Katkılar projenin amacına uygun olmalı: mühendislik deneyleri, erişilebilirlik ölçümleri ve kalite kontrolleri. [README](../../README.md) dosyasındaki **Sorumlu kullanım** bölümüne bakın.

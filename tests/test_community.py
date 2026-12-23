@@ -164,6 +164,9 @@ class Page(unittest.TestCase):
         works = (WORKFLOWS / 'where-it-works.yml').read_text(encoding='utf-8')
         receive = works[works.index('  receive:'):works.index('  count:')]
         self.assertNotRegex(receive, r'checkout|contents: write|issue\.body')
+        # The form has promised that the page closes by itself, whatever title a person gives it.
+        self.assertIn("contains(github.event.issue.labels.*.name, 'network report')", receive)
+        self.assertIn('labels: ["network report"]', (FORMS / 'where-it-works.yml').read_text(encoding='utf-8'))
         for text in (welcome, works):
             for command in text.split('run: |')[1:]:
                 self.assertNotIn('${{', command.split('\n      - ')[0].split('\n  count:')[0])
@@ -179,6 +182,20 @@ class Thanks(unittest.TestCase):
                    commit('ann'), commit('claude'), commit('Eve'),
                    commit(None, 'y\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>')]
         self.assertEqual(THANKS['names'](commits, ['eve']), ['Ann', 'bob'])
+
+    def test_a_merged_pull_request_counts_although_its_address_belongs_to_no_account(self):
+        rows = [dict(merge_commit_sha='a1', merged_at='2026-12-01T00:00:00Z', user=dict(login='Ivo', id=7, type='User')),
+                dict(merge_commit_sha='a2', merged_at=None, user=dict(login='Closed', id=8, type='User')),
+                dict(merge_commit_sha='a3', merged_at='2026-12-01T00:00:00Z', user=dict(login='x[bot]', id=9, type='Bot')),
+                dict(merge_commit_sha='a4', merged_at='2026-12-01T00:00:00Z', user=None)]
+        with mock.patch.dict(THANKS['merged'].__globals__, pages=lambda path: rows):
+            pulls = THANKS['merged']()
+        commits = [dict(sha=sha, author=None, commit=dict(message='Better words')) for sha in ('a1', 'a2', 'a3', 'a4', 'a5')]
+        self.assertEqual(THANKS['names'](commits), [])
+        self.assertEqual(THANKS['names'](commits, (), pulls), ['Ivo'])
+        self.assertEqual(THANKS['names'](commits, ['ivo'], pulls), [])
+        book = THANKS['refreshed'](dict(hidden=[], people=[]), [*pulls.values(), *pulls.values()])
+        self.assertEqual(book['people'], [dict(login='Ivo', id=7)])
 
     def test_the_text_of_a_release(self):
         self.assertEqual(THANKS['text']([], []), '')

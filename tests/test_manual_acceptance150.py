@@ -15,7 +15,7 @@ PUBLISHED = 'https://github.com/DavidVoitenko/proxy-workbench/blob/main/'
 class UserGuides(unittest.TestCase):
     def test_bilingual_navigation_and_local_destinations(self):
         for lang in ('en', 'ru'):
-            readme = ROOT / ('README.md' if lang == 'en' else 'README.ru.md')
+            readme = ROOT / ('README.md' if lang == 'en' else 'docs/readme/README.ru.md')
             guide = ROOT / 'docs' / f'manual.{lang}.md'
             self.assertIn(f'(docs/{guide.name})', readme.read_text(encoding='utf-8'))
             source = guide.read_text(encoding='utf-8')

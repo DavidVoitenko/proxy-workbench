@@ -489,7 +489,7 @@ In `run`, `--want` counts successful checks. Use `--max-items` to cap new collec
 ./run.sh run --url https://example.org/health
 
 # Several services, status/body/hash checks: copy the example config first
-cp service.example.json data/service.json
+cp examples/service.example.json data/service.json
 ./run.sh run --config data/service.json
 
 # Only your own list, no public sources, separate data folder

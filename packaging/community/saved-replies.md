@@ -37,7 +37,7 @@ Others want this too: [the idea is here](LINK). Press the arrow beside it, that 
 
 This is in version X.Y.Z: [download](https://github.com/DavidVoitenko/proxy-workbench#download). Does it work for you now? If not, write here, and I open the page again.
 
-Это есть в версии X.Y.Z: [скачать](https://github.com/DavidVoitenko/proxy-workbench/blob/main/README.ru.md#download). Теперь работает? Если нет, напишите здесь, и я снова открою страницу.
+Это есть в версии X.Y.Z: [скачать](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/readme/README.ru.md#download). Теперь работает? Если нет, напишите здесь, и я снова открою страницу.
 
 ## No, and why
 

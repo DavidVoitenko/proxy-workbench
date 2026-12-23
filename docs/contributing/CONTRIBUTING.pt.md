@@ -1,6 +1,6 @@
 # Como contribuir com o Proxy Workbench
 
-[English](CONTRIBUTING.md) · [Русский](CONTRIBUTING.ru.md) · [Українська](CONTRIBUTING.uk.md) · [Deutsch](CONTRIBUTING.de.md) · [Español](CONTRIBUTING.es.md) · [Français](CONTRIBUTING.fr.md) · [Italiano](CONTRIBUTING.it.md) · [Polski](CONTRIBUTING.pl.md) · **Português** · [Türkçe](CONTRIBUTING.tr.md) · [日本語](CONTRIBUTING.ja.md) · [简体中文](CONTRIBUTING.zh-CN.md)
+[English](../../CONTRIBUTING.md) · [Русский](CONTRIBUTING.ru.md) · [Українська](CONTRIBUTING.uk.md) · [Deutsch](CONTRIBUTING.de.md) · [Español](CONTRIBUTING.es.md) · [Français](CONTRIBUTING.fr.md) · [Italiano](CONTRIBUTING.it.md) · [Polski](CONTRIBUTING.pl.md) · **Português** · [Türkçe](CONTRIBUTING.tr.md) · [日本語](CONTRIBUTING.ja.md) · [简体中文](CONTRIBUTING.zh-CN.md)
 
 Obrigado por ajudar. São bem-vindos relatos de erros, novas fontes públicas de proxies, traduções, documentação e código.
 
@@ -8,7 +8,7 @@ Obrigado por ajudar. São bem-vindos relatos de erros, novas fontes públicas de
 
 - **Relate um erro:** abra uma [issue](https://github.com/DavidVoitenko/proxy-workbench/issues) com o seu sistema operacional, a versão do aplicativo e o que você esperava que acontecesse. As informações de diagnóstico em **Como funciona** ajudam bastante.
 - **Sugira uma fonte:** adicione-a à [issue #6](https://github.com/DavidVoitenko/proxy-workbench/issues/6) com o URL e o formato que ela oferece.
-- **Melhore uma tradução.** Siga o [guia de tradução de uma página](docs/translating.md). Execute `python packaging/locale_coverage.py --summary` para ver quais dos 12 arquivos de idioma da interface precisam de ajuda.
+- **Melhore uma tradução.** Siga o [guia de tradução de uma página](../translating.md). Execute `python packaging/locale_coverage.py --summary` para ver quais dos 12 arquivos de idioma da interface precisam de ajuda.
 - **Escolha uma tarefa:** procure issues com os rótulos [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) ou [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted), ou escolha algo do [roteiro](https://github.com/DavidVoitenko/proxy-workbench/issues/17).
 
 ## Seu primeiro pull request
@@ -22,22 +22,22 @@ Você pode fazer perguntas na própria issue ou nas [Discussões](https://github
 
 ## Manter o link para patrocínio
 
-[GitHub Sponsors](.github/FUNDING.yml) é a única plataforma de financiamento configurada neste checkout. O nome de usuário corresponde ao proprietário do repositório original. Antes de publicar, confirme se o proprietário tem um perfil público ativo no Sponsors e se o repositório aceita patrocínios. Um link que redireciona para um perfil comum de usuário não confirma que é possível fazer doações. Siga as [instruções do GitHub para o botão de patrocínio](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository).
+[GitHub Sponsors](../../.github/FUNDING.yml) é a única plataforma de financiamento configurada neste checkout. O nome de usuário corresponde ao proprietário do repositório original. Antes de publicar, confirme se o proprietário tem um perfil público ativo no Sponsors e se o repositório aceita patrocínios. Um link que redireciona para um perfil comum de usuário não confirma que é possível fazer doações. Siga as [instruções do GitHub para o botão de patrocínio](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository).
 Se você mantém um fork, confira quem vai receber os patrocínios antes de ativá-los. O Workbench não processa pagamentos, não exibe ofertas de afiliados nem muda as verificações disponíveis para quem contribui.
 
 ## Manter o guia atualizado
 
-Uma mudança no que as pessoas podem fazer no aplicativo precisa da documentação correspondente no mesmo pull request. Atualize juntos o [manual em inglês](docs/manual.en.md) e o [manual em russo](docs/manual.ru.md) se a ação da pessoa usuária mudar. Mantenha os mesmos identificadores de seção nos dois idiomas para que a troca de idioma preserve o ponto da leitura. Para uma função nova, adicione um link ao guia específico no [índice da documentação](docs/README.md). Identifique as funções que precisam de uma cópia do código para desenvolvimento. Mantenha as instruções de instalação nos dois READMEs de acordo com as versões realmente lançadas.
+Uma mudança no que as pessoas podem fazer no aplicativo precisa da documentação correspondente no mesmo pull request. Atualize juntos o [manual em inglês](../manual.en.md) e o [manual em russo](../manual.ru.md) se a ação da pessoa usuária mudar. Mantenha os mesmos identificadores de seção nos dois idiomas para que a troca de idioma preserve o ponto da leitura. Para uma função nova, adicione um link ao guia específico no [índice da documentação](../README.md). Identifique as funções que precisam de uma cópia do código para desenvolvimento. Mantenha as instruções de instalação nos dois READMEs de acordo com as versões realmente lançadas.
 
 ## Manter os módulos focados
 
-No checkout, execute `python -I -B -S packaging/module_sizes.py` para listar os dez arquivos de código escritos à mão mais longos. Para conferir o limite sugerido de 2.000 linhas, execute o mesmo comando com `--limit 2000`. A contagem usa as linhas físicas dos arquivos acompanhados pelo Git, sem testes, catálogos, dados e os seis [arquivos montados para o navegador](frontend/README.md). Inclua os arquivos novos na área de preparação antes de contar. O limite opcional mostra todos os arquivos acima desse tamanho e retorna o código 1 se algum passar dele. Isso não impede um lançamento nem a integração de uma alteração.
+No checkout, execute `python -I -B -S packaging/module_sizes.py` para listar os dez arquivos de código escritos à mão mais longos. Para conferir o limite sugerido de 2.000 linhas, execute o mesmo comando com `--limit 2000`. A contagem usa as linhas físicas dos arquivos acompanhados pelo Git, sem testes, catálogos, dados e os seis [arquivos montados para o navegador](../../frontend/README.md). Inclua os arquivos novos na área de preparação antes de contar. O limite opcional mostra todos os arquivos acima desse tamanho e retorna o código 1 se algum passar dele. Isso não impede um lançamento nem a integração de uma alteração.
 
 Separe um módulo grande de acordo com as responsabilidades. Mantenha os imports públicos funcionando e execute os mesmos testes de comportamento antes e depois da mudança. Envie mudanças de comportamento separadamente para que as pessoas que revisam possam comparar as duas versões.
 
 ## Configuração do ambiente de desenvolvimento
 
-Use Python 3.11 ou mais recente e Git. O [guia da API](docs/api.md) explica como criar tarefas, acompanhar o andamento, consultar resultados e repetir tentativas.
+Use Python 3.11 ou mais recente e Git. O [guia da API](../api.md) explica como criar tarefas, acompanhar o andamento, consultar resultados e repetir tentativas.
 
 ```sh
 git clone https://github.com/DavidVoitenko/proxy-workbench.git
@@ -53,7 +53,7 @@ No Windows, ative o ambiente no PowerShell com `.venv\Scripts\Activate.ps1`. Exe
 ## Código do navegador
 
 Edite os arquivos de origem de `index.html`, `style.css`, `app.js`, `personal.js`, `providers.js` e
-`vpn-preview.js` em [frontend](frontend/README.md). Execute
+`vpn-preview.js` em [frontend](../../frontend/README.md). Execute
 `python -I -B -S frontend/build.py --write` e envie juntos os arquivos de origem e os arquivos gerados.
 Os arquivos usados no navegador também são usados pelos testes de navegador, que não mudaram. Edite os outros scripts e os dez pacotes de idiomas adicionais diretamente em `proxy_workbench/ui`.
 
@@ -70,13 +70,13 @@ Durante a descoberta e a execução dos testes, o executor limita as chamadas de
 
 Os testes comuns do gateway fornecem uma interface simulada e verificam o endereço solicitado enquanto o servidor atende no loopback. Para testar uma interface privada real da rede local confiável, execute separadamente `python -m unittest tests.live_lan.LiveLanRecipeTests`. O teste abre por pouco tempo um servidor autenticado na interface escolhida e informa que foi ignorado se não houver uma interface privada disponível.
 
-Se alterar a API de controle, atualize as rotas correspondentes e o [documento OpenAPI incluído no pacote](proxy_workbench/openapi.json). Verifique a API com `python -m unittest tests.test_apiv1_service tests.test_api_combined_run`. O teste prolongado opcional da API roda no macOS e no Linux com `python -m tests.soak_api --seconds 900`.
+Se alterar a API de controle, atualize as rotas correspondentes e o [documento OpenAPI incluído no pacote](../../proxy_workbench/openapi.json). Verifique a API com `python -m unittest tests.test_apiv1_service tests.test_api_combined_run`. O teste prolongado opcional da API roda no macOS e no Linux com `python -m tests.soak_api --seconds 900`.
 
 ## Pull requests
 
 - Limite cada pull request a uma alteração e adicione ou atualize os testes.
 - Explique o que a pessoa usuária verá antes e depois.
-- Adicione uma linha em **Unreleased**, em [CHANGELOG.md](CHANGELOG.md).
+- Adicione uma linha em **Unreleased**, em [CHANGELOG.md](../../CHANGELOG.md).
 - A integração contínua precisa passar no Linux, macOS e Windows.
 
 ## Segurança
@@ -85,4 +85,4 @@ Relate vulnerabilidades em particular pelos [avisos de segurança do GitHub](htt
 
 ## Uso responsável
 
-As contribuições devem seguir o objetivo do projeto: experimentos de engenharia, testes de disponibilidade e verificações de qualidade. Consulte **Uso responsável** no [README](README.md).
+As contribuições devem seguir o objetivo do projeto: experimentos de engenharia, testes de disponibilidade e verificações de qualidade. Consulte **Uso responsável** no [README](../../README.md).

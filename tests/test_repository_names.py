@@ -32,7 +32,7 @@ class RepositoryNames(unittest.TestCase):
 
     def test_no_loose_data_in_the_root(self):
         loose = [name for name in self.files if '/' not in name and name.endswith(('.json', '.log', '.tmp', '.orig', '.rej'))]
-        self.assertEqual(sorted(loose), ['glama.json', 'service.example.json'])
+        self.assertEqual(sorted(loose), ['glama.json'])
 
 
 if __name__ == '__main__':

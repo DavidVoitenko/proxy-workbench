@@ -44,7 +44,7 @@ class DownloadGuidance(unittest.TestCase):
                 self.assertIn(marker, before)
 
     def test_readmes_include_the_commands_before_the_first_release_badge(self):
-        for lang, name in [('en', 'README.md'), ('ru', 'README.ru.md')]:
+        for lang, name in [('en', 'README.md'), ('ru', 'docs/readme/README.ru.md')]:
             with self.subTest(lang=lang):
                 text = (ROOT / name).read_text(encoding='utf-8')
                 # The five buttons on the first screen lead straight to the files. The line under them leads to the check.

@@ -1,6 +1,6 @@
 # Contribuer à Proxy Workbench
 
-[English](CONTRIBUTING.md) · [Русский](CONTRIBUTING.ru.md) · [Українська](CONTRIBUTING.uk.md) · [Deutsch](CONTRIBUTING.de.md) · [Español](CONTRIBUTING.es.md) · **Français** · [Italiano](CONTRIBUTING.it.md) · [Polski](CONTRIBUTING.pl.md) · [Português](CONTRIBUTING.pt.md) · [Türkçe](CONTRIBUTING.tr.md) · [日本語](CONTRIBUTING.ja.md) · [简体中文](CONTRIBUTING.zh-CN.md)
+[English](../../CONTRIBUTING.md) · [Русский](CONTRIBUTING.ru.md) · [Українська](CONTRIBUTING.uk.md) · [Deutsch](CONTRIBUTING.de.md) · [Español](CONTRIBUTING.es.md) · **Français** · [Italiano](CONTRIBUTING.it.md) · [Polski](CONTRIBUTING.pl.md) · [Português](CONTRIBUTING.pt.md) · [Türkçe](CONTRIBUTING.tr.md) · [日本語](CONTRIBUTING.ja.md) · [简体中文](CONTRIBUTING.zh-CN.md)
 
 Merci de contribuer. Les signalements de bogues, les nouvelles sources publiques de proxys, les traductions, la documentation et le code sont les bienvenus.
 
@@ -8,7 +8,7 @@ Merci de contribuer. Les signalements de bogues, les nouvelles sources publiques
 
 - **Signaler un bogue :** ouvrez une [issue](https://github.com/DavidVoitenko/proxy-workbench/issues) en indiquant votre système, la version de l’application et ce que vous pensiez voir. Les informations de diagnostic dans **Comment ça marche** sont très utiles.
 - **Proposer une source :** ajoutez-la à [l’issue nº 6](https://github.com/DavidVoitenko/proxy-workbench/issues/6), avec son URL et le format fourni.
-- **Améliorer une traduction.** Suivez le [guide de traduction d’une page](docs/translating.md). Lancez `python packaging/locale_coverage.py --summary` pour voir quels dictionnaires de l’interface, parmi les 12, ont besoin d’aide.
+- **Améliorer une traduction.** Suivez le [guide de traduction d’une page](../translating.md). Lancez `python packaging/locale_coverage.py --summary` pour voir quels dictionnaires de l’interface, parmi les 12, ont besoin d’aide.
 - **Prendre une tâche :** cherchez les issues avec le label [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) ou [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted), ou choisissez un élément de la [feuille de route](https://github.com/DavidVoitenko/proxy-workbench/issues/17).
 
 ## Votre première pull request
@@ -22,16 +22,16 @@ Vous pouvez poser vos questions dans l’issue ou dans les [Discussions](https:/
 
 ## Gérer le lien de sponsoring
 
-[GitHub Sponsors](.github/FUNDING.yml) est la seule plateforme de financement configurée dans cette copie du dépôt. Le nom d’utilisateur correspond au propriétaire du dépôt d’origine. Avant toute publication, vérifiez que le propriétaire a un profil Sponsors public et actif et que le dépôt accepte les sponsorings. Un lien qui mène à un profil utilisateur ordinaire ne prouve pas que les dons sont possibles. Suivez les [instructions de GitHub pour le bouton de sponsoring](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository).
+[GitHub Sponsors](../../.github/FUNDING.yml) est la seule plateforme de financement configurée dans cette copie du dépôt. Le nom d’utilisateur correspond au propriétaire du dépôt d’origine. Avant toute publication, vérifiez que le propriétaire a un profil Sponsors public et actif et que le dépôt accepte les sponsorings. Un lien qui mène à un profil utilisateur ordinaire ne prouve pas que les dons sont possibles. Suivez les [instructions de GitHub pour le bouton de sponsoring](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository).
 Si vous gérez un fork, vérifiez le bénéficiaire avant d’activer les sponsorings. Workbench ne traite pas les paiements, n’affiche pas d’offres d’affiliation et ne modifie pas les vérifications disponibles aux contributeurs.
 
 ## Garder le guide à jour
 
-Toute modification visible par l’utilisateur doit être accompagnée de la documentation correspondante dans la même pull request. Si l’action demandée à l’utilisateur change, mettez à jour ensemble [le manuel anglais](docs/manual.en.md) et [le manuel russe](docs/manual.ru.md). Gardez les mêmes identifiants de section dans les deux langues pour que le changement de langue conserve la position de lecture. Pour toute nouvelle fonction, ajoutez un lien vers son guide dans [l’index de la documentation](docs/README.md). Indiquez les fonctions qui nécessitent une copie du dépôt pour le développement. Dans les deux fichiers README, les instructions d’installation doivent correspondre aux versions réellement publiées.
+Toute modification visible par l’utilisateur doit être accompagnée de la documentation correspondante dans la même pull request. Si l’action demandée à l’utilisateur change, mettez à jour ensemble [le manuel anglais](../manual.en.md) et [le manuel russe](../manual.ru.md). Gardez les mêmes identifiants de section dans les deux langues pour que le changement de langue conserve la position de lecture. Pour toute nouvelle fonction, ajoutez un lien vers son guide dans [l’index de la documentation](../README.md). Indiquez les fonctions qui nécessitent une copie du dépôt pour le développement. Dans les deux fichiers README, les instructions d’installation doivent correspondre aux versions réellement publiées.
 
 ## Garder les modules ciblés
 
-Depuis la copie du dépôt, lancez `python -I -B -S packaging/module_sizes.py` pour afficher les dix sources écrites à la main les plus longues. Pour vérifier le respect de la limite proposée de 2 000 lignes, lancez la même commande avec `--limit 2000`. Le script compte les lignes physiques des fichiers suivis, sauf les tests, les catalogues, les données et les six [fichiers du navigateur assemblés](frontend/README.md). Ajoutez les nouveaux fichiers à l’index avant de compter. La limite facultative affiche chaque fichier qui la dépasse et renvoie le code de sortie 1 si c’est le cas. Elle ne bloque ni une version ni une fusion.
+Depuis la copie du dépôt, lancez `python -I -B -S packaging/module_sizes.py` pour afficher les dix sources écrites à la main les plus longues. Pour vérifier le respect de la limite proposée de 2 000 lignes, lancez la même commande avec `--limit 2000`. Le script compte les lignes physiques des fichiers suivis, sauf les tests, les catalogues, les données et les six [fichiers du navigateur assemblés](../../frontend/README.md). Ajoutez les nouveaux fichiers à l’index avant de compter. La limite facultative affiche chaque fichier qui la dépasse et renvoie le code de sortie 1 si c’est le cas. Elle ne bloque ni une version ni une fusion.
 
 Séparez un grand module selon les responsabilités. Gardez les imports publics fonctionnels et lancez les mêmes tests de comportement avant et après le déplacement. Soumettez séparément les changements de comportement pour que les personnes qui relisent puissent comparer les deux versions.
 
@@ -39,7 +39,7 @@ Séparez un grand module selon les responsabilités. Gardez les imports publics 
 
 ## Configuration pour le développement
 
-Utilisez Python 3.11 ou une version plus récente, ainsi que Git. Le [guide de l’API](docs/api.md) explique comment soumettre des tâches, suivre leur progression, récupérer les résultats et relancer les essais.
+Utilisez Python 3.11 ou une version plus récente, ainsi que Git. Le [guide de l’API](../api.md) explique comment soumettre des tâches, suivre leur progression, récupérer les résultats et relancer les essais.
 
 ```sh
 git clone https://github.com/DavidVoitenko/proxy-workbench.git
@@ -54,7 +54,7 @@ Sous Windows, activez l’environnement dans PowerShell avec `.venv\Scripts\Acti
 
 ## Code du navigateur
 
-Modifiez les sources de `index.html`, `style.css`, `app.js`, `personal.js`, `providers.js` et `vpn-preview.js` dans [frontend](frontend/README.md). Lancez `python -I -B -S frontend/build.py --write` et soumettez ensemble les sources modifiées et les fichiers générés. Les fichiers utilisés par les navigateurs servent aussi aux tests du navigateur, qui restent inchangés. Modifiez les autres scripts et les dix packs de langues supplémentaires directement dans `proxy_workbench/ui`.
+Modifiez les sources de `index.html`, `style.css`, `app.js`, `personal.js`, `providers.js` et `vpn-preview.js` dans [frontend](../../frontend/README.md). Lancez `python -I -B -S frontend/build.py --write` et soumettez ensemble les sources modifiées et les fichiers générés. Les fichiers utilisés par les navigateurs servent aussi aux tests du navigateur, qui restent inchangés. Modifiez les autres scripts et les dix packs de langues supplémentaires directement dans `proxy_workbench/ui`.
 
 ## Vérification
 
@@ -69,13 +69,13 @@ Lors de la découverte des tests et de leur exécution, le lanceur limite les ap
 
 Les tests habituels de la passerelle utilisent une interface simulée et vérifient l’adresse de liaison demandée pendant que le service écoute sur l’interface locale. Pour tester une véritable interface LAN privée sur un réseau de confiance, lancez séparément `python -m unittest tests.live_lan.LiveLanRecipeTests`. Le test ouvre brièvement un service avec authentification sur l’interface choisie et indique qu’il est ignoré si aucune interface privée n’est disponible.
 
-Pour toute modification de l’API de contrôle, mettez à jour ensemble les routes correspondantes et le [document OpenAPI intégré au paquet](proxy_workbench/openapi.json). Vérifiez l’API avec `python -m unittest tests.test_apiv1_service tests.test_api_combined_run`. Le test de charge facultatif de l’API s’exécute sur macOS et Linux avec `python -m tests.soak_api --seconds 900`.
+Pour toute modification de l’API de contrôle, mettez à jour ensemble les routes correspondantes et le [document OpenAPI intégré au paquet](../../proxy_workbench/openapi.json). Vérifiez l’API avec `python -m unittest tests.test_apiv1_service tests.test_api_combined_run`. Le test de charge facultatif de l’API s’exécute sur macOS et Linux avec `python -m tests.soak_api --seconds 900`.
 
 ## Pull requests
 
 - Limitez chaque pull request à une seule modification et ajoutez ou mettez à jour les tests correspondants.
 - Décrivez ce que l’utilisateur verra avant et après la modification.
-- Ajoutez une ligne sous **Unreleased** dans [CHANGELOG.md](CHANGELOG.md).
+- Ajoutez une ligne sous **Unreleased** dans [CHANGELOG.md](../../CHANGELOG.md).
 - L’intégration continue doit réussir sous Linux, macOS et Windows.
 
 ## Sécurité
@@ -84,4 +84,4 @@ Signalez les failles en privé via les [avis de sécurité GitHub](https://githu
 
 ## Utilisation responsable
 
-Les contributions doivent servir les objectifs du projet : expérimentations techniques, mesures de disponibilité et vérifications de qualité. Consultez la section **Utilisation responsable** du [README](README.fr.md).
+Les contributions doivent servir les objectifs du projet : expérimentations techniques, mesures de disponibilité et vérifications de qualité. Consultez la section **Utilisation responsable** du [README](../readme/README.fr.md).

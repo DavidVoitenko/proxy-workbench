@@ -25,7 +25,7 @@ Sono piani, non promesse: non ci sono date e l’ordine può cambiare. [Proponi 
 
 ## Cosa stiamo completando
 
-[Русский](next.md#ru) · [Funzioni disponibili](../README.it.md) · [Scarica](../README.it.md#download)
+[Русский](next.md#ru) · [Funzioni disponibili](readme/README.it.md) · [Scarica](readme/README.it.md#download)
 
 [Tracker interattivo in russo](https://davidvoitenko.github.io/proxy-workbench/roadmap.html) · [Da verificare](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review) · [In corso](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial) · [VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
 

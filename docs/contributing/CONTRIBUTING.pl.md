@@ -1,6 +1,6 @@
 # Jak pomóc Proxy Workbench
 
-[English](CONTRIBUTING.md) · [Русский](CONTRIBUTING.ru.md) · [Українська](CONTRIBUTING.uk.md) · [Deutsch](CONTRIBUTING.de.md) · [Español](CONTRIBUTING.es.md) · [Français](CONTRIBUTING.fr.md) · [Italiano](CONTRIBUTING.it.md) · **Polski** · [Português](CONTRIBUTING.pt.md) · [Türkçe](CONTRIBUTING.tr.md) · [日本語](CONTRIBUTING.ja.md) · [简体中文](CONTRIBUTING.zh-CN.md)
+[English](../../CONTRIBUTING.md) · [Русский](CONTRIBUTING.ru.md) · [Українська](CONTRIBUTING.uk.md) · [Deutsch](CONTRIBUTING.de.md) · [Español](CONTRIBUTING.es.md) · [Français](CONTRIBUTING.fr.md) · [Italiano](CONTRIBUTING.it.md) · **Polski** · [Português](CONTRIBUTING.pt.md) · [Türkçe](CONTRIBUTING.tr.md) · [日本語](CONTRIBUTING.ja.md) · [简体中文](CONTRIBUTING.zh-CN.md)
 
 Dziękujemy za pomoc. Zgłoszenia błędów, nowe publiczne źródła proxy, tłumaczenia, dokumentacja i kod są mile widziane.
 
@@ -8,7 +8,7 @@ Dziękujemy za pomoc. Zgłoszenia błędów, nowe publiczne źródła proxy, tł
 
 - **Zgłoś błąd:** otwórz [issue](https://github.com/DavidVoitenko/proxy-workbench/issues) i podaj system, wersję aplikacji oraz to, co według Ciebie powinno się stać. Informacje diagnostyczne w sekcji **Jak to działa** bardzo pomagają.
 - **Zaproponuj źródło:** dodaj je do [issue #6](https://github.com/DavidVoitenko/proxy-workbench/issues/6), podając URL i format udostępnianej listy.
-- **Popraw tłumaczenie.** Skorzystaj z [krótkiej instrukcji tłumaczenia](docs/translating.md). Uruchom `python packaging/locale_coverage.py --summary`, aby zobaczyć, którym z 12 słowników interfejsu przyda się pomoc.
+- **Popraw tłumaczenie.** Skorzystaj z [krótkiej instrukcji tłumaczenia](../translating.md). Uruchom `python packaging/locale_coverage.py --summary`, aby zobaczyć, którym z 12 słowników interfejsu przyda się pomoc.
 - **Podejmij się zadania:** poszukaj zgłoszeń oznaczonych [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) lub [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted), albo zadania na [liście planów](https://github.com/DavidVoitenko/proxy-workbench/issues/17).
 
 ## Twój pierwszy pull request
@@ -22,22 +22,22 @@ Możesz zadawać pytania w samym zgłoszeniu lub w [Discussions](https://github.
 
 ## Utrzymanie odnośnika do sponsorowania
 
-[GitHub Sponsors](.github/FUNDING.yml) to jedyna platforma finansowania skonfigurowana w tym checkoutcie. Nazwa użytkownika odpowiada właścicielowi repozytorium źródłowego. Przed publikacją sprawdź, czy właściciel ma aktywny, publiczny profil Sponsors i czy w repozytorium włączono sponsorowanie. Odnośnik przekierowujący do zwykłego profilu użytkownika nie potwierdza, że można wpłacać darowizny. Postępuj zgodnie z [instrukcją przycisku sponsorowania GitHub](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository).
+[GitHub Sponsors](../../.github/FUNDING.yml) to jedyna platforma finansowania skonfigurowana w tym checkoutcie. Nazwa użytkownika odpowiada właścicielowi repozytorium źródłowego. Przed publikacją sprawdź, czy właściciel ma aktywny, publiczny profil Sponsors i czy w repozytorium włączono sponsorowanie. Odnośnik przekierowujący do zwykłego profilu użytkownika nie potwierdza, że można wpłacać darowizny. Postępuj zgodnie z [instrukcją przycisku sponsorowania GitHub](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository).
 Jeśli utrzymujesz fork, przed włączeniem sponsorowania sprawdź odbiorcę. Workbench nie obsługuje płatności, nie wyświetla ofert partnerskich ani nie zmienia kontroli dostępnych dla współtwórców.
 
 ## Dbaj o aktualność instrukcji
 
-Zmiana widocznego dla użytkownika działania wymaga uzupełnienia dokumentacji w tym samym pull requeście. Jeśli zmienia się sposób działania użytkownika, zaktualizuj razem [podręcznik po angielsku](docs/manual.en.md) i [podręcznik po rosyjsku](docs/manual.ru.md). W obu językach zachowaj te same identyfikatory sekcji, aby przełączenie języka nie zmieniało miejsca w tekście. Nową funkcję dodaj do [indeksu dokumentacji](docs/README.md), linkując do konkretnej instrukcji. Oznacz funkcje wymagające checkoutu do pracy nad kodem. Instrukcje instalacji w obu plikach README muszą odpowiadać rzeczywistym wydaniom.
+Zmiana widocznego dla użytkownika działania wymaga uzupełnienia dokumentacji w tym samym pull requeście. Jeśli zmienia się sposób działania użytkownika, zaktualizuj razem [podręcznik po angielsku](../manual.en.md) i [podręcznik po rosyjsku](../manual.ru.md). W obu językach zachowaj te same identyfikatory sekcji, aby przełączenie języka nie zmieniało miejsca w tekście. Nową funkcję dodaj do [indeksu dokumentacji](../README.md), linkując do konkretnej instrukcji. Oznacz funkcje wymagające checkoutu do pracy nad kodem. Instrukcje instalacji w obu plikach README muszą odpowiadać rzeczywistym wydaniom.
 
 ## Utrzymuj moduły w ryzach
 
-Uruchom `python -I -B -S packaging/module_sizes.py` w katalogu checkoutu, aby wyświetlić dziesięć najdłuższych ręcznie napisanych plików źródłowych. Aby sprawdzić zgodność z proponowanym limitem 2000 wierszy, użyj tego samego polecenia z `--limit 2000`. Liczy ono fizyczne wiersze w śledzonych plikach, z pominięciem testów, katalogów, danych i sześciu [złożonych plików przeglądarkowych](frontend/README.md). Przed liczeniem dodaj nowe pliki do stagingu. Opcjonalny limit pokazuje każdy plik, który go przekracza, i kończy działanie kodem 1, jeśli taki plik istnieje. Nie blokuje wydania ani scalenia.
+Uruchom `python -I -B -S packaging/module_sizes.py` w katalogu checkoutu, aby wyświetlić dziesięć najdłuższych ręcznie napisanych plików źródłowych. Aby sprawdzić zgodność z proponowanym limitem 2000 wierszy, użyj tego samego polecenia z `--limit 2000`. Liczy ono fizyczne wiersze w śledzonych plikach, z pominięciem testów, katalogów, danych i sześciu [złożonych plików przeglądarkowych](../../frontend/README.md). Przed liczeniem dodaj nowe pliki do stagingu. Opcjonalny limit pokazuje każdy plik, który go przekracza, i kończy działanie kodem 1, jeśli taki plik istnieje. Nie blokuje wydania ani scalenia.
 
 Duży moduł podziel według odpowiedzialności. Zachowaj działanie publicznych importów i uruchom te same testy zachowania przed przeniesieniem plików i po nim. Zmiany działania zgłaszaj osobno, aby recenzenci mogli porównać obie wersje.
 
 ## Konfiguracja do pracy
 
-Używaj Pythona 3.11 lub nowszego oraz Git. [Instrukcja API](docs/api.md) opisuje wysyłanie zadań, postęp, wyniki i ponawianie prób.
+Używaj Pythona 3.11 lub nowszego oraz Git. [Instrukcja API](../api.md) opisuje wysyłanie zadań, postęp, wyniki i ponawianie prób.
 
 ```sh
 git clone https://github.com/DavidVoitenko/proxy-workbench.git
@@ -52,7 +52,7 @@ W systemie Windows aktywuj środowisko w PowerShell poleceniem `.venv\Scripts\Ac
 
 ## Kod przeglądarkowy
 
-Edytuj źródła plików `index.html`, `style.css`, `app.js`, `personal.js`, `providers.js` i `vpn-preview.js` w folderze [frontend](frontend/README.md). Uruchom `python -I -B -S frontend/build.py --write` i razem zaktualizowanymi plikami wygenerowanymi zapisz źródła. Pliki dostarczane przeglądarkom są również używane przez niezmienione testy przeglądarkowe. Pozostałe skrypty i dziesięć dodatkowych pakietów językowych edytuj bezpośrednio w `proxy_workbench/ui`.
+Edytuj źródła plików `index.html`, `style.css`, `app.js`, `personal.js`, `providers.js` i `vpn-preview.js` w folderze [frontend](../../frontend/README.md). Uruchom `python -I -B -S frontend/build.py --write` i razem zaktualizowanymi plikami wygenerowanymi zapisz źródła. Pliki dostarczane przeglądarkom są również używane przez niezmienione testy przeglądarkowe. Pozostałe skrypty i dziesięć dodatkowych pakietów językowych edytuj bezpośrednio w `proxy_workbench/ui`.
 
 ## Sprawdzanie
 
@@ -67,13 +67,13 @@ Podczas wykrywania i uruchamiania testów skrypt ogranicza połączenia Python p
 
 Standardowe testy bramy używają symulowanego interfejsu i sprawdzają wskazany adres powiązania, gdy nasłuchujący serwer obsługuje interfejs loopback. Aby sprawdzić prawdziwy, prywatny interfejs LAN w zaufanej sieci, osobno uruchom `python -m unittest tests.live_lan.LiveLanRecipeTests`. Na krótko otworzy on uwierzytelniony serwer na wybranym interfejsie i pominie test, jeśli nie znajdzie prywatnego interfejsu.
 
-Przy zmianach API sterującego zaktualizuj powiązane trasy i dołączony [dokument OpenAPI](proxy_workbench/openapi.json). Sprawdź API poleceniem `python -m unittest tests.test_apiv1_service tests.test_api_combined_run`. Opcjonalny długi test API działa na macOS i Linuxie: `python -m tests.soak_api --seconds 900`.
+Przy zmianach API sterującego zaktualizuj powiązane trasy i dołączony [dokument OpenAPI](../../proxy_workbench/openapi.json). Sprawdź API poleceniem `python -m unittest tests.test_apiv1_service tests.test_api_combined_run`. Opcjonalny długi test API działa na macOS i Linuxie: `python -m tests.soak_api --seconds 900`.
 
 ## Pull requesty
 
 - Każdy pull request powinien obejmować jedną zmianę. Dodaj lub zaktualizuj testy.
 - Opisz, co użytkownik zobaczy przed zmianą i po niej.
-- Dodaj wpis pod nagłówkiem **Unreleased** w pliku [CHANGELOG.md](CHANGELOG.md).
+- Dodaj wpis pod nagłówkiem **Unreleased** w pliku [CHANGELOG.md](../../CHANGELOG.md).
 - CI musi przejść na Linuxie, macOS i Windows.
 
 ## Bezpieczeństwo
@@ -82,4 +82,4 @@ Luki w zabezpieczeniach zgłaszaj prywatnie przez [GitHub Security Advisories](h
 
 ## Odpowiedzialne użycie
 
-Wkład musi być zgodny z przeznaczeniem projektu: eksperymentami inżynieryjnymi, testami dostępności i kontrolą jakości. Zobacz sekcję **Odpowiedzialne użycie** w pliku [README](README.md).
+Wkład musi być zgodny z przeznaczeniem projektu: eksperymentami inżynieryjnymi, testami dostępności i kontrolą jakości. Zobacz sekcję **Odpowiedzialne użycie** w pliku [README](../../README.md).

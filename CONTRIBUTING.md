@@ -1,6 +1,6 @@
 # Contributing to Proxy Workbench
 
-**English** · [Русский](CONTRIBUTING.ru.md) · [Українська](CONTRIBUTING.uk.md) · [Deutsch](CONTRIBUTING.de.md) · [Español](CONTRIBUTING.es.md) · [Français](CONTRIBUTING.fr.md) · [Italiano](CONTRIBUTING.it.md) · [Polski](CONTRIBUTING.pl.md) · [Português](CONTRIBUTING.pt.md) · [Türkçe](CONTRIBUTING.tr.md) · [日本語](CONTRIBUTING.ja.md) · [简体中文](CONTRIBUTING.zh-CN.md)
+**English** · [Русский](docs/contributing/CONTRIBUTING.ru.md) · [Українська](docs/contributing/CONTRIBUTING.uk.md) · [Deutsch](docs/contributing/CONTRIBUTING.de.md) · [Español](docs/contributing/CONTRIBUTING.es.md) · [Français](docs/contributing/CONTRIBUTING.fr.md) · [Italiano](docs/contributing/CONTRIBUTING.it.md) · [Polski](docs/contributing/CONTRIBUTING.pl.md) · [Português](docs/contributing/CONTRIBUTING.pt.md) · [Türkçe](docs/contributing/CONTRIBUTING.tr.md) · [日本語](docs/contributing/CONTRIBUTING.ja.md) · [简体中文](docs/contributing/CONTRIBUTING.zh-CN.md)
 
 Thanks for helping. Bug reports, new public proxy sources, translations, documentation and code are all welcome.
 
@@ -19,7 +19,7 @@ Thanks for helping. Bug reports, new public proxy sources, translations, documen
 - **Improve a translation.** Follow the [one-page translation guide](docs/translating.md). Run `python packaging/locale_coverage.py --summary` to see which of the 12 UI dictionaries need help.
 - **Take a task** with the label [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) or [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted), or an item on the [roadmap](https://github.com/DavidVoitenko/proxy-workbench/issues/17).
 
-Everybody whose change is merged is named in the text of the next version and shown on the front page. If you do not want that, say so in the pull request. Please read [how we treat each other](CODE_OF_CONDUCT.md).
+Everybody whose change is merged is named in the text of the next version and shown on the front page. If you do not want that, say so in the pull request. Please read [how we treat each other](.github/CODE_OF_CONDUCT.md).
 
 ## Your first pull request
 
