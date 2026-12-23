@@ -144,6 +144,28 @@ class GamesWiring(unittest.TestCase):
         self.assertIn('Игры и звонки', ru_part)
         self.assertIn('Games and calls', en_part)
 
+    def test_games_resets_deadline_per_way_and_offers_public_for_single_own(self):
+        run = (PHONE / 'src/search/AutoRun.java').read_text(encoding='utf-8')
+        use = run[run.index('@Override public void use(Way way)'):run.index('private OpenNodes untried(')]
+        self.assertIn('gamesEnd = 0;', use)
+        self.assertIn('gamesSampled = 0;', use)
+        check = run[run.index('private void check(OpenNodes list, Way way,'):run.index('private void take(')]
+        self.assertIn('int priorSampled = gamesSampled;', check)
+        self.assertIn('priorSampled + measuredUdp.size()', check)
+        screen = (PHONE / 'src/screens/GamesScreen.java').read_text(encoding='utf-8')
+        find = screen[screen.index('private void findServer()'):screen.index('private void reconnectNow()')]
+        self.assertIn('Model.ownServers(app) <= 1', find)
+        self.assertNotIn('Model.ownServers(app) == 0', find)
+
+    def test_games_screen_keeps_expanded_limit_and_reads_fresh_state_on_confirm(self):
+        screen = (PHONE / 'src/screens/GamesScreen.java').read_text(encoding='utf-8')
+        self.assertIn('private int shown, limit = PORTION;', screen)
+        self.assertIn('limit += PORTION;', screen)
+        self.assertIn('portion(p, area, list, keys, limit);', screen)
+        toggle = screen[screen.index('private boolean toggleGame('):screen.index('private void connect()')]
+        self.assertIn('OpenNodes latest = app.state();', toggle)
+        self.assertIn('latest.apps(true, latest.outside,', toggle)
+
 
 if __name__ == '__main__':
     unittest.main()

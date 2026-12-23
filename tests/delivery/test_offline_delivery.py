@@ -193,7 +193,7 @@ class OfflineDeliveryTests(unittest.TestCase):
         self.assertEqual(manifest_json['app']['sha256'], self.app_sha)
         self.assertEqual(manifest_json['app']['size'], len(self.app_bytes))
         self.assertFalse(manifest_json['signature_warning']['code_signature_verified'])
-        self.assertEqual(manifest_json['license_notice']['app']['license'], 'MIT License')
+        self.assertEqual(manifest_json['license_notice']['app']['license'], 'AGPL-3.0-only')
         self.assertEqual(manifest_json['license_notice']['cores']['license'], 'GNU General Public License v3')
 
         guide_html = (self.delivery / delivery_mod.GUIDE_HTML).read_text(encoding='utf-8')
@@ -202,7 +202,7 @@ class OfflineDeliveryTests(unittest.TestCase):
             self.assertIn(self.app_name, doc)
             self.assertIn(self.app_sha, doc)
             self.assertIn(PRODUCT_VERSION, doc)
-            self.assertIn('MIT License', doc)
+            self.assertIn('AGPL-3.0-only', doc)
             self.assertIn('GNU General Public License v3', doc)
             self.assertIn('verify_release.py', doc)
             self.assertIn('update_preflight', doc)

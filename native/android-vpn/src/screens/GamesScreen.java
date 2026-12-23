@@ -53,7 +53,7 @@ public final class GamesScreen extends Screen {
     private boolean loadFailed, locked, needsReconnect;
     private String appsNote, drawn, appsSignature;
     private TextView progressLine;
-    private int shown;
+    private int shown, limit = PORTION;
 
     @Override public String title() { return t("games_title"); }
 
@@ -130,7 +130,7 @@ public final class GamesScreen extends Screen {
             LinearLayout list = p.group(area);
             List<String> keys = new ArrayList<>(games.keySet());
             shown = 0;
-            portion(p, area, list, keys);
+            portion(p, area, list, keys, limit);
         }
         p.second(page, t("games_all_apps"), () -> app.open(new AppsScreen()));
 
@@ -146,14 +146,15 @@ public final class GamesScreen extends Screen {
         drawn = snapshot(now, connected, finding, otherSearch);
     }
 
-    private void portion(Parts p, LinearLayout area, LinearLayout group, List<String> keys) {
-        int end = Math.min(keys.size(), shown + PORTION);
+    private void portion(Parts p, LinearLayout area, LinearLayout group, List<String> keys, int target) {
+        int end = Math.min(keys.size(), target);
         for (; shown < end; shown++) gameRow(p, group, keys.get(shown));
         if (end == keys.size()) return;
         Button[] more = new Button[1];
         more[0] = p.quiet(area, t("keys_show_more"), () -> {
             area.removeView(more[0]);
-            portion(p, area, group, keys);
+            limit += PORTION;
+            portion(p, area, group, keys, limit);
         });
     }
 
@@ -186,9 +187,17 @@ public final class GamesScreen extends Screen {
                 return false;
             }
             Runnable apply = () -> {
-                OpenNodes next = state.apps(true, state.outside, String.join(",", nextInside));
+                OpenNodes latest = app.state();
+                Set<String> updated = new LinkedHashSet<>();
+                if (latest.only) updated.addAll(insideSet(latest));
+                updated.add(pkg);
+                if (updated.size() > VpnRequest.APART) {
+                    app.notice(t("apps_limit", VpnRequest.APART));
+                    return;
+                }
+                OpenNodes next = latest.apps(true, latest.outside, String.join(",", updated));
                 if (!app.saveApps(next)) return;
-                if (!state.only) appsNote = t("games_apps_changed");
+                if (!latest.only) appsNote = t("games_apps_changed");
                 if (TunnelService.openSession()) needsReconnect = true;
                 redrawHere();
             };
@@ -233,7 +242,7 @@ public final class GamesScreen extends Screen {
             app.say(t("games_two_servers"), Ui.WAIT);
             return;
         }
-        if (!Model.others(app) && Model.ownServers(app) == 0) {
+        if (!Model.others(app) && Model.ownServers(app) <= 1) {
             app.consent(t("way_risk"), t("allow_public"), () -> {
                 AutoRun.strangers(app, true);
                 Model.findForGames(app);

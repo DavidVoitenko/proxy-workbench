@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Optional administrator-operated filter. Never enable PF or load root rules.
 #![forbid(unsafe_code)]
 use super::*;

@@ -16,10 +16,11 @@ nav:
   here: "Ta strona jest dostępna po polsku"
 
 footer:
-  about: "Darmowa aplikacja z otwartym kodem, licencja MIT. Aktualna wersja: {version}."
+  about: "Darmowa aplikacja z otwartym kodem, licencja AGPL-3.0. Aktualna wersja: {version}."
   demo: "Demo"
   manual: "Podręcznik użytkownika"
   privacy: "Prywatność"
+  press: "Press"
   changelog: "Historia zmian"
   ask: "Zadaj pytanie"
   problem: "Zgłoś problem"

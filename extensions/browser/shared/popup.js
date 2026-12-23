@@ -1,0 +1,597 @@
+// SPDX-License-Identifier: GPL-3.0-only
+(function () {
+  'use strict';
+
+  const ext = typeof browser !== 'undefined' && browser.runtime ? browser : chrome;
+  const C = window.PwbConstants;
+  const L = window.PwbList;
+
+  const RING_CIRCUMFERENCE = 452.39;
+
+  const FALLBACK_EN = {
+    connect: 'Connect',
+    disconnect: 'Disconnect',
+    searching_short: 'Searching',
+    status_off: 'Not connected',
+    status_connected: 'Connected',
+    status_searching: 'Checking proxy $1 of $2',
+    status_searching_list: 'Reading proxy list...',
+    status_failover: 'Proxy stopped, checking next ($1 of $2)',
+    status_failed: 'No working proxy found. Proxy is turned off.',
+    warning_stranger: "A stranger's proxy: only HTTPS goes through it. Do not enter passwords or open your bank.",
+    country_label: 'Country',
+    country_auto: 'Fastest',
+    country_unverified_note: 'The plain text list has no country tag per line. Checking fastest checked entries.',
+    source_free: 'Free checked',
+    source_own: 'My proxy',
+    source_gateway: 'Gateway',
+    mode_label: 'Which sites go through the proxy',
+    mode_all: 'All sites',
+    mode_sites: 'Listed sites only',
+    sites_presets_label: 'Quick buttons',
+    sites_custom_label: 'Your sites (one domain per line)',
+    bypass_label: 'Bypass proxy',
+    bypass_hint: 'Banks and local addresses go directly. localhost and private ranges are always direct.',
+    own_paste_label: 'Paste proxy line (optional)',
+    own_scheme: 'Protocol',
+    own_host: 'Host',
+    own_port: 'Port',
+    own_user: 'Login (optional)',
+    own_pass: 'Password (optional)',
+    own_auth_perm: 'Allow proxy login',
+    own_auth_granted: 'Proxy login permission is enabled.',
+    gateway_hint: 'Uses Proxy Workbench running on this computer (default 127.0.0.1:8899).',
+    save: 'Save',
+    saved: 'Saved',
+    refresh_list: 'Refresh list',
+    list_meta: 'List: $1 proxies',
+    consent_title: 'Before using free proxies',
+    consent_body: 'Strangers run these servers. The owner sees which sites you open and can read unprotected pages. Do not enter passwords or open your bank through them.',
+    consent_https_note: 'This extension sends only HTTPS through a free proxy. Plain http:// pages are stopped instead of sent in the clear.',
+    consent_accept: 'Got it, connect',
+    consent_cancel: 'Cancel',
+    honest_browser_only: 'Changes this browser only, not the whole computer. It is not a system VPN.',
+    honest_webrtc_on: 'WebRTC non-proxied UDP is limited while connected.',
+    honest_webrtc_off: 'WebRTC can still show your real address if the browser blocks this setting.',
+    honest_nothing_sent: 'Nothing is collected or sent anywhere.',
+    latency_ms: '$1 ms',
+    details_toggle: 'Settings',
+  };
+
+  let activeLang = 'en';
+  let catalog = { ...FALLBACK_EN };
+  const localeCache = {};
+  let snapshot = null;
+  let draftSettings = C.cloneDefaultSettings();
+  let pollTimer = null;
+  let pendingConsentConnect = false;
+
+  const el = (id) => document.getElementById(id);
+
+  function detectLang(pref) {
+    if (pref === 'ru' || pref === 'en') return pref;
+    let uiLang = 'en';
+    try {
+      if (ext.i18n && typeof ext.i18n.getUILanguage === 'function') {
+        uiLang = ext.i18n.getUILanguage() || 'en';
+      } else if (navigator.language) {
+        uiLang = navigator.language;
+      }
+    } catch (_) {
+      uiLang = 'en';
+    }
+    return uiLang.toLowerCase().startsWith('ru') ? 'ru' : 'en';
+  }
+
+  async function loadCatalog(lang) {
+    const code = lang === 'ru' ? 'ru' : 'en';
+    if (localeCache[code]) {
+      catalog = localeCache[code];
+      activeLang = code;
+      return;
+    }
+    try {
+      const url = ext.runtime.getURL(`_locales/${code}/messages.json`);
+      const res = await fetch(url);
+      if (res.ok) {
+        const raw = await res.json();
+        const flat = {};
+        for (const [k, v] of Object.entries(raw)) {
+          if (v && typeof v.message === 'string') flat[k] = v.message;
+        }
+        localeCache[code] = flat;
+        catalog = flat;
+        activeLang = code;
+        return;
+      }
+    } catch (_) {
+      // Fallback below.
+    }
+    catalog = { ...FALLBACK_EN };
+    activeLang = code;
+  }
+
+  function t(key, subs) {
+    let text = Object.prototype.hasOwnProperty.call(catalog, key) ? catalog[key] : (FALLBACK_EN[key] || key);
+    if (Array.isArray(subs)) {
+      subs.forEach((value, idx) => {
+        text = text.replace(`$${idx + 1}`, String(value));
+      });
+    }
+    return text;
+  }
+
+  function send(msg) {
+    return new Promise((resolve) => {
+      try {
+        const maybe = ext.runtime.sendMessage(msg, (response) => {
+          resolve(response || null);
+        });
+        if (maybe && typeof maybe.then === 'function') {
+          maybe.then((res) => resolve(res || null)).catch(() => resolve(null));
+        }
+      } catch (_) {
+        resolve(null);
+      }
+    });
+  }
+
+  function applyTheme(theme) {
+    const root = document.documentElement;
+    if (theme === 'dark' || theme === 'light') {
+      root.setAttribute('data-theme', theme);
+    } else {
+      root.removeAttribute('data-theme');
+    }
+    const icon = el('theme-icon');
+    if (icon) {
+      if (theme === 'light') {
+        icon.setAttribute('data-mode', 'light');
+      } else if (theme === 'dark') {
+        icon.setAttribute('data-mode', 'dark');
+      } else {
+        icon.setAttribute('data-mode', 'auto');
+      }
+    }
+    const btn = el('theme-btn');
+    if (btn) {
+      const labelKey = theme === 'dark' ? 'theme_dark' : (theme === 'light' ? 'theme_light' : 'theme_auto');
+      btn.title = `${t('theme_toggle_label')}: ${t(labelKey)}`;
+      btn.setAttribute('aria-label', btn.title);
+    }
+  }
+
+  function renderStrings() {
+    document.documentElement.lang = activeLang;
+    el('lang-btn').textContent = activeLang.toUpperCase();
+    el('lang-btn').setAttribute('aria-label', t('lang_toggle_label'));
+
+    el('src-free').textContent = t('source_free');
+    el('src-own').textContent = t('source_own');
+    el('src-gateway').textContent = t('source_gateway');
+    el('country-label').textContent = t('country_label');
+    el('refresh-btn').textContent = t('refresh_list');
+
+    el('own-paste-label').textContent = t('own_paste_label');
+    el('own-scheme-label').textContent = t('own_scheme');
+    el('own-port-label').textContent = t('own_port');
+    el('own-host-label').textContent = t('own_host');
+    el('own-user-label').textContent = t('own_user');
+    el('own-pass-label').textContent = t('own_pass');
+    el('auth-perm-btn').textContent = t('own_auth_perm');
+    el('auth-perm-note').textContent = t('own_auth_granted');
+    el('gateway-hint').textContent = t('gateway_hint');
+
+    el('settings-summary').textContent = t('details_toggle');
+    el('mode-label').textContent = t('mode_label');
+    el('mode-all').textContent = t('mode_all');
+    el('mode-sites').textContent = t('mode_sites');
+    el('presets-label').textContent = t('sites_presets_label');
+    el('custom-sites-label').textContent = t('sites_custom_label');
+    el('bypass-label').textContent = t('bypass_label');
+    el('bypass-hint').textContent = t('bypass_hint');
+    el('save-btn').textContent = t('save');
+    el('saved-badge').textContent = t('saved');
+
+    el('honest-browser-only').textContent = t('honest_browser_only');
+    el('honest-nothing').textContent = t('honest_nothing_sent');
+
+    el('consent-title').textContent = t('consent_title');
+    el('consent-body').textContent = t('consent_body');
+    el('consent-https-note').textContent = t('consent_https_note');
+    el('consent-accept').textContent = t('consent_accept');
+    el('consent-cancel').textContent = t('consent_cancel');
+    applyTheme(draftSettings.theme);
+  }
+
+  function renderPresets() {
+    const grid = el('preset-grid');
+    grid.textContent = '';
+    const active = new Set(draftSettings.presets || []);
+    for (const preset of C.SITE_PRESETS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'preset-btn';
+      btn.textContent = preset.label;
+      btn.dataset.preset = preset.id;
+      btn.setAttribute('aria-pressed', active.has(preset.id) ? 'true' : 'false');
+      btn.addEventListener('click', () => {
+        const list = new Set(draftSettings.presets || []);
+        if (list.has(preset.id)) list.delete(preset.id);
+        else list.add(preset.id);
+        draftSettings.presets = Array.from(list);
+        renderPresets();
+      });
+      grid.appendChild(btn);
+    }
+  }
+
+  function renderCountries(state) {
+    const select = el('country-select');
+    const currentValue = draftSettings.country || 'auto';
+    select.textContent = '';
+    const autoOpt = document.createElement('option');
+    autoOpt.value = 'auto';
+    autoOpt.textContent = t('country_auto');
+    select.appendChild(autoOpt);
+
+    const countries = (state && state.countries) || {};
+    const codes = Object.keys(countries).sort((a, b) => {
+      return C.getCountryName(a, activeLang).localeCompare(C.getCountryName(b, activeLang), activeLang);
+    });
+    for (const code of codes) {
+      const opt = document.createElement('option');
+      opt.value = code;
+      opt.textContent = `${C.getCountryName(code, activeLang)} (${countries[code]})`;
+      select.appendChild(opt);
+    }
+    select.value = Array.from(select.options).some((o) => o.value === currentValue) ? currentValue : 'auto';
+  }
+
+  function syncDraftInputs() {
+    document.querySelectorAll('#source-group .seg-btn').forEach((btn) => {
+      btn.setAttribute('aria-checked', btn.dataset.source === draftSettings.source ? 'true' : 'false');
+    });
+    el('panel-free').hidden = draftSettings.source !== 'free';
+    el('panel-own').hidden = draftSettings.source !== 'own';
+    el('panel-gateway').hidden = draftSettings.source !== 'gateway';
+
+    el('own-scheme').value = draftSettings.ownProxy.scheme || 'http';
+    el('own-host').value = draftSettings.ownProxy.host || '';
+    el('own-port').value = String(draftSettings.ownProxy.port || 8080);
+    el('own-user').value = draftSettings.ownProxy.username || '';
+    el('own-pass').value = draftSettings.ownProxy.password || '';
+
+    el('gw-host').value = draftSettings.gateway.host || '127.0.0.1';
+    el('gw-port').value = String(draftSettings.gateway.port || 8899);
+
+    document.querySelectorAll('#mode-group .seg-btn').forEach((btn) => {
+      btn.setAttribute('aria-checked', btn.dataset.mode === draftSettings.mode ? 'true' : 'false');
+    });
+    el('sites-panel').hidden = draftSettings.mode !== 'sites';
+    el('custom-sites').value = (draftSettings.customSites || []).join('\n');
+    el('bypass-sites').value = (draftSettings.bypass || []).join('\n');
+    renderPresets();
+  }
+
+  function collectDraftFromInputs() {
+    const pasted = el('own-paste').value.trim();
+    if (pasted) {
+      const parsed = L.parseOwnProxyLine(pasted);
+      if (parsed) {
+        el('own-scheme').value = parsed.scheme;
+        el('own-host').value = parsed.host;
+        el('own-port').value = String(parsed.port);
+        el('own-user').value = parsed.username;
+        el('own-pass').value = parsed.password;
+        el('own-paste').value = '';
+      }
+    }
+    draftSettings.country = el('country-select').value || 'auto';
+    draftSettings.ownProxy = {
+      scheme: el('own-scheme').value === 'socks5' ? 'socks5' : 'http',
+      host: el('own-host').value.trim(),
+      port: L.validPort(el('own-port').value) || 8080,
+      username: el('own-user').value,
+      password: el('own-pass').value,
+    };
+    draftSettings.gateway = {
+      scheme: 'http',
+      host: el('gw-host').value.trim() || '127.0.0.1',
+      port: L.validPort(el('gw-port').value) || 8899,
+    };
+    draftSettings.customSites = L.parseDomainList(el('custom-sites').value);
+    draftSettings.bypass = L.parseDomainList(el('bypass-sites').value);
+    return draftSettings;
+  }
+
+  function errorMessage(code) {
+    const key = code ? `err_${code}` : 'status_failed';
+    if (Object.prototype.hasOwnProperty.call(catalog, key) || Object.prototype.hasOwnProperty.call(FALLBACK_EN, key)) {
+      return t(key);
+    }
+    return t('status_failed');
+  }
+
+  function renderState(state) {
+    if (!state) return;
+    const app = el('app');
+    app.setAttribute('data-state', state.status);
+
+    const connectBtn = el('connect-btn');
+    const connectLabel = el('connect-label');
+    const title = el('status-title');
+    const detail = el('status-detail');
+    const meta = el('status-meta');
+    const arc = el('orb-arc');
+    const stranger = el('stranger-banner');
+    const err = el('error-banner');
+    const countryNote = el('country-note');
+
+    if (state.status === 'connected') {
+      connectLabel.textContent = t('disconnect');
+      connectBtn.setAttribute('aria-pressed', 'true');
+      title.textContent = t('status_connected');
+      const parts = [];
+      if (state.currentProxy && state.currentProxy.country) {
+        parts.push(C.getCountryName(state.currentProxy.country, activeLang));
+      }
+      if (state.latencyMs) {
+        parts.push(t('latency_ms', [state.latencyMs]));
+      }
+      detail.textContent = parts.join(' · ');
+      if (state.currentProxy && state.currentProxy.address) {
+        meta.textContent = `${state.currentProxy.kind.toUpperCase()} ${state.currentProxy.address}`;
+        meta.hidden = false;
+      } else {
+        meta.hidden = true;
+      }
+      arc.style.strokeDashoffset = '0';
+      stranger.textContent = t('warning_stranger');
+      stranger.hidden = !state.isStranger;
+      err.hidden = true;
+    } else if (state.status === 'searching') {
+      connectLabel.textContent = t('disconnect');
+      connectBtn.setAttribute('aria-pressed', 'true');
+      title.textContent = t('searching_short');
+      if (state.total > 0 && state.attempt > 0) {
+        detail.textContent = state.failover
+          ? t('status_failover', [state.attempt, state.total])
+          : t('status_searching', [state.attempt, state.total]);
+        const frac = Math.min(1, Math.max(0.08, state.attempt / state.total));
+        arc.style.strokeDashoffset = String((RING_CIRCUMFERENCE * (1 - frac)).toFixed(2));
+      } else {
+        detail.textContent = t('status_searching_list');
+        arc.style.strokeDashoffset = String((RING_CIRCUMFERENCE * 0.72).toFixed(2));
+      }
+      if (state.currentProxy && state.currentProxy.address) {
+        meta.textContent = state.currentProxy.address;
+        meta.hidden = false;
+      } else {
+        meta.hidden = true;
+      }
+      stranger.hidden = true;
+      err.hidden = true;
+    } else if (state.status === 'failed') {
+      connectLabel.textContent = t('connect');
+      connectBtn.setAttribute('aria-pressed', 'false');
+      title.textContent = t('status_off');
+      detail.textContent = '';
+      meta.hidden = true;
+      arc.style.strokeDashoffset = String(RING_CIRCUMFERENCE);
+      stranger.hidden = true;
+      err.textContent = errorMessage(state.errorCode);
+      err.hidden = false;
+    } else {
+      connectLabel.textContent = t('connect');
+      connectBtn.setAttribute('aria-pressed', 'false');
+      title.textContent = t('status_off');
+      detail.textContent = '';
+      meta.hidden = true;
+      arc.style.strokeDashoffset = String(RING_CIRCUMFERENCE);
+      stranger.hidden = true;
+      if (state.errorCode === 'consent_required') {
+        err.textContent = errorMessage(state.errorCode);
+        err.hidden = false;
+      } else {
+        err.hidden = true;
+      }
+    }
+
+    countryNote.textContent = t('country_unverified_note');
+    countryNote.hidden = !(state.countryUnverified && (state.status === 'searching' || state.status === 'connected'));
+
+    el('honest-webrtc').textContent = state.webrtcProtected ? t('honest_webrtc_on') : t('honest_webrtc_off');
+    el('list-meta').textContent = state.listCount > 0 ? t('list_meta', [state.listCount]) : '';
+    renderCountries(state);
+
+    if (state.status === 'searching') {
+      startPolling();
+    } else {
+      stopPolling();
+    }
+  }
+
+  function startPolling() {
+    if (pollTimer !== null) return;
+    pollTimer = setInterval(async () => {
+      const next = await send({ action: 'getState' });
+      if (next && next.state) {
+        snapshot = next;
+        renderState(next.state);
+      }
+    }, 250);
+  }
+
+  function stopPolling() {
+    if (pollTimer !== null) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+  }
+
+  function openConsentModal() {
+    pendingConsentConnect = true;
+    el('consent-modal').hidden = false;
+    el('consent-accept').focus();
+  }
+
+  function closeConsentModal() {
+    pendingConsentConnect = false;
+    el('consent-modal').hidden = true;
+    el('connect-btn').focus();
+  }
+
+  async function doConnect() {
+    collectDraftFromInputs();
+    if (draftSettings.source === 'free' && !draftSettings.consentAccepted) {
+      openConsentModal();
+      return;
+    }
+    el('connect-btn').disabled = true;
+    try {
+      startPolling();
+      const res = await send({ action: 'connect', settings: draftSettings });
+      if (res && res.state) {
+        snapshot = res;
+        draftSettings = { ...draftSettings, ...res.settings };
+        renderState(res.state);
+      }
+    } finally {
+      el('connect-btn').disabled = false;
+    }
+  }
+
+  async function bindEvents() {
+    el('connect-btn').addEventListener('click', async () => {
+      const status = snapshot && snapshot.state ? snapshot.state.status : 'off';
+      if (status === 'connected' || status === 'searching') {
+        const res = await send({ action: 'disconnect' });
+        if (res && res.state) {
+          snapshot = res;
+          renderState(res.state);
+        }
+        return;
+      }
+      await doConnect();
+    });
+
+    el('consent-accept').addEventListener('click', async () => {
+      const shouldConnect = pendingConsentConnect;
+      el('consent-modal').hidden = true;
+      pendingConsentConnect = false;
+      const res = await send({ action: 'acceptConsent' });
+      if (res && res.settings) {
+        snapshot = res;
+        draftSettings.consentAccepted = true;
+      }
+      if (shouldConnect) await doConnect();
+    });
+
+    el('consent-cancel').addEventListener('click', closeConsentModal);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !el('consent-modal').hidden) {
+        closeConsentModal();
+      }
+    });
+
+    document.querySelectorAll('#source-group .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        draftSettings.source = btn.dataset.source;
+        syncDraftInputs();
+        send({ action: 'saveSettings', settings: { source: draftSettings.source } });
+      });
+    });
+
+    document.querySelectorAll('#mode-group .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        draftSettings.mode = btn.dataset.mode;
+        syncDraftInputs();
+      });
+    });
+
+    el('country-select').addEventListener('change', () => {
+      draftSettings.country = el('country-select').value || 'auto';
+      send({ action: 'saveSettings', settings: { country: draftSettings.country } });
+    });
+
+    el('refresh-btn').addEventListener('click', async () => {
+      const btn = el('refresh-btn');
+      btn.disabled = true;
+      try {
+        const res = await send({ action: 'refreshList' });
+        if (res && res.state) {
+          snapshot = res;
+          renderState(res.state);
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    el('save-btn').addEventListener('click', async () => {
+      collectDraftFromInputs();
+      const res = await send({ action: 'saveSettings', settings: draftSettings });
+      if (res && res.settings) {
+        snapshot = res;
+        draftSettings = res.settings;
+        syncDraftInputs();
+      }
+      const badge = el('saved-badge');
+      badge.hidden = false;
+      setTimeout(() => { badge.hidden = true; }, 1600);
+    });
+
+    el('auth-perm-btn').addEventListener('click', async () => {
+      const res = await send({ action: 'requestAuthPermission' });
+      if (res && res.granted) {
+        el('auth-perm-note').hidden = false;
+      }
+    });
+
+    el('lang-btn').addEventListener('click', async () => {
+      const nextLang = activeLang === 'ru' ? 'en' : 'ru';
+      draftSettings.lang = nextLang;
+      await loadCatalog(nextLang);
+      renderStrings();
+      if (snapshot && snapshot.state) renderState(snapshot.state);
+      send({ action: 'saveSettings', settings: { lang: nextLang } });
+    });
+
+    el('theme-btn').addEventListener('click', () => {
+      const order = ['auto', 'dark', 'light'];
+      const next = order[(order.indexOf(draftSettings.theme) + 1) % order.length];
+      draftSettings.theme = next;
+      applyTheme(next);
+      send({ action: 'saveSettings', settings: { theme: next } });
+    });
+  }
+
+  async function init() {
+    snapshot = await send({ action: 'getState' });
+    if (snapshot && snapshot.settings) {
+      draftSettings = snapshot.settings;
+    }
+    const lang = detectLang(draftSettings.lang);
+    await loadCatalog(lang);
+    renderStrings();
+    syncDraftInputs();
+    if (snapshot && snapshot.state) {
+      renderState(snapshot.state);
+    }
+    await bindEvents();
+    if (ext.storage && ext.storage.onChanged) {
+      ext.storage.onChanged.addListener((changes, areaName) => {
+        if (areaName !== 'local') return;
+        const change = changes[C.STORAGE_KEYS.STATE];
+        if (change && change.newValue) {
+          snapshot = { ...(snapshot || {}), state: change.newValue };
+          renderState(change.newValue);
+        }
+      });
+    }
+    window.addEventListener('unload', stopPolling);
+  }
+
+  init();
+})();

@@ -17,10 +17,11 @@ nav:
   here: "Esta página está disponível em português"
 
 footer:
-  about: "Grátis e de código aberto, licença MIT. Versão atual: {version}."
+  about: "Grátis e de código aberto, licença AGPL-3.0. Versão atual: {version}."
   demo: "Demo"
   manual: "Guia do usuário"
   privacy: "Privacidade"
+  press: "Press"
   changelog: "Histórico de mudanças"
   ask: "Fazer uma pergunta"
   problem: "Relatar um problema"

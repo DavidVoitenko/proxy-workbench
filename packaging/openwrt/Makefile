@@ -15,7 +15,7 @@ include ./version.mk
 
 PKG_NAME:=proxy-workbench
 PKG_RELEASE:=3
-PKG_LICENSE:=MIT
+PKG_LICENSE:=AGPL-3.0-only
 PKG_LICENSE_FILES:=LICENSE
 
 include $(INCLUDE_DIR)/package.mk

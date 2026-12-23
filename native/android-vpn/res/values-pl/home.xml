@@ -70,6 +70,10 @@
     <string name="face_ago_minutes">sprawdzono %1$s min temu</string>
     <string name="face_ago_hours">sprawdzono %1$s godz. temu</string>
     <string name="face_ago_days">sprawdzono %1$s dni temu</string>
+    <string name="face_brief_now">przed chwilą</string>
+    <string name="face_brief_ago_minutes">%1$s min temu</string>
+    <string name="face_brief_ago_hours">%1$s godz. temu</string>
+    <string name="face_brief_ago_days">%1$s dni temu</string>
     <string name="face_about">Informacje: %1$s</string>
     <string name="face_use">Połącz przez ten serwer</string>
     <string name="face_ban">Nie używaj ponownie</string>

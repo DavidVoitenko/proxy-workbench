@@ -225,16 +225,21 @@ final class CountryScreen extends Screen {
     }
 
     /** "340 ms · checked 5 min ago" */
-    static String pace(Finds.Found row) { return pace(row, ""); }
+    static String pace(Finds.Found row) {
+        return pace(row, minutes -> minutes < 1 ? Face.word("now") : minutes < 60 ? Face.word("ago_minutes", minutes)
+            : minutes < 48 * 60 ? Face.word("ago_hours", minutes / 60) : Face.word("ago_days", minutes / 1440));
+    }
 
     /** The same in a row, where the two buttons leave little room: "340 ms · 5 min ago" */
-    private static String brief(Finds.Found row) { return pace(row, "brief_"); }
+    private static String brief(Finds.Found row) {
+        return pace(row, minutes -> minutes < 1 ? Face.word("brief_now") : minutes < 60 ? Face.word("brief_ago_minutes", minutes)
+            : minutes < 48 * 60 ? Face.word("brief_ago_hours", minutes / 60) : Face.word("brief_ago_days", minutes / 1440));
+    }
 
-    private static String pace(Finds.Found row, String kind) {
-        long now = System.currentTimeMillis(), minutes = Math.max(0, now - row.at) / 60_000;
+    private static String pace(Finds.Found row, java.util.function.LongFunction<String> words) {
+        long now = System.currentTimeMillis();
         if (!row.fresh(now)) return Face.word("untested");
-        String when = minutes < 1 ? Face.word(kind + "now") : minutes < 60 ? Face.word(kind + "ago_minutes", minutes)
-            : minutes < 48 * 60 ? Face.word(kind + "ago_hours", minutes / 60) : Face.word(kind + "ago_days", minutes / 1440);
+        String when = words.apply(Math.max(0, now - row.at) / 60_000);
         return row.ms <= 0 ? when : Lang.t("ms", row.ms) + " · " + when;
     }
 }

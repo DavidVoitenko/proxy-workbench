@@ -108,12 +108,12 @@ public final class ReserveKeeper {
         if ("vpn".equals(link)) return "vpn_is_on";
         ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
         Network network = networks.getActiveNetwork();
-        if (!CoreSession.current(networks, network, false)) return "no_network";
-        NetworkCapabilities caps = networks.getNetworkCapabilities(network);
-        boolean small = caps != null && !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED);
+        NetworkCapabilities caps = network == null ? null : networks.getNetworkCapabilities(network);
+        if (!CoreSession.eligible(caps, false)) return "no_network";
+        boolean small = !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED);
         outcome = null;
         manual = true;
-        collect(context.getApplicationContext(), network, small);
+        collect(context.getApplicationContext(), network, small, true);
         return null;
     }
 
@@ -207,14 +207,14 @@ public final class ReserveKeeper {
             || !Reserve.due(memory.getInt("count", 0), memory.getLong("collected", 0), System.currentTimeMillis() / 1000)) return;
         ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
         Network network = networks.getActiveNetwork();
-        NetworkCapabilities caps = networks.getNetworkCapabilities(network);
-        if (!CoreSession.current(networks, network, false)) return;
+        NetworkCapabilities caps = network == null ? null : networks.getNetworkCapabilities(network);
+        if (!CoreSession.eligible(caps, false)) return;
         // Networks with approved sites are found most on mobile data, so a phone that has nothing else needs a reserve too.
         boolean small = !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED);
         long age = System.currentTimeMillis() / 1000 - memory.getLong("collected", 0);
         if (small && (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING) || age >= 0 && age < 3 * Reserve.DAY)) return;
         next = now + (small ? 6 : 1) * PAUSE_MS;
-        collect(context.getApplicationContext(), network, small);
+        collect(context.getApplicationContext(), network, small, false);
     }
 
     /** A search needs the network for itself, and the consent may be withdrawn. */
@@ -232,7 +232,7 @@ public final class ReserveKeeper {
         if (had) notifyChanged();
     }
 
-    private static void collect(Context context, Network network, boolean small) {
+    private static void collect(Context context, Network network, boolean small, boolean allowGeneral) {
         Object mine = turn = new Object();
         testing = false;
         done = 0;
@@ -244,21 +244,26 @@ public final class ReserveKeeper {
                 Look.Download task = new Look.Download(context, OpenStore.load(context).state, 60_000, null);
                 MAIN.post(() -> { if (turn == mine) download = task; else task.cancel(); });
                 List<PublicLists.Source> all = PublicLists.all(asset(context, "public_sources.json"));
-                List<PublicLists.Source> lists = Reserve.sources(all, Look.country(context).toLowerCase(java.util.Locale.ROOT));
-                if (small) lists.removeIf(source -> !source.purpose.equals("whitelist"));
+                String country = Look.country(context).toLowerCase(java.util.Locale.ROOT);
+                List<PublicLists.Source> lists = allowGeneral
+                    ? Reserve.prepareSources(all, country, small)
+                    : Reserve.sources(all, country);
+                if (!allowGeneral && small) lists.removeIf(source -> !source.purpose.equals("whitelist"));
+                boolean generalFallback = allowGeneral && Reserve.sources(all, country).isEmpty();
+                int cap = small ? SMALL : generalFallback ? Reserve.TESTS : Integer.MAX_VALUE;
                 java.util.Set<String> done = new java.util.HashSet<>();
                 List<OpenNodes.Node> nodes = new ArrayList<>();
                 // A look at the lists ends soon after the first one, so what is missing has another turn.
-                for (int before = -1; before < done.size() && done.size() < 64 && !lists.isEmpty(); ) {
+                for (int before = -1; before < done.size() && done.size() < 64 && nodes.size() < cap && !lists.isEmpty(); ) {
                     before = done.size();
                     PublicLists.load(lists, true, task, (source, list) -> {
                         done.add(source.id);
                         nodes.addAll(list.nodes);
-                        return done.size() < 64;
+                        return done.size() < 64 && nodes.size() < cap;
                     });
                     lists.removeIf(source -> done.contains(source.id));
                 }
-                found = OpenNodes.strangers(small && nodes.size() > SMALL ? nodes.subList(0, SMALL) : nodes);
+                found = OpenNodes.strangers(nodes.size() > cap ? nodes.subList(0, cap) : nodes);
                 java.util.Set<String> names = new java.util.LinkedHashSet<>();
                 for (OpenNodes.Node node : found.nodes) if (!OpenNodes.literal((String) node.options.get("server"))) names.add((String) node.options.get("server"));
                 found = Reserve.pinned(found, task.addresses(names));

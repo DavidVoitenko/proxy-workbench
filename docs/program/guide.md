@@ -143,7 +143,7 @@ The interactive recheck accepts a selection, page or all matches, up to 50 disti
 
 Free proxy lists go stale quickly. Proxy Workbench turns candidates into a list measured against your own success criteria:
 
-1. **Collect:** choose from a catalog of **162 entries**; all **112 feeds that the app can read** are enabled for new installations. You can also import your own list. Addresses are normalized and deduplicated.
+1. **Collect:** choose from a catalog of **163 entries**; all **113 feeds that the app can read** are enabled for new installations. You can also import your own list. Addresses are normalized and deduplicated.
 2. **Check:** make real requests through each candidate to one or more target URLs. Set accepted HTTP status codes, body text or hash, retry threshold, timeouts, and optional reputation or anonymity checks.
 3. **Use:** filter and export the results, connect to the local rotating gateway at `127.0.0.1:8899`, or read the latest published list from the API. Pools and schedules can refresh it.
 
@@ -637,7 +637,7 @@ Set `history=true` for an optional recheck hint. For passing addresses the worke
 
 A JSON array of strings, one per source:
 
-Fresh installations select all 112 feeds that the app can read. On 2026-12-22 every feed was read once and 20,100 addresses were tried on two HTTPS sites. 32 feeds had no working proxy that the others lack, or take up to a minute to read. They are read last, an address that only they name is checked last, and they do not count when addresses named by many lists are checked first. So they do not delay the first results. A full check of everything takes several times longer with them: they name five of every six addresses. You can switch off any feed in **Sources**. A default selection of an earlier version is upgraded if nobody changed it. Custom selections stay unchanged. In the Sources catalog **quick** selects 13 feeds for a shorter collection, and **all-supported** all 112 again (`./run.sh source set all-supported`). They named 71 of the 83 working proxies among 4,600 addresses. Catalog visibility (129 public-free entries) is separate from readable HTTP/SOCKS feeds: documentation, Tor/MTProto data and unsupported or restricted formats are not downloaded as proxy lists.
+Fresh installations select all 113 feeds that the app can read. On 2026-12-22 every feed was read once and 20,100 addresses were tried on two HTTPS sites. 32 feeds had no working proxy that the others lack, or take up to a minute to read. They are read last, an address that only they name is checked last, and they do not count when addresses named by many lists are checked first. So they do not delay the first results. A full check of everything takes several times longer with them: they name five of every six addresses. You can switch off any feed in **Sources**. A default selection of an earlier version is upgraded if nobody changed it. Custom selections stay unchanged. In the Sources catalog **quick** selects 13 feeds for a shorter collection, and **all-supported** all 113 again (`./run.sh source set all-supported`). They named 71 of the 83 working proxies among 4,600 addresses. Catalog visibility (129 public-free entries) is separate from readable HTTP/SOCKS feeds: documentation, Tor/MTProto data and unsupported or restricted formats are not downloaded as proxy lists.
 
 - `https://…/list.txt` — plain HTTP/CONNECT list (`IP:port` or `scheme://IP:port`);
 - `socks4 https://…/list.txt` / `socks5 https://…/list.txt` — SOCKS lists without a scheme;
@@ -911,6 +911,6 @@ Test only authorized endpoints. Respect site rules and local laws. Do not bypass
 
 ## 📜 License
 
-[MIT](../../LICENSE). Built-in source lists belong to their respective maintainers; their content, availability and licensing may change at any time.
+[AGPL-3.0-only](../../LICENSE). Built-in source lists belong to their respective maintainers; their content, availability and licensing may change at any time.
 
 Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

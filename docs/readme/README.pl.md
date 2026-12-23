@@ -12,11 +12,11 @@
 
 VPN: jednym przyciskiem aplikacja szuka działającego serwera i łączy się, gdy strony się otwierają.
 
-Proxy: aplikacja zna 112 publicznych list i zostawia tylko proxy, które odpowiadają.
+Proxy: aplikacja zna 113 publicznych list i zostawia tylko proxy, które odpowiadają.
 
 Windows, macOS, Linux i Android. iPhone łączy się przez komputer.
 
-<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=wersja&amp;color=0f9d6b" alt="wersja" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=pobra%C5%84&amp;color=0f9d6b" alt="pobrań" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=licencja&amp;message=MIT%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="licencja" height="20"></a>
+<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=wersja&amp;color=0f9d6b" alt="wersja" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=pobra%C5%84&amp;color=0f9d6b" alt="pobrań" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=licencja&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="licencja" height="20"></a>
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/start/connect.pl.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/connected-dark.pl.webp"><img src="../assets/screenshots/readme/connected-light.pl.webp" alt="Widok Internet po połączeniu, z krajem i dużym okrągłym przyciskiem" width="410"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.pl.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/quick-start-found-dark.pl.webp"><img src="../assets/screenshots/readme/quick-start-found-light.pl.webp" alt="Aplikacja znalazła działające proxy i pokazuje przycisk Kopiuj" width="410"></picture></a>
 
@@ -31,6 +31,13 @@ Windows, macOS, Linux i Android. iPhone łączy się przez komputer.
 </div>
 
 > Dlaczego za darmo? Serwery należą do innych osób, projekt nie ma własnych. Nie wpisuj przez nie haseł ani nie korzystaj z banku.
+
+<div align="center">
+
+<a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="servers working now" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="countries" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="checked every 3 hours" height="20"></a><br>
+<sub>Checked list: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html">live page with map</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">files by country</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">servers</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">proxies</a></sub>
+
+</div>
 
 <a id="free-vpn"></a>
 
@@ -168,7 +175,7 @@ Ktoś prosi Cię o aplikację? Wyślij link do tej strony, nie plik. [Jeśli Git
 To samo i jeszcze więcej. Każda funkcja ma własną instrukcję:
 
 <details>
-<summary><b>VPN na komputerze</b> · <b>19</b></summary>
+<summary><b>VPN na komputerze</b> · <b>20</b></summary>
 
 - [Jeden przycisk](https://davidvoitenko.github.io/proxy-workbench/start/connect.pl.html). Aplikacja sama szuka sposobu: bez serwera, przez darmowe serwery albo sprawdzone darmowe proxy.
 - [Kraj](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.pl.html). Najszybszy albo dowolny z darmowych list: aplikacja szuka tam serwera i sprawdza, czy strony widzą ten kraj.
@@ -189,13 +196,14 @@ To samo i jeszcze więcej. Każda funkcja ma własną instrukcję:
 - [Łączy ponownie po uruchomieniu komputera](https://davidvoitenko.github.io/proxy-workbench/start/connect.pl.html), jeśli zaznaczysz **Łącz po uruchomieniu komputera**. Gdy włączysz **Cały komputer**, sam naciśnij **Połącz** — system za każdym razem poprosi o zgodę.
 - [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.pl.html). Wiadomości wracają bez serwera i bez konta w innym miejscu.
 - [Dlaczego strona się nie otwiera](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.pl.html). Wpisz adres, a aplikacja wyjaśni przyczynę prostymi słowami i pokaże przycisk, który może pomóc.
+- [Rozszerzenie do przeglądarki](https://davidvoitenko.github.io/proxy-workbench/start/extension.pl.html). Jeden przycisk dla Chrome, Edge, Brave, Opery lub Firefoksa, gdy nie można niczego zainstalować na komputerze.
 
 </details>
 
 <details>
 <summary><b>Proxy</b> · <b>8</b></summary>
 
-- [Darmowe listy](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.pl.html). **Szukaj** sprawdza 13 list wybranych na szybki start. Zaznacz **Wszystkie aktywne źródła** w **Więcej ustawień**, by sprawdzić wszystkie 112. Możesz dodać własne.
+- [Darmowe listy](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.pl.html). **Szukaj** sprawdza 14 list wybranych na szybki start. Zaznacz **Wszystkie aktywne źródła** w **Więcej ustawień**, by sprawdzić wszystkie 113. Możesz dodać własne.
 - [Własne proxy w różnych formatach](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.pl.html). Wklej wiersz, tabelę, wiadomość od sprzedawcy albo link.
 - [VPN przez darmowe proxy](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.pl.html). Aplikacja połączy się tylko wtedy, gdy potrzebne Ci strony otwierają się przez proxy.
 - [Sprawdzanie wybranych stron](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.pl.html). Rzeczywiste zapytania, tyle razy, ile chcesz, z oczekiwanym wynikiem.
@@ -410,7 +418,7 @@ Nie wiesz, od czego zacząć? [Odpowiedz na cztery pytania, a trafisz na właśc
 
 Strony oznaczone EN są po angielsku.
 
-- **Otwórz strony:** [na tym komputerze](https://davidvoitenko.github.io/proxy-workbench/start/connect.pl.html) · [na Androidzie](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.pl.html) · [na iPhonie](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.pl.html) · [wybierz kraj](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.pl.html) · [przez własne proxy](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.pl.html) · [usługi AI](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.pl.html) · [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.pl.html) · [na całym komputerze](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.pl.html) · [jeden program](https://davidvoitenko.github.io/proxy-workbench/start/one-program.pl.html) · [telewizor, konsola lub router](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.pl.html)
+- **Otwórz strony:** [na tym komputerze](https://davidvoitenko.github.io/proxy-workbench/start/connect.pl.html) · [na Androidzie](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.pl.html) · [na iPhonie](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.pl.html) · [wybierz kraj](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.pl.html) · [przez własne proxy](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.pl.html) · [usługi AI](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.pl.html) · [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.pl.html) · [na całym komputerze](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.pl.html) · [jeden program](https://davidvoitenko.github.io/proxy-workbench/start/one-program.pl.html) · [telewizor, konsola lub router](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.pl.html) · [PlayStation](https://davidvoitenko.github.io/proxy-workbench/start/playstation.pl.html) · [Nintendo Switch](https://davidvoitenko.github.io/proxy-workbench/start/nintendo-switch.pl.html) · [Xbox](https://davidvoitenko.github.io/proxy-workbench/start/xbox.pl.html) · [Android TV](https://davidvoitenko.github.io/proxy-workbench/start/android-tv.pl.html)
 - **Proxy:** [znajdź darmowe](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.pl.html) · [połącz się przez nie](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.pl.html) · [sprawdź listę](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.pl.html) · [jeden adres dla programu](https://davidvoitenko.github.io/proxy-workbench/start/one-address.pl.html) · [skrypty, agenci AI, n8n](https://davidvoitenko.github.io/proxy-workbench/start/api-mcp-n8n.pl.html)
 - **Przekaż komuś aplikację:** [bez internetu](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.pl.html)
 - **Problemy:** [nie działa](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.pl.html) · [strona się nie otwiera](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.pl.html) · [czy ten serwer jest dobry?](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.pl.html) · [otwierają się tylko niektóre strony](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.pl.html) · [przeniesienie na nowy komputer](https://davidvoitenko.github.io/proxy-workbench/start/new-computer.pl.html) · [usunięcie aplikacji](https://davidvoitenko.github.io/proxy-workbench/start/remove-the-app.pl.html)
@@ -482,6 +490,7 @@ Python 3.11 lub nowszy, lokalny interfejs webowy i natywna aplikacja na Androida
 - [`frontend`](../../frontend): Jej strony przed zbudowaniem
 - [`native`](../../native): Aplikacja na Androida i Maca
 - [`docs`](..): Instrukcje, ta strona i tłumaczenia
+- [`extensions`](../../extensions): Rozszerzenie do przeglądarki z jednym przyciskiem dla Chromium i Firefoksa
 - [`packaging`](../../packaging): Tworzenie plików do pobrania, demo i tej strony
 - [`integrations`](../../integrations): n8n, Home Assistant, Grafana, przeglądarki i inne
 - [`examples`](../../examples): Pliki do skopiowania i zmiany
@@ -491,4 +500,4 @@ Python 3.11 lub nowszy, lokalny interfejs webowy i natywna aplikacja na Androida
 
 ## Licencja
 
-Kod programu: [MIT](../../LICENSE). Cała aplikacja na Androida: [GPL-3.0](../../native/android-vpn/LICENSE), z silnikiem Mihomo. [Wszystkie części i ich licencje](../../THIRD_PARTY_NOTICES.md)
+Kod programu: [AGPL-3.0](../../LICENSE). Cała aplikacja na Androida: [GPL-3.0](../../native/android-vpn/LICENSE), z silnikiem Mihomo. [Wszystkie części i ich licencje](../../THIRD_PARTY_NOTICES.md) · [Name and logo](../../TRADEMARKS.md) · [Closed and paid products](../../COMMERCIAL.md)

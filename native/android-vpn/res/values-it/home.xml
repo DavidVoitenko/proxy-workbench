@@ -70,6 +70,10 @@
     <string name="face_ago_minutes">verificato %1$s min fa</string>
     <string name="face_ago_hours">verificato %1$s ore fa</string>
     <string name="face_ago_days">verificato %1$s giorni fa</string>
+    <string name="face_brief_now">ora</string>
+    <string name="face_brief_ago_minutes">%1$s min fa</string>
+    <string name="face_brief_ago_hours">%1$s h fa</string>
+    <string name="face_brief_ago_days">%1$s gg fa</string>
     <string name="face_about">Informazioni su %1$s</string>
     <string name="face_use">Connettiti tramite questo</string>
     <string name="face_ban">Non usarlo più</string>

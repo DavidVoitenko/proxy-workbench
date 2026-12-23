@@ -1,0 +1,45 @@
+MIT License notice for contributions up to Proxy Workbench 4.0.0
+
+Versions of Proxy Workbench up to and including 4.0.0 were published under the MIT License.
+Contributions written by the authors listed below before the change to AGPL-3.0-only remain available under the MIT License.
+
+Authors from repository history (excluding Davyd Voitenko, Anonymous, Claude and bots):
+- Aayush Pawar
+- Aman Aulakh
+- Ayush Malviya
+- dantebo3010
+- ds0008
+- epangar
+- Kemal Codes
+- M. Arsalan Siddique
+- M7
+- olaf6630
+- Preethikka12
+- Priyanshu Kumar Thakur
+- Pushkar
+- Sophonie Sapeya Kanedja
+- THEJAS SREENIVASU
+- Vishwajeet Bedse
+- Wilson C
+
+MIT License
+
+Copyright (c) 2026 Davyd Voitenko and Proxy Workbench contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

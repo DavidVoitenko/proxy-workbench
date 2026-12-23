@@ -1,5 +1,6 @@
 {%- include setup.html -%}
 {%- assign own = t[key] -%}
+{%- unless own -%}{%- assign own = site.data[key][lang] | default: site.data[key].en -%}{%- endunless -%}
 {%- assign title = page.title -%}
 {%- assign description = page.description -%}
 {%- if own.title -%}{%- assign title = own.title -%}{%- assign description = own.description -%}{%- endif -%}
@@ -61,7 +62,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">
   {%- if key == "home" or key == "download" %}
-  {"@context":"https://schema.org","@type":"SoftwareApplication","name":{{ site.title | jsonify }},"description":{{ description | jsonify }},"url":{{ address | jsonify }},"inLanguage":{{ lang | jsonify }},"applicationCategory":"UtilitiesApplication","operatingSystem":"Windows, macOS, Linux, Android","softwareVersion":{{ version | jsonify }},"license":"https://opensource.org/license/mit","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":{{ repo | jsonify }}}
+  {"@context":"https://schema.org","@type":"SoftwareApplication","name":{{ site.title | jsonify }},"description":{{ description | jsonify }},"url":{{ address | jsonify }},"inLanguage":{{ lang | jsonify }},"applicationCategory":"UtilitiesApplication","operatingSystem":"Windows, macOS, Linux, Android","softwareVersion":{{ version | jsonify }},"license":"https://www.gnu.org/licenses/agpl-3.0.html","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":{{ repo | jsonify }}}
   {%- else %}
   {"@context":"https://schema.org","@type":"{% if own.title %}WebPage{% else %}TechArticle{% endif %}","headline":{{ title | strip_html | jsonify }},"description":{{ description | jsonify }},"url":{{ address | jsonify }},"inLanguage":{{ lang | jsonify }},"isPartOf":{"@type":"WebSite","name":{{ site.title | jsonify }},"url":{{ '/' | absolute_url | jsonify }}}}
   {%- endif %}

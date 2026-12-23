@@ -95,6 +95,8 @@ public final class ClosedNetScreen extends Screen {
 
         ReserveKeeper.changed = listener;
         drawn = snapshot(net, status);
+        String outcome = ReserveKeeper.takeOutcome();
+        if (outcome != null) app.say(t(outcome), Ui.WAIT);
     }
 
     private String olderDate(long atSeconds) {

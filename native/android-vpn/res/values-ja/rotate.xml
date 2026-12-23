@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="rotate_title">アドレスを自動で変更</string>
+    <string name="rotate_lead">接続中、アプリは接続を保ったまま別のサーバーを探し、使えるときだけ切り替えます。</string>
+    <string name="rotate_off">オフ</string>
+    <string name="rotate_every">%1$s分ごと</string>
+    <string name="rotate_next">新しいアドレスまで%1$s分</string>
+    <string name="rotate_note">選んだ国、サービス、サイト、二重の保護はそのままです。サーバーが見つからない場合は接続を維持し、5分後に再試行します。</string>
+    <string name="rotate_waits_tv">VPNをテレビに共有している間は一時停止し、テレビの接続が切れないようにします。</string>
+    <string name="rotate_waits_own">自分で選んだサーバーは変更しません。</string>
+    <string name="rotate_waits_pause">VPNの一時停止中は止まります。</string>
+</resources>

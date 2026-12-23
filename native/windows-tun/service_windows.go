@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // The service has no install, elevation, IPC or arbitrary executable mode.
 package main
 

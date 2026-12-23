@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 //! SHA-256 (FIPS 180-4, sections 5.1.1 and 6.2) for the reviewed profile pin.
 //! No external command, crypto library, heap allocation or wire format.
 #![forbid(unsafe_code)]

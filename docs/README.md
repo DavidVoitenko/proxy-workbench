@@ -22,6 +22,8 @@ Native clients, optional dependencies and system services have separate installa
 | Задача · Task | Руководства · Guides |
 | --- | --- |
 | Открыть сайты · Open blocked sites | [Четыре вопроса](start/choose.ru.md) · [Одна кнопка](start/connect.ru.md) · [Four questions](start/choose.md) · [One button](start/connect.md) |
+| Расширение для браузера · Browser extension | [Одна кнопка в браузере](start/extension.ru.md) · [One button in the browser](start/extension.md) |
+| Живой список серверов и прокси · Live checked list | [Страница с картой](https://davidvoitenko.github.io/proxy-workbench/servers.ru.html) · [Live page with map](https://davidvoitenko.github.io/proxy-workbench/servers.html) · [Файлы по странам · Files on GitHub](https://github.com/DavidVoitenko/proxy-workbench/tree/servers) |
 | Телефон · Phone | [Android](start/phone-android.ru.md) · [iPhone](start/phone-iphone.ru.md) · [Android, English](start/phone-android.md) · [iPhone, English](start/phone-iphone.md) |
 | Свой прокси · Own proxy | [Подключиться](start/own-proxy.ru.md) · [Connect](start/own-proxy.md) |
 | Для опытных · For experienced people | [Свой сервер](start/i-have-a-key.ru.md) · [Настроить новый](start/own-server.ru.md) · [Your own server](start/i-have-a-key.md) · [Set up a new one](start/own-server.md) |
@@ -30,6 +32,7 @@ Native clients, optional dependencies and system services have separate installa
 | Все инструменты · All tools | [Страница «Инструменты»](program/all-tools.ru.md) · [The Tools page](program/all-tools.md) |
 | Обновления · Updates | [Как это работает](program/auto-update.ru.md) · [Automatic updates](program/auto-update.md) |
 | О проекте · About the project | [Звезда, ссылка другу, сообщения](program/about-page.ru.md) · [Star, share, report](program/about-page.md) |
+| Для прессы · Press | [Факты, цифры и картинки](press.ru.md) · [Facts, numbers and pictures](press.md) |
 | Другой компьютер, удаление · Another computer, removal | [Перенести или удалить](program/uninstall.ru.md) · [Move or remove](program/uninstall.md) |
 | Насколько это безопасно? · How safe is it? | [Кто что видит и чего не делать](start/is-it-safe.ru.md) · [Who sees what and what to avoid](start/is-it-safe.md) |
 | Лицензии · Licenses | [Что можно делать с программой и её кодом](program/licences.ru.md) · [What you may do with the program and its code](program/licences.md) |

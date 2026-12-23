@@ -394,13 +394,16 @@ class WorkflowAndCatalogIntegration(unittest.TestCase):
     def test_workflow_budgets_sequence_and_independence(self):
         timeouts = [int(x) for x in re.findall(r'timeout-minutes:\s*(\d+)', WORKFLOW)]
         self.assertEqual(len(timeouts), 2)
-        self.assertLessEqual(sum(timeouts), 25)
+        self.assertGreaterEqual(timeouts[0] * 60, 660 + 540 + 240 + 240)
+        self.assertLessEqual(sum(timeouts), 35)
         self.assertIn('packaging/fresh_servers.py', WORKFLOW)
         self.assertIn('packaging/fresh_proxies.py', WORKFLOW)
         self.assertLess(WORKFLOW.index('packaging/fresh_servers.py'), WORKFLOW.index('packaging/fresh_proxies.py'))
         self.assertIn('--budget 660', WORKFLOW)
         self.assertIn('--budget 540', WORKFLOW)
         self.assertIn('proxies.txt', WORKFLOW)
+        self.assertIn('proxies.json', WORKFLOW)
+        self.assertIn('packaging/fresh_readme.py', WORKFLOW)
         self.assertIn('prev-servers', WORKFLOW)
 
     def test_catalogue_upstream_and_desktop_phone_lists(self):

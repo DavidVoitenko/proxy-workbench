@@ -102,6 +102,9 @@ links:
     zh-CN: "https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=zh-CN"
   repo:
     default: "https://github.com/DavidVoitenko/proxy-workbench"
+  live_servers:
+    default: "https://davidvoitenko.github.io/proxy-workbench/servers.html"
+    ru: "https://davidvoitenko.github.io/proxy-workbench/servers.ru.html"
   sums:
     default: "https://github.com/DavidVoitenko/proxy-workbench/releases/download/v{version}/SHA256SUMS"
   warnings:
@@ -131,6 +134,8 @@ links:
     default: docs/start/choose.md
   start_connect:
     default: docs/start/connect.md
+  start_extension:
+    default: docs/start/extension.md
   start_whole:
     default: docs/start/whole-computer.md
   start_key:
@@ -169,6 +174,18 @@ links:
     default: docs/start/one-program.md
   start_tv:
     default: docs/start/tv-console-router.md
+  trademarks:
+    default: TRADEMARKS.md
+  commercial:
+    default: COMMERCIAL.md
+  start_playstation:
+    default: docs/start/playstation.md
+  start_switch:
+    default: docs/start/nintendo-switch.md
+  start_xbox:
+    default: docs/start/xbox.md
+  start_androidtv:
+    default: docs/start/android-tv.md
   ownproxies:
     default: docs/proxies/own-proxies.md
   tools:

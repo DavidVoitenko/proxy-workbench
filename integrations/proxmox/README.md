@@ -19,3 +19,5 @@ python3 -I -B deploy.py build --wheel "$APP" --app-sha256 "$APP_SHA" \
 ## Full guide
 
 See [`docs/gateway/proxmox.md`](../../docs/gateway/proxmox.md) (in Russian) for deployment flags, `--create-user`, recovery, and rollback.
+
+License: MIT. You may copy and use these scripts freely.

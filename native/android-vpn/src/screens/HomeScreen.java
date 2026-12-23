@@ -22,6 +22,7 @@ import org.proxyworkbench.vpn.check.Services;
 import org.proxyworkbench.vpn.screens.keys.KeysScreen;
 import org.proxyworkbench.vpn.screens.keys.PoolScreen;
 import org.proxyworkbench.vpn.screens.settings.AppsScreen;
+import org.proxyworkbench.vpn.screens.settings.RotateScreen;
 import org.proxyworkbench.vpn.screens.settings.SafetyScreen;
 import org.proxyworkbench.vpn.screens.settings.ServicesScreen;
 import org.proxyworkbench.vpn.screens.settings.ShieldScreen;
@@ -40,6 +41,7 @@ import org.proxyworkbench.vpn.state.Invite;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Model;
 import org.proxyworkbench.vpn.state.PauseTimer;
+import org.proxyworkbench.vpn.state.Rotate;
 import org.proxyworkbench.vpn.state.Trouble;
 import org.proxyworkbench.vpn.ui.ConnectView;
 import org.proxyworkbench.vpn.ui.Face;
@@ -210,6 +212,8 @@ public final class HomeScreen extends Screen {
         lens.setVisibility(trouble || pool ? View.GONE : View.VISIBLE);
         if (landscape) control.setVisibility(trouble || pool ? View.GONE : View.VISIBLE);
         NetState.Kind net = ClosedNetScreen.networkState(app);
+        int rotateMin = on && !pool ? TunnelService.rotateMinutesLeft() : 0;
+        long rotateRemMs = on && !pool ? TunnelService.rotateRemainingMs() : -1L;
         PauseTimer pauseTimer = !pool && app.store != null ? PauseAlarm.current(app) : PauseTimer.NONE;
         long nowMs = System.currentTimeMillis();
         boolean paused = !on && !search && !weak && !trouble && !pool && pauseTimer.paused(nowMs);
@@ -232,7 +236,7 @@ public final class HomeScreen extends Screen {
         String stepKey = search || weak ? "" : (now.step + ":" + now.proving);
         String key = (pool ? TunnelService.status() : "") + Safety.notice() + now.state + ":" + code + ":" + stepKey + ":" + now.reason + ":" + now.help + ":" +
             (now.exit == null ? null : now.exit.address + now.exit.hidden) + ":" + Model.apart(app) + ":" + Model.past(app) + ":" + TunnelService.apart() + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
-            Countries.Speed.of(now.ms) + ":" + Shield.version(app) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + offer() + ":" + now.service + ":" + unproven() + ":" + canSwitch() + ":" + pauseTimer.kind + ":" + pauseTimer.untilMs + ":" + QuickStore.recentKey(app, code) + ":" + net;
+            Countries.Speed.of(now.ms) + ":" + Shield.version(app) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + offer() + ":" + now.service + ":" + unproven() + ":" + canSwitch() + ":" + pauseTimer.kind + ":" + pauseTimer.untilMs + ":" + QuickStore.recentKey(app, code) + ":" + rotateMin + ":" + net;
         if (!key.equals(content)) {
             content = key;
             if (stepTrack != null) stepTrack.stop();
@@ -265,9 +269,15 @@ public final class HomeScreen extends Screen {
             Widget.changed(app);
         }
         foot.removeCallbacks(pauseTick);
+        long delay = Long.MAX_VALUE;
         if (active && pauseTimer.active(nowMs)) {
-            foot.postDelayed(pauseTick, Math.min(60_000L, pauseTimer.remainingMs(nowMs) + 250L));
+            delay = Math.min(delay, Math.min(60_000L, pauseTimer.remainingMs(nowMs) + 250L));
         }
+        if (active && rotateRemMs > 0L) {
+            long toNextMin = ((rotateRemMs - 1L) % Rotate.MINUTE_MS) + 1L + 250L;
+            delay = Math.min(delay, Math.min(60_000L, toNextMin));
+        }
+        if (delay < Long.MAX_VALUE) foot.postDelayed(pauseTick, delay);
         if (stepTrack != null) {
             int current = now.step == null ? 0 : now.step.ordinal();
             stepTrack.active(active);
@@ -318,6 +328,7 @@ public final class HomeScreen extends Screen {
         exit(code);
         graphs();
         quickActions();
+        rotateLine();
         recentCountries(code);
         if (now.reason != null) {
             ui.note(foot,Model.why(app,now.reason)).setTextColor(ui.warn());
@@ -455,6 +466,30 @@ public final class HomeScreen extends Screen {
 
     private void otherServer() {
         actionChip(foot, "swap", Face.word("other"), this::switchServer);
+    }
+
+    private void rotateLine() {
+        int minutes = TunnelService.rotateMinutesLeft();
+        if (minutes <= 0) return;
+        String text = Rotate.homeLabel(minutes);
+        TextView note = ui.type(foot, text, 14, 500);
+        note.setTextColor(ui.ink());
+        note.setGravity(Gravity.CENTER);
+        note.setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(6));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.gravity = Gravity.CENTER_HORIZONTAL;
+        lp.topMargin = ui.dp(4);
+        note.setLayoutParams(lp);
+        note.setContentDescription(Lang.join(text + ".", t("rotate_title")));
+        note.setTooltipText(t("rotate_title"));
+        note.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(Button.class.getName());
+            }
+        });
+        ui.touch(note, () -> app.open(new RotateScreen()));
+        Ui.hug(note);
     }
 
     /** One quiet line below the country card when the app already knows this network. */

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 //! One-shot check of a fixed synthetic profile by a pinned, supervised Mihomo.
 #![forbid(unsafe_code)]
 

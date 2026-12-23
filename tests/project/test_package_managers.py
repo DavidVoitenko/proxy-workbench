@@ -177,7 +177,7 @@ class FactsTests(unittest.TestCase):
 
     def test_project_facts_are_plain_text(self):
         facts = pm.project_facts()
-        self.assertEqual(facts['license'], 'MIT')
+        self.assertEqual(facts['license'], 'AGPL-3.0-only')
         self.assertTrue(facts['homepage'].startswith('https://github.com/'))
         self.assertNotIn(',', facts['short'])
 
@@ -200,7 +200,7 @@ class WindowsTests(PackageManagerTestCase):
         self.assertIn(f'InstallerUrl: "{pm.release_url(VERSION, setup)}"', installer)
         self.assertIn('ProductCode: "{6C0B2F1E-6C3B-4E3E-9E2B-7C7B1D0E5A21}_is1"', installer)
         locale = files[f'winget/{pm.DEFAULT_PACKAGE_ID}/{VERSION}/{pm.DEFAULT_PACKAGE_ID}.locale.en-US.yaml']
-        self.assertIn('License: "MIT"', locale)
+        self.assertIn('License: "AGPL-3.0-only"', locale)
         scoop = json.loads(files['scoop/proxy-workbench.json'])
         self.assertEqual(scoop['version'], VERSION)
         self.assertEqual(scoop['architecture']['64bit'],

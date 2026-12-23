@@ -70,6 +70,10 @@
     <string name="face_ago_minutes">diperiksa %1$s menit lalu</string>
     <string name="face_ago_hours">diperiksa %1$s jam lalu</string>
     <string name="face_ago_days">diperiksa %1$s hari lalu</string>
+    <string name="face_brief_now">baru</string>
+    <string name="face_brief_ago_minutes">%1$s mnt lalu</string>
+    <string name="face_brief_ago_hours">%1$s jam lalu</string>
+    <string name="face_brief_ago_days">%1$s hari lalu</string>
     <string name="face_about">Tentang %1$s</string>
     <string name="face_use">Pakai server ini</string>
     <string name="face_ban">Jangan gunakan lagi</string>

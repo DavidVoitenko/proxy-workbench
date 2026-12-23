@@ -131,6 +131,22 @@ class ClosedNetWiring(unittest.TestCase):
             code = (PHONE / rel).read_text(encoding='utf-8')
             self.assertNotRegex(code, r'\bandroid\.util\.Log\b|printStackTrace|System\.(?:out|err)\.', rel)
 
+    def test_closed_net_limited_network_scoped_outcome_consumed_and_general_fallback(self):
+        why = (PHONE / 'src/screens/WhyScreen.java').read_text(encoding='utf-8')
+        self.assertIn('public static boolean limited(Context context)', why)
+        self.assertNotIn('public static boolean limited()', why)
+        lim = why[why.index('public static boolean limited(Context context)'):why.index('@Override public String title()')]
+        self.assertIn('active(context)', lim)
+        run = (PHONE / 'src/search/AutoRun.java').read_text(encoding='utf-8')
+        self.assertIn('WhyScreen.limited(context)', run)
+        screen = (PHONE / 'src/screens/ClosedNetScreen.java').read_text(encoding='utf-8')
+        build = screen[screen.index('@Override public void build()'):screen.index('private String olderDate(')]
+        self.assertIn('ReserveKeeper.takeOutcome()', build)
+        keeper = (PHONE / 'src/search/ReserveKeeper.java').read_text(encoding='utf-8')
+        collect = keeper[keeper.index('private static void collect('):keeper.index('private static void test(')]
+        self.assertIn('Reserve.prepareSources(', collect)
+        self.assertIn('Reserve.TESTS', collect)
+
 
 if __name__ == '__main__':
     unittest.main()

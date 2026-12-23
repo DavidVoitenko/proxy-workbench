@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // Strict validator for the default-route Windows export. Only the exact
 // reviewed bytes will be passed to the administrator-installed executable.
 package main

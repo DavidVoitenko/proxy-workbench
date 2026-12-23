@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="rotate_title">Ganti alamat otomatis</string>
+    <string name="rotate_lead">Saat terhubung, aplikasi mencari server lain di dekat koneksi dan beralih hanya jika server itu berfungsi.</string>
+    <string name="rotate_off">Mati</string>
+    <string name="rotate_every">Setiap %1$s menit</string>
+    <string name="rotate_next">Alamat baru dalam %1$s menit</string>
+    <string name="rotate_note">Tetap memakai negara, layanan, situs, dan Perlindungan Ganda pilihan Anda. Jika tidak menemukan server, koneksi tetap aktif dan aplikasi mencoba lagi dalam 5 menit.</string>
+    <string name="rotate_waits_tv">Dijeda saat VPN dibagikan ke TV agar koneksi TV tidak terputus.</string>
+    <string name="rotate_waits_own">Tidak mengganti server sendiri yang Anda pilih.</string>
+    <string name="rotate_waits_pause">Dihentikan saat VPN dijeda.</string>
+</resources>

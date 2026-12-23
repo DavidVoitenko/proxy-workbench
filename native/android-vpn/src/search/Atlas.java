@@ -125,7 +125,7 @@ public final class Atlas {
             OpenNodes.Node node;
             try { node = OpenLinks.parse(line); }
             catch (OpenNodes.Failure other) { continue; }
-            if (!node.proxy() && keys.add(node.key) && wanted.test(node)) result.add(node);
+            if (!node.proxy() && node.closed() && keys.add(node.key) && wanted.test(node)) result.add(node);
         }
         return result;
     }

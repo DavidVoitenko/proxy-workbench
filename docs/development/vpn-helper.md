@@ -1,7 +1,7 @@
 # Local VPN command admission and profile lifecycle
 
 The [Rust helper](../../native/vpn-helper/src/lib.rs) is Unix-only and uses
-the repository's [MIT license](../../LICENSE). Its `local` mode runs under an
+the repository's [AGPL-3.0-only license](../../LICENSE). Its `local` mode runs under an
 ordinary account. The separate [macOS launchd service](#macos-launchd-service)
 can start a system tunnel using one administrator-approved profile.
 

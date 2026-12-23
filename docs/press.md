@@ -1,0 +1,114 @@
+# Proxy Workbench press sheet
+
+[Русский](press.ru.md)
+
+Facts, verified numbers, images, licensing, and contact details for writers, bloggers, reviewers, and directory editors.
+
+## One-line description
+
+Proxy Workbench is a free, open-source app that opens blocked sites with one button and checks free HTTP and SOCKS5 proxies against any site you choose.
+
+## Three-line description
+
+Proxy Workbench runs on Windows, macOS, Linux, and Android (with three computer-assisted ways for iPhone), with no account and no usage statistics.
+On a computer or phone it checks servers locally before connecting, and supports your own proxies and server links alongside optional public lists.
+Every three hours a GitHub Actions workflow probes open server and proxy lists and publishes the working subset with real exit countries to the `servers` branch.
+
+## Key facts
+
+| Field | Value |
+| --- | --- |
+| Name | Proxy Workbench (desktop) and Workbench VPN (Android) |
+| Repository | https://github.com/DavidVoitenko/proxy-workbench |
+| Website and guides | https://davidvoitenko.github.io/proxy-workbench/ |
+| Browser demo (no install, sample data) | https://davidvoitenko.github.io/proxy-workbench/demo.html |
+| Platforms | Windows x64, macOS (Apple Silicon and Intel), Linux (x86_64 and ARM64), Android 10+ (ARM64, Android TV and Google TV), Docker, Python 3.11+ |
+| iPhone | Connects through a computer (three step-by-step ways) |
+| Stack | Desktop: Python + local browser UI + SQLite + Mihomo core. Android: Java + Go/Mihomo engine |
+| Account and analytics | No account, no usage statistics, no crash reports ([Privacy](privacy.md)) |
+| Own servers or paid tier | None. The project runs no servers and sells no keys |
+| First commit | 24 September 2026 |
+| Languages | 12 on desktop and documentation, 18 on Android |
+| Next release covered in launch kit | 4.1 (details in [CHANGELOG.md](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md)) |
+
+### Important limits to state plainly
+
+- Free servers and proxies belong to strangers. The owner sees which sites you open and can read unencrypted pages. Keep passwords and banking away from them.
+- Windows and macOS installers currently have no publisher signature. Users compare the SHA-256 checksum against `SHA256SUMS` on GitHub Releases before opening a file. The Android APK is signed with the project key.
+- A check from GitHub Actions filters dead addresses, but reachability depends on each user's own network and changes every hour. The app still checks every server locally before connecting.
+
+## Verified numbers
+
+Always include the date and note that public servers change every hour.
+
+### Catalog and test suite
+
+| Metric | Number | Source |
+| --- | --- | --- |
+| Enabled public proxy lists | 113 (163 total in catalog) | `proxy_workbench/source-catalog.json` |
+| Public VPN server lists | 23 whole lists plus 45 per-country files | `proxy_workbench/unblock/public_sources.json` |
+| Automated tests | 18,000+ on Windows, macOS, and Linux | GitHub Actions workflow `ci.yml` |
+
+### Three-hour GitHub Actions robot (23 December 2026)
+
+Workflow `.github/workflows/fresh-servers.yml` runs on `ubuntu-latest` every 3 hours (`17 */3 * * *` UTC) and writes `fresh.txt`, `proxies.txt`, and `fresh.json` to the single-commit orphan branch `servers`.
+
+| Run (UTC) | Asked | Opened a page | Real exit country (no WARP) | Published | Countries |
+| --- | --- | --- | --- | --- | --- |
+| VPN servers, 12:26:27 UTC | 8,193 | 5,462 (66.7%) | 5,345 (65.2%) | 1,282 | 56 |
+| VPN servers, 13:15:03 UTC | 8,230 | 5,446 (66.2%) | 5,318 (64.6%) | 1,308 | 54 |
+| HTTP/SOCKS5 proxies, 13:22:29 UTC | 10,000 | 186 (1.86%, HTTPS twice) | 153 (1.53%) | 149 (109 HTTP, 40 SOCKS5) | 47 |
+
+- **49-minute churn (12:26 UTC to 13:15 UTC):** 819 servers stayed in both published snapshots, 463 left, and 489 new ones entered. `KZ` (1) and `TH` (1) dropped out; `BG` moved 28 to 38, `IN` 13 to 23, `TR` 36 to 29.
+- **Protocol mix (13:15 UTC):** Shadowsocks (`ss`) 499, VLESS 424, VMess 234, Hysteria 2 87, Trojan 64.
+- **Country balance:** 18 countries hit the per-country cap of 40 servers; rare countries kept all working servers (for example `IS` 2, `LV` 2, `LU` 3, `AE` 3).
+- **Proxy top countries (13:22 UTC):** ID 18, US 17, JP 8, BD 7, MX 7, CN 6, SG 6, VE 6, IN 5, PH 5.
+
+### Earlier single-connection sample (22 December 2026)
+
+Measured on one home connection:
+
+- From 129 public lists (639,767 unique addresses), a random sample of 20,122 addresses yielded 83 working HTTPS proxies (0.4%) and 651 untrusted certificates.
+- Overlap signal: addresses listed in 12+ lists worked 63 of 4,746 times; addresses in 1 list only worked 3 of 3,849 times.
+- Pacing effect: without a connection-rate cap, a home router dropped live proxies (89 of 191 found vs 187 of 191 with the cap).
+- Claimed vs real country on VPN lists: across 16 country-sorted lists, 180 of 445 opened a page and 114 of 445 came out in the claimed country. On an exit-checked list (`Au1rxx/free-vpn-subscriptions`), 287 of 392 opened a page and 286 of 392 matched the country.
+
+## Pictures to use
+
+Please label screenshots marked "sample data" accordingly.
+
+| File | Description |
+| --- | --- |
+| [assets/icon.png](assets/icon.png) | App icon, 256x256 PNG |
+| [assets/social-preview.png](assets/social-preview.png) | Social card, 1280x640 PNG |
+| [assets/screenshots/open/connected.webp](assets/screenshots/open/connected.webp) ([RU](assets/screenshots/open/connected.ru.webp)) | Desktop connected screen (sample data) |
+| [assets/screenshots/open/android-on.webp](assets/screenshots/open/android-on.webp) ([RU](assets/screenshots/open/android-on.ru.webp)) | Android connected screen (sample data) |
+| [assets/screenshots/open/android-countries.webp](assets/screenshots/open/android-countries.webp) ([RU](assets/screenshots/open/android-countries.ru.webp)) | Android countries list (sample data) |
+| [assets/screenshots/open/quick-start-found.webp](assets/screenshots/open/quick-start-found.webp) ([RU](assets/screenshots/open/quick-start-found.ru.webp)) | Working free proxies found (sample data) |
+| [assets/screenshots/open/gateway.webp](assets/screenshots/open/gateway.webp) ([RU](assets/screenshots/open/gateway.ru.webp)) | Local rotating proxy gateway screen (sample data) |
+
+## Licence
+
+- Desktop application code: [MIT](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE)
+- Android application as a whole (includes Mihomo engine): [GPL-3.0](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE)
+- Bundled third-party components and licences: [THIRD_PARTY_NOTICES.md](https://github.com/DavidVoitenko/proxy-workbench/blob/main/THIRD_PARTY_NOTICES.md)
+
+## Contact through GitHub
+
+All public contact goes through GitHub (posts are visible to everyone next to your GitHub username):
+
+- **General questions and press inquiries:** [GitHub Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions)
+- **Bug reports and feature requests:** [GitHub Issues](https://github.com/DavidVoitenko/proxy-workbench/issues)
+- **Security vulnerabilities (private):** [GitHub Security Advisories](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)
+- **Tell where it works for you (4 choices, auto-counted):** [Network report form](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml)
+- **Detailed network notes:** [Discussions: Networks](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/networks)
+
+## Write about us
+
+Five concrete story angles with verifiable data in the repository:
+
+1. **64.6% vs 1.53% in the same hour:** Why free VPN server links answered over forty times more often than free HTTP/SOCKS5 proxies on the same GitHub Actions runner (`fresh-servers.yml`).
+2. **49-minute churn in open lists:** Tracking how 463 servers left and 489 arrived in less than an hour, and how a single-commit orphan branch keeps repository history small.
+3. **Why a flag in a server title is only a claim:** Measuring 16 country-sorted lists (114 of 445 matched) against exit-checked lists (286 of 392 matched) and verifying exit country behind the engine itself.
+4. **How a home router makes live proxies look dead:** Why aggressive concurrency dropped 191 live proxies down to 89 found, and how adaptive pacing brought it back to 187.
+5. **Honest UX for third-party servers:** Explaining risks directly before consent, blocking unencrypted traffic on free servers, keeping passwords/banking off them, and letting one button handle both a personal server and a fallback.

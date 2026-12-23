@@ -217,6 +217,15 @@ class Manifest(unittest.TestCase):
         picture = (PHONE / 'res/drawable/ic_sign.xml').read_text(encoding='utf-8')
         self.assertEqual(set(re.findall(r'(?:fill|stroke)Color="([^"]+)"', picture)), {'#ffffffff'})
 
+    def test_traffic_resets_baseline_on_day_change_and_writes_zero_speed(self):
+        traffic = (PHONE / 'src/ui/Traffic.java').read_text(encoding='utf-8')
+        self.assertIn('Rate.Today', traffic)
+        self.assertIn('daily.update(', traffic)
+        self.assertIn('if (enteredActive)', traffic)
+        self.assertIn('Ui.put(downVal, formatSpeed(curDown));', traffic)
+        self.assertIn('Ui.put(upVal, formatSpeed(curUp));', traffic)
+        self.assertIn('if (view.getText().length() == 0) Ui.put(view, formatSpeed(target));', traffic)
+
 
 class Texts(unittest.TestCase):
     #: Words that belong to one country: its state services, operators, shops and the names of the country itself.

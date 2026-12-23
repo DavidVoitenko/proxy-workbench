@@ -47,7 +47,7 @@ FREE = {'MIT', 'MIT-0', 'MIT-CMU', 'BSD-2-Clause', 'BSD-3-Clause', 'ISC', '0BSD'
 #: Those that also want the source of the part itself. Each such part is unchanged and names its source.
 SHARED = {'MPL-2.0', 'LGPL-2.1-or-later', 'LGPL-3.0-or-later', 'LGPL-3.0-only'}
 ALLOWED = {
-    # The programs for a computer are ours under MIT. A library under the GPL inside them would change that.
+    # The programs for a computer are ours under AGPL-3.0-only. A library under an incompatible GPL license inside them would change that.
     'desktop': FREE | SHARED | {'LicenseRef-PyInstaller-exception', 'LicenseRef-Microsoft-Visual-Cpp-Runtime', 'LicenseRef-Inno-Setup'},
     # The Android app is under the GPL-3.0 as a whole.
     'gpl': FREE | SHARED | {'GPL-3.0-only', 'GPL-3.0-or-later', 'GPL-2.0-or-later'},
@@ -472,7 +472,7 @@ def desktop(parts, system):
     parts = [*parts, *_lists()]
     check(parts, 'desktop')
     return render(f'Proxy Workbench {PRODUCT_VERSION} for {system}: the parts of other authors', (
-        'Proxy Workbench itself is under the MIT License. These parts are unchanged and keep their own licenses.\n'
+        'Proxy Workbench itself is under the AGPL-3.0-only license. These parts are unchanged and keep their own licenses.\n'
         'The network component Mihomo is a separate program under the GPL-3.0. What it contains stands at the end.'), parts) \
         + '\n' + _core_text()
 

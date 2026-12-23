@@ -16,10 +16,11 @@ nav:
   here: "Bu sayfanın Türkçesi var"
 
 footer:
-  about: "Ücretsiz ve açık kaynaklı, MIT lisanslı. Güncel sürüm: {version}."
+  about: "Ücretsiz ve açık kaynaklı, AGPL-3.0 lisanslı. Güncel sürüm: {version}."
   demo: "Demo"
   manual: "Kullanım kılavuzu"
   privacy: "Gizlilik"
+  press: "Press"
   changelog: "Değişiklikler"
   ask: "Soru sorun"
   problem: "Sorun bildirin"

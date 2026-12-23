@@ -16,10 +16,11 @@ nav:
   here: "このページには日本語版があります"
 
 footer:
-  about: "無料のオープンソースソフトです。MIT ライセンスで公開しています。現在のバージョンは {version} です。"
+  about: "無料のオープンソースソフトです。AGPL-3.0 ライセンスで公開しています。現在のバージョンは {version} です。"
   demo: "デモ"
   manual: "ユーザーガイド"
   privacy: "プライバシー"
+  press: "Press"
   changelog: "変更履歴"
   ask: "質問する"
   problem: "問題を報告する"

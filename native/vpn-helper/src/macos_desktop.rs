@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Optional pairing of the separate system helper and a reviewed Desktop build.
 #![forbid(unsafe_code)]
 use super::*;

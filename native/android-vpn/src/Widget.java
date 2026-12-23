@@ -27,9 +27,10 @@ import org.proxyworkbench.vpn.ui.Theme;
 /** Home screen widget (2x1 and larger) sharing the same guards as QuickTile. */
 public final class Widget extends AppWidgetProvider {
     static final String TOGGLE = "vpn.widget.toggle";
+    private static String shown;
 
     @Override public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
-        draw(context, manager, ids);
+        draw(context, manager, ids, true);
     }
 
     @Override public void onReceive(Context context, Intent intent) {
@@ -47,8 +48,11 @@ public final class Widget extends AppWidgetProvider {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         if (manager == null) return;
         int[] ids = manager.getAppWidgetIds(new ComponentName(context, Widget.class));
-        if (ids == null || ids.length == 0) return;
-        draw(context, manager, ids);
+        if (ids == null || ids.length == 0) {
+            shown = null;
+            return;
+        }
+        draw(context, manager, ids, false);
     }
 
     /** Asks Android to pin this widget on the home screen. False when unsupported or refused. */
@@ -76,7 +80,7 @@ public final class Widget extends AppWidgetProvider {
         boolean on = session || search;
         String pausedUntil = null;
         if (!on) {
-            PauseTimer timer = PauseAlarm.current(context);
+            PauseTimer timer = PauseAlarm.peek(context);
             if (timer.paused(System.currentTimeMillis())) pausedUntil = QuickStore.formatClock(context, timer.untilMs);
         }
         boolean failed = AutoRun.view().failed() || TunnelService.neverStarted();
@@ -95,8 +99,13 @@ public final class Widget extends AppWidgetProvider {
         return r.getIdentifier(name, type, pkg);
     }
 
-    private static void draw(Context context, AppWidgetManager manager, int[] ids) {
+    private static void draw(Context context, AppWidgetManager manager, int[] ids, boolean force) {
         Locales.load(context);
+        WidgetFace face = face(context);
+        boolean dark = dark(context);
+        String key = dark + ":" + Lang.t("language_code") + ":" + face.kind + ":" + face.lit + ":" + face.label
+            + ":" + face.countryCode + ":" + face.actionKey + ":" + java.util.Arrays.toString(ids);
+        if (!force && key.equals(shown)) return;
         Resources r = context.getResources();
         String pkg = context.getPackageName();
         int layoutId = res(r, "widget_vpn", "layout", pkg);
@@ -105,9 +114,8 @@ public final class Widget extends AppWidgetProvider {
         int stateId = res(r, "widget_state", "id", pkg);
         int buttonId = res(r, "widget_button", "id", pkg);
         if (layoutId == 0 || rootId == 0 || flagId == 0 || stateId == 0 || buttonId == 0) return;
+        shown = key;
 
-        WidgetFace face = face(context);
-        boolean dark = dark(context);
         String bgName = dark ? "widget_bg_dark" : "widget_bg_light";
         String btnName = face.lit
             ? (dark ? "widget_btn_on_dark" : "widget_btn_on_light")
@@ -168,6 +176,7 @@ public final class Widget extends AppWidgetProvider {
                 start(context);
                 break;
             case START:
+                PauseAlarm.clearPauseIfPaused(context);
                 start(context);
                 break;
             default:

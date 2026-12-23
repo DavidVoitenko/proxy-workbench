@@ -23,7 +23,7 @@ import org.proxyworkbench.vpn.state.Json;
 public final class Reserve {
     static final int SIZE = 100;
     static final long DAY = 86_400;
-    private static final int TESTS = 200; // servers of the lists that one collection may have to test
+    static final int TESTS = 200; // servers of the lists that one collection may have to test
     public static final Reserve EMPTY = new Reserve(OpenNodes.EMPTY, Collections.emptySet(), Collections.emptySet(), 0);
 
     final OpenNodes list;           // in the order to try them
@@ -99,6 +99,16 @@ public final class Reserve {
             }
         }
         return result;
+    }
+
+    /** Lists for a manual "Get ready" run: whitelist lists where they exist, otherwise suited general lists. */
+    static List<PublicLists.Source> prepareSources(List<PublicLists.Source> all, String country, boolean small) {
+        List<PublicLists.Source> lists = sources(all, country);
+        if (!lists.isEmpty()) {
+            if (small) lists.removeIf(source -> !source.purpose.equals("whitelist"));
+            return lists;
+        }
+        return PublicLists.suited(all, country, false);
     }
 
     /**

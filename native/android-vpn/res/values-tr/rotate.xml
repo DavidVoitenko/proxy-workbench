@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="rotate_title">Adresi otomatik değiştir</string>
+    <string name="rotate_lead">Bağlıyken uygulama, bağlantının yakınında başka bir sunucu arar ve yalnızca çalıştığında ona geçer.</string>
+    <string name="rotate_off">Kapalı</string>
+    <string name="rotate_every">%1$s dakikada bir</string>
+    <string name="rotate_next">Yeni adres %1$s dk sonra</string>
+    <string name="rotate_note">Seçtiğiniz ülkeyi, hizmetleri, siteleri ve çift korumayı korur. Sunucu bulunamazsa bağlantı sürer ve 5 dakika sonra yeniden dener.</string>
+    <string name="rotate_waits_tv">TV ile VPN paylaşılırken otomatik değişim duraklar; TV\'nin bağlantısı kesilmez.</string>
+    <string name="rotate_waits_own">Kendiniz seçtiğiniz sunucuyu değiştirmez.</string>
+    <string name="rotate_waits_pause">VPN duraklatıldığında durur.</string>
+</resources>

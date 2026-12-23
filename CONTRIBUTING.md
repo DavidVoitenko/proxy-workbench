@@ -119,7 +119,9 @@ For changes to the control API, update the corresponding routes and the packaged
 
 ## License of your contribution
 
-What you send is under the license of the folder that you change: GPL-3.0-only in `native/android-vpn`, MIT everywhere else. The [terms of GitHub](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service#6-contributions-under-repository-license) have the same rule for every repository: what you add gets the license that is already there. You keep your copyright and sign nothing.
+New contributions come under the license of the folder that you change: GPL-3.0-only in `native/android-vpn`, MIT in `integrations/n8n`, `integrations/home-assistant`, `examples/` and integration recipes in `integrations/`, and AGPL-3.0-only everywhere else.
+
+By sending a contribution, you also allow the project author (Davyd Voitenko) to publish it under other terms as well. You keep your copyright and the right to use your own code anywhere you want. You sign nothing.
 
 - Send only what you wrote yourself or may pass on. For code of somebody else, name the author, the address and the license.
 - Do not copy code from `native/android-vpn` into other folders: the GPL would come along. The other direction is fine.

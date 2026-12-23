@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Fixed launchd job. No socket, request parser, owner session or caller paths.
 #![forbid(unsafe_code)]
 
