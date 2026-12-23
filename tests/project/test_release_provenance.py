@@ -37,7 +37,7 @@ class ProvenanceTests(unittest.TestCase):
                                              r' +permissions:\n +contents: read\n$')
         nightly = (WORKFLOWS / 'nightly.yml').read_text(encoding='utf-8')
         self.assertIn('\n  workflow_call:\n', nightly)
-        self.assertEqual(set(re.findall(r'os: macos-latest, python-version: "([\d.]+)"', nightly)),
+        self.assertEqual(set(re.findall(r'os: macos-15-intel, python-version: "([\d.]+)"', nightly)),
                          {'3.11', '3.12', '3.14'})
 
     def test_unsigned_release_still_requires_all_packages_and_attested_checksums(self):

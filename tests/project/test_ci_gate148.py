@@ -34,7 +34,7 @@ PYTHONS = ('3.11', '3.12', '3.14')
 # for the project, so a PR gets two of them and nightly.yml runs the full set.
 CI_PASSES = {**{('ubuntu', version): 2 for version in PYTHONS}, ('macos', '3.11'): 1, ('macos', '3.14'): 1,
              **{('windows', version): 3 for version in PYTHONS}}
-NIGHTLY_PASSES = {**{('macos', version): 2 for version in PYTHONS}, ('ubuntu', '3.14'): 2, ('windows', '3.14'): 3}
+NIGHTLY_PASSES = {**{('macos', version): 3 for version in PYTHONS}, ('ubuntu', '3.14'): 2, ('windows', '3.14'): 3}
 TEST_ROWS = {
     f"{system}-{version.replace('.', '')}-{index}": (system, version, index, count)
     for (system, version), count in CI_PASSES.items() for index in range(count)
@@ -67,7 +67,7 @@ def matrix_rows(job):
     head, *rows = [line for line in lines if not line.startswith('#')]
     if head != 'include:':
         raise AssertionError(f'Unexpected matrix: {head}')
-    pattern = r'- \{os: (\w+)-latest, python-version: "([\d.]+)", shard-index: (\d+), shard-count: (\d+)\}'
+    pattern = r'- \{os: (\w+)-(?:latest|15-intel), python-version: "([\d.]+)", shard-index: (\d+), shard-count: (\d+)\}'
     return [(system, version, int(index), int(count))
             for system, version, index, count in (re.fullmatch(pattern, row).groups() for row in rows)]
 
@@ -587,7 +587,7 @@ class NightlyTests(unittest.TestCase):
         self.assertEqual(NIGHTLY.count('concurrency:'), 1)
         for word in ('secrets.', 'write', 'pull_request'):
             self.assertNotIn(word, NIGHTLY)
-        self.assertIn('      max-parallel: 3\n', self.jobs['macos-tests'])
+        self.assertIn('      max-parallel: 5\n', self.jobs['macos-tests'])
 
     def test_an_incomplete_night_is_red_and_names_the_reason(self):
         job = self.jobs['nightly-ready']

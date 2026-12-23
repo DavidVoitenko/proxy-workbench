@@ -1,39 +1,32 @@
-# Roadmap
+# Was kommt als Nächstes
 
 [English](next.md#en) · [Русский](next.md#ru) · [Українська](next.uk.md) · [Deutsch](next.de.md) · [Español](next.es.md) · [Français](next.fr.md) · [Italiano](next.it.md) · [Polski](next.pl.md) · [Português](next.pt.md) · [Türkçe](next.tr.md) · [日本語](next.ja.md) · [简体中文](next.zh-CN.md)
 
-## Was als Nächstes kommt
+## Wie es weitergeht
 
-Das Ziel: **Mit einem Knopf auf jedem Gerät zu Hause ins Internet gehen.** Computer und Android-Handys gibt es schon. Als Nächstes:
+Das Ziel: **ein Knopf, der auf jedem Gerät zu Hause das Internet freischaltet.** Als Nächstes stehen an:
 
-| Was | Wozu | Erster Schritt |
+| Was | Warum | Was kommt dazu |
 | --- | --- | --- |
-| **Das Telefon holt zum Computer auf** | Ein Telefon reicht, Sie brauchen keinen Computer | Kostenlose Proxys finden, Webseiten festlegen, die sich öffnen müssen, Telegram ohne Server und Telefone mit 32-Bit-Prozessor. |
-| **Fernseher** | Videos und Apps öffnen, die in Ihrem Land fehlen | Workbench VPN für Android TV und Google TV, mit Bedienung über die Fernbedienung. Andere Fernseher lassen sich über einen Router oder Computer verbinden. |
-| **PlayStation, Xbox, Nintendo Switch** | Auf einer Spielkonsole lässt sich kein VPN installieren | Ein Computer oder Handy teilt eine bereits geschützte Netzwerkverbindung. Für Spiele prüfen wir zusätzlich Verzögerung, Sprachchat und NAT-Typ. |
-| **Router** | Einmal einrichten, dann funktioniert es im ganzen Zuhause | Ein Paket für OpenWrt mit demselben Knopf, danach für weitere Router. |
-| **Eigene App für iPhone und Apple TV** | Sie müssen nicht nach anderen Apps suchen | Dafür ist ein kostenpflichtiges Apple-Entwicklerkonto nötig. |
-| **Browser-Erweiterung** | Für Computer, auf denen sich kein Programm installieren lässt | Chrome, Firefox und Edge, mit einem Knopf und einer Liste von Webseiten. |
-| **Spielmodus** | Weniger Verzögerung, Sprachchat, der funktioniert | Server nach Verzögerung und Paketverlust auswählen, UDP unterstützen und vor dem Spiel prüfen. |
-| **Stündlich geprüfte Liste** | In Sekunden den ersten funktionierenden Proxy finden | Ein Server des Projekts prüft öffentliche Listen und gibt der App ein signiertes Ergebnis. Der Datenverkehr anderer läuft nicht über diesen Server. |
-| **Karte: Was wo funktioniert** | Vorher wissen, welcher Weg bei Ihrem Anbieter funktioniert | Freiwillige Berichte ohne Adressen und Namen, zusammengefasst nach Ländern. |
-| **Server für die Familie** | Ein Server für Ihre Angehörigen, ohne dass sie etwas einrichten müssen | Einladung per Link, Nutzungsgrenzen und eine neue Adresse, falls die alte gesperrt wird. |
-| **App-Stores** | Mit einem Schritt installieren | F-Droid, Google Play, Microsoft Store, Homebrew. |
-| **Unabhängige Sicherheitsprüfung** | Vertrauen können, ohne sich auf unser Wort verlassen zu müssen | Externe Prüfung des VPN und der Android-App mit öffentlichem Bericht. |
+| **Fernseher mit Fernbedienung** | Filme und Apps, die es in Ihrem Land nicht gibt | Große Schaltflächen und Listen für die Fernbedienung von Android TV und Google TV. Die Installation direkt auf dem Fernseher. |
+| **Das Handy teilt seine VPN-Verbindung** | Fernseher oder Spielekonsole ohne Computer | Ihr Handy stellt Fernsehern oder Spielekonsolen ein bereits geschütztes Netzwerk bereit. In 4.0.0 kann das ein Computer oder ein Router. |
+| **Spiele und Konsolen** | Weniger Verzögerung und ein funktionierender Sprachchat | Server nach Verzögerung und Paketverlust auswählen, Verbindung vor Spielbeginn prüfen, eigene Anleitungen für PlayStation, Xbox und Nintendo Switch. |
+| **Nur ausgewählte Programme über das VPN** | Der Browser über das VPN, Bank und Spiele direkt | Ein Schalter am Computer, wie bei Android. |
+| **Router** | Einmal einrichten und das ganze Zuhause ist versorgt | Ein Paket für OpenWrt mit demselben Knopf, später auch für andere Router. |
+| **Eigene App für iPhone und Apple TV** | Sie müssen nicht nach anderen Apps suchen | Dafür benötigen Sie zuerst ein kostenpflichtiges Apple-Entwicklerkonto. |
+| **Browser-Erweiterung** | Für Computer, auf denen Sie nichts installieren können | Chrome, Firefox und Edge: ein Knopf und eine Liste mit Websites. |
+| **Stündlich geprüfte Liste** | In Sekunden zum ersten funktionierenden Proxy | Ein Server des Projekts prüft frei zugängliche Listen und schickt der App ein signiertes Ergebnis. Der Datenverkehr anderer läuft nicht darüber. |
+| **Karte: Was funktioniert wo?** | Vorher wissen, welche Verbindung bei Ihrem Anbieter funktioniert | Freiwillige Meldungen ohne Adressen oder Namen, zusammengefasst nach Ländern. |
+| **Familienserver** | Ein Server für alle in Ihrem Umfeld, ohne dass Sie etwas einrichten müssen | Einladung per Link, Begrenzungen und eine neue Adresse, falls die alte gesperrt wird. |
+| **App-Stores und Signaturen** | Mit einem Schritt installieren, ohne Systemwarnungen | Signierte Apps für Windows und Mac, WinGet, Microsoft Store, Homebrew, F-Droid und Google Play. |
+| **Unabhängige Sicherheitsprüfung** | Vertrauen, das nicht nur auf unserem Wort beruht | Eine externe Prüfung des VPN und der Android-App mit einem öffentlichen Bericht. |
+| **Anleitungen für Filme und Videoseiten** | Damit Sie wissen, über welches Land Sie einen Film ansehen können | Schritt für Schritt für bekannte Videodienste, mit einer Prüfung, bevor Sie auf „Abspielen“ drücken. |
+| **Ein QR-Code vor der Kamera des Computers** | Einen Server vom Handy auf den Computer übertragen, ohne etwas einzutippen | Die App liest den Code über die Kamera oder aus einem Bild. |
 
-Das sind Pläne, keine Versprechen: Es gibt noch keine Termine, und die Reihenfolge kann sich ändern. [Eigenen Vorschlag machen oder eine Aufgabe übernehmen](https://github.com/DavidVoitenko/proxy-workbench/issues).
+Das sind Pläne, keine Versprechen: Es gibt keine Termine, und die Reihenfolge kann sich ändern. [Stimmen Sie ab, was zuerst kommt](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [Schlagen Sie etwas vor](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [Übernehmen Sie eine kleine Aufgabe](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue)
 
-## Was wir gerade fertigstellen
+## Schon in 4.0.0 enthalten
 
-[Interaktive Übersicht auf Russisch](https://davidvoitenko.github.io/proxy-workbench/roadmap.html) · [Muss noch geprüft werden](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review) · [In Arbeit](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial) · [VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
+VPN mit einem Klick auf Computern und Android, doppelter Schutz, kostenlose Proxys auf Computer und Handy, iPhone über den Computer, Spielekonsole, Fernseher und Router über den Computer. [Alles, was die App kann](../readme/README.de.md#everything)
 
-| Bereich | Nächste Schritte |
-| --- | --- |
-| Offenes Internet | Umgehungsmöglichkeiten und den Assistenten für Netze mit erlaubten Webseiten dort prüfen, wo tatsächlich Sperren bestehen, und Berichte zu Internetanbietern sammeln. |
-| Handys und Modems | Die Android-App, die Übertragung von Schlüsseln auf ein iPhone und Adressänderungen bei Modems an echten Geräten prüfen. |
-| Windows, Mac und Linux | System-Proxy, verschlüsseltes DNS und Systemtunnel auf verschiedenen Computern prüfen, auch nach dem Ruhezustand und bei einem Netzwechsel. |
-| Installation und Aktualisierungen | Windows- und Mac-Apps signieren und Pakete in WinGet und PyPI veröffentlichen. |
-| Private Proxys und Cloud-Dienste | Adressänderungen und Kostenschätzungen mit echten Konten bei Anbietern prüfen. |
-| Code | Module in Ordner sortieren, ohne ihr Verhalten zu ändern. |
-
-Einige Funktionen lassen sich auf ausgewählten Systemen bereits ausprobieren. Termine für Veröffentlichungen gibt es noch nicht. In der [ausführlichen Übersicht auf Russisch](implementation.ru.md) stehen außerdem zurückgestellte Vorschläge und Einschränkungen des Produkts. Für diese ist noch keine Veröffentlichung geplant.
+Die vollständige Funktionsliste mit ihrem aktuellen Stand finden Sie in der [interaktiven Übersicht](https://davidvoitenko.github.io/proxy-workbench/roadmap.html), auf Russisch.

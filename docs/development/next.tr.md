@@ -2,40 +2,31 @@
 
 [English](next.md#en) · [Русский](next.md#ru) · [Українська](next.uk.md) · [Deutsch](next.de.md) · [Español](next.es.md) · [Français](next.fr.md) · [Italiano](next.it.md) · [Polski](next.pl.md) · [Português](next.pt.md) · [Türkçe](next.tr.md) · [日本語](next.ja.md) · [简体中文](next.zh-CN.md)
 
-## Sırada ne var?
+## Sırada ne var
 
-Amacımız: **evdeki her cihazda interneti tek düğmeyle açmak.** Bilgisayarlar ve Android telefonlar hazır. Sıradakiler:
+Amaç: **evdeki her cihazda interneti açan tek bir tuş.** Sıradaki işler:
 
-| Ne | Neden | İlk adım |
+| Ne | Neden | Neler gelecek |
 | --- | --- | --- |
-| **Telefon bilgisayarın yerini alsın** | Bilgisayar olmadan yalnızca telefon yeterli olsun | Ücretsiz proxy bulma, mutlaka açılması gereken siteler, sunucusuz Telegram ve 32 bit işlemcili telefonlar. |
-| **Televizyon** | Ülkenizde kullanılamayan videoları ve uygulamaları açmak | Kumandayla kullanılacak Workbench VPN sürümünü Android TV ve Google TV için hazırlamak. Diğer televizyonlarda yönlendirici veya bilgisayar üzerinden kullanmak. |
-| **PlayStation, Xbox, Nintendo Switch** | Oyun konsoluna VPN kurulamaz | Bilgisayar veya telefon, korumalı bağlantıyı konsolla paylaşır. Oyunları ayrıca gecikme, sesli sohbet ve NAT türü açısından kontrol ederiz. |
-| **Yönlendirici** | Bir kez kurup evdeki tüm cihazlarda kullanmak | Aynı düğmenin bulunduğu bir OpenWrt paketi, ardından diğer yönlendiriciler. |
-| **iPhone ve Apple TV için kendi uygulamamız** | Başka uygulama aramak zorunda kalmamak | Bunun için ücretli bir Apple geliştirici hesabı gerekir. |
-| **Tarayıcı eklentisi** | Örneğin iş bilgisayarına program kurulamıyorsa kullanmak | Chrome, Firefox ve Edge için tek düğme ve site listesi. |
-| **Oyun modu** | Gecikmeyi azaltıp sesli sohbeti çalıştırmak | Sunucuyu gecikme ve paket kaybına göre seçmek, UDP desteği ve oyun başlamadan önce kontrol. |
-| **Saatte bir yenilenen, kontrol edilmiş liste** | İlk çalışan proxy’yi saniyeler içinde bulmak | Proje sunucusu açık listeleri kontrol eder ve uygulamaya imzalı bir sonuç gönderir. Başkalarının trafiği bu sunucudan geçmez. |
-| **Nerede neyin çalıştığını gösteren harita** | Operatörünüzde hangi yolun işe yarayacağını önceden bilmek | Adres ve ad içermeyen gönüllü bildirimler, ülkelere göre özet. |
-| **Aile sunucusu** | Yakınlarınızın ayar yapmasına gerek kalmadan tek sunucu kullanmak | Bağlantıyla davet, kullanım sınırları ve eski adres kapatılırsa yeni adres. |
-| **Uygulama mağazaları** | Tek adımda kurmak | F-Droid, Google Play, Microsoft Store, Homebrew. |
-| **Bağımsız güvenlik incelemesi** | Söylediklerimize dayanarak güvenmek zorunda kalmamak | VPN ve Android uygulaması için dışarıdan denetim ve herkese açık rapor. |
+| **Kumandalı televizyon** | Ülkenizde bulunmayan filmler ve uygulamalar | Android TV ve Google TV kumandası için büyük tuşlar ve listeler, televizyon ekranından kurulum. |
+| **Telefon VPN bağlantısını paylaşıyor** | Bilgisayarsız televizyon veya oyun konsolu | Telefon, bu cihazlara korumalı bir ağ bağlantısı sağlar. 4.0.0'da bunu bilgisayar veya yönlendirici yapıyor. |
+| **Oyunlar ve oyun konsolları** | Daha az gecikme, çalışan sesli sohbet | Gecikme ve paket kaybına göre sunucu seçimi, oyun başlamadan önce bağlantı denetimi, PlayStation, Xbox ve Nintendo Switch için ayrı kılavuzlar. |
+| **VPN üzerinden yalnızca seçili uygulamalar** | Tarayıcı VPN üzerinden, bankacılık ve oyunlar doğrudan | Android'deki gibi, bilgisayarda tek bir düğme. |
+| **Yönlendirici** | Bir kez kurun, evin tamamında çalışsın | Aynı düğmeyi sunan bir OpenWrt paketi, ardından başka yönlendiriciler. |
+| **iPhone ve Apple TV için kendi uygulamamız** | Başka uygulamalar aramanıza gerek kalmasın | Önce ücretli bir Apple geliştirici hesabı gerekiyor. |
+| **Tarayıcı eklentisi** | Hiçbir şey yüklenemeyen bilgisayarlar için | Chrome, Firefox ve Edge: tek düğme ve site listesi. |
+| **Her saat denetlenen liste** | Saniyeler içinde çalışan ilk vekil sunucu | Proje sunucusu herkese açık listeleri denetler ve uygulamaya imzalı bir sonuç gönderir. Başkalarının internet trafiği bu sunucudan geçmez. |
+| **Nerede neyin çalıştığını gösteren harita** | Operatörünüzde hangi yolun işe yarayacağını önceden bilin | Adres veya ad içermeyen gönüllü bildirimler, ülkelere göre özet. |
+| **Aile sunucusu** | Yakınlarınız için tek sunucu, onların kurulum yapmasına gerek yok | Bağlantıyla davet, kullanım sınırları, eski adres kapandığında yeni adres. |
+| **Uygulama mağazaları ve imzalar** | Tek adımda kurulum, sistem uyarısı yok | Windows ve Mac için imzalı uygulamalar, WinGet, Microsoft Store, Homebrew, F-Droid ve Google Play. |
+| **Bağımsız güvenlik incelemesi** | Sözümüze güvenmek zorunda kalmayın | VPN'in ve Android uygulamasının dışarıdan denetlenmesi, raporun yayımlanması. |
+| **Film ve video siteleri için kılavuzlar** | Bir filmin hangi ülkede açılacağını öğrenmek için | Bilinen video hizmetleri için adım adım kılavuzlar. Oynat'a basmadan önce bağlantıyı kontrol edin. |
+| **Bilgisayar kamerasına gösterilen QR kodu** | Yazı yazmadan vekil sunucuyu telefondan bilgisayara aktarmak için | Uygulama kodu kamerayla ya da bir görüntüden okur. |
 
-Bunlar söz değil, plan: tarih yok ve sıralama değişebilir. [Öneri sunun veya bir görev alın](https://github.com/DavidVoitenko/proxy-workbench/issues).
+Bunlar söz değil, plan: tarih yok ve sıralama değişebilir. [Önce ne yapılacağını oylayın](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [Kendi önerinizi paylaşın](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [Küçük bir görev alın](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue)
 
-## Şu anda tamamladıklarımız
+## 4.0.0'da zaten var
 
-[Rusça etkileşimli takip tablosu](https://davidvoitenko.github.io/proxy-workbench/roadmap.html) · [Doğrulanması gerekenler](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review) · [Devam edenler](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial) · [VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
+Bilgisayarda ve Android'de tek tuşla VPN, çift koruma, bilgisayarda ve telefonda ücretsiz vekil sunucular, iPhone'u bilgisayar üzerinden, oyun konsolunu, televizyonu ve yönlendiriciyi bilgisayar üzerinden internete bağlama. [Uygulamanın yapabildikleri](../readme/README.tr.md#everything)
 
-[Русский](next.md#ru) · [Mevcut özellikler](../program/manual.en.md) · [İndir](https://github.com/DavidVoitenko/proxy-workbench#download)
-
-| Alan | Sıradaki işler |
-| --- | --- |
-| Açık internet | Engellemeyi aşma yollarını ve izin verilen sitelerle sınırlı ağlar için yardımcıyı gerçek engellemelerin olduğu ağlarda denemek, operatör bildirimleri toplamak. |
-| Telefonlar ve modemler | Android uygulamasını, anahtarların iPhone'a aktarılmasını ve modemin adres değiştirmesini gerçek cihazlarda denemek. |
-| Windows, Mac ve Linux | Sistem proxy’sini, şifreli DNS’i ve sistem tünelini farklı bilgisayarlarda; uyku modundan ve ağ değişikliğinden sonra da denemek. |
-| Kurulum ve güncellemeler | Windows ve Mac uygulamalarını imzalamak, WinGet ve PyPI paketlerini yayımlamak. |
-| Kişisel proxy’ler ve bulut hizmetleri | Adres değişikliğini ve maliyet hesaplarını gerçek sağlayıcı hesaplarında kontrol etmek. |
-| Kod | Davranışı değiştirmeden modülleri klasörlere ayırmak. |
-
-Bazı özellikler belirli sistemlerde şimdiden çalışıyor. Yayın tarihleri henüz belirlenmedi. [Ayrıntılı Rusça takip tablosunda](implementation.ru.md) ertelenen istekler ve ürünün sınırları ayrıca listeleniyor.
+İşlevlerin ve durumlarının tam listesi [etkileşimli haritada](https://davidvoitenko.github.io/proxy-workbench/roadmap.html), Rusça olarak yer alıyor.

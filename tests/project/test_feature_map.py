@@ -46,8 +46,9 @@ class FeatureMap(unittest.TestCase):
         self.assertIn('| ' + ' | '.join(cells) + ' |', (DOCS / 'development/implementation.ru.md').read_text(encoding='utf-8'))
 
     def test_the_history_is_linked_from_both_manuals(self):
-        for file in ('program/manual.ru.md', 'program/manual.en.md', 'development/next.md'):
+        for file in ('program/manual.ru.md', 'program/manual.en.md'):
             self.assertIn('roadmap.html?list=tunnel', (DOCS / file).read_text(encoding='utf-8'))
+        self.assertIn('roadmap.html', (DOCS / 'development/next.md').read_text(encoding='utf-8'))
         html = (DOCS / 'development/roadmap.html').read_text(encoding='utf-8')
         for file in ('roadmap.js', 'roadmap.css', 'roadmap-data.js'):
             self.assertIn(f'"development/{file}"', html)

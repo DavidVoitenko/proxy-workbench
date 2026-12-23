@@ -46,16 +46,20 @@ jobs:
         matrix.python-version, matrix.os, matrix.shard-index, steps.tests.outcome || 'not started') || '' }}
     strategy:
       fail-fast: false
-      # Leave two of the five macOS machines to pull requests.
-      max-parallel: 3
+      # GitHub runs five macOS jobs at a time for the project. The Intel machines are free when those with Apple silicon
+      # are not: on 23.12.2026 rows of a release got no machine at all. Pull requests go on with Apple silicon.
+      max-parallel: 5
       matrix:
         include:
-          - {os: macos-latest, python-version: "3.11", shard-index: 0, shard-count: 2}
-          - {os: macos-latest, python-version: "3.11", shard-index: 1, shard-count: 2}
-          - {os: macos-latest, python-version: "3.12", shard-index: 0, shard-count: 2}
-          - {os: macos-latest, python-version: "3.12", shard-index: 1, shard-count: 2}
-          - {os: macos-latest, python-version: "3.14", shard-index: 0, shard-count: 2}
-          - {os: macos-latest, python-version: "3.14", shard-index: 1, shard-count: 2}
+          - {os: macos-15-intel, python-version: "3.11", shard-index: 0, shard-count: 3}
+          - {os: macos-15-intel, python-version: "3.11", shard-index: 1, shard-count: 3}
+          - {os: macos-15-intel, python-version: "3.11", shard-index: 2, shard-count: 3}
+          - {os: macos-15-intel, python-version: "3.12", shard-index: 0, shard-count: 3}
+          - {os: macos-15-intel, python-version: "3.12", shard-index: 1, shard-count: 3}
+          - {os: macos-15-intel, python-version: "3.12", shard-index: 2, shard-count: 3}
+          - {os: macos-15-intel, python-version: "3.14", shard-index: 0, shard-count: 3}
+          - {os: macos-15-intel, python-version: "3.14", shard-index: 1, shard-count: 3}
+          - {os: macos-15-intel, python-version: "3.14", shard-index: 2, shard-count: 3}
     steps: &test-steps
       - name: Check out source
         uses: actions/checkout@v7

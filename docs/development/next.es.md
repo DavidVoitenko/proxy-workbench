@@ -1,41 +1,32 @@
-# Hoja de ruta
+# Lo que viene
 
 [English](next.md#en) · [Русский](next.md#ru) · [Українська](next.uk.md) · [Deutsch](next.de.md) · [Español](next.es.md) · [Français](next.fr.md) · [Italiano](next.it.md) · [Polski](next.pl.md) · [Português](next.pt.md) · [Türkçe](next.tr.md) · [日本語](next.ja.md) · [简体中文](next.zh-CN.md)
 
-## Hacia dónde vamos
+## Qué viene ahora
 
-El objetivo: **un botón para abrir internet en todos los dispositivos de casa.** Ya tenemos ordenadores y teléfonos Android. Lo siguiente:
+El objetivo: **un botón que permita conectarse a internet desde todos los dispositivos de casa.** Lo siguiente es:
 
-| Qué | Para qué | Primer paso |
+| Qué | Por qué | Qué incluirá |
 | --- | --- | --- |
-| **El teléfono alcanza al ordenador** | Basta con un teléfono, sin ordenador | Buscar proxies gratis, sitios que deben abrirse, Telegram sin servidor y teléfonos con procesador de 32 bits. |
-| **Televisor** | Ver vídeos y usar aplicaciones que no están disponibles en su país | Workbench VPN para Android TV y Google TV, con control desde el mando. En otros televisores: mediante un router o un ordenador. |
-| **PlayStation, Xbox, Nintendo Switch** | No se puede instalar una VPN en una consola | Un ordenador o teléfono comparte una red ya protegida con la consola. También probaremos los juegos: latencia, chat de voz y tipo de NAT. |
-| **Router** | Configurarlo una vez para que funcione en toda la casa | Un paquete para OpenWrt con el mismo botón y, después, para otros routers. |
-| **Nuestra propia aplicación para iPhone y Apple TV** | No tener que buscar aplicaciones de otras empresas | Hace falta una cuenta de desarrollador de Apple de pago. |
-| **Extensión para el navegador** | Para ordenadores donde no se puede instalar un programa | Chrome, Firefox y Edge, con un botón y una lista de sitios. |
-| **Modo de juego** | Menos latencia y voz que funcione | Elegir servidor según la latencia y las pérdidas, usar UDP y comprobar la conexión antes de iniciar el juego. |
-| **Lista comprobada cada hora** | Encontrar un proxy que funcione en segundos | Un servidor del proyecto comprueba las listas abiertas y entrega a la aplicación un resultado firmado. El tráfico de nadie pasa por ese servidor. |
-| **Mapa de lo que funciona en cada lugar** | Saber de antemano qué método funciona con su operador | Informes voluntarios sin direcciones ni nombres, con un resumen por país. |
-| **Servidor familiar** | Un servidor para sus seres queridos, sin que tengan que configurarlo | Una invitación mediante enlace, límites y una dirección nueva si bloquean la anterior. |
-| **Tiendas de aplicaciones** | Instalar en un paso | F-Droid, Google Play, Microsoft Store y Homebrew. |
-| **Revisión de seguridad independiente** | Poder confiar con pruebas | Una auditoría externa de la VPN y la aplicación para Android, con un informe público. |
+| **Televisor con mando** | Películas y aplicaciones que no están disponibles en su país | Botones grandes y listas pensadas para el mando de Android TV y Google TV, e instalación desde la pantalla del televisor. |
+| **El teléfono comparte su VPN** | Un televisor o una consola sin ordenador | El teléfono les da una conexión protegida. En 4.0.0, el ordenador o el router hacen lo mismo. |
+| **Juegos y consolas** | Menos retraso y chat de voz que funcione | Elegir servidor según el retraso y la pérdida de datos, comprobar la conexión antes de empezar a jugar y tener guías para PlayStation, Xbox y Nintendo Switch. |
+| **Solo algunas aplicaciones usan la VPN** | El navegador usa la VPN; el banco y los juegos se conectan directamente | Un interruptor en el ordenador, igual que en Android. |
+| **Usted lo configura una vez y funciona en toda la casa** | Lo configuras una vez y funciona en toda la casa | Un paquete para OpenWrt con el mismo botón y, después, para otros routers. |
+| **Nuestra propia aplicación para iPhone y Apple TV** | Para no tener que buscar otras aplicaciones | Primero necesitamos una cuenta de desarrollador de Apple de pago. |
+| **Extensión para el navegador** | Para ordenadores donde no se puede instalar nada | Chrome, Firefox y Edge: un botón y una lista de sitios. |
+| **Lista comprobada cada hora** | El primer proxy que funcione, en segundos | Un servidor del proyecto comprueba las listas públicas y envía a la aplicación un resultado firmado. El tráfico de nadie pasa por ese servidor. |
+| **Mapa de lo que funciona en cada lugar** | Saber de antemano qué método funciona con su operador | Informes voluntarios, sin direcciones ni nombres, y un resumen por país. |
+| **Servidor para la familia** | Un servidor para sus seres queridos, sin que tengan que configurar nada | Invitación mediante un enlace, límites y una dirección nueva si bloquean la anterior. |
+| **Tiendas de aplicaciones y firmas digitales** | Instalación en un paso y sin avisos del sistema | Aplicaciones firmadas para Windows y Mac, WinGet, Microsoft Store, Homebrew, F-Droid y Google Play. |
+| **Revisión de seguridad independiente** | Poder confiar sin tener que creer solo en nuestra palabra | Una auditoría externa de la VPN y de la aplicación para Android, con un informe público. |
+| **Guías para películas y sitios de vídeo** | Para saber en qué país está disponible una película | Guías paso a paso para servicios de vídeo conocidos, con una comprobación antes de pulsar «Reproducir». |
+| **Un código QR frente a la cámara del ordenador** | Pasar un servidor del teléfono al ordenador sin escribir nada | La aplicación lee el código con la cámara o desde una imagen. |
 
-Son planes, no promesas: no hay fechas y el orden puede cambiar. [Proponga una idea o elija una tarea](https://github.com/DavidVoitenko/proxy-workbench/issues).
+Son planes, no promesas: no hay fechas y el orden puede cambiar. [Vota qué debería hacerse primero](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [Propón tu idea](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [Haz una tarea sencilla](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue)
 
-## Lo que estamos terminando
+## Ya disponible en 4.0.0
 
-[Mapa interactivo en ruso](https://davidvoitenko.github.io/proxy-workbench/roadmap.html) · [Pendiente de revisión](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review) · [En curso](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial) · [VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
+VPN con un botón en el ordenador y en Android, doble protección, proxies gratis en el ordenador y el teléfono, iPhone a través del ordenador, y conexión de una consola, un televisor o un router a través del ordenador. [Todo lo que puede hacer la aplicación](../readme/README.es.md#everything)
 
-[Русский](next.md#ru) · [Funciones actuales](../program/manual.en.md) · [Descargar](https://github.com/DavidVoitenko/proxy-workbench#download)
-
-| Área | Próximos pasos |
-| --- | --- |
-| Internet abierto | Probar cómo saltar los bloqueos y el asistente para redes con listas de sitios permitidos, donde los bloqueos sean reales, y recopilar informes de los operadores. |
-| Teléfonos y módems | Probar la aplicación para Android, el envío de claves a un iPhone y los cambios de dirección del módem en dispositivos reales. |
-| Windows, Mac y Linux | Probar el proxy del sistema, el DNS cifrado y el túnel del sistema en distintos ordenadores, también después de suspenderlos y al cambiar de red. |
-| Instalación y actualizaciones | Firmar las aplicaciones para Windows y Mac y publicar los paquetes en WinGet y PyPI. |
-| Proxies privados y servicios en la nube | Comprobar los cambios de dirección y los cálculos de coste con cuentas reales de proveedores. |
-| Código | Organizar los módulos en carpetas sin cambiar su funcionamiento. |
-
-Algunas funciones ya se pueden probar en ciertos sistemas. Aún no hay fechas de lanzamiento. En la [hoja de seguimiento detallada en ruso](implementation.ru.md) también se indican por separado las solicitudes aplazadas y los límites del producto.
+El [mapa interactivo](https://davidvoitenko.github.io/proxy-workbench/roadmap.html), en ruso, incluye la lista completa de funciones y su estado.
