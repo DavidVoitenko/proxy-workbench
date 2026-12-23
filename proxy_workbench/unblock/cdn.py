@@ -16,6 +16,7 @@ import asyncio
 import base64
 from dataclasses import asdict, dataclass, field
 import datetime
+from functools import lru_cache
 import hashlib
 import ipaddress
 import json
@@ -133,6 +134,21 @@ BUILTIN = {
         '157.52.64.0/18 167.82.0.0/17 167.82.128.0/20 167.82.160.0/20 167.82.224.0/20 172.111.64.0/18 '
         '185.31.16.0/22 199.27.72.0/21 199.232.0.0/16 2a04:4e40::/32 2a04:4e42::/31 2a04:4e44::/32'.split())),
 }
+
+
+#: Names that delivery networks give to their customers. Whoever has such a name stands at an address of the network.
+_THEIR_NAMES = ('trycloudflare.com', 'workers.dev', 'pages.dev', 'cloudfront.net', 'fastly.net', 'gcdn.co')
+_THEIR_NETWORKS = tuple(ipaddress.ip_network(item) for ranges in BUILTIN.values() for item in ranges.networks)
+
+
+@lru_cache(4096)
+def delivers(server):
+    """Whether this address or name belongs to a delivery network. Nobody is asked: another name says nothing here."""
+    try:
+        address = ipaddress.ip_address(server)
+    except ValueError:
+        return server.lower().rstrip('.').endswith(tuple('.' + name for name in _THEIR_NAMES))
+    return any(address in network for network in _THEIR_NETWORKS)
 
 
 def _official(values):

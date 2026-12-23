@@ -26,7 +26,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from proxy_workbench.unblock import public_nodes, seed            # noqa: E402
+from proxy_workbench.unblock import cdn, public_nodes, seed       # noqa: E402
 from proxy_workbench.unblock.model import MAX_NODES, Node         # noqa: E402
 from proxy_workbench.unblock.service_countries import from_title  # noqa: E402
 
@@ -47,7 +47,8 @@ def kind(node):
     if node.kind in _UDP:
         return 'udp'
     if node.options.get('network', 'tcp') not in ('tcp', ''):
-        return 'web'                    # WebSocket, gRPC, XHTTP: often behind a large CDN
+        # WebSocket, gRPC, XHTTP. At an address of a delivery network they pass where hosting companies are closed.
+        return 'front' if node.security != 'reality' and cdn.delivers(node.server) else 'web'
     return 'reality' if node.security == 'reality' else 'tls' if node.security != 'none' else 'encrypted'
 
 
@@ -68,7 +69,7 @@ def choose(nodes, count):
         if seen.get(near, 0) < 2:
             seen[near] = seen.get(near, 0) + 1
             groups.setdefault(kind(node), []).append(node)
-    turns = zip_longest(*(groups[name] for name in ('reality', 'web', 'tls', 'udp', 'encrypted') if name in groups))
+    turns = zip_longest(*(groups[name] for name in ('reality', 'front', 'web', 'tls', 'udp', 'encrypted') if name in groups))
     return [node for turn in turns for node in turn if node is not None][:count]
 
 

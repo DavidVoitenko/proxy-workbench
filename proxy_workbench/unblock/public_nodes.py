@@ -41,7 +41,7 @@ FETCH_TIMEOUT = 20.0
 COLLECT_TIMEOUT = 60.0
 PARALLEL = 8
 #: Seconds without an answer until the next address of the same list is asked beside this one.
-NEXT_MIRROR = 4.0
+NEXT_MIRROR = 2.0
 #: Silence in the middle of a list. Some networks stop every foreign connection after its first 16 KB.
 SILENCE = 5.0
 #: Seconds until the servers of the lists that have arrived are handed over, while others are still on their way.

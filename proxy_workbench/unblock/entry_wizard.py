@@ -73,8 +73,9 @@ TASK_SECONDS, MAX_MESSAGE = 1800, 8192
 FRESH = 86400                   # the lists change: after a day an old success is not called working
 SITES = ('ya.ru', 'vk.com', 'max.ru', 'ozon.ru')
 #: Independent foreign services of different kinds. One closed item proves nothing: some are blocked anyway.
+#: Two of them are of no interest to any filter, or one bad moment of a single site would look like approved sites.
 CONTROL = (('github.com', 'github.com'), ('www.wikipedia.org', 'www.wikipedia.org'), ('1.1.1.1', 'one.one.one.one'),
-           ('8.8.8.8', 'dns.google'), ('9.9.9.9', 'dns.quad9.net'))
+           ('8.8.8.8', 'dns.google'), ('example.com', 'example.com'), ('www.debian.org', 'www.debian.org'))
 #: The kind of task that fits each step.
 _TASKS = {STATES[0]: 'network', **dict.fromkeys(STATES[4:7], 'address'), **dict.fromkeys(STATES[8:], 'entry')}
 _HOTSPOT = ['connect_hotspot', 'turn_off_vpn']

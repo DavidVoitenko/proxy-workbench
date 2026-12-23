@@ -70,6 +70,11 @@ class Memory(unittest.TestCase):
     def test_a_kind_is_what_a_filter_sees(self):
         for shape in ('reality', 'web', 'tls', 'quic', 'ss', 'vmess', 'wireguard'):
             self.assertEqual(passing.kind(server(shape, 1)), shape)
+        for address, shape in (('104.21.5.9', 'front'), ('a.trycloudflare.com', 'front'), ('trycloudflare.com.example', 'web')):
+            self.assertEqual(passing.kind(server('web', 1).replace(server=address)), shape, address)
+        self.assertEqual(passing.kind(server('reality', 1).replace(server='104.21.5.9')), 'reality')
+        self.assertGreater(passing.KINDS['reality'], passing.KINDS['front'])
+        self.assertGreater(passing.KINDS['front'], passing.KINDS['web'])
         hidden = server('ss', 1).replace(plugin='obfs', plugin_opts={'mode': 'tls', 'host': 'a.example'})
         self.assertEqual(passing.kind(hidden), 'tls')
         amnezia = server('wireguard', 1).replace(amnezia_wg_option={'jc': 4, 'jmin': 40, 'jmax': 70})

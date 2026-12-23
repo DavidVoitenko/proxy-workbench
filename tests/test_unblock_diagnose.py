@@ -560,7 +560,7 @@ class Isolation(unittest.TestCase):
 
     def test_a_large_service_that_such_networks_approve_proves_no_open_network(self):
         names = {**self.NAMES, 'aparat.com': DNS('ok', ('185.147.179.11',)), 'www.iana.org': DNS('ok', ('192.0.33.8',)),
-                 'www.debian.org': DNS('ok', ('151.101.2.132',)), 'www.openstreetmap.org': DNS('ok', ('151.101.1.91',))}
+                 'www.debian.org': DNS('ok', ('151.101.2.132',)), 'sourceforge.net': DNS('ok', ('151.101.1.91',))}
         github = {('140.82.121.3', 443, 'github.com'): Visit('ok', 'ok'), ('8.8.8.8', 443, '8.8.8.8'): Visit('ok', 'ok')}
         near = {('185.147.179.11', 443, 'aparat.com'): Visit('ok', 'ok')}
         for visits, active, confidence in (({**github, **near}, True, 'medium'),

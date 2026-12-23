@@ -67,7 +67,8 @@ CONTROL_NAMES = ('example.com', 'www.wikipedia.org')
 #: Foreign services on no list. If most of them open, limits are off now. Not resolvers
 #: only: a country may close those without any approved list, or an operator open one under it.
 CONTROL_ADDRESSES = (('1.1.1.1', 'one.one.one.one'), ('185.15.59.224', 'www.wikipedia.org'),
-                     ('8.8.8.8', 'dns.google'), ('140.82.121.4', 'github.com'))
+                     ('8.8.8.8', 'dns.google'), ('140.82.121.4', 'github.com'),
+                     ('130.89.148.77', 'www.debian.org'), ('104.20.23.154', 'example.com'))
 #: Sent while addresses are tested. Taken in turn: repeating one name is a pattern of its own.
 GREETING_NAMES = ('yandex.ru', 'vk.com', 'ozon.ru', 'gosuslugi.ru', 'rutube.ru')
 

@@ -79,9 +79,11 @@ class DnsServer:
 
 #: Quad9 stopped DoH over HTTP/1.1 on 15.12.2025 and recommends DoT to such clients. After the usual addresses come
 #: others of the same three services: networks close single addresses, and some have only IPv6.
-DNS_SERVERS = (DnsServer('1.1.1.1'), DnsServer('8.8.8.8'), DnsServer('9.9.9.9', kind='dot'),
-               DnsServer('2606:4700:4700::1111'), DnsServer('1.0.0.1'), DnsServer('8.8.4.4'),
-               DnsServer('149.112.112.112', kind='dot'), DnsServer('2001:4860:4860::8888'))
+#: The order is that of the share of networks with a filter in which they answered (OONI, December 2026): 1.1.1.1 is
+#: closed most often.
+DNS_SERVERS = (DnsServer('8.8.8.8'), DnsServer('9.9.9.9', kind='dot'), DnsServer('1.1.1.1'),
+               DnsServer('2001:4860:4860::8888'), DnsServer('8.8.4.4'), DnsServer('149.112.112.112', kind='dot'),
+               DnsServer('1.0.0.1'), DnsServer('2606:4700:4700::1111'))
 
 
 def _question(name, kind):

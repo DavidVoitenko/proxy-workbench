@@ -51,7 +51,7 @@ CONTROL = (NEUTRAL, 'github.com', 'www.wikipedia.org', '1.1.1.1', '8.8.8.8')
 #: Large services that networks with an approved list have left open themselves (GitHub and Google, early 2026).
 #: When nothing else abroad answers they prove no open network, and `OTHERS` are asked: nobody approves those.
 COMMON = frozenset({'github.com', '8.8.8.8', '2001:4860:4860::8888'})
-OTHERS = ('www.iana.org', 'www.debian.org', 'www.openstreetmap.org', '9.9.9.9')
+OTHERS = ('www.iana.org', 'www.debian.org', 'sourceforge.net', '9.9.9.9')
 
 _NEUTRAL_PAGE = re.compile('Example Domain')
 BUSY = 1.5                  # seconds until a router that refuses everything has room for new connections

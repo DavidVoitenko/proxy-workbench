@@ -169,8 +169,10 @@ class PrivacyDocs(unittest.TestCase):
             found.update(name for node in ast.walk(tree) if isinstance(node, ast.Constant) and isinstance(node.value, str)
                          and id(node) not in documentation for name in alone(node.value))
         self.assertLessEqual({'stun.cloudflare.com', 'common.dot.dns.yandex.net', 'ozon.ru', '149.112.112.112'}, found)
-        # The name of an operator, the package of an application and examples of an address.
-        self.assert_documented(found - {'dom.ru', 'app.hiddify.com', 'turn.example.org'})
+        # The name of an operator, the package of an application and examples of an address. The last three are only
+        # compared with the names of servers.
+        self.assert_documented(found - {'dom.ru', 'app.hiddify.com', 'turn.example.org', 'trycloudflare.com',
+                                        'cloudfront.net', 'fastly.net'})
 
     def test_cli_gui_settings_and_actual_diagnostic_choices(self):
         defaults = gui.defaults()

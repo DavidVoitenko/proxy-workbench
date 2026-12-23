@@ -67,17 +67,33 @@ class Address(str):
     country = None
 
 
+#: Two doors of one company, which tell the address that they see. Many networks close the first, and the look at the
+#: network knows the second anyway.
+TRACES = ('https://1.1.1.1/cdn-cgi/trace', 'https://www.iana.org/cdn-cgi/trace')
+
+
 async def exit_address(proxy=None):
     """The `Address` that sites see, directly or through `proxy`. None when it is not clear.
 
-    Cloudflare's resolver tells it. The search asks that host anyway, so nobody new learns anything. Behind WARP
-    the answer proves nothing: Cloudflare knows the real address there. The address is never stored or shown.
+    Cloudflare tells it. The search asks these hosts anyway, so nobody new learns anything. Behind WARP the answer
+    proves nothing: Cloudflare knows the real address there. The address is never stored or shown.
     """
+    for url in TRACES:
+        if (found := await _trace(url, proxy)) is not False:
+            return found
+    return None
+
+
+async def _trace(url, proxy):
+    """The `Address`, None when the answer does not tell it, False without an answer."""
     import httpx
     from .. import tls
-    with suppress(httpx.HTTPError, OSError, ValueError):
+    try:
         async with httpx.AsyncClient(proxy=proxy, verify=tls.default_context(), trust_env=False, timeout=5) as client:
-            reply = await client.get('https://1.1.1.1/cdn-cgi/trace')
+            reply = await client.get(url)
+    except (httpx.HTTPError, OSError):
+        return False
+    with suppress(ValueError):
         rows = dict(line.partition('=')[::2] for line in reply.text.splitlines()) if reply.status_code == 200 else {}
         if rows.get('warp', 'off') == 'off':
             found = Address(ipaddress.ip_address(rows.get('ip', '')))

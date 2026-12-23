@@ -12,6 +12,8 @@ from types import SimpleNamespace
 import unittest
 from unittest import mock
 
+import httpx
+
 from proxy_workbench.unblock import (blocked_sites, controller, desync, diagnose, handoff, public_nodes, service,
                                      service_auto, service_files, service_proxies, service_programs,
                                      service_reserve, service_sites, service_texts, share, whitelist)
@@ -524,7 +526,7 @@ class AddressTests(Case):
 
 
 class ExitAddressTests(unittest.TestCase):
-    def ask(self, text, status=200):
+    def ask(self, text, status=200, closed=()):
         class Client:
             def __init__(self, **options):
                 self.options = options
@@ -537,11 +539,14 @@ class ExitAddressTests(unittest.TestCase):
 
             async def get(self, url):
                 asked.append((url, self.options['proxy'], self.options['trust_env']))
+                if url in closed:
+                    raise httpx.ConnectTimeout('')
                 return SimpleNamespace(status_code=status, text=text)
         asked = []
         with mock.patch('httpx.AsyncClient', Client):
             found = asyncio.run(service_auto.exit_address('http://127.0.0.1:1'))
-        self.assertEqual(asked, [('https://1.1.1.1/cdn-cgi/trace', 'http://127.0.0.1:1', False)])
+        urls = service_auto.TRACES[:len(closed) + 1]
+        self.assertEqual(asked, [(url, 'http://127.0.0.1:1', False) for url in urls])
         return found
 
     def test_the_answer(self):
@@ -549,6 +554,12 @@ class ExitAddressTests(unittest.TestCase):
         self.assertIsNone(self.ask('ip=203.0.113.5\nwarp=on\n'))
         self.assertIsNone(self.ask('ip=203.0.113.5\nwarp=off\n', 403))
         self.assertIsNone(self.ask('<html>sign in</html>'))
+
+    def test_a_second_door_where_the_first_is_closed(self):
+        first, second = service_auto.TRACES
+        self.assertEqual(self.ask('ip=203.0.113.5\nwarp=off\nloc=NL\n', closed=[first]).country, 'NL')
+        with mock.patch.object(service_auto, 'TRACES', (first, second, 'https://never.example/')):
+            self.assertIsNone(self.ask('ip=203.0.113.5\nwarp=on\n', closed=[first]), 'an answer is an answer')
 
 
 class WatchTests(Case):

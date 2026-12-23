@@ -515,7 +515,7 @@ class Phone(Case):
     def answer(self, task, **changes):
         body = json.loads(task['text'])
         body = dict(pwb='entry-result', v=1, id=body['id'], vpn=False, link='mobile', sites=['passed'] * 4,
-                    control=['no_tcp'] * 5, target=['refused'] * 3 + [None] * 3)
+                    control=['no_tcp'] * len(entry_wizard.CONTROL), target=['refused'] * 3 + [None] * 3)
         return json.dumps(dict(body, **changes))
 
     async def test_task_shows_the_entry_but_no_exit_and_no_key(self):
@@ -562,7 +562,7 @@ class Phone(Case):
                                  (dict(target=['fine'] * 6), 'invalid_result'),
                                  (dict(target=[{}] * 6), 'invalid_result'),
                                  (dict(target=[None] * 6), 'invalid_result'),   # not tried is not a silence
-                                 (dict(control=[None] * 5), 'invalid_result'),
+                                 (dict(control=[None] * len(entry_wizard.CONTROL)), 'invalid_result'),
                                  (dict(control=None), 'invalid_result'), (dict(id='\ud800' * 9), 'invalid_result'),
                                  (dict(id=5), 'invalid_result')):
             with self.subTest(changes=changes):

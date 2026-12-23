@@ -13,11 +13,13 @@ from collections import Counter
 from contextlib import suppress
 import time
 
+from .cdn import delivers
 from .model import UnblockError
 
 
 #: What a kind is worth before anybody has looked: kinds that look like an ordinary site first.
-KINDS = dict(reality=.30, tls=.28, web=.26, quic=.24, amnezia=.20, other=.16, ss=.14, vmess=.12, wireguard=.10)
+#: `front` is `web` at an address of a delivery network, which stays open where hosting companies are closed.
+KINDS = dict(reality=.30, tls=.28, front=.27, web=.25, quic=.24, amnezia=.20, other=.16, ss=.14, vmess=.12, wireguard=.10)
 #: Filters know these by their shape: random bytes from the first one on, or a plain handshake.
 BARE = ('ss', 'vmess', 'wireguard')
 #: Servers of one kind in the first look, and all of them together.
@@ -40,7 +42,9 @@ def kind(node):
         dressed = options.get('plugin') in ('shadow-tls', 'restls') or mode in ('tls', 'websocket')
         return 'tls' if dressed else 'ss'
     if node.security == 'tls':
-        return 'web' if node.transport in ('ws', 'grpc', 'h2', 'http', 'xhttp') else 'tls'
+        if node.transport not in ('ws', 'grpc', 'h2', 'http', 'xhttp'):
+            return 'tls'
+        return 'front' if delivers(node.server) else 'web'
     return 'vmess' if node.kind == 'vmess' and node.transport == 'tcp' else 'other'
 
 

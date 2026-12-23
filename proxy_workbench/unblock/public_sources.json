@@ -8,8 +8,9 @@
       "homepage": "https://github.com/ShatakVPN/ConfigForge-V2Ray",
       "checked": "2026-12-22",
       "mirrors": [
-        "https://raw.githack.com/ShatakVPN/ConfigForge-V2Ray/main/configs/hysteria2.txt",
-        "https://cdn.jsdelivr.net/gh/ShatakVPN/ConfigForge-V2Ray@main/configs/hysteria2.txt"
+        "https://fastly.jsdelivr.net/gh/ShatakVPN/ConfigForge-V2Ray@main/configs/hysteria2.txt",
+        "https://cdn.jsdelivr.net/gh/ShatakVPN/ConfigForge-V2Ray@main/configs/hysteria2.txt",
+        "https://raw.githack.com/ShatakVPN/ConfigForge-V2Ray/main/configs/hysteria2.txt"
       ],
       "region": "any",
       "purpose": "blocked",
@@ -22,6 +23,7 @@
       "homepage": "https://github.com/Surfboardv2ray/TGParse",
       "checked": "2026-12-22",
       "mirrors": [
+        "https://fastly.jsdelivr.net/gh/Surfboardv2ray/TGParse@main/splitted/hysteria2",
         "https://cdn.jsdelivr.net/gh/Surfboardv2ray/TGParse@main/splitted/hysteria2"
       ],
       "region": "any",
@@ -35,8 +37,9 @@
       "homepage": "https://github.com/bobrinaw/vlessforu",
       "checked": "2026-12-22",
       "mirrors": [
-        "https://raw.githack.com/bobrinaw/vlessforu/main/working_configs.txt",
-        "https://cdn.jsdelivr.net/gh/bobrinaw/vlessforu@main/working_configs.txt"
+        "https://fastly.jsdelivr.net/gh/bobrinaw/vlessforu@main/working_configs.txt",
+        "https://cdn.jsdelivr.net/gh/bobrinaw/vlessforu@main/working_configs.txt",
+        "https://raw.githack.com/bobrinaw/vlessforu/main/working_configs.txt"
       ],
       "region": "any",
       "purpose": "blocked",
@@ -49,8 +52,9 @@
       "homepage": "https://github.com/F0rc3Run/F0rc3Run",
       "checked": "2026-12-22",
       "mirrors": [
-        "https://raw.githack.com/F0rc3Run/F0rc3Run/main/Best-Results/proxies.txt",
-        "https://cdn.jsdelivr.net/gh/F0rc3Run/F0rc3Run@main/Best-Results/proxies.txt"
+        "https://fastly.jsdelivr.net/gh/F0rc3Run/F0rc3Run@main/Best-Results/proxies.txt",
+        "https://cdn.jsdelivr.net/gh/F0rc3Run/F0rc3Run@main/Best-Results/proxies.txt",
+        "https://raw.githack.com/F0rc3Run/F0rc3Run/main/Best-Results/proxies.txt"
       ],
       "region": "any",
       "purpose": "blocked",
@@ -63,8 +67,9 @@
       "homepage": "https://github.com/rtwo2/FastNodes",
       "checked": "2026-12-22",
       "mirrors": [
-        "https://raw.githack.com/rtwo2/FastNodes/outputs/sub/protocols/hysteria2.txt",
-        "https://cdn.jsdelivr.net/gh/rtwo2/FastNodes@outputs/sub/protocols/hysteria2.txt"
+        "https://fastly.jsdelivr.net/gh/rtwo2/FastNodes@outputs/sub/protocols/hysteria2.txt",
+        "https://cdn.jsdelivr.net/gh/rtwo2/FastNodes@outputs/sub/protocols/hysteria2.txt",
+        "https://raw.githack.com/rtwo2/FastNodes/outputs/sub/protocols/hysteria2.txt"
       ],
       "region": "any",
       "purpose": "blocked",
@@ -77,8 +82,9 @@
       "homepage": "https://github.com/mahsanet/MahsaFreeConfig",
       "checked": "2026-12-22",
       "mirrors": [
-        "https://raw.githack.com/mahsanet/MahsaFreeConfig/main/mci/sub_1.txt",
-        "https://cdn.jsdelivr.net/gh/mahsanet/MahsaFreeConfig@main/mci/sub_1.txt"
+        "https://fastly.jsdelivr.net/gh/mahsanet/MahsaFreeConfig@main/mci/sub_1.txt",
+        "https://cdn.jsdelivr.net/gh/mahsanet/MahsaFreeConfig@main/mci/sub_1.txt",
+        "https://raw.githack.com/mahsanet/MahsaFreeConfig/main/mci/sub_1.txt"
       ],
       "region": "ir",
       "purpose": "blocked",
@@ -91,8 +97,9 @@
       "homepage": "https://github.com/koffecito/Kneta_v0.1",
       "checked": "2026-12-22",
       "mirrors": [
-        "https://raw.githack.com/koffecito/Kneta_v0.1/main/sub/working.txt",
-        "https://cdn.jsdelivr.net/gh/koffecito/Kneta_v0.1@main/sub/working.txt"
+        "https://fastly.jsdelivr.net/gh/koffecito/Kneta_v0.1@main/sub/working.txt",
+        "https://cdn.jsdelivr.net/gh/koffecito/Kneta_v0.1@main/sub/working.txt",
+        "https://raw.githack.com/koffecito/Kneta_v0.1/main/sub/working.txt"
       ],
       "region": "ru",
       "purpose": "blocked",
@@ -105,8 +112,9 @@
       "homepage": "https://github.com/Barabama/FreeNodes",
       "checked": "2026-12-22",
       "mirrors": [
-        "https://raw.githack.com/Barabama/FreeNodes/main/nodes/merged.txt",
-        "https://cdn.jsdelivr.net/gh/Barabama/FreeNodes@main/nodes/merged.txt"
+        "https://fastly.jsdelivr.net/gh/Barabama/FreeNodes@main/nodes/merged.txt",
+        "https://cdn.jsdelivr.net/gh/Barabama/FreeNodes@main/nodes/merged.txt",
+        "https://raw.githack.com/Barabama/FreeNodes/main/nodes/merged.txt"
       ],
       "region": "cn",
       "purpose": "blocked",
@@ -119,8 +127,9 @@
       "homepage": "https://github.com/mahsanet/MahsaFreeConfig",
       "checked": "2026-12-22",
       "mirrors": [
-        "https://raw.githack.com/mahsanet/MahsaFreeConfig/main/mtn/sub_1.txt",
-        "https://cdn.jsdelivr.net/gh/mahsanet/MahsaFreeConfig@main/mtn/sub_1.txt"
+        "https://fastly.jsdelivr.net/gh/mahsanet/MahsaFreeConfig@main/mtn/sub_1.txt",
+        "https://cdn.jsdelivr.net/gh/mahsanet/MahsaFreeConfig@main/mtn/sub_1.txt",
+        "https://raw.githack.com/mahsanet/MahsaFreeConfig/main/mtn/sub_1.txt"
       ],
       "region": "ir",
       "purpose": "blocked",
@@ -133,8 +142,9 @@
       "homepage": "https://github.com/indelingDanil/MyAppVPN-subs",
       "checked": "2026-12-22",
       "mirrors": [
-        "https://raw.githack.com/indelingDanil/MyAppVPN-subs/output/vless.txt",
-        "https://cdn.jsdelivr.net/gh/indelingDanil/MyAppVPN-subs@output/vless.txt"
+        "https://fastly.jsdelivr.net/gh/indelingDanil/MyAppVPN-subs@output/vless.txt",
+        "https://cdn.jsdelivr.net/gh/indelingDanil/MyAppVPN-subs@output/vless.txt",
+        "https://raw.githack.com/indelingDanil/MyAppVPN-subs/output/vless.txt"
       ],
       "region": "ru",
       "purpose": "blocked",
@@ -147,6 +157,7 @@
       "homepage": "https://github.com/lagzian/SS-Collector",
       "checked": "2026-12-22",
       "mirrors": [
+        "https://fastly.jsdelivr.net/gh/lagzian/SS-Collector@main/configs/subscription-all.b64",
         "https://cdn.jsdelivr.net/gh/lagzian/SS-Collector@main/configs/subscription-all.b64"
       ],
       "region": "any",
@@ -160,8 +171,9 @@
       "homepage": "https://github.com/Danialsamadi/v2go",
       "checked": "2026-12-22",
       "mirrors": [
-        "https://raw.githack.com/Danialsamadi/v2go/main/AllConfigsSub.txt",
-        "https://cdn.jsdelivr.net/gh/Danialsamadi/v2go@main/AllConfigsSub.txt"
+        "https://fastly.jsdelivr.net/gh/Danialsamadi/v2go@main/AllConfigsSub.txt",
+        "https://cdn.jsdelivr.net/gh/Danialsamadi/v2go@main/AllConfigsSub.txt",
+        "https://raw.githack.com/Danialsamadi/v2go/main/AllConfigsSub.txt"
       ],
       "region": "any",
       "purpose": "blocked",
@@ -174,8 +186,9 @@
       "homepage": "https://github.com/peasoft/NoMoreWalls",
       "checked": "2026-12-22",
       "mirrors": [
-        "https://raw.githack.com/peasoft/NoMoreWalls/master/list.meta.yml",
-        "https://cdn.jsdelivr.net/gh/peasoft/NoMoreWalls@master/list.meta.yml"
+        "https://fastly.jsdelivr.net/gh/peasoft/NoMoreWalls@master/list.meta.yml",
+        "https://cdn.jsdelivr.net/gh/peasoft/NoMoreWalls@master/list.meta.yml",
+        "https://raw.githack.com/peasoft/NoMoreWalls/master/list.meta.yml"
       ],
       "region": "cn",
       "purpose": "blocked",
@@ -188,8 +201,9 @@
       "homepage": "https://github.com/roosterkid/openproxylist",
       "checked": "2026-12-22",
       "mirrors": [
-        "https://raw.githack.com/roosterkid/openproxylist/main/V2RAY_BASE64.txt",
-        "https://cdn.jsdelivr.net/gh/roosterkid/openproxylist@main/V2RAY_BASE64.txt"
+        "https://fastly.jsdelivr.net/gh/roosterkid/openproxylist@main/V2RAY_BASE64.txt",
+        "https://cdn.jsdelivr.net/gh/roosterkid/openproxylist@main/V2RAY_BASE64.txt",
+        "https://raw.githack.com/roosterkid/openproxylist/main/V2RAY_BASE64.txt"
       ],
       "region": "any",
       "purpose": "blocked",
@@ -202,8 +216,9 @@
       "homepage": "https://github.com/sakha1370/OpenRay",
       "checked": "2026-12-22",
       "mirrors": [
-        "https://raw.githack.com/sakha1370/OpenRay/main/output/site_access/aistudio_iran_verified.txt",
-        "https://cdn.jsdelivr.net/gh/sakha1370/OpenRay@main/output/site_access/aistudio_iran_verified.txt"
+        "https://fastly.jsdelivr.net/gh/sakha1370/OpenRay@main/output/site_access/aistudio_iran_verified.txt",
+        "https://cdn.jsdelivr.net/gh/sakha1370/OpenRay@main/output/site_access/aistudio_iran_verified.txt",
+        "https://raw.githack.com/sakha1370/OpenRay/main/output/site_access/aistudio_iran_verified.txt"
       ],
       "region": "ir",
       "purpose": "blocked",
@@ -216,10 +231,11 @@
       "homepage": "https://github.com/igareck/vpn-configs-for-russia",
       "checked": "2026-12-22",
       "mirrors": [
-        "https://gitlab.com/igareck/vpn-configs-for-russia/-/raw/main/BLACK_VLESS_RUS_mobile.txt",
         "https://codeberg.org/igareck/vpn-configs-for-russia/raw/branch/main/BLACK_VLESS_RUS_mobile.txt",
-        "https://raw.githack.com/igareck/vpn-configs-for-russia/main/BLACK_VLESS_RUS_mobile.txt",
-        "https://cdn.jsdelivr.net/gh/igareck/vpn-configs-for-russia@main/BLACK_VLESS_RUS_mobile.txt"
+        "https://gitlab.com/igareck/vpn-configs-for-russia/-/raw/main/BLACK_VLESS_RUS_mobile.txt",
+        "https://fastly.jsdelivr.net/gh/igareck/vpn-configs-for-russia@main/BLACK_VLESS_RUS_mobile.txt",
+        "https://cdn.jsdelivr.net/gh/igareck/vpn-configs-for-russia@main/BLACK_VLESS_RUS_mobile.txt",
+        "https://raw.githack.com/igareck/vpn-configs-for-russia/main/BLACK_VLESS_RUS_mobile.txt"
       ],
       "region": "ru",
       "purpose": "blocked",
@@ -232,8 +248,9 @@
       "homepage": "https://github.com/zieng2/wl",
       "checked": "2026-12-22",
       "mirrors": [
-        "https://raw.githack.com/zieng2/wl/main/vless_universal.txt",
-        "https://cdn.jsdelivr.net/gh/zieng2/wl@main/vless_universal.txt"
+        "https://fastly.jsdelivr.net/gh/zieng2/wl@main/vless_universal.txt",
+        "https://cdn.jsdelivr.net/gh/zieng2/wl@main/vless_universal.txt",
+        "https://raw.githack.com/zieng2/wl/main/vless_universal.txt"
       ],
       "region": "ru",
       "purpose": "whitelist",
@@ -246,10 +263,11 @@
       "homepage": "https://github.com/igareck/vpn-configs-for-russia",
       "checked": "2026-12-22",
       "mirrors": [
-        "https://gitlab.com/igareck/vpn-configs-for-russia/-/raw/main/WHITE-CIDR-RU-all.txt",
         "https://codeberg.org/igareck/vpn-configs-for-russia/raw/branch/main/WHITE-CIDR-RU-all.txt",
-        "https://raw.githack.com/igareck/vpn-configs-for-russia/main/WHITE-CIDR-RU-all.txt",
-        "https://cdn.jsdelivr.net/gh/igareck/vpn-configs-for-russia@main/WHITE-CIDR-RU-all.txt"
+        "https://gitlab.com/igareck/vpn-configs-for-russia/-/raw/main/WHITE-CIDR-RU-all.txt",
+        "https://fastly.jsdelivr.net/gh/igareck/vpn-configs-for-russia@main/WHITE-CIDR-RU-all.txt",
+        "https://cdn.jsdelivr.net/gh/igareck/vpn-configs-for-russia@main/WHITE-CIDR-RU-all.txt",
+        "https://raw.githack.com/igareck/vpn-configs-for-russia/main/WHITE-CIDR-RU-all.txt"
       ],
       "region": "ru",
       "purpose": "whitelist",
@@ -262,8 +280,9 @@
       "homepage": "https://github.com/indelingDanil/MyAppVPN-subs",
       "checked": "2026-12-22",
       "mirrors": [
-        "https://raw.githack.com/indelingDanil/MyAppVPN-subs/output/mobile.txt",
-        "https://cdn.jsdelivr.net/gh/indelingDanil/MyAppVPN-subs@output/mobile.txt"
+        "https://fastly.jsdelivr.net/gh/indelingDanil/MyAppVPN-subs@output/mobile.txt",
+        "https://cdn.jsdelivr.net/gh/indelingDanil/MyAppVPN-subs@output/mobile.txt",
+        "https://raw.githack.com/indelingDanil/MyAppVPN-subs/output/mobile.txt"
       ],
       "region": "ru",
       "purpose": "whitelist",
@@ -276,8 +295,9 @@
       "homepage": "https://github.com/linspisokobhod/linspisokobhod.github.io",
       "checked": "2026-12-22",
       "mirrors": [
-        "https://raw.githack.com/linspisokobhod/linspisokobhod.github.io/main/sub/LTE.txt",
-        "https://cdn.jsdelivr.net/gh/linspisokobhod/linspisokobhod.github.io@main/sub/LTE.txt"
+        "https://fastly.jsdelivr.net/gh/linspisokobhod/linspisokobhod.github.io@main/sub/LTE.txt",
+        "https://cdn.jsdelivr.net/gh/linspisokobhod/linspisokobhod.github.io@main/sub/LTE.txt",
+        "https://raw.githack.com/linspisokobhod/linspisokobhod.github.io/main/sub/LTE.txt"
       ],
       "region": "ru",
       "purpose": "whitelist",

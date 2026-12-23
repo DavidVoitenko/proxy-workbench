@@ -362,12 +362,14 @@ class Scans(Case):
         self.assertIs(result.filtered, True)
         tried = [call[0] for call in self.calls]
         controls = [address for address, _ in whitelist.CONTROL_ADDRESSES]
-        self.assertEqual(tried[:4], controls)
+        self.assertEqual(tried[:len(controls)], controls)
         self.assertEqual([sum(a.startswith(p) for a in tried) for p in ('45.1.', '45.2.', '45.3.')], [1, 3, 1])
         self.assertEqual(len(set(tried)), len(tried))
-        self.assertGreater(len({call[2] for call in self.calls[4:]}), 1)
+        self.assertGreater(len({call[2] for call in self.calls[len(controls):]}), 1)
         # Closed resolvers alone are not an approved list: some countries block them everywhere.
-        for opened, filtered in ((controls[:1], True), (controls[1::2], None), (controls[:3], False)):
+        # Nor is a network where the known names are closed and nobody has thought of the others.
+        others = [address for address, name in whitelist.CONTROL_ADDRESSES if name in ('github.com', 'www.debian.org', 'example.com')]
+        for opened, filtered in ((controls[:1], True), (controls[1:4:2], None), (others, None), (controls[:4], False)):
             result = await whitelist.scan_cidr(self.connect(
                 lambda address, _, opened=opened: 'passed' if address in ('45.3.0.5', *opened) else 'no_tcp'),
                 ranges, rate=1000)
@@ -376,8 +378,8 @@ class Scans(Case):
         self.assertIs(result.filtered, False)
         result = await whitelist.scan_cidr(self.connect(lambda *_: 'no_tcp'), ranges, rate=1000)
         self.assertIsNone(result.filtered)
-        result = await whitelist.scan_cidr(self.connect(lambda *_: 'no_tcp'), ranges, limit=5, rate=1000)
-        self.assertEqual((result.stopped, len(result.untried), len(self.calls)), ('limit', 2, 5))
+        result = await whitelist.scan_cidr(self.connect(lambda *_: 'no_tcp'), ranges, limit=7, rate=1000)
+        self.assertEqual((result.stopped, len(result.untried), len(self.calls)), ('limit', 2, 7))
         for bad in ('192.168.1.0/24', '127.0.0.1', '45.0.0.0/7'):
             await self.afails('invalid_range', whitelist.scan_cidr(None, [bad]))
         await self.afails('no_ranges', whitelist.scan_cidr(None, []))
