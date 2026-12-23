@@ -470,8 +470,10 @@ guard !socketPath.isEmpty else {
 }
 
 do {
-    let tray = Tray(channel: try Channel(path: socketPath), token: argument("--token"))
+    // First the application, then its item in the menu bar: macOS 15 ends a program that asks for the item before it has
+    // a connection to the window server.
     let app = NSApplication.shared
+    let tray = Tray(channel: try Channel(path: socketPath), token: argument("--token"))
     app.delegate = tray
     app.run()
 } catch {

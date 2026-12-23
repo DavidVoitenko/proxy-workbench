@@ -227,6 +227,9 @@ class VersionNoticeTests(unittest.TestCase):
         self.assertEqual(len(self.requests), 1)
         self.assertIn('case "version": return #selector(showVersion)', vn.desktop.TRAY_HELPER_SOURCE)
         self.assertIn('func showVersion() { send("version") }', vn.desktop.TRAY_HELPER_SOURCE)
+        # On macOS 15 the helper crashed at every start when its item came before the application.
+        source = vn.desktop.TRAY_HELPER_SOURCE
+        self.assertLess(source.index('NSApplication.shared\n'), source.index('let tray = Tray('))
         # One click installs a version that is ready. On a Mac that line did nothing.
         self.assertIn('case "update": return #selector(installUpdate)', vn.desktop.TRAY_HELPER_SOURCE)
         self.assertIn('func installUpdate() { send("update") }', vn.desktop.TRAY_HELPER_SOURCE)
