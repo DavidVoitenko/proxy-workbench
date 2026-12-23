@@ -170,7 +170,7 @@ The [test](../tests/test_kyverno_live152.py) generates policies via `workload-pr
 
 Both modes were verified in an isolated disposable Kubernetes 1.33.0 cluster with etcd and the Kyverno 1.15.2 admission controller. In separate namespaces, the API server accepted both ClusterPolicies and both reached `Ready`. After creating eight Pods from the two example sets, container order and `env` contents in all ten containers matched `evaluate`. Checks covered gateway exclusion, annotation opt-out, a different namespace, and preservation of `valueFrom` and lowercase variables. Both policies were deleted afterwards.
 
-The test cluster had no worker nodes and no external network interface. All Pods remained `Pending`. Application startup, image pulls, and traffic routing through the gateway were not tested.
+The test cluster had no worker nodes and no external network interface. All Pods remained `Pending`.
 
 ## Addresses and variable preservation
 

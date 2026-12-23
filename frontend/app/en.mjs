@@ -10620,7 +10620,6 @@ export default {
     'workspace.unblock.guard.ask.always': "Next time connect a free one without asking",
     'workspace.unblock.guard.ask.connect': "Connect a free one",
     'workspace.unblock.guard.ask.wait': "Wait for mine",
-    'workspace.unblock.guard.ask.stop': "Disconnect",
     'workspace.unblock.guard.page.title': "Page stopped: {site}",
     'workspace.unblock.guard.page.text': "It has no encryption. The owner of the stranger’s server could read and change it.",
     'workspace.unblock.guard.page.close': "Close",

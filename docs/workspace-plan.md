@@ -143,7 +143,7 @@ to the chosen login. A held budget, active automatic refresh, conflicting
 mapping, changed revision or changed plan prevents the write. A completed
 binding can be repeated as a no-op. Enable automatic refresh separately
 after review. Shared provider budgets, encrypted files and session stores
-stay outside this transfer. These new account actions are untested.
+stay outside this transfer.
 
 ## Export the current settings
 

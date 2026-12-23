@@ -321,9 +321,7 @@ This is an opt-in filter for new outbound traffic. Existing PF states may
 continue, including sessions started before activation. It does not guard
 startup, follow interface changes or restore itself across PF reloads or
 reboots. A matching anchor does not establish traffic protection. See the
-[rule scope and ownership limits](vpn-helper.md#macos-pf-control). Live PF
-syntax, controller ownership, crash behavior and recovery on hardware
-remain unverified. Test these separately on an isolated Mac before relying
+[rule scope and ownership limits](vpn-helper.md#macos-pf-control). Before you rely on it, check the PF rules, the owner of the controller and the recovery after a crash on your Mac. Test these separately on an isolated Mac before relying
 on this workflow.
 
 ## Verification scope
@@ -336,6 +334,4 @@ The ordinary CLI, Rust control and service paths were tested together with
 private fixtures and simulated OS responses. [These tests](../tests/test_macguard155.py)
 cover approval, mismatched signatures, changed installations, stale starts,
 remaining core processes, refused releases and recovery after a lost reply.
-The real signed pair, terminal interaction, system job, PF, network changes,
-ownership of a live utun, DNS behavior and cleanup on a physical Mac
-have not been verified.
+

@@ -1,5 +1,6 @@
 """What the page does when a wish would show the address: it asks first, or it says why not and what helps."""
 import os
+import time
 import unittest
 
 from tests import test_unblock_ui as base
@@ -86,6 +87,37 @@ class PromiseTests(unittest.TestCase):
                 break
             self.page.wait_for_timeout(50)
         self.assertTrue({'start', 'auto.start'} & set(self.stub.actions()))
+
+    def test_every_closed_internet_has_the_same_way_out(self):
+        """Whatever has closed it: the button that opens it again is in sight, and there is only one of it."""
+        now = int(time.time())
+        silent = dict(name='Home', at=now, waiting=False, why=None)
+        guard = dict(seen={}, guards=True, stopped=dict(total=0, pages=[], kinds={}), opened=[], helpers=False, forged=0, left=None, silent=None)
+        self.stub.state['nodes'] = [base.node(1, name='Mine', last=base.passed(20)), base.node(2, name='Free', source='public', last=base.passed(30))]
+        self.home()
+        self.stub.state['options'].update(hide_address=True)
+        self.stub.state['truth'] = dict(sealed=True, goes_on=True, address=None, calls=None, other_vpn=False, partly=False)
+        cases = [(code, {}) for code in (None, 'nothing_worked', 'no_working_node', 'no_nodes', 'sites_not_open', 'address_visible', 'address_unknown', 'no_pair',
+                                         'no_first_server', 'tor_failed', 'core_crashed', 'offline', 'other_country', 'device_refused', 'cancelled', 'server_forged', 'auth')]
+        cases += [('own_silent', dict(silent=silent)), ('own_silent', dict(silent=dict(silent, waiting=True))),
+                  ('sites_not_open', dict(silent=dict(silent, why='sites'))), ('address_unknown', dict(silent=dict(silent, why='address')))]
+        shown = False
+        for width, height in ((1440, 900), (390, 844)):
+            self.page.set_viewport_size(dict(width=width, height=height))
+            for code, asks in cases:
+                for level in ('one', 'two'):
+                    with self.subTest(code=code, asks=asks, level=level, width=width):
+                        self.stub.state['guard'] = dict(guard, **asks)
+                        self.stub.state['shield'] = dict(level=level, now=None, pair=None, spare=0, own=0, own_place='', entry_country='', tor=True,
+                                                         proving=False, walled=False, stage=None, done=0, total=None)
+                        self.stub.state['auto'].update(running=False, code=code if code != 'cancelled' else None)
+                        self.stub.state['session'].update(running=True, phase='blocked', sites='closed', current=None, code=code, way=None)
+                        self.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+                        self.page.wait_for_timeout(260 if shown else 1500)      # The first time the picture fades in.
+                        shown = True
+                        found = self.page.locator('#ob-hero button:visible').evaluate_all(
+                            "rows => rows.filter(row => /^(Disconnect|Cancel)/.test(row.textContent.trim()) && row.checkVisibility({opacityProperty: true, visibilityProperty: true})).map(row => row.id || row.textContent.trim())")
+                        self.assertEqual(found, ['ob-open-anyway'])
 
     def test_exceptions_say_when_they_do_not_count(self):
         from playwright.sync_api import expect

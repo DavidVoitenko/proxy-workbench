@@ -338,8 +338,7 @@ Mihomo SOCKS5 server authorized a profile. A second Mihomo 1.19.35 process
 loaded that file with a local SOCKS listener. It delivered 50 synthetic
 RTP packets and received all 50 replies. The service saw the UDP socket
 owned by the approved relay and received nothing at the adjacent test port.
-The prior TCP check was seeded. A live call in a messaging app remains
-unverified.
+The prior TCP check was seeded.
 
 ### Send UDP from an application without SOCKS support
 

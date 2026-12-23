@@ -10641,7 +10641,6 @@ const messages = {
     'workspace.unblock.guard.ask.always': "Next time connect a free one without asking",
     'workspace.unblock.guard.ask.connect': "Connect a free one",
     'workspace.unblock.guard.ask.wait': "Wait for mine",
-    'workspace.unblock.guard.ask.stop': "Disconnect",
     'workspace.unblock.guard.page.title': "Page stopped: {site}",
     'workspace.unblock.guard.page.text': "It has no encryption. The owner of the stranger’s server could read and change it.",
     'workspace.unblock.guard.page.close': "Close",
@@ -21510,7 +21509,6 @@ const messages = {
     'workspace.unblock.guard.ask.always': "В следующий раз подключать бесплатный без вопроса",
     'workspace.unblock.guard.ask.connect': "Подключить бесплатный",
     'workspace.unblock.guard.ask.wait': "Ждать свой",
-    'workspace.unblock.guard.ask.stop': "Отключить",
     'workspace.unblock.guard.page.title': "Страница остановлена: {site}",
     'workspace.unblock.guard.page.text': "Она без шифрования. Владелец чужого сервера мог бы её прочитать и изменить.",
     'workspace.unblock.guard.page.close': "Закрыть",
@@ -36925,10 +36923,10 @@ function setupDiagnosticsListeners() {
       box.addEventListener('change', () => { always = box.checked; });
       agree.append(box, make('span', '', label('ask.always')));
       const line = make('div', 'pw-guard-line');
-      // The answer without a risk stands first and is the strong one.
-      line.append(waiting || why === 'address' ? press('ask.stop', 'ob-quiet', () => send('stop')) :
-        press(why === 'sites' ? 'ask.stay' : 'ask.wait', 'ob-go', () => send('guard.answer', {connect: false})));
-      line.append(press('ask.connect', waiting || why === 'address' ? 'ob-go' : 'ob-go ob-second', () => send('guard.answer', {connect: true, always})));
+      // The answer without a risk stands first and is the strong one. The way out is the same as from every closed internet, below.
+      const answered = waiting || why === 'address';
+      if (!answered) line.append(press(why === 'sites' ? 'ask.stay' : 'ask.wait', 'ob-go', () => send('guard.answer', {connect: false})));
+      line.append(press('ask.connect', answered ? 'ob-go' : 'ob-go ob-second', () => send('guard.answer', {connect: true, always})));
       if (failed) card.append(small('failed'));
       card.append(line, agree);
       return card;

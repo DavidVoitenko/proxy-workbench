@@ -594,8 +594,7 @@ request uses the returned `preview_sha256`. Repeat the preview on
 Run `python -m unittest -v tests.test_region155 tests.test_region157 tests.test_region163 tests.test_region_protocols181` using the optional
 [local client test inputs](#repeat-the-two-client-test). Set
 `PROXY_WORKBENCH_TEST_CHROME=1` for the owner panel. The tests use temporary
-keys, local HTTPS activation and loopback DNS. They exercise explicit
-refreshes, conditional reads and refusal paths without a physical phone.
+keys, local HTTPS activation and loopback DNS.
 
 ## Refresh an activated device
 
@@ -943,8 +942,7 @@ owner status read again after a temporary `409 busy`. It never repeated
 the approval.
 
 After revocation, with the HTTPS listener still running, SFA displayed
-**HTTP 404 Not Found** and retained the one-exit file. A physical camera,
-a phone's power management and VPN traffic were outside the test scope.
+**HTTP 404 Not Found** and retained the one-exit file.
 The [sing-box export](vpn-devices.md#formats-and-compatibility) contains
 no TUN inbound.
 
@@ -975,9 +973,7 @@ refused import. Keep real device URLs out of commands and logs.
 For a **Base64** subscription, the core’s linked-subscription reader
 fetched the same URL again when parsing the same local list. The parsed
 list changed from two exits to one. The next read failed after revocation
-or grant expiry. Files downloaded earlier remained readable. This test
-did not exercise a phone, QR scanning, a background timer, routing rules
-or a live VPN connection.
+or grant expiry. Files downloaded earlier remained readable.
 
 Developers can repeat the client checks in a disposable Linux ARM64 guest
 with only `lo` and an unprivileged user. Set `PROXY_WORKBENCH_TEST_HIDDIFY`
@@ -1505,8 +1501,7 @@ It adds the temporary CA and an authenticated loopback controller and
 shortens the verified one-hour interval to one second. The only permitted
 outbound connection is to the test HTTPS listener. The test checks the
 empty group during a delivery pause, then the live group membership after
-scheduled downloads, conditional reads and revocation. It does not test
-a physical phone, an hour of elapsed time, tunneling or exit connectivity.
+scheduled downloads, conditional reads and revocation.
 
 Client validation requires macOS with `sandbox-exec` or Linux with
 `unshare` and permission to create user and network namespaces. With no

@@ -29398,7 +29398,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
 #ob-guard-ask { width: min(100%, 520px); }
 #ob-guard-ask[hidden] { display: none; }
 /* The question says it all: a second button and other advice would only stand in its way. */
-#ob-hero[data-guard-asks] :is(#ob-tile-country, #ob-problem, #ob-open-anyway, #ob-note, #ob-again, #ob-helps, #ob-main-message, #ob-next) { display: none !important; }
+#ob-hero[data-guard-asks] :is(#ob-tile-country, #ob-problem, #ob-note, #ob-again, #ob-helps, #ob-main-message, #ob-cancel, #ob-review) { display: none !important; }
 @media (max-width: 767px) {
   .ob-hero-text > #ob-guard-ask { width: 100%; justify-self: stretch; }
   /* While connected the round button takes the first screen, so the question goes before it. */
