@@ -203,6 +203,10 @@
               <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
               <span data-i18n="workspace.unblock.ways.w.dns">Protect site addresses (encrypted DNS)</span>
             </button>
+            <button type="button" data-ob-open="guard">
+              <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m8.4 11.8 2.6 2.6 4.8-5"/></svg></span>
+              <span data-i18n="workspace.unblock.guard.title">Protection from strangers’ servers</span>
+            </button>
           </div>
         </div>
         <div class="ob-ways-group">
@@ -664,7 +668,7 @@
               <label><input type="checkbox" id="ob-strangers"><span><b data-i18n="workspace.unblock.auto.agree">Also use servers and proxies of strangers</b><small data-i18n="workspace.unblock.auto.riskShort">Their owners see which sites you open. Do not enter passwords or open your bank through them.</small></span></label>
               <label><input type="checkbox" id="ob-use-tor"><span><b data-i18n="workspace.unblock.tor.auto">Use Tor when everything faster is closed</b><small data-i18n="workspace.unblock.tor.autoHint">The app downloads it in advance. Your network can notice Tor.</small></span></label>
               <label><input type="checkbox" id="ob-use-warp"><span><b data-i18n="workspace.unblock.warp.auto">Try Cloudflare WARP when connecting</b><small data-i18n="workspace.unblock.warp.autoHint">With this tick you accept the terms of Cloudflare. The company sees your real address.</small><small><a href="https://www.cloudflare.com/application/terms/" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.warp.terms">Read the terms</a></small></span></label>
-              <label id="ob-hide-box" hidden><input type="checkbox" id="ob-hide"><span><b data-i18n="workspace.unblock.auto.hideAlways">Always hide my address</b><small data-i18n="workspace.unblock.auto.hideAlwaysHint">Slower and needs a server: the ways without one are not used.</small></span></label>
+              <label id="ob-hide-box" hidden><input type="checkbox" id="ob-hide"><span><b data-i18n="workspace.unblock.auto.hideAlways">Always hide my address</b><small data-i18n="workspace.unblock.auto.hideAlwaysHint">Every site goes through the server, not only the listed ones. Slower. The way without a server is not used.</small></span></label>
             </div>
             <details id="ob-routes-more">
               <summary data-i18n="workspace.unblock.more">More settings</summary>
@@ -1139,6 +1143,11 @@
               <a class="button light" id="ob-report-github" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.report.open">Open the form on GitHub</a></div>
           </div>
         </details>
+      </details>
+
+      <details class="card ob-group" id="ob-guard">
+        <summary><span><b data-i18n="workspace.unblock.guard.title">Protection from strangers’ servers</b><small data-i18n="workspace.unblock.guard.hint">What the owner of a server cannot do</small></span></summary>
+        <div id="ob-guard-rows"></div>
       </details>
 
       <details class="card ob-group" id="ob-more">

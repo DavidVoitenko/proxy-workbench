@@ -31,6 +31,7 @@ Native clients, optional dependencies and system services have separate installa
 | Скорость и чистота · Speed and cleanliness | [Проверить подключение и прокси](speed-and-cleanliness.ru.md) · [Check a connection and proxies](speed-and-cleanliness.md) |
 | Быстрые способы закрыты · Quick ways are closed | [Tor и WARP](tor-and-warp.ru.md) · [Tor and WARP](tor-and-warp.md) |
 | Шлюз · Gateway | [Настройка](manual.ru.md#gateway) · [Смена выхода](exit-rotation.ru.md) · [Change the exit](exit-rotation.md) · [Group ports](group-ports.md) |
+| Чужие серверы · Strangers’ servers | [Защита](strangers-servers.ru.md) · [Protection](strangers-servers.md) |
 | Страна для бесплатного VPN · A country for the free VPN | [Выбрать страну](vpn-countries.ru.md) · [Choose a country](vpn-countries.md) |
 | Нейросети · AI services | [Открыть ChatGPT и другие](start/ai-services.ru.md) · [Open ChatGPT and others](start/ai-services.md) |
 | Телевизор, приставка, роутер · TV, console, router | [Другие устройства](other-devices.ru.md) · [Other devices](other-devices.md) |

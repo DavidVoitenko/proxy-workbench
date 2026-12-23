@@ -132,7 +132,7 @@ class Service:
         self.coming = False             # A connection that was on is about to come back for the first time.
         self._cloud_environment = None
         self.application = None         # the proxy part of the desktop application, see `service_proxies`
-        self._sites = self._found = self._approved = self._auto = self._reserve = self._lists = self._passing = None
+        self._sites = self._found = self._approved = self._auto = self._reserve = self._lists = self._passing = self._guard = None
         self.many = Many(self)          # an address by the clock, a check by the clock, a port for each profile
         self.warp = None                # the WARP node that the search tries or uses, see `service_ways`
         self.essential = set()          # tasks that must end by themselves, such as a modem that comes back
@@ -355,6 +355,7 @@ class Service:
             await self.auto.leave()
         with suppress(Exception):
             await self.connection.stop()
+        await self.guard.close()
         with suppress(Exception):
             await self.many.close()
         await asyncio.gather(*(self.drop(name) for name in list(self.tools)), return_exceptions=True)
@@ -502,6 +503,14 @@ class Service:
             return self._auto
 
     @property
+    def guard(self):
+        with self._life:
+            if self._guard is None:
+                from .service_guard import Guard
+                self._guard = Guard(self)
+            return self._guard
+
+    @property
     def reserve(self):
         with self._life:
             if self._reserve is None:
@@ -542,7 +551,7 @@ class Service:
             entries.sort(key=lambda entry: 1 if entry.check is None else 0 if entry.check['ok'] else 2)
         else:                               # Strangers are the reserve, whenever somebody added a key of his own.
             entries.sort(key=lambda entry: entry.node.source != 'personal')
-        nodes = [entry.node for entry in entries] + [
+        nodes = [entry.node for entry in entries if not self.guard.bad(entry.node)] + [
             tool.node for name, tool in list(self.tools.items())
             if tool.node and (only is None or only == 'keys' and name != 'tor')]
         if not public:
@@ -615,7 +624,8 @@ class Service:
 
         A network that blocks the host by its name gets one more try through the bypass without a server. For a list,
         whose time is short, it begins beside a silent first one. A subscription is never asked for twice at once.
-        `partial` is for lists: it takes what came of one that was cut. `strict`: never past a connection that is on.
+        `partial` is for lists: it takes what came of one that was cut. `strict`: never past a connection that is on. That
+        is also so while the address has to stay hidden, or nothing may go past the connection: the next renewal tries again.
         """
         from . import desync, public_nodes
         view = self.connection.view()
@@ -656,7 +666,9 @@ class Service:
             try:
                 return await through(url)
             except UnblockError:
-                if strict:
+                # A server can refuse on purpose, and the site of the list would then see who asks.
+                if strict or self.connection.session is not None and (
+                        self.connection.settings['hide_address'] or self.connection.settings['kill_switch']):
                     raise
                 return await direct(url)
         return fetch
@@ -696,6 +708,7 @@ class Service:
             from .service_network import entry_follow
             await entry_follow(self)
         else:
+            self.guard.over()
             self._keep_way(None)
             await self.drop('entry')
 
@@ -715,6 +728,11 @@ class Service:
             way = dict(action='start', without_server=True)
         else:
             way = dict(action='start', only=settings.get('only'))
+        if way is not None and settings is not None and not settings.get('without_server'):
+            # A return is no press: strangers' servers do not replace a silent own one then without a question.
+            current = self.connection.view()['current']
+            if (current['source'] == 'personal' if current else (self.private.get('resume') or {}).get('loyal')):
+                way['loyal'] = True
         with suppress(UnblockError):
             self.private.set(resume=way)
 
@@ -772,6 +790,7 @@ class Service:
                 self._yield()
                 self.sites.tick()
                 self.auto.tick()
+                self.guard.tick()
                 await self.notices.tick()
                 await service_rules.follow(self)
                 await self.proxies.tick()
@@ -808,10 +827,12 @@ class Service:
         self._events.append(dict(at=int(time.time()), code=code, name=name,
                                  **{key: value for key, value in more.items() if value}))
 
-    def options(self):
-        saved = self.private.get('options', {})
-        return {name: saved.get(name, value) if type(saved.get(name, value)) is type(value) else value
-                for name, value in OPTIONS.items()}
+    def options(self, changes=None):
+        """The saved choices of the person, with `changes` for one connection."""
+        saved = {**self.private.get('options', {}), **(changes or {})}
+        saved.update(self.guard.completed(saved))
+        return {**(changes or {}), **{name: saved.get(name, value) if type(saved.get(name, value)) is type(value) else value
+                                      for name, value in OPTIONS.items()}}
 
     def save_options(self, changes):
         """Remember what the person chose, and only that: a default must stay a default."""
@@ -825,7 +846,7 @@ class Service:
         if 'avoid_countries' in changes:
             changes = dict(changes, avoid_countries=service_rules.clean_countries(changes['avoid_countries']))
         changes = service_rules.one_wish(self.options(), changes)
-        self.connection.options({**self.options(), **changes})      # Refuses what the core would refuse later.
+        self.connection.options(self.options(changes))      # Refuses what the core would refuse later.
         self.private.set(options={**self.private.get('options', {}), **changes})
 
     def core(self):
@@ -924,7 +945,7 @@ class Service:
                     tools=tools, jobs=self.jobs.rows(), events=list(self._events),
                     options=self.options(), capabilities=self.capabilities(),
                     without_server=self.private.get('without_server'),
-                    auto=self.auto.view(), reserve=self.reserve.view(), many=self.many.view(),
+                    auto=self.auto.view(), guard=self.guard.view(), reserve=self.reserve.view(), many=self.many.view(),
                     saved=dict(address_link=self.private.get('mobile') is not None, cloud=self.cloud_keys(),
                                programs=_kept(self.private.get('programs', {})), rules=service_rules.view(self)),
                     # The start does it alone in a few seconds. Until then there is nothing to report or to press.

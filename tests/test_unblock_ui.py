@@ -191,13 +191,15 @@ class Stub:
         return dict(ok=True, received=len(self.files[ident]))
 
     def do_start(self, body):
+        kill = body.get('kill_switch', self.state['options'].get('kill_switch', False))     # Left out: as it was.
         if body.get('remember') is not False:
-            self.state['options'] = {key: value for key, value in body.items() if key not in ('action', 'remember')}
+            self.do_save_options({key: value for key, value in body.items() if key != 'remember'})
         self.state['session'].update(running=True, phase='starting', mode=body['mode'], strategy=body['strategy'],
-                                     system_proxy=body['system_proxy'], kill_switch=body['kill_switch'])
+                                     system_proxy=body['system_proxy'], kill_switch=kill)
 
     def do_save_options(self, body):
-        self.state['options'] = {key: value for key, value in body.items() if key != 'action'}
+        kept = {key: value for key, value in self.state['options'].items() if key == 'kill_switch'}
+        self.state['options'] = kept | {key: value for key, value in body.items() if key != 'action'}
 
     def do_stop(self, body):
         self.state['session'].update(running=False, phase='stopped', current=None, port=None)
@@ -778,11 +780,11 @@ class Desktop(unittest.TestCase):
         self.page.reload()
         expect(self.page.locator('#ob-main-message')).to_contain_text('No server answered')
 
-    def test_five_rows_and_the_choice_without_a_key(self):
+    def test_six_rows_and_the_choice_without_a_key(self):
         from playwright.sync_api import expect
         self.open()
         rows = self.page.locator('#page-unblock > details:not([hidden])')
-        expect(rows).to_have_count(5)
+        expect(rows).to_have_count(6)
         self.assertEqual(rows.evaluate_all('rows => rows.filter(row => row.open).length'), 0)
         self.page.locator('#ob-no-key').click()
         ways = self.page.locator('#ob-free > details')
@@ -1889,6 +1891,108 @@ class Desktop(unittest.TestCase):
         expect(progress).to_contain_text('45%')
         self.assertIn('connecting: 45%', self.page.locator('#ob-find-steps').text_content())
         self.assertIn('no answer', self.page.locator('#ob-find-steps').text_content())
+
+    def test_a_silent_own_server_is_asked_about_and_a_stopped_page_can_be_opened(self):
+        from playwright.sync_api import expect
+        now, state = int(time.time()), self.stub.state
+        state['auto'] = dict(asked=True, running=False, steps=[], code=None)
+        state['nodes'] = [node(1, last=passed(80))]
+        guard = dict(seen={}, guards=True, stopped=dict(total=0, pages=[], kinds={}), opened=[], helpers=False, forged=0,
+                     left=None, silent=dict(name='<b>Home</b>', at=now, waiting=False))
+        state['guard'] = guard
+        state['session'] = dict(state['session'], running=True, phase='blocked', sites='closed', current=None)
+        self.page.goto(self.url + '#unblock')
+        card = self.page.locator('#ob-guard-ask')
+        expect(card).to_contain_text('Your server does not answer: \u2068<b>Home</b>\u2069')
+        expect(self.page.locator('#ob-again')).to_be_hidden()
+        card.get_by_label('Do not ask again').check()
+        card.get_by_role('button', name='Connect a free one').click()
+        expect(card.get_by_role('button', name='Connect a free one')).to_be_enabled()
+        self.assertEqual({key: self.last('guard.answer')[key] for key in ('connect', 'always')}, dict(connect=True, always=True))
+        guard.update(silent=None, seen=dict(sites=dict(ok=False, at=now)), stopped=dict(
+            total=3, pages=[dict(site='old.test', at=now)], kinds=dict(page=1, mail=2)))
+        state['session'] = dict(state['session'], phase='connected', sites='connection', way='public', address_hidden=None,
+                                current=dict(id=state['nodes'][0]['id'], name='x', latency_ms=80, tool=None, source='public'))
+        self.page.goto(self.url + '?ob=guard#unblock')
+        rows = self.page.locator('#ob-guard-rows')
+        expect(rows).to_contain_text('Sites are being forged. Enter no passwords')
+        expect(rows).to_contain_text('Not checked yet which address sites see')
+        expect(rows.locator('[data-kind="yes"]')).to_have_count(0)
+        rows.get_by_role('button', name='Open until I disconnect').click()
+        expect(rows.get_by_role('button', name='Open until I disconnect')).to_be_enabled()
+        self.assertEqual(self.last('guard.open')['site'], 'old.test')
+        expect(rows).to_contain_text('Choose the ports 465 and 993')
+        expect(rows).to_contain_text('such as site:8888, still pass')
+
+    def test_a_tick_speaks_only_of_what_was_measured_and_of_this_browser(self):
+        from playwright.sync_api import expect
+        now, state = int(time.time()), self.stub.state
+        state['auto'] = dict(asked=True, running=False, steps=[], code=None)
+        state['nodes'] = [node(1, last=passed(80))]
+        seen = dict(address=dict(ok=True, at=now, sites=[]), plain=dict(ok=True, at=now, sites=[]),
+                    sites=dict(ok=True, at=now, sites=['one.test', 'bank.test']))
+        state['guard'] = guard = dict(seen=seen, guards=True, stopped=dict(total=0, pages=[], kinds={}), opened=[],
+                                      helpers=False, forged=0, left=None, silent=None)
+        state['session'] = before = dict(
+            state['session'], running=True, phase='connected', sites='connection', way='public', address_hidden=True, port=4123,
+            current=dict(id=state['nodes'][0]['id'], name='x', latency_ms=80, tool=None, source='public'))
+        rows, calls = self.page.locator('#ob-guard-rows'), 'Your address is hidden on pages'
+
+        def show(**session):
+            state['session'] = dict(before, **session)
+            self.page.goto('about:blank')
+            self.page.goto(self.url + '?ob=guard#unblock')
+        show()
+        expect(rows.locator('[data-kind="yes"]')).to_have_count(3)
+        expect(rows).to_contain_text('\u2068one.test, bank.test\u2069 · checked at')
+        expect(rows).to_contain_text(calls)
+        seen['address'].update(ok=False)
+        show(address_hidden=False)
+        expect(rows).to_contain_text('Sites see your address')
+        expect(rows).not_to_contain_text(calls)
+        expect(rows).to_contain_text('Calls in the browser and some programs go past the connection')
+        # Another program has changed the settings of the system. Nothing that was measured is about this browser.
+        seen['address'].update(ok=True)
+        show(sites='direct', system_proxy=False)
+        expect(rows).to_contain_text('The browser goes past the connection now')
+        expect(rows.locator('[data-kind="yes"]')).to_have_count(0)
+        expect(rows).not_to_contain_text(calls)
+        self.page.goto(self.url + '#unblock')
+        expect(self.page.locator('#ob-address-state')).to_have_text('The browser goes past the connection now, and sites see your address')
+        # Nothing is left after a forging server: the reason, the advice and the way out.
+        guard.update(left=now)
+        state['session'] = dict(before, phase='blocked', sites='closed', current=None, code='server_forged', way=None)
+        self.page.reload()
+        card = self.page.locator('#ob-guard-ask')
+        expect(card).to_contain_text('We left a server that forged sites')
+        expect(card.get_by_role('button', name='Disconnect')).to_be_visible()
+        expect(self.page.locator('#ob-note')).to_contain_text('The server forged sites, so we closed the connection')
+
+    def test_a_closed_connection_can_be_ended_and_the_page_chooses_nothing_for_the_person(self):
+        from playwright.sync_api import expect
+        state = self.stub.state
+        state['auto'] = dict(asked=True, running=False, steps=[], code=None)
+        state['nodes'], state['capabilities'] = [node(1, last=passed(80))], dict(device=True)
+        state['options'] = dict(state['options'], device=False, hide_address=True, kill_switch=False)
+        before = state['session']
+        state['session'] = dict(before, running=True, phase='blocked', sites='closed', current=None, code='address_unknown')
+        self.page.goto(self.url + '#unblock')
+        expect(self.page.locator('#ob-note')).to_contain_text('Could not check which address sites see')
+        self.page.locator('#ob-guard-ask').get_by_role('button', name='Disconnect').click()
+        self.until("!document.querySelector('#ob-guard-ask button')?.disabled")
+        self.assertIn('stop', self.stub.actions())
+        # The switch for the whole computer brings "stay offline" with it, unless somebody has decided about that.
+        state['session'] = dict(before, running=True, phase='connected', sites='connection', way='key', device=False,
+                                current=dict(id=state['nodes'][0]['id'], name='x', latency_ms=80, tool=None, source='personal'))
+        self.page.reload()
+        self.page.locator('#ob-home-ways').click()
+        self.page.locator('#ob-device-switch').click()
+        deadline = time.monotonic() + 8
+        while 'start' not in self.stub.actions():
+            self.assertLess(time.monotonic(), deadline)
+            self.page.wait_for_timeout(50)
+        self.assertIs(self.last('start')['device'], True)
+        self.assertNotIn('kill_switch', self.last('start'))
 
     def test_a_person_learns_that_the_address_is_the_old_one(self):
         from playwright.sync_api import expect

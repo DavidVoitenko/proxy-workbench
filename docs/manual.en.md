@@ -1374,7 +1374,7 @@ Paste the lines of the seller as they are, then run `proxy-workbench unblock pro
 
 Mistyped the login? Paste the corrected line. It takes the place of the one that never worked, with its name and your choice. A proxy that has worked before always stays.
 
-With the automatic choice your own servers and proxies always go first. Servers of strangers help only after you agree to them, and only while none of your own answers. If you choose a stranger's server without that agreement, the application asks. A constant server is measured before the application says “Connected”, and no other server takes its place.
+With the automatic choice your own servers and proxies always go first. Servers of strangers help only after you agree to them, and only while none of your own answers. If your own server disappears during a connection or does not answer after a restart, the app asks before a stranger’s one replaces it: [protection from strangers’ servers](strangers-servers.md). If you choose a stranger's server without that agreement, the application asks. A constant server is measured before the application says “Connected”, and no other server takes its place.
 
 ### Progress stalls when I measure speed
 

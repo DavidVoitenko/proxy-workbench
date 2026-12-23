@@ -16,12 +16,12 @@ import asyncio
 import re
 import threading
 
-from . import (service_auto, service_check, service_countries, service_devices, service_files, service_many,        # noqa: F401  (they register more)
-               service_moving, service_network, service_programs, service_proxies, service_servers,
+from . import (service_auto, service_check, service_countries, service_devices, service_files, service_guard,        # noqa: F401  (they register more)
+               service_many, service_moving, service_network, service_programs, service_proxies, service_servers,
                service_sites, service_undo)
 from .model import MAX_NAME, UnblockError
 from .service_jobs import action, answer, blocking, job
-from .service_connection import KEPT, WITHOUT_SERVER
+from .service_connection import KEPT, WITHOUT_SERVER, everywhere
 from .service_rules import clean_programs
 from .service_tools import Tool, agreed, given, stopper
 
@@ -193,9 +193,9 @@ _SETTINGS = dict(mode=(str, None), strategy=(str, None), domains=(list, None), d
                  direct_apps=(list, None), avoid_countries=(list, None), use_tor=(bool, None), use_warp=(bool, None))
 
 
-@action('start', remember=(bool, True), without_server=(bool, False), only=(str, None), answer_ports=(list, None),
-        listen=(dict, None), **_SETTINGS)
-def start(service, remember, without_server, only, answer_ports, listen, **changes):
+@action('start', remember=(bool, True), without_server=(bool, False), only=(str, None), loyal=(bool, False),
+        answer_ports=(list, None), listen=(dict, None), **_SETTINGS)
+def start(service, remember, without_server, only, loyal, answer_ports, listen, **changes):
     """Connect, or replace the settings of a running connection.
 
     With `"without_server": true` the listed sites open through the DPI bypass and all others directly.
@@ -204,6 +204,9 @@ def start(service, remember, without_server, only, answer_ports, listen, **chang
 
     With `"remember": false` the values are for this time only, and the settings of the
     computer change only by an explicit `system_proxy` or by a choice saved earlier.
+
+    `loyal` is for the return after a restart, which nobody has pressed: when no server of the person answers, the
+    connection opens closed and asks before a stranger's server takes over.
 
     `answer_ports` are TCP ports of this computer that stay reachable from the internet behind the kill switch of
     Linux. `listen` is a port and a password for other devices of the network. Both last for this connection, also
@@ -223,7 +226,7 @@ def start(service, remember, without_server, only, answer_ports, listen, **chang
     if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:
         changes['system_proxy'] = False
     service.loop.run(service.auto.leave())
-    asked = {**service.options(), **changes, **reached, 'once': not remember}
+    asked = {**service.options(changes), **reached, 'once': not remember, 'loyal': loyal}
     if asked['auto'] and not (without_server or only or asked['chain'] or service.usable(False, country=asked['country'])):
         if remember:
             service.save_options(changes)
@@ -233,11 +236,12 @@ def start(service, remember, without_server, only, answer_ports, listen, **chang
         without_server = not service.usable(True)       # The same wish in the words of the settings.
     if without_server:
         domains = changes.get('domains') or (service.private.get('without_server') or {}).get('domains', [])
-        service.connection.start({**service.options(), **changes, **WITHOUT_SERVER, 'domains': domains, **reached,
+        service.connection.start({**service.options(changes), **WITHOUT_SERVER, 'domains': domains, **reached,
                                   'once': not remember})
         return service.private.set(without_server=dict(domains=domains))
-    settings = {**service.options(), **changes, **reached}
-    service.connection.start({**settings, **service.sites.steady(settings), 'only': only, 'once': not remember},
+    settings = {**everywhere(service.options(changes)), **reached}
+    service.connection.start({**settings, **service.sites.steady(settings), 'only': only, 'once': not remember,
+                              'loyal': loyal},
                              changes if remember else None)
 
 

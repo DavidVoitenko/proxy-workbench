@@ -203,6 +203,7 @@
       'address_lost_after_switch old_address_gone address_attached plan_outdated',
     hours: 'both_hours', limits: 'invalid_settings',
     reload: 'session_required', slow: 'core_timeout', noDialog: 'file_dialog_unavailable',
+    addressUnknown: 'address_unknown', addressVisible: 'address_visible', ownSilent: 'own_silent', serverForged: 'server_forged',
     lost: 'job_lost job_missing', cancelled: 'cancelled', avoided: 'countries_avoided'
   };
   const errorKeys = new Map(Object.entries(groups).flatMap(([key, codes]) => codes.split(' ').map(code => [code, 'err.' + key])));
@@ -219,7 +220,8 @@
     connected: 'connected started', stopped: 'stopped disconnected', switched: 'switched selected',
     failed: 'node_failed node_rejected', network: 'network_changed online woke', restarted: 'core_restarted reloaded port_changed',
     restored: 'system_proxy_restored', offline: 'offline', siteStopped: 'site_stopped_opening', fewProxies: 'proxies_running_low', searching: 'looking_for_another_way',
-    recovered: 'keys_recovered', helper: 'local_helper_needs_bypass', deviceLost: 'device_lost', addressOpen: 'address_open', wayIn: 'way_in_open'
+    recovered: 'keys_recovered', helper: 'local_helper_needs_bypass', deviceLost: 'device_lost', addressOpen: 'address_open',
+    serverForged: 'server_forged', ownForges: 'own_server_forges', ownSilent: 'own_silent', wayIn: 'way_in_open'
   }).flatMap(([key, codes]) => codes.split(' ').map(code => [code, 'ev.' + key])));
   const codeText = value => typeof value === 'string' && /^[\w.:-]{1,64}$/.test(value) ? value : '';
 
@@ -3707,7 +3709,8 @@
     placeMainMessage();
     ring = renderSteps(searching);
     const unrestored = Boolean(view?.recovery || view?.dns_recovery);
-    el('helps').hidden = !pictured || offline || unrestored;
+    // Another network does not help against a server that forges sites.
+    el('helps').hidden = !pictured || offline || unrestored || session().code === 'server_forged';
     el('home-own').hidden = !el('helps').hidden;       // The same words are a card above.
     const limitedHere = auto().network === 'limited' || auto().code === 'entry_needed';
     el('help-few').hidden = !limitedHere;
@@ -3737,11 +3740,14 @@
     renderFlow(on);
     el('check-open').hidden = !window.pwbCheck || !on || searching || reconnecting || problem;
     write(el('check-last'), window.pwbCheck?.summary(lineBridge) || '');
-    const seen = on ? addressHidden() : null;
-    el('shield').hidden = seen === null;
-    el('shield').classList.toggle('ob-open', seen === false);
-    el('shield-mark').setAttribute('d', seen === false ? 'M12 7.5v5m0 3.4h.01' : 'm8.4 11.8 2.6 2.6 4.8-5');
-    write(el('address-state'), seen === null ? '' : seen === false ? label(addressOpen() ? 'ev.addressOpen' : 'home.visible') : code ? label('home.seen', {country: seenName(countryName(code))}) : label('home.hidden'));
+    // The browser can go past a connection that hides the address: another program has changed the settings of the system.
+    const past = on && session().sites === 'direct', seen = !on ? null : past ? false : addressHidden();
+    // A tick needs a measurement, and with "always hide" also the whole computer: calls in a browser go past its settings.
+    const unknown = seen === null, part = seen === true && options().hide_address && session().device !== true;
+    el('shield').hidden = !on || unknown && bypassing();
+    el('shield').classList.toggle('ob-open', seen !== true || part);
+    el('shield-mark').setAttribute('d', unknown ? 'M8.5 12h7' : seen === false || part ? 'M12 7.5v5m0 3.4h.01' : 'm8.4 11.8 2.6 2.6 4.8-5');
+    write(el('address-state'), !on ? '' : past ? label('guard.direct') : unknown ? label('guard.address.unknown') : part ? label('guard.calls.text') : seen === false ? label(addressOpen() ? 'ev.addressOpen' : 'home.visible') : code ? label('home.seen', {country: seenName(countryName(code))}) : label('home.hidden'));
     write(el('country-now'), wantedCountry() ? countryName(wantedCountry()) : label('home.fastest'));
     // While connected the card above names the country, and while it searches the steps stand there.
     el('tile-country').hidden = on && Boolean(current) || searching;
@@ -3927,6 +3933,7 @@
       newcomer = !reply.session?.running && !reply.auto?.asked && !list(reply.nodes).some(item => item.last?.ok);
     }
     view = reply;
+    globalThis.pwbGuardState?.(view);
     countFlow();
     if (!homeReady && 'auto' in view) prepareHome();
     failed = false;
@@ -4037,6 +4044,8 @@
     if (typeof saved.device === 'boolean') result.device = saved.device;
     if (typeof saved.hide_address === 'boolean') result.hide_address = saved.hide_address;
     if (typeof saved.country === 'string') result.country = saved.country;
+    // Sent only when the person sets it: until then the service turns it on together with the whole computer.
+    delete result.kill_switch;
     if (typeof saved.tell_lost === 'boolean') result.tell_lost = saved.tell_lost;
     if (result.chain.length < 2 || result.chain.some(id => !nodes().some(item => item.id === id))) result.chain = [];
     return result;
@@ -4332,7 +4341,7 @@
       Servers of strangers are no key: most of those from yesterday are gone, and the search begins with the last good one. */
   const findsWay = () => Boolean(view && 'auto' in view) && !enabledKeys().some(item => item.source !== 'public') && !withoutServer();
   const autoWays = {own: 'own', without_server: 'bare', public: 'public', warp: 'warp', proxies: 'proxies', reserve: 'reserve', tor: 'tor'};
-  const autoReasons = {no_nodes: 'nokeys', sites_not_open: 'sites', address_visible: 'visible', kill_switch_needs_server: 'killSwitch', device_needs_server: 'device', not_needed: 'needless', whitelist_only: 'closed', tor_missing: 'absent', reserve_empty: 'none', tor_not_allowed: 'needsYes', warp_not_allowed: 'needsYes', quic_blocked: 'closed',
+  const autoReasons = {no_nodes: 'nokeys', sites_not_open: 'sites', address_visible: 'visible', address_unknown: 'unknown', kill_switch_needs_server: 'killSwitch', device_needs_server: 'device', not_needed: 'needless', whitelist_only: 'closed', tor_missing: 'absent', reserve_empty: 'none', tor_not_allowed: 'needsYes', warp_not_allowed: 'needsYes', quic_blocked: 'closed',
     warp_no_endpoint: 'silent', warp_unreachable: 'silent', warp_unavailable: 'silent', warp_rejected: 'refused', download_failed: 'silent',
     no_free_proxies: 'none', consent_required: 'consent', auth: 'refused', timeout: 'silent', no_working_node: 'silent', tor_failed: 'silent',
     tor_bootstrap_timeout: 'silent', public_sources_unavailable: 'silent', no_sources: 'silent', check_failed: 'silent', offline: 'silent'};
@@ -4559,7 +4568,7 @@
     const notes = {
       loading: [], error: [label('note.unknown')], starting: [label(usable ? 'note.wait' : 'note.waitBare')], checking: [label(usable ? 'note.wait' : 'note.waitBare')],
       reconnecting: offline ? [label('note.offline')] : [silent, nowText],
-      blocked: [direct ? label('note.lost') : label('note.blocked'), direct && nowText],
+      blocked: [label(['address_unknown', 'address_visible', 'server_forged'].includes(live.code) ? errorKeys.get(live.code) : direct ? 'note.lost' : 'note.blocked'), direct && nowText],
       stopped: findsWay() ? [!auto().code && label('note.auto')] : usable ? [label('note.ready', {count: usable}), some && label('note.limitedReady', {sites})] :
         withoutServer() ? [label('note.bareReady', {sites})] : [label('note.noKeys')],
       // A key was added and does not work, so the sites go on without a server.
@@ -4918,7 +4927,7 @@
     el('domains').value = saved.domains.join('\n');
     el('direct').value = saved.direct_domains.join('\n');
     el('routes-form').elements['ob-reach'].value = saved.device ? 'device' : saved.system_proxy ? 'system' : 'apps';
-    el('kill').checked = saved.kill_switch;
+    el('kill').checked = view.options?.kill_switch === true;
     el('tell').checked = saved.tell_lost === true;
     el('strangers').checked = saved.allow_public;
     el('use-tor').checked = saved.use_tor === true;

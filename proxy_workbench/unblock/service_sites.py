@@ -21,6 +21,7 @@ from urllib.parse import urlsplit
 from .. import ai_services, pace
 from . import blocked_sites, controller, diagnose_net
 from .model import Node, UnblockError, host
+from .profile import _encrypted
 from .service_jobs import Reported, blocking, job
 
 
@@ -523,7 +524,9 @@ class Sites:
         good.sort(key=lambda node: (node.key[:16] not in stars, self._behind.get(node.key) is False, order[node.key]))
         better = [node for node in good if self._behind.get(node.key) is not False or node.key[:16] in stars]
         # The core takes the fastest of those it gets, so the lesser ones go along only when there is no choice.
-        return tuple(better if len(better) >= min(FEW, want) else good)
+        found = better if len(better) >= min(FEW, want) else good
+        # A stranger's server without a proof of its own could be anybody on the way. It is for want of another one.
+        return tuple([node for node in found if node.source == 'personal' or _encrypted(node)] or found)
 
     def _look(self, nodes, sites, options, stopped, want, in_order=False):
         from . import profile, runtime, service_countries
@@ -669,6 +672,7 @@ class Sites:
             node = self._service.find(current['id'])
             if not any(found.values()):
                 self.keep(node, found)
+                self._service.guard.opens()
                 if len(connection.health()) < FEW and not settings['chain'] and not connection.captured():
                     await self._more(connection, settings)
                 return self.rows()
@@ -677,6 +681,8 @@ class Sites:
             self.keep(node, found)
             site, code = next((site, code) for site, code in found.items() if code)
             self._service.event('site_stopped_opening', node.name, reason=code, site=site)
+            if doubted := [site for site, code in found.items() if code == 'tls_intercepted']:
+                await self._service.guard.certificates(node, doubted)   # Is it these sites, or does the server forge?
             if not settings['chain']:
                 await connection.replace()
         return self.rows()

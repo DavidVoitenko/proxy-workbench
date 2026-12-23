@@ -31,7 +31,7 @@ import unittest
 from unittest import mock
 
 from proxy_workbench import pace, system_proxy
-from proxy_workbench.unblock import controller, runtime, seed, server, service, service_jobs
+from proxy_workbench.unblock import controller, runtime, seed, server, service, service_guard, service_jobs
 from proxy_workbench.unblock.model import UnblockError
 
 
@@ -73,7 +73,7 @@ class Adapter:
 
 class Session:
     """What `Connection` uses of `runtime.Session`. Nodes answer when their name is in `alive`."""
-    alive, gate, answer = set(), None, 'auth'
+    alive, gate, answer, held = set(), None, 'auth', False
 
     def __init__(self, kill_switch, on_event):
         self.kill_switch, self.on_event, self.port, self._instance = kill_switch, on_event, 41234, 'one'
@@ -144,7 +144,7 @@ class Session:
                     traffic=dict(up_total=3, down_total=4))
 
     def serving(self):
-        return self.phase == 'on' or self.kill_switch and self.phase != 'off'
+        return self.phase == 'on' or (self.kill_switch or self.held) and self.phase != 'off'
 
     def credentials(self):
         return None
@@ -169,6 +169,9 @@ class Case(unittest.TestCase):
         self.packed = []                        # The public servers that came inside the package.
         self.enterContext(mock.patch.object(seed, 'nodes', lambda limited=False: list(self.packed)))
         Session.alive, Session.gate, Session.answer = {'One', 'Two'}, None, 'auth'
+        quiet = mock.patch.object(service_guard, 'FIRST', 1000.0)       # Its own tests look at the connection.
+        quiet.start()
+        self.addCleanup(quiet.stop)
         self.service = self.make()
         self.addCleanup(self.service.close)
 
@@ -187,6 +190,7 @@ class Case(unittest.TestCase):
         found = service.Service(self.data, manager=self.manager(), **options)
         found.tick, found.patience = .02, .2
         found.core = lambda: dict(installed=True, version='v1', download_bytes=5)
+        found.guard.known = ()              # Nothing here asks a real site.
         found.tor_available = lambda: False
 
         def session(settings):
@@ -375,7 +379,7 @@ class RequestTests(Case):
         self.ok('add', text=link('One'))
         self.service.store.add_subscription('https://sub.example.org/very-secret-token')
         state = self.ok('state')
-        self.assertEqual(state.keys() - {'recovery', 'restoring', 'returning', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'reserve', 'many'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
+        self.assertEqual(state.keys() - {'recovery', 'restoring', 'returning', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'guard', 'reserve', 'many'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
                                                                        'jobs', 'events', 'options'})
         self.assertLessEqual({'running', 'phase', 'mode', 'strategy', 'current', 'port', 'system_proxy',
                               'kill_switch', 'up', 'down', 'since'}, state['session'].keys())
