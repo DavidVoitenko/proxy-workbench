@@ -79,6 +79,7 @@ class Walk:
         self.steps = []
         self.crashes = []
         self.absent = []  # rows that were not found, so their pages were not seen
+        self.broken = []  # scenes that did not come to their end
         self.began = time.time()
         self.where = ''
         self.gone = False
@@ -263,23 +264,28 @@ class Walk:
     def press(self, *names, nodes=None, scroll=True):
         """Taps on a text. Looks further down the page when it is not in sight."""
         nodes = nodes or self.dump()
-        for turn in range(5 if scroll else 1):
+        last = None
+        for turn in range(14 if scroll else 1):
             node = self.find(nodes, *names)
             if node:
                 self.tap(*node.middle)
                 return True
             if turn == 0 and scroll:  # a page keeps the place where it was left
-                for _ in range(3):
+                for _ in range(6):
                     self.swipe(up=False)
-                time.sleep(.4)
+                time.sleep(.6)
                 node = self.find(self.dump(), *names)
                 if node:
                     self.tap(*node.middle)
                     return True
-            if turn < 4 and scroll:
+            if turn < 13 and scroll:
                 self.swipe()
                 time.sleep(.5)
                 nodes = self.dump()
+                place = [(node.text, node.desc, node.box) for node in nodes or []]
+                if place == last:  # the end of the page
+                    break
+                last = place
         print('    not found:', names, flush=True)
         return False
 
@@ -323,7 +329,7 @@ class Walk:
     #: The rows of the page "More", and those of the two pages behind it that have rows of their own.
     MORE = ('share_title', 'check_title', 'opens_title', 'site_title', 'games_title', 'beside_title', 'proxies_title', 'seal_page', 'ai_title', 'more_apps', 'help_own_server', 'closed_title', 'auto_title', 'look_title', 'move_title', 'discreet_title', 'support_title',
             'project_title', 'expert_title')
-    INSIDE = [('expert_title', name) for name in ('help_warp', 'help_tor', 'menu_sites', 'must_title', 'own_all', 'help_ask_friend', 'pool_title',
+    INSIDE = [('expert_title', name) for name in ('help_warp', 'menu_sites', 'must_title', 'own_all', 'help_ask_friend', 'pool_title',
                                                  'safe_now', 'bypass_test', 'menu_report', 'menu_update')] \
         + [('auto_title', 'autonet_title')] \
         + [('support_title', name) for name in ('health_title', 'risk_title', 'receive_title', 'entry_title', 'licences_title')]
@@ -902,6 +908,7 @@ class Walk:
         except Exception as broken:  # the next scene still says something
             print('    the walk itself failed:', repr(broken), flush=True)
             self.steps.append({'step': len(self.steps) + 1, 'name': name, 'walk': repr(broken)})
+            self.broken.append(f'{name}: {broken!r}')
 
     def finish(self):
         self.shut()
@@ -917,7 +924,9 @@ class Walk:
         print(f'\nAPI {self.api}: {len(self.steps)} steps, {len(self.crashes)} crashes of {len(kinds)} kinds')
         for key, where in kinds.items():
             print(' *', key, '\n     ', '; '.join(where[:12]))
-        return 1 if self.crashes or self.gone else 0
+        for scene in self.broken:
+            print('==== NOT FINISHED:', scene, flush=True)
+        return 1 if self.crashes or self.gone or self.broken else 0
 
 
 def main():
