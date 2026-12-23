@@ -24,7 +24,7 @@ When everything but a few sites is closed for you, nobody gets out.
 Our app [Workbench VPN](phone-android.md) checks the network of the phone itself. You need no computer.
 
 1. Turn off Wi-Fi and any other VPN: now the phone uses the mobile internet.
-2. Open the app and tap **More**, then **Help** and **A site does not open?**
+2. Open the app and tap **More**, then **A site does not open?**
 3. Open **More details** and tap **Check whether only allowed sites open here**.
 4. Read the answer.
    - **“This network has no allowed list.”** Tap **Home** and **Connect**: the button is enough.
@@ -39,7 +39,7 @@ Our app [Workbench VPN](phone-android.md) checks the network of the phone itself
 
 1. On the phone, turn off Wi-Fi and any VPN, then turn on the hotspot (on an iPhone, **Personal Hotspot**). Connect the computer to it: now it uses the mobile internet.
 2. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
-3. Press **A site does not open?**
+3. Press **All ways and settings**, then **Find out why a site does not open**.
 4. Press **Check whether only allowed sites open here** and read the answer.
    - **“This network has no allowed list.”** [One button](connect.md) is enough.
    - **“Only sites from an allowed list open on this network now.”** Go on with step 5.

@@ -68,6 +68,6 @@ A matching result must meet both the status and the marker. `--rate` limits requ
 
 To compare approved test regions, add `--country DE,NL` **before the first run**, using the project's country database (see the [manual](../program/guide.md)). This filters candidates by their estimated country, not the location or owner of the origin server. It is not proof of physical location, permission or a stable exit. Record the timestamp along with the region.
 
-[All guides](../pages/guides.md) · [Privacy and responsible use](../privacy.md)
+[All guides](../pages/free-proxy-guides.md) · [Privacy and responsible use](../privacy.md)
 
 Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

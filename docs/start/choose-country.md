@@ -36,7 +36,7 @@ Some sites open only for visitors from certain countries. Choose one, and the ap
 
 - **A number of servers.** So many servers say that they are in this country. How many of them work is not known yet.
 - **A word for the speed.** A server there has already worked, and the app has seen that it really is in this country.
-- **The country is not there.** The free lists have no server in it today.
+- **We will look for a server there.** The lists of today name no server in this country. Press it on the computer and the app looks once more. The phone does not show such countries.
 - **A star.** Your phone or computer tries the server with the star first. You set it yourself.
 
 You never want a certain country, for example your own? On a computer press **Don’t connect through…** at the end of the list and mark it.

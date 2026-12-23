@@ -25,7 +25,7 @@ Native clients, optional dependencies and system services have separate installa
 | Телефон · Phone | [Android](start/phone-android.ru.md) · [iPhone](start/phone-iphone.ru.md) · [Android, English](start/phone-android.md) · [iPhone, English](start/phone-iphone.md) |
 | Свой прокси · Own proxy | [Подключиться](start/own-proxy.ru.md) · [Connect](start/own-proxy.md) |
 | Для опытных · For experienced people | [Свой сервер](start/i-have-a-key.ru.md) · [Настроить новый](start/own-server.ru.md) · [Your own server](start/i-have-a-key.md) · [Set up a new one](start/own-server.md) |
-| Free proxy how-tos | [Python](automation/python-requests-rotating-proxy.md) · [Scrapy](automation/scrapy-rotating-proxies.md) · [Playwright](automation/playwright-rotating-proxy.md) · [n8n](automation/n8n-rotating-proxy.md) · [Android](phone/free-proxies-android-clash.md) · [All](pages/guides.md) |
+| Free proxy how-tos | [Python](automation/python-requests-rotating-proxy.md) · [Scrapy](automation/scrapy-rotating-proxies.md) · [Playwright](automation/playwright-rotating-proxy.md) · [n8n](automation/n8n-rotating-proxy.md) · [Android](phone/free-proxies-android-clash.md) · [All](pages/free-proxy-guides.md) |
 | Два сервера вместо одного · Two servers instead of one | [Двойная защита](vpn/double-protection.ru.md) · [Double protection](vpn/double-protection.md) |
 | Все инструменты · All tools | [Страница «Инструменты»](program/all-tools.ru.md) · [The Tools page](program/all-tools.md) |
 | Обновления · Updates | [Как это работает](program/auto-update.ru.md) · [Automatic updates](program/auto-update.md) |

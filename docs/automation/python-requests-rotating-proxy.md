@@ -135,6 +135,6 @@ with requests.Session() as client:
 
 Never print the proxy URL. For Compose use its documented login `workbench` and gateway password; don't assume that optional usernames from the desktop/CLI pool are available there. For the standard pool a named session defaults to a 600-second idle lifetime. Reuse renews it while the upstream remains eligible; expiry or upstream failure can change the route. If a location is part of an authorized regional test, select it once before starting (for example the fixed username `country-de-session-smoke`). Keep that selection unchanged on refusals or certificate errors.
 
-[All guides](../pages/guides.md) · [Privacy and responsible use](../privacy.md)
+[All guides](../pages/free-proxy-guides.md) · [Privacy and responsible use](../privacy.md)
 
 Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

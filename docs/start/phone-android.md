@@ -52,13 +52,13 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 - **The phone warns about the file.** “Unknown developer” is usual for an app from outside the store. If the phone names a virus or calls the app harmful, stop and do not turn the protection off.
 - **The file does not install.** In the settings, under **About phone**, look for Android 10 or later.
 - **“Couldn’t connect yet”.** Tap **Try again**. If the button **Choose another network** is there, try that.
-- **One site does not open.** Tap **More**, then **Help** and **A site does not open?** Type its address.
+- **One site does not open.** Tap **More**, then **A site does not open?** Type its address.
 - **Another VPN is on.** Android allows only one. Turn the other one off.
 - **Only a few sites open, such as banks.** Read [Only approved sites open](allowed-sites-only.md).
 
 ## For experienced people
 
 - **Your own server.** The field in **More → My own server or proxy** takes its links too, such as `vless://…`. [Your own server](i-have-a-key.md)
-- **Your servers from the computer.** On the computer, press **Connect a phone**, choose **Android** and point the camera at the code: it brings the app. Press **The app is installed**. Scan the next code, with your servers, in the app itself: **More → My own server or proxy → Scan a QR code**.
+- **Your servers from the computer.** On the computer, press **All ways and settings**, then **Connect a phone, a TV, a console or a router**, choose **Android** and point the camera at the code: it brings the app. Press **The app is installed**. Scan the next code, with your servers, in the app itself: **More → My own server or proxy → Scan a QR code**.
 
 Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

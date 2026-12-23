@@ -21,7 +21,7 @@ Choose **Internet** on the left and look at the big line. It says what is going 
 | --- | --- |
 | **Not connected** | Press the large round button. |
 | **Looking for a server** for more than three minutes | Press the button to stop, then press it again. |
-| **You are connected** or **On, without a server**, but a site stays closed | Reload the page. Still closed? Press **A site does not open?** and [type its address](site-does-not-open.md). |
+| **You are connected** or **On, without a server**, but a site stays closed | Reload the page. Still closed? Press **All ways and settings**, then **Find out why a site does not open**, and [type its address](site-does-not-open.md). |
 | **Weak connection** | Wait a minute. The app is choosing another server. |
 | **Not yet** | Press **Try again**, then try another Wi-Fi or the hotspot of a phone. |
 | **No internet** | Check the Wi-Fi or the cable. The app cannot help without any internet. |
