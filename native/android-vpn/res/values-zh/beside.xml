@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="beside_title">与电视共享 VPN</string>
-    <string name="beside_lead">在同一 Wi-Fi 网络或手机热点下，让电视、PlayStation、Switch 或平板使用这部手机的 VPN。</string>
+    <string name="beside_title">共享 VPN</string>
+    <string name="beside_lead">让电视、游戏机、另一部手机、平板或电脑通过同一 Wi-Fi 或手机热点使用这部手机的 VPN。</string>
     <string name="beside_android_tv">Android TV 或电视盒子</string>
     <string name="beside_android_tv_hint">更方便：直接在电视上安装此应用</string>
     <string name="beside_need_vpn">VPN 尚未连接。请先连接再共享。</string>
@@ -14,10 +14,12 @@
     <string name="beside_turn_on">开启共享</string>
     <string name="beside_turn_off">关闭共享</string>
     <string name="beside_starting">正在启动共享…</string>
+    <string name="beside_qr_hint">将另一台设备的相机对准此处</string>
+    <string name="beside_qr_desc">VPN 设置二维码</string>
     <string name="beside_address">地址</string>
     <string name="beside_port">端口</string>
     <string name="beside_copy_hint">点按复制</string>
-    <string name="beside_steps_title">在电视、游戏机或平板上</string>
+    <string name="beside_steps_title">在没有相机的设备上</string>
     <string name="beside_step_one">打开网络设置，连接到同一 Wi-Fi 或热点。</string>
     <string name="beside_step_two">将代理设为手动。</string>
     <string name="beside_step_three">输入上方显示的地址和端口。登录名和密码留空。</string>
@@ -28,8 +30,8 @@
     <string name="beside_allowed_empty">此会话中还没有允许任何设备。</string>
     <string name="beside_disconnect">断开</string>
     <string name="beside_honest_title">哪些流量经过 VPN</string>
-    <string name="beside_honest_text">商店、视频和下载会经由这部手机。在线游戏和不使用设备代理的应用会绕过它。设备仅在此会话中获准连接。</string>
-    <string name="beside_honest_off">停止共享后，请关闭电视或游戏机上的代理，才能恢复联网。</string>
+    <string name="beside_honest_text">浏览器、视频和下载会通过这部手机。大多数在线游戏和忽略代理的应用不会经过这部手机。设备仅在本次会话中获准连接。</string>
+    <string name="beside_honest_off">停止共享后，请关闭另一台设备上的代理，以恢复联网。</string>
     <string name="beside_note_on">共享中 %1$s:%2$s</string>
     <string name="beside_note_ask">新设备 %1$s</string>
     <string name="beside_short_off">关闭</string>

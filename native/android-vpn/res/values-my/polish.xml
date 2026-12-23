@@ -16,4 +16,13 @@
     <string name="polish_hour_many">%1$s နာရီ</string>
     <string name="polish_connect_again">ထပ်ချိတ်ဆက်ရန်</string>
     <string name="polish_connect_there">ထိုနေရာသို့ ထပ်ချိတ်ရန်</string>
+    <string name="polish_shield_one_for">နေ့စဉ်သုံး ဝဘ်ဆိုက်များအတွက် အမြန်ဆုံး</string>
+    <string name="polish_shield_sealed_for">ဝဘ်ဆိုက်များကို ဆာဗာပိုင်ရှင်ထံမှ ဖျောက်ထားသည်</string>
+    <string name="polish_shield_two_for">Cloudflare မပါဘဲ နိုင်ငံနှစ်ခု</string>
+    <string name="polish_ai_pick_first">အထက်မှ ဝန်ဆောင်မှုတစ်ခုကို အနည်းဆုံး ရွေးပါ</string>
+    <string name="polish_beside_short">ဘရောက်ဇာ၊ ဗီဒီယိုနှင့် ဒေါင်းလုဒ်များသည် ဖုန်း၏ VPN မှတစ်ဆင့် သွားသည်</string>
+    <string name="polish_pool_short">ကွန်ပျူတာအက်ပ်မှ .pwb သို့မဟုတ် .txt ဖိုင်ကို ထည့်သွင်းပါ</string>
+    <string name="polish_loading_next">စက္ကန့်အနည်းငယ်အတွင်း နိုင်ငံများ ဤနေရာတွင် ပေါ်လာမည်</string>
+    <string name="polish_health_next">ဖုန်း၊ ကွန်ရက်၊ VPN နှင့် အပ်ဒိတ်များကို စစ်ဆေးပြီး ဘာမှမပို့ပါ</string>
+    <string name="polish_must_next">တစ်ကြောင်းလျှင် ဝဘ်ဆိုက်တစ်ခုရေးပါ၊ ထို့နောက် အားလုံးဖွင့်နိုင်သော ဆာဗာကို အက်ပ်က ရှာမည်</string>
 </resources>

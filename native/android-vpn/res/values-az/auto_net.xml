@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="autonet_title">Tanımadığınız Wi-Fi-də yandır</string>
+    <string name="autonet_row_hint">Ev şəbəkələrindən kənarda özü qoşulur</string>
+    <string name="autonet_lead">Ev kimi qeyd etmədiyiniz istənilən Wi-Fi-də VPN son seçdiyiniz ölkə, qoruma və saytlarla özü qoşulur.</string>
+    <string name="autonet_on">Açıq</string>
+    <string name="autonet_off">Bağlı</string>
+    <string name="autonet_wifi_hint">Ev kimi qeyd edilməyən Wi-Fi şəbəkələrində yandırılır</string>
+    <string name="autonet_mobile">Mobil şəbəkələrdə yandır</string>
+    <string name="autonet_mobile_hint">Mobil internetdən istifadə edəndə özü qoşulur</string>
+    <string name="autonet_now_section">Cari şəbəkə</string>
+    <string name="autonet_now_strange">İndi: tanımadığınız şəbəkə</string>
+    <string name="autonet_now_home">İndi: ev şəbəkəsi</string>
+    <string name="autonet_now_mobile">İndi: mobil şəbəkə</string>
+    <string name="autonet_now_portal">İndi: giriş gözləyən Wi-Fi</string>
+    <string name="autonet_now_vpn">İndi: başqa VPN aktivdir</string>
+    <string name="autonet_now_other">İndi: naqilli və ya başqa şəbəkə</string>
+    <string name="autonet_now_none">İndi: Wi-Fi yoxdur</string>
+    <string name="autonet_mark_home">Bura evdir</string>
+    <string name="autonet_forget_this">Bu şəbəkəni unut</string>
+    <string name="autonet_router_note">Şəbəkələr yer icazəsi və Wi-Fi adları olmadan yönləndiricinin ünvanları ilə tanınır. Yönləndirici ayarları eyni olan kafe ev kimi görünə bilər. İstisnasız bütün şəbəkələrdə VPN üçün aşağıda daimi VPN-i yandırın. Yönləndiricinizi dəyişsəniz, yenidən “Bura evdir” düyməsinə toxunun.</string>
+    <string name="autonet_home_section">Ev şəbəkəsində</string>
+    <string name="autonet_home_nothing">Heç nə etmə</string>
+    <string name="autonet_home_turn_off">Özü yandırılıbsa, söndür</string>
+    <string name="autonet_home_note">Əllə yandırılmış VPN aktiv qalır. Əllə söndürülmüş VPN şəbəkə dəyişənədək sönülü qalır.</string>
+    <string name="autonet_homes_section">Yadda saxlanmış ev şəbəkələri</string>
+    <string name="autonet_homes_empty">Hələ ev şəbəkəsi saxlanmayıb.</string>
+    <string name="autonet_home_item">Ev şəbəkəsi %1$s</string>
+    <string name="autonet_home_added">Saxlanıldı: %1$s</string>
+    <string name="autonet_home_added_now">Saxlanıldı: %1$s · indi</string>
+    <string name="autonet_forget_item">Unut: %1$s</string>
+    <string name="autonet_bg_section">Tətbiq bağlı olanda</string>
+    <string name="autonet_always_on_active">Android-də “Həmişə aktiv VPN” açıqdır, buna görə Android VPN-i hər yerdə açıq saxlayır.</string>
+    <string name="autonet_always_on">Android-də “Həmişə aktiv VPN”</string>
+    <string name="autonet_always_on_hint">VPN-in hər şəbəkədə aktiv qalması lazım olduqda daha etibarlıdır</string>
+    <string name="autonet_battery">Batareya məhdudiyyəti olmadan icazə ver</string>
+    <string name="autonet_battery_hint">Android 12 və sonrakı versiyalarda VPN-in arxa planda başlamasına imkan verir</string>
+    <string name="autonet_silent">Bildirişlərə icazə ver</string>
+    <string name="autonet_silent_hint">Android arxa planda başlamağa mane olarsa, Qoşul düyməsi üçün lazımdır</string>
+    <string name="autonet_bg_note">Android arxa planda başlamağa mane olarsa, bir Qoşulun düyməsi olan bildiriş çıxır. Giriş səhifəsi olan Wi-Fi-də siz daxil olanadək gözləyir.</string>
+    <string name="autonet_channel">Şəbəkələrdə avtomatik VPN</string>
+    <string name="autonet_note_title_wifi">Tanımadığınız Wi-Fi şəbəkəsi</string>
+    <string name="autonet_note_title_mobile">Mobil şəbəkə</string>
+    <string name="autonet_note_blocked">Android VPN-in arxa planda başlamasına mane oldu. Yandırmaq üçün Qoşulun düyməsinə toxunun.</string>
+    <string name="autonet_note_open">Bu şəbəkədə VPN-i yandırmaq üçün Qoşulun düyməsinə toxunun.</string>
+</resources>

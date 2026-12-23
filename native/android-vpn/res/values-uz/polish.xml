@@ -16,4 +16,13 @@
     <string name="polish_hour_many">%1$s soat</string>
     <string name="polish_connect_again">Qayta ulanish</string>
     <string name="polish_connect_there">U yerga qayta ulanish</string>
+    <string name="polish_shield_one_for">Kundalik saytlar uchun eng tez</string>
+    <string name="polish_shield_sealed_for">Saytlarni server egasidan yashiradi</string>
+    <string name="polish_shield_two_for">Cloudflare’siz ikki mamlakat</string>
+    <string name="polish_ai_pick_first">Yuqoridagi kamida bitta xizmatni tanlang</string>
+    <string name="polish_beside_short">Brauzer, video va yuklamalar telefon VPNi orqali o‘tadi</string>
+    <string name="polish_pool_short">Kompyuter ilovasidan .pwb yoki .txt faylini oching</string>
+    <string name="polish_loading_next">Mamlakatlar bir necha soniyada shu yerda chiqadi</string>
+    <string name="polish_health_next">Telefon, tarmoq, VPN va yangilanishlarni tekshiradi, hech narsa yubormaydi</string>
+    <string name="polish_must_next">Har satrga bittadan sayt kiriting, ilova hammasiga mos server topadi</string>
 </resources>

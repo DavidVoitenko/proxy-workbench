@@ -16,4 +16,13 @@
     <string name="polish_hour_many">%1$s godzin</string>
     <string name="polish_connect_again">Połącz ponownie</string>
     <string name="polish_connect_there">Połącz się tam ponownie</string>
+    <string name="polish_shield_one_for">Najszybsza dla zwykłych stron</string>
+    <string name="polish_shield_sealed_for">Ukrywa strony przed właścicielem serwera</string>
+    <string name="polish_shield_two_for">Dwa kraje, bez Cloudflare</string>
+    <string name="polish_ai_pick_first">Wybierz co najmniej jedną usługę powyżej</string>
+    <string name="polish_beside_short">Przeglądarka, filmy i pobrane pliki przez VPN telefonu</string>
+    <string name="polish_pool_short">Zaimportuj plik .pwb lub .txt z aplikacji komputerowej</string>
+    <string name="polish_loading_next">Kraje pojawią się tu za kilka sekund</string>
+    <string name="polish_health_next">Sprawdza telefon, sieć, VPN i aktualizacje, niczego nie wysyła</string>
+    <string name="polish_must_next">Wpisz jedną stronę w każdym wierszu, a aplikacja znajdzie dla nich serwer</string>
 </resources>

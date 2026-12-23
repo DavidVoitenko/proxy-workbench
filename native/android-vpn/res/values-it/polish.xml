@@ -16,4 +16,13 @@
     <string name="polish_hour_many">%1$s ore</string>
     <string name="polish_connect_again">Riconnetti</string>
     <string name="polish_connect_there">Riconnettiti lì</string>
+    <string name="polish_shield_one_for">Più veloce per i siti di tutti i giorni</string>
+    <string name="polish_shield_sealed_for">Nasconde i siti al proprietario del server</string>
+    <string name="polish_shield_two_for">Due paesi, senza Cloudflare</string>
+    <string name="polish_ai_pick_first">Scegli almeno un servizio qui sopra</string>
+    <string name="polish_beside_short">Navigazione web, video e download passano dalla VPN del telefono</string>
+    <string name="polish_pool_short">Importa un file .pwb o .txt dall’applicazione per computer</string>
+    <string name="polish_loading_next">I paesi appariranno qui tra pochi secondi</string>
+    <string name="polish_health_next">Controlla telefono, rete, VPN e aggiornamenti senza inviare nulla</string>
+    <string name="polish_must_next">Un sito per riga, poi l’app trova un server che li apre tutti</string>
 </resources>

@@ -157,6 +157,9 @@ func TestBesideLangSelectionAndAliases(t *testing.T) {
 	for k, v := range besideWords {
 		saved[k] = v
 	}
+	if len(saved) != 24 {
+		t.Fatal("languages of the page", len(saved))
+	}
 	t.Cleanup(func() {
 		clear(besideWords)
 		for k, v := range saved {
@@ -164,7 +167,12 @@ func TestBesideLangSelectionAndAliases(t *testing.T) {
 		}
 	})
 
-	// Before extra codes exist, they fall back to en.
+	// A file with two languages only: the others fall back.
+	for code := range saved {
+		if code != "en" && code != "ru" {
+			delete(besideWords, code)
+		}
+	}
 	if got := besideLang("ar", ""); got != "en" {
 		t.Fatalf("unavailable ar returned %q, want en", got)
 	}

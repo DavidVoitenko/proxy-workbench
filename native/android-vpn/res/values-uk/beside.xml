@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="beside_title">Поділитися VPN з телевізором</string>
-    <string name="beside_lead">Користуйтеся VPN телефона на телевізорі, PlayStation, Switch або планшеті в тій самій мережі Wi-Fi чи через точку доступу телефона.</string>
+    <string name="beside_title">Роздати VPN</string>
+    <string name="beside_lead">Користуйтеся VPN цього телефона на телевізорі, ігровій приставці, іншому телефоні, планшеті чи комп’ютері в тій самій мережі Wi-Fi або через точку доступу телефона.</string>
     <string name="beside_android_tv">Android TV або ТВ-приставка</string>
     <string name="beside_android_tv_hint">Краще встановити цей застосунок прямо на телевізор</string>
     <string name="beside_need_vpn">VPN ще не підключено. Спершу підключіться, щоб поділитися ним.</string>
@@ -14,10 +14,12 @@
     <string name="beside_turn_on">Увімкнути роздачу</string>
     <string name="beside_turn_off">Вимкнути роздачу</string>
     <string name="beside_starting">Запускаємо роздачу…</string>
+    <string name="beside_qr_hint">Наведіть сюди камеру іншого пристрою</string>
+    <string name="beside_qr_desc">QR-код для налаштування VPN</string>
     <string name="beside_address">Адреса</string>
     <string name="beside_port">Порт</string>
     <string name="beside_copy_hint">Натисніть, щоб скопіювати</string>
-    <string name="beside_steps_title">На телевізорі, приставці чи планшеті</string>
+    <string name="beside_steps_title">На пристрої без камери</string>
     <string name="beside_step_one">Відкрийте налаштування мережі й підключіться до тієї самої мережі Wi-Fi або точки доступу.</string>
     <string name="beside_step_two">Виберіть ручне налаштування проксі.</string>
     <string name="beside_step_three">Введіть адресу й порт, указані вище. Логін і пароль залиште порожніми.</string>
@@ -28,8 +30,8 @@
     <string name="beside_allowed_empty">У цьому сеансі ще немає дозволених пристроїв.</string>
     <string name="beside_disconnect">Від’єднати</string>
     <string name="beside_honest_title">Що проходить через VPN</string>
-    <string name="beside_honest_text">Магазин, відео й завантаження проходять через телефон. Онлайн-ігри та застосунки, які ігнорують проксі пристрою, оминають його. Дозвіл діє лише протягом цього сеансу.</string>
-    <string name="beside_honest_off">Коли роздачу вимкнено, вимкніть проксі на телевізорі чи приставці, щоб інтернет знову запрацював.</string>
+    <string name="beside_honest_text">Браузери, відео й завантаження проходять через цей телефон. Більшість онлайн-ігор і застосунків, що ігнорують проксі, оминають його. Дозвіл діє лише протягом цього сеансу.</string>
+    <string name="beside_honest_off">Коли роздачу зупинено, вимкніть проксі на іншому пристрої, щоб інтернет знову запрацював.</string>
     <string name="beside_note_on">Роздача %1$s:%2$s</string>
     <string name="beside_note_ask">Новий пристрій %1$s</string>
     <string name="beside_short_off">Вимк.</string>

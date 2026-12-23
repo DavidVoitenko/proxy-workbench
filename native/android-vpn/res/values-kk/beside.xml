@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="beside_title">VPN-ді теледидарға беру</string>
-    <string name="beside_lead">Осы телефондағы VPN-ді сол Wi-Fi желісіндегі теледидарда, PlayStation, Switch не планшетте немесе телефонның қатынасу нүктесі арқылы пайдаланыңыз.</string>
+    <string name="beside_title">VPN-ді бөлісу</string>
+    <string name="beside_lead">Осы телефонның VPN желісін сол Wi-Fi желісіндегі теледидарда, ойын консолінде, басқа телефонда, планшетте не компьютерде немесе телефонның қатынасу нүктесі арқылы пайдаланыңыз.</string>
     <string name="beside_android_tv">Android TV не теледидар құрылғысы</string>
     <string name="beside_android_tv_hint">Одан да оңайы: қолданбаны теледидарға орнатыңыз</string>
     <string name="beside_need_vpn">VPN әлі қосылмаған. Таратпас бұрын қосылыңыз.</string>
@@ -14,10 +14,12 @@
     <string name="beside_turn_on">Таратуды қосу</string>
     <string name="beside_turn_off">Таратуды тоқтату</string>
     <string name="beside_starting">Тарату басталып жатыр…</string>
+    <string name="beside_qr_hint">Басқа құрылғының камерасын осы жерге бағыттаңыз</string>
+    <string name="beside_qr_desc">VPN баптауға арналған QR коды</string>
     <string name="beside_address">Мекенжай</string>
     <string name="beside_port">Порт</string>
     <string name="beside_copy_hint">Көшіру үшін түртіңіз</string>
-    <string name="beside_steps_title">Теледидарда, консольде не планшетте</string>
+    <string name="beside_steps_title">Камерасы жоқ құрылғыда</string>
     <string name="beside_step_one">Желі баптауларын ашып, сол Wi-Fi желісіне не қатынасу нүктесіне қосылыңыз.</string>
     <string name="beside_step_two">Проксиді қолмен баптаңыз.</string>
     <string name="beside_step_three">Жоғарыда көрсетілген мекенжай мен портты енгізіңіз. Кіру аты мен құпиясөзді бос қалдырыңыз.</string>
@@ -28,8 +30,8 @@
     <string name="beside_allowed_empty">Бұл қосылым кезінде әлі ешбір құрылғыға рұқсат берілмеген.</string>
     <string name="beside_disconnect">Ажырату</string>
     <string name="beside_honest_title">VPN арқылы не өтеді</string>
-    <string name="beside_honest_text">Дүкен, бейне және жүктеулер осы телефон арқылы өтеді. Онлайн ойындар мен құрылғы проксиін елемейтін қолданбалар VPN-нен тыс өтеді. Құрылғыларға тек осы қосылым кезінде рұқсат беріледі.</string>
-    <string name="beside_honest_off">Тарату тоқтағанда интернет қайта қосылуы үшін теледидарда не консольде проксиді өшіріңіз.</string>
+    <string name="beside_honest_text">Браузер, бейне және жүктеулер осы телефон арқылы өтеді. Көптеген онлайн ойын мен проксиді елемейтін қолданба бұл телефон арқылы өтпейді. Құрылғыларға тек осы сеанс кезінде рұқсат беріледі.</string>
+    <string name="beside_honest_off">Бөлісу тоқтағанда, интернет қайта қосылуы үшін басқа құрылғыдағы проксиді өшіріңіз.</string>
     <string name="beside_note_on">Таратылуда %1$s:%2$s</string>
     <string name="beside_note_ask">Жаңа құрылғы %1$s</string>
     <string name="beside_short_off">Өшірулі</string>

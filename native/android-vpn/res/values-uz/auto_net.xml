@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="autonet_title">Begona Wi-Fi’da yoqish</string>
+    <string name="autonet_row_hint">Uy tarmoqlaridan tashqarida o‘zi ulanadi</string>
+    <string name="autonet_lead">Uy deb belgilamagan istalgan Wi-Fi’da VPN oxirgi tanlangan mamlakat, himoya va saytlar bilan o‘zi ulanadi.</string>
+    <string name="autonet_on">Yoqilgan</string>
+    <string name="autonet_off">O‘chiq</string>
+    <string name="autonet_wifi_hint">Uy deb belgilanmagan Wi-Fi tarmoqlarida yoqiladi</string>
+    <string name="autonet_mobile">Mobil tarmoqlarda yoqish</string>
+    <string name="autonet_mobile_hint">Mobil internetdan foydalanganda o‘zi ulanadi</string>
+    <string name="autonet_now_section">Joriy tarmoq</string>
+    <string name="autonet_now_strange">Hozir: begona tarmoq</string>
+    <string name="autonet_now_home">Hozir: uy tarmog‘i</string>
+    <string name="autonet_now_mobile">Hozir: mobil tarmoq</string>
+    <string name="autonet_now_portal">Hozir: tizimga kirishni kutayotgan Wi-Fi</string>
+    <string name="autonet_now_vpn">Hozir: boshqa VPN yoqilgan</string>
+    <string name="autonet_now_other">Hozir: simli yoki boshqa tarmoq</string>
+    <string name="autonet_now_none">Hozir: Wi-Fi yo‘q</string>
+    <string name="autonet_mark_home">Bu uy tarmog‘i</string>
+    <string name="autonet_forget_this">Bu tarmoqni unutish</string>
+    <string name="autonet_router_note">Tarmoqlar joylashuvga ruxsat yoki Wi-Fi nomlari orqali emas, marshrutizator manzillari bo‘yicha taniladi. Marshrutizator sozlamalari bir xil bo‘lgan kafe uydek ko‘rinishi mumkin. Hech bir tarmoq istisno bo‘lmasin desangiz, quyida doim yoqilgan VPNni yoqing. Marshrutizatorni almashtirsangiz, «Bu uy tarmog‘i» tugmasini yana bosing.</string>
+    <string name="autonet_home_section">Uy tarmog‘ida</string>
+    <string name="autonet_home_nothing">Hech narsa qilmaslik</string>
+    <string name="autonet_home_turn_off">O‘zi yoqilgan bo‘lsa, o‘chirish</string>
+    <string name="autonet_home_note">Qo‘lda yoqilgan VPN o‘chiqmaydi. Qo‘lda o‘chirilgan VPN tarmoq o‘zgarmaguncha yoqilmaydi.</string>
+    <string name="autonet_homes_section">Eslab qolingan uy tarmoqlari</string>
+    <string name="autonet_homes_empty">Hali uy tarmoqlari saqlanmagan.</string>
+    <string name="autonet_home_item">Uy tarmog‘i %1$s</string>
+    <string name="autonet_home_added">Saqlandi: %1$s</string>
+    <string name="autonet_home_added_now">Saqlandi: %1$s · hozir</string>
+    <string name="autonet_forget_item">Unutish: %1$s</string>
+    <string name="autonet_bg_section">Ilova yopiq bo‘lganda</string>
+    <string name="autonet_always_on_active">Android’da doim yoqilgan VPN yoqilgan, shuning uchun Android uni hamma tarmoqlarda yoqib turadi.</string>
+    <string name="autonet_always_on">Android’da doim yoqilgan VPN</string>
+    <string name="autonet_always_on_hint">VPN barcha tarmoqlarda yoqilgan bo‘lishi kerak bo‘lsa, ishonchliroq</string>
+    <string name="autonet_battery">Batareya sarfini cheklamaslikka ruxsat berish</string>
+    <string name="autonet_battery_hint">Android 12 va yangiroq versiyalarda VPNni fonda ishga tushirishga ruxsat beradi</string>
+    <string name="autonet_silent">Bildirishnomalarga ruxsat berish</string>
+    <string name="autonet_silent_hint">Android fonda ishga tushishni bloklasa, Ulanish tugmasi uchun kerak</string>
+    <string name="autonet_bg_note">Android fonda ishga tushishni bloklasa, bitta Ulanish tugmasi bor bildirishnoma chiqadi. Tizimga kirish sahifasi bo‘lgan Wi-Fi tizimga kirguningizcha kutadi.</string>
+    <string name="autonet_channel">Tarmoqlarda avtomatik VPN</string>
+    <string name="autonet_note_title_wifi">Begona Wi-Fi tarmog‘i</string>
+    <string name="autonet_note_title_mobile">Mobil tarmoq</string>
+    <string name="autonet_note_blocked">Android VPNni fonda ishga tushirishni blokladi. Yoqish uchun Ulanish tugmasini bosing.</string>
+    <string name="autonet_note_open">Bu tarmoqda VPNni yoqish uchun Ulanish tugmasini bosing.</string>
+</resources>
