@@ -9506,6 +9506,7 @@
     'shell.gatewayIsOn': "Eingeschaltet",
     'shell.gatewayIsOff': "Ausgeschaltet",
     'shell.moreDetails': "Mehr Details",
+    'workspace.unblock.undo.heard': "Putting the settings back…",
     'workspace.unblock.devices.sub': "Fernseher, Konsole",
     'workspace.unblock.programs.linux': "Funktioniert mit dem Programm, dessen eigene Datei Sie ausgewählt haben. Mit Snap, Flatpak und AppImage funktioniert es nicht. Starten Sie das Programm nach einer Aktualisierung neu. Ohne „Gesamter Computer“ werden nur Programme Ihres eigenen Benutzers erkannt. Ein nicht erkanntes Programm läuft über das VPN: Ihre Adresse bleibt verborgen.",
     'workspace.unblock.programs.starter': "Diese Datei startet nur das Programm. Wählen Sie das Programm selbst aus, meist unter /usr/lib oder /opt.",

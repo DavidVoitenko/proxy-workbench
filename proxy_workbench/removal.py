@@ -167,10 +167,10 @@ def older(layout):
 def _delete(path):
     for attempt in range(6):
         with suppress(OSError):
-            if path.is_symlink() or path.is_file():
-                path.unlink()
-            else:
+            if path.is_dir() and not path.is_symlink():
                 shutil.rmtree(path, ignore_errors=attempt < 5)
+            else:                               # Also the socket that a crash has left behind.
+                path.unlink()
         if not os.path.lexists(path):
             return True
         time.sleep(.2)                          # An antivirus on Windows holds a new file for a moment.

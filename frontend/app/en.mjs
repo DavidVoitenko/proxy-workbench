@@ -9930,6 +9930,7 @@ export default {
     'workspace.unblock.undo.on': "On now",
     'workspace.unblock.undo.off': "Nothing is on",
     'workspace.unblock.undo.working': "Working…",
+    'workspace.unblock.undo.heard': "Putting the settings back…",
     'workspace.unblock.undo.done': "Done and checked",
     'workspace.unblock.undo.none': "Checked: nothing was on",
     'workspace.unblock.undo.f.profile': "Remove the DNS profile in the settings of the computer, then check again.",

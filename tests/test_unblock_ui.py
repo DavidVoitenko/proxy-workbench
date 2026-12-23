@@ -667,6 +667,47 @@ class Desktop(unittest.TestCase):
         self.page.wait_for_timeout(5000)
         expect(question).to_be_hidden()
 
+    def test_no_press_is_lost_while_the_same_part_works(self):
+        from playwright.sync_api import expect
+        self.stub.state['nodes'] = [node(1, name='First', last=passed(20)), node(2, name='Second', last=passed(30))]
+        self.context.add_init_script("""const real = window.fetch;     // A slow computer.
+            window.fetch = (...ask) => String(ask[1]?.body).includes('"enable"') ?
+              new Promise(done => setTimeout(done, 1500)).then(() => real(...ask)) : real(...ask);""")
+        self.stub.replies['enable'] = dict(ok=True)
+        self.open()
+        rows = self.section('keys').locator('.ob-node')
+        for number in (0, 1):
+            rows.nth(number).locator('summary').first.click()
+        first, second = [rows.nth(number).get_by_role('button', name='Turn off') for number in (0, 1)]
+        first.dblclick()                        # Twice the same button is one press.
+        second.click()                          # Another key: it waits, and the page says so.
+        expect(self.page.locator('#ob-keys-message')).to_contain_text('One moment, please', timeout=700)
+        for _ in range(200):
+            asked = [call['ids'] for call in self.stub.calls if call['action'] == 'enable']
+            if len(asked) >= 2:
+                break
+            self.page.wait_for_timeout(100)
+        self.page.wait_for_timeout(1500)
+        self.assertEqual([call['ids'] for call in self.stub.calls if call['action'] == 'enable'], [['n1'], ['n2']])
+
+    def test_to_disconnect_waits_for_nothing(self):
+        from playwright.sync_api import expect
+        self.needs('recheck')
+        self.stub.state['nodes'] = [node(1, name='Mine', last=passed(20))]
+        self.stub.state['options'] = dict(must_open=['news.test'])
+        self.stub.connected()
+        self.stub.steps = 60
+        self.stub.replies['recheck'] = lambda body: self.stub.job('recheck', lambda: None, dict(checks=[]))
+        self.open()
+        self.page.get_by_role('button', name='A site stopped opening').click()
+        self.until("document.querySelector('#ob-connect')")
+        self.page.locator('#ob-connect').click()
+        for _ in range(40):
+            if 'stop' in self.stub.actions():
+                break
+            self.page.wait_for_timeout(50)
+        self.assertIn('stop', self.stub.actions())
+
     def test_an_existing_installation_is_not_asked(self):
         from playwright.sync_api import expect
         # The same sign of earlier work that keeps the advanced tools on screen.

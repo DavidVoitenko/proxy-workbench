@@ -9506,6 +9506,7 @@
     'shell.gatewayIsOn': "Увімкнено",
     'shell.gatewayIsOff': "Вимкнено",
     'shell.moreDetails': "Докладніше",
+    'workspace.unblock.undo.heard': "Putting the settings back…",
     'workspace.unblock.devices.sub': "Телевізор, приставка",
     'workspace.unblock.programs.linux': "Працює з програмою, для якої ви вибрали власний файл. Не працює зі Snap, Flatpak та AppImage. Після оновлення перезапустіть програму. Якщо не вибрано «Увесь комп’ютер», розпізнаються лише програми вашого користувача. Нерозпізнана програма працює через VPN: ваша адреса залишається прихованою.",
     'workspace.unblock.programs.starter': "Цей файл лише запускає програму. Виберіть саму програму, зазвичай у /usr/lib або /opt.",

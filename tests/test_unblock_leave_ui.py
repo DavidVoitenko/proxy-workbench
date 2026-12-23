@@ -128,6 +128,23 @@ class LeaveTests(unittest.TestCase):
         self.shot('undo-3')
         self.assertNotIn('undo.erase', self.stub.actions())
 
+    def test_a_press_during_the_first_look_is_heard_at_once(self):
+        """The look takes seven seconds on a real Windows. The button was on, and a press on it was lost without a word."""
+        from playwright.sync_api import expect
+        self.stub.steps = 3
+        self.stub.replies.update({
+            'undo.look': lambda body: self.stub.job('undo.look', lambda: None, {key: value for key, value in LOOK.items() if key != 'ok'}),
+            'undo.step': lambda body: dict(ok=True, step=body['step'], state='done', was=True, code=None)})
+        area = self.show('undo')
+        button = area.locator('#ob-undo-run')
+        expect(button).to_be_enabled()
+        button.click()
+        expect(area.locator('#ob-undo-end')).to_have_text('Putting the settings back…', timeout=600)
+        self.assertNotIn('undo.step', self.stub.actions())
+        expect(area.locator('.ob-is-done')).to_have_count(4, timeout=20000)
+        self.assertEqual([call['step'] for call in self.stub.calls if call['action'] == 'undo.step'], list(STEPS))
+        expect(area.locator('#ob-undo-end')).to_have_text('The computer is set up as before.', timeout=20000)
+
     def test_the_settings_of_developer_tools_are_a_step_only_for_who_has_them(self):
         from playwright.sync_api import expect
         with_more = dict(LOOK, steps=[*LOOK['steps'], dict(step='developer', state='on', code='developer')])

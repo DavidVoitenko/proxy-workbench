@@ -9506,6 +9506,7 @@
     'shell.gatewayIsOn': "Açık",
     'shell.gatewayIsOff': "Kapalı",
     'shell.moreDetails': "Daha fazla ayrıntı",
+    'workspace.unblock.undo.heard': "Putting the settings back…",
     'workspace.unblock.devices.sub': "TV, oyun konsolu",
     'workspace.unblock.programs.linux': "Seçtiğiniz program dosyası için çalışır. Snap, Flatpak ve AppImage ile çalışmaz. Güncellemeden sonra programı yeniden başlatın. “Tüm bilgisayar” seçeneği kapalıyken yalnızca kendi kullanıcı hesabınızdaki programlar tanınır. Tanınmayan bir program VPN üzerinden bağlanır: adresiniz gizli kalır.",
     'workspace.unblock.programs.starter': "Bu dosya yalnızca programı başlatır. Programın kendisini seçin; genellikle /usr/lib veya /opt içindedir.",

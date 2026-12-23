@@ -9506,6 +9506,7 @@
     'shell.gatewayIsOn': "オン",
     'shell.gatewayIsOff': "オフ",
     'shell.moreDetails': "詳しく見る",
+    'workspace.unblock.undo.heard': "Putting the settings back…",
     'workspace.unblock.devices.sub': "テレビ、ゲーム機",
     'workspace.unblock.programs.linux': "選択したプログラム本体のファイルに対して動作します。Snap、Flatpak、AppImageには対応していません。プログラムを更新した後は再起動してください。「パソコン全体」を選択していない場合は、自分のユーザーのプログラムだけが認識されます。認識されないプログラムはVPN経由で通信するため、アドレスは隠れたままです。",
     'workspace.unblock.programs.starter': "このファイルはプログラムを起動するだけです。通常は /usr/lib または /opt にあるプログラム本体を選択してください。",

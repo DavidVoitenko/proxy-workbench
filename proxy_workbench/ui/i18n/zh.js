@@ -9506,6 +9506,7 @@
     'shell.gatewayIsOn': "已开启",
     'shell.gatewayIsOff': "已关闭",
     'shell.moreDetails': "更多详情",
+    'workspace.unblock.undo.heard': "Putting the settings back…",
     'workspace.unblock.devices.sub': "电视、游戏机",
     'workspace.unblock.programs.linux': "仅适用于您选定其独立程序文件的程序。不适用于 Snap、Flatpak 和 AppImage。程序更新后请重新启动。未选择“整台电脑”时，只能识别您自己账户下的程序。无法识别的程序会通过 VPN 连接，您的地址仍会隐藏。",
     'workspace.unblock.programs.starter': "此文件只负责启动程序。请选择程序本身，通常位于 /usr/lib 或 /opt。",
