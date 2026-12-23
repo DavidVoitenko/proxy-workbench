@@ -59,14 +59,15 @@ final class AppsScreen extends Screen {
             if (!working()) load();
             return;
         }
-        p.answer(page, "apps", null, t("apps_except"), "", !only, () -> choose(false));
-        p.answer(page, "check", null, t("apps_only"), "", only, () -> choose(true));
         locked = TunnelService.lockdown();
         if (locked) {
             p.hint(page, "help", t("apps_locked"), Parts.AMBER);
             p.row(page, "power", Parts.AZURE, t("auto_open"), app::vpnSettings);
         } else if (only) p.note(page, t("apps_only_hint"));
         else p.lead(page, t("apps_lead"), false);
+        Parts.Flow ways = p.chips(page); // most people switch their bank off and need no other choice
+        p.chip(ways, null, t("apps_except"), !only, () -> choose(false));
+        p.chip(ways, null, t("apps_only"), only, () -> choose(true));
         Parts.Field search = p.new Field(page, "search", t("apps_search"), t("apps_search"), false);
         search.edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         search.search();

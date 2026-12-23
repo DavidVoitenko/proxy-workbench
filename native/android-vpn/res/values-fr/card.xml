@@ -2,8 +2,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="card_share">Partager le résultat</string>
-    <string name="card_shows_vpn">L’image montre que vous utilisez un VPN</string>
-    <string name="card_shows_proxies">L’image montre que vous utilisez des proxys</string>
     <string name="card_safe_vpn">Toute personne qui voit l’image saura que vous utilisez un VPN. Montrez-la uniquement là où vous pouvez le faire sans risque.</string>
     <string name="card_safe_proxies">Toute personne qui voit l’image saura que vous utilisez des proxys. Montrez-la uniquement là où vous pouvez le faire sans risque.</string>
     <string name="card_square">Carré</string>

@@ -32,9 +32,9 @@ final class CardScreen extends Screen {
 
     CardScreen(ResultCard card) { this.card = card; }
 
-    /** The quiet row below a result. It says at once what the picture tells others. */
+    /** The quiet row below a result. What the picture tells others stands on its page, above the button that sends it. */
     static void offer(Parts p, ResultCard card) {
-        p.row(p.page, "share", Parts.GREEN, Lang.t("card_share"), Lang.t(card.vpn ? "card_shows_vpn" : "card_shows_proxies"), "", () -> p.app.open(new CardScreen(card)));
+        p.row(p.page, "share", Parts.GREEN, Lang.t("card_share"), () -> p.app.open(new CardScreen(card)));
     }
 
     @Override String title() { return t("card_share"); }
@@ -80,12 +80,13 @@ final class CardScreen extends Screen {
             });
         }
         LinearLayout more = p.group(page);
-        p.row(more, "picture", Parts.GREEN, t("card_save"), this::save);
-        p.row(more, "copy", Parts.AZURE, t("card_copy"), () -> file(uri -> copy(ClipData.newUri(app.getContentResolver(), title(), uri))));
-        p.row(more, "link", Parts.BLUE, t("card_copy_text"), () -> copy(ClipData.newPlainText(title(), card.text(country))));
-        p.section(page, t("card_words"));
-        p.note(page, card.text(country)).setTextIsSelectable(true);
-        p.note(page, t("card_note"));
+        p.deed(more, "picture", Parts.GREEN, t("card_save"), this::save);
+        p.deed(more, "copy", Parts.AZURE, t("card_copy"), () -> file(uri -> copy(ClipData.newUri(app.getContentResolver(), title(), uri))));
+        p.deed(more, "link", Parts.BLUE, t("card_copy_text"), () -> copy(ClipData.newPlainText(title(), card.text(country))));
+        LinearLayout words = p.details(page, false);
+        p.section(words, t("card_words"));
+        p.note(words, card.text(country)).setTextIsSelectable(true);
+        p.note(words, t("card_note"));
         if (picture == null) draw();
     }
 

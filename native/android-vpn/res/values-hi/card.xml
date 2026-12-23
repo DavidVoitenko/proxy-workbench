@@ -2,8 +2,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="card_share">नतीजा शेयर करें</string>
-    <string name="card_shows_vpn">तस्वीर से पता चलता है कि आप VPN इस्तेमाल करते हैं</string>
-    <string name="card_shows_proxies">तस्वीर से पता चलता है कि आप प्रॉक्सी इस्तेमाल करते हैं</string>
     <string name="card_safe_vpn">तस्वीर देखने वाले हर व्यक्ति को पता चल जाएगा कि आप VPN इस्तेमाल करते हैं। इसे सिर्फ़ वहीं दिखाएँ जहाँ यह आपके लिए सुरक्षित हो।</string>
     <string name="card_safe_proxies">तस्वीर देखने वाले हर व्यक्ति को पता चल जाएगा कि आप प्रॉक्सी इस्तेमाल करते हैं। इसे सिर्फ़ वहीं दिखाएँ जहाँ यह आपके लिए सुरक्षित हो।</string>
     <string name="card_square">चौकोर</string>

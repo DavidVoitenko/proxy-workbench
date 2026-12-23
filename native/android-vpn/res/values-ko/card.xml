@@ -2,8 +2,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="card_share">결과 공유</string>
-    <string name="card_shows_vpn">이 이미지에는 VPN을 사용한다는 정보가 보여요</string>
-    <string name="card_shows_proxies">이 이미지에는 프록시를 사용한다는 정보가 보여요</string>
     <string name="card_safe_vpn">이미지를 보는 사람은 누구나 VPN을 사용한다는 사실을 알게 돼요. 안전한 곳에서만 보여 주세요.</string>
     <string name="card_safe_proxies">이미지를 보는 사람은 누구나 프록시를 사용한다는 사실을 알게 돼요. 안전한 곳에서만 보여 주세요.</string>
     <string name="card_square">정사각형</string>

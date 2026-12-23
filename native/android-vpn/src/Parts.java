@@ -148,7 +148,11 @@ final class Parts {
             if (room <= 0 || r - l == oldR - oldL) return;
             for (String word : view.getText().toString().split("[ \\n]")) widest = Math.max(widest, view.getPaint().measureText(word));
             float fits = view.getTextSize() * Math.max(.7f, room / Math.max(1, widest) * .985f);
-            if (widest > room) view.post(() -> view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, fits));
+            boolean divided = widest * .7f > room; // a word that is too long even then
+            if (widest > room) view.post(() -> {
+                view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, fits);
+                if (divided) view.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NORMAL);
+            });
         });
     }
 
@@ -456,7 +460,7 @@ final class Parts {
         place.setMarginEnd(dp(8));
         row.addView(text, place);
         TextView head = words(text, title, narrow() ? 18 : 19, 600, ui.text());
-        head.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NORMAL); // for a word that is too long even then
+        head.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
         whole(head);
         head.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
         head.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START); // a foreign name stands where the others stand
