@@ -36,6 +36,17 @@ public final class PauseTimerTest {
         same(PauseTimer.ofName("PAUSE", 0), PauseTimer.NONE);
         same(PauseTimer.ofName("PAUSE", t0 + 1000).kind, PauseTimer.Kind.PAUSE);
 
+        // Clock jumped far backward during active timer
+        long back = t0 - PauseTimer.MAX_SPAN_MS - 1000L;
+        expect(!p5.active(back), "pause not active after far backward clock jump");
+        expect(!p5.paused(back), "pause not paused after far backward clock jump");
+        expect(p5.expired(back), "pause expired after far backward clock jump");
+        same(p5.remainingMs(back), 0L);
+        expect(!off.active(back), "autoOff not active after far backward clock jump");
+        expect(!off.autoOff(back), "autoOff not autoOff after far backward clock jump");
+        expect(!off.expired(back), "autoOff not expired after far backward clock jump");
+        same(off.remainingMs(back), 0L);
+
         // Boot actions
         same(PauseTimer.NONE.onBoot(t0), PauseTimer.BootAction.NONE);
         same(p5.onBoot(t0 + 10_000L), PauseTimer.BootAction.REARM_PAUSE);

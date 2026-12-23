@@ -11,13 +11,16 @@ order: 18
 
 [English](tv-console-router.md)
 
-Une console ou un téléviseur ne peut pas toujours installer un VPN. Votre ordinateur ou votre routeur peut vous aider. Repérez votre appareil.
+Une console ou un téléviseur ne peut pas toujours installer un VPN. Votre ordinateur, votre téléphone Android ou votre routeur peuvent vous aider. Repérez votre appareil.
 
 | Appareil | Solution | L’ordinateur doit-il rester allumé ? |
 | --- | --- | --- |
-| PlayStation, Nintendo Switch, téléviseur avec réglage de proxy | Une adresse fournie par votre ordinateur | Oui |
-| Xbox, autres téléviseurs | Un câble relié à l’ordinateur ou un routeur | Oui, ou un routeur |
+| [PlayStation (PS5, PS4)](playstation.fr.md), [Nintendo Switch et Switch 2](nintendo-switch.fr.md), téléviseur avec réglage de proxy | Une adresse fournie par un téléphone Android ou un ordinateur | Oui (ou un téléphone) |
+| [Android TV, Google TV, boîtiers et Fire TV](android-tv.fr.md) | Notre application directement sur le téléviseur | Non |
+| [Xbox](xbox.fr.md), [téléviseurs sans Android (Samsung, LG)](android-tv.fr.md) | Un point d’accès Windows, un câble relié à l’ordinateur ou un routeur | Oui, ou un routeur |
 | Toute la maison | Un routeur et votre propre serveur | Non |
+
+Guides par appareil : [PlayStation](playstation.fr.md) · [Nintendo Switch](nintendo-switch.fr.md) · [Xbox](xbox.fr.md) · [Android TV, Samsung et LG](android-tv.fr.md).
 
 ## PlayStation, Nintendo Switch ou téléviseur avec réglage de proxy
 
@@ -29,6 +32,17 @@ Une console ou un téléviseur ne peut pas toujours installer un VPN. Votre ordi
 6. Relancez le test sur la console.
 
 La boutique, les vidéos et les téléchargements passent alors par l’ordinateur. Les jeux en ligne le contournent le plus souvent : pour les faire passer par le VPN, il faut un routeur. Quand l’ordinateur est éteint, désactivez aussi le proxy sur la console, sinon elle n’a plus internet.
+
+## Depuis un téléphone Android
+
+Sur un téléviseur Android ou un boîtier TV, installez Workbench VPN directement sur le téléviseur. Pour une PlayStation, une Switch, un autre téléviseur ou une tablette connectés au même Wi-Fi ou au point d’accès du téléphone, celui-ci peut partager son VPN :
+
+1. Connectez Workbench VPN sur le téléphone à un serveur. Le mode de contournement direct ne permet pas ce partage.
+2. Ouvrez **Partager le VPN avec un téléviseur** et activez le partage. La page affiche une adresse locale et un port.
+3. Sur le téléviseur, la console ou la tablette, ouvrez les réglages réseau, connectez-vous au même Wi-Fi ou au même point d’accès, choisissez un proxy manuel et saisissez cette adresse et ce port. Laissez les champs du nom d’utilisateur et du mot de passe vides.
+4. Quand l’appareil se connecte, le téléphone vous demande si c’est le vôtre. Touchez **Oui, autoriser**. L’appareil reste autorisé pour cette session seulement.
+
+La boutique, les vidéos et les téléchargements passent par le téléphone. Les jeux en ligne et les applications qui ignorent le proxy de l’appareil passent directement. Le partage s’arrête automatiquement si le VPN ou le Wi-Fi se coupe. Vous pouvez aussi déconnecter un appareil autorisé à tout moment. Ensuite, désactivez le proxy sur le téléviseur ou la console pour qu’il retrouve internet.
 
 ## Autre téléviseur ou Xbox
 

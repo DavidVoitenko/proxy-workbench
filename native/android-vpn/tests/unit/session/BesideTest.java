@@ -3,6 +3,7 @@ package org.proxyworkbench.vpn.session;
 
 import java.util.Arrays;
 import java.util.Collections;
+import org.proxyworkbench.vpn.servers.OpenNodes;
 import org.proxyworkbench.vpn.state.Texts;
 
 /** Pure JVM checks for local-network VPN sharing state, validation and EN/RU texts. */
@@ -123,6 +124,48 @@ public final class BesideTest {
         same(Beside.errorText(Beside.CODE_NO_CARRIER), "Connect through a server first.");
         state.stopCommand();
         same(Beside.moreSummary(state.snapshot()), "Off");
+
+        // keepSharing stays true during brief server switches, never for off/bypass/alone.
+        OpenNodes oneServer = OpenNodes.EMPTY.add(OpenNodes.parse("trojan://x@one.example:443"));
+        Health connectedHealth = Health.of(oneServer, Recovery.Phase.WORKS,
+            new OpenNodes.Report("{\"now\":0,\"rows\":[[0,10]],\"real\":10}"), Health.OFF, 1);
+        Health searchingHealth = Health.of(oneServer, Recovery.Phase.CHECKING, null, connectedHealth, 2);
+        Health startingHealth = Health.of(oneServer, Recovery.Phase.WAITING, null, Health.OFF, 1);
+        Health bypassHealth = Health.of(OpenNodes.EMPTY, Recovery.Phase.WORKS,
+            new OpenNodes.Report("{\"now\":-1,\"real\":10,\"sites\":[[0,10]]}"), Health.OFF, 1);
+        ok(Beside.keepSharing(true, searchingHealth, false), "keep sharing while searching");
+        ok(Beside.keepSharing(true, startingHealth, false), "keep sharing while starting");
+        ok(!Beside.keepSharing(true, Health.OFF, false), "do not keep sharing when off");
+        ok(!Beside.keepSharing(true, bypassHealth, false), "do not keep sharing on bypass");
+        ok(!Beside.keepSharing(true, connectedHealth, true), "do not keep sharing when alone");
+
+        // suspendForSwitch preserves host, port and allowed list across a core restart.
+        Beside switching = new Beside();
+        switching.begin("192.168.1.10", 8899);
+        switching.onEvent("{\"kind\":\"started\",\"host\":\"192.168.1.10\",\"port\":8899,\"allowed\":[]}");
+        switching.onEvent("{\"kind\":\"ask\",\"address\":\"192.168.1.23\"}");
+        switching.allowCommand("192.168.1.23");
+        switching.suspendForSwitch();
+        same(switching.snapshot().phase, Beside.Phase.OFF);
+        String resumeCmd = switching.resumeCommand(Collections.singletonList("192.168.1.10"));
+        ok(resumeCmd != null && resumeCmd.contains("\"action\":\"start\"")
+            && resumeCmd.contains("\"host\":\"192.168.1.10\"")
+            && resumeCmd.contains("\"port\":8899")
+            && resumeCmd.contains("\"allowed\":[\"192.168.1.23\"]"), "resume command: " + resumeCmd);
+        same(switching.snapshot().phase, Beside.Phase.STARTING);
+
+        // Changing Wi-Fi discards pending resume.
+        switching.onEvent("{\"kind\":\"started\",\"host\":\"192.168.1.10\",\"port\":8899,\"allowed\":[\"192.168.1.23\"]}");
+        switching.suspendForSwitch();
+        ok(switching.resumeCommand(Collections.singletonList("10.0.0.2")) == null, "wifi change clears resume");
+        ok(switching.resumeCommand(Collections.singletonList("192.168.1.10")) == null, "resume cleared after wifi change");
+
+        // Disconnecting clears pending resume.
+        switching.begin("192.168.1.10", 8899);
+        switching.onEvent("{\"kind\":\"started\",\"host\":\"192.168.1.10\",\"port\":8899,\"allowed\":[]}");
+        switching.suspendForSwitch();
+        switching.reset("");
+        ok(switching.resumeCommand(Collections.singletonList("192.168.1.10")) == null, "reset clears resume");
 
         System.out.println("Beside OK");
     }

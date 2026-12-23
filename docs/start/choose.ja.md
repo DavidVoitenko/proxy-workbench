@@ -18,6 +18,7 @@ order: 0
 ## 1. サイトを開きたい
 
 - <b>このパソコンで：</b> [ボタンを1つ押す](connect.ja.md)。
+- <b>インストールせず、ブラウザーだけで：</b> [ブラウザー拡張機能](extension.ja.md)。
 - <b>Androidスマホで：</b> [スマホで同じボタンを押す](phone-android.ja.md)。
 - <b>iPhoneで：</b> [3つの方法](phone-iphone.ja.md)。
 - <b>購入したプロキシを使う：</b> [自分のプロキシで接続](own-proxy.ja.md)。
@@ -25,7 +26,7 @@ order: 0
 - <b>Telegram：</b> [メッセージを使えるようにする](telegram.ja.md)。
 - <b>すべてのアプリ、または一部のサイトだけ：</b> [VPNを通す範囲を選ぶ](whole-computer.ja.md)。
 - <b>1つのプログラムだけ、または1つ以外のすべて：</b> [1つのプログラムだけVPNを通す](one-program.ja.md)。
-- <b>テレビ、ゲーム機、または家全体：</b> [VPNをそこにつなぐ](tv-console-router.ja.md)。
+- <b>テレビ、ゲーム機、または家全体：</b> [VPNをそこにつなぐ](tv-console-router.ja.md)（[PlayStation](playstation.ja.md)、[Nintendo Switch](nintendo-switch.ja.md)、[Xbox](xbox.ja.md)、[Android TVなどのテレビ](android-tv.ja.md)）。
 - <b>特定の国：</b> [国を選ぶ](choose-country.ja.md)。
 - <b>このサーバーは大丈夫？</b> [速度とアドレスを確認する](check-connection.ja.md)。
 

@@ -23,19 +23,28 @@ Alguns sites só abrem para visitantes de determinados países. Escolha um, e o 
 4. Pressione o país. O aplicativo verifica os servidores de lá; isso pode levar até um minuto. Sua conexão atual continua ativa enquanto isso.
 5. Quando aparecer **Você está conectado**, abra o site.
 
+A seta ao lado de um país abre a página dele: até 50 servidores encontrados, cada um com a velocidade e o horário da última verificação. Pressione um servidor para trocar para ele, a estrela para que seja testado primeiro ou o círculo cortado para nunca mais usá-lo. **Encontrar mais servidores aqui** não interrompe sua conexão.
+
 <img src="../assets/screenshots/open/countries.webp" alt="Lista de países e a velocidade de cada um" width="440">
 
 ## No celular Android
 
 1. Abra [Workbench VPN](phone-android.pt.md) e toque em **Países**, na parte de baixo.
 2. Encontre o país e toque nele. Os países em **Ainda não verificados** funcionam do mesmo jeito.
-3. Espere. Você verá quantos servidores já foram verificados. Sua conexão atual continua ativa até o aplicativo encontrar outro servidor.
+3. Espere. Você verá quantos servidores deste país já foram verificados. Sua conexão atual continua ativa até o aplicativo encontrar outro servidor.
 4. Quando aparecer **Conectado**, abra o site.
+
+**Ordem da lista.** Acima dos países, escolha **Mais rápidos**, **Por nome**, **Mais servidores** ou **Por região**.
+
+**Todos os servidores de um país.** Toque no país ao qual você está conectado. Ele mostra até 20 servidores encontrados, cada um com a velocidade e o horário da última verificação. Toque em um servidor para mudar para ele. Nos três pontos ao lado, veja o que abre por ele, toque em **Tentar este primeiro** para marcá-lo com uma estrela ou em **Nunca mais usar** para desativá-lo. Poucos servidores? Toque em **Encontrar mais servidores aqui**: sua conexão continua ativa.
+
+**Por que aparecem mais países.** Alguns servidores já vêm com o aplicativo, e as listas maiores são baixadas depois da primeira conexão. Por isso, a lista cresce nos primeiros minutos. No fim da página há **Como funciona**.
 
 ## O que a lista informa
 
-- **Quantidade de servidores.** Esse número indica quantos servidores dizem estar nesse país. Ainda não se sabe quantos funcionam.
-- **Uma indicação de velocidade.** Um servidor de lá já funcionou, e o aplicativo confirmou que ele está mesmo nesse país.
+- **Nas listas.** Esse número indica quantos servidores dizem estar nesse país. Ainda não se sabe quantos funcionam.
+- **Funcionando.** Quantos servidores já abriram sites no seu computador ou celular.
+- **Barras.** Quanto mais barras, mais rápido o país responde. Um servidor de lá já funcionou, e o aplicativo confirmou que ele está mesmo nesse país.
 - **Vamos procurar um servidor lá.** As listas de hoje não mostram nenhum servidor neste país. Pressione-o no computador e o aplicativo procura mais uma vez. O celular não mostra esses países.
 - **Uma estrela.** Seu celular ou computador tenta primeiro o servidor marcado com estrela. Você escolheu esse servidor.
 

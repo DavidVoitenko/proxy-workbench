@@ -10482,6 +10482,8 @@
     'workspace.unblock.countries.unchecked': "サーバー：{count}件、未確認",
     'workspace.unblock.countries.working': "{speed} · 稼働中：{working}",
     'workspace.unblock.countries.reading': "サーバー一覧を読み込んでいます。数秒かかります。",
+    'workspace.unblock.countries.hidden': "接続していないとリストは自動で読み込まれません。リストのサイトにあなたのアドレスが知られてしまうためです。",
+    'workspace.unblock.countries.readNow': "リストを読む",
     'workspace.unblock.countries.ask': "無料サーバーを許可すると、国ごとのサーバー数が表示されます。",
     'workspace.unblock.countries.nameless': "国が不明なサーバーがほかに{count}件あります。これらも試します。",
     'workspace.unblock.countries.servers': "サーバー：{country}",

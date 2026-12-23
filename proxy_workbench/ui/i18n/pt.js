@@ -10482,6 +10482,8 @@
     'workspace.unblock.countries.unchecked': "Servidores: {count}, ainda não verificados",
     'workspace.unblock.countries.working': "{speed} · funcionando: {working}",
     'workspace.unblock.countries.reading': "Lendo as listas de servidores. Leva alguns segundos.",
+    'workspace.unblock.countries.hidden': "Sem conexão, as listas não são lidas automaticamente porque os sites delas veriam seu endereço.",
+    'workspace.unblock.countries.readNow': "Ler listas",
     'workspace.unblock.countries.ask': "A quantidade de servidores por país aparece quando você permite servidores grátis.",
     'workspace.unblock.countries.nameless': "Mais {count} servidores não informam o país. Também vamos testá-los.",
     'workspace.unblock.countries.servers': "Servidores: {country}",

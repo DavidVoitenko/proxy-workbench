@@ -34,8 +34,8 @@ VPN：按一下按钮，应用就会寻找可用服务器，并在网站能通�
 
 <div align="center">
 
-<a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="servers working now" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="countries" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="checked every 3 hours" height="20"></a><br>
-<sub>Checked list: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html">live page with map</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">files by country</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">servers</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">proxies</a></sub>
+<a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="当前可用服务器" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="个国家/地区" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="每 3 小时检查一次" height="20"></a><br>
+<sub>已检查列表： <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html">实时地图页面</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">按国家/地区分类的文件</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">服务器</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">代理</a></sub>
 
 </div>
 
@@ -500,4 +500,4 @@ Python 3.11 及更高版本、本地网页界面和原生 Android 应用。[了�
 
 ## 许可证
 
-程序代码：[AGPL-3.0](../../LICENSE)。完整的 Android 应用：[GPL-3.0](../../native/android-vpn/LICENSE)，内含 Mihomo 引擎。[所有组件及其许可证](../../THIRD_PARTY_NOTICES.md) · [Name and logo](../../TRADEMARKS.md) · [Closed and paid products](../../COMMERCIAL.md)
+程序代码：[AGPL-3.0](../../LICENSE)。完整的 Android 应用：[GPL-3.0](../../native/android-vpn/LICENSE)，内含 Mihomo 引擎。[所有组件及其许可证](../../THIRD_PARTY_NOTICES.md) · [名称和标志](../../TRADEMARKS.md) · [闭源和付费产品](../../COMMERCIAL.md)

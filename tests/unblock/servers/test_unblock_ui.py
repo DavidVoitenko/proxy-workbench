@@ -2612,6 +2612,135 @@ class Desktop(unittest.TestCase):
         expect(area).to_contain_text('is shown after you allow free servers')
         self.assertEqual(self.stub.actions().count('countries.read'), count)
 
+    def test_finding2_hidden_disconnected_countries_asks_before_reading(self):
+        from playwright.sync_api import expect
+        self.needs('countries.read', 'agree')
+        self.stub.state['options'].update(allow_public=True, hide_address=True)
+        self.stub.replies['countries'] = dict(ok=True, countries=[], usual=['NL'], chosen='', due=False, read_asks=True)
+        self.stub.replies['countries.read'] = lambda body: (
+            dict(ok=True, countries=[dict(country='NL', count=5, own=0, working=0, latency_ms=None)], usual=[], chosen='', due=False, read_asks=False)
+            if body.get('agree') is True else dict(ok=False, code='shows_address')
+        )
+        self.home()
+        self.page.locator('#ob-tile-country').click()
+        area = self.page.locator('#ob-countries')
+        self.assertEqual(self.stub.actions().count('countries.read'), 0)
+        read_btn = area.get_by_role('button', name='Read lists')
+        expect(read_btn).to_be_visible()
+        # Cancelling the confirm does not send agree=true.
+        self.page.once('dialog', lambda d: d.dismiss())
+        read_btn.click()
+        self.page.wait_for_timeout(200)
+        self.assertFalse(any(c.get('agree') is True for c in self.stub.calls if c['action'] == 'countries.read'))
+        # Accepting sends agree=true and updates the list.
+        self.page.once('dialog', lambda d: d.accept())
+        read_btn.click()
+        expect(area).to_contain_text('In the lists: 5')
+        self.assertTrue(any(c.get('agree') is True for c in self.stub.calls if c['action'] == 'countries.read'))
+        # Russian button label check.
+        self.page.evaluate("localStorage.setItem('proxy-workbench-lang', 'ru')")
+        self.page.goto('about:blank')
+        self.home()
+        self.page.locator('#ob-tile-country').click()
+        expect(area.get_by_role('button', name='Прочитать списки')).to_be_visible()
+
+    def test_finding7_ban_current_no_double_switch_and_pick_errors_and_connect(self):
+        from playwright.sync_api import expect
+        self.needs('countries.ban', 'id')
+        self.needs('countries.pick', 'id')
+        now = int(time.time())
+        n1 = node(1, source='public', last=dict(ok=True, latency_ms=80, code=None, at=now), country='NL', country_checked=True)
+        self.stub.state['nodes'] = [n1]
+        self.stub.state['auto'] = dict(asked=True, running=False, steps=[], code=None)
+        self.stub.state['options'].update(country='NL', allow_public=True)
+        self.stub.state['session'].update(running=True, phase='connected', way='public', port=17890,
+                                          current=dict(n1, latency_ms=80), address_hidden=True)
+        self.stub.replies['countries'] = dict(ok=True, chosen='NL', usual=[], due=False, read_at=now, order='speed', banned=0, reading=False,
+                                              countries=[dict(country='NL', count=2, own=0, working=1, latency_ms=80)])
+        self.stub.replies['countries.servers'] = dict(ok=True, country='NL', known=2, left=0, can_more=False, banned=0, servers=[
+            dict(id=n1['id'], name=None, own=False, star=False, ok=True, latency_ms=80, at=now, checked=True),
+            dict(id='extra12345678901', name=None, own=False, star=False, ok=True, latency_ms=90, at=now, checked=True, extra=True),
+        ])
+        self.stub.replies['countries.ban'] = dict(ok=True, banned=1)
+        self.stub.replies['countries.pick'] = dict(ok=False, code='shield_on')
+        self.open()
+        self.page.locator('#ob-place').click()
+        area = self.page.locator('#ob-countries')
+        # Ban current server: must NOT call countries.other afterwards.
+        self.page.once('dialog', lambda d: d.accept())
+        area.locator('.ob-ban').first.click()
+        self.page.wait_for_timeout(300)
+        self.assertIn('countries.ban', self.stub.actions())
+        self.assertNotIn('countries.other', self.stub.actions())
+        # Pick extra server with error: sheet stays open and shows the error.
+        area.locator('.ob-server .ob-line').nth(1).click()
+        expect(area).to_be_visible()
+        expect(area.locator('#ob-countries-message')).not_to_be_empty()
+        # Disconnected extra pick: calls countries.pick AND starts connection.
+        self.stub.state['session'].update(running=False, phase='stopped', way=None, current=None, port=None)
+        self.stub.replies['countries.pick'] = dict(ok=True, id='extra12345678901')
+        self.page.goto('about:blank')
+        self.open()
+        self.page.locator('#ob-tile-country').click()
+        area.locator('.ob-server .ob-line').nth(1).click()
+        self.page.wait_for_timeout(400)
+        self.assertIn('countries.pick', self.stub.actions())
+        self.assertIn('start', self.stub.actions())
+
+    def test_finding8_and_9_more_cancel_in_countries_and_now_polling_after_reload(self):
+        from playwright.sync_api import expect
+        self.needs('countries.more', 'country')
+        self.needs('countries.now')
+        now = int(time.time())
+        n1 = node(1, source='public', last=dict(ok=True, latency_ms=80, code=None, at=now), country='NL', country_checked=True)
+        self.stub.state['nodes'] = [n1]
+        self.stub.state['auto'] = dict(asked=True, running=False, steps=[], code=None)
+        self.stub.state['options'].update(country='NL', allow_public=True)
+        self.stub.state['session'].update(running=True, phase='connected', way='public', port=17890,
+                                          current=dict(n1, latency_ms=80), address_hidden=True)
+        self.stub.replies['countries'] = dict(ok=True, chosen='NL', usual=[], due=False, read_at=now, order='speed', banned=0, reading=False,
+                                              countries=[dict(country='NL', count=5, own=0, working=1, latency_ms=80)])
+        self.stub.replies['countries.servers'] = dict(ok=True, country='NL', known=5, left=4, can_more=True, banned=0, servers=[
+            dict(id=n1['id'], name=None, own=False, star=False, ok=True, latency_ms=80, at=now, checked=True),
+        ])
+        self.stub.replies['countries.now'] = dict(ok=True, reading=False, countries=1, read_at=now, running=False,
+                                                  country='', step='', widened=False, done=0, total=0,
+                                                  more=dict(country='NL', done=3, total=10), reserve=False)
+        # Simulate reload while a countries.more job is already running.
+        self.stub.state['jobs'].append(dict(id='more99', action='countries.more', done=3, total=10, state='running', code=None, result=None))
+        self.open()
+        expect(self.page.locator('#ob-now')).to_contain_text('3 of 10', timeout=5000)
+        # Cancel button appears in Countries panel too.
+        self.page.locator('#ob-place').click()
+        area = self.page.locator('#ob-countries')
+        expect(area.get_by_role('button', name='Cancel')).to_be_visible()
+
+    def test_finding11_reload_on_country_sheet_restores_or_falls_back(self):
+        from playwright.sync_api import expect
+        now = int(time.time())
+        n1 = node(1, source='public', last=dict(ok=True, latency_ms=80, code=None, at=now), country='NL', country_checked=True)
+        self.stub.state['nodes'] = [n1]
+        self.stub.state['auto'] = dict(asked=True, running=False, steps=[], code=None)
+        self.stub.state['options'].update(country='NL', allow_public=True)
+        self.stub.replies['countries'] = dict(ok=True, chosen='NL', usual=[], due=False, read_at=now, order='speed', banned=0, reading=False,
+                                              countries=[dict(country='NL', count=5, own=0, working=1, latency_ms=80)])
+        self.stub.replies['countries.servers'] = dict(ok=True, country='NL', known=5, left=4, can_more=False, banned=0, servers=[
+            dict(id=n1['id'], name=None, own=False, star=False, ok=True, latency_ms=80, at=now, checked=True),
+        ])
+        self.open()
+        self.page.locator('#ob-tile-country').click()
+        self.page.locator('#ob-countries .ob-country-open').first.click()
+        expect(self.page.locator('#ob-country')).to_be_visible()
+        self.assertIn('ob=country%2FNL', self.page.url)
+        # Reload restores the Netherlands sheet.
+        self.page.reload()
+        expect(self.page.locator('#ob-country')).to_be_visible()
+        expect(self.page.locator('#ob-panel-title')).to_have_text('Netherlands')
+        expect(self.page.locator('#ob-country .ob-server')).to_have_count(1)
+        # Direct ?ob=country without a code falls back to Countries panel.
+        self.page.goto(self.url + '?ob=country#unblock')
+        expect(self.page.locator('#ob-countries')).to_be_visible()
+
     def test_where_nothing_works_the_countries_that_do_are_offered(self):
         from playwright.sync_api import expect
         self.needs('countries')

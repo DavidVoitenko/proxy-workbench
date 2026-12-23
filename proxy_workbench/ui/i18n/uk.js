@@ -10482,6 +10482,8 @@
     'workspace.unblock.countries.unchecked': "Серверів: {count}, ще не перевірено",
     'workspace.unblock.countries.working': "{speed} · працює: {working}",
     'workspace.unblock.countries.reading': "Завантажуємо списки серверів. Це триватиме кілька секунд.",
+    'workspace.unblock.countries.hidden': "Без підключення списки не читаються автоматично, бо сайти зі списками побачать вашу адресу.",
+    'workspace.unblock.countries.readNow': "Прочитати списки",
     'workspace.unblock.countries.ask': "Кількість серверів у кожній країні буде показано, коли ви дозволите безкоштовні сервери.",
     'workspace.unblock.countries.nameless': "Ще {count} серверів без назви країни. Спробуємо й їх.",
     'workspace.unblock.countries.servers': "Сервери: {country}",

@@ -33,10 +33,17 @@ Na telefonie możesz używać darmowej aplikacji Workbench VPN. Nie potrzebujesz
 
 - **Inny kraj.** Na dole naciśnij **Kraje** i wybierz kraj. Na początku wybrany jest **Najszybszy**. [Więcej informacji](choose-country.pl.md)
 - **Czy ten serwer jest dobry?** Naciśnij **Szybkość i adres**, a potem **Sprawdź**. [Co oznaczają te informacje](check-connection.pl.md).
+- **Co otwiera się przez ten serwer.** Naciśnij **Szybkość i adres**, a potem **Co się otwiera**. Aplikacja sprawdzi YouTube, Telegram, Instagram, usługi AI i inne strony. Dotknij tej, która się nie otworzyła, a aplikacja poszuka serwera, który ją otworzy.
+- **Sieci, w których otwierają się tylko dozwolone strony.** Naciśnij **Więcej**, a potem **Sieci z ograniczeniami**. Zobaczysz, czy jesteś w takiej sieci i czy zapas serwerów jest gotowy. [Więcej informacji](allowed-sites-only.pl.md).
 - **Nie kieruj banku przez VPN.** Naciśnij **Więcej**, potem **Aplikacje przez VPN** i wyłącz bank na liście.
+- **Gry i rozmowy.** Naciśnij **Więcej**, a potem **Gry i rozmowy**. Zobaczysz czas odpowiedzi serwera dla rozmów i gier. Możesz poszukać serwera z mniejszym opóźnieniem i włączyć VPN tylko dla wybranej gry. VPN rzadko zmniejsza ping. Pomaga, gdy gra lub jej serwery są zablokowane.
 - **Własne proxy.** Naciśnij **Więcej**, potem **Mój własny serwer lub proxy**. Wklej wiersz od sprzedawcy i naciśnij **Sprawdź i połącz**. [Dowiedz się więcej](own-proxy.pl.md).
 - **ChatGPT i inne usługi AI.** Naciśnij **Więcej**, a potem **Dla usług AI**. Wybierz potrzebne usługi, a aplikacja poszuka serwera, który zaakceptują. [Więcej informacji](ai-services.pl.md).
 - **Automatyczne włączanie.** Naciśnij **Więcej**, a potem **Włączaj automatycznie**. Na stronie zobaczysz dwa kroki w ustawieniach Androida.
+- **Pauza i automatyczne wyłączenie.** Podczas połączenia naciśnij **Pauza**, aby wyłączyć VPN na 5 minut, 15 minut lub godzinę i włączyć go ponownie automatycznie. Możesz też wybrać **Wyłącz za godzinę**.
+- **Przyciski w powiadomieniu.** Podczas połączenia powiadomienie zawiera przyciski **Rozłącz**, **Inny serwer** i **Pauza** na 15 minut.
+- **Widżet na ekranie głównym.** Dodaj przycisk 2×1 z **Więcej → Włączaj automatycznie → Dodaj przycisk na ekranie głównym**, aby widzieć stan VPN i włączać go lub wyłączać.
+- **Ostatnio używane kraje.** Na stronie głównej dotknij jednej z trzech ostatnich flag, aby połączyć się z danym krajem. Przytrzymaj flagę, aby ją usunąć.
 - **Przekaż aplikację komuś w pobliżu.** Naciśnij **Więcej**, potem **Udostępnij aplikację**. Kod wymaga internetu w drugim telefonie. Bez internetu wybierz **Udostępnij przez Wi-Fi** albo **Wyślij jako plik**.
 - **Zawsze ukrywaj swój adres.** Naciśnij **Więcej**, potem **Strony przez VPN** i włącz **Zawsze ukrywaj mój adres**. Strony będą otwierać się tylko przez serwer. Jeśli Android sam zamknie aplikację, znów zobaczą Twój adres. Zapobiegnie temu opcja **Blokuj połączenia bez VPN** w ustawieniach VPN Androida.
 - **Nowe wersje.** Aplikacja aktualizuje się sama. Czasem Android poprosi o potwierdzenie. Wszystkie informacje znajdziesz w **Więcej → Aktualizacja**.
@@ -58,6 +65,7 @@ Na telefonie możesz używać darmowej aplikacji Workbench VPN. Nie potrzebujesz
 
 ## Dla zaawansowanych
 
+- **Automatyczna zmiana adresu.** Otwórz **Więcej → Dla zaawansowanych → Automatyczna zmiana adresu** i wybierz odstęp 10, 30 lub 60 minut. Aplikacja poszuka innego serwera w tle i przełączy się tylko wtedy, gdy zadziała.
 - **Własny serwer.** Pole w **Więcej → Mój własny serwer lub proxy** przyjmuje też linki takie jak `vless://…`. [Własny serwer](i-have-a-key.pl.md).
 - **Serwery z komputera.** Na komputerze naciśnij **Wszystkie sposoby i ustawienia**, potem **Połącz telefon, telewizor, konsolę lub router**, wybierz **Android** i skieruj aparat na kod: pobierze aplikację. Naciśnij **Aplikacja jest zainstalowana**. Zeskanuj kolejny kod z serwerami w samej aplikacji: **Więcej → Mój własny serwer lub proxy → Zeskanuj kod QR**.
 

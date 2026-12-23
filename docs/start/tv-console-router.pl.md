@@ -11,13 +11,16 @@ order: 18
 
 [English](tv-console-router.md)
 
-Na telewizorze lub konsoli nie zawsze da się zainstalować VPN. Pomóc może komputer albo router. Znajdź swoje urządzenie.
+Na telewizorze lub konsoli nie zawsze da się zainstalować VPN. Pomóc może komputer, telefon z Androidem albo router. Znajdź swoje urządzenie.
 
 | Urządzenie | Co może pomóc | Czy komputer musi być włączony? |
 | --- | --- | --- |
-| PlayStation, Nintendo Switch, telewizor z ustawieniem proxy | Adres z komputera | Tak |
-| Xbox, inne telewizory | Kabel z komputera albo router | Tak albo router |
+| [PlayStation (PS5, PS4)](playstation.pl.md), [Nintendo Switch i Switch 2](nintendo-switch.pl.md), telewizor z ustawieniem proxy | Adres z telefonu z Androidem albo komputera | Tak (albo telefon) |
+| [Android TV, Google TV, przystawki, Fire TV](android-tv.pl.md) | Nasza aplikacja bezpośrednio na telewizorze | Nie |
+| [Xbox](xbox.pl.md), [telewizory bez Androida (Samsung, LG)](android-tv.pl.md#telewizory-bez-androida-samsung-lg-i-inne) | Hotspot Windows, kabel z komputera albo router | Tak albo router |
 | Wszystkie urządzenia w domu | Router i własny serwer | Nie |
+
+Krótkie instrukcje dla urządzeń: [PlayStation](playstation.pl.md) · [Nintendo Switch](nintendo-switch.pl.md) · [Xbox](xbox.pl.md) · [Android TV, Samsung i LG](android-tv.pl.md).
 
 ## PlayStation, Nintendo Switch, telewizor z ustawieniem proxy
 
@@ -29,6 +32,17 @@ Na telewizorze lub konsoli nie zawsze da się zainstalować VPN. Pomóc może ko
 6. Ponownie uruchom sprawdzanie na konsoli.
 
 Sklep, filmy i pobierane pliki będą teraz korzystać z komputera. Gry online przeważnie go omijają; do nich potrzebny jest router. Gdy komputer jest wyłączony, wyłącz też proxy na konsoli, bo inaczej nie będzie internetu.
+
+## Z telefonu z Androidem
+
+Na telewizorze z Android TV lub przystawce zainstaluj Workbench VPN bezpośrednio na telewizorze. Telefon może udostępniać VPN konsoli PlayStation, Switchowi, innemu telewizorowi lub tabletowi połączonemu z tą samą siecią Wi-Fi albo z hotspotem telefonu:
+
+1. Połącz Workbench VPN na telefonie przez serwer. Nie można udostępniać połączenia w trybie bezpośrednim, bez serwera.
+2. Otwórz **Udostępnij VPN telewizorowi** i włącz udostępnianie. Na stronie pojawią się lokalny adres i port.
+3. Na telewizorze, konsoli lub tablecie otwórz ustawienia sieci, połącz się z tą samą siecią Wi-Fi albo hotspotem, wybierz ręczną konfigurację proxy i wpisz ten adres oraz port. Pola loginu i hasła zostaw puste.
+4. Gdy urządzenie się połączy, telefon zapyta, czy należy do Ciebie. Naciśnij **Tak**. Zgoda na połączenie urządzenia obowiązuje tylko podczas tej sesji.
+
+Sklep, filmy i pobierane pliki przechodzą przez telefon. Gry online i aplikacje ignorujące proxy urządzenia omijają VPN. Udostępnianie wyłączy się automatycznie po utracie VPN lub Wi-Fi. Możesz w każdej chwili rozłączyć dowolne dozwolone urządzenie. Potem wyłącz proxy na telewizorze lub konsoli, aby urządzenie znów miało internet.
 
 ## Inny telewizor albo Xbox
 

@@ -142,10 +142,10 @@
   };
 
   const pluralKey = (n, base) => {
-    if (lang === 'ru') {
+    if (lang === 'ru' || lang === 'uk' || (lang === 'pl' && n !== 1)) {
       const m10 = n % 10;
       const m100 = n % 100;
-      if (m10 === 1 && m100 !== 11) return `${base}_one`;
+      if (lang !== 'pl' && m10 === 1 && m100 !== 11) return `${base}_one`;
       if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return `${base}_few`;
       return `${base}_many`;
     }

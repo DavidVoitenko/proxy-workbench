@@ -18,6 +18,7 @@ Choisissez la phrase qui vous ressemble. Chaque guide explique les étapes en qu
 ## 1. Je veux ouvrir des sites
 
 - **Sur cet ordinateur :** [se connecter en un clic](connect.fr.md).
+- **Dans le navigateur seulement, sans installation :** [extension de navigateur](extension.fr.md).
 - **Sur un téléphone Android :** [faire la même chose sur le téléphone](phone-android.fr.md).
 - **Sur un iPhone :** [choisir l’une des trois méthodes](phone-iphone.fr.md).
 - **Avec un proxy acheté :** [vous connecter avec votre propre proxy](own-proxy.fr.md).
@@ -25,7 +26,7 @@ Choisissez la phrase qui vous ressemble. Chaque guide explique les étapes en qu
 - **Telegram :** [retrouver vos conversations](telegram.fr.md).
 - **Pour tous les programmes ou seulement certains sites :** [choisir ce qui passe par le VPN](whole-computer.fr.md).
 - **Un seul programme, ou tous sauf un :** [faire passer un programme par le VPN](one-program.fr.md).
-- **Une télévision, une console ou toute la maison :** [installer le VPN ailleurs](tv-console-router.fr.md).
+- **Une télévision, une console ou toute la maison :** [installer le VPN ailleurs](tv-console-router.fr.md) ([PlayStation](playstation.fr.md), [Nintendo Switch](nintendo-switch.fr.md), [Xbox](xbox.fr.md), [Android TV et autres téléviseurs](android-tv.fr.md)).
 - **Un pays précis :** [choisir un pays](choose-country.fr.md).
 - **Ce serveur est-il correct ?** [Vérifier sa vitesse et son adresse](check-connection.fr.md).
 

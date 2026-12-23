@@ -10482,6 +10482,8 @@
     'workspace.unblock.countries.unchecked': "Server: {count}, noch nicht geprüft",
     'workspace.unblock.countries.working': "{speed} · funktionieren: {working}",
     'workspace.unblock.countries.reading': "Serverlisten werden geladen. Das dauert einige Sekunden.",
+    'workspace.unblock.countries.hidden': "Ohne Verbindung werden die Listen nicht automatisch gelesen, da die Websites der Listen Ihre Adresse sehen würden.",
+    'workspace.unblock.countries.readNow': "Listen lesen",
     'workspace.unblock.countries.ask': "Wie viele Server es in jedem Land gibt, sehen Sie, nachdem Sie kostenlose Server zugelassen haben.",
     'workspace.unblock.countries.nameless': "Weitere {count} Server nennen kein Land. Wir probieren sie auch aus.",
     'workspace.unblock.countries.servers': "Server: {country}",

@@ -66,15 +66,9 @@ public final class Reserve {
     }
 
     private static OpenNodes list(Collection<OpenNodes.Node> found) {
-        List<OpenNodes.Node> nodes = new ArrayList<>(found);
-        nodes.removeIf(node -> !node.closed()); // an earlier version has kept some that the network can read along
-        if (nodes.isEmpty()) return OpenNodes.EMPTY;
-        List<Object> rows = new ArrayList<>();
-        for (OpenNodes.Node node : nodes) rows.add(node.outbound());
-        Map<String, Object> document = new LinkedHashMap<>();
-        document.put("pwbpool", 2L);
-        document.put("nodes", rows);
-        return OpenNodes.EMPTY.add(OpenNodes.parse(Json.text(document)).ofStrangers());
+        List<OpenNodes.Node> closed = new ArrayList<>();
+        for (OpenNodes.Node node : found) if (!node.proxy() && node.closed()) closed.add(node); // an earlier version has kept some that the network can read along
+        return closed.isEmpty() ? OpenNodes.EMPTY : OpenNodes.strangers(closed);
     }
 
     /**

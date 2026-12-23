@@ -24,16 +24,16 @@ Quand seuls quelques sites restent accessibles, personne ne peut sortir de ce r�
 Notre application [Workbench VPN](phone-android.fr.md) vérifie le réseau du téléphone lui-même. Vous n’avez pas besoin d’un ordinateur.
 
 1. Désactivez le Wi-Fi et tout autre VPN : le téléphone utilise maintenant l’internet mobile.
-2. Ouvrez l’application et touchez **Plus**, puis **Un site ne s’ouvre pas ?**.
-3. Ouvrez **En savoir plus** et touchez **Vérifier si seuls les sites autorisés s’ouvrent ici**.
-4. Lisez la réponse.
-   - **« D’autres sites s’ouvrent aussi. Ce réseau n’a pas de liste de sites autorisés »** Touchez **Accueil**, puis **Se connecter** : le bouton suffit.
-   - **« Sur ce réseau, seuls les sites autorisés s’ouvrent pour l’instant. Essayez un autre réseau, comme le Wi-Fi de la maison »** Passez à l’étape 5.
+2. Ouvrez l’application et touchez **Plus**, puis **Réseaux restreints**.
+3. Touchez **Vérifier**.
+4. Lisez la réponse. Elle reste aussi visible sur la page d’accueil.
+   - **« Réseau ordinaire »** Touchez **Accueil**, puis **Se connecter** : le bouton suffit.
+   - **« Seuls les sites autorisés s’ouvrent ici »** Passez à l’étape 5.
    - **Pas de réponse claire.** Faites un essai : si le site de votre banque s’ouvre, mais pas `wikipedia.org` ni `github.com`, passez à l’étape 5.
 5. Connectez-vous à un autre réseau, par exemple au Wi-Fi de la maison, puis touchez **Se connecter**.
 6. Vous n’avez pas d’autre réseau ? Touchez **Se connecter** ici. L’application essaie les serveurs qu’elle a enregistrés à l’avance.
 
-**Préparer à l’avance.** Autorisez une fois les serveurs gratuits avec **Compris, se connecter**, puis ouvrez l’application de temps en temps en Wi-Fi. Une fois par jour, elle renouvelle sa réserve, jusqu’à 100 serveurs actifs, s’il existe des listes pour ce type de réseau.
+**Préparer à l’avance.** La même page indique le nombre de serveurs dans la réserve et la date de son renouvellement. Le bouton **Préparer** la constitue tout de suite : faites-le sur un réseau ordinaire. L’application la renouvelle aussi automatiquement : autorisez une fois les serveurs gratuits avec **Compris, se connecter**, puis ouvrez l’application de temps en temps en Wi-Fi. Une fois par jour, elle renouvelle sa réserve, jusqu’à 100 serveurs actifs, s’il existe des listes pour ce type de réseau.
 
 ## Sur un ordinateur
 

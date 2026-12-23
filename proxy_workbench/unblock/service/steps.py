@@ -277,7 +277,7 @@ class Steps:
                 await service.lists.read(there)
                 nodes, complete = await blocking(portion), True
             else:
-                away = await blocking(store.unwanted)
+                away = await blocking(service_countries._banned_keys, service)
                 found = await public_nodes.collect(service.fetch(partial=True), consent=True,
                                                    limit=LISTED_FOR_PAIRS if pairs else LISTED,
                                                    exclude=away, early=early)

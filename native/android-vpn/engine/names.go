@@ -20,8 +20,12 @@ import (
 // gate remembers that the encrypted servers do not answer. All resolvers of a session share it.
 type gate struct {
 	down  atomic.Bool
-	again atomic.Int64 // the next look at them
+	again atomic.Int64 // the next look at them, monotonic nanoseconds since monoBase
 }
+
+var monoBase = time.Now()
+
+func monoNano() int64 { return int64(time.Since(monoBase)) }
 
 const (
 	secureTime = 3 * time.Second
@@ -112,9 +116,9 @@ func (o *ordered) lookup(ctx context.Context, host string, ask question) ([]neti
 		if answered(err) || ctx.Err() != nil {
 			return ips, err
 		}
-		o.again.Store(time.Now().Add(secureRest).UnixNano())
+		o.again.Store(monoNano() + int64(secureRest))
 		o.down.Store(true)
-	} else if now, next := time.Now(), o.again.Load(); now.UnixNano() > next && o.again.CompareAndSwap(next, now.Add(secureRest).UnixNano()) {
+	} else if now, next := monoNano(), o.again.Load(); (now > next || next-now > int64(secureRest)) && o.again.CompareAndSwap(next, now+int64(secureRest)) {
 		go func() { // nobody waits for this look
 			attempt, cancel := context.WithTimeout(context.Background(), secureTime)
 			defer cancel()

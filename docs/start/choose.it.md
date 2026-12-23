@@ -18,6 +18,7 @@ Scegli la frase che descrive meglio la tua situazione. Ogni pagina ha pochi pass
 ## 1. Voglio aprire i siti
 
 - **Su questo computer:** [premi un pulsante](connect.it.md).
+- **Solo nel browser, senza installare nulla:** [estensione per il browser](extension.it.md).
 - **Su un telefono Android:** [lo stesso pulsante sul telefono](phone-android.it.md).
 - **Su un iPhone:** [tre modi](phone-iphone.it.md).
 - **Con un proxy che ho comprato:** [collegati con il tuo proxy](own-proxy.it.md).
@@ -25,7 +26,7 @@ Scegli la frase che descrive meglio la tua situazione. Ogni pagina ha pochi pass
 - **Telegram:** [ritrova i messaggi](telegram.it.md).
 - **Per tutti i programmi o solo per alcuni siti:** [scegli cosa passa dalla VPN](whole-computer.it.md).
 - **Solo un programma, o tutti tranne uno:** [un programma tramite la VPN](one-program.it.md).
-- **Una TV, una console o tutta casa:** [porta lì la VPN](tv-console-router.it.md).
+- **Una TV, una console o tutta casa:** [porta lì la VPN](tv-console-router.it.md) ([PlayStation](playstation.it.md), [Nintendo Switch](nintendo-switch.it.md), [Xbox](xbox.it.md), [Android TV e altre TV](android-tv.it.md)).
 - **Un paese preciso:** [scegli un paese](choose-country.it.md).
 - **Questo server è valido?** [Controlla velocità e indirizzo](check-connection.it.md).
 

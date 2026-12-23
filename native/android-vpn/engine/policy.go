@@ -470,7 +470,7 @@ var placeholders = netip.MustParsePrefix("198.18.0.0/15")
 // an address for a minute, and after a change of the network the same one would
 // belong to another site. All 32 blocks take 64 seconds to repeat.
 func placeholderBlock(now time.Time) string {
-	number := byte(now.Unix() / 2 % 32)
+	number := byte(((now.Unix()/2)%32 + 32) % 32)
 	return netip.PrefixFrom(netip.AddrFrom4([4]byte{198, 18 + number/16, number % 16 * 16, 1}), 20).String()
 }
 

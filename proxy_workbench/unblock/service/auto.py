@@ -342,12 +342,20 @@ class Auto(Double, Steps, FarWays):
     def _quiet(self, exc):
         """The search is over for the page at once. What is still being put back here is no search any more."""
         self.running, self.way, self._vain = False, None, None
+        self._reset_lists_progress()
         if isinstance(exc, UnblockError):
             self.code = code_of(exc, 'auto')[0]
             self._expect()
         else:
             self.steps = []
             self._drop_install()
+
+    def _reset_lists_progress(self):
+        if self._service._lists is not None:
+            lists = self._service._lists
+            lists._step = ''
+            lists._widened = False
+            lists._last_done = lists._last_total = 0
 
     def _install(self):
         """Download the component beside the first looks, which do without it.
@@ -457,6 +465,7 @@ class Auto(Double, Steps, FarWays):
         self._drop_install()
         self.running, self.way, self._again, self._base = False, None, 0.0, None
         self._loyal, self._vain = False, None
+        self._reset_lists_progress()
         async with self._gate:
             self.running, self.way, self.steps, self.code, self._task = False, None, [], None, None
 
@@ -467,6 +476,7 @@ class Auto(Double, Steps, FarWays):
         connection = self._service.connection
         self.running = True
         while True:
+            self._reset_lists_progress()
             self._changed = False
             self._read_wishes()
             await self._obey()                  # Also for a wish that came while we were looking.
@@ -510,6 +520,7 @@ class Auto(Double, Steps, FarWays):
                 break
             first = None
         self.running = False
+        self._reset_lists_progress()
         self._detour, self._peek = code is None and self.limits, time.monotonic() + LOOK_AGAIN
         if code is None:
             self._failures, self._until = 0, None
@@ -845,6 +856,18 @@ class Auto(Double, Steps, FarWays):
             # The next search for a country does not begin with the servers that were silent a moment ago.
             return service.lists.untried(found) if self._settings['country'] and only == 'public' else found
         nodes = there()
+        if nodes and self._settings['country'] and only == 'public':
+            lists, country = service.lists, self._settings['country']
+            has_named = any(of(service, node) == country and service.sites._recent(node) is None for node in nodes)
+            has_nameless = any(of(service, node) is None and service.sites._recent(node) is None for node in nodes)
+            if has_named:
+                lists._step = 'named'
+                lists._widened = False
+            elif has_nameless:
+                if not lists._widened:
+                    lists._widened = True
+                    lists._last_done = lists._last_total = 0
+                lists._step = 'rest'
         if nodes and self._installing is not None:
             await self._component()
             nodes = there()                     # A minute can have passed.
@@ -1116,6 +1139,8 @@ class Auto(Double, Steps, FarWays):
             self._place = place                 # Another network: what opened there may be closed here.
             self.unmeasured()                   # And a server that hid the address may stand in it.
             self._service.sites.clear()
+            if self._service._lists is not None:
+                self._service._lists._found.clear()
             self._service.sites.soon(3)
         dead = state in ('off', 'no_node') or connection.code in ('sites_not_open', 'no_working_node', 'auth')
         if state == 'on' and not dead:

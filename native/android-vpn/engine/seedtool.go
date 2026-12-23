@@ -52,6 +52,9 @@ func init() {
 	os.Exit(0)
 }
 
+// seedLoopback is true only in tests, whose servers stand on this very computer.
+var seedLoopback = false
+
 func badSeedIP(value any) bool {
 	raw, ok := value.(string)
 	if !ok {
@@ -66,6 +69,9 @@ func badSeedIP(value any) bool {
 	if nat64.Contains(ip) {
 		b := ip.As16()
 		ip = netip.AddrFrom4([4]byte(b[12:]))
+	}
+	if seedLoopback && ip.IsLoopback() {
+		return false
 	}
 	return !ip.IsValid() || covered(homeRanges, ip) || covered(fakeRanges, ip)
 }

@@ -238,8 +238,9 @@ class SiteSources(unittest.TestCase):
 
     def test_live_servers_page_and_texts(self):
         data = load(DOCS / '_data' / 'servers.yml')
-        self.assertEqual(set(data), {'en', 'ru'})
-        self.assertEqual(shape(data['en']), shape(data['ru']))
+        self.assertEqual(set(data), {path.stem for path in (DOCS / '_data' / 'site').glob('*.yml')})
+        for code in data:
+            self.assertEqual(shape(data['en']), shape(data[code]), code)
         for code, own in data.items():
             with self.subTest(code=code):
                 self.assertIn('Proxy Workbench', own['title'])
@@ -249,7 +250,7 @@ class SiteSources(unittest.TestCase):
                     self.assertTrue(isinstance(value, str) and value.strip(), trail)
                     self.assertNotIn('!', value, trail)
                     self.assertNotIn('—', value, trail)
-        for name, expected_lang in (('servers.html', 'en'), ('servers.ru.html', 'ru')):
+        for name, expected_lang in (('servers.html', 'en'), *((f'servers.{code}.html', code) for code in data if code != 'en')):
             fields = front_matter(DOCS / 'pages' / name)
             self.assertEqual((fields['layout'], fields['lang'], fields['key']), ('servers', expected_lang, 'servers'))
             self.assertEqual(fields['styles'], ['servers.css'])

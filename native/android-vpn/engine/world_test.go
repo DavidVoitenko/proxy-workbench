@@ -503,6 +503,7 @@ func TestCheckIsPatientOnSlowLine(t *testing.T) {
 
 // The computer that builds the app asks which servers of the lists answer.
 func TestSeedsOfRelease(t *testing.T) {
+	swap(t, &seedLoopback, true)
 	origin(t)
 	swap(t, &nodeTimeout, 2*time.Second)
 	list, roads := lines(t, 3)
@@ -523,6 +524,7 @@ func TestSeedsOfRelease(t *testing.T) {
 
 // The workflow checks which servers open a page and which country sites see behind them.
 func TestPlacedOfFresh(t *testing.T) {
+	swap(t, &seedLoopback, true)
 	origin(t)
 	swap(t, &nodeTimeout, 2*time.Second)
 	tracer(t, true, "loc=DE\nwarp=off")

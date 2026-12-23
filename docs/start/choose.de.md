@@ -18,6 +18,7 @@ Wählen Sie die Zeile, die zu Ihnen passt. Jede Seite erklärt die nächsten Sch
 ## 1. Ich möchte Websites öffnen
 
 - **Am Computer:** [Eine Taste drücken](connect.de.md).
+- **Nur im Browser, ohne Installation:** [Browsererweiterung](extension.de.md).
 - **Auf einem Android-Handy:** [Dieselbe Taste auf dem Handy](phone-android.de.md).
 - **Auf einem iPhone:** [Drei Möglichkeiten](phone-iphone.de.md).
 - **Über einen gekauften Proxy:** [Mit meinem eigenen Proxy verbinden](own-proxy.de.md).
@@ -25,7 +26,7 @@ Wählen Sie die Zeile, die zu Ihnen passt. Jede Seite erklärt die nächsten Sch
 - **Telegram:** [Nachrichten wieder empfangen](telegram.de.md).
 - **Für alle Programme oder nur für bestimmte Websites:** [Festlegen, was durch das VPN läuft](whole-computer.de.md).
 - **Nur ein Programm oder alle bis auf eines:** [Ein Programm durchs VPN leiten](one-program.de.md).
-- **Fernseher, Spielkonsole oder das ganze Zuhause:** [Das VPN dorthin bringen](tv-console-router.de.md).
+- **Fernseher, Spielkonsole oder das ganze Zuhause:** [Das VPN dorthin bringen](tv-console-router.de.md) ([PlayStation](playstation.de.md), [Nintendo Switch](nintendo-switch.de.md), [Xbox](xbox.de.md), [Android TV und andere Fernseher](android-tv.de.md)).
 - **Ein bestimmtes Land:** [Ein Land auswählen](choose-country.de.md).
 - **Ist dieser Server gut?** [Geschwindigkeit und Adresse prüfen](check-connection.de.md).
 

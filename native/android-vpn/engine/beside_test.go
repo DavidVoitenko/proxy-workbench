@@ -5,14 +5,19 @@ package main
 import (
 	"bufio"
 	"encoding/binary"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/metacubex/mihomo/config"
 )
 
 func readBesideEvents(t *testing.T, ch <-chan besideEvent, wantKind string) besideEvent {
@@ -488,4 +493,94 @@ func TestBesideNoDirectWayWhileHiding(t *testing.T) {
 		t.Fatalf("allowed device did not reach server after proof: %v", robbers[0].targets)
 	}
 	s.stop()
+}
+
+type overlapWriter struct {
+	mu       sync.Mutex
+	buf      []byte
+	inFlight atomic.Int32
+	overlap  atomic.Bool
+}
+
+func (w *overlapWriter) Write(p []byte) (int, error) {
+	if w.inFlight.Add(1) > 1 {
+		w.overlap.Store(true)
+	}
+	defer w.inFlight.Add(-1)
+	if len(p) > 1 {
+		mid := len(p) / 2
+		w.mu.Lock()
+		w.buf = append(w.buf, p[:mid]...)
+		w.mu.Unlock()
+		runtime.Gosched()
+		w.mu.Lock()
+		w.buf = append(w.buf, p[mid:]...)
+		w.mu.Unlock()
+		return len(p), nil
+	}
+	w.mu.Lock()
+	w.buf = append(w.buf, p...)
+	w.mu.Unlock()
+	return len(p), nil
+}
+
+func TestBesideAndPilotDoNotCorruptFrames(t *testing.T) {
+	raw := &overlapWriter{}
+	p := openRequest{}.pilot(raw, &config.Config{}, nil, nil)
+	p.names = &ordered{gate: new(gate)}
+	p.now = report{Now: 0, Real: 12}
+	hub := newBesideHub(p.conn, true, func() int { return 0 })
+
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		for range 50 {
+			p.send()
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		for range 50 {
+			hub.emit(besideEvent{Kind: "ask", Address: "192.168.1.23"})
+		}
+	}()
+	wg.Wait()
+
+	if raw.overlap.Load() {
+		t.Fatal("concurrent writes overlapped on shared connection")
+	}
+	data := raw.buf
+	pos, count := 0, 0
+	for pos < len(data) {
+		if pos+3 > len(data) {
+			t.Fatalf("truncated frame header at %d/%d", pos, len(data))
+		}
+		tag := data[pos]
+		size := int(binary.BigEndian.Uint16(data[pos+1 : pos+3]))
+		pos += 3
+		if pos+size > len(data) {
+			t.Fatalf("truncated frame body at %d size=%d total=%d", pos, size, len(data))
+		}
+		body := data[pos : pos+size]
+		pos += size
+		switch tag {
+		case 'S':
+			var r report
+			if err := json.Unmarshal(body, &r); err != nil {
+				t.Fatalf("corrupt S frame %d: %v (%q)", count, err, string(body))
+			}
+		case 'L':
+			var ev besideEvent
+			if err := json.Unmarshal(body, &ev); err != nil {
+				t.Fatalf("corrupt L frame %d: %v (%q)", count, err, string(body))
+			}
+		default:
+			t.Fatalf("unexpected frame tag %q at frame %d", tag, count)
+		}
+		count++
+	}
+	if count != 100 {
+		t.Fatalf("expected 100 frames, got %d", count)
+	}
 }

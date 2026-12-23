@@ -24,16 +24,16 @@ Wenn bis auf wenige Seiten alles gesperrt ist, kommt niemand heraus.
 Unsere App [Workbench VPN](phone-android.de.md) prüft das Netz direkt auf dem Handy. Sie brauchen keinen Computer.
 
 1. Schalten Sie das WLAN und jedes andere VPN aus. Das Handy nutzt jetzt das mobile Internet.
-2. Öffnen Sie die App und tippen Sie auf **Mehr**, dann auf **Eine Seite öffnet sich nicht?**
-3. Öffnen Sie **Mehr erfahren** und tippen Sie auf **Prüfen, ob hier nur erlaubte Webseiten laden**.
-4. Lesen Sie die Antwort.
-   - **„Andere Websites laden auch. Dieses Netz hat keine Liste erlaubter Seiten“**. Tippen Sie auf **Start** und **Verbinden**. Das genügt.
-   - **„In diesem Netz öffnen sich gerade nur erlaubte Seiten. Versuchen Sie ein anderes Netz, etwa das WLAN zu Hause“**. Weiter mit Schritt 5.
+2. Öffnen Sie die App und tippen Sie auf **Mehr**, dann auf **Gesperrte Netze**.
+3. Tippen Sie auf **Jetzt prüfen**.
+4. Lesen Sie die Antwort. Sie bleibt auch auf der Startseite sichtbar.
+   - **„Gewöhnliches Netz.“** Tippen Sie auf **Start** und **Verbinden**. Das genügt.
+   - **„Hier öffnen sich nur erlaubte Seiten.“** Weiter mit Schritt 5.
    - **Keine eindeutige Antwort.** Prüfen Sie es selbst: Wenn Ihre Bankseite öffnet, `wikipedia.org` und `github.com` aber nicht, fahren Sie mit Schritt 5 fort.
 5. Verbinden Sie sich mit einem anderen Netz, zum Beispiel mit dem WLAN zu Hause, und tippen Sie auf **Verbinden**.
 6. Sie haben kein anderes Netz? Tippen Sie hier auf **Verbinden**. Die App versucht es mit den Servern, die sie vorher gespeichert hat.
 
-**Im Voraus vorbereiten**. Erlauben Sie kostenlose Server einmal mit **Verstanden, verbinden** und öffnen Sie die App ab und zu im WLAN. Einmal am Tag erneuert sie ihren Vorrat mit bis zu 100 erreichbaren Servern, sofern es Listen für so ein Netz gibt.
+**Im Voraus vorbereiten.** Auf derselben Seite sehen Sie, wie viele Server in der Reserve sind und wann sie erneuert wurde. Mit **Vorbereiten** sammeln Sie sie sofort. Tun Sie das in einem gewöhnlichen Netz. Die App erneuert die Reserve auch selbst: Erlauben Sie kostenlose Server einmal mit **Verstanden, verbinden** und öffnen Sie die App ab und zu im WLAN. Einmal am Tag erneuert sie ihren Vorrat mit bis zu 100 erreichbaren Servern, sofern es Listen für so ein Netz gibt.
 
 ## Am Computer
 
