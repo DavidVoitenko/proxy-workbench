@@ -83,7 +83,7 @@ python -m pip install path/to/your/pystray
 python packaging/build_windows.py --dist dist
 ```
 
-libfuse is in the runtime of the AppImage. [The project of the runtime](https://github.com/AppImage/type2-runtime) has its source and its build scripts, and `packaging/build_linux_appimage.py --runtime` takes a runtime of yours.
+libfuse is in the runtime of the AppImage. [The project of the runtime](https://github.com/AppImage/type2-runtime) has its source and its build scripts, and `packaging/build_linux_appimage.py` takes a runtime of yours with `--runtime` and `--runtime-sha256`.
 
 ## For contributors
 

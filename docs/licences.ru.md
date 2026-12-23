@@ -83,7 +83,7 @@ python -m pip install path/to/your/pystray
 python packaging/build_windows.py --dist dist
 ```
 
-libfuse находится в оболочке AppImage. Её исходный код и сценарии сборки — [в проекте оболочки](https://github.com/AppImage/type2-runtime), а `packaging/build_linux_appimage.py --runtime` принимает вашу.
+libfuse находится в оболочке AppImage. Её исходный код и сценарии сборки — [в проекте оболочки](https://github.com/AppImage/type2-runtime), а `packaging/build_linux_appimage.py` принимает вашу с `--runtime` и `--runtime-sha256`.
 
 ## Тем, кто присылает изменения
 
