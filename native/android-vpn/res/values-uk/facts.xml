@@ -12,4 +12,13 @@
     <string name="routes_home_locked">Пошук таких пристроїв може не працювати: Android блокує з’єднання без VPN.</string>
     <string name="home_sees">Сайти бачать: %1$s</string>
     <string name="safe_address_unknown">Не вдалося порівняти вашу адресу з тією, яку бачать сайти, тому невідомо, чи її приховано</string>
+    <string name="trouble_unproven">Сервер відповідає, але невідомо, чи приховує він вашу адресу. Увімкнено «Завжди приховувати мою адресу», тому все залишається заблокованим.</string>
+    <string name="home_proving">Перевіряємо, чи приховано вашу адресу</string>
+    <string name="health_unproven">Невідомо, чи приховано вашу адресу</string>
+    <string name="health_visible">Цей сервер показує сайтам вашу власну адресу</string>
+    <string name="trouble_unproven_own">Не вдалося порівняти адреси. Це ваш сервер. Якщо він розташований у вас удома, сайти бачитимуть вашу адресу. Підключитися?</string>
+    <string name="trouble_visible">Через цей сервер сайти бачили б вашу власну адресу. Увімкнено «Завжди приховувати мою адресу», тому все залишається заблокованим.</string>
+    <string name="help_trust">Підключитися</string>
+    <string name="help_wait">Зачекати</string>
+    <string name="safe_address_pair">Через два сервери адреси не порівнюються, щоб ніхто не дізнався про обидва кінці</string>
 </resources>

@@ -54,5 +54,5 @@
     <string name="risk_two">Zwei Server</string>
     <string name="risk_two_text">Der erste sieht Ihre Adresse, aber nicht die Websites. Der zweite sieht die Websites, aber nicht Ihre Adresse. Das ist langsamer. Es hilft nicht, wenn beide derselben Person gehören.</string>
     <string name="risk_plain">Seiten ohne Verschlüsselung</string>
-    <string name="risk_plain_text">Über den Server eines Fremden öffnet die App solche Seiten über https:// oder blockiert sie, weil der Betreiber sie lesen und verändern könnte. Sie können solche Seiten auf der Seite „Was gerade geschützt wird“ bis zum Trennen der Verbindung erlauben.</string>
+    <string name="risk_plain_text">Über den Server einer fremden Person öffnet die App solche Seiten mit https:// oder blockiert sie, weil der Betreiber sie lesen und ändern könnte. Sie können solche Seiten auf der Seite „Was gerade geschützt wird“ bis zur Trennung erlauben.</string>
 </resources>

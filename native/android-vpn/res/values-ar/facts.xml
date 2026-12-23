@@ -10,4 +10,15 @@
     <string name="why_cast">زر البث لا يفيد: يحمّل التلفاز الفيديو بنفسه، متجاوزًا VPN. اعرض شاشة الهاتف كاملة بدلًا من ذلك.</string>
     <string name="routes_home">تظل الطابعات وأجهزة التلفاز وغيرها من الأجهزة في المنزل تعمل عند تشغيل VPN.</string>
     <string name="routes_home_locked">قد يتعذر الآن البحث عن هذه الأجهزة، لأن Android يحظر الاتصالات من دون VPN.</string>
+    <string name="home_sees">ترى المواقع: %1$s</string>
+    <string name="safe_address_unknown">تعذّر مقارنة عنوانك بالعنوان الذي تراه المواقع، لذلك لا يمكن التأكد من أنه مخفي</string>
+    <string name="trouble_unproven">الخادم يستجيب، لكن لا يمكن التأكد من أنه يخفي عنوانك. خيار «إخفاء عنواني دائمًا» مفعّل، لذا يظل كل شيء مغلقًا.</string>
+    <string name="home_proving">جارٍ التحقق من إخفاء عنوانك</string>
+    <string name="health_unproven">لا يمكن التأكد من أن عنوانك مخفي</string>
+    <string name="health_visible">هذا الخادم يُظهر للمواقع عنوانك الحقيقي</string>
+    <string name="trouble_visible">سترى المواقع عنوانك الحقيقي عبر هذا الخادم. خيار «إخفاء عنواني دائمًا» مفعّل، لذا يظل كل شيء مغلقًا.</string>
+    <string name="help_trust">اتصل</string>
+    <string name="help_wait">انتظر</string>
+    <string name="safe_address_pair">مع خادمين، لا تتم مقارنة العناوين حتى لا يعرف أحد الطرفين كليهما</string>
+    <string name="trouble_unproven_own">تعذّرت مقارنة العناوين. هذا خادمك. إذا كان الخادم في منزلك، فسترى المواقع عنوانك. هل تريد الاتصال؟</string>
 </resources>

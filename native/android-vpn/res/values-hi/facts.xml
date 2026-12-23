@@ -10,6 +10,15 @@
     <string name="why_cast">कास्ट करने का बटन काम नहीं आएगा: टीवी VPN से होकर नहीं, खुद वीडियो लोड करता है। इसके बजाय फ़ोन की पूरी स्क्रीन दिखाएँ।</string>
     <string name="routes_home">VPN चालू होने पर भी घर के प्रिंटर, टीवी और दूसरे डिवाइस काम करते हैं।</string>
     <string name="routes_home_locked">अभी ऐसे डिवाइस ढूँढना मुश्किल हो सकता है, क्योंकि Android VPN के बिना कनेक्शन रोकता है।</string>
-    <string name="home_sees">साइटों को दिखता है: %1$s</string>
-    <string name="safe_address_unknown">साइटों को दिखने वाले पते से आपके पते की तुलना नहीं हो सकी, इसलिए यह पक्का नहीं है कि आपका पता छिपा है</string>
+    <string name="home_sees">साइटें देखती हैं: %1$s</string>
+    <string name="safe_address_unknown">आपके पते की तुलना साइटों को दिखने वाले पते से नहीं हो सकी, इसलिए यह पक्का नहीं है कि आपका पता छिपा है</string>
+    <string name="trouble_unproven">सर्वर जवाब दे रहा है, लेकिन यह पक्का नहीं है कि वह आपका पता छिपाता है। “मेरा पता हमेशा छिपाएँ” चालू है, इसलिए सब कुछ बंद है।</string>
+    <string name="home_proving">जाँच रहे हैं कि आपका पता छिपा है</string>
+    <string name="health_unproven">यह पक्का नहीं है कि आपका पता छिपा है</string>
+    <string name="health_visible">इस सर्वर से साइटों को आपका अपना पता दिखेगा</string>
+    <string name="trouble_visible">इस सर्वर से साइटों को आपका अपना पता दिखेगा। “मेरा पता हमेशा छिपाएँ” चालू है, इसलिए सब कुछ बंद है।</string>
+    <string name="help_trust">कनेक्ट करें</string>
+    <string name="help_wait">रुकें</string>
+    <string name="safe_address_pair">दो सर्वरों के साथ पतों की तुलना नहीं होती, ताकि किसी एक को दोनों तरफ़ के पते पता न चलें</string>
+    <string name="trouble_unproven_own">पतों की तुलना नहीं हो सकी। यह आपका सर्वर है। अगर यह सर्वर आपके घर पर है, तो साइटों को आपका पता दिखेगा। कनेक्ट करें?</string>
 </resources>

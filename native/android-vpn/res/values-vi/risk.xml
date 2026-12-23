@@ -52,7 +52,7 @@
     <string name="risk_copied">Người lạ vận hành proxy miễn phí: đừng nhập mật khẩu qua proxy đó.</string>
     <string name="risk_who_note">Máy chủ được ai đó đăng công khai trong cuộc trò chuyện hoặc kênh cũng là máy chủ miễn phí: máy chủ do người lạ vận hành.</string>
     <string name="risk_two">Hai máy chủ</string>
-    <string name="risk_two_text">Máy chủ đầu tiên thấy địa chỉ của bạn nhưng không thấy các trang web; máy chủ thứ hai thấy các trang web nhưng không thấy địa chỉ của bạn. Cách này chậm hơn. Cách này không có tác dụng nếu cả hai máy chủ đều do cùng một người vận hành.</string>
+    <string name="risk_two_text">Máy chủ thứ nhất thấy địa chỉ của bạn nhưng không thấy các trang web; máy chủ thứ hai thấy các trang web nhưng không thấy địa chỉ của bạn. Kết nối chậm hơn. Cách này không có tác dụng nếu cả hai máy chủ do cùng một người vận hành.</string>
     <string name="risk_plain">Trang không mã hóa</string>
-    <string name="risk_plain_text">Qua máy chủ của người lạ, ứng dụng sẽ mở phiên bản https:// của trang đó hoặc chặn trang, vì chủ máy chủ có thể đọc và thay đổi nội dung. Bạn có thể cho phép các trang này trên trang “Hiện được bảo vệ những gì” cho đến khi ngắt kết nối.</string>
+    <string name="risk_plain_text">Qua máy chủ của người lạ, ứng dụng sẽ mở phiên bản https:// của trang đó hoặc chặn trang, vì chủ máy chủ có thể đọc và sửa nội dung. Bạn có thể cho phép các trang này trong mục “Hiện được bảo vệ những gì” cho đến khi ngắt kết nối.</string>
 </resources>

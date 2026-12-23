@@ -753,7 +753,7 @@
     <string name="guard_own_only_first">この種類のサーバーは1台目にしかできません。これまでと同じくあなたのことはわかりますが、サイトはわからなくなります。</string>
     <string name="guard_limits">保護されない内容</string>
     <string name="guard_one_limits">サイトにログインすると、そのサイトにはあなたがわかります。プロバイダーにはVPNの使用がわかりますが、開いたサイトはわかりません。</string>
-    <string name="guard_two_limits">サイトにログインすると、サイトにあなたがわかることがあります。プロバイダーにはVPNの使用がわかります。検索中、Cloudflare（1.1.1.1）には両方のサーバーのアドレスと国がわかります。2台が異なることを確認します。両方のサーバーを同じ人や会社が運営している場合、その人や会社にはあなたのアドレスとアクセス先のサイトがわかることがあります。</string>
+    <string name="guard_two_limits">サイトにログインすると、サイトにあなたがわかることがあります。プロバイダーにはVPNを使っていることがわかります。サーバーの組み合わせを検索している間、Cloudflare (1.1.1.1) には両方のサーバーのアドレスと国がわかります。2台のサーバーが異なることを確認します。両方を同じ人や会社が運営している場合、その人や会社にはあなたのアドレスとアクセス先のサイトがわかります。このスマートフォンが以前、直接確認したことのある2台目のサーバーには、あなたのアドレスを知られている可能性があります。</string>
     <string name="guard_need_others">無料サーバーは他人が運営しています。1台目にはあなたのアドレスがわかりますが、サイトはわかりません。2台目にはサイトがわかりますが、あなたが誰かはわかりません。</string>
     <string name="trouble_no_pair">現在、組み合わせて使えるサーバーが2台見つかりません。1台のサーバーで接続しますか？</string>
     <string name="trouble_no_pair_closed">現在、組み合わせて使えるサーバーが2台見つかりません。アドレスを常に隠す設定のため、保護を弱めて接続することはありません。</string>
@@ -764,7 +764,7 @@
     <string name="site_direct_ask">この確認ではVPNを経由しないため、サイトにはあなたのアドレスが表示され、プロバイダーには確認先のサイトがわかります。</string>
     <string name="guard_finding">2台のサーバーを検索中</string>
     <string name="trouble_pair_kept">別の組み合わせが見つかりませんでした。前の組み合わせを引き続き使っています。</string>
-    <string name="guard_two_own_limits">自分のサーバーを含めて検索する場合、アドレスを比較するため、スマートフォンはCloudflare（1.1.1.1）にも直接接続します。Cloudflareには、あなたのアドレスとサーバーのアドレスを結び付けられる可能性があります。</string>
+    <string name="guard_two_own_limits">自分のサーバーを含めて検索する場合、アドレスを比較するため、スマートフォンはCloudflare (1.1.1.1 または www.iana.org) にも直接接続します。Cloudflare はあなたのアドレスとサーバーのアドレスを結び付けられる可能性があります。</string>
     <string name="guard_all_sites">二重の保護では、すべてのサイトがVPNを経由します。ブロックされたサイトだけにVPNを使うには、先に「標準」を選んでください。</string>
     <string name="guard_route_unknown">2台のサーバーに接続しています。二重の保護は確認されていません。</string>
     <string name="guard_only_two">二重の保護にはサーバーが2台必要です。この方法で接続するには、先に「標準」を選んでください。</string>

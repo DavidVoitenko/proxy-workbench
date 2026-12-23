@@ -753,7 +753,7 @@
     <string name="guard_own_only_first">这种服务器只能作为第一台。它仍像以前一样知道您是谁，但不再知道您访问了哪些网站。</string>
     <string name="guard_limits">此功能无法防护的情况</string>
     <string name="guard_one_limits">登录后，网站仍能识别您。您的网络服务提供商会看到您在使用 VPN，但看不到您访问了哪些网站。</string>
-    <string name="guard_two_limits">登录后，网站可能会识别您。您的网络服务提供商可以看到您在使用 VPN。查找服务器时，Cloudflare (1.1.1.1) 会看到两台服务器的地址和国家/地区。我们会检查它们是否不同。如果两台服务器由同一个人或公司运营，他们就能看到您的地址和您访问的网站。</string>
+    <string name="guard_two_limits">登录后，网站仍可能认出您。您的网络服务提供商可以看到您在使用 VPN。搜索服务器组合时，Cloudflare (1.1.1.1) 会看到两台服务器的地址和国家/地区。我们会检查两台服务器是否不同。如果两台服务器由同一个人或公司运营，对方就能看到您的地址和您访问的网站。这部手机曾经直接检查过的第二台服务器，可能仍然知道您的地址。</string>
     <string name="guard_need_others">免费服务器由他人运营。第一台服务器能看到您的地址，但不知道您访问了哪些网站。第二台能看到您访问的网站，但不知道您是谁。</string>
     <string name="trouble_no_pair">目前没有可配合使用的两台服务器。要通过一台服务器连接吗？</string>
     <string name="trouble_no_pair_closed">目前没有找到可配合使用的两台服务器。您选择了始终隐藏地址，因此我们不会改用防护较弱的方式。</string>
@@ -764,7 +764,7 @@
     <string name="site_direct_ask">此检查会绕过 VPN，因此网站会看到您的地址，您的网络服务提供商也会知道您正在检查哪个网站。</string>
     <string name="guard_finding">正在查找两台服务器</string>
     <string name="trouble_pair_kept">未找到另一对服务器。仍在使用之前的一对。</string>
-    <string name="guard_two_own_limits">查找服务器时，如果包含您自己的服务器，手机还会直接联系 Cloudflare (1.1.1.1) 以比较地址。Cloudflare 可能会将您的地址与服务器地址关联起来。</string>
+    <string name="guard_two_own_limits">搜索中包含您自己的服务器时，手机还会直接联系 Cloudflare (1.1.1.1 或 www.iana.org) 来比较地址。Cloudflare 可能会将您的地址与服务器地址关联起来。</string>
     <string name="guard_all_sites">双重防护会让所有网站都通过 VPN 连接。若只想让被屏蔽的网站使用 VPN，请先选择标准防护。</string>
     <string name="guard_route_unknown">已连接两台服务器。双重防护尚未确认。</string>
     <string name="guard_only_two">双重防护只能在使用两台服务器时生效。若要这样连接，请先选择标准防护。</string>

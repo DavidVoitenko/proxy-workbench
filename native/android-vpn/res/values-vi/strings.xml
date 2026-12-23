@@ -753,7 +753,7 @@
     <string name="guard_own_only_first">Loại máy chủ này chỉ có thể làm máy chủ thứ nhất. Nó vẫn biết bạn là ai như trước, nhưng không còn biết bạn vào trang web nào.</string>
     <string name="guard_limits">Những gì không được bảo vệ</string>
     <string name="guard_one_limits">Trang web vẫn biết bạn là ai khi bạn đăng nhập. Nhà mạng biết bạn đang dùng VPN nhưng không biết bạn mở trang web nào.</string>
-    <string name="guard_two_limits">Các trang web có thể nhận ra bạn khi bạn đăng nhập. Nhà mạng có thể thấy bạn đang dùng VPN. Trong lúc tìm kiếm, Cloudflare (1.1.1.1) thấy địa chỉ và quốc gia của cả hai máy chủ. Chúng tôi kiểm tra để bảo đảm hai máy chủ khác nhau. Nếu cùng một người hoặc công ty vận hành cả hai máy chủ, họ có thể thấy địa chỉ của bạn và những trang web bạn truy cập.</string>
+    <string name="guard_two_limits">Trang web có thể nhận ra bạn khi bạn đăng nhập. Nhà mạng có thể thấy bạn đang dùng VPN. Khi tìm cặp máy chủ, Cloudflare (1.1.1.1) thấy địa chỉ và quốc gia của cả hai máy chủ. Chúng tôi kiểm tra để bảo đảm chúng khác nhau. Nếu cùng một người hoặc công ty vận hành cả hai máy chủ, họ có thể thấy địa chỉ của bạn và các trang web bạn truy cập. Máy chủ thứ hai mà điện thoại từng kiểm tra trực tiếp có thể vẫn biết địa chỉ của bạn.</string>
     <string name="guard_need_others">Máy chủ miễn phí thuộc về người khác. Máy chủ thứ nhất thấy địa chỉ của bạn nhưng không biết bạn vào trang web nào. Máy chủ thứ hai thấy các trang web nhưng không biết bạn là ai.</string>
     <string name="trouble_no_pair">Hiện không có cặp máy chủ nào hoạt động cùng nhau. Kết nối qua một máy chủ?</string>
     <string name="trouble_no_pair_closed">Hiện không có cặp máy chủ nào hoạt động cùng nhau. Bạn đã chọn luôn ẩn địa chỉ nên chúng tôi không dùng cách kém an toàn hơn.</string>
@@ -764,7 +764,7 @@
     <string name="site_direct_ask">Lần kiểm tra này không qua VPN, nên trang web sẽ thấy địa chỉ của bạn và nhà mạng sẽ biết bạn đang kiểm tra trang web nào.</string>
     <string name="guard_finding">Đang tìm hai máy chủ</string>
     <string name="trouble_pair_kept">Không tìm được cặp máy chủ khác. Bạn vẫn đang dùng cặp trước.</string>
-    <string name="guard_two_own_limits">Khi tìm kiếm có máy chủ của bạn, điện thoại cũng kết nối trực tiếp với Cloudflare tại 1.1.1.1 để so sánh địa chỉ. Cloudflare có thể liên kết địa chỉ của bạn với địa chỉ các máy chủ.</string>
+    <string name="guard_two_own_limits">Khi quá trình tìm kiếm bao gồm máy chủ của bạn, điện thoại cũng kết nối trực tiếp với Cloudflare (1.1.1.1 hoặc www.iana.org) để đối chiếu các địa chỉ. Cloudflare có thể liên kết địa chỉ của bạn với địa chỉ các máy chủ.</string>
     <string name="guard_all_sites">Bảo vệ hai lớp chuyển hướng mọi trang web qua VPN. Nếu chỉ muốn dùng VPN cho các trang web bị chặn, trước tiên hãy chọn bảo vệ Tiêu chuẩn.</string>
     <string name="guard_route_unknown">Đã kết nối hai máy chủ. Chưa xác nhận bảo vệ hai lớp.</string>
     <string name="guard_only_two">Bảo vệ hai lớp chỉ hoạt động với hai máy chủ. Để kết nối theo cách này, trước tiên hãy chọn bảo vệ Tiêu chuẩn.</string>

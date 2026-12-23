@@ -52,7 +52,7 @@
     <string name="risk_copied">Personas desconocidas gestionan los proxies gratis: no introduzcas contraseñas a través de ellos.</string>
     <string name="risk_who_note">Un servidor que alguien publica para todos en un chat o canal también es gratis: lo gestiona una persona desconocida.</string>
     <string name="risk_two">Dos servidores</string>
-    <string name="risk_two_text">El primero ve su dirección, pero no los sitios; el segundo ve los sitios, pero no su dirección. Es más lento. No sirve de ayuda si ambos pertenecen a la misma persona.</string>
+    <string name="risk_two_text">El primero ve su dirección, pero no los sitios; el segundo ve los sitios, pero no su dirección. Es más lento. No sirve de nada si una misma persona controla ambos.</string>
     <string name="risk_plain">Páginas sin cifrar</string>
-    <string name="risk_plain_text">A través del servidor de un desconocido, la aplicación abre la versión https:// de esa página o la bloquea, porque su dueño podría leerla y modificarla. Puede permitir estas páginas en «Qué está protegido ahora» hasta que se desconecte.</string>
+    <string name="risk_plain_text">A través del servidor de otra persona, la aplicación abre la versión https:// de esa página o la bloquea, porque su dueño podría leerla y modificarla. Puede permitir estas páginas en «Qué está protegido ahora» hasta que se desconecte.</string>
 </resources>

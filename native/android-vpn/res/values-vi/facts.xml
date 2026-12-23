@@ -11,5 +11,14 @@
     <string name="routes_home">Máy in, TV và các thiết bị khác ở nhà vẫn hoạt động khi bật VPN.</string>
     <string name="routes_home_locked">Hiện có thể không tìm thấy các thiết bị này vì Android chặn kết nối khi không dùng VPN.</string>
     <string name="home_sees">Trang web thấy: %1$s</string>
-    <string name="safe_address_unknown">Không thể đối chiếu địa chỉ của bạn với địa chỉ các trang web nhìn thấy, nên chưa thể chắc chắn địa chỉ đã được ẩn</string>
+    <string name="safe_address_unknown">Không thể đối chiếu địa chỉ của bạn với địa chỉ mà trang web nhìn thấy, nên chưa thể chắc chắn địa chỉ đã được ẩn</string>
+    <string name="trouble_unproven">Máy chủ phản hồi, nhưng chưa thể xác nhận máy chủ ẩn địa chỉ của bạn. Tùy chọn “Luôn ẩn địa chỉ của tôi” đang bật nên mọi thứ vẫn bị chặn.</string>
+    <string name="home_proving">Đang kiểm tra xem địa chỉ của bạn đã được ẩn chưa</string>
+    <string name="health_unproven">Chưa thể xác nhận địa chỉ của bạn đã được ẩn</string>
+    <string name="health_visible">Khi dùng máy chủ này, trang web sẽ thấy địa chỉ thật của bạn</string>
+    <string name="trouble_visible">Khi dùng máy chủ này, trang web sẽ thấy địa chỉ thật của bạn. Tùy chọn “Luôn ẩn địa chỉ của tôi” đang bật nên mọi thứ vẫn bị chặn.</string>
+    <string name="help_trust">Kết nối</string>
+    <string name="help_wait">Chờ</string>
+    <string name="safe_address_pair">Với hai máy chủ, các địa chỉ không được đối chiếu để không ai biết cả hai địa chỉ ở hai đầu kết nối</string>
+    <string name="trouble_unproven_own">Không thể so sánh các địa chỉ. Đây là máy chủ của bạn. Nếu máy chủ này đặt ở nhà bạn, các trang web sẽ thấy địa chỉ của bạn. Kết nối?</string>
 </resources>

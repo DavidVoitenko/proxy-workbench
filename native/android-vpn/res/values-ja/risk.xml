@@ -51,4 +51,8 @@
     <string name="risk_rules_licence">アプリは無料で、ライセンスに記載のとおり保証はありません。このページは法律相談ではありません。</string>
     <string name="risk_copied">無料プロキシは知らない人が運営しています。そこでパスワードを入力しないでください。</string>
     <string name="risk_who_note">チャットやチャンネルで誰かが公開したサーバーも無料です。運営しているのは知らない人です。</string>
+    <string name="risk_two">サーバーを2台経由</string>
+    <string name="risk_two_text">1台目にはあなたのアドレスがわかりますが、サイトはわかりません。2台目にはサイトがわかりますが、あなたのアドレスはわかりません。速度は遅くなります。両方を同じ人が運営している場合、この方法では保護できません。</string>
+    <string name="risk_plain">暗号化されていないページ</string>
+    <string name="risk_plain_text">他人のサーバー経由では、そのようなページを https:// 版で開くか、開かないようにします。ページの所有者に読まれたり、書き換えられたりするおそれがあるためです。「現在保護されている内容」のページで、接続を切るまで許可できます。</string>
 </resources>
