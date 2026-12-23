@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="task_title">Wofür</string>
+    <string name="task_lead">Wählen Sie, was jetzt zählt. Die App wählt einen passenden Server.</string>
+    <string name="task_home_any">Wofür: alles</string>
+    <string name="task_any">Alles</string>
+    <string name="task_any_hint">Schnellster Server, der gesperrte Websites öffnet</string>
+    <string name="task_video">Videos</string>
+    <string name="task_video_hint">Zuerst höhere Downloadgeschwindigkeit und stabile Server</string>
+    <string name="task_calls">Anrufe</string>
+    <string name="task_calls_hint">UDP möglich, geringe und gleichmäßige Verzögerung</string>
+    <string name="task_games">Spiele</string>
+    <string name="task_games_hint">Geringste Verzögerung und UDP über den Server</string>
+    <string name="task_ai">KI</string>
+    <string name="task_ai_hint">Server, über den Ihre gewählten KI-Dienste erreichbar sind</string>
+    <string name="task_for_video">Für Videos</string>
+    <string name="task_for_calls">Für Anrufe</string>
+    <string name="task_for_games">Für Spiele</string>
+    <string name="task_for_ai">Für KI</string>
+    <string name="task_fallback">Kein passender Server gefunden, wie gewohnt verbunden</string>
+    <string name="task_searching">Server für diese Aufgabe suchen</string>
+    <string name="task_ai_pick">Wählen Sie die KI-Dienste aus, die erreichbar sein sollen</string>
+    <string name="task_metered_note">Im Mobilfunknetz wird die Geschwindigkeit nur geprüft, wenn Sie tippen.</string>
+</resources>

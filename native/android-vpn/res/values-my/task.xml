@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="task_title">ဘာအတွက်လဲ</string>
+    <string name="task_lead">ယခုအရေးကြီးတာကို ရွေးပါ။ အက်ပ်က သင့်တော်သော ဆာဗာကို ရွေးပေးမည်။</string>
+    <string name="task_home_any">ရည်ရွယ်ချက်: အားလုံး</string>
+    <string name="task_any">အားလုံး</string>
+    <string name="task_any_hint">ပိတ်ထားသော ဝဘ်ဆိုက်များကို ဖွင့်နိုင်သည့် အမြန်ဆုံး ဆာဗာ</string>
+    <string name="task_video">ဗီဒီယို</string>
+    <string name="task_video_hint">ဒေါင်းလုဒ်မြန်နှုန်းမြင့်ပြီး တည်ငြိမ်သော ဆာဗာများကို ဦးစားပေးသည်</string>
+    <string name="task_calls">ဖုန်းခေါ်ဆိုမှု</string>
+    <string name="task_calls_hint">UDP ဖြတ်သန်းနိုင်ပြီး ကြာချိန်နည်းကာ တည်ငြိမ်သည်</string>
+    <string name="task_games">ဂိမ်း</string>
+    <string name="task_games_hint">ကြာချိန်အနည်းဆုံးနှင့် ဆာဗာမှတစ်ဆင့် UDP ဖြတ်သန်းနိုင်သည်</string>
+    <string name="task_ai">ဉာဏ်ရည်တု</string>
+    <string name="task_ai_hint">သင်ရွေးထားသော ဉာဏ်ရည်တု ဝန်ဆောင်မှုများက လက်ခံသော ဆာဗာ</string>
+    <string name="task_for_video">ဗီဒီယိုအတွက်</string>
+    <string name="task_for_calls">ဖုန်းခေါ်ဆိုမှုအတွက်</string>
+    <string name="task_for_games">ဂိမ်းအတွက်</string>
+    <string name="task_for_ai">ဉာဏ်ရည်တုအတွက်</string>
+    <string name="task_fallback">ဤအလုပ်အတွက် သင့်တော်သော ဆာဗာမရှိပါ။ ပုံမှန်အတိုင်း ချိတ်ဆက်ထားသည်</string>
+    <string name="task_searching">ဤအလုပ်အတွက် ဆာဗာရှာနေသည်</string>
+    <string name="task_ai_pick">ဖွင့်နိုင်ရမည့် ဉာဏ်ရည်တု ဝန်ဆောင်မှုများကို ရွေးပါ</string>
+    <string name="task_metered_note">မိုဘိုင်းဒေတာသုံးနေချိန်တွင် နှိပ်မှသာ အမြန်နှုန်းစစ်မည်။</string>
+</resources>

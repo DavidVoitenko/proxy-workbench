@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="task_title">किसलिए</string>
+    <string name="task_lead">अभी क्या ज़रूरी है, चुनें। ऐप उसके मुताबिक सर्वर चुनता है।</string>
+    <string name="task_home_any">किसलिए: सब कुछ</string>
+    <string name="task_any">सब कुछ</string>
+    <string name="task_any_hint">ब्लॉक की गई साइटें खोलने वाला सबसे तेज़ सर्वर</string>
+    <string name="task_video">वीडियो</string>
+    <string name="task_video_hint">तेज़ डाउनलोड और स्थिर सर्वरों को प्राथमिकता</string>
+    <string name="task_calls">कॉल</string>
+    <string name="task_calls_hint">UDP काम करता है, देरी कम और स्थिर रहती है</string>
+    <string name="task_games">खेल</string>
+    <string name="task_games_hint">सबसे कम देरी और सर्वर के ज़रिए UDP</string>
+    <string name="task_ai">एआई</string>
+    <string name="task_ai_hint">आपकी चुनी हुई एआई सेवाओं द्वारा स्वीकार किया गया सर्वर</string>
+    <string name="task_for_video">वीडियो के लिए</string>
+    <string name="task_for_calls">कॉल के लिए</string>
+    <string name="task_for_games">खेलों के लिए</string>
+    <string name="task_for_ai">एआई के लिए</string>
+    <string name="task_fallback">इस काम के लिए उपयुक्त सर्वर नहीं मिला, सामान्य तरीके से कनेक्ट हैं</string>
+    <string name="task_searching">इस काम के लिए सर्वर ढूँढ रहे हैं</string>
+    <string name="task_ai_pick">चुनें कि कौन-सी एआई सेवाएँ खुलनी चाहिए</string>
+    <string name="task_metered_note">मोबाइल डेटा पर रफ़्तार की जाँच सिर्फ़ आपके टैप करने पर होती है।</string>
+</resources>

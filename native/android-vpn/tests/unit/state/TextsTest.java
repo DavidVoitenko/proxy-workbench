@@ -148,7 +148,9 @@ public final class TextsTest {
             shown("help_" + name(help), 40);
         }
         for (String language : Texts.LANGUAGES) for (java.util.Map.Entry<String, String> row : Texts.load(language).entrySet()) {
-            expect(row.getKey().startsWith("pool_") || !KEY.matcher(row.getValue()).find(), "A key in " + language + " " + row.getKey());
+            // In Indonesian and Vietnamese a lock and a key are the same word, and these two pages are about locks.
+            boolean lock = language.matches("in|vi") && row.getKey().matches("(discreet|move)_.*");
+            expect(lock || row.getKey().startsWith("pool_") || !KEY.matcher(row.getValue()).find(), "A key in " + language + " " + row.getKey());
             expect(!language.equals("de") || !DU.matcher(row.getValue()).find(), "Not \"Sie\" in " + row.getKey());
         }
         for (String name : new String[]{"help_retry", "give_hotspot", "cancel"}) shown(name, BUTTON);

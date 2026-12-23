@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="task_title">Untuk apa</string>
+    <string name="task_lead">Pilih yang penting saat ini. Aplikasi memilih server yang cocok.</string>
+    <string name="task_home_any">Untuk apa: semua</string>
+    <string name="task_any">Semua</string>
+    <string name="task_any_hint">Server tercepat untuk membuka situs yang diblokir</string>
+    <string name="task_video">Video</string>
+    <string name="task_video_hint">Utamakan kecepatan unduh dan server yang stabil</string>
+    <string name="task_calls">Panggilan</string>
+    <string name="task_calls_hint">Mendukung UDP, dengan jeda singkat dan stabil</string>
+    <string name="task_games">Permainan</string>
+    <string name="task_games_hint">Jeda sesingkat mungkin dan UDP melalui server</string>
+    <string name="task_ai">AI</string>
+    <string name="task_ai_hint">Server yang diterima oleh layanan AI pilihan Anda</string>
+    <string name="task_for_video">Untuk video</string>
+    <string name="task_for_calls">Untuk panggilan</string>
+    <string name="task_for_games">Untuk permainan</string>
+    <string name="task_for_ai">Untuk AI</string>
+    <string name="task_fallback">Tidak ada server yang cocok. Terhubung seperti biasa</string>
+    <string name="task_searching">Mencari server untuk kebutuhan ini</string>
+    <string name="task_ai_pick">Pilih layanan AI yang harus bisa dibuka</string>
+    <string name="task_metered_note">Di jaringan seluler, pemeriksaan kecepatan hanya berjalan saat Anda mengetuk.</string>
+</resources>

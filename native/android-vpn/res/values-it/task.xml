@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="task_title">A cosa serve?</string>
+    <string name="task_lead">Scegli cosa ti serve ora. L’app seleziona un server adatto.</string>
+    <string name="task_home_any">Per tutto</string>
+    <string name="task_any">Tutto</string>
+    <string name="task_any_hint">Server più veloce che apre i siti bloccati</string>
+    <string name="task_video">Video</string>
+    <string name="task_video_hint">Prima i server più veloci e stabili</string>
+    <string name="task_calls">Chiamate</string>
+    <string name="task_calls_hint">UDP consentito, latenza bassa e costante</string>
+    <string name="task_games">Giochi</string>
+    <string name="task_games_hint">Latenza minima e UDP tramite il server</string>
+    <string name="task_ai">IA</string>
+    <string name="task_ai_hint">Server accettato dai servizi di IA che hai scelto</string>
+    <string name="task_for_video">Per i video</string>
+    <string name="task_for_calls">Per le chiamate</string>
+    <string name="task_for_games">Per i giochi</string>
+    <string name="task_for_ai">Per l’IA</string>
+    <string name="task_fallback">Nessun server adatto: connesso come al solito</string>
+    <string name="task_searching">Ricerca di un server adatto</string>
+    <string name="task_ai_pick">Scegli i servizi di IA da aprire</string>
+    <string name="task_metered_note">Con la rete mobile, il test di velocità parte solo quando lo avvii.</string>
+</resources>

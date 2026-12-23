@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="task_title">Pour quoi faire</string>
+    <string name="task_lead">Choisissez ce qui compte maintenant. L’application choisit un serveur adapté.</string>
+    <string name="task_home_any">Usage : tout</string>
+    <string name="task_any">Tout</string>
+    <string name="task_any_hint">Serveur le plus rapide pour accéder aux sites bloqués</string>
+    <string name="task_video">Vidéo</string>
+    <string name="task_video_hint">Débit plus élevé et serveurs stables en priorité</string>
+    <string name="task_calls">Appels</string>
+    <string name="task_calls_hint">UDP passe, latence faible et stable</string>
+    <string name="task_games">Jeux</string>
+    <string name="task_games_hint">Latence minimale et UDP via le serveur</string>
+    <string name="task_ai">IA</string>
+    <string name="task_ai_hint">Serveur accepté par les services d’IA choisis</string>
+    <string name="task_for_video">Pour les vidéos</string>
+    <string name="task_for_calls">Pour les appels</string>
+    <string name="task_for_games">Pour les jeux</string>
+    <string name="task_for_ai">Pour l’IA</string>
+    <string name="task_fallback">Aucun serveur adapté, connexion comme d’habitude</string>
+    <string name="task_searching">Recherche d’un serveur adapté</string>
+    <string name="task_ai_pick">Choisissez les services d’IA à ouvrir</string>
+    <string name="task_metered_note">En données mobiles, le test de débit ne se lance que si vous appuyez.</string>
+</resources>

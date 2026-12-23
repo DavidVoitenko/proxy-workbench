@@ -13,9 +13,9 @@
     <string name="discreet_switch_failed">Не вдалося зараз змінити значок на головному екрані.</string>
     <string name="discreet_lock_section">Блокування застосунку</string>
     <string name="discreet_lock_title">Запитувати блокування телефона під час відкриття</string>
-    <string name="discreet_lock_hint">Відбиток пальця, розпізнавання обличчя, PIN-код або графічний ключ</string>
+    <string name="discreet_lock_hint">Відбиток пальця, розпізнавання обличчя, PIN-код або графічний код</string>
     <string name="discreet_lock_short">Заблоковано</string>
-    <string name="discreet_no_screen_lock">Спершу встановіть PIN-код, графічний ключ або пароль у налаштуваннях Android.</string>
+    <string name="discreet_no_screen_lock">Спершу встановіть PIN-код, графічний код або пароль у налаштуваннях Android.</string>
     <string name="discreet_lock_enable_ask">Підтвердьте ввімкнення блокування застосунку</string>
     <string name="discreet_lock_disable_ask">Підтвердьте вимкнення блокування застосунку</string>
     <string name="discreet_delay_section">Запитувати знову після виходу із застосунку</string>

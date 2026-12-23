@@ -16,4 +16,13 @@
     <string name="polish_hour_many">%1$s時間</string>
     <string name="polish_connect_again">再接続</string>
     <string name="polish_connect_there">そこに再接続</string>
+    <string name="polish_shield_one_for">普段使うサイトに最速</string>
+    <string name="polish_shield_sealed_for">サーバーの所有者にサイトを知られない</string>
+    <string name="polish_shield_two_for">Cloudflare を使わず 2 か国を経由</string>
+    <string name="polish_ai_pick_first">上からサービスを 1 つ以上選んでください</string>
+    <string name="polish_beside_short">ブラウザー、動画、ダウンロードはスマホの VPN を経由</string>
+    <string name="polish_pool_short">パソコンのアプリから .pwb または .txt ファイルを読み込む</string>
+    <string name="polish_loading_next">数秒後に国が表示されます</string>
+    <string name="polish_health_next">スマホ、ネットワーク、VPN、更新を確認します。何も送信しません</string>
+    <string name="polish_must_next">1 行に 1 サイト入力すると、すべてに使えるサーバーを探します</string>
 </resources>

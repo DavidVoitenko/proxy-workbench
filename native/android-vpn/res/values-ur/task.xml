@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="task_title">کس لیے</string>
+    <string name="task_lead">ابھی اپنی ضرورت چنیں۔ ایپ موزوں سرور چنے گی۔</string>
+    <string name="task_home_any">کس لیے: ہر کام</string>
+    <string name="task_any">ہر کام</string>
+    <string name="task_any_hint">بلاک ویب سائٹس کھولنے والا تیز ترین سرور</string>
+    <string name="task_video">ویڈیو</string>
+    <string name="task_video_hint">پہلے تیز رفتار اور مستحکم سرور</string>
+    <string name="task_calls">کالز</string>
+    <string name="task_calls_hint">UDP چلتا ہو، کم اور ہموار تاخیر</string>
+    <string name="task_games">گیمز</string>
+    <string name="task_games_hint">سب سے کم تاخیر اور سرور کے ذریعے UDP</string>
+    <string name="task_ai">مصنوعی ذہانت</string>
+    <string name="task_ai_hint">آپ کی منتخب مصنوعی ذہانت کی سروسز کے لیے قابل قبول سرور</string>
+    <string name="task_for_video">ویڈیو کے لیے</string>
+    <string name="task_for_calls">کالز کے لیے</string>
+    <string name="task_for_games">گیمز کے لیے</string>
+    <string name="task_for_ai">مصنوعی ذہانت کے لیے</string>
+    <string name="task_fallback">اس کام کے لیے موزوں سرور نہیں ملا، معمول کے مطابق کنیکٹ کیا</string>
+    <string name="task_searching">اس کام کے لیے سرور تلاش ہو رہا ہے</string>
+    <string name="task_ai_pick">چنیں کہ کون سی مصنوعی ذہانت کی سروسز کھلنی چاہییں</string>
+    <string name="task_metered_note">موبائل نیٹ ورک پر رفتار صرف آپ کے دبانے پر جانچی جاتی ہے۔</string>
+</resources>
