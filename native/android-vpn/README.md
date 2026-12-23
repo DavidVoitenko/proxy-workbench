@@ -1299,7 +1299,7 @@ address. Verify that an app marked in **Apps without the VPN** does not see a VP
 The test build starts in Russian so that the acceptance checks above find
 their labels. **More → Language and theme** changes it.
 
-The pages have not run on a phone or an emulator yet, so check each of them by hand:
+Check by hand before a release:
 
 * Scan a code with the camera, a series of codes, and a picture with a code, also through
   **Open a file**. Refuse the camera once: the page asks again. Refuse it twice, then allow it
