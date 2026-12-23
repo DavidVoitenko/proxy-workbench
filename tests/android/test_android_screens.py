@@ -35,7 +35,7 @@ class Manifest(unittest.TestCase):
         # A new permission needs a reason in the manifest and in docs/phone/personal-vpn-android.md.
         self.assertEqual({row.get(NS + 'name').rsplit('.', 1)[1] for row in self.root.findall('uses-permission')},
                          {'INTERNET', 'ACCESS_NETWORK_STATE', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_SYSTEM_EXEMPTED',
-                          'POST_NOTIFICATIONS', 'CAMERA', 'REQUEST_INSTALL_PACKAGES', 'RECEIVE_BOOT_COMPLETED',
+                          'POST_NOTIFICATIONS', 'CAMERA', 'USE_BIOMETRIC', 'REQUEST_INSTALL_PACKAGES', 'RECEIVE_BOOT_COMPLETED',
                           'UPDATE_PACKAGES_WITHOUT_USER_ACTION'})
         for feature in self.root.findall('uses-feature'):
             self.assertEqual(feature.get(NS + 'required'), 'false', 'A phone without a camera must be able to install the app')
@@ -43,7 +43,12 @@ class Manifest(unittest.TestCase):
     def test_only_the_window_is_open_to_other_apps(self):
         exported = [row.get(NS + 'name') for row in self.app if row.get(NS + 'exported') == 'true']
         # Android itself binds the button of the quick settings, and nobody else may.
-        self.assertEqual(exported, ['.MainActivity', '.QuickTile'])
+        self.assertEqual(exported, [
+            '.MainActivity', '.DiscreetDefault', '.DiscreetCalc', '.DiscreetNotes',
+            '.DiscreetWeather', '.DiscreetClock', '.QuickTile',
+        ])
+        for alias in self.app.findall('activity-alias'):
+            self.assertEqual(alias.get(NS + 'targetActivity'), 'org.proxyworkbench.vpn.MainActivity')
         tile = next(row for row in self.app.findall('service') if row.get(NS + 'name') == '.QuickTile')
         self.assertEqual(tile.get(NS + 'permission'), 'android.permission.BIND_QUICK_SETTINGS_TILE')
         self.assertEqual([row.get(NS + 'name') for row in tile.iter('action')], ['android.service.quicksettings.action.QS_TILE'])

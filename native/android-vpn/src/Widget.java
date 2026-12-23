@@ -17,6 +17,7 @@ import org.proxyworkbench.vpn.search.AutoRun;
 import org.proxyworkbench.vpn.search.Countries;
 import org.proxyworkbench.vpn.session.Exit;
 import org.proxyworkbench.vpn.session.Health;
+import org.proxyworkbench.vpn.state.Discreet;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Locales;
 import org.proxyworkbench.vpn.state.PauseTimer;
@@ -103,8 +104,12 @@ public final class Widget extends AppWidgetProvider {
         Locales.load(context);
         WidgetFace face = face(context);
         boolean dark = dark(context);
-        String key = dark + ":" + Lang.t("language_code") + ":" + face.kind + ":" + face.lit + ":" + face.label
-            + ":" + face.countryCode + ":" + face.actionKey + ":" + java.util.Arrays.toString(ids);
+        Discreet.Appearance appearance = DiscreetStore.appearance(context);
+        boolean quiet = appearance.disguised();
+        String label = quiet ? Lang.t(Discreet.neutralWidgetKey(face.kind)) : face.label;
+        String actionKey = quiet ? Discreet.neutralWidgetActionKey(face.on) : face.actionKey;
+        String key = appearance.id + ":" + dark + ":" + Lang.t("language_code") + ":" + face.kind + ":" + face.lit + ":" + label
+            + ":" + face.countryCode + ":" + actionKey + ":" + java.util.Arrays.toString(ids);
         if (!force && key.equals(shown)) return;
         Resources r = context.getResources();
         String pkg = context.getPackageName();
@@ -136,17 +141,19 @@ public final class Widget extends AppWidgetProvider {
             new Intent(context, Widget.class).setAction(TOGGLE),
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        android.graphics.Bitmap flag = WidgetFlag.draw(context, face.countryCode, dark);
+        android.graphics.Bitmap flag = quiet ? DiscreetStore.widgetIcon(context, dark) : WidgetFlag.draw(context, face.countryCode, dark);
+        String rootDesc = quiet ? Lang.join(DiscreetStore.appLabel(context), label)
+            : Lang.join("Workbench VPN", label, Lang.t("quick_widget_desc"));
         for (int id : ids) {
             RemoteViews views = new RemoteViews(pkg, layoutId);
             if (bgId != 0) views.setInt(rootId, "setBackgroundResource", bgId);
             if (btnBgId != 0) views.setInt(buttonId, "setBackgroundResource", btnBgId);
             views.setImageViewBitmap(flagId, flag);
-            views.setTextViewText(stateId, face.label);
+            views.setTextViewText(stateId, label);
             views.setTextColor(stateId, textColor);
             views.setInt(buttonId, "setColorFilter", iconColor);
-            views.setContentDescription(rootId, Lang.join("Workbench VPN", face.label, Lang.t("quick_widget_desc")));
-            views.setContentDescription(buttonId, Lang.t(face.actionKey));
+            views.setContentDescription(rootId, rootDesc);
+            views.setContentDescription(buttonId, Lang.t(actionKey));
             views.setOnClickPendingIntent(rootId, openApp);
             views.setOnClickPendingIntent(buttonId, toggleIntent);
             manager.updateAppWidget(id, views);

@@ -49,10 +49,11 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 - **Get new versions.** The app updates itself. Sometimes Android asks you to confirm. Everything about it is under **More → Update**.
 - **Free proxies for another app.** Tap **More**, then **Free proxies**. [More about it](find-free-proxies.md#on-an-android-phone)
 - **Your language.** The app speaks 24 languages and follows the phone. **More → Language** changes only the app.
+- **An app that does not stand out.** Under **More → An app that does not stand out** you can pick a neutral sign and name on the home screen (Calculator, Notes, Weather or Clock), turn on a lock with your phone PIN, pattern, fingerprint or face, or tap **Erase everything** to delete saved data and close the app. Android still keeps the real name in Android settings, the VPN sign in the status bar while connected, and the system notice Android requires.
 
 **After the installation.** Take the permission from step 2 back: in the phone settings, search for “unknown apps”, choose your browser and turn it off.
 
-**What the app may do.** Camera: only to scan a code, and Android asks first. Install apps: only its own updates. It does not ask for contacts, location, files or messages.
+**What the app may do.** Camera: only to scan a code, and Android asks first. Phone lock: only when you turn on the app lock. Install apps: only its own updates. It does not ask for contacts, location, files or messages.
 
 ## If it did not work
 

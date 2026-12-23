@@ -33,6 +33,7 @@ ALLOWED = {
     ('Invite$Source.handed', 'android/content/pm/PackageManager.getInstallSourceInfo'),
     ('Invite$Source.handed', 'android/content/pm/InstallSourceInfo.getInstallingPackageName'),
     ('Invite$Source.handed', 'android/content/pm/InstallSourceInfo.getPackageSource'),
+    ('AppLock.authenticate', 'android/hardware/biometrics/BiometricPrompt$Builder.setAllowedAuthenticators'),
 }
 MOVED = 'ExternalSyntheticApiModelOutline'
 
