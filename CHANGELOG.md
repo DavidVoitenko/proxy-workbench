@@ -32,6 +32,11 @@ The format follows Keep a Changelog and semantic versioning.
 **Для всех**
 
 - **Проверенный список.** GitHub каждые три часа проверяет открытые списки и выкладывает серверы и бесплатные прокси, которые ответили, с их настоящей страной. Приложение и программа читают его первым и всё равно проверяют каждый сервер у вас.
+- **«Закрытая» защита.** Новый уровень на телефоне и на компьютере: бесплатный сервер, а за ним сеть Cloudflare. Владелец сервера не видит, какие сайты вы открываете, а Cloudflare не видит ваш адрес. [Как она устроена](docs/vpn/double-protection.ru.md)
+- **Проверка сервера.** Видно, проверена ли подлинность сервера. Проверенные серверы выбираются чаще, можно брать только их.
+- **Много людей сразу.** У каждого телефона и компьютера свой порядок серверов, поэтому люди не толпятся на одном.
+- **Безопасность.** Приложение, программа, расширение и сборка проверены заново, найденные слабые места закрыты.
+- **Больше языков.** В приложении теперь 24: добавились урду, бенгальский, узбекский, казахский, азербайджанский и бирманский. На сайте, на главной странице и в расширении 18: добавились фарси, арабский, хинди, индонезийский, вьетнамский и корейский.
 - **[Живая страница](https://davidvoitenko.github.io/proxy-workbench/servers.ru.html)** с картой мира: какие серверы и прокси работают сейчас, в каких странах и как меняется список.
 - **[Расширение для браузера](docs/start/extension.ru.md)** для компьютера, где нельзя ставить программы.
 - **Лицензия.** Программа для компьютера теперь под AGPL-3.0, приложение для Android остаётся под GPL-3.0. Для обычных людей ничего не меняется. Свою версию можно и продавать, если её код открыт под той же лицензией: [COPYRIGHT.md](COPYRIGHT.md#ru).
@@ -65,6 +70,11 @@ The format follows Keep a Changelog and semantic versioning.
 **For everybody**
 
 - **A checked list.** Every three hours GitHub checks the open lists and publishes the servers and free proxies that answered, with their real country. The phone and the computer read it first and still check each server on your side.
+- **“Sealed” protection.** A new level on the phone and on the computer: a free server and the network of Cloudflare behind it. The owner of the server does not see which sites you open, and Cloudflare does not see your address. [How it works](docs/vpn/double-protection.md)
+- **The identity of a server.** You see whether it was checked. Checked servers are chosen more often, and you can use only them.
+- **Many people at once.** Each phone and computer has its own order of servers, so people do not crowd on one.
+- **Security.** The app, the program, the extension and the build were reviewed again, and the weak places that were found are closed.
+- **More languages.** The app now speaks 24: Urdu, Bengali, Uzbek, Kazakh, Azerbaijani and Burmese are new. The site, the front page and the extension speak 18: Persian, Arabic, Hindi, Indonesian, Vietnamese and Korean are new.
 - **[The live page](https://davidvoitenko.github.io/proxy-workbench/servers.html)** with a map of the world: which servers and proxies work now, in which countries, and how the list changes.
 - **[The browser extension](docs/start/extension.md)** for a computer on which programs cannot be installed.
 - **Licence.** The computer program is now under AGPL-3.0, the Android app stays under GPL-3.0. Nothing changes for ordinary people. You may also sell your own version, as long as its source is open under the same license: [COPYRIGHT.md](COPYRIGHT.md).
