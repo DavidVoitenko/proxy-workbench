@@ -91,7 +91,7 @@ class Device:
         seen = None
         while time.monotonic() < end:
             seen = self.focus()
-            if seen and seen.startswith(wanted):
+            if seen and seen.replace("\xa0", " ").startswith(wanted):  # a line is kept together with hard spaces
                 return
             time.sleep(1)
         sys.exit(f"Expected the focus on {wanted!r}, found {seen!r}")

@@ -13,7 +13,7 @@ order: 18.3
 
 Xbox Series X|S 和 Xbox One 的网络菜单没有代理设置。在 **设置 → 常规 → 网络设置 → 高级设置** 中，只有 IP、DNS、备用 MAC 地址、备用端口和 QoS 标记。您无法输入手机或电脑显示的地址和端口。请使用开启整台电脑 VPN 的 Windows 电脑，或使用路由器。
 
-**所需设备：**一台 Xbox Series X|S 或 Xbox One，以及一台运行 Proxy Workbench 的 Windows 电脑，或一台配置了您自己的服务器的路由器。
+<b>所需设备：</b>一台 Xbox Series X|S 或 Xbox One，以及一台运行 Proxy Workbench 的 Windows 电脑，或一台配置了您自己的服务器的路由器。
 
 **需要的按钮：整台电脑**
 
@@ -48,8 +48,8 @@ Xbox Series X|S 和 Xbox One 的网络菜单没有代理设置。在 **设置 �
 
 ## 如果设置后没有效果
 
-- **Xbox 仍显示您平时的地址。**Windows 移动热点可能绕过了 VPN 适配器。请通过 VPN 适配器使用以太网网线共享，或改用路由器。
-- **在线游戏或语音聊天无法使用。**这通常与免费服务器上的 UDP 或 NAT 有关。请尝试其他服务器，或在路由器上使用自己的服务器。
-- **拔掉网线后没有网络。**让 Xbox 重新连接到家庭 Wi-Fi，并确认 IP 设置和 DNS 设置为 **自动**。
+- <b>Xbox 仍显示您平时的地址。</b>Windows 移动热点可能绕过了 VPN 适配器。请通过 VPN 适配器使用以太网网线共享，或改用路由器。
+- <b>在线游戏或语音聊天无法使用。</b>这通常与免费服务器上的 UDP 或 NAT 有关。请尝试其他服务器，或在路由器上使用自己的服务器。
+- <b>拔掉网线后没有网络。</b>让 Xbox 重新连接到家庭 Wi-Fi，并确认 IP 设置和 DNS 设置为 **自动**。
 
 遇到问题？请询问 AI，或在[项目讨论区留言](https://github.com/DavidVoitenko/proxy-workbench/discussions)。

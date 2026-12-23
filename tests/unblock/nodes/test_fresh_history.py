@@ -101,7 +101,7 @@ class SurvivalChecks(unittest.TestCase):
             batch = json.loads(input)
             seen_batch_sizes.append(len(batch))
             seen_speed_env.append(os.environ.get('SEEDTOOL_SPEED_BUDGET'))
-            self.assertEqual(cmd, ['/fake/engine', '--placed'])
+            self.assertEqual(cmd, [str(Path('/fake/engine')), '--placed'])
             rows = [{'at': i, 'delay': 120, 'country': 'DE'} for i in range(180)]
             return types.SimpleNamespace(stdout=json.dumps(rows))
 

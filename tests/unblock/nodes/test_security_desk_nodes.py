@@ -40,7 +40,7 @@ class SecurityDeskNodesTests(unittest.TestCase):
                 'enable': True,
                 'server-url': 'http://127.0.0.1:8765/status',
                 'realm-id': 'cabin',
-                'stun-servers': ['stun.example.org:3478'],
+                'stun-servers': ['9.9.9.9:3478'],     # a name would be looked up
             },
         }, name='hy2-realm', source='public')
         self.assertEqual(pins.look([node]), [])
