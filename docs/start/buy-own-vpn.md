@@ -11,6 +11,10 @@ order: 7.5
 
 [Русский](buy-own-vpn.ru.md)
 
+<!-- {% comment %} The site shows its own note about the version here. -->
+> **You need a version newer than 3.3.3.** The number is at the bottom of the app page. If the [list of releases](https://github.com/DavidVoitenko/proxy-workbench/releases) has nothing newer, these buttons are not in the app yet.
+<!-- {% endcomment %} -->
+
 You rent a small server, and Proxy Workbench turns it into a VPN for you alone. The rent is about 2 to 7 dollars or euros a month, the app itself is free. You need no terminal on your computer. You may have to paste one or two ready commands into the console of the server on the hosting site.
 
 **The button you need: A safe VPN of your own**. It is on the page **Tools** and in **Internet → All ways and settings**.
