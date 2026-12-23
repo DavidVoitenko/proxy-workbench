@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="opens_title">What opens</string>
-    <string name="opens_hint">YouTube, Telegram, ChatGPT and others</string>
-    <string name="opens_lead">The app opens the sites themselves. Signing in, calls and video may work differently.</string>
-    <string name="opens_tip">Does something not open? Tap it, and the app will look for a server that opens it.</string>
-    <string name="opens_start">Check what opens</string>
-    <string name="opens_find">Look for a server that opens %1$s? The present connection stays until it is found.</string>
-    <string name="opens_find_yes">Look</string>
+    <string name="opens_title">Yang bisa dibuka</string>
+    <string name="opens_hint">YouTube, Telegram, ChatGPT, dan lainnya</string>
+    <string name="opens_lead">Aplikasi membuka situsnya langsung. Cara kerja masuk akun, panggilan, dan video mungkin berbeda.</string>
+    <string name="opens_tip">Ada yang tidak bisa dibuka? Ketuk, lalu aplikasi akan mencari server yang bisa membukanya.</string>
+    <string name="opens_start">Uji akses</string>
+    <string name="opens_find">Cari server yang bisa membuka %1$s? Koneksi saat ini tetap aktif sampai server ditemukan.</string>
+    <string name="opens_find_yes">Cari</string>
 </resources>

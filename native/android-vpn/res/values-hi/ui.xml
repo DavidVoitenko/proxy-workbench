@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="ui_step_server">Finding a server</string>
-    <string name="ui_step_site">Opening a site</string>
-    <string name="ui_step_ready">Ready</string>
-    <string name="ui_today">Today</string>
-    <string name="ui_traffic_quiet">Quiet</string>
-    <string name="ui_traffic_idle">Speed appears when pages load</string>
-    <string name="ui_size_gb">%1$s GB</string>
-    <string name="ui_other_ways">Other ways</string>
-    <string name="ui_other_ways_hide">Hide other ways</string>
+    <string name="ui_step_server">सर्वर ढूँढ रहे हैं</string>
+    <string name="ui_step_site">साइट खोल रहे हैं</string>
+    <string name="ui_step_ready">तैयार</string>
+    <string name="ui_today">आज</string>
+    <string name="ui_traffic_quiet">कोई गतिविधि नहीं</string>
+    <string name="ui_traffic_idle">पेज लोड होने पर रफ़्तार दिखेगी</string>
+    <string name="ui_size_gb">%1$s जीबी</string>
+    <string name="ui_other_ways">दूसरे तरीके</string>
+    <string name="ui_other_ways_hide">दूसरे तरीके छिपाएँ</string>
 </resources>
