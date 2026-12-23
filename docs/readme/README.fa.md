@@ -225,21 +225,27 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>Android</b> · <b>16</b></summary>
+<summary><b>Android</b> · <b>22</b></summary>
 
 - [همان دکمه روی گوشی](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.fa.html). برنامهٔ خودمان، بدون رایانه یا حساب کاربری، به ۱۸ زبان.
 - [کشورها](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.fa.html). سریع‌ترین کشور یا هر کشوری از فهرست‌های رایگان.
 - [بررسی اتصال](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup>. سرعت، پاک بودن آدرس و نشت اطلاعات.
+- [What opens](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.fa.html). Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.
 - [سرویس‌های هوش مصنوعی](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html)<sup>EN</sup>. برنامه سروری پیدا می‌کند که ChatGPT، Claude، Gemini و سرویس‌های دیگر بپذیرند.
 - [پروکسی‌های رایگان](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>. تا ۳۰ پروکسی که همین حالا کار می‌کنند، بر اساس کشور. آن‌ها را کپی کنید یا از راه یکی وصل شوید.
 - [کدام برنامه‌ها از VPN استفاده کنند](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.fa.html). همه به‌جز موارد انتخاب‌شده، مثلاً بانک، یا فقط موارد انتخاب‌شده.
 - [پروکسی خودتان](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.fa.html). خطی را که فروشنده داده وارد کنید یا کد را اسکن کنید.
+- [Sealed protection](../vpn/double-protection.md)<sup>EN</sup>. A server with Cloudflare WARP behind it: the server owner does not see your sites, and Cloudflare does not see your address.
 - [محافظت دوگانه](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.fa.html). دو سرور در دو کشور: اولی شما را می‌شناسد، اما سایت‌ها را نه؛ دومی برعکس.
 - [محافظت در برابر سرورهای غریبه](../vpn/strangers-servers.md)<sup>EN</sup>. تا وقتی وصل هستید، برنامه گواهی سایت‌های شناخته‌شده را پیوسته بررسی می‌کند و سروری را که آن‌ها را جعل کند قطع می‌کند.
 - [سایتی باز نمی‌شود؟](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.fa.html) گوشی خودش دلیل را پیدا می‌کند.
+- [Is everything all right](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.fa.html). One tap checks the phone, network and app, shows what to fix first and copies a private report.
+- [Closed networks](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.fa.html). Sees when only approved sites open and keeps a reserve of up to 100 servers for that day.
 - [سایت‌هایی که باید باز شوند](../phone/phone-extras.md)<sup>EN</sup>. حداکثر چهار سایت را نام ببرید تا برنامه فقط سروری را انتخاب کند که همهٔ آن‌ها را باز می‌کند.
 - [مسدود کردن تبلیغات و ردیاب‌ها](../phone/phone-extras.md)<sup>EN</sup>. فهرست همراه برنامه است. ممکن است تبلیغات داخل ویدیوها باقی بمانند.
 - [تماس‌ها و بازی‌ها](../phone/phone-extras.md)<sup>EN</sup>. پس از اتصال، برنامه می‌گوید از راه این سرور وصل می‌شوند یا نه.
+- [Pause and quick controls](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.fa.html). Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.
+- [New address by the clock](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.fa.html). Switches to another working server every 10, 30 or 60 minutes without dropping the connection.
 - [دکمه در تنظیمات سریع](../phone/phone-extras.md)<sup>EN</sup>. با یک لمس VPN روشن یا خاموش می‌شود.
 - [Android TV و Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. همان برنامه، با کنترل از راه دور.
 - [به یکی از نزدیکانتان بدهید](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>. برنامه حتی بدون اینترنت از یک گوشی به گوشی دیگر منتقل می‌شود.

@@ -215,21 +215,27 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>Android</b> · <b>16</b></summary>
+<summary><b>Android</b> · <b>22</b></summary>
 
 - [Та сама кнопка на телефоні](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.uk.html). Власний застосунок, без комп’ютера й облікового запису, 24 мовами.
 - [Країни](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.uk.html). Найшвидша або будь-яка країна з безкоштовних списків.
 - [Перевірити підключення](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.uk.html). Швидкість, чистота адреси й витоки.
+- [What opens](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.uk.html). Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.
 - [Сервіси ШІ](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.uk.html). Застосунок шукатиме сервер, який підходить для ChatGPT, Claude, Gemini та інших сервісів.
 - [Безкоштовні проксі](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.uk.html). До 30 робочих зараз, із зазначенням країни. Скопіюйте їх або підключіться через один із них.
 - [Які застосунки використовують VPN](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.uk.html). Усі, крім вибраних, наприклад банку, або лише вибрані.
 - [Ваш власний проксі](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.uk.html). Вставте рядок від продавця або відскануйте код.
+- [Sealed protection](../vpn/double-protection.md)<sup>EN</sup>. A server with Cloudflare WARP behind it: the server owner does not see your sites, and Cloudflare does not see your address.
 - [Подвійний захист](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.uk.html). Два сервери в різних країнах: перший знає вас, але не сайти; другий — навпаки.
 - [Захист від чужих серверів](../vpn/strangers-servers.md)<sup>EN</sup>. Поки ви підключені, застосунок і далі перевіряє сертифікати відомих сайтів і відкидає сервер, який їх підробляє.
 - [Сайт не відкривається?](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.uk.html) Телефон сам знайде причину.
+- [Is everything all right](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.uk.html). One tap checks the phone, network and app, shows what to fix first and copies a private report.
+- [Closed networks](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.uk.html). Sees when only approved sites open and keeps a reserve of up to 100 servers for that day.
 - [Сайти, які мають відкриватися](../phone/phone-extras.md)<sup>EN</sup>. Вкажіть до чотирьох сайтів, і застосунок вибере лише сервер, який відкриває їх усі.
 - [Блокуйте рекламу й стеження](../phone/phone-extras.md)<sup>EN</sup>. Список уже є в застосунку. Реклама у відео може залишитися.
 - [Дзвінки та ігри](../phone/phone-extras.md)<sup>EN</sup>. Після підключення застосунок повідомить, чи працюють вони через цей сервер.
+- [Pause and quick controls](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.uk.html). Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.
+- [New address by the clock](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.uk.html). Switches to another working server every 10, 30 or 60 minutes without dropping the connection.
 - [Кнопка в швидких налаштуваннях](../phone/phone-extras.md)<sup>EN</sup>. Один дотик вмикає або вимикає VPN.
 - [Android TV і Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. Той самий застосунок, керувати можна пультом.
 - [Поділитися з близькою людиною](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.uk.html). Застосунок можна передати з телефона на телефон навіть без інтернету.

@@ -225,21 +225,27 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>Android</b> · <b>16</b></summary>
+<summary><b>Android</b> · <b>22</b></summary>
 
 - [الزر نفسه على الهاتف](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html). تطبيقنا الخاص، من دون كمبيوتر أو حساب، ومتاح بـ 18 لغة.
 - [البلدان](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ar.html). البلد الأسرع أو أي بلد من القوائم المجانية.
 - [تحقق من الاتصال](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup>. السرعة ونظافة العنوان والتسريبات.
+- [What opens](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html). Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.
 - [خدمات الذكاء الاصطناعي](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html)<sup>EN</sup>. يبحث التطبيق عن خادم تقبله ChatGPT وClaude وGemini وغيرها.
 - [بروكسيات مجانية](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>. ما يصل إلى 30 بروكسيًا يعمل الآن، حسب البلد. انسخها أو اتصل بأحدها.
 - [التطبيقات التي تستخدم VPN](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html). كلها باستثناء ما تختاره، مثل تطبيق البنك، أو التطبيقات التي تختارها فقط.
 - [البروكسي الخاص بك](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html). ألصق السطر الذي أرسله البائع أو امسح رمزًا.
+- [Sealed protection](../vpn/double-protection.md)<sup>EN</sup>. A server with Cloudflare WARP behind it: the server owner does not see your sites, and Cloudflare does not see your address.
 - [حماية مضاعفة](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html). خادمان في بلدين: يعرف الأول هويتك ولا يعرف المواقع، والعكس صحيح بالنسبة للثاني.
 - [الحماية من خوادم الغرباء](../vpn/strangers-servers.md)<sup>EN</sup>. أثناء الاتصال، يواصل التطبيق التحقق من شهادات المواقع المعروفة ويفصل أي خادم يزوّرها.
 - [هل تعذّر فتح موقع؟](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html) يعثر الهاتف على السبب بنفسه.
+- [Is everything all right](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.ar.html). One tap checks the phone, network and app, shows what to fix first and copies a private report.
+- [Closed networks](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ar.html). Sees when only approved sites open and keeps a reserve of up to 100 servers for that day.
 - [مواقع يجب أن تفتح](../phone/phone-extras.md)<sup>EN</sup>. حدّد ما يصل إلى أربعة، ولن يستخدم التطبيق إلا خادمًا يفتحها كلها.
 - [حظر الإعلانات وأدوات التتبع](../phone/phone-extras.md)<sup>EN</sup>. تأتي القائمة مع التطبيق. قد تبقى الإعلانات داخل الفيديوهات.
 - [المكالمات والألعاب](../phone/phone-extras.md)<sup>EN</sup>. بعد الاتصال، يخبرك التطبيق إن كانت تعمل عبر هذا الخادم.
+- [Pause and quick controls](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html). Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.
+- [New address by the clock](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html). Switches to another working server every 10, 30 or 60 minutes without dropping the connection.
 - [زر في الإعدادات السريعة](../phone/phone-extras.md)<sup>EN</sup>. لمسة واحدة لتشغيل VPN أو إيقافه.
 - [Android TV وGoogle TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. التطبيق نفسه، مع جهاز التحكم عن بُعد.
 - [شارك التطبيق مع شخص قريب](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>. انقله من هاتف إلى آخر حتى من دون إنترنت.
