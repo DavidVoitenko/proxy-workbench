@@ -1,7 +1,7 @@
 # Workbench VPN for Android
 
-[Workbench VPN](../native/android-vpn/README.md) opens blocked sites on a phone
-with **Android 10 or later and an ARM64 processor**. It works with your own
+[Workbench VPN](../native/android-vpn/README.md) opens blocked sites on a phone, a tablet, a television or a Chromebook
+with **Android 10 or later**. [Which file to take](#which-file-to-take). It works with your own
 key, without any server, or with your
 [private pool of Trojan servers](#quick-start-transfer-and-run-on-android-10-arm64).
 The app has no account and no advertising, sends no statistics and works
@@ -16,6 +16,36 @@ Arabic, Persian, Hindi, Indonesian, Korean or Vietnamese.
 **More → Language** changes it for this app alone. The app is dark on every phone. **More → Theme** also has
 **Light** and **As on the phone**.
 
+## Which file to take
+
+| Your device | File |
+| --- | --- |
+| Nearly every phone and tablet | [android-arm64.apk](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) |
+| An older or very small phone, most television boxes and sticks, many televisions | [android-armv7.apk](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-armv7.apk) |
+| A Chromebook with an Intel or AMD processor, an emulator on a computer | [android-x86_64.apk](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-x86_64.apk) |
+
+Not sure? Take the first one. If it is the wrong one, Android says that the app is not compatible or was not
+installed, and nothing happens to the device. Then take the second one. All three are the same app with the same signature. Later the app
+updates itself and always takes the file of its own kind.
+
+Android 8 and 9 are not supported. There the app could not tell whether Android itself blocks traffic outside the VPN, and could not ask the
+network for a name past the VPN, so it could not keep its promises.
+
+## On a television
+
+The app is for televisions and boxes with Android TV or Google TV too. It stands on the start screen among the other apps.
+
+1. Put the file on the box, for example with an app that downloads by an address, and allow that app to install others.
+2. Open Workbench VPN. A bright line shows where you are. The big button has it first, so press **OK**.
+3. Agree to the shared servers or not, and allow the VPN when Android asks.
+
+The arrows reach every control, and **Back** returns to the row from which you came. Below the last row the arrow down leads to
+**Home**, **Countries** and **More**. A television has no camera: open a picture of a code or a file instead. Some boxes
+come without the window in which Android asks about a VPN. The app then says so. Other VPN apps usually do not work there either.
+
+The packages for television boxes and Chromebooks are new. They were not tried on real devices yet. The walk with the keys
+was tested on a computer, page by page.
+
 ## Open blocked sites
 
 1. Open the app and tap the big button.
@@ -28,7 +58,7 @@ Arabic, Persian, Hindi, Indonesian, Korean or Vietnamese.
    see the server, how fast it answers and whether sites see your address.
 
 The app looks for a way by itself: your own keys, servers of other people, no server at all and
-[a reserve](#when-only-approved-sites-open). Without a server sites see your own address, and the
+[a reserve](#when-only-approved-sites-open). It also asks whether it may try [WARP and Tor](#two-more-ways-warp-and-tor). Without a server sites see your own address, and the
 page says so. When a connection stops working, the button turns
 amber, **Weak connection**, and the app reconnects or takes another way.
 
@@ -179,6 +209,39 @@ The big button does all of this by itself. Servers of strangers take part only a
 * **Another network.** After a search in vain the app starts again by itself as soon as the phone gets another network
   or you have signed in, while its page is open, for half an hour, or while the VPN keeps the internet closed.
 
+### Two more ways: WARP and Tor
+
+Neither is used before you have said yes to it. The question comes by itself: under the steps while the app still searches,
+or as a button after a search in vain. Both are also under **More → For experienced people**.
+
+* **Through Tor.** Slow, but it often passes where nearly everything else is closed. Your pages go through three stations of
+  volunteers around the world. The first start takes from half a minute to a few minutes, and the app shows how far it is in
+  per cent. Later starts are quicker. Sites see the last station and not you. That station can read pages without
+  encryption, so do not enter passwords and do not open your bank. Some sites ask for a captcha or refuse. Calls, games and
+  other apps that need datagrams do not work. The network may notice that you use Tor, although the app
+  hides it: it talks to Tor only through bridges, which look like an ordinary web page, a video call or nothing at all.
+* **My own bridges.** The app brings the public bridges of Tor Browser and asks the Tor Project for others that pass where you
+  are. When none of them answers, take your own: the bot `@GetBridgesBot` in Telegram and the address
+  `bridges@torproject.org` give them away free of charge. Paste the whole lines on the page **Through Tor** under
+  **More details**. Yours are tried first.
+* **Through WARP.** A free service of Cloudflare. You accept [its terms](https://www.cloudflare.com/application/terms/)
+  yourself on the page **WARP**; the app never does it for you. Then it registers this phone without a name or an e-mail
+  address, disguises the connection a little differently on every phone, tries several addresses and ports, and connects only
+  through one that has opened a page. WARP needs datagrams, so in some networks it does not pass at all. Cloudflare sees
+  your address and may tell it to the sites that it serves. That is why WARP is never used with **Always hide my address**, and
+  why a notification tells you when it takes the place of a server that hid you. **Stop using WARP** deletes the
+  registration there.
+
+The app tries them after your own servers and those of other people: WARP before the way without a server, Tor as the last
+one. While Tor carries your traffic and the app is on the screen, it looks for a quicker way from time to time and moves there
+by itself. A chosen country leaves both out, because neither lets you choose one.
+
+**The app remembers what passed in each network** and begins with it the next time: the way, the kind of server, and the form of
+the first bytes when no server was needed. Nothing is left out because of that, only the order changes. The phone keeps
+no name of a network, only a number that says nothing to anybody else. **Delete all servers** deletes this too.
+
+Nobody has tried these two ways yet on a real phone in a network with real blocks.
+
 ### When only approved sites open
 
 In such a network nothing can be downloaded, so the app
@@ -215,8 +278,9 @@ first ones usually come within ten seconds.
   one that a site saw through the proxy. When no site told it, the page says **Country unknown**.
 * The search ends at 30 proxies or after four minutes. It stops when you leave the page, and nothing goes on in the
   background. **Find more** goes on behind the addresses that were asked already.
-* The first row chooses a country and the buttons below it **HTTP** or **SOCKS5**. Countries with a number have working
-  proxies now. For another one the app has to search, and it may find none.
+* The first row opens the list of countries, with a search, and the buttons below it choose **HTTP** or **SOCKS5**. Countries
+  with a number have working proxies now. For another one the app has to search, and it may find none. A search that runs
+  goes on for the country you choose.
 * Tap a proxy to copy its address or a link, to share it, to check it again or to **connect through it**. That opens the same
   check as for [your own proxy](#open-blocked-sites): only a proxy that passes it is saved and used. In the list of your
   servers its name says **Somebody else’s server**. **Copy all** takes the whole list, one link on a line.
@@ -381,6 +445,24 @@ phone, and every control has a name for TalkBack.
 
 Серверы других людей при этом участвуют только с вашего согласия.
 
+Ещё два способа приложение пробует, только когда вы на них согласились. Вопрос появится сам, во время поиска или после
+неудачи, а страницы обоих есть в **Ещё → Для опытных**.
+
+* **Через Tor.** Медленно, но часто проходит там, где закрыто почти всё. Первый запуск занимает от полуминуты до нескольких
+  минут, экран показывает проценты, дальше быстрее. Страницы идут через три станции волонтёров, сайты видят
+  последнюю. Она может прочитать страницы без шифрования, поэтому не вводите пароли и не открывайте банк. Звонки и игры не
+  работают, некоторые сайты просят проверку или отказывают. Сеть может заметить Tor, хотя приложение его прячет: оно ходит только через мосты,
+  похожие на обычную страницу, видеозвонок или ни на что.
+* **Свои мосты для Tor.** Если общие не отвечают, бесплатные мосты даёт бот `@GetBridgesBot` в Telegram и почта
+  `bridges@torproject.org`. Вставьте строки целиком на странице **Через Tor → Подробнее**. Ваши пробуются первыми.
+* **Через WARP.** Бесплатный сервис Cloudflare. [Условия](https://www.cloudflare.com/application/terms/) принимаете вы
+  сами на странице **WARP**, приложение за вас этого не делает. Затем оно регистрирует телефон без имени и почты, маскирует
+  соединение на каждом телефоне немного по-своему, пробует несколько адресов и портов и подключается только через тот, где
+  открылась страница. Cloudflare видит ваш адрес и может сообщить его сайтам, которые обслуживает. Поэтому WARP не участвует, когда включено
+  **Всегда скрывать мой адрес**. **Отказаться от WARP** удаляет регистрацию.
+
+Приложение помнит, что прошло в каждой сети, и в следующий раз начинает с этого. Названий сетей оно не хранит. На настоящем телефоне
+в сети с настоящими блокировками эти два способа ещё никто не пробовал.
 После перезагрузки телефона VPN включится сам, если был включён. До этого момента сайты видят ваш адрес. Чтобы адрес не был
 виден ни секунды, откройте **Ещё → Включать автоматически** и включите там оба переключателя Android.
 
@@ -425,7 +507,7 @@ Open it with **More → For experienced people → Your own server pool**. It ha
 DNS check and blocks all covered traffic when that check fails. In Russian the
 same path is **Ещё → Для опытных → Пул своих серверов**.
 
-The source supports an unsigned local arm64 build (`./build.sh`), an optional
+The source supports an unsigned local build (`./build.sh`, by default for arm64), an optional
 [disposable test build](../native/android-vpn/README.md#build-a-disposable-test-apk)
 (`org.proxyworkbench.vpn.test`, one-time key), and signed release
 packaging for stable `v3.3.3+` tags (requires the owner's keystore

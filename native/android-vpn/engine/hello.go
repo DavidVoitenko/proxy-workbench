@@ -110,6 +110,13 @@ func (o *open) proven(key string, at int) {
 	}
 }
 
+// first is the form that new sites begin with. Zero is the usual one.
+func (o *open) first() int {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return o.best
+}
+
 func (o *open) learn(key string, at int) {
 	o.mu.Lock()
 	defer o.mu.Unlock()

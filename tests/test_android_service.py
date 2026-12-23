@@ -58,8 +58,14 @@ class Service(unittest.TestCase):
         self.assertLess(start.index('connection != null || starting()'), start.index('again('))
         self.assertLess(start.index('connection != null || starting()'), start.index('closeTunnel()'))
         # Without keys the person's address may be shown only to somebody who has chosen that.
+        self.assertRegex(self.method('private static boolean bare(Context context, OpenNodes state)'),
+                         r'nodes\.isEmpty\(\) && \(state\.hide \|\| !"alone"\.equals')
+        self.assertRegex(self.method('private VpnRequest again(boolean killed)'), r'if \(bare\(this, saved\.state\)\) \{\s+stopped = [^;]+;\s+return null;')
+        # The button of the quick settings opens the window in the same case instead of ending without a word.
+        self.assertIn('!bare(context, ', self.method('static boolean startable(Context context)'))
+        # WARP and Tor have a consent of their own, and it may be gone since the last session.
         self.assertRegex(self.method('private VpnRequest again(boolean killed)'),
-                         r'nodes\.isEmpty\(\) && \(saved\.state\.hide \|\| !"alone"\.equals')
+                         r'tor\(\) && !Tor\.on\(this\) \|\| saved\.state\.warp\(\) && !Warp\.accepted\(this\)')
 
     def test_the_vpn_comes_back_after_a_restart_of_the_phone_and_an_update(self):
         receiver = next(row for row in ET.parse(PHONE / 'AndroidManifest.xml').getroot().find('application').findall('receiver') if row.get(NS + 'name') == '.Restarted')
@@ -141,6 +147,14 @@ class Service(unittest.TestCase):
         self.assertIn('search.watch(AutoWay.of(saved.state));', follow)
         self.assertNotIn('strangers(', follow)      # the consent stays a question
         self.assertIn('AutoRun.changed(this);', (PHONE / 'src/MainActivity.java').read_text(encoding='utf-8'))
+
+    def test_the_app_says_nothing_about_servers_that_nobody_has_checked(self):
+        run = (PHONE / 'src/AutoRun.java').read_text(encoding='utf-8')
+        # The network has gone in the middle of a search for calls: "none of the servers checked fits" would be a lie then.
+        self.assertEqual(re.findall(r'callsMissed = calls[^;]*;', run), ['callsMissed = calls && Look.link(context) != null;'])
+        # A site that goes past every server is no reason to refuse one.
+        needed = run[run.index('static Set<String> needed('):run.index('/** What no server could do')]
+        self.assertIn('wanted.removeIf(state::past);', needed)
 
     def test_a_download_names_a_missing_network_and_a_foreign_vpn(self):
         look = (PHONE / 'src/Look.java').read_text(encoding='utf-8')

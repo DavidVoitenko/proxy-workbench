@@ -29,6 +29,8 @@ final class MoreScreen extends Screen {
         slim(p, p.row(way, "apps", Parts.PINK, t("more_apps"), () -> app.open(new AppsScreen())));
         slim(p, p.row(way, "globe", Parts.AZURE, t("menu_sites"), () -> app.open(new RoutesScreen())));
 
+        ads(p, way);
+
         LinearLayout phone = group(p, "more_phone");
         slim(p, p.row(phone, "power", Parts.GREEN, t("auto_title"), () -> app.open(new AutoScreen())));
         slim(p, p.row(phone, "language", Parts.PINK, t("language"), "", LanguageScreen.name(Locales.chosen(app), t("language_code")), () -> app.open(new LanguageScreen())));
@@ -49,6 +51,20 @@ final class MoreScreen extends Screen {
     private static void slim(Parts p, LinearLayout row) {
         row.setMinimumHeight(p.dp(60));
         row.setPadding(row.getPaddingLeft(), p.dp(8), row.getPaddingRight(), p.dp(8));
+    }
+
+    /** The only switch here: it needs no page of its own. */
+    private void ads(Parts p, LinearLayout group) {
+        boolean on = Model.blockAds(app);
+        LinearLayout row = p.bare(group, null);
+        slim(p, row);
+        p.tile(row, "shield", Parts.GREEN, p.narrow() ? 42 : 44);
+        p.text(row, t("ads_title"), t(on ? "ads_on" : "ads_hint"));
+        p.toggle(row, on, wanted -> {
+            if (!Model.blockAds(app, wanted)) return false;
+            if (app.top() == this) page.post(this::redrawHere); // the words below the title change too
+            return true;
+        });
     }
 
     /** The emerald card. The phones lie on it and reach a little over its edge. */
@@ -94,6 +110,7 @@ final class MoreScreen extends Screen {
             case "NoKeyScreen": return new NoKeyScreen();
             case "KeysScreen": return new KeysScreen();
             case "RoutesScreen": return new RoutesScreen();
+            case "MustScreen": return new MustScreen();
             case "WhyScreen": return new WhyScreen();
             case "GiveScreen": return new GiveScreen(null);
             case "ReportScreen": return new ReportScreen();
@@ -111,6 +128,8 @@ final class MoreScreen extends Screen {
             case "ConnectionScreen": return new ConnectionScreen();
             case "PoolScreen": return new PoolScreen();
             case "ProxiesScreen": return new ProxiesScreen();
+            case "TorScreen": return new TorScreen();
+            case "WarpScreen": return new WarpScreen();
             default: return null;
         }
     }

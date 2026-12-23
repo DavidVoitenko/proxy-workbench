@@ -177,8 +177,8 @@ final class HomeScreen extends Screen {
         }
         String code = on ? now.country : Model.country(app);
         String key = (pool ? TunnelService.status() : "") + now.state + ":" + code + ":" + now.step + ":" + now.reason + ":" + now.help + ":" +
-            (now.exit == null ? null : now.exit.hidden) + ":" + Model.apart(app) + ":" + TunnelService.apart() + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
-            Countries.Speed.of(now.ms) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services);
+            (now.exit == null ? null : now.exit.hidden) + ":" + Model.apart(app) + ":" + Model.past(app) + ":" + TunnelService.apart() + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
+            Countries.Speed.of(now.ms) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + offer() + ":" + now.service + ":" + unproven();
         if (!key.equals(content)) {
             content = key;
             if (mark != null) mark.active(false);
@@ -208,9 +208,10 @@ final class HomeScreen extends Screen {
             if (changed && active && body.isLaidOut()) app.place(0);
         }
         if (count != null) {
-            Ui.put(count,now.total > 0 ? Face.word("progress",now.done,now.total) : "");
+            boolean tor = AutoRun.view().current() == AutoWay.Way.TOR;
+            Ui.put(count,now.total > 0 ? tor ? t("home_tor",now.done+"%") : Face.word("progress",now.done,now.total) : "");
             boolean reserve = AutoRun.view().current() == AutoWay.Way.RESERVE;
-            if (now.total>0) count.setContentDescription(t(reserve ? "home_reserve_progress" : "home_progress",now.done,now.total));
+            if (now.total>0 && !tor) count.setContentDescription(t(reserve ? "home_reserve_progress" : "home_progress",now.done,now.total));
             else count.setContentDescription(null);
         }
         if (pair != null && active && !watching) {
@@ -237,8 +238,8 @@ final class HomeScreen extends Screen {
     }
 
     private void connected(String code,boolean weak) {
-        String name = code != null ? Countries.name(code) : now.serverless ? t("without_server") :
-            now.server != null ? Lang.quoted(Flag.plain(now.server)) : Face.word("country");
+        String name = now.service == AutoWay.Way.TOR ? t("help_tor") : code != null ? Countries.name(code) : now.serverless ? t("without_server") :
+            now.server != null ? Lang.quoted(Flag.plain(now.server)) : unproven() ? t("home_unproven") : Face.word("country");
         country(code,name,weak ? t("home_weak_more") : Countries.Speed.of(now.ms).word());
         if (weak) {
             steps();
@@ -249,14 +250,21 @@ final class HomeScreen extends Screen {
         // On a low screen, or below a warning, the graphs may lie below the edge. What sites see of the person may not.
         boolean first = now.others || now.cut || app.getResources().getConfiguration().screenHeightDp < 730;
         if (first) exit(code);
+        must(); // the person has named these sites, so the answer is not below the graphs
         graphs();
         if (!first) exit(code);
+        calls();
         Face.action(ui,ui.pane(foot,compact ? 12 : 16,compact ? 62 : 68,() -> app.open(new ConnectionScreen())),"gauge",t("check_title"),false);
         if (now.reason != null) {
-            ui.note(foot,now.reason.text()).setTextColor(ui.warn());
+            ui.note(foot,Model.why(app,now.reason)).setTextColor(ui.warn());
             for (Trouble.Help help : now.help)
                 ui.button(foot,help.text(),Ui.SECONDARY,() -> Model.take(app,help));
         }
+    }
+
+    /** A stranger's server has had time to show where it stands, and has not. */
+    private boolean unproven() {
+        return now.others && now.country == null && now.since > 0 && android.os.SystemClock.elapsedRealtime() - now.since > 8_000;
     }
 
     /** Directly below the country, because nobody scrolls to a warning. */
@@ -325,7 +333,9 @@ final class HomeScreen extends Screen {
     private void exit(String code) {
         boolean all = Model.everything(app) && Model.apart(app)==0 && TunnelService.apart()==0 && !now.serverless;
         boolean hidden = now.hidden && all;
-        String who = hidden ? code == null ? t("address_hidden") : Face.word("exit",Countries.name(code))
+        boolean but = Model.past(app); // the person has sent some sites past the server
+        String who = now.service == AutoWay.Way.WARP && all ? t("warp_address") : hidden ? code == null ? t(but ? "address_hidden_but" : "address_hidden")
+                : but ? t("exit_but",Countries.name(code)) : Face.word("exit",Countries.name(code))
             : all && (now.exit == null || now.exit.hidden == null) ? Face.word("unknown") : t("address_visible");
         TextView line = ui.type(foot,who,compact ? 15 : 16,500);
         LinearLayout.LayoutParams middle = new LinearLayout.LayoutParams(-2,-2);
@@ -340,8 +350,43 @@ final class HomeScreen extends Screen {
         Ui.hug(line);
     }
 
+    /** Whether calls and games get through this server. Nothing while nobody has asked. */
+    private void calls() {
+        String words = Calls.text(now.calls,AutoRun.callsMissed());
+        if (words == null) return;
+        fact("call",words,now.calls < 0 || now.calls > Calls.LAG_MS);
+        if (now.calls < 0 && (Model.others(app) || Model.ownServers(app) > 1))
+            ui.button(foot,t("calls_find"),Ui.SECONDARY,() -> AutoRun.forCalls(app));
+    }
+
+    /** The sites that have to open: this server was asked before it was taken. */
+    private void must() {
+        String words = Must.text(Model.mustOpen(app),ServiceDesk.answers(app));
+        if (words != null) fact("complete",words,Must.closed(Model.mustOpen(app),ServiceDesk.answers(app)));
+    }
+
+    /** One measured line with a sign. */
+    private void fact(String icon,String words,boolean warn) {
+        TextView line = ui.type(foot,words,compact ? 15 : 16,500);
+        LinearLayout.LayoutParams middle = new LinearLayout.LayoutParams(-2,-2);
+        middle.gravity = Gravity.CENTER_HORIZONTAL;
+        middle.topMargin = ui.dp(compact ? 8 : 12);
+        line.setLayoutParams(middle);
+        line.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        line.setCompoundDrawablePadding(ui.dp(10));
+        line.setCompoundDrawablesRelative(ui.icon(icon,26,warn ? ui.warn() : ui.emerald()),null,null,null);
+        Ui.hug(line);
+    }
+
+    /** The usual servers were silent, and nobody has asked this person about Tor yet. The search goes on beside the question. */
+    private boolean offer() {
+        return now.state == Model.State.SEARCHING && Tor.here(app) && !Tor.on(app) && !AutoRun.wished()
+            && AutoRun.view().mark(AutoWay.Way.PUBLIC) == AutoWay.Mark.FAILED;
+    }
+
     private void searching() {
         steps();
+        if (offer()) ui.button(foot,t("home_tor_offer"),Ui.SECONDARY,() -> Model.tor(app,this::refresh)).setLayoutParams(Ui.wide(ui.dp(13)));
         ui.button(foot,t("cancel"),Ui.SECONDARY,() -> Model.press(app)).setLayoutParams(Ui.wide(ui.dp(13)));
     }
 
@@ -403,7 +448,7 @@ final class HomeScreen extends Screen {
     private void trouble() {
         foot.addView(Parts.picture(ui,"trouble"),new LinearLayout.LayoutParams(-1,ui.dp(landscape ? 124 : now.on ? (compact ? 132 : 176) : compact ? 171 : 224)));
         Face.title(ui,foot,Face.word("home_stopped"));
-        TextView why = ui.type(foot,now.reason.text(),compact ? 17 : 19,400);
+        TextView why = ui.type(foot,Model.why(app,now.reason),compact ? 17 : 19,400);
         why.setGravity(Gravity.CENTER);
         why.setTextColor(ui.ink());
         why.setPadding(ui.dp(4),ui.dp(11),ui.dp(4),ui.dp(shut() ? 5 : 15));
@@ -418,7 +463,7 @@ final class HomeScreen extends Screen {
         for (Trouble.Help help : now.help) { // in this order, without the bright one above
             if (help == bright) continue;
             String icon = help == Trouble.Help.OTHER_NETWORK ? "wifi" : help == Trouble.Help.FASTEST ? "bolt" :
-                help == Trouble.Help.SETTINGS ? "shield" : help == Trouble.Help.RESET ? "trash" : help == Trouble.Help.OWN_SERVER ? "server" : "globe";
+                help == Trouble.Help.SETTINGS || help == Trouble.Help.WARP ? "shield" : help == Trouble.Help.RESET ? "trash" : help == Trouble.Help.OWN_SERVER ? "server" : "globe";
             Face.action(ui,ui.pane(foot,13,compact ? 68 : 79,() -> Model.take(app,help)),icon,help.text(),help == Trouble.Help.OWN_SERVER);
         }
     }

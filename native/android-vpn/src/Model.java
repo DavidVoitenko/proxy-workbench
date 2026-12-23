@@ -47,6 +47,8 @@ final class Model extends Moment {
             facts.services.removeIf(row -> !row.needed);
         }
         facts.others = others(app);
+        facts.tor = Tor.here(app) && !Tor.on(app);
+        facts.warp = !Warp.accepted(app);
         facts.readable = app.store != null;
         facts.starting = app.starting();
         facts.on = TunnelService.active >= 0;
@@ -103,8 +105,36 @@ final class Model extends Moment {
                     connect(app);
                 });
                 break;
+            case TOR: tor(app, () -> connect(app)); break;
+            case WARP: app.open(new WarpScreen()); break;
             case RESET: app.confirm(Lang.t("keys_delete_all_ask"), Lang.t("delete"), () -> KeysScreen.clear(app));
         }
+    }
+
+    // ---- Two more ways, each with its own question ----
+
+    /** Asks whether the Tor network may be used from now on, and then does the rest. */
+    static void tor(MainActivity app, Runnable then) {
+        app.confirm(Lang.join(Lang.t("tor_hint") + ".", Lang.t("tor_ask_more")), Lang.t("tor_yes"), () -> {
+            Tor.on(app, true);
+            then.run();
+        });
+    }
+
+    /** From the pages of these ways: a search that begins with this one. A connection that works goes on until then. */
+    static void first(MainActivity app, AutoWay.Way way) {
+        if (!app.readable()) return;
+        if (way == AutoWay.Way.TOR && !Tor.on(app)) {
+            tor(app, () -> first(app, way));
+            return;
+        }
+        if (TunnelService.active >= 0 && !TunnelService.openSession() || app.starting()) {
+            app.say(Lang.t("error_busy"), Ui.WAIT);
+            return;
+        }
+        if (AutoRun.view().running()) AutoRun.cancel(app);
+        app.home("", Ui.IDLE);
+        AutoRun.first(app, way);
     }
 
     // ---- The only question ----
@@ -212,6 +242,20 @@ final class Model extends Moment {
         AutoRun.seek(app);
     }
 
+    /** Up to Must.MOST sites that the next server has to open. An empty list asks nothing of it. The search begins with seekServices(). */
+    static void mustOpen(MainActivity app, List<String> sites) {
+        ServiceDesk.sites(app, sites);
+        AutoRun.need(app, "", false);
+    }
+
+    static List<String> mustOpen(MainActivity app) { return ServiceDesk.sites(app); }
+
+    /** Why the search has ended, with the names of the sites when it was only about them. */
+    static String why(MainActivity app, Trouble.Reason reason) {
+        List<String> sites = mustOpen(app);
+        return reason == Trouble.Reason.SERVICES_SILENT && !sites.isEmpty() && ServiceDesk.ticked(app).isEmpty() ? Must.none(sites) : reason.text();
+    }
+
     /** The same for a server through which one site opens. It is a wish for this search alone. */
     static void seekSite(MainActivity app, String host) {
         app.say("", Ui.IDLE);
@@ -266,7 +310,7 @@ final class Model extends Moment {
     static boolean alwaysHide(MainActivity app) { return app.state().hide; }
 
     static boolean alwaysHide(MainActivity app, boolean on) {
-        boolean bare = on && TunnelService.openSession() && app.state().mode == OpenNodes.Mode.ALONE;
+        boolean bare = on && TunnelService.openSession() && (app.state().mode == OpenNodes.Mode.ALONE || app.state().warp());
         if (!app.save(app.state().hide(on))) return false;
         if (bare) connect(app); // sites see this phone now, so look for a server
         return true;
@@ -274,6 +318,14 @@ final class Model extends Moment {
 
     /** Apps that stay outside, such as banks. The page AppsScreen changes them, the sentence is Lang.t("apps_hint"). */
     static int apart(MainActivity app) { return app.state().outside.isEmpty() ? 0 : app.state().outside.split(",").length; }
+
+    /** Some sites go past the server and see this phone, as the person has chosen on the page RoutesScreen. */
+    static boolean past(MainActivity app) { return !app.state().hide && !app.state().direct.isEmpty(); }
+
+    /** Names of ads and trackers are refused in every app that uses the VPN. Off by default. */
+    static boolean blockAds(MainActivity app) { return app.state().ads; }
+
+    static boolean blockAds(MainActivity app, boolean on) { return app.save(app.state().blockAds(on)); }
 
     /** The person's own servers, for the page "own server". */
     static int ownServers(MainActivity app) { return KeysScreen.own(app.state()).size(); }

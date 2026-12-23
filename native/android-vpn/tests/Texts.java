@@ -20,8 +20,8 @@ final class Texts {
     private Texts() { }
 
     static void use(String language) throws Exception {
-        Map<String, String> texts = load(language);
-        Lang.use(texts::get);
+        Map<String, String> english = load("en"), texts = load(language);
+        Lang.use(name -> texts.getOrDefault(name, english.get(name))); // as Android does while a translation is on its way
     }
 
     /** From all files of the language, so that a part of the app can keep its texts in one of its own. */

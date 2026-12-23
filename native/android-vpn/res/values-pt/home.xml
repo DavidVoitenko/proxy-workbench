@@ -7,7 +7,7 @@
     <string name="face_free">Grátis. Sem cadastro nem configuração.</string>
     <string name="face_tap">Basta um toque</string>
     <string name="face_auto">Seleção automática de servidor</string>
-    <string name="face_switch">Troca de servidor sozinho quando um cai</string>
+    <string name="face_switch">O app troca de servidor sozinho quando um deles para de funcionar</string>
     <string name="face_start">Começar</string>
     <string name="face_off">VPN desligada</string>
     <string name="face_fastest">Mais rápido</string>
@@ -15,7 +15,7 @@
     <string name="face_home_connecting">Buscando servidor</string>
     <string name="face_progress">%1$s de %2$s</string>
     <string name="face_way_title">Servidores grátis</string>
-    <string name="face_risk">Outras pessoas os compartilham. Servem para sites e vídeos. Evite usar senhas ou acessar bancos.</string>
+    <string name="face_risk">Esses servidores são operados por outras pessoas. Use-os para sites e vídeos. Evite digitar senhas ou acessar o banco.</string>
     <string name="face_way_fast">Entendi, conectar</string>
     <string name="face_way_own">Sem servidores de terceiros</string>
     <string name="face_download">Download</string>

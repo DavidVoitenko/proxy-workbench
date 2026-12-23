@@ -25,6 +25,53 @@ public final class HealthTest {
         return now.state;
     }
 
+    /** Sites that have to open. The page names only what the server in use has shown. */
+    private static void sites() throws Exception {
+        java.util.List<String> sites = java.util.Arrays.asList("one.example", "two.example"), none = java.util.Collections.emptyList();
+        java.util.Map<String, String> codes = new java.util.HashMap<>();
+        Texts.use("ru");
+        expect(Must.text(none, codes) == null && Must.text(sites, codes) == null && !Must.closed(sites, codes)); // nobody has asked
+        codes.put("one.example", "");
+        codes.put("chatgpt", "site_country");
+        same(Must.text(sites, codes), "Проверено, открывается: \u2068one.example\u2069");
+        codes.put("two.example", "");
+        same(Must.text(sites, codes), "Проверено, открывается: \u2068one.example\u2069, \u2068two.example\u2069");
+        expect(Must.text(none, codes) == null && !Must.closed(sites, codes));
+        codes.put("two.example", "site_refused");
+        same(Must.text(sites, codes), "Сейчас не открывается: \u2068two.example\u2069");
+        expect(Must.closed(sites, codes) && !Must.closed(sites.subList(0, 1), codes));
+        // A name in another script is written as the person has typed it.
+        java.util.List<String> typed = OpenNodes.typed("https://bücher.example/a\nпример.example");
+        same(OpenNodes.spoken(typed), "[bücher.example, пример.example]");
+        same(OpenNodes.typed(String.join("\n", OpenNodes.spoken(typed))), typed);
+        same(Must.none(typed.subList(1, 2)), "Не нашли сервер, который открывает \u2068пример.example\u2069");
+        same(Must.none(sites.subList(0, 1)), "Не нашли сервер, который открывает \u2068one.example\u2069");
+    }
+
+    /** Calls and games need datagrams. Without an answer the page says nothing. */
+    private static void calls(Recovery.Phase works) throws Exception {
+        String report = "{\"now\":0,\"rows\":[[0,40]],\"real\":44%s}";
+        for (String[] row : new String[][]{{"", "0"}, {",\"calls\":84", "84"}, {",\"calls\":-1", "-1"}}) {
+            OpenNodes.Report found = new OpenNodes.Report(String.format(report, row[0]));
+            same(Health.of(AUTO, works, found, Health.OFF, 1).calls, row[1]);
+            same(Health.of(AUTO.rules(false, false), works, found, Health.OFF, 1).calls, "0"); // a call may go past the server there
+            same(Health.of(AUTO, Recovery.Phase.CHECKING, found, Health.OFF, 1).calls, "0");
+        }
+        for (String language : Texts.LANGUAGES) {
+            Texts.use(language);
+            java.util.Set<String> texts = new java.util.HashSet<>();
+            for (int calls : new int[]{1, Calls.LAG_MS, Calls.LAG_MS + 1, 4000, -1}) texts.add(Calls.text(calls, false));
+            texts.add(Calls.text(-1, true));
+            expect(texts.size() == 6 && Calls.text(0, false) == null && Calls.text(0, true) == null);
+            for (String text : texts) expect(!text.contains("_") && !text.contains("%"));
+        }
+        Texts.use("ru");
+        same(Calls.text(84, false), "Для звонков и игр подходит · отклик 84 мс");
+        same(Calls.text(310, false), "Звонки возможны, но с задержкой · 310 мс");
+        same(Calls.text(-1, false), "Звонки и игры здесь могут не работать");
+        same(Calls.text(-1, true), "Звонки и игры здесь могут не работать. Среди проверенных серверов подходящего нет.");
+    }
+
     public static void main(String[] args) throws Exception {
         Recovery.Phase works = Recovery.Phase.WORKS, checking = Recovery.Phase.CHECKING;
         // The first moment has no network yet. If none comes, the screen says so.
@@ -99,6 +146,9 @@ public final class HealthTest {
         same(Health.stopped(5).state, "STOPPED");
         expect(Health.OFF.ordinary && Health.OFF.title().equals("Не подключено"));
         for (Health.State state : Health.State.values()) if (state != Health.State.OFF && state != Health.State.STOPPED) expect(state.name().length() > 0);
+        calls(works);
+        sites();
         System.out.println("Connection states OK");
+        TileTest.main(args);
     }
 }

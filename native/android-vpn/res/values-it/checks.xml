@@ -29,4 +29,5 @@
     <string name="review_over">Un elenco può contenere fino a %1$s server. Non aggiunti: %2$s.</string>
     <string name="review_add_alive">Aggiungi quelli funzionanti: %1$s</string>
     <string name="review_add_all">Aggiungi tutti: %1$s</string>
+    <string name="home_unproven">Paese non verificato</string>
 </resources>

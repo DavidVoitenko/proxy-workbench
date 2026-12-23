@@ -33,13 +33,13 @@
     <string name="check_clean_clean">Bonne</string>
     <string name="check_clean_clean_more">Elle ressemble à une adresse ordinaire. Les sites devraient vous laisser entrer sans poser de questions.</string>
     <string name="check_clean_quiet">Aucun signalement</string>
-    <string name="check_clean_quiet_more">Elle ne figure pas sur les listes noires et personne ne la signale comme VPN.</string>
-    <string name="check_clean_seen">Semble être un VPN</string>
+    <string name="check_clean_quiet_more">Elle ne figure sur aucune liste noire et n’est pas identifiée comme une adresse de VPN.</string>
+    <string name="check_clean_seen">Semble être une adresse de VPN</string>
     <string name="check_clean_seen_more">ChatGPT et les boutiques peuvent vous demander de prouver que vous n’êtes pas un robot.</string>
     <string name="check_clean_listed_more">Certains sites peuvent vous refuser l’accès.</string>
     <string name="check_clean_unknown_more">Les services n’ont pas répondu ou ne sont pas d’accord. Réessayez plus tard.</string>
     <string name="check_clean_own">C’est votre propre adresse</string>
-    <string name="check_clean_own_more">Les sites voient directement votre téléphone. Pour le masquer, choisissez un serveur.</string>
+    <string name="check_clean_own_more">Les sites voient votre adresse IP. Pour la masquer, choisissez un serveur.</string>
     <string name="check_leaks">Fuites</string>
     <string name="check_leaks_none">Aucune fuite</string>
     <string name="check_leaks_none_more">Tout passe par le VPN.</string>

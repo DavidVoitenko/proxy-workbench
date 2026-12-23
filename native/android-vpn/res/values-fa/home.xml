@@ -21,7 +21,7 @@
     <string name="face_download">دریافت</string>
     <string name="face_upload">ارسال</string>
     <string name="face_exit">از نگاه سایت‌ها، شما در %1$s هستید.</string>
-    <string name="face_home_weak">اتصال ضعیف است؛ اتصال دوباره</string>
+    <string name="face_home_weak">اتصال ضعیف است؛ در حال اتصال دوباره</string>
     <string name="face_home_stopped">هنوز اتصال برقرار نشد</string>
     <string name="face_home_own">سرورهای من</string>
     <string name="face_cut">این شبکه دانلودهای طولانی را قطع می‌کند.</string>
@@ -48,6 +48,6 @@
     <string name="face_silent">سرورها بررسی شدند: %1$s. فعلاً هیچ‌کدام کار نمی‌کند.</string>
     <string name="face_near">اخیراً پاسخ داده</string>
     <string name="face_server">سرور %1$s</string>
-    <string name="face_star">اول این را امتحان کن</string>
-    <string name="face_unstar">دیگر اول این را امتحان نکن</string>
+    <string name="face_star">اول این را امتحان کنید</string>
+    <string name="face_unstar">دیگر اول این را امتحان نکنید</string>
 </resources>

@@ -141,7 +141,10 @@ final class AppsScreen extends Screen {
             List<Object[]> rows = new ArrayList<>();
             Set<String> known = new LinkedHashSet<>();
             // The manifest asks Android for the apps of the start screen only.
-            for (ResolveInfo info : manager.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) {
+            // Most apps of a television are only on the start screen of televisions.
+            List<ResolveInfo> found = new ArrayList<>(manager.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0));
+            found.addAll(manager.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER), 0));
+            for (ResolveInfo info : found) {
                 String name = info.activityInfo.packageName;
                 if (!name.equals(owner.getPackageName()) && known.add(name)) rows.add(new Object[]{name, String.valueOf(info.loadLabel(manager)), info.loadIcon(manager)});
             }

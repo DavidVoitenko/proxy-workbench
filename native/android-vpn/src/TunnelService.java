@@ -69,6 +69,8 @@ public final class TunnelService extends VpnService {
     static boolean closed() { return active < 0 && notes[0].equals(IDLE) && notes.length > 1; }
     /** What the private pool does now, or null without a session. */
     static Recovery.Phase phase() { return live == null ? null : live.phase(); }
+    /** The last start came to nothing, before any server was asked. */
+    static boolean neverStarted() { return active < 0 && notes[0].equals("note_not_started"); }
     /** The last session ended by itself, and status() says why. */
     static boolean broke() { return active < 0 && !starting() && !notes[0].equals(IDLE); }
 
@@ -143,6 +145,7 @@ public final class TunnelService extends VpnService {
         notes = words;
         if (changed != null) changed.run();
         AutoRun.changed();
+        QuickTile.changed();
     }
 
     /** The white sign of the app. The build has no generated class with numbers of resources. */
@@ -173,6 +176,9 @@ public final class TunnelService extends VpnService {
      */
     static void visible(Context context) { visible(context, "note_visible_more"); }
 
+    /** WARP has taken the place of a server that hid the address, and it does not promise the same. */
+    static void warp(Context context) { visible(context, "note_warp", "note_warp_more"); }
+
     /** The core has moved to a server that shares the address of this phone, such as one at home. */
     static void home(Context context) { visible(context, "note_visible_home"); }
 
@@ -190,11 +196,13 @@ public final class TunnelService extends VpnService {
     static boolean alwaysOn() { return live != null && live.always(); }
     static boolean lockdown() { return live != null && live.locked(); }
 
-    private static void visible(Context context, String why) {
+    private static void visible(Context context, String why) { visible(context, "note_visible", why); }
+
+    private static void visible(Context context, String title, String why) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         manager.createNotificationChannel(new NotificationChannel(SEEN, Lang.t("note_visible"), NotificationManager.IMPORTANCE_HIGH));
         manager.notify(3, new Notification.Builder(context, SEEN).setSmallIcon(icon(context)).setAutoCancel(true)
-            .setContentTitle(Lang.t("note_visible")).setContentText(Lang.t(why))
+            .setContentTitle(Lang.t(title)).setContentText(Lang.t(why))
             .setStyle(new Notification.BigTextStyle().bigText(Lang.t(why))).setContentIntent(screen(context))
             .addAction(action(context, "disconnect", STOP)).build());
     }
@@ -281,8 +289,12 @@ public final class TunnelService extends VpnService {
         if (killed && "vpn".equals(Look.link(this))) return null;
         try {
             OpenStore saved = OpenStore.load(this);
-            // Without keys only a person who has already done so goes on without a server: sites see their address.
-            if (saved.state.nodes.isEmpty() && (saved.state.hide || !"alone".equals(memory(this).getString("last", null)))) {
+            // The consent to WARP or to Tor may be gone since the last session.
+            if (saved.state.tor() && !Tor.on(this) || saved.state.warp() && !Warp.accepted(this)) {
+                stopped = new String[]{"note_not_started", "home_no_keys"};
+                return null;
+            }
+            if (bare(this, saved.state)) {
                 stopped = new String[]{"note_not_started", "home_no_keys"};
                 return null;
             }
@@ -294,6 +306,17 @@ public final class TunnelService extends VpnService {
             stopped = new String[]{"note_not_started", "note_check_keys"};
             return null;
         }
+    }
+
+    /** Without keys only a person who has already done so goes on without a server: sites see their address. */
+    private static boolean bare(Context context, OpenNodes state) {
+        return state.service == null && state.nodes.isEmpty() && (state.hide || !"alone".equals(memory(context).getString("last", null)));
+    }
+
+    /** Whether AGAIN has a choice to start with. */
+    static boolean startable(Context context) {
+        try { return !bare(context, OpenStore.load(context).state); }
+        catch (Exception unreadable) { return false; }
     }
 
     /** Only the open mode comes back by itself. The private pool needs a review for every start. */
@@ -559,7 +582,7 @@ public final class TunnelService extends VpnService {
             if (nodes != null) {
                 worked |= phase() == Phase.WORKS;
                 health = Health.of(nodes, phase(), report, health, now());
-                if (health.state == Health.State.CONNECTED) Known.measured(lastKey = nodes.nodes.get(report.now).key, health.ms);
+                if (health.state == Health.State.CONNECTED) Known.measured(lastKey = nodes.used().get(report.now).key, health.ms);
             }
             publish(index, words);
             if (nodes != null) {
@@ -586,7 +609,8 @@ public final class TunnelService extends VpnService {
         private void reported(OpenNodes.Report fresh) {
             report = fresh;
             exit = fresh.exit;
-            if (exit != null && fresh.now >= 0 && fresh.now < nodes.nodes.size())
+            if (fresh.form > 0) Where.form(TunnelService.this, false, fresh.form);
+            if (exit != null && nodes.service == null && fresh.now >= 0 && fresh.now < nodes.nodes.size())
                 Known.seen(TunnelService.this, nodes.nodes.get(fresh.now).key, exit.country);
             if (fresh.silentDns) silentDns = asked;
             else if (fresh.real > 0 && asked.equals(silentDns)) silentDns = null;

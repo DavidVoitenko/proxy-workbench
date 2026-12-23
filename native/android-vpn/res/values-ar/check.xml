@@ -20,7 +20,7 @@
     <string name="check_up">الرفع %1$s</string>
     <string name="check_delay">التأخير %1$s</string>
     <string name="check_speed">السرعة</string>
-    <string name="check_speed_fast">سريع</string>
+    <string name="check_speed_fast">سريعة</string>
     <string name="check_speed_fast_more">تكفي لمشاهدة فيديو 4K.</string>
     <string name="check_speed_good">جيدة</string>
     <string name="check_speed_good_more">تكفي لمشاهدة فيديو HD وإجراء المكالمات.</string>
@@ -29,7 +29,7 @@
     <string name="check_speed_weak">بطيئة جدًا</string>
     <string name="check_speed_weak_more">حتى المواقع ستفتح ببطء.</string>
     <string name="check_speed_unknown_more">لم تُفتح ملفات الاختبار. أعد المحاولة بعد قليل.</string>
-    <string name="check_clean">سمعة العنوان</string>
+    <string name="check_clean">عنوان سليم</string>
     <string name="check_clean_clean">جيدة</string>
     <string name="check_clean_clean_more">يبدو عنوانًا عاديًا. يفترض أن تسمح لك المواقع بالدخول دون أسئلة.</string>
     <string name="check_clean_quiet">لا توجد ملاحظات</string>
@@ -39,7 +39,7 @@
     <string name="check_clean_listed_more">قد تمنعك بعض المواقع من الدخول.</string>
     <string name="check_clean_unknown_more">لم تستجب الخدمات أو لم تتفق. أعد التحقق لاحقًا.</string>
     <string name="check_clean_own">هذا عنوانك الخاص</string>
-    <string name="check_clean_own_more">ترى المواقع هاتفك نفسه. لإخفائه، اختر خادمًا.</string>
+    <string name="check_clean_own_more">ترى المواقع عنوان اتصال هاتفك. لإخفائه، اختر خادمًا.</string>
     <string name="check_leaks">التسرّب</string>
     <string name="check_leaks_none">لا يوجد تسرّب</string>
     <string name="check_leaks_none_more">يمر كل شيء عبر VPN.</string>
@@ -56,7 +56,7 @@
     <string name="check_country_two">%1$s، لكن إحدى الخدمات تقول %2$s</string>
     <string name="check_provider">مزود الخدمة</string>
     <string name="check_place">نوع العنوان</string>
-    <string name="check_place_home">منزلي</string>
+    <string name="check_place_home">سكني</string>
     <string name="check_place_mobile">هاتف محمول</string>
     <string name="check_place_office">شركة</string>
     <string name="check_place_center">مركز بيانات</string>

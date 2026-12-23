@@ -15,7 +15,7 @@
     <string name="face_home_connecting">Mencari server</string>
     <string name="face_progress">%1$s dari %2$s</string>
     <string name="face_way_title">Server gratis</string>
-    <string name="face_risk">Server gratis ini dijalankan orang lain. Gunakan untuk membuka situs dan menonton video. Hindari kata sandi dan perbankan.</string>
+    <string name="face_risk">Server gratis ini dijalankan orang lain. Gunakan untuk membuka situs dan menonton video. Jangan gunakan untuk memasukkan kata sandi atau melakukan transaksi perbankan.</string>
     <string name="face_way_fast">Mengerti, hubungkan</string>
     <string name="face_way_own">Lewati server bersama</string>
     <string name="face_download">Unduh</string>
