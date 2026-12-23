@@ -215,21 +215,27 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>Android</b> · <b>16</b></summary>
+<summary><b>Android</b> · <b>22</b></summary>
 
 - [फ़ोन पर वही बटन](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html)। हमारा अपना ऐप, कंप्यूटर या खाते के बिना, 18 भाषाओं में।
 - [देश](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.hi.html)। सबसे तेज़ देश या मुफ़्त सूचियों में से कोई भी देश।
 - [कनेक्शन जाँचें](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup>। रफ़्तार, साफ़ पता और लीक।
+- [What opens](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html). Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.
 - [एआई सेवाएँ](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html)<sup>EN</sup>। ऐप ऐसा सर्वर ढूँढता है जिसे ChatGPT, Claude, Gemini और दूसरी सेवाएँ मंज़ूर करें।
 - [मुफ़्त प्रॉक्सी](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>। देश के हिसाब से अभी काम कर रहे ज़्यादा से ज़्यादा 30 प्रॉक्सी। इन्हें कॉपी करें या किसी एक से कनेक्ट करें।
 - [कौन-से ऐप VPN इस्तेमाल करें](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html)। चुने हुए ऐप को छोड़कर सभी, जैसे बैंक वाला ऐप, या सिर्फ़ चुने हुए ऐप।
 - [अपना प्रॉक्सी](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html)। विक्रेता की दी हुई लाइन चिपकाएँ या कोड स्कैन करें।
+- [Sealed protection](../vpn/double-protection.md)<sup>EN</sup>. A server with Cloudflare WARP behind it: the server owner does not see your sites, and Cloudflare does not see your address.
 - [दोहरी सुरक्षा](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html)। दो देशों में दो सर्वर: पहले को आपके बारे में पता होता है, साइटों के बारे में नहीं; दूसरे को इसका उलटा।
 - [अनजान सर्वरों से सुरक्षा](../vpn/strangers-servers.md)<sup>EN</sup>। कनेक्ट रहने पर ऐप जानी-मानी साइटों के प्रमाणपत्र बार-बार जाँचता है और उनकी नक़ल करने वाले सर्वर को हटा देता है।
 - [साइट नहीं खुल रही?](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html) फ़ोन खुद वजह ढूँढ लेता है।
+- [Is everything all right](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.hi.html). One tap checks the phone, network and app, shows what to fix first and copies a private report.
+- [Closed networks](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.hi.html). Sees when only approved sites open and keeps a reserve of up to 100 servers for that day.
 - [ज़रूरी साइटें](../phone/phone-extras.md)<sup>EN</sup>। चार तक साइटें बताएँ। ऐप सिर्फ़ उसी सर्वर से कनेक्ट होगा जो सभी को खोलता हो।
 - [विज्ञापन और ट्रैकर ब्लॉक करें](../phone/phone-extras.md)<sup>EN</sup>। सूची ऐप के साथ आती है। वीडियो के अंदर के विज्ञापन फिर भी दिख सकते हैं।
 - [कॉल और गेम](../phone/phone-extras.md)<sup>EN</sup>। कनेक्ट होने के बाद ऐप बताएगा कि वे इस सर्वर से चल पाएँगे या नहीं।
+- [Pause and quick controls](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html). Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.
+- [New address by the clock](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html). Switches to another working server every 10, 30 or 60 minutes without dropping the connection.
 - [त्वरित सेटिंग में बटन](../phone/phone-extras.md)<sup>EN</sup>। एक बार दबाकर VPN चालू या बंद करें।
 - [Android TV और Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>। वही ऐप, रिमोट से चलाएँ।
 - [पास के किसी व्यक्ति के साथ साझा करें](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>। ऐप बिना इंटरनेट के भी एक फ़ोन से दूसरे फ़ोन तक पहुँचता है।

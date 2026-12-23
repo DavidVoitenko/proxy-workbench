@@ -184,7 +184,7 @@ Linux · `sha256sum 'FILE'`
 - [Свой прокси](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.ru.html). Вставьте строку от продавца и нажмите **Проверить и подключить**.
 - [Сервер перестал отвечать](https://davidvoitenko.github.io/proxy-workbench/start/connect.ru.html)? Программа перейдёт на следующий рабочий. Если вы разрешили бесплатные серверы, это может быть один из них.
 - [Весь компьютер или браузер](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.ru.html). Один переключатель берёт с собой все программы. Без него через VPN идут браузер и большинство программ.
-- [Приставка, телевизор или роутер](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.ru.html). Телефон или компьютер даёт PlayStation, Switch или телевизору адрес. Для роутера компьютер готовит файл.
+- [Приставка, телевизор или роутер](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.ru.html). Телефон или компьютер помогает PlayStation, Switch, Apple TV, Samsung, LG и Xbox; для роутера компьютер готовит файл.
 - [Какие сайты](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.ru.html). Все, только из вашего списка или все, кроме них, например кроме банка.
 - [Программы без VPN](https://davidvoitenko.github.io/proxy-workbench/start/one-program.ru.html). Выберите файл самой программы: Snap, Flatpak и AppImage так не работают. На Mac с macOS 27 укажите вместо программ сайты.
 - [Блокировка рекламы и слежки](../vpn/internet-connection.ru.md). Сначала выключена. Реклама внутри видео может остаться.
@@ -215,21 +215,27 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>Android</b> · <b>16</b></summary>
+<summary><b>Android</b> · <b>22</b></summary>
 
 - [Та же кнопка на телефоне](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html). Своё приложение, без компьютера и регистрации, на 24 языках.
-- [Страны](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ru.html). Самая быстрая или любая из бесплатных списков.
+- [Страны](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ru.html). Самая быстрая или любая страна, сортировка и до 20 рабочих серверов в стране.
 - [Проверить подключение](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.ru.html). Скорость, чистота адреса и утечки.
+- [Что открывается](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html). Проверяет YouTube, Telegram, Instagram, нейросети и другие, а также ищет сервер для того, что не открылось.
 - [Нейросети](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.ru.html). Приложение поищет сервер, который принимают ChatGPT, Claude, Gemini и другие.
 - [Бесплатные прокси](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ru.html). До 30 рабочих прямо сейчас, по странам. Скопируйте их или подключитесь через один.
 - [Какие приложения через VPN](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html). Все, кроме выбранных, например банка, или только выбранные.
 - [Свой прокси](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html). Вставьте строку от продавца или отсканируйте код.
+- [Закрытая защита](../vpn/double-protection.ru.md). Сервер и за ним Cloudflare WARP: владелец сервера не видит ваши сайты, а Cloudflare не видит ваш адрес.
 - [Двойная защита](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html). Два сервера в двух странах: первый знает вас, но не сайты, второй наоборот.
 - [Защита от чужих серверов](../vpn/strangers-servers.ru.md). Пока вы подключены, приложение снова проверяет сертификаты известных сайтов и отключает сервер, который их подделал.
 - [Сайт не открывается?](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html) Телефон сам найдёт причину.
+- [Всё ли в порядке](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.ru.html). Одна кнопка проверяет телефон, сеть и приложение, подсказывает первый шаг и копирует отчёт без личных данных.
+- [Закрытые сети](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ru.html). Видит, когда открываются только разрешённые сайты, и держит запас до 100 серверов на этот случай.
 - [Сайты, которые должны открываться](../phone/phone-extras.ru.md). Назовите до четырёх, и приложение возьмёт только сервер, который открывает их все.
 - [Блокировка рекламы и слежки](../phone/phone-extras.ru.md). Список лежит в приложении. Реклама внутри видео может остаться.
-- [Звонки и игры](../phone/phone-extras.ru.md). После подключения приложение скажет, проходят ли они через этот сервер.
+- [Игры и звонки](../phone/phone-extras.ru.md). Проверяет отклик сервера для звонков и игр, ищет более быстрый сервер и пускает через VPN только выбранную игру.
+- [Пауза и быстрые кнопки](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html). Пауза на 5, 15 или 60 минут, автоотключение через час, кнопки в уведомлении и виджет.
+- [Новый адрес по часам](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html). Меняет сервер на другой рабочий каждые 10, 30 или 60 минут без обрыва связи.
 - [Кнопка в быстрых настройках](../phone/phone-extras.ru.md). Одно нажатие включает и выключает VPN.
 - [Android TV и Google TV](../phone/other-devices.ru.md#android-tv). То же приложение, с пультом.
 - [Поделиться с близким](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.ru.html). Приложение передаётся с телефона на телефон даже без интернета.
@@ -257,7 +263,7 @@ Linux · `sha256sum 'FILE'`
 <summary><b>Сети, где открываются только разрешённые сайты</b> · <b>2</b></summary>
 
 - [Проверка](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ru.html). Узнайте, такая ли у вас сеть. Пока программа знает разрешённые сайты трёх стран. Как проверить вручную, сказано в инструкции.
-- [Запас](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ru.html). Пока сеть открыта, программа хранит до 200 живых серверов на день, когда скачать уже ничего нельзя.
+- [Запас](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ru.html). Пока сеть открыта, программа хранит живые серверы (до 200 на компьютере, 100 на телефоне) на закрытый день.
 
 Выход из такой сети не может обещать никто. Всё зависит от оператора и региона и меняется каждый день.
 

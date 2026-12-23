@@ -215,21 +215,27 @@ Semua itu dan masih banyak lagi, dengan panduan untuk setiap fitur:
 </details>
 
 <details>
-<summary><b>Android</b> · <b>16</b></summary>
+<summary><b>Android</b> · <b>22</b></summary>
 
 - [Tombol yang sama di ponsel](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Aplikasi kami sendiri, tanpa komputer atau akun, tersedia dalam 18 bahasa.
 - [Negara](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.id.html). Pilih yang tercepat atau negara mana saja dari daftar gratis.
 - [Periksa koneksi](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup>. Kecepatan, kebersihan alamat, dan kebocoran.
+- [What opens](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.
 - [Layanan AI](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html)<sup>EN</sup>. Aplikasi mencari server yang diterima ChatGPT, Claude, Gemini, dan layanan lainnya.
 - [Proxy gratis](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>. Hingga 30 proxy yang sedang berfungsi, dikelompokkan menurut negara. Salin atau hubungkan lewat salah satunya.
 - [Aplikasi yang menggunakan VPN](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Semua aplikasi kecuali yang Anda pilih, misalnya bank, atau hanya aplikasi pilihan Anda.
 - [Proxy Anda sendiri](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Tempelkan baris dari penjual atau pindai kode.
+- [Sealed protection](../vpn/double-protection.md)<sup>EN</sup>. A server with Cloudflare WARP behind it: the server owner does not see your sites, and Cloudflare does not see your address.
 - [Perlindungan ganda](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Koneksi melewati dua server di dua negara: server pertama mengetahui alamat Anda, tetapi tidak tahu situs yang Anda buka; server kedua tahu situsnya, tetapi tidak tahu alamat Anda.
 - [Perlindungan dari server orang asing](../vpn/strangers-servers.md)<sup>EN</sup>. Saat Anda terhubung, aplikasi terus memeriksa sertifikat situs terkenal dan memutus koneksi dari server yang memalsukannya.
 - [Situs tidak terbuka?](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html) Ponsel akan mencari penyebabnya sendiri.
+- [Is everything all right](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.id.html). One tap checks the phone, network and app, shows what to fix first and copies a private report.
+- [Closed networks](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.id.html). Sees when only approved sites open and keeps a reserve of up to 100 servers for that day.
 - [Situs yang harus terbuka](../phone/phone-extras.md)<sup>EN</sup>. Sebutkan hingga empat situs. Aplikasi hanya memakai server yang dapat membuka semuanya.
 - [Blokir iklan dan pelacak](../phone/phone-extras.md)<sup>EN</sup>. Daftarnya sudah disertakan dalam aplikasi. Iklan di dalam video mungkin tetap muncul.
 - [Panggilan dan gim](../phone/phone-extras.md)<sup>EN</sup>. Setelah terhubung, aplikasi memberi tahu apakah panggilan dan gim dapat berfungsi lewat server ini.
+- [Pause and quick controls](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.
+- [New address by the clock](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Switches to another working server every 10, 30 or 60 minutes without dropping the connection.
 - [Tombol di setelan cepat](../phone/phone-extras.md)<sup>EN</sup>. Ketuk sekali untuk menyalakan atau mematikan VPN.
 - [Android TV dan Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. Aplikasi yang sama, dengan kendali jarak jauh.
 - [Bagikan kepada orang di dekat Anda](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>. Aplikasi dapat dikirim dari satu ponsel ke ponsel lain tanpa internet.

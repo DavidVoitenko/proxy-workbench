@@ -11,7 +11,9 @@ order: 18.3
 
 [Русский](xbox.ru.md)
 
-Xbox Series X|S and Xbox One have no proxy setting in their network menu. You cannot enter an address and port from a phone or computer. Use a Windows computer with the VPN for the whole computer, or a router.
+Xbox Series X|S and Xbox One have no proxy setting in their network menu. In Settings → General → Network settings → Advanced settings there are only IP, DNS, alternate MAC address, alternate port and QoS tags. You cannot enter an address and port from a phone or computer. Use a Windows computer with the VPN for the whole computer, or a router.
+
+**What you need:** an Xbox Series X|S or Xbox One, and either a Windows computer running Proxy Workbench or a router with your own server.
 
 **The button you need: Entire computer**
 
@@ -22,7 +24,7 @@ Xbox Series X|S and Xbox One have no proxy setting in their network menu. You ca
 3. In Windows open Settings → Network & internet → Mobile hotspot. Choose the internet connection to share, pick Wi-Fi, note the network name and password, and turn Mobile hotspot on.
 4. On Xbox press the Xbox button, open Profile & system → Settings → General → Network settings, and connect to that Windows Wi-Fi network.
 
-On some Windows versions, Mobile hotspot shares the physical Wi-Fi or Ethernet adapter directly instead of the VPN tunnel. If Xbox still shows your regular address or region, use the Ethernet cable method or a router below.
+On some Windows versions, Mobile hotspot shares the physical Wi-Fi or Ethernet adapter directly instead of the VPN tunnel. Check whether the Xbox store or apps see the VPN country; if Xbox still shows your regular address or region, use the Ethernet cable method or a router below.
 
 ## Ethernet cable from a Windows computer
 
@@ -33,6 +35,10 @@ On some Windows versions, Mobile hotspot shares the physical Wi-Fi or Ethernet a
 ## A router
 
 This is the most reliable way for Xbox, and the computer can stay off. You need [your own server](i-have-a-key.md). In Proxy Workbench open **Phone and other devices** → **Router** and save a file for WireGuard or OpenClash. See [a TV, a console or a router](tv-console-router.md) and [router setup](../phone/other-devices.md#router).
+
+## How to see that it works
+
+Run Test network connection in Xbox Network settings, then open the store or a video app. If the store or service sees the VPN country and not your regular address, traffic goes through the VPN.
 
 ## What goes through and how to switch back
 

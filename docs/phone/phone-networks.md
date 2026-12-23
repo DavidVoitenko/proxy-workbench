@@ -32,7 +32,7 @@ Without a server, sites see your real IP address and your internet provider sees
 ## Send certain sites through the server
 
 1. Open [Workbench VPN](../start/phone-android.md) and tap **More** at the bottom.
-2. Under **Connection**, tap **Which sites use the VPN**.
+2. Open **More → For experienced people** and tap **Which sites use the VPN**.
 3. Choose **Only blocked ones**. (When **All sites** is chosen, every site already goes through the server.)
 4. Tap **More details** to open **Always through the server**. If you already saved sites there, the list is open already.
 5. In **Sites, one per line**, enter the domains you need, for example `example.org`. Subdomains are included automatically.

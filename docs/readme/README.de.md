@@ -215,21 +215,27 @@ Dasselbe und noch mehr, jede Funktion mit Anleitung:
 </details>
 
 <details>
-<summary><b>Android</b> · <b>16</b></summary>
+<summary><b>Android</b> · <b>22</b></summary>
 
 - [Derselbe Knopf auf dem Handy](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.de.html). Unsere eigene App, ohne Computer und ohne Konto, in 24 Sprachen.
 - [Länder](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.de.html). Das schnellste Land oder ein beliebiges Land aus den kostenlosen Listen.
 - [Verbindung prüfen](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.de.html). Geschwindigkeit, eine saubere Adresse und Datenlecks.
+- [What opens](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.de.html). Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.
 - [KI-Dienste](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.de.html). Die App sucht einen Server, den ChatGPT, Claude, Gemini und andere akzeptieren.
 - [Kostenlose Proxys](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.de.html). Bis zu 30, die gerade funktionieren, nach Land sortiert. Kopieren Sie sie oder verbinden Sie sich über einen davon.
 - [Welche Apps das VPN nutzen](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.de.html). Alle außer den ausgewählten, zum Beispiel Ihrer Bank, oder nur die ausgewählten.
 - [Ihr eigener Proxy](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.de.html). Fügen Sie die Zeile des Anbieters ein oder scannen Sie einen Code.
+- [Sealed protection](../vpn/double-protection.md)<sup>EN</sup>. A server with Cloudflare WARP behind it: the server owner does not see your sites, and Cloudflare does not see your address.
 - [Doppelter Schutz](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.de.html). Zwei Server in zwei Ländern: Der erste kennt Sie, aber nicht die Websites; beim zweiten ist es umgekehrt.
 - [Schutz vor fremden Servern](../vpn/strangers-servers.md)<sup>EN</sup>. Während Sie verbunden sind, prüft die App weiter die Zertifikate bekannter Websites und sortiert Server aus, die sie fälschen.
 - [Eine Website öffnet sich nicht?](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.de.html) Das Telefon findet den Grund selbst heraus.
+- [Is everything all right](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.de.html). One tap checks the phone, network and app, shows what to fix first and copies a private report.
+- [Closed networks](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.de.html). Sees when only approved sites open and keeps a reserve of up to 100 servers for that day.
 - [Websites, die sich öffnen müssen](../phone/phone-extras.md)<sup>EN</sup>. Geben Sie bis zu vier an. Die App nimmt nur einen Server, der sie alle öffnet.
 - [Werbung und Tracker blockieren](../phone/phone-extras.md)<sup>EN</sup>. Die Liste ist in der App enthalten. Werbung in Videos wird möglicherweise weiterhin angezeigt.
 - [Anrufe und Spiele](../phone/phone-extras.md)<sup>EN</sup>. Nach dem Verbinden sagt die App, ob sie über diesen Server funktionieren.
+- [Pause and quick controls](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.de.html). Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.
+- [New address by the clock](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.de.html). Switches to another working server every 10, 30 or 60 minutes without dropping the connection.
 - [Ein Knopf in den Schnelleinstellungen](../phone/phone-extras.md)<sup>EN</sup>. Einmal tippen, und das VPN wird ein- oder ausgeschaltet.
 - [Android TV und Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. Dieselbe App, mit der Fernbedienung.
 - [Mit einer nahestehenden Person teilen](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.de.html). Die App lässt sich auch ohne Internet von Telefon zu Telefon übertragen.
