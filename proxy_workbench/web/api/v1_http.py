@@ -1,6 +1,8 @@
 """Network checks, CORS, TLS and HTTP transport for the /v1 control API."""
 from __future__ import annotations
 
+import json
+import re
 import select
 import ssl
 import threading
@@ -12,7 +14,22 @@ from .v1_contract import API_VERSION, LOOPBACK_HOSTS, Request, Response
 from .v1_errors import ApiError, _LoginPaused
 from proxy_workbench.base.branding import PRODUCT_NAME, PRODUCT_VERSION
 from proxy_workbench.base.i18n import tr
-from proxy_workbench.base.local_network import LocalHTTPServer
+from proxy_workbench.base.local_network import BoundedLocalHTTPServer
+
+_SINGLE_HEADERS = ('Host', 'Origin', 'Authorization', 'Content-Length')
+
+
+def bad_framing(headers):
+    """Reject ambiguous HTTP framing or duplicate security-sensitive headers."""
+    if headers.get_all('Transfer-Encoding'):
+        return 'Transfer-Encoding is not supported'
+    for name in _SINGLE_HEADERS:
+        if len(headers.get_all(name) or ()) > 1:
+            return f'duplicate {name} header'
+    length = headers.get('Content-Length')
+    if length is not None and not re.fullmatch(r'\d+', length.strip()):
+        return 'the Content-Length header is not a number'
+    return None
 
 
 def host_header_name(host):
@@ -35,8 +52,10 @@ def is_loopback_host(host):
     return name.lower() in LOOPBACK_HOSTS
 
 
-class ControlHTTPServer(LocalHTTPServer):
+class ControlHTTPServer(BoundedLocalHTTPServer):
     """Interrupt idle conditional reads on either HTTP listener's shutdown."""
+
+    max_connections = 64
 
     def __init__(self, *args, **kwargs):
         self._stop_waits = threading.Event()
@@ -112,6 +131,7 @@ class ControlHTTPMixin:
             server_version = f'{PRODUCT_NAME}/{PRODUCT_VERSION}'
             sys_version = ''
             protocol_version = 'HTTP/1.1'
+            timeout = 15
 
             def log_message(self, *args):
                 pass
@@ -140,6 +160,12 @@ class ControlHTTPMixin:
                 self._dispatch('OPTIONS')
 
             def _dispatch(self, method):
+                if message := bad_framing(self.headers):
+                    self.close_connection = True
+                    body = json.dumps({'error': {
+                        'code': 'E_VALIDATION_SCHEMA', 'message': message}}).encode('utf-8')
+                    return self._send(Response(400, body, 'application/json; charset=utf-8'),
+                                      head_only=method == 'HEAD')
                 url = urlsplit(self.path)
                 try:
                     # A negative length would make ``read`` wait for EOF and
@@ -168,6 +194,10 @@ class ControlHTTPMixin:
                 self.send_header('X-Content-Type-Options', 'nosniff')
                 self.send_header('Cache-Control', 'no-store')
                 self.send_header('X-Workbench-Api-Version', API_VERSION)
+                lower_names = {name.lower() for name, _ in response.headers}
+                if ('access-control-allow-origin' not in lower_names
+                        and 'cross-origin-resource-policy' not in lower_names):
+                    self.send_header('Cross-Origin-Resource-Policy', 'same-origin')
                 for name, value in response.headers:
                     self.send_header(name, value)
                 if response.stream is None:

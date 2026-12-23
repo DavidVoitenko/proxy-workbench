@@ -17,8 +17,14 @@ function catalogReason(code, text) {
   return code && t(key) !== key ? t(key) : text || '';
 }
 
+function safeCatalogUrl(value) {
+  const text = String(value || '').trim();
+  return /^https?:\/\/[^\s\\]+$/i.test(text) ? text : '';
+}
+
 function catalogRowHtml(row) {
   const runtime = row.runtime || {};
+  const termsHref = safeCatalogUrl(row.terms_url);
   const stateLabel = t(`cat.state.${row.state}`);
   const stateClass = ['failed', 'quarantined'].includes(row.state) ? 'fail'
     : ['stale'].includes(row.state) ? 'warn'
@@ -47,7 +53,7 @@ function catalogRowHtml(row) {
       <div title="${esc(t('cat.termsLink'))}">${esc(t(`cat.group.${row.access_group}`))}</div>
       <div class="text-muted">${esc(row.access)}</div>
       ${row.checked_at ? `<div class="text-muted">${esc(row.checked_at.slice(0, 10))}</div>` : ''}
-      ${row.terms_url ? `<a class="catalog-terms" href="${esc(row.terms_url)}" target="_blank" rel="noopener">${esc(t('cat.termsLink'))}</a>` : ''}
+      ${termsHref ? `<a class="catalog-terms" href="${esc(termsHref)}" target="_blank" rel="noopener noreferrer">${esc(t('cat.termsLink'))}</a>` : ''}
     </div>
     <div class="catalog-cell catalog-cell-state">
       <span class="badge status-badge ${stateClass}" title="${esc(accessNote || '')}">${esc(stateLabel)}</span>

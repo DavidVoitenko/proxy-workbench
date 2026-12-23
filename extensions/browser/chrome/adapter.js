@@ -205,7 +205,8 @@
     }
 
     function onMessage(handler) {
-      chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+      chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+        if (!sender || sender.id !== chrome.runtime.id || sender.tab) return false;
         return handler(message, sendResponse);
       });
     }

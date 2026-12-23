@@ -322,6 +322,7 @@ test('disconnect cancels an in-progress search cleanly', async () => {
     }),
     applyProxy: async () => {},
     clearProxy: async () => {},
+    isControllingProxy: async () => false,
     setWebRtcProtected: async () => false,
     probe: () => new Promise((r) => { resolveProbe = r; }),
   });
@@ -333,4 +334,157 @@ test('disconnect cancels an in-progress search cleanly', async () => {
   resolveProbe(true);
   await connecting;
   assert.equal(machine.getState().status, 'off');
+});
+
+test('PAC script and decideRoute catch canonical IPv4-mapped IPv6, NAT64, 6to4, and non-canonical loopback', () => {
+  const proxy = { kind: 'http', host: '45.10.20.30', port: 8080 };
+  const script = P.buildPacScript({
+    proxy,
+    isStranger: true,
+    mode: 'all',
+    sites: [],
+    bypass: [],
+    testUrl: C.DEFAULT_TEST_URL,
+  });
+
+  for (const [url, host] of [
+    ['https://[::ffff:7f00:1]/', '::ffff:7f00:1'],
+    ['https://[::ffff:c0a8:101]/', '::ffff:c0a8:101'],
+    ['https://[::ffff:a00:1]/', '::ffff:a00:1'],
+    ['https://[64:ff9b::7f00:1]/', '64:ff9b::7f00:1'],
+    ['https://[64:ff9b::192.168.1.1]/', '64:ff9b::192.168.1.1'],
+    ['https://[64:ff9b:1::1.1.1.1]/', '64:ff9b:1::1.1.1.1'],
+    ['https://[2002:7f00:1::1]/', '2002:7f00:1::1'],
+    ['https://[2002:c0a8:101::1]/', '2002:c0a8:101::1'],
+    ['https://[0::1]/', '0::1'],
+    ['https://[::0:1]/', '::0:1'],
+  ]) {
+    assert.equal(evalPac(script, url, host), 'DIRECT', url);
+    assert.equal(P.decideRoute({ url, host, proxy, isStranger: true, mode: 'all', bypass: [], testUrl: C.DEFAULT_TEST_URL }).action, 'direct', url);
+  }
+
+  // Public IPv6 and mapped/NAT64 public IPv4 must still go through proxy
+  for (const [url, host] of [
+    ['https://[2606:4700:4700::1111]/', '2606:4700:4700::1111'],
+    ['https://[::ffff:101:101]/', '::ffff:101:101'],
+    ['https://[64:ff9b::101:101]/', '64:ff9b::101:101'],
+  ]) {
+    assert.equal(evalPac(script, url, host), 'PROXY 45.10.20.30:8080', url);
+    assert.equal(P.decideRoute({ url, host, proxy, isStranger: true, mode: 'all', bypass: [], testUrl: C.DEFAULT_TEST_URL }).action, 'proxy', url);
+  }
+});
+
+test('Chrome and Firefox adapters reject onMessage from foreign or tab senders', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const extRoot = path.resolve(path.dirname(require.resolve('../shared/constants.js')), '..');
+
+  for (const [name, globalKey, file, exportName] of [
+    ['chrome', 'chrome', 'chrome/adapter.js', 'PwbChromeAdapter'],
+    ['firefox', 'browser', 'firefox/adapter.js', 'PwbFirefoxAdapter'],
+  ]) {
+    let listener = null;
+    const apiStub = {
+      runtime: {
+        id: 'our-ext-id',
+        onMessage: { addListener: (fn) => { listener = fn; } },
+      },
+      proxy: { settings: {}, onError: { addListener: () => {} } },
+      privacy: { network: {} },
+      storage: { local: {} },
+      action: {},
+      browserAction: {},
+    };
+    const ctx = {
+      PwbConstants: C,
+      PwbList: L,
+      PwbPac: P,
+      [globalKey]: apiStub,
+    };
+    ctx.globalThis = ctx;
+    vm.createContext(ctx);
+    vm.runInContext(fs.readFileSync(path.join(extRoot, file), 'utf8'), ctx);
+    const adapter = ctx[exportName].createAdapter();
+    const calls = [];
+    adapter.onMessage((msg) => { calls.push(msg); return true; });
+
+    assert.equal(listener({ op: 'x' }, null, () => {}), false, name + ' null sender');
+    assert.equal(listener({ op: 'x' }, { id: 'evil-id' }, () => {}), false, name + ' foreign id');
+    assert.equal(listener({ op: 'x' }, { id: 'our-ext-id', tab: { id: 1 } }, () => {}), false, name + ' tab sender');
+    assert.equal(calls.length, 0, name + ' dropped unauthorized senders');
+
+    assert.equal(listener({ op: 'ok' }, { id: 'our-ext-id' }, () => {}), true, name + ' own popup sender');
+    assert.equal(calls.length, 1, name + ' forwarded authorized sender');
+  }
+});
+
+test('runtime fetchTextWithTimeout aborts oversized streams before reading remainder', async () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const extRoot = path.resolve(path.dirname(require.resolve('../shared/constants.js')), '..');
+  const chunk = new Uint8Array(Math.floor(C.MAX_LIST_BYTES / 2) + 1024);
+  let pulls = 0;
+  let cancelled = false;
+  const fakeStream = {
+    getReader() {
+      return {
+        async read() {
+          pulls += 1;
+          if (pulls > 10) return { done: true, value: undefined };
+          return { done: false, value: chunk };
+        },
+        async cancel() {
+          cancelled = true;
+        },
+      };
+    },
+  };
+  const ctx = {
+    PwbConstants: C,
+    PwbList: L,
+    PwbPac: P,
+    PwbMachine: M,
+    URL,
+    TextDecoder,
+    AbortController,
+    setTimeout,
+    clearTimeout,
+    console,
+    fetch: async (url) => {
+      if (String(url).includes('/meta')) {
+        return { ok: false, status: 404, headers: { get: () => null } };
+      }
+      return {
+        ok: true,
+        status: 200,
+        headers: { get: () => null },
+        body: fakeStream,
+        text: async () => { throw new Error('must not buffer via response.text()'); },
+      };
+    },
+    PwbAdapter: {},
+  };
+  ctx.globalThis = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(extRoot, 'shared/runtime.js'), 'utf8'), ctx);
+  const adapter = {
+    storageGet: async (key) => (key === C.STORAGE_KEYS.TEST_OVERRIDE
+      ? { metaUrls: ['https://example.test/meta'], listUrls: ['https://example.test/list'] }
+      : null),
+    storageSet: async () => {},
+    onMessage: () => {},
+    onProxyError: () => {},
+    setBadge: () => {},
+    applyProxy: async () => {},
+    clearProxy: async () => {},
+    isControllingProxy: async () => false,
+    setWebRtcProtected: async () => false,
+  };
+  const runtime = ctx.PwbRuntime.start(adapter);
+  await runtime.ensureInit();
+  const res = await runtime.handleMessage({ action: 'refreshList' });
+  assert.equal(res.ok, false);
+  assert.equal(res.error, 'list_too_large');
+  assert.equal(cancelled, true);
+  assert.equal(pulls, 2);
 });

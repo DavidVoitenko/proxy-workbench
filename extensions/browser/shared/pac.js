@@ -35,21 +35,76 @@
     return clean;
   }
 
+  function expandIPv6(raw) {
+    let h = String(raw || '').trim().toLowerCase();
+    if (!h || !h.includes(':')) return null;
+    let v4 = null;
+    if (h.includes('.')) {
+      const lastColon = h.lastIndexOf(':');
+      const octets = PwbList.parseIPv4Octets(h.slice(lastColon + 1));
+      if (!octets) return null;
+      v4 = [(octets[0] << 8) | octets[1], (octets[2] << 8) | octets[3]];
+      h = h.slice(0, lastColon);
+      if (h.endsWith(':')) h += ':';
+    }
+    const halves = h.split('::');
+    if (halves.length > 2) return null;
+    const left = halves[0] ? halves[0].split(':') : [];
+    const right = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
+    const target = v4 ? 6 : 8;
+    const out = [];
+    for (const part of left) {
+      if (!/^[0-9a-f]{1,4}$/.test(part)) return null;
+      out.push(parseInt(part, 16));
+    }
+    if (halves.length === 2) {
+      const missing = target - left.length - right.length;
+      if (missing < 1) return null;
+      for (let i = 0; i < missing; i += 1) out.push(0);
+    } else if (left.length + right.length !== target) {
+      return null;
+    }
+    for (const part of right) {
+      if (!/^[0-9a-f]{1,4}$/.test(part)) return null;
+      out.push(parseInt(part, 16));
+    }
+    if (v4) out.push(v4[0], v4[1]);
+    return out.length === 8 ? out : null;
+  }
+
+  function embeddedV4(hi, lo) {
+    return `${(hi >> 8) & 255}.${hi & 255}.${(lo >> 8) & 255}.${lo & 255}`;
+  }
+
   function isLocalOrPrivateIPv6(host) {
     const h = stripBrackets(host);
     if (!h.includes(':')) return false;
-    if (h === '::1' || h === '::' || h === '0:0:0:0:0:0:0:1' || h === '0:0:0:0:0:0:0:0') return true;
-    const mapped = h.match(/^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/);
-    if (mapped) {
-      return PwbList.isPrivateOrReservedIPv4(mapped[1]);
+    const g = expandIPv6(h);
+    if (!g) {
+      const first = h.split(':')[0] || '';
+      if (/^[0-9a-f]{1,4}$/.test(first)) {
+        const value = parseInt(first, 16);
+        if (value >= 0xfe80 && value <= 0xfebf) return true;
+        if (value >= 0xfc00 && value <= 0xfdff) return true;
+        if (value >= 0xff00 && value <= 0xffff) return true;
+      }
+      return false;
     }
-    const first = h.split(':')[0] || '';
-    if (/^[0-9a-f]{1,4}$/.test(first)) {
-      const value = parseInt(first, 16);
-      if (value >= 0xfe80 && value <= 0xfebf) return true; // fe80::/10 link-local
-      if (value >= 0xfc00 && value <= 0xfdff) return true; // fc00::/7 ULA
-      if (value >= 0xff00 && value <= 0xffff) return true; // ff00::/8 multicast
+    const zeroPrefix5 = g[0] === 0 && g[1] === 0 && g[2] === 0 && g[3] === 0 && g[4] === 0;
+    if (zeroPrefix5 && g[5] === 0 && g[6] === 0 && (g[7] === 0 || g[7] === 1)) return true; // :: and ::1
+    if (zeroPrefix5 && g[5] === 0xffff) return PwbList.isPrivateOrReservedIPv4(embeddedV4(g[6], g[7])); // ::ffff:0:0/96
+    if (g[0] === 0x0064 && g[1] === 0xff9b) {
+      if (g[2] === 0 && g[3] === 0 && g[4] === 0 && g[5] === 0) {
+        return PwbList.isPrivateOrReservedIPv4(embeddedV4(g[6], g[7])); // 64:ff9b::/96 NAT64
+      }
+      if (g[2] === 0x0001) return true; // 64:ff9b:1::/48 local-use NAT64
     }
+    if (g[0] === 0x2002) return PwbList.isPrivateOrReservedIPv4(embeddedV4(g[1], g[2])); // 2002::/16 6to4
+    if ((g[0] & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
+    if ((g[0] & 0xfe00) === 0xfc00) return true; // fc00::/7 ULA
+    if ((g[0] & 0xff00) === 0xff00) return true; // ff00::/8 multicast
+    if (g[0] === 0x0100 && g[1] === 0 && g[2] === 0 && g[3] === 0) return true; // 100::/64 discard
+    if (g[0] === 0x2001 && g[1] === 0x0db8) return true; // 2001:db8::/32 documentation
     return false;
   }
 
@@ -236,16 +291,50 @@
       '    if (a === 203 && b === 0 && c === 113) return true;',
       '    return false;',
       '  }',
-      '  function isLocalHost(h) {',
-      '    if (!h || h === "localhost") return true;',
-      '    for (var i = 0; i < CFG.localSuffixes.length; i++) {',
-      '      var suf = CFG.localSuffixes[i];',
-      '      if (h.length >= suf.length && h.slice(h.length - suf.length) === suf) return true;',
+      '  function expandV6(raw) {',
+      '    var h = String(raw || "").toLowerCase();',
+      '    if (!h || h.indexOf(":") === -1) return null;',
+      '    var v4 = null;',
+      '    if (h.indexOf(".") !== -1) {',
+      '      var lastColon = h.lastIndexOf(":");',
+      '      var oct = parseV4(h.slice(lastColon + 1));',
+      '      if (!oct) return null;',
+      '      v4 = [(oct[0] << 8) | oct[1], (oct[2] << 8) | oct[3]];',
+      '      h = h.slice(0, lastColon);',
+      '      if (h.charAt(h.length - 1) === ":") h += ":";',
       '    }',
-      '    if (h.indexOf(":") !== -1) {',
-      '      if (h === "::1" || h === "::" || h === "0:0:0:0:0:0:0:1" || h === "0:0:0:0:0:0:0:0") return true;',
-      '      var m = h.match(/^::ffff:(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})$/);',
-      '      if (m) return isPrivateV4(m[1]);',
+      '    var halves = h.split("::");',
+      '    if (halves.length > 2) return null;',
+      '    var left = halves[0] ? halves[0].split(":") : [];',
+      '    var right = halves.length === 2 && halves[1] ? halves[1].split(":") : [];',
+      '    var target = v4 ? 6 : 8;',
+      '    var out = [], i, part;',
+      '    for (i = 0; i < left.length; i++) {',
+      '      part = left[i];',
+      '      if (!/^[0-9a-f]{1,4}$/.test(part)) return null;',
+      '      out.push(parseInt(part, 16));',
+      '    }',
+      '    if (halves.length === 2) {',
+      '      var missing = target - left.length - right.length;',
+      '      if (missing < 1) return null;',
+      '      for (i = 0; i < missing; i++) out.push(0);',
+      '    } else if (left.length + right.length !== target) {',
+      '      return null;',
+      '    }',
+      '    for (i = 0; i < right.length; i++) {',
+      '      part = right[i];',
+      '      if (!/^[0-9a-f]{1,4}$/.test(part)) return null;',
+      '      out.push(parseInt(part, 16));',
+      '    }',
+      '    if (v4) { out.push(v4[0]); out.push(v4[1]); }',
+      '    return out.length === 8 ? out : null;',
+      '  }',
+      '  function v4From(hi, lo) {',
+      '    return ((hi >> 8) & 255) + "." + (hi & 255) + "." + ((lo >> 8) & 255) + "." + (lo & 255);',
+      '  }',
+      '  function isPrivateV6(h) {',
+      '    var g = expandV6(h);',
+      '    if (!g) {',
       '      var first = h.split(":")[0];',
       '      if (/^[0-9a-f]{1,4}$/.test(first)) {',
       '        var v = parseInt(first, 16);',
@@ -253,6 +342,28 @@
       '      }',
       '      return false;',
       '    }',
+      '    var z5 = g[0] === 0 && g[1] === 0 && g[2] === 0 && g[3] === 0 && g[4] === 0;',
+      '    if (z5 && g[5] === 0 && g[6] === 0 && (g[7] === 0 || g[7] === 1)) return true;',
+      '    if (z5 && g[5] === 0xffff) return isPrivateV4(v4From(g[6], g[7]));',
+      '    if (g[0] === 0x0064 && g[1] === 0xff9b) {',
+      '      if (g[2] === 0 && g[3] === 0 && g[4] === 0 && g[5] === 0) return isPrivateV4(v4From(g[6], g[7]));',
+      '      if (g[2] === 0x0001) return true;',
+      '    }',
+      '    if (g[0] === 0x2002) return isPrivateV4(v4From(g[1], g[2]));',
+      '    if ((g[0] & 0xffc0) === 0xfe80) return true;',
+      '    if ((g[0] & 0xfe00) === 0xfc00) return true;',
+      '    if ((g[0] & 0xff00) === 0xff00) return true;',
+      '    if (g[0] === 0x0100 && g[1] === 0 && g[2] === 0 && g[3] === 0) return true;',
+      '    if (g[0] === 0x2001 && g[1] === 0x0db8) return true;',
+      '    return false;',
+      '  }',
+      '  function isLocalHost(h) {',
+      '    if (!h || h === "localhost") return true;',
+      '    for (var i = 0; i < CFG.localSuffixes.length; i++) {',
+      '      var suf = CFG.localSuffixes[i];',
+      '      if (h.length >= suf.length && h.slice(h.length - suf.length) === suf) return true;',
+      '    }',
+      '    if (h.indexOf(":") !== -1) return isPrivateV6(h);',
       '    if (parseV4(h)) return isPrivateV4(h);',
       '    if (h.indexOf(".") === -1) return true;',
       '    return false;',
