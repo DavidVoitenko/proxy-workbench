@@ -769,11 +769,13 @@ public final class MainActivity extends Activity {
         setIntent(new Intent()); // the text of a key must not live on in the task
         if (intent == null || intent.getAction() == null || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
         if (AutoUpdate.OPEN.equals(intent.getAction())) { // the notice about a new version
+            if (!AutoUpdate.fromNotice(this, intent)) return;
             home("", Ui.IDLE);
             open(new UpdateScreen(true));
             return;
         }
         if (PauseAlarm.ASK_PAUSE.equals(intent.getAction())) {
+            if (!TunnelService.fromPauseNotice(intent)) return;
             home("", Ui.IDLE);
             PauseSheet.askNotificationPause(this);
             return;

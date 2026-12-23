@@ -350,7 +350,7 @@ func (h *besideHub) start(cmd besideCommand) {
 	clear(h.allowed)
 	clear(h.asked)
 	for _, raw := range cmd.Allowed {
-		if a, good := validBesideHost(raw); good {
+		if a, good := validBesideHost(raw); good && (besideAllowLoopback || a.String() != ip.String()) {
 			h.allowed[a.String()] = true
 		}
 	}
@@ -395,7 +395,7 @@ func (h *besideHub) allow(raw string) {
 	}
 	addr := ip.String()
 	h.mu.Lock()
-	if h.listener == nil {
+	if h.listener == nil || (!besideAllowLoopback && addr == h.host) {
 		h.mu.Unlock()
 		return
 	}
@@ -457,7 +457,7 @@ func (h *besideHub) acceptLoop(ln net.Listener) {
 		}
 		peer := peerIP.String()
 		h.mu.Lock()
-		if h.listener != ln {
+		if h.listener != ln || (!besideAllowLoopback && peer == h.host) {
 			h.mu.Unlock()
 			_ = conn.Close()
 			continue

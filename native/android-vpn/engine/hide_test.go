@@ -294,3 +294,19 @@ func TestHidingIsWhole(t *testing.T) {
 		t.Fatal("a choice without that promise has changed")
 	}
 }
+
+func TestHomeZonesWaitWhileVeiled(t *testing.T) {
+	list, _ := strangersServers(t, 1)
+	hiding(t, namesMe(t, exitOfThem, 2*late), namesMe(t, "", 2*late))
+	s := start(t, openRequest{Nodes: list, Pick: 0, Everything: true, Hide: true})
+	s.until("the question", func(event any) bool { r, ok := event.(report); return ok && r.Proving })
+	for _, host := range []string{"printer.local.", "router.lan.", "nas.home.arpa."} {
+		ctx, stop := context.WithTimeout(t.Context(), 100*time.Millisecond)
+		_, err := resolver.ServeMsg(ctx, new(dns.Msg).SetQuestion(host, dns.TypeA))
+		stop()
+		if err != errVeiled {
+			t.Errorf("%s was not blocked while veiled: err=%v", host, err)
+		}
+	}
+	s.stop()
+}

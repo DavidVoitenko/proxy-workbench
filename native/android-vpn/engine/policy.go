@@ -99,8 +99,9 @@ func within(key string, value any) bool {
 }
 
 // Bounded JSON data. Mihomo reads a certificate or a key from a path as well,
-// so those names are refused inside every nested block.
-func plain(value any, depth int) (any, error) {
+// and decodes nested keys case-insensitively with '_' replaced by '-', so
+// non-canonical keys are refused outside HTTP header maps.
+func plain(value any, depth int, freeKeys bool) (any, error) {
 	if depth > 4 {
 		return nil, errNode
 	}
@@ -124,7 +125,7 @@ func plain(value any, depth int) (any, error) {
 		list := make([]any, len(v))
 		for i, item := range v {
 			var err error
-			if list[i], err = plain(item, depth+1); err != nil {
+			if list[i], err = plain(item, depth+1, freeKeys); err != nil {
 				return nil, err
 			}
 		}
@@ -135,11 +136,17 @@ func plain(value any, depth int) (any, error) {
 		}
 		block := make(map[string]any, len(v))
 		for key, item := range v {
-			if key == "certificate" || key == "private-key" || strings.ContainsFunc(key, unreadable) || !within(key, item) {
+			if strings.ContainsFunc(key, unreadable) {
 				return nil, errNode
 			}
+			if !freeKeys {
+				norm := strings.ToLower(strings.ReplaceAll(key, "_", "-"))
+				if key != norm || norm == "certificate" || norm == "private-key" || !within(norm, item) {
+					return nil, errNode
+				}
+			}
 			var err error
-			if block[key], err = plain(item, depth+1); err != nil {
+			if block[key], err = plain(item, depth+1, key == "headers"); err != nil {
 				return nil, err
 			}
 		}
@@ -167,7 +174,7 @@ func clean(raw map[string]any, name string) (map[string]any, error) {
 		if !slices.Contains(strings.Fields(allowed), key) || !within(key, value) {
 			return nil, errNode
 		}
-		checked, err := plain(value, 0)
+		checked, err := plain(value, 0, key == "headers")
 		if err != nil {
 			return nil, err
 		}

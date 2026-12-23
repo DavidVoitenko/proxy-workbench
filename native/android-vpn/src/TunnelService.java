@@ -21,8 +21,12 @@ import android.os.ParcelFileDescriptor;
 import android.os.PatternMatcher;
 import android.os.SystemClock;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.proxyworkbench.vpn.check.Look;
@@ -65,7 +69,25 @@ public final class TunnelService extends VpnService {
     static final String OTHER = "vpn.other";
     static final String PAUSE = "vpn.pause";
     static final String STOP_PAUSED = "vpn.stop.paused";
+    static final String PAUSE_TOKEN = "vpn.pause.token";
+    private static final String pauseNonce = freshToken();
     private static final String IDLE = "note_off";
+
+    private static String freshToken() {
+        byte[] bytes = new byte[16];
+        new SecureRandom().nextBytes(bytes);
+        StringBuilder out = new StringBuilder(32);
+        for (byte b : bytes) out.append(String.format(java.util.Locale.ROOT, "%02x", b));
+        return out.toString();
+    }
+
+    public static boolean fromPauseNotice(Intent intent) {
+        if (intent == null) return false;
+        String got = intent.getStringExtra(PAUSE_TOKEN);
+        return got != null && MessageDigest.isEqual(
+            pauseNonce.getBytes(StandardCharsets.UTF_8),
+            got.getBytes(StandardCharsets.UTF_8));
+    }
     // Inside the core's own range. Every DNS request to it is answered by the core.
     private static final String CORE_DNS = "198.18.0.2";
     static final long OPEN_RETRY_MS = 60_000L, OPEN_RESTART_MS = 3_000L;
@@ -275,7 +297,10 @@ public final class TunnelService extends VpnService {
     private void checkBesideNow() {
         main.removeCallbacks(besideTick);
         Beside.Snapshot shared = beside.snapshot();
-        if (shared.phase == Beside.Phase.OFF) return;
+        if (shared.phase == Beside.Phase.OFF) {
+            if (beside.dropSuspendedIfUnavailable(Beside.localAddresses())) notifyBesideChanged();
+            return;
+        }
         if (!Beside.stillAvailable(shared.host, Beside.localAddresses())) {
             stopBeside();
             return;
@@ -287,7 +312,8 @@ public final class TunnelService extends VpnService {
         TunnelService service = instance;
         if (service != null) {
             service.main.removeCallbacks(service.besideTick);
-            if (beside.snapshot().phase != Beside.Phase.OFF) service.main.postDelayed(service.besideTick, BESIDE_CHECK_MS);
+            if (beside.snapshot().phase != Beside.Phase.OFF || beside.hasPendingResume())
+                service.main.postDelayed(service.besideTick, BESIDE_CHECK_MS);
         }
         if (service != null && service.foreground && active >= 0) {
             service.getSystemService(NotificationManager.class).notify(1, service.notification(status()));
@@ -506,7 +532,7 @@ public final class TunnelService extends VpnService {
             if (PauseTimer.canPause(true, true, isLockdownEnabled())) {
                 if (connection.nodes != null && connection.nodes.hide) {
                     PendingIntent ask = PendingIntent.getActivity(this, 3,
-                        new Intent(this, MainActivity.class).setAction(PauseAlarm.ASK_PAUSE),
+                        new Intent(this, MainActivity.class).setAction(PauseAlarm.ASK_PAUSE).putExtra(PAUSE_TOKEN, pauseNonce),
                         PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                     builder.addAction(new Notification.Action.Builder(null, Lang.t("quick_pause"), ask).build());
                 } else {
@@ -771,6 +797,8 @@ public final class TunnelService extends VpnService {
         private Network asked;  // of the current attempt
         final AndroidApps apps = new AndroidApps(TunnelService.this);
         private boolean watchingApps;
+        private boolean switching;
+        private final Set<Network> wifiLinks = new HashSet<>();
         private final BroadcastReceiver changedApp = new BroadcastReceiver() {
             @Override public void onReceive(Context context, Intent intent) {
                 if (live != Connection.this || intent.getData() == null
@@ -789,6 +817,8 @@ public final class TunnelService extends VpnService {
             Beside.Snapshot shared = beside.snapshot();
             if (shared.phase != Beside.Phase.OFF && !Beside.stillAvailable(shared.host, Beside.localAddresses())) {
                 stopBeside();
+            } else if (beside.dropSuspendedIfUnavailable(Beside.localAddresses())) {
+                notifyBesideChanged();
             }
             Network active;
             try { active = networks.getActiveNetwork(); }
@@ -810,12 +840,21 @@ public final class TunnelService extends VpnService {
 
         private final ConnectivityManager.NetworkCallback links = new ConnectivityManager.NetworkCallback() {
             @Override public void onAvailable(Network network) { foundLink(network); reconsider(); }
-            @Override public void onLost(Network network) { removedLink(network); reconsider(); }
+            @Override public void onLost(Network network) {
+                if (wifiLinks.remove(network) && live == Connection.this) {
+                    if (beside.snapshot().phase != Beside.Phase.OFF) stopBeside();
+                    else if (beside.hasPendingResume()) resetBeside();
+                }
+                removedLink(network);
+                reconsider();
+            }
             @Override public void onBlockedStatusChanged(Network network, boolean value) {
                 blockLink(network, value);
                 reconsider();
             }
             @Override public void onCapabilitiesChanged(Network network, NetworkCapabilities caps) {
+                if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) wifiLinks.add(network);
+                else wifiLinks.remove(network);
                 changedLink(network, usable(caps),
                     caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED), cellularOnly && cellular(caps));
                 reconsider();
@@ -953,7 +992,9 @@ public final class TunnelService extends VpnService {
                 beside.suspendForSwitch();
                 notifyBesideChanged();
             }
-            renew();
+            switching = true;
+            try { renew(); }
+            finally { switching = false; }
             return true;
         }
 
@@ -970,7 +1011,7 @@ public final class TunnelService extends VpnService {
         }
 
         @Override public void cancelWorker() {
-            if (beside.snapshot().phase != Beside.Phase.OFF) resetBeside();
+            if (!switching && (beside.snapshot().phase != Beside.Phase.OFF || beside.hasPendingResume())) resetBeside();
             if (session != null) session.cancel();
             session = null;
         }
