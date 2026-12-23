@@ -23,7 +23,6 @@ The format follows Keep a Changelog and semantic versioning.
 
 - **Проверенный список.** GitHub каждые три часа проверяет открытые списки и выкладывает серверы, которые ответили, с их настоящей страной. Приложение и программа читают его первым и всё равно проверяют каждый сервер у вас.
 
----
 
 **You see what is going on: which countries and servers there are, what is being checked and what opens.**
 
