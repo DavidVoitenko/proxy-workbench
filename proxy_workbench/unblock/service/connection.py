@@ -518,6 +518,10 @@ class Connection:
 
     async def give_up(self):
         """The search has found nothing, or was given up. What the person has not ended himself stays closed."""
+        if not self.closes():
+            return await self.stop()            # At once, also in the middle of a start or of a question of the system.
+        if self.session is not None:
+            self.session.decline()
         async with self._turn:
             self.generation += 1
             self.starting = False

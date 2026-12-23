@@ -65,6 +65,11 @@ KNOWN = (
     'key Good; hide on; card; card gone; time', 'key Good; stay on; card; dies; network', 'local proxy; hide on',
     'key Home; by hand; once hide', 'bare; hide on; bare; key Home', 'hide on; yes to strangers; country NL; !country FI; all die; cancel; time',
     'yes to strangers; country NL; !country FI; hide on; dies; time', 'level two; press; hide on; lists empty; restart',
+    'yes to strangers; card; hide on; !no strangers; once hide', 'no strangers; level one; !by hand; hotspot; key Good; hide on',
+    'level two; !by hand; !cancel; !restart; key Good; speaks again; stay on; key Good',
+    'key Home; country NL; live again; card gone; cancel; !stay on; key gone',
+    'local proxy; !press; hotspot; !file; !hide on; shows home; crash', 'bare; by hand; stop; !hide on; level two; !hide on',
+    'yes to strangers; stop; hide on; card; says nothing; shows home; !other; country NL; network',
     'key Home; once hide; dies; time', 'key Good; once stay; dies; key gone', 'key Good; key Home; hide on; chain')
 
 
