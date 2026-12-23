@@ -60,7 +60,8 @@ class Workflow(unittest.TestCase):
         self.assertNotIn('secrets.', WORKFLOW)
         self.assertNotIn('write', re.sub(r'#.*', '', WORKFLOW))
         self.assertIn('\npermissions:\n  contents: read\n', WORKFLOW)
-        self.assertEqual(WORKFLOW.count('uses: actions/checkout@v7'), WORKFLOW.count('persist-credentials: false'))
+        self.assertEqual(len(re.findall(r'uses: actions/checkout@[0-9a-f]{40}\b', WORKFLOW)),
+                         WORKFLOW.count('persist-credentials: false'))
         self.assertNotIn('continue-on-error', WORKFLOW)
         # Two manual runs never replace each other, and the last job has a result every night.
         self.assertIn("github.event_name == 'schedule' && 'schedule' || github.run_id", WORKFLOW)

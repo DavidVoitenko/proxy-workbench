@@ -30,10 +30,10 @@ jobs:
       publish: ${{ steps.check.outputs.publish }}
       hard_fail: ${{ steps.check.outputs.hard_fail }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.12'
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
@@ -64,7 +64,7 @@ jobs:
             fi
           )
           if [ -s "$PREV/fresh.txt" ]; then
-            python packaging/fresh_history.py --engine "$RUNNER_TEMP/engine" --prev-dir "$PREV" --out-dir "$RUNNER_TEMP/fresh" --sample 300 --budget 90 || true
+            env -u GH_TOKEN python packaging/fresh_history.py --engine "$RUNNER_TEMP/engine" --prev-dir "$PREV" --out-dir "$RUNNER_TEMP/fresh" --sample 300 --budget 90 || true
           fi
       - name: Collect and check public servers
         id: servers
@@ -155,7 +155,7 @@ jobs:
               exit "$rc"
             fi
           )
-          python packaging/fresh_readme.py --new-dir "$RUNNER_TEMP/fresh" --prev-dir "$PREV" --out-dir "$OUT"
+          env -u GH_TOKEN python packaging/fresh_readme.py --new-dir "$RUNNER_TEMP/fresh" --prev-dir "$PREV" --out-dir "$OUT"
           test -s "$OUT/fresh.json"
           test -s "$OUT/history.json"
           test -s "$OUT/README.md"

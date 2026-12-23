@@ -39,7 +39,7 @@ jobs:
     steps:
       - name: Fetch complete history without retaining credentials
         if: github.event_name == 'pull_request' || github.event_name == 'push'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -139,10 +139,10 @@ jobs:
       HTTPS_PROXY: ""
       NO_PROXY: "127.0.0.1,localhost"
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
       - name: Install pinned dependencies
@@ -256,10 +256,12 @@ jobs:
 
     steps:
       - name: Check out source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
@@ -295,7 +297,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Check out source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
 
@@ -348,12 +350,12 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Check out source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
 
@@ -390,7 +392,7 @@ jobs:
 
       - name: Keep the audit report for review
         if: ${{ !cancelled() && (steps.audit.outcome == 'success' || steps.audit.outcome == 'failure') }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: accessibility
           path: ${{ runner.temp }}/accessibility.json
@@ -436,7 +438,9 @@ jobs:
       NO_PROXY: "127.0.0.1,localhost"
     steps:
       - name: Check out source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Check source launcher syntax
         if: runner.os != 'Windows'
@@ -446,7 +450,7 @@ jobs:
           sh -n Start.command
 
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
 
@@ -505,7 +509,9 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Check out source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Validate Compose without starting services
         env:
@@ -545,7 +551,7 @@ jobs:
             proxy-workbench:ci -m proxy_workbench.container_health preflight
 
       - name: Set up Python for the AppImage
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
 
@@ -557,7 +563,7 @@ jobs:
             dpkg-deb -x squashfs-tools_*.deb squashfs
             echo "$PWD/squashfs/usr/bin" >> "$GITHUB_PATH"
           fi
-          curl --disable --fail --silent --show-error --location --proto '=https' --max-time 90 --retry 2 \
+          curl --disable --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 90 --retry 2 \
             --output runtime "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-${{ matrix.runtime }}"
 
       - name: Build and launch the frozen AppImage without FUSE
@@ -619,10 +625,12 @@ jobs:
       NO_PROXY: "127.0.0.1,localhost"
     steps:
       - name: Check out source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
 
@@ -678,7 +686,7 @@ jobs:
           echo "${{ matrix.arch }}=success" >> "$GITHUB_OUTPUT"
 
       - name: Upload the artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: proxy-workbench-macos-${{ matrix.arch }}
           if-no-files-found: error
@@ -702,7 +710,7 @@ jobs:
     steps:
       - name: Check out trusted base validator
         if: github.event_name == 'pull_request'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           path: base
@@ -712,7 +720,7 @@ jobs:
 
       - name: Check out gallery proposals only from PR head
         if: github.event_name == 'pull_request'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           path: pr
@@ -726,14 +734,14 @@ jobs:
 
       - name: Check out repository
         if: github.event_name != 'pull_request'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           submodules: false
           lfs: false
           persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
 
