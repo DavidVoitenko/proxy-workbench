@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tile_off">オフ</string>
+    <string name="tile_search">サーバーを検索中…</string>
+    <string name="tile_failed">接続できませんでした</string>
+    <string name="tile_add">クイック設定にボタンを追加</string>
+    <string name="tile_hint">タップするだけで、アプリを開かずにVPNをオン・オフできます。</string>
+    <string name="tile_added">ボタンをクイック設定に追加しました。</string>
+    <string name="tile_step_open">クイック設定を開き、鉛筆アイコンをタップ</string>
+    <string name="tile_step_drag">Workbench VPNを上にドラッグ</string>
+    <string name="routes_direct">VPNを使わず直接接続</string>
+    <string name="routes_direct_hint">銀行など、海外からのアクセスを拒否するサイトに使います。サイトにはあなたのアドレスが伝わります。</string>
+    <string name="routes_direct_waits">「アドレスを常に隠す」がオンのため、この一覧は使えません。</string>
+    <string name="exit_but">選んだサイト以外には、あなたの代わりに%1$sが表示されます</string>
+    <string name="address_hidden_but">選んだサイト以外には、あなたのアドレスは表示されません</string>
+    <string name="site_past">VPNを使わずに開く</string>
+    <string name="site_past_added">%1$sはVPNを使わずに開くようになり、あなたのアドレスが伝わります。サイトのページを再読み込みしてください。</string>
+    <string name="ads_title">広告とトラッカーをブロック</string>
+    <string name="ads_hint">VPNがオンの間は有効です。動画内の広告は残ることがあります。</string>
+    <string name="ads_on">VPNがオンの間は有効です。サイトが正しく表示されない場合は、オフにして再読み込みしてください。</string>
+    <string name="calls_good">通話やゲームに適しています · 応答時間 %1$sミリ秒</string>
+    <string name="calls_slow">通話に遅延が出ることがあります · 応答時間 %1$sミリ秒</string>
+    <string name="calls_none">ここでは通話やゲームが使えないことがあります</string>
+    <string name="calls_vain">確認したサーバーに、条件に合うものはありません。</string>
+    <string name="calls_find">通話に使えるサーバーを検索</string>
+    <string name="must_title">必ず開きたいサイト</string>
+    <string name="must_lead">サイトは最大4件です。すべて開けるサーバーにのみ接続します。</string>
+    <string name="must_find">すべて開けるサーバーを検索</string>
+    <string name="must_many">サイトは4件までです</string>
+    <string name="must_opens">確認済み・開けます：%1$s</string>
+    <string name="must_closed">現在開けません：%1$s</string>
+    <string name="must_none">%1$sを開けるサーバーが見つかりません</string>
+</resources>

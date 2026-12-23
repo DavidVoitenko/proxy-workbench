@@ -100,6 +100,12 @@ final class ReserveKeeper {
         if (empty(context)) merge(context, Known.seeds(context).limited(Look.region(context)));
     }
 
+    static boolean roaming(Context context) {
+        ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
+        NetworkCapabilities caps = networks.getNetworkCapabilities(networks.getActiveNetwork());
+        return caps != null && !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING);
+    }
+
     static boolean metered(Context context) {
         ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
         NetworkCapabilities caps = networks.getNetworkCapabilities(networks.getActiveNetwork());
@@ -112,7 +118,7 @@ final class ReserveKeeper {
     /** Called often on the main thread, for example with every message of the core. */
     static void consider(Context context) {
         long now = SystemClock.elapsedRealtime();
-        if (now < next || turn != null) return;
+        if (now < next || turn != null || Shield.doubled(context)) return; // the test would tell second servers who is here
         next = now + 60_000;
         SharedPreferences memory = memory(context);
         if (!AutoRun.strangers(context) || AutoRun.view().running() || AutoRun.limited(context)

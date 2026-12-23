@@ -49,8 +49,12 @@ final class Queue {
 
     private Queue() { }
 
-    /** `worked` has carried a connection on this phone. */
     static List<OpenNodes.Node> order(Collection<OpenNodes.Node> nodes, java.util.function.Predicate<String> worked, Sight sight) {
+        return order(nodes, worked, sight, null);
+    }
+
+    /** `worked` has carried a connection on this phone. `passes` is the kind that did in this very network the last time, or null. */
+    static List<OpenNodes.Node> order(Collection<OpenNodes.Node> nodes, java.util.function.Predicate<String> worked, Sight sight, Kind passes) {
         List<OpenNodes.Node> first = new ArrayList<>(), last = new ArrayList<>();
         Map<Kind, List<OpenNodes.Node>> kinds = new EnumMap<>(Kind.class);
         for (OpenNodes.Node node : nodes) {
@@ -64,6 +68,14 @@ final class Queue {
             // One connection for everything is stopped less often than many.
             else if (sight.cuts && (row.getKey() == Kind.DATAGRAMS || row.getKey() == Kind.CARRIED)) rows.add(0, spread(row.getValue()));
             else rows.add(spread(row.getValue()));
+        }
+        // The kind that has passed here goes first and has two places in every turn, so the others are not held up for long.
+        for (List<OpenNodes.Node> row : new ArrayList<>(rows)) if (Kind.of(row.get(0)) == passes) {
+            rows.remove(row);
+            List<OpenNodes.Node> odd = new ArrayList<>(), even = new ArrayList<>();
+            for (int i = 0; i < row.size(); i++) (i % 2 == 0 ? odd : even).add(row.get(i));
+            rows.add(0, even);
+            rows.add(0, odd);
         }
         for (int turn = 0, left = nodes.size() - first.size() - last.size(); left > 0; turn++)
             for (List<OpenNodes.Node> row : rows) if (turn < row.size()) {
@@ -80,7 +92,8 @@ final class Queue {
         for (OpenNodes.Node node : nodes)
             turn.put(node.key, seen.merge(((String) node.options.get("server")).replaceFirst("[.:][^.:]*$", "") + usual(node), 1, Integer::sum));
         List<OpenNodes.Node> rows = new ArrayList<>(nodes);
-        rows.sort(java.util.Comparator.comparing((OpenNodes.Node node) -> turn.get(node.key)).thenComparing(node -> !usual(node)));
+        // Somebody on the way could take the place of a server that proves nothing, so such a one waits for the others.
+        rows.sort(java.util.Comparator.comparing(OpenNodes.Node::unverified).thenComparing(node -> turn.get(node.key)).thenComparing(node -> !usual(node)));
         return rows;
     }
 

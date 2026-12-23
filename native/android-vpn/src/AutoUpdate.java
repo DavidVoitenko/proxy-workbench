@@ -173,11 +173,13 @@ final class AutoUpdate {
     static Look.Download network(Context context, long limitMs, boolean asked, LongConsumer progress) {
         OpenNodes saved = OpenNodes.EMPTY;
         try { saved = OpenStore.load(context).state; }
-        catch (Exception unreadable) { /* the direct way needs no server */ }
+        catch (Exception unreadable) {
+            if (!asked) return null; // the daily job cannot know whether the person insists on hiding the address
+        }
         Look.Download network = new Look.Download(context, saved, limitMs, progress);
         boolean only = saved.hide && !asked;
         if (TunnelService.health.state == Health.State.CONNECTED)
-            for (OpenNodes.Node node : saved.nodes) if (node.key.equals(TunnelService.lastKey())) return network.through(node, only);
+            for (OpenNodes.Node node : saved.used()) if (!saved.warp() && node.key.equals(TunnelService.lastKey())) return network.through(node, only);
         return only ? null : network;
     }
 

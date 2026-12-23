@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tile_off">Kapalı</string>
+    <string name="tile_search">Sunucu aranıyor…</string>
+    <string name="tile_failed">Bağlanılamadı</string>
+    <string name="tile_add">Hızlı ayarlara düğme ekle</string>
+    <string name="tile_hint">Uygulamayı açmadan VPN’i tek dokunuşla açıp kapatın.</string>
+    <string name="tile_added">Düğme hızlı ayarlara eklendi.</string>
+    <string name="tile_step_open">Hızlı ayarları açıp kalem simgesine dokunun</string>
+    <string name="tile_step_drag">Workbench VPN’i yukarı sürükleyin</string>
+    <string name="routes_direct">VPN’siz, doğrudan</string>
+    <string name="routes_direct_hint">Bankanız gibi, yurt dışından gelen ziyaretçileri kabul etmeyen siteler için. Adresinizi görürler.</string>
+    <string name="routes_direct_waits">Bu liste beklemede: “Adresimi her zaman gizle” açık.</string>
+    <string name="exit_but">Seçtikleriniz dışındaki siteler sizi %1$s olarak görür</string>
+    <string name="address_hidden_but">Seçtiğiniz siteler dışında adresiniz gizli</string>
+    <string name="site_past">VPN’siz aç</string>
+    <string name="site_past_added">%1$s artık VPN’siz açılıyor ve adresinizi görüyor. Sitenin sayfasını yenileyin.</string>
+    <string name="ads_title">Reklamları ve izleyicileri engelle</string>
+    <string name="ads_hint">VPN açıkken çalışır. Videoların içindeki reklamlar görünebilir.</string>
+    <string name="ads_on">VPN açıkken çalışır. Site bozuldu mu? Bunu kapatıp sayfayı yenileyin.</string>
+    <string name="calls_good">Aramalar ve oyunlar için uygun · yanıt %1$s ms</string>
+    <string name="calls_slow">Aramalarda gecikme olabilir · yanıt %1$s ms</string>
+    <string name="calls_none">Aramalar ve oyunlar burada çalışmayabilir</string>
+    <string name="calls_vain">Denetlenen sunucuların hiçbiri uygun değil.</string>
+    <string name="calls_find">Aramalar için sunucu bul</string>
+    <string name="must_title">Mutlaka açılması gereken siteler</string>
+    <string name="must_lead">En çok 4 site. Yalnızca hepsini açan bir sunucu üzerinden bağlanırız.</string>
+    <string name="must_find">Siteleri açan sunucu bul</string>
+    <string name="must_many">En çok 4 site ekleyebilirsiniz</string>
+    <string name="must_opens">Denetlendi, açılıyor: %1$s</string>
+    <string name="must_closed">Şu anda açılmıyor: %1$s</string>
+    <string name="must_none">%1$s sitesini açan sunucu bulunamadı</string>
+</resources>

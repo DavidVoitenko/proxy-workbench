@@ -169,6 +169,7 @@ final class ReceiveScreen extends Screen {
         switch (verdict) {
             case NEWER: return Lang.t("apk_newer");
             case SAME: case OLDER: return Lang.t("apk_older");
+            case OTHER_DEVICE: return Lang.t("apk_device");
             case OTHER_PUBLISHER: return Lang.t("apk_stranger");
             case OTHER_APP: return Lang.t("apk_other");
             default: return Lang.t("apk_damaged");

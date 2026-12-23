@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="card_share">Bagikan hasil</string>
+    <string name="card_safe_vpn">Siapa pun yang melihat gambar ini akan tahu bahwa Anda menggunakan VPN. Tampilkan hanya di tempat yang aman bagi Anda.</string>
+    <string name="card_safe_proxies">Siapa pun yang melihat gambar ini akan tahu bahwa Anda menggunakan proxy. Tampilkan hanya di tempat yang aman bagi Anda.</string>
+    <string name="card_square">Persegi</string>
+    <string name="card_wide">Lebar</string>
+    <string name="card_country">Tampilkan negara server</string>
+    <string name="card_save">Simpan ke galeri</string>
+    <string name="card_saved">Tersimpan di galeri, dalam folder “Workbench VPN”.</string>
+    <string name="card_copy">Salin gambar</string>
+    <string name="card_copy_text">Salin teks</string>
+    <string name="card_words">Teks untuk pesan</string>
+    <string name="card_note">Gambar dibuat di ponsel Anda dan tidak dikirim ke mana pun. Gambar ini tidak menampilkan alamat, penyedia internet, atau kota Anda.</string>
+    <string name="card_failed">Gambar tidak dapat dibuat. Kosongkan sedikit ruang penyimpanan di ponsel, lalu coba lagi.</string>
+    <string name="card_clean">Alamat bersih</string>
+    <string name="card_hidden">Tidak ada kebocoran</string>
+    <string name="card_free">Gratis</string>
+    <string name="card_countries">Negara: %1$s</string>
+    <string name="card_working">Proxy yang berfungsi</string>
+    <string name="card_seconds">dalam %1$s dtk</string>
+    <string name="card_minutes">dalam %1$s mnt</string>
+    <string name="card_found">Proxy yang berfungsi ditemukan: %1$s</string>
+    <string name="card_what">VPN dan proxy gratis</string>
+    <string name="card_open">Kode sumber terbuka di GitHub</string>
+    <string name="card_mine">VPN saya saat ini: %1$s</string>
+    <string name="card_about">Proxy Workbench: VPN dan proxy gratis dengan kode sumber terbuka</string>
+</resources>

@@ -102,7 +102,14 @@ final class WhyScreen extends Screen {
         super.leave();
     }
 
+    /** The test goes past the VPN, or it would say nothing about the network. Whoever counts on a hidden address is asked first. */
+    private boolean hidden() {
+        OpenNodes state = app.state();
+        return Shield.unseen(app) || TunnelService.openSession() && state.mode != OpenNodes.Mode.ALONE;
+    }
+
     private void check() {
+        if (busy != null) return;
         typed = field.text();
         String host = SiteCheck.site(typed);
         site = null;
@@ -119,7 +126,7 @@ final class WhyScreen extends Screen {
 
     /** Whatever leaves this phone past a server shows its address. A person who never wants that is asked. */
     private void direct(Runnable look) {
-        if (app.state().hide) app.confirm(t("shows_address"), t("check"), look);
+        if (hidden()) app.confirm(t("site_direct_ask"), t("check"), () -> { if (app.top() == this && busy == null) look.run(); });
         else look.run();
     }
 
@@ -197,9 +204,19 @@ final class WhyScreen extends Screen {
             card = p.result(page, "blocked", t(said == Services.Answer.SILENT ? "site_still" : "site_server_refuses"),
                 said == Services.Answer.HUMAN || said == Services.Answer.COUNTRY ? said.text() : "");
             p.main(card, t("site_find"), () -> another(served));
+            instead(p, card, served);
             p.quiet(page, t("home_change"), () -> app.home(t("site_change"), Ui.IDLE));
         }
-        p.row(p.details(page, false), "direct", Parts.AZURE, t("site_direct"), t("address_visible"), "", () -> direct(() -> measure(served)));
+        LinearLayout more = p.details(page, false);
+        p.row(more, "direct", Parts.AZURE, t("site_direct"), t("address_visible"), "", () -> direct(() -> measure(served)));
+        p.note(more, t("why_cast"));
+    }
+
+    /** Banks and shops refuse servers as such. Then no other one helps, and the site has to see this phone. */
+    private void instead(Parts p, LinearLayout card, String host) {
+        if (app.state().hide || OpenNodes.literal(host)) return;
+        p.second(card, t("site_past"), () -> past(host));
+        p.note(card, t("routes_direct_hint"));
     }
 
     /** The connection goes on until a server is found through which this site opens. */
@@ -216,6 +233,7 @@ final class WhyScreen extends Screen {
         if (served && covered(state, site.host)) { // it goes through a server, and this answer came without one
             card = p.result(page, site.opens() ? "open" : "blocked", t(site.opens() ? "site_direct_opens" : "site_blocked"), t("site_still_more"));
             p.main(card, t("site_find"), () -> another(site.host));
+            if (site.opens()) instead(p, card, site.host);
         } else if (site.opens()) {
             card = p.result(page, "open", t("site_opens"), t("site_opens_more"));
             p.main(card, t("site_visit"), () -> visit(site.host));
@@ -240,7 +258,7 @@ final class WhyScreen extends Screen {
         p.note(more, Lang.join(site.title(), site.detail()));
         if (site.viaTunnel) p.note(more, t("why_via_vpn"));
         if (Boolean.TRUE.equals(site.bypass)) p.note(more, t("bypass_worked"));
-        if (steps.contains(SiteCheck.Step.TURN_ON_BYPASS) && !bare) p.row(more, "direct", Parts.AZURE, t("bypass_on"), t("address_visible"), "", this::bare);
+        if (steps.contains(SiteCheck.Step.TURN_ON_BYPASS) && !bare && !Shield.unseen(app)) p.row(more, "direct", Parts.AZURE, t("bypass_on"), t("address_visible"), "", this::bare);
         if (!site.opens() && steps.contains(SiteCheck.Step.OWN_SERVER)) {
             // The last three need a program that this phone does not have.
             for (String action : site.actions) if (!action.matches("encrypted_dns|desync|use_node|change_exit_ip|wait_retry_after|chain|dns_tunnel|turn_relay"))
@@ -250,11 +268,13 @@ final class WhyScreen extends Screen {
             site = null;
             network();
         });
+        p.note(more, t("why_cast"));
     }
 
     private void visit(String host) { app.launch(new Intent(Intent.ACTION_VIEW, Uri.parse("https://" + host + "/")), -1, "error_generic"); }
 
     private static boolean covered(OpenNodes state, String host) {
+        if (state.past(host)) return false;
         boolean covered = state.everything || OpenNodes.literal(host);
         for (String known : state.sites) covered |= host.equals(known) || host.endsWith("." + known);
         return covered;
@@ -276,11 +296,20 @@ final class WhyScreen extends Screen {
         else app.open(new FirstScreen());
     }
 
+    /** This site refuses servers, so it goes past them from now on and sees this phone. */
+    private void past(String host) {
+        OpenNodes state = app.state();
+        OpenNodes next;
+        try { next = state.details(String.join("\n", state.sites), String.join("\n", state.direct) + "\n" + host.replaceFirst("^www\\.", ""), state.outside); }
+        catch (OpenNodes.Failure invalid) { return; }
+        if (app.save(next)) app.home(t("site_past_added", host), Ui.GOOD);
+    }
+
     /** Only the form of the first bytes changes. Sites see the address of this phone. */
     private void bare() {
-        if (!app.save(app.state().choose(OpenNodes.Mode.ALONE, null))) return;
+        if (Shield.unseen(app) || !app.save(app.state().choose(OpenNodes.Mode.ALONE, null))) return;
         app.bare(true);
         app.home("", Ui.IDLE);
-        app.connect();
+        Shield.connect(app);
     }
 }

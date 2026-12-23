@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="home_bank">Banco sin VPN</string>
+    <string name="home_hotspot">Estás compartiendo internet. Esos dispositivos pasan por fuera de la VPN.</string>
+    <string name="home_free">Servidor gratis</string>
+    <string name="home_partly">Tu dirección no queda oculta en todas las aplicaciones</string>
+    <string name="key_claimed">País indicado por el nombre del servidor</string>
+    <string name="key_use_stranger">Si deja de responder, la aplicación usa otro servidor.</string>
+    <string name="why_cast">El botón de transmitir no sirve: el televisor carga el vídeo por su cuenta, fuera de la VPN. Duplica la pantalla completa del teléfono.</string>
+    <string name="routes_home">Las impresoras, los televisores y otros dispositivos de casa siguen funcionando con la VPN activada.</string>
+    <string name="routes_home_locked">Puede que ahora no encuentres esos dispositivos porque Android bloquea las conexiones fuera de la VPN.</string>
+    <string name="home_sees">Los sitios ven: %1$s</string>
+    <string name="safe_address_unknown">No se pudo comparar su dirección con la que ven los sitios, así que no se puede asegurar que esté oculta</string>
+    <string name="trouble_unproven">El servidor responde, pero no se puede confirmar que oculte su dirección. Está activada la opción «Ocultar siempre mi dirección», así que todo permanece bloqueado.</string>
+    <string name="home_proving">Comprobando que su dirección esté oculta</string>
+    <string name="health_unproven">No se puede confirmar que su dirección esté oculta</string>
+    <string name="health_visible">Con este servidor, los sitios ven su propia dirección</string>
+    <string name="trouble_visible">Con este servidor, los sitios verían su propia dirección. Está activada la opción «Ocultar siempre mi dirección», así que todo permanece bloqueado.</string>
+    <string name="help_trust">Conectar</string>
+    <string name="help_wait">Esperar</string>
+    <string name="safe_address_pair">Con dos servidores no se comparan las direcciones, para que nadie conozca ambos extremos</string>
+    <string name="trouble_unproven_own">No se pudieron comparar las direcciones. Este es su servidor. Si este servidor está en su casa, los sitios verán su dirección. ¿Conectar?</string>
+</resources>

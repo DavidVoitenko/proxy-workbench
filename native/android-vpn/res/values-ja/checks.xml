@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="shows_address">サイトにあなたの本当のアドレスが見えます。それでも確認しますか？</string>
+    <string name="shows_address">サイトにあなたの実際のアドレスが見えます。それでも確認しますか？</string>
     <string name="site_server_opens">このサーバー経由で開きます</string>
     <string name="site_server_refuses">このサーバーのアドレスは受け付けられません</string>
     <string name="site_find">このサイトを開けるサーバーを探す</string>
@@ -29,4 +29,5 @@
     <string name="review_over">リストにはサーバーを最大 %1$s 個追加できます。追加できなかった数：%2$s。</string>
     <string name="review_add_alive">使えるものを追加：%1$s</string>
     <string name="review_add_all">すべて追加：%1$s</string>
+    <string name="home_unproven">国を確認できません</string>
 </resources>

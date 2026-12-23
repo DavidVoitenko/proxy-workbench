@@ -50,6 +50,11 @@ layout: base
         {% assign text = early.android | default: p.android.text %}<p>{% include text.html s=text %}</p>
         <p>{{ p.android.permission }}</p>
         <p class="actions"><a class="button" href="{{ files }}workbench-vpn-{{ version }}-android-arm64.apk">{{ p.android.apk }}</a>
+          {%- comment -%}The names of processors are the same in all languages. The guide says which device needs which file.{%- endcomment %}
+          {%- if next_out %}
+          <a class="button quiet" href="{{ files }}workbench-vpn-{{ version }}-android-armv7.apk">{{ p.android.apk }} <small>ARMv7</small></a>
+          <a class="button quiet" href="{{ files }}workbench-vpn-{{ version }}-android-x86_64.apk">{{ p.android.apk }} <small>x86-64</small></a>
+          {%- endif %}
           <a href="{{ files }}workbench-vpn-{{ version }}-android-arm64.apk.sha256">{{ p.android.sum }}</a>
           {% assign path = early.android_path | default: p.android.setup_path %}{% include link.html path=path %}<a href="{{ url }}">{{ p.android.setup }}</a></p>
       </div>

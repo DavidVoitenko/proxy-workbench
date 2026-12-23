@@ -305,7 +305,8 @@ func (r openRequest) leaks(ctx context.Context) map[string]any {
 	defer cancel()
 	app := throughCore("")
 	past := via(&open{Direct: outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}), steps: []step{{}}})
-	var near, far, near6, far6 *exit
+	var far, near6, far6 *exit
+	var near []*exit
 	var mine, theirs []netip.Addr
 	var group sync.WaitGroup
 	group.Go(func() {
@@ -313,31 +314,31 @@ func (r openRequest) leaks(ctx context.Context) map[string]any {
 			far = seenAt(app, traceURL)
 		}
 	})
-	group.Go(func() { near = seenAt(past, traceURL) })
+	// Behind a pair that ends at a stranger nobody is asked from here as well: he would know both ends.
+	silent := r.Double != nil && len(r.Double.Own) == 0
+	if !silent {
+		group.Go(func() { near = myself("", r.Double == nil) })
+		group.Go(func() { near6 = seenAt(past, traceURL6) })
+	}
 	group.Go(func() { far6 = seenAt(app, traceURL6) })
-	group.Go(func() { near6 = seenAt(past, traceURL6) })
 	group.Go(func() { theirs = whoAsked(ctx, resolver.ServeMsg) })
 	group.Go(func() {
-		if local := r.local(); len(local) > 0 {
+		if local := r.local(); !silent && len(local) > 0 {
 			mine = whoAsked(ctx, plainly(local[0]))
 		}
 	})
 	group.Wait()
 	result := map[string]any{"address": "unknown", "six": "unknown", "names": compareNames(theirs, mine)}
-	if far != nil {
-		result["address"] = sure(subscriber(far, near), "visible", "hidden")
+	if own := ownAddress(far, near...); own != nil {
+		result["address"] = sure(*own, "visible", "hidden")
 	}
 	switch {
 	case subscriber(far6, near6):
 		result["six"] = "visible"
-	case far6 != nil:
+	case far6 != nil && (near6 != nil || !routed6()): // compared, or this phone has no such address at all
 		result["six"] = "hidden"
-	case far != nil: // the server has no such way, and the TUN takes these packets, so they go nowhere
+	case far6 == nil && far != nil: // the server has no such way, and the TUN takes these packets, so they go nowhere
 		result["six"] = "closed"
-	}
-	if near == nil && near6 == nil && far != nil {
-		// Nothing came back without the server, so there was nothing to compare with. What answered came another way.
-		result["alone"] = true
 	}
 	return result
 }
@@ -415,4 +416,13 @@ func compareNames(theirs, mine []netip.Addr) string {
 		return "visible"
 	}
 	return "hidden"
+}
+
+// routed6 tells whether this network gives the phone a way to IPv6. Nothing is sent. Silence of a page would not tell it.
+var routed6 = func() bool {
+	conn, err := net.Dial("udp6", "[2606:4700:4700::1111]:443")
+	if err == nil {
+		conn.Close()
+	}
+	return err == nil
 }

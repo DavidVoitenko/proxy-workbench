@@ -7,8 +7,8 @@
     <string name="site_find">Trouver un serveur qui ouvre ce site</string>
     <string name="site_direct">Vérifier sans serveur</string>
     <string name="site_direct_opens">Il s’ouvre aussi sans serveur</string>
-    <string name="trouble_site_silent">Ce site ne s’est ouvert par aucun serveur essayé. Un proxy à vous avec une adresse domestique aide souvent.</string>
-    <string name="note_closed">Aucun serveur ne répond, internet est coupé</string>
+    <string name="trouble_site_silent">Aucun des serveurs essayés n’a permis d’ouvrir ce site. Un proxy personnel avec une adresse domestique aide souvent.</string>
+    <string name="note_closed">Aucun serveur ne répond, l’accès à Internet est bloqué.</string>
     <string name="note_closed_more">L’appli continue de chercher. Sans serveur, les sites voient votre adresse.</string>
     <string name="note_closed_search">L’appli continue de chercher.</string>
     <string name="note_open">Ouvrir sans serveur</string>
@@ -29,4 +29,5 @@
     <string name="review_over">Une liste peut contenir jusqu’à %1$s serveurs. Non ajoutés : %2$s.</string>
     <string name="review_add_alive">Ajouter ceux qui marchent : %1$s</string>
     <string name="review_add_all">Tout ajouter : %1$s</string>
+    <string name="home_unproven">Pays non confirmé</string>
 </resources>

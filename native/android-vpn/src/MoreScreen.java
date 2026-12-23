@@ -15,28 +15,27 @@ final class MoreScreen extends Screen {
         Parts p = new Parts(this);
         p.head(title(), false, false);
         share(p);
-        // In groups, so that a page with many rows is read by its headings. A new row belongs in one of them.
+        // Only what everybody understands, read by its headings. Whatever else the app can do stands on the page for experienced people.
         LinearLayout check = group(p, "more_check");
         if (TunnelService.active < 0 || TunnelService.openSession()) // the private pool has checks of its own
             slim(p, p.row(check, "gauge", Parts.GREEN, t("check_title"), () -> app.open(new ConnectionScreen())));
         slim(p, p.row(check, "globe", Parts.AMBER, t("site_title"), () -> app.open(new WhyScreen())));
 
         LinearLayout way = group(p, "more_connection");
-        slim(p, p.row(way, "spark", Parts.PURPLE, t("ai_title"), () -> app.open(new ServicesScreen())));
         int own = Model.ownServers(app);
         slim(p, p.row(way, "server", Parts.BLUE, t("help_own_server"), "", own > 0 ? Lang.number(own) : "", () -> app.open(new AddScreen())));
         slim(p, p.row(way, "swap", Parts.GREEN, t("proxies_title"), () -> app.open(new ProxiesScreen())));
+        slim(p, p.row(way, "spark", Parts.PURPLE, t("ai_title"), () -> app.open(new ServicesScreen())));
         slim(p, p.row(way, "apps", Parts.PINK, t("more_apps"), () -> app.open(new AppsScreen())));
-        slim(p, p.row(way, "globe", Parts.AZURE, t("menu_sites"), () -> app.open(new RoutesScreen())));
 
         LinearLayout phone = group(p, "more_phone");
         slim(p, p.row(phone, "power", Parts.GREEN, t("auto_title"), () -> app.open(new AutoScreen())));
-        slim(p, p.row(phone, "language", Parts.PINK, t("language"), "", LanguageScreen.name(Locales.chosen(app), t("language_code")), () -> app.open(new LanguageScreen())));
-        slim(p, p.row(phone, "theme", Parts.PURPLE, t("theme"), "", ThemeScreen.name(Theme.chosen(app)), () -> app.open(new ThemeScreen())));
-        slim(p, p.row(phone, "update", Parts.AMBER, t("menu_update"), "", AutoUpdate.known(app) != null ? t("update_badge") : app.version(), () -> app.open(new UpdateScreen())));
+        slim(p, p.row(phone, "language", Parts.PINK, t("look_title"), () -> app.open(new LanguageScreen())));
+        if (AutoUpdate.known(app) != null) slim(p, p.row(phone, "update", Parts.AMBER, t("menu_update"), "", t("update_badge"), () -> app.open(new UpdateScreen())));
 
         LinearLayout rest = p.group(page);
         slim(p, p.row(rest, "help", Parts.AZURE, t("support_title"), () -> app.open(new SupportScreen())));
+        slim(p, p.row(rest, "star", Parts.AMBER, t("project_title"), () -> app.open(new ProjectScreen())));
         slim(p, p.row(rest, "code", Parts.BLUE, t("expert_title"), () -> app.open(new ExpertScreen())));
     }
 
@@ -76,7 +75,7 @@ final class MoreScreen extends Screen {
         ImageView phones = p.art(card, "share", p.narrow() ? 104 : 142);
         LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(stack ? -1 : p.dp(p.narrow() ? 116 : 142), p.dp(p.narrow() ? 104 : 142));
         phones.setLayoutParams(place);
-        p.press(card, 26, () -> app.open(new GiveScreen(null)));
+        p.press(card, 26, () -> app.open(new LinkScreen()));
         LinearLayout.LayoutParams wide = Ui.wide(p.dp(4));
         wide.bottomMargin = p.dp(8);
         page.addView(card, wide);
@@ -94,8 +93,13 @@ final class MoreScreen extends Screen {
             case "NoKeyScreen": return new NoKeyScreen();
             case "KeysScreen": return new KeysScreen();
             case "RoutesScreen": return new RoutesScreen();
+            case "MustScreen": return new MustScreen();
+            case "ShieldScreen": return new ShieldScreen();
+            case "SafetyScreen": return new SafetyScreen();
             case "WhyScreen": return new WhyScreen();
             case "GiveScreen": return new GiveScreen(null);
+            case "LinkScreen": return new LinkScreen();
+            case "ProjectScreen": return new ProjectScreen();
             case "ReportScreen": return new ReportScreen();
             case "UpdateScreen": return new UpdateScreen();
             case "ReceiveScreen": return new ReceiveScreen(null);
@@ -104,7 +108,6 @@ final class MoreScreen extends Screen {
             case "AppsScreen": return new AppsScreen();
             case "AutoScreen": return new AutoScreen();
             case "LanguageScreen": return new LanguageScreen();
-            case "ThemeScreen": return new ThemeScreen();
             case "ServicesScreen": return new ServicesScreen();
             case "SupportScreen": return new SupportScreen();
             case "RiskScreen": return new RiskScreen();
@@ -113,6 +116,8 @@ final class MoreScreen extends Screen {
             case "ConnectionScreen": return new ConnectionScreen();
             case "PoolScreen": return new PoolScreen();
             case "ProxiesScreen": return new ProxiesScreen();
+            case "TorScreen": return new TorScreen();
+            case "WarpScreen": return new WarpScreen();
             default: return null;
         }
     }

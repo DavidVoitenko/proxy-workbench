@@ -25,6 +25,7 @@ final class Sheet extends FrameLayout {
         setBackgroundColor(ui.dark ? 0x9102070D : 0x55102220);
         setFilterTouchesWhenObscured(true);
         setOnClickListener(v -> app.onBackPressed());
+        setFocusable(false); // for a finger beside the sheet. A remote control has its key for the way back
         setContentDescription(Lang.t("close"));
 
         scroll = new ScrollView(app);
@@ -42,6 +43,7 @@ final class Sheet extends FrameLayout {
         scroll.addView(page);
         Ui.airy(page);
         page.setClickable(true);
+        page.setFocusable(false);
         page.setFilterTouchesWhenObscured(true);
         page.setPadding(ui.dp(18), 0, ui.dp(18), ui.dp(28));
         FrameLayout handle = new FrameLayout(app);

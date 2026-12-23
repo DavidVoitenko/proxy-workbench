@@ -57,11 +57,14 @@ class VerificationError(Exception):
 _TAG_VERSION = re.compile(r'v([0-9]{1,9})\.([0-9]{1,9})\.([0-9]{1,9})((?:a|b|rc)[0-9]{1,9})?')
 ANDROID_PLATFORM = 'android-arm64'
 ANDROID_MIN_VERSION = (3, 3, 3)
+# Packages for older 32-bit phones and boxes and for Chromebooks joined with 4.0.0.
+ANDROID_MORE = ('android-armv7', 'android-x86_64')
+ANDROID_MORE_MIN_VERSION = (4, 0, 0)
 # The Windows portable kit and both Linux AppImages joined after 3.3.3.
 PORTABLE_MIN_VERSION = (3, 3, 4)
 LINUX_ARCHES = ('x86_64', 'arm64')
 BASE_PLATFORMS = ('windows-x64', 'macos-arm64', 'macos-x86_64', 'linux')
-PLATFORMS = (*BASE_PLATFORMS, ANDROID_PLATFORM)
+PLATFORMS = (*BASE_PLATFORMS, ANDROID_PLATFORM, *ANDROID_MORE)
 # A future package may have any plain file name, never a path or an option.
 _NEW_ASSET = re.compile(r'[A-Za-z0-9_][A-Za-z0-9._-]{0,199}')
 
@@ -83,6 +86,11 @@ def includes_android(tag):
     return _stable_since(tag, ANDROID_MIN_VERSION)
 
 
+def includes_more_android(tag):
+    """Stable releases with an APK for armv7 and one for x86_64."""
+    return _stable_since(tag, ANDROID_MORE_MIN_VERSION)
+
+
 def includes_portable(tag):
     """Stable releases with the Windows portable kit and the Linux AppImages."""
     return _stable_since(tag, PORTABLE_MIN_VERSION)
@@ -96,7 +104,9 @@ def _newer_than_installed(tag):
 
 
 def platforms_for_tag(tag):
-    return PLATFORMS if includes_android(tag) else BASE_PLATFORMS
+    if includes_more_android(tag):
+        return PLATFORMS
+    return (*BASE_PLATFORMS, ANDROID_PLATFORM) if includes_android(tag) else BASE_PLATFORMS
 
 
 def appimage_name(version, arch):
@@ -123,6 +133,8 @@ def asset_names(tag, platforms=PLATFORMS):
             names.add(f'{windows}-portable-kit.zip')
     if ANDROID_PLATFORM in platforms and includes_android(tag):
         names.add(f'workbench-vpn-{version}-android-arm64.apk')
+    if includes_more_android(tag):
+        names.update(f'workbench-vpn-{version}-{platform}.apk' for platform in ANDROID_MORE if platform in platforms)
     names |= {f'{name}.sha256' for name in names}
     for arch in ('arm64', 'x86_64'):
         if f'macos-{arch}' in platforms:

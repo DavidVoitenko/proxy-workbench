@@ -16,7 +16,6 @@
     <string name="face_progress">%1$s من %2$s</string>
     <string name="face_way_title">خوادم مجانية</string>
     <string name="face_way_fast">فهمت، اتصل</string>
-    <string name="face_way_own">تجاوز الخوادم المشتركة</string>
     <string name="face_download">تنزيل</string>
     <string name="face_upload">رفع</string>
     <string name="face_exit">تظهر للمواقع من: %1$s</string>

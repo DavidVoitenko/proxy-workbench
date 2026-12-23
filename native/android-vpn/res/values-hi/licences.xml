@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="licences_title">लाइसेंस</string>
+    <string name="licences_own">यह ऐप GPL-3.0 लाइसेंस के तहत है। आप इसे इस्तेमाल, कॉपी, बाँट और बदल सकते हैं। जो भी इसे आगे बाँटे, उसे इसका सोर्स कोड भी देना होगा। इसकी कोई वारंटी नहीं है।</string>
+    <string name="licences_source">सोर्स कोड</string>
+    <string name="licences_text">GPL-3.0 का पाठ</string>
+    <string name="licences_parts">दूसरे लेखकों के हिस्से: %1$s</string>
+    <string name="licences_core">कनेक्शन Mihomo से चलता है, जो GPL-3.0 लाइसेंस के तहत है। यह ऐप में शामिल है, इसलिए पूरा ऐप भी उसी लाइसेंस के तहत है।</string>
+</resources>

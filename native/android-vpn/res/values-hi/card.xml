@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="card_share">नतीजा शेयर करें</string>
+    <string name="card_safe_vpn">तस्वीर देखने वाले हर व्यक्ति को पता चल जाएगा कि आप VPN इस्तेमाल करते हैं। इसे सिर्फ़ वहीं दिखाएँ जहाँ यह आपके लिए सुरक्षित हो।</string>
+    <string name="card_safe_proxies">तस्वीर देखने वाले हर व्यक्ति को पता चल जाएगा कि आप प्रॉक्सी इस्तेमाल करते हैं। इसे सिर्फ़ वहीं दिखाएँ जहाँ यह आपके लिए सुरक्षित हो।</string>
+    <string name="card_square">चौकोर</string>
+    <string name="card_wide">चौड़ा</string>
+    <string name="card_country">सर्वर का देश दिखाएँ</string>
+    <string name="card_save">गैलरी में सेव करें</string>
+    <string name="card_saved">“Workbench VPN” फ़ोल्डर में गैलरी में सेव हो गया।</string>
+    <string name="card_copy">तस्वीर कॉपी करें</string>
+    <string name="card_copy_text">टेक्स्ट कॉपी करें</string>
+    <string name="card_words">मैसेज का टेक्स्ट</string>
+    <string name="card_note">तस्वीर आपके फ़ोन पर बनी है और कहीं भेजी नहीं गई। इसमें आपका पता, इंटरनेट सेवा प्रदाता या शहर नहीं दिखता।</string>
+    <string name="card_failed">तस्वीर नहीं बन पाई। फ़ोन में थोड़ी जगह खाली करके फिर कोशिश करें।</string>
+    <string name="card_clean">पता साफ़ है</string>
+    <string name="card_hidden">कोई लीक नहीं</string>
+    <string name="card_free">मुफ़्त</string>
+    <string name="card_countries">देश: %1$s</string>
+    <string name="card_working">काम करने वाले प्रॉक्सी</string>
+    <string name="card_seconds">%1$s सेकंड में</string>
+    <string name="card_minutes">%1$s मिनट में</string>
+    <string name="card_found">काम करने वाले प्रॉक्सी मिले: %1$s</string>
+    <string name="card_what">मुफ़्त VPN और प्रॉक्सी</string>
+    <string name="card_open">GitHub पर ओपन सोर्स</string>
+    <string name="card_mine">मेरा VPN अभी: %1$s</string>
+    <string name="card_about">Proxy Workbench: मुफ़्त ओपन सोर्स VPN और प्रॉक्सी</string>
+</resources>

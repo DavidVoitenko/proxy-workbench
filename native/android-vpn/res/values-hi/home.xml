@@ -3,7 +3,7 @@
 <resources>
     <string name="face_home">होम</string>
     <string name="face_countries">देश</string>
-    <string name="face_welcome">ब्लॉक साइट खोलें</string>
+    <string name="face_welcome">ब्लॉक की गई साइटें खोलें</string>
     <string name="face_free">मुफ़्त। साइन अप या सेटअप नहीं।</string>
     <string name="face_tap">एक टैप</string>
     <string name="face_auto">सर्वर अपने आप ढूँढें</string>
@@ -16,10 +16,9 @@
     <string name="face_progress">%1$s में से %2$s</string>
     <string name="face_way_title">मुफ़्त सर्वर</string>
     <string name="face_way_fast">ठीक है, कनेक्ट करें</string>
-    <string name="face_way_own">साझा सर्वर छोड़ें</string>
     <string name="face_download">डाउनलोड</string>
     <string name="face_upload">अपलोड</string>
-    <string name="face_exit">साइटों को आपका देश %1$s दिखेगा</string>
+    <string name="face_exit">साइटों को लगेगा कि आप %1$s में हैं</string>
     <string name="face_home_weak">कनेक्शन कमज़ोर है, फिर से कनेक्ट हो रहे हैं</string>
     <string name="face_home_stopped">अभी कनेक्ट नहीं हो पाया</string>
     <string name="face_home_own">मेरे सर्वर</string>
@@ -27,9 +26,9 @@
     <string name="face_find">देश ढूँढें</string>
     <string name="face_empty">अभी कोई सर्वर नहीं</string>
     <string name="face_discover">सर्वर ढूँढें</string>
-    <string name="face_nothing">इस देश का कोई नतीजा नहीं</string>
+    <string name="face_nothing">कोई मिलता-जुलता देश नहीं</string>
     <string name="face_route_all">सभी साइटें सर्वर से खुलेंगी।</string>
-    <string name="face_route_blocked">सिर्फ़ ब्लॉक साइटें सर्वर से खुलेंगी।</string>
+    <string name="face_route_blocked">सिर्फ़ ब्लॉक की गई साइटें सर्वर से खुलेंगी।</string>
     <string name="face_unknown">बाहर का पता सत्यापित नहीं हुआ</string>
     <string name="face_try">सर्वर: %1$s</string>
     <string name="face_unchecked">अभी जाँचा नहीं</string>

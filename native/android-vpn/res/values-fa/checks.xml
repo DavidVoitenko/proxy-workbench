@@ -29,4 +29,5 @@
     <string name="review_over">فهرست حداکثر %1$s سرور دارد. اضافه‌نشده: %2$s.</string>
     <string name="review_add_alive">افزودن سرورهای فعال: %1$s</string>
     <string name="review_add_all">افزودن همه: %1$s</string>
+    <string name="home_unproven">کشور تأیید نشده است</string>
 </resources>
