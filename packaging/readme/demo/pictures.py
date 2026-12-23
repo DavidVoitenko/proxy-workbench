@@ -1,7 +1,9 @@
-"""Take the pictures of the README, the website and the guides from the demo, in English and Russian.
+"""Take the pictures of the README, the website and the guides from the demo.
 
-    python packaging/readme/demo/pictures.py            write docs/assets/screenshots/open/*.webp
+    python packaging/readme/demo/pictures.py            write docs/assets/screenshots/open/*.webp, in English and Russian
     python packaging/readme/demo/pictures.py connected  only the named ones
+    python packaging/readme/demo/pictures.py --readme   write docs/assets/screenshots/readme/*.webp: a smaller window,
+                                                        round corners, both themes, every language. Add codes for a few only.
 
 It needs Google Chrome and Playwright. The demo has to be built first: python packaging/readme/demo/build.py
 Every picture shows the pages of the app with the invented data of the demo, without the line that names it.
@@ -15,8 +17,34 @@ import sys
 import threading
 
 DOCS = Path(__file__).resolve().parents[3] / 'docs'
+sys.path.insert(0, str(DOCS.parent))
+from proxy_workbench.workspace_yaml import loads_yaml
+
 OUT = DOCS / 'assets' / 'screenshots' / 'open'
 LIMIT = 300_000
+README = OUT.parent / 'readme'
+WINDOW = {'width': 1040, 'height': 668}
+#: GitHub removes every style, so the round corners and the thin edge are part of the picture.
+EDGE = {'dark': '#30363d', 'light': '#d1d9e0'}
+CARD = """async ([source, width, radius, line, edge]) => {
+  const image = new Image();
+  image.src = source;
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = Math.round(width * image.height / image.width);
+  const ink = canvas.getContext('2d');
+  ink.imageSmoothingQuality = 'high';
+  ink.roundRect(0, 0, canvas.width, canvas.height, radius);
+  ink.clip();
+  ink.drawImage(image, 0, 0, canvas.width, canvas.height);
+  ink.beginPath();
+  ink.roundRect(line / 2, line / 2, canvas.width - line, canvas.height - line, radius - line / 2);
+  ink.lineWidth = line;
+  ink.strokeStyle = edge;
+  ink.stroke();
+  return canvas.toDataURL('image/webp', .84).split(',')[1];
+}"""
 
 
 def connect(page):
@@ -198,7 +226,56 @@ def site():
         server.server_close()
 
 
+def write(folder, name, code, content):
+    if len(content) > LIMIT:
+        raise SystemExit(f'{name} {code}: {len(content)} bytes')
+    (folder / (f'{name}.webp' if code == 'en' else f'{name}.{code}.webp')).write_bytes(content)
+    print(name, code, len(content), flush=True)
+
+
+def readme(codes):
+    """The pictures of the README. The three of the phone are the large ones of the website, smaller."""
+    from playwright.sync_api import sync_playwright
+
+    README.mkdir(parents=True, exist_ok=True)
+    with site() as home, sync_playwright() as playwright:
+        chrome = playwright.chromium.launch(channel='chrome', headless=True)
+        table = chrome.new_page()
+
+        def card(kind, content, *shape):
+            return base64.b64decode(table.evaluate(CARD, [f'data:image/{kind};base64,{base64.b64encode(content).decode()}', *shape]))
+
+        def shoot(page, name, code, theme):
+            page.mouse.move(1, 1)
+            page.evaluate('document.activeElement?.blur()')
+            page.wait_for_timeout(700)
+            write(README, f'{name}-{theme}', code, card('png', page.screenshot(), 1560, 32, 4, EDGE[theme]))
+
+        languages = [item['code'] for item in loads_yaml((DOCS.parent / 'packaging/readme/common.yml').read_bytes())['languages']]
+        for code in codes or languages:
+            for theme in EDGE:
+                for name, way in (('connected', connect), ('quick-start-found', found)):
+                    page = chrome.new_page(viewport=WINDOW, device_scale_factor=1.5, color_scheme=theme, locale='en-US', reduced_motion='reduce')
+                    page.set_default_timeout(20000)
+                    page.goto(f'{home}?lang={code}')
+                    page.wait_for_timeout(1200)
+                    page.evaluate("document.querySelector('.demo-bar').remove(); document.documentElement.style.setProperty('--demo-bar', '0px')")
+                    way(page)
+                    shoot(page, name, code, theme)
+                    if way is found:
+                        tab(page, 'results')
+                        shoot(page, 'proxies', code, theme)
+                    page.close()
+            for name in ('android-on', 'android-countries', 'android-own-proxy'):
+                large = OUT / (f'{name}.webp' if code == 'en' else f'{name}.{code}.webp')
+                if large.is_file():
+                    write(README, name, code, card('webp', large.read_bytes(), 600, 44, 3, EDGE['dark']))
+        chrome.close()
+
+
 def main(names):
+    if names[:1] == ['--readme']:
+        return readme(names[1:])
     from playwright.sync_api import sync_playwright
 
     OUT.mkdir(parents=True, exist_ok=True)
@@ -225,10 +302,7 @@ def main(names):
                 clip = page.evaluate(EDGES) | {'scale': 2} if panel else {'x': 0, 'y': 0, 'width': 1440, 'height': 900, 'scale': 1}
                 shot = session.send('Page.captureScreenshot', {'format': 'webp', 'quality': 84, 'clip': clip})
                 content = base64.b64decode(shot['data'])
-                if len(content) > LIMIT:
-                    raise SystemExit(f'{name} {code}: {len(content)} bytes')
-                (OUT / (f'{name}.webp' if code == 'en' else f'{name}.{code}.webp')).write_bytes(content)
-                print(name, code, len(content))
+                write(OUT, name, code, content)
                 page.close()
         chrome.close()
 

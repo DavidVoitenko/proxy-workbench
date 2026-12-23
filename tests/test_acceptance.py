@@ -785,14 +785,15 @@ class ControlApiTests(AcceptanceCase):
         """
         short = 'http://11.11.11.2:80'
         keeper = self.address('http://11.11.11.3:80')
-        # Measured now, but with a lifetime of a second and a half: the export
-        # admits it, and it is genuinely expired by the time the reader asks.
+        # Measured now, but with a lifetime of a few seconds: the export admits it,
+        # also on a busy computer, and it is genuinely expired when the reader asks.
+        ends = time.time() + 5
         row = measured_row(short, checked_at=self.now)
         add_candidate(self.db, (short,))
-        store_result(self.db, (PROFILE, short, json.dumps(row)), valid_until=self.now + 1.5)
+        store_result(self.db, (PROFILE, short, json.dumps(row)), valid_until=ends)
         self.db.commit()
         self.export()
-        time.sleep(2.0)
+        time.sleep(max(0, ends + .5 - time.time()))
 
         permitted = self.manager.create(actor=self.admin, name='aged',
                                         permissions=('read.results',))

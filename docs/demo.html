@@ -90,6 +90,15 @@
         <span data-i18n="nav.sources">Sources</span>
       </button>
 
+      <button class="nav" data-tab="tools" aria-controls="page-tools">
+        <span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>
+          </svg>
+        </span>
+        <span data-i18n="nav.tools">Tools</span>
+      </button>
+
       <button class="nav" data-tab="pools" aria-controls="page-pools">
         <span>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -175,6 +184,13 @@
     <div id="pw-toaster" class="pw-toaster" aria-live="polite" aria-atomic="false"></div>
     <div id="lang-menu" class="lang-menu hidden" role="menu" aria-label="Language"></div>
 
+    <!-- The way back from a place that a tile of the page with all tools has opened. -->
+    <div id="tool-return" role="status" hidden>
+      <button type="button" id="tool-return-back"><svg class="pw-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span data-i18n="alltools.back">All tools</span></button>
+      <p><b id="tool-return-name"></b> <span id="tool-return-hint"></span></p>
+      <button type="button" id="tool-return-close" aria-label="Close" data-i18n-aria-label="common.close"><svg class="pw-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+
     <div id="start-guide"></div>
 
     <section id="first-run" aria-labelledby="first-run-title" hidden>
@@ -241,7 +257,7 @@
           <div class="ob-hero-text">
             <p class="ob-pill" id="ob-pill"><i aria-hidden="true"></i><span id="ob-pill-text"></span></p>
             <h2><span id="ob-headline" hidden aria-hidden="true"></span><span id="ob-state" role="status" aria-live="polite"></span></h2>
-            <span class="ob-timer" id="ob-timer" hidden aria-live="off"></span>
+            <div class="ob-since" id="ob-since"><span class="ob-timer" id="ob-timer" hidden aria-live="off"></span></div>
             <p id="ob-note"></p>
             <ul id="ob-progress" class="ob-glass" hidden aria-live="polite"></ul>
             <button type="button" class="ob-place ob-glass" id="ob-place" data-ob-open="countries" hidden><span class="ob-flag" id="ob-flag" aria-hidden="true"></span><span class="ob-place-text"><b id="ob-place-name" data-i18n="workspace.unblock.home.country">Country</b><small id="ob-place-speed"></small></span></button>
@@ -257,9 +273,12 @@
                 <small id="ob-device-sub"></small>
               </span>
             </div>
+            <button type="button" class="ob-check-open" id="ob-check-open" data-ob-open="check" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 18.5a9.5 9.5 0 1 1 14.8 0"/><path d="m12 13.5 4-4.6"/><circle cx="12" cy="13.6" r="1.4"/></svg><span class="ob-check-text"><span data-i18n="workspace.unblock.check.title">Speed and cleanliness</span><small id="ob-check-last"></small></span></button>
             <button type="button" class="ob-go" id="ob-again" hidden data-i18n="workspace.unblock.home.again">Try again</button>
             <div class="ob-helps" id="ob-helps" hidden>
+              <div class="ob-lines" id="ob-help-countries"></div>
               <button type="button" class="ob-glass ob-place" id="ob-help-fastest"><span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.8 22 19 10h-6.6z"/></svg></span><span class="ob-place-text"><b data-i18n="workspace.unblock.help.fastest">Take the fastest country</b></span></button>
+              <button type="button" class="ob-glass ob-place" id="ob-help-avoid" data-ob-open="avoid" hidden><span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c3 3 3 16 0 19M12 2.5c-3 3-3 16 0 19"/></svg></span><span class="ob-place-text"><b data-i18n="workspace.unblock.avoid.change">Change countries</b></span></button>
               <div class="ob-glass ob-place" id="ob-help-network"><span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.5a14 14 0 0 1 19 0M6 13a9 9 0 0 1 12 0m-8.6 3.4a4 4 0 0 1 5.2 0"/><circle cx="12" cy="19.6" r=".7"/></svg></span><span class="ob-place-text"><b data-i18n="workspace.unblock.help.network">Switch to another network</b><small data-i18n="workspace.unblock.help.networkHow">Turn on the hotspot of your phone, choose it in the Wi‑Fi list of this computer and try again.</small></span></div>
               <button type="button" class="ob-glass ob-place" id="ob-help-few" data-ob-open="entry"><span class="ob-chip ob-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h9"/><path d="m16 17.4 1.8 1.8 3.4-3.6"/></svg></span><span class="ob-place-text"><b data-i18n="workspace.unblock.help.list">Only a few sites open here</b></span></button>
               <button type="button" class="ob-glass ob-place" id="ob-help-own" data-ob-open="more-keys"><span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3.2-3.2a4 4 0 0 0-5.7-5.7L12 6.3M14 10a4 4 0 0 0-5.7 0l-3.2 3.2a4 4 0 0 0 5.7 5.7l1.2-1.2"/></svg></span><span class="ob-place-text"><b data-i18n="workspace.unblock.own.link">I have my own proxy</b></span></button>
@@ -334,7 +353,7 @@
           </button>
           <button type="button" class="ob-glass" data-ob-open="phone">
             <span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.6"/><path d="M10.5 18.6h3"/></svg></span>
-            <span class="ob-tile-text"><b data-i18n="workspace.unblock.phone.title">Connect a phone</b><small data-i18n="workspace.unblock.home.phoneSub">Android or iPhone</small></span>
+            <span class="ob-tile-text"><b data-i18n="workspace.unblock.devices.title">Other devices</b><small id="ob-home-devices" data-i18n="workspace.unblock.devices.sub">Phone, TV, console, router</small><small id="ob-home-asking" hidden data-i18n="workspace.unblock.devices.asking">A device asks for access</small></span>
           </button>
           <button type="button" class="ob-glass" data-ob-open="why">
             <span class="ob-chip ob-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m15.6 15.6 5.4 5.4M8.6 8.9a2 2 0 1 1 2.9 1.8q-1 .6-1 1.6m0 1.9h.01"/></svg></span>
@@ -363,11 +382,21 @@
               <span class="ob-chip ob-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v10M6.5 5a9 9 0 1 0 11 0"/></svg></span>
               <span data-i18n="workspace.unblock.ways.w.must">Set which sites must open</span>
             </button>
+            <button type="button" data-ob-open="check">
+              <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 18.5a9.5 9.5 0 1 1 14.8 0"/><path d="m12 13.5 4-4.6"/><circle cx="12" cy="13.6" r="1.4"/></svg></span>
+              <span data-i18n="workspace.unblock.check.title">Speed and cleanliness</span>
+            </button>
             <button type="button" data-ob-open="phone">
               <span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="1.5" width="13" height="21" rx="2.5"/><path d="M10 19.2h4"/></svg></span>
-              <span data-i18n="workspace.unblock.ways.w.phone">Connect a phone</span>
+              <span data-i18n="workspace.unblock.devices.ways">Connect a phone, a TV, a console or a router</span>
+            </button>
+            <button type="button" id="ob-ads" role="switch" aria-checked="false" aria-labelledby="ob-ads-label" aria-describedby="ob-ads-hint" hidden>
+              <span class="ob-chip ob-rose"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.8 5.8 18.2 18.2"/></svg></span>
+              <span class="ob-ads-text"><b id="ob-ads-label" data-i18n="workspace.unblock.ads.title">Block ads and trackers</b><small id="ob-ads-hint" data-i18n="workspace.unblock.ads.hint">Works while you are connected. Ads inside videos may stay.</small></span>
+              <i class="pw-switch" id="ob-ads-switch" aria-hidden="true"><span class="pw-switch-thumb"></span></i>
             </button>
           </div>
+          <div id="ob-ads-message" role="status"></div>
         </div>
         <div class="ob-ways-group">
           <h3 data-i18n="workspace.unblock.ways.g.help">If sites do not open</h3>
@@ -391,6 +420,19 @@
             <button type="button" data-ob-open="dns">
               <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
               <span data-i18n="workspace.unblock.ways.w.dns">Protect site addresses (encrypted DNS)</span>
+            </button>
+          </div>
+        </div>
+        <div class="ob-ways-group">
+          <h3 data-i18n="workspace.unblock.ways.g.here">This computer</h3>
+          <div class="ob-tiles ob-ways-list">
+            <button type="button" data-ob-open="move">
+              <span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="13" height="10" rx="1.6"/><path d="M5.5 18h6M17 9h5m-2.4-2.6L22.2 9l-2.6 2.6"/></svg></span>
+              <span data-i18n="workspace.unblock.move.title">Move to another computer</span>
+            </button>
+            <button type="button" data-ob-open="undo">
+              <span class="ob-chip ob-rose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M9.5 6.5V4h5v2.5M6.5 6.5 7.6 21h8.8l1.1-14.5M10.3 10.5v6.5m3.4-6.5v6.5"/></svg></span>
+              <span data-i18n="workspace.unblock.undo.title">Remove everything from this computer</span>
             </button>
           </div>
         </div>
@@ -463,7 +505,54 @@
         <button type="button" class="ob-fastest" id="ob-country-fastest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.8 22 19 10h-6.6z"/></svg><b data-i18n="workspace.unblock.home.fastest">The fastest one</b><i aria-hidden="true"></i></button>
         <div class="ob-job" data-ob-job="countries" hidden></div>
         <div id="ob-countries-message" role="status"></div>
+        <p class="hint" id="ob-country-hint" role="status"></p>
         <div id="ob-country-lists"></div>
+        <button type="button" class="ob-row" id="ob-avoid-open" data-ob-open="avoid" hidden><span data-i18n="workspace.unblock.avoid.title">Don’t connect through…</span><span class="badge subtle" id="ob-avoid-count" hidden></span></button>
+      </details>
+
+      <details class="card ob-group" id="ob-avoid" hidden>
+        <summary><span><b data-i18n="workspace.unblock.avoid.title">Don’t connect through…</b></span></summary>
+        <p class="ob-lead" data-i18n="workspace.unblock.avoid.lead">The automatic choice will skip servers in these countries.</p>
+        <label class="ob-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m15.8 15.8 5 5"/></svg><span class="ob-sr" data-i18n="workspace.unblock.countries.find">Find a country</span><input id="ob-avoid-find" type="search" maxlength="60" spellcheck="false" autocomplete="off" data-i18n-placeholder="workspace.unblock.countries.find" placeholder="Find a country"></label>
+        <div id="ob-avoid-list" class="ob-lines" role="group"></div>
+        <p class="hint" id="ob-avoid-none" hidden data-i18n="workspace.unblock.countries.none">Nothing found by this name.</p>
+        <p class="hint" data-i18n="workspace.unblock.avoid.hint">If the country becomes known only after connecting, the app switches at once.</p>
+        <div class="ob-foot"><button type="button" class="ob-go" id="ob-avoid-done" data-i18n="workspace.unblock.avoid.done">Done</button></div>
+        <div id="ob-avoid-message" role="status"></div>
+      </details>
+
+      <details class="card ob-group" id="ob-check" hidden>
+        <summary><span><b data-i18n="workspace.unblock.check.title">Speed and cleanliness</b></span></summary>
+        <p class="ob-lead" id="ob-check-what"></p>
+        <div class="ob-check-cards">
+          <section class="ob-check-card" id="ob-check-speed" aria-labelledby="ob-check-speed-title" data-state="waiting">
+            <div class="ob-check-head"><span class="ob-check-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 18.5a9.5 9.5 0 1 1 14.8 0"/><path d="m12 13.5 4-4.6"/><circle cx="12" cy="13.6" r="1.4"/></svg></span><h3 id="ob-check-speed-title" data-i18n="workspace.unblock.check.speed.title">Speed</h3><b class="ob-check-word" role="status"></b></div>
+            <div class="ob-dial"><div id="ob-check-dial"></div><p><b id="ob-check-now">—</b><span id="ob-check-phase"></span></p></div>
+            <dl class="ob-check-facts" id="ob-check-speed-facts"></dl>
+            <p class="ob-check-advice"></p>
+            <button type="button" class="ob-check-act" data-i18n="workspace.unblock.check.next" hidden>Another server</button>
+          </section>
+          <section class="ob-check-card" id="ob-check-address" aria-labelledby="ob-check-address-title" data-state="waiting">
+            <div class="ob-check-head"><span class="ob-check-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m8.4 11.8 2.6 2.6 4.8-5"/></svg></span><h3 id="ob-check-address-title" data-i18n="workspace.unblock.check.address.title">Address</h3><b class="ob-check-word" role="status"></b></div>
+            <dl class="ob-check-facts" id="ob-check-address-facts"></dl>
+            <p class="ob-check-advice"></p>
+            <button type="button" class="ob-check-act" data-i18n="workspace.unblock.check.next" hidden>Another server</button>
+          </section>
+          <section class="ob-check-card" id="ob-check-leaks" aria-labelledby="ob-check-leaks-title" data-state="waiting">
+            <div class="ob-check-head"><span class="ob-check-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><h3 id="ob-check-leaks-title" data-i18n="workspace.unblock.check.leaks.title">Leaks</h3><b class="ob-check-word" role="status"></b></div>
+            <dl class="ob-check-facts" id="ob-check-leaks-facts"></dl>
+            <p class="ob-check-advice"></p>
+            <button type="button" class="ob-check-act" data-i18n="workspace.unblock.check.next" hidden>Another server</button>
+          </section>
+        </div>
+        <p class="ob-check-note" id="ob-check-note" role="status"></p>
+        <button type="button" class="ob-quiet" id="ob-check-again"><span id="ob-check-again-word" data-i18n="workspace.unblock.check.again">Check again</span><small id="ob-check-again-size"></small></button>
+        <button type="button" class="ob-quiet" id="ob-check-stop" data-i18n="monitor.stop" hidden>Stop</button>
+        <p class="hint" id="ob-check-cost" data-i18n="workspace.unblock.check.cost">One check loads up to 25 MB.</p>
+        <details class="ob-check-who" id="ob-check-who">
+          <summary data-i18n="workspace.unblock.check.who">Who is asked</summary>
+          <p class="hint" data-i18n="workspace.unblock.check.whoText">Cloudflare measures the speed.</p>
+        </details>
       </details>
 
       <details class="card ob-group" id="ob-ai" hidden>
@@ -477,6 +566,38 @@
         <div id="ob-ai-message" role="status"></div>
         <ul id="ob-ai-result" class="ob-tried" role="status"></ul>
         <div id="ob-ai-notes"></div>
+      </details>
+
+      <details class="card ob-group" id="ob-move" hidden>
+        <summary><span><b data-i18n="workspace.unblock.move.title">Move to another computer</b></span></summary>
+        <p class="ob-lead" data-i18n="workspace.unblock.move.lead">One file with a password. Your new computer will be set up like this one.</p>
+        <div class="ob-goes">
+          <section aria-labelledby="ob-move-goes-title"><h3 id="ob-move-goes-title" data-i18n="workspace.unblock.move.goes">Goes into the file</h3><ul id="ob-move-goes"></ul></section>
+          <section aria-labelledby="ob-move-stays-title"><h3 id="ob-move-stays-title" data-i18n="workspace.unblock.move.stays">Stays here</h3><ul id="ob-move-stays"></ul></section>
+        </div>
+        <button type="button" class="ob-go" id="ob-move-run" data-i18n="workspace.unblock.move.run">Make the file</button>
+        <div id="ob-move-message" role="status"></div>
+        <div id="ob-move-result" class="ob-review" hidden></div>
+        <button type="button" class="ob-quiet" id="ob-move-open" data-i18n="workspace.unblock.move.open">Open a file from the old computer</button>
+      </details>
+
+      <details class="card ob-group" id="ob-undo" hidden>
+        <summary><span><b data-i18n="workspace.unblock.undo.title">Remove everything from this computer</b></span></summary>
+        <p class="ob-lead" data-i18n="workspace.unblock.undo.lead">First the settings of the computer go back to how they were. Your servers and passwords stay for now.</p>
+        <ol class="ob-back" id="ob-undo-steps"></ol>
+        <p class="ob-soft" id="ob-undo-end" role="status"></p>
+        <button type="button" class="ob-go" id="ob-undo-run" data-i18n="workspace.unblock.undo.run">Put everything back</button>
+        <div id="ob-undo-message" role="status"></div>
+        <section class="ob-review" id="ob-undo-data" aria-labelledby="ob-undo-data-title" hidden>
+          <h3 id="ob-undo-data-title" data-i18n="workspace.unblock.undo.data">Delete my servers, passwords and results too?</h3>
+          <p id="ob-undo-facts"></p>
+          <div class="ob-risk" id="ob-undo-risk" data-i18n="workspace.unblock.undo.risk">They cannot be brought back. Files that the app made go too: copy the ones you need to another folder.</div>
+          <button type="button" class="button light" data-ob-open="move" data-i18n="workspace.unblock.move.title">Move to another computer</button>
+          <details><summary data-i18n="workspace.unblock.undo.list">What exactly goes</summary><ul id="ob-undo-list"></ul></details>
+          <label class="check-label"><input type="checkbox" id="ob-undo-agree" autocomplete="off" aria-describedby="ob-undo-risk"><span data-i18n="workspace.unblock.undo.agree">I understand that nothing can be brought back</span></label>
+          <button type="button" class="button danger" id="ob-undo-erase" disabled data-i18n="workspace.unblock.undo.erase">Delete everything and close the app</button>
+        </section>
+        <div id="ob-undo-app"></div>
       </details>
 
       <details class="card ob-group" id="ob-why">
@@ -729,6 +850,16 @@
               <label for="ob-direct" data-i18n="workspace.unblock.routes.listExcept">Sites to open directly, one per line</label>
               <textarea id="ob-direct" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="example.org"></textarea>
             </div>
+            <fieldset class="ob-choices" id="ob-programs" hidden>
+              <legend data-i18n="workspace.unblock.programs.title">Programs without the VPN</legend>
+              <p class="hint" id="ob-programs-hint" data-i18n="workspace.unblock.programs.hint">They go online directly, and sites see your address.</p>
+              <ul id="ob-programs-list" class="ob-programs" hidden></ul>
+              <p class="hint" id="ob-programs-more" hidden data-i18n="workspace.unblock.programs.more">If a program starts another one, such as a game, add that one too.</p>
+              <p class="hint" id="ob-programs-linux" hidden data-i18n="workspace.unblock.programs.linux">Works for the program whose file you have chosen.</p>
+              <p class="ob-programs-wait" id="ob-programs-wait" hidden></p>
+              <div class="ob-actions"><button type="button" class="button light" id="ob-programs-add" data-i18n="workspace.unblock.programs.add">Choose a program</button></div>
+              <div id="ob-programs-message" role="status"></div>
+            </fieldset>
             <fieldset class="ob-choices">
               <legend data-i18n="workspace.unblock.reach.title">Where the connection applies</legend>
               <label><input type="radio" name="ob-reach" value="system" checked><span><b data-i18n="workspace.unblock.reach.system">Browser and most programs</b><small data-i18n="workspace.unblock.reach.systemHint">No password. A few programs do not follow this setting.</small></span></label>
@@ -737,6 +868,7 @@
             </fieldset>
             <div class="ob-choices">
               <label><input type="checkbox" id="ob-kill"><span><b data-i18n="workspace.unblock.routes.kill">Stay offline if the connection drops</b><small data-i18n="workspace.unblock.routes.killHint">So that sites never open without protection by accident.</small></span></label>
+              <label id="ob-tell-box" hidden><input type="checkbox" id="ob-tell"><span><b data-i18n="workspace.unblock.routes.tell">Tell me if the connection is lost</b><small data-i18n="workspace.unblock.routes.tellHint">A message on the screen, also when this page is closed.</small></span></label>
               <label><input type="checkbox" id="ob-strangers"><span><b data-i18n="workspace.unblock.auto.agree">Also use servers and proxies of strangers</b><small data-i18n="workspace.unblock.auto.riskShort">Their owners see which sites you open. Do not enter passwords or open your bank through them.</small></span></label>
               <label id="ob-hide-box" hidden><input type="checkbox" id="ob-hide"><span><b data-i18n="workspace.unblock.auto.hideAlways">Always hide my address</b><small data-i18n="workspace.unblock.auto.hideAlwaysHint">Slower and needs a server: the ways without one are not used.</small></span></label>
             </div>
@@ -773,6 +905,7 @@
           <p id="ob-ip-now"></p>
           <div class="ob-actions"><button type="button" class="button primary" id="ob-ip-run" data-i18n="workspace.unblock.ip.change">Take another address</button></div>
           <div id="ob-ip-message" role="status"></div>
+          <div id="ob-every" hidden></div>
           <details class="ob-fold" id="ob-mobile">
             <summary data-i18n="workspace.unblock.mobile.title">Your mobile proxy</summary>
             <p class="hint" data-i18n="workspace.unblock.mobile.hint">Needs a change link.</p>
@@ -846,6 +979,15 @@
             </div>
           </details>
         </details>
+        <details class="ob-section" id="ob-ports">
+          <summary><span data-i18n="workspace.own.portTitle">Separate address for a browser profile</span></summary>
+          <div id="ob-ports-message" role="status"></div>
+          <div id="ob-ports-body"></div>
+        </details>
+        <details class="ob-section" id="ob-watch">
+          <summary><span data-i18n="workspace.own.watchTitle">Check my proxies by the clock</span></summary>
+          <div class="own-place"><div id="ob-watch-body"></div></div>
+        </details>
         <details class="ob-section" id="ob-dns">
           <summary><span data-i18n="workspace.unblock.dns.title">Encrypted DNS</span></summary>
           <label class="check-label"><input type="checkbox" role="switch" id="ob-dns-switch" autocomplete="off" aria-describedby="ob-dns-hint"><span data-i18n="workspace.unblock.dns.switch">Encrypted DNS for the whole computer</span></label>
@@ -868,9 +1010,9 @@
       <details class="card ob-group" id="ob-others">
         <summary><span><b data-i18n="workspace.unblock.group.others">Phone and other people</b><small data-i18n="workspace.unblock.group.othersHint">Connect a phone, share your internet, give the app without internet</small></span></summary>
         <details class="ob-section" id="ob-phone">
-          <summary><span data-i18n="workspace.unblock.phone.title">Connect a phone</span></summary>
+          <summary><span data-i18n="workspace.unblock.devices.title">Other devices</span></summary>
           <div class="ob-phone-flow">
-            <p class="ob-lead" id="ob-phone-os-label" data-i18n="workspace.unblock.phone.which">Which phone do you have?</p>
+            <p class="ob-lead" id="ob-phone-os-label" data-i18n="workspace.unblock.devices.which">What do you want to connect?</p>
             <div class="ob-phone-os-grid" id="ob-phone-os" role="group" aria-labelledby="ob-phone-os-label">
               <button type="button" class="ob-phone-os-card" id="ob-phone-os-android" aria-pressed="false"><svg class="ob-phone-art" viewBox="0 0 64 64" aria-hidden="true">
                     <rect x="19" y="8" width="26" height="48" rx="5" fill="none" stroke="currentColor" stroke-width="2.2"/>
@@ -881,7 +1023,7 @@
                     <line x1="37" y1="22" x2="39.5" y2="18.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
                     <circle cx="29" cy="27.5" r="1.2" fill="currentColor"/>
                     <circle cx="35" cy="27.5" r="1.2" fill="currentColor"/>
-                  </svg><b>Android</b></button>
+                  </svg><b data-i18n="workspace.unblock.devices.android">Android phone</b></button>
               <button type="button" class="ob-phone-os-card" id="ob-phone-os-ios" aria-pressed="false"><svg class="ob-phone-art" viewBox="0 0 64 64" aria-hidden="true">
                     <rect x="19" y="8" width="26" height="48" rx="6" fill="none" stroke="currentColor" stroke-width="2.2"/>
                     <rect x="27" y="11.5" width="10" height="3" rx="1.5" fill="currentColor" opacity=".55"/>
@@ -889,8 +1031,21 @@
                     <path d="M32 27v7m-4-3.5a6.2 6.2 0 1 0 8 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                     <line x1="27" y1="50" x2="37" y2="50" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
                   </svg><b>iPhone</b></button>
+              <button type="button" class="ob-phone-os-card" id="ob-phone-os-tv" data-tool-for="devices" aria-pressed="false"><svg class="ob-phone-art" viewBox="0 0 64 64" aria-hidden="true">
+                    <rect x="8" y="12" width="48" height="30" rx="5" fill="none" stroke="currentColor" stroke-width="2.2"/>
+                    <path d="M24 52h16M32 42v10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                    <path d="m28 21 10 6-10 6z" fill="currentColor" opacity=".3"/>
+                    <path d="m28 21 10 6-10 6z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+                  </svg><b data-i18n="workspace.unblock.devices.tv">TV and console</b></button>
+              <button type="button" class="ob-phone-os-card" id="ob-phone-os-router" aria-pressed="false"><svg class="ob-phone-art" viewBox="0 0 64 64" aria-hidden="true">
+                    <rect x="9" y="34" width="46" height="17" rx="5" fill="none" stroke="currentColor" stroke-width="2.2"/>
+                    <path d="M19 34V20m26 14V20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                    <path d="M26 20a8.5 8.5 0 0 1 12 0m-8.5 4.5a3.6 3.6 0 0 1 5 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                    <circle cx="19" cy="42.5" r="1.7" fill="currentColor"/><circle cx="26" cy="42.5" r="1.7" fill="currentColor" opacity=".5"/><path d="M38 42.5h9" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                  </svg><b data-i18n="workspace.unblock.devices.router">Router</b></button>
             </div>
             <div id="ob-phone-message" role="status"></div>
+            <div id="ob-home-asks" role="status"></div>
             <div class="ob-road" id="ob-road-android" hidden>
               <section class="ob-step" id="ob-android-1">
                 <h3><span class="ob-step-num" aria-hidden="true">1</span> <span data-i18n="workspace.unblock.phone.a1">Download the app</span></h3>
@@ -934,9 +1089,96 @@
                 <div class="ob-qr-stage" id="ob-ios-code" hidden></div>
                 <p class="hint" id="ob-ios-place"></p>
                 <p class="hint" id="ob-ios-state" role="status"></p>
-                <div class="ob-actions"><button type="button" class="button light" id="ob-ios-stop" hidden data-i18n="workspace.unblock.turnOff">Turn off</button></div>
+                <div class="ob-actions"><button type="button" class="button light" id="ob-ios-more" hidden data-i18n="workspace.unblock.devices.more">One more phone</button><button type="button" class="button light" id="ob-ios-stop" hidden data-i18n="workspace.unblock.turnOff">Turn off</button></div>
               </div>
             </div>
+            <div class="ob-road" id="ob-road-tv" hidden>
+              <button type="button" class="ob-choice-card" id="ob-tv-address" aria-pressed="false">
+                <span class="ob-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7.5 7h9a5 5 0 0 1 4.9 4l.9 4.6a2.6 2.6 0 0 1-4.6 2L15.6 15H8.4l-2.1 2.6a2.6 2.6 0 0 1-4.6-2l.9-4.6A5 5 0 0 1 7.5 7zM8 9.6v3.2m-1.6-1.6h3.2m5.6 0h.01m2-1.2h.01"/></svg></span>
+                <span class="ob-choice-copy"><b data-i18n="workspace.unblock.devices.tv2">Console, or a TV with a proxy setting</b><small data-i18n="workspace.unblock.devices.tv2Hint">PlayStation, Nintendo Switch. While this computer is on</small></span>
+              </button>
+              <button type="button" class="ob-choice-card" id="ob-tv-app" aria-pressed="false">
+                <span class="ob-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 20.5h8"/></svg></span>
+                <span class="ob-choice-copy"><b data-i18n="workspace.unblock.devices.tv1">Android TV or Google TV</b><small data-i18n="workspace.unblock.devices.tv1Hint">Install our app on it. The computer is not needed then</small></span>
+              </button>
+              <button type="button" class="ob-choice-card" id="ob-tv-screen" aria-pressed="false">
+                <span class="ob-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6.5h11v8H3zM6 18h5m7-9.5v7a3 3 0 0 1-3 3m1.5-13h3v3h-3z"/></svg></span>
+                <span class="ob-choice-copy"><b data-i18n="workspace.unblock.devices.tv3">Another TV or an Xbox</b><small data-i18n="workspace.unblock.devices.tv3Hint">They have no proxy setting</small></span>
+              </button>
+              <button type="button" class="ob-link" id="ob-tv-other" hidden data-i18n="workspace.unblock.auto.w.other">Another way</button>
+              <div class="ob-step" id="ob-tv-address-step" hidden>
+                <div class="ob-actions"><button type="button" class="button primary" id="ob-tv-start" data-i18n="workspace.unblock.devices.start">Show the address and the port</button></div>
+                <div id="ob-tv-on" hidden>
+                  <dl class="ob-digits">
+                    <div><dt data-i18n="workspace.unblock.devices.address">Address</dt><dd id="ob-tv-host" dir="ltr" translate="no"></dd></div>
+                    <div><dt data-i18n="workspace.unblock.devices.port">Port</dt><dd id="ob-tv-port" dir="ltr" translate="no"></dd></div>
+                  </dl>
+                  <ol class="ob-plain-steps">
+                    <li data-i18n="workspace.unblock.devices.t1">On the console or the TV open the network settings, choose your home network and turn on the proxy server.</li>
+                    <li data-i18n="workspace.unblock.devices.t2">Enter this address and port. If it asks for a name and a password, leave them empty.</li>
+                    <li data-i18n="workspace.unblock.devices.t3">Start the internet check there and look here: a question will appear.</li>
+                  </ol>
+                </div>
+                <p id="ob-tv-state" role="status"></p>
+                <p class="hint" id="ob-tv-silent" hidden data-i18n="workspace.unblock.devices.noQuestion">No question? Check that it is in the same home network. If this computer asks about incoming connections, allow them.</p>
+                <p class="hint" data-i18n="workspace.unblock.devices.goes">The store, video and downloads go through the computer. Online play usually goes past it: for that you need a router.</p>
+                <p class="hint" data-i18n="workspace.unblock.devices.offLater">When the computer is off, the console has no internet. Then turn the proxy off in its settings.</p>
+                <button type="button" class="ob-link" id="ob-tv-router" data-i18n="workspace.unblock.devices.viaRouter">Connect everything through the router</button>
+              </div>
+              <div class="ob-step" id="ob-tv-app-step" hidden>
+                <ol class="ob-plain-steps">
+                  <li data-i18n="workspace.unblock.devices.a1">Download the app to this computer and put it on a USB stick. The TV needs Android 10 or newer.</li>
+                  <li data-i18n="workspace.unblock.devices.a2">Plug the stick into the TV, open the file and allow the installation.</li>
+                  <li data-i18n="workspace.unblock.devices.a3">Open Workbench VPN on the TV and press “Connect”.</li>
+                </ol>
+                <a class="button primary" id="ob-tv-page" target="_blank" rel="noopener noreferrer" hidden data-i18n="workspace.unblock.devices.files">Open the download page</a>
+                <p class="hint" data-i18n="workspace.unblock.devices.armv7">Take the file with the word android-arm64. If the TV refuses it, take android-armv7.</p>
+              </div>
+              <div class="ob-step" id="ob-tv-screen-step" hidden>
+                <p data-i18n="workspace.unblock.devices.cable">Connect this computer to the TV with an HDMI cable and open the video on the computer.</p>
+                <p data-i18n="workspace.unblock.devices.cast">The cast button in a video does not help: the TV then loads the video itself, past the VPN. Mirror the whole screen instead.</p>
+                <p data-i18n="workspace.unblock.devices.xbox">An Xbox has no proxy setting. Only a router helps it.</p>
+                <button type="button" class="ob-link" id="ob-tv-router-too" data-i18n="workspace.unblock.devices.viaRouter">Connect everything through the router</button>
+              </div>
+            </div>
+            <div class="ob-road" id="ob-road-router" hidden>
+              <p class="hint" data-i18n="workspace.unblock.devices.routerLead">The router connects everything at home by itself. The computer can stay off.</p>
+              <button type="button" class="ob-choice-card" id="ob-router-wireguard" aria-pressed="false">
+                <span class="ob-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="10.5" width="16" height="10" rx="2.4"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg></span>
+                <span class="ob-choice-copy"><b data-i18n="workspace.unblock.devices.rw">My router has WireGuard</b><small data-i18n="workspace.unblock.devices.rwHint">Look for a page called VPN or WireGuard in its settings</small></span>
+              </button>
+              <button type="button" class="ob-choice-card" id="ob-router-openclash" aria-pressed="false">
+                <span class="ob-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.8 20.5 7v10L12 21.2 3.5 17V7zM3.8 7.2 12 11.4l8.2-4.2M12 11.4v9.6"/></svg></span>
+                <span class="ob-choice-copy"><b data-i18n="workspace.unblock.devices.ro">My router has OpenClash</b><small data-i18n="workspace.unblock.devices.roHint">An add-on for routers with OpenWrt</small></span>
+              </button>
+              <button type="button" class="ob-choice-card" id="ob-router-none" aria-pressed="false">
+                <span class="ob-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9.3a2.7 2.7 0 1 1 3.9 2.4q-1.3.7-1.3 2m0 2.6h.01"/></svg></span>
+                <span class="ob-choice-copy"><b data-i18n="workspace.unblock.devices.rn">Neither, or I do not know</b><small data-i18n="workspace.unblock.devices.rnHint">Then this computer can help a TV or a console</small></span>
+              </button>
+              <button type="button" class="ob-link" id="ob-router-other" hidden data-i18n="workspace.unblock.auto.w.other">Another way</button>
+              <div class="ob-step" id="ob-router-step" hidden>
+                <div id="ob-router-empty" hidden>
+                  <p id="ob-router-empty-text"></p>
+                  <div class="ob-actions"><button type="button" class="button primary" data-ob-open="more-keys" data-i18n="workspace.unblock.devices.addServer">Add my own server</button></div>
+                </div>
+                <div id="ob-router-ready" hidden>
+                  <ol class="ob-plain-steps">
+                    <li><span data-i18n="workspace.unblock.devices.rs1">Save the file on this computer.</span>
+                      <label hidden><span data-i18n="workspace.unblock.phone.key">Key</span><select id="ob-router-key"></select></label>
+                      <span class="ob-actions"><button type="button" class="button primary" id="ob-router-save" data-i18n="workspace.unblock.devices.save">Save the file for the router</button></span></li>
+                    <li id="ob-router-2"></li>
+                    <li id="ob-router-3"></li>
+                  </ol>
+                  <p class="ob-stranger" data-i18n="workspace.unblock.devices.secret">This file opens your server. Do not give it to strangers.</p>
+                  <p class="hint" data-i18n="workspace.unblock.devices.routerCheck">Then check: on a phone in this Wi‑Fi open a site that did not open before.</p>
+                </div>
+              </div>
+            </div>
+            <section class="ob-road" id="ob-home-list" aria-labelledby="ob-home-count" hidden>
+              <b id="ob-home-count"></b>
+              <ul class="ob-members" id="ob-home-members" data-tool-exclude></ul>
+              <div class="ob-actions"><button type="button" class="button light" id="ob-home-stop" data-i18n="workspace.unblock.devices.stopAll">Turn off for all</button></div>
+            </section>
             <details id="ob-phone-other">
               <summary data-i18n="workspace.unblock.phone.other">Choose another app</summary>
               <div class="ob-actions" id="ob-phone-empty" hidden>
@@ -981,6 +1223,7 @@
             <div class="ob-fields three">
               <label><span data-i18n="workspace.unblock.help.limit">Traffic per day, MB</span><input id="ob-help-limit" type="number" required min="50" max="1000000" value="2000" autocomplete="off"></label>
               <label><span data-i18n="workspace.unblock.help.days">For how many days</span><input id="ob-help-days" type="number" required min="1" max="365" value="30" autocomplete="off"></label>
+              <div class="ob-days" role="group" aria-describedby="ob-help-ends"><button type="button" class="button light compact" data-ob-days="1" data-i18n="workspace.unblock.help.day1">1 day</button><button type="button" class="button light compact" data-ob-days="7" data-i18n="workspace.unblock.help.day7">7 days</button><button type="button" class="button light compact" data-ob-days="30" data-i18n="workspace.unblock.help.day30">30 days</button><small id="ob-help-ends" data-i18n="workspace.unblock.help.ends">After that the access ends by itself.</small></div>
               <label><span data-i18n="workspace.unblock.help.guests">Number of people</span><input id="ob-help-guests" type="number" required min="1" max="20" value="1" autocomplete="off"></label>
             </div>
             <div class="ob-actions"><button type="submit" class="button light" id="ob-help-preview" data-i18n="workspace.unblock.preview">See what will change</button></div>
@@ -1006,6 +1249,11 @@
           <p class="hint" data-i18n="workspace.unblock.handoff.hint">For somebody who cannot open the download page. Give a file, share it over Wi-Fi or show codes from the screen.</p>
           <form id="ob-handoff-form" autocomplete="off">
             <label><span data-i18n="workspace.unblock.handoff.keys">Which keys to give</span><select id="ob-handoff-key"></select></label>
+            <div class="ob-risk" id="ob-handoff-stays" hidden>
+              <p data-i18n="workspace.unblock.handoff.stays">The server stays with that person until you change the password on the server itself. It cannot be taken back from here.</p>
+              <p data-i18n="workspace.unblock.handoff.day">Only for a day? Share your internet instead: that access ends by itself.</p>
+              <div class="ob-actions"><button type="button" class="button light compact" data-ob-open="help" data-i18n="workspace.unblock.handoff.dayRun">Share for a time</button></div>
+            </div>
             <fieldset class="ob-choices" id="ob-handoff-apps">
               <legend data-i18n="workspace.unblock.handoff.apps">Add the app for</legend>
               <label><input type="checkbox" value="proxy-workbench-{v}-windows-x64-setup.exe" data-component="windows-amd64"><span>Windows</span></label>
@@ -1109,10 +1357,16 @@
               <label><span data-i18n="workspace.unblock.own.host">Server address</span><input id="ob-own-host" type="text" required maxlength="253" spellcheck="false" autocapitalize="off" autocomplete="off"></label>
               <label><span data-i18n="workspace.unblock.own.user">User</span><input id="ob-own-user" type="text" required maxlength="64" value="root" spellcheck="false" autocapitalize="off" autocomplete="off"></label>
               <label><span data-i18n="workspace.unblock.own.port">SSH port</span><input id="ob-own-port" type="number" required min="1" max="65535" value="22" autocomplete="off"></label>
-              <label><span data-i18n="workspace.unblock.own.identity">SSH key file on this computer</span><input id="ob-own-identity" type="text" required maxlength="1024" placeholder="~/.ssh/id_ed25519" spellcheck="false" autocapitalize="off" autocomplete="off"></label>
+              <div class="ob-path"><label><span data-i18n="workspace.unblock.own.identity">SSH key file on this computer</span><input id="ob-own-identity" type="text" required maxlength="1024" placeholder="~/.ssh/id_ed25519" spellcheck="false" autocapitalize="off" autocomplete="off"><small data-i18n="workspace.unblock.own.keyWhy">No key yet? The app makes one. It never asks for the server password: whoever learns it owns the server.</small></label><button type="button" class="button light compact" id="ob-server-key" data-i18n="workspace.unblock.own.makeKey">Create a key</button></div>
               <label><span data-i18n="workspace.unblock.own.hostKey">Server key, if you know it (ssh-ed25519 …)</span><input id="ob-own-host-key" type="text" maxlength="2048" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="ob-own-host-key-hint"><small id="ob-own-host-key-hint" data-i18n="workspace.unblock.own.hostKeyHint">You can leave this empty: the app will ask the server and show its fingerprint.</small></label>
               <label><span data-i18n="workspace.unblock.own.cover">Cover site</span><input id="ob-own-cover" type="text" required maxlength="253" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="ob-own-cover-hint"><small id="ob-own-cover-hint" data-i18n="workspace.unblock.own.coverHint">A large foreign site that opens where you are. Outsiders will see it instead of your server.</small></label>
               <label><span data-i18n="workspace.unblock.own.domain">Your domain, if you have one</span><input id="ob-own-domain" type="text" maxlength="253" spellcheck="false" autocapitalize="off" autocomplete="off"></label>
+            </div>
+            <div id="ob-server-key-lines" class="ob-review" hidden>
+              <p data-i18n="workspace.unblock.own.keyOrder">Ordering a server? Paste this line into its “SSH key” field:</p>
+              <div class="ob-copy"><code id="ob-server-key-line" dir="ltr"></code><button type="button" class="button light compact" id="ob-server-key-copy" data-i18n="workspace.unblock.entry.copyKey">Copy the key</button></div>
+              <p data-i18n="workspace.unblock.own.keyConsole">The server is already there? Paste this command into its console in the hosting panel:</p>
+              <div class="ob-copy"><code id="ob-server-key-command" dir="ltr"></code><button type="button" class="button light compact" id="ob-server-command-copy" data-i18n="workspace.unblock.own.copyCommand">Copy the command</button></div>
             </div>
             <label class="check-label"><input type="checkbox" id="ob-own-extra" checked><span data-i18n="workspace.unblock.own.extra">Add a second, faster way in</span></label>
             <div class="ob-actions">
@@ -3184,6 +3438,23 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       </section>
     </section>
 
+    <!-- Page: everything the application can do, by what a person wants. Filled by app/all-tools.js -->
+    <section class="page" id="page-tools">
+      <div class="shell-home shell-home-tools">
+        <div class="shell-hero shell-hero-compact">
+          <h1 data-i18n="nav.tools">Tools</h1>
+          <div class="tools-search">
+            <svg class="pw-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input type="search" id="tools-query" autocomplete="off" spellcheck="false" maxlength="120" aria-label="What do you want to do?" data-i18n-aria-label="alltools.ask" placeholder="What do you want to do?" data-i18n-placeholder="alltools.ask">
+            <button type="button" id="tools-clear" aria-label="Clear the search" data-i18n-aria-label="alltools.clear" hidden><svg class="pw-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+          </div>
+          <nav class="tools-jump" id="tools-jump" aria-label="Tools" data-i18n-aria-label="nav.tools"></nav>
+        </div>
+        <p class="tools-none" id="tools-none" role="status"></p>
+        <div id="tools-groups" data-tool-exclude></div>
+      </div>
+    </section>
+
             <!-- Page: How it works / Tools -->
 
 <section class="page" id="page-pools">
@@ -3196,6 +3467,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         <button class="button light" id="pool-refresh" data-i18n="common.refresh">Refresh</button>
       </div>
 
+      <div class="own-place"><section class="card" id="own-watch"></section></div>
       <section class="card catalog-card" id="pools-card">
         <div class="card-title">
           <div class="geo-title-wrap">
@@ -4090,7 +4362,17 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           <svg class="pw-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13.5a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.5 1.5"/><path d="M14 10.5a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.5-1.5"/></svg>
           <button type="button" id="shell-preset" aria-label="For which site? (optional)" data-i18n-aria-label="shell.website" hidden></button>
         </div>
+        <label id="shell-country">
+          <svg class="pw-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.5 3.8 5.5 3.8 9s-1.2 6.5-3.8 9c-2.6-2.5-3.8-5.5-3.8-9S9.4 5.5 12 3z"/></svg>
+          <select id="shell-country-select" aria-label="Country" data-i18n-aria-label="shell.country"></select>
+        </label>
         <div id="shell-submit"></div>
+        <div class="shell-need" id="shell-need" role="group" aria-labelledby="shell-need-title" hidden>
+          <span id="shell-need-title" data-i18n="shell.need">What matters</span>
+          <label><input type="checkbox" id="shell-need-fast"><span data-i18n="shell.onlyFast">Only fast</span></label>
+          <label><input type="checkbox" id="shell-need-clean"><span data-i18n="shell.onlyClean">Only clean</span></label>
+          <small id="shell-need-hint" data-i18n="shell.needHint" hidden>This takes longer.</small>
+        </div>
       </div>
       <div id="shell-progress" hidden>
         <button type="button" id="shell-working" data-go="results">
@@ -4112,6 +4394,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       <details class="shell-fold" id="shell-check-options">
         <summary><span data-i18n="shell.moreSettings">More settings</span></summary>
       </details>
+      <div class="try-more" data-try="list check" role="group" hidden></div>
     </div>
 
     <div class="shell-home shell-home-results" id="shell-results">
@@ -4129,6 +4412,18 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           <span data-i18n="shell.filters">Filters and export</span>
           <span id="shell-total"></span>
         </button>
+      </div>
+      <div class="shell-check" id="shell-check" hidden>
+        <div class="shell-check-main">
+          <button type="button" class="pw-btn shell-check-run" id="shell-check-run"><svg class="pw-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 18.5a9.5 9.5 0 1 1 14.8 0"/><path d="m12 13.5 4-4.6"/><circle cx="12" cy="13.6" r="1.4"/></svg><span data-i18n="shell.checkRun">Check speed and cleanliness</span></button>
+          <button type="button" class="pw-btn shell-check-run" id="shell-check-stop" data-i18n="monitor.stop" hidden>Stop</button>
+          <span class="shell-check-copy"><small id="shell-check-state" role="status"></small><progress id="shell-check-bar" max="1" value="0" hidden></progress></span>
+        </div>
+        <div class="shell-check-chips" role="group" aria-label="Filters" data-i18n-aria-label="shell.filters">
+          <button type="button" id="shell-check-clean" aria-pressed="false" data-i18n="shell.onlyClean">Only clean</button>
+          <button type="button" id="shell-check-fast" aria-pressed="false" data-i18n="shell.onlyFast">Only fast</button>
+          <button type="button" id="shell-check-first" aria-pressed="false" data-i18n="shell.fastFirst">Fastest first</button>
+        </div>
       </div>
       <div id="shell-list-wrap" class="pw-skel-host">
         <div id="shell-list" class="pw-proxy-list pw-skel-content"></div>
@@ -4150,6 +4445,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
         <summary><span data-i18n="shell.moreSettings">More settings</span></summary>
         <div id="shell-results-fold-body"></div>
       </details>
+      <div class="try-more" data-try="export address" role="group" hidden></div>
       <dialog class="shell-sheet" id="shell-filters" aria-labelledby="shell-filter-title">
         <div class="pw-sheet-handle" aria-hidden="true"></div>
         <div class="shell-sheet-head">
@@ -4200,6 +4496,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       <details class="shell-fold" id="shell-gateway-more">
         <summary><span data-i18n="shell.moreSettings">More settings</span></summary>
       </details>
+      <div class="try-more" data-try="browser rotate" role="group" hidden></div>
     </div>
 
     <div class="shell-home shell-home-sources" id="shell-sources">
@@ -4227,6 +4524,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           </div>
         </div>
       </details>
+      <div class="try-more" data-try="bought schedule" role="group" hidden></div>
     </div>
   </div>
   <dialog id="tool-finder" aria-labelledby="tool-finder-title">

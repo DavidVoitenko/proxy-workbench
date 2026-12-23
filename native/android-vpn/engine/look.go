@@ -26,7 +26,7 @@ import (
 	C "github.com/metacubex/mihomo/constant"
 )
 
-// lookRequest carries one of five kinds: site, allowed, entry, fetch or names.
+// lookRequest carries one of eight kinds: site, allowed, entry, fetch, lists, names, services or proxies.
 type lookRequest struct {
 	Kind    string
 	Host    string // site
@@ -35,9 +35,14 @@ type lookRequest struct {
 	HasNode bool   // for the advice
 	Task    *entryTask
 	Fetch   *fetchTask
-	Nodes   []map[string]any // fetch: used when the direct way is closed
+	Lists   *gatherTask
+	Proxies *proxyTask
+	Nodes   []map[string]any // fetch and lists: used when the direct way is closed
 	Names   []string         // names: of servers that need an address before the resolvers are closed
-	// DNS of the physical network, for fetch and names.
+	// services: through the first of Nodes, or without one as this phone itself is seen.
+	Services []need
+	Trace    string
+	// DNS of the physical network, for fetch, lists, names and services.
 	Resolvers []string
 }
 
@@ -118,7 +123,7 @@ func runLook(conn *net.UnixConn) {
 		openRequest{Resolvers: r.Resolvers}.install()
 		result = network.explain(host, r.Port, r.Country, r.HasNode)
 	case "allowed":
-		result = newInquiry(network).allowedOnly(r.Country)
+		result = look(network, r.Country)
 	case "entry":
 		if r.Task == nil || !r.Task.valid() {
 			return
@@ -129,12 +134,38 @@ func runLook(conn *net.UnixConn) {
 			return
 		}
 		result = r.Fetch.run(openRequest{Nodes: r.Nodes, Pick: -1, Resolvers: r.Resolvers}, conn)
+	case "lists":
+		if r.Lists == nil || !r.Lists.valid() || len(r.Nodes) > maxNodes {
+			return
+		}
+		bindTime = 20 * time.Second
+		result = r.Lists.run(openRequest{Nodes: r.Nodes, Pick: -1, Resolvers: r.Resolvers}, conn)
+	case "proxies":
+		if r.Proxies == nil || !r.Proxies.valid() || len(r.Nodes) > maxNodes {
+			return
+		}
+		result = r.Proxies.run(context.Background(), openRequest{Nodes: r.Nodes, Pick: -1, Resolvers: r.Resolvers}, conn)
 	case "names":
 		if len(r.Names) > maxNodes {
 			return
 		}
 		names, _ := openRequest{Resolvers: r.Resolvers}.install()
 		result = addresses(names, r.Names)
+	case "services":
+		if len(r.Services) == 0 || !validNeeds(r.Services, r.Trace) || len(r.Nodes) > 1 {
+			return
+		}
+		request := openRequest{Nodes: r.Nodes, Pick: -1, Resolvers: r.Resolvers}
+		request.install()
+		dial := via(outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}))
+		if len(r.Nodes) > 0 {
+			_, proxies, _ := request.prepare(-1)
+			if proxies[0] == nil {
+				return
+			}
+			dial = via(C.ProxyAdapter(proxies[0]))
+		}
+		result = answersOf(r.Services, r.Trace, consult(dial))
 	default:
 		return
 	}

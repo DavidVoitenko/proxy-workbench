@@ -2,7 +2,7 @@
 layout: guide
 lang: en
 title: "ChatGPT and other AI services do not open"
-description: "Choose the services you need. The app finds a way through which they really let you in, and connects."
+description: "Choose the services you need. The app looks for a way through which they really let you in, and connects."
 entrance: open
 order: 5
 ---
@@ -28,7 +28,7 @@ An AI service may show its page and still refuse your country or your address. T
 
 ## On an Android phone
 
-1. In [Workbench VPN](phone-android.md), tap **More**, then **AI services**.
+1. In [Workbench VPN](phone-android.md), tap **More**, then **For AI services**.
 2. Choose the services you need. The app looks for a server that lets you into all of them and connects.
 
 ## What the results mean

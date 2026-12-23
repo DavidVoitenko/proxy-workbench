@@ -682,14 +682,7 @@ class SmartCountryCombobox {
           this.close();
         } else if (e.key === 'Enter') {
           e.preventDefault();
-          const q = this.searchQuery.toLowerCase();
-          const match = COUNTRIES_LIST.find(c =>
-            c.code.toLowerCase() === q ||
-            c.nameRu.toLowerCase() === q ||
-            c.nameEn.toLowerCase() === q ||
-            c.nameRu.toLowerCase().startsWith(q) ||
-            c.nameEn.toLowerCase().startsWith(q)
-          );
+          const match = this.searchQuery && findCountry(this.searchQuery);
           if (match) {
             this.toggleCode(match.code);
             this.searchInput.value = '';
@@ -745,11 +738,7 @@ class SmartCountryCombobox {
       this.addCode(q);
       return;
     }
-    const match = COUNTRIES_LIST.find(c =>
-      c.code === q ||
-      c.nameRu.toLowerCase().includes(query.toLowerCase()) ||
-      c.nameEn.toLowerCase().includes(query.toLowerCase())
-    );
+    const match = findCountry(query);
     if (match) {
       this.addCode(match.code);
     }
@@ -761,10 +750,7 @@ class SmartCountryCombobox {
       if (/^[A-Z]{2}$/.test(tok)) {
         this.selected.add(tok);
       } else {
-        const match = COUNTRIES_LIST.find(c =>
-          c.nameRu.toLowerCase() === tok.toLowerCase() ||
-          c.nameEn.toLowerCase() === tok.toLowerCase()
-        );
+        const match = COUNTRIES_LIST.find(c => countryWords(c).includes(tok.toLowerCase()));
         if (match) this.selected.add(match.code);
       }
     });
@@ -804,6 +790,8 @@ class SmartCountryCombobox {
     } else {
       this.selected.add(c);
     }
+    // The words that found it are done. Left in the field they look like a second filter.
+    if (this.typeaheadInput) this.typeaheadInput.value = '';
     this.update();
   }
 
@@ -947,11 +935,7 @@ class SmartCountryCombobox {
     const q = this.searchQuery.toLowerCase();
     let filtered = COUNTRIES_LIST;
     if (q) {
-      filtered = COUNTRIES_LIST.filter(c =>
-        c.code.toLowerCase().includes(q) ||
-        c.nameRu.toLowerCase().includes(q) ||
-        c.nameEn.toLowerCase().includes(q)
-      );
+      filtered = COUNTRIES_LIST.filter(c => countryWords(c).some(name => name.includes(q)));
     }
 
     if (filtered.length === 0) {
@@ -964,7 +948,7 @@ class SmartCountryCombobox {
 
     if (!q) {
       const popular = filtered.filter(c => c.popular);
-      const all = filtered;
+      const all = [...filtered].sort((a, b) => getCountryName(a.code).localeCompare(getCountryName(b.code), lang));
 
       const popGroupTitle = document.createElement('div');
       popGroupTitle.className = 'country-group-title';
@@ -3473,6 +3457,204 @@ let resultBusy = false;
 
 const messages = {
   en: {
+    // The page with all tools
+    'nav.tools': "Tools",
+    'alltools.ask': "What do you want to do?",
+    'alltools.clear': "Clear the search",
+    'alltools.found': "Found",
+    'alltools.near': "Something close",
+    'alltools.places': "Other places in the app",
+    'alltools.none': "Nothing found. Try one simple word.",
+    'alltools.try': "Try this too",
+    'alltools.back': "All tools",
+    'alltools.press': "Press “{button}”",
+    'alltools.choose': "Choose “{choice}” and press “{button}”",
+    'alltools.first.gateway': "First turn on the gateway, it hands out the proxies. The right place then opens by itself.",
+    'alltools.first.proxies': "There is no checked proxy yet. First press “{button}”.",
+    'alltools.first.pool': "First create a pool: the list that will be checked. Then set its schedule below.",
+    'alltools.first.servers': "This needs two servers. First paste their keys here.",
+    'alltools.g.check': "Check",
+    'alltools.g.connect': "Connect",
+    'alltools.g.find': "Find",
+    'alltools.g.scripts': "For programs and scripts",
+    'alltools.g.auto': "Automatically",
+    'alltools.g.expert': "For experienced people",
+    'alltools.list.title': "Check my list",
+    'alltools.list.line': "Paste addresses and see which ones work",
+    'alltools.list.words': "proxies txt file paste working alive",
+    'alltools.list.then': "Paste the addresses here. To check only these, turn off “{sources}”. Then open “{page}” and press “{button}”.",
+    'alltools.one.title': "Check one proxy",
+    'alltools.one.line': "Paste it: the app checks it and connects",
+    'alltools.one.words': "address port login password key vless own",
+    'alltools.site.title': "A site does not open",
+    'alltools.site.line': "Find out why and how to open it",
+    'alltools.site.words': "check website blocked unavailable error not working youtube instagram",
+    'alltools.bought.title': "Proxies you bought",
+    'alltools.bought.line': "Whether they work as the seller promised",
+    'alltools.bought.words': "purchase bought paid refund provider",
+    'alltools.nothing.title': "Why nothing was found",
+    'alltools.nothing.line': "Where the addresses dropped out and what to do",
+    'alltools.nothing.words': "empty no results few error",
+    'alltools.computer.title': "Connect this computer",
+    'alltools.computer.line': "One button: the app finds a server by itself",
+    'alltools.computer.words': "vpn free server internet turn on turn off disconnect hide my address blocked sites",
+    'alltools.computer.then': "This computer is already connected.",
+    'alltools.phone.title': "Connect a phone",
+    'alltools.phone.line': "Android and iPhone, by a code on the screen",
+    'alltools.phone.words': "smartphone iphone android tablet qr",
+    'alltools.devices.title': "TV and console",
+    'alltools.devices.line': "Through this computer, or with our app on the TV",
+    'alltools.devices.words': "television smart tv router playstation xbox switch tablet another computer laptop wi-fi local network",
+    'alltools.program.title': "Only one program",
+    'alltools.program.line': "The rest of the internet stays as it was",
+    'alltools.program.words': "app separately game torrent",
+    'alltools.browser.title': "Set up a browser",
+    'alltools.browser.line': "What to enter in its proxy settings",
+    'alltools.browser.words': "chrome firefox edge safari",
+    'alltools.sites.title': "Not for every site",
+    'alltools.sites.line': "Choose which sites go through the connection",
+    'alltools.sites.words': "exceptions bank direct split only",
+    'alltools.kill.title': "Stay offline if the connection drops",
+    'alltools.kill.line': "Sites do not open without protection",
+    'alltools.kill.words': "kill switch connection lost drop stay offline protection",
+    'alltools.torrents.title': "For torrents",
+    'alltools.torrents.line': "Only through your own server. If it drops, the internet closes",
+    'alltools.torrents.words': "torrent bittorrent magnet download",
+    'alltools.changeip.title': "Change my IP address",
+    'alltools.changeip.line': "Another server, another address",
+    'alltools.changeip.words': "ip new address hide",
+    'alltools.share.title': "Share my internet",
+    'alltools.share.line': "Somebody close goes online through you",
+    'alltools.share.words': "friend family help invitation",
+    'alltools.handoff.title': "Pass on the app",
+    'alltools.handoff.line': "As a file, by Wi-Fi or by codes, even offline",
+    'alltools.handoff.words': "download install for somebody usb stick",
+    'alltools.country.title': "A server in a country",
+    'alltools.country.line': "Choose a country, the app picks a server",
+    'alltools.country.words': "region location vpn",
+    'alltools.bycountry.title': "Proxies by country",
+    'alltools.bycountry.line': "Only those located in the countries you choose",
+    'alltools.bycountry.words': "countries region list",
+    'alltools.bytype.title': "Proxies of one type",
+    'alltools.bytype.line': "HTTP, HTTPS, SOCKS4 or SOCKS5",
+    'alltools.bytype.words': "protocol socks",
+    'alltools.forsite.title': "Proxies for a site",
+    'alltools.forsite.line': "Keeps those that really open it",
+    'alltools.forsite.words': "shop address url check",
+    'alltools.ai.title': "For AI services",
+    'alltools.ai.line': "ChatGPT, Claude, Gemini and others",
+    'alltools.ai.words': "ai openai chat",
+    'alltools.telegram.title': "For Telegram",
+    'alltools.telegram.line': "Brings the chats back without a server",
+    'alltools.telegram.words': "messenger mtproto",
+    'alltools.games.title': "For games",
+    'alltools.games.line': "Every program goes through the connection at once",
+    'alltools.games.words': "game steam online whole computer tun",
+    'alltools.lists.title': "Where proxies come from",
+    'alltools.lists.line': "Turn on other lists or add your own",
+    'alltools.lists.words': "sources catalogue list link",
+    'alltools.address.title': "One address",
+    'alltools.address.line': "A program always gets a working proxy",
+    'alltools.address.words': "gateway 127.0.0.1 port rotation local",
+    'alltools.api.title': "A proxy by link",
+    'alltools.api.line': "A script opens the link and gets an address",
+    'alltools.api.words': "api script curl json request",
+    'alltools.keys.title': "API access keys",
+    'alltools.keys.line': "Programs start checks by themselves",
+    'alltools.keys.words': "token key automation v1 mcp",
+    'alltools.export.title': "Download the list",
+    'alltools.export.line': "TXT, CSV, JSON and other files",
+    'alltools.export.words': "export save file pac",
+    'alltools.antidetect.title': "Antidetect browsers",
+    'alltools.antidetect.line': "Proxies straight into browser profiles",
+    'alltools.antidetect.words': "profiles dolphin adspower gologin octo multilogin",
+    'alltools.n8n.title': "Connect n8n",
+    'alltools.n8n.line': "Proxies and checks in your workflows",
+    'alltools.n8n.words': "automation workflow node make zapier",
+    'alltools.n8n.then': "Issue a key and paste it into the Proxy Workbench node in n8n.",
+    'alltools.clash.title': "A file for Clash",
+    'alltools.clash.line': "And for Mihomo: the fastest proxy is picked by itself",
+    'alltools.clash.words': "mihomo yaml config flclash profile",
+    'alltools.singbox.title': "A file for sing-box",
+    'alltools.singbox.line': "A ready profile for a computer and a phone",
+    'alltools.singbox.words': "singbox hiddify json config",
+    'alltools.dev.title': "Git, npm, pip",
+    'alltools.dev.line': "Ready settings for a developer",
+    'alltools.dev.words': "gradle apt curl playwright zeroomega development",
+    'alltools.code.title': "Python examples",
+    'alltools.code.line': "Requests, HTTPX, Playwright and Scrapy",
+    'alltools.code.words': "code script scraper",
+    'alltools.schedule.title': "Check on a schedule",
+    'alltools.schedule.line': "Working proxies are always ready",
+    'alltools.schedule.words': "every hour night pool timer",
+    'alltools.alerts.title': "Tell me when proxies run low",
+    'alltools.alerts.line': "A notice on this computer",
+    'alltools.alerts.words': "alert notice notification threshold",
+    'alltools.alerts.then': "Turn the notices on and enter how many working proxies must remain.",
+    'alltools.rotate.title': "Change the address on refusal",
+    'alltools.rotate.line': "A site refused: the next proxy at once",
+    'alltools.rotate.words': "rotation error ban 403",
+    'alltools.renewal.title': "Remind me to renew",
+    'alltools.renewal.line': "Before paid proxies stop working",
+    'alltools.renewal.words': "renewal expiry subscription end",
+    'alltools.autostart.title': "Start with the computer",
+    'alltools.autostart.line': "The app opens by itself after sign-in",
+    'alltools.autostart.words': "autostart startup login",
+    'alltools.updates.title': "Updates",
+    'alltools.updates.line': "A new version of the app without extra steps",
+    'alltools.updates.words': "version update",
+    'alltools.own.title': "My own server",
+    'alltools.own.line': "The app sets it up over SSH by itself",
+    'alltools.own.words': "vps vds ssh install vless reality",
+    'alltools.chain.title': "Double protection",
+    'alltools.chain.line': "The first server knows you but not the sites, the second one the other way round",
+    'alltools.chain.words': "chain cascade bridge double vpn",
+    'alltools.tor.title': "Tor",
+    'alltools.tor.line': "Private and free, but slow",
+    'alltools.tor.words': "onion bridges obfs4 snowflake",
+    'alltools.warp.title': "Cloudflare WARP",
+    'alltools.warp.line': "A free key for this computer",
+    'alltools.warp.words': "cloudflare key",
+    'alltools.tunnels.title': "When almost all is closed",
+    'alltools.tunnels.line': "A tunnel through DNS or calls",
+    'alltools.tunnels.words': "tunnel turn strict network allowlist",
+    'alltools.direct.title': "Open without a server",
+    'alltools.direct.line': "Passes simple blocks, does not hide the address",
+    'alltools.direct.words': "dpi bypass zapret goodbyedpi",
+    'alltools.dns.title': "Protected DNS",
+    'alltools.dns.line': "Nobody replaces the addresses of sites",
+    'alltools.dns.words': "doh dot encryption",
+    'alltools.ports.title': "A port for each group",
+    'alltools.ports.line': "Different proxies for different programs",
+    'alltools.ports.words': "ports groups several",
+    'alltools.portcheck.title': "What a port reveals",
+    'alltools.portcheck.line': "Needs a check server of your own",
+    'alltools.portcheck.words': "leak privacy echo dns ipv6",
+    'alltools.router.title': "A router with OpenWrt",
+    'alltools.router.line': "A file for OpenClash, HomeProxy or Podkop",
+    'alltools.router.words': "router passwall wi-fi home",
+    'alltools.providers.title': "Provider accounts",
+    'alltools.providers.line': "Proxies, balance and usage in one place",
+    'alltools.providers.words': "webshare decodo iproyal proxy-seller proxy-cheap traffic limit",
+    'alltools.blocklist.title': "Block ads and trackers",
+    'alltools.blocklist.line': "Close their sites for your gateway",
+    'alltools.blocklist.words': "filter block adblock trackers hosts",
+    'alltools.appsec.title': "Test your own site",
+    'alltools.appsec.line': "Burp Suite, ZAP and mitmproxy through a proxy",
+    'alltools.appsec.words': "security pentest",
+    'alltools.volunteer.title': "Help people you do not know",
+    'alltools.volunteer.line': "Your computer becomes a bridge for them",
+    'alltools.volunteer.words': "volunteer bridge tor snowflake",
+    'alltools.backup.title': "A backup copy",
+    'alltools.backup.line': "A copy of the database with proxies and checks",
+    'alltools.backup.words': "restore database",
+    'alltools.move.title': "Move to another computer",
+    'alltools.move.line': "One file with a password: servers and settings",
+    'alltools.move.words': "transfer new computer migrate copy",
+    'alltools.undo.title': "Remove everything from this computer",
+    'alltools.undo.line': "Puts the settings of the computer back, then deletes data",
+    'alltools.undo.words': "uninstall remove delete app reset clean",
+    // All tools end
     'shell.startNote': 'Change the start page in Settings.',
     'shell.unblock': 'Internet',
     'shell.scan': 'Check',
@@ -3804,6 +3986,7 @@ const messages = {
     'speed.timeout': 'Timed out',
     'speed.amount': '{bytes} bytes received',
     'speed.limit': 'Limit {bytes} bytes',
+    'speed.hint': 'Every proxy that works for your services downloads this file once, and the table shows its real download speed in Mbit/s. Leave empty to skip; it adds a few seconds per working proxy.',
     'check.prefilter': 'Quick pre-check, connections',
     'presets.choose': 'Choose a service…',
     'geo.selectTitle': 'Select or type countries',
@@ -6036,6 +6219,54 @@ const messages = {
     'workspace.group.policyDefault': "No matching rule",
     'workspace.group.policyInvalid': "Check the rules and destination.",
     'workspace.group.policyNone': "No access rules",
+    'workspace.own.every': "Change the address every",
+    'workspace.own.minutes': "minutes",
+    'workspace.own.turnOn': "Turn on",
+    'workspace.own.turnOff': "Turn off",
+    'workspace.own.save': "Save",
+    'workspace.own.turnNext': "Next change at {time}. Servers in turn: {count}.",
+    'workspace.own.turnLater': "It starts after you connect.",
+    'workspace.own.why.one_server': "There is nothing to change to: one more working server of yours is needed.",
+    'workspace.own.why.constant': "One constant server is chosen, so the address stays.",
+    'workspace.own.why.chain': "Double protection is on, so the address does not change.",
+    'workspace.own.why.without_server': "Sites open without a server now, so there is no address to change.",
+    'workspace.own.portTitle': "Separate address for a browser profile",
+    'workspace.own.portHint': "Each browser profile gets a server of yours for itself, and its address stays the same. If the server stops working, sites do not open: another address is never used instead.",
+    'workspace.own.portServer': "Your server",
+    'workspace.own.portAdd': "Give it an address",
+    'workspace.own.portNone': "Add a server or a proxy of your own first.",
+    'workspace.own.portAll': "All your servers already have an address here.",
+    'workspace.own.portFull': "At most {count} addresses.",
+    'workspace.own.portHow': "In your own browser enter the address as an HTTP proxy. It needs no login. While the app is closed, sites do not open in this profile.",
+    'workspace.own.portCalls': "Calls on sites can show your real address in your own browser. The window opened from here is told not to do that.",
+    'workspace.own.portOpen': "Open a browser",
+    'workspace.own.portCopy': "Copy the address",
+    'workspace.own.portRemove': "Remove",
+    'workspace.own.portRemoveAsk': "Remove {address}? The profile that uses it will open no sites.",
+    'workspace.own.portMove': "Change the server",
+    'workspace.own.portMoveHint': "The port and the accounts of the profile stay. Sites will see another address.",
+    'workspace.own.portGone': "Deleted server",
+    'workspace.own.portWorks': "Works",
+    'workspace.own.portReady': "Ready, not checked yet",
+    'workspace.own.portDead': "The server does not answer. Sites do not open here.",
+    'workspace.own.portBusy': "Another program has taken this port. Close it, and the address comes back.",
+    'workspace.own.portNoServer': "The server was deleted. Sites do not open here.",
+    'workspace.own.portInvalid': "The settings of this server do not work.",
+    'workspace.own.portStarting': "Starting…",
+    'workspace.own.watchTitle': "Check my proxies by the clock",
+    'workspace.own.watchEvery': "Check my proxies every",
+    'workspace.own.watchLeast': "and tell me when the working ones are fewer than",
+    'workspace.own.watchHint': "Your proxies from the Internet page and from “My proxies” are checked while the app is running. The message appears on the screen of this computer.",
+    'workspace.own.watchQuiet': "This computer cannot show messages, so look at the result here.",
+    'workspace.own.watchRunning': "Checking: {done} of {total}.",
+    'workspace.own.watchStart': "Starting the check…",
+    'workspace.own.watchOffline': "There is no internet now. The next try is at {time}.",
+    'workspace.own.watchNone': "You have no proxies of your own yet. Add them on the Internet page.",
+    'workspace.own.watchResult': "{working} of {total} work. Checked at {time}.",
+    'workspace.own.watchNext': "Next check at {time}.",
+    'workspace.own.watchSkipped': "Not checked: {count}. These are SOCKS4, or their password cannot be read now.",
+    'workspace.own.failed': "That did not work. Try again.",
+    'workspace.unblock.err.browserMissing': "Chrome, Chromium or Edge was not found on this computer. Copy the address into your own browser.",
     'workspace.antidetect.open': "To an antidetect browser",
     'gateway.login': "Login",
     'gateway.showPassword': "Show password",
@@ -6145,6 +6376,31 @@ const messages = {
     'workspace.unblock.routes.systemHint': "Otherwise only in programs where you set the address yourself.",
     'workspace.unblock.routes.kill': "Stay offline if the connection drops",
     'workspace.unblock.routes.killHint': "So that sites never open without protection by accident.",
+    'workspace.unblock.routes.tell': "Tell me if the connection is lost",
+    'workspace.unblock.routes.tellHint': "A message on the screen, also when this page is closed.",
+    'workspace.unblock.programs.title': "Programs without the VPN",
+    'workspace.unblock.programs.hint': "They go online directly, and sites see your address.",
+    'workspace.unblock.programs.add': "Choose a program",
+    'workspace.unblock.programs.remove': "Remove",
+    'workspace.unblock.programs.removeOne': "Remove {name}",
+    'workspace.unblock.programs.gone': "not found",
+    'workspace.unblock.programs.more': "If a program starts another one, such as a game, add that one too.",
+    'workspace.unblock.programs.system': "This Mac does not tell programs apart. List sites instead: choose “Everything except” above.",
+    'workspace.unblock.programs.hide': "The list waits: “Always hide my address” is on.",
+    'workspace.unblock.programs.chain': "The list waits: double protection is on.",
+    'workspace.unblock.programs.shield': "The list waits: double protection is on.",
+    'workspace.unblock.programs.wrong': "This program cannot be added. Choose another file.",
+    'workspace.unblock.programs.tooMany': "There is room for 50 programs. Remove one first.",
+    'workspace.unblock.ads.title': "Block ads and trackers",
+    'workspace.unblock.ads.hint': "Works while you are connected. Ads inside videos may stay.",
+    'workspace.unblock.ads.loading': "Downloading the list…",
+    'workspace.unblock.ads.failed': "The list did not load. Connect and try again.",
+    'workspace.unblock.avoid.title': "Don’t connect through…",
+    'workspace.unblock.avoid.lead': "The automatic choice will skip servers in these countries.",
+    'workspace.unblock.avoid.hint': "If the country becomes known only after connecting, the app switches at once.",
+    'workspace.unblock.avoid.done': "Done",
+    'workspace.unblock.avoid.change': "Change countries",
+    'workspace.unblock.err.avoided': "No servers left outside the countries you chose to avoid.",
     'workspace.unblock.routes.desync': "Open sites without a server when that is enough",
     'workspace.unblock.routes.desyncHint': "Saves the traffic of your keys.",
     'workspace.unblock.routes.needSite': "Add at least one site.",
@@ -6267,6 +6523,11 @@ const messages = {
     'workspace.unblock.own.user': "User",
     'workspace.unblock.own.port': "SSH port",
     'workspace.unblock.own.identity': "SSH key file on this computer",
+    'workspace.unblock.own.makeKey': "Create a key",
+    'workspace.unblock.own.keyWhy': "No key yet? The app makes one. It never asks for the server password: whoever learns it owns the server.",
+    'workspace.unblock.own.keyOrder': "Ordering a server? Paste this line into its “SSH key” field:",
+    'workspace.unblock.own.keyConsole': "The server is already there? Paste this command into its console in the hosting panel:",
+    'workspace.unblock.own.copyCommand': "Copy the command",
     'workspace.unblock.own.hostKey': "Server key, if you know it (ssh-ed25519 …)",
     'workspace.unblock.own.hostKeyHint': "You can leave this empty: the app will ask the server and show its fingerprint.",
     'workspace.unblock.own.compare': "Server fingerprint: {fingerprint}. Compare it with the one in your hosting panel. If they differ, do not continue.",
@@ -6967,6 +7228,7 @@ const messages = {
     'workspace.unblock.auto.open': "Your sites open here without any help. If that changes, the app looks for another way",
     'workspace.unblock.receive.reserve': "Servers for restricted networks added: {count}.",
     'workspace.unblock.err.otherVpn': "Another VPN is on in this computer. Turn it off and try again.",
+    'workspace.unblock.err.wayIn': "You control this computer over SSH, and a VPN for the whole computer would cut your login. Connect in the terminal: “proxy-workbench unblock up --device” says how to keep it.",
     'workspace.unblock.err.noReserve': "Nothing is saved for restricted networks yet. Refresh the reserve while ordinary internet works.",
     'workspace.unblock.ev.searching': "The app looked for another way",
     'workspace.unblock.proxies.reuseShort': "Connect through the ones already checked",
@@ -6978,6 +7240,8 @@ const messages = {
     'workspace.unblock.reserve.both': "Saved: {count} servers, {approved} of them at approved addresses. Checked on {date}.",
     'workspace.unblock.reserve.note': "A reserve for the day when only approved sites open. Nothing can be downloaded then, so the app collects working public servers in advance and tries those at approved addresses first.",
     'shell.moreSettings': "More settings",
+    'shell.country': "Country",
+    'shell.anyCountry': "Any country",
     'shell.foundMinute': "Found this minute",
     'shell.checkedOf': "Checked {done} of {total}",
     'shell.openList': "Open the list",
@@ -6985,6 +7249,13 @@ const messages = {
     'shell.gatewayIsOn': "On",
     'shell.gatewayIsOff': "Off",
     'shell.moreDetails': "More details",
+    'workspace.unblock.programs.linux': "Works for the program whose own file you have chosen. It does not work for Snap, Flatpak and AppImage. Restart the program after an update. Without “Entire computer” only programs of your own user are recognised. A program that is not recognised goes through the VPN: your address stays hidden.",
+    'workspace.unblock.programs.starter': "This file only starts the program. Choose the program itself, usually in /usr/lib or /opt.",
+    'alltools.check.words': "speed test speedtest mbit fast slow ip reputation blacklist blocklist captcha ban leak dns webrtc ipv6 clean",
+    'alltools.check.line': "How fast it is, whether sites block the address and what gives you away",
+    'alltools.check.title': "Speed and cleanliness",
+    'workspace.unblock.check.upTo': "Up to 25 MB",
+    'workspace.unblock.check.address.seen': "Seen as {name}",
     'cat.reason.catalog_not_enabled': "The catalogue does not allow collecting from this source.",
     'cat.reason.own_infrastructure': "Your own infrastructure.",
     'cat.reason.free_with_api_key': "It needs an API key, and the app keeps no keys.",
@@ -7072,6 +7343,96 @@ const messages = {
     'workspace.unblock.autostart': "Connect when the computer starts",
     'workspace.unblock.trayNote': "You can close this page, the connection stays. Disconnect in the menu next to the clock.",
     'workspace.unblock.err.telegramProxy': "This proxy works only inside Telegram. Open the link there.",
+    'workspace.unblock.ways.g.here': "This computer",
+    'workspace.unblock.move.title': "Move to another computer",
+    'workspace.unblock.move.lead': "One file with a password. Your new computer will be set up like this one.",
+    'workspace.unblock.move.goes': "Goes into the file",
+    'workspace.unblock.move.servers': "Servers: {count}",
+    'workspace.unblock.move.subs': "Subscriptions: {count}",
+    'workspace.unblock.move.proxies': "My proxies with their passwords: {count}",
+    'workspace.unblock.move.rented': "Keys of your rented server",
+    'workspace.unblock.move.choices': "Settings, names and lists of sites",
+    'workspace.unblock.move.stays': "Stays here",
+    'workspace.unblock.move.left.results': "Results of checks",
+    'workspace.unblock.move.left.access_keys': "Access keys to cloud providers",
+    'workspace.unblock.move.left.guests': "Invitations for people close to you: they lead to this computer",
+    'workspace.unblock.move.left.programs': "Tor and other additional programs",
+    'workspace.unblock.move.left.ssh_key': "The SSH key file of your server: copy it yourself",
+    'workspace.unblock.move.left.locked': "“My proxies”: unlock them with their password and make the file again",
+    'workspace.unblock.move.run': "Make the file",
+    'workspace.unblock.move.ready': "Your browser is saving {name}. Look in the Downloads folder.",
+    'workspace.unblock.move.again': "Save it once more",
+    'workspace.unblock.move.password': "Write the password down. The file cannot be opened without it, and the app does not keep it.",
+    'workspace.unblock.move.next': "On the new computer open this same page and press “Open a file from the old computer”.",
+    'workspace.unblock.move.open': "Open a file from the old computer",
+    'workspace.unblock.receive.mineTitle': "Is this your old computer?",
+    'workspace.unblock.receive.mineText': "In the file: servers: {servers}, subscriptions: {subscriptions}, own proxies: {proxies}. Also settings and names.",
+    'workspace.unblock.receive.mineRisk': "If somebody else gave you the file, take only the servers.",
+    'workspace.unblock.receive.mineYes': "Yes, move everything",
+    'workspace.unblock.receive.mineNo': "No, only the servers",
+    'workspace.unblock.receive.moved': "Moved. New servers: {servers}, new subscriptions: {subscriptions}, new own proxies: {proxies}.",
+    'workspace.unblock.receive.movedList': "The password store of this computer cannot be used, so your proxies are now in the list of servers: {count}.",
+    'workspace.unblock.receive.movedKept': "The server that is already set up here was not changed.",
+    'workspace.unblock.receive.movedKey': "To manage your rented server from here, copy its SSH key file too.",
+    'workspace.unblock.handoff.stays': "The server stays with that person until you change the password on the server itself. It cannot be taken back from here.",
+    'workspace.unblock.handoff.day': "Only for a day? Share your internet instead: that access ends by itself.",
+    'workspace.unblock.handoff.dayRun': "Share for a time",
+    'workspace.unblock.help.ends': "After that the access ends by itself.",
+    'workspace.unblock.help.day1': "1 day",
+    'workspace.unblock.help.day7': "7 days",
+    'workspace.unblock.help.day30': "30 days",
+    'workspace.unblock.undo.title': "Remove everything from this computer",
+    'workspace.unblock.undo.lead': "First the settings of the computer go back to how they were. Your servers and passwords stay for now.",
+    'workspace.unblock.undo.s.connection': "Disconnect and give the internet settings back",
+    'workspace.unblock.undo.s.sharing': "Close the access you gave to others",
+    'workspace.unblock.undo.s.dns': "Give the former DNS settings back",
+    'workspace.unblock.undo.s.login': "Do not start with the computer",
+    'workspace.unblock.undo.on': "On now",
+    'workspace.unblock.undo.off': "Nothing is on",
+    'workspace.unblock.undo.working': "Working…",
+    'workspace.unblock.undo.done': "Done and checked",
+    'workspace.unblock.undo.none': "Checked: nothing was on",
+    'workspace.unblock.undo.f.profile': "Remove the DNS profile in the settings of the computer, then check again.",
+    'workspace.unblock.undo.f.port_map_failed': "The router did not confirm it. Try again in your home network.",
+    'workspace.unblock.undo.f.login_other': "Another copy of the app starts with the computer. Turn it off there.",
+    'workspace.unblock.undo.f.session_busy': "Another copy of the app holds the settings. Close it and try again.",
+    'workspace.unblock.undo.f.administrator_required': "The DNS was changed as an administrator. Give it back the same way.",
+    'workspace.unblock.undo.f.other': "It did not work. Try again.",
+    'workspace.unblock.undo.run': "Put everything back",
+    'workspace.unblock.undo.again': "Check again",
+    'workspace.unblock.undo.allDone': "The computer is set up as before.",
+    'workspace.unblock.undo.notAll': "Not everything yet: look at the lines without a tick.",
+    'workspace.unblock.undo.data': "Delete my servers, passwords and results too?",
+    'workspace.unblock.undo.facts': "Servers: {servers}. Passwords: {passwords}. On the disk: {size}.",
+    'workspace.unblock.undo.risk': "They cannot be brought back. Files that the app made go too: copy the ones you need to another folder.",
+    'workspace.unblock.undo.list': "What exactly goes",
+    'workspace.unblock.undo.strange': "The app leaves these alone:",
+    'workspace.unblock.undo.agree': "I understand that nothing can be brought back",
+    'workspace.unblock.undo.erase': "Delete everything and close the app",
+    'workspace.unblock.undo.quit': "Quit the app first.",
+    'workspace.unblock.undo.app': "How to delete the app itself",
+    'workspace.unblock.undo.p.app': "In the Applications folder drag Proxy Workbench to the Bin.",
+    'workspace.unblock.undo.p.installed': "Open Settings, Apps, find Proxy Workbench and press Uninstall.",
+    'workspace.unblock.undo.p.folder': "Delete the folder with the app.",
+    'workspace.unblock.undo.p.file': "Delete the file of the app.",
+    'workspace.unblock.undo.p.source': "Remove it the way you installed it.",
+    'workspace.unblock.undo.cannot': "What the app cannot remove",
+    'workspace.unblock.undo.c.download': "The downloaded installer in the Downloads folder",
+    'workspace.unblock.undo.c.browser': "The history of your browser",
+    'workspace.unblock.undo.c.provider': "What your provider has already recorded",
+    'workspace.unblock.undo.c.others': "Servers that you gave to other people",
+    'workspace.unblock.undo.c.telegram': "The proxy inside Telegram: if you added it, turn it off there",
+    'workspace.unblock.undo.c.phone': "The app and the servers on your phone",
+    'workspace.unblock.undo.rented': "The server {host} goes on costing money. Cancel it with the hosting company if you no longer need it.",
+    'workspace.unblock.undo.closing': "The app is closing and deleting its data. Please wait.",
+    'workspace.unblock.undo.gone': "Your servers, settings and results are deleted. Checked.",
+    'workspace.unblock.undo.passwords': "Entries left in the password store of the system: {count}. Find “proxy-workbench” there and delete them.",
+    'workspace.unblock.undo.left': "These could not be deleted. Delete them yourself:",
+    'workspace.unblock.undo.unknown': "The app has closed but did not confirm that the data is deleted. Look at this folder:",
+    'workspace.unblock.undo.tab': "You can close this tab.",
+    'workspace.unblock.undo.s.developer': "Put back the settings of git, pip and npm",
+    'workspace.unblock.undo.f.developer': "These files have changed since. Take the lines with the address 127.0.0.1 out of them yourself.",
+    'workspace.unblock.undo.open': "These settings are still changed. Put them back yourself:",
     'workspace.unblock.handoff.skipped': "Not included, they work only on this computer: {count}.",
     'workspace.unblock.home.disconnectCue': "Press to disconnect",
     'workspace.unblock.home.offline': "No internet",
@@ -7147,6 +7508,89 @@ const messages = {
     'workspace.unblock.phone.feed': "The list renews itself while this computer is on.",
     'workspace.unblock.phone.feedTaken': "The phone takes the list from this computer. It renews itself.",
     'workspace.unblock.phone.other': "Choose another app",
+    'workspace.unblock.devices.title': "Phone and other devices",
+    'workspace.unblock.devices.sub': "TV, console",
+    'workspace.unblock.devices.ways': "Connect a phone, a TV, a console or a router",
+    'workspace.unblock.devices.which': "What do you want to connect?",
+    'workspace.unblock.devices.android': "Android phone",
+    'workspace.unblock.devices.tv': "TV and console",
+    'workspace.unblock.devices.router': "Router",
+    'workspace.unblock.devices.more': "One more phone",
+    'workspace.unblock.devices.tv2': "Console, or a TV with a proxy setting",
+    'workspace.unblock.devices.tv2Hint': "PlayStation, Nintendo Switch. While this computer is on",
+    'workspace.unblock.devices.tv1': "Android TV or Google TV",
+    'workspace.unblock.devices.tv1Hint': "Install our app on it. The computer is not needed then",
+    'workspace.unblock.devices.tv3': "Another TV or an Xbox",
+    'workspace.unblock.devices.tv3Hint': "They have no proxy setting",
+    'workspace.unblock.devices.start': "Show the address and the port",
+    'workspace.unblock.devices.address': "Address",
+    'workspace.unblock.devices.port': "Port",
+    'workspace.unblock.devices.t1': "On the console or the TV open the network settings, choose your home network and turn on the proxy server.",
+    'workspace.unblock.devices.t2': "Enter this address and port. If it asks for a name and a password, leave them empty.",
+    'workspace.unblock.devices.t3': "Start the internet check there and look here: a question will appear.",
+    'workspace.unblock.devices.goes': "The store, video and downloads go through the computer. Online play usually goes past it: for that you need a router.",
+    'workspace.unblock.devices.offLater': "When the computer is off, the console has no internet. Then turn the proxy off in its settings.",
+    'workspace.unblock.devices.viaRouter': "Connect everything through the router",
+    'workspace.unblock.devices.a1': "Download the app to this computer and put it on a USB stick. The TV needs Android 10 or newer.",
+    'workspace.unblock.devices.a2': "Plug the stick into the TV, open the file and allow the installation.",
+    'workspace.unblock.devices.a3': "Open Workbench VPN on the TV and press “Connect”.",
+    'workspace.unblock.devices.files': "Open the download page",
+    'workspace.unblock.devices.armv7': "Take the file with the word android-arm64. If the TV refuses it, take android-armv7.",
+    'workspace.unblock.devices.cable': "Connect this computer to the TV with an HDMI cable and open the video on the computer.",
+    'workspace.unblock.devices.cast': "The cast button in a video does not help: the TV then loads the video itself, past the VPN. Mirror the whole screen instead.",
+    'workspace.unblock.devices.xbox': "An Xbox has no proxy setting. Only a router helps it.",
+    'workspace.unblock.devices.routerLead': "The router connects everything at home by itself. The computer can stay off.",
+    'workspace.unblock.devices.rw': "My router has WireGuard",
+    'workspace.unblock.devices.rwHint': "Look for a page called VPN or WireGuard in its settings",
+    'workspace.unblock.devices.ro': "My router has OpenClash",
+    'workspace.unblock.devices.roHint': "An add-on for routers with OpenWrt",
+    'workspace.unblock.devices.rn': "Neither, or I do not know",
+    'workspace.unblock.devices.rnHint': "Then this computer can help a TV or a console",
+    'workspace.unblock.devices.rs1': "Save the file on this computer.",
+    'workspace.unblock.devices.save': "Save the file for the router",
+    'workspace.unblock.devices.r2.wireguard': "Open the settings page of the router, the VPN or WireGuard section, and load this file there.",
+    'workspace.unblock.devices.r3.wireguard': "Turn this connection on and make it the main way to the internet for all devices.",
+    'workspace.unblock.devices.r2.openclash': "On the router open OpenClash, the page “Config Manage”, and upload the file there.",
+    'workspace.unblock.devices.r3.openclash': "Choose the file in the list with “SwiTch” and press “Apply Settings”.",
+    'workspace.unblock.devices.secret': "This file opens your server. Do not give it to strangers.",
+    'workspace.unblock.devices.routerCheck': "Then check: on a phone in this Wi‑Fi open a site that did not open before.",
+    'workspace.unblock.devices.addServer': "Add my own server",
+    'workspace.unblock.devices.noServer': "A router needs a server of your own. Free servers often stop, and then the whole home would be without internet.",
+    'workspace.unblock.devices.noWireguard': "This needs a WireGuard server of your own. There is none in your list yet.",
+    'workspace.unblock.devices.masked': "This server uses a masked kind of WireGuard. An ordinary router cannot do that. Choose another server or OpenClash.",
+    'workspace.unblock.devices.saved': "The file {file} is saved in your downloads. Go on with step 2.",
+    'workspace.unblock.devices.first': "First connect this computer. The console or the TV goes through its connection.",
+    'workspace.unblock.devices.paused': "The computer is not connected or is in another network. As soon as it is back, everything works under the same address.",
+    'workspace.unblock.devices.tvWait': "Waiting for the console or the TV…",
+    'workspace.unblock.devices.noQuestion': "No question? Check that the console or the TV is in the same home network. If this computer asks about incoming connections, allow them.",
+    'workspace.unblock.devices.tvAgain': "Allowed. Start the internet check on the console or the TV once more.",
+    'workspace.unblock.devices.tvWorks': "It works through this computer.",
+    'workspace.unblock.devices.asks': "The device {address} wants to connect.",
+    'workspace.unblock.devices.isTv': "Is it your console or TV?",
+    'workspace.unblock.devices.isYours': "Is it yours?",
+    'workspace.unblock.devices.says': "It calls itself {name}.",
+    'workspace.unblock.devices.yes': "Yes, allow",
+    'workspace.unblock.devices.no': "No",
+    'workspace.unblock.devices.aPhone': "Phone",
+    'workspace.unblock.devices.aDevice': "Device",
+    'workspace.unblock.devices.works': "goes through this computer",
+    'workspace.unblock.devices.idle': "allowed, not used yet",
+    'workspace.unblock.devices.remove': "Remove",
+    'workspace.unblock.devices.count': "Devices allowed: {count}",
+    'workspace.unblock.devices.stopAll': "Turn off for all",
+    'workspace.unblock.devices.direct': "If the computer is off or loses its connection, an iPhone goes online directly without a warning, and sites see your address.",
+    'workspace.unblock.devices.w.waiting': "Waiting for the phone.",
+    'workspace.unblock.devices.w.opened': "The phone has opened the page. Do the three steps on it.",
+    'workspace.unblock.devices.w.working': "The phone works through this computer.",
+    'workspace.unblock.devices.asking': "A device asks for access",
+    'workspace.unblock.devices.refused': "you said no",
+    'workspace.unblock.devices.allow': "Allow",
+    'workspace.unblock.devices.removed': "The access is closed. Turn the proxy off on the device too, or it will have no internet.",
+    'workspace.unblock.devices.stopped': "Turned off. Turn the proxy off on the devices too: a console has no internet until then, and an iPhone goes online directly.",
+    'workspace.unblock.devices.moved': "The address of this computer has changed, or this is another network. If you are at home, connect the devices again.",
+    'workspace.unblock.devices.w.over': "This code no longer works. Press “One more phone” for a new one.",
+    'workspace.unblock.err.manyDevices': "Eight devices are already allowed. Remove one of them from the list.",
+    'workspace.unblock.err.deviceGone': "This device is no longer in the list. Start the internet check on it once more.",
     'workspace.unblock.auto.r.visible': "does not hide the address",
     'workspace.unblock.err.proxyClosed': "The proxy hangs up at once. Usually it has expired, or your address is not on the seller’s list.",
     'workspace.unblock.err.proxyLoginNeeded': "The proxy asks for a login and a password. Paste the line together with them.",
@@ -7229,6 +7673,25 @@ const messages = {
     'workspace.unblock.countries.new': "Not checked yet",
     'workspace.unblock.countries.silent': "Does not answer now",
     'workspace.unblock.countries.none': "Nothing found by this name.",
+    'workspace.unblock.countries.checked': "Checked countries",
+    'workspace.unblock.countries.all': "All countries",
+    'workspace.unblock.countries.unchecked': "Servers: {count}, not checked yet",
+    'workspace.unblock.countries.working': "{speed} · working: {working}",
+    'workspace.unblock.countries.reading': "Reading the server lists. This takes a few seconds.",
+    'workspace.unblock.countries.ask': "How many servers each country has is shown after you allow free servers.",
+    'workspace.unblock.countries.nameless': "{count} more servers name no country. We try them too.",
+    'workspace.unblock.countries.servers': "Servers: {country}",
+    'workspace.unblock.countries.server': "Server {number}",
+    'workspace.unblock.countries.unproven': "{speed} · country not checked yet",
+    'workspace.unblock.countries.star': "Try this server first",
+    'workspace.unblock.countries.searchMore': "Search for more",
+    'workspace.unblock.countries.looking': "Looking for a working server: {country}. We check the real country before connecting.",
+    'workspace.unblock.countries.keeps': "The present connection stays on until then.",
+    'workspace.unblock.countries.tried': "Checked {done} of {known}.",
+    'workspace.unblock.countries.stayed': "No working server was found there now: {country}. Your previous connection is still on.",
+    'workspace.unblock.countries.changed': "Now you use another server.",
+    'workspace.unblock.countries.noOther': "No other working server was found now. The present one is still on.",
+    'workspace.unblock.countries.works': "A server works there · {speed}",
     'workspace.unblock.speed.w.fast': "fast",
     'workspace.unblock.speed.w.normal': "good",
     'workspace.unblock.speed.w.slow': "slow",
@@ -7257,10 +7720,12 @@ const messages = {
     'workspace.unblock.why.willOpen': "It opens through a server. We will choose one that opens it.",
     'workspace.unblock.help.fastest': "Take the fastest country",
     'workspace.unblock.home.troubleCountry': "No free server works now in this country: {country}.",
+    'workspace.unblock.home.troubleAvoided': "No working server was found outside the countries you chose to avoid.",
     'workspace.unblock.ways.share': "Share the app",
     'workspace.unblock.ways.shareHint': "Give it even without internet",
     'workspace.unblock.why.here': "Your network blocks this site",
     'workspace.unblock.ev.addressOpen': "Sites now see your real address",
+    'workspace.unblock.ev.wayIn': "This port stays open so that you can get in. Its answers go past the VPN",
     'workspace.unblock.home.findServer': "Find a server",
     'workspace.unblock.phone.iSafari': "Safari warns that the page is not private. That is expected, because the page is on your own computer: open the details in the warning and go on to the page.",
     'workspace.unblock.phone.iDirect': "After that, or if the computer loses its connection, the iPhone goes online directly without telling you, and sites see your own address.",
@@ -7281,8 +7746,321 @@ const messages = {
     'workspace.unblock.home.strangersOff': "You have not allowed free servers, and without them the sites did not open here.",
     'workspace.unblock.home.allowFree': "Allow free servers",
     'workspace.unblock.err.siteRefusesAll': "This site refuses every server: {sites}. The network is fine, it is the site itself.",
+    'workspace.unblock.check.title': "Speed and cleanliness",
+    'workspace.unblock.check.what.server': "Your connection, the way sites see it.",
+    'workspace.unblock.check.what.sites': "Only the sites you chose go through the connection. The rest is your ordinary internet, and this checks it.",
+    'workspace.unblock.check.what.none': "You are not connected. This is your ordinary internet.",
+    'workspace.unblock.check.speed.title': "Speed",
+    'workspace.unblock.check.address.title': "Clean address",
+    'workspace.unblock.check.leaks.title': "Leaks",
+    'workspace.unblock.check.waiting': "In a moment",
+    'workspace.unblock.check.running': "Checking…",
+    'workspace.unblock.check.failed': "Did not work",
+    'workspace.unblock.check.failedHint': "The checking service did not answer. Try again.",
+    'workspace.unblock.check.busy': "Another check is still running. Try again in a moment.",
+    'workspace.unblock.check.notReady': "The connection is not ready yet. Check when it is.",
+    'workspace.unblock.check.none': "not checked",
+    'workspace.unblock.check.delay': "Delay",
+    'workspace.unblock.check.part.delay': "delay",
+    'workspace.unblock.check.part.down': "download, Mbit/s",
+    'workspace.unblock.check.part.up': "upload, Mbit/s",
+    'workspace.unblock.check.speed.4k': "Excellent",
+    'workspace.unblock.check.speed.4kHint': "Enough for 4K video.",
+    'workspace.unblock.check.speed.hd': "Good",
+    'workspace.unblock.check.speed.hdHint': "Enough for Full HD video.",
+    'workspace.unblock.check.speed.web': "Slow",
+    'workspace.unblock.check.speed.webHint': "Enough for sites and music. Video may stop now and then.",
+    'workspace.unblock.check.speed.slow': "Very slow",
+    'workspace.unblock.check.speed.slowHint': "Even sites will open slowly.",
+    'workspace.unblock.check.ip': "Address",
+    'workspace.unblock.check.country': "Country",
+    'workspace.unblock.check.provider': "Provider",
+    'workspace.unblock.check.kind': "Kind of network",
+    'workspace.unblock.check.kind.home': "home internet",
+    'workspace.unblock.check.kind.mobile': "mobile internet",
+    'workspace.unblock.check.kind.company': "a company",
+    'workspace.unblock.check.kind.hosting': "a data centre",
+    'workspace.unblock.check.kind.none': "not known",
+    'workspace.unblock.check.knownAs': "Known as",
+    'workspace.unblock.check.sign.vpn': "VPN",
+    'workspace.unblock.check.sign.proxy': "a proxy",
+    'workspace.unblock.check.sign.tor': "Tor",
+    'workspace.unblock.check.sign.neither': "not a VPN, not a proxy",
+    'workspace.unblock.check.lists': "Blocklists",
+    'workspace.unblock.check.listsNone': "not there, asked {count}",
+    'workspace.unblock.check.address.clean': "Clean",
+    'workspace.unblock.check.address.cleanPlain': "It is not on black lists and looks like an ordinary address.",
+    'workspace.unblock.check.address.cleanOnly': "It is not on black lists. Whether sites take it for a VPN could not be found out.",
+    'workspace.unblock.check.address.noted': "It is not on black lists. But sites can tell that it is not a home address: a bank or a video service may refuse it.",
+    'workspace.unblock.check.address.listed': "On a blocklist",
+    'workspace.unblock.check.address.listedHint': "Sites may ask more often whether you are a human, or not open. Take another server.",
+    'workspace.unblock.check.address.listedOwn': "Somebody may have had this address before you. Restart the router: providers often give a new one.",
+    'workspace.unblock.check.address.unknown': "Not clear",
+    'workspace.unblock.check.address.unknownHint': "Too few lists have answered. Try again later.",
+    'workspace.unblock.check.leaks.ok': "No leaks",
+    'workspace.unblock.check.leaks.leak': "There is a leak",
+    'workspace.unblock.check.leaks.partly': "Not all was checked",
+    'workspace.unblock.check.leaks.open': "You are visible",
+    'workspace.unblock.check.leaks.okHint': "All programs of the computer go through the connection.",
+    'workspace.unblock.check.leaks.okBrowser': "The browser is covered. To cover all programs, turn on “Entire computer”.",
+    'workspace.unblock.check.leaks.partlyHint': "Nothing bad was seen, but some of the questions had no answer. Try again.",
+    'workspace.unblock.check.leaks.leakHint': "Your address or your provider shows through. Take another server.",
+    'workspace.unblock.check.leaks.wholeHint': "Turn on “Entire computer”: then nothing goes past the connection.",
+    'workspace.unblock.check.leaks.openHint': "This is how it is without a connection. Connect, and sites will see another address.",
+    'workspace.unblock.check.leak.address': "Your address",
+    'workspace.unblock.check.leak.address.ok': "sites do not see it",
+    'workspace.unblock.check.leak.address.leak': "sites see it",
+    'workspace.unblock.check.leak.address.open': "sites see it",
+    'workspace.unblock.check.leak.address.unknown': "not checked",
+    'workspace.unblock.check.leak.dns': "Names of sites (DNS)",
+    'workspace.unblock.check.leak.dns.ok': "not looked up by your provider",
+    'workspace.unblock.check.leak.dns.leak': "your provider sees them",
+    'workspace.unblock.check.leak.dns.open': "seen by {names}",
+    'workspace.unblock.check.leak.dns.unknown': "not checked",
+    'workspace.unblock.check.leak.ipv6': "Second address (IPv6)",
+    'workspace.unblock.check.leak.ipv6.ok': "does not give you away",
+    'workspace.unblock.check.leak.ipv6.leak': "gives you away",
+    'workspace.unblock.check.leak.ipv6.open': "sites see it",
+    'workspace.unblock.check.leak.ipv6.none': "you have none",
+    'workspace.unblock.check.leak.ipv6.unknown': "not checked",
+    'workspace.unblock.check.leak.webrtc': "This browser (WebRTC)",
+    'workspace.unblock.check.leak.webrtc.ok': "does not tell your address",
+    'workspace.unblock.check.leak.webrtc.leak': "tells your address",
+    'workspace.unblock.check.leak.webrtc.open': "tells your address",
+    'workspace.unblock.check.leak.webrtc.none': "does not tell your address",
+    'workspace.unblock.check.leak.webrtc.unknown': "not checked",
+    'workspace.unblock.check.leaks.past': "Past the connection",
+    'workspace.unblock.check.leaks.pastHint': "The browser does not use the connection now, so sites see your address. “Entire computer” covers all programs.",
+    'workspace.unblock.check.next': "Another server",
+    'workspace.unblock.check.connect': "Connect",
+    'workspace.unblock.check.whole': "Turn on “Entire computer”",
+    'workspace.unblock.check.again': "Check again",
+    'workspace.unblock.check.moved': "The connection has changed since then. Check again.",
+    'workspace.unblock.check.nextFailed': "The app could not move to another server. Try again.",
+    'workspace.unblock.check.real': "You are not connected, and you asked to always hide your address. This check would show your real address to the services below. Connect first, or press the button if that is all right.",
+    'workspace.unblock.check.cost': "One check loads up to 25 MB.",
+    'workspace.unblock.check.who': "Who is asked",
+    'workspace.unblock.check.whoText': "Speed: Cloudflare. Address and lists: Cloudflare, Team Cymru, proxycheck.io, DroneBL, SpamCop, blocklist.de and the Tor Project. Names of sites: bash.ws. They see the address that is checked. They do not learn which sites you open.",
+    'shell.checkRun': "Check speed and cleanliness",
+    'shell.checking': "Checking…",
+    'shell.checkCost': "Up to 1 MB for each",
+    'shell.onlyClean': "Only clean",
+    'shell.onlyFast': "Only fast",
+    'shell.fastFirst': "Fastest first",
+    'shell.checkNone': "None of the checked ones fits",
+    'shell.checkNoneHint': "Check the shown proxies or take the filter away.",
+    'shell.signClean': "clean",
+    'shell.signListed': "on a blocklist",
+    'shell.signUnknown': "not known if clean",
+    'shell.signDead': "did not answer",
+    'shell.signSilent': "speed not measured",
+    'shell.lineClean': "Blocklists",
+    'shell.need': "What matters",
+    'shell.needHint': "The search takes longer: every found proxy is measured, at most 1 MB each. Fast means from 5 Mbit/s.",
+    'shell.sifting': "Checking speed and cleanliness: {done} of {total}",
+    'shell.sifted': "{count} of {total} found ones fit",
+    'shell.siftedNone': "None of the {total} found ones fits. Clean ones are rare among free proxies: untick a box or search again.",
+    'shell.siftFailed': "Speed and cleanliness could not be checked. These proxies only open the site.",
   },
   ru: {
+    // The page with all tools
+    'nav.tools': "Инструменты",
+    'alltools.ask': "Что вы хотите сделать?",
+    'alltools.clear': "Очистить поиск",
+    'alltools.found': "Нашлось",
+    'alltools.near': "Похожее",
+    'alltools.places': "Другие места в приложении",
+    'alltools.none': "Ничего не нашлось. Попробуйте одно простое слово.",
+    'alltools.try': "Попробуйте ещё",
+    'alltools.back': "Все инструменты",
+    'alltools.press': "Нажмите «{button}»",
+    'alltools.choose': "Выберите «{choice}» и нажмите «{button}»",
+    'alltools.first.gateway': "Сначала включите шлюз, он раздаёт прокси. Нужное место откроется само.",
+    'alltools.first.proxies': "Пока нет ни одного проверенного прокси. Сначала нажмите «{button}».",
+    'alltools.first.pool': "Сначала создайте пул: это список, который будет проверяться. Потом ниже появится расписание для него.",
+    'alltools.first.servers': "Для этого нужны два сервера. Сначала вставьте сюда их ключи.",
+    'alltools.g.check': "Проверить",
+    'alltools.g.connect': "Подключить",
+    'alltools.g.find': "Найти",
+    'alltools.g.scripts': "Для программ и скриптов",
+    'alltools.g.auto': "Автоматически",
+    'alltools.g.expert': "Для опытных",
+    'alltools.list.title': "Проверить свой список",
+    'alltools.list.line': "Вставьте адреса и узнайте, какие работают",
+    'alltools.list.words': "прокси txt файл вставить рабочие живые",
+    'alltools.list.then': "Вставьте адреса сюда. Чтобы проверить только их, выключите «{sources}». Потом откройте «{page}» и нажмите «{button}».",
+    'alltools.one.title': "Проверить один прокси",
+    'alltools.one.line': "Вставьте его: приложение проверит и подключит",
+    'alltools.one.words': "адрес порт логин пароль ключ vless свой",
+    'alltools.site.title': "Сайт не открывается",
+    'alltools.site.line': "Узнайте причину и способ его открыть",
+    'alltools.site.words': "проверить сайт заблокирован недоступен ошибка не работает youtube ютуб instagram инстаграм",
+    'alltools.bought.title': "Купленные прокси",
+    'alltools.bought.line': "Работают ли они так, как обещал продавец",
+    'alltools.bought.words': "проверить покупку купил купила платные возврат провайдер",
+    'alltools.nothing.title': "Почему ничего не нашлось",
+    'alltools.nothing.line': "Где отсеялись адреса и что с этим делать",
+    'alltools.nothing.words': "пусто нет результатов мало ошибка",
+    'alltools.computer.title': "Подключить компьютер",
+    'alltools.computer.line': "Одна кнопка: сервер найдётся сам",
+    'alltools.computer.words': "vpn впн бесплатно бесплатные серверы интернет включить выключить отключить скрыть спрятать мой адрес заблокированные сайты",
+    'alltools.computer.then': "Компьютер уже подключён.",
+    'alltools.phone.title': "Подключить телефон",
+    'alltools.phone.line': "Android и iPhone, по коду с экрана",
+    'alltools.phone.words': "смартфон айфон андроид планшет qr",
+    'alltools.devices.title': "Телевизор и приставка",
+    'alltools.devices.line': "Через этот компьютер или нашим приложением на телевизоре",
+    'alltools.devices.words': "тв смарт smart tv роутер playstation xbox switch планшет другой компьютер ноутбук wi-fi локальная сеть",
+    'alltools.program.title': "Только одна программа",
+    'alltools.program.line': "Остальной интернет останется как был",
+    'alltools.program.words': "приложение отдельно игра торрент",
+    'alltools.browser.title': "Настроить браузер",
+    'alltools.browser.line': "Что вписать в его настройках прокси",
+    'alltools.browser.words': "chrome firefox edge safari хром",
+    'alltools.sites.title': "Не для всех сайтов",
+    'alltools.sites.line': "Выберите, какие сайты идут через подключение",
+    'alltools.sites.words': "исключения банк напрямую раздельно только",
+    'alltools.kill.title': "Не выходить в интернет, если связь пропала",
+    'alltools.kill.line': "Сайты не откроются без защиты",
+    'alltools.kill.words': "kill switch килл свитч обрыв разрыв связи отключить интернет защита",
+    'alltools.torrents.title': "Для торрентов",
+    'alltools.torrents.line': "Только через свой сервер. Обрыв связи закроет интернет",
+    'alltools.torrents.words': "торрент торренты раздача magnet скачать",
+    'alltools.changeip.title': "Сменить IP-адрес",
+    'alltools.changeip.line': "Другой сервер, другой адрес",
+    'alltools.changeip.words': "айпи ip новый поменять адрес",
+    'alltools.share.title': "Поделиться интернетом",
+    'alltools.share.line': "Близкий человек выйдет в сеть через вас",
+    'alltools.share.words': "друг родные семья помочь приглашение",
+    'alltools.handoff.title': "Передать приложение",
+    'alltools.handoff.line': "Файлом, по Wi-Fi или кодами, даже без интернета",
+    'alltools.handoff.words': "скачать установить другому флешка",
+    'alltools.country.title': "Сервер в нужной стране",
+    'alltools.country.line': "Выберите страну, приложение подберёт сервер",
+    'alltools.country.words': "страна регион локация vpn",
+    'alltools.bycountry.title': "Прокси по стране",
+    'alltools.bycountry.line': "Только те, что находятся в выбранных странах",
+    'alltools.bycountry.words': "страны регион список",
+    'alltools.bytype.title': "Прокси нужного типа",
+    'alltools.bytype.line': "HTTP, HTTPS, SOCKS4 или SOCKS5",
+    'alltools.bytype.words': "протокол сокс",
+    'alltools.forsite.title': "Прокси для сайта",
+    'alltools.forsite.line': "Останутся те, через которые он открывается",
+    'alltools.forsite.words': "магазин адрес url проверить",
+    'alltools.ai.title': "Для нейросетей",
+    'alltools.ai.line': "ChatGPT, Claude, Gemini и другие",
+    'alltools.ai.words': "ии openai чат",
+    'alltools.telegram.title': "Для Telegram",
+    'alltools.telegram.line': "Вернёт переписку без сервера",
+    'alltools.telegram.words': "телеграм мессенджер mtproto",
+    'alltools.games.title': "Для игр",
+    'alltools.games.line': "Через подключение пойдут все программы сразу",
+    'alltools.games.words': "игра игры играть steam весь компьютер tun",
+    'alltools.lists.title': "Откуда берутся прокси",
+    'alltools.lists.line': "Включите другие списки или добавьте свой",
+    'alltools.lists.words': "источники каталог адрес списка ссылка",
+    'alltools.address.title': "Один адрес",
+    'alltools.address.line': "Программа всегда получает рабочий прокси",
+    'alltools.address.words': "шлюз 127.0.0.1 порт ротация локальный",
+    'alltools.api.title': "Прокси по ссылке",
+    'alltools.api.line': "Скрипт открывает ссылку и получает адрес",
+    'alltools.api.words': "api скрипт curl json запрос",
+    'alltools.keys.title': "Ключи доступа к API",
+    'alltools.keys.line': "Программы сами запускают проверки",
+    'alltools.keys.words': "токен ключ автоматизация v1 mcp",
+    'alltools.export.title': "Скачать список",
+    'alltools.export.line': "TXT, CSV, JSON и другие файлы",
+    'alltools.export.words': "экспорт сохранить файл выгрузка pac",
+    'alltools.antidetect.title': "Антидетект-браузеры",
+    'alltools.antidetect.line': "Прокси сразу в профили браузера",
+    'alltools.antidetect.words': "профили dolphin adspower gologin octo multilogin",
+    'alltools.n8n.title': "Подключить n8n",
+    'alltools.n8n.line': "Прокси и проверки в ваших сценариях",
+    'alltools.n8n.words': "автоматизация сценарий узел make zapier",
+    'alltools.n8n.then': "Выпустите ключ и вставьте его в узел Proxy Workbench в n8n.",
+    'alltools.clash.title': "Файл для Clash",
+    'alltools.clash.line': "И для Mihomo: быстрый прокси выберется сам",
+    'alltools.clash.words': "mihomo yaml конфиг flclash профиль",
+    'alltools.singbox.title': "Файл для sing-box",
+    'alltools.singbox.line': "Готовый профиль для компьютера и телефона",
+    'alltools.singbox.words': "singbox hiddify json конфиг",
+    'alltools.dev.title': "Git, npm, pip",
+    'alltools.dev.line': "Готовые настройки для разработчика",
+    'alltools.dev.words': "gradle apt curl playwright zeroomega разработка",
+    'alltools.code.title': "Примеры на Python",
+    'alltools.code.line': "Requests, HTTPX, Playwright и Scrapy",
+    'alltools.code.words': "код скрипт парсер",
+    'alltools.schedule.title': "Проверять по расписанию",
+    'alltools.schedule.line': "Рабочие прокси всегда наготове",
+    'alltools.schedule.words': "каждый час ночь автоматически пул таймер",
+    'alltools.alerts.title': "Сообщить, если прокси мало",
+    'alltools.alerts.line': "Уведомление на этом компьютере",
+    'alltools.alerts.words': "оповещение уведомление порог",
+    'alltools.alerts.then': "Включите оповещения и впишите, сколько рабочих прокси должно оставаться.",
+    'alltools.rotate.title': "Менять адрес при отказе",
+    'alltools.rotate.line': "Сайт не пустил: сразу следующий прокси",
+    'alltools.rotate.words': "ротация автосмена ошибка бан 403",
+    'alltools.renewal.title': "Напомнить об оплате",
+    'alltools.renewal.line': "Пока оплаченные прокси не отключились",
+    'alltools.renewal.words': "продление срок окончание подписка",
+    'alltools.autostart.title': "Запускать с компьютером",
+    'alltools.autostart.line': "Приложение откроется само после входа",
+    'alltools.autostart.words': "автозапуск автозагрузка старт",
+    'alltools.updates.title': "Обновления",
+    'alltools.updates.line': "Новая версия приложения без лишних действий",
+    'alltools.updates.words': "версия обновить",
+    'alltools.own.title': "Свой сервер",
+    'alltools.own.line': "Приложение настроит его по SSH само",
+    'alltools.own.words': "vps vds ssh установить vless reality",
+    'alltools.chain.title': "Двойная защита",
+    'alltools.chain.line': "Первый сервер знает вас, но не сайты, второй наоборот",
+    'alltools.chain.words': "цепочка каскад мост двойной vpn",
+    'alltools.tor.title': "Tor",
+    'alltools.tor.line': "Приватно и бесплатно, но медленно",
+    'alltools.tor.words': "тор луковый мосты obfs4 snowflake",
+    'alltools.warp.title': "Cloudflare WARP",
+    'alltools.warp.line': "Бесплатный ключ для этого компьютера",
+    'alltools.warp.words': "варп клаудфлер ключ",
+    'alltools.tunnels.title': "Когда закрыто почти всё",
+    'alltools.tunnels.line': "Туннель через DNS или звонки",
+    'alltools.tunnels.words': "туннель turn строгая сеть белый список",
+    'alltools.direct.title': "Открыть без сервера",
+    'alltools.direct.line': "Обходит простые запреты, адрес не скрывает",
+    'alltools.direct.words': "dpi обход zapret goodbyedpi",
+    'alltools.dns.title': "Защищённый DNS",
+    'alltools.dns.line': "Никто не подменит адреса сайтов",
+    'alltools.dns.words': "днс doh dot шифрование",
+    'alltools.ports.title': "Свой порт каждой группе",
+    'alltools.ports.line': "Разным программам разные прокси",
+    'alltools.ports.words': "порты группы несколько",
+    'alltools.portcheck.title': "Что видно через порт",
+    'alltools.portcheck.line': "Нужен ваш собственный сервер проверки",
+    'alltools.portcheck.words': "утечка приватность эхо dns ipv6",
+    'alltools.router.title': "Роутер с OpenWrt",
+    'alltools.router.line': "Файл для OpenClash, HomeProxy или Podkop",
+    'alltools.router.words': "маршрутизатор роутер passwall wi-fi дом",
+    'alltools.providers.title': "Кабинеты провайдеров",
+    'alltools.providers.line': "Прокси, остаток и расход в одном месте",
+    'alltools.providers.words': "webshare decodo iproyal proxy-seller proxy-cheap трафик лимит",
+    'alltools.blocklist.title': "Блокировать рекламу и слежку",
+    'alltools.blocklist.line': "Закройте их сайты для своего шлюза",
+    'alltools.blocklist.words': "заблокировать рекламу убрать фильтр блокировка adblock трекеры hosts",
+    'alltools.appsec.title': "Проверка своего сайта",
+    'alltools.appsec.line': "Burp Suite, ZAP и mitmproxy через прокси",
+    'alltools.appsec.words': "безопасность пентест",
+    'alltools.volunteer.title': "Помочь незнакомым людям",
+    'alltools.volunteer.line': "Ваш компьютер станет мостом для них",
+    'alltools.volunteer.words': "волонтёр мост tor snowflake",
+    'alltools.backup.title': "Резервная копия",
+    'alltools.backup.line': "Копия базы с прокси и проверками",
+    'alltools.backup.words': "бэкап восстановить база",
+    'alltools.move.title': "Перенести на другой компьютер",
+    'alltools.move.line': "Один файл с паролем: серверы и настройки",
+    'alltools.move.words': "перенос новый компьютер переезд скопировать",
+    'alltools.undo.title': "Убрать всё с этого компьютера",
+    'alltools.undo.line': "Вернёт настройки компьютера, потом удалит данные",
+    'alltools.undo.words': "удалить приложение деинсталляция стереть сбросить очистить",
+    // All tools end
     'shell.startNote': 'Стартовую страницу можно сменить в настройках.',
     'shell.unblock': 'Интернет',
     'shell.scan': 'Проверка',
@@ -7614,6 +8392,7 @@ const messages = {
     'speed.timeout': 'Истёк таймаут',
     'speed.amount': 'Получено {bytes} байт',
     'speed.limit': 'Лимит {bytes} байт',
+    'speed.hint': 'Каждый прокси, прошедший ваши сервисы, один раз скачивает этот файл, и в таблице видна реальная скорость загрузки в Мбит/с. Оставьте пустым, чтобы не замерять; замер добавляет несколько секунд на каждый рабочий прокси.',
     'check.prefilter': 'Быстрая предпроверка, соединений',
     'presets.choose': 'Выберите сервис…',
     'geo.selectTitle': 'Выберите или введите страны',
@@ -9846,6 +10625,54 @@ const messages = {
     'workspace.group.policyDefault': "Нет совпадающего правила",
     'workspace.group.policyInvalid': "Проверьте правила и адрес.",
     'workspace.group.policyNone': "Правил доступа нет",
+    'workspace.own.every': "Менять адрес каждые",
+    'workspace.own.minutes': "минут",
+    'workspace.own.turnOn': "Включить",
+    'workspace.own.turnOff': "Выключить",
+    'workspace.own.save': "Сохранить",
+    'workspace.own.turnNext': "Следующая смена в {time}. Серверов по кругу: {count}.",
+    'workspace.own.turnLater': "Начнётся, когда вы подключитесь.",
+    'workspace.own.why.one_server': "Менять не на что: нужен ещё один ваш рабочий сервер.",
+    'workspace.own.why.constant': "Выбран один постоянный сервер, поэтому адрес не меняется.",
+    'workspace.own.why.chain': "Включена двойная защита, поэтому адрес не меняется.",
+    'workspace.own.why.without_server': "Сайты сейчас открываются без сервера, менять нечего.",
+    'workspace.own.portTitle': "Отдельный адрес для профиля браузера",
+    'workspace.own.portHint': "Каждый профиль браузера получает свой сервер, и адрес у него не меняется. Если сервер не работает, сайты не откроются: другой адрес вместо него не возьмётся.",
+    'workspace.own.portServer': "Ваш сервер",
+    'workspace.own.portAdd': "Выделить адрес",
+    'workspace.own.portNone': "Сначала добавьте свой сервер или прокси.",
+    'workspace.own.portAll': "У всех ваших серверов уже есть адрес.",
+    'workspace.own.portFull': "Можно выделить не больше {count} адресов.",
+    'workspace.own.portHow': "В своём браузере укажите адрес как HTTP-прокси, логин не нужен. Пока приложение закрыто, сайты в этом профиле не откроются.",
+    'workspace.own.portCalls': "Звонки на сайтах в вашем браузере могут показать настоящий адрес. Окну, открытому отсюда, это запрещено.",
+    'workspace.own.portOpen': "Открыть браузер",
+    'workspace.own.portCopy': "Скопировать адрес",
+    'workspace.own.portRemove': "Убрать",
+    'workspace.own.portRemoveAsk': "Убрать {address}? В профиле с этим адресом сайты перестанут открываться.",
+    'workspace.own.portMove': "Сменить сервер",
+    'workspace.own.portMoveHint': "Порт и аккаунты профиля останутся. Сайты увидят другой адрес.",
+    'workspace.own.portGone': "Удалённый сервер",
+    'workspace.own.portWorks': "Работает",
+    'workspace.own.portReady': "Готов, ещё не проверен",
+    'workspace.own.portDead': "Сервер не отвечает. Сайты здесь не открываются.",
+    'workspace.own.portBusy': "Этот порт заняла другая программа. Закройте её, и адрес вернётся.",
+    'workspace.own.portNoServer': "Сервер удалён. Сайты здесь не открываются.",
+    'workspace.own.portInvalid': "Настройки этого сервера не подходят.",
+    'workspace.own.portStarting': "Запускается…",
+    'workspace.own.watchTitle': "Проверять мои прокси по часам",
+    'workspace.own.watchEvery': "Проверять мои прокси каждые",
+    'workspace.own.watchLeast': "и сообщать, если работает меньше",
+    'workspace.own.watchHint': "Проверяются ваши прокси со страницы «Интернет» и из «Моих прокси», пока приложение запущено. Сообщение появится на экране этого компьютера.",
+    'workspace.own.watchQuiet': "Этот компьютер не умеет показывать сообщения. Результат смотрите здесь.",
+    'workspace.own.watchRunning': "Проверяем: {done} из {total}.",
+    'workspace.own.watchStart': "Начинаем проверку…",
+    'workspace.own.watchOffline': "Сейчас нет интернета. Следующая попытка в {time}.",
+    'workspace.own.watchNone': "Своих прокси пока нет. Добавьте их на странице «Интернет».",
+    'workspace.own.watchResult': "Работают {working} из {total}. Проверено в {time}.",
+    'workspace.own.watchNext': "Следующая проверка в {time}.",
+    'workspace.own.watchSkipped': "Не проверены: {count}. Это SOCKS4, или их пароль сейчас не прочитать.",
+    'workspace.own.failed': "Не получилось. Попробуйте ещё раз.",
+    'workspace.unblock.err.browserMissing': "На этом компьютере не нашлись Chrome, Chromium и Edge. Скопируйте адрес в свой браузер.",
     'workspace.antidetect.open': "В антидетект-браузер",
     'gateway.login': "Логин",
     'gateway.showPassword': "Показать пароль",
@@ -9955,6 +10782,31 @@ const messages = {
     'workspace.unblock.routes.systemHint': "Иначе только в программах, где вы сами укажете адрес.",
     'workspace.unblock.routes.kill': "Не выходить в интернет, если связь пропала",
     'workspace.unblock.routes.killHint': "Чтобы сайты случайно не открылись без защиты.",
+    'workspace.unblock.routes.tell': "Сообщать, если подключение пропало",
+    'workspace.unblock.routes.tellHint': "Сообщение на экране, даже если эта страница закрыта.",
+    'workspace.unblock.programs.title': "Программы без VPN",
+    'workspace.unblock.programs.hint': "Они выходят в интернет напрямую, и сайты видят ваш адрес.",
+    'workspace.unblock.programs.add': "Выбрать программу",
+    'workspace.unblock.programs.remove': "Убрать",
+    'workspace.unblock.programs.removeOne': "Убрать {name}",
+    'workspace.unblock.programs.gone': "не найдена",
+    'workspace.unblock.programs.more': "Если программа запускает другую, например игру, добавьте и её.",
+    'workspace.unblock.programs.system': "На этом Mac программы не различить. Укажите сайты: выберите выше «Все, кроме».",
+    'workspace.unblock.programs.hide': "Список пока не действует: включено «Всегда скрывать мой адрес».",
+    'workspace.unblock.programs.chain': "Список пока не действует: включена двойная защита.",
+    'workspace.unblock.programs.shield': "Список пока не действует: включена двойная защита.",
+    'workspace.unblock.programs.wrong': "Эту программу добавить нельзя. Выберите другой файл.",
+    'workspace.unblock.programs.tooMany': "Можно указать не больше 50 программ. Сначала уберите лишнюю.",
+    'workspace.unblock.ads.title': "Блокировать рекламу и слежку",
+    'workspace.unblock.ads.hint': "Работает, пока вы подключены. Реклама внутри видео может остаться.",
+    'workspace.unblock.ads.loading': "Загружаем список…",
+    'workspace.unblock.ads.failed': "Список не загрузился. Подключитесь и попробуйте снова.",
+    'workspace.unblock.avoid.title': "Не подключаться через…",
+    'workspace.unblock.avoid.lead': "Автоматический выбор не возьмёт серверы в этих странах.",
+    'workspace.unblock.avoid.hint': "Если страна станет известна только после подключения, приложение сразу сменит сервер.",
+    'workspace.unblock.avoid.done': "Готово",
+    'workspace.unblock.avoid.change': "Изменить страны",
+    'workspace.unblock.err.avoided': "Вне стран, которые вы исключили, серверов не осталось.",
     'workspace.unblock.routes.desync': "Открывать сайты без сервера, когда этого достаточно",
     'workspace.unblock.routes.desyncHint': "Экономит трафик ваших ключей.",
     'workspace.unblock.routes.needSite': "Впишите хотя бы один сайт.",
@@ -10077,6 +10929,11 @@ const messages = {
     'workspace.unblock.own.user': "Пользователь",
     'workspace.unblock.own.port': "Порт SSH",
     'workspace.unblock.own.identity': "Файл SSH-ключа на этом компьютере",
+    'workspace.unblock.own.makeKey': "Создать ключ",
+    'workspace.unblock.own.keyWhy': "Ключа нет? Приложение создаст его. Пароль сервера оно не спрашивает: кто его узнает, получит весь сервер.",
+    'workspace.unblock.own.keyOrder': "Заказываете сервер? Вставьте эту строку в поле «SSH-ключ»:",
+    'workspace.unblock.own.keyConsole': "Сервер уже есть? Вставьте эту команду в его консоль в панели хостинга:",
+    'workspace.unblock.own.copyCommand': "Копировать команду",
     'workspace.unblock.own.hostKey': "Ключ сервера, если он известен (ssh-ed25519 …)",
     'workspace.unblock.own.hostKeyHint': "Можно не заполнять: приложение спросит сервер и покажет его отпечаток.",
     'workspace.unblock.own.compare': "Отпечаток сервера: {fingerprint}. Сравните его с отпечатком в панели хостинга. Если они разные, не продолжайте.",
@@ -10777,6 +11634,7 @@ const messages = {
     'workspace.unblock.auto.open': "Ваши сайты открываются здесь и так. Если это изменится, приложение поищет другой способ",
     'workspace.unblock.receive.reserve': "Добавлено серверов для сетей с ограничениями: {count}.",
     'workspace.unblock.err.otherVpn': "На этом компьютере включён другой VPN. Выключите его и повторите.",
+    'workspace.unblock.err.wayIn': "Вы управляете этим компьютером по SSH, и VPN для всего компьютера оборвал бы ваш вход. Подключитесь в терминале: «proxy-workbench unblock up --device» объяснит, как его сохранить.",
     'workspace.unblock.err.noReserve': "Запаса для сетей с ограничениями ещё нет. Обновите его, пока работает обычный интернет.",
     'workspace.unblock.ev.searching': "Приложение искало другой способ",
     'workspace.unblock.proxies.reuseShort': "Подключиться через уже проверенные",
@@ -10788,6 +11646,8 @@ const messages = {
     'workspace.unblock.reserve.both': "Сохранено серверов: {count}, из них с одобренными адресами: {approved}. Проверены {date}.",
     'workspace.unblock.reserve.note': "Запас на день, когда открываются только одобренные сайты. Тогда уже ничего не скачать, поэтому приложение заранее собирает рабочие публичные серверы и сначала пробует те, у которых одобренный адрес.",
     'shell.moreSettings': "Ещё настройки",
+    'shell.country': "Страна",
+    'shell.anyCountry': "Любая страна",
     'shell.foundMinute': "Найдено за минуту",
     'shell.checkedOf': "Проверено {done} из {total}",
     'shell.openList': "Открыть список",
@@ -10795,6 +11655,13 @@ const messages = {
     'shell.gatewayIsOn': "Включён",
     'shell.gatewayIsOff': "Выключен",
     'shell.moreDetails': "Подробнее",
+    'workspace.unblock.programs.linux': "Работает для программы, собственный файл которой вы выбрали. Для Snap, Flatpak и AppImage не работает. После обновления программы перезапустите её. Без «Весь компьютер» узнаются только программы вашего пользователя. Неузнанная программа идёт через VPN: ваш адрес не виден.",
+    'workspace.unblock.programs.starter': "Это только запускающий файл. Выберите саму программу, обычно она лежит в /usr/lib или /opt.",
+    'alltools.check.words': "тест скорости измерить скорость speedtest мбит быстро медленно ip репутация чёрный список чистый капча бан утечка утечки dns webrtc ipv6",
+    'alltools.check.line': "Как быстро, не в чёрном ли списке адрес и что вас выдаёт",
+    'alltools.check.title': "Скорость и чистота",
+    'workspace.unblock.check.upTo': "До 25 МБ",
+    'workspace.unblock.check.address.seen': "Виден как {name}",
     'cat.reason.catalog_not_enabled': "Каталог не разрешает сбор из этого источника.",
     'cat.reason.own_infrastructure': "Собственная инфраструктура.",
     'cat.reason.free_with_api_key': "Нужен API-ключ, а приложение не хранит ключи.",
@@ -10882,6 +11749,96 @@ const messages = {
     'workspace.unblock.autostart': "Подключаться при включении компьютера",
     'workspace.unblock.trayNote': "Страницу можно закрыть, подключение останется. Отключить можно в меню у часов.",
     'workspace.unblock.err.telegramProxy': "Этот прокси работает только в самом Telegram. Откройте ссылку там.",
+    'workspace.unblock.ways.g.here': "Этот компьютер",
+    'workspace.unblock.move.title': "Перенести на другой компьютер",
+    'workspace.unblock.move.lead': "Один файл с паролем. Новый компьютер станет таким же, как этот.",
+    'workspace.unblock.move.goes': "Попадёт в файл",
+    'workspace.unblock.move.servers': "Серверы: {count}",
+    'workspace.unblock.move.subs': "Подписки: {count}",
+    'workspace.unblock.move.proxies': "Мои прокси с паролями: {count}",
+    'workspace.unblock.move.rented': "Ключи вашего арендованного сервера",
+    'workspace.unblock.move.choices': "Настройки, названия и списки сайтов",
+    'workspace.unblock.move.stays': "Останется здесь",
+    'workspace.unblock.move.left.results': "Результаты проверок",
+    'workspace.unblock.move.left.access_keys': "Ключи доступа к облачным хостерам",
+    'workspace.unblock.move.left.guests': "Приглашения для близких: они ведут на этот компьютер",
+    'workspace.unblock.move.left.programs': "Tor и другие дополнительные программы",
+    'workspace.unblock.move.left.ssh_key': "Файл SSH-ключа вашего сервера: скопируйте его сами",
+    'workspace.unblock.move.left.locked': "«Мои прокси»: откройте их паролем и сделайте файл ещё раз",
+    'workspace.unblock.move.run': "Сделать файл",
+    'workspace.unblock.move.ready': "Браузер сохраняет {name}. Проверьте папку «Загрузки».",
+    'workspace.unblock.move.again': "Сохранить ещё раз",
+    'workspace.unblock.move.password': "Запишите пароль. Без него файл не открыть, а приложение его не хранит.",
+    'workspace.unblock.move.next': "На новом компьютере откройте эту же страницу и нажмите «Открыть файл со старого компьютера».",
+    'workspace.unblock.move.open': "Открыть файл со старого компьютера",
+    'workspace.unblock.receive.mineTitle': "Это ваш старый компьютер?",
+    'workspace.unblock.receive.mineText': "В файле: серверы: {servers}, подписки: {subscriptions}, свои прокси: {proxies}. Ещё настройки и названия.",
+    'workspace.unblock.receive.mineRisk': "Если файл дал другой человек, возьмите только серверы.",
+    'workspace.unblock.receive.mineYes': "Да, перенести всё",
+    'workspace.unblock.receive.mineNo': "Нет, только серверы",
+    'workspace.unblock.receive.moved': "Перенесено. Новые серверы: {servers}, новые подписки: {subscriptions}, новые прокси: {proxies}.",
+    'workspace.unblock.receive.movedList': "Хранилище паролей на этом компьютере недоступно, поэтому ваши прокси теперь в списке серверов: {count}.",
+    'workspace.unblock.receive.movedKept': "Сервер, который уже настроен здесь, не изменён.",
+    'workspace.unblock.receive.movedKey': "Чтобы управлять арендованным сервером отсюда, скопируйте и файл его SSH-ключа.",
+    'workspace.unblock.handoff.stays': "Сервер останется у человека, пока вы не смените пароль на самом сервере. Забрать его отсюда нельзя.",
+    'workspace.unblock.handoff.day': "Нужно только на день? Лучше поделиться своим интернетом: такой доступ закончится сам.",
+    'workspace.unblock.handoff.dayRun': "Поделиться на время",
+    'workspace.unblock.help.ends': "Потом доступ закончится сам.",
+    'workspace.unblock.help.day1': "1 день",
+    'workspace.unblock.help.day7': "7 дней",
+    'workspace.unblock.help.day30': "30 дней",
+    'workspace.unblock.undo.title': "Убрать всё с этого компьютера",
+    'workspace.unblock.undo.lead': "Сначала вернём настройки компьютера. Серверы и пароли пока останутся.",
+    'workspace.unblock.undo.s.connection': "Отключить и вернуть настройки интернета",
+    'workspace.unblock.undo.s.sharing': "Закрыть доступ, который вы дали другим",
+    'workspace.unblock.undo.s.dns': "Вернуть прежние настройки DNS",
+    'workspace.unblock.undo.s.login': "Не запускать вместе с компьютером",
+    'workspace.unblock.undo.on': "Сейчас включено",
+    'workspace.unblock.undo.off': "Ничего не включено",
+    'workspace.unblock.undo.working': "Делаем…",
+    'workspace.unblock.undo.done': "Готово и проверено",
+    'workspace.unblock.undo.none': "Проверено: ничего не было включено",
+    'workspace.unblock.undo.f.profile': "Удалите профиль DNS в настройках компьютера и проверьте снова.",
+    'workspace.unblock.undo.f.port_map_failed': "Роутер не подтвердил. Повторите дома, в своей сети.",
+    'workspace.unblock.undo.f.login_other': "Вместе с компьютером запускается другая копия приложения. Выключите это в ней.",
+    'workspace.unblock.undo.f.session_busy': "Настройки держит другая копия приложения. Закройте её и повторите.",
+    'workspace.unblock.undo.f.administrator_required': "DNS меняли от имени администратора. Верните его так же.",
+    'workspace.unblock.undo.f.other': "Не получилось. Попробуйте ещё раз.",
+    'workspace.unblock.undo.run': "Вернуть всё как было",
+    'workspace.unblock.undo.again': "Проверить снова",
+    'workspace.unblock.undo.allDone': "Компьютер настроен как раньше.",
+    'workspace.unblock.undo.notAll': "Ещё не всё: посмотрите строки без галочки.",
+    'workspace.unblock.undo.data': "Удалить и мои серверы, пароли и результаты?",
+    'workspace.unblock.undo.facts': "Серверы: {servers}. Пароли: {passwords}. На диске: {size}.",
+    'workspace.unblock.undo.risk': "Вернуть их будет нельзя. Файлы, которые сделало приложение, тоже удалятся: нужные скопируйте в другую папку.",
+    'workspace.unblock.undo.list': "Что именно удалится",
+    'workspace.unblock.undo.strange': "Это приложение не трогает:",
+    'workspace.unblock.undo.agree': "Понимаю, что вернуть ничего нельзя",
+    'workspace.unblock.undo.erase': "Удалить всё и закрыть приложение",
+    'workspace.unblock.undo.quit': "Сначала закройте приложение.",
+    'workspace.unblock.undo.app': "Как удалить само приложение",
+    'workspace.unblock.undo.p.app': "В папке «Программы» перетащите Proxy Workbench в корзину.",
+    'workspace.unblock.undo.p.installed': "Откройте «Параметры», «Приложения», найдите Proxy Workbench и нажмите «Удалить».",
+    'workspace.unblock.undo.p.folder': "Удалите папку с приложением.",
+    'workspace.unblock.undo.p.file': "Удалите файл приложения.",
+    'workspace.unblock.undo.p.source': "Удалите его так же, как ставили.",
+    'workspace.unblock.undo.cannot': "Чего приложение убрать не может",
+    'workspace.unblock.undo.c.download': "Скачанный установщик в папке «Загрузки»",
+    'workspace.unblock.undo.c.browser': "Историю в браузере",
+    'workspace.unblock.undo.c.provider': "То, что уже записал ваш провайдер",
+    'workspace.unblock.undo.c.others': "Серверы у тех, кому вы их передали",
+    'workspace.unblock.undo.c.telegram': "Прокси внутри Telegram: если добавляли, выключите его там",
+    'workspace.unblock.undo.c.phone': "Приложение и серверы на телефоне",
+    'workspace.unblock.undo.rented': "Сервер {host} продолжает стоить денег. Если он больше не нужен, откажитесь от него у хостера.",
+    'workspace.unblock.undo.closing': "Приложение закрывается и удаляет свои данные. Подождите.",
+    'workspace.unblock.undo.gone': "Ваши серверы, настройки и результаты удалены. Проверено.",
+    'workspace.unblock.undo.passwords': "Осталось записей в хранилище паролей системы: {count}. Найдите там «proxy-workbench» и удалите.",
+    'workspace.unblock.undo.left': "Это удалить не удалось. Удалите сами:",
+    'workspace.unblock.undo.unknown': "Приложение закрылось, но не подтвердило удаление. Проверьте эту папку:",
+    'workspace.unblock.undo.tab': "Эту вкладку можно закрыть.",
+    'workspace.unblock.undo.s.developer': "Вернуть настройки git, pip и npm",
+    'workspace.unblock.undo.f.developer': "Эти файлы с тех пор изменились. Уберите из них строки с адресом 127.0.0.1 сами.",
+    'workspace.unblock.undo.open': "Эти настройки ещё не возвращены. Верните их сами:",
     'workspace.unblock.handoff.skipped': "Не вошли, потому что работают только на этом компьютере: {count}.",
     'workspace.unblock.home.disconnectCue': "Нажмите, чтобы отключить",
     'workspace.unblock.home.offline': "Нет связи",
@@ -10957,6 +11914,89 @@ const messages = {
     'workspace.unblock.phone.feed': "Список обновляется сам, пока этот компьютер включён.",
     'workspace.unblock.phone.feedTaken': "Телефон берёт список с этого компьютера. Он обновляется сам.",
     'workspace.unblock.phone.other': "Выбрать другое приложение",
+    'workspace.unblock.devices.title': "Телефон и другие устройства",
+    'workspace.unblock.devices.sub': "Телевизор, приставка",
+    'workspace.unblock.devices.ways': "Подключить телефон, телевизор, приставку или роутер",
+    'workspace.unblock.devices.which': "Что вы хотите подключить?",
+    'workspace.unblock.devices.android': "Телефон Android",
+    'workspace.unblock.devices.tv': "Телевизор и приставка",
+    'workspace.unblock.devices.router': "Роутер",
+    'workspace.unblock.devices.more': "Ещё один телефон",
+    'workspace.unblock.devices.tv2': "Приставка или телевизор, где можно указать прокси",
+    'workspace.unblock.devices.tv2Hint': "PlayStation, Nintendo Switch. Пока этот компьютер включён",
+    'workspace.unblock.devices.tv1': "Телевизор с Android TV или Google TV",
+    'workspace.unblock.devices.tv1Hint': "Поставьте на него наше приложение. Компьютер потом не нужен",
+    'workspace.unblock.devices.tv3': "Другой телевизор или Xbox",
+    'workspace.unblock.devices.tv3Hint': "В них нельзя указать прокси",
+    'workspace.unblock.devices.start': "Показать адрес и порт",
+    'workspace.unblock.devices.address': "Адрес",
+    'workspace.unblock.devices.port': "Порт",
+    'workspace.unblock.devices.t1': "На приставке или телевизоре откройте настройки сети, выберите домашнюю сеть и включите прокси-сервер.",
+    'workspace.unblock.devices.t2': "Введите этот адрес и порт. Если спросят имя и пароль, оставьте их пустыми.",
+    'workspace.unblock.devices.t3': "Запустите там проверку интернета и посмотрите сюда: появится вопрос.",
+    'workspace.unblock.devices.goes': "Магазин, видео и загрузки пойдут через компьютер. Сама игра по сети обычно идёт мимо него: для неё нужен роутер.",
+    'workspace.unblock.devices.offLater': "Когда компьютер выключен, у приставки не будет интернета. Тогда выключите прокси в её настройках.",
+    'workspace.unblock.devices.viaRouter': "Подключить всё через роутер",
+    'workspace.unblock.devices.a1': "Скачайте приложение на этот компьютер и перенесите на флешку. На телевизоре нужен Android 10 или новее.",
+    'workspace.unblock.devices.a2': "Вставьте флешку в телевизор, откройте файл и разрешите установку.",
+    'workspace.unblock.devices.a3': "Откройте на телевизоре Workbench VPN и нажмите «Подключить».",
+    'workspace.unblock.devices.files': "Открыть страницу загрузки",
+    'workspace.unblock.devices.armv7': "Возьмите файл со словом android-arm64. Если телевизор его не примет, возьмите android-armv7.",
+    'workspace.unblock.devices.cable': "Подключите этот компьютер к телевизору кабелем HDMI и откройте видео на компьютере.",
+    'workspace.unblock.devices.cast': "Кнопка трансляции в самом видео не поможет: телевизор загрузит его сам, мимо VPN. Повторите на телевизоре весь экран целиком.",
+    'workspace.unblock.devices.xbox': "В Xbox указать прокси нельзя. Ему поможет только роутер.",
+    'workspace.unblock.devices.routerLead': "Роутер сам подключит всё дома. Компьютер можно выключить.",
+    'workspace.unblock.devices.rw': "В роутере есть WireGuard",
+    'workspace.unblock.devices.rwHint': "Поищите в его настройках раздел VPN или WireGuard",
+    'workspace.unblock.devices.ro': "В роутере есть OpenClash",
+    'workspace.unblock.devices.roHint': "Дополнение для роутеров с OpenWrt",
+    'workspace.unblock.devices.rn': "Ничего из этого или не знаю",
+    'workspace.unblock.devices.rnHint': "Тогда телевизору и приставке поможет этот компьютер",
+    'workspace.unblock.devices.rs1': "Сохраните файл на этот компьютер.",
+    'workspace.unblock.devices.save': "Сохранить файл для роутера",
+    'workspace.unblock.devices.r2.wireguard': "Откройте страницу настроек роутера, раздел VPN или WireGuard, и загрузите туда этот файл.",
+    'workspace.unblock.devices.r3.wireguard': "Включите это подключение и сделайте его основным выходом в интернет для всех устройств.",
+    'workspace.unblock.devices.r2.openclash': "На роутере откройте OpenClash, страницу «Config Manage», и загрузите туда файл.",
+    'workspace.unblock.devices.r3.openclash': "Выберите файл в списке кнопкой «SwiTch» и нажмите «Apply Settings».",
+    'workspace.unblock.devices.secret': "Этот файл открывает ваш сервер. Не отдавайте его посторонним.",
+    'workspace.unblock.devices.routerCheck': "Потом проверьте: откройте на телефоне в этом Wi‑Fi сайт, который раньше не открывался.",
+    'workspace.unblock.devices.addServer': "Добавить свой сервер",
+    'workspace.unblock.devices.noServer': "Роутеру нужен ваш собственный сервер. Бесплатные часто отключаются, и тогда весь дом останется без интернета.",
+    'workspace.unblock.devices.noWireguard': "Для этого нужен свой сервер WireGuard. В вашем списке такого пока нет.",
+    'workspace.unblock.devices.masked': "Этот сервер работает через замаскированный WireGuard. Обычный роутер так не умеет. Выберите другой сервер или OpenClash.",
+    'workspace.unblock.devices.saved': "Файл {file} сохранён в загрузках. Переходите к шагу 2.",
+    'workspace.unblock.devices.first': "Сначала подключите этот компьютер. Приставка или телевизор пойдут через его подключение.",
+    'workspace.unblock.devices.paused': "Компьютер сейчас не подключён или находится в другой сети. Когда он вернётся, всё заработает по тому же адресу.",
+    'workspace.unblock.devices.tvWait': "Ждём приставку или телевизор…",
+    'workspace.unblock.devices.noQuestion': "Вопроса нет? Проверьте, что приставка или телевизор в той же домашней сети. Если этот компьютер спросит о входящих подключениях, разрешите их.",
+    'workspace.unblock.devices.tvAgain': "Разрешено. Запустите на приставке или телевизоре проверку интернета ещё раз.",
+    'workspace.unblock.devices.tvWorks': "Работает через этот компьютер.",
+    'workspace.unblock.devices.asks': "Устройство {address} хочет подключиться.",
+    'workspace.unblock.devices.isTv': "Это ваша приставка или телевизор?",
+    'workspace.unblock.devices.isYours': "Это ваше устройство?",
+    'workspace.unblock.devices.says': "Называет себя: {name}.",
+    'workspace.unblock.devices.yes': "Да, разрешить",
+    'workspace.unblock.devices.no': "Нет",
+    'workspace.unblock.devices.aPhone': "Телефон",
+    'workspace.unblock.devices.aDevice': "Устройство",
+    'workspace.unblock.devices.works': "работает через этот компьютер",
+    'workspace.unblock.devices.idle': "разрешено, пока не пользовалось",
+    'workspace.unblock.devices.remove': "Убрать",
+    'workspace.unblock.devices.count': "Разрешено устройств: {count}",
+    'workspace.unblock.devices.stopAll': "Выключить для всех",
+    'workspace.unblock.devices.direct': "Если компьютер выключится или потеряет подключение, iPhone без предупреждения перейдёт на обычный интернет, и сайты увидят ваш адрес.",
+    'workspace.unblock.devices.w.waiting': "Ждём телефон.",
+    'workspace.unblock.devices.w.opened': "Телефон открыл страницу. Сделайте три шага на ней.",
+    'workspace.unblock.devices.w.working': "Телефон работает через этот компьютер.",
+    'workspace.unblock.devices.asking': "Устройство просит доступ",
+    'workspace.unblock.devices.refused': "вы ответили «Нет»",
+    'workspace.unblock.devices.allow': "Разрешить",
+    'workspace.unblock.devices.removed': "Доступ закрыт. Выключите прокси и на самом устройстве, иначе у него не будет интернета.",
+    'workspace.unblock.devices.stopped': "Выключено. Выключите прокси и на самих устройствах: приставка до этого будет без интернета, а iPhone пойдёт в интернет напрямую.",
+    'workspace.unblock.devices.moved': "Адрес компьютера изменился, или это другая сеть. Если вы дома, подключите устройства заново.",
+    'workspace.unblock.devices.w.over': "Этот код больше не действует. Нажмите «Ещё один телефон», появится новый.",
+    'workspace.unblock.err.manyDevices': "Уже разрешено восемь устройств. Уберите одно из списка.",
+    'workspace.unblock.err.deviceGone': "Этого устройства уже нет в списке. Запустите на нём проверку интернета ещё раз.",
     'workspace.unblock.auto.r.visible': "не скрывает адрес",
     'workspace.unblock.err.proxyClosed': "Прокси сразу обрывает связь. Обычно закончился срок или ваш адрес не добавлен у продавца.",
     'workspace.unblock.err.proxyLoginNeeded': "Прокси просит логин и пароль. Вставьте строку вместе с ними.",
@@ -11039,6 +12079,25 @@ const messages = {
     'workspace.unblock.countries.new': "Ещё не проверен",
     'workspace.unblock.countries.silent': "Сейчас не отвечает",
     'workspace.unblock.countries.none': "С таким названием ничего нет.",
+    'workspace.unblock.countries.checked': "Проверенные страны",
+    'workspace.unblock.countries.all': "Все страны",
+    'workspace.unblock.countries.unchecked': "Серверов: {count}, ещё не проверены",
+    'workspace.unblock.countries.working': "{speed} · работают: {working}",
+    'workspace.unblock.countries.reading': "Читаем списки серверов. Это несколько секунд.",
+    'workspace.unblock.countries.ask': "Сколько серверов в каждой стране, будет видно, когда вы разрешите бесплатные серверы.",
+    'workspace.unblock.countries.nameless': "Ещё {count} серверов не называют страну. Их тоже пробуем.",
+    'workspace.unblock.countries.servers': "Серверы: {country}",
+    'workspace.unblock.countries.server': "Сервер {number}",
+    'workspace.unblock.countries.unproven': "{speed} · страна ещё не проверена",
+    'workspace.unblock.countries.star': "Пробовать этот сервер первым",
+    'workspace.unblock.countries.searchMore': "Искать ещё",
+    'workspace.unblock.countries.looking': "Ищем рабочий сервер: {country}. Перед подключением проверяем настоящую страну.",
+    'workspace.unblock.countries.keeps': "Нынешнее соединение пока остаётся.",
+    'workspace.unblock.countries.tried': "Проверено {done} из {known}.",
+    'workspace.unblock.countries.stayed': "Рабочего сервера там сейчас не нашлось: {country}. Прежнее соединение осталось.",
+    'workspace.unblock.countries.changed': "Теперь вы подключены через другой сервер.",
+    'workspace.unblock.countries.noOther': "Другого рабочего сервера сейчас не нашлось. Прежний остался.",
+    'workspace.unblock.countries.works': "Есть рабочий сервер · {speed}",
     'workspace.unblock.speed.w.fast': "быстро",
     'workspace.unblock.speed.w.normal': "нормально",
     'workspace.unblock.speed.w.slow': "медленно",
@@ -11067,10 +12126,12 @@ const messages = {
     'workspace.unblock.why.willOpen': "Через сервер он откроется. Подберём такой, который его открывает.",
     'workspace.unblock.help.fastest': "Выбрать самую быструю страну",
     'workspace.unblock.home.troubleCountry': "В этой стране сейчас нет рабочих серверов: {country}.",
+    'workspace.unblock.home.troubleAvoided': "Вне стран, которые вы исключили, рабочий сервер не нашёлся.",
     'workspace.unblock.ways.share': "Поделиться программой",
     'workspace.unblock.ways.shareHint': "Передайте её даже без интернета",
     'workspace.unblock.why.here': "Ваша сеть блокирует этот сайт",
     'workspace.unblock.ev.addressOpen': "Сайты сейчас видят ваш настоящий адрес",
+    'workspace.unblock.ev.wayIn': "Этот порт остаётся открытым, чтобы вы могли войти. Его ответы идут мимо VPN",
     'workspace.unblock.home.findServer': "Найти сервер",
     'workspace.unblock.phone.iSafari': "Safari предупредит, что страница не защищена. Так и должно быть: страница находится на вашем компьютере. Откройте подробности в предупреждении и перейдите на страницу.",
     'workspace.unblock.phone.iDirect': "Потом, или если компьютер потеряет подключение, iPhone без предупреждения перейдёт на обычный интернет, и сайты увидят ваш адрес.",
@@ -11091,6 +12152,121 @@ const messages = {
     'workspace.unblock.home.strangersOff': "Бесплатные серверы вы не разрешили, а без них сайты здесь не открылись.",
     'workspace.unblock.home.allowFree': "Разрешить бесплатные серверы",
     'workspace.unblock.err.siteRefusesAll': "Этот сайт отказывает всем серверам: {sites}. Сеть в порядке, дело в самом сайте.",
+    'workspace.unblock.check.title': "Скорость и чистота",
+    'workspace.unblock.check.what.server': "Ваше подключение: таким его видят сайты.",
+    'workspace.unblock.check.what.sites': "Через подключение идут только выбранные сайты. Остальное открывается напрямую, это мы и проверяем.",
+    'workspace.unblock.check.what.none': "Вы не подключены. Это ваш обычный интернет.",
+    'workspace.unblock.check.speed.title': "Скорость",
+    'workspace.unblock.check.address.title': "Чистота адреса",
+    'workspace.unblock.check.leaks.title': "Утечки",
+    'workspace.unblock.check.waiting': "Сейчас проверим",
+    'workspace.unblock.check.running': "Проверяем…",
+    'workspace.unblock.check.failed': "Не получилось",
+    'workspace.unblock.check.failedHint': "Сервис проверки не ответил. Попробуйте ещё раз.",
+    'workspace.unblock.check.busy': "Ещё идёт другая проверка. Попробуйте чуть позже.",
+    'workspace.unblock.check.notReady': "Подключение ещё не готово. Проверьте, когда оно установится.",
+    'workspace.unblock.check.none': "не проверено",
+    'workspace.unblock.check.delay': "Задержка",
+    'workspace.unblock.check.part.delay': "задержка",
+    'workspace.unblock.check.part.down': "загрузка, Мбит/с",
+    'workspace.unblock.check.part.up': "отдача, Мбит/с",
+    'workspace.unblock.check.speed.4k': "Отлично",
+    'workspace.unblock.check.speed.4kHint': "Хватит для видео 4K.",
+    'workspace.unblock.check.speed.hd': "Хорошо",
+    'workspace.unblock.check.speed.hdHint': "Хватит для видео Full HD.",
+    'workspace.unblock.check.speed.web': "Медленно",
+    'workspace.unblock.check.speed.webHint': "Хватит для сайтов и музыки. Видео может останавливаться.",
+    'workspace.unblock.check.speed.slow': "Очень медленно",
+    'workspace.unblock.check.speed.slowHint': "Даже сайты будут открываться долго.",
+    'workspace.unblock.check.ip': "Адрес",
+    'workspace.unblock.check.country': "Страна",
+    'workspace.unblock.check.provider': "Провайдер",
+    'workspace.unblock.check.kind': "Чья это сеть",
+    'workspace.unblock.check.kind.home': "домашний интернет",
+    'workspace.unblock.check.kind.mobile': "мобильный интернет",
+    'workspace.unblock.check.kind.company': "организация",
+    'workspace.unblock.check.kind.hosting': "дата-центр",
+    'workspace.unblock.check.kind.none': "неизвестно",
+    'workspace.unblock.check.knownAs': "Известен как",
+    'workspace.unblock.check.sign.vpn': "VPN",
+    'workspace.unblock.check.sign.proxy': "прокси",
+    'workspace.unblock.check.sign.tor': "Tor",
+    'workspace.unblock.check.sign.neither': "не VPN и не прокси",
+    'workspace.unblock.check.lists': "Чёрные списки",
+    'workspace.unblock.check.listsNone': "не значится, спросили {count}",
+    'workspace.unblock.check.address.clean': "Чистый",
+    'workspace.unblock.check.address.cleanPlain': "В чёрных списках его нет, и выглядит он как обычный.",
+    'workspace.unblock.check.address.cleanOnly': "В чёрных списках его нет. Узнать, не принимают ли его за VPN, не удалось.",
+    'workspace.unblock.check.address.noted': "В чёрных списках его нет. Но видно, что адрес не домашний: банк или видеосервис может его не пустить.",
+    'workspace.unblock.check.address.listed': "В чёрном списке",
+    'workspace.unblock.check.address.listedHint': "Сайты могут чаще спрашивать, человек ли вы, или не открыться. Возьмите другой сервер.",
+    'workspace.unblock.check.address.listedOwn': "Возможно, раньше этот адрес был у кого-то другого. Перезагрузите роутер: часто провайдер выдаёт новый.",
+    'workspace.unblock.check.address.unknown': "Неясно",
+    'workspace.unblock.check.address.unknownHint': "Ответило слишком мало списков. Попробуйте позже.",
+    'workspace.unblock.check.leaks.ok': "Утечек нет",
+    'workspace.unblock.check.leaks.leak': "Есть утечка",
+    'workspace.unblock.check.leaks.partly': "Проверено не всё",
+    'workspace.unblock.check.leaks.open': "Вас видно",
+    'workspace.unblock.check.leaks.okHint': "Все программы компьютера идут через подключение.",
+    'workspace.unblock.check.leaks.okBrowser': "Браузер закрыт. Чтобы закрыть все программы, включите «Весь компьютер».",
+    'workspace.unblock.check.leaks.partlyHint': "Плохого не нашли, но на часть вопросов ответа не было. Попробуйте ещё раз.",
+    'workspace.unblock.check.leaks.leakHint': "Виден ваш адрес или ваш провайдер. Возьмите другой сервер.",
+    'workspace.unblock.check.leaks.wholeHint': "Включите «Весь компьютер»: тогда ничего не пойдёт мимо подключения.",
+    'workspace.unblock.check.leaks.openHint': "Без подключения так и бывает. Подключитесь, и сайты увидят другой адрес.",
+    'workspace.unblock.check.leak.address': "Ваш адрес",
+    'workspace.unblock.check.leak.address.ok': "сайты его не видят",
+    'workspace.unblock.check.leak.address.leak': "сайты его видят",
+    'workspace.unblock.check.leak.address.open': "сайты его видят",
+    'workspace.unblock.check.leak.address.unknown': "не проверено",
+    'workspace.unblock.check.leak.dns': "Имена сайтов (DNS)",
+    'workspace.unblock.check.leak.dns.ok': "узнаёт не ваш провайдер",
+    'workspace.unblock.check.leak.dns.leak': "их видит ваш провайдер",
+    'workspace.unblock.check.leak.dns.open': "видит {names}",
+    'workspace.unblock.check.leak.dns.unknown': "не проверено",
+    'workspace.unblock.check.leak.ipv6': "Второй адрес (IPv6)",
+    'workspace.unblock.check.leak.ipv6.ok': "вас не выдаёт",
+    'workspace.unblock.check.leak.ipv6.leak': "выдаёт вас",
+    'workspace.unblock.check.leak.ipv6.open': "сайты его видят",
+    'workspace.unblock.check.leak.ipv6.none': "его у вас нет",
+    'workspace.unblock.check.leak.ipv6.unknown': "не проверено",
+    'workspace.unblock.check.leak.webrtc': "Этот браузер (WebRTC)",
+    'workspace.unblock.check.leak.webrtc.ok': "ваш адрес не выдаёт",
+    'workspace.unblock.check.leak.webrtc.leak': "выдаёт ваш адрес",
+    'workspace.unblock.check.leak.webrtc.open': "выдаёт ваш адрес",
+    'workspace.unblock.check.leak.webrtc.none': "ваш адрес не выдаёт",
+    'workspace.unblock.check.leak.webrtc.unknown': "не проверено",
+    'workspace.unblock.check.leaks.past': "Мимо подключения",
+    'workspace.unblock.check.leaks.pastHint': "Браузер сейчас не пользуется подключением, и сайты видят ваш адрес. «Весь компьютер» закрывает все программы.",
+    'workspace.unblock.check.next': "Другой сервер",
+    'workspace.unblock.check.connect': "Подключиться",
+    'workspace.unblock.check.whole': "Включить «Весь компьютер»",
+    'workspace.unblock.check.again': "Проверить ещё раз",
+    'workspace.unblock.check.moved': "С тех пор подключение изменилось. Проверьте ещё раз.",
+    'workspace.unblock.check.nextFailed': "Перейти на другой сервер не получилось. Попробуйте ещё раз.",
+    'workspace.unblock.check.real': "Вы не подключены, а в настройках включено «Всегда скрывать мой адрес». Эта проверка покажет ваш настоящий адрес сервисам, которые названы ниже. Сначала подключитесь или нажмите кнопку, если вас это устраивает.",
+    'workspace.unblock.check.cost': "Одна проверка загружает до 25 МБ.",
+    'workspace.unblock.check.who': "Кого мы спрашиваем",
+    'workspace.unblock.check.whoText': "Скорость: Cloudflare. Адрес и списки: Cloudflare, Team Cymru, proxycheck.io, DroneBL, SpamCop, blocklist.de и Tor Project. Имена сайтов: bash.ws. Они видят адрес, который проверяется. Какие сайты вы открываете, они не узнают.",
+    'shell.checkRun': "Проверить скорость и чистоту",
+    'shell.checking': "Проверяем…",
+    'shell.checkCost': "До 1 МБ на каждый",
+    'shell.onlyClean': "Только чистые",
+    'shell.onlyFast': "Только быстрые",
+    'shell.fastFirst': "Сначала быстрые",
+    'shell.checkNone': "Среди проверенных таких нет",
+    'shell.checkNoneHint': "Проверьте показанные прокси или снимите фильтр.",
+    'shell.signClean': "чистый",
+    'shell.signListed': "в чёрном списке",
+    'shell.signUnknown': "чистота неизвестна",
+    'shell.signDead': "не ответил",
+    'shell.signSilent': "скорость не измерена",
+    'shell.lineClean': "Чёрные списки",
+    'shell.need': "Что важно",
+    'shell.needHint': "Поиск займёт дольше: каждый найденный прокси измерим, не больше 1 МБ на каждый. Быстрый значит от 5 Мбит/с.",
+    'shell.sifting': "Проверяем скорость и чистоту: {done} из {total}",
+    'shell.sifted': "Подходят {count} из {total} найденных",
+    'shell.siftedNone': "Из {total} найденных не подошёл ни один. Чистые среди бесплатных прокси редки: снимите отметку или поищите ещё раз.",
+    'shell.siftFailed': "Скорость и чистоту проверить не удалось. Про эти прокси известно только, что они открывают сайт.",
   }
 };
 
@@ -14723,6 +15899,10 @@ function setupStartChoice() {
   const root = document.documentElement;
   root.classList.add('start-pending');
   const timeout = setTimeout(() => root.classList.remove('start-pending'), 4000);
+  // On a slow computer the answers come later than that. The question is still right, unless the person has begun.
+  let begun = false;
+  const begin = () => { begun = true; };
+  for (const kind of ['pointerdown', 'keydown']) document.addEventListener(kind, begin, {once: true, capture: true});
   document.addEventListener('pwb:mode', async () => {
     try {
       if (state.running || state.job?.id || state.export?.profile ||
@@ -14732,8 +15912,7 @@ function setupStartChoice() {
         const [plans, keys] = await Promise.all([api('/api/schedules'), api('/api/api-keys')]);
         if (plans.pools?.length || plans.schedules?.length || keys.bootstrapped || keys.keys?.length) return;
       } else if ($('workspace-mode').getAttribute('aria-pressed') === 'true') return;
-      if (await hasOwnSettings() || savedStartTab() || window.location.hash ||
-          !root.classList.contains('start-pending')) return;
+      if (await hasOwnSettings() || savedStartTab() || window.location.hash || begun) return;
       question.hidden = false;
     } catch { /* Keep existing tools available if the local service is unavailable. */ }
     finally {
@@ -14823,12 +16002,15 @@ function toolSearchScore(entry, terms) {
   };
   if (!terms.every(matches)) return 0;
   if (heading === terms.join(' ')) return 4;
-  if (terms.every(term => heading.includes(term))) return 3;
-  return entry.overview ? 2 : 1;
+  // A whole word is worth more than its beginning, and that more than letters inside another word.
+  const words = labels.split(/[^\p{L}\p{N}]+/u);
+  const near = terms.every(term => words.includes(term)) ? .6 : terms.every(term => words.some(word => word.startsWith(term))) ? .3 : 0;
+  if (terms.every(term => heading.includes(term))) return 3 + near;
+  return (entry.overview ? 2 : 1) + near;
 }
 
 function findToolDestinations() {
-  const entries = [];
+  const entries = toolTiles();
   const guide = $('start-guide');
   if (document.documentElement.dataset.shellLayout === 'simple') {
     for (const target of guide.querySelectorAll('a, [data-guide]:not([data-guide="hide"])')) {
@@ -14871,6 +16053,12 @@ function setupToolFinder() {
   let returnFocus;
 
   function openDestination(entry) {
+    if (entry.name) {
+      returnFocus = null;
+      dialog.close();
+      openTool(entry);
+      return;
+    }
     if (entry.guide) {
       returnFocus = null;
       dialog.close();
@@ -14894,11 +16082,7 @@ function setupToolFinder() {
   }
 
   function renderMatches() {
-    const terms = toolSearchText(query.value).match(/[\p{L}\p{N}]+/gu) || [];
-    const matches = terms.length
-      ? entries.map(entry => ({entry, score: toolSearchScore(entry, terms)}))
-        .filter(match => match.score).sort((a, b) => b.score - a.score).map(match => match.entry)
-      : entries.filter(entry => entry.overview);
+    const matches = query.value.trim() ? matchTools(entries, query.value).entries : entries.filter(entry => entry.overview);
     results.replaceChildren(...matches.map(entry => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -15082,7 +16266,25 @@ const COUNTRIES_LIST = [
   {code: 'NZ', nameEn: 'New Zealand', nameRu: 'Новая Зеландия', popular: false, region: 'other'}
 ];
 
+// Every other country, so that none has to be typed as two letters. The browser knows their names in each language.
+const ENGLISH_NAMES = new Intl.DisplayNames(['en'], {type: 'region'}), RUSSIAN_NAMES = new Intl.DisplayNames(['ru'], {type: 'region'});
+for (const code of ('AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY BZ CA CD CF CG CH CI CK CL CM CN CO CR CU CV CW CY CZ ' +
+  'DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IQ IR IS IT JE JM JO JP ' +
+  'KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ ' +
+  'OM PA PE PF PG PH PK PL PM PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TL TM TN TO TR TT TV TW TZ ' +
+  'UA UG US UY UZ VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW').split(' ')) {
+  if (!COUNTRIES_LIST.some(c => c.code === code)) COUNTRIES_LIST.push({code, nameEn: ENGLISH_NAMES.of(code), nameRu: RUSSIAN_NAMES.of(code), popular: false, region: 'other'});
+}
+
 const COUNTRIES_BY_CODE = new Map(COUNTRIES_LIST.map(c => [c.code, c]));
+
+/** The words by which a country is found: its name on this page, the English and the Russian one, and the code. */
+const countryWords = c => [getCountryName(c.code), c.nameEn, c.nameRu, c.code].map(name => name.toLowerCase());
+function findCountry(query) {
+  const q = query.trim().toLowerCase();
+  return COUNTRIES_LIST.find(c => countryWords(c).includes(q)) || COUNTRIES_LIST.find(c => countryWords(c).some(name => name.startsWith(q))) ||
+    COUNTRIES_LIST.find(c => countryWords(c).some(name => name.includes(q)));
+}
 
 function getCountryName(code) {
   const upper = String(code || '').toUpperCase();
@@ -15344,6 +16546,429 @@ function addTarget(target={}) {
   }
   targetsContainer.appendChild(node);
   syncQuickServiceChips();
+}
+
+// Everything the application can do, by what a person wants. The page "Tools" and the finder (Ctrl+K) read
+// this one index. A tile names the control where the tool really works. Without that control on this system
+// there is no tile. A panel that does the same better takes a tile over with data-tool-for="<name>".
+// name: [icon, tone, controls in the order of their worth (" | " between them), what is needed first]
+const TOOL_TILES = {
+  check: {
+    one: ['checkCircle', 'green', '#ob-text'],
+    list: ['table', 'green', '#proxies'],
+    site: ['search', 'amber', '#ob-host'],
+    check: ['bolt', 'green', '#ob-check > summary | #speedtest-url'],
+    bought: ['scale', 'rose', '#provider-comparison [data-tool="purchase"]'],
+    nothing: ['help', 'blue', '#diag-losses-box > summary'],
+  },
+  connect: {
+    computer: ['play', 'green', '#ob-connect', 'state'],
+    phone: ['phone', 'blue', '#ob-phone > summary'],
+    devices: ['wifi', 'violet', '#ob-phone-os-tv'],
+    program: ['box', 'amber', '#ob-routes [name="ob-reach"][value="apps"]'],
+    browser: ['compass', 'blue', '[data-gw-tab="browser"]', 'gateway'],
+    sites: ['sliders', 'green', '#ob-routes > summary'],
+    kill: ['lock', 'violet', '#ob-kill'],
+    torrents: ['download', 'amber', '#ob-torrents > summary', 'device'],
+    changeip: ['refresh', 'rose', '#ob-ip-run'],
+    share: ['users', 'violet', '#ob-help > summary'],
+    handoff: ['send', 'green', '#ob-handoff > summary'],
+  },
+  find: {
+    country: ['globe', 'green', '#ob-countries > summary'],
+    bycountry: ['target', 'blue', '#quick-countries'],
+    bytype: ['filter', 'amber', '#protocol'],
+    forsite: ['link', 'violet', '#quick-url'],
+    ai: ['sparkles', 'violet', '#ob-ai > summary'],
+    telegram: ['chat', 'blue', '#ob-telegram > summary'],
+    games: ['radio', 'rose', '#ob-reach-device input', 'device'],
+    lists: ['layers', 'green', '#shell-source-groups .pw-switch | #catalog-q'],
+  },
+  scripts: {
+    address: ['link', 'green', '#copy-gateway', 'gateway'],
+    api: ['code', 'blue', '#api-line:not(.hidden) #copy-api'],
+    keys: ['key', 'amber', '#keys-bootstrap, #keys-create'],
+    export: ['download', 'green', '#export', 'proxies'],
+    antidetect: ['users', 'violet', '#results-antidetect'],
+    n8n: ['gitBranch', 'rose', '#keys-bootstrap, #keys-create'],
+    clash: ['file', 'blue', '#page-mobile [data-copy-config="clash.yaml"]', 'proxies'],
+    singbox: ['box', 'violet', '#page-mobile [data-copy-config="singbox.json"]', 'proxies'],
+    dev: ['cpu', 'amber', '#developer-export-tool'],
+    code: ['book', 'green', '#client-examples summary'],
+  },
+  auto: {
+    schedule: ['clock', 'green', '#sched-name', 'pool'],
+    rotate: ['refresh', 'blue', '#exit-rotation-refusal'],
+    alerts: ['bell', 'amber', '#alerts-enabled'],
+    renewal: ['star', 'rose', '#renewal-panel button'],
+    autostart: ['play', 'violet', '#desk-autostart', 'autostart'],
+    updates: ['download', 'green', '#version-settings input | #version-settings button | #version-settings'],
+  },
+  expert: {
+    own: ['settings', 'green', '#ob-own > summary'],
+    chain: ['link', 'violet', '#ob-chain-first', 'servers'],
+    direct: ['bolt', 'amber', '#ob-desync > summary'],
+    tor: ['target', 'violet', '#ob-tor > summary'],
+    warp: ['cloud', 'amber', '#ob-warp > summary'],
+    tunnels: ['lock', 'rose', '#ob-last > summary'],
+    dns: ['shield', 'green', '#ob-dns > summary'],
+    router: ['wifi', 'blue', '#vpn-preview button | #vpn-session-enable'],
+    ports: ['layers', 'blue', '#group-ports button'],
+    portcheck: ['search', 'rose', '#connection-review button'],
+    providers: ['scale', 'green', '#personal-providers button'],
+    blocklist: ['ban', 'rose', '#ob-ads | #blocklist-panel button'],
+    appsec: ['flask', 'violet', '#appsec-tools summary'],
+    volunteer: ['users', 'amber', '#ob-volunteer > summary'],
+    backup: ['save', 'blue', '#backup-create'],
+    move: ['copy', 'green', '#ob-move > summary'],
+    undo: ['trash', 'rose', '#ob-undo > summary'],
+  },
+};
+// What only the service knows. Until it has answered these tiles are not shown.
+const toolFacts = {device: false, autostart: false, ads: false};
+let toolVisit = null;     // The place a tile has opened, for the way back.
+let toolsShown = '';      // The tiles that are on the page now.
+let toolLeft = null;      // Where the page with all tools stood when it was left.
+let toolPress = 0;        // Only the last press counts.
+
+function toolPage(node) {
+  return node.closest('.page')?.id.slice(5);
+}
+
+// Only the desktop application can run a connection. Without it that page is not in the menu.
+function toolPageHere(node) {
+  return Boolean(document.querySelector(`.nav[data-tab="${toolPage(node)}"]:not([data-unavailable])`));
+}
+
+// The page may hold a control twice, for example before and after the first key. The one that is not put away
+// counts. The parts of the Internet page are all put away until its service has answered.
+function toolControl(name, selector) {
+  const nodes = [...(name ? document.querySelectorAll(`[data-tool-for~="${name}"]`) : []),
+    ...selector.split(' | ').flatMap(one => [...document.querySelectorAll(one)])].filter(toolPageHere)
+    .filter(node => node.id !== 'ob-ads' || toolFacts.ads);      // Without the service of the computer the filter of the gateway does it.
+  return nodes.find(node => { const away = node.closest('[hidden]'); return !away || away.hasAttribute('data-mode-hidden') || toolPage(node) === 'unblock'; }) || nodes[0];
+}
+
+function toolTiles() {
+  const tiles = [];
+  for (const [group, entries] of Object.entries(TOOL_TILES)) {
+    for (const [name, [icon, tone, selector, needs]] of Object.entries(entries)) {
+      if (needs in toolFacts && !toolFacts[needs]) continue;
+      const target = toolControl(name, selector);
+      if (!target) continue;
+      tiles.push({name, group, icon, tone, tab: toolPage(target), target, needs, selector, title: t(`alltools.${name}.title`), line: t(`alltools.${name}.line`),
+        page: t('alltools.g.' + group), aliases: [t(`alltools.${name}.line`), t(`alltools.${name}.words`)]});
+    }
+  }
+  return tiles;
+}
+
+// ---- One search for the page and for the finder ----
+
+// The name of a country in the language of the page or in English, also with another ending.
+function namesCountry(term) {
+  return COUNTRIES_LIST.some(({code, nameEn, nameRu}) => `${getCountryName(code)} ${nameEn} ${lang === 'ru' ? nameRu : ''} ${code === 'US' ? 'USA' : ''}`.split(/[\s-]+/).some(part => {
+    const name = toolSearchText(part), same = Math.max(4, name.length - 1);
+    return name === term && term.length > 2 || term.length >= same && term.length <= name.length + 2 && name.slice(0, same) === term.slice(0, same);
+  }));
+}
+
+function matchTools(entries, text) {
+  const terms = toolSearchText(text).match(/[\p{L}\p{N}]+/gu) || [];
+  if (!terms.length) return {exact: true, entries: []};
+  if (terms.some(namesCountry)) {
+    const there = entries.filter(entry => ['country', 'bycountry'].includes(entry.name));
+    if (there.length) return {exact: true, entries: /прокс|prox/.test(terms.join(' ')) ? there.reverse() : there};
+  }
+  const best = entries.map(entry => ({entry, score: toolSearchScore(entry, terms)})).filter(match => match.score)
+    .sort((a, b) => b.score - a.score).map(match => match.entry);
+  if (best.length) return {exact: true, entries: best};
+  // A whole sentence: what shares the most words with it, by the beginnings of the words.
+  const stems = terms.filter(term => term.length > 3).map(term => term.slice(0, Math.max(4, term.length - 2)));
+  const near = entries.filter(entry => entry.name).map(entry => {
+    const words = toolSearchText([entry.title, ...entry.aliases].join(' ')).match(/[\p{L}\p{N}]+/gu) || [];
+    return {entry, score: stems.filter(stem => words.some(word => word.startsWith(stem))).length};
+  }).filter(match => match.score).sort((a, b) => b.score - a.score);
+  return {exact: false, entries: near.filter(match => match.score === near[0].score).slice(0, 8).map(match => match.entry)};
+}
+
+// ---- The way there and back ----
+
+// Some tools need something first. Then the way leads there, and says so.
+async function toolPlace(entry) {
+  const lead = (selector, hint, more) => ({find: () => toolControl('', selector), hint, ...more});
+  const quick = {timeoutMs: 2500};      // A slow answer does not hold the person up.
+  // A panel that has taken the tile over does not need what the old place needed.
+  const needs = entry.name && toolControl(entry.name, entry.selector).closest('[data-tool-for]') ? '' : entry.needs;
+  if (needs === 'gateway' && !state.gateway?.address) {
+    const plain = document.documentElement.dataset.shellLayout !== 'advanced';
+    return lead(plain ? '#shell-gateway-switch-row .pw-switch | #connect-disconnect' : '#connect-disconnect', t('alltools.first.gateway'), {waits: true});
+  }
+  if (needs === 'proxies' && !(state.export?.available > 0)) {
+    return lead('#quick-run', t('alltools.first.proxies', {button: $('quick-run').textContent.trim()}));
+  }
+  if (needs === 'pool') {
+    const plans = await api('/api/schedules', undefined, quick).catch(() => null);      // The page itself says what is wrong.
+    if (plans && !plans.pools?.length) return lead('#pool-name', t('alltools.first.pool'));
+  }
+  const find = () => entry.name ? toolControl(entry.name, entry.selector) : entry.target;
+  if (needs === 'servers' || needs === 'state') {
+    const open = await api('/api/unblock', {action: 'state'}, quick).catch(() => null);
+    if (needs === 'servers' && open && !(open.nodes?.length > 1)) return lead('#ob-text', t('alltools.first.servers'));
+    // The same button disconnects then.
+    if (needs === 'state' && open?.session?.running) return {find, hint: t('alltools.computer.then')};
+  }
+  const target = find(), words = target.textContent.trim();
+  const own = !target.closest('[data-tool-for]') && {list: {sources: t('sources.use'), page: t('shell.scan'), button: t('shell.find')},
+    alerts: {}, n8n: {}}[entry.name];
+  // One of several answers counts only after the button of its form.
+  const save = target.matches('[type="radio"], [type="checkbox"]') && target.form?.querySelector('[type="submit"]');
+  if (save) return {find, hint: t('alltools.choose', {choice: (target.labels[0].querySelector('b') || target.labels[0]).firstChild.textContent.trim(), button: save.textContent.trim()})};
+  return {find, hint: own ? t(`alltools.${entry.name}.then`, own)
+    // The button of a tab is pressed for the person, so nobody has to be told.
+    : target.matches('button:not([data-gw-tab])') && words && words.length < 40 ? t('alltools.press', {button: words}) : entry.line || ''};
+}
+
+async function openTool(entry) {
+  const from = currentTab, press = ++toolPress;
+  if (from === 'tools') toolLeft = {name: entry.name, title: entry.title, y: window.scrollY};
+  const place = await toolPlace(entry);
+  if (press !== toolPress || currentTab !== from) return;      // The person has gone elsewhere in the meantime.
+  const target = place.find(), tab = toolPage(target);
+  // The simple view borrows the advanced one for a tool that lives there, and gets its own look back afterwards.
+  document.dispatchEvent(new CustomEvent('pwb:tool', {detail: {tab, target, borrow: true}, cancelable: true}));
+  if (currentTab !== tab) showTab(tab);
+  leaveTool();
+  toolVisit = {...place, tab, entry, folds: []};
+  drawToolReturn();
+  arriveAtTool(toolVisit, performance.now() + 6000);
+}
+
+// Pages fill themselves after they were opened: a control may come later, or once more.
+function arriveAtTool(visit, until, seen) {
+  if (toolVisit !== visit || visit.taken) return;
+  const target = visit.find(), later = wait => performance.now() < until && setTimeout(arriveAtTool, wait, visit, until, seen);
+  if (!target) return;
+  // The panels of the Internet page open by themselves and show their own title.
+  const panel = target.closest('dialog'), opened = Boolean(panel?.open), ready = !target.disabled;
+  // Looking again: the place stays in sight while the page above it still grows.
+  if (seen && seen.target === target && seen.ready === ready && seen.opened === opened) {
+    const {top, bottom} = seen.place.getBoundingClientRect();
+    if (!opened && (top < 0 || Math.min(bottom, top + 90) > window.innerHeight - 90)) seen.place.scrollIntoView({block: seen.block, behavior: 'instant'});
+    // The first drawing of a page can take the focus away again.
+    if (document.activeElement === document.body) seen.place.focus({preventScroll: true});
+    return later(450);
+  }
+  if (!opened) {
+    for (let fold = target.closest('details:not([open])'); fold; fold = fold.parentElement.closest('details:not([open])')) visit.folds.push(fold);
+    revealToolTarget(target);
+  }
+  if (!target.checkVisibility()) {
+    // The way back is there even when the place itself does not come.
+    if (opened) drawToolReturn(panel);
+    return opened && target.matches('summary') ? undefined : later(100);
+  }
+  if (!seen && target.matches('[data-gw-tab]')) target.click();
+  const place = target.disabled ? target.closest('.card, section') : target;
+  if (!place.matches('button, input, select, textarea, a[href], summary, [tabindex]')) place.tabIndex = -1;
+  drawToolReturn(panel);
+  const block = place.offsetHeight > window.innerHeight / 2 ? 'start' : 'center';
+  for (const old of document.querySelectorAll('.tool-here')) old.classList.remove('tool-here');
+  place.classList.add('tool-here');
+  place.focus({preventScroll: true});
+  place.scrollIntoView({block, behavior: 'instant'});
+  seen = {target, place, ready, opened, block};
+  later(450);
+}
+
+// A panel lies above the page, so the way back stands in it as long as it is open.
+function drawToolReturn(panel) {
+  const bar = $('tool-return'), head = panel?.open && panel.querySelector('.ob-bar, .shell-sheet-head');
+  if (head) {
+    if (head.nextElementSibling !== bar) head.after(bar);
+    bar.style.top = head.offsetHeight + 8 + 'px';      // Below the head of the panel, however many lines its title has.
+  } else if (bar.parentElement.tagName !== 'MAIN' && !bar.closest('dialog[open]')) {
+    document.querySelector('main > header').after(bar);
+    bar.style.top = '';
+  }
+  bar.hidden = !toolVisit;
+  if (!toolVisit) return;
+  $('tool-return-name').textContent = toolVisit.entry.title;
+  $('tool-return-hint').textContent = toolVisit.hint;
+}
+
+// What the bar told to press goes away with its panel.
+document.addEventListener('close', event => {
+  if (!event.target.contains($('tool-return'))) return;
+  if (toolVisit) toolVisit.hint = '';
+  drawToolReturn();
+}, true);
+
+function leaveTool() {
+  // What was unfolded for the visit is folded again: the simple pages stay short.
+  for (const fold of toolVisit?.folds || []) fold.open = false;
+  toolVisit = null;
+  document.querySelector('.tool-here')?.classList.remove('tool-here');
+  drawToolReturn();
+}
+
+// As soon as the person does something there, the page is theirs.
+for (const name of ['pointerdown', 'wheel', 'keydown']) {
+  document.addEventListener(name, () => { if (toolVisit) toolVisit.taken = true; }, {capture: true, passive: true});
+}
+// The gateway was switched on as the bar had asked: go on to the place itself.
+document.addEventListener('pwb:state', () => {
+  // A tile whose control has come or gone in the meantime.
+  if (currentTab === 'tools' && !$('tools-query').value && toolTiles().map(tile => tile.name).join() !== toolsShown) drawTools();
+  if (toolVisit?.waits && currentTab === toolVisit.tab && state.gateway?.address) openTool(toolVisit.entry);
+});
+
+// ---- The page ----
+
+function toolButton(entry, kind = 'tool-tile') {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = kind;
+  button.dataset.tool = entry.name || '';
+  if (entry.name) {
+    const icon = document.createElement('span');
+    icon.className = 'shell-tile';
+    icon.dataset.tone = entry.tone;
+    icon.innerHTML = pwIcon(entry.icon, 24);
+    button.append(icon);
+  }
+  const text = document.createElement('span'), title = document.createElement('b'), line = document.createElement('small');
+  text.className = 'tool-tile-text';
+  title.textContent = entry.title;
+  line.textContent = entry.line ?? entry.page;
+  text.append(title, line);
+  button.append(text);
+  button.onclick = () => openTool(entry);
+  return button;
+}
+
+function toolGroup(title, entries, id = '') {
+  const section = document.createElement('section'), heading = document.createElement('h2'), grid = document.createElement('div');
+  section.className = 'tools-group';
+  if (id) section.id = id;
+  heading.textContent = title;
+  heading.tabIndex = -1;
+  grid.className = 'tools-grid';
+  grid.append(...entries.map(entry => toolButton(entry)));
+  section.append(heading, grid);
+  return section;
+}
+
+function drawTools() {
+  const field = $('tools-query'), text = field.value.trim(), tiles = toolTiles();
+  const groups = Object.keys(TOOL_TILES).map(name => [name, tiles.filter(tile => tile.group === name)]).filter(([, list]) => list.length);
+  toolsShown = tiles.map(tile => tile.name).join();
+  $('tools-clear').hidden = !field.value;
+  $('tools-jump').hidden = Boolean(text);
+  let note = '';
+  if (!text) {
+    $('tools-groups').replaceChildren(...groups.map(([name, list]) => toolGroup(t('alltools.g.' + name), list, 'tools-group-' + name)));
+    $('tools-jump').replaceChildren(...groups.map(([name]) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = t('alltools.g.' + name);
+      button.onclick = () => {
+        const heading = $('tools-group-' + name).querySelector('h2');
+        heading.focus({preventScroll: true});
+        heading.scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+      };
+      return button;
+    }));
+  } else {
+    const {exact, entries} = matchTools(findToolDestinations(), text);
+    const found = entries.filter(entry => entry.name), seen = new Set();
+    const others = entries.filter(({name, guide, tab, title}) => !name && !guide && tab !== 'tools' && !seen.has(tab + title) && seen.add(tab + title)).slice(0, 12);
+    const parts = [];
+    if (found.length) parts.push(toolGroup(t(exact ? 'alltools.found' : 'alltools.near'), found));
+    if (others.length) parts.push(toolGroup(t('alltools.places'), others));
+    if (!parts.length) note = t('alltools.none');
+    $('tools-groups').replaceChildren(...parts);
+  }
+  $('tools-none').textContent = note;
+}
+
+// Two more things to try under each simple page.
+function drawTryMore() {
+  const tiles = toolTiles();
+  for (const box of document.querySelectorAll('[data-try]')) {
+    const chosen = box.dataset.try.split(' ').map(name => tiles.find(tile => tile.name === name)).filter(Boolean).slice(0, 2);
+    box.hidden = !chosen.length;
+    const title = document.createElement('span');
+    title.className = 'try-more-title';
+    title.textContent = t('alltools.try');
+    box.replaceChildren(title, ...chosen.map(tile => toolButton(tile, 'try-more-tile')));
+  }
+}
+
+async function readToolFacts() {
+  const before = JSON.stringify(toolFacts);
+  const [open, desktop] = await Promise.all([
+    document.querySelector('.nav[data-tab="unblock"]:not([data-unavailable])') ? api('/api/unblock', {action: 'state'}).catch(() => null) : null,
+    api('/api/desktop', undefined, {timeoutMs: 8000}).catch(() => null)]);
+  toolFacts.device = open?.capabilities?.device === true && 'device' in (open.options || {});
+  toolFacts.autostart = desktop?.autostart?.supported === true;
+  toolFacts.ads = Boolean(open?.saved?.rules);
+  if (JSON.stringify(toolFacts) !== before && currentTab === 'tools') drawTools();
+}
+
+let toolFactsAsked = false;
+document.addEventListener('pwb:tab', () => {
+  if (toolVisit && currentTab !== toolVisit.tab) leaveTool();
+  if (currentTab !== 'tools') return;
+  if (!toolFactsAsked) {
+    toolFactsAsked = true;
+    readToolFacts();
+  }
+  drawTools();
+  const from = toolLeft;
+  toolLeft = null;
+  // After the page itself has moved to its top.
+  if (from) setTimeout(() => {
+    if (currentTab !== 'tools') return;
+    window.scrollTo({top: from.y, behavior: 'instant'});
+    [...$('tools-groups').querySelectorAll('button')].find(button => button.dataset.tool === (from.name || '') &&
+      button.querySelector('b').textContent === from.title)?.focus({preventScroll: true});
+  });
+});
+for (const name of ['pwb:language', 'pwb:mode']) {
+  document.addEventListener(name, () => {
+    drawTryMore();
+    if (currentTab === 'tools') drawTools();
+    if (toolVisit && name === 'pwb:language') leaveTool();
+  });
+}
+document.addEventListener('DOMContentLoaded', drawTryMore, {once: true});
+
+if ($('page-tools')) {
+  $('tool-return-back').onclick = () => {
+    $('tool-return').closest('dialog')?.close();
+    showTab('tools');
+  };
+  $('tool-return-close').onclick = () => {
+    const target = toolVisit?.find();
+    if (toolVisit) toolVisit.folds = [];
+    leaveTool();
+    target?.focus({preventScroll: true});
+  };
+  $('tools-query').addEventListener('input', drawTools);
+  $('tools-query').addEventListener('keydown', event => {
+    if (event.isComposing) return;
+    if (event.key === 'Escape' && $('tools-query').value) {
+      event.preventDefault();
+      $('tools-clear').click();
+    }
+    if (event.key === 'Enter' && $('tools-query').value.trim()) $('tools-groups').querySelector('button')?.click();
+  });
+  $('tools-clear').onclick = () => {
+    $('tools-query').value = '';
+    drawTools();
+    $('tools-query').focus();
+  };
 }
 
 function statuses(raw, onRepeat) {
@@ -25567,6 +27192,11 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     for (const button of nav.querySelectorAll('.nav')) {
       const tab = button.dataset.tab;
       if (primary.includes(tab)) setLabel(button.querySelector('[data-i18n]'), (useShell ? 'shell.' : 'nav.') + tab);
+      else if (small && tab === 'tools') {
+        // An icon beside the gear: a sixth name does not fit into the bar.
+        move(button, $('shell-gear').parentElement);
+        $('shell-gear').before(button);
+      }
       else if (small) move(button, $('shell-extra'));
     }
     for (const option of $('start-tab').options) setLabel(option, (useShell ? 'shell.' : 'nav.') + option.value);
@@ -25793,6 +27423,31 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     address.required = false;
   }
   goal.addEventListener('change', showGoal);
+
+  // The country is asked before the search. The field with several codes under "More settings" keeps the same value.
+  const countryCodes = $('quick-countries'), countrySelect = $('shell-country-select');
+  function showCountries() {
+    const value = countryCodes.value.trim().toUpperCase();
+    if (countrySelect.dataset.lang !== lang) {
+      countrySelect.dataset.lang = lang;
+      const rows = COUNTRIES_LIST.map(c => [getCountryName(c.code), c.code]).sort((a, b) => a[0].localeCompare(b[0], lang));
+      countrySelect.replaceChildren(new Option(t('shell.anyCountry'), ''), ...rows.map(([name, code]) => new Option(name, code)));
+    }
+    countrySelect.querySelector('[data-several]')?.remove();
+    if (value && ![...countrySelect.options].some(option => option.value === value)) {
+      const several = new Option(value, value);
+      several.dataset.several = '';
+      countrySelect.add(several, 1);
+    }
+    countrySelect.value = value;
+  }
+  countrySelect.addEventListener('change', () => {
+    countryCodes.value = countrySelect.value;
+    countryCodes.dispatchEvent(new Event('change'));
+  });
+  countryCodes.addEventListener('change', showCountries);
+  document.addEventListener('pwb:language', showCountries);
+  showCountries();
 
   function completeHost() {
     const value = address.value.trim();
@@ -26094,7 +27749,8 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   }
 
   function detailLines(row) {
-    const speed = row.speed && Number.isFinite(row.speed.mbps) && (!row.speed.state || row.speed.state === 'ok') && row.speed.partial !== true
+    const checked = globalThis.pwbCheck?.of(row.proxy);
+    const speed = checked?.tried && !checked.silent ? pwbCheck.speedText(checked) : row.speed && Number.isFinite(row.speed.mbps) && (!row.speed.state || row.speed.state === 'ok') && row.speed.partial !== true
       ? new Intl.NumberFormat(lang, {maximumFractionDigits: row.speed.mbps < 10 ? 1 : 0}).format(row.speed.mbps) + ' ' + t('col.mbps')
       : t('shell.notChecked');
     const hides = {elite: 'hidesYes', anonymous: 'hidesPartly', transparent: 'hidesNo'}[row.anonymity?.level] || 'notChecked';
@@ -26110,7 +27766,9 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       const [unit, scale] = age >= 86400 ? ['day', 86400] : age >= 3600 ? ['hour', 3600] : ['minute', 60];
       last = new Intl.RelativeTimeFormat(lang, {numeric: 'auto'}).format(-Math.max(age >= 60 ? 1 : 0, Math.floor(age / scale)), age < 60 ? 'second' : unit);
     }
-    return [['lineSpeed', speed, ''], ['lineHides', t('shell.' + hides), hides], ['lineWorks', sites, ''], ['lineLast', last, '']];
+    const clean = globalThis.pwbCheck?.ready() ? [['lineClean', pwbCheck.cleanText(checked) + (checked?.lists?.length ? ': ' + checked.lists.join(', ') : ''),
+      {clean: 'hidesYes', listed: 'hidesNo'}[checked?.clean] || '']] : [];
+    return [['lineSpeed', speed, ''], ...clean, ['lineHides', t('shell.' + hides), hides], ['lineWorks', sites, ''], ['lineLast', last, '']];
   }
 
   function drawDetail(row) {
@@ -26129,7 +27787,9 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       (differs ? `<small>${esc(t('shell.exitSees', {country: countryText(exit)}))}</small>` : '') + '</span>' +
       `<button type="button" class="pw-btn pw-btn-primary pw-copy-btn" id="shell-detail-copy"><span class="pw-copy-icons" aria-hidden="true">${pwIcon('copy', 20)}${pwIcon('check', 20)}</span><span>${esc(t('shell.copyProxy'))}</span></button></div>` +
       '<dl class="shell-detail-lines">' + detailLines(row).map(([key, value, mark]) =>
-        `<div><dt>${esc(t('shell.' + key))}</dt><dd data-mark="${mark}">${esc(value)}</dd></div>`).join('') + '</dl>';
+        `<div><dt>${esc(t('shell.' + key))}</dt><dd data-mark="${mark}">${esc(value)}</dd></div>`).join('') + '</dl>' +
+      (globalThis.pwbCheck?.ready() && pwbCheck.can(String(row.proxy)) ? `<button type="button" class="pw-btn shell-detail-check" id="shell-detail-check" ${pwbCheck.busy() ? 'disabled' : ''}>${esc(t(pwbCheck.busy() ? 'shell.checking' : 'shell.checkRun'))}</button>` : '');
+    if ($('shell-detail-check')) $('shell-detail-check').onclick = () => pwbCheck.measure([String(row.proxy)]);
     const button = $('shell-detail-copy');
     button.onclick = async () => {
       try {
@@ -26217,14 +27877,23 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
 
     const fromPager = !filters.open && data.offset !== displayedOffset;
     displayedOffset = data.offset;
-    const signature = rows.map(r => r.proxy).join('|');
+    const listed = globalThis.pwbCheck?.arrange(rows) || rows;      // Speed and cleanliness: order and filters.
+    if (!listed.length) {
+      const host = document.createElement('div');
+      host.className = 'shell-state-slot';
+      list.replaceChildren(host);
+      PWKit.createStateCard(host, {kind: 'empty', title: t('shell.checkNone'), description: t('shell.checkNoneHint'),
+        actionLabel: t('shell.resetFilters'), onAction: () => pwbCheck.reset()});
+      return;
+    }
+    const signature = listed.map(r => r.proxy).join('|');
     const shouldStagger = !listEnteredOnce && !reduce.matches && signature !== lastRowsSignature;
     lastRowsSignature = signature;
 
     const copySvg = typeof pwIcon === 'function' ? pwIcon('copy', 17) : '';
     const checkSvg = typeof pwIcon === 'function' ? pwIcon('check', 17) : '';
 
-    list.replaceChildren(...rows.map((row, idx) => {
+    list.replaceChildren(...listed.map((row, idx) => {
       const item = document.createElement('div');
       item.className = 'shell-proxy';
       item.setAttribute('role', 'group');
@@ -26274,6 +27943,8 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       };
 
       item.append(mainBtn, copyBtn);
+      const signs = globalThis.pwbCheck?.mark(item, row);
+      if (signs) mainBtn.setAttribute('aria-label', mainBtn.getAttribute('aria-label') + ' · ' + signs);
       if (shouldStagger) {
         item.style.opacity = '0';
         item.style.transform = 'translate3d(0, 10px, 0)';
@@ -26295,12 +27966,25 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
 
   $('shell-copy').onclick = () => {
     const btn = $('shell-copy');
+    if (globalThis.pwbCheck?.narrowed()) {
+      // Only the rows that passed the filters of the check, as they are shown.
+      const lines = pwbCheck.arrange(resultData?.rows || []).map(row => row.proxy.includes('://') ? row.proxy : `${row.protocol || 'http'}://${row.proxy}`);
+      navigator.clipboard.writeText(lines.join('\n')).then(() => { showCopyFeedback(btn); toast(t('results.copied')); }, () => toast(t('toast.copyFailed'), true));
+      return;
+    }
     bulkAction('copy', { scope: 'all_matching', button: btn }).then(copied => {
       if (copied) showCopyFeedback(btn);
       updateCopy();
     });
   };
   const resultObserver = new MutationObserver(results);
+  document.addEventListener('DOMContentLoaded', () => globalThis.pwbCheck?.onChange(() => {
+    // Signs arrive while the person is in the list, so the focus stays where it is.
+    const focused = [...$('shell-list').querySelectorAll('button')].indexOf(document.activeElement);
+    results();
+    if (focused >= 0) $('shell-list').querySelectorAll('button')[focused]?.focus({preventScroll: true});
+    if ($('details-body')?.closest('dialog')?.open) detailChanged();
+  }), {once: true});
   resultObserver.observe($('result-rows'), { childList: true });
   resultObserver.observe($('result-table'), { attributes: true, attributeFilter: ['aria-busy'] });
 
@@ -27248,13 +28932,14 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     ja: ['クイックスタート', '詳細モード', 'プロキシの用途', 'ウェブデータ収集', '自分のサイト', '有効なすべての取得元', '検出数', '国や取得元を追加するか、現在の結果を使ってください。', '詳細設定', '詳細モードに切り替えますか？', 'すべての国', '許可された URL のみ確認してください。保存済みの設定は変わりません。', 'サービスを利用できません。URL を確認して、しばらくしてからもう一度お試しください。', '未保存の変更を置き換えますか？']
   };
   const modeKey = 'proxy-workbench-advanced-v1';
-  const basic = new Set(['scan', 'results', 'sources', 'gateway', 'unblock']);
+  const basic = new Set(['scan', 'results', 'sources', 'gateway', 'unblock', 'tools']);
   const mode = $('workspace-mode'), goal = $('quick-goal'), form = $('quick-form');
   const status = $('quick-status'), address = $('quick-url'), count = $('quick-count');
   const country = $('quick-countries'), output = $('quick-output'), list = $('quick-list');
   const controls = ['check-advanced-accordion', 'open-target-health', 'matrix-health', 'report-comparison',
     'collection-comparison', 'result-read-backups', 'redirect-review-panel', 'activity-open'].map($).filter(Boolean);
   let preference = null, known = false, initialized = false, submitting = false, job = null;
+  let borrowed = '';     // The advanced page that a tool has opened from the simple view.
   try {
     preference = localStorage.getItem(modeKey);
     known = Boolean(localStorage.getItem('proxy-workbench-start-guide-v1'));
@@ -27370,15 +29055,28 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       changeMode(mode.getAttribute('aria-pressed') === 'true');
     }
   });
-  mode.addEventListener('click', () => changeMode(mode.getAttribute('aria-pressed') !== 'true'));
+  mode.addEventListener('click', () => {
+    borrowed = '';
+    changeMode(mode.getAttribute('aria-pressed') !== 'true');
+  });
   document.addEventListener('pwb:tool', event => {
-    const {tab, target} = event.detail;
+    const {tab, target, borrow} = event.detail;
     if (mode.getAttribute('aria-pressed') === 'true' || (basic.has(tab) && !target.closest('[data-mode-hidden]'))) return;
-    if (window.confirm(words().enable)) changeMode(true);
+    if (borrow) {
+      changeMode(true, false);
+      borrowed = tab;
+    } else if (window.confirm(words().enable)) changeMode(true);
     else event.preventDefault();
   });
   document.addEventListener('pwb:tab', () => {
-    if (!basic.has(currentTab)) changeMode(true, false);
+    const advanced = mode.getAttribute('aria-pressed') === 'true';
+    if (!basic.has(currentTab)) {
+      if (initialized && !advanced) borrowed = currentTab;
+      if (!advanced) changeMode(true, false);
+    } else if (borrowed && borrowed !== currentTab) {
+      borrowed = '';
+      if (advanced) changeMode(false, false);
+    }
   });
 
   function configure() {
@@ -27420,7 +29118,18 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       const text = await response.text();
       const latest = await api('/api/state');
       if (task !== job || !currentPublication(task, latest) || task.generation !== latest.export.generation) return;
-      list.value = text.trim().split(/\r?\n/).slice(0, task.want).join('\n');
+      let lines = text.trim().split(/\r?\n/).slice(0, task.want);
+      if (task.need && lines[0]) {
+        // "Only fast" and "only clean": what was found is measured before it is offered.
+        const fits = await globalThis.pwbCheck.sift(lines, task.need, task.wanted, message => {
+          if (task === job) { task.message = message; update(); }
+        });
+        if (task !== job) return;
+        task.message = !fits ? t('shell.siftFailed') : t(fits.length ? 'shell.sifted' : 'shell.siftedNone', {count: fits.length, total: lines.length});
+        lines = fits || lines;
+        update();
+      }
+      list.value = lines.join('\n');
       output.hidden = !list.value;
       // Only follow the operation while the user is still waiting here.
       if (!output.hidden && panel.open && currentTab === 'scan' && document.activeElement === status) {
@@ -27450,6 +29159,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     if (progress.stop_reason === 'TARGET_UNAVAILABLE') message += ' · ' + text.unavailable;
     else if (!state.running && !valid) message += ' · ' + t(progress.phase === 'stopped' ? 'phase.stopped' : 'phase.error');
     else if (!state.running && found < job.want) message += ' · ' + text.partial;
+    if (valid && job.message) message = job.message;
     if (message !== status.textContent) status.textContent = message;
     if (!valid || !found) { resetOutput(); return; }
     $('quick-connect').textContent = job.telegram ? t('gateway.telegram') : t('mobile.downloadConfig') + ' · Clash';
@@ -27471,11 +29181,13 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     if (document.activeElement === $('quick-run')) status.focus();
     update();
     try {
-      const profile = configure();
+      const profile = configure(), need = globalThis.pwbCheck?.need?.(), wanted = profile.want;
+      // Many of them will not pass, so more are looked for.
+      if (need) profile.want = profile.top = Math.max(wanted, Math.min(200, wanted * 3));
       if (profile.denylist !== settings.denylist) throw Error(t('common.saveSettings'));
       const submitted = await api('/api/start', {action:'run', settings:profile, quick_start:true,
         quick_all_sources:$('quick-all').checked});
-      job = {id:submitted.id, want:profile.want, telegram:profile.protocol === 'socks5'};
+      job = {id:submitted.id, want:profile.want, telegram:profile.protocol === 'socks5', need, wanted};
       if (preference === null) changeMode(mode.getAttribute('aria-pressed') === 'true');
       await poll();
     } catch (error) {
@@ -28400,6 +30112,1131 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   window.PWBSelection = {capture, select, filter};
 })();
 
+// ---- line-check.js
+// Speed, cleanliness and leaks. The page Internet shows them for the way that sites are opened now, the list of
+// proxies as signs in its rows. Everything is measured by the service (unblock/service_check.py); this file asks and
+// draws. A thing that nobody has measured is called "not checked". Names from the network are shown only as text.
+(() => {
+  'use strict';
+  const label = (key, values) => uiLabel('unblock.check.' + key, values), shell = (key, values) => t('shell.' + key, values);
+  const list = value => Array.isArray(value) ? value : [];
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const number = value => new Intl.NumberFormat(lang, {maximumFractionDigits: value < 10 ? 1 : 0}).format(value);
+  const LOOK_MS = 350;
+  const wait = time => new Promise(resolve => setTimeout(resolve, time));
+
+  async function ask(action, fields = {}) {
+    const reply = await api('/api/unblock', {action, ...fields}, {timeoutMs: 20000});
+    if (reply?.ok !== true) throw Object.assign(Error(reply?.code || 'unavailable'), {code: reply?.code});
+    return reply;
+  }
+  function make(tag, cls = '', text = '') {
+    const item = document.createElement(tag);
+    if (cls) item.className = cls;
+    if (text) item.textContent = text;
+    return item;
+  }
+  const write = (item, text) => { if (item.textContent !== text) item.textContent = text; };
+
+  // ---- What the browser itself tells about its address ----------------------------
+
+  /** Addresses that any site could learn from this browser past the proxy, [] for none, null when it cannot be asked. */
+  function browserAddresses() {
+    if (typeof window.RTCPeerConnection !== 'function') return Promise.resolve([]);
+    return new Promise(resolve => {
+      const found = new Set();
+      let peer, timer;
+      const end = result => {
+        clearTimeout(timer);
+        if (peer) { peer.onicecandidate = null; peer.close(); }
+        resolve(result);
+      };
+      timer = setTimeout(() => end([...found]), 3000);
+      try {
+        peer = new RTCPeerConnection({iceServers: [{urls: 'stun:stun.cloudflare.com:3478'}]});
+        peer.onicecandidate = event => {
+          if (!event.candidate) return end([...found]);
+          const {address} = event.candidate;
+          if (address && !/\.local$/i.test(address)) found.add(address);     // The service leaves private ones out.
+        };
+        peer.createDataChannel('check');
+        peer.createOffer().then(offer => peer.setLocalDescription(offer)).catch(() => end(null));
+      } catch { end(null); }
+    });
+  }
+
+  // ---- The dial --------------------------------------------------------------------
+
+  const SVG = 'http://www.w3.org/2000/svg', MARKS = [0, 5, 25, 100, 500];
+  /** The share of the dial for a speed. Every mark is as far from the next one, so slow lines are not one point. */
+  function share(mbps) {
+    if (!(mbps > 0)) return 0;
+    const next = MARKS.findIndex(mark => mbps < mark);
+    if (next < 0) return 1;
+    return (next - 1 + (mbps - MARKS[next - 1]) / (MARKS[next] - MARKS[next - 1])) / (MARKS.length - 1);
+  }
+  function shape(tag, attrs) {
+    const item = document.createElementNS(SVG, tag);
+    for (const [name, value] of Object.entries(attrs)) item.setAttribute(name, value);
+    return item;
+  }
+  const at = (part, radius) => {
+    const angle = (135 + 270 * part) * Math.PI / 180;
+    return [120 + radius * Math.cos(angle), 120 + radius * Math.sin(angle)].map(value => value.toFixed(2));
+  };
+  function dial(host) {
+    const svg = shape('svg', {viewBox: '0 0 240 214', 'aria-hidden': 'true'});
+    const arc = `M${at(0, 98)} A98 98 0 1 1 ${at(1, 98)}`;
+    const paint = shape('linearGradient', {id: 'ob-dial-paint', x1: 0, y1: 1, x2: 1, y2: 0});
+    paint.append(shape('stop', {'stop-color': '#0f9d68'}), shape('stop', {offset: .55, 'stop-color': '#34e3a0'}), shape('stop', {offset: 1, 'stop-color': '#b6ffe1'}));
+    const defs = shape('defs', {});
+    defs.append(paint);
+    const glow = shape('path', {d: arc, class: 'ob-dial-glow', pathLength: 1, 'stroke-dasharray': '0 2'});
+    const line = shape('path', {d: arc, class: 'ob-dial-line', pathLength: 1, 'stroke-dasharray': '0 2'});
+    const tip = shape('circle', {r: 7, class: 'ob-dial-tip'});
+    svg.append(defs, shape('circle', {cx: 120, cy: 120, r: 80, class: 'ob-dial-glass'}), shape('path', {d: arc, class: 'ob-dial-track'}), glow, line);
+    MARKS.forEach((mark, index) => {
+      const [x, y] = at(index / (MARKS.length - 1), 74), text = shape('text', {x, y, class: 'ob-dial-mark'});
+      text.textContent = mark;
+      svg.append(text);
+    });
+    svg.append(tip);
+    host.replaceChildren(svg);
+    let shown = 0, wanted = 0, frame = 0, last = 0;
+    function draw() {
+      for (const item of [glow, line]) item.setAttribute('stroke-dasharray', shown > .002 ? `${shown.toFixed(4)} 2` : '0 2');
+      const [x, y] = at(shown, 98);
+      tip.setAttribute('cx', x);
+      tip.setAttribute('cy', y);
+      tip.style.opacity = shown > .002 ? 1 : 0;
+    }
+    function step(now) {
+      const far = wanted - shown;
+      shown = Math.abs(far) < .002 || still.matches ? wanted : shown + far * Math.min(1, (now - last) / 180);
+      last = now;
+      draw();
+      frame = shown === wanted || !host.isConnected ? 0 : requestAnimationFrame(step);
+    }
+    draw();
+    return mbps => {
+      wanted = share(mbps);
+      if (!frame) { last = performance.now(); frame = requestAnimationFrame(step); }
+    };
+  }
+
+  // ---- The panel of the page Internet ------------------------------------------------
+
+  const box = $('ob-check');
+  let page = null, line = null, looking = false, starting = false, halted = false, switching = false, seenFor = '', failed = '', turn = null, offered = null;
+  const el = id => $('ob-check-' + id);
+  const place = () => JSON.stringify([page.state().on, page.state().id]);
+
+  /** One line of facts: a name, a value and a tone. */
+  function facts(target, rows) {
+    target.replaceChildren(...rows.filter(Boolean).map(([name, value, tone]) => {
+      const row = make('div');
+      const text = make('dd', '', value);
+      if (tone) text.dataset.tone = tone;
+      row.append(make('dt', '', name), text);
+      return row;
+    }));
+  }
+  function card(name, state, tone, word, advice, action) {
+    const item = el(name);
+    item.dataset.state = state;
+    item.dataset.tone = tone;
+    item.setAttribute('aria-busy', String(state === 'running'));
+    write(item.querySelector('.ob-check-word'), word);
+    write(item.querySelector('.ob-check-advice'), advice || '');
+    const button = item.querySelector('.ob-check-act');
+    button.hidden = !action;
+    if (action) {
+      write(button, label(action));
+      button.dataset.act = action;
+    }
+  }
+  /** Words of a part without a result. False when there is one. */
+  function empty(name, part) {
+    if (part.state === 'done') return false;
+    const running = part.state === 'running';
+    card(name, part.state, part.state === 'failed' ? 'warn' : '', label({running: 'running', failed: 'failed', stopped: 'none'}[part.state] || 'waiting'),
+      part.state === 'failed' ? label('failedHint') : '');
+    return true;
+  }
+  const country = code => /^[A-Z]{2}$/.test(code || '') ? getCountryName(code) : '';
+
+  function drawSpeed(part, behind) {
+    const running = part.state === 'running';
+    const now = running ? (part.part === 'up' ? part.now : part.now ?? 0) : part.down;
+    turn(now || 0);
+    write(el('now'), now == null ? '—' : (part.state === 'done' && part.down_least ? '> ' : '') + number(now));
+    el('now').toggleAttribute('data-long', el('now').textContent.length > 5);
+    write(el('phase'), running ? part.part ? label('part.' + part.part) : label('part.delay') : t('col.mbps'));
+    const wanting = running || part.state === 'waiting' ? '…' : label('none');
+    const mbps = (value, least) => value == null ? wanting : (least ? '> ' : '') + number(value) + ' ' + t('col.mbps');
+    facts(el('speed-facts'), [[uiLabel('unblock.flow.down'), mbps(part.down, part.down_least)], [uiLabel('unblock.flow.up'), mbps(part.up, part.up_least)],
+      [label('delay'), part.delay_ms == null ? wanting : ms(part.delay_ms)]]);
+    if (empty('speed', part)) return;
+    const tone = {'4k': 'good', hd: 'good', web: 'warn', slow: 'bad'}[part.good];
+    card('speed', 'done', tone, label('speed.' + part.good), label('speed.' + part.good + 'Hint'), behind && tone !== 'good' ? 'next' : '');
+  }
+
+  /** On no list, and still no ordinary address: what sites take it for. Empty for an ordinary one. */
+  const seenAs = part => list(part.signs).length ? label('address.seen', {name: label('sign.' + part.signs[0])}) : part.kind === 'hosting' ? label('address.seen', {name: label('kind.hosting')}) : '';
+  function drawAddress(part, behind) {
+    const asked = part.state === 'done';
+    facts(el('address-facts'), asked ? [
+      [label('ip'), part.address], [label('country'), country(part.country) || label('none')], [label('provider'), part.provider || label('none')],
+      [label('kind'), label('kind.' + (part.kind || 'none'))],
+      [label('knownAs'), list(part.signs).length ? list(part.signs).map(sign => label('sign.' + sign)).join(', ') : label(part.known ? 'sign.neither' : 'none'), list(part.signs).length ? 'warn' : ''],
+      [label('lists'), list(part.lists).length ? list(part.lists).join(', ') : part.asked ? label('listsNone', {count: part.asked}) : label('none'), list(part.lists).length ? 'bad' : '']] : []);
+    if (empty('address', part)) return;
+    const noted = seenAs(part);
+    if (part.verdict === 'listed') card('address', 'done', 'bad', label('address.listed'), label(behind ? 'address.listedHint' : 'address.listedOwn'), behind ? 'next' : '');
+    else if (part.verdict === 'clean') card('address', 'done', noted ? 'warn' : 'good', noted || label('address.clean'), label(noted ? 'address.noted' : part.known ? 'address.cleanPlain' : 'address.cleanOnly'));
+    else card('address', 'done', 'warn', label('address.unknown'), label('address.unknownHint'));
+  }
+
+  function drawLeaks(part, behind) {
+    const tones = {ok: 'good', none: 'good', leak: 'bad', open: '', unknown: 'warn'};
+    const rows = part.rows || {}, names = list(part.resolvers).join(', ');
+    const row = name => [label('leak.' + name), rows[name] === 'open' && name === 'dns' && names ? label('leak.dns.open', {names}) : label(`leak.${name}.${rows[name]}`, {names}), tones[rows[name]]];
+    facts(el('leaks-facts'), part.state === 'done' ? ['address', 'dns', 'ipv6', 'webrtc'].map(row) : []);
+    if (empty('leaks', part)) return;
+    const whole = page.state().canDevice && !part.device;       // One switch covers all programs, and the browser with them.
+    if (part.verdict === 'open') card('leaks', 'done', '', label('leaks.open'), line.way === 'none' ? label('leaks.openHint') : '', line.way === 'none' ? 'connect' : '');
+    else if (part.verdict === 'past') card('leaks', 'done', 'bad', label('leaks.past'), label('leaks.pastHint'), whole ? 'whole' : '');
+    else if (part.verdict === 'leak') card('leaks', 'done', 'bad', label('leaks.leak'), label(rows.address !== 'leak' && whole ? 'leaks.wholeHint' : 'leaks.leakHint'), rows.address !== 'leak' && whole ? 'whole' : 'next');
+    else card('leaks', 'done', part.verdict === 'ok' ? 'good' : 'warn', label('leaks.' + part.verdict), part.verdict === 'partly' ? label('leaks.partlyHint') : part.device ? label('leaks.okHint') : label('leaks.okBrowser'));
+  }
+
+  function draw() {
+    if (!box || !page) return;
+    turn ??= dial(el('dial'));
+    const busy = starting || switching || Boolean(line?.running), none = {state: starting ? 'waiting' : 'stopped'};
+    const now = line || {way: page.state().on ? 'server' : 'none', speed: none, address: none, leaks: none};
+    const behind = now.way === 'server';
+    write(el('what'), now.code ? '' : label('what.' + now.way));
+    drawSpeed(now.speed, behind);
+    drawAddress(now.address, behind);
+    drawLeaks(now.leaks, behind);
+    el('again').hidden = busy;
+    // Before the first check: what it costs and who is asked. Nothing begins without a press.
+    const asks = !busy && !line;
+    box.toggleAttribute('data-asks', asks);
+    if (asks !== offered) { offered = asks; el('who').open = asks; }
+    el('again').className = asks ? 'ob-go' : 'ob-quiet';
+    write(el('again-word'), line && !line.code ? label('again') : shell('checkRun'));
+    write(el('again-size'), asks ? label('upTo') : '');
+    el('stop').hidden = !busy || switching || halted;
+    for (const button of box.querySelectorAll('.ob-check-act')) button.disabled = busy;
+    const moved = !busy && line && !line.code && (line.moved || seenFor !== place());
+    write(el('note'), switching ? uiLabel('unblock.phase.starting') : failed || (moved ? label('moved') : !busy && !line && exposes() ? label('real') : ''));
+  }
+
+  let job = '';
+  /** The person always hides the address, and now there is nothing to hide behind. */
+  const exposes = () => page.state().hides && !page.state().on;
+  async function look() {
+    if (looking) return;
+    looking = true;
+    let misses = 0;
+    try {
+      while (line?.running) {
+        await wait(LOOK_MS);
+        try {
+          line = (await ask('check.now')).line;
+          misses = 0;
+        } catch (error) { if (++misses > 5) throw error; }      // One lost answer does not end a check.
+        draw();
+      }
+    } catch { failed = label('failedHint'); line = null; } finally {
+      looking = false;
+      draw();
+    }
+  }
+  /** What the service says about this very check. It begins a moment after the answer, and until then it tells the last one. */
+  async function first() {
+    for (let turns = 0; turns < 60 && !halted; turns++) {
+      const {line: now} = await ask('check.now');
+      if (now && (!now.job || now.job === job)) return now;
+      await wait(150);
+    }
+    if (halted) return null;
+    throw Error('unavailable');
+  }
+  async function start() {
+    if (starting || switching || line?.running) return;
+    starting = true;
+    halted = false;
+    failed = job = '';
+    line = null;
+    seenFor = place();
+    draw();
+    try {
+      const browser = await browserAddresses();
+      if (!halted) job = (await ask('check.line', browser ? {browser} : {})).job;
+      if (halted && job) await ask('cancel', {job});
+      line = await first();
+      if (line?.code) failed = label('notReady');
+    } catch (error) {
+      // After a reload of the page, or in a second window: the check that runs already is as good as a new one.
+      const now = error.code === 'busy' && (await ask('check.now').catch(() => ({}))).line;
+      if (now?.running) [line, job] = [now, now.job];
+      else failed = label(error.code === 'busy' ? 'busy' : 'failedHint');
+    } finally {
+      starting = false;
+      draw();
+    }
+    if (line?.running) look();
+  }
+  function stopLine() {
+    halted = true;
+    draw();
+    if (job) ask('cancel', {job}).catch(() => {});
+  }
+  /** The panel is open: show the last result of this very connection, or ask whether to measure. */
+  function open(bridge) {
+    page = bridge;
+    if (line?.running) return look();
+    const old = !line || line.code || line.moved || seenFor !== place() || Date.now() / 1000 - line.at > 600;
+    if (old && !starting) {
+      line = null;
+      failed = '';
+    }
+    draw();
+  }
+  /** The last result of this very connection in a few words, for the button on the page. */
+  function summary(bridge) {
+    page = bridge;
+    if (!line || line.running || line.moved || seenFor !== place() || line.speed.state !== 'done') return '';
+    const part = line.address, word = part.state === 'done' && {clean: seenAs(part) || label('address.clean'), listed: label('address.listed')}[part.verdict];
+    return [number(line.speed.down) + ' ' + t('col.mbps'), word && word.charAt(0).toLocaleLowerCase(lang) + word.slice(1)].filter(Boolean).join(' · ');
+  }
+  if (box) {
+    el('again').addEventListener('click', start);
+    el('stop').addEventListener('click', stopLine);
+    box.addEventListener('click', async event => {
+      const act = event.target.closest('.ob-check-act')?.dataset.act;
+      if (!act || starting || switching || line?.running) return;
+      if (act !== 'next') return page[act]();
+      switching = true;
+      failed = '';
+      draw();
+      const there = await page.next();
+      switching = false;
+      if (there === true) return start();
+      failed = there === false ? label('nextFailed') : '';
+      draw();
+    });
+  }
+
+  // ---- Found proxies -----------------------------------------------------------------
+
+  let known = {}, fast = 5, run = null, shown = [], asked = false;
+  const order = {clean: false, fast: false, first: false}, watchers = new Set();
+  const of = proxy => known[proxy];
+  const isFast = row => Number(row?.mbps) >= fast, isClean = row => row?.clean === 'clean';
+  const changed = () => { for (const tell of watchers) tell(); };
+  /** The service asks only public proxies without a login: the results are kept under their addresses. */
+  const can = proxy => /^(https?|socks4|socks5h?):\/\/(\[[\da-f:.]{2,45}\]|[a-z\d.-]{1,253}):\d{1,5}$/i.test(proxy) &&
+    !/\/\/(10|127|192\.168|169\.254|172\.(1[6-9]|2\d|3[01]))\./.test(proxy);
+  async function load() {
+    try {
+      const reply = await ask('check.known');
+      known = reply.rows || {};
+      fast = reply.fast || fast;
+      const {proxies} = await ask('check.now');
+      if (proxies?.state === 'running' && !run) follow(proxies.job, proxies.total);
+      asked = true;
+    } catch { asked = null; }           // Without the service there is nothing to press.
+    changed();
+  }
+  async function follow(id, total) {
+    run = {job: id, done: 0, total};
+    changed();
+    let end = null, misses = 0;
+    try {
+      while (!end) {
+        await wait(700);
+        const {proxies} = await ask('check.now').catch(() => ({}));
+        if (proxies?.job !== id) { if (++misses > 8) break; continue; }
+        misses = 0;
+        known = {...known, ...proxies.rows};
+        run = {job: id, done: proxies.done, total: proxies.total};
+        if (proxies.state !== 'running') end = proxies;
+        changed();
+      }
+    } catch {} finally {
+      run = null;
+      changed();
+    }
+    return end;
+  }
+  /** Measure these proxies. The answer is what the service says in the end, or null. */
+  async function measure(proxies, parts = {}) {
+    proxies = proxies.filter(can);
+    if (run || !proxies.length) return null;
+    run = {job: '', done: 0, total: proxies.length};
+    changed();
+    try {
+      const {job: id} = await ask('check.proxies', {proxies: proxies.slice(0, 200), ...parts});
+      const end = await follow(id, proxies.length);
+      if (end && end.state !== 'failed') return end;
+      toast(label('failedHint'), true);
+      return null;
+    } catch (error) {
+      run = null;
+      changed();
+      toast(label(error.code === 'busy' ? 'busy' : 'failedHint'), true);
+      return null;
+    }
+  }
+  const stop = () => run?.job && ask('cancel', {job: run.job}).catch(() => {});
+
+  /** The loaded rows in the order and with the filters of the person. */
+  function arrange(rows) {
+    shown = rows.map(row => String(row.proxy)).filter(can);
+    let result = rows.filter(row => (!order.clean || isClean(of(row.proxy))) && (!order.fast || isFast(of(row.proxy))));
+    if (order.first) result = [...result].sort((a, b) => (Number(of(b.proxy)?.mbps) || 0) - (Number(of(a.proxy)?.mbps) || 0));
+    return result;
+  }
+  function speedText(row) {
+    if (!row || !row.tried || row.silent) return '';
+    return row.mbps == null ? shell('signSilent') : (row.least ? '> ' : '') + number(row.mbps) + ' ' + t('col.mbps');
+  }
+  const cleanText = row => shell(!row ? 'notChecked' : row.clean === 'clean' ? 'signClean' : row.clean === 'listed' ? 'signListed' : row.silent ? 'signDead' : row.clean ? 'signUnknown' : 'notChecked');
+  /** The signs of one row. Nothing is said before the first check of the list, so that the list stays quiet. */
+  function mark(item, row) {
+    const seen = of(row.proxy);
+    if (!asked || (!seen && !Object.keys(known).length)) return '';
+    const signs = make('div', 'shell-signs');
+    const speed = speedText(seen);
+    if (speed) {
+      const sign = make('span', 'shell-sign', speed);
+      sign.dataset.tone = seen.mbps == null ? 'warn' : isFast(seen) ? 'good' : '';
+      signs.append(sign);
+    }
+    const sign = make('span', 'shell-sign', cleanText(seen));
+    sign.dataset.tone = seen?.silent ? 'warn' : {clean: 'good', listed: 'bad'}[seen?.clean] || '';
+    if (list(seen?.lists).length) sign.title = seen.lists.join(', ');
+    if (seen?.clean || !speed) signs.append(sign);         // Only the speed was asked: nothing is said about the lists.
+    if (seen?.tor) signs.append(make('span', 'shell-sign', 'Tor'));
+    item.append(signs);
+    return [speed, (seen?.clean || !speed) && cleanText(seen)].filter(Boolean).join(' · ');
+  }
+
+  const bar = $('shell-check');
+  function drawBar() {
+    if (!bar) return;
+    bar.hidden = !asked || !shown.length;
+    const start = $('shell-check-run'), end = $('shell-check-stop');
+    start.hidden = Boolean(run);
+    end.hidden = !run;
+    write($('shell-check-state'), run ? shell('checkedOf', {done: fmt(run.done), total: fmt(run.total)}) : shell('checkCost'));
+    $('shell-check-bar').hidden = !run;
+    $('shell-check-bar').max = run?.total || 1;
+    $('shell-check-bar').value = run?.done || 0;
+    bar.querySelector('.shell-check-chips').hidden = !Object.keys(known).length;      // Before the first check there is nothing to choose from.
+    for (const name of Object.keys(order)) {
+      const chip = $('shell-check-' + name);
+      chip.setAttribute('aria-pressed', String(order[name]));
+    }
+  }
+  if (bar) {
+    watchers.add(drawBar);
+    $('shell-check-run').addEventListener('click', () => measure(shown));
+    $('shell-check-stop').addEventListener('click', stop);
+    for (const name of Object.keys(order)) {
+      $('shell-check-' + name).addEventListener('click', () => { order[name] = !order[name]; changed(); });
+    }
+    const boxes = [$('shell-need-fast'), $('shell-need-clean')];
+    watchers.add(() => { $('shell-need').hidden = asked !== true; });
+    for (const item of boxes) item.addEventListener('change', () => { $('shell-need-hint').hidden = !boxes.some(one => one.checked); });
+    // The service belongs to the desktop application. Elsewhere there is nobody to ask, and nothing is shown.
+    let place = '';
+    const visited = () => {
+      if (!state.line_check || !['results', 'scan'].includes(currentTab)) place = '';
+      else if (place !== currentTab) { place = currentTab; load(); }
+    };
+    document.addEventListener('pwb:tab', visited);
+    document.addEventListener('pwb:state', visited);
+    visited();
+  }
+  /** What the person has ticked before a search, or null. */
+  function need() {
+    const wish = {fast: Boolean($('shell-need-fast')?.checked), clean: Boolean($('shell-need-clean')?.checked)};
+    return asked && (wish.fast || wish.clean) ? wish : null;
+  }
+  document.addEventListener('pwb:language', () => { draw(); changed(); });
+
+  /** After a search with "only fast" or "only clean": measure what was found and give back what fits, the fastest first. */
+  async function sift(proxies, need, want, tell) {
+    const say = () => run && tell(shell('sifting', {done: fmt(run.done), total: fmt(run.total)}));
+    watchers.add(say);
+    try {
+      if (!await measure(proxies, {speed: need.fast, clean: need.clean})) return null;
+    } finally { watchers.delete(say); }
+    order.clean = need.clean;
+    order.fast = need.fast;
+    const fits = proxies.filter(name => (!need.clean || isClean(of(name))) && (!need.fast || isFast(of(name))));
+    if (need.fast) fits.sort((a, b) => of(b).mbps - of(a).mbps);
+    changed();
+    return fits.slice(0, want);
+  }
+
+  window.pwbCheck = {open, draw, summary, need, arrange, mark, of, can, measure, stop, sift, speedText, cleanText, onChange: tell => watchers.add(tell),
+    ready: () => asked === true, busy: () => Boolean(run), load, narrowed: () => order.clean || order.fast,
+    reset: () => { order.clean = order.fast = false; changed(); }, limits: () => ({fast})};
+})();
+
+// ---- leave.js
+// Two pages of "Internet": the whole of it to another computer, and everything away from this one. The service
+// does the work (unblock/service_moving.py and service_undo.py); this file asks and draws. A tick appears only
+// for a step that the service has looked at again. The last deletion happens after the application has closed:
+// then this page waits for its one answer and says plainly when none comes.
+(() => {
+  'use strict';
+  const el = id => document.getElementById('ob-' + id);
+  const list = value => Array.isArray(value) ? value : [];
+  const wait = time => new Promise(resolve => setTimeout(resolve, time));
+  const LAST_LOOK_MS = 150000;
+  let page = null, looked = null, saved = null, steps = [], running = false, ended = false;
+  const text = (key, values) => page.label(key, values);
+  const lines = (box, rows) => box.replaceChildren(...rows.filter(Boolean).map(row => page.node('li', '', row)));
+
+  // ---- To another computer ------------------------------------------------------
+
+  function move(bridge) {
+    page = bridge;
+    forgetFile();
+    lookInside();
+  }
+  function lookInside() {
+    page.work('move', async () => {
+      const found = await page.task('moving.look');
+      lines(el('move-goes'), [text('move.servers', {count: found.servers}), found.subscriptions > 0 && text('move.subs', {count: found.subscriptions}),
+        found.proxies > 0 && text('move.proxies', {count: found.proxies}), found.rented && text('move.rented'), text('move.choices')]);
+      showLeft(found);
+    });
+  }
+  const leftNames = new Set(['results', 'access_keys', 'guests', 'programs', 'ssh_key']);
+  function showLeft(found) {
+    lines(el('move-stays'), [found.proxies_locked && text('move.left.locked'),
+      ...list(found.left).filter(name => leftNames.has(name)).map(name => text('move.left.' + name))]);
+  }
+  function forgetFile() {
+    saved = null;
+    el('move-result').hidden = true;
+    el('move-result').replaceChildren();
+  }
+  function makeFile() {
+    forgetFile();
+    return page.work('move', async () => {
+      saved = await page.task('moving.create');
+      showLeft(saved);
+      page.saveFile(saved.file);
+      drawFile();
+    });
+  }
+  function drawFile() {
+    const {node, button} = page, box = node('div', 'ob-copy'), password = saved.password, file = saved.file;
+    box.append(node('span', '', text('handoff.password')), node('code', '', password), button('copy', () => page.copy('move', password), 'button light compact'));
+    el('move-result').replaceChildren(node('p', '', text('move.ready', {name: file.name})), box, node('div', 'ob-risk', text('move.password')),
+      node('p', 'hint', text('move.next')), button('move.again', () => page.saveFile(file), 'button light compact'));
+    el('move-result').hidden = false;
+  }
+
+  // ---- Away from this one ---------------------------------------------------------
+
+  const NAMES = ['connection', 'sharing', 'dns', 'login'], EXTRA = 'developer';
+  const reasons = {recovery_pending: '', profile: 'profile', port_map_failed: 'port_map_failed', login_other: 'login_other', session_busy: 'session_busy', administrator_required: 'administrator_required', developer: 'developer'};
+  const why = code => reasons[code] ? text('undo.f.' + reasons[code]) : page.why(code) || text('undo.f.other');
+
+  function undo(bridge) {
+    page = bridge;
+    if (running) return;
+    steps = NAMES.map(step => ({step, state: ''}));
+    el('undo-agree').checked = false;
+    drawUndo();
+    page.work('undo', look);
+  }
+  async function look() {
+    looked = await page.task('undo.look');
+    // Only somebody who let the app write into the settings of git, pip or npm sees this fifth step.
+    if (list(looked.steps).some(item => item.step === EXTRA) && !steps.some(row => row.step === EXTRA)) steps.push({step: EXTRA, state: ''});
+    for (const row of steps) if (!row.state) row.now = list(looked.steps).find(item => item.step === row.step)?.state;
+    drawUndo();
+  }
+  function drawUndo() {
+    const {node} = page;
+    el('undo-steps').replaceChildren(...steps.map(row => {
+      const item = node('li', row.state && 'ob-is-' + row.state), copy = node('div');
+      const state = {working: 'undo.working', done: row.was ? 'undo.done' : 'undo.none', '': row.now === undefined ? '' : row.now === 'off' ? 'undo.off' : 'undo.on'}[row.state];
+      copy.append(node('b', '', text('undo.s.' + row.step)), node('small', '', state ? text(state) : state === undefined ? why(row.code) : ''));
+      item.append(node('span', 'ob-mark'), copy);
+      item.firstChild.setAttribute('aria-hidden', 'true');
+      return item;
+    }));
+    const over = steps.every(row => row.state && row.state !== 'working'), good = over && steps.every(row => row.state === 'done');
+    el('undo-end').textContent = over ? text(good ? 'undo.allDone' : 'undo.notAll') : '';
+    el('undo-run').hidden = good;
+    el('undo-run').disabled = running;
+    el('undo-run').textContent = text(over ? 'undo.again' : 'undo.run');
+    const settled = steps[0].state === 'done' && over && looked;
+    el('undo-data').hidden = !settled;
+    el('undo-app').hidden = !settled;
+    allowErase();
+    if (!settled) return;
+    el('undo-facts').textContent = text('undo.facts', {servers: looked.servers, passwords: looked.passwords, size: page.size(looked.size)});
+    lines(el('undo-list'), [...list(looked.items).map(item => item.path), ...(list(looked.strange).length ? [text('undo.strange'), ...looked.strange] : [])]);
+    el('undo-app').replaceChildren(...lastWords());
+  }
+  const allowErase = () => { el('undo-erase').disabled = running || !el('undo-agree').checked; };
+  function goBack() {
+    return page.work('undo', async () => {
+      running = true;
+      try {
+        for (const row of steps) {
+          if (row.state === 'done') continue;
+          const before = row.was;
+          Object.assign(row, {state: 'working', code: ''});
+          drawUndo();
+          let found;
+          try { found = await page.task('undo.step', {step: row.step}); } catch (error) { found = {state: 'failed', code: error.code}; }
+          Object.assign(row, {state: ['done', 'waiting'].includes(found.state) ? found.state : 'failed', code: found.code, was: before || found.was === true});
+          drawUndo();
+        }
+        await look();
+      } finally {
+        running = false;
+        drawUndo();
+      }
+    });
+  }
+
+  const programs = new Set(['app', 'installed', 'folder', 'file', 'source']);
+  /** How this copy itself is deleted, what no application can delete, and what goes on costing money. */
+  function lastWords(closed = false) {
+    const {node} = page, more = node('details'), cannot = node('ul'), parts = [];
+    if (looked.rented) parts.push(node('div', 'ob-risk', text('undo.rented', {host: looked.rented})));
+    const how = 'undo.p.' + (programs.has(looked.program) ? looked.program : 'source');
+    parts.push(node('h3', '', text('undo.app')), node('p', '', [!closed && looked.program !== 'installed' && text('undo.quit'), text(how)].filter(Boolean).join(' ')));
+    lines(cannot, ['download', 'browser', 'provider', 'others', 'telegram', 'phone'].map(name => text('undo.c.' + name)));
+    more.append(node('summary', '', text('undo.cannot')), cannot);
+    return [...parts, more];
+  }
+
+  function erase() {
+    if (!el('undo-agree').checked || running) return;
+    return page.work('undo', async () => {
+      running = true;
+      drawUndo();
+      try {
+        const reply = await page.task('undo.erase', {agree: true});
+        await farewell(reply);
+      } finally {
+        running = false;
+        drawUndo();
+      }
+    });
+  }
+  /** The application is ending. Everything after this comes from what the page already knows and one last answer. */
+  async function farewell(reply) {
+    const {node} = page, screen = node('dialog', 'ob-bye'), title = node('h2', '', text('undo.closing')), body = node('div');
+    const folder = list(looked.items).map(item => item.path);
+    title.setAttribute('role', 'status');
+    title.tabIndex = -1;
+    screen.append(title, body);
+    screen.addEventListener('cancel', event => event.preventDefault());
+    document.getElementById('page-unblock').append(screen);
+    screen.showModal();
+    title.focus();
+    const result = await lastAnswer(reply.receipt);
+    const paths = result ? list(result.left) : folder;
+    title.textContent = text(result?.done ? 'undo.gone' : result ? 'undo.left' : 'undo.unknown');
+    screen.classList.toggle('ob-good', result?.done === true);
+    const left = node('ul'), strange = node('ul'), open = node('ul'), undone = list(reply.undone).filter(row => [...NAMES, EXTRA].includes(row?.step));
+    lines(left, result?.done ? [] : paths);
+    lines(open, undone.map(row => text('undo.s.' + row.step) + '. ' + why(row.code)));
+    lines(strange, list(result?.strange));
+    body.append(...[!result?.done && left, undone.length > 0 && node('div', 'ob-risk', text('undo.open')), undone.length > 0 && open, list(result?.strange).length && node('p', '', text('undo.strange')), list(result?.strange).length && strange,
+      reply.passwords_left > 0 && node('div', 'ob-risk', text('undo.passwords', {count: reply.passwords_left})),
+      ...lastWords(true), node('p', 'hint', text('undo.tab'))].filter(Boolean));
+    title.focus();
+    ended = true;
+  }
+  async function lastAnswer(receipt) {
+    if (!/^\/removed\/[\w-]{20,}$/.test(receipt || '')) return null;
+    for (const end = Date.now() + LAST_LOOK_MS; Date.now() < end; await wait(700)) {
+      try {
+        const reply = await fetch(receipt, {cache: 'no-store'}), found = reply.ok && await reply.json();
+        if (typeof found?.done === 'boolean') return found;
+      } catch { /* The application is closing now, its port answers again a moment later. */ }
+    }
+    return null;
+  }
+
+  el('move-run')?.addEventListener('click', makeFile);
+  el('move-open')?.addEventListener('click', () => page.receive());
+  el('undo-run')?.addEventListener('click', goBack);
+  el('undo-agree')?.addEventListener('change', allowErase);
+  el('undo-erase')?.addEventListener('click', erase);
+  document.addEventListener('pwb:language', () => {
+    if (!page || ended) return;
+    if (el('move').open) {
+      if (saved) drawFile();                // The password is only here: a change of language must not lose it.
+      lookInside();
+    }
+    if (el('undo').open) drawUndo();
+  });
+  window.pwbLeave = {move, undo};
+})();
+
+// ---- own-proxies.js
+// Many own proxies: an address that changes by itself, a separate address for each browser profile, and a check by
+// the clock. The first two are drawn by the Internet page, which gives its tools; the check also stands on its own.
+(() => {
+  'use strict';
+  const label = (key, values) => uiLabel('own.' + key, values);
+  const key = name => 'workspace.own.' + name;
+  const node = (tag, className = '', ...children) => {
+    const item = document.createElement(tag);
+    if (className) item.className = className;
+    item.append(...children);
+    return item;
+  };
+  const said = (tag, name, className = '') => {
+    const item = node(tag, className, label(name));
+    item.dataset.i18n = key(name);
+    return item;
+  };
+  const write = (item, text) => { if (item.textContent !== text) item.textContent = text; };
+  const button = (name, run, className = 'button light') => {
+    const item = said('button', name, className);
+    item.type = 'button';
+    item.addEventListener('click', run);
+    return item;
+  };
+  const number = (id, value, min, max) => {
+    const item = node('input');
+    Object.assign(item, {type: 'number', id, value: String(value), min: String(min), max: String(max), step: '1', required: true, autocomplete: 'off', inputMode: 'numeric'});
+    return item;
+  };
+  const clock = at => new Intl.DateTimeFormat(lang, {hour: '2-digit', minute: '2-digit'}).format(new Date(at * 1000));
+  const country = code => /^[A-Za-z]{2}$/.test(code || '') ? new Intl.DisplayNames([lang], {type: 'region'}).of(code.toUpperCase()) : '';
+
+  // ---- A new address every N minutes -------------------------------------------
+
+  const turnRoot = document.getElementById('ob-every');
+  const turn = {};
+  function buildTurn(kit) {
+    turn.minutes = number('ob-every-minutes', 10, 1, 1440);
+    turn.set = said('button', 'turnOn', 'button light');
+    turn.off = button('turnOff', () => kit.work('ip', () => kit.act('address.every', {minutes: 0})));
+    turn.now = node('p', 'hint');
+    turn.now.setAttribute('role', 'status');
+    const form = node('form', 'own-line', node('label', '', said('span', 'every'), turn.minutes, said('span', 'minutes')), turn.set, turn.off);
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      kit.work('ip', async () => {
+        await kit.act('address.every', {minutes: Number(turn.minutes.value)});
+        turn.minutes.blur();
+      });
+    });
+    turnRoot.replaceChildren(form, turn.now);
+  }
+  function renderTurn(kit) {
+    const state = kit.view?.many?.turn;
+    turnRoot.hidden = !state;
+    if (!state) return;
+    if (!turn.set) buildTurn(kit);
+    const on = state.minutes > 0;
+    if (on && document.activeElement !== turn.minutes && turn.seen !== state.minutes) turn.minutes.value = String(state.minutes);
+    turn.seen = state.minutes;
+    turn.off.hidden = !on;
+    turn.set.hidden = on && Number(turn.minutes.value) === state.minutes;
+    turn.set.dataset.i18n = key(on ? 'save' : 'turnOn');
+    write(turn.set, label(on ? 'save' : 'turnOn'));
+    turn.minutes.oninput = () => renderTurn(kit);
+    write(turn.now, !on ? '' : state.why ? label('why.' + state.why) : state.at ? label('turnNext', {time: clock(state.at), count: state.among}) : label('turnLater'));
+  }
+
+  // ---- A separate address for a browser profile ----------------------------------
+
+  const portsRoot = document.getElementById('ob-ports-body');
+  const ports = {};
+  function buildPorts(kit) {
+    ports.server = node('select');
+    ports.server.id = 'ob-ports-server';
+    ports.add = said('button', 'portAdd', 'button primary');
+    ports.form = node('form', 'ob-inline', node('label', '', said('span', 'portServer'), ports.server), ports.add);
+    ports.none = said('p', 'portNone', 'hint');
+    ports.list = node('ul', 'own-ports');
+    ports.how = node('div', '', said('p', 'portHow', 'hint'), said('p', 'portCalls', 'hint'));
+    ports.form.addEventListener('submit', event => {
+      event.preventDefault();
+      addPort(kit);
+    });
+    portsRoot.replaceChildren(said('p', 'portHint', 'hint'), ports.form, ports.none, ports.list, ports.how);
+  }
+  function addPort(kit) {
+    const id = ports.server.value;
+    return kit.work('ports', async () => {
+      if (!await kit.needComponent([() => label('portAdd'), () => addPort(kit)])) return;
+      await kit.act('port.add', {id});
+    });
+  }
+  function portRow(kit, row, browser, own) {
+    const line = node('li'), name = node('strong', '', row.name || label('portGone'));
+    const words = row.state === 'on' ? row.ok === false ? 'portDead' : row.ok ? 'portWorks' : 'portReady' : {busy: 'portBusy', gone: 'portNoServer', invalid: 'portInvalid'}[row.state] || 'portStarting';
+    const state = node('p', 'hint', [country(row.country), label(words)].filter(Boolean).join(' · '));
+    if (row.state !== 'on' || row.ok === false) state.classList.add('own-bad');
+    const address = node('code', '', row.address);
+    address.dir = 'ltr';
+    const actions = node('div', 'ob-actions');
+    if (browser && row.state === 'on') actions.append(button('portOpen', () => kit.work('ports', () => kit.act('port.browser', {id: row.id}))));
+    actions.append(button('portCopy', () => kit.work('ports', () => kit.copy('ports', row.address))));
+    if (own.length || ports.moving === row.port) {
+      const change = button('portMove', () => {
+        ports.moving = ports.moving === row.port ? null : row.port;
+        renderPorts(kit);
+        portsRoot.querySelector(ports.moving ? '.own-move select' : `[data-port="${row.port}"] [aria-expanded]`)?.focus();
+      });
+      change.setAttribute('aria-expanded', String(ports.moving === row.port));
+      actions.append(change);
+    }
+    actions.append(
+      button('portRemove', () => {
+        if (confirm(label('portRemoveAsk', {address: row.address}))) kit.work('ports', () => kit.act('port.remove', {id: row.id}));
+      }));
+    line.dataset.port = row.port;
+    line.append(node('div', 'own-port', name, address), state, actions);
+    if (ports.moving === row.port && own.length) {
+      const server = node('select'), form = node('form', 'ob-inline own-move', node('label', '', said('span', 'portServer'), server), said('button', 'save', 'button primary'));
+      server.append(...own.map(item => new Option(item.name, item.id)));
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        const id = server.value;
+        kit.work('ports', async () => {
+          await kit.act('port.move', {port: row.port, id});
+          ports.moving = null;
+        });
+      });
+      line.append(said('p', 'portMoveHint', 'hint'), form);
+    }
+    return line;
+  }
+  function renderPorts(kit) {
+    const state = kit.view?.many?.ports, section = document.getElementById('ob-ports');
+    if (!state) return;
+    if (!ports.list) buildPorts(kit);
+    const taken = new Set(state.rows.map(row => row.id)), own = kit.nodes.filter(item => item.source === 'personal' && item.subscription !== undefined && !taken.has(item.id) && item.group !== 'found');
+    const signature = lang + JSON.stringify([state, ports.moving, own.map(item => [item.id, item.name])]);
+    if (section.dataset.signature === signature) return;
+    section.dataset.signature = signature;
+    const before = ports.server.value;
+    ports.server.replaceChildren(...own.map(item => new Option(item.name, item.id)));
+    if (own.some(item => item.id === before)) ports.server.value = before;
+    const full = state.rows.length >= state.most;
+    ports.form.hidden = !own.length || full;
+    ports.none.hidden = own.length > 0 && !full;
+    ports.none.dataset.i18n = key(full ? 'portFull' : state.rows.length ? 'portAll' : 'portNone');
+    write(ports.none, label(full ? 'portFull' : state.rows.length ? 'portAll' : 'portNone', {count: state.most}));
+    ports.how.hidden = !state.rows.length;
+    ports.list.replaceChildren(...state.rows.map(row => portRow(kit, row, state.browser, own)));
+  }
+
+  window.renderOwnProxies = kit => {
+    if (turnRoot) renderTurn(kit);
+    if (portsRoot) renderPorts(kit);
+  };
+
+  // ---- A check by the clock ------------------------------------------------------
+
+  function watchCard(root, title) {
+    const id = root.id, every = number(id + '-minutes', 60, 10, 1440), least = number(id + '-least', 5, 1, 100000);
+    const set = said('button', 'turnOn', 'button primary'), off = button('turnOff', () => send({action: 'watch.every', minutes: 0}));
+    const now = node('p', 'own-now'), hint = said('p', 'watchHint', 'hint'), quiet = said('p', 'watchQuiet', 'hint');
+    const form = node('form', 'own-line', node('label', '', said('span', 'watchEvery'), every, said('span', 'minutes')),
+      node('label', '', said('span', 'watchLeast'), least), set, off);
+    let state = null, timer, busy = false, touched = false, problem = '', asked = 0;
+    now.setAttribute('role', 'status');
+    root.replaceChildren(...(title ? [said('h2', 'watchTitle')] : []), form, now, hint, quiet);
+    root.hidden = true;
+
+    function draw() {
+      if (!state) return;
+      root.hidden = false;
+      const on = state.minutes > 0, last = state.last, lines = [];
+      if (on && !touched) [every.value, least.value] = [String(state.minutes), String(state.least)];
+      off.hidden = !on;
+      set.hidden = on && Number(every.value) === state.minutes && Number(least.value) === state.least;
+      set.dataset.i18n = key(on ? 'save' : 'turnOn');
+      write(set, label(on ? 'save' : 'turnOn'));
+      set.disabled = off.disabled = busy;
+      quiet.hidden = state.messages;
+      if (problem) lines.push(problem);
+      else if (on && state.running) lines.push(state.total ? label('watchRunning', {done: Math.min(state.done, state.total), total: state.total}) : label('watchStart'));
+      else if (on && state.offline) lines.push(label('watchOffline', {time: clock(state.next)}));
+      else if (on && last && !last.total) lines.push(label('watchNone'));
+      else if (on && last) {
+        lines.push(label('watchResult', {working: last.working, total: last.total, time: clock(last.at)}));
+        if (state.next) lines.push(label('watchNext', {time: clock(state.next)}));
+      }
+      if (on && last?.skipped && !state.running) lines.push(label('watchSkipped', {count: last.skipped}));
+      write(now, lines.join(' '));
+      now.classList.toggle('own-bad', Boolean(problem || on && !state.running && !state.offline && last?.low));
+    }
+    async function ask(body) {
+      const reply = await api('/api/unblock', body, {timeoutMs: 30000});
+      if (reply?.ok !== true) throw reply;
+      return reply;
+    }
+    async function send(body) {
+      if (busy) return;
+      busy = true;
+      asked += 1;                               // An answer that is still on its way knows nothing of this press.
+      problem = '';
+      draw();
+      try {
+        await ask(body);
+        touched = false;
+      } catch {
+        problem = label('failed');
+      } finally {
+        busy = false;
+        await look();
+      }
+    }
+    let seen = false;
+    // A look in the background never takes a button away from the person.
+    async function look() {
+      clearTimeout(timer);
+      const mine = ++asked;
+      if (seen && !document.hidden) {
+        try {
+          const reply = await ask({action: 'many.state'});
+          if (mine !== asked) return;
+          state = reply.many.watch;
+        } catch {}
+      }
+      if (mine !== asked) return;
+      draw();
+      if (seen) timer = setTimeout(look, state?.running ? 1500 : 5000);
+    }
+    for (const item of [every, least]) item.addEventListener('input', () => { touched = true; draw(); });
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      send({action: 'watch.every', minutes: Number(every.value), least: Number(least.value)});
+    });
+    document.addEventListener('pwb:language', draw);
+    // The card stands on a page and inside a panel that opens in its own way, so its place on the screen decides.
+    new IntersectionObserver(rows => {
+      seen = rows.at(-1).isIntersecting;
+      look();
+    }).observe(root.closest('details') || root.parentElement);
+  }
+  // Only the desktop application has the service that keeps the clock.
+  if (document.querySelector('.nav[data-tab=unblock]')) {
+    for (const [id, title] of [['own-watch', true], ['ob-watch-body', false]]) {
+      const root = document.getElementById(id);
+      if (root) watchCard(root, title);
+    }
+  }
+})();
+
+// ---- home-devices.js
+// "Other devices" of the Internet tab: a television or a console, a router, and everybody who goes online through
+// this computer. `unblock.js` owns the page and the two roads for phones; it hands its helpers over in `host`.
+(() => {
+  'use strict';
+
+  window.homeDevices = host => {
+    const {el, label, node, button, write, work, act, inThisNetwork, refresh, quoted} = host;
+    const TV = ['app', 'address', 'screen'], ROUTERS = ['wireguard', 'openclash', 'none'];
+    let tvWay = '', routerWay = '', listed = '', installed = '';
+
+    const list = value => Array.isArray(value) ? value : [];
+    const wifi = () => host.wifi() || {};
+    const open = () => wifi().running === true && wifi().state !== 'paused';
+    /** Why nobody gets through now. Behind a new address the devices would wait for ever, so that is said. */
+    const pause = () => wifi().moved && host.connected() ? 'devices.moved' : 'devices.paused';
+
+    // ---- Television and console -------------------------------------------------
+
+    function openTv(way) {
+      tvWay = way;
+      host.notice();
+      if (way === 'app') loadPage();
+      host.render();
+      if (way) el('tv-' + way + '-step').scrollIntoView({block: 'nearest', behavior: 'instant'});
+    }
+    /** All packages of the release stand on one page: a television often needs another one than a phone. */
+    async function loadPage() {
+      const app = installed ? null : await host.ownApp().catch(() => null);
+      installed ||= String(app?.install_url || '').replace(/\/download\/([^/]+)\/[^/]+$/, '/tag/$1');
+      el('tv-page').hidden = !installed.startsWith('https://');
+      if (!el('tv-page').hidden) el('tv-page').href = installed;
+    }
+    function showAddress(accepted = false) {
+      if (!host.connected()) return host.connectFirst('devices.first');
+      return work(async () => {
+        if (await inThisNetwork('share.home', accepted ? {accept_public: true} : {}, () => showAddress(true))) await refresh();
+      });
+    }
+    function renderTv() {
+      for (const way of TV) {
+        el('tv-' + way).setAttribute('aria-pressed', String(tvWay === way));
+        el('tv-' + way + '-step').hidden = tvWay !== way;
+      }
+      el('road-tv').classList.toggle('ob-picked', Boolean(tvWay));
+      el('tv-other').hidden = !tvWay;
+      const {host: address, port, devices} = wifi(), on = open(), paused = wifi().running && !on;
+      el('tv-start').hidden = on;
+      el('tv-start').disabled = host.busy();
+      el('tv-on').hidden = !on;
+      write(el('tv-host'), on ? String(address ?? '') : '');
+      write(el('tv-port'), on ? String(port ?? '') : '');
+      // The line speaks about the device that was let in last. The list below names each of them.
+      const mine = list(devices).filter(item => item.by === 'hand'), last = mine.at(-1);
+      el('tv-silent').hidden = !on || mine.length > 0 || list(wifi().asking).length > 0;
+      write(el('tv-state'), paused ? label(pause()) : !on ? '' :
+        !last ? label('devices.tvWait') : label(last.state === 'working' ? 'devices.tvWorks' : 'devices.tvAgain'));
+    }
+
+    // ---- Router -----------------------------------------------------------------
+
+    const fitting = () => host.ownKeys().filter(item => routerWay !== 'wireguard' || item.kind === 'wireguard');
+    function openRouter(way) {
+      if (way === 'none') return host.takeRoad('tv');
+      routerWay = way;
+      host.notice();
+      host.render();
+      if (way) el('router-step').scrollIntoView({block: 'nearest', behavior: 'instant'});
+    }
+    function renderRouter() {
+      for (const way of ROUTERS) el('router-' + way).setAttribute('aria-pressed', String(routerWay === way));
+      el('road-router').classList.toggle('ob-picked', Boolean(routerWay));
+      el('router-step').hidden = el('router-other').hidden = !routerWay;
+      if (!routerWay) return;
+      const keys = fitting(), select = el('router-key'), before = select.value;
+      // OpenClash changes to the next server by itself, so it gets all of them. WireGuard knows only one.
+      const single = routerWay === 'wireguard' && keys.length > 1;
+      const names = keys.map(item => [item.id, host.nameOf(item)]), mark = JSON.stringify([routerWay, names]);
+      if (select.dataset.mark !== mark) {
+        select.dataset.mark = mark;
+        select.replaceChildren(...names.map(([id, name]) => new Option(name, id)));
+        if (names.some(([id]) => id === before)) select.value = before;
+      }
+      select.closest('label').hidden = !single;
+      el('router-ready').hidden = !keys.length;
+      el('router-empty').hidden = Boolean(keys.length);
+      write(el('router-empty-text'), label(routerWay === 'wireguard' ? 'devices.noWireguard' : 'devices.noServer'));
+      el('router-save').disabled = host.busy();
+      write(el('router-2'), label('devices.r2.' + routerWay));
+      write(el('router-3'), label('devices.r3.' + routerWay));
+    }
+    function saveRouter() {
+      const keys = fitting(), chosen = el('router-key').value;
+      const ids = routerWay === 'wireguard' ? [keys.some(item => item.id === chosen) ? chosen : keys[0].id] : host.goodKeys(keys);
+      return work(async () => {
+        const reply = await act('share', {ids, client: 'router-' + routerWay});
+        const code = list(reply.skipped)[0]?.code;
+        if (!reply.file?.content) {
+          if (['unsupported_amnezia', 'unsupported_reserved'].includes(code)) return host.notice({key: 'devices.masked', tone: 'bad', code});
+          throw host.fault(code || 'unsupported_node');
+        }
+        host.saveFile(reply.file);
+        const left = list(reply.skipped).length;
+        host.notice({text: [label('devices.saved', {file: quoted(reply.file.name)}), left ? label('phone.skipped', {count: left}) : ''].filter(Boolean).join(' ')});
+      });
+    }
+
+    // ---- Everybody who goes through this computer ---------------------------------
+
+    const says = item => item.says ? quoted(item.says) : '';
+    function question(item) {
+      const box = node('div', 'ob-step ob-asks'), row = node('div', 'ob-actions');
+      const yes = () => work(async () => { await act('share.allow', {address: item.address}); await refresh(); });
+      const no = () => work(async () => { await act('share.forget', {address: item.address}); await refresh(); });
+      box.append(node('p', '', label('devices.asks', {address: quoted(item.address)}) + ' ' + label(host.road() === 'tv' ? 'devices.isTv' : 'devices.isYours')));
+      if (item.says) box.append(node('small', 'hint', label('devices.says', {name: says(item)})));
+      row.append(button('devices.yes', yes, 'button primary'), button('devices.no', no));
+      box.append(row);
+      return box;
+    }
+    function member(item) {
+      const row = node('li'), text = node('span');
+      text.append(node('b', '', says(item) || label(item.by === 'code' ? 'devices.aPhone' : 'devices.aDevice')),
+        node('small', '', [quoted(item.address), label(item.state === 'working' ? 'devices.works' : 'devices.idle')].join(' · ')));
+      row.append(text, button('devices.remove', () => work(async () => {
+        await act('share.forget', {address: item.address});
+        await refresh();
+        host.notice({key: 'devices.removed'});
+      }), 'button light compact'));
+      return row;
+    }
+    /** A no by mistake must not be the end: such a device is not asked about again, but it can still be let in. */
+    function refusal(item) {
+      const row = node('li'), text = node('span');
+      text.append(node('b', '', says(item) || label('devices.aDevice')), node('small', '', [quoted(item.address), label('devices.refused')].join(' · ')));
+      row.append(text, button('devices.allow', () => work(async () => { await act('share.allow', {address: item.address}); await refresh(); }), 'button light compact'));
+      return row;
+    }
+    function renderList() {
+      const {running, asking, devices, refused} = wifi(), road = host.road();
+      const known = running ? list(devices) : [], asks = open() ? list(asking) : [], denied = open() ? list(refused) : [];
+      const here = !road || road === 'tv' && tvWay === 'address' || road === 'ios' && host.iosWay() === 'wifi';
+      el('home-list').hidden = !running || !here || !road && !known.length;
+      // The rows are built again only after a change, so that a poll never takes a button from under the finger.
+      const mark = JSON.stringify([asks, known, denied, road, lang]);
+      if (mark === listed) return;
+      listed = mark;
+      const before = el('home-asks').childElementCount;
+      el('home-asks').replaceChildren(...asks.map(question));
+      if (asks.length > before) el('home-asks').scrollIntoView({block: 'nearest', behavior: 'instant'});
+      el('home-members').replaceChildren(...known.map(member), ...denied.map(refusal));
+      write(el('home-count'), known.length ? label('devices.count', {count: known.length}) : '');
+    }
+    function stop() {
+      const some = list(wifi().devices).length > 0;
+      return work(async () => {
+        await act('share.wifi_stop');
+        host.forgetIos();
+        await refresh();
+        if (some) host.notice({key: 'devices.stopped'});
+      });
+    }
+
+    // ---- What the page calls ------------------------------------------------------
+
+    /** The start page says it too: a console asks again after its address has changed, and nobody looks in here then. */
+    function renderTile() {
+      const asked = open() && list(wifi().asking).length > 0;
+      el('home-asking').hidden = !asked;
+      el('home-devices').hidden = asked;
+    }
+    function render() {
+      renderTv();
+      renderRouter();
+      renderList();
+    }
+    function leave() {
+      tvWay = routerWay = '';
+    }
+    for (const way of TV) el('tv-' + way).addEventListener('click', () => openTv(way));
+    for (const way of ROUTERS) el('router-' + way).addEventListener('click', () => openRouter(way));
+    el('tv-other').addEventListener('click', () => openTv(''));
+    el('router-other').addEventListener('click', () => openRouter(''));
+    el('tv-start').addEventListener('click', () => showAddress());
+    for (const id of ['tv-router', 'tv-router-too']) el(id).addEventListener('click', () => host.takeRoad('router'));
+    el('router-save').addEventListener('click', saveRouter);
+    el('home-stop').addEventListener('click', stop);
+    return {render, renderTile, leave, pause};
+  };
+})();
+
 // ---- unblock.js
 // The Open internet tab. Server names and addresses come from strangers: they
 // reach the page only as text. Pasted keys, invitations and phone links stay in
@@ -28521,7 +31358,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       'unsupported_encryption unsupported_flow unsupported_key_file unsupported_obfs unsupported_pin unsupported_protocol ' +
       'unsupported_security unsupported_tls unsupported_version nothing_supported not_eligible cdn_not_eligible ' +
       'local_key_file local_only key_passphrase_required no_import_form insecure_tls_removed unsupported_reserved',
-    tooMany: 'too_many_files too_many_guests too_many_nodes too_large too_many too_many_subscriptions too_many_domains',
+    tooMany: 'too_many_files too_many_guests too_many_nodes too_many_ports too_large too_many too_many_subscriptions too_many_domains',
     subscription: 'subscription_failed subscription_empty subscription_changed invalid_subscription empty_subscription ' +
       'subscription_inactive fetch_failed source_failed source_timeout source_empty source_invalid',
     insecure: 'https_required insecure_url invalid_url not_encrypted',
@@ -28554,7 +31391,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     system: 'system_proxy_failed system_proxy_unavailable system_proxy_changed system_proxy_needs_open_port system_proxy_unsupported ' +
       'authorization_denied recovery_pending write_failed read_failed switch_failed restore_failed settings_changed',
     pac: 'pac_in_use', warp: 'warp_rejected', keysPlain: 'keys_not_encrypted',
-    port: 'port_busy port_unavailable port_in_use port_conflict listener_failed listener_unverified address_in_use',
+    browserMissing: 'browser_missing', port: 'port_busy port_unavailable port_in_use port_conflict listener_failed listener_unverified address_in_use',
     storage: 'storage_failed storage_unavailable store_failed store_locked store_busy file_unwritable wizard_file_damaged ' +
       'wizard_file_newer identity_unavailable ssh_storage telegram_storage_failed private_storage_unavailable unsafe_storage',
     vpnOn: 'vpn_is_on', badAddress: 'address_required public_address_required invalid_price invalid_provider invalid_user',
@@ -28567,7 +31404,8 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     proxyOtherKind: 'proxy_other_kind', proxyCertificate: 'proxy_certificate', socks4: 'socks4_unsupported', brackets: 'ipv6_brackets', intercepted: 'tls_intercepted',
     deviceLost: 'device_lost device_failed tun_failed', deviceTimeout: 'device_timeout', deviceBusy: 'device_busy',
     devicePkexec: 'pkexec_missing', deviceUnavailable: 'device_unavailable device_folder_unavailable device_without_geoip kill_switch_unavailable',
-    localHelper: 'local_helper_needs_bypass', wifiNone: 'no_home_network', notRunning: 'not_running',
+    wayIn: 'remote_login_lost remote_login_tunnel remote_port_unknown', localHelper: 'local_helper_needs_bypass', wifiNone: 'no_home_network', notRunning: 'not_running',
+    manyDevices: 'too_many_devices', deviceGone: 'unknown_device',
     telegramProxy: 'telegram_proxy_link telegram_proxy', nothingWorked: 'nothing_worked', otherVpn: 'other_vpn', noReserve: 'reserve_empty', entryNeeded: 'entry_needed', otherApp: 'unsupported_by_client', noProxies: 'no_free_proxies nothing_usable no_sources check_failed', proxySilent: 'proxy_silent', unclearProxy: 'ambiguous_proxy', manySites: 'too_many_sites', ownProxies: 'own_proxies_unavailable vault_locked',
     badFile: 'bundle_damaged bundle_altered file_altered altered file_changed file_unreadable folder_missing keys_damaged invalid_file ' +
       'empty_file invalid_manifest no_chunks chunks_missing chunk_damaged different_series',
@@ -28605,7 +31443,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       'address_lost_after_switch old_address_gone address_attached plan_outdated',
     hours: 'both_hours', limits: 'invalid_settings',
     reload: 'session_required', slow: 'core_timeout', noDialog: 'file_dialog_unavailable',
-    lost: 'job_lost job_missing', cancelled: 'cancelled'
+    lost: 'job_lost job_missing', cancelled: 'cancelled', avoided: 'countries_avoided'
   };
   const errorKeys = new Map(Object.entries(groups).flatMap(([key, codes]) => codes.split(' ').map(code => [code, 'err.' + key])));
   // These have a better message elsewhere on the page.
@@ -28621,7 +31459,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     connected: 'connected started', stopped: 'stopped disconnected', switched: 'switched selected',
     failed: 'node_failed node_rejected', network: 'network_changed online woke', restarted: 'core_restarted reloaded port_changed',
     restored: 'system_proxy_restored', offline: 'offline', siteStopped: 'site_stopped_opening', fewProxies: 'proxies_running_low', searching: 'looking_for_another_way',
-    recovered: 'keys_recovered', helper: 'local_helper_needs_bypass', deviceLost: 'device_lost', addressOpen: 'address_open'
+    recovered: 'keys_recovered', helper: 'local_helper_needs_bypass', deviceLost: 'device_lost', addressOpen: 'address_open', wayIn: 'way_in_open'
   }).flatMap(([key, codes]) => codes.split(' ').map(code => [code, 'ev.' + key])));
   const codeText = value => typeof value === 'string' && /^[\w.:-]{1,64}$/.test(value) ? value : '';
 
@@ -28662,7 +31500,9 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   const areaErrors = {
     dns: (key, code) => ['err.busy', 'err.systemBusy'].includes(key) ? 'err.dnsOn' :
       ['err.system', 'err.pac', undefined].includes(key) || code === 'storage_error' ? 'err.dnsSystem' : '',
-    'entry-help': key => key === 'err.badAnswer' ? 'err.notTask' : ''
+    'entry-help': key => key === 'err.badAnswer' ? 'err.notTask' : '',
+    programs: (key, code) => ({invalid_app: 'programs.wrong', app_only_starts: 'programs.starter', too_many_entries: 'programs.tooMany'}[code] || ''),
+    ads: () => adsAsked ? 'ads.failed' : ''
   };
   function report(area, error) {
     const code = error?.code;
@@ -28686,6 +31526,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       'err.noKeys': [['addKey', openAdd], ['free.title', () => openSection('free')]],
       'err.noneWork': [...(view && 'auto' in view ? [[withSize('auto.run'), openAuto]] : []), ['why.title', () => openSection('why')]],
       'err.nothingWorked': [['addKey', openAdd]], 'err.entryNeeded': [['entry.title', () => openSection('entry')]],
+      'err.avoided': [['avoid.change', () => openSection('avoid')]],
       'err.consent': [['pub.title', () => openSection('free', 'public-agree')]]
     }[key] || [];
     notice(area, {key, tone: 'bad', code: [code, error.reason].filter(Boolean).join(' · '), buttons});
@@ -31645,7 +34486,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     el('more').append(el('invite'), el('tor'), el('help'), el('volunteer'));
     el('ways').querySelector('[data-ob-open="keys"]').append(el('key-count'));
     deviceSubText = createStateText(el('device-sub'), {initial: label('home.deviceOff'), distance: 5});
-    el('hero').querySelector('h2').after(el('public-mark'));
+    el('since').append(el('public-mark'));       // How long and through whose server, in one line.
     connTimer = createTimer(el('timer'), {initialSeconds: 0, autoStart: false});
 
     // Keep references and form state intact. Navigation rows replace only the
@@ -31676,13 +34517,14 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     for (const trigger of page.querySelectorAll('[data-ob-open]')) {
       if (trigger.dataset.obOpen && trigger.dataset.obOpen !== 'ways') trigger.setAttribute('aria-haspopup', 'dialog');
     }
-    for (const id of ['countries', 'ai']) el(id).hidden = false;
+    for (const id of ['countries', 'ai', 'check', 'move', 'undo']) el(id).hidden = false;
     page.querySelectorAll('.ob-tiles button').forEach(createTile);
     stateText = createStateText(el('headline'));
     if (pendingSection) {
-      const {id, focus} = pendingSection;
+      const {id, focus, ways} = pendingSection;
       pendingSection = null;
-      openSection(id, focus);
+      if (ways) goTo('', true);
+      else openSection(id, focus);
     } else restorePlace();
   }
 
@@ -31701,6 +34543,10 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     }
     displayPlace(id, ways, focus);
   }
+  /** Whoever wants to open a file sees only that form of the page "Give the app", under its own title. */
+  let opening = 'receive.title';
+  const receiving = () => el('handoff').hasAttribute('data-ob-receiving');
+  const titleOf = id => id === 'handoff' && receiving() ? label(opening) : sheets.get(id).title();
   function restorePlace() {
     if (!homeReady || currentTab !== 'unblock') return;
     if (consent.open) closeConsent();
@@ -31718,6 +34564,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     const previous = sheet, switched = inWays !== ways;
     if (previous && previous !== id && previous !== 'connection') el(previous).open = false;
     if (previous === 'phone' && previous !== id) leavePhone();
+    if (previous === 'avoid' && previous !== id) leaveAvoid();
     if (previous === 'handoff' && previous !== id) forgetHandoff();
     inWays = ways;
     sheet = id;
@@ -31729,7 +34576,8 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       if (!panel.open) returnTo = page.contains(document.activeElement) ? document.activeElement : null;
       if (id !== 'connection') el(id).open = true;
       el('connection').hidden = id !== 'connection';
-      write(el('panel-title'), sheets.get(id).title());
+      if (id === 'handoff') el('handoff').toggleAttribute('data-ob-receiving', focus === 'receive-file');
+      write(el('panel-title'), titleOf(id));
       el('back').hidden = !history.state?.obParent && (!sheets.get(id).parent || (!ways && id === 'phone'));
       if (!panel.open) panel.showModal();
       panel.scrollTop = 0;
@@ -31747,6 +34595,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       if (previous && returnTo?.isConnected && returnTo.checkVisibility()) returnTo.focus({preventScroll: true});
       else if (switched || previous) (ways ? el('ways-title') : el('connect')).focus({preventScroll: true});
     }
+    if (id === 'avoid') renderAvoid();
     placeMainMessage();
     if (id === 'why' && !focus) el('host').focus({preventScroll: true});
     syncLens();
@@ -31774,6 +34623,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   }
   function closeConsent() {
     hiding = false;
+    nextCountry = null;
     consent.hidden = true;
     consent.close();
     render();
@@ -31819,7 +34669,12 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     const {tab, target} = event.detail;
     if (tab !== 'unblock') return;
     const section = target.closest('.ob-section, .ob-group, .ob-fold, #ob-more-keys, #ob-connection');
-    if (!section) return;
+    // A switch that stands on the page of all ways itself, without a panel of its own.
+    if (!section && !el('ways').contains(target)) return;
+    if (!section) return queueMicrotask(() => {
+      if (homeReady) goTo('', true);
+      else if (!view) pendingSection = {ways: true};
+    });
     queueMicrotask(() => {
       if (homeReady) {
         const fold = target.closest('details');
@@ -31997,13 +34852,15 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
 
   /** The network itself is in the way, and what to do about it is known. */
   const networkWants = () => auto().code === 'nothing_worked' && {sign_in_first: 'home.signIn', names_only: 'home.namesOnly'}[session().reason] || '';
+  /** Servers were not even tried, because the person leaves out their countries. */
+  const leftOut = () => auto().code === 'nothing_worked' && session().reason === 'countries_avoided';
 
   function updateHome(phase, title, busy, on, stranger, current, nowText, full) {
     const offline = isOfflineNow() || (!on && auto().code === 'nothing_worked' && session().reason === 'offline');
     const reconnecting = !failed && !offline && phase === 'reconnecting' && !busy && !auto().running;
     const news = notices.get('main'), bad = !on && !reconnecting && (news?.tone === 'bad' || (auto().code && auto().code !== 'cancelled'));
     const problem = failed || offline || phase === 'blocked' || view?.recovery || view?.dns_recovery || bad;
-    const searching = !failed && !reconnecting && !offline && (busy || view?.restoring === true || ['starting', 'checking'].includes(phase) || (auto().running && !on));
+    const searching = !failed && !reconnecting && !offline && (busy || view?.restoring === true && !view.recovery || ['starting', 'checking'].includes(phase) || (auto().running && !on));
     lensMode = searching ? 'searching' : reconnecting ? 'reconnecting' : problem ? 'trouble' : on ? 'connected' : 'off';
     if (el('hero').dataset.lens !== lensMode) el('hero').dataset.lens = lensMode;
     page.dataset.lens = lensMode;
@@ -32027,16 +34884,20 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     const available = !el('whole').hidden || !el('all-sites').hidden || !el('more-proxies').hidden;
     const code = countryOf(current), name = !current ? '' : code ? countryName(code) : stranger ? label('home.freeServer') : quoted(routeName(current));
     const nothingClosed = title === 'bypass' && list(auto().steps).some(item => item.state === 'chosen' && item.code === 'already_open');
+    const looked = auto().country?.country === wantedCountry() ? auto().country : null;
     let text = '';
     if (offline && !on) text = label('home.offlineHint');
     else if (reconnecting) text = nowText || label('note.reconnecting');
-    else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? news?.key === 'recoverOurs' ? '' : label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? networkWants() ? label(networkWants()) : strangersOff() ? label('home.strangersOff') : wantedCountry() ? label('home.troubleCountry', {country: countryName(wantedCountry())}) : label('home.troubleWhy') : message ? '' : full;
-    else if (searching) text = [label('home.momentHint'), auto().running && !flow && nowText].filter(Boolean).join(' ');
+    else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? news?.key === 'recoverOurs' ? '' : label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? networkWants() ? label(networkWants()) : strangersOff() ? label('home.strangersOff') : wantedCountry() ? [label('home.troubleCountry', {country: countryName(wantedCountry())}), looked && looked.known > looked.left && label('countries.tried', {done: amount(looked.known - looked.left), known: amount(looked.known)})].filter(Boolean).join(' ') : label('home.troubleWhy') : message ? '' : full;
+    else if (searching) text = [searchCountry() ? label('countries.looking', {country: countryName(searchCountry())}) : label('home.momentHint'), auto().keeps && label('countries.keeps'), auto().running && !flow && nowText].filter(Boolean).join(' ');
+    // The page was opened anew in the middle of a search beside the connection.
+    else if (on && auto().keeps) text = [searchCountry() && label('countries.looking', {country: countryName(searchCountry())}), label('countries.keeps')].filter(Boolean).join(' ');
     else if (on && nothingClosed) text = label('auto.open');
     else if (on && title === 'bypass') text = session().code ? full : bypassText();
     else if (on && title === 'connected' && session().mode !== 'except' && !fewProxies() && !session().code) text = '';
     else if (on) text = full;
     else text = label('home.helloHint');
+    if (pictured && leftOut() && !strangersOff()) text = label('home.troubleAvoided');
     write(el('note'), text);
     page.toggleAttribute('data-ob-told', pictured && Boolean(text));
     placeMainMessage();
@@ -32047,6 +34908,16 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     const limitedHere = auto().network === 'limited' || auto().code === 'entry_needed';
     el('help-few').hidden = !limitedHere;
     el('help-fastest').hidden = limitedHere || !wantedCountry();
+    const failedThere = pictured && !limitedHere && !strangersOff() && wantedCountry() && auto().code === 'nothing_worked' ? wantedCountry() : '';
+    if (failedThere) offerCountries(failedThere);
+    else worksFor = '';
+    // Two are enough here, the whole list is one press away.
+    const works = failedThere ? list(places?.countries).filter(item => item.working && item.country !== failedThere).slice(0, 2) : [];
+    const offered = JSON.stringify([lang, works.map(item => [item.country, item.latency_ms])]);
+    if (el('help-countries').dataset.signature !== offered) {
+      el('help-countries').dataset.signature = offered;
+      el('help-countries').replaceChildren(...works.map(item => placeRow({code: item.country, title: countryName(item.country), small: label('countries.works', {speed: speedWord(item.latency_ms)}), ms: item.latency_ms, run: () => chooseCountry(item.country, item.own > 0)})));
+    }
     el('help-network').hidden = limitedHere || Boolean(wantedCountry());
 
     // Where the connection comes out, and how fast it is, in words.
@@ -32059,6 +34930,8 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       el('place').title = [speed(current.latency_ms), nameOf(current)].filter(Boolean).join(' · ');
     }
     renderFlow(on);
+    el('check-open').hidden = !window.pwbCheck || !on || searching || reconnecting || problem;
+    write(el('check-last'), window.pwbCheck?.summary(lineBridge) || '');
     const seen = on ? addressHidden() : null;
     el('shield').hidden = seen === null;
     el('shield').classList.toggle('ob-open', seen === false);
@@ -32071,6 +34944,9 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     el('tile-ai').hidden = !swap;
     el('home-ai').hidden = swap || !sheets.has('ai');
     write(el('country-title'), label(on && current ? 'home.changeCountry' : 'home.country'));
+
+    el('help-avoid').hidden = limitedHere || !leftOut();
+    if (leftOut()) el('help-network').hidden = true;        // The list of the person comes first.
 
     if (connTimer) {
       const since = Number(session().since) || 0;
@@ -32094,7 +34970,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     write(el('connect-size'), download ? label('plusDownload', {size: download}) : '');
     write(el('find-size'), downloadSize() ? label('plusDownload', {size: downloadSize()}) : '');
     el('again').hidden = !pictured;
-    write(el('again'), unrestored ? label('recoverRun') : strangersOff() ? label('home.allowFree') : label('home.again') + (pictured && downloadSize() ? ' · ' + label('plusDownload', {size: downloadSize()}) : ''));
+    write(el('again'), unrestored ? label('recoverRun') : strangersOff() ? label('home.allowFree') : label(looked?.more && auto().code === 'nothing_worked' ? 'countries.searchMore' : 'home.again') + (pictured && downloadSize() ? ' · ' + label('plusDownload', {size: downloadSize()}) : ''));
     const devOk = on && (view?.capabilities?.device === true || session().device === true) && !bypassing() && !busy;
     el('device-row').hidden = !devOk;
     if (devOk) {
@@ -32119,6 +34995,8 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     renderDesktopBits(on);
     syncLens();
   }
+  /** The country of the search that runs. While connected it is not the saved choice yet. */
+  const searchCountry = () => auto().running && auto().country?.country || (nextCountry ?? wantedCountry());
   /** The country that the person has chosen, or nothing for the fastest one. */
   const wantedCountry = () => /^[A-Z]{2}$/.test(options().country || '') ? options().country : '';
 
@@ -32205,8 +35083,8 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       renderDesktopBits(session().phase === 'connected');
     }
   }
-  const active = () => running() || view?.restoring || view?.recovery || view?.dns_recovery || view?.auto?.running || working.size > 0 || waiters.size > 0 || jobs().some(job => job.state === 'running') ||
-    ['desync', 'telegram', 'tor', 'sharing'].some(name => tools()[name]?.running);
+  const active = () => running() || view?.restoring || view?.returning || view?.recovery || view?.dns_recovery || view?.auto?.running || working.size > 0 || waiters.size > 0 || jobs().some(job => job.state === 'running') ||
+    ['desync', 'telegram', 'tor', 'sharing', 'wifi'].some(name => tools()[name]?.running);
 
   async function read() {
     for (;;) {
@@ -32355,6 +35233,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     if (typeof saved.device === 'boolean') result.device = saved.device;
     if (typeof saved.hide_address === 'boolean') result.hide_address = saved.hide_address;
     if (typeof saved.country === 'string') result.country = saved.country;
+    if (typeof saved.tell_lost === 'boolean') result.tell_lost = saved.tell_lost;
     if (result.chain.length < 2 || result.chain.some(id => !nodes().some(item => item.id === id))) result.chain = [];
     return result;
   }
@@ -32709,11 +35588,20 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     render();
     showState();
     try {
-      await task('auto.start', {allow_public: strangers, ...(hiding && {hide_address: true})});
-      if (mine.stopped) await act('stop');
+      const country = nextCountry;
+      nextCountry = null;
+      await task('auto.start', {allow_public: strangers, ...(hiding && {hide_address: true}), ...(country !== null && {country})});
+      if (mine.stopped && country === null) await act('stop');
     } catch (error) {
       if (error.code !== 'cancelled' && !view?.core?.installed) el('core-file').hidden = false;
-      if (!mine.replaced) report('main', error);
+      if (mine.replaced) return;
+      // The connection from before is still on: that is the first thing to know.
+      const tried = auto().country?.country;
+      if ((error.code === 'nothing_worked' || tried && error.code === 'sites_not_open') && session().phase === 'connected') {
+        notice('main', {key: tried && tried !== wantedCountry() ? 'countries.stayed' : 'countries.noOther', values: () => tried ? {country: countryName(tried)} : {}, tone: 'bad',
+          buttons: [...(auto().country?.more ? [['countries.searchMore', () => { nextCountry = tried; return findWay(true); }]] : []), ['home.changeCountry', () => openSection('countries')]]});
+        el('main-message').scrollIntoView({block: 'center', behavior: 'instant'});     // On a small window it is below the edge.
+      } else report('main', error);
     } finally { mine.end(); }
   }
   /** The way to the other end, in the words of its buttons. */
@@ -32953,12 +35841,32 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
 
   // ---- Countries --------------------------------------------------------------
 
-  let places = null;
+  let places = null, servers = null, readingLists = false;
   async function loadCountries() {
     if (working.has('countries')) return;
     await work('countries', async () => { places = await task('countries'); });
     renderCountries();
+    loadServers();
+    // The numbers come from the public lists. They are read again only when the last reading is old.
+    if (!places?.due || readingLists) return;
+    readingLists = true;
+    renderCountries();
+    // Without the lists the page still has every country, so a failure here is no news.
+    // A search may run meanwhile. Its button has to cancel the search and not this reading.
+    await act('countries.read').then(reply => reply.job ? follow(reply.job) : reply).then(reply => { places = reply; }, () => {});
+    readingLists = false;
+    renderCountries();
   }
+  /** The servers of the country that is on now or chosen, with what was measured. */
+  async function loadServers() {
+    const country = wantedCountry() || (session().phase === 'connected' ? countryOf(session().current) : '');
+    servers = country ? await task('countries.servers', {country}).catch(() => null) : null;
+    renderCountries();
+  }
+  const englishNames = new Intl.DisplayNames(['en'], {type: 'region'}), plainText = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase(lang).trim();
+  /** By the name on this page, by the English one or by the two letters. */
+  const countryFits = (typed, code) => !typed || plainText(countryName(code)).includes(typed) || plainText(englishNames.of(code)).includes(typed) || code.toLowerCase() === typed;
+  const amount = number => new Intl.NumberFormat(lang).format(number);
   /** Bars of a signal say the same as the word beside them. */
   function speedBars(ms) {
     const level = !Number.isFinite(ms) ? 0 : ms <= 120 ? 4 : ms <= 200 ? 3 : ms <= 320 ? 2 : 1, svg = elSvg('svg', {viewBox: '0 0 30 22', class: 'ob-bars', 'aria-hidden': 'true'});
@@ -32977,8 +35885,25 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     line.addEventListener('click', run);
     return line;
   }
+  /** One checked server. The star is a button of its own beside the row, so that neither hides the other. */
+  function serverRow(item, number) {
+    const box = node('div', 'ob-server'), star = node('button', 'ob-star'), current = session().current?.id === item.id;
+    const speedy = item.ok ? item.checked ? [speedWord(item.latency_ms), speed(item.latency_ms)].filter(Boolean).join(' · ') : label('countries.unproven', {speed: speedWord(item.latency_ms)}) : label(item.ok === null ? 'countries.new' : 'countries.silent');
+    const line = placeRow({code: servers.country, title: item.own && item.name ? named(item.name) : label('countries.server', {number}), small: speedy, ms: item.ok ? item.latency_ms : NaN, chosen: current,
+      run: () => current ? goTo('', false, true) : work('countries', async () => { goTo('', false, true); await useKey(item.id); })});
+    star.type = 'button';
+    star.title = label('countries.star');
+    star.setAttribute('aria-label', label('countries.star') + ': ' + label('countries.server', {number}));
+    star.setAttribute('aria-pressed', String(item.star));
+    const mark = elSvg('svg', {viewBox: '0 0 24 24', 'aria-hidden': 'true'});
+    mark.append(elSvg('path', {d: 'm12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z'}));
+    star.append(mark);
+    star.addEventListener('click', () => work('countries', async () => { await act('countries.star', {id: item.id, on: !item.star}); }).then(loadServers));
+    box.append(line, star);
+    return box;
+  }
   function renderCountries() {
-    const wanted = wantedCountry(), typed = el('country-find').value.trim().toLocaleLowerCase(lang), fits = title => !typed || title.toLocaleLowerCase(lang).includes(typed);
+    const wanted = wantedCountry(), typed = plainText(el('country-find').value), fits = title => !typed || plainText(title).includes(typed);
     const busy = working.has('main') || Boolean(flow);
     el('country-fastest').setAttribute('aria-pressed', String(!wanted));
     const groups = [], own = ownKeys();
@@ -32989,16 +35914,28 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       return box;
     };
     // Servers of the person come first and are named as the person knows them.
-    block('countries.own', own.filter(item => fits(nameOf(item)) || (countryOf(item) && fits(countryName(countryOf(item))))).slice(0, 30).map(item => ({code: countryOf(item), title: nameOf(item),
+    block('countries.own', own.filter(item => fits(nameOf(item)) || (countryOf(item) && countryFits(typed, countryOf(item)))).slice(0, 30).map(item => ({code: countryOf(item), title: nameOf(item),
       small: item.last?.ok ? speedWord(item.last.latency_ms) : label(item.last ? 'countries.silent' : 'countries.new'), ms: item.last?.ok ? item.last.latency_ms : NaN,
       chosen: options().strategy === 'manual' && view.session.selected === item.id, run: () => work('countries', async () => { goTo('', false, true); await useKey(item.id); })})));
-    const rows = list(places?.countries).map(item => ({...item, title: countryName(item.country)})).filter(item => fits(item.title));
-    block(own.length ? 'countries.title' : '', rows.map(item => ({code: item.country, title: item.title, ms: item.working ? item.latency_ms : NaN, chosen: wanted === item.country,
-      small: item.working ? speedWord(item.latency_ms) : label('countries.new'), run: () => chooseCountry(item.country, item.own > 0)})));
-    const usual = list(places?.usual).map(code => ({code, title: countryName(code)})).filter(item => fits(item.title)).sort((a, b) => a.title.localeCompare(b.title, lang));
-    block(rows.length || own.length ? 'countries.more' : '', usual.map(item => ({code: item.code, title: item.title, ms: NaN, chosen: wanted === item.code, small: label('countries.search'), run: () => chooseCountry(item.code, false)})));
-    if (places && !groups.length) groups.push(node('p', 'hint', label('countries.none')));
-    const signature = JSON.stringify([lang, typed, wanted, busy, places, own.map(item => [item.id, item.last, item.name]), view?.session?.selected, options().strategy]);
+    if (servers?.servers?.length && !typed) {
+      const box = node('div', 'ob-lines'), foot = node('div', 'ob-actions'), here = session().phase === 'connected' && countryOf(session().current) === servers.country;
+      box.append(...servers.servers.slice(0, 5).map((item, at) => serverRow(item, at + 1)));
+      if (here && session().current?.source === 'public') foot.append(button('home.tryAnother', otherServer));
+      groups.push(node('h3', '', label('countries.servers', {country: countryName(servers.country)})), box, foot);
+    }
+    const rows = list(places?.countries).map(item => ({...item, title: countryName(item.country)})).filter(item => countryFits(typed, item.country));
+    // An own server that nobody has looked at yet does not make its country a checked one.
+    const checked = rows.filter(item => item.working), others = rows.filter(item => !item.working);
+    block('countries.checked', checked.map(item => ({code: item.country, title: item.title, ms: item.latency_ms, chosen: wanted === item.country,
+      small: label('countries.working', {speed: speedWord(item.latency_ms), working: amount(item.working)}), run: () => chooseCountry(item.country, item.own > 0)})));
+    // All others by name: nobody looks for his country by the number of its servers.
+    const rest = [...others.map(item => ({code: item.country, title: item.title, own: item.own > 0, small: label('countries.unchecked', {count: amount(item.count)})})),
+      ...list(places?.usual).filter(code => countryFits(typed, code)).map(code => ({code, title: countryName(code), small: label('countries.search')}))].sort((a, b) => a.title.localeCompare(b.title, lang));
+    block(checked.length || own.length ? 'countries.more' : 'countries.all', rest.map(item => ({...item, ms: NaN, chosen: wanted === item.code, run: () => chooseCountry(item.code, item.own === true)})));
+    if (places && !checked.length && !rest.length && !groups.length) groups.push(node('p', 'hint', label('countries.none')));
+    write(el('country-hint'), readingLists ? label('countries.reading') : places && !options().allow_public ? label('countries.ask') : '');
+    if (places?.unnamed && !typed) groups.push(node('p', 'hint ob-nameless', label('countries.nameless', {count: amount(places.unnamed)})));
+    const signature = JSON.stringify([lang, typed, wanted, busy, places, servers, own.map(item => [item.id, item.last, item.name]), view?.session?.selected, session().current?.id, session().phase, options().strategy]);
     if (el('country-lists').dataset.signature === signature) return;
     el('country-lists').dataset.signature = signature;
     el('country-lists').replaceChildren(...groups);
@@ -33006,13 +35943,42 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   /** The choice is the connection as well: nobody opens this page to press another button afterwards. */
   async function chooseCountry(code, own) {
     let saved = false;
+    // A connection that works stays as it is until a server there is proven, so its choice is not changed before that.
+    const stays = !own && findsWay() && session().phase === 'connected' && !bypassing();
     await work('countries', async () => {
-      await act('save_options', {...options(), country: code, strategy: 'auto', chain: []});
+      await act('save_options', {...options(), ...(!stays && {country: code}), strategy: 'auto', chain: []});
+      // The fastest one is not the server that was picked by hand before.
+      if (!code && !stays && session().selected) await act('select', {id: 'auto'});
       saved = true;
     });
     if (!saved) return;
     goTo('', false, true);
+    nextCountry = stays ? code : null;
     return startAnew(() => own || !findsWay() && !code ? connect({}, true) : openAuto(Boolean(code)));
+  }
+  let nextCountry = null;             // Chosen while connected, and not yet proven.
+  /** Another checked server of the same country at once. When there is none, a search for one begins. */
+  async function otherServer() {
+    let more = false;
+    if (sheet) goTo('', false, true);
+    await work('main', async () => {
+      try {
+        await task('countries.other');
+        notice('main', {key: 'countries.changed', tone: 'good'});
+      } catch (error) {
+        if (error.code !== 'no_other_server') throw error;
+        more = true;
+      }
+    });
+    if (more) await findWay(true);
+  }
+  /** Countries where a server works now, for a person who has just heard that another one has none. */
+  let worksFor = '';
+  async function offerCountries(wanted) {
+    if (worksFor === wanted) return;
+    worksFor = wanted;
+    places = await task('countries').catch(() => places);
+    render();
   }
 
   // ---- AI services ------------------------------------------------------------
@@ -33111,6 +36077,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     }
     el('chain').hidden = nodes().length < 2;
     el('hide-box').hidden = !('hide_address' in saved);
+    el('tell-box').hidden = !('tell_lost' in saved);
     el('reach-device').hidden = !('device' in saved) || view?.capabilities?.device === false;
     el('reach-best').hidden = view?.capabilities?.device !== true;
     // The way without a password is on, and this computer can do more.
@@ -33121,6 +36088,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     el('direct').value = saved.direct_domains.join('\n');
     el('routes-form').elements['ob-reach'].value = saved.device ? 'device' : saved.system_proxy ? 'system' : 'apps';
     el('kill').checked = saved.kill_switch;
+    el('tell').checked = saved.tell_lost === true;
     el('strangers').checked = saved.allow_public;
     el('hide').checked = saved.hide_address === true;
     el('use-desync').checked = saved.use_desync;
@@ -33149,12 +36117,108 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     return work('routes', async () => {
       const reach = el('routes-form').elements['ob-reach'].value;
       await apply({mode: mode(), ...sites, system_proxy: reach !== 'apps', ...('device' in options() && {device: reach === 'device'}), kill_switch: el('kill').checked, allow_public: el('strangers').checked,
-        ...('hide_address' in options() && {hide_address: el('hide').checked}),
+        ...('hide_address' in options() && {hide_address: el('hide').checked}), ...('tell_lost' in options() && {tell_lost: el('tell').checked}),
         use_desync: el('use-desync').checked, strategy: el('strategy').value,
         chain: pair[0] && pair[1] && pair[0] !== pair[1] ? pair : []});
       routesDirty = false;
       notice('routes', {key: 'saved', tone: 'good'});
     });
+  }
+
+  // ---- What does not follow the connection: some programs, and ads ----------------
+
+  const rules = () => view?.saved?.rules;
+  const waits = {system: 'programs.system', hide: 'programs.hide', chain: 'programs.chain', shield: 'programs.shield'};
+  function renderRules() {
+    const now = rules(), listed = list(now?.programs), why = waits[now?.waits];
+    el('programs').hidden = el('ads').hidden = !now;
+    if (!now) return;
+    el('programs-more').hidden = !listed.length || Boolean(why);
+    el('programs-add').hidden = now.waits === 'system';
+    el('programs-linux').hidden = now.waits === 'system' || !String(view?.core?.platform || '').startsWith('linux');
+    el('programs-wait').hidden = !why || !listed.length && now.waits !== 'system';
+    el('programs-hint').hidden = !el('programs-wait').hidden;     // They do not go directly while the list waits.
+    write(el('programs-wait'), why ? label(why) : '');
+    const busy = loadingAds(), on = working.has('ads') ? adsAsked : busy || view.options?.block_ads === true;
+    for (const item of [el('ads'), el('ads-switch')]) item.setAttribute('aria-checked', String(on));
+    el('ads').setAttribute('aria-busy', String(busy));
+    write(el('ads-hint'), label(busy && on ? 'ads.loading' : 'ads.hint'));
+    const signature = JSON.stringify([lang, listed]), box = el('programs-list');
+    if (box.dataset.signature === signature) return;
+    box.dataset.signature = signature;
+    box.hidden = !listed.length;
+    box.replaceChildren(...listed.map(item => {
+      const row = node('li'), name = node('b', '', item.name), path = node('small', '', item.path);
+      const remove = button('programs.remove', () => savePrograms(listed.filter(other => other !== item)), 'button light compact');
+      name.dir = 'auto';
+      path.dir = 'ltr';
+      remove.setAttribute('aria-label', label('programs.removeOne', {name: quoted(item.name)}));
+      if (!item.found) name.append(badge('warn', label('programs.gone')));
+      row.append(name, remove, path);
+      return row;
+    }));
+  }
+  const savePrograms = rows => work('programs', async () => {
+    await act('save_options', {direct_apps: rows.map(item => item.path)});
+    notice('programs', {key: 'saved', tone: 'good'});
+  });
+  const addProgram = () => work('programs', async () => {
+    const {path} = await task('programs.choose', {program: 'direct'});
+    if (!path) return;
+    await act('save_options', {direct_apps: [...list(rules()?.programs).map(item => item.path), path]});
+    notice('programs', {key: 'saved', tone: 'good'});
+  });
+  let adsAsked = false;
+  // A page that was opened again finds the download of the last one still running.
+  const loadingAds = () => working.has('ads') || jobs().some(job => job.action === 'ads.block' && job.state === 'running');
+  function switchAds() {
+    if (loadingAds()) return;
+    adsAsked = view?.options?.block_ads !== true;
+    return work('ads', () => task('ads.block', {enabled: adsAsked}));
+  }
+
+  // ---- Countries that the automatic choice leaves out ------------------------------
+
+  let avoiding = null;                    // What is marked in the open window. It is saved on the way out.
+  const avoided = () => list(view?.options?.avoid_countries);
+  function renderAvoid() {
+    el('avoid').hidden = el('avoid-open').hidden = !(view?.options && 'avoid_countries' in view.options);
+    el('avoid-count').hidden = !avoided().length;
+    write(el('avoid-count'), String(avoided().length));
+    if (sheet !== 'avoid') return;
+    avoiding ??= new Set(avoided());
+    const typed = el('avoid-find').value.trim().toLocaleLowerCase(lang), box = el('avoid-list');
+    const signature = JSON.stringify([lang, typed, [...avoiding]]);
+    if (box.dataset.signature === signature) return;
+    box.dataset.signature = signature;
+    const codes = [...new Set([...COUNTRIES_LIST.map(item => item.code), ...list(places?.countries).map(item => item.country), ...avoiding])];
+    const rows = codes.map(code => ({code, title: countryName(code)})).filter(item => !typed || item.title.toLocaleLowerCase(lang).includes(typed));
+    // The marked ones of the last time stand on top. A row must not jump away under the finger.
+    rows.sort((a, b) => avoided().includes(b.code) - avoided().includes(a.code) || a.title.localeCompare(b.title, lang));
+    const focused = document.activeElement?.closest('#ob-avoid-list button')?.dataset.code;
+    box.replaceChildren(...rows.map(({code, title}) => {
+      const row = node('button', 'ob-line'), flag = node('span', 'ob-flag'), text = node('span', 'ob-line-text');
+      row.type = 'button';
+      row.dataset.code = code;
+      putFlag(flag, code);
+      text.append(node('b', '', title));
+      row.append(flag, text, ...(avoiding.has(code) ? [node('i', 'ob-check')] : []));
+      row.setAttribute('aria-pressed', String(avoiding.has(code)));
+      row.addEventListener('click', () => {
+        if (!avoiding.delete(code)) avoiding.add(code);
+        renderAvoid();
+      });
+      return row;
+    }));
+    if (focused) [...box.children].find(row => row.dataset.code === focused)?.focus({preventScroll: true});
+    el('avoid-none').hidden = rows.length > 0;
+  }
+  function leaveAvoid() {
+    const now = [...avoiding || []].sort();
+    const same = !avoiding || JSON.stringify(now) === JSON.stringify([...avoided()].sort());
+    avoiding = null;
+    el('avoid-find').value = '';
+    if (!same) work('countries', () => act('save_options', {avoid_countries: now}));
   }
 
   // ---- My keys ----------------------------------------------------------------
@@ -33590,11 +36654,12 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     el('mine-rows').replaceChildren(new Option(label('mine.all', {count: ownRows.length}), ''), ...ownRows.map(row => new Option(row.proxy, row.id)));
   }
   function useOwnProxies() {
-    const chosen = el('mine-rows').value, ids = (chosen ? [chosen] : ownRows.slice(0, 200).map(row => row.id)).map(String);
+    const chosen = el('mine-rows').value, ids = (chosen ? [chosen] : ownRows.map(row => row.id)).map(String);
     return work('mine-proxy', async () => {
       if (!await needComponent([withSize('mine.use'), useOwnProxies])) return;
       const found = await task('proxies.use', {consent: true, source: 'own', ids});
       if (!found.working) throw fault('no_working_node');
+      notice('mine-proxy', {key: 'proxy.checked', values: {good: found.working, count: found.tested}, tone: 'good'});
       if (await connect({mode: 'all', strategy: 'auto', only: 'own'}, true)) showState();
     });
   }
@@ -33736,6 +36801,36 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     });
   }
 
+  /** What the check of speed and cleanliness (line-check.js) needs from this page. `next` tells whether to check again. */
+  const lineBridge = {
+    state: () => ({on: session().phase === 'connected', id: session().current?.id || '', hides: options().hide_address === true, canDevice: view?.capabilities?.device === true && !bypassing()}),
+    async next() {
+      const next = nextAddress();
+      if (!next) return goTo('countries', inWays);
+      let changed = false;
+      await work('ip', async () => {
+        if (session().current?.id) visited.push(session().current.id);
+        await act('select', {id: next.id});
+        visited.push(next.id);
+        changed = true;
+      });
+      const there = () => session().phase === 'connected' && session().current?.id === next.id;
+      for (let look = 0; changed && !there() && look < 30; look++) {
+        await new Promise(resolve => setTimeout(resolve, 500));
+        await refresh();
+      }
+      return changed && there();
+    },
+    connect() {
+      goTo('', inWays, true);
+      el('connect').click();
+    },
+    whole() {
+      goTo('', inWays, true);
+      el('device-switch').click();
+    },
+  };
+
   // ---- Phone ------------------------------------------------------------------
 
   function hideCode() {
@@ -33775,15 +36870,27 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     road = platform;
     notice('phone');
     el('phone-other').open = false;
+    homeDevices.leave();
     if (platform === 'android') openAndroid();
     else if (iosWay) forgetIos();
     renderPhoneRoad();
   }
+  const homeDevices = window.homeDevices({el, label, node, button, write, quoted, fault, saveFile, refresh, takeRoad, ownApp, forgetIos, nameOf, ownKeys,
+    work: run => work('phone', run), notice: content => notice('phone', content), act, inThisNetwork, render: () => render(), busy: () => working.has('phone'),
+    wifi: () => tools().wifi, road: () => road, iosWay: () => iosWay, connected: () => session().phase === 'connected', connectFirst,
+    goodKeys: keys => { const good = keys.filter(item => item.last?.ok); return (good.length ? good : keys).map(item => item.id); }});
+  function connectFirst(key) {
+    notice('phone', {key, buttons: [['connect', () => { goTo('', false, true); mainButton(); }]]});
+  }
+  let codeFresh = false;                // whether the state has already known the code on the screen as unused
   function renderPhoneRoad() {
-    for (const [name, id] of [['android', 'phone-os-android'], ['ios', 'phone-os-ios']]) el(id).setAttribute('aria-pressed', String(road === name));
+    for (const name of ['android', 'ios', 'tv', 'router']) {
+      el('phone-os-' + name).setAttribute('aria-pressed', String(road === name));
+      el('road-' + name).hidden = road !== name;
+    }
+    el('phone-other').hidden = road === 'tv' || road === 'router';
+    homeDevices.render();
     el('phone-os').classList.toggle('ob-chosen', Boolean(road));
-    el('road-android').hidden = road !== 'android';
-    el('road-ios').hidden = road !== 'ios';
     for (let step = 1; step <= 3; step++) {
       el('android-' + step).classList.toggle('ob-current', step === androidStep);
       el('android-' + step).classList.toggle('ob-passed', step < androidStep);
@@ -33793,8 +36900,14 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     el('road-ios').classList.toggle('ob-picked', Boolean(iosWay));
     el('ios-step').hidden = el('ios-other').hidden = !iosWay;
     const {feed, wifi} = tools(), shown = iosWay === 'wifi' ? wifi : iosWay === 'free' ? feed : null;
-    el('ios-stop').hidden = !shown?.running;
-    write(el('ios-state'), iosWay === 'wifi' && wifi ? label('phone.w.' + (['waiting', 'opened', 'working', 'expired', 'lost'].includes(wifi.state) ? wifi.state : 'closed'), {time: span(Math.max(60, wifi.seconds || 60))}) + (wifi.running ? ' ' + label('phone.iDirect') : '') :
+    // Turning off the connection of this computer concerns every device, so that button stands under their list.
+    el('ios-stop').hidden = !shown?.running || shown === wifi;
+    // A code that nobody opened in time leads nowhere, so it goes, and the button makes the next one.
+    if (wifi?.invited) codeFresh = true;
+    const over = iosWay === 'wifi' && codeFresh && wifi?.running && wifi.state === 'waiting' && wifi.invited === false;
+    if (over) { el('ios-code').replaceChildren(); el('ios-code').hidden = true; }
+    el('ios-more').hidden = iosWay !== 'wifi' || !wifi?.running || !over && !['opened', 'working'].includes(wifi.state);
+    write(el('ios-state'), iosWay === 'wifi' && wifi ? (wifi.running ? label(wifi.state === 'paused' ? homeDevices.pause() : over ? 'devices.w.over' : 'devices.w.' + (['opened', 'working'].includes(wifi.state) ? wifi.state : 'waiting')) + ' ' + label('devices.direct') : label('phone.w.closed')) :
       iosWay === 'free' && feed?.running ? label(feed.asked ? 'phone.feedTaken' : 'phone.feed') : '');
     write(el('ios-find'), downloadSize() ? label('phone.find') + ' · ' + label('plusDownload', {size: downloadSize()}) : label('phone.find'));
     el('ios-find').disabled = working.has('phone');
@@ -33844,6 +36957,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   function leavePhone() {
     hideCode();
     forgetIos();
+    homeDevices.leave();
     for (const id of ['android-code', 'android-get']) el(id).replaceChildren();
     road = '';
     renderPhoneRoad();
@@ -33897,10 +37011,11 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     });
   }
   function iosWifi(accepted = false) {
-    if (session().phase !== 'connected') return notice('phone', {key: 'phone.wifiFirst', buttons: [['connect', () => { goTo('', false, true); mainButton(); }]]});
+    if (session().phase !== 'connected') return connectFirst('phone.wifiFirst');
     return work('phone', async () => {
       const page = await inThisNetwork('share.wifi', accepted ? {accept_public: true} : {}, () => iosWifi(true));
       if (!page) return;
+      codeFresh = false;
       showCodeIn('ios-code', page.qr_svg, label('phone.pageAlt'));
       el('ios-code').hidden = false;
       write(el('ios-how'), label('phone.iWifi'));
@@ -34402,6 +37517,14 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     el('handoff-public-agree').checked = false;
     el('handoff-public-run').disabled = true;
   }
+  /** What the pages "Move to another computer" and "Remove everything" (leave.js) need from this one. */
+  const leaveBridge = {act, task, work, notice, label, node, button, size, saveFile, copy,
+    why: code => errorKeys.has(code) ? label(errorKeys.get(code)) : '',
+    receive: () => openFile('move.open')};
+  function openFile(title = 'receive.title') {
+    opening = title;
+    openSection('receive', 'receive-file');
+  }
   /** Fetch the chosen installers. Files that were already checked stay in place for the next time. */
   async function installers() {
     const paths = [];
@@ -34518,6 +37641,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
       }
       el('receive-password').value = '';
       const fileList = list(found.files), hasWarnings = list(found.warnings).length > 0;
+      if (found.moving && !found.expired) return askMine(found.moving);
       if (!fileList.length && !found.expired && !hasWarnings) {
         const kept = await task('handoff.open', {upload, ...(password && {password}), keep: true});
         received = null;
@@ -34545,6 +37669,29 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
       parts.push(save);
       el('receive-result').replaceChildren(...parts);
       el('receive-result').hidden = false;
+    });
+  }
+  /** A file with settings is from another computer. Only the person knows whose it is. */
+  function askMine(inside) {
+    const row = node('div', 'ob-actions');
+    row.append(button('receive.mineYes', () => keepMoved(true), 'button primary'), button('receive.mineNo', () => keepMoved(false)));
+    el('receive-result').replaceChildren(node('h3', '', label('receive.mineTitle')), node('p', '', label('receive.mineText', inside)),
+      node('p', 'hint', label('receive.mineRisk')), row);
+    el('receive-result').hidden = false;
+    row.firstChild.focus({preventScroll: true});
+    el('receive-result').scrollIntoView({block: 'nearest', behavior: 'instant'});
+  }
+  function keepMoved(mine) {
+    return work('receive', async () => {
+      const {upload, password} = received;
+      const kept = await task('handoff.open', {upload, ...(password && {password}), keep: true, ...(mine && {mine: true})}), moved = kept.moved;
+      received = null;
+      el('receive-result').hidden = true;
+      el('receive-file').value = '';
+      const more = [moved?.proxies_in_list > 0 && ['receive.movedList', {count: moved.proxies_in_list}], list(moved?.kept).length && ['receive.movedKept'],
+        moved?.rented && ['receive.movedKey']].filter(Boolean);
+      notice('receive', {key: moved ? 'receive.moved' : 'keysReady', values: moved || {count: kept.added || 0}, tone: 'good',
+        ...(more.length && {lines: () => more.map(([key, values]) => node('li', '', label(key, values)))}), buttons: nodes().length ? [connectButton()] : []});
     });
   }
   function keepReceived(unverified) {
@@ -34953,6 +38100,8 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     renderHero();
     renderJobs();
     renderRoutes();
+    renderRules();
+    renderAvoid();
     renderKeys();
     renderTools();
     renderPrograms();
@@ -34964,19 +38113,25 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     el('main-actions').hidden = [...el('main-actions').children].every(item => item.hidden);
     if (sheet === 'countries') renderCountries();
     if (sheet === 'ai') renderAi();
+    if (sheet === 'check') window.pwbCheck?.draw();
     if (sheet === 'more-keys') renderOwn();
+    homeDevices.renderTile();
     if (opened('phone')) {
       fillPhone();
       renderPhoneRoad();
     }
-    if (opened('handoff')) fillHandoff();
+    if (opened('handoff')) {
+      fillHandoff();
+      el('handoff-stays').hidden = !givenKeys().length;     // Said at that moment: a server that was given cannot be taken back.
+    }
     renderPageState();
     renderDns();
     const current = session().current;
     write(el('ip-now'), bypassing() ? label('ip.own') : running() && current ? label('ip.now', {name: quoted(routeName(current))}) : '');
     renderLog();
+    window.renderOwnProxies?.({view, nodes: nodes(), act: task, work, copy, needComponent});
     for (const name of ['main', 'routes', 'keys', 'why', 'desync', 'tg', 'invite', 'tor', 'warp', 'public', 'own', 'phone', 'help', 'ip', 'entry', 'entry-help', 'dns',
-      'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy', 'reserve']) {
+      'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy', 'reserve', 'move', 'undo', 'ports']) {
       el(name + '-message').parentElement.toggleAttribute('data-ob-busy', working.has(name));
     }
   }
@@ -35021,7 +38176,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('mine-use', useOwnProxies);
   submit('mine-form', () => work('mine-proxy', () => submitKeys('mine-text', 'mine-proxy')));
   click('no-key', () => openSection('free'));
-  for (const id of ['have-file', 'invite-file']) click(id, () => openSection('receive', 'receive-file'));
+  for (const id of ['have-file', 'invite-file', 'own-open', 'own-file']) click(id, () => openFile());
   click('connect', mainButton);
   click('find-agree', () => findWay(true));
   click('find-private', () => findWay(false));
@@ -35046,13 +38201,12 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     render();
     el('connect').focus({preventScroll: true});
   });
-  click('phone-os-android', () => takeRoad('android'));
-  click('phone-os-ios', () => takeRoad('ios'));
+  for (const name of ['android', 'ios', 'tv', 'router']) click('phone-os-' + name, () => takeRoad(name));
+  click('ios-more', () => iosWifi());
   click('android-next', () => goAndroid(2));
   click('android-done', () => goAndroid(3));
   for (const step of [1, 2, 3]) el('android-' + step).querySelector('h3').addEventListener('click', () => goAndroid(step));
   for (const way of ['key', 'free', 'wifi']) click('ios-' + way, () => openIos(way));
-  click('own-open', () => openSection('receive', 'receive-file'));
   click('country-fastest', () => chooseCountry('', false));
   el('country-find').addEventListener('input', renderCountries);
   // The browser keeps Escape for a search field. With words in it Escape clears them, without words it closes the panel.
@@ -35072,7 +38226,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     renderPhoneRoad();
   });
   click('ios-stop', () => work('phone', async () => {
-    await act(iosWay === 'wifi' ? 'share.wifi_stop' : 'share.updates_stop');
+    await act('share.updates_stop');
     forgetIos();
   }));
   window.addEventListener('online', () => { if (view) render(); });
@@ -35087,7 +38241,6 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('hide-address', hideAddress);
   click('own-key', openAdd);
   click('own-proxy', () => openSection('mine-proxy', 'mine-text'));
-  click('own-file', () => openSection('receive', 'receive-file'));
   click('reserve-run', () => work('reserve', () => task('reserve.refresh')));
   click('recover-run', () => recover());
   click('recover-keep', () => recover(true));
@@ -35104,6 +38257,10 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('lost-add', openAdd);
   click('lost-why', () => openSection('why', 'host'));
   submit('routes-form', saveRoutes);
+  click('programs-add', addProgram);
+  click('ads', switchAds);
+  click('avoid-done', () => history.state?.obParent ? history.back() : closePanel());
+  el('avoid-find').addEventListener('input', renderAvoid);
   el('routes-form').addEventListener('input', () => {
     routesDirty = true;
     notice('routes');
@@ -35240,6 +38397,17 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   });
   submit('own-form', previewOwn);
   el('own-form').addEventListener('input', forgetOwn);
+  click('server-key', () => work('own', async () => {
+    const made = await act('server.create_key');
+    forgetOwn();
+    el('own-identity').value = made.path;
+    el('server-key-line').textContent = made.public;
+    el('server-key-command').textContent = made.command;
+    el('server-key-lines').hidden = false;
+    el('server-key-copy').focus();
+  }));
+  click('server-key-copy', () => copy('own', el('server-key-line').textContent));
+  click('server-command-copy', () => copy('own', el('server-key-command').textContent));
   click('own-install', () => work('own', async () => {
     const result = await task('server.install', {confirm: ownConfirm});
     forgetOwn();
@@ -35322,6 +38490,11 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   el('handoff-public-agree').addEventListener('change', () => { el('handoff-public-run').disabled = !el('handoff-public-agree').checked; });
   click('handoff-public-run', () => giveWifi(true));
   submit('receive-form', checkReceived);
+  el('handoff-key').addEventListener('change', () => { el('handoff-stays').hidden = !givenKeys().length; });
+  for (const choice of page.querySelectorAll('[data-ob-days]')) choice.addEventListener('click', () => {
+    el('help-days').value = choice.dataset.obDays;
+    forgetHelp();
+  });
   submit('report-form', previewReport);
   el('report-form').addEventListener('change', event => {
     forgetReport();
@@ -35341,7 +38514,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
       await findProgram('psiphon-program', 'psiphon');
       await findProgram('psiphon-config', 'psiphon_config');
     },
-    tunnel: () => findProgram('tunnel-program', 'tunnel'), volunteer: () => findProgram('volunteer-program', 'volunteer'), 'phone-other': loadClients, countries: loadCountries, ai: loadAi, entry: loadEntry, report: loadReport, dns: () => dns || working.has('dns') || work('dns', readDns)};
+    tunnel: () => findProgram('tunnel-program', 'tunnel'), volunteer: () => findProgram('volunteer-program', 'volunteer'), 'phone-other': loadClients, countries: loadCountries, ai: loadAi, check: () => window.pwbCheck?.open(lineBridge), entry: loadEntry, report: loadReport, dns: () => dns || working.has('dns') || work('dns', readDns), move: () => window.pwbLeave?.move(leaveBridge), undo: () => window.pwbLeave?.undo(leaveBridge)};
   for (const row of page.querySelectorAll('details.ob-group, details.ob-section, details.ob-fold, #ob-phone-other')) {
     row.addEventListener('toggle', () => {
       if (!opened('phone')) hideCode();
@@ -35384,7 +38557,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     forgetHandoff();
     closeDnsReview();
     render();
-    if (sheet) write(el('panel-title'), sheets.get(sheet).title());
+    if (sheet) write(el('panel-title'), titleOf(sheet));
     if (sheet === 'more-keys') loadOwnProxies();
     updatePasteBadge();
     if (opened('phone-other')) loadClients();

@@ -4,8 +4,8 @@ This policy covers the Windows programs that the Proxy Workbench project
 publishes on its [releases page](https://github.com/DavidVoitenko/proxy-workbench/releases).
 
 **Status on 22 December 2026: no release is signed yet.** The project has not
-been accepted by SignPath Foundation, and every Windows download up to 3.3.3
-has no publisher signature. The rules below apply from the first signed
+been accepted by SignPath Foundation, and every Windows download up to and
+including 4.0.0 has no publisher signature. The rules below apply from the first signed
 release. Until then, [compare SHA-256 and the build origin](signing.md#verify-a-download)
 before you open a file.
 
@@ -64,15 +64,16 @@ The signing key never reaches the project, its runners or its maintainers.
 
 ## Privacy
 
-This program will not transfer any information to other networked systems
-unless specifically requested by the user or the person installing or
-operating it. It sends no usage analytics and no automatic crash reports.
+This program sends no usage analytics and no crash reports. By itself it asks
+GitHub once a day for a new version and downloads it. You can turn this off with
+**Auto-update** behind the gear. If you have allowed free servers of other
+people, it also reads the public lists once a day and checks which servers for
+restricted networks are alive.
 
 Checking proxies, opening a tunnel or updating a list contacts the servers
 that the user selects. Their operators may keep logs. The
 [privacy policy](privacy.md) lists these connections and says how to turn off
-the optional ones. The daily check for a new version is off by default and
-contacts GitHub, whose [privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
+the optional ones. For GitHub its [privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
 applies.
 
 ## Changes to the system and removal
@@ -87,13 +88,16 @@ To remove the program, open **Settings → Apps → Installed apps**, choose
 **Proxy Workbench** and select **Uninstall**. For a portable copy, quit the
 program and delete its folder. If the computer lost power during a connection,
 the system may still use the proxy of the program. Since 4.0.0 the uninstaller
-gives your own settings back. A portable copy does so when you start it once
-more, so do that before you delete the folder.
+gives your own proxy and DNS settings back, takes out the start with Windows
+and closes the access you gave to others. In a portable copy open
+[Remove everything from this computer](uninstall.md#remove-everything-from-this-computer)
+before you delete the folder.
 
 Uninstalling also takes the program folder out of the `Path` variable of your
 user account. In 3.3.3 and older that entry stays and can be deleted by hand.
-Your data in `%LOCALAPPDATA%\proxy-workbench` is always kept. Delete that
-folder if you no longer need it.
+The uninstaller asks whether to delete your servers, saved passwords, settings
+and results in `%LOCALAPPDATA%\proxy-workbench` too. They are kept unless you
+answer **Yes**, and a silent removal always keeps them.
 
 ## Network features
 

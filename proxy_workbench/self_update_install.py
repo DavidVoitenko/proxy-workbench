@@ -6,7 +6,7 @@ settings of the computer take no part.
 """
 from __future__ import annotations
 
-from contextlib import closing, suppress
+from contextlib import closing, contextmanager, suppress
 import ctypes
 from dataclasses import dataclass
 import os
@@ -14,6 +14,7 @@ from pathlib import Path
 import plistlib
 import re
 import shutil
+import signal
 import sqlite3
 import stat
 import subprocess
@@ -28,9 +29,13 @@ from .self_update_release import Problem
 
 GUI, CLI, NOTE = 'proxy-workbench-gui.exe', 'proxy-workbench-cli.exe', 'portable-README.txt'
 APP = PRODUCT_NAME + '.app'
+#: Where Windows lists the program. The number is the AppId of packaging/windows-installer.iss.
+UNINSTALL = r'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6C0B2F1E-6C3B-4E3E-9E2B-7C7B1D0E5A21}_is1'
 OLD = 'old'
 SEAL = 'portable-sha256.json'
 SMOKE_SECONDS, SETUP_SECONDS = 120, 900
+#: Set for the first start of a new version by the update. It reports a crash by its end and not with a window.
+QUIET = 'PWB_STARTED_BY_UPDATE'
 _HIDDEN = 0x08000000                    # CREATE_NO_WINDOW
 _MAC = {'PATH': '/usr/bin:/usr/sbin:/bin:/sbin', 'LC_ALL': 'C'}
 
@@ -120,6 +125,39 @@ def _run(command, *, timeout=SMOKE_SECONDS, env=None, cwd=None):
                               creationflags=_HIDDEN if sys.platform == 'win32' else 0)
     except (OSError, subprocess.SubprocessError):
         return None                     # The system did not let it start, or it never ended.
+
+
+@contextmanager
+def without_windows(wanted):
+    """What starts here inherits that Windows itself shows no window about a missing file or a crash."""
+    kernel = ctypes.windll.kernel32 if wanted and sys.platform == 'win32' else None
+    before = kernel.SetErrorMode(0x8003) if kernel else 0
+    try:
+        yield
+    finally:
+        if kernel:
+            kernel.SetErrorMode(before)
+
+
+def end(child, place):
+    """End a new version that never came up, with everything it has started. It may wait behind a window forever."""
+    if sys.platform == 'win32':
+        if child is not None and child.poll() is None:
+            folder = os.path.join(os.environ.get('SystemRoot', r'C:\Windows'), 'System32')
+            _run([os.path.join(folder, 'taskkill.exe'), '/F', '/T', '/PID', child.pid], timeout=30)
+    elif place.kind == 'macos-app':             # `open` has started it and is long gone.
+        done = _run(['/bin/ps', '-axo', 'pid=,comm='], env=_MAC, timeout=30)
+        for line in done.stdout.decode('utf-8', 'replace').splitlines() if done else ():
+            pid, _, program = line.strip().partition(' ')
+            if program.strip().startswith(f'{place.target}/') and int(pid) not in (os.getpid(), os.getppid()):
+                with suppress(OSError):
+                    os.kill(int(pid), signal.SIGKILL)
+    elif child is not None and child.poll() is None:
+        with suppress(OSError):                 # It was started as the head of a group of its own.
+            os.killpg(child.pid, signal.SIGKILL)
+    if child is not None:
+        with suppress(subprocess.TimeoutExpired):
+            child.wait(timeout=20)
 
 
 def answers(program, version):
@@ -277,6 +315,18 @@ class Exchange:
         # The first start belongs to the person: the system may have a question about a downloaded program.
         _exchange(new, target)
         self.done.append(lambda: _exchange(new, target))
+
+
+def list_version(place, version):
+    """The list of programs in Windows still names the version whose installer ran last. Put the right number back."""
+    if place.kind != 'windows-setup' or sys.platform != 'win32' or not version:
+        return
+    import winreg
+    with suppress(OSError), winreg.OpenKey(winreg.HKEY_CURRENT_USER, UNINSTALL, 0,
+                                           winreg.KEY_READ | winreg.KEY_SET_VALUE) as key:
+        if os.path.samefile(winreg.QueryValueEx(key, 'InstallLocation')[0], place.target.parent):
+            winreg.SetValueEx(key, 'DisplayVersion', 0, winreg.REG_SZ, version)
+            winreg.SetValueEx(key, 'DisplayName', 0, winreg.REG_SZ, f'{PRODUCT_NAME} {version}')
 
 
 # -- macOS -----------------------------------------------------------------

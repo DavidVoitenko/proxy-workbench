@@ -25,6 +25,7 @@ footer:
   ask: "質問する"
   problem: "問題を報告する"
   code: "GitHub のコード"
+  star: "Did the app help you? A star on [GitHub](https://github.com/DavidVoitenko/proxy-workbench) helps other people find it."
 
 common:
   foreign: "英語"

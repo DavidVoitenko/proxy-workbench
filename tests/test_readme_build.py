@@ -1,6 +1,8 @@
 """README.md and its translations come from packaging/readme and stay true to the release."""
 from contextlib import redirect_stderr, redirect_stdout
 import io
+import json
+import os
 from pathlib import Path
 import re
 from runpy import run_path
@@ -18,8 +20,8 @@ ENGLISH = TEXTS['en']
 AVATARS = 'https://avatars.githubusercontent.com/u/'
 
 
-def page(code, version, assets=None, facts=None):
-    return BUILD['render'](code, TEXTS[code], ENGLISH, COMMON, version, assets, facts)
+def page(code, version, assets=None, community=None):
+    return BUILD['render'](code, TEXTS[code], ENGLISH, COMMON, version, assets, community)
 
 
 class ReadmeBuild(unittest.TestCase):
@@ -33,39 +35,40 @@ class ReadmeBuild(unittest.TestCase):
     def test_the_first_screen_names_the_app_the_languages_and_the_downloads(self):
         for code in TEXTS:
             with self.subTest(language=code):
-                first, rest = page(code, PRODUCT_VERSION).split('<a id="download"></a>')
+                text, words = page(code, PRODUCT_VERSION), {**ENGLISH, **TEXTS[code]}
+                first = text[:text.index('</div>')]
                 own = next(item['name'] for item in COMMON['languages'] if item['code'] == code)
                 self.assertIn(f'<b>{own}</b>', first)
                 self.assertEqual(len(re.findall(r'href="README[^"]*\.md"', first)), len(TEXTS) - 1)
-                self.assertLess(first.index(COMMON['hero']['dark']), first.index('# Proxy Workbench'))
-                self.assertIn(COMMON['hero']['light'], first)
-                # The folded warning, downloads, two ways to begin, the choice, all functions, guides, limits.
-                order = [rest.index(part) for part in ('<details>', '-setup.exe)', '<table>', '| --- | --- | --- | --- |')]
-                texts = {**ENGLISH, **TEXTS[code]}
-                order += [rest.index(f'## {texts[f"{part}.title"]}\n') for part in ('features', 'works', 'guides', 'limits', 'help')]
-                self.assertEqual(order, sorted(order))
+                # Languages, the three free things, the application itself, the files, and how to check a file.
+                marks = ['href="README', '# Proxy Workbench', words['intro.vpn'], words['intro.proxies'], words['intro.check'], 'readme/connected',
+                         'readme/quick-start-found', 'buttons/android.svg', 'buttons/windows.svg', 'buttons/iphone.svg', '(#check-the-file)']
+                marks = [re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', mark) if code in BUILD['NO_SPACES'] and mark in TEXTS[code].values() else mark for mark in marks]
+                self.assertEqual([first.index(mark) for mark in marks], sorted(first.index(mark) for mark in marks))
+                for file in re.findall(r'releases/download/v[^/]+/([^"]+)"><img', first):
+                    self.assertIn(file, asset_names('v' + PRODUCT_VERSION))
+                # Why it is free, the VPN, the proxies, all files, who sees what, is it safe.
+                parts = ['> **', *(f'<a id="{name}"></a>' for name in ('free-vpn', 'free-proxies', 'download', 'who-sees-what', 'know', 'where-it-works', 'guides', 'help', 'license'))]
+                self.assertEqual([text.index(part) for part in parts], sorted(text.index(part) for part in parts))
+                for anchor in re.findall(r'\]\(#([a-z-]+)\)|href="#([a-z-]+)"', text):
+                    self.assertIn(f'<a id="{anchor[0] or anchor[1]}"></a>', text)
 
-    def test_the_first_button_leads_to_the_files_and_the_star_is_asked_once_after_the_functions(self):
+    def test_the_star_is_asked_once_after_the_functions(self):
         for code in TEXTS:
-            text, texts = page(code, PRODUCT_VERSION), {**ENGLISH, **TEXTS[code]}
+            text, words = page(code, PRODUCT_VERSION), {**ENGLISH, **TEXTS[code]}
             with self.subTest(language=code):
-                first, rest = text.split('<a id="download"></a>')
-                self.assertRegex(first, rf'<a href="#download"><img src="docs/assets/readme/download\.{code}\.svg"')
-                self.assertNotIn(texts['contributing.star'], first)
-                self.assertEqual((text.count(texts['contributing.star']), text.count(BUILD['STAR'])), (1, 1))
-                last_function = max(rest.index(texts[f'can.{name}']) for name, places in COMMON['can'].items() if places != 'later')
-                self.assertLess(last_function, rest.index(BUILD['STAR']))
-                # A way for somebody without an account stands right below, and nobody is sent into a file of 10 000 lines.
-                self.assertRegex(rest[rest.index(BUILD['STAR']):], rf'^[^\n]+\n\n[^\n]+\]\({re.escape(BUILD["WEBSITE"])}\)')
+                self.assertEqual((text.count('☆'), text.count(BUILD['STAR'])), (words['star.give'].count('☆'), 1))
+                self.assertLess(text.index('<a id="download"></a>'), text.index(BUILD['STAR']))
+                # Nobody who wants to correct one phrase is sent into a file of ten thousand lines.
                 self.assertNotIn('/edit/main/', text)
-        for code, words in (('en', 'Everybody can see who gave one'), ('ru', 'Все видят, кто её поставил')):
-            self.assertIn(words, TEXTS[code]['contributing.star'])
-        for path, drawing in BUILD['buttons'](TEXTS).items():
-            self.assertTrue(ElementTree.fromstring(drawing).tag.endswith('svg'), path)
+        for code, public in (('en', 'Everybody can see who pressed it'), ('ru', 'Все видят, кто поставил звезду')):
+            self.assertIn(public, TEXTS[code]['star.give'])
+        for path in (ROOT / 'docs/assets/buttons').glob('*.svg'):
+            self.assertTrue(ElementTree.parse(path).getroot().tag.endswith('svg'), path.name)
 
     def test_the_table_of_networks_shows_only_what_people_reported(self):
         def show(code, rows):
-            return page(code, PRODUCT_VERSION, facts=dict(works=dict(updated='2027-01-04', rows=rows), people=[]))
+            return page(code, PRODUCT_VERSION, community={'works.json': dict(updated='2027-01-04', rows=rows), 'people.json': dict(people=[])})
 
         empty, form = show('ru', []), 'issues/new?template=where-it-works.yml'
         self.assertIn(TEXTS['ru']['works.none'], empty)
@@ -81,39 +84,44 @@ class ReadmeBuild(unittest.TestCase):
             self.assertIn(form, text)
             self.assertIn('public' if 'Kenya' in text else 'видно всем', text)
 
-    def test_both_columns_have_three_steps_and_one_target(self):
+    def test_the_vpn_and_the_proxies_have_three_steps_a_picture_and_a_guide(self):
         for code in TEXTS:
             text = page(code, PRODUCT_VERSION)
-            with self.subTest(language=code):
-                cells = text.split('<table>', 1)[1].split('</table>', 1)[0].split('</td>')[:2]
-                for cell in cells:
-                    self.assertEqual(re.findall(r'^\*\*([123])\.\*\* \S', cell, re.M), ['1', '2', '3'])
-                    self.assertEqual(len(re.findall(r'\]\(([^)]+)\)', cell)), 1)
+            for name, following, picture, guide in (('free-vpn', 'free-proxies', 'android-on', 'connect'), ('free-proxies', 'download', 'proxies', 'find-free-proxies')):
+                with self.subTest(language=code, part=name):
+                    part = text[text.index(f'<a id="{name}"></a>'):text.index(f'<a id="{following}"></a>')]
+                    self.assertEqual(re.findall(r'^([0-9])\. \S', part, re.M), ['1', '2', '3'])
+                    self.assertRegex(part, rf'screenshots/readme/{picture}\S*\.webp')
+                    self.assertRegex(part, rf' →\]\(https://davidvoitenko\.github\.io/proxy-workbench/start/{guide}\S*\.html\)')
 
-    def test_the_pictures_are_real_files_and_the_phone_stands_beside_the_computer(self):
+    def test_the_pictures_are_real_files(self):
         for code in TEXTS:
             text = page(code, PRODUCT_VERSION)
             with self.subTest(language=code):
                 pictures = re.findall(r'(?:src|srcset)="([^"]+)"', text)
+                self.assertEqual(len(re.findall(r'srcset="[^"]+-dark\S*\.webp"', text)), 3)
                 for picture in pictures:
                     if not picture.startswith((BUILD['BADGES'] + '/', AVATARS)):
                         self.assertTrue((ROOT / picture).is_file(), picture)
                 self.assertEqual(sum(picture.startswith(BUILD['BADGES'] + '/') for picture in pictures), 3)
-                top = text[:text.index('<table>')].rsplit('\n\n', 2)[1]
-                self.assertRegex(top, r'open/connected\S*\.webp.+open/android-on\S*\.webp')
 
     def test_the_table_of_functions_names_a_place_for_each(self):
-        names = {key.partition('.')[2] for key in ENGLISH if key.startswith('can.')} - {'what', 'computer', 'phone'}
-        self.assertEqual(set(COMMON['can']), names)
-        for name, places in COMMON['can'].items():
+        rows = {name: places for group in COMMON['can'].values() for name, places in group.items()}
+        self.assertEqual(set(rows), {key.partition('.')[2] for key in ENGLISH if key.startswith('can.')} - {'what', 'computer', 'phone', 'only'})
+        for name, places in rows.items():
             self.assertTrue(places == 'later' or places and set(places.split()) <= {'computer', 'phone'}, name)
         for code in ('en', 'ru'):
-            for name, places in COMMON['can'].items():
-                if places == 'later':
-                    self.assertNotIn(TEXTS[code][f'can.{name}'], page(code, PRODUCT_VERSION))
-                    continue
-                marks = ' | '.join('✓' if place in places.split() else '' for place in ('computer', 'phone'))
-                self.assertIn(f'| {TEXTS[code][f"can.{name}"]} | {marks} |', page(code, PRODUCT_VERSION))
+            text = page(code, PRODUCT_VERSION)
+            for group, functions in COMMON['can'].items():
+                table = any('phone' in places for places in functions.values())
+                for name, places in functions.items():
+                    words = TEXTS[code][f'can.{name}']
+                    if places == 'later':
+                        self.assertNotIn(words, text)
+                    elif table:
+                        self.assertIn(f"| {words} | {' | '.join('✓' if place in places.split() else '–' for place in ('computer', 'phone'))} |", text)
+                    else:
+                        self.assertIn(f'- {words}\n', text)
 
     def test_every_function_and_every_guide_is_linked(self):
         shown = {key.partition('.')[0] for key in ENGLISH}
@@ -126,9 +134,59 @@ class ReadmeBuild(unittest.TestCase):
                     self.assertIn(line.partition('{')[0], text, key)
             own = {path.name for path in (ROOT / 'docs/start').glob('*.ru.md')}
             guides = own if code == 'ru' else {name.replace('.ru.md', '.md') for name in own}
-            linked = set(re.findall(r'\(docs/start/([^)#]+)', text))
+            linked = {name + '.md' for name in re.findall(r'\(https://davidvoitenko\.github\.io/proxy-workbench/start/([^)#]+)\.html', text)}
             # The short page no-key only leads to connect.
             self.assertEqual(guides - linked, {'no-key.ru.md' if code == 'ru' else 'no-key.md'})
+
+    def test_a_page_of_the_website_is_not_opened_on_github(self):
+        # GitHub shows the head of such a page as a table above its text.
+        for code in TEXTS:
+            text = page(code, PRODUCT_VERSION)
+            for name in re.findall(r'\]\((docs/[^)#]+\.md)', text):
+                self.assertFalse((ROOT / name).read_text(encoding='utf-8').startswith('---'), name)
+            for name in re.findall(r'https://davidvoitenko\.github\.io/proxy-workbench/([^)#"]+)\.html', text):
+                self.assertTrue(any((ROOT / 'docs' / f'{name}.{end}').is_file() for end in ('md', 'html')), f'{code} {name}')
+
+    def test_a_link_to_an_english_page_says_so(self):
+        for code in TEXTS:
+            text = page(code, PRODUCT_VERSION)
+            for target, mark in re.findall(r'\]\((docs/[^)#]+\.md)[^)]*\)(<sup>EN</sup>)?', text):
+                own = code == 'en' or f'.{code}.' in target or any(choice.get(code, '').startswith(target) for choice in COMMON['links'].values())
+                self.assertEqual(bool(mark), not own, f'{code} {target}')
+            self.assertEqual({**ENGLISH, **TEXTS[code]}['guides.english'] in text, '<sup>EN</sup>' in text)
+
+    def test_a_translation_knows_the_english_it_was_made_from(self):
+        english, sources = {'a': 'One', 'b': 'Two'}, {'de': {'a': BUILD['fingerprint']('One'), 'b': BUILD['fingerprint']('Old')}}
+        self.assertEqual(BUILD['outdated']({'en': english, 'ru': {'a': 'Один'}, 'de': {'a': 'Eins', 'b': 'Zwei'}}, sources), {'de': ['b']})
+
+    def test_bold_words_of_a_language_without_spaces_are_html(self):
+        text = BUILD['render']('ja', {'intro.vpn': '**無料（VPN）。**続き'}, ENGLISH, COMMON)
+        self.assertIn('<b>無料（VPN）。</b>続き', text)
+
+    @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
+    def test_tables_fit_the_page_of_a_phone(self):
+        from playwright.sync_api import sync_playwright
+
+        chrome = self.enterContext(sync_playwright()).chromium.launch(channel='chrome', headless=True)
+        self.addCleanup(chrome.close)
+        window = chrome.new_page(viewport={'width': 390, 'height': 800})
+        sources = json.loads((ROOT / 'packaging/readme/translated.json').read_text(encoding='utf-8'))
+        old = BUILD['outdated'](TEXTS, sources)
+        for code, gaps in BUILD['missing'](TEXTS).items():
+            if gaps or old.get(code):
+                continue        # A page with words of two languages says nothing about its width.
+            tables = re.findall(r'(?:^\|.*\n)+', page(code, PRODUCT_VERSION), re.M)
+            html = ''
+            for table in tables:
+                rows = [re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', row)).strip('| ').split(' | ')
+                        for row in table.strip().split('\n') if not re.match(r'\| :?--', row)]
+                html += '<table>' + ''.join('<tr>' + ''.join(f'<td>{cell}</td>' for cell in row) + '</tr>' for row in rows) + '</table>'
+            # The measures of GitHub on a phone 390 px wide.
+            window.set_content('<style>body{margin:0;width:324px;font:16px/1.5 -apple-system,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif}'
+                               'table{display:block;width:max-content;max-width:100%;overflow:auto;border-collapse:collapse}'
+                               'td{padding:6px 13px;border:1px solid}sub{font-size:75%}</style>' + html)
+            wide = window.evaluate('[...document.querySelectorAll("table")].map(table => table.scrollWidth - table.clientWidth)')
+            self.assertEqual([extra for extra in wide if extra > 0], [], code)
 
     def test_a_page_in_the_same_language_is_preferred(self):
         self.assertEqual(BUILD['translated']('docs/privacy.md#x', 'ru'), 'docs/privacy.ru.md#x')
@@ -141,15 +199,15 @@ class ReadmeBuild(unittest.TestCase):
             page('en', PRODUCT_VERSION, asset_names(f'v{PRODUCT_VERSION}') - {name})
 
     def test_translation_mistakes_are_named_and_a_missing_string_stays_english(self):
-        own = {'download.title': 'Laden', 'privacy.others': '[Mehr](@privat)', 'features.title': ' ', 'extra': 'x'}
+        own = {'download.title': 'Laden', 'privacy.others': '[Mehr](@privat)', 'limits.title': ' ', 'extra': 'x'}
         found = '\n'.join(BUILD['problems']('de', own, ENGLISH, COMMON['links']))
         for line in ('download.title: other placeholders', 'privacy.others: other placeholders or links',
-                     'privacy.others: no link @privat', 'features.title: empty', 'extra: not in en.yml'):
+                     'privacy.others: no link @privat', 'limits.title: empty', 'extra: not in en.yml'):
             self.assertIn(line, found)
-        self.assertIn('features.title', BUILD['missing']({'en': ENGLISH, 'de': {}})['de'])
+        self.assertIn('limits.title', BUILD['missing']({'en': ENGLISH, 'de': {}})['de'])
         text = BUILD['render']('de', {}, ENGLISH, COMMON)
-        self.assertIn(ENGLISH['features.title'], text)
-        self.assertIn('](docs/manual.en.md)', text)
+        self.assertIn(ENGLISH['limits.title'], text)
+        self.assertIn('/manual.en.html)<sup>EN</sup>', text)
 
     def test_originals_are_complete_and_every_line_is_short(self):
         gaps = BUILD['missing'](TEXTS)

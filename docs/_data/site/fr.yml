@@ -27,6 +27,7 @@ footer:
   ask: "Poser une question"
   problem: "Signaler un problème"
   code: "Code sur GitHub"
+  star: "Did the app help you? A star on [GitHub](https://github.com/DavidVoitenko/proxy-workbench) helps other people find it."
 
 common:
   foreign: "en anglais"

@@ -184,7 +184,7 @@ const element=()=>({classList:{toggle(){}},addEventListener(key,fn){this[key]=fn
   parentElement:{after(n){panel=n;}},setAttribute(key,v){this[key]=v;},
   append(n){this.children.push(n);},replaceChildren(...args){this.children=args;},remove(){panel=null;}});
 const $=id=>nodes[id]??=element();
-const document={createElement:element,addEventListener(key,fn){events[key]=fn;}};
+const document={documentElement:{dataset:{}},createElement:element,addEventListener(key,fn){events[key]=fn;}};
 const poll=async()=>{}, toast=s=>messages.push(s), api=async(path,body)=>calls.push([path,body]);
 """ + script + """
 (async()=>{

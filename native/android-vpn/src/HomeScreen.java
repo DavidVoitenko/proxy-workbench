@@ -21,7 +21,7 @@ final class HomeScreen extends Screen {
     private Model.Now now;
     private TextView count;
     private StepMark mark;
-    private boolean compact, active, watching, landscape;
+    private boolean compact, low, active, watching, landscape;
     private LinearLayout control;
     private String content;
     private final Runnable tick = this::tick;
@@ -32,6 +32,7 @@ final class HomeScreen extends Screen {
         stop();
         active = app.top() == this;
         compact = ui.compact() || app.getResources().getConfiguration().screenHeightDp < 730;
+        low = app.getResources().getConfiguration().screenHeightDp < 700;
         now = null;
         content = null;
         FrameLayout stage = new FrameLayout(app);
@@ -116,7 +117,7 @@ final class HomeScreen extends Screen {
         long sec = ms/1000;
         String text = sec < 3600 ? String.format(Locale.ROOT,"%02d:%02d",sec/60,sec%60)
             : String.format(Locale.ROOT,"%d:%02d:%02d",sec/3600,sec/60%60,sec%60);
-        timer.show(text,ui.text());
+        timer.show(Lang.number(text),ui.text());
         timer.postDelayed(tick,1000-ms%1000+12);
     }
 
@@ -172,12 +173,12 @@ final class HomeScreen extends Screen {
             if (!search && animate && heading.getVisibility()==View.VISIBLE) ui.enter(heading,0,false);
             if (!search) heading.show(on ? t("health_connected") : weak ? Face.word("home_weak") : Face.word("off"),
                 weak ? ui.warn() : ui.text());
-            lens.show(now.state,now.fraction,landscape ? 230 : on || weak ? (compact ? 176 : 219) : (compact ? 244 : 284));
+            lens.show(now.state,now.fraction,landscape ? 230 : on || weak ? (low ? 150 : compact ? 176 : 219) : low ? 192 : compact ? 244 : 284);
         }
         String code = on ? now.country : Model.country(app);
         String key = (pool ? TunnelService.status() : "") + now.state + ":" + code + ":" + now.step + ":" + now.reason + ":" + now.help + ":" +
             (now.exit == null ? null : now.exit.hidden) + ":" + Model.apart(app) + ":" + TunnelService.apart() + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
-            Countries.Speed.of(now.ms) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut();
+            Countries.Speed.of(now.ms) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services);
         if (!key.equals(content)) {
             content = key;
             if (mark != null) mark.active(false);
@@ -243,12 +244,85 @@ final class HomeScreen extends Screen {
             steps();
             return;
         }
+        if (now.others || now.cut) caution(!now.cut ? t("way_risk") : !now.others ? Face.word("cut") : t("way_risk") + "\n" + Face.word("cut"));
+        if (!now.services.isEmpty()) services();
+        // On a low screen, or below a warning, the graphs may lie below the edge. What sites see of the person may not.
+        boolean first = now.others || now.cut || app.getResources().getConfiguration().screenHeightDp < 730;
+        if (first) exit(code);
+        graphs();
+        if (!first) exit(code);
+        Face.action(ui,ui.pane(foot,compact ? 12 : 16,compact ? 62 : 68,() -> app.open(new ConnectionScreen())),"gauge",t("check_title"),false);
+        if (now.reason != null) {
+            ui.note(foot,now.reason.text()).setTextColor(ui.warn());
+            for (Trouble.Help help : now.help)
+                ui.button(foot,help.text(),Ui.SECONDARY,() -> Model.take(app,help));
+        }
+    }
+
+    /** Directly below the country, because nobody scrolls to a warning. */
+    private void caution(String text) {
+        LinearLayout row = ui.horizontal(foot,compact ? 8 : 10);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(ui.dp(14),ui.dp(9),ui.dp(14),ui.dp(9));
+        row.setBackground(ui.box(ui.warnSurface(),ui.warnBorder(),18));
+        android.widget.ImageView sign = new android.widget.ImageView(app);
+        android.graphics.drawable.Drawable lock = ui.line("lock");
+        lock.setTint(ui.warn());
+        sign.setImageDrawable(lock);
+        sign.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        row.addView(sign,new LinearLayout.LayoutParams(ui.dp(24),ui.dp(24)));
+        TextView words = ui.type(row,text,compact ? 15 : 16,550);
+        words.setTextColor(ui.warn());
+        words.setPaddingRelative(ui.dp(11),0,0,0);
+        words.setLayoutParams(Ui.share());
+    }
+
+    /** The AI services that the person has chosen: all of them work, or the first one that does not and why. */
+    private void services() {
+        java.util.List<String> names = new java.util.ArrayList<>();
+        Services.Row wrong = null;
+        for (Services.Row row : now.services) {
+            names.add(row.name);
+            if (wrong == null && row.answer != null && row.answer != Services.Answer.WORKS) wrong = row;
+            if (row.answer == null) return; // nobody has asked through this server yet
+        }
+        // Names with a tick need no verb, which would have to agree with their number in most languages.
+        TextView line = ui.type(foot,wrong == null ? String.join(" \u00B7 ",names) : wrong.name + ": " + wrong.answer.text(),compact ? 15 : 16,500);
+        line.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        line.setTextColor(wrong == null ? ui.good() : ui.warn());
+        line.setPadding(ui.dp(8),ui.dp(compact ? 9 : 12),ui.dp(8),0);
+        line.setCompoundDrawablePadding(ui.dp(9));
+        android.graphics.drawable.Drawable sign = ui.line(wrong == null ? "check" : "spark");
+        sign.setTint(wrong == null ? ui.good() : ui.warn());
+        sign.setBounds(0,0,ui.dp(22),ui.dp(22));
+        line.setCompoundDrawablesRelative(sign,null,null,null);
+        if (wrong == null) line.setContentDescription(Lang.join(t("ai_ready") + ":",String.join(", ",names)));
+        LinearLayout.LayoutParams middle = new LinearLayout.LayoutParams(-2,-2);
+        middle.gravity = Gravity.CENTER_HORIZONTAL;
+        line.setLayoutParams(middle);
+        ui.touch(line,() -> app.open(new ServicesScreen()));
+        line.setMinimumHeight(ui.dp(48));
+    }
+
+    private void graphs() {
         pair = ui.horizontal(foot,compact ? 10 : 13);
         pair.setClipChildren(false);
         boolean vertical = ui.large() || app.getResources().getConfiguration().fontScale>1.13f;
         if (vertical) pair.setOrientation(LinearLayout.VERTICAL);
         down = new Traffic(ui,pair,false,vertical);
         up = new Traffic(ui,pair,true,vertical);
+        for (int i=0;i<pair.getChildCount();i++) { // who looks at the speed wants to know more
+            View card = pair.getChildAt(i);
+            int tall = card.getMinimumHeight();
+            ui.touch(card,() -> app.open(new ConnectionScreen()));
+            card.setMinimumHeight(tall);
+            card.setForeground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(ui.dark ? 0x2234D399 : 0x18059669),
+                null,ui.box(0xFFFFFFFF,0,24)));
+        }
+    }
+
+    /** Where sites see the person, or that they see the phone itself. */
+    private void exit(String code) {
         boolean all = Model.everything(app) && Model.apart(app)==0 && TunnelService.apart()==0 && !now.serverless;
         boolean hidden = now.hidden && all;
         String who = hidden ? code == null ? t("address_hidden") : Face.word("exit",Countries.name(code))
@@ -264,16 +338,6 @@ final class HomeScreen extends Screen {
         line.setTooltipText(now.serverless ? t("bypass_hint") : Lang.join(Face.word(Model.everything(app) ? "route_all" : "route_blocked"),
             now.server == null ? "" : t("route_server",Lang.quoted(now.server))));
         Ui.hug(line);
-        if (now.reason != null) {
-            ui.note(foot,now.reason.text()).setTextColor(ui.warn());
-            for (Trouble.Help help : now.help)
-                ui.button(foot,help.text(),Ui.SECONDARY,() -> Model.take(app,help));
-        }
-        if (now.others || now.cut) {
-            TextView caution = ui.note(foot,Lang.join(now.others ? t("way_risk") : "",now.cut ? Face.word("cut") : ""));
-            caution.setGravity(Gravity.CENTER);
-            caution.setTextColor(ui.warn());
-        }
     }
 
     private void searching() {
@@ -330,6 +394,12 @@ final class HomeScreen extends Screen {
         return now.on && !TunnelService.health.ordinary && now.reason != Trouble.Reason.NO_NETWORK && now.reason != Trouble.Reason.NO_INTERNET;
     }
 
+    private static String services(java.util.List<Services.Row> rows) {
+        StringBuilder text = new StringBuilder();
+        for (Services.Row row : rows) text.append(row.id).append(row.answer);
+        return text.toString();
+    }
+
     private void trouble() {
         foot.addView(Parts.picture(ui,"trouble"),new LinearLayout.LayoutParams(-1,ui.dp(landscape ? 124 : now.on ? (compact ? 132 : 176) : compact ? 171 : 224)));
         Face.title(ui,foot,Face.word("home_stopped"));
@@ -342,10 +412,11 @@ final class HomeScreen extends Screen {
             held.setGravity(Gravity.CENTER);
             held.setPadding(ui.dp(4),0,ui.dp(4),ui.dp(15));
         }
-        ui.button(foot,Trouble.Help.RETRY.text(),Ui.PRIMARY,() -> Model.take(app,Trouble.Help.RETRY));
+        Trouble.Help bright = Trouble.bright(now.reason);
+        ui.button(foot,bright.text(),Ui.PRIMARY,() -> Model.take(app,bright));
         if (now.on) ui.button(foot,t("home_turn_off"),Ui.SECONDARY,app::disconnect);
-        for (Trouble.Help help : now.help) { // in this order, and trying again is the bright button above
-            if (help == Trouble.Help.RETRY) continue;
+        for (Trouble.Help help : now.help) { // in this order, without the bright one above
+            if (help == bright) continue;
             String icon = help == Trouble.Help.OTHER_NETWORK ? "wifi" : help == Trouble.Help.FASTEST ? "bolt" :
                 help == Trouble.Help.SETTINGS ? "shield" : help == Trouble.Help.RESET ? "trash" : help == Trouble.Help.OWN_SERVER ? "server" : "globe";
             Face.action(ui,ui.pane(foot,13,compact ? 68 : 79,() -> Model.take(app,help)),icon,help.text(),help == Trouble.Help.OWN_SERVER);

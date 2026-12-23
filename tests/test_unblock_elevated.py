@@ -672,7 +672,7 @@ def rules(rows):
     return sorted(found, key=lambda rule: rule[0])
 
 
-def lookup(rules, tables, target, *, source=None, iif='lo', kind='tcp', port=443, mark=0, card=None):
+def lookup(rules, tables, target, *, source=None, iif='lo', kind='tcp', port=443, mark=0, card=None, own=None, **_):
     """The card that the policy routing of Linux finds, 'refused' or None. `card` is that of SO_BINDTODEVICE.
 
     A refusal does not stop a socket with a card: the kernel takes the target for a neighbour of that card.
@@ -684,6 +684,7 @@ def lookup(rules, tables, target, *, source=None, iif='lo', kind='tcp', port=443
         checks = dict(
             to=lambda value: inside(target, value), iif=lambda value: value == iif, fwmark=lambda value: int(value) == mark,
             oif=lambda value: value == card, ipproto=lambda value: value == kind, dport=lambda value: port is not None and int(value) == port,
+            sport=lambda value: int(value) == own,
             # IPv6 never matches a source that is not chosen yet. For IPv4 it is 0.0.0.0.
             **{'from': lambda value: inside(source or '0.0.0.0', value) if '.' in target else source is not None and inside(
                 source, value)})
@@ -706,12 +707,13 @@ def lookup(rules, tables, target, *, source=None, iif='lo', kind='tcp', port=443
     return None
 
 
-def leaves(rows, link, target, *, kind='tcp', port=443, mark=0, **_):
+def leaves(rows, link, target, *, kind='tcp', port=443, mark=0, own=None, flags=0x02, **_):
     """What the filter behind these rules says about a packet."""
     protocol = dict(tcp=6, udp=17, icmp=1)[kind]
     checks = dict(card=lambda value: value == link, mark=lambda value: value == mark, port=lambda value: value == port,
-                  protocol=lambda value: value == protocol, kind=lambda value: False,
+                  protocol=lambda value: value == protocol, kind=lambda value: False, answer=lambda value: flags & value == value,
                   to=lambda value: ipaddress.ip_address(target) in ipaddress.ip_network(value))
+    checks['from port'] = lambda value: value == own
     return next((verdict for conditions, verdict in rows if all(checks[name](value) for name, value in conditions)), 1)
 
 
@@ -864,6 +866,43 @@ class WallTests(unittest.TestCase):
             found = sorted([*walls[True][0][4], *core[4], *end], key=lambda rule: rule[0])
             self.assertEqual(lookup(found, {'main': routes, '2022': adapter}, '203.0.113.9', source='192.168.1.5',
                                     port=40000), 'eth0')
+
+    def test_linux_lets_the_answers_of_named_ports_out_and_nothing_that_begins_here(self):
+        """The SSH session of the administrator, from any public address, with the kill switch closed."""
+        table = {'-4': [], '-6': []}
+        wall = self.linux(table)
+        routes = {'main': [('0.0.0.0/0', 'eth0'), ('::/0', 'eth0')], '2022': [('0.0.0.0/0', 'tun'), ('::/0', 'tun')]}
+        core = {4: rules([
+            '9000: to 198.18.0.0/30 lookup 2022', '9001: not dport 53 lookup main suppress_prefixlength 0',
+            '9002: not iif lo lookup 2022', '9002: iif lo from 0.0.0.0 lookup 2022', '9010: nop']), 6: rules([
+                '9000: not dport 53 lookup main suppress_prefixlength 0', '9001: iif lo from ::/1 goto 9010',
+                '9001: iif lo from 8000::/1 goto 9010', '9002: lookup 2022', '9010: nop'])}
+
+        def passes(target, on=True, **more):
+            family = 6 if ':' in target else 4
+            found = sorted([*rules(table[f'-{family}']), *(core[family] if on else []), *rules(['32766: lookup main'])],
+                           key=lambda rule: rule[0])
+            source = {4: '198.51.100.20', 6: '2001:db9:1::5'}[family]
+            link = lookup(found, {**routes, **({} if on else {'2022': []})}, target, source=source, **more)
+            return link == 'eth0' and bool(leaves(self.loaded[-1], link, target, **more))
+
+        answer = dict(own=22, port=50123, flags=0x12)
+        for target in ('203.0.113.9', '2606:4700::1111'):
+            wall.answers = ()
+            wall.build(self.OUTSIDE, True, None)
+            self.assertFalse(passes(target, **answer))              # This is how the administrator lost his terminal.
+            wall.answers = (22, 443)
+            wall.build(self.OUTSIDE, True, None)                    # Other ports are another wall.
+            for on in (True, False):                                # Also while no core runs.
+                for flags in (0x12, 0x10, 0x18, 0x11):              # SYN with ACK, ACK, data, the end.
+                    self.assertTrue(passes(target, on, **{**answer, 'flags': flags}))
+                self.assertTrue(passes(target, on, **{**answer, 'own': 443}))
+                for more in (dict(flags=0x02), dict(own=8080), dict(kind='udp'), dict(port=53, own=40000)):
+                    self.assertFalse(passes(target, on, **{**answer, **more}), more)
+        self.assertEqual(linux.filters(self.OUTSIDE, True), linux.filters(self.OUTSIDE, True, answers=()))
+        # `tcp flags & ack == ack`: load one byte at 13 of the TCP header, keep one bit, compare.
+        parts = linux._condition('answer', 0x10)
+        self.assertEqual([part[8:].split(b'\0')[0] for part in parts], [b'payload', b'bitwise', b'cmp'])
 
     @unittest.skipUnless(sys.byteorder == 'little', 'the numbers of netlink have the order of the processor')
     def test_filter_of_linux_is_the_one_that_a_real_kernel_has_shown(self):

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="service_works">可用</string>
+    <string name="service_human">要求证明您是真人</string>
+    <string name="service_country">在此地址所在国家不可用</string>
+    <string name="service_refused">拒绝此地址</string>
+    <string name="service_silent">没有响应</string>
+    <string name="trouble_services_silent">未找到能使用所选服务的服务器</string>
+    <string name="help_any_server">任意服务器均可</string>
+</resources>

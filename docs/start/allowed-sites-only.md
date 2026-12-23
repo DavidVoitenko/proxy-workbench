@@ -15,6 +15,8 @@ Some networks open only sites from an approved list, for example banks, governme
 
 **Nobody can promise a way out of such a network, and neither can this app.** It depends on the operator and the region and can change within a day.
 
+In our laboratory, not in a real network, the phone got out of such a network in about 12 seconds, as long as its reserve held a living server at an approved address. When everything but a few sites is closed for you, nobody gets out. [How we test this](https://github.com/DavidVoitenko/proxy-workbench/blob/main/packaging/closed_networks/README.md)
+
 **The button you need: Check whether only allowed sites open here**
 
 ## On an Android phone

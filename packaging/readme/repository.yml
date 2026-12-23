@@ -3,7 +3,7 @@
 # GitHub: About → gear for the description, website and topics, Settings → Social preview for the picture.
 
 # GitHub allows 350 characters.
-description: "Free VPN and free proxies in one app. Press one button and blocked sites open, without an account. Or find proxies that really work, check them on your sites and use them through one local address. VLESS, Shadowsocks, WireGuard, Hysteria 2. Windows, macOS, Linux, Android. API, MCP, n8n, Docker and a GitHub Action. Open source."
+description: "Free VPN, free proxies and a free search for them in one open-source app. One button, no account: the app looks for a way that opens blocked sites. Proxies are checked on your own sites, with country, speed and the reason of every failure. Windows, macOS, Linux, Android, iPhone with an app from the App Store. API, MCP, n8n, Docker."
 homepage: "https://davidvoitenko.github.io/proxy-workbench/"
 
 # GitHub allows 20 topics: lowercase letters, digits and hyphens. Chosen by what people look for: a page of the topic
@@ -15,17 +15,17 @@ topics:
   - v2ray
   - vless
   - wireguard
-  - shadowsocks
-  - hysteria2
+  - dpi-bypass
   - anti-censorship
   - censorship-circumvention
-  - dpi-bypass
   - free-proxy
+  - free-proxy-list
   - proxy
   - proxy-list
   - proxy-checker
   - rotating-proxy
   - socks5
+  - web-scraping
   - telegram-proxy
   - android
   - mcp-server

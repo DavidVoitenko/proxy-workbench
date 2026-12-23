@@ -24,6 +24,8 @@ Pick the line that sounds like you. Every page has a few short steps.
 - **ChatGPT and other AI services:** [find an address that they accept](ai-services.md).
 - **Telegram:** [bring the messages back](telegram.md).
 - **For every program, or only for some sites:** [choose what goes through the VPN](whole-computer.md).
+- **A certain country:** [choose a country](choose-country.md).
+- **Is this server any good?** [Check the speed and the address](check-connection.md).
 
 ## 2. I need proxies, not a VPN
 

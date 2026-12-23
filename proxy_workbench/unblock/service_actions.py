@@ -16,11 +16,13 @@ import asyncio
 import re
 import threading
 
-from . import (service_auto, service_countries, service_files, service_network,        # noqa: F401  (they register more)
-               service_programs, service_proxies, service_servers, service_sites)
+from . import (service_auto, service_check, service_countries, service_devices, service_files, service_many,        # noqa: F401  (they register more)
+               service_moving, service_network, service_programs, service_proxies, service_servers,
+               service_sites, service_undo)
 from .model import MAX_NAME, UnblockError
 from .service_jobs import action, answer, blocking, job
 from .service_connection import KEPT, WITHOUT_SERVER
+from .service_rules import clean_programs
 from .service_tools import Tool, agreed, given, stopper
 
 
@@ -187,11 +189,13 @@ async def test(service, job, ids):
 _SETTINGS = dict(mode=(str, None), strategy=(str, None), domains=(list, None), direct_domains=(list, None),
                  chain=(list, None), system_proxy=(bool, None), kill_switch=(bool, None), allow_public=(bool, None),
                  use_desync=(bool, None), must_open=(list, None), device=(bool, None), auto=(bool, None),
-                 hide_address=(bool, None), country=(str, None))
+                 hide_address=(bool, None), country=(str, None), tell_lost=(bool, None),
+                 direct_apps=(list, None), avoid_countries=(list, None))
 
 
-@action('start', remember=(bool, True), without_server=(bool, False), only=(str, None), **_SETTINGS)
-def start(service, remember, without_server, only, **changes):
+@action('start', remember=(bool, True), without_server=(bool, False), only=(str, None), answer_ports=(list, None),
+        listen=(dict, None), **_SETTINGS)
+def start(service, remember, without_server, only, answer_ports, listen, **changes):
     """Connect, or replace the settings of a running connection.
 
     With `"without_server": true` the listed sites open through the DPI bypass and all others directly.
@@ -200,18 +204,26 @@ def start(service, remember, without_server, only, **changes):
 
     With `"remember": false` the values are for this time only, and the settings of the
     computer change only by an explicit `system_proxy` or by a choice saved earlier.
+
+    `answer_ports` are TCP ports of this computer that stay reachable from the internet behind the kill switch of
+    Linux. `listen` is a port and a password for other devices of the network. Both last for this connection, also
+    when it is changed by a later start that does not name them.
     """
     changes = given(changes)
+    reached = service_auto.reached(service, {**service.options(), **changes, **(WITHOUT_SERVER if without_server else {})},
+                                   answer_ports, listen)
     if 'must_open' in changes:
         changes['must_open'] = service.sites.clean(changes['must_open'])
     if 'country' in changes:
         changes['country'] = service_countries.clean(changes['country'])
+    if 'direct_apps' in changes:
+        changes['direct_apps'] = clean_programs(changes['direct_apps'], service.options()['direct_apps'])
     if only not in (None, 'found', 'own'):
         raise UnblockError('invalid_request')
     if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:
         changes['system_proxy'] = False
     service.loop.run(service.auto.leave())
-    asked = {**service.options(), **changes, 'once': not remember}
+    asked = {**service.options(), **changes, **reached, 'once': not remember}
     if asked['auto'] and not (without_server or only or asked['chain'] or service.usable(False, country=asked['country'])):
         if remember:
             service.save_options(changes)
@@ -221,10 +233,10 @@ def start(service, remember, without_server, only, **changes):
         without_server = not service.usable(True)       # The same wish in the words of the settings.
     if without_server:
         domains = changes.get('domains') or (service.private.get('without_server') or {}).get('domains', [])
-        service.connection.start({**service.options(), **changes, **WITHOUT_SERVER, 'domains': domains,
+        service.connection.start({**service.options(), **changes, **WITHOUT_SERVER, 'domains': domains, **reached,
                                   'once': not remember})
         return service.private.set(without_server=dict(domains=domains))
-    settings = {**service.options(), **changes}
+    settings = {**service.options(), **changes, **reached}
     service.connection.start({**settings, **service.sites.steady(settings), 'only': only, 'once': not remember},
                              changes if remember else None)
 
@@ -238,6 +250,8 @@ def save_options(service, **changes):
     names = now if auto.hoping else (*KEPT, 'allow_public') if auto.running else KEPT
     if wishes := {name: now[name] for name in names if now[name] != before[name]}:
         service.loop.submit(service.auto.change(**wishes))
+    if now['avoid_countries'] != before['avoid_countries']:
+        service.connection.look_again()         # Away from there, or back when nothing else has worked.
 
 
 @action('ai.services')
@@ -257,7 +271,7 @@ def stop(service):
 
 
 async def _stopped(service):
-    service.returning = None
+    service.returning, service.coming = None, False
     await service.auto.leave()
     await service.connection.stop()
     service.private.set(resume=None)        # Also when the application is being closed at the same moment.

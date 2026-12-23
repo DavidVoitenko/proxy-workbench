@@ -5,10 +5,12 @@
    "lines": [
     "vpn.button",
     "vpn.country",
+    "vpn.check",
     "vpn.proxy",
     "vpn.next",
     "vpn.whole",
     "vpn.sites",
+    "vpn.programs",
     "vpn.must",
     "vpn.hide",
     "vpn.offline",
@@ -27,6 +29,8 @@
    "lines": [
     "android.button",
     "android.countries",
+    "android.check",
+    "android.ai",
     "android.apps",
     "android.own",
     "android.site",
@@ -73,9 +77,12 @@
    "lines": [
     "find.lists",
     "find.spelling",
+    "find.bulk",
     "find.connect",
     "find.sites",
     "find.measure",
+    "find.country",
+    "find.speed",
     "find.anonymity",
     "find.certificates",
     "find.reasons",
@@ -115,8 +122,8 @@
     "auto.api",
     "auto.mcp",
     "auto.n8n",
-    "auto.docker",
     "auto.action",
+    "auto.docker",
     "auto.more",
     "auto.cli"
    ],
@@ -126,6 +133,7 @@
    "id": "comfort",
    "lines": [
     "comfort.languages",
+    "comfort.tools",
     "comfort.update",
     "comfort.account",
     "comfort.stored",
@@ -151,9 +159,10 @@
   }
  ],
  "limits": [
+  "limits.owner",
   "limits.networks",
   "limits.servers",
-  "limits.owner",
+  "limits.pages",
   "limits.checks",
   "limits.laws",
   "limits.phone",
@@ -168,6 +177,7 @@
   "price",
   "speed",
   "sees",
+  "hides",
   "good",
   "begin"
  ],
@@ -179,7 +189,11 @@
    ],
    "vpn.country": [
     "Country",
-    "start/connect.html"
+    "start/choose-country.html"
+   ],
+   "vpn.check": [
+    "Speed and a clean address",
+    "start/check-connection.html"
    ],
    "vpn.proxy": [
     "Your own proxy",
@@ -196,6 +210,10 @@
    "vpn.sites": [
     "Which sites",
     "start/whole-computer.html"
+   ],
+   "vpn.programs": [
+    "Programs without the VPN",
+    ""
    ],
    "vpn.must": [
     "Sites that must open",
@@ -243,7 +261,15 @@
    ],
    "android.countries": [
     "Countries",
-    "start/phone-android.html"
+    "start/choose-country.html"
+   ],
+   "android.check": [
+    "Check the connection",
+    "start/check-connection.html"
+   ],
+   "android.ai": [
+    "AI services",
+    "start/ai-services.html"
    ],
    "android.apps": [
     "Which apps use the VPN",
@@ -309,6 +335,10 @@
     "Your own proxies in any spelling",
     "start/own-proxy.html"
    ],
+   "find.bulk": [
+    "Many proxies of your own",
+    "start/own-proxy.html"
+   ],
    "find.connect": [
     "A VPN through free proxies",
     "start/free-proxies-vpn.html"
@@ -318,8 +348,16 @@
     "start/check-my-list.html"
    ],
    "find.measure": [
-    "Country, speed and response time",
-    "speed-test.html"
+    "Response time",
+    "manual.en.html#check"
+   ],
+   "find.country": [
+    "Country",
+    "manual.en.html#check"
+   ],
+   "find.speed": [
+    "Speed and black lists",
+    "start/check-connection.html"
    ],
    "find.anonymity": [
     "Anonymity",
@@ -405,13 +443,13 @@
     "n8n",
     "n8n.html"
    ],
-   "auto.docker": [
-    "Docker",
-    "docker.html"
-   ],
    "auto.action": [
     "GitHub Action",
     "github-action.html"
+   ],
+   "auto.docker": [
+    "Docker",
+    "docker.html"
    ],
    "auto.more": [
     "Browser extension",
@@ -423,6 +461,10 @@
    ],
    "comfort.languages": [
     "12 languages",
+    ""
+   ],
+   "comfort.tools": [
+    "All tools on one page",
     ""
    ],
    "comfort.update": [
@@ -489,7 +531,11 @@
    ],
    "vpn.country": [
     "Страна",
-    "start/connect.ru.html"
+    "start/choose-country.ru.html"
+   ],
+   "vpn.check": [
+    "Скорость и чистота адреса",
+    "start/check-connection.ru.html"
    ],
    "vpn.proxy": [
     "Свой прокси",
@@ -506,6 +552,10 @@
    "vpn.sites": [
     "Какие сайты",
     "start/whole-computer.ru.html"
+   ],
+   "vpn.programs": [
+    "Программы без VPN",
+    ""
    ],
    "vpn.must": [
     "Сайты, которые должны открываться",
@@ -553,7 +603,15 @@
    ],
    "android.countries": [
     "Страны",
-    "start/phone-android.ru.html"
+    "start/choose-country.ru.html"
+   ],
+   "android.check": [
+    "Проверить подключение",
+    "start/check-connection.ru.html"
+   ],
+   "android.ai": [
+    "Нейросети",
+    "start/ai-services.ru.html"
    ],
    "android.apps": [
     "Какие приложения через VPN",
@@ -619,6 +677,10 @@
     "Свои прокси в любом виде",
     "start/own-proxy.ru.html"
    ],
+   "find.bulk": [
+    "Много своих прокси",
+    "start/own-proxy.ru.html"
+   ],
    "find.connect": [
     "VPN через бесплатные прокси",
     "start/free-proxies-vpn.ru.html"
@@ -628,8 +690,16 @@
     "start/check-my-list.ru.html"
    ],
    "find.measure": [
-    "Страна, скорость и время ответа",
-    "speed-test.html"
+    "Время ответа",
+    "manual.ru.html#check"
+   ],
+   "find.country": [
+    "Страна",
+    "manual.ru.html#check"
+   ],
+   "find.speed": [
+    "Скорость и чёрные списки",
+    "start/check-connection.ru.html"
    ],
    "find.anonymity": [
     "Анонимность",
@@ -715,13 +785,13 @@
     "n8n",
     "n8n.html"
    ],
-   "auto.docker": [
-    "Docker",
-    "docker.html"
-   ],
    "auto.action": [
     "GitHub Action",
     "github-action.ru.html"
+   ],
+   "auto.docker": [
+    "Docker",
+    "docker.ru.html"
    ],
    "auto.more": [
     "Расширение для браузера",
@@ -733,6 +803,10 @@
    ],
    "comfort.languages": [
     "12 языков",
+    ""
+   ],
+   "comfort.tools": [
+    "Все инструменты на одной странице",
     ""
    ],
    "comfort.update": [
@@ -798,8 +872,12 @@
     "start/connect.uk.html"
    ],
    "vpn.country": [
-    "Країна",
-    "start/connect.uk.html"
+    "Country",
+    "start/choose-country.html"
+   ],
+   "vpn.check": [
+    "Speed and a clean address",
+    "start/check-connection.html"
    ],
    "vpn.proxy": [
     "Власний проксі",
@@ -816,6 +894,10 @@
    "vpn.sites": [
     "Які сайти",
     "start/whole-computer.uk.html"
+   ],
+   "vpn.programs": [
+    "Programs without the VPN",
+    ""
    ],
    "vpn.must": [
     "Сайти, які мають відкриватися",
@@ -862,8 +944,16 @@
     "start/phone-android.uk.html"
    ],
    "android.countries": [
-    "Країни",
-    "start/phone-android.uk.html"
+    "Countries",
+    "start/choose-country.html"
+   ],
+   "android.check": [
+    "Check the connection",
+    "start/check-connection.html"
+   ],
+   "android.ai": [
+    "AI services",
+    "start/ai-services.uk.html"
    ],
    "android.apps": [
     "Які програми використовують VPN",
@@ -922,11 +1012,15 @@
     "start/phone-iphone.uk.html"
    ],
    "find.lists": [
-    "Безкоштовні списки",
+    "Free lists",
     "start/find-free-proxies.uk.html"
    ],
    "find.spelling": [
     "Ваші проксі в будь-якому вигляді",
+    "start/own-proxy.uk.html"
+   ],
+   "find.bulk": [
+    "Many proxies of your own",
     "start/own-proxy.uk.html"
    ],
    "find.connect": [
@@ -938,8 +1032,16 @@
     "start/check-my-list.uk.html"
    ],
    "find.measure": [
-    "Країна, швидкість і час відповіді",
-    "speed-test.html"
+    "Response time",
+    "manual.en.html#check"
+   ],
+   "find.country": [
+    "Country",
+    "manual.en.html#check"
+   ],
+   "find.speed": [
+    "Speed and black lists",
+    "start/check-connection.html"
    ],
    "find.anonymity": [
     "Анонімність",
@@ -1025,13 +1127,13 @@
     "n8n",
     "n8n.html"
    ],
-   "auto.docker": [
-    "Docker",
-    "docker.html"
-   ],
    "auto.action": [
     "GitHub Action",
     "github-action.html"
+   ],
+   "auto.docker": [
+    "Docker",
+    "docker.html"
    ],
    "auto.more": [
     "Розширення для браузера",
@@ -1043,6 +1145,10 @@
    ],
    "comfort.languages": [
     "12 мов",
+    ""
+   ],
+   "comfort.tools": [
+    "All tools on one page",
     ""
    ],
    "comfort.update": [
@@ -1108,8 +1214,12 @@
     "start/connect.pl.html"
    ],
    "vpn.country": [
-    "Kraj",
-    "start/connect.pl.html"
+    "Country",
+    "start/choose-country.html"
+   ],
+   "vpn.check": [
+    "Speed and a clean address",
+    "start/check-connection.html"
    ],
    "vpn.proxy": [
     "Własne proxy",
@@ -1126,6 +1236,10 @@
    "vpn.sites": [
     "Które strony",
     "start/whole-computer.pl.html"
+   ],
+   "vpn.programs": [
+    "Programs without the VPN",
+    ""
    ],
    "vpn.must": [
     "Strony, które muszą się otwierać",
@@ -1172,8 +1286,16 @@
     "start/phone-android.pl.html"
    ],
    "android.countries": [
-    "Kraje",
-    "start/phone-android.pl.html"
+    "Countries",
+    "start/choose-country.html"
+   ],
+   "android.check": [
+    "Check the connection",
+    "start/check-connection.html"
+   ],
+   "android.ai": [
+    "AI services",
+    "start/ai-services.pl.html"
    ],
    "android.apps": [
     "Które aplikacje korzystają z VPN",
@@ -1232,11 +1354,15 @@
     "start/phone-iphone.pl.html"
    ],
    "find.lists": [
-    "Darmowe listy",
+    "Free lists",
     "start/find-free-proxies.pl.html"
    ],
    "find.spelling": [
     "Własne proxy w różnych formatach",
+    "start/own-proxy.pl.html"
+   ],
+   "find.bulk": [
+    "Many proxies of your own",
     "start/own-proxy.pl.html"
    ],
    "find.connect": [
@@ -1248,8 +1374,16 @@
     "start/check-my-list.pl.html"
    ],
    "find.measure": [
-    "Kraj, szybkość i czas odpowiedzi",
-    "speed-test.html"
+    "Response time",
+    "manual.en.html#check"
+   ],
+   "find.country": [
+    "Country",
+    "manual.en.html#check"
+   ],
+   "find.speed": [
+    "Speed and black lists",
+    "start/check-connection.html"
    ],
    "find.anonymity": [
     "Anonimowość",
@@ -1335,13 +1469,13 @@
     "n8n",
     "n8n.html"
    ],
-   "auto.docker": [
-    "Docker",
-    "docker.html"
-   ],
    "auto.action": [
     "GitHub Action",
     "github-action.html"
+   ],
+   "auto.docker": [
+    "Docker",
+    "docker.html"
    ],
    "auto.more": [
     "Rozszerzenie do przeglądarki",
@@ -1353,6 +1487,10 @@
    ],
    "comfort.languages": [
     "12 języków",
+    ""
+   ],
+   "comfort.tools": [
+    "All tools on one page",
     ""
    ],
    "comfort.update": [
@@ -1418,8 +1556,12 @@
     "start/connect.de.html"
    ],
    "vpn.country": [
-    "Land",
-    "start/connect.de.html"
+    "Country",
+    "start/choose-country.html"
+   ],
+   "vpn.check": [
+    "Speed and a clean address",
+    "start/check-connection.html"
    ],
    "vpn.proxy": [
     "Ihr eigener Proxy",
@@ -1436,6 +1578,10 @@
    "vpn.sites": [
     "Welche Webseiten",
     "start/whole-computer.de.html"
+   ],
+   "vpn.programs": [
+    "Programs without the VPN",
+    ""
    ],
    "vpn.must": [
     "Diese Webseiten müssen sich öffnen",
@@ -1482,8 +1628,16 @@
     "start/phone-android.de.html"
    ],
    "android.countries": [
-    "Länder",
-    "start/phone-android.de.html"
+    "Countries",
+    "start/choose-country.html"
+   ],
+   "android.check": [
+    "Check the connection",
+    "start/check-connection.html"
+   ],
+   "android.ai": [
+    "AI services",
+    "start/ai-services.de.html"
    ],
    "android.apps": [
     "Welche Apps das VPN nutzen",
@@ -1542,11 +1696,15 @@
     "start/phone-iphone.de.html"
    ],
    "find.lists": [
-    "Kostenlose Listen",
+    "Free lists",
     "start/find-free-proxies.de.html"
    ],
    "find.spelling": [
     "Ihre Proxys in jedem Format",
+    "start/own-proxy.de.html"
+   ],
+   "find.bulk": [
+    "Many proxies of your own",
     "start/own-proxy.de.html"
    ],
    "find.connect": [
@@ -1558,8 +1716,16 @@
     "start/check-my-list.de.html"
    ],
    "find.measure": [
-    "Land, Geschwindigkeit und Antwortzeit",
-    "speed-test.html"
+    "Response time",
+    "manual.en.html#check"
+   ],
+   "find.country": [
+    "Country",
+    "manual.en.html#check"
+   ],
+   "find.speed": [
+    "Speed and black lists",
+    "start/check-connection.html"
    ],
    "find.anonymity": [
     "Anonymität",
@@ -1645,13 +1811,13 @@
     "n8n",
     "n8n.html"
    ],
-   "auto.docker": [
-    "Docker",
-    "docker.html"
-   ],
    "auto.action": [
     "GitHub Action",
     "github-action.html"
+   ],
+   "auto.docker": [
+    "Docker",
+    "docker.html"
    ],
    "auto.more": [
     "Browser-Erweiterung",
@@ -1663,6 +1829,10 @@
    ],
    "comfort.languages": [
     "12 Sprachen",
+    ""
+   ],
+   "comfort.tools": [
+    "All tools on one page",
     ""
    ],
    "comfort.update": [
@@ -1728,8 +1898,12 @@
     "start/connect.fr.html"
    ],
    "vpn.country": [
-    "Pays",
-    "start/connect.fr.html"
+    "Country",
+    "start/choose-country.html"
+   ],
+   "vpn.check": [
+    "Speed and a clean address",
+    "start/check-connection.html"
    ],
    "vpn.proxy": [
     "Votre propre proxy",
@@ -1746,6 +1920,10 @@
    "vpn.sites": [
     "Quels sites",
     "start/whole-computer.fr.html"
+   ],
+   "vpn.programs": [
+    "Programs without the VPN",
+    ""
    ],
    "vpn.must": [
     "Sites qui doivent s’ouvrir",
@@ -1792,8 +1970,16 @@
     "start/phone-android.fr.html"
    ],
    "android.countries": [
-    "Pays",
-    "start/phone-android.fr.html"
+    "Countries",
+    "start/choose-country.html"
+   ],
+   "android.check": [
+    "Check the connection",
+    "start/check-connection.html"
+   ],
+   "android.ai": [
+    "AI services",
+    "start/ai-services.fr.html"
    ],
    "android.apps": [
     "Quelles applications utilisent le VPN",
@@ -1852,11 +2038,15 @@
     "start/phone-iphone.fr.html"
    ],
    "find.lists": [
-    "Listes gratuites",
+    "Free lists",
     "start/find-free-proxies.fr.html"
    ],
    "find.spelling": [
     "Vos proxys, quel que soit leur format",
+    "start/own-proxy.fr.html"
+   ],
+   "find.bulk": [
+    "Many proxies of your own",
     "start/own-proxy.fr.html"
    ],
    "find.connect": [
@@ -1868,8 +2058,16 @@
     "start/check-my-list.fr.html"
    ],
    "find.measure": [
-    "Pays, vitesse et temps de réponse",
-    "speed-test.html"
+    "Response time",
+    "manual.en.html#check"
+   ],
+   "find.country": [
+    "Country",
+    "manual.en.html#check"
+   ],
+   "find.speed": [
+    "Speed and black lists",
+    "start/check-connection.html"
    ],
    "find.anonymity": [
     "Fuite de votre adresse",
@@ -1955,13 +2153,13 @@
     "n8n",
     "n8n.html"
    ],
-   "auto.docker": [
-    "Docker",
-    "docker.html"
-   ],
    "auto.action": [
     "GitHub Action",
     "github-action.html"
+   ],
+   "auto.docker": [
+    "Docker",
+    "docker.html"
    ],
    "auto.more": [
     "Extension de navigateur",
@@ -1973,6 +2171,10 @@
    ],
    "comfort.languages": [
     "12 langues",
+    ""
+   ],
+   "comfort.tools": [
+    "All tools on one page",
     ""
    ],
    "comfort.update": [
@@ -2038,8 +2240,12 @@
     "start/connect.es.html"
    ],
    "vpn.country": [
-    "País",
-    "start/connect.es.html"
+    "Country",
+    "start/choose-country.html"
+   ],
+   "vpn.check": [
+    "Speed and a clean address",
+    "start/check-connection.html"
    ],
    "vpn.proxy": [
     "Su propio proxy",
@@ -2056,6 +2262,10 @@
    "vpn.sites": [
     "Qué sitios",
     "start/whole-computer.es.html"
+   ],
+   "vpn.programs": [
+    "Programs without the VPN",
+    ""
    ],
    "vpn.must": [
     "Sitios que deben abrirse",
@@ -2102,8 +2312,16 @@
     "start/phone-android.es.html"
    ],
    "android.countries": [
-    "Países",
-    "start/phone-android.es.html"
+    "Countries",
+    "start/choose-country.html"
+   ],
+   "android.check": [
+    "Check the connection",
+    "start/check-connection.html"
+   ],
+   "android.ai": [
+    "AI services",
+    "start/ai-services.es.html"
    ],
    "android.apps": [
     "Qué aplicaciones usan la VPN",
@@ -2162,11 +2380,15 @@
     "start/phone-iphone.es.html"
    ],
    "find.lists": [
-    "Listas gratuitas",
+    "Free lists",
     "start/find-free-proxies.es.html"
    ],
    "find.spelling": [
     "Sus proxies, escritos de cualquier forma",
+    "start/own-proxy.es.html"
+   ],
+   "find.bulk": [
+    "Many proxies of your own",
     "start/own-proxy.es.html"
    ],
    "find.connect": [
@@ -2178,8 +2400,16 @@
     "start/check-my-list.es.html"
    ],
    "find.measure": [
-    "País, velocidad y tiempo de respuesta",
-    "speed-test.html"
+    "Response time",
+    "manual.en.html#check"
+   ],
+   "find.country": [
+    "Country",
+    "manual.en.html#check"
+   ],
+   "find.speed": [
+    "Speed and black lists",
+    "start/check-connection.html"
    ],
    "find.anonymity": [
     "Anonimato",
@@ -2265,13 +2495,13 @@
     "n8n",
     "n8n.html"
    ],
-   "auto.docker": [
-    "Docker",
-    "docker.html"
-   ],
    "auto.action": [
     "GitHub Action",
     "github-action.html"
+   ],
+   "auto.docker": [
+    "Docker",
+    "docker.html"
    ],
    "auto.more": [
     "Extensión para el navegador",
@@ -2283,6 +2513,10 @@
    ],
    "comfort.languages": [
     "12 idiomas",
+    ""
+   ],
+   "comfort.tools": [
+    "All tools on one page",
     ""
    ],
    "comfort.update": [
@@ -2348,8 +2582,12 @@
     "start/connect.pt.html"
    ],
    "vpn.country": [
-    "País",
-    "start/connect.pt.html"
+    "Country",
+    "start/choose-country.html"
+   ],
+   "vpn.check": [
+    "Speed and a clean address",
+    "start/check-connection.html"
    ],
    "vpn.proxy": [
     "Seu próprio proxy",
@@ -2366,6 +2604,10 @@
    "vpn.sites": [
     "Quais sites",
     "start/whole-computer.pt.html"
+   ],
+   "vpn.programs": [
+    "Programs without the VPN",
+    ""
    ],
    "vpn.must": [
     "Sites que precisam abrir",
@@ -2412,8 +2654,16 @@
     "start/phone-android.pt.html"
    ],
    "android.countries": [
-    "Países",
-    "start/phone-android.pt.html"
+    "Countries",
+    "start/choose-country.html"
+   ],
+   "android.check": [
+    "Check the connection",
+    "start/check-connection.html"
+   ],
+   "android.ai": [
+    "AI services",
+    "start/ai-services.pt.html"
    ],
    "android.apps": [
     "Quais aplicativos usam a VPN",
@@ -2472,11 +2722,15 @@
     "start/phone-iphone.pt.html"
    ],
    "find.lists": [
-    "Listas grátis",
+    "Free lists",
     "start/find-free-proxies.pt.html"
    ],
    "find.spelling": [
     "Seus proxies em qualquer formato",
+    "start/own-proxy.pt.html"
+   ],
+   "find.bulk": [
+    "Many proxies of your own",
     "start/own-proxy.pt.html"
    ],
    "find.connect": [
@@ -2488,8 +2742,16 @@
     "start/check-my-list.pt.html"
    ],
    "find.measure": [
-    "País, velocidade e tempo de resposta",
-    "speed-test.html"
+    "Response time",
+    "manual.en.html#check"
+   ],
+   "find.country": [
+    "Country",
+    "manual.en.html#check"
+   ],
+   "find.speed": [
+    "Speed and black lists",
+    "start/check-connection.html"
    ],
    "find.anonymity": [
     "Anonimato",
@@ -2575,13 +2837,13 @@
     "n8n",
     "n8n.html"
    ],
-   "auto.docker": [
-    "Docker",
-    "docker.html"
-   ],
    "auto.action": [
     "GitHub Action",
     "github-action.html"
+   ],
+   "auto.docker": [
+    "Docker",
+    "docker.html"
    ],
    "auto.more": [
     "Extensão para navegador",
@@ -2593,6 +2855,10 @@
    ],
    "comfort.languages": [
     "12 idiomas",
+    ""
+   ],
+   "comfort.tools": [
+    "All tools on one page",
     ""
    ],
    "comfort.update": [
@@ -2658,8 +2924,12 @@
     "start/connect.it.html"
    ],
    "vpn.country": [
-    "Paese",
-    "start/connect.it.html"
+    "Country",
+    "start/choose-country.html"
+   ],
+   "vpn.check": [
+    "Speed and a clean address",
+    "start/check-connection.html"
    ],
    "vpn.proxy": [
     "Il tuo proxy",
@@ -2676,6 +2946,10 @@
    "vpn.sites": [
     "Quali siti",
     "start/whole-computer.it.html"
+   ],
+   "vpn.programs": [
+    "Programs without the VPN",
+    ""
    ],
    "vpn.must": [
     "Siti che devono aprirsi",
@@ -2722,8 +2996,16 @@
     "start/phone-android.it.html"
    ],
    "android.countries": [
-    "Paesi",
-    "start/phone-android.it.html"
+    "Countries",
+    "start/choose-country.html"
+   ],
+   "android.check": [
+    "Check the connection",
+    "start/check-connection.html"
+   ],
+   "android.ai": [
+    "AI services",
+    "start/ai-services.it.html"
    ],
    "android.apps": [
     "Quali app usano la VPN",
@@ -2782,11 +3064,15 @@
     "start/phone-iphone.it.html"
    ],
    "find.lists": [
-    "Elenchi gratuiti",
+    "Free lists",
     "start/find-free-proxies.it.html"
    ],
    "find.spelling": [
     "Proxy tuoi, in qualsiasi formato",
+    "start/own-proxy.it.html"
+   ],
+   "find.bulk": [
+    "Many proxies of your own",
     "start/own-proxy.it.html"
    ],
    "find.connect": [
@@ -2798,8 +3084,16 @@
     "start/check-my-list.it.html"
    ],
    "find.measure": [
-    "Paese, velocità e tempo di risposta",
-    "speed-test.html"
+    "Response time",
+    "manual.en.html#check"
+   ],
+   "find.country": [
+    "Country",
+    "manual.en.html#check"
+   ],
+   "find.speed": [
+    "Speed and black lists",
+    "start/check-connection.html"
    ],
    "find.anonymity": [
     "Il tuo indirizzo",
@@ -2885,13 +3179,13 @@
     "n8n",
     "n8n.html"
    ],
-   "auto.docker": [
-    "Docker",
-    "docker.html"
-   ],
    "auto.action": [
     "GitHub Action",
     "github-action.html"
+   ],
+   "auto.docker": [
+    "Docker",
+    "docker.html"
    ],
    "auto.more": [
     "estensione per il browser",
@@ -2903,6 +3197,10 @@
    ],
    "comfort.languages": [
     "12 lingue",
+    ""
+   ],
+   "comfort.tools": [
+    "All tools on one page",
     ""
    ],
    "comfort.update": [
@@ -2968,8 +3266,12 @@
     "start/connect.tr.html"
    ],
    "vpn.country": [
-    "Ülke",
-    "start/connect.tr.html"
+    "Country",
+    "start/choose-country.html"
+   ],
+   "vpn.check": [
+    "Speed and a clean address",
+    "start/check-connection.html"
    ],
    "vpn.proxy": [
     "Kendi proxy’niz",
@@ -2986,6 +3288,10 @@
    "vpn.sites": [
     "Hangi siteler",
     "start/whole-computer.tr.html"
+   ],
+   "vpn.programs": [
+    "Programs without the VPN",
+    ""
    ],
    "vpn.must": [
     "Mutlaka açılması gereken siteler",
@@ -3032,8 +3338,16 @@
     "start/phone-android.tr.html"
    ],
    "android.countries": [
-    "Ülkeler",
-    "start/phone-android.tr.html"
+    "Countries",
+    "start/choose-country.html"
+   ],
+   "android.check": [
+    "Check the connection",
+    "start/check-connection.html"
+   ],
+   "android.ai": [
+    "AI services",
+    "start/ai-services.tr.html"
    ],
    "android.apps": [
     "VPN’i hangi uygulamalar kullanıyor?",
@@ -3092,11 +3406,15 @@
     "start/phone-iphone.tr.html"
    ],
    "find.lists": [
-    "Ücretsiz listeler",
+    "Free lists",
     "start/find-free-proxies.tr.html"
    ],
    "find.spelling": [
     "Kendi proxy’lerinizi farklı biçimlerde ekleyin",
+    "start/own-proxy.tr.html"
+   ],
+   "find.bulk": [
+    "Many proxies of your own",
     "start/own-proxy.tr.html"
    ],
    "find.connect": [
@@ -3108,8 +3426,16 @@
     "start/check-my-list.tr.html"
    ],
    "find.measure": [
-    "ülkesi, hızı ve yanıt süresi",
-    "speed-test.html"
+    "Response time",
+    "manual.en.html#check"
+   ],
+   "find.country": [
+    "Country",
+    "manual.en.html#check"
+   ],
+   "find.speed": [
+    "Speed and black lists",
+    "start/check-connection.html"
    ],
    "find.anonymity": [
     "Adres iletimi",
@@ -3195,13 +3521,13 @@
     "n8n",
     "n8n.html"
    ],
-   "auto.docker": [
-    "Docker",
-    "docker.html"
-   ],
    "auto.action": [
     "GitHub Action",
     "github-action.html"
+   ],
+   "auto.docker": [
+    "Docker",
+    "docker.html"
    ],
    "auto.more": [
     "tarayıcı eklentisi",
@@ -3213,6 +3539,10 @@
    ],
    "comfort.languages": [
     "12 dil",
+    ""
+   ],
+   "comfort.tools": [
+    "All tools on one page",
     ""
    ],
    "comfort.update": [
@@ -3278,8 +3608,12 @@
     "start/connect.ja.html"
    ],
    "vpn.country": [
-    "国",
-    "start/connect.ja.html"
+    "Country",
+    "start/choose-country.html"
+   ],
+   "vpn.check": [
+    "Speed and a clean address",
+    "start/check-connection.html"
    ],
    "vpn.proxy": [
     "自分のプロキシ",
@@ -3296,6 +3630,10 @@
    "vpn.sites": [
     "接続するサイト",
     "start/whole-computer.ja.html"
+   ],
+   "vpn.programs": [
+    "Programs without the VPN",
+    ""
    ],
    "vpn.must": [
     "必ず開きたいサイト",
@@ -3342,8 +3680,16 @@
     "start/phone-android.ja.html"
    ],
    "android.countries": [
-    "国",
-    "start/phone-android.ja.html"
+    "Countries",
+    "start/choose-country.html"
+   ],
+   "android.check": [
+    "Check the connection",
+    "start/check-connection.html"
+   ],
+   "android.ai": [
+    "AI services",
+    "start/ai-services.ja.html"
    ],
    "android.apps": [
     "VPN を使うアプリ",
@@ -3402,11 +3748,15 @@
     "start/phone-iphone.ja.html"
    ],
    "find.lists": [
-    "無料リスト",
+    "Free lists",
     "start/find-free-proxies.ja.html"
    ],
    "find.spelling": [
     "さまざまな形式のプロキシ",
+    "start/own-proxy.ja.html"
+   ],
+   "find.bulk": [
+    "Many proxies of your own",
     "start/own-proxy.ja.html"
    ],
    "find.connect": [
@@ -3418,8 +3768,16 @@
     "start/check-my-list.ja.html"
    ],
    "find.measure": [
-    "国、速度、応答時間",
-    "speed-test.html"
+    "Response time",
+    "manual.en.html#check"
+   ],
+   "find.country": [
+    "Country",
+    "manual.en.html#check"
+   ],
+   "find.speed": [
+    "Speed and black lists",
+    "start/check-connection.html"
    ],
    "find.anonymity": [
     "自分のアドレスが伝わるか",
@@ -3505,13 +3863,13 @@
     "n8n",
     "n8n.html"
    ],
-   "auto.docker": [
-    "Docker",
-    "docker.html"
-   ],
    "auto.action": [
     "GitHub Action",
     "github-action.html"
+   ],
+   "auto.docker": [
+    "Docker",
+    "docker.html"
    ],
    "auto.more": [
     "ブラウザー拡張機能",
@@ -3523,6 +3881,10 @@
    ],
    "comfort.languages": [
     "12 言語",
+    ""
+   ],
+   "comfort.tools": [
+    "All tools on one page",
     ""
    ],
    "comfort.update": [
@@ -3588,8 +3950,12 @@
     "start/connect.zh-CN.html"
    ],
    "vpn.country": [
-    "国家/地区",
-    "start/connect.zh-CN.html"
+    "Country",
+    "start/choose-country.html"
+   ],
+   "vpn.check": [
+    "Speed and a clean address",
+    "start/check-connection.html"
    ],
    "vpn.proxy": [
     "自己的代理",
@@ -3606,6 +3972,10 @@
    "vpn.sites": [
     "哪些网站走 VPN",
     "start/whole-computer.zh-CN.html"
+   ],
+   "vpn.programs": [
+    "Programs without the VPN",
+    ""
    ],
    "vpn.must": [
     "必须能打开的网站",
@@ -3652,8 +4022,16 @@
     "start/phone-android.zh-CN.html"
    ],
    "android.countries": [
-    "国家/地区",
-    "start/phone-android.zh-CN.html"
+    "Countries",
+    "start/choose-country.html"
+   ],
+   "android.check": [
+    "Check the connection",
+    "start/check-connection.html"
+   ],
+   "android.ai": [
+    "AI services",
+    "start/ai-services.zh-CN.html"
    ],
    "android.apps": [
     "哪些应用使用 VPN",
@@ -3712,11 +4090,15 @@
     "start/phone-iphone.zh-CN.html"
    ],
    "find.lists": [
-    "免费列表",
+    "Free lists",
     "start/find-free-proxies.zh-CN.html"
    ],
    "find.spelling": [
     "支持各种格式的自有代理",
+    "start/own-proxy.zh-CN.html"
+   ],
+   "find.bulk": [
+    "Many proxies of your own",
     "start/own-proxy.zh-CN.html"
    ],
    "find.connect": [
@@ -3728,8 +4110,16 @@
     "start/check-my-list.zh-CN.html"
    ],
    "find.measure": [
-    "国家/地区、速度和响应时间",
-    "speed-test.html"
+    "Response time",
+    "manual.en.html#check"
+   ],
+   "find.country": [
+    "Country",
+    "manual.en.html#check"
+   ],
+   "find.speed": [
+    "Speed and black lists",
+    "start/check-connection.html"
    ],
    "find.anonymity": [
     "地址是否被隐藏",
@@ -3815,13 +4205,13 @@
     "n8n",
     "n8n.html"
    ],
-   "auto.docker": [
-    "Docker",
-    "docker.html"
-   ],
    "auto.action": [
     "GitHub Action",
     "github-action.html"
+   ],
+   "auto.docker": [
+    "Docker",
+    "docker.html"
    ],
    "auto.more": [
     "浏览器扩展",
@@ -3833,6 +4223,10 @@
    ],
    "comfort.languages": [
     "支持 12 种语言",
+    ""
+   ],
+   "comfort.tools": [
+    "All tools on one page",
     ""
    ],
    "comfort.update": [
@@ -3896,28 +4290,34 @@
  "texts": {
   "en": {
    "intro.alt": "An open garden gate with a bright path to a glowing globe, a laptop and a phone with a large round power button",
-   "intro.line": "Free VPN and free proxies in one app. One button, no account.",
-   "intro.press": "Press **Connect**: the app looks for a way that opens blocked sites and connects by itself.",
-   "intro.systems": "Windows · macOS · Linux · Android · iPhone with an app from the App Store",
+   "intro.line": "Free VPN, free proxies and a free search that checks them. One app, no account.",
+   "intro.vpn": "**Free VPN.** Press one button, and the app looks for a way to open blocked sites. On a computer and on Android.",
+   "intro.proxies": "**Free proxies.** HTTP and SOCKS addresses for programs, scripts and tests. On a computer.",
+   "intro.check": "**Free search and check.** Only the proxies that open your site stay. On a computer.",
+   "intro.free": "**Why is it free?** The project has no servers of its own and sells nothing. The app uses open servers and proxies of other people. Do not type passwords or open your bank through them.",
    "open.title": "Open blocked sites",
-   "open.who": "A free VPN for your computer and phone.",
-   "open.step1": "Open the app and choose **Internet**.",
+   "open.heading": "Free VPN: open blocked sites",
+   "open.who": "For sites, video and messengers, without an account. On a computer and on Android. An iPhone connects with the help of a computer.",
+   "open.step1": "Open the app. On a computer choose **Internet**, on a phone the large button is already in front of you.",
    "open.step2": "Press **Connect**. The app asks once whether it may use free servers of other people.",
-   "open.step3": "Wait for **You are connected** or **On, without a server** and open the site.",
+   "open.step3": "Wait for **You are connected**, on an Android phone **Connected**, and open the site.",
    "open.alt": "The page Internet: connected, with the country and the large round button",
    "open.link": "How to connect, step by step",
    "proxies.title": "Find working proxies",
-   "proxies.who": "Free addresses for tests, scripts and programs.",
+   "proxies.heading": "Free proxies: find, check, use",
+   "proxies.who": "HTTP, HTTPS, SOCKS4 and SOCKS5, checked on the site that you type. For scripts, tests and programs, on a computer.",
    "proxies.step1": "Choose **Check** and type a site you may check, or leave the field empty.",
    "proxies.step2": "Press **Find**. The app keeps only the proxies that really open it.",
    "proxies.step3": "Press **Copy**, or give your program one address that changes proxies by itself.",
    "proxies.alt": "The app has found working proxies and shows the button Copy",
+   "proxies.alt_list": "The page Proxies: twenty addresses, each with its country, its kind and how fast it answers",
    "proxies.link": "How to find proxies, step by step",
    "choice.title": "Free or with your own proxy or server",
    "choice.text": "The app is free in every case. Begin with one button. If you want one steady address, use a proxy that you bought. You bought a VPN? Then use the app of that VPN.",
-   "choice.free": "Free servers of other people",
+   "choice.what": "You use",
+   "choice.free": "Free servers",
    "choice.paid": "Your own proxy",
-   "choice.own": "Your own server, for experienced people",
+   "choice.own": "Your own server",
    "choice.row.price": "Price",
    "choice.free.price": "Free",
    "choice.paid.price": "What the seller asks",
@@ -3926,14 +4326,18 @@
    "choice.free.speed": "Different each time. The app takes the fastest it finds",
    "choice.paid.speed": "Usually steady, depends on the seller",
    "choice.own.speed": "Steady, nobody shares it with you",
-   "choice.row.sees": "Who sees which sites you open",
-   "choice.free.sees": "A stranger who runs the server. With a free proxy or without a server, your internet provider too",
-   "choice.paid.sees": "The seller and your internet provider",
-   "choice.own.sees": "The hosting company can see the addresses and knows who pays",
+   "choice.row.sees": "Who sees your sites",
+   "choice.free.sees": "Its owner, a stranger. With a free proxy or without a server, your provider too",
+   "choice.paid.sees": "The seller and your provider",
+   "choice.own.sees": "The hosting company sees the addresses and knows who pays",
+   "choice.row.hides": "Do sites see your address?",
+   "choice.free.hides": "No. Without a server: yes",
+   "choice.paid.hides": "No",
+   "choice.own.hides": "No",
    "choice.row.good": "Good for",
    "choice.free.good": "Sites, news and video. Not for passwords and the bank",
    "choice.paid.good": "Everyday use, one steady address, a chosen country",
-   "choice.own.good": "Everyday use, mail and work, sharing with your family",
+   "choice.own.good": "Everyday use, mail and work. For experienced people",
    "choice.row.begin": "How to begin",
    "choice.free.begin": "[Press one button](start/connect.html)",
    "choice.paid.begin": "[Paste the line from the seller](start/own-proxy.html)",
@@ -3941,11 +4345,13 @@
    "features.title": "Everything it can do",
    "vpn.title": "VPN on your computer",
    "vpn.button": "**[One button](start/connect.html).** The app itself looks for a way: without a server, through free servers or through checked free proxies.",
-   "vpn.country": "**[Country](start/connect.html).** The fastest one, or any other from the list.",
+   "vpn.country": "**[Country](start/choose-country.html).** The fastest one, or any country of the free lists: the app looks for a server there and checks that sites really see that country.",
+   "vpn.check": "**[Speed and a clean address](start/check-connection.html).** One button shows the speed, how sites see the address and whether anything goes past the VPN.",
    "vpn.proxy": "**[Your own proxy](start/own-proxy.html).** Paste the line from the seller and press **Check and connect**.",
    "vpn.next": "**[When a server dies](start/connect.html),** the app moves to the next one that works. If you have allowed free servers, it can be one of them.",
    "vpn.whole": "**[The whole computer or the browser](start/whole-computer.html).** One switch takes every program along. Without it the VPN serves the browser and most programs.",
    "vpn.sites": "**[Which sites](start/whole-computer.html).** Everything, only the sites on your list, or everything except them, such as your bank.",
+   "vpn.programs": "**Programs without the VPN.** Choose the file of the program itself: Snap, Flatpak and AppImage do not work this way. On a Mac with macOS 27 list the sites instead.",
    "vpn.must": "**[Sites that must open](start/connect.html).** Name up to eight, and the app connects only through a way that opens all of them.",
    "vpn.hide": "**[Always hide my address](start/connect.html).** The app then skips the ways without a server. Without **Entire computer**, calls in the browser and some programs can still go past the VPN.",
    "vpn.offline": "**[Stay offline if the connection drops](start/whole-computer.html).** Off at first. Sites in the browser then wait for the VPN instead of opening past it. For all programs, turn on **Entire computer** too.",
@@ -3961,7 +4367,9 @@
    "phone.alt_proxy": "Workbench VPN: the page My own proxy with the button Check and connect",
    "android.title": "Android",
    "android.button": "**[The same button on the phone](start/phone-android.html).** An app of our own, without a computer or an account.",
-   "android.countries": "**[Countries](start/phone-android.html).** The fastest one or your choice.",
+   "android.countries": "**[Countries](start/choose-country.html).** The fastest one or any country of the free lists.",
+   "android.check": "**[Check the connection](start/check-connection.html).** Speed, a clean address and leaks.",
+   "android.ai": "**[AI services](start/ai-services.html).** The app looks for a server that ChatGPT, Claude, Gemini and others accept.",
    "android.apps": "**[Which apps use the VPN](start/phone-android.html).** Leave the bank and others outside.",
    "android.own": "**[Your own proxy](start/phone-android.html).** Paste the line from the seller or scan a code.",
    "android.site": "**[A site does not open?](start/phone-android.html)** The phone finds the reason by itself.",
@@ -3984,12 +4392,15 @@
    "people.files": "**[Under a password](start/without-internet.html).** Working servers can travel along in one protected file.",
    "people.qr": "**[Connect a phone](start/phone-iphone.html)** with a QR code.",
    "find.title": "Proxies",
-   "find.lists": "**[Free lists](start/find-free-proxies.html).** 112 public lists are on from the start, and you can add your own.",
+   "find.lists": "**[Free lists](start/find-free-proxies.html).** **Find** reads 13 lists chosen for a quick start. Tick **All enabled sources** under **More settings**, and it reads all 112. You can add your own.",
    "find.spelling": "**[Your own proxies in any spelling](start/own-proxy.html).** Paste a line, a table, a message from the seller or a link.",
+   "find.bulk": "**[Many proxies of your own](start/own-proxy.html).** Paste the whole list from the seller. The address can change every few minutes, and each browser profile can have one of its own.",
    "find.connect": "**[A VPN through free proxies](start/free-proxies-vpn.html).** The app connects only when your sites open through the proxy.",
    "find.sites": "**[Checks on your sites](start/check-my-list.html).** Real requests, repeated as often as you want, with the answer you expect.",
-   "find.measure": "**[Country, speed and response time](speed-test.html)** of every proxy.",
-   "find.anonymity": "**[Anonymity](manual.en.html#check).** See whether a proxy passes your own address on to the site.",
+   "find.measure": "**[Response time](manual.en.html#check)** of every proxy that works, with each search.",
+   "find.country": "**[Country](manual.en.html#check)** after one free download of the country database on the page **Sources**.",
+   "find.speed": "**[Speed and black lists](start/check-connection.html)** with the button **Check speed and cleanliness**.",
+   "find.anonymity": "**[Anonymity](manual.en.html#check).** See in **Advanced mode** whether a proxy passes your own address on to the site.",
    "find.certificates": "**[Forged certificates](start/free-proxies-vpn.html).** A proxy that is caught swapping the certificate of a checked site is dropped.",
    "find.reasons": "**[Reasons](manual.en.html#check).** Every failure is explained: no answer, wrong password, refusal of the site and others.",
    "find.history": "**[History](manual.en.html#check).** Earlier checks stay, so you see which proxies last.",
@@ -4013,12 +4424,13 @@
    "auto.api": "**[API](api.html).** Start checks and read results over local HTTP.",
    "auto.mcp": "**[MCP](mcp-status.html).** A local server for AI agents. It only reads until you allow more.",
    "auto.n8n": "**[n8n](n8n.html).** Community nodes `n8n-nodes-proxy-workbench`.",
-   "auto.docker": "**[Docker](docker.html).** Checks, API and gateway on a server or NAS.",
    "auto.action": "**[GitHub Action](github-action.html).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.",
+   "auto.docker": "**[Docker](docker.html).** Checks, API and gateway on a server or NAS.",
    "auto.more": "**[Browser extension](browser-extension.html)** for Chrome and Firefox. There are ready files for [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) and [Crawlee](crawlee.html) too.",
    "auto.cli": "**[Command line](guide.html).** Nearly everything also works in a terminal: `proxy-workbench --help` with the Python package, `proxy-workbench-cli --help` with the Windows installer.",
    "comfort.title": "Comfort and privacy",
    "comfort.languages": "**12 languages,** a dark and a light theme.",
+   "comfort.tools": "**All tools on one page,** with a search for what you want to do.",
    "comfort.update": "**[The app updates itself](auto-update.html)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.",
    "comfort.account": "**No account** and no usage statistics.",
    "comfort.stored": "**[Your links and results stay on your computer](privacy.html),** in one folder together with the settings.",
@@ -4043,42 +4455,50 @@
    "guides.trouble": "**Trouble:** [it does not work](start/it-does-not-work.html) · [a site does not open](start/site-does-not-open.html) · [only a few sites open](start/allowed-sites-only.html) · [move to a new computer](start/new-computer.html) · [remove the app](start/remove-the-app.html)",
    "guides.expert": "**For experienced people:** [your own server](start/i-have-a-key.html) · [a new server](start/own-server.html) · [your own entry server](start/own-entry-server.html) · [share your internet](start/help-relatives.html)",
    "guides.line": "[User guide](manual.en.html) · [All documents](guides.html) · [Website](https://davidvoitenko.github.io/proxy-workbench/)",
-   "limits.title": "What to know before you start",
+   "guides.english": "Pages marked EN are in English.",
+   "limits.title": "Is it safe?",
+   "limits.owner": "**Your address is not always hidden.** The app may find a way without a server. If the screen says **On, without a server**, sites see your real address and your provider sees which sites you open. To rule this out, tick [Always hide my address](start/connect.html). With a server, sites see its address, but its owner sees yours.",
    "limits.networks": "No way works in every network. The app tries several, and sometimes none of them helps.",
    "limits.servers": "The project has no servers of its own and sells nothing. Free servers and proxies belong to strangers: do not type passwords or open your bank through them.",
-   "limits.owner": "A VPN hides your address from sites, not from the owner of the server.",
+   "limits.pages": "The owner of a free server or proxy can read and change pages without HTTPS.",
    "limits.checks": "A passed check speaks about that site at that moment.",
    "limits.laws": "Laws on VPNs and blocked sites differ between countries. Find out what applies to you.",
    "limits.phone": "The Android app was tested in an emulator with Android 10 and 14 and connected on one real phone. Nobody has tried it yet in a network with real blocking.",
-   "limits.tested": "The VPN on the computer was tested with a real core, a real Ubuntu server and the real Tor network, but not in a network with real blocking either. [What was tested](roadmap.html?list=tunnel)",
+   "limits.tested": "The VPN on the computer was tested with a real core, a real Ubuntu server and the real Tor network, but not in a network with real blocking either.",
    "privacy.title": "Privacy",
    "privacy.local": "No account, usage analytics or automatic crash reports. Your links and results stay on your computer.",
-   "privacy.others": "The sites, servers and proxies you connect to see your requests. [What is stored where](privacy.html)"
+   "privacy.others": "The sites, servers and proxies you connect to see your requests. [What the app contacts and what it stores](privacy.html)"
   },
   "ru": {
    "intro.alt": "Открытые садовые ворота, светлая дорога к сияющему глобусу, ноутбук и телефон с большой круглой кнопкой включения",
-   "intro.line": "Бесплатный VPN и бесплатные прокси в одной программе. Одна кнопка, без регистрации.",
-   "intro.press": "Нажмите **Подключить**: программа поищет способ, который открывает заблокированные сайты, и подключится сама.",
-   "intro.systems": "Windows · macOS · Linux · Android · iPhone через приложение из App Store",
+   "intro.line": "Бесплатный VPN, бесплатные прокси и бесплатный поиск с проверкой. Одна программа, без регистрации.",
+   "intro.vpn": "**Бесплатный VPN.** Одна кнопка ищет, как открыть заблокированные сайты. На компьютере и Android.",
+   "intro.proxies": "**Бесплатные прокси.** Адреса HTTP и SOCKS для программ, скриптов и тестов. На компьютере.",
+   "intro.check": "**Бесплатный поиск и проверка.** Останутся прокси, которые открывают ваш сайт. На компьютере.",
+   "intro.free": "**Почему бесплатно?** Своих серверов у проекта нет, и он ничего не продаёт. Программа берёт открытые серверы и прокси других людей. Не вводите через них пароли и не открывайте банк.",
    "open.title": "Открыть заблокированные сайты",
-   "open.who": "Бесплатный VPN для компьютера и телефона.",
-   "open.step1": "Откройте программу и выберите **Интернет**.",
+   "open.heading": "Бесплатный VPN: открыть заблокированные сайты",
+   "open.who": "Для сайтов, видео и мессенджеров, без регистрации. На компьютере и на Android. iPhone подключается с помощью компьютера.",
+   "open.step1": "Откройте программу. На компьютере выберите **Интернет**, на телефоне большая кнопка уже перед вами.",
    "open.step2": "Нажмите **Подключить**. Программа один раз спросит, можно ли брать бесплатные серверы других людей.",
-   "open.step3": "Дождитесь надписи **Вы подключены** или **Включено, без сервера** и открывайте сайт.",
+   "open.step3": "Дождитесь надписи **Вы подключены**, на телефоне Android **Подключено**, и откройте сайт.",
    "open.alt": "Страница «Интернет»: подключено, видны страна и большая круглая кнопка",
    "open.link": "Как подключиться, по шагам",
    "proxies.title": "Найти рабочие прокси",
-   "proxies.who": "Бесплатные адреса для проверок, скриптов и программ.",
+   "proxies.heading": "Бесплатные прокси: найти, проверить, пользоваться",
+   "proxies.who": "HTTP, HTTPS, SOCKS4 и SOCKS5, проверенные на сайте, который вы впишете. Для скриптов, тестов и программ, на компьютере.",
    "proxies.step1": "Выберите **Проверка** и впишите сайт, который вам можно проверять, или оставьте поле пустым.",
    "proxies.step2": "Нажмите **Найти**. Останутся только прокси, через которые он правда открывается.",
    "proxies.step3": "Нажмите **Скопировать** или дайте своей программе один адрес, который меняет прокси сам.",
    "proxies.alt": "Программа нашла рабочие прокси, видна кнопка «Скопировать»",
+   "proxies.alt_list": "Страница «Прокси»: двадцать адресов, у каждого страна, вид и то, как быстро он отвечает",
    "proxies.link": "Как найти прокси, по шагам",
    "choice.title": "Бесплатно или со своим прокси или сервером",
    "choice.text": "Сама программа бесплатна всегда. Начните с одной кнопки. Хотите один постоянный адрес? Возьмите прокси, который вы купили. Купили VPN? Тогда пользуйтесь его приложением.",
-   "choice.free": "Бесплатные серверы других людей",
-   "choice.paid": "Ваш прокси",
-   "choice.own": "Ваш сервер, для опытных",
+   "choice.what": "Чем",
+   "choice.free": "Бесплатные серверы",
+   "choice.paid": "Свой прокси",
+   "choice.own": "Свой сервер",
    "choice.row.price": "Цена",
    "choice.free.price": "Бесплатно",
    "choice.paid.price": "Сколько просит продавец",
@@ -4087,14 +4507,18 @@
    "choice.free.speed": "Каждый раз разная. Программа берёт самый быстрый из найденных",
    "choice.paid.speed": "Обычно ровная, зависит от продавца",
    "choice.own.speed": "Ровная, сервер ни с кем не делите",
-   "choice.row.sees": "Кто видит, какие сайты вы открываете",
-   "choice.free.sees": "Незнакомый человек, который держит сервер. С бесплатным прокси или без сервера ещё и ваш интернет-провайдер",
-   "choice.paid.sees": "Продавец и ваш интернет-провайдер",
-   "choice.own.sees": "Хостинг может видеть адреса и знает, кто платит",
+   "choice.row.sees": "Кто видит ваши сайты",
+   "choice.free.sees": "Чужой владелец. Через прокси или без сервера и провайдер",
+   "choice.paid.sees": "Продавец и ваш провайдер",
+   "choice.own.sees": "Хостинг видит адреса и знает, кто платит",
+   "choice.row.hides": "Видят ваш адрес?",
+   "choice.free.hides": "Нет, без сервера да",
+   "choice.paid.hides": "Нет",
+   "choice.own.hides": "Нет",
    "choice.row.good": "Для чего подходит",
    "choice.free.good": "Сайты, новости и видео. Не для паролей и банка",
    "choice.paid.good": "На каждый день, один постоянный адрес, нужная страна",
-   "choice.own.good": "На каждый день, почта и работа, доступ для семьи",
+   "choice.own.good": "На каждый день, почта и работа. Для опытных",
    "choice.row.begin": "С чего начать",
    "choice.free.begin": "[Нажать одну кнопку](start/connect.ru.html)",
    "choice.paid.begin": "[Вставить строку от продавца](start/own-proxy.ru.html)",
@@ -4102,11 +4526,13 @@
    "features.title": "Всё, что умеет программа",
    "vpn.title": "VPN на компьютере",
    "vpn.button": "**[Одна кнопка](start/connect.ru.html).** Программа сама ищет способ: без сервера, через бесплатные серверы или через проверенные бесплатные прокси.",
-   "vpn.country": "**[Страна](start/connect.ru.html).** Самая быстрая или любая из списка.",
+   "vpn.country": "**[Страна](start/choose-country.ru.html).** Самая быстрая или любая из бесплатных списков: программа поищет там сервер и проверит, что сайты действительно видят эту страну.",
+   "vpn.check": "**[Скорость и чистота адреса](start/check-connection.ru.html).** Одна кнопка покажет скорость, каким сайты видят адрес и не идёт ли что-то мимо VPN.",
    "vpn.proxy": "**[Свой прокси](start/own-proxy.ru.html).** Вставьте строку от продавца и нажмите **Проверить и подключить**.",
    "vpn.next": "**[Сервер перестал отвечать](start/connect.ru.html)?** Программа перейдёт на следующий рабочий. Если вы разрешили бесплатные серверы, это может быть один из них.",
    "vpn.whole": "**[Весь компьютер или браузер](start/whole-computer.ru.html).** Один переключатель берёт с собой все программы. Без него через VPN идут браузер и большинство программ.",
    "vpn.sites": "**[Какие сайты](start/whole-computer.ru.html).** Все, только из вашего списка или все, кроме них, например кроме банка.",
+   "vpn.programs": "**Программы без VPN.** Выберите файл самой программы: Snap, Flatpak и AppImage так не работают. На Mac с macOS 27 укажите вместо программ сайты.",
    "vpn.must": "**[Сайты, которые должны открываться](start/connect.ru.html).** Назовите до восьми, и программа подключится только тем способом, который открывает их все.",
    "vpn.hide": "**[Всегда скрывать мой адрес](start/connect.ru.html).** Программа пропустит способы без сервера. Если **Весь компьютер** выключен, звонки в браузере и некоторые программы могут идти мимо VPN.",
    "vpn.offline": "**[Не выходить в сеть без VPN](start/whole-computer.ru.html).** Сначала выключено. Если связь оборвалась, сайты в браузере ждут её возвращения. Для всех программ включите ещё и **Весь компьютер**.",
@@ -4122,7 +4548,9 @@
    "phone.alt_proxy": "Workbench VPN: страница «Свой прокси» с кнопкой «Проверить и подключить»",
    "android.title": "Android",
    "android.button": "**[Та же кнопка на телефоне](start/phone-android.ru.html).** Наше приложение, без компьютера и без регистрации.",
-   "android.countries": "**[Страны](start/phone-android.ru.html).** Самая быстрая или на ваш выбор.",
+   "android.countries": "**[Страны](start/choose-country.ru.html).** Самая быстрая или любая из бесплатных списков.",
+   "android.check": "**[Проверить подключение](start/check-connection.ru.html).** Скорость, чистота адреса и утечки.",
+   "android.ai": "**[Нейросети](start/ai-services.ru.html).** Приложение поищет сервер, который принимают ChatGPT, Claude, Gemini и другие.",
    "android.apps": "**[Какие приложения через VPN](start/phone-android.ru.html).** Банк и другие можно оставить снаружи.",
    "android.own": "**[Свой прокси](start/phone-android.ru.html).** Вставьте строку от продавца или отсканируйте код.",
    "android.site": "**[Сайт не открывается?](start/phone-android.ru.html)** Телефон сам найдёт причину.",
@@ -4145,12 +4573,15 @@
    "people.files": "**[Под паролем](start/without-internet.ru.html).** Рабочие серверы можно передать вместе с программой в одном защищённом файле.",
    "people.qr": "**[Подключить телефон](start/phone-iphone.ru.html)** по QR-коду.",
    "find.title": "Прокси",
-   "find.lists": "**[Бесплатные списки](start/find-free-proxies.ru.html).** Сразу включены 112 открытых списков, можно добавить свои.",
+   "find.lists": "**[Бесплатные списки](start/find-free-proxies.ru.html).** Кнопка **Найти** читает 13 списков, отобранных для быстрого старта. Отметьте **Все включённые источники** в разделе **Ещё настройки**, и будут прочитаны все 112. Можно добавить и свои.",
    "find.spelling": "**[Свои прокси в любом виде](start/own-proxy.ru.html).** Вставьте строку, таблицу, сообщение продавца или ссылку.",
+   "find.bulk": "**[Много своих прокси](start/own-proxy.ru.html).** Вставьте весь список от продавца. Адрес может меняться каждые несколько минут, а у каждого профиля браузера может быть свой.",
    "find.connect": "**[VPN через бесплатные прокси](start/free-proxies-vpn.ru.html).** Программа подключается, только если ваши сайты открываются через прокси.",
    "find.sites": "**[Проверка на ваших сайтах](start/check-my-list.ru.html).** Настоящие запросы, сколько нужно раз, с ответом, которого вы ждёте.",
-   "find.measure": "**[Страна, скорость и время ответа](speed-test.html)** каждого прокси.",
-   "find.anonymity": "**[Анонимность](manual.ru.html#check).** Видно, передаёт ли прокси сайту ваш настоящий адрес.",
+   "find.measure": "**[Время ответа](manual.ru.html#check)** каждого рабочего прокси, при каждом поиске.",
+   "find.country": "**[Страна](manual.ru.html#check)** после одной бесплатной загрузки базы стран на странице **Источники**.",
+   "find.speed": "**[Скорость и чёрные списки](start/check-connection.ru.html)** кнопкой **Проверить скорость и чистоту**.",
+   "find.anonymity": "**[Анонимность](manual.ru.html#check).** В **расширенном режиме** видно, передаёт ли прокси сайту ваш собственный адрес.",
    "find.certificates": "**[Поддельные сертификаты](start/free-proxies-vpn.ru.html).** Прокси, пойманный на подмене сертификата проверенного сайта, отбрасывается.",
    "find.reasons": "**[Причины](manual.ru.html#check).** Каждый сбой объяснён: нет ответа, неверный пароль, отказ сайта и другие.",
    "find.history": "**[История](manual.ru.html#check).** Прошлые проверки сохраняются, и видно, какие прокси живут долго.",
@@ -4174,12 +4605,13 @@
    "auto.api": "**[API](api.html).** Запуск проверок и чтение результатов по локальному HTTP.",
    "auto.mcp": "**[MCP](mcp-status.html).** Локальный сервер для ИИ-агентов. Он только читает, пока вы не разрешите большее.",
    "auto.n8n": "**[n8n](n8n.html).** Узлы сообщества `n8n-nodes-proxy-workbench`.",
-   "auto.docker": "**[Docker](docker.html).** Проверки, API и шлюз на сервере или NAS.",
    "auto.action": "**[GitHub Action](github-action.ru.html).** Проверяет в репозитории список прокси или ваш прокси-сервер и делает значок с настоящими числами.",
+   "auto.docker": "**[Docker](docker.ru.html).** Проверки, API и шлюз на сервере или NAS.",
    "auto.more": "**[Расширение для браузера](browser-extension.html)** для Chrome и Firefox. Есть готовые файлы и для [Home Assistant](home-assistant.ru.html), [Grafana](group-metrics.html) и [Crawlee](crawlee.html).",
    "auto.cli": "**[Командная строка](guide.ru.html).** Почти всё работает и в терминале: `proxy-workbench --help` с пакетом Python, `proxy-workbench-cli --help` после установщика Windows.",
    "comfort.title": "Удобство и конфиденциальность",
    "comfort.languages": "**12 языков,** тёмная и светлая тема.",
+   "comfort.tools": "**Все инструменты на одной странице,** с поиском по тому, что вы хотите сделать.",
    "comfort.update": "**[Программа обновляется сама](auto-update.ru.html)** с GitHub и сначала проверяет файл. На Mac последний шаг за вами, а Android может попросить подтверждения. Это можно выключить.",
    "comfort.account": "**Без учётной записи** и без сбора статистики.",
    "comfort.stored": "**[Ссылки и результаты остаются на вашем компьютере](privacy.ru.html),** в одной папке вместе с настройками.",
@@ -4203,25 +4635,30 @@
    "guides.people": "**Передать программу другому:** [без интернета](start/without-internet.ru.html)",
    "guides.trouble": "**Не получается:** [программа не работает](start/it-does-not-work.ru.html) · [сайт не открывается](start/site-does-not-open.ru.html) · [открываются только некоторые сайты](start/allowed-sites-only.ru.html) · [переехать на новый компьютер](start/new-computer.ru.html) · [удалить программу](start/remove-the-app.ru.html)",
    "guides.expert": "**Для опытных:** [свой сервер](start/i-have-a-key.ru.html) · [новый сервер](start/own-server.ru.html) · [свой сервер входа](start/own-entry-server.ru.html) · [поделиться интернетом](start/help-relatives.ru.html)",
-   "guides.line": "[Руководство](manual.ru.html) · [Все документы](guides.ru.html) · [Сайт](https://davidvoitenko.github.io/proxy-workbench/)",
-   "limits.title": "Что важно знать заранее",
+   "guides.line": "[Руководство](manual.ru.html) · [Все документы](guides.ru.html) · [Сайт](index.ru.html)",
+   "guides.english": "Страницы с пометкой EN на английском.",
+   "limits.title": "Это безопасно?",
+   "limits.owner": "**Адрес скрыт не всегда.** Программа может найти способ без сервера. Если на экране **Включено, без сервера**, сайты видят ваш настоящий адрес, а провайдер видит, какие сайты вы открываете. Чтобы этого не было, включите [Всегда скрывать мой адрес](start/connect.ru.html). Через сервер сайты видят его адрес, но ваш видит владелец сервера.",
    "limits.networks": "Ни один способ не работает во всех сетях. Программа пробует несколько, и бывает, что не помогает ни один.",
    "limits.servers": "Своих серверов у проекта нет, и он ничего не продаёт. Бесплатные серверы и прокси принадлежат незнакомым людям: не вводите через них пароли и не открывайте банк.",
-   "limits.owner": "VPN скрывает ваш адрес от сайтов, но не от владельца сервера.",
+   "limits.pages": "Владелец бесплатного сервера или прокси может читать и менять страницы без HTTPS.",
    "limits.checks": "Успешная проверка говорит об этом сайте и этой минуте.",
    "limits.laws": "Законы о VPN и блокировках в разных странах разные. Узнайте, что действует у вас.",
    "limits.phone": "Приложение для Android проверено в эмуляторе на Android 10 и 14 и подключилось на одном настоящем телефоне. В сетях с настоящими блокировками его ещё никто не проверял.",
-   "limits.tested": "VPN на компьютере проверен на настоящем ядре, настоящем сервере с Ubuntu и в настоящей сети Tor, но тоже не в сети с настоящими блокировками. [Что проверено](roadmap.html?list=tunnel)",
+   "limits.tested": "VPN на компьютере проверен на настоящем ядре, настоящем сервере с Ubuntu и в настоящей сети Tor, но тоже не в сети с настоящими блокировками.",
    "privacy.title": "Конфиденциальность",
    "privacy.local": "Нет учётной записи, сбора статистики и автоматических отчётов о сбоях. Ссылки и результаты остаются на вашем компьютере.",
-   "privacy.others": "Сайты, серверы и прокси, к которым вы подключаетесь, видят ваши запросы. [Что и где хранится](privacy.ru.html)"
+   "privacy.others": "Сайты, серверы и прокси, к которым вы подключаетесь, видят ваши запросы. [К кому обращается программа и что хранит](privacy.ru.html)"
   },
   "uk": {
    "intro.alt": "Відчинена хвіртка, за нею світла стежка до сяйного глобуса; поруч ноутбук і телефон із великою круглою кнопкою живлення",
    "intro.line": "Безкоштовний VPN і проксі в одному застосунку. Одна кнопка, без облікового запису.",
-   "intro.press": "Натисніть **Підключити**: застосунок сам знайде спосіб відкрити заблоковані сайти й підключиться.",
-   "intro.systems": "Windows · macOS · Linux · Android · iPhone із застосунком з App Store",
+   "intro.vpn": "**Free VPN.** Press one button, and the app looks for a way to open blocked sites. On a computer and on Android.",
+   "intro.proxies": "**Free proxies.** HTTP and SOCKS addresses for programs, scripts and tests. On a computer.",
+   "intro.check": "**Free search and check.** Only the proxies that open your site stay. On a computer.",
+   "intro.free": "**Why is it free?** The project has no servers of its own and sells nothing. The app uses open servers and proxies of other people. Do not type passwords or open your bank through them.",
    "open.title": "Відкрийте заблоковані сайти",
+   "open.heading": "Free VPN: open blocked sites",
    "open.who": "Безкоштовний VPN для комп’ютера й телефона.",
    "open.step1": "Відкрийте застосунок і виберіть **Інтернет**.",
    "open.step2": "Натисніть **Підключити**. Застосунок один раз запитає, чи можна користуватися безкоштовними серверами інших людей.",
@@ -4229,14 +4666,17 @@
    "open.alt": "Сторінка «Інтернет»: підключення активне, показано країну та велику круглу кнопку",
    "open.link": "Як підключитися: покрокова інструкція",
    "proxies.title": "Знайдіть робочі проксі",
+   "proxies.heading": "Free proxies: find, check, use",
    "proxies.who": "Безкоштовні адреси для тестів, скриптів і програм.",
    "proxies.step1": "Виберіть **Перевірка** та введіть сайт для перевірки або залиште поле порожнім.",
    "proxies.step2": "Натисніть **Знайти**. Застосунок залишить лише ті проксі, через які сайт справді відкривається.",
    "proxies.step3": "Натисніть **Скопіювати** або дайте програмі одну адресу: вона сама змінюватиме проксі.",
    "proxies.alt": "Застосунок знайшов робочі проксі й показує кнопку «Скопіювати»",
+   "proxies.alt_list": "The page Proxies: twenty addresses, each with its country, its kind and how fast it answers",
    "proxies.link": "Як знайти проксі: покрокова інструкція",
    "choice.title": "Безкоштовно або зі своїм проксі чи сервером",
    "choice.text": "Застосунок завжди безкоштовний. Почніть з однієї кнопки. Якщо потрібна стала адреса, скористайтеся купленим проксі. Купили VPN? Тоді користуйтеся застосунком цього VPN.",
+   "choice.what": "You use",
    "choice.free": "Безкоштовні сервери інших людей",
    "choice.paid": "Ваш власний проксі",
    "choice.own": "Ваш власний сервер, для досвідчених",
@@ -4252,6 +4692,10 @@
    "choice.free.sees": "Незнайома людина, яка тримає сервер. З безкоштовним проксі або без сервера — ще й ваш інтернет-провайдер",
    "choice.paid.sees": "Продавець і ваш інтернет-провайдер",
    "choice.own.sees": "Хостингова компанія бачить адреси сайтів і знає, хто платить",
+   "choice.row.hides": "Do sites see your address?",
+   "choice.free.hides": "No. Without a server: yes",
+   "choice.paid.hides": "No",
+   "choice.own.hides": "No",
    "choice.row.good": "Для чого підходить",
    "choice.free.good": "Сайти, новини й відео. Не для паролів і банку",
    "choice.paid.good": "На щодень, зі сталою адресою та вибором країни",
@@ -4263,11 +4707,13 @@
    "features.title": "Що вміє застосунок",
    "vpn.title": "VPN на комп’ютері",
    "vpn.button": "**[Одна кнопка](start/connect.uk.html).** Застосунок сам шукає спосіб: без сервера, через безкоштовні сервери або перевірені безкоштовні проксі.",
-   "vpn.country": "**[Країна](start/connect.uk.html).** Найшвидша або будь-яка зі списку.",
+   "vpn.country": "**[Country](start/choose-country.html).** The fastest one, or any country of the free lists: the app looks for a server there and checks that sites really see that country.",
+   "vpn.check": "**[Speed and a clean address](start/check-connection.html).** One button shows the speed, how sites see the address and whether anything goes past the VPN.",
    "vpn.proxy": "**[Власний проксі](start/own-proxy.uk.html).** Вставте рядок від продавця й натисніть **Перевірити й підключити**.",
    "vpn.next": "**[Сервер перестав відповідати](start/connect.uk.html)?** Застосунок перейде на наступний робочий. Якщо ви дозволили безкоштовні сервери, це може бути один із них.",
    "vpn.whole": "**[Увесь комп’ютер чи браузер](start/whole-computer.uk.html).** Один перемикач підключає всі програми. Без нього VPN працює для браузера й більшості програм.",
    "vpn.sites": "**[Які сайти](start/whole-computer.uk.html).** Усі, лише зі списку або всі, крім них, наприклад банку.",
+   "vpn.programs": "**Programs without the VPN.** Choose the file of the program itself: Snap, Flatpak and AppImage do not work this way. On a Mac with macOS 27 list the sites instead.",
    "vpn.must": "**[Сайти, які мають відкриватися](start/connect.uk.html).** Укажіть до восьми сайтів — застосунок підключиться лише способом, який відкриває їх усі.",
    "vpn.hide": "**[Завжди приховувати мою адресу](start/connect.uk.html).** Застосунок пропускатиме способи без сервера. Без **Увесь комп’ютер** дзвінки в браузері й деякі програми все одно можуть обходити VPN.",
    "vpn.offline": "**[Не виходити в інтернет, якщо VPN від’єднався](start/whole-computer.uk.html).** Спочатку вимкнено. Тоді сайти в браузері чекатимуть на VPN, а не відкриватимуться напряму. Щоб це діяло для всіх програм, увімкніть також **Увесь комп’ютер**.",
@@ -4283,7 +4729,9 @@
    "phone.alt_proxy": "Workbench VPN: сторінка «Мій проксі» з кнопкою «Перевірити й підключити»",
    "android.title": "Android",
    "android.button": "**[Та сама кнопка на телефоні](start/phone-android.uk.html).** Наш застосунок, без комп’ютера й облікового запису.",
-   "android.countries": "**[Країни](start/phone-android.uk.html).** Найшвидша або на ваш вибір.",
+   "android.countries": "**[Countries](start/choose-country.html).** The fastest one or any country of the free lists.",
+   "android.check": "**[Check the connection](start/check-connection.html).** Speed, a clean address and leaks.",
+   "android.ai": "**[AI services](start/ai-services.uk.html).** The app looks for a server that ChatGPT, Claude, Gemini and others accept.",
    "android.apps": "**[Які програми використовують VPN](start/phone-android.uk.html).** Банк та інші програми можна залишити поза ним.",
    "android.own": "**[Ваш власний проксі](start/phone-android.uk.html).** Вставте рядок від продавця або відскануйте код.",
    "android.site": "**[Сайт не відкривається?](start/phone-android.uk.html)** Телефон сам знайде причину.",
@@ -4306,11 +4754,14 @@
    "people.files": "**[Під паролем](start/without-internet.uk.html).** Робочі сервери можна передати в одному захищеному файлі.",
    "people.qr": "**[Підключити телефон](start/phone-iphone.uk.html)** за QR-кодом.",
    "find.title": "Проксі",
-   "find.lists": "**[Безкоштовні списки](start/find-free-proxies.uk.html).** Від початку ввімкнено 112 відкритих списків, можна додати й свої.",
+   "find.lists": "**[Free lists](start/find-free-proxies.uk.html).** **Find** reads 13 lists chosen for a quick start. Tick **All enabled sources** under **More settings**, and it reads all 112. You can add your own.",
    "find.spelling": "**[Ваші проксі в будь-якому вигляді](start/own-proxy.uk.html).** Вставте рядок, таблицю, повідомлення від продавця або посилання.",
+   "find.bulk": "**[Many proxies of your own](start/own-proxy.uk.html).** Paste the whole list from the seller. The address can change every few minutes, and each browser profile can have one of its own.",
    "find.connect": "**[VPN через безкоштовні проксі](start/free-proxies-vpn.uk.html).** Застосунок підключається, лише якщо через проксі відкриваються потрібні вам сайти.",
    "find.sites": "**[Перевірка на ваших сайтах](start/check-my-list.uk.html).** Справжні запити, скільки треба разів, із потрібною вам відповіддю.",
-   "find.measure": "**[Країна, швидкість і час відповіді](speed-test.html)** кожного проксі.",
+   "find.measure": "**[Response time](manual.en.html#check)** of every proxy that works, with each search.",
+   "find.country": "**[Country](manual.en.html#check)** after one free download of the country database on the page **Sources**.",
+   "find.speed": "**[Speed and black lists](start/check-connection.html)** with the button **Check speed and cleanliness**.",
    "find.anonymity": "**[Анонімність](manual.en.html#check).** Перевірте, чи передає проксі сайту вашу справжню адресу.",
    "find.certificates": "**[Підроблені сертифікати](start/free-proxies-vpn.uk.html).** Застосунок відкине проксі, якщо помітить, що той підмінює сертифікат перевіреного сайту.",
    "find.reasons": "**[Причини](manual.en.html#check).** Пояснюється кожна помилка: немає відповіді, неправильний пароль, відмова сайту та інше.",
@@ -4335,12 +4786,13 @@
    "auto.api": "**[API](api.html).** Запускайте перевірки й читайте результати через локальний HTTP.",
    "auto.mcp": "**[MCP](mcp-status.html).** Локальний сервер для ШІ-агентів. Він лише читає, доки ви не дозволите більше.",
    "auto.n8n": "**[n8n](n8n.html).** Вузли спільноти `n8n-nodes-proxy-workbench`.",
-   "auto.docker": "**[Docker](docker.html).** Перевірки, API і шлюз на сервері або NAS.",
    "auto.action": "**[GitHub Action](github-action.html).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.",
+   "auto.docker": "**[Docker](docker.html).** Перевірки, API і шлюз на сервері або NAS.",
    "auto.more": "**[Розширення для браузера](browser-extension.html)** для Chrome і Firefox. Також є готові файли для [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) та [Crawlee](crawlee.html).",
    "auto.cli": "**[Командний рядок](guide.html).** Майже все працює і в терміналі: `proxy-workbench --help` з пакетом Python, `proxy-workbench-cli --help` з інсталятором для Windows.",
    "comfort.title": "Зручність і приватність",
    "comfort.languages": "**12 мов,** темна й світла теми.",
+   "comfort.tools": "**All tools on one page,** with a search for what you want to do.",
    "comfort.update": "**[Застосунок оновлюється сам](auto-update.html)** з GitHub і спершу перевіряє файл. На Mac останній крок за вами, а Android може попросити підтвердження. Це можна вимкнути.",
    "comfort.account": "**Без облікового запису** й без статистики використання.",
    "comfort.stored": "**[Ваші посилання й результати залишаються на комп’ютері](privacy.html),** в одній папці з налаштуваннями.",
@@ -4364,15 +4816,17 @@
    "guides.people": "**Передати застосунок:** [без інтернету](start/without-internet.uk.html)",
    "guides.trouble": "**Проблеми:** [не працює](start/it-does-not-work.uk.html) · [сайт не відкривається](start/site-does-not-open.uk.html) · [відкриваються лише кілька сайтів](start/allowed-sites-only.uk.html) · [перехід на новий комп’ютер](start/new-computer.uk.html) · [видалення застосунку](start/remove-the-app.uk.html)",
    "guides.expert": "**Для досвідчених:** [власний сервер](start/i-have-a-key.uk.html) · [новий сервер](start/own-server.uk.html) · [власний вхідний сервер](start/own-entry-server.uk.html) · [поділитися інтернетом](start/help-relatives.uk.html)",
-   "guides.line": "[Посібник користувача](manual.en.html) · [Усі документи](guides.uk.html) · [Сайт](https://davidvoitenko.github.io/proxy-workbench/)",
+   "guides.line": "[Посібник користувача](manual.en.html) · [Усі документи](guides.uk.html) · [Сайт](index.uk.html)",
+   "guides.english": "Pages marked EN are in English.",
    "limits.title": "Що варто знати заздалегідь",
+   "limits.owner": "**Your address is not always hidden.** The app may find a way without a server. If the screen says **On, without a server**, sites see your real address and your provider sees which sites you open. To rule this out, tick [Always hide my address](start/connect.uk.html). With a server, sites see its address, but its owner sees yours.",
    "limits.networks": "Жоден спосіб не працює в усіх мережах. Застосунок пробує кілька, але іноді не допомагає жоден.",
    "limits.servers": "У проєкту немає власних серверів, і він нічого не продає. Безкоштовні сервери й проксі належать незнайомим людям: не вводьте через них паролі й не відкривайте банк.",
-   "limits.owner": "VPN приховує вашу адресу від сайтів, але не від власника сервера.",
+   "limits.pages": "The owner of a free server or proxy can read and change pages without HTTPS.",
    "limits.checks": "Успішна перевірка стосується лише цього сайту й цієї миті.",
    "limits.laws": "Закони про VPN і заблоковані сайти різняться в різних країнах. Дізнайтеся, що дозволено там, де ви живете.",
    "limits.phone": "Застосунок Android перевірили в емуляторі з Android 10 і 14 та підключили на одному справжньому телефоні. У мережі зі справжніми блокуваннями його ще не пробували.",
-   "limits.tested": "VPN на комп’ютері перевірили зі справжнім ядром, сервером Ubuntu і справжньою мережею Tor, але й у мережі зі справжніми блокуваннями не перевіряли. [Що перевірено](roadmap.html?list=tunnel)",
+   "limits.tested": "The VPN on the computer was tested with a real core, a real Ubuntu server and the real Tor network, but not in a network with real blocking either.",
    "privacy.title": "Приватність",
    "privacy.local": "Немає облікового запису, збору статистики й автоматичних звітів про збої. Посилання та результати залишаються на вашому комп’ютері.",
    "privacy.others": "Сайти, сервери й проксі, до яких ви підключаєтеся, бачать ваші запити. [Що і де зберігається](privacy.html)"
@@ -4380,9 +4834,12 @@
   "pl": {
    "intro.alt": "Otwarta furtka ogrodowa, jasna ścieżka prowadząca do świecącego globu, laptop i telefon z dużym okrągłym przyciskiem zasilania",
    "intro.line": "Darmowy VPN i darmowe proxy w jednej aplikacji. Jeden przycisk, bez konta.",
-   "intro.press": "Naciśnij **Połącz**: aplikacja sama szuka sposobu na otwarcie zablokowanych stron i się łączy.",
-   "intro.systems": "Windows · macOS · Linux · Android · iPhone z aplikacją z App Store",
+   "intro.vpn": "**Free VPN.** Press one button, and the app looks for a way to open blocked sites. On a computer and on Android.",
+   "intro.proxies": "**Free proxies.** HTTP and SOCKS addresses for programs, scripts and tests. On a computer.",
+   "intro.check": "**Free search and check.** Only the proxies that open your site stay. On a computer.",
+   "intro.free": "**Why is it free?** The project has no servers of its own and sells nothing. The app uses open servers and proxies of other people. Do not type passwords or open your bank through them.",
    "open.title": "Otwieraj zablokowane strony",
+   "open.heading": "Free VPN: open blocked sites",
    "open.who": "Darmowy VPN na komputer i telefon.",
    "open.step1": "Otwórz aplikację i wybierz **Internet**.",
    "open.step2": "Naciśnij **Połącz**. Aplikacja raz zapyta, czy może używać darmowych serwerów innych osób.",
@@ -4390,14 +4847,17 @@
    "open.alt": "Widok Internet po połączeniu, z krajem i dużym okrągłym przyciskiem",
    "open.link": "Jak połączyć się krok po kroku",
    "proxies.title": "Znajdź działające proxy",
+   "proxies.heading": "Free proxies: find, check, use",
    "proxies.who": "Darmowe adresy do testów, skryptów i programów.",
    "proxies.step1": "Wybierz **Test** i wpisz stronę do sprawdzenia albo zostaw pole puste.",
    "proxies.step2": "Naciśnij **Szukaj**. Aplikacja zostawi tylko proxy, które naprawdę otwierają tę stronę.",
    "proxies.step3": "Naciśnij **Kopiuj** albo podaj programowi jeden adres, który sam zmienia proxy.",
    "proxies.alt": "Aplikacja znalazła działające proxy i pokazuje przycisk Kopiuj",
+   "proxies.alt_list": "The page Proxies: twenty addresses, each with its country, its kind and how fast it answers",
    "proxies.link": "Jak znaleźć proxy krok po kroku",
    "choice.title": "Za darmo albo z własnym proxy lub serwerem",
    "choice.text": "Aplikacja zawsze jest darmowa. Zacznij od jednego przycisku. Jeśli chcesz mieć stały adres, użyj kupionego proxy. Masz kupiony VPN? W takim razie użyj jego aplikacji.",
+   "choice.what": "You use",
    "choice.free": "Darmowe serwery innych osób",
    "choice.paid": "Własne proxy",
    "choice.own": "Własny serwer, dla zaawansowanych",
@@ -4413,6 +4873,10 @@
    "choice.free.sees": "Nieznajoma osoba prowadząca serwer. Przy darmowym proxy lub bez serwera także Twój dostawca internetu",
    "choice.paid.sees": "Sprzedawca i Twój dostawca internetu",
    "choice.own.sees": "Firma hostingowa widzi adresy i wie, kto płaci",
+   "choice.row.hides": "Do sites see your address?",
+   "choice.free.hides": "No. Without a server: yes",
+   "choice.paid.hides": "No",
+   "choice.own.hides": "No",
    "choice.row.good": "Do czego się nadaje",
    "choice.free.good": "Strony, wiadomości i wideo. Nie do haseł ani banku",
    "choice.paid.good": "Na co dzień, gdy potrzebujesz stałego adresu w wybranym kraju",
@@ -4424,11 +4888,13 @@
    "features.title": "Wszystko, co potrafi aplikacja",
    "vpn.title": "VPN na komputerze",
    "vpn.button": "**[Jeden przycisk](start/connect.pl.html).** Aplikacja sama szuka sposobu: bez serwera, przez darmowe serwery albo sprawdzone darmowe proxy.",
-   "vpn.country": "**[Kraj](start/connect.pl.html).** Najszybszy albo dowolny inny z listy.",
+   "vpn.country": "**[Country](start/choose-country.html).** The fastest one, or any country of the free lists: the app looks for a server there and checks that sites really see that country.",
+   "vpn.check": "**[Speed and a clean address](start/check-connection.html).** One button shows the speed, how sites see the address and whether anything goes past the VPN.",
    "vpn.proxy": "**[Własne proxy](start/own-proxy.pl.html).** Wklej wiersz od sprzedawcy i naciśnij **Sprawdź i połącz**.",
    "vpn.next": "**[Gdy serwer przestanie działać](start/connect.pl.html),** aplikacja przełączy się na kolejny działający. Jeśli zezwolisz na darmowe serwery, może wybrać jeden z nich.",
    "vpn.whole": "**[Cały komputer czy przeglądarka](start/whole-computer.pl.html).** Jeden przełącznik obejmuje wszystkie programy. Bez niego VPN obsługuje przeglądarkę i większość programów.",
    "vpn.sites": "**[Które strony](start/whole-computer.pl.html).** Wszystkie, tylko te z listy albo wszystkie oprócz nich, na przykład strony banków.",
+   "vpn.programs": "**Programs without the VPN.** Choose the file of the program itself: Snap, Flatpak and AppImage do not work this way. On a Mac with macOS 27 list the sites instead.",
    "vpn.must": "**[Strony, które muszą się otwierać](start/connect.pl.html).** Podaj do ośmiu. Aplikacja połączy się tylko sposobem, który otwiera każdą z nich.",
    "vpn.hide": "**[Zawsze ukrywaj mój adres](start/connect.pl.html).** Aplikacja pomija wtedy sposoby bez serwera. Bez opcji **Cały komputer** połączenia w przeglądarce i niektórych programach mogą omijać VPN.",
    "vpn.offline": "**[Brak internetu po zerwaniu połączenia](start/whole-computer.pl.html).** Ta opcja jest domyślnie wyłączona. Strony w przeglądarce poczekają na VPN, zamiast otworzyć się poza nim. Dla wszystkich programów włącz też **Cały komputer**.",
@@ -4444,7 +4910,9 @@
    "phone.alt_proxy": "Workbench VPN: strona Moje proxy z przyciskiem Sprawdź i połącz",
    "android.title": "Android",
    "android.button": "**[Ten sam przycisk w telefonie](start/phone-android.pl.html).** Nasza aplikacja, bez komputera i konta.",
-   "android.countries": "**[Kraje](start/phone-android.pl.html).** Najszybszy albo wybrany przez Ciebie.",
+   "android.countries": "**[Countries](start/choose-country.html).** The fastest one or any country of the free lists.",
+   "android.check": "**[Check the connection](start/check-connection.html).** Speed, a clean address and leaks.",
+   "android.ai": "**[AI services](start/ai-services.pl.html).** The app looks for a server that ChatGPT, Claude, Gemini and others accept.",
    "android.apps": "**[Które aplikacje korzystają z VPN](start/phone-android.pl.html).** Bank i inne aplikacje możesz zostawić poza VPN.",
    "android.own": "**[Własne proxy](start/phone-android.pl.html).** Wklej wiersz od sprzedawcy albo zeskanuj kod.",
    "android.site": "**[Strona się nie otwiera?](start/phone-android.pl.html)** Telefon sam znajdzie przyczynę.",
@@ -4467,11 +4935,14 @@
    "people.files": "**[Z hasłem](start/without-internet.pl.html).** Działające serwery możesz przenieść w jednym zabezpieczonym pliku.",
    "people.qr": "**[Połącz telefon](start/phone-iphone.pl.html)** za pomocą kodu QR.",
    "find.title": "Proxy",
-   "find.lists": "**[Darmowe listy](start/find-free-proxies.pl.html).** 112 publicznych list jest już w aplikacji. Możesz dodać własne.",
+   "find.lists": "**[Free lists](start/find-free-proxies.pl.html).** **Find** reads 13 lists chosen for a quick start. Tick **All enabled sources** under **More settings**, and it reads all 112. You can add your own.",
    "find.spelling": "**[Własne proxy w różnych formatach](start/own-proxy.pl.html).** Wklej wiersz, tabelę, wiadomość od sprzedawcy albo link.",
+   "find.bulk": "**[Many proxies of your own](start/own-proxy.pl.html).** Paste the whole list from the seller. The address can change every few minutes, and each browser profile can have one of its own.",
    "find.connect": "**[VPN przez darmowe proxy](start/free-proxies-vpn.pl.html).** Aplikacja połączy się tylko wtedy, gdy potrzebne Ci strony otwierają się przez proxy.",
    "find.sites": "**[Sprawdzanie wybranych stron](start/check-my-list.pl.html).** Rzeczywiste zapytania, tyle razy, ile chcesz, z oczekiwanym wynikiem.",
-   "find.measure": "**[Kraj, szybkość i czas odpowiedzi](speed-test.html)** każdego proxy.",
+   "find.measure": "**[Response time](manual.en.html#check)** of every proxy that works, with each search.",
+   "find.country": "**[Country](manual.en.html#check)** after one free download of the country database on the page **Sources**.",
+   "find.speed": "**[Speed and black lists](start/check-connection.html)** with the button **Check speed and cleanliness**.",
    "find.anonymity": "**[Anonimowość](manual.en.html#check).** Sprawdź, czy proxy przekazuje stronie Twój adres.",
    "find.certificates": "**[Podrobione certyfikaty](start/free-proxies-vpn.pl.html).** Aplikacja pomija proxy, które zostanie przyłapane na podmianie certyfikatu sprawdzanej strony.",
    "find.reasons": "**[Przyczyny](manual.en.html#check).** Przy każdej nieudanej próbie znajdziesz wyjaśnienie: brak odpowiedzi, złe hasło, odmowa strony i inne.",
@@ -4496,12 +4967,13 @@
    "auto.api": "**[API](api.html).** Uruchamiaj testy i odczytuj wyniki przez lokalne HTTP.",
    "auto.mcp": "**[MCP](mcp-status.html).** Lokalny serwer dla agentów AI. Odczytuje dane, dopóki nie pozwolisz mu na więcej.",
    "auto.n8n": "**[n8n](n8n.html).** Społecznościowe węzły `n8n-nodes-proxy-workbench`.",
-   "auto.docker": "**[Docker](docker.html).** Testy, API i brama na serwerze lub NAS-ie.",
    "auto.action": "**[GitHub Action](github-action.html).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.",
+   "auto.docker": "**[Docker](docker.html).** Testy, API i brama na serwerze lub NAS-ie.",
    "auto.more": "**[Rozszerzenie do przeglądarki](browser-extension.html)** do Chrome i Firefoksa. Są też gotowe pliki dla [Home Assistant](home-assistant.html), [Grafany](group-metrics.html) i [Crawlee](crawlee.html).",
    "auto.cli": "**[Wiersz poleceń](guide.html).** Prawie wszystko działa też w terminalu: `proxy-workbench --help` w pakiecie Pythona, `proxy-workbench-cli --help` w instalatorze Windows.",
    "comfort.title": "Wygoda i prywatność",
    "comfort.languages": "**12 języków,** ciemny i jasny motyw.",
+   "comfort.tools": "**All tools on one page,** with a search for what you want to do.",
    "comfort.update": "**[Aplikacja aktualizuje się sama](auto-update.html)** z GitHuba i najpierw sprawdza plik. Na Macu ostatni krok wykonujesz samodzielnie, a Android może poprosić o potwierdzenie. Możesz to wyłączyć.",
    "comfort.account": "**Bez konta** i bez statystyk użycia.",
    "comfort.stored": "**[Twoje linki i wyniki zostają na komputerze](privacy.html),** w jednym folderze razem z ustawieniami.",
@@ -4525,15 +4997,17 @@
    "guides.people": "**Przekaż komuś aplikację:** [bez internetu](start/without-internet.pl.html)",
    "guides.trouble": "**Problem:** [nie działa](start/it-does-not-work.pl.html) · [strona się nie otwiera](start/site-does-not-open.pl.html) · [otwiera się tylko kilka stron](start/allowed-sites-only.pl.html) · [przenieś dane na nowy komputer](start/new-computer.pl.html) · [usuń aplikację](start/remove-the-app.pl.html)",
    "guides.expert": "**Dla zaawansowanych:** [własny serwer](start/i-have-a-key.pl.html) · [nowy serwer](start/own-server.pl.html) · [własny serwer wejściowy](start/own-entry-server.pl.html) · [udostępnij internet](start/help-relatives.pl.html)",
-   "guides.line": "[Podręcznik użytkownika](manual.en.html) · [Wszystkie dokumenty](guides.pl.html) · [Strona internetowa](https://davidvoitenko.github.io/proxy-workbench/)",
+   "guides.line": "[Podręcznik użytkownika](manual.en.html) · [Wszystkie dokumenty](guides.pl.html) · [Strona internetowa](index.pl.html)",
+   "guides.english": "Pages marked EN are in English.",
    "limits.title": "Co warto wiedzieć przed użyciem",
+   "limits.owner": "**Your address is not always hidden.** The app may find a way without a server. If the screen says **On, without a server**, sites see your real address and your provider sees which sites you open. To rule this out, tick [Always hide my address](start/connect.pl.html). With a server, sites see its address, but its owner sees yours.",
    "limits.networks": "Żaden sposób nie działa w każdej sieci. Aplikacja próbuje kilku, ale czasem żaden nie pomaga.",
    "limits.servers": "Projekt nie ma własnych serwerów i niczego nie sprzedaje. Darmowe serwery i proxy należą do obcych osób: nie wpisuj przez nie haseł ani nie otwieraj banku.",
-   "limits.owner": "VPN ukrywa Twój adres przed stronami, ale nie przed właścicielem serwera.",
+   "limits.pages": "The owner of a free server or proxy can read and change pages without HTTPS.",
    "limits.checks": "Udany test dotyczy tej strony i tej chwili.",
    "limits.laws": "Przepisy dotyczące VPN-ów i zablokowanych stron różnią się w zależności od kraju. Sprawdź, jakie obowiązują tam, gdzie mieszkasz.",
    "limits.phone": "Aplikację na Androida przetestowano w emulatorze z Androidem 10 i 14; udało się też połączyć na jednym prawdziwym telefonie. Nie sprawdzono jej jeszcze w sieci z rzeczywistymi blokadami.",
-   "limits.tested": "VPN na komputerze przetestowano na prawdziwym silniku, serwerze Ubuntu i w sieci Tor, ale nie w sieci z rzeczywistymi blokadami. [Co zostało sprawdzone](roadmap.html?list=tunnel)",
+   "limits.tested": "The VPN on the computer was tested with a real core, a real Ubuntu server and the real Tor network, but not in a network with real blocking either.",
    "privacy.title": "Prywatność",
    "privacy.local": "Bez konta, statystyk użycia i automatycznych raportów o awariach. Twoje linki i wyniki zostają na komputerze.",
    "privacy.others": "Strony, serwery i proxy, z których korzystasz, widzą Twoje zapytania. [Co i gdzie jest zapisywane](privacy.html)"
@@ -4541,9 +5015,12 @@
   "de": {
    "intro.alt": "Ein offenes Gartentor mit einem hellen Weg zu einem leuchtenden Globus, dazu ein Laptop und ein Telefon mit großem rundem Einschaltknopf",
    "intro.line": "Kostenloses VPN und kostenlose Proxys in einer App. Ein Knopf, kein Konto.",
-   "intro.press": "Klicken Sie auf **Verbinden**: Die App sucht selbst einen Weg, über den gesperrte Webseiten aufgehen, und verbindet Sie.",
-   "intro.systems": "Windows · macOS · Linux · Android · iPhone mit einer App aus dem App Store",
+   "intro.vpn": "**Free VPN.** Press one button, and the app looks for a way to open blocked sites. On a computer and on Android.",
+   "intro.proxies": "**Free proxies.** HTTP and SOCKS addresses for programs, scripts and tests. On a computer.",
+   "intro.check": "**Free search and check.** Only the proxies that open your site stay. On a computer.",
+   "intro.free": "**Why is it free?** The project has no servers of its own and sells nothing. The app uses open servers and proxies of other people. Do not type passwords or open your bank through them.",
    "open.title": "Gesperrte Webseiten öffnen",
+   "open.heading": "Free VPN: open blocked sites",
    "open.who": "Ein kostenloses VPN für Ihren Computer und Ihr Telefon.",
    "open.step1": "Öffnen Sie die App und wählen Sie **Internet**.",
    "open.step2": "Klicken Sie auf **Verbinden**. Die App fragt einmal, ob sie kostenlose Server von anderen Menschen nutzen darf.",
@@ -4551,14 +5028,17 @@
    "open.alt": "Die Seite Internet: verbunden, mit Land und großem rundem Knopf",
    "open.link": "So verbinden Sie sich Schritt für Schritt",
    "proxies.title": "Funktionierende Proxys finden",
+   "proxies.heading": "Free proxies: find, check, use",
    "proxies.who": "Kostenlose Adressen für Tests, Skripte und Programme.",
    "proxies.step1": "Wählen Sie **Prüfen** und geben Sie eine Website ein, die Sie prüfen möchten, oder lassen Sie das Feld leer.",
    "proxies.step2": "Klicken Sie auf **Suchen**. Die App behält nur Proxys, über die sich die Website tatsächlich öffnen lässt.",
    "proxies.step3": "Klicken Sie auf **Kopieren** oder geben Sie Ihrem Programm eine Adresse, über die die App die Proxys selbst wechselt.",
    "proxies.alt": "Die App hat funktionierende Proxys gefunden und zeigt die Schaltfläche Kopieren",
+   "proxies.alt_list": "The page Proxies: twenty addresses, each with its country, its kind and how fast it answers",
    "proxies.link": "So finden Sie Schritt für Schritt Proxys",
    "choice.title": "Kostenlos oder mit eigenem Proxy oder Server",
    "choice.text": "Die App ist immer kostenlos. Fangen Sie mit einem Knopf an. Wenn Sie eine feste Adresse möchten, nutzen Sie einen gekauften Proxy. Haben Sie ein VPN gekauft? Dann nutzen Sie die App dieses VPNs.",
+   "choice.what": "You use",
    "choice.free": "Kostenlose Server von anderen Menschen",
    "choice.paid": "Ihr eigener Proxy",
    "choice.own": "Ihr eigener Server – für Erfahrene",
@@ -4574,6 +5054,10 @@
    "choice.free.sees": "Die fremde Person, die den Server betreibt. Bei einem kostenlosen Proxy oder ohne Server auch Ihr Internetanbieter",
    "choice.paid.sees": "Der Anbieter und Ihr Internetanbieter",
    "choice.own.sees": "Der Hosting-Anbieter sieht die Adressen und weiß, wer bezahlt",
+   "choice.row.hides": "Do sites see your address?",
+   "choice.free.hides": "No. Without a server: yes",
+   "choice.paid.hides": "No",
+   "choice.own.hides": "No",
    "choice.row.good": "Geeignet für",
    "choice.free.good": "Webseiten, Nachrichten und Videos. Nicht für Passwörter oder Bankgeschäfte",
    "choice.paid.good": "Den Alltag, eine feste Adresse und ein Land Ihrer Wahl",
@@ -4585,11 +5069,13 @@
    "features.title": "Was die App alles kann",
    "vpn.title": "VPN auf Ihrem Computer",
    "vpn.button": "**[Ein Knopf](start/connect.de.html).** Die App sucht selbst einen Weg: ohne Server, über kostenlose Server oder geprüfte kostenlose Proxys.",
-   "vpn.country": "**[Land](start/connect.de.html).** Das schnellste oder ein anderes aus der Liste.",
+   "vpn.country": "**[Country](start/choose-country.html).** The fastest one, or any country of the free lists: the app looks for a server there and checks that sites really see that country.",
+   "vpn.check": "**[Speed and a clean address](start/check-connection.html).** One button shows the speed, how sites see the address and whether anything goes past the VPN.",
    "vpn.proxy": "**[Ihr eigener Proxy](start/own-proxy.de.html).** Fügen Sie die Zeile des Anbieters ein und klicken Sie auf **Prüfen und verbinden**.",
    "vpn.next": "**[Wenn ein Server ausfällt](start/connect.de.html),** wechselt die App zum nächsten funktionierenden. Wenn Sie kostenlose Server erlaubt haben, kann es einer davon sein.",
    "vpn.whole": "**[Der ganze Computer oder der Browser](start/whole-computer.de.html).** Mit einem Schalter nehmen Sie alle Programme mit. Ohne ihn bedient das VPN den Browser und die meisten Programme.",
    "vpn.sites": "**[Welche Webseiten](start/whole-computer.de.html).** Alle, nur die auf Ihrer Liste oder alle außer denen auf Ihrer Liste, zum Beispiel Ihrer Bank.",
+   "vpn.programs": "**Programs without the VPN.** Choose the file of the program itself: Snap, Flatpak and AppImage do not work this way. On a Mac with macOS 27 list the sites instead.",
    "vpn.must": "**[Diese Webseiten müssen sich öffnen](start/connect.de.html).** Geben Sie bis zu acht an. Die App verbindet sich nur über einen Weg, der alle öffnet.",
    "vpn.hide": "**[Meine Adresse immer verbergen](start/connect.de.html).** Die App überspringt dann Wege ohne Server. Ohne **Ganzer Computer** können Anrufe im Browser und manche Programme weiterhin am VPN vorbeigehen.",
    "vpn.offline": "**[Offline bleiben, wenn die Verbindung abbricht](start/whole-computer.de.html).** Anfangs ist die Funktion aus. Webseiten im Browser warten dann auf das VPN, statt daran vorbei zu öffnen. Für alle Programme schalten Sie zusätzlich **Ganzer Computer** ein.",
@@ -4605,7 +5091,9 @@
    "phone.alt_proxy": "Workbench VPN: die Seite Eigener Proxy mit der Schaltfläche Prüfen und verbinden",
    "android.title": "Android",
    "android.button": "**[Derselbe Knopf auf dem Telefon](start/phone-android.de.html).** Unsere eigene App, ohne Computer und ohne Konto.",
-   "android.countries": "**[Länder](start/phone-android.de.html).** Das schnellste oder ein Land Ihrer Wahl.",
+   "android.countries": "**[Countries](start/choose-country.html).** The fastest one or any country of the free lists.",
+   "android.check": "**[Check the connection](start/check-connection.html).** Speed, a clean address and leaks.",
+   "android.ai": "**[AI services](start/ai-services.de.html).** The app looks for a server that ChatGPT, Claude, Gemini and others accept.",
    "android.apps": "**[Welche Apps das VPN nutzen](start/phone-android.de.html).** Lassen Sie Ihre Bank und andere Apps außen vor.",
    "android.own": "**[Ihr eigener Proxy](start/phone-android.de.html).** Fügen Sie die Zeile des Anbieters ein oder scannen Sie einen Code.",
    "android.site": "**[Eine Website öffnet sich nicht?](start/phone-android.de.html)** Das Telefon findet den Grund selbst heraus.",
@@ -4628,11 +5116,14 @@
    "people.files": "**[Mit Passwort schützen](start/without-internet.de.html).** Funktionierende Server können in einer geschützten Datei mitgegeben werden.",
    "people.qr": "**[Ein Telefon verbinden](start/phone-iphone.de.html)** – mit einem QR-Code.",
    "find.title": "Proxys",
-   "find.lists": "**[Kostenlose Listen](start/find-free-proxies.de.html).** 112 öffentliche Listen sind von Anfang an eingeschaltet. Sie können eigene hinzufügen.",
+   "find.lists": "**[Free lists](start/find-free-proxies.de.html).** **Find** reads 13 lists chosen for a quick start. Tick **All enabled sources** under **More settings**, and it reads all 112. You can add your own.",
    "find.spelling": "**[Ihre Proxys in jedem Format](start/own-proxy.de.html).** Fügen Sie eine Zeile, Tabelle, Nachricht des Anbieters oder einen Link ein.",
+   "find.bulk": "**[Many proxies of your own](start/own-proxy.de.html).** Paste the whole list from the seller. The address can change every few minutes, and each browser profile can have one of its own.",
    "find.connect": "**[VPN über kostenlose Proxys](start/free-proxies-vpn.de.html).** Die App verbindet nur, wenn sich Ihre Webseiten über den Proxy öffnen.",
    "find.sites": "**[Prüfungen Ihrer Webseiten](start/check-my-list.de.html).** Echte Anfragen, so oft Sie möchten, mit der Antwort, die Sie erwarten.",
-   "find.measure": "**[Land, Geschwindigkeit und Antwortzeit](speed-test.html)** jedes Proxys.",
+   "find.measure": "**[Response time](manual.en.html#check)** of every proxy that works, with each search.",
+   "find.country": "**[Country](manual.en.html#check)** after one free download of the country database on the page **Sources**.",
+   "find.speed": "**[Speed and black lists](start/check-connection.html)** with the button **Check speed and cleanliness**.",
    "find.anonymity": "**[Anonymität](manual.en.html#check).** Prüfen Sie, ob ein Proxy Ihre eigene Adresse an die Website weitergibt.",
    "find.certificates": "**[Gefälschte Zertifikate](start/free-proxies-vpn.de.html).** Ein Proxy, bei dem der Austausch des Zertifikats einer geprüften Website erkannt wird, wird aussortiert.",
    "find.reasons": "**[Gründe](manual.en.html#check).** Die App erklärt jeden Fehler: keine Antwort, falsches Passwort, Ablehnung durch die Website und mehr.",
@@ -4657,12 +5148,13 @@
    "auto.api": "**[API](api.html).** Prüfungen starten und Ergebnisse über lokales HTTP abrufen.",
    "auto.mcp": "**[MCP](mcp-status.html).** Ein lokaler Server für KI-Agenten. Er liest nur, bis Sie mehr erlauben.",
    "auto.n8n": "**[n8n](n8n.html).** Community-Nodes `n8n-nodes-proxy-workbench`.",
-   "auto.docker": "**[Docker](docker.html).** Prüfungen, API und Gateway auf einem Server oder NAS.",
    "auto.action": "**[GitHub Action](github-action.html).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.",
+   "auto.docker": "**[Docker](docker.html).** Prüfungen, API und Gateway auf einem Server oder NAS.",
    "auto.more": "**[Browser-Erweiterung](browser-extension.html)** für Chrome und Firefox. Fertige Dateien gibt es auch für [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) und [Crawlee](crawlee.html).",
    "auto.cli": "**[Kommandozeile](guide.html).** Fast alles geht auch im Terminal: mit dem Python-Paket `proxy-workbench --help`, mit dem Windows-Installationsprogramm `proxy-workbench-cli --help`.",
    "comfort.title": "Komfort und Datenschutz",
    "comfort.languages": "**12 Sprachen,** ein dunkles und ein helles Design.",
+   "comfort.tools": "**All tools on one page,** with a search for what you want to do.",
    "comfort.update": "**[Die App aktualisiert sich selbst](auto-update.html)** von GitHub und prüft die Datei zuerst. Auf dem Mac ist der letzte Schritt Ihre Sache, und Android fragt vielleicht nach einer Bestätigung. Sie können das ausschalten.",
    "comfort.account": "**Kein Konto** und keine Nutzungsstatistik.",
    "comfort.stored": "**[Ihre Links und Ergebnisse bleiben auf Ihrem Computer](privacy.html),** zusammen mit den Einstellungen in einem Ordner.",
@@ -4686,15 +5178,17 @@
    "guides.people": "**Die App weitergeben:** [ohne Internet](start/without-internet.de.html)",
    "guides.trouble": "**Probleme:** [Es funktioniert nicht](start/it-does-not-work.de.html) · [Eine Website öffnet sich nicht](start/site-does-not-open.de.html) · [Nur wenige Webseiten öffnen](start/allowed-sites-only.de.html) · [Auf einen neuen Computer umziehen](start/new-computer.de.html) · [Die App entfernen](start/remove-the-app.de.html)",
    "guides.expert": "**Für Fortgeschrittene:** [eigener Server](start/i-have-a-key.de.html) · [neuer Server](start/own-server.de.html) · [eigener Eingangsserver](start/own-entry-server.de.html) · [Internet teilen](start/help-relatives.de.html)",
-   "guides.line": "[Benutzerhandbuch](manual.en.html) · [Alle Dokumente](guides.de.html) · [Website](https://davidvoitenko.github.io/proxy-workbench/)",
+   "guides.line": "[Benutzerhandbuch](manual.en.html) · [Alle Dokumente](guides.de.html) · [Website](index.de.html)",
+   "guides.english": "Pages marked EN are in English.",
    "limits.title": "Was Sie vor dem Start wissen sollten",
+   "limits.owner": "**Your address is not always hidden.** The app may find a way without a server. If the screen says **On, without a server**, sites see your real address and your provider sees which sites you open. To rule this out, tick [Always hide my address](start/connect.de.html). With a server, sites see its address, but its owner sees yours.",
    "limits.networks": "Kein Weg funktioniert in jedem Netz. Die App probiert mehrere aus, und manchmal hilft keiner davon.",
    "limits.servers": "Das Projekt hat keine eigenen Server und verkauft nichts. Kostenlose Server und Proxys gehören Fremden: Geben Sie dort keine Passwörter ein und öffnen Sie nicht Ihre Bank.",
-   "limits.owner": "Ein VPN verbirgt Ihre Adresse vor Webseiten, aber nicht vor dem Betreiber des Servers.",
+   "limits.pages": "The owner of a free server or proxy can read and change pages without HTTPS.",
    "limits.checks": "Eine bestandene Prüfung gilt für diese Website und diesen Moment.",
    "limits.laws": "Die Gesetze zu VPNs und gesperrten Webseiten unterscheiden sich von Land zu Land. Informieren Sie sich über die Regeln an Ihrem Wohnort.",
    "limits.phone": "Die Android-App wurde mit Android 10 und 14 im Emulator getestet und hat sich auf einem echten Telefon verbunden. In einem Netz mit echten Sperren hat sie noch niemand ausprobiert.",
-   "limits.tested": "Das VPN auf dem Computer wurde mit einem echten Kern, einem echten Ubuntu-Server und dem echten Tor-Netz getestet, aber ebenfalls nicht in einem Netz mit echten Sperren. [Was getestet wurde](roadmap.html?list=tunnel)",
+   "limits.tested": "The VPN on the computer was tested with a real core, a real Ubuntu server and the real Tor network, but not in a network with real blocking either.",
    "privacy.title": "Datenschutz",
    "privacy.local": "Kein Konto, keine Nutzungsanalyse und keine automatischen Absturzberichte. Ihre Links und Ergebnisse bleiben auf Ihrem Computer.",
    "privacy.others": "Webseiten, Server und Proxys, mit denen Sie sich verbinden, sehen Ihre Anfragen. [Was wo gespeichert wird](privacy.html)"
@@ -4702,9 +5196,12 @@
   "fr": {
    "intro.alt": "Un portail de jardin ouvert, un chemin lumineux vers un globe, un ordinateur portable et un téléphone avec un grand bouton rond",
    "intro.line": "VPN et proxys gratuits dans une seule application. Un bouton, sans compte.",
-   "intro.press": "Cliquez sur **Se connecter** : l’application cherche une solution pour ouvrir les sites bloqués, puis se connecte toute seule.",
-   "intro.systems": "Windows · macOS · Linux · Android · iPhone avec une application de l’App Store",
+   "intro.vpn": "**Free VPN.** Press one button, and the app looks for a way to open blocked sites. On a computer and on Android.",
+   "intro.proxies": "**Free proxies.** HTTP and SOCKS addresses for programs, scripts and tests. On a computer.",
+   "intro.check": "**Free search and check.** Only the proxies that open your site stay. On a computer.",
+   "intro.free": "**Why is it free?** The project has no servers of its own and sells nothing. The app uses open servers and proxies of other people. Do not type passwords or open your bank through them.",
    "open.title": "Ouvrir des sites bloqués",
+   "open.heading": "Free VPN: open blocked sites",
    "open.who": "Un VPN gratuit pour votre ordinateur et votre téléphone.",
    "open.step1": "Ouvrez l’application et choisissez **Internet**.",
    "open.step2": "Cliquez sur **Se connecter**. L’application vous demande une fois si elle peut utiliser des serveurs gratuits appartenant à d’autres personnes.",
@@ -4712,14 +5209,17 @@
    "open.alt": "La page Internet indique que la connexion est établie, avec le pays et le grand bouton rond",
    "open.link": "Comment se connecter, étape par étape",
    "proxies.title": "Trouver des proxys qui fonctionnent",
+   "proxies.heading": "Free proxies: find, check, use",
    "proxies.who": "Des adresses gratuites pour vos tests, scripts et programmes.",
    "proxies.step1": "Choisissez **Test** et saisissez l’adresse d’un site à vérifier, ou laissez le champ vide.",
    "proxies.step2": "Cliquez sur **Chercher**. L’application ne garde que les proxys qui ouvrent vraiment le site.",
    "proxies.step3": "Cliquez sur **Copier**, ou donnez à votre programme une seule adresse : il changera lui-même de proxy.",
    "proxies.alt": "L’application a trouvé des proxys fonctionnels et affiche le bouton Copier",
+   "proxies.alt_list": "The page Proxies: twenty addresses, each with its country, its kind and how fast it answers",
    "proxies.link": "Comment trouver des proxys, étape par étape",
    "choice.title": "Gratuit ou avec votre propre proxy ou serveur",
    "choice.text": "L’application est gratuite dans tous les cas. Commencez avec un seul bouton. Pour avoir une adresse fixe, utilisez un proxy que vous avez acheté. Vous avez acheté un VPN ? Utilisez l’application de ce VPN.",
+   "choice.what": "You use",
    "choice.free": "Serveurs gratuits d’autres personnes",
    "choice.paid": "Votre propre proxy",
    "choice.own": "Votre propre serveur, pour les utilisateurs avertis",
@@ -4735,6 +5235,10 @@
    "choice.free.sees": "La personne qui gère le serveur. Avec un proxy gratuit ou sans serveur, votre fournisseur d’accès aussi",
    "choice.paid.sees": "Le vendeur et votre fournisseur d’accès",
    "choice.own.sees": "L’hébergeur voit les adresses et sait qui paie",
+   "choice.row.hides": "Do sites see your address?",
+   "choice.free.hides": "No. Without a server: yes",
+   "choice.paid.hides": "No",
+   "choice.own.hides": "No",
    "choice.row.good": "Pour",
    "choice.free.good": "Les sites, les actualités et les vidéos. Pas les mots de passe ni la banque",
    "choice.paid.good": "L’usage quotidien, une adresse stable, un pays au choix",
@@ -4746,11 +5250,13 @@
    "features.title": "Tout ce que l’application peut faire",
    "vpn.title": "VPN sur votre ordinateur",
    "vpn.button": "**[Un bouton](start/connect.fr.html).** L’application cherche elle-même une solution : sans serveur, avec des serveurs gratuits ou avec des proxys gratuits vérifiés.",
-   "vpn.country": "**[Pays](start/connect.fr.html).** Le plus rapide ou celui que vous choisissez dans la liste.",
+   "vpn.country": "**[Country](start/choose-country.html).** The fastest one, or any country of the free lists: the app looks for a server there and checks that sites really see that country.",
+   "vpn.check": "**[Speed and a clean address](start/check-connection.html).** One button shows the speed, how sites see the address and whether anything goes past the VPN.",
    "vpn.proxy": "**[Votre propre proxy](start/own-proxy.fr.html).** Collez la ligne du vendeur et cliquez sur **Vérifier et se connecter**.",
    "vpn.next": "**[Si un serveur ne répond plus](start/connect.fr.html),** l’application passe au suivant qui fonctionne. Si vous avez autorisé les serveurs gratuits, elle peut en choisir un.",
    "vpn.whole": "**[Tout l’ordinateur ou le navigateur](start/whole-computer.fr.html).** Un interrupteur fait passer tous les programmes par le VPN. Sinon, celui-ci sert au navigateur et à la plupart des programmes.",
    "vpn.sites": "**[Quels sites](start/whole-computer.fr.html).** Tous, ceux de votre liste seulement, ou tous sauf ceux de votre liste, comme votre banque.",
+   "vpn.programs": "**Programs without the VPN.** Choose the file of the program itself: Snap, Flatpak and AppImage do not work this way. On a Mac with macOS 27 list the sites instead.",
    "vpn.must": "**[Sites qui doivent s’ouvrir](start/connect.fr.html).** Indiquez-en jusqu’à huit. L’application ne se connecte qu’avec une solution qui les ouvre tous.",
    "vpn.hide": "**[Toujours masquer mon adresse](start/connect.fr.html).** L’application écarte alors les solutions sans serveur. Sans **Tout l’ordinateur**, les appels du navigateur et de certains programmes peuvent quand même passer à côté du VPN.",
    "vpn.offline": "**[Rester hors ligne si la connexion coupe](start/whole-computer.fr.html).** Désactivé au départ. Les sites du navigateur attendent alors le VPN au lieu de s’ouvrir sans lui. Pour tous les programmes, activez aussi **Tout l’ordinateur**.",
@@ -4766,7 +5272,9 @@
    "phone.alt_proxy": "Workbench VPN : la page Mon proxy avec le bouton Vérifier et se connecter",
    "android.title": "Android",
    "android.button": "**[Le même bouton sur votre téléphone](start/phone-android.fr.html).** Une application à part, sans ordinateur ni compte.",
-   "android.countries": "**[Pays](start/phone-android.fr.html).** Le plus rapide ou celui que vous choisissez.",
+   "android.countries": "**[Countries](start/choose-country.html).** The fastest one or any country of the free lists.",
+   "android.check": "**[Check the connection](start/check-connection.html).** Speed, a clean address and leaks.",
+   "android.ai": "**[AI services](start/ai-services.fr.html).** The app looks for a server that ChatGPT, Claude, Gemini and others accept.",
    "android.apps": "**[Quelles applications utilisent le VPN](start/phone-android.fr.html).** Vous pouvez laisser votre banque et d’autres applications en dehors.",
    "android.own": "**[Votre propre proxy](start/phone-android.fr.html).** Collez la ligne du vendeur ou scannez un code.",
    "android.site": "**[Un site ne s’ouvre pas ?](start/phone-android.fr.html)** Le téléphone cherche lui-même la cause.",
@@ -4789,11 +5297,14 @@
    "people.files": "**[Avec un mot de passe](start/without-internet.fr.html).** Vous pouvez transmettre des serveurs fonctionnels dans un seul fichier protégé.",
    "people.qr": "**[Connecter un téléphone](start/phone-iphone.fr.html)** avec un code QR.",
    "find.title": "Proxys",
-   "find.lists": "**[Listes gratuites](start/find-free-proxies.fr.html).** 112 listes publiques sont activées d’emblée. Vous pouvez en ajouter.",
+   "find.lists": "**[Free lists](start/find-free-proxies.fr.html).** **Find** reads 13 lists chosen for a quick start. Tick **All enabled sources** under **More settings**, and it reads all 112. You can add your own.",
    "find.spelling": "**[Vos proxys, quel que soit leur format](start/own-proxy.fr.html).** Collez une ligne, un tableau, un message du fournisseur ou un lien.",
+   "find.bulk": "**[Many proxies of your own](start/own-proxy.fr.html).** Paste the whole list from the seller. The address can change every few minutes, and each browser profile can have one of its own.",
    "find.connect": "**[Un VPN par des proxys gratuits](start/free-proxies-vpn.fr.html).** L’application ne se connecte que si vos sites s’ouvrent par le proxy.",
    "find.sites": "**[Vérifications sur vos sites](start/check-my-list.fr.html).** De vraies requêtes, répétées autant que vous le souhaitez, avec la réponse attendue.",
-   "find.measure": "**[Pays, vitesse et temps de réponse](speed-test.html)** de chaque proxy.",
+   "find.measure": "**[Response time](manual.en.html#check)** of every proxy that works, with each search.",
+   "find.country": "**[Country](manual.en.html#check)** after one free download of the country database on the page **Sources**.",
+   "find.speed": "**[Speed and black lists](start/check-connection.html)** with the button **Check speed and cleanliness**.",
    "find.anonymity": "**[Fuite de votre adresse](manual.en.html#check).** Vérifiez si un proxy transmet votre adresse au site.",
    "find.certificates": "**[Certificats falsifiés](start/free-proxies-vpn.fr.html).** L’application écarte un proxy pris en flagrant délit de remplacement du certificat d’un site vérifié.",
    "find.reasons": "**[Causes des échecs](manual.en.html#check).** Chaque problème est expliqué : aucune réponse, mot de passe incorrect, refus du site, entre autres.",
@@ -4818,12 +5329,13 @@
    "auto.api": "**[API](api.html).** Lancez des vérifications et consultez les résultats en HTTP local.",
    "auto.mcp": "**[MCP](mcp-status.html).** Un serveur local pour les agents IA. Il ne fait que lire tant que vous n’autorisez pas davantage.",
    "auto.n8n": "**[n8n](n8n.html).** Nœuds communautaires `n8n-nodes-proxy-workbench`.",
-   "auto.docker": "**[Docker](docker.html).** Vérifications, API et passerelle sur un serveur ou un NAS.",
    "auto.action": "**[GitHub Action](github-action.html).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.",
+   "auto.docker": "**[Docker](docker.html).** Vérifications, API et passerelle sur un serveur ou un NAS.",
    "auto.more": "**[Extension de navigateur](browser-extension.html)** pour Chrome et Firefox. Des fichiers prêts à l’emploi existent aussi pour [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) et [Crawlee](crawlee.html).",
    "auto.cli": "**[Ligne de commande](guide.html).** Presque tout fonctionne aussi dans un terminal : `proxy-workbench --help` avec le paquet Python, `proxy-workbench-cli --help` avec le programme d’installation Windows.",
    "comfort.title": "Confort et confidentialité",
    "comfort.languages": "**12 langues,** un thème sombre et un thème clair.",
+   "comfort.tools": "**All tools on one page,** with a search for what you want to do.",
    "comfort.update": "**[L’application se met à jour toute seule](auto-update.html)** depuis GitHub, après avoir vérifié le fichier. Sur Mac, la dernière étape reste à faire par vous ; Android peut aussi vous demander confirmation. Vous pouvez désactiver cette fonction.",
    "comfort.account": "**Sans compte** et sans statistiques d’utilisation.",
    "comfort.stored": "**[Vos liens et vos résultats restent sur votre ordinateur](privacy.html),** dans un seul dossier avec les réglages.",
@@ -4847,15 +5359,17 @@
    "guides.people": "**Donner l’application à quelqu’un :** [sans internet](start/without-internet.fr.html)",
    "guides.trouble": "**Un problème :** [ça ne fonctionne pas](start/it-does-not-work.fr.html) · [un site ne s’ouvre pas](start/site-does-not-open.fr.html) · [seuls quelques sites s’ouvrent](start/allowed-sites-only.fr.html) · [passer à un nouvel ordinateur](start/new-computer.fr.html) · [désinstaller l’application](start/remove-the-app.fr.html)",
    "guides.expert": "**Pour les utilisateurs avertis :** [votre propre serveur](start/i-have-a-key.fr.html) · [un nouveau serveur](start/own-server.fr.html) · [votre propre serveur d’entrée](start/own-entry-server.fr.html) · [partager votre internet](start/help-relatives.fr.html)",
-   "guides.line": "[Guide d’utilisation](manual.en.html) · [Tous les documents](guides.fr.html) · [Site web](https://davidvoitenko.github.io/proxy-workbench/)",
+   "guides.line": "[Guide d’utilisation](manual.en.html) · [Tous les documents](guides.fr.html) · [Site web](index.fr.html)",
+   "guides.english": "Pages marked EN are in English.",
    "limits.title": "À savoir avant de commencer",
+   "limits.owner": "**Your address is not always hidden.** The app may find a way without a server. If the screen says **On, without a server**, sites see your real address and your provider sees which sites you open. To rule this out, tick [Always hide my address](start/connect.fr.html). With a server, sites see its address, but its owner sees yours.",
    "limits.networks": "Aucune solution ne fonctionne sur tous les réseaux. L’application en essaie plusieurs, mais parfois aucune ne marche.",
    "limits.servers": "Le projet n’a pas ses propres serveurs et ne vend rien. Les serveurs et proxys gratuits appartiennent à d’autres personnes : n’y saisissez pas de mots de passe et n’ouvrez pas votre banque par leur intermédiaire.",
-   "limits.owner": "Un VPN cache votre adresse aux sites, pas à la personne qui gère le serveur.",
+   "limits.pages": "The owner of a free server or proxy can read and change pages without HTTPS.",
    "limits.checks": "Une vérification réussie ne vaut que pour ce site, à cet instant.",
    "limits.laws": "Les lois sur les VPN et les sites bloqués varient selon les pays. Renseignez-vous sur celles qui s’appliquent chez vous.",
    "limits.phone": "L’application Android a été testée dans un émulateur sous Android 10 et 14 et s’est connectée sur un vrai téléphone. Elle n’a pas encore été essayée dans un réseau soumis à de vrais blocages.",
-   "limits.tested": "Le VPN sur ordinateur a été testé avec un vrai composant, un vrai serveur Ubuntu et le vrai réseau Tor, mais pas dans un réseau soumis à de vrais blocages non plus. [Ce qui a été testé](roadmap.html?list=tunnel)",
+   "limits.tested": "The VPN on the computer was tested with a real core, a real Ubuntu server and the real Tor network, but not in a network with real blocking either.",
    "privacy.title": "Confidentialité",
    "privacy.local": "Pas de compte, de mesure d’utilisation ni de rapports de plantage automatiques. Vos liens et résultats restent sur votre ordinateur.",
    "privacy.others": "Les sites, serveurs et proxys auxquels vous vous connectez voient vos requêtes. [Où sont enregistrées les données](privacy.html)"
@@ -4863,9 +5377,12 @@
   "es": {
    "intro.alt": "Una puerta de jardín abierta y un camino luminoso hacia un globo brillante, un portátil y un teléfono con un gran botón redondo de encendido",
    "intro.line": "VPN y proxies gratis en una sola aplicación. Un botón, sin cuenta.",
-   "intro.press": "Pulse **Conectar**: la aplicación busca una opción que abra los sitios bloqueados y se conecta sola.",
-   "intro.systems": "Windows · macOS · Linux · Android · iPhone con una aplicación del App Store",
+   "intro.vpn": "**Free VPN.** Press one button, and the app looks for a way to open blocked sites. On a computer and on Android.",
+   "intro.proxies": "**Free proxies.** HTTP and SOCKS addresses for programs, scripts and tests. On a computer.",
+   "intro.check": "**Free search and check.** Only the proxies that open your site stay. On a computer.",
+   "intro.free": "**Why is it free?** The project has no servers of its own and sells nothing. The app uses open servers and proxies of other people. Do not type passwords or open your bank through them.",
    "open.title": "Abrir sitios bloqueados",
+   "open.heading": "Free VPN: open blocked sites",
    "open.who": "Una VPN gratis para su ordenador y su teléfono.",
    "open.step1": "Abra la aplicación y elija **Internet**.",
    "open.step2": "Pulse **Conectar**. La aplicación le pregunta una vez si puede usar servidores gratuitos de otras personas.",
@@ -4873,14 +5390,17 @@
    "open.alt": "La página Internet muestra la conexión, el país y el gran botón redondo",
    "open.link": "Cómo conectarse paso a paso",
    "proxies.title": "Encontrar proxies que funcionen",
+   "proxies.heading": "Free proxies: find, check, use",
    "proxies.who": "Direcciones gratis para pruebas, scripts y programas.",
    "proxies.step1": "Elija **Prueba** y escriba un sitio que tenga permiso para comprobar, o deje el campo vacío.",
    "proxies.step2": "Pulse **Buscar**. La aplicación conserva solo los proxies que de verdad abren el sitio.",
    "proxies.step3": "Pulse **Copiar** o configure su programa con una dirección que cambie de proxy automáticamente.",
    "proxies.alt": "La aplicación ha encontrado proxies que funcionan y muestra el botón Copiar",
+   "proxies.alt_list": "The page Proxies: twenty addresses, each with its country, its kind and how fast it answers",
    "proxies.link": "Cómo encontrar proxies paso a paso",
    "choice.title": "Gratis o con su propio proxy o servidor",
    "choice.text": "La aplicación es gratis en cualquier caso. Empiece con un botón. Si quiere una dirección fija, use un proxy que haya comprado. ¿Ha comprado una VPN? Use entonces la aplicación de esa VPN.",
+   "choice.what": "You use",
    "choice.free": "Servidores gratuitos de otras personas",
    "choice.paid": "Su propio proxy",
    "choice.own": "Su propio servidor, para personas con experiencia",
@@ -4896,6 +5416,10 @@
    "choice.free.sees": "Un desconocido que administra el servidor. Con un proxy gratis o sin servidor, también su proveedor de internet",
    "choice.paid.sees": "El vendedor y su proveedor de internet",
    "choice.own.sees": "La empresa de alojamiento puede ver las direcciones y sabe quién paga",
+   "choice.row.hides": "Do sites see your address?",
+   "choice.free.hides": "No. Without a server: yes",
+   "choice.paid.hides": "No",
+   "choice.own.hides": "No",
    "choice.row.good": "Para qué sirve",
    "choice.free.good": "Sitios, noticias y vídeos. No para contraseñas ni para entrar en el banco",
    "choice.paid.good": "Uso diario, una dirección estable y el país que elija",
@@ -4907,11 +5431,13 @@
    "features.title": "Todo lo que puede hacer",
    "vpn.title": "VPN en su ordenador",
    "vpn.button": "**[Un botón](start/connect.es.html).** La aplicación busca por sí sola una opción: sin servidor, mediante servidores gratuitos o proxies gratis comprobados.",
-   "vpn.country": "**[País](start/connect.es.html).** El más rápido o cualquiera de la lista.",
+   "vpn.country": "**[Country](start/choose-country.html).** The fastest one, or any country of the free lists: the app looks for a server there and checks that sites really see that country.",
+   "vpn.check": "**[Speed and a clean address](start/check-connection.html).** One button shows the speed, how sites see the address and whether anything goes past the VPN.",
    "vpn.proxy": "**[Su propio proxy](start/own-proxy.es.html).** Pegue la línea del vendedor y pulse **Comprobar y conectar**.",
    "vpn.next": "**[Si un servidor deja de funcionar](start/connect.es.html),** la aplicación pasa al siguiente que funcione. Si ha permitido usar servidores gratis, puede ser uno de ellos.",
    "vpn.whole": "**[Todo el ordenador o el navegador](start/whole-computer.es.html).** Con un interruptor, todos los programas usan la VPN. Si no lo activa, la VPN protege el navegador y la mayoría de los programas.",
    "vpn.sites": "**[Qué sitios](start/whole-computer.es.html).** Todos, solo los de su lista o todos salvo esos, como el banco.",
+   "vpn.programs": "**Programs without the VPN.** Choose the file of the program itself: Snap, Flatpak and AppImage do not work this way. On a Mac with macOS 27 list the sites instead.",
    "vpn.must": "**[Sitios que deben abrirse](start/connect.es.html).** Indique hasta ocho y la aplicación se conecta solo mediante una opción que los abra todos.",
    "vpn.hide": "**[Ocultar siempre mi dirección](start/connect.es.html).** La aplicación descarta las opciones sin servidor. Si no activa **Todo el ordenador**, las llamadas del navegador y de algunos programas aún pueden saltarse la VPN.",
    "vpn.offline": "**[Quedarse sin conexión si se corta](start/whole-computer.es.html).** Al principio está desactivado. Así, los sitios del navegador esperan a la VPN en vez de abrirse sin ella. Para todos los programas, active también **Todo el ordenador**.",
@@ -4927,7 +5453,9 @@
    "phone.alt_proxy": "Workbench VPN: la página Mi propio proxy con el botón Comprobar y conectar",
    "android.title": "Android",
    "android.button": "**[El mismo botón en el teléfono](start/phone-android.es.html).** Una aplicación nuestra, sin ordenador ni cuenta.",
-   "android.countries": "**[Países](start/phone-android.es.html).** El más rápido o el que elija.",
+   "android.countries": "**[Countries](start/choose-country.html).** The fastest one or any country of the free lists.",
+   "android.check": "**[Check the connection](start/check-connection.html).** Speed, a clean address and leaks.",
+   "android.ai": "**[AI services](start/ai-services.es.html).** The app looks for a server that ChatGPT, Claude, Gemini and others accept.",
    "android.apps": "**[Qué aplicaciones usan la VPN](start/phone-android.es.html).** Deje fuera el banco y otras aplicaciones.",
    "android.own": "**[Su propio proxy](start/phone-android.es.html).** Pegue la línea del vendedor o escanee un código.",
    "android.site": "**[¿No se abre un sitio?](start/phone-android.es.html)** El teléfono encuentra el motivo por sí solo.",
@@ -4950,11 +5478,14 @@
    "people.files": "**[Con contraseña](start/without-internet.es.html).** Puede llevarse los servidores que funcionan en un solo archivo protegido.",
    "people.qr": "**[Conectar un teléfono](start/phone-iphone.es.html)** con un código QR.",
    "find.title": "Proxies",
-   "find.lists": "**[Listas gratuitas](start/find-free-proxies.es.html).** Hay 112 listas públicas activadas desde el principio y puede añadir las suyas.",
+   "find.lists": "**[Free lists](start/find-free-proxies.es.html).** **Find** reads 13 lists chosen for a quick start. Tick **All enabled sources** under **More settings**, and it reads all 112. You can add your own.",
    "find.spelling": "**[Sus proxies, escritos de cualquier forma](start/own-proxy.es.html).** Pegue una línea, una tabla, un mensaje del proveedor o un enlace.",
+   "find.bulk": "**[Many proxies of your own](start/own-proxy.es.html).** Paste the whole list from the seller. The address can change every few minutes, and each browser profile can have one of its own.",
    "find.connect": "**[Conectar a una VPN mediante proxies gratuitos](start/free-proxies-vpn.es.html).** La aplicación se conecta solo si sus sitios se abren a través del proxy.",
    "find.sites": "**[Comprobar sus sitios](start/check-my-list.es.html).** Haga solicitudes reales tantas veces como quiera y compruebe que la respuesta sea la esperada.",
-   "find.measure": "**[País, velocidad y tiempo de respuesta](speed-test.html)** de cada proxy.",
+   "find.measure": "**[Response time](manual.en.html#check)** of every proxy that works, with each search.",
+   "find.country": "**[Country](manual.en.html#check)** after one free download of the country database on the page **Sources**.",
+   "find.speed": "**[Speed and black lists](start/check-connection.html)** with the button **Check speed and cleanliness**.",
    "find.anonymity": "**[Anonimato](manual.en.html#check).** Compruebe si un proxy le revela su dirección al sitio.",
    "find.certificates": "**[Certificados falsos](start/free-proxies-vpn.es.html).** Se descarta un proxy si se detecta que sustituye el certificado de un sitio comprobado.",
    "find.reasons": "**[Motivos](manual.en.html#check).** Cada fallo se explica: no responde, la contraseña es incorrecta, el sitio lo rechaza y otros motivos.",
@@ -4979,12 +5510,13 @@
    "auto.api": "**[API](api.html).** Inicia comprobaciones y consulta los resultados por HTTP local.",
    "auto.mcp": "**[MCP](mcp-status.html).** Un servidor local para agentes de IA. Solo lee datos hasta que le dé permiso para hacer más.",
    "auto.n8n": "**[n8n](n8n.html).** Nodos comunitarios `n8n-nodes-proxy-workbench`.",
-   "auto.docker": "**[Docker](docker.html).** Comprobaciones, API y puerta de enlace en un servidor o NAS.",
    "auto.action": "**[GitHub Action](github-action.html).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.",
+   "auto.docker": "**[Docker](docker.html).** Comprobaciones, API y puerta de enlace en un servidor o NAS.",
    "auto.more": "**[Extensión para el navegador](browser-extension.html)** para Chrome y Firefox. También hay archivos listos para [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) y [Crawlee](crawlee.html).",
    "auto.cli": "**[Línea de comandos](guide.html).** Casi todo funciona también en una terminal: `proxy-workbench --help` con el paquete de Python, `proxy-workbench-cli --help` con el instalador de Windows.",
    "comfort.title": "Comodidad y privacidad",
    "comfort.languages": "**12 idiomas,** tema oscuro y claro.",
+   "comfort.tools": "**All tools on one page,** with a search for what you want to do.",
    "comfort.update": "**[La aplicación se actualiza sola](auto-update.html)** desde GitHub y comprueba el archivo primero. En Mac, el último paso lo hace usted; Android puede pedirle confirmación. Puede desactivar esta opción.",
    "comfort.account": "**Sin cuenta** ni estadísticas de uso.",
    "comfort.stored": "**[Sus enlaces y resultados se quedan en su ordenador](privacy.html),** en una carpeta junto con los ajustes.",
@@ -5008,15 +5540,17 @@
    "guides.people": "**Dar la aplicación a alguien:** [sin internet](start/without-internet.es.html)",
    "guides.trouble": "**Problemas:** [no funciona](start/it-does-not-work.es.html) · [no se abre un sitio](start/site-does-not-open.es.html) · [solo se abren unos pocos sitios](start/allowed-sites-only.es.html) · [pasar a otro ordenador](start/new-computer.es.html) · [desinstalar la aplicación](start/remove-the-app.es.html)",
    "guides.expert": "**Para usuarios con experiencia:** [su propio servidor](start/i-have-a-key.es.html) · [un servidor nuevo](start/own-server.es.html) · [su propio servidor de entrada](start/own-entry-server.es.html) · [compartir su internet](start/help-relatives.es.html)",
-   "guides.line": "[Guía de usuario](manual.en.html) · [Todos los documentos](guides.es.html) · [Sitio web](https://davidvoitenko.github.io/proxy-workbench/)",
+   "guides.line": "[Guía de usuario](manual.en.html) · [Todos los documentos](guides.es.html) · [Sitio web](index.es.html)",
+   "guides.english": "Pages marked EN are in English.",
    "limits.title": "Qué conviene saber antes de empezar",
+   "limits.owner": "**Your address is not always hidden.** The app may find a way without a server. If the screen says **On, without a server**, sites see your real address and your provider sees which sites you open. To rule this out, tick [Always hide my address](start/connect.es.html). With a server, sites see its address, but its owner sees yours.",
    "limits.networks": "Ninguna opción funciona en todas las redes. La aplicación prueba varias y, a veces, ninguna funciona.",
    "limits.servers": "El proyecto no tiene servidores propios ni vende nada. Los servidores y proxies gratuitos son de otras personas: no escriba contraseñas ni entre en el banco a través de ellos.",
-   "limits.owner": "Una VPN oculta su dirección a los sitios, pero no a quien administra el servidor.",
+   "limits.pages": "The owner of a free server or proxy can read and change pages without HTTPS.",
    "limits.checks": "Que una comprobación dé resultado solo indica cómo funciona ese sitio en ese momento.",
    "limits.laws": "Las leyes sobre VPN y sitios bloqueados varían según el país. Infórmese de las que se aplican donde vive.",
    "limits.phone": "La aplicación para Android se probó en un emulador con Android 10 y 14 y se conectó en un teléfono real. Todavía no se ha probado en una red con bloqueos reales.",
-   "limits.tested": "La VPN del ordenador se probó con un núcleo real, un servidor Ubuntu real y la red Tor real, pero tampoco en una red con bloqueos reales. [Qué se ha probado](roadmap.html?list=tunnel)",
+   "limits.tested": "The VPN on the computer was tested with a real core, a real Ubuntu server and the real Tor network, but not in a network with real blocking either.",
    "privacy.title": "Privacidad",
    "privacy.local": "Sin cuenta, estadísticas de uso ni informes de fallos automáticos. Sus enlaces y resultados se quedan en su ordenador.",
    "privacy.others": "Los sitios, servidores y proxies a los que se conecta ven sus solicitudes. [Dónde se guarda cada dato](privacy.html)"
@@ -5024,9 +5558,12 @@
   "pt": {
    "intro.alt": "Um portão aberto com um caminho iluminado até um globo brilhante, um notebook e um celular com um grande botão redondo de ligar",
    "intro.line": "VPN grátis e proxies grátis em um só aplicativo. Um botão, sem cadastro.",
-   "intro.press": "Pressione **Conectar**: o aplicativo procura uma forma de abrir sites bloqueados e se conecta sozinho.",
-   "intro.systems": "Windows · macOS · Linux · Android · iPhone com um aplicativo da App Store",
+   "intro.vpn": "**Free VPN.** Press one button, and the app looks for a way to open blocked sites. On a computer and on Android.",
+   "intro.proxies": "**Free proxies.** HTTP and SOCKS addresses for programs, scripts and tests. On a computer.",
+   "intro.check": "**Free search and check.** Only the proxies that open your site stay. On a computer.",
+   "intro.free": "**Why is it free?** The project has no servers of its own and sells nothing. The app uses open servers and proxies of other people. Do not type passwords or open your bank through them.",
    "open.title": "Abrir sites bloqueados",
+   "open.heading": "Free VPN: open blocked sites",
    "open.who": "Uma VPN grátis para o computador e o celular.",
    "open.step1": "Abra o aplicativo e escolha **Internet**.",
    "open.step2": "Clique em **Conectar**. Na primeira vez, o aplicativo pergunta se pode usar servidores gratuitos de outras pessoas.",
@@ -5034,14 +5571,17 @@
    "open.alt": "A página Internet: conectada, com o país e o grande botão redondo",
    "open.link": "Como conectar, passo a passo",
    "proxies.title": "Encontrar proxies que funcionam",
+   "proxies.heading": "Free proxies: find, check, use",
    "proxies.who": "Endereços grátis para testes, scripts e programas.",
    "proxies.step1": "Escolha **Teste** e digite um site que você pode verificar ou deixe o campo vazio.",
    "proxies.step2": "Clique em **Procurar**. O aplicativo mantém só os proxies que realmente abrem o site.",
    "proxies.step3": "Clique em **Copiar** ou configure seu programa com um endereço que troca de proxy sozinho.",
    "proxies.alt": "O aplicativo encontrou proxies que funcionam e mostra o botão Copiar",
+   "proxies.alt_list": "The page Proxies: twenty addresses, each with its country, its kind and how fast it answers",
    "proxies.link": "Como encontrar proxies, passo a passo",
    "choice.title": "Grátis ou com seu próprio proxy ou servidor",
    "choice.text": "O aplicativo é grátis de qualquer jeito. Comece com um botão. Se quiser um endereço fixo, use um proxy que você comprou. Comprou uma VPN? Então use o aplicativo dela.",
+   "choice.what": "You use",
    "choice.free": "Servidores grátis de outras pessoas",
    "choice.paid": "Seu próprio proxy",
    "choice.own": "Seu próprio servidor, para quem tem experiência",
@@ -5057,6 +5597,10 @@
    "choice.free.sees": "Um desconhecido que mantém o servidor. Com um proxy grátis ou sem servidor, seu provedor de internet também",
    "choice.paid.sees": "O vendedor e seu provedor de internet",
    "choice.own.sees": "A empresa de hospedagem pode ver os endereços e sabe quem paga",
+   "choice.row.hides": "Do sites see your address?",
+   "choice.free.hides": "No. Without a server: yes",
+   "choice.paid.hides": "No",
+   "choice.own.hides": "No",
    "choice.row.good": "Bom para",
    "choice.free.good": "Sites, notícias e vídeos. Evite senhas e o banco",
    "choice.paid.good": "Uso diário, um endereço estável, um país à sua escolha",
@@ -5068,11 +5612,13 @@
    "features.title": "Tudo o que dá para fazer",
    "vpn.title": "VPN no computador",
    "vpn.button": "**[Um botão](start/connect.pt.html).** O aplicativo procura uma forma: sem servidor, por servidores grátis ou por proxies grátis verificados.",
-   "vpn.country": "**[País](start/connect.pt.html).** O mais rápido ou outro da lista.",
+   "vpn.country": "**[Country](start/choose-country.html).** The fastest one, or any country of the free lists: the app looks for a server there and checks that sites really see that country.",
+   "vpn.check": "**[Speed and a clean address](start/check-connection.html).** One button shows the speed, how sites see the address and whether anything goes past the VPN.",
    "vpn.proxy": "**[Seu próprio proxy](start/own-proxy.pt.html).** Cole a linha enviada pelo vendedor e clique em **Verificar e conectar**.",
    "vpn.next": "**[Quando um servidor para](start/connect.pt.html),** o aplicativo passa para o próximo que funciona. Se você permitiu servidores grátis, pode ser um deles.",
    "vpn.whole": "**[O computador inteiro ou o navegador](start/whole-computer.pt.html).** Uma opção inclui todos os programas. Sem ela, a VPN atende ao navegador e à maioria dos programas.",
    "vpn.sites": "**[Quais sites](start/whole-computer.pt.html).** Todos, só os da sua lista ou todos menos eles, como o banco.",
+   "vpn.programs": "**Programs without the VPN.** Choose the file of the program itself: Snap, Flatpak and AppImage do not work this way. On a Mac with macOS 27 list the sites instead.",
    "vpn.must": "**[Sites que precisam abrir](start/connect.pt.html).** Informe até oito, e o aplicativo só conecta por uma forma que abra todos eles.",
    "vpn.hide": "**[Sempre ocultar meu endereço](start/connect.pt.html).** O aplicativo deixa de lado as formas sem servidor. Sem **Todo o computador**, chamadas feitas pelo navegador e alguns programas ainda podem passar por fora da VPN.",
    "vpn.offline": "**[Ficar sem conexão se ela cair](start/whole-computer.pt.html).** Vem desligado. Os sites no navegador esperam pela VPN em vez de abrir sem ela. Para todos os programas, ative também **Computador inteiro**.",
@@ -5088,7 +5634,9 @@
    "phone.alt_proxy": "Workbench VPN: a página Meu proxy com o botão Verificar e conectar",
    "android.title": "Android",
    "android.button": "**[O mesmo botão no celular](start/phone-android.pt.html).** Um aplicativo nosso, sem computador nem cadastro.",
-   "android.countries": "**[Países](start/phone-android.pt.html).** O mais rápido ou o que você escolher.",
+   "android.countries": "**[Countries](start/choose-country.html).** The fastest one or any country of the free lists.",
+   "android.check": "**[Check the connection](start/check-connection.html).** Speed, a clean address and leaks.",
+   "android.ai": "**[AI services](start/ai-services.pt.html).** The app looks for a server that ChatGPT, Claude, Gemini and others accept.",
    "android.apps": "**[Quais aplicativos usam a VPN](start/phone-android.pt.html).** Deixe o banco e outros de fora.",
    "android.own": "**[Seu próprio proxy](start/phone-android.pt.html).** Cole a linha enviada pelo vendedor ou leia um código.",
    "android.site": "**[Um site não abre?](start/phone-android.pt.html)** O celular procura o motivo sozinho.",
@@ -5111,11 +5659,14 @@
    "people.files": "**[Protegidos por senha](start/without-internet.pt.html).** Servidores que funcionam podem ir junto em um arquivo protegido.",
    "people.qr": "**[Conecte um celular](start/phone-iphone.pt.html)** com um código QR.",
    "find.title": "Proxies",
-   "find.lists": "**[Listas grátis](start/find-free-proxies.pt.html).** 112 listas públicas já vêm ativadas, e você pode adicionar as suas.",
+   "find.lists": "**[Free lists](start/find-free-proxies.pt.html).** **Find** reads 13 lists chosen for a quick start. Tick **All enabled sources** under **More settings**, and it reads all 112. You can add your own.",
    "find.spelling": "**[Seus proxies em qualquer formato](start/own-proxy.pt.html).** Cole uma linha, tabela, mensagem do serviço ou link.",
+   "find.bulk": "**[Many proxies of your own](start/own-proxy.pt.html).** Paste the whole list from the seller. The address can change every few minutes, and each browser profile can have one of its own.",
    "find.connect": "**[Uma VPN por proxies grátis](start/free-proxies-vpn.pt.html).** O aplicativo só conecta se seus sites abrirem pelo proxy.",
    "find.sites": "**[Testes nos seus sites](start/check-my-list.pt.html).** Faça pedidos de verdade quantas vezes quiser e confira se a resposta é a esperada.",
-   "find.measure": "**[País, velocidade e tempo de resposta](speed-test.html)** de cada proxy.",
+   "find.measure": "**[Response time](manual.en.html#check)** of every proxy that works, with each search.",
+   "find.country": "**[Country](manual.en.html#check)** after one free download of the country database on the page **Sources**.",
+   "find.speed": "**[Speed and black lists](start/check-connection.html)** with the button **Check speed and cleanliness**.",
    "find.anonymity": "**[Anonimato](manual.en.html#check).** Veja se o proxy repassa seu endereço ao site.",
    "find.certificates": "**[Certificados falsos](start/free-proxies-vpn.pt.html).** O aplicativo descarta um proxy quando detecta que ele trocou o certificado de um site verificado.",
    "find.reasons": "**[Motivos](manual.en.html#check).** Cada falha vem explicada: sem resposta, senha incorreta, recusa do site e outros.",
@@ -5140,12 +5691,13 @@
    "auto.api": "**[API](api.html).** Inicie testes e leia os resultados por HTTP local.",
    "auto.mcp": "**[MCP](mcp-status.html).** Um servidor local para agentes de IA. Ele só lê até você permitir mais.",
    "auto.n8n": "**[n8n](n8n.html).** Nodes da comunidade `n8n-nodes-proxy-workbench`.",
-   "auto.docker": "**[Docker](docker.html).** Testes, API e gateway em um servidor ou NAS.",
    "auto.action": "**[GitHub Action](github-action.html).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.",
+   "auto.docker": "**[Docker](docker.html).** Testes, API e gateway em um servidor ou NAS.",
    "auto.more": "**[Extensão para navegador](browser-extension.html)** no Chrome e no Firefox. Também há arquivos prontos para [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) e [Crawlee](crawlee.html).",
    "auto.cli": "**[Linha de comando](guide.html).** Quase tudo também funciona no terminal: `proxy-workbench --help` no pacote Python ou `proxy-workbench-cli --help` no instalador para Windows.",
    "comfort.title": "Conforto e privacidade",
    "comfort.languages": "**12 idiomas,** tema escuro e claro.",
+   "comfort.tools": "**All tools on one page,** with a search for what you want to do.",
    "comfort.update": "**[O aplicativo se atualiza sozinho](auto-update.html)** pelo GitHub e verifica o arquivo antes. No Mac, você faz a última etapa; no Android, talvez seja preciso confirmar. Você pode desativar isso.",
    "comfort.account": "**Sem cadastro** e sem estatísticas de uso.",
    "comfort.stored": "**[Seus links e resultados ficam no computador](privacy.html),** em uma pasta junto com as configurações.",
@@ -5169,15 +5721,17 @@
    "guides.people": "**Passe o aplicativo para alguém:** [sem internet](start/without-internet.pt.html)",
    "guides.trouble": "**Problemas:** [não funciona](start/it-does-not-work.pt.html) · [um site não abre](start/site-does-not-open.pt.html) · [só alguns sites abrem](start/allowed-sites-only.pt.html) · [mudar para um computador novo](start/new-computer.pt.html) · [remover o aplicativo](start/remove-the-app.pt.html)",
    "guides.expert": "**Para quem entende do assunto:** [seu próprio servidor](start/i-have-a-key.pt.html) · [um servidor novo](start/own-server.pt.html) · [seu próprio servidor de entrada](start/own-entry-server.pt.html) · [compartilhe sua internet](start/help-relatives.pt.html)",
-   "guides.line": "[Guia do usuário](manual.en.html) · [Todos os documentos](guides.pt.html) · [Site](https://davidvoitenko.github.io/proxy-workbench/)",
+   "guides.line": "[Guia do usuário](manual.en.html) · [Todos os documentos](guides.pt.html) · [Site](index.pt.html)",
+   "guides.english": "Pages marked EN are in English.",
    "limits.title": "O que você precisa saber antes de começar",
+   "limits.owner": "**Your address is not always hidden.** The app may find a way without a server. If the screen says **On, without a server**, sites see your real address and your provider sees which sites you open. To rule this out, tick [Always hide my address](start/connect.pt.html). With a server, sites see its address, but its owner sees yours.",
    "limits.networks": "Nenhuma forma funciona em todas as redes. O aplicativo tenta várias e, às vezes, nenhuma resolve.",
    "limits.servers": "O projeto não tem servidores próprios nem vende nada. Servidores e proxies grátis são de desconhecidos: não digite senhas nem acesse seu banco por eles.",
-   "limits.owner": "Uma VPN oculta seu endereço dos sites, mas não de quem mantém o servidor.",
+   "limits.pages": "The owner of a free server or proxy can read and change pages without HTTPS.",
    "limits.checks": "Um teste aprovado vale para aquele site naquele momento.",
    "limits.laws": "As leis sobre VPNs e sites bloqueados variam de país para país. Informe-se sobre as regras do lugar onde você mora.",
    "limits.phone": "O aplicativo Android foi testado em um emulador com Android 10 e 14 e conectou em um celular de verdade. Ainda não foi testado em uma rede com bloqueios reais.",
-   "limits.tested": "A VPN no computador foi testada com um núcleo real, um servidor Ubuntu real e a rede Tor, mas ainda não foi testada em uma rede com bloqueios reais. [O que foi testado](roadmap.html?list=tunnel)",
+   "limits.tested": "The VPN on the computer was tested with a real core, a real Ubuntu server and the real Tor network, but not in a network with real blocking either.",
    "privacy.title": "Privacidade",
    "privacy.local": "Sem cadastro, análise de uso nem relatórios automáticos de falhas. Seus links e resultados ficam no computador.",
    "privacy.others": "Os sites, servidores e proxies usados por você veem suas solicitações. [O que fica guardado e onde](privacy.html)"
@@ -5185,9 +5739,12 @@
   "it": {
    "intro.alt": "Un cancello aperto dà su un sentiero luminoso verso un globo, un portatile e un telefono con un grande pulsante rotondo",
    "intro.line": "VPN e proxy gratuiti in una sola app. Un pulsante, nessun account.",
-   "intro.press": "Premi **Connetti**: l’app cerca da sola un modo per aprire i siti bloccati e si connette.",
-   "intro.systems": "Windows · macOS · Linux · Android · iPhone con un’app dall’App Store",
+   "intro.vpn": "**Free VPN.** Press one button, and the app looks for a way to open blocked sites. On a computer and on Android.",
+   "intro.proxies": "**Free proxies.** HTTP and SOCKS addresses for programs, scripts and tests. On a computer.",
+   "intro.check": "**Free search and check.** Only the proxies that open your site stay. On a computer.",
+   "intro.free": "**Why is it free?** The project has no servers of its own and sells nothing. The app uses open servers and proxies of other people. Do not type passwords or open your bank through them.",
    "open.title": "Aprire siti bloccati",
+   "open.heading": "Free VPN: open blocked sites",
    "open.who": "Una VPN gratuita per computer e telefono.",
    "open.step1": "Apri l’app e scegli **Internet**.",
    "open.step2": "Premi **Connetti**. L’app ti chiede una volta se può usare server gratuiti di altre persone.",
@@ -5195,14 +5752,17 @@
    "open.alt": "La pagina Internet: connessione attiva, paese e grande pulsante rotondo",
    "open.link": "Come connettersi, passo dopo passo",
    "proxies.title": "Trovare proxy funzionanti",
+   "proxies.heading": "Free proxies: find, check, use",
    "proxies.who": "Indirizzi gratuiti per test, script e programmi.",
    "proxies.step1": "Scegli **Verifica** e scrivi un sito da controllare, oppure lascia vuoto il campo.",
    "proxies.step2": "Premi **Cerca**. L’app tiene solo i proxy che riescono davvero ad aprire quel sito.",
    "proxies.step3": "Premi **Copia**, oppure dai al tuo programma un indirizzo che cambia proxy da solo.",
    "proxies.alt": "L’app ha trovato proxy funzionanti e mostra il pulsante Copia",
+   "proxies.alt_list": "The page Proxies: twenty addresses, each with its country, its kind and how fast it answers",
    "proxies.link": "Come trovare proxy, passo dopo passo",
    "choice.title": "Gratis o con un proxy o server tuo",
    "choice.text": "L’app è sempre gratuita. Comincia con un pulsante. Se vuoi un indirizzo stabile, usa un proxy che hai comprato. Hai comprato una VPN? Usa l’app di quella VPN.",
+   "choice.what": "You use",
    "choice.free": "Server gratuiti di altre persone",
    "choice.paid": "Un proxy tuo",
    "choice.own": "Un server tuo, per chi se ne intende",
@@ -5218,6 +5778,10 @@
    "choice.free.sees": "La persona che gestisce il server. Con un proxy gratuito o senza server, anche il tuo operatore internet",
    "choice.paid.sees": "Il venditore e il tuo operatore internet",
    "choice.own.sees": "Il servizio di hosting può vedere gli indirizzi e sa chi paga",
+   "choice.row.hides": "Do sites see your address?",
+   "choice.free.hides": "No. Without a server: yes",
+   "choice.paid.hides": "No",
+   "choice.own.hides": "No",
    "choice.row.good": "Va bene per",
    "choice.free.good": "Siti, notizie e video. Non per password o operazioni bancarie",
    "choice.paid.good": "Uso quotidiano, un indirizzo stabile, un paese a scelta",
@@ -5229,11 +5793,13 @@
    "features.title": "Tutto quello che puoi fare",
    "vpn.title": "VPN sul computer",
    "vpn.button": "**[Un pulsante](start/connect.it.html).** L’app cerca da sola un modo: senza server, tramite server gratuiti o proxy gratuiti verificati.",
-   "vpn.country": "**[Paese](start/connect.it.html).** Il più veloce o uno qualsiasi dell’elenco.",
+   "vpn.country": "**[Country](start/choose-country.html).** The fastest one, or any country of the free lists: the app looks for a server there and checks that sites really see that country.",
+   "vpn.check": "**[Speed and a clean address](start/check-connection.html).** One button shows the speed, how sites see the address and whether anything goes past the VPN.",
    "vpn.proxy": "**[Il tuo proxy](start/own-proxy.it.html).** Incolla la riga del venditore e premi **Verifica e connetti**.",
    "vpn.next": "**[Quando un server smette di funzionare](start/connect.it.html),** l’app passa al successivo che funziona. Se hai consentito l’uso di server gratuiti, può passare a uno di quelli.",
    "vpn.whole": "**[Tutto il computer o il browser](start/whole-computer.it.html).** Con un interruttore fai passare tutti i programmi dalla VPN. Senza, la VPN serve il browser e la maggior parte dei programmi.",
    "vpn.sites": "**[Quali siti](start/whole-computer.it.html).** Tutti, solo quelli nell’elenco o tutti tranne quelli, per esempio la banca.",
+   "vpn.programs": "**Programs without the VPN.** Choose the file of the program itself: Snap, Flatpak and AppImage do not work this way. On a Mac with macOS 27 list the sites instead.",
    "vpn.must": "**[Siti che devono aprirsi](start/connect.it.html).** Indicane fino a otto: l’app si connette solo attraverso un modo che li apre tutti.",
    "vpn.hide": "**[Nascondere sempre il mio indirizzo](start/connect.it.html).** L’app evita i modi senza server. Se **Tutto il computer** è disattivato, le chiamate dal browser e da alcuni programmi possono comunque passare fuori dalla VPN.",
    "vpn.offline": "**[Restare senza connessione se cade la VPN](start/whole-computer.it.html).** All’inizio è disattivato. I siti nel browser aspettano la VPN invece di aprirsi senza. Per tutti i programmi, attiva anche **Tutto il computer**.",
@@ -5249,7 +5815,9 @@
    "phone.alt_proxy": "Workbench VPN: la pagina Il mio proxy con il pulsante Verifica e connetti",
    "android.title": "Android",
    "android.button": "**[Lo stesso pulsante sul telefono](start/phone-android.it.html).** Un’app nostra, senza computer né account.",
-   "android.countries": "**[Paesi](start/phone-android.it.html).** Il più veloce o quello che scegli.",
+   "android.countries": "**[Countries](start/choose-country.html).** The fastest one or any country of the free lists.",
+   "android.check": "**[Check the connection](start/check-connection.html).** Speed, a clean address and leaks.",
+   "android.ai": "**[AI services](start/ai-services.it.html).** The app looks for a server that ChatGPT, Claude, Gemini and others accept.",
    "android.apps": "**[Quali app usano la VPN](start/phone-android.it.html).** Puoi lasciare fuori la banca e altre app.",
    "android.own": "**[Il tuo proxy](start/phone-android.it.html).** Incolla la riga del venditore o scansiona un codice.",
    "android.site": "**[Un sito non si apre?](start/phone-android.it.html)** Il telefono ne cerca da solo il motivo.",
@@ -5272,11 +5840,14 @@
    "people.files": "**[Con una password](start/without-internet.it.html).** Puoi trasferire i server funzionanti in un unico file protetto.",
    "people.qr": "**[Connettere un telefono](start/phone-iphone.it.html)** con un codice QR.",
    "find.title": "Proxy",
-   "find.lists": "**[Elenchi gratuiti](start/find-free-proxies.it.html).** 112 elenchi pubblici sono già attivi; puoi aggiungere i tuoi.",
+   "find.lists": "**[Free lists](start/find-free-proxies.it.html).** **Find** reads 13 lists chosen for a quick start. Tick **All enabled sources** under **More settings**, and it reads all 112. You can add your own.",
    "find.spelling": "**[Proxy tuoi, in qualsiasi formato](start/own-proxy.it.html).** Incolla una riga, una tabella, un messaggio del fornitore o un link.",
+   "find.bulk": "**[Many proxies of your own](start/own-proxy.it.html).** Paste the whole list from the seller. The address can change every few minutes, and each browser profile can have one of its own.",
    "find.connect": "**[Una VPN tramite proxy gratuiti](start/free-proxies-vpn.it.html).** L’app si connette solo se i tuoi siti si aprono attraverso il proxy.",
    "find.sites": "**[Controlli sui tuoi siti](start/check-my-list.it.html).** Richieste vere, ripetute quando vuoi, con la risposta che ti aspetti.",
-   "find.measure": "**[Paese, velocità e tempo di risposta](speed-test.html)** di ogni proxy.",
+   "find.measure": "**[Response time](manual.en.html#check)** of every proxy that works, with each search.",
+   "find.country": "**[Country](manual.en.html#check)** after one free download of the country database on the page **Sources**.",
+   "find.speed": "**[Speed and black lists](start/check-connection.html)** with the button **Check speed and cleanliness**.",
    "find.anonymity": "**[Il tuo indirizzo](manual.en.html#check).** Scopri se un proxy lo mostra al sito.",
    "find.certificates": "**[Certificati falsificati](start/free-proxies-vpn.it.html).** L’app scarta i proxy che vengono sorpresi a sostituire il certificato di un sito controllato.",
    "find.reasons": "**[Motivi](manual.en.html#check).** Ogni errore ha una spiegazione: nessuna risposta, password errata, rifiuto del sito e altro.",
@@ -5301,12 +5872,13 @@
    "auto.api": "**[API](api.html).** Avvia i controlli e leggi i risultati con HTTP locale.",
    "auto.mcp": "**[MCP](mcp-status.html).** Un server locale per agenti IA. Legge soltanto, finché non gli dai altri permessi.",
    "auto.n8n": "**[n8n](n8n.html).** Nodi della community `n8n-nodes-proxy-workbench`.",
-   "auto.docker": "**[Docker](docker.html).** Controlli, API e gateway su un server o NAS.",
    "auto.action": "**[GitHub Action](github-action.html).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.",
+   "auto.docker": "**[Docker](docker.html).** Controlli, API e gateway su un server o NAS.",
    "auto.more": "Anche un’**[estensione per il browser](browser-extension.html)** per Chrome e Firefox. Ci sono file pronti anche per [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) e [Crawlee](crawlee.html).",
    "auto.cli": "**[Riga di comando](guide.html).** Quasi tutto funziona anche dal terminale: `proxy-workbench --help` con il pacchetto Python, `proxy-workbench-cli --help` con il programma di installazione per Windows.",
    "comfort.title": "Comodità e privacy",
    "comfort.languages": "**12 lingue,** tema scuro e chiaro.",
+   "comfort.tools": "**All tools on one page,** with a search for what you want to do.",
    "comfort.update": "**[L’app si aggiorna da sola](auto-update.html)** da GitHub e controlla prima il file. Su Mac l’ultimo passaggio spetta a te; Android potrebbe chiederti conferma. Puoi disattivare questa funzione.",
    "comfort.account": "**Nessun account** e nessuna statistica d’uso.",
    "comfort.stored": "**[I tuoi link e risultati restano sul computer](privacy.html),** nella stessa cartella delle impostazioni.",
@@ -5330,15 +5902,17 @@
    "guides.people": "**Dare l’app a qualcuno:** [senza internet](start/without-internet.it.html)",
    "guides.trouble": "**Problemi:** [non funziona](start/it-does-not-work.it.html) · [un sito non si apre](start/site-does-not-open.it.html) · [si aprono pochi siti](start/allowed-sites-only.it.html) · [passare a un nuovo computer](start/new-computer.it.html) · [rimuovere l’app](start/remove-the-app.it.html)",
    "guides.expert": "**Per chi se ne intende:** [il proprio server](start/i-have-a-key.it.html) · [un nuovo server](start/own-server.it.html) · [il proprio server d’ingresso](start/own-entry-server.it.html) · [condividere la connessione](start/help-relatives.it.html)",
-   "guides.line": "[Guida per gli utenti](manual.en.html) · [Tutti i documenti](guides.it.html) · [Sito web](https://davidvoitenko.github.io/proxy-workbench/)",
+   "guides.line": "[Guida per gli utenti](manual.en.html) · [Tutti i documenti](guides.it.html) · [Sito web](index.it.html)",
+   "guides.english": "Pages marked EN are in English.",
    "limits.title": "Cosa sapere prima di iniziare",
+   "limits.owner": "**Your address is not always hidden.** The app may find a way without a server. If the screen says **On, without a server**, sites see your real address and your provider sees which sites you open. To rule this out, tick [Always hide my address](start/connect.it.html). With a server, sites see its address, but its owner sees yours.",
    "limits.networks": "Nessun modo funziona su tutte le reti. L’app ne prova diversi, ma a volte non funziona nessuno.",
    "limits.servers": "Il progetto non ha server propri e non vende nulla. Server e proxy gratuiti appartengono a sconosciuti: non inserire password e non aprire la banca tramite loro.",
-   "limits.owner": "Una VPN nasconde il tuo indirizzo ai siti, ma non a chi gestisce il server.",
+   "limits.pages": "The owner of a free server or proxy can read and change pages without HTTPS.",
    "limits.checks": "Un controllo riuscito vale per quel sito e in quel momento.",
    "limits.laws": "Le leggi sulle VPN e sui siti bloccati cambiano da un paese all’altro. Informati su quelle che valgono dove vivi.",
    "limits.phone": "L’app Android è stata provata in un emulatore con Android 10 e 14 e si è connessa su un telefono vero. Non è ancora stata provata su una rete con blocchi reali.",
-   "limits.tested": "La VPN sul computer è stata provata con un componente reale, un server Ubuntu reale e la rete Tor reale, ma non ancora in una rete con blocchi reali. [Cosa è stato verificato](roadmap.html?list=tunnel)",
+   "limits.tested": "The VPN on the computer was tested with a real core, a real Ubuntu server and the real Tor network, but not in a network with real blocking either.",
    "privacy.title": "Privacy",
    "privacy.local": "Nessun account, analisi d’uso o invio automatico di errori. Link e risultati restano sul tuo computer.",
    "privacy.others": "I siti, i server e i proxy a cui ti connetti vedono le tue richieste. [Cosa viene salvato e dove](privacy.html)"
@@ -5346,9 +5920,12 @@
   "tr": {
    "intro.alt": "Parlak bir yola açılan bahçe kapısı; ışık saçan bir küre, büyük yuvarlak güç düğmeli bir dizüstü bilgisayar ve telefon",
    "intro.line": "Ücretsiz VPN ve proxy’ler, tek uygulamada. Tek düğme, hesap gerekmez.",
-   "intro.press": "**Bağlan** düğmesine basın: uygulama engellenen siteleri açan bir yol bulur ve kendisi bağlanır.",
-   "intro.systems": "Windows · macOS · Linux · Android · App Store’dan uygulamayla iPhone",
+   "intro.vpn": "**Free VPN.** Press one button, and the app looks for a way to open blocked sites. On a computer and on Android.",
+   "intro.proxies": "**Free proxies.** HTTP and SOCKS addresses for programs, scripts and tests. On a computer.",
+   "intro.check": "**Free search and check.** Only the proxies that open your site stay. On a computer.",
+   "intro.free": "**Why is it free?** The project has no servers of its own and sells nothing. The app uses open servers and proxies of other people. Do not type passwords or open your bank through them.",
    "open.title": "Engellenen siteleri açın",
+   "open.heading": "Free VPN: open blocked sites",
    "open.who": "Bilgisayar ve telefon için ücretsiz VPN.",
    "open.step1": "Uygulamayı açın ve **İnternet** bölümünü seçin.",
    "open.step2": "**Bağlan** düğmesine basın. Uygulama, ücretsiz başkalarının sunucularını kullanmak için bir kez izin ister.",
@@ -5356,14 +5933,17 @@
    "open.alt": "İnternet sayfası: ülke ve büyük yuvarlak düğmeyle bağlantı durumu",
    "open.link": "Adım adım bağlantı kılavuzu",
    "proxies.title": "Çalışan proxy bulun",
+   "proxies.heading": "Free proxies: find, check, use",
    "proxies.who": "Test, betik ve programlar için ücretsiz adresler.",
    "proxies.step1": "**Test** bölümünü seçip kontrol edebileceğiniz bir site yazın veya alanı boş bırakın.",
    "proxies.step2": "**Bul** düğmesine basın. Uygulama yalnızca o siteyi gerçekten açan proxy’leri tutar.",
    "proxies.step3": "**Kopyala** düğmesine basın ya da programınıza proxy’leri kendi değiştiren tek bir adres verin.",
    "proxies.alt": "Uygulama çalışan proxy’leri bulmuş ve Kopyala düğmesini gösteriyor",
+   "proxies.alt_list": "The page Proxies: twenty addresses, each with its country, its kind and how fast it answers",
    "proxies.link": "Proxy bulma kılavuzu",
    "choice.title": "Ücretsiz veya kendi proxy’niz ya da sunucunuz",
    "choice.text": "Uygulama her durumda ücretsizdir. Önce tek düğmeyi deneyin. Sabit bir adres isterseniz satın aldığınız bir proxy kullanın. VPN satın aldıysanız o VPN’in uygulamasını kullanın.",
+   "choice.what": "You use",
    "choice.free": "Başkalarının ücretsiz sunucuları",
    "choice.paid": "Kendi proxy’niz",
    "choice.own": "Kendi sunucunuz, deneyimli kullanıcılar için",
@@ -5379,6 +5959,10 @@
    "choice.free.sees": "Sunucuyu işleten tanımadığınız biri. Ücretsiz proxy kullanıyorsanız veya sunucu yoksa internet sağlayıcınız da görür",
    "choice.paid.sees": "Satıcı ve internet sağlayıcınız",
    "choice.own.sees": "Hosting şirketi adresleri görebilir ve ödemeyi kimin yaptığını bilir",
+   "choice.row.hides": "Do sites see your address?",
+   "choice.free.hides": "No. Without a server: yes",
+   "choice.paid.hides": "No",
+   "choice.own.hides": "No",
    "choice.row.good": "Uygun olduğu işler",
    "choice.free.good": "Siteler, haberler ve videolar. Parola ve banka işlemleri için uygun değil",
    "choice.paid.good": "Günlük kullanım, sabit adres ve seçtiğiniz ülke",
@@ -5390,11 +5974,13 @@
    "features.title": "Yapabildikleri",
    "vpn.title": "Bilgisayarınızda VPN",
    "vpn.button": "**[Tek düğme](start/connect.tr.html).** Uygulama çalışan bir yol arar: sunucusuz, ücretsiz sunucular üzerinden veya kontrol edilmiş ücretsiz proxy’lerle.",
-   "vpn.country": "**[Ülke](start/connect.tr.html).** En hızlı olanı veya listedekilerden istediğiniz.",
+   "vpn.country": "**[Country](start/choose-country.html).** The fastest one, or any country of the free lists: the app looks for a server there and checks that sites really see that country.",
+   "vpn.check": "**[Speed and a clean address](start/check-connection.html).** One button shows the speed, how sites see the address and whether anything goes past the VPN.",
    "vpn.proxy": "**[Kendi proxy’niz](start/own-proxy.tr.html).** Satıcının gönderdiği satırı yapıştırın ve **Denetle ve bağlan** düğmesine basın.",
    "vpn.next": "**[Sunucu çalışmazsa](start/connect.tr.html),** uygulama çalışan bir sonrakine geçer. Ücretsiz sunuculara izin verdiyseniz sıradaki onlardan biri olabilir.",
    "vpn.whole": "**[Tüm bilgisayar veya tarayıcı](start/whole-computer.tr.html).** Tek anahtarla tüm programlar VPN’e bağlanır. Bu seçenek kapalıyken VPN tarayıcıya ve çoğu programa hizmet eder.",
    "vpn.sites": "**[Hangi siteler](start/whole-computer.tr.html).** Tümü, yalnızca listenizdekiler veya listenizdekiler hariç tümü; örneğin bankanız.",
+   "vpn.programs": "**Programs without the VPN.** Choose the file of the program itself: Snap, Flatpak and AppImage do not work this way. On a Mac with macOS 27 list the sites instead.",
    "vpn.must": "**[Mutlaka açılması gereken siteler](start/connect.tr.html).** En çok sekiz site yazın. Uygulama, hepsini açan bir yol üzerinden bağlanır.",
    "vpn.hide": "**[Adresimi her zaman gizle](start/connect.tr.html).** Uygulama sunucusuz yolları atlar. **Tüm bilgisayar** kapalıysa tarayıcıdaki aramalar ve bazı programlar yine VPN’i atlayabilir.",
    "vpn.offline": "**[Bağlantı kesilince çevrimdışı kal](start/whole-computer.tr.html).** Başlangıçta kapalıdır. Tarayıcıdaki siteler VPN’i atlayıp açılmak yerine VPN’i bekler. Tüm programlar için **Tüm bilgisayar** seçeneğini de açın.",
@@ -5410,7 +5996,9 @@
    "phone.alt_proxy": "Workbench VPN, Kendi proxy’m sayfası: Denetle ve bağlan düğmesi",
    "android.title": "Android",
    "android.button": "**[Telefonda da aynı düğme](start/phone-android.tr.html).** Bilgisayar ve hesap gerektirmeyen kendi uygulamamız.",
-   "android.countries": "**[Ülkeler](start/phone-android.tr.html).** En hızlı olanı veya sizin seçtiğiniz.",
+   "android.countries": "**[Countries](start/choose-country.html).** The fastest one or any country of the free lists.",
+   "android.check": "**[Check the connection](start/check-connection.html).** Speed, a clean address and leaks.",
+   "android.ai": "**[AI services](start/ai-services.tr.html).** The app looks for a server that ChatGPT, Claude, Gemini and others accept.",
    "android.apps": "**[VPN’i hangi uygulamalar kullanıyor?](start/phone-android.tr.html).** Banka ve diğer uygulamaları VPN dışında bırakın.",
    "android.own": "**[Kendi proxy’niz](start/phone-android.tr.html).** Satıcının gönderdiği satırı yapıştırın veya kodu tarayın.",
    "android.site": "**[Bir site açılmıyor mu?](start/phone-android.tr.html)** Telefon nedeni kendi bulur.",
@@ -5433,11 +6021,14 @@
    "people.files": "**[Parolayla korunan dosya](start/without-internet.tr.html).** Çalışan sunucular tek bir korumalı dosyada yanınızda gider.",
    "people.qr": "**[Telefonu bağlayın](start/phone-iphone.tr.html)**; QR kodu kullanın.",
    "find.title": "Proxy’ler",
-   "find.lists": "**[Ücretsiz listeler](start/find-free-proxies.tr.html).** Başlangıçta 112 herkese açık liste etkin; kendi listenizi de ekleyebilirsiniz.",
+   "find.lists": "**[Free lists](start/find-free-proxies.tr.html).** **Find** reads 13 lists chosen for a quick start. Tick **All enabled sources** under **More settings**, and it reads all 112. You can add your own.",
    "find.spelling": "**[Kendi proxy’lerinizi farklı biçimlerde ekleyin](start/own-proxy.tr.html).** Bir satır, tablo, satıcı mesajı veya bağlantı yapıştırın.",
+   "find.bulk": "**[Many proxies of your own](start/own-proxy.tr.html).** Paste the whole list from the seller. The address can change every few minutes, and each browser profile can have one of its own.",
    "find.connect": "**[Ücretsiz proxy’ler üzerinden VPN](start/free-proxies-vpn.tr.html).** Uygulama, siteleriniz proxy üzerinden açıldığında bağlanır.",
    "find.sites": "**[Sitelerinizde kontrol](start/check-my-list.tr.html).** Gerçek istekler, istediğiniz sıklıkta ve beklediğiniz yanıtla.",
-   "find.measure": "Her proxy’nin **[ülkesi, hızı ve yanıt süresi](speed-test.html).**",
+   "find.measure": "**[Response time](manual.en.html#check)** of every proxy that works, with each search.",
+   "find.country": "**[Country](manual.en.html#check)** after one free download of the country database on the page **Sources**.",
+   "find.speed": "**[Speed and black lists](start/check-connection.html)** with the button **Check speed and cleanliness**.",
    "find.anonymity": "**[Adres iletimi](manual.en.html#check).** Proxy’nin kendi adresinizi siteye aktarıp aktarmadığını görün.",
    "find.certificates": "**[Sahte sertifikalar](start/free-proxies-vpn.tr.html).** Kontrol edilen sitenin sertifikasını değiştirdiği anlaşılan proxy devre dışı bırakılır.",
    "find.reasons": "**[Nedenler](manual.en.html#check).** Her başarısızlık açıklanır: yanıt yok, parola yanlış, site reddetti ve diğerleri.",
@@ -5462,12 +6053,13 @@
    "auto.api": "**[API](api.html).** Yerel HTTP üzerinden kontrol başlatın ve sonuçları okuyun.",
    "auto.mcp": "**[MCP](mcp-status.html).** Yapay zekâ ajanları için yerel sunucu. Daha fazlasına izin verene kadar yalnızca okur.",
    "auto.n8n": "**[n8n](n8n.html).** Topluluk düğümleri: `n8n-nodes-proxy-workbench`.",
-   "auto.docker": "**[Docker](docker.html).** Sunucu veya NAS üzerinde kontroller, API ve gateway.",
    "auto.action": "**[GitHub Action](github-action.html).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.",
+   "auto.docker": "**[Docker](docker.html).** Sunucu veya NAS üzerinde kontroller, API ve gateway.",
    "auto.more": "Chrome ve Firefox için **[tarayıcı eklentisi](browser-extension.html)**. [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) ve [Crawlee](crawlee.html) için de hazır dosyalar var.",
    "auto.cli": "**[Komut satırı](guide.html).** Neredeyse her şey terminalde de çalışır: Python paketiyle `proxy-workbench --help`, Windows yükleyicisiyle `proxy-workbench-cli --help`.",
    "comfort.title": "Kolaylık ve gizlilik",
    "comfort.languages": "**12 dil,** koyu ve açık tema.",
+   "comfort.tools": "**All tools on one page,** with a search for what you want to do.",
    "comfort.update": "**[Uygulama kendini günceller](auto-update.html)**: önce dosyayı kontrol ederek GitHub’dan günceller. Mac’te son adımı siz tamamlarsınız; Android onay isteyebilir. Bu özelliği kapatabilirsiniz.",
    "comfort.account": "**Hesap gerekmez** ve kullanım istatistiği tutulmaz.",
    "comfort.stored": "**[Bağlantılarınız ve sonuçlarınız bilgisayarınızda kalır](privacy.html),** ayarlarla birlikte tek bir klasörde.",
@@ -5491,15 +6083,17 @@
    "guides.people": "**Uygulamayı birine verin:** [internet olmadan](start/without-internet.tr.html)",
    "guides.trouble": "**Sorun:** [çalışmıyor](start/it-does-not-work.tr.html) · [bir site açılmıyor](start/site-does-not-open.tr.html) · [yalnızca birkaç site açılıyor](start/allowed-sites-only.tr.html) · [yeni bilgisayara taşıma](start/new-computer.tr.html) · [uygulamayı kaldırma](start/remove-the-app.tr.html)",
    "guides.expert": "**Deneyimli kullanıcılar için:** [kendi sunucunuz](start/i-have-a-key.tr.html) · [yeni sunucu](start/own-server.tr.html) · [kendi giriş sunucunuz](start/own-entry-server.tr.html) · [internetinizi paylaşın](start/help-relatives.tr.html)",
-   "guides.line": "[Kullanım kılavuzu](manual.en.html) · [Tüm belgeler](guides.tr.html) · [Web sitesi](https://davidvoitenko.github.io/proxy-workbench/)",
+   "guides.line": "[Kullanım kılavuzu](manual.en.html) · [Tüm belgeler](guides.tr.html) · [Web sitesi](index.tr.html)",
+   "guides.english": "Pages marked EN are in English.",
    "limits.title": "Başlamadan önce bilmeniz gerekenler",
+   "limits.owner": "**Your address is not always hidden.** The app may find a way without a server. If the screen says **On, without a server**, sites see your real address and your provider sees which sites you open. To rule this out, tick [Always hide my address](start/connect.tr.html). With a server, sites see its address, but its owner sees yours.",
    "limits.networks": "Her ağda çalışan bir yol yoktur. Uygulama birkaç yol dener; bazen hiçbiri işe yaramaz.",
    "limits.servers": "Projenin kendi sunucuları yoktur ve bir şey satmaz. Ücretsiz sunucular ve proxy’ler yabancılara aittir: bunlar üzerinden parola girmeyin veya bankanızı açmayın.",
-   "limits.owner": "VPN, adresinizi sitelerden gizler; sunucunun sahibinden gizlemez.",
+   "limits.pages": "The owner of a free server or proxy can read and change pages without HTTPS.",
    "limits.checks": "Bir kontrolün başarılı olması, o sitenin o anda açıldığını gösterir.",
    "limits.laws": "VPN ve engellenen sitelerle ilgili yasalar ülkeden ülkeye değişir. Sizin için geçerli olanları öğrenin.",
    "limits.phone": "Android uygulaması Android 10 ve 14 yüklü emülatörlerde denendi ve gerçek bir telefonda bağlantı kurdu. Gerçek engellemelerin olduğu bir ağda henüz denenmedi.",
-   "limits.tested": "Bilgisayardaki VPN gerçek bir çekirdek, gerçek bir Ubuntu sunucusu ve gerçek Tor ağıyla denendi; gerçek engellemelerin olduğu bir ağda ise henüz denenmedi. [Neler denendi](roadmap.html?list=tunnel)",
+   "limits.tested": "The VPN on the computer was tested with a real core, a real Ubuntu server and the real Tor network, but not in a network with real blocking either.",
    "privacy.title": "Gizlilik",
    "privacy.local": "Hesap, kullanım analizi veya otomatik hata raporu yok. Bağlantılarınız ve sonuçlarınız bilgisayarınızda kalır.",
    "privacy.others": "Bağlandığınız siteler, sunucular ve proxy’ler isteklerinizi görür. [Nelerin nerede saklandığı](privacy.html)"
@@ -5507,9 +6101,12 @@
   "ja": {
    "intro.alt": "開いた庭の門から光る地球へ続く道。大きな丸い電源ボタンのあるノートパソコンとスマートフォン",
    "intro.line": "無料 VPN と無料プロキシをひとつのアプリで。ボタンひとつで使えます。アカウントも不要です。",
-   "intro.press": "**接続**を押すと、ブロックされたサイトを開ける方法を探し、自動で接続します。",
-   "intro.systems": "Windows · macOS · Linux · Android · App Store のアプリを使う iPhone",
+   "intro.vpn": "**Free VPN.** Press one button, and the app looks for a way to open blocked sites. On a computer and on Android.",
+   "intro.proxies": "**Free proxies.** HTTP and SOCKS addresses for programs, scripts and tests. On a computer.",
+   "intro.check": "**Free search and check.** Only the proxies that open your site stay. On a computer.",
+   "intro.free": "**Why is it free?** The project has no servers of its own and sells nothing. The app uses open servers and proxies of other people. Do not type passwords or open your bank through them.",
    "open.title": "ブロックされたサイトを開く",
+   "open.heading": "Free VPN: open blocked sites",
    "open.who": "パソコンやスマートフォンで使える無料 VPN です。",
    "open.step1": "アプリを開き、**ネット**を選びます。",
    "open.step2": "**接続**を押します。初回は、無料の他人のサーバーを使ってよいか、アプリが一度だけ確認します。",
@@ -5517,14 +6114,17 @@
    "open.alt": "「ネット」の画面。接続中で、国名と大きな丸いボタンが表示されています",
    "open.link": "接続方法を順番に見る",
    "proxies.title": "使えるプロキシを見つける",
+   "proxies.heading": "Free proxies: find, check, use",
    "proxies.who": "テストやスクリプト、プログラムで使う無料アドレスです。",
    "proxies.step1": "**チェック**を選び、確認してよいサイトを入力します。空欄のままでもかまいません。",
    "proxies.step2": "**検索**を押します。そのサイトを実際に開けたプロキシだけが残ります。",
    "proxies.step3": "**コピー**を押すか、プロキシを自動で切り替えるアドレスをプログラムに渡します。",
    "proxies.alt": "アプリが使えるプロキシを見つけ、「コピー」ボタンが表示されています",
+   "proxies.alt_list": "The page Proxies: twenty addresses, each with its country, its kind and how fast it answers",
    "proxies.link": "プロキシの探し方を順番に見る",
    "choice.title": "無料で使うか、自分のプロキシやサーバーを使うか",
    "choice.text": "どの場合もアプリは無料です。まずはボタンひとつから始めましょう。いつも同じアドレスを使いたい場合は、購入したプロキシを使えます。VPN を購入済みなら、その VPN のアプリをお使いください。",
+   "choice.what": "You use",
    "choice.free": "無料の他人のサーバー",
    "choice.paid": "自分のプロキシ",
    "choice.own": "自分のサーバー（上級者向け）",
@@ -5540,6 +6140,10 @@
    "choice.free.sees": "サーバーの運営者。無料プロキシを使う場合やサーバーを使わない場合は、インターネットプロバイダーにも見えます",
    "choice.paid.sees": "販売元とインターネットプロバイダー",
    "choice.own.sees": "ホスティング会社はアクセス先を見られ、支払った人もわかります",
+   "choice.row.hides": "Do sites see your address?",
+   "choice.free.hides": "No. Without a server: yes",
+   "choice.paid.hides": "No",
+   "choice.own.hides": "No",
    "choice.row.good": "向いている用途",
    "choice.free.good": "サイト、ニュース、動画。パスワード入力や銀行の利用には向きません",
    "choice.paid.good": "普段使い、固定アドレス、使う国を選びたいとき",
@@ -5551,11 +6155,13 @@
    "features.title": "できること",
    "vpn.title": "パソコンの VPN",
    "vpn.button": "**[ボタンひとつ](start/connect.ja.html)。** アプリが使える方法を探します。サーバーを使わない方法、無料サーバー、チェック済みの無料プロキシを試します。",
-   "vpn.country": "**[国](start/connect.ja.html)。** いちばん速い国か、一覧から選べます。",
+   "vpn.country": "**[Country](start/choose-country.html).** The fastest one, or any country of the free lists: the app looks for a server there and checks that sites really see that country.",
+   "vpn.check": "**[Speed and a clean address](start/check-connection.html).** One button shows the speed, how sites see the address and whether anything goes past the VPN.",
    "vpn.proxy": "**[自分のプロキシ](start/own-proxy.ja.html)。** 販売元から届いた情報を貼り付け、**確認して接続**を押します。",
    "vpn.next": "**[サーバーが使えなくなったら](start/connect.ja.html)、** 次に使えるサーバーへ切り替えます。無料サーバーを許可していれば、そのひとつに切り替わることもあります。",
    "vpn.whole": "**[パソコン全体かブラウザーか](start/whole-computer.ja.html)。** スイッチを入れるとすべてのプログラムが VPN を使います。オフならブラウザーと大半のプログラムが対象です。",
    "vpn.sites": "**[接続するサイト](start/whole-computer.ja.html)。** すべて、一覧にあるサイトだけ、または銀行など一覧にあるサイト以外のすべてを選べます。",
+   "vpn.programs": "**Programs without the VPN.** Choose the file of the program itself: Snap, Flatpak and AppImage do not work this way. On a Mac with macOS 27 list the sites instead.",
    "vpn.must": "**[必ず開きたいサイト](start/connect.ja.html)。** 最大 8 つ指定すると、そのすべてを開ける方法でのみ接続します。",
    "vpn.hide": "**[アドレスを常に隠す](start/connect.ja.html)。** サーバーを使わない方法はスキップします。**パソコン全体**がオフの場合、ブラウザー内の通話や一部のプログラムは VPN を通らないことがあります。",
    "vpn.offline": "**[接続が切れたら通信を止める](start/whole-computer.ja.html)。** 初期設定ではオフです。ブラウザーのサイトは VPN 経由になるまで待ちます。すべてのプログラムで有効にするには、**パソコン全体**もオンにしてください。",
@@ -5571,7 +6177,9 @@
    "phone.alt_proxy": "Workbench VPN の自分のプロキシ画面：「確認して接続」ボタン",
    "android.title": "Android",
    "android.button": "**[スマートフォンでも同じボタン](start/phone-android.ja.html)。** パソコンもアカウントも使わず、専用アプリで接続できます。",
-   "android.countries": "**[国](start/phone-android.ja.html)。** いちばん速い国か、好きな国を選べます。",
+   "android.countries": "**[Countries](start/choose-country.html).** The fastest one or any country of the free lists.",
+   "android.check": "**[Check the connection](start/check-connection.html).** Speed, a clean address and leaks.",
+   "android.ai": "**[AI services](start/ai-services.ja.html).** The app looks for a server that ChatGPT, Claude, Gemini and others accept.",
    "android.apps": "**[VPN を使うアプリ](start/phone-android.ja.html)。** 銀行アプリなどを VPN の対象外にできます。",
    "android.own": "**[自分のプロキシ](start/phone-android.ja.html)。** 販売元から届いた情報を貼り付けるか、コードを読み取ります。",
    "android.site": "**[サイトが開かないとき](start/phone-android.ja.html)** は、スマートフォンが理由を調べます。",
@@ -5594,11 +6202,14 @@
    "people.files": "**[パスワードで保護](start/without-internet.ja.html)。** 使えるサーバーを保護されたファイルひとつにまとめて渡せます。",
    "people.qr": "**[スマートフォンを接続](start/phone-iphone.ja.html)**するには QR コードを使います。",
    "find.title": "プロキシ",
-   "find.lists": "**[無料リスト](start/find-free-proxies.ja.html)。** 公開リスト 112 件が最初から有効です。自分のリストも追加できます。",
+   "find.lists": "**[Free lists](start/find-free-proxies.ja.html).** **Find** reads 13 lists chosen for a quick start. Tick **All enabled sources** under **More settings**, and it reads all 112. You can add your own.",
    "find.spelling": "**[さまざまな形式のプロキシ](start/own-proxy.ja.html)。** 1 行のアドレス、表、提供者からのメッセージ、リンクを貼り付けられます。",
+   "find.bulk": "**[Many proxies of your own](start/own-proxy.ja.html).** Paste the whole list from the seller. The address can change every few minutes, and each browser profile can have one of its own.",
    "find.connect": "**[無料プロキシ経由で VPN に接続](start/free-proxies-vpn.ja.html)。** 指定したサイトをプロキシ経由で開けるときだけ接続します。",
    "find.sites": "**[指定したサイトでチェック](start/check-my-list.ja.html)。** 実際にリクエストを送り、好きな回数だけチェックして、期待した応答か確認します。",
-   "find.measure": "**[国、速度、応答時間](speed-test.html)**をプロキシごとに表示します。",
+   "find.measure": "**[Response time](manual.en.html#check)** of every proxy that works, with each search.",
+   "find.country": "**[Country](manual.en.html#check)** after one free download of the country database on the page **Sources**.",
+   "find.speed": "**[Speed and black lists](start/check-connection.html)** with the button **Check speed and cleanliness**.",
    "find.anonymity": "**[自分のアドレスが伝わるか](manual.en.html#check)。** プロキシ経由でアクセスしたとき、サイトに自分のアドレスが伝わるか確認できます。",
    "find.certificates": "**[偽の証明書](start/free-proxies-vpn.ja.html)。** チェックしたサイトの証明書を差し替えたことが検出されたプロキシは除外します。",
    "find.reasons": "**[失敗の理由](manual.en.html#check)。** 応答なし、パスワード違い、サイト側の拒否などを説明します。",
@@ -5623,12 +6234,13 @@
    "auto.api": "**[API](api.html)。** ローカル HTTP 経由でチェックを開始し、結果を取得できます。",
    "auto.mcp": "**[MCP](mcp-status.html)。** AI エージェント向けのローカルサーバーです。許可するまでは読み取り専用です。",
    "auto.n8n": "**[n8n](n8n.html)。** コミュニティノード `n8n-nodes-proxy-workbench` を使えます。",
-   "auto.docker": "**[Docker](docker.html)。** サーバーや NAS でチェック、API、ゲートウェイを動かせます。",
    "auto.action": "**[GitHub Action](github-action.html).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.",
+   "auto.docker": "**[Docker](docker.html)。** サーバーや NAS でチェック、API、ゲートウェイを動かせます。",
    "auto.more": "Chrome と Firefox 用の**[ブラウザー拡張機能](browser-extension.html)**もあります。[Home Assistant](home-assistant.html)、[Grafana](group-metrics.html)、[Crawlee](crawlee.html)用のファイルも用意しています。",
    "auto.cli": "**[コマンドライン](guide.html)。** ほとんどの機能を端末からも使えます。Python パッケージでは `proxy-workbench --help`、Windows インストーラー版では `proxy-workbench-cli --help` を実行します。",
    "comfort.title": "使いやすさとプライバシー",
    "comfort.languages": "**12 言語**に対応。ダークテーマとライトテーマを選べます。",
+   "comfort.tools": "**All tools on one page,** with a search for what you want to do.",
    "comfort.update": "**[アプリは自動で更新](auto-update.html)**し、ファイルも事前に確認します。Mac では最後の操作が必要で、Android では確認を求められることがあります。この機能はオフにもできます。",
    "comfort.account": "**アカウント不要**。利用状況の統計も集めません。",
    "comfort.stored": "**[リンクと結果はパソコンに保存](privacy.html)**され、設定と同じフォルダーにまとまっています。",
@@ -5652,15 +6264,17 @@
    "guides.people": "**アプリを人に渡す：** [インターネットなしで](start/without-internet.ja.html)",
    "guides.trouble": "**お困りですか：** [動かない](start/it-does-not-work.ja.html) · [サイトが開かない](start/site-does-not-open.ja.html) · [一部のサイトしか開かない](start/allowed-sites-only.ja.html) · [新しいパソコンへ移す](start/new-computer.ja.html) · [アプリを削除する](start/remove-the-app.ja.html)",
    "guides.expert": "**上級者向け：** [自分のサーバー](start/i-have-a-key.ja.html) · [新しいサーバー](start/own-server.ja.html) · [自分の入口サーバー](start/own-entry-server.ja.html) · [インターネットを共有](start/help-relatives.ja.html)",
-   "guides.line": "[使い方ガイド](manual.en.html) · [すべてのドキュメント](guides.ja.html) · [ウェブサイト](https://davidvoitenko.github.io/proxy-workbench/)",
+   "guides.line": "[使い方ガイド](manual.en.html) · [すべてのドキュメント](guides.ja.html) · [ウェブサイト](index.ja.html)",
+   "guides.english": "Pages marked EN are in English.",
    "limits.title": "使い始める前に知っておきたいこと",
+   "limits.owner": "**Your address is not always hidden.** The app may find a way without a server. If the screen says **On, without a server**, sites see your real address and your provider sees which sites you open. To rule this out, tick [Always hide my address](start/connect.ja.html). With a server, sites see its address, but its owner sees yours.",
    "limits.networks": "どのネットワークでも使える方法はありません。アプリはいくつか試しますが、使える方法が見つからないこともあります。",
    "limits.servers": "このプロジェクトはサーバーを運営せず、何も販売していません。無料サーバーやプロキシは見知らぬ人のものです。そこではパスワードを入力したり、銀行を利用したりしないでください。",
-   "limits.owner": "VPN はサイトからあなたのアドレスを隠しますが、サーバーの持ち主には見えます。",
+   "limits.pages": "The owner of a free server or proxy can read and change pages without HTTPS.",
    "limits.checks": "チェックに合格しても、その時点でそのサイトが使えたことを示すだけです。",
    "limits.laws": "VPN やブロックされたサイトに関する法律は国によって異なります。お住まいの国で適用される法律を確認してください。",
    "limits.phone": "Android アプリは Android 10 と 14 のエミュレーターでテストし、実機 1 台で接続しました。実際にブロックがあるネットワークではまだ試していません。",
-   "limits.tested": "パソコン版 VPN は実際のコア、Ubuntu サーバー、Tor ネットワークでテストしましたが、実際にブロックがあるネットワークではまだ試していません。[テスト内容](roadmap.html?list=tunnel)",
+   "limits.tested": "The VPN on the computer was tested with a real core, a real Ubuntu server and the real Tor network, but not in a network with real blocking either.",
    "privacy.title": "プライバシー",
    "privacy.local": "アカウント、利用状況の分析、自動クラッシュレポートはありません。リンクや結果はパソコンに保存されます。",
    "privacy.others": "接続先のサイト、サーバー、プロキシにはリクエストが見えます。[データの保存場所](privacy.html)"
@@ -5668,9 +6282,12 @@
   "zh-CN": {
    "intro.alt": "明亮的小路通向发光的地球仪，旁边有一扇敞开的花园门、一台笔记本电脑和一部带大圆形电源按钮的手机",
    "intro.line": "一个应用，免费 VPN 和免费代理。按一下就能用，不用注册。",
-   "intro.press": "按 **连接**：应用会自动寻找能打开被屏蔽网站的方式，并自行连接。",
-   "intro.systems": "Windows · macOS · Linux · Android · iPhone（从 App Store 下载应用）",
+   "intro.vpn": "**Free VPN.** Press one button, and the app looks for a way to open blocked sites. On a computer and on Android.",
+   "intro.proxies": "**Free proxies.** HTTP and SOCKS addresses for programs, scripts and tests. On a computer.",
+   "intro.check": "**Free search and check.** Only the proxies that open your site stay. On a computer.",
+   "intro.free": "**Why is it free?** The project has no servers of its own and sells nothing. The app uses open servers and proxies of other people. Do not type passwords or open your bank through them.",
    "open.title": "打开被屏蔽的网站",
+   "open.heading": "Free VPN: open blocked sites",
    "open.who": "电脑和手机都能用的免费 VPN。",
    "open.step1": "打开应用，选择 **互联网**。",
    "open.step2": "按 **连接**。应用会先征求一次同意，之后才能使用免费服务器。",
@@ -5678,14 +6295,17 @@
    "open.alt": "“互联网”页面显示已连接、所在国家和醒目的圆形按钮",
    "open.link": "连接步骤说明",
    "proxies.title": "查找可用代理",
+   "proxies.heading": "Free proxies: find, check, use",
    "proxies.who": "免费代理地址，可用于测试、脚本和程序。",
    "proxies.step1": "选择 **检测**，输入一个可以检测的网站；也可以留空。",
    "proxies.step2": "按 **查找**。应用只会留下确实能打开该网站的代理。",
    "proxies.step3": "按 **复制**，或者把一个会自动切换代理的地址交给您的程序。",
    "proxies.alt": "应用找到可用代理，并显示“复制”按钮",
+   "proxies.alt_list": "The page Proxies: twenty addresses, each with its country, its kind and how fast it answers",
    "proxies.link": "查找代理步骤说明",
    "choice.title": "免费使用，或连接自己的代理或服务器",
    "choice.text": "无论怎么用，应用都是免费的。先试试一键连接。如果您想要一个固定地址，可以使用自己买的代理。买了 VPN？那就使用该 VPN 自带的应用。",
+   "choice.what": "You use",
    "choice.free": "免费服务器（由他人运营）",
    "choice.paid": "自己的代理",
    "choice.own": "自己的服务器，适合有经验的用户",
@@ -5701,6 +6321,10 @@
    "choice.free.sees": "运营服务器的人。使用免费代理或不经过服务器时，您的网络服务提供商也能看到",
    "choice.paid.sees": "卖家和您的网络服务提供商",
    "choice.own.sees": "主机服务商能看到网站地址，也知道是谁付费",
+   "choice.row.hides": "Do sites see your address?",
+   "choice.free.hides": "No. Without a server: yes",
+   "choice.paid.hides": "No",
+   "choice.own.hides": "No",
    "choice.row.good": "适合做什么",
    "choice.free.good": "浏览网站、看新闻和视频。不适合输入密码或使用网银",
    "choice.paid.good": "日常使用、固定地址或选择特定国家",
@@ -5712,11 +6336,13 @@
    "features.title": "功能一览",
    "vpn.title": "电脑上的 VPN",
    "vpn.button": "**[按一下按钮](start/connect.zh-CN.html)。** 应用会自动寻找可用方式：不经过服务器、通过免费服务器，或通过检测过的免费代理。",
-   "vpn.country": "**[国家/地区](start/connect.zh-CN.html)。** 选择速度最快的，也可以从列表中挑选。",
+   "vpn.country": "**[Country](start/choose-country.html).** The fastest one, or any country of the free lists: the app looks for a server there and checks that sites really see that country.",
+   "vpn.check": "**[Speed and a clean address](start/check-connection.html).** One button shows the speed, how sites see the address and whether anything goes past the VPN.",
    "vpn.proxy": "**[自己的代理](start/own-proxy.zh-CN.html)。** 粘贴卖家发来的那一行，再点击 **检查并连接**。",
    "vpn.next": "**[服务器失效时](start/connect.zh-CN.html)，**应用会自动切换到下一个可用的服务器。",
    "vpn.whole": "**[整台电脑或仅浏览器](start/whole-computer.zh-CN.html)。** 您可以选择哪些程序使用 VPN。",
    "vpn.sites": "**[哪些网站走 VPN](start/whole-computer.zh-CN.html)。** 可以全部使用、只让列表中的网站使用，也可以让除列表外的网站使用，例如网银。",
+   "vpn.programs": "**Programs without the VPN.** Choose the file of the program itself: Snap, Flatpak and AppImage do not work this way. On a Mac with macOS 27 list the sites instead.",
    "vpn.must": "**[必须能打开的网站](start/connect.zh-CN.html)。** 最多填写 8 个网站。应用只会通过能打开所有这些网站的方式连接。",
    "vpn.hide": "**[始终隐藏我的地址](start/connect.zh-CN.html)。** 开启后，应用会跳过不经过服务器的方式。如果没有打开 **整台电脑**，浏览器里的通话和部分程序仍可能绕过 VPN。",
    "vpn.offline": "**[断线时保持离线](start/whole-computer.zh-CN.html)。** 默认关闭。开启后，浏览器中的网站会等待 VPN 恢复，不会绕过 VPN 打开。要让所有程序都这样，请同时开启 **整台电脑**。",
@@ -5732,7 +6358,9 @@
    "phone.alt_proxy": "Workbench VPN 的“自己的代理”页面，带有“检查并连接”按钮",
    "android.title": "Android",
    "android.button": "**[手机上也能按一下连接](start/phone-android.zh-CN.html)。** 使用我们的应用，不需要电脑，也不用注册账号。",
-   "android.countries": "**[国家/地区](start/phone-android.zh-CN.html)。** 可以选择速度最快的，也可以自己挑选。",
+   "android.countries": "**[Countries](start/choose-country.html).** The fastest one or any country of the free lists.",
+   "android.check": "**[Check the connection](start/check-connection.html).** Speed, a clean address and leaks.",
+   "android.ai": "**[AI services](start/ai-services.zh-CN.html).** The app looks for a server that ChatGPT, Claude, Gemini and others accept.",
    "android.apps": "**[哪些应用使用 VPN](start/phone-android.zh-CN.html)。** 可以让银行应用等不经过 VPN。",
    "android.own": "**[自己的代理](start/phone-android.zh-CN.html)。** 粘贴卖家发来的那一行，或扫描二维码。",
    "android.site": "**[网站打不开？](start/phone-android.zh-CN.html)** 手机会自动查找原因。",
@@ -5755,11 +6383,14 @@
    "people.files": "**[用密码保护](start/without-internet.zh-CN.html)。** 可以把可用服务器一起放进一个受保护的文件里带走。",
    "people.qr": "用二维码**[连接手机](start/phone-iphone.zh-CN.html)**。",
    "find.title": "代理",
-   "find.lists": "**[免费列表](start/find-free-proxies.zh-CN.html)。** 应用预先启用了 112 个公开列表，您也可以添加自己的列表。",
+   "find.lists": "**[Free lists](start/find-free-proxies.zh-CN.html).** **Find** reads 13 lists chosen for a quick start. Tick **All enabled sources** under **More settings**, and it reads all 112. You can add your own.",
    "find.spelling": "**[支持各种格式的自有代理](start/own-proxy.zh-CN.html)。** 可以粘贴一行文字、一张表格、服务商发来的消息或一个链接。",
+   "find.bulk": "**[Many proxies of your own](start/own-proxy.zh-CN.html).** Paste the whole list from the seller. The address can change every few minutes, and each browser profile can have one of its own.",
    "find.connect": "**[通过免费代理连接 VPN](start/free-proxies-vpn.zh-CN.html)。** 只有代理能打开您需要的网站时，应用才会连接。",
    "find.sites": "**[检查您指定的网站](start/check-my-list.zh-CN.html)。** 应用会实际访问网站，您可以随时重复检查，并设定预期结果。",
-   "find.measure": "查看每个代理的**[国家/地区、速度和响应时间](speed-test.html)**。",
+   "find.measure": "**[Response time](manual.en.html#check)** of every proxy that works, with each search.",
+   "find.country": "**[Country](manual.en.html#check)** after one free download of the country database on the page **Sources**.",
+   "find.speed": "**[Speed and black lists](start/check-connection.html)** with the button **Check speed and cleanliness**.",
    "find.anonymity": "**[地址是否被隐藏](manual.en.html#check)。** 检查代理会不会把您的地址传给网站。",
    "find.certificates": "**[伪造证书](start/free-proxies-vpn.zh-CN.html)。** 如果检测到代理替换了受检网站的证书，应用就会排除它。",
    "find.reasons": "**[失败原因](manual.en.html#check)。** 每次失败都会说明原因：没有响应、密码错误、网站拒绝连接等。",
@@ -5784,12 +6415,13 @@
    "auto.api": "**[API](api.html)。** 通过本地 HTTP 启动检查并读取结果。",
    "auto.mcp": "**[MCP](mcp-status.html)。** 为 AI 代理提供本地服务。默认只读，您可以允许更多操作。",
    "auto.n8n": "**[n8n](n8n.html)。** 社区节点 `n8n-nodes-proxy-workbench`。",
-   "auto.docker": "**[Docker](docker.html)。** 在服务器或 NAS 上运行检查、API 和网关。",
    "auto.action": "**[GitHub Action](github-action.html).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.",
+   "auto.docker": "**[Docker](docker.html)。** 在服务器或 NAS 上运行检查、API 和网关。",
    "auto.more": "适用于 Chrome 和 Firefox 的**[浏览器扩展](browser-extension.html)**。也提供 [Home Assistant](home-assistant.html)、[Grafana](group-metrics.html) 和 [Crawlee](crawlee.html) 的现成文件。",
    "auto.cli": "**[命令行](guide.html)。** 几乎所有功能都能在终端中使用：安装 Python 包后运行 `proxy-workbench --help`；使用 Windows 安装程序时运行 `proxy-workbench-cli --help`。",
    "comfort.title": "使用体验与隐私",
    "comfort.languages": "**支持 12 种语言，**提供深色和浅色主题。",
+   "comfort.tools": "**All tools on one page,** with a search for what you want to do.",
    "comfort.update": "**[应用会自动更新](auto-update.html)**，从 GitHub 下载后会先检查文件。Mac 上最后一步由您确认，Android 也可能要求确认。您可以关闭自动更新。",
    "comfort.account": "**不用注册账号**，也不统计使用情况。",
    "comfort.stored": "**[链接和结果都保存在您的电脑上](privacy.html)，**与设置一起放在同一个文件夹中。",
@@ -5813,15 +6445,17 @@
    "guides.people": "**把应用交给别人：**[不通过互联网](start/without-internet.zh-CN.html)",
    "guides.trouble": "**遇到问题：**[应用无法使用](start/it-does-not-work.zh-CN.html) · [网站打不开](start/site-does-not-open.zh-CN.html) · [只能打开少数网站](start/allowed-sites-only.zh-CN.html) · [换到新电脑](start/new-computer.zh-CN.html) · [卸载应用](start/remove-the-app.zh-CN.html)",
    "guides.expert": "**适合有经验的用户：**[自己的服务器](start/i-have-a-key.zh-CN.html) · [新建服务器](start/own-server.zh-CN.html) · [自己的入口服务器](start/own-entry-server.zh-CN.html) · [分享您的网络](start/help-relatives.zh-CN.html)",
-   "guides.line": "[用户指南](manual.en.html) · [全部文档](guides.zh-CN.html) · [网站](https://davidvoitenko.github.io/proxy-workbench/)",
+   "guides.line": "[用户指南](manual.en.html) · [全部文档](guides.zh-CN.html) · [网站](index.zh-CN.html)",
+   "guides.english": "Pages marked EN are in English.",
    "limits.title": "开始前请了解",
+   "limits.owner": "**Your address is not always hidden.** The app may find a way without a server. If the screen says **On, without a server**, sites see your real address and your provider sees which sites you open. To rule this out, tick [Always hide my address](start/connect.zh-CN.html). With a server, sites see its address, but its owner sees yours.",
    "limits.networks": "没有一种方式能在所有网络中使用。应用会尝试几种方式，有时都行不通。",
    "limits.servers": "项目没有自己的服务器，也不出售任何服务。免费服务器和代理由他人运营：不要用它们输入密码或访问网银。",
-   "limits.owner": "VPN 能对网站隐藏您的地址，但服务器的运营者仍然能看到。",
+   "limits.pages": "The owner of a free server or proxy can read and change pages without HTTPS.",
    "limits.checks": "检查通过，只表示该网站在当时可以访问。",
    "limits.laws": "不同国家对 VPN 和被屏蔽网站的规定不同。请了解当地规定。",
    "limits.phone": "Android 应用已在 Android 10 和 14 模拟器中测试，也曾在一部真实手机上成功连接。但还没有人在有实际网络屏蔽的环境中试过。",
-   "limits.tested": "电脑上的 VPN 已用真实的核心程序、Ubuntu 服务器和 Tor 网络测试过，但还没有在实际的网络屏蔽环境中测试。[测试内容](roadmap.html?list=tunnel)",
+   "limits.tested": "The VPN on the computer was tested with a real core, a real Ubuntu server and the real Tor network, but not in a network with real blocking either.",
    "privacy.title": "隐私",
    "privacy.local": "不用注册账号，不收集使用分析，也不自动发送崩溃报告。您的链接和结果都保存在电脑上。",
    "privacy.others": "您连接的网站、服务器和代理都能看到您的请求。[了解数据存放在哪里](privacy.html)"

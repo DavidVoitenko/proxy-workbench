@@ -24,7 +24,7 @@ Only the newest [release](https://github.com/DavidVoitenko/proxy-workbench/relea
 - An update, a list or a part from the network is accepted although it was changed on the way.
 - The app gets more rights on the system than it needs.
 
-A free server or proxy belongs to a stranger who can see which sites you open. That is [a known limit](README.md#what-to-know-before-you-start), not a weakness of the app. A server that forges pages and is not noticed by the app does belong here.
+A free server or proxy belongs to a stranger who can see which sites you open. That is [a known limit](README.md#know), not a weakness of the app. A server that forges pages and is not noticed by the app does belong here.
 
 ## About the purpose
 
@@ -42,7 +42,7 @@ The app opens blocked sites and checks proxies. It contains no exploits and take
 
 Исправления получает только последняя [версия](https://github.com/DavidVoitenko/proxy-workbench/releases/latest). Установленная программа обновляется сама, если вы это не выключили.
 
-Бесплатный сервер или прокси принадлежит незнакомому человеку, и он видит, какие сайты вы открываете. Это [известное ограничение](README.ru.md), а не уязвимость. А вот сервер, который подменяет страницы, и программа этого не замечает, — уязвимость.
+Бесплатный сервер или прокси принадлежит незнакомому человеку, и он видит, какие сайты вы открываете. Это [известное ограничение](README.ru.md#know), а не уязвимость. А вот сервер, который подменяет страницы, и программа этого не замечает, — уязвимость.
 
 Ваш сервер или прокси попал в список против вашей воли? Напишите в [issue](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=list.yml) или закрыто, если адрес нельзя показывать: мы уберём его из своих файлов.
 

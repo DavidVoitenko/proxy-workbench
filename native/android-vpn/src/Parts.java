@@ -125,12 +125,26 @@ final class Parts {
         float wide = app.getResources().getDisplayMetrics().widthPixels - dp(52), widest = 0;
         for (String word : text.split("[ \\n]")) widest = Math.max(widest, view.getPaint().measureText(word));
         if (widest > wide) view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, view.getTextSize() * wide / widest);
-        view.setLetterSpacing(-.025f);
+        view.setLetterSpacing(Lang.spacing(-.025f));
         view.setLineSpacing(0, 1.04f);
         view.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
         view.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
         view.setAccessibilityHeading(true);
         return view;
+    }
+
+    /**
+     * The same for a text beside a picture, whose place only the layout knows. Many phones have no rules to divide the words of
+     * a language, and then they cut a long one anywhere.
+     */
+    static void whole(TextView view) {
+        view.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+            float room = r - l - view.getCompoundPaddingLeft() - view.getCompoundPaddingRight(), widest = 0;
+            if (room <= 0 || r - l == oldR - oldL) return;
+            for (String word : view.getText().toString().split("[ \\n]")) widest = Math.max(widest, view.getPaint().measureText(word));
+            float fits = view.getTextSize() * Math.max(.7f, room / Math.max(1, widest) * .985f);
+            if (widest > room) view.post(() -> view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, fits));
+        });
     }
 
     /** A headline further down, such as the one of a result. */
@@ -167,6 +181,27 @@ final class Parts {
         view.setScaleType(ImageView.ScaleType.FIT_CENTER);
         view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         return view;
+    }
+
+    /** The pictures of a page, which say nothing that the words do not say. */
+    static void pictures(ViewGroup page, boolean shown) {
+        for (int i = 0; i < page.getChildCount(); i++) if (page.getChildAt(i) instanceof Floating) page.getChildAt(i).setVisibility(shown ? View.VISIBLE : View.GONE);
+    }
+
+    /** Before the page is drawn for the first time, the picture gives up what the rest of the page lacks. */
+    static void fit(LinearLayout page, ImageView picture, int least) {
+        picture.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+            @Override public boolean onPreDraw() {
+                int over = page.getParent() == null ? 0 : page.getHeight() - ((View) page.getParent()).getHeight(), now = picture.getHeight();
+                if (over > 0 && now > least) {
+                    picture.getLayoutParams().height = Math.max(least, now - over);
+                    picture.requestLayout();
+                    return false;
+                }
+                picture.getViewTreeObserver().removeOnPreDrawListener(this);
+                return true;
+            }
+        });
     }
 
     /** A large sign in a ball of glass, for a page without a picture of its own. */
@@ -404,7 +439,8 @@ final class Parts {
         place.setMarginEnd(dp(8));
         row.addView(text, place);
         TextView head = words(text, title, narrow() ? 18 : 19, 600, ui.text());
-        head.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NORMAL);
+        head.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NORMAL); // for a word that is too long even then
+        whole(head);
         head.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
         head.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START); // a foreign name stands where the others stand
         if (hint.isEmpty()) return text;
@@ -486,7 +522,8 @@ final class Parts {
             view.setImageDrawable(app.getDrawable(id("art_" + picture)));
             view.setScaleType(ImageView.ScaleType.FIT_CENTER);
             view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            row.addView(view, new LinearLayout.LayoutParams(dp(small ? 64 : 98), dp(small ? 64 : 98)));
+            int side = dp(small ? 64 : app.getResources().getConfiguration().screenWidthDp < 380 ? 78 : 98); // the words beside it need their place
+            row.addView(view, new LinearLayout.LayoutParams(side, side));
         }
         LinearLayout words = text(row, title, hint);
         if (chosen) bright(words);
@@ -530,7 +567,7 @@ final class Parts {
     void step(LinearLayout parent, int number, String text) {
         LinearLayout row = bare(parent, null);
         row.setMinimumHeight(dp(58));
-        TextView sign = plain(String.valueOf(number), 19, 700, tints()[GREEN][2]);
+        TextView sign = plain(Lang.number(number), 19, 700, tints()[GREEN][2]);
         sign.setGravity(Gravity.CENTER);
         sign.setBackground(new Pane(this, Pane.TILE, 19, tints()[GREEN]));
         int side = dp(large() ? 46 : 38);
@@ -738,9 +775,18 @@ final class Parts {
             edit.setMinimumHeight(dp(48));
             edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | (lines
                 ? InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD : InputType.TYPE_TEXT_VARIATION_URI));
+            // A link or an address runs from left to right also in a language that does not, and stands where a text begins.
+            edit.setTextDirection(View.TEXT_DIRECTION_LTR);
+            edit.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
             if (lines) {
                 edit.setMaxLines(6);
                 edit.setTextSize(17);
+                // One letter alone in a second line looks like a mistake in the example, so it gets a little smaller first.
+                edit.addOnLayoutChangeListener((view, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+                    float room = r - l - edit.getPaddingLeft() - edit.getPaddingRight(), need = edit.getPaint().measureText(example), full = 17 * app.getResources().getDisplayMetrics().scaledDensity;
+                    if (r - l != oldR - oldL && need > room && room / need > .8f)
+                        edit.post(() -> edit.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Math.max(full * .8f, edit.getTextSize() * room / need * .99f)));
+                });
                 edit.setTypeface(Typeface.DEFAULT); // the kind of the field above brings a wide one
             } else {
                 edit.setSingleLine(true);
@@ -764,7 +810,7 @@ final class Parts {
             });
         }
 
-        String text() { return edit.getText().toString().trim(); }
+        String text() { return Lang.latin(edit.getText().toString().trim()); }
 
         /** While the field is empty, the place of the cross has a sign that takes what was copied. */
         void paste(Runnable action) {
@@ -790,6 +836,7 @@ final class Parts {
 
         /** The lower form above a list. */
         void search() {
+            edit.setTextDirection(View.TEXT_DIRECTION_LOCALE); // names in the language of the person
             row.setMinimumHeight(dp(52));
             row.setPadding(dp(16), dp(2), dp(6), dp(2));
             edit.setTextSize(18);
@@ -970,6 +1017,17 @@ final class Parts {
 
         @Override public void draw(Canvas canvas) {
             if (box.isEmpty()) return;
+            // The bright side of this card lies behind the picture, which stands on the other side in Arabic and Persian.
+            boolean mirrored = kind == PROMO && getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            if (mirrored) {
+                canvas.save();
+                canvas.scale(-1, 1, box.centerX(), 0);
+            }
+            paint(canvas);
+            if (mirrored) canvas.restore();
+        }
+
+        private void paint(Canvas canvas) {
             if (!pressed) canvas.drawRoundRect(box, radius, radius, glow);
             brush.setStyle(Paint.Style.FILL);
             for (Shader shader : new Shader[]{base, light, gloss}) {
@@ -1008,7 +1066,7 @@ final class Parts {
         private final Paint brush = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
         private final Path upper = new Path(), lower = new Path();
         private final RectF place = new RectF();
-        private final boolean dark;
+        private final boolean dark, rtl;
         private final float unit;
         private final int ground;
         // Pages with the bar of tabs and those without it take turns, so both pictures are kept.
@@ -1020,6 +1078,7 @@ final class Parts {
 
         Backdrop(Ui ui) {
             dark = ui.dark;
+            rtl = ui.rtl();
             ground = ui.background();
             unit = ui.dp(100) / 100f;
         }
@@ -1125,8 +1184,9 @@ final class Parts {
                 canvas.drawRect(getBounds(), brush);
                 return;
             }
-            canvas.drawBitmap(light, null, place, brush);
             canvas.save();
+            if (rtl) canvas.scale(-1, 1, place.centerX(), 0); // the ribbon above stays away from the headline
+            canvas.drawBitmap(light, null, place, brush);
             canvas.translate(place.left, place.top + (to > from ? from : 0));
             edge(canvas, upper, spark);
             edge(canvas, lower, shore);
@@ -1466,10 +1526,14 @@ final class Parts {
         }
     }
 
-    /** A picture that rises and sinks by a hair, slowly, only while somebody can see it. */
+    /**
+     * A picture that rises and sinks by a hair, slowly, only while somebody can see it. Only the drawing moves: a View that changes
+     * its place tells TalkBack so with every frame, and then the page never comes to rest for it.
+     */
     private static final class Floating extends ImageView {
         private final int height;
-        private ObjectAnimator move;
+        private float offset;
+        private ValueAnimator drift;
 
         Floating(Context context, int height) {
             super(context);
@@ -1477,20 +1541,32 @@ final class Parts {
         }
 
         private void run(boolean on) {
-            if (move != null) move.cancel();
-            move = null;
+            if (drift != null) drift.cancel();
+            drift = null;
+            offset = 0;
             if (!on || !Ui.motion()) return;
-            move = ObjectAnimator.ofFloat(this, View.TRANSLATION_Y, height, -height);
-            move.setDuration(2600);
-            move.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
-            move.setRepeatMode(ValueAnimator.REVERSE);
-            move.setRepeatCount(ValueAnimator.INFINITE);
-            move.start();
+            drift = ValueAnimator.ofFloat(height, -height);
+            drift.setDuration(2600);
+            drift.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
+            drift.setRepeatMode(ValueAnimator.REVERSE);
+            drift.setRepeatCount(ValueAnimator.INFINITE);
+            drift.addUpdateListener(a -> {
+                offset = (Float) a.getAnimatedValue();
+                invalidate();
+            });
+            drift.start();
         }
 
         @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); run(getWindowVisibility() == VISIBLE); }
         @Override protected void onDetachedFromWindow() { run(false); super.onDetachedFromWindow(); }
         @Override protected void onWindowVisibilityChanged(int visibility) { super.onWindowVisibilityChanged(visibility); run(visibility == VISIBLE); }
+
+        @Override protected void onDraw(Canvas canvas) {
+            canvas.save();
+            canvas.translate(0, offset);
+            super.onDraw(canvas);
+            canvas.restore();
+        }
     }
 
     /** Children beside each other, and a new line when there is no more room. */
