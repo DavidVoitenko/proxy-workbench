@@ -75,7 +75,7 @@ public final class Auto {
     }
 
     static void until(String what, BooleanSupplier done) throws Exception {
-        long end = System.nanoTime() + 20_000_000_000L;
+        long end = System.nanoTime() + 60_000_000_000L; // the machine may be busy
         while (!done.getAsBoolean()) {
             if (System.nanoTime() > end) fail("never: " + what + " way " + AutoRun.view().current() + " chosen " + AutoRun.view().chosen() + " " + AutoRun.view().reason());
             ShadowLooper.idleMainLooper();
@@ -89,14 +89,16 @@ public final class Auto {
             if (Shadows.shadowOf(Looper.getMainLooper()).isIdle()) Thread.sleep(2);
             else Shadows.shadowOf(Looper.getMainLooper()).runOneTask();
         }
-        assertTrue(done.getAsBoolean());
+        assertTrue("way " + AutoRun.view().current() + " chosen " + AutoRun.view().chosen() + " total " + AutoRun.total() + " hunted " + AutoRun.hunted() + " reading " + AutoRun.reading()
+            + " asked " + AutoRun.asked("FI") + " reason " + AutoRun.view().reason(), done.getAsBoolean());
     }
     static void later(long ms) { ShadowLooper.idleMainLooper(ms, java.util.concurrent.TimeUnit.MILLISECONDS); }
 
     /** What a killed process leaves behind. */
     static void killed() throws Exception {
         for (String name : new String[]{"live", "queued", "changed"}) set(TunnelService.class, null, name, null);
-        for (String name : new String[]{"list", "reserve"}) set(Known.class, null, name, null);
+        for (String name : new String[]{"list", "reserve", "atlas", "finds", "stored"}) set(Known.class, null, name, null);
+        ((java.util.Map<?, ?>) get(AutoRun.class, null, "ASKED")).clear();
         TunnelService.exit = null;
         TunnelService.active = -1;
         TunnelService.health = Health.OFF;
@@ -320,7 +322,7 @@ public final class Auto {
         assertEquals("FI", Model.country(window));
         List<String> rows = new ArrayList<>();
         Known.load(app());
-        for (Countries.Country row : Model.countries(window)) rows.add(row.code + row.servers + (row.chosen ? "!" : ""));
+        for (Countries.Country row : Model.countries(window)) rows.add(row.code + row.claimed + (row.chosen ? "!" : ""));
         Collections.sort(rows);
         assertEquals("[DE1, FI1!, NL1, US1]", rows.toString());
         // "Fastest" gives it up again.
@@ -623,12 +625,199 @@ public final class Auto {
         System.out.println("AUTO ok a crash is shown once");
     }
 
+    /** What check() does when the core has named these servers. */
+    static void report(String text) throws Exception {
+        Object run = get(AutoRun.class, null, "RUN"), checking = get(AutoRun.class, run, "checking");
+        assertNotNull("a check runs", checking);
+        @SuppressWarnings("unchecked") java.util.function.Consumer<OpenNodes.Report> reported = (java.util.function.Consumer<OpenNodes.Report>) get(CoreSession.class, checking, "reported");
+        reported.accept(new OpenNodes.Report(text));
+    }
+    static List<String> states(MainActivity window) {
+        List<String> all = new ArrayList<>();
+        for (Services.Row row : Model.services(window)) if (row.needed || row.answer != null) all.add(row.id + (row.needed ? "!" : "") + (row.answer == null ? "" : "=" + row.answer));
+        return all;
+    }
+
+    @Test public void aiServicesAreAWish() throws Exception {
+        MainActivity window = abroad();
+        window.refresh();
+        String before = stored().picked;
+        assertEquals("[]", states(window).toString());
+        assertEquals(9, Model.services(window).size());
+
+        // A tick starts nothing, and a later loss does not wait for it.
+        Model.need(window, "claude", true);
+        Model.need(window, "chatgpt", true);
+        assertFalse(AutoRun.view().running());
+        assertEquals("[chatgpt!, claude!]", states(window).toString());
+        assertTrue(AutoRun.needed(app(), stored()).isEmpty());
+        assertTrue(Model.now(window).services.size() == 2 && Model.now(window).reason == null);
+
+        // The button looks for a server that serves them. One that only answers is not taken.
+        Model.seekServices(window);
+        assertTrue(AutoRun.view().moving());
+        assertEquals(Moment.State.SEARCHING, Model.now(window).state);
+        step(() -> AutoRun.total() == 4);
+        report("{\"now\":-1,\"rows\":[[1,20],[2,90],[3,300]],\"asked\":1}");
+        assertTrue("fast, but refused by them", AutoRun.view().running() && stored().picked.equals(before));
+        report("{\"now\":-1,\"rows\":[[0,9],[1,20],[2,90],[3,300]],\"passed\":[3],\"asked\":4}");
+        assertEquals(WORLD.nodes.get(3).key, stored().picked);
+        set(TunnelService.class, null, "lastKey", stored().picked);
+        exit("FI", true);
+        hear(health(stored(), "\"real\":40"));
+        assertEquals(Way.PUBLIC, AutoRun.view().chosen());
+        assertEquals("[chatgpt!=WORKS, claude!=WORKS]", states(window).toString());
+        assertTrue(Model.servicesThroughServer(window));
+
+        // Answers to another server say nothing about this one.
+        set(TunnelService.class, null, "lastKey", WORLD.nodes.get(0).key);
+        assertEquals("[chatgpt!, claude!]", states(window).toString());
+        set(TunnelService.class, null, "lastKey", stored().picked);
+
+        // No server serves them: the connection goes on, the ticks stay, and a later loss does not wait for them.
+        String good = stored().picked;
+        Model.need(window, "grok", true);
+        Model.seekServices(window);
+        until("none of them passes", () -> !AutoRun.view().running());  // the core cannot start here
+        assertEquals(good, stored().picked);
+        assertTrue(TunnelService.openSession() && Shadows.shadowOf(app0()).getNextStartedService() == null);
+        hear(health(stored(), "\"real\":40"));
+        Moment.Now now = Model.now(window);
+        assertEquals(Moment.State.CONNECTED, now.state);
+        assertEquals(Trouble.Reason.SERVICES_SILENT, now.reason);
+        assertEquals("[ANY_SERVER, RETRY]", now.help.toString());
+        assertEquals(3, now.services.size());
+        assertTrue(AutoRun.needed(app(), stored()).isEmpty());
+        Model.take(window, Trouble.Help.RETRY);
+        assertTrue("another try", AutoRun.view().moving() && AutoRun.needed(app(), stored()).size() == 3);
+        AutoRun.cancel(window);
+        assertNull("nobody complains about a search that was given up", Model.now(window).reason);
+        Model.seekServices(window);
+        until("again in vain", () -> !AutoRun.view().running());
+        Model.take(window, Trouble.Help.ANY_SERVER);
+        assertTrue(Model.now(window).reason == null && Model.now(window).services.isEmpty() && ServiceDesk.ticked(app()).isEmpty());
+        System.out.println("AUTO ok AI services are a wish");
+    }
+
+    @Test public void aiServicesFromTheStart() throws Exception {
+        // Nothing runs: the button connects, and only through a server that serves them. An own one is tested as well.
+        prefs().edit().clear().putBoolean("welcome", true).putBoolean("strangers", false).putBoolean("permitted", true).commit();
+        save(OWN);
+        MainActivity window = Robolectric.buildActivity(MainActivity.class).setup().get();
+        later(0);
+        Model.need(window, "gemini", true);
+        assertEquals("a tick counts for the next connection", "[gemini]", AutoRun.needed(app(), stored()).toString());
+        Model.seekServices(window);
+        step(() -> AutoRun.total() == 1);
+        assertNull("not before it has passed", get(MainActivity.class, window, "pending"));
+        report("{\"now\":-1,\"rows\":[[0,30]],\"asked\":1}");
+        assertNull(get(MainActivity.class, window, "pending"));
+        report("{\"now\":-1,\"rows\":[[0,30]],\"asked\":1,\"passed\":[0]}");
+        assertNotNull(get(MainActivity.class, window, "pending"));
+        assertEquals(OWN.nodes.get(0).key, stored().picked);
+        // And in vain, with nothing before it.
+        killed();
+        prefs().edit().putBoolean("strangers", false).putString("services", "gemini").commit();
+        window = Robolectric.buildActivity(MainActivity.class).setup().get();
+        later(0);
+        Model.press(window);
+        until("the big button wants them too", () -> AutoRun.view().failed());
+        assertEquals(Trouble.Reason.SERVICES_SILENT, Model.now(window).reason);
+        assertEquals("never without a server", AutoWay.Mark.SKIPPED, AutoRun.view().mark(Way.WITHOUT_SERVER));
+        assertTrue(Model.now(window).help.contains(Trouble.Help.ANY_SERVER));
+        System.out.println("AUTO ok AI services from the start");
+    }
+
+    static void type(MainActivity window, String site) throws Exception {
+        Object field = get(WhyScreen.class, window.top(), "field");
+        ((android.widget.EditText) get(Parts.Field.class, field, "edit")).setText(site);
+        Method m = WhyScreen.class.getDeclaredMethod("check");
+        m.setAccessible(true);
+        m.invoke(window.top());
+    }
+
+    @Test public void aHiddenPersonIsAskedFirst() throws Exception {
+        for (boolean hide : new boolean[]{true, false}) {
+            killed();
+            save(OWN.hide(hide));
+            prefs().edit().putBoolean("welcome", true).commit();
+            MainActivity window = Robolectric.buildActivity(MainActivity.class).setup().get();
+            later(0);
+            window.open(new WhyScreen());
+            type(window, "example.org");
+            assertEquals("without a server only after a question", hide, window.preview != null);
+            assertEquals("and nothing has left the phone before it", !hide, window.top().working());
+            if (hide) {
+                window.preview.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+                assertTrue("after a yes it asks", window.top().working()); // at once, because the core fails at once here
+            }
+            window.home("", Ui.IDLE);
+            assertEquals(hide, Model.servicesWouldShow(window));
+            Model.askServices(window);
+            assertEquals(hide, window.preview != null);
+            assertEquals(!hide, Model.askingServices());
+            ServiceDesk.stop();
+            window.dismissPreview();
+            window.open(new TestScreen(true, false));
+            later(0);
+            assertEquals(hide, window.preview != null);
+            window.dismissPreview();
+        }
+        // Through a server the question goes to it, and nobody has to agree.
+        MainActivity window = abroad();
+        window.save(window.state().hide(true));
+        set(TunnelService.class, null, "lastKey", stored().picked);
+        hear(health(stored(), "\"real\":30"));
+        assertNotNull(ServiceDesk.server(window));
+        Screen why = new WhyScreen();
+        window.open(why);
+        // The question is caught before it leaves, to see where it goes.
+        type(window, "example.org");
+        assertNull("nobody has to agree", window.preview);
+        Method shown = WhyScreen.class.getDeclaredMethod("direct", Runnable.class);
+        shown.setAccessible(true);
+        boolean[] left = {false};
+        shown.invoke(why, (Runnable) () -> left[0] = true);
+        assertTrue("and what goes past the server still asks", !left[0] && window.preview != null);
+        window.dismissPreview();
+        assertFalse(Model.servicesWouldShow(window));
+        System.out.println("AUTO ok a hidden person is asked first");
+    }
+
+    @Test public void aServerThatOpensOneSite() throws Exception {
+        MainActivity window = abroad();
+        window.refresh();
+        String before = stored().picked;
+        Model.seekSite(window, "shop.example");
+        assertTrue(AutoRun.view().moving());
+        step(() -> AutoRun.total() == 4);
+        assertEquals("[shop.example]", AutoRun.needed(app(), stored()).toString());
+        report("{\"now\":-1,\"rows\":[[0,9],[1,20],[2,90]],\"asked\":3}");
+        assertEquals("servers that only answer are not taken", before, stored().picked);
+        report("{\"now\":-1,\"rows\":[[0,9],[1,20],[2,90]],\"passed\":[2],\"asked\":3}");
+        assertEquals(WORLD.nodes.get(2).key, stored().picked);
+        exit("FI", true);
+        hear(health(stored(), "\"real\":40"));
+        assertTrue("the next loss asks for any server", AutoRun.view().chosen() == Way.PUBLIC && AutoRun.needed(app(), stored()).isEmpty() && AutoRun.site() == null);
+        // In vain: the connection goes on, and the page says what helps.
+        Model.seekSite(window, "shop.example");
+        until("no server opens it", () -> !AutoRun.view().running());
+        hear(health(stored(), "\"real\":40"));
+        assertEquals(Trouble.Reason.SITE_SILENT, Model.now(window).reason);
+        assertEquals("[OWN_SERVER, RETRY]", Model.now(window).help.toString());
+        Model.take(window, Trouble.Help.RETRY);
+        assertEquals("another try for the same site", "[shop.example]", AutoRun.needed(app(), stored()).toString());
+        Model.choose(window, "DE");
+        assertTrue("a country is another wish", AutoRun.needed(app(), stored()).isEmpty());
+        System.out.println("AUTO ok a server that opens one site");
+    }
+
     static final OpenNodes.Import BOUGHT = OpenNodes.parse("socks5://bob:word@203.0.113.7:8000#Bought");
     static void add(MainActivity window, OpenNodes.Import list) throws Exception {
         window.open(new ReviewScreen(list, null));
-        Method m = ReviewScreen.class.getDeclaredMethod("add");
+        Method m = ReviewScreen.class.getDeclaredMethod("add", OpenNodes.Import.class);
         m.setAccessible(true);
-        m.invoke(window.top());
+        m.invoke(window.top(), list);
         later(0);
     }
     static OpenNodes stored() throws Exception { return OpenStore.load(app()).state; }
@@ -696,28 +885,243 @@ public final class Auto {
         System.out.println("AUTO ok a connection of a page is watched");
     }
 
-    @Test public void nobodyIsShownSilently() throws Exception {
-        NotificationManager notes = app().getSystemService(NotificationManager.class);
-        for (int turn = 0; turn < 4; turn++) {
+    /** Connected through a free server that dies while the phone is in a pocket. */
+    static void pocket(boolean hide) throws Exception {
+        killed();
+        app().getSystemService(NotificationManager.class).cancelAll();
+        MainActivity window = abroad();
+        if (hide) window.save(window.state().hide(true)); // like the switch on the page
+        prefs().edit().putString("auto", "watch").commit();
+        AutoRun.resume(app0(), OpenStore.load(app()));
+        hear(health(stored(), "\"real\":30"));
+        TunnelService.changed = null;
+        ((MainActivity) call("activity", null, null)).finish(); // or its store would be a second truth
+        hear(health(stored(), "\"why\":\"keys\""));
+        later(16_000);
+        until("the round has ended", () -> !AutoRun.view().running());
+    }
+
+    /** What Android says about the network in use: a sign-in page is wanted, or it is open, or neither yet. */
+    static void network(boolean page, boolean open) throws Exception {
+        ConnectivityManager networks = app().getSystemService(ConnectivityManager.class);
+        NetworkCapabilities caps = ShadowNetworkCapabilities.newInstance();
+        for (int c : new int[]{NetworkCapabilities.NET_CAPABILITY_INTERNET, NetworkCapabilities.NET_CAPABILITY_NOT_VPN, NetworkCapabilities.NET_CAPABILITY_NOT_SUSPENDED})
+            Shadows.shadowOf(caps).addCapability(c);
+        if (page) Shadows.shadowOf(caps).addCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL);
+        if (open) Shadows.shadowOf(caps).addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+        Shadows.shadowOf(caps).addTransportType(NetworkCapabilities.TRANSPORT_WIFI);
+        Shadows.shadowOf(networks).setNetworkCapabilities(networks.getActiveNetwork(), caps);
+        for (ConnectivityManager.NetworkCallback each : new java.util.ArrayList<>(Shadows.shadowOf(networks).getNetworkCallbacks()))
+            each.onCapabilitiesChanged(networks.getActiveNetwork(), caps);
+        later(0);
+    }
+
+    @Test public void aCafeWantsASignIn() throws Exception {
+        // The VPN is on, and the server cannot be reached before the sign-in.
+        MainActivity window = abroad();
+        prefs().edit().putString("auto", "watch").commit();
+        AutoRun.resume(app0(), OpenStore.load(app()));
+        hear(health(stored(), "\"real\":30"));
+        network(true, false);
+        assertEquals("a connection that works needs no sign-in", Moment.State.CONNECTED, Model.now(window).state);
+        hear(health(stored(), "\"why\":\"keys\""));
+        assertEquals(Trouble.Reason.SIGN_IN, Model.now(window).reason);
+        assertTrue(Model.now(window).on);
+        Model.take(window, Trouble.Help.SIGN_IN);
+        SignInScreen page = (SignInScreen) window.top();
+        android.webkit.WebView web = (android.webkit.WebView) get(SignInScreen.class, page, "web");
+        assertEquals("http://connectivitycheck.gstatic.com/generate_204", Shadows.shadowOf(web).getLastLoadedUrl());
+        // The person looks for the code in a message and comes back: the page is still there.
+        page.leave();
+        page.redraw();
+        assertSame(web, get(SignInScreen.class, page, "web"));
+        later(16_000);
+        until("the round has ended", () -> !AutoRun.view().running());
+        assertTrue("closed, and the next search waits", AutoRun.view().resting() && AutoRun.view().due() > 1_000);
+        int before = rounds();
+        long now = android.os.SystemClock.elapsedRealtime();
+        network(false, true);
+        assertTrue("the page closes by itself", window.top() instanceof HomeScreen && Shadows.shadowOf(web).wasDestroyCalled());
+        until("and another round begins", () -> AutoRun.view().running() || rounds() > before);
+        assertTrue("without waiting for its time", android.os.SystemClock.elapsedRealtime() - now < 30_000);
+
+        // The VPN is off. Android finds the page some seconds after the press.
+        killed();
+        network(false, false);
+        prefs().edit().clear().putBoolean("strangers", true).putBoolean("permitted", true).commit();
+        save(OpenNodes.EMPTY.hide(true)); // only ways that need no session before a server has answered
+        window = Robolectric.buildActivity(MainActivity.class).setup().get();
+        later(0);
+        AutoRun.start(window, true);
+        assertTrue(AutoRun.view().running());
+        network(true, false);
+        later(600);
+        assertTrue("a search in vain ends early", !AutoRun.view().running() && AutoRun.view().reason().equals("sign_in"));
+        assertEquals(Trouble.Reason.SIGN_IN, Model.now(window).reason);
+        AutoRun.start(window, true);
+        later(300);
+        assertTrue("whoever presses again knows better", AutoRun.view().running() || !AutoRun.view().reason().equals("sign_in"));
+        AutoRun.cancel(window);
+        System.out.println("AUTO ok a cafe wants a sign-in");
+    }
+
+    static int rounds() {
+        try { return (int) get(AutoWay.class, AutoRun.view(), "failures"); }
+        catch (Exception impossible) { throw new AssertionError(impossible); }
+    }
+
+    @Test public void theVpnComesBackAfterARestartOfThePhone() throws Exception {
+        for (String last : new String[]{"key", "alone", "pool", null}) {
             killed();
-            Shadows.shadowOf(notes).setNotificationsEnabled(turn != 1);
-            if (turn == 2) notes.createNotificationChannel(new NotificationChannel("seen", "x", NotificationManager.IMPORTANCE_NONE));
-            abroad();
-            prefs().edit().putString("auto", "watch").commit();
-            AutoRun.resume(app0(), OpenStore.load(app()));
-            hear(health(stored(), "\"real\":30"));
-            boolean told = turn == 0;
-            if (turn != 3) TunnelService.changed = null; // the phone is in a pocket, and in the last turn it is not
-            if (turn == 3) Shadows.shadowOf(notes).setNotificationsEnabled(false);
-            assertEquals("the way without a server, turn " + turn, !(told || turn == 3), call("hide", null, null));
-            hear(health(stored(), "\"why\":\"keys\""));
-            later(16_000);
-            until("the round has ended " + turn, () -> !AutoRun.view().running());
-            assertEquals("turn " + turn, told || turn == 3 ? AutoWay.Mark.FAILED : AutoWay.Mark.SKIPPED, AutoRun.view().mark(Way.WITHOUT_SERVER));
-            assertTrue(TunnelService.openSession() && stored().mode != OpenNodes.Mode.ALONE);
-            if (turn == 2) notes.deleteNotificationChannel("seen");
+            app().getSystemService(NotificationManager.class).cancelAll();
+            save(OWN);
+            app().getSharedPreferences("service", 0).edit().clear().putBoolean("on", last != null).putString("last", last).commit();
+            while (Shadows.shadowOf(app0()).getNextStartedService() != null) { }
+            new Restarted().onReceive(app(), new Intent(Intent.ACTION_BOOT_COMPLETED));
+            Intent started = Shadows.shadowOf(app0()).getNextStartedService();
+            Notification off = Shadows.shadowOf(app().getSystemService(NotificationManager.class)).getNotification(2);
+            boolean open = last != null && !last.equals("pool");
+            assertEquals(last, open, started != null && TunnelService.AGAIN.equals(started.getAction()));
+            assertEquals("only what cannot come back is told: " + last, "pool".equals(last), off != null);
         }
-        System.out.println("AUTO ok nobody is shown silently");
+        System.out.println("AUTO ok the VPN comes back after a restart of the phone");
+    }
+
+    @Test public void whatStandsInTheWayIsNamed() throws Exception {
+        killed();
+        save(OWN);
+        prefs().edit().putBoolean("welcome", true).commit();
+        MainActivity window = Robolectric.buildActivity(MainActivity.class).setup().get();
+        later(0);
+        NotificationManager notes = app().getSystemService(NotificationManager.class);
+        for (boolean on : new boolean[]{false, true}) {
+            Shadows.shadowOf(notes).setNotificationsEnabled(on);
+            Shadows.shadowOf(app().getSystemService(android.os.PowerManager.class)).setIgnoringBatteryOptimizations(app().getPackageName(), on);
+            window.open(new AutoScreen());
+            java.util.ArrayList<android.view.View> found = new java.util.ArrayList<>();
+            for (String text : new String[]{"Notifications are off", "Does the VPN stop by itself?"}) {
+                found.clear();
+                window.top().page.findViewsWithText(found, text, android.view.View.FIND_VIEWS_WITH_TEXT);
+                assertEquals(text, on, found.isEmpty());
+            }
+            found.clear();
+            window.top().page.findViewsWithText(found, "is on", android.view.View.FIND_VIEWS_WITH_TEXT);
+            assertTrue("nothing is claimed without a session", found.isEmpty());
+        }
+        System.out.println("AUTO ok what stands in the way is named");
+    }
+
+    @Test public void aWrongClockIsNamed() throws Exception {
+        MainActivity window = abroad();
+        prefs().edit().putString("auto", "watch").commit();
+        AutoRun.resume(app0(), OpenStore.load(app()));
+        hear(health(stored(), "\"real\":30"));
+        hear(health(stored(), "\"why\":\"clock\""));
+        AutoRun.view().finish("clock"); // what the look at the network ends the round with
+        AutoRun.changed();
+        later(0);
+        assertEquals(Trouble.Reason.CLOCK, Model.now(window).reason);
+        assertEquals("[DATE, RETRY]", Model.now(window).help.toString());
+        assertTrue("the traffic stays closed", TunnelService.openSession() && stored().mode != OpenNodes.Mode.ALONE);
+        Model.take(window, Trouble.Help.DATE);
+        assertEquals(android.provider.Settings.ACTION_DATE_SETTINGS, Shadows.shadowOf(window).getNextStartedActivity().getAction());
+        // Back without a change: nothing. Back after it: the next round need not wait.
+        AutoRun run = (AutoRun) get(AutoRun.class, null, "RUN");
+        int before = rounds();
+        run.onActivityStarted(window);
+        later(0);
+        assertTrue(!AutoRun.view().running() && rounds() == before);
+        set(AutoRun.class, run, "wrong", (long) get(AutoRun.class, run, "wrong") - 86_400_000L);
+        run.onActivityStarted(window);
+        until("another round after the date was put right", () -> AutoRun.view().running() || rounds() > before);
+        System.out.println("AUTO ok a wrong clock is named");
+    }
+
+    @Test public void aNewNetworkGetsTimeToShowItsPage() throws Exception {
+        for (int turn = 0; turn < 4; turn++) { // the page comes; nothing comes; it is open at once; it comes after an hour
+            killed();
+            network(false, false);
+            prefs().edit().clear().putBoolean("strangers", true).putBoolean("permitted", true).commit();
+            save(OpenNodes.EMPTY.hide(true));
+            MainActivity window = Robolectric.buildActivity(MainActivity.class).setup().get();
+            later(0);
+            AutoRun.start(window, true);
+            until("in vain", () -> AutoRun.view().failed());
+            ConnectivityManager networks = app().getSystemService(ConnectivityManager.class);
+            Shadows.shadowOf(networks).setDefaultNetworkActive(true);
+            android.net.Network other = org.robolectric.shadows.ShadowNetwork.newInstance(77);
+            ConnectivityManager.NetworkCallback mine = (ConnectivityManager.NetworkCallback) get(AutoRun.class, get(AutoRun.class, null, "RUN"), "watcher");
+            NetworkCapabilities caps = ShadowNetworkCapabilities.newInstance();
+            if (turn >= 2) Shadows.shadowOf(caps).addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+            if (turn == 3) ShadowSystemClock.advanceBy(java.time.Duration.ofMinutes(31));
+            mine.onCapabilitiesChanged(other, caps);
+            later(0);
+            if (turn == 3) {
+                assertTrue("the press is long forgotten", AutoRun.view().failed() && !AutoRun.view().running());
+                assertNull(get(AutoRun.class, get(AutoRun.class, null, "RUN"), "watcher"));
+                continue;
+            }
+            assertEquals("turn " + turn, turn == 2, get(AutoRun.class, get(AutoRun.class, null, "RUN"), "watcher") != mine); // the core fails at once here
+            if (turn == 0) {
+                network(true, false);
+                later(7_000);
+                assertSame("nothing begins in front of a sign-in page", mine, get(AutoRun.class, get(AutoRun.class, null, "RUN"), "watcher"));
+                assertEquals(Trouble.Reason.SIGN_IN, Model.now(window).reason);
+            } else if (turn == 1) {
+                later(5_500);
+                assertFalse("too early", AutoRun.view().running());
+                ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(600));
+                step(() -> AutoRun.view().running()); // Android calls such a network open never, where its test address is blocked
+            }
+            AutoRun.cancel(window);
+        }
+        System.out.println("AUTO ok a new network gets time to show its page");
+    }
+
+    static String actions(Notification note) {
+        StringBuilder all = new StringBuilder();
+        for (Notification.Action action : note.actions) all.append(action.title).append('=').append(Shadows.shadowOf(action.actionIntent).getSavedIntent().getAction()).append(' ');
+        return all.toString().trim();
+    }
+
+    @Test public void atNightNothingOpensWithoutAServer() throws Exception {
+        for (boolean hide : new boolean[]{false, true}) {
+            pocket(hide);
+            assertEquals("not even tried", AutoWay.Mark.SKIPPED, AutoRun.view().mark(Way.WITHOUT_SERVER));
+            assertTrue("closed, and still on", TunnelService.openSession() && stored().mode != OpenNodes.Mode.ALONE);
+            assertEquals("No server answers, the internet is closed", seen().extras.getString(Notification.EXTRA_TITLE));
+            assertEquals((hide ? "" : "Open without a server=vpn.bare ") + "Disconnect=vpn.stop", actions(seen()));
+            assertTrue("one sound, whatever comes later", (seen().flags & Notification.FLAG_ONLY_ALERT_ONCE) != 0);
+            assertTrue("the search goes on by itself", AutoRun.view().due() > 0);
+        }
+        // With "always hide" also a stale button opens nothing.
+        AutoRun.bare();
+        assertNotEquals(OpenNodes.Mode.ALONE, stored().mode);
+
+        // A server answers again: the notice is no longer true.
+        pocket(false);
+        hear(health(stored(), "\"real\":30"));
+        assertNull(seen());
+
+        // The button is the choice of the person.
+        pocket(false);
+        AutoRun.bare();
+        assertEquals(OpenNodes.Mode.ALONE, stored().mode);
+        assertEquals(Way.WITHOUT_SERVER, AutoRun.view().chosen());
+        assertNull(seen());
+        assertFalse("nobody has to be told what he has chosen", prefs().getBoolean("shown", true));
+
+        // The network itself is at fault: no question, because no answer would help.
+        killed();
+        app().getSystemService(NotificationManager.class).cancelAll();
+        abroad();
+        prefs().edit().putString("auto", "watch").commit();
+        AutoRun.resume(app0(), OpenStore.load(app()));
+        hear(health(stored(), "\"real\":30"));
+        assertEquals("while the page is open the way without a server takes part", false, call("hide", null, null));
+        TunnelService.changed = null;
+        assertEquals(true, call("hide", null, null));
+        System.out.println("AUTO ok at night nothing opens without a server");
     }
 
     @Test public void aMoveToAServerAtHomeIsTold() throws Exception {

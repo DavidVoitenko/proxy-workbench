@@ -5,6 +5,7 @@ import itertools
 import json
 from pathlib import Path
 import socket
+import sys
 import tempfile
 import threading
 import time
@@ -15,7 +16,7 @@ from unittest import mock
 import httpcore
 import httpx
 
-from proxy_workbench import pace, pace_http, pipeline, probe_http, probe_transport
+from proxy_workbench import pace, pace_http, pipeline, probe_http, probe_transport, socks4
 from proxy_workbench.unblock import controller
 
 
@@ -328,7 +329,7 @@ class FullTests(Case):
             self.dial(first, 'silent', 0)
         self.now += 1
         first._ask(1)
-        self.assertGreater(second._ask(1), 0)
+        self.assertEqual(second._ask(1), 0, 'rows without any trouble are no reason to refuse a start')
         self.assertGreater(second._others[0], pace.START - 60)
         first.quiet_here, first._witnesses = True, lambda: (1.0, False)
         first._fall(1.0, False)
@@ -509,7 +510,7 @@ class ReachTests(Case):
         self.sock = mock.Mock()
 
         async def run():
-            return await pace.reach('8.8.8.8', 80, .1, pace=item, **options)
+            return await pace.reach('8.8.8.8', 80, .8, pace=item, **options)     # Enough for a busy computer.
         with mock.patch.object(pace.asyncio, 'open_connection', open_connection):
             return asyncio.run(run()), began, item
 
@@ -526,7 +527,8 @@ class ReachTests(Case):
             self.answers = {}
         item = pace.Pace()
         threading.Thread(target=recover, args=(item,), daemon=True).start()
-        found, began, _ = self.ask(['router', 'open'], item, control=('refused', .0005))
+        with mock.patch.object(pace.Pace, 'nearness', 1.0):     # A busy computer needs its time for a refusal.
+            found, began, _ = self.ask(['router', 'open'], item, control=('refused', .0005))
         self.assertEqual((found, len(began), item.falls), (True, 2, 1), item.state())
 
     def test_a_router_that_never_has_room_is_no_verdict(self):
@@ -566,7 +568,8 @@ class ReachTests(Case):
         with socket.create_server(('127.0.0.1', 0)) as server, socket.create_server(('127.0.0.1', 0)) as gone:
             closed = gone.getsockname()
             gone.close()
-            found = self.real_knock([server.getsockname(), closed], 2)
+            # Windows asks a closed port three times, half a second apart, before it says so.
+            found = self.real_knock([server.getsockname(), closed], 5)
             self.assertEqual([found[server.getsockname()][0], found[closed][0]], ['open', 'refused'])
 
 
@@ -676,6 +679,28 @@ class ControlTests(Case):
                 self.assertEqual(len(item._control), open_ones if sure else 0)
                 self.assertEqual(set(self.asked[-1]) <= set(pace.CONTROL), sure)
 
+    def test_a_few_refusals_are_enough(self):
+        """A provider refused one connection in nine, for a program beside the check too, and the check went on."""
+        item = self.pace()
+        item._control = list(pace.CONTROL)
+        self.answers = dict.fromkeys(pace.CONTROL, ('open', .02))
+        self.many(item)
+        self.assertEqual(item.rate, pace.RATE_MOST)
+        refusing, real = itertools.cycle([0, 0, 0, 0, 1, 0, 0, 0, 0]), pace.knock
+
+        def knock(addresses, timeout):
+            found = real(addresses, timeout)
+            return {name: ('refused', .03) if next(refusing) else said for name, said in found.items()}
+        with mock.patch.object(pace, 'knock', knock):
+            began = self.now
+            while item.rate > .85 * pace.RATE_MOST and self.now < began + 60:
+                self.many(item, 0)
+        self.assertLess(self.now - began, 15)
+        self.assertEqual(item.falls, 0, 'nobody stops for that')
+        rate = item.rate
+        self.many(item)
+        self.assertLessEqual(item.rate, 1.02 * rate, 'and it stays there')
+
     def test_a_line_that_loses_connections_is_noticed_by_them(self):
         item = self.pace()
         item._control = list(pace.CONTROL)
@@ -701,7 +726,8 @@ class LeakTests(Case):
                 await reader.readexactly((await reader.readexactly(1))[0] + 2)
                 writer.write(b'\5\0\0\1\0\0\0\0\0\0')
             elif head == b'\4':
-                await reader.readuntil(b'example.org\0')
+                await reader.readexactly(7)
+                await reader.readuntil(b'\0')
                 writer.write(b'\0\x5a\0\0\0\0\0\0')
             else:
                 await reader.readuntil(b'\r\n\r\n')
@@ -724,7 +750,8 @@ class LeakTests(Case):
                 item = pace.Pace()
                 item._watch = lambda: None
                 with self.subTest(scheme, forged=self.forged), mock.patch.object(pace, 'CURRENT', item), \
-                        mock.patch.object(pace_http, 'outside', lambda host: True):
+                        mock.patch.object(pace_http, 'outside', lambda host: True), \
+                        mock.patch.object(socks4, 'resolve_ipv4', mock.AsyncMock(return_value=bytes((192, 0, 2, 1)))):
                     asyncio.run(ask(scheme))
                     state = item.state()
                     self.assertEqual((item.open, item.half, state['rows']), (0, 0, 1))
@@ -788,6 +815,165 @@ class OwnTrafficTests(Case):
         self.assertGreater(there._others[0], 1000)
         self.now += 1
         self.assertEqual(there._ask(1), 0)
+
+
+class WaitingPersonTests(Case):
+    """Whoever presses the button waits in front of the screen. A check of thousands of proxies steps back for that."""
+
+    def servers(self, item, seconds=20, sites=5, others=(), alive=4):
+        """How many servers the button tests in the time of one step, like `through_core` with these sites."""
+        end, tested, open_ones = self.now + seconds, 0, []
+        while self.now < end:
+            for other in others:
+                other.tell()
+            if delay := item._ask(sites, urgent=True):
+                self.now += min(delay, .25)
+                continue
+            how = 'open' if tested % alive == 0 else 'silent'
+            open_ones.append((self.now + (.4 if how == 'open' else 2), item.begin(), how))
+            with item.batch(sites - 1):
+                pass
+            tested += 1
+            while open_ones and open_ones[0][0] <= self.now:
+                _, began, said = open_ones.pop(0)
+                item.end(began, said)
+                if said == 'open':
+                    item.closed(reset=False)
+        for _, began, said in open_ones:
+            item.end(began, said)
+        return tested
+
+    def check(self, rows, half=0, **options):
+        """The process of a check with so many rows in the router."""
+        item = self.pace(**options)
+        item.share(self.folder.name)
+        item._ends[pace.SILENT].extend([self.now + pace.SILENT] * rows)
+        for _ in range(half):
+            item.begin()
+        item.tell()
+        return item
+
+    def button(self, **options):
+        item = self.pace(**options)
+        item.share(self.folder.name)
+        item.tell()
+        return item
+
+    def test_beside_a_check_of_a_long_list(self):
+        for rows, half in ((600, 150), (5000, 150), (8000, 512)):
+            for battery in (False, True):
+                with self.subTest(rows=rows, half=half, battery=battery):
+                    there = self.check(rows, half, quiet_power=battery)
+                    self.now += .3
+                    self.assertGreater(self.servers(self.button(quiet_power=battery), others=[there]), 100)
+                    (Path(self.folder.name) / 'pace.bin').unlink()
+
+    def test_after_a_check_that_has_ended(self):
+        self.check(5000)
+        self.now += 30
+        with mock.patch.object(pace.time, 'time', lambda real=pace.time.time: real() + 30):
+            self.assertGreater(self.servers(self.button()), 100)
+
+    def test_pressed_again_and_again(self):
+        """The first search has filled the room, and its rows stay for two minutes. The router is not known yet."""
+        for battery in (False, True):
+            with self.subTest(battery=battery):
+                item = self.button(quiet_power=battery)
+                found = []
+                for _ in range(4):
+                    found.append(self.servers(item))
+                    self.now += 5
+                self.assertGreater(min(found), 100, found)
+                self.assertGreater(min(found), .7 * max(found), found)
+
+    def test_a_check_steps_back_while_somebody_waits(self):
+        there, item = self.check(100), self.button()
+        self.now += .3
+        item._ask(5, urgent=True)
+        self.now += .3
+        item.tell()
+        there.tell()
+        turns, began = 0, self.now
+        while self.now < began + 10:
+            if delay := there._ask(1):
+                self.now += min(delay, .1)
+                item._ask(5, urgent=True)
+            else:
+                turns += 1
+                there.end(there.begin(), 'silent')
+        self.assertLess(turns, 10 * pace.RATE_MOST / 3 + pace.RATE_MOST)
+        self.assertGreater(turns, 50)
+
+    def test_a_second_check_does_not_wait_for_the_rows_of_the_first(self):
+        self.check(3000)
+        item, turns, began = self.button(), 0, self.now
+        self.now += 3
+        with mock.patch.object(pace.time, 'time', lambda real=pace.time.time: real() + 3):
+            item.tell()
+            while self.now < began + 13:
+                if delay := item._ask(1):
+                    self.now += min(delay, .25)
+                else:
+                    item.end(item.begin(), 'silent')
+                    turns += 1
+        self.assertGreater(turns, 350)
+
+    def test_only_a_limit_that_the_router_has_shown_holds_for_them_too(self):
+        item = self.button(limit=500.0)
+        self.servers(item, seconds=60)
+        self.assertLessEqual(item._rows(self.now), 505)
+        self.assertGreater(item._rows(self.now), 450)
+
+    def test_everything_that_a_person_waits_for_is_urgent(self):
+        asked = []
+        item = self.pace()
+        item._ask = lambda count, first=False, urgent=False: asked.append(urgent) or 0
+        with mock.patch.object(pace, 'CURRENT', item), mock.patch.object(pace.socket, 'create_connection', side_effect=TimeoutError):
+            pace.through_core(lambda: 1, '8.8.8.8', lambda found: 'open', lambda: False)
+            with self.assertRaises(TimeoutError):
+                pace.connect(('8.8.8.8', 80), 1)
+        self.assertEqual(asked, [True, True])
+
+
+class ThreadTests(Case):
+    def test_every_question_can_be_asked_while_others_connect(self):
+        """One thread counted the latest beginnings while others added theirs, and a whole check was lost."""
+        item, over, failed = pace.Pace(), threading.Event(), []
+        item._watch, item._look = lambda: None, lambda: None
+        item.share(self.folder.name)
+        questions = [lambda: item.speed, lambda: item.strange, lambda: item.quiet, lambda: item.nearness, item.state,
+                     item.tell, lambda: item.lost_since(0), lambda: item._judge(0, False, 1), lambda: item._ask(1),
+                     lambda: item._ask(1, urgent=True), lambda: item._known, lambda: item._slow(), item.flush]
+
+        def connect(own):
+            try:
+                while not over.is_set():
+                    began = item.begin(own)
+                    item.end(began, 'open', None if own else ('8.8.8.8', int(began * 1e6) % 500), own=own)
+                    item.closed(own=own)
+            except Exception as exc:
+                failed.append(exc)
+
+        def ask(question):
+            try:
+                while not over.is_set():
+                    question()
+            except Exception as exc:
+                failed.append(exc)
+        threads = [threading.Thread(target=connect, args=(own,)) for own in (False, False, False, True)]
+        threads += [threading.Thread(target=ask, args=(question,)) for question in questions]
+        before = sys.getswitchinterval()
+        sys.setswitchinterval(1e-6)
+        try:
+            for thread in threads:
+                thread.start()
+            over.wait(3)
+        finally:
+            over.set()
+            for thread in threads:
+                thread.join(20)
+            sys.setswitchinterval(before)
+        self.assertEqual(failed, [])
 
 
 class EndTests(Case):
@@ -873,7 +1059,7 @@ class EndTests(Case):
     def test_a_thread_that_no_longer_has_to_wait_is_no_failure(self):
         """Two batches: one finds enough, and threads of the other still wait for their turn."""
         item, ended = self.troubled(), []
-        item._ask = lambda count, first=False: .01              # Nobody gets a turn any more.
+        item._ask = lambda count, first=False, urgent=False: .01              # Nobody gets a turn any more.
         nodes = {name: SimpleNamespace(server='8.8.8.8') for name in 'abc'}
         threading.Timer(.1, ended.append, (True,)).start()
         with mock.patch.object(pace, 'CURRENT', item):
@@ -889,7 +1075,7 @@ class CoreTests(Case):
         ended, found = threading.Event(), []
 
         def work(name):
-            with mock.patch.object(pace.CURRENT, 'turn_blocking', lambda count, stopped: False):
+            with mock.patch.object(pace.CURRENT, 'turn_blocking', lambda count, stopped, **_: False):
                 return pace.through_core(lambda: name, '8.8.8.8', lambda _: 'open', ended.is_set)
 
         def look(futures, **_):

@@ -44,6 +44,8 @@ proxy-workbench
 
 If the executable is missing after installation, run `pipx ensurepath`, then open a new terminal. In an existing source checkout use `Start.bat`, `Start.command` or `./run.sh`.
 
+**Updates install themselves.** The installed app asks GitHub for a new version once a day, downloads and checks it, and installs it when you quit. **Update now** under **How it works → Updates** does it at once, and your connection comes back. On a Mac you drag the new app to **Applications** yourself. With pip or pipx you see the command. [How updates work and how to turn them off](auto-update.md).
+
 <details markdown="1">
 <summary>Updates, backups and recovery</summary>
 
@@ -79,7 +81,7 @@ To verify one file from a complete proof, use `verify-release check vVERSION --f
 
 Before installing Windows TUN, [check the local kit and host](vpn-windows-service.md#offline-preflight) with `Test-WindowsTunnel.ps1` in ordinary 64-bit PowerShell. Stop on a blocked or incomplete result. This step does not install or start the service.
 
-[Workbench VPN for Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) runs on ARM64 devices with Android 10 or later. [Import an encrypted pool](personal-vpn-android.md) from Desktop and connect to your own Trojan/TLS servers. We tested on virtual Android 13. Physical phones and cellular service still need testing.
+[Workbench VPN for Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) runs on ARM64 devices with Android 10 or later. [Import an encrypted pool](personal-vpn-android.md) from Desktop and connect to your own Trojan/TLS servers. While connected, [**Check the connection**More → Free proxies** [finds working HTTP and SOCKS5 proxies](personal-vpn-android.md#check-speed-address-and-leaks) shows the speed, how sites see the address and whether anything goes past the VPN. We tested on virtual Android 13. Physical phones and cellular service still need testing. To connect through a certain country, open **Countries** and [tap any country of the list](personal-vpn-android.md#choose-a-country): the app checks its servers and connects only when sites really see that country.
 
 To [download for another computer](update-mirrors.md#fetch-for-another-computer), use `--fetch-target` with a separate cache. This does not start installation. [Check what Hiddify Core imports](device-bundle.md#check-a-hiddify-core-import) before distributing a profile.
 
@@ -219,10 +221,15 @@ If the [first launch after an update](update-preflight.md#first-launch-after-an-
 
 In versions newer than 4.0.0 the desktop app opens in a simple view. At the first start it asks what you want: **Open blocked sites** or **Find proxies**.
 
+- **Open blocked sites** is one button that looks for a way through your network. If there is none, leave the app open and join another network: it searches again by itself. When a network wants a sign-in or a payment first, the app says so. [Who sees your address meanwhile](privacy.md#open-internet).
 - **Check** has one field for the site, which is optional, and one button, **Find**. While it works, the button becomes **Stop** and the card counts the working proxies.
 - **Proxies** lists what was found. The button at the end of a row copies the address. Click the row for the country, speed, whether it hides your address, the sites it works for and the time of the last check.
 - **Gateway** has one switch and one address for your apps. **Sources** switches lists on and off by group.
 - Everything else is one step away under **More settings**, on a proxy under **More details**, and in **Find a tool**. **Advanced mode** at the top shows all controls at once. On a phone it is **Settings → Interface** behind the gear.
+
+The tools stand in groups with a name. In **Proxies** these are **Find in the list**, **Filters**, **Save or use the list** and **Reports and comparisons**. In **Gateway**: **Connect an app**, **Change of address and ports**, **What goes through the gateway** and **For administrators and developers**. In **Sources**: **Lists of addresses**, **Your proxies and providers**, **Catalogue of public lists** and **Databases and further tools**.
+
+If the gateway is on but there are no working proxies now, its page says so and offers **Find working proxies**. The switch **All public lists** in Sources is saved at once.
 
 In the advanced mode and in 4.0.0:
 

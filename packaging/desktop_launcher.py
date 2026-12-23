@@ -15,18 +15,34 @@ same one the installed console script uses.
 The shared data-path resolver already handles installed and portable builds.
 The host pins its child environment after parsing the user's ``--data``.
 """
+import os
 import sys
+
+
+def quietly(exc):
+    """The first start of an update. The old program waits for the end of this one, and a window about the crash would keep it
+    alive: a windowed build shows `Unhandled exception in script` and waits for a person."""
+    if 'PWB_STARTED_BY_UPDATE' in os.environ:
+        raise SystemExit(70) from exc
+
 
 # The standalone subcommands can run before desktop.resolve_layout().
 # Pin a marked portable profile before any of those routes can access data.
-if __name__ == '__main__' and sys.platform == 'win32' and getattr(sys, 'frozen', False):
-    from proxy_workbench.portable_profile import prepare_windows
-    result = prepare_windows(sys.argv[1:])
-    if result is not None:
-        raise SystemExit(result)
-
-from proxy_workbench.__main__ import main
+try:
+    if __name__ == '__main__' and sys.platform == 'win32' and getattr(sys, 'frozen', False):
+        from proxy_workbench.portable_profile import prepare_windows
+        result = prepare_windows(sys.argv[1:])
+        if result is not None:
+            raise SystemExit(result)
+    from proxy_workbench.__main__ import main
+except Exception as exc:
+    quietly(exc)
+    raise
 
 
 if __name__ == '__main__':
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except Exception as exc:
+        quietly(exc)
+        raise

@@ -20,7 +20,7 @@
     <string name="face_way_own">他の人のサーバーを使わない</string>
     <string name="face_download">受信</string>
     <string name="face_upload">送信</string>
-    <string name="face_exit">サイトにはあなたの代わりに %1$s が表示されます</string>
+    <string name="face_exit">サイトから見ると、あなたは%1$sにいることになります</string>
     <string name="face_home_weak">接続が不安定です。再接続中</string>
     <string name="face_home_stopped">接続できませんでした</string>
     <string name="face_home_own">自分のサーバー</string>
@@ -32,4 +32,22 @@
     <string name="face_route_all">すべてのサイトがサーバーを経由します。</string>
     <string name="face_route_blocked">ブロックされたサイトだけがサーバーを経由します。</string>
     <string name="face_unknown">出口のアドレスは未確認です</string>
+    <string name="face_try">サーバー：%1$s</string>
+    <string name="face_unchecked">未確認</string>
+    <string name="face_untested">未確認</string>
+    <string name="face_unchecked_hint">国をタップすると、使えるサーバーを探します。</string>
+    <string name="face_none_there">%1$s：現在サーバーがありません</string>
+    <string name="face_reading">サーバー一覧を読み込み中</string>
+    <string name="face_checking">サーバーを確認中：%1$s / %2$s</string>
+    <string name="face_keeps">新しい接続先が見つかるまで、現在の接続を維持します。</string>
+    <string name="face_kept">前の接続はまだ有効です。</string>
+    <string name="face_other">別のサーバー</string>
+    <string name="face_no_other">この国では現在、ほかのサーバーも応答していません。</string>
+    <string name="face_seek">サーバーを探す</string>
+    <string name="face_seek_more">さらに探す</string>
+    <string name="face_silent">確認したサーバー：%1$s。現在使えるものはありません。</string>
+    <string name="face_near">最近応答あり</string>
+    <string name="face_server">サーバー %1$s</string>
+    <string name="face_star">優先して確認</string>
+    <string name="face_unstar">優先確認を解除</string>
 </resources>

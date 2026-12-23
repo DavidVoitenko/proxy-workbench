@@ -36,6 +36,14 @@ class Case(base.Case):
         super().setUp()
         self.opens, self.bypass, self.active, self.asked = set(), set(), False, []
         self.lists, self.publication, self.slow = [stranger('Public', 444)], [], 0
+        self.first = []                                         # Servers of the lists that come before the others.
+        self.portal = self.resolves = False
+
+        async def portal(network):
+            return self.portal
+
+        async def names_answer(network):
+            return self.resolves
         base.Session.alive = self.opens
 
         def look(found, nodes, sites, options, stopped, want, in_order=False):
@@ -54,8 +62,10 @@ class Case(base.Case):
             names = () if self.active is None else ('vk.com',)
             return diagnose.WhitelistReport(self.active, 'high', names=names)
 
-        async def collect(fetch, *, consent, limit=0, exclude=(), sources=None):
+        async def collect(fetch, *, consent, limit=0, exclude=(), sources=None, early=None):
             self.asked.append(('collect', consent, sources))
+            if early is not None and self.first:
+                await early(self.first)
             await asyncio.sleep(self.slow)
             if not self.lists:
                 raise UnblockError('public_sources_unavailable')
@@ -80,6 +90,8 @@ class Case(base.Case):
                       mock.patch.object(service_sites.Sites, '_look', look),
                       mock.patch.object(service_auto.Auto, 'probe', probe),
                       mock.patch.object(diagnose, 'whitelist', whitelist),
+                      mock.patch.object(diagnose, 'portal', portal),
+                      mock.patch.object(diagnose, 'names_answer', names_answer),
                       mock.patch.object(public_nodes, 'collect', collect),
                       mock.patch.object(service_proxies, 'search', search),
                       mock.patch.object(service_proxies.Found, 'rows', lambda found: (
@@ -89,6 +101,7 @@ class Case(base.Case):
                       mock.patch.object(service_auto, 'PATIENCE', .1)):
             patch.start()
             self.addCleanup(patch.stop)
+        self.addCleanup(self.service.close)     # Before the patches end: its watch would ask the real internet.
 
     def start(self, **fields):
         return self.job('auto.start', **{'system_proxy': False, **fields})
@@ -111,7 +124,7 @@ class LadderTests(Case):
         self.assertEqual((state['options']['auto'], state['options']['allow_public']), (True, True))
         self.assertEqual({way: found for way, (found, _) in self.steps().items()}, dict(
             own='chosen', without_server='skipped', public='skipped', proxies='skipped', reserve='skipped', tor='skipped'))
-        self.assertNotIn(('search', ('www.wikipedia.org',)), self.asked)
+        self.assertNotIn(('search', ('telegram.org',)), self.asked)
 
     def test_without_a_server_when_the_bypass_opens_everything(self):
         self.bypass.add(desync.DEFAULTS[3].name)
@@ -165,6 +178,65 @@ class LadderTests(Case):
         self.ok('stop')
         self.phase('stopped')
         self.assertEqual(self.start(allow_public=False)['result'], dict(way='without_server'))
+
+    def refusing(self, site, direct='site_refused', opens=()):
+        """Eight public servers open everything but `site`, which refuses those that are not in `opens`."""
+        self.lists = [stranger(f'Public {number}', 443, f'5.0.0.{number}') for number in range(1, 9)]
+        self.opens |= {node.name for node in self.lists}        # They answer. What a site says is another matter.
+        looks = self.looks = []
+
+        def look(found, nodes, sites, options, stopped, want, in_order=False):
+            looks.append(tuple(sites))
+            good = []
+            for node in nodes:
+                if stopped():
+                    break
+                codes = {name: 'site_refused' if name == site and node.name not in opens else None for name in sites}
+                found.keep(node, codes)
+                found._show(codes)
+                good += [] if any(codes.values()) else [node]
+            return good
+
+        async def visits(network, sites, timeout, found=None):
+            return {name: direct if name == site else None for name in sites}
+        self.enterContext(mock.patch.object(service_sites.Sites, '_look', look))
+        self.enterContext(mock.patch.object(service_sites, 'visits', visits))
+
+    def test_a_site_of_ours_that_refuses_everybody_condemns_no_server(self):
+        """Wikipedia once refused every request of an Ubuntu, and 119 working servers were thrown away."""
+        self.refusing('www.wikipedia.org')
+        row = self.start(allow_public=True)
+        self.assertEqual((row['state'], row['result']), ('done', dict(way='public')), row)
+        instead = (*blocked_sites.SITES[1:], blocked_sites.SPARE[0])
+        self.assertEqual(self.looks, [blocked_sites.SITES, instead])
+        self.assertEqual([row['site'] for row in self.view()['checks']], list(instead))
+        # The watch asks the same sites, or the connection would be given up a few minutes later.
+        self.assertEqual(self.service.sites.wanted(self.service.connection.settings), instead)
+
+    def test_a_site_that_opens_here_or_through_one_server_stays_required(self):
+        self.refusing('www.wikipedia.org', direct=None)         # It looks at the address of the server.
+        self.assertEqual(self.start(allow_public=True)['code'], 'nothing_worked')
+        self.assertEqual({looked for looked in self.looks}, {blocked_sites.SITES})
+        self.refusing('www.wikipedia.org', opens={'Public 3'})
+        self.service.sites.clear()
+        self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'))
+        self.assertEqual(self.view()['current']['name'], 'Public 3')
+
+    def test_a_site_of_the_person_stays_required_and_is_named_as_the_reason(self):
+        self.refusing('picky.test')
+        row = self.start(allow_public=True, must_open=['picky.test', 'news.test'])
+        self.assertEqual((row['code'], row['reason']), ('sites_not_open', 'site_refuses_all'))
+        self.assertEqual({looked for looked in self.looks}, {('picky.test', 'news.test')})
+
+    def test_a_refusal_of_a_site_of_ours_is_an_answer_without_a_server(self):
+        async def probe(auto, strategy, sites):
+            return {site: 'site_refused' if site == 'www.wikipedia.org' else None for site in sites}
+        with mock.patch.object(service_auto.Auto, 'probe', probe):
+            self.assertEqual(self.start(allow_public=False)['result'], dict(way='without_server'))
+            self.assertEqual(self.steps()['without_server'], ('chosen', 'already_open'))
+            self.ok('stop')
+            self.phase('stopped')
+            self.assertEqual(self.start(allow_public=False, must_open=['www.wikipedia.org'])['code'], 'sites_not_open')
 
     def test_public_servers_only_with_a_consent(self):
         self.opens.add('Public')
@@ -234,7 +306,7 @@ class LadderTests(Case):
         self.start(allow_public=True)
         order = [item for item in self.asked if type(item) is tuple or item == 'network' or type(item) is list]
         self.assertLess(order.index(('collect', True, None)), order.index(['Public']))
-        self.assertLess(order.index(('search', ('www.wikipedia.org',))), len(order) - 1)
+        self.assertLess(order.index(('search', ('telegram.org',))), len(order) - 1)
         self.assertLess(time.monotonic() - begun, 6)
 
     def test_a_cancelled_search_leaves_nothing(self):

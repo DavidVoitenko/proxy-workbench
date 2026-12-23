@@ -18,6 +18,7 @@ import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import org.json.JSONObject;
 
@@ -39,9 +40,14 @@ final class CoreSession implements Runnable {
     private final Context context;
     private final CoreProcess core;
     private String prefer; // key of the node that worked last
-    private boolean silentDns;
+    private boolean silentDns, whole;
+    private static final long SLOW_MS = 10 * 60_000L;
+    private static volatile Network slow; // where a check has needed more time for every answer
+    private static volatile long slowAt;
+    private final Map<String, Object> wanted = new java.util.LinkedHashMap<>(); // more of a check, see needs() and places()
     private volatile boolean cancelled;
     private OutputStream control; // set while a tunnel works, guarded by this
+    private volatile Consumer<String> examined; // gets the answers of the page that checks the connection
 
     CoreSession(Context context, Vault account, int index, FileDescriptor descriptor, Network network,
                 boolean cellularOnly, Runnable ready, Consumer<Pool.Check> finished) {
@@ -89,6 +95,24 @@ final class CoreSession implements Runnable {
         return this;
     }
 
+    /** A check names only those servers as passed with which these services work, see Services.question(). */
+    CoreSession needs(Map<String, Object> question) {
+        wanted.putAll(question);
+        return this;
+    }
+
+    /** A check that also finds servers whose connections stop after the first kilobytes. */
+    CoreSession whole() {
+        whole = true;
+        return this;
+    }
+
+    /** A check that also asks through every server that answers which country sites see there. */
+    CoreSession places() {
+        wanted.put("Places", true);
+        return this;
+    }
+
     void cancel() {
         cancelled = true;
         core.kill();
@@ -98,6 +122,17 @@ final class CoreSession implements Runnable {
     synchronized void look() {
         try { if (control != null && !cancelled) control.write('C'); }
         catch (IOException ended) { control = null; }
+    }
+
+    /** Asks about the present connection, engine/speed.go and clean.go. Answers come on main. False when nothing works. */
+    synchronized boolean examine(int id, String kind, Consumer<String> answer) {
+        if (control == null || cancelled) return false;
+        byte[] body = ("{\"ID\":" + id + ",\"Kind\":\"" + kind + "\"}").getBytes(StandardCharsets.UTF_8);
+        byte[] whole = java.nio.ByteBuffer.allocate(5 + body.length).put((byte) 'Q').putInt(body.length).put(body).array();
+        examined = answer;
+        try { control.write(whole); }
+        catch (IOException ended) { control = null; }
+        return control != null;
     }
 
     private synchronized void control(OutputStream output) { control = output; }
@@ -132,19 +167,22 @@ final class CoreSession implements Runnable {
         return result;
     }
 
+    /** A session on such a line has to wait as long as the check that has found its server. */
+    private boolean patient() { return network.equals(slow) && SystemClock.elapsedRealtime() - slowAt < SLOW_MS; }
+
     private byte[] request() throws Exception {
-        if (open != null) return open.request(descriptor == null, resolvers(), prefer, Look.country(context), silentDns);
+        if (open != null) return open.request(descriptor == null, resolvers(), prefer, Look.country(context), silentDns, whole, patient(), wanted);
         return new JSONObject().put("Server", node.ip).put("Port", node.port)
             .put("SNI", node.sni).put("Password", node.password).put("DNS", dns)
             .put("CellularOnly", cellularOnly).toString().getBytes(StandardCharsets.UTF_8);
     }
 
     // The frame was written at once, so the rest of it is already on the way.
-    private OpenNodes.Report report(LocalSocket channel) throws IOException {
+    private static String frame(LocalSocket channel) throws IOException {
         DataInputStream input = new DataInputStream(channel.getInputStream());
         byte[] body = new byte[input.readUnsignedShort()];
         input.readFully(body);
-        return new OpenNodes.Report(new String(body, StandardCharsets.UTF_8));
+        return new String(body, StandardCharsets.UTF_8);
     }
 
     @Override public void run() {
@@ -176,9 +214,18 @@ final class CoreSession implements Runnable {
                     continue;
                 }
                 if (tag == 'S' && open != null) {
-                    OpenNodes.Report report = report(channel);
+                    OpenNodes.Report report = new OpenNodes.Report(frame(channel));
+                    if (report.slow && !patient()) {
+                        slowAt = SystemClock.elapsedRealtime();
+                        slow = network;
+                    }
                     main.post(() -> { if (!cancelled) reported.accept(report); });
                     heard = SystemClock.uptimeMillis(); // a long list keeps reporting while it is tested
+                    continue;
+                }
+                if (tag == 'Q' && open != null) {
+                    String answer = frame(channel);
+                    main.post(() -> { if (!cancelled && examined != null) examined.accept(answer); });
                     continue;
                 }
                 if (tag == '!') {

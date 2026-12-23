@@ -1,0 +1,64 @@
+# Automatic updates
+
+[Русский](auto-update.ru.md) · [Privacy](privacy.md#what-connects-and-how-to-opt-out)
+
+The installed app keeps itself up to date. You do not need an account, a key or the command line.
+
+## What happens
+
+1. Shortly after a start, and then once a day, the app asks GitHub for the newest release.
+2. It downloads the file for your system in the background. While your connection is on, the download goes through it.
+3. It compares the file with `SHA256SUMS` of the same release from `github.com`. A file that differs is deleted. Mirrors take no part.
+4. When you quit the app, it copies your data, exchanges the program and checks that the new version starts.
+
+You do not have to wait. Press **Update now** in **How it works → Updates**, **Update to VERSION** at the top of the page, or the same line in the menu near the clock. The app restarts, the page opens again by itself and a connection that was on comes back. A connection as a network adapter waits for you, because the system asks for a password.
+
+If the app starts together with the computer and an update is ready, it is installed before the app opens. Many people switch the computer off without quitting.
+
+## By system
+
+| Installation | What the app does |
+| --- | --- |
+| Windows installer | Runs the new installer silently in the same folder, without administrator rights. |
+| Windows portable ZIP | Exchanges the two programs and the note. Your `data` folder stays. |
+| Linux AppImage | Exchanges the file under the same name, so its `.profile` folder and shortcuts keep working. The version in the file name can become outdated. |
+| macOS app | Exchanges the app if macOS accepts the new one. Otherwise the button is **Open the file**: quit the app and drag the new one to **Applications**. |
+| pip, pipx, Scoop, source folder | Shows the command to run. |
+| Docker | Writes one line with the command to the log of `serve`. |
+| Any other build | Links to the release. |
+
+macOS accepts a downloaded app without questions only when its publisher has signed it and Apple has checked it. The current releases have no such signature, so on a Mac the last step is yours. The app does not switch this protection off or go around it. [If your system warns about a download](download-warnings.md#if-your-system-warns-about-a-download).
+
+## Turn it off
+
+Open the gear and choose **Auto-update**, or clear **Update automatically** under **How it works → Updates**. After that the app asks GitHub nothing until you press **Check now**. If you had turned the daily GitHub check off in an earlier version, updates start turned off.
+
+For a server or a group of computers, set `PROXY_WORKBENCH_UPDATES=off`. The setting on the page then has no effect.
+
+## If something goes wrong
+
+The old version stays until the new one has answered. For that the new one has to open your data and its page within 90 seconds. A program that merely runs does not count.
+
+- **A cut download** continues later from the same place.
+- **No space, a program in use or a failed copy of the data:** nothing changes. The app says so on the page and tries again another day.
+- **The new version does not start:** it is ended with everything it has started, and the old one returns by itself. After an installation on quitting this happens at the next start. The page says that the update did not work. If the new version had already converted the database, the converted file stays next to it as `proxies.sqlite3.newer` and the copy takes its place. The same version is not installed silently again.
+- **An older version** is never offered. A release that was withdrawn before its installation is dropped.
+
+The copies are in `backups` inside your data folder. Two of them are kept: the database `proxies.sqlite3.*.before-update-VERSION.*.bak` and the settings in `settings-before-update-VERSION`. They can contain your keys, so protect them like the data folder. [Restore a database copy](storage.md#recover-the-last-good-database-backup).
+
+## What SHA-256 does not prove
+
+The checksum shows that the file is the one in the release on GitHub. It does not prove who built it. A build with a [built-in publisher key](update-mirrors.md#build-with-separate-asset-and-desktop-keys) also requires the signed catalog `updates.json` of that release and refuses a file that is not in it. The separate [signed update with an encrypted recovery point](update-preflight.md) stays available under **Signed catalog and file check**.
+
+## For a release
+
+The app looks for these names in the release and in its `SHA256SUMS`:
+
+- `proxy-workbench-VERSION-windows-x64-setup.exe`
+- `proxy-workbench-VERSION-windows-x64-portable.zip` with exactly `proxy-workbench-gui.exe`, `proxy-workbench-cli.exe` and `portable-README.txt`
+- `proxy-workbench-VERSION-macos-arm64.dmg` and `proxy-workbench-VERSION-macos-x86_64.dmg`
+- `proxy-workbench-VERSION-linux-x86_64.AppImage` and `proxy-workbench-VERSION-linux-arm64.AppImage`
+
+A new version tells the waiting old one that it is up. It answers `HEAD /` on the port from `gui-address.json` with `X-Workbench-Version` and with `X-Workbench-Update`, the `token` of `installed` in `self-update.json`. Every later version has to keep that, or the versions before it will take the update back.
+
+The release job publishes `SHA256SUMS` last. Until it is there, the app waits and asks again an hour later. To take a release back, make an earlier one the latest: copies that have not installed it yet drop it at the next check.

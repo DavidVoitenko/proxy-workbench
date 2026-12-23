@@ -34,7 +34,10 @@ public final class Real {
             assertEquals(1, found.size());
             System.out.println("REAL " + action + " -> " + found.get(0).activityInfo.name + " exported " + found.get(0).activityInfo.exported);
         }
-        new Restarted().onReceive(app(), new Intent(Intent.ACTION_BOOT_COMPLETED));
+        // A phone that does not allow the start: a notice with a button takes its place.
+        new Restarted().onReceive(new android.content.ContextWrapper(app()) {
+            @Override public android.content.ComponentName startForegroundService(Intent service) { throw new IllegalStateException(); }
+        }, new Intent(Intent.ACTION_BOOT_COMPLETED));
         NotificationManager manager = app().getSystemService(NotificationManager.class);
         Notification note = Shadows.shadowOf(manager).getNotification(2);
         assertNotNull(note);

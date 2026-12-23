@@ -39,9 +39,10 @@ jobs:
       matrix:
         include:
           - {name: search and services, tests: Auto Real, pages: ''}
-          - {name: tabs, tests: Taps, pages: 'HomeScreen,CountriesScreen,MoreScreen,FirstScreen'}
-          - {name: own proxy and sites, tests: Taps, pages: 'AddScreen,ReviewScreen,KeysScreen,KeyScreen,WhyScreen,RoutesScreen,AppsScreen'}
-          - {name: help and settings, tests: Taps, pages: 'AutoScreen,LanguageScreen,SupportScreen,ExpertScreen,UpdateScreen,ReportScreen,NoKeyScreen'}
+          - {name: tabs, tests: Taps, pages: 'HomeScreen,CountriesScreen,CountryScreen,MoreScreen,FirstScreen'}
+          - {name: own proxy and sites, tests: Taps, pages: 'AddScreen,ReviewScreen,KeysScreen,KeyScreen,WhyScreen,RoutesScreen,AppsScreen,SignInScreen'}
+          - {name: help and settings, tests: Taps, pages: 'AutoScreen,LanguageScreen,ThemeScreen,SupportScreen,ExpertScreen,UpdateScreen,ReportScreen,NoKeyScreen'}
+          - {name: checks and services, tests: Taps, pages: 'ServicesScreen,ConnectionScreen,ProxiesScreen'}
           - {name: sharing and the rest, tests: Taps, pages: 'GiveScreen,ReceiveScreen,EntryScreen,ScanScreen,PoolScreen'}
     env:
       OUT_DIR: ${{ github.workspace }}/../android

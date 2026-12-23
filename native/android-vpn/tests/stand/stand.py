@@ -53,6 +53,9 @@ def main(build, work, *tests):
         folder.mkdir(parents=True)
     for name in ('public_sources.json', 'whitelist_data.json'):
         shutil.copyfile(SOURCE.parents[1] / 'proxy_workbench/unblock' / name, job / 'assets' / name)
+    shutil.copyfile(SOURCE.parents[1] / 'proxy_workbench/data/service_sets.json', job / 'assets/service_sets.json')
+    for name in ('seed_servers.json', 'proxy_lists.json'):      # build.sh has made them
+        shutil.copyfile(build / name, job / 'assets' / name)
 
     def run(*command):
         subprocess.run(list(map(str, command)), check=True, cwd=job, env=dict(os.environ, TMPDIR=str(tmp)))

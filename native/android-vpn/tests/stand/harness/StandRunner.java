@@ -19,6 +19,14 @@ public final class StandRunner extends RobolectricTestRunner {
             .build());
     }
 
+    /** ONLY=name of a test, for one case at a time. */
+    @Override protected java.util.List<org.junit.runners.model.FrameworkMethod> getChildren() {
+        java.util.List<org.junit.runners.model.FrameworkMethod> all = new java.util.ArrayList<>(super.getChildren());
+        String only = System.getenv("ONLY");
+        if (only != null) all.removeIf(method -> !method.getName().contains(only));
+        return all;
+    }
+
     public static final class Environment extends AndroidTestEnvironment {
         public Environment(@Named("runtimeSdk") Sdk sdk, ShadowProvider[] shadows,
                            TestEnvironmentLifecyclePlugin[] plugins) {

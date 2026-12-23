@@ -32,7 +32,7 @@ final class StateText extends FrameLayout {
         text.setLineSpacing(0, 1.06f);
         text.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED);
         if (size == 34 || size == 30) {
-            text.setLetterSpacing(-.025f);
+            text.setLetterSpacing(Lang.spacing(-.025f));
             text.setAccessibilityHeading(true);
         }
         addView(text, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER));

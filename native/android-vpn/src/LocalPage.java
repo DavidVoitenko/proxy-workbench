@@ -200,10 +200,9 @@ final class LocalPage implements Closeable {
 
     private String page() {
         StringBuilder text = new StringBuilder("<!doctype html><html lang=\"").append(Lang.t("language_code"))
-            .append("\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>Workbench VPN</title><style>"
-                + "body{font:18px/1.5 sans-serif;margin:auto;max-width:34em;padding:1em;color:#141923;background:#f3f5f8}"
-                + "a{display:block;margin:.6em 0;padding:.9em;border-radius:10px;background:#0b57d0;color:#fff;text-align:center;overflow-wrap:anywhere}"
-                + "@media(prefers-color-scheme:dark){body{color:#f1f4f9;background:#101318}a{background:#7cacf8;color:#062e6f}}</style><h1>Workbench VPN</h1>");
+            .append("\"><meta charset=\"utf-8\"><meta name=\"color-scheme\" content=\"dark\"><meta name=\"viewport\" content=\"width=device-width\"><title>Workbench VPN</title><style>"
+                + "html{color-scheme:dark;background:#080c12}body{font:18px/1.5 sans-serif;margin:auto;max-width:34em;padding:1em;color:#f1f4f9}"
+                + "a{display:block;margin:.6em 0;padding:.9em;border-radius:10px;background:#7cacf8;color:#062e6f;text-align:center;overflow-wrap:anywhere}</style><h1>Workbench VPN</h1>");
         int step = 1;
         for (Item item : items) {
             boolean app = item.type.equals(APK);

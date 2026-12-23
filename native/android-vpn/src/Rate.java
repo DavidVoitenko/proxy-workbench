@@ -48,7 +48,8 @@ final class Rate {
     boolean known() { return received >= 0; }
 
     private static String text(float rate) {
-        Locale words = Locale.forLanguageTag(Lang.t("language_code"));
+        String code = Lang.t("language_code");
+        Locale words = code.equals("ar") ? Locale.ROOT : Locale.forLanguageTag(code); // the digits of Lang.number, the comma of the language
         float value = rate * 8 / 1_000_000; // from bytes
         return Lang.t("rate_mbit", String.format(words, value < .05 || value >= 9.95 ? "%.0f" : "%.1f", value)).replace(' ', '\u00A0');
     }

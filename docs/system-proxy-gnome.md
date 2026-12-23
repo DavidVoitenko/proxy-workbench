@@ -3,15 +3,17 @@
 ## Linux desktop
 
 Use **Gateway → Use for the whole computer** with the
-[usual confirmation and recovery steps](system-proxy.md). Only a personal
-gateway on `127.0.0.1` is eligible. The switch starts off. Leave the GNOME
+[usual confirmation and recovery steps](system-proxy.md). On that page only a personal
+gateway on `127.0.0.1` is eligible. The page **Internet** uses the same switch for its
+connection, also through free servers once you have agreed to them. The switch starts off. Leave the GNOME
 proxy turned off before starting. Do not edit the system proxy during use.
 
 Desktop requires a regular GNOME login, the standard session bus at
 `/run/user/<uid>/bus`, the default user dconf profile and the GNOME proxy
-schemas. The Python runtime needs PyGObject with Gio 2.0. A missing binding,
-custom profile, redirected configuration directory, other backend or
-privileged account can make the switch unavailable. No administrator access
+schemas. It uses PyGObject with Gio 2.0 where Python has it. The release AppImage
+does not, so it calls `gsettings` and `gdbus`, which every GNOME brings along.
+Without both, or with a custom profile, redirected configuration directory, other backend or
+privileged account, the switch is unavailable. No administrator access
 is requested. Only applications following GNOME HTTP and HTTPS settings
 can use this route.
 
@@ -33,7 +35,10 @@ on the parent and then opens the
 The children inherit delay mode. A single apply publishes the six fields
 together. The app synchronizes the backend and checks a fresh view before
 reporting the connection. There is no sequence of individual command-line
-writes to the desktop.
+writes to the desktop. Without PyGObject the app hands the same six fields to
+the dconf service in one `Change` call and then reads them back. `gsettings`
+cannot tell a default value from the same value set by hand, so on exit such a
+key returns to its default.
 
 A batch commit cannot compare the old values atomically with the write.
 The app checks the account, mode, permissions and fields again immediately

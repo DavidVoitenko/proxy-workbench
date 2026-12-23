@@ -30,12 +30,14 @@ STATIC = CHECKSUMS | {
     'proxy_workbench/data/service_sets.json', 'proxy_workbench/data/dns-regions.json',
     'proxy_workbench/tray/app-icon.png', 'proxy_workbench/tray/tray-icon.png',
     'proxy_workbench/unblock/public_sources.json', 'proxy_workbench/unblock/whitelist_data.json',
+    'proxy_workbench/unblock/seed_servers.json',
     'docs/demo.html', 'docs/demo.js', 'docs/demo.css', 'docs/privacy.md', 'docs/privacy.ru.md',
     'docs/checksums-v3.3.0.txt', 'docs/assets/social-preview.png', 'examples/gallery/demo-public-api.json',
     'examples/gallery/demo-status-page.json', 'examples/gallery/service-basic.json',
     'examples/gallery/service-search.json',
 }
-SOURCE = re.compile(r'proxy_workbench/(?:(?:unblock/)?[A-Za-z_]\w*\.py|ui/(?:i18n/)?[\w-]+\.(?:html|css|js))')
+SOURCE = re.compile(r'proxy_workbench/(?:(?:unblock/)?[A-Za-z_]\w*\.py|'
+                    r'ui/(?:i18n/)?[\w-]+\.(?:html|css|js)|ui/art/[\w-]+\.webp)')
 
 
 def bundle_name(name):
@@ -67,6 +69,7 @@ ADDED = {
     'proxy_workbench/data/dns-regions.json': 'proxy_workbench/system_dns.py',
     'proxy_workbench/unblock/public_sources.json': 'proxy_workbench/unblock/public_nodes.py',
     'proxy_workbench/unblock/whitelist_data.json': 'proxy_workbench/unblock/whitelist.py',
+    'proxy_workbench/unblock/seed_servers.json': 'proxy_workbench/unblock/seed.py',
     'proxy_workbench/demo/checksums-v3.3.0.txt': 'proxy_workbench/unblock/handoff.py',
     # The tray is older than its own picture, so a module of the same release stands for it here.
     'proxy_workbench/tray/app-icon.png': 'proxy_workbench/unblock/handoff.py',

@@ -96,6 +96,8 @@ public final class Taps {
         switch (name) {
             case "HomeScreen": return null;
             case "CountriesScreen": return new CountriesScreen();
+            case "CountryScreen": return new CountryScreen("DE");
+            case "SignInScreen": return new SignInScreen();
             case "KeyScreen": return app.state().nodes.isEmpty() ? null : new KeyScreen(app.state().nodes.get(0).key);
             case "ReviewScreen": return new ReviewScreen(OpenNodes.parse("1.2.3.4:80:bob:word"), null);
             default: return MoreScreen.page(name);
@@ -116,7 +118,8 @@ public final class Taps {
     }
 
     static final String[] PAGES = {"HomeScreen", "CountriesScreen", "MoreScreen", "AddScreen", "WhyScreen", "AppsScreen", "RoutesScreen", "AutoScreen", "LanguageScreen", "SupportScreen",
-        "ExpertScreen", "UpdateScreen", "GiveScreen", "KeysScreen", "KeyScreen", "ReviewScreen", "NoKeyScreen", "ReportScreen", "ReceiveScreen", "EntryScreen", "ScanScreen", "PoolScreen", "FirstScreen"};
+        "ExpertScreen", "UpdateScreen", "GiveScreen", "KeysScreen", "KeyScreen", "ReviewScreen", "NoKeyScreen", "ReportScreen", "ReceiveScreen", "EntryScreen", "ScanScreen", "PoolScreen", "FirstScreen",
+        "ThemeScreen", "ServicesScreen", "ConnectionScreen", "ProxiesScreen", "CountryScreen", "SignInScreen"};
 
     void state(String state) throws Exception {
         Auto.killed();
@@ -131,6 +134,7 @@ public final class Taps {
 
     void every(String state) throws Exception {
         String only = String.valueOf(System.getenv("TAPS_PAGE"));
+        if (!only.equals("null") && !Arrays.asList(PAGES).containsAll(Arrays.asList(only.split(",")))) throw new AssertionError("Unknown page in " + only);
         for (String name : PAGES) {
             if (!only.equals("null") && !Arrays.asList(only.split(",")).contains(name)) continue;
             at = state + " " + name;
