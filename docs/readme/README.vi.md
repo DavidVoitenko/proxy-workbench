@@ -184,7 +184,7 @@ Có các tính năng này và hơn thế nữa, mỗi tính năng đều có hư
 - [Proxy riêng](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup>. Dán dòng người bán gửi rồi nhấn **Kiểm tra và kết nối**.
 - [Khi máy chủ ngừng hoạt động](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>, ứng dụng chuyển sang máy chủ khác còn hoạt động. Nếu bạn cho phép dùng máy chủ miễn phí, ứng dụng có thể chuyển sang một máy chủ như vậy.
 - [Toàn bộ máy tính hoặc trình duyệt](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>. Bật một công tắc để mọi ứng dụng đều dùng VPN. Nếu không bật, VPN chỉ dùng cho trình duyệt và hầu hết ứng dụng.
-- [Máy chơi game, TV hoặc bộ định tuyến](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>. Điện thoại hoặc máy tính cấp địa chỉ mạng cho PlayStation, Switch hoặc TV. Máy tính tạo tệp cấu hình cho bộ định tuyến.
+- [TV, máy chơi game hoặc bộ định tuyến](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>. Điện thoại hoặc máy tính giúp kết nối PlayStation, Switch, Apple TV, Samsung, LG hoặc Xbox; máy tính tạo tệp cấu hình cho bộ định tuyến.
 - [Trang web nào](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>. Dùng VPN cho tất cả trang web, chỉ các trang trong danh sách của bạn, hoặc tất cả trừ những trang đó, chẳng hạn ngân hàng.
 - [Ứng dụng không dùng VPN](https://davidvoitenko.github.io/proxy-workbench/start/one-program.html)<sup>EN</sup>. Chọn tệp của chính ứng dụng đó. Cách này không dùng được với Snap, Flatpak và AppImage. Trên Mac chạy macOS 27, hãy chỉ định trang web thay cho ứng dụng.
 - [Chặn quảng cáo và công cụ theo dõi](../vpn/internet-connection.md)<sup>EN</sup>. Ban đầu tính năng này tắt. Quảng cáo trong video có thể vẫn còn.
@@ -218,29 +218,29 @@ Có các tính năng này và hơn thế nữa, mỗi tính năng đều có hư
 <summary><b>Android</b> · <b>27</b></summary>
 
 - [Cùng một nút trên điện thoại](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html). Ứng dụng riêng, không cần máy tính hay tài khoản, có 18 ngôn ngữ.
-- [Quốc gia](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.vi.html). Chọn quốc gia nhanh nhất hoặc bất kỳ quốc gia nào trong danh sách miễn phí.
+- [Quốc gia](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.vi.html). Chọn quốc gia nhanh nhất hoặc bất kỳ quốc gia nào, sắp xếp danh sách và xem tối đa 20 máy chủ đang hoạt động ở mỗi quốc gia.
 - [Kiểm tra kết nối](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup>. Tốc độ, độ sạch của địa chỉ và rò rỉ.
-- [What opens](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html). Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.
+- [Trang web nào mở được](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html). Kiểm tra YouTube, Telegram, Instagram, dịch vụ AI và nhiều trang khác, rồi tìm máy chủ mở được những trang đang bị lỗi.
 - [Dịch vụ AI](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html)<sup>EN</sup>. Ứng dụng tìm máy chủ được ChatGPT, Claude, Gemini và các dịch vụ khác chấp nhận.
 - [Proxy miễn phí](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>. Tối đa 30 proxy đang hoạt động, có thể xem theo quốc gia. Sao chép hoặc kết nối qua một proxy.
 - [Ứng dụng nào dùng VPN](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html). Cho tất cả ứng dụng trừ những ứng dụng bạn chọn, chẳng hạn ngân hàng, hoặc chỉ cho các ứng dụng được chọn.
 - [Proxy riêng](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html). Dán dòng người bán gửi hoặc quét mã.
-- [Sealed protection](../vpn/double-protection.md)<sup>EN</sup>. A server with Cloudflare WARP behind it: the server owner does not see your sites, and Cloudflare does not see your address.
+- [Bảo vệ kín](../vpn/double-protection.md)<sup>EN</sup>. Máy chủ kết nối qua Cloudflare WARP: chủ máy chủ không biết bạn mở trang nào, còn Cloudflare không biết địa chỉ của bạn.
 - [Bảo vệ hai lớp](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html). Hai máy chủ ở hai quốc gia: máy chủ thứ nhất biết bạn nhưng không biết các trang web, máy chủ thứ hai thì ngược lại.
 - [Bảo vệ khỏi máy chủ của người lạ](../vpn/strangers-servers.md)<sup>EN</sup>. Khi bạn kết nối, ứng dụng liên tục kiểm tra chứng chỉ của các trang web quen thuộc và ngắt kết nối khỏi máy chủ giả mạo chứng chỉ.
 - [Trang web không mở được?](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html) Điện thoại tự tìm nguyên nhân.
-- [Is everything all right](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.vi.html). One tap checks the phone, network and app, shows what to fix first and copies a private report.
-- [Closed networks](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.vi.html). Sees when only approved sites open and keeps a reserve of up to 100 servers for that day.
+- [Mọi thứ ổn chứ](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.vi.html). Chạm một lần để kiểm tra điện thoại, mạng và ứng dụng, biết việc cần xử lý trước, rồi sao chép báo cáo không có thông tin riêng tư.
+- [Mạng bị hạn chế](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.vi.html). Ứng dụng nhận biết khi mạng chỉ mở một số trang được duyệt và dự trữ tối đa 100 máy chủ cho ngày đó.
 - [Trang web bắt buộc phải mở](../phone/phone-extras.md)<sup>EN</sup>. Chỉ định tối đa bốn trang web. Ứng dụng chỉ chọn máy chủ mở được tất cả.
 - [Chặn quảng cáo và công cụ theo dõi](../phone/phone-extras.md)<sup>EN</sup>. Danh sách có sẵn trong ứng dụng. Quảng cáo trong video có thể vẫn còn.
-- [Cuộc gọi và trò chơi](../phone/phone-extras.md)<sup>EN</sup>. Sau khi kết nối, ứng dụng cho biết chúng có hoạt động qua máy chủ này không.
-- [For the task](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html). Video, calls, games or AI: the app checks several servers and takes the one that fits.
-- [Share the VPN](../phone/other-devices.md#android-tv)<sup>EN</sup>. A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.
-- [Pause and quick controls](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html). Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.
-- [New address by the clock](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html). Switches to another working server every 10, 30 or 60 minutes without dropping the connection.
-- [By itself in a strange Wi-Fi](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html). The VPN turns on in unknown networks and off at home, if you wish.
-- [An app that does not stand out](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html). Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.
-- [Move to another phone](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html). Your own servers, stars and settings move with one code.
+- [Trò chơi và cuộc gọi](../phone/phone-extras.md)<sup>EN</sup>. Kiểm tra độ trễ của máy chủ khi gọi điện và chơi game, tìm máy chủ nhanh hơn, đồng thời chỉ chuyển lưu lượng của trò chơi đã chọn qua VPN.
+- [Chọn theo nhu cầu](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html). Video, cuộc gọi, trò chơi hay AI: ứng dụng kiểm tra vài máy chủ rồi chọn máy chủ phù hợp.
+- [Chia sẻ VPN](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>. TV, máy chơi game, máy tính hoặc điện thoại khác quét mã QR trên màn hình để xem hướng dẫn riêng cho thiết bị đó.
+- [Tạm dừng và điều khiển nhanh](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html). Tạm dừng 5, 15 hoặc 60 phút, tự tắt sau một giờ, dùng nút trong thông báo và tiện ích trên màn hình chính.
+- [Đổi địa chỉ theo lịch](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html). Tự chuyển sang máy chủ đang hoạt động khác sau mỗi 10, 30 hoặc 60 phút mà không ngắt kết nối.
+- [Tự bật khi dùng Wi-Fi lạ](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html). VPN tự bật khi vào mạng lạ và có thể tự tắt khi ở nhà.
+- [Ứng dụng kín đáo](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html). Đổi biểu tượng và tên ứng dụng, khóa bằng vân tay hoặc mã mở khóa điện thoại, kèm nút “Xóa mọi thứ”.
+- [Chuyển sang điện thoại khác](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html). Máy chủ riêng, máy chủ đã đánh dấu và cài đặt được chuyển bằng một mã.
 - [Nút trong cài đặt nhanh](../phone/phone-extras.md)<sup>EN</sup>. Chạm một lần để bật hoặc tắt VPN.
 - [Android TV và Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. Cùng ứng dụng đó, dùng điều khiển từ xa.
 - [Chia sẻ với người quen](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>. Có thể chuyển ứng dụng từ điện thoại này sang điện thoại khác ngay cả khi không có Internet.
@@ -268,7 +268,7 @@ Có các tính năng này và hơn thế nữa, mỗi tính năng đều có hư
 <summary><b>Mạng chỉ mở được các trang web được phép</b> · <b>2</b></summary>
 
 - [Kiểm tra](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.vi.html). Tìm hiểu mạng của bạn có thuộc loại này không. Hiện ứng dụng có dữ liệu về các trang web được phép ở ba quốc gia. Hướng dẫn chỉ cách tự kiểm tra.
-- [Dự phòng](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.vi.html). Khi mạng vẫn còn mở, ứng dụng lưu tối đa 200 máy chủ đang hoạt động để dùng vào lúc không thể tải gì xuống.
+- [Máy chủ dự phòng](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.vi.html). Khi mạng còn mở, ứng dụng lưu các máy chủ đang hoạt động (tối đa 200 trên máy tính, 100 trên điện thoại) để dùng sau.
 
 Không ai có thể đảm bảo sẽ truy cập được từ mạng như vậy. Điều đó tùy thuộc nhà mạng và khu vực, và có thể thay đổi từng ngày.
 

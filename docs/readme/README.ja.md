@@ -184,7 +184,7 @@ Linux · `sha256sum 'FILE'`
 - [自分のプロキシ](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.ja.html)。 販売元から届いた情報を貼り付け、<b>確認して接続</b>を押します。
 - [サーバーが使えなくなったら](https://davidvoitenko.github.io/proxy-workbench/start/connect.ja.html)、 次に使えるサーバーへ切り替えます。無料サーバーを許可していれば、そのひとつに切り替わることもあります。
 - [パソコン全体かブラウザーか](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.ja.html)。 スイッチを入れるとすべてのプログラムが VPN を使います。オフならブラウザーと大半のプログラムが対象です。
-- [ゲーム機、テレビ、ルーター](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.ja.html)。 スマホまたはパソコンが PlayStation、Switch、テレビにアドレスを設定します。ルーター用のファイルはパソコンで作成します。
+- [ゲーム機、テレビ、ルーター](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.ja.html)。 スマホやパソコンから PlayStation、Switch、Apple TV、Samsung、LG、Xbox を接続できます。ルーター用のファイルはパソコンで作成します。
 - [接続するサイト](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.ja.html)。 すべて、一覧にあるサイトだけ、または銀行など一覧にあるサイト以外のすべてを選べます。
 - [VPN を使わないプログラム](https://davidvoitenko.github.io/proxy-workbench/start/one-program.ja.html)。 プログラム本体のファイルを選びます。Snap、Flatpak、AppImage では使えません。macOS 27 の Mac ではサイトを指定します。
 - [広告と追跡をブロック](../vpn/internet-connection.md)<sup>EN</sup>。 初期設定ではオフです。動画内の広告は残ることがあります。
@@ -218,29 +218,29 @@ Linux · `sha256sum 'FILE'`
 <summary><b>Android</b> · <b>27</b></summary>
 
 - [スマホでも同じボタン](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html)。 パソコンもアカウントも不要の専用アプリで、24 言語に対応しています。
-- [国](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ja.html)。 最速の国、または無料リストにある好きな国を選べます。
+- [国](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ja.html)。 最速の国や好きな国を選べます。並べ替えもでき、国ごとに動作中のサーバーを最大20台表示します。
 - [接続を確認](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.ja.html)。 速度、安全なアドレス、漏れを確認します。
-- [What opens](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html). Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.
+- [開けるサイト](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html)。 YouTube、Telegram、Instagram、AIサービスなどを確認し、開けなかったサイトに接続できるサーバーを探します。
 - [AI サービス](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.ja.html)。 ChatGPT、Claude、Gemini などが使えるサーバーを探します。
 - [無料プロキシ](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ja.html)。 今使えるものを国別に最大 30 個表示。コピーするか、ひとつ経由して接続します。
 - [VPN を使うアプリ](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html)。 銀行など選んだアプリ以外すべて、または選んだアプリだけを対象にします。
 - [自分のプロキシ](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html)。 販売元から届いた情報を貼り付けるか、コードを読み取ります。
-- [Sealed protection](../vpn/double-protection.md)<sup>EN</sup>. A server with Cloudflare WARP behind it: the server owner does not see your sites, and Cloudflare does not see your address.
+- [二重の保護](../vpn/double-protection.md)<sup>EN</sup>。 サーバーの先に Cloudflare WARP を経由します。サーバーの運営者には閲覧したサイトがわからず、Cloudflare にはあなたのアドレスがわかりません。
 - [二重の保護](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html)。 2 か国のサーバーを経由します。最初はあなたを知り、閲覧先は知りません。次はその逆です。
 - [見知らぬサーバーから保護](../vpn/strangers-servers.md)<sup>EN</sup>。 接続中に有名サイトの証明書を確認し、偽装するサーバーを除外します。
 - [サイトが開かないとき](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html) は、スマホが理由を調べます。
-- [Is everything all right](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.ja.html). One tap checks the phone, network and app, shows what to fix first and copies a private report.
-- [Closed networks](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ja.html). Sees when only approved sites open and keeps a reserve of up to 100 servers for that day.
+- [問題がないか確認](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.ja.html)。 1回タップするだけでスマホ、ネットワーク、アプリを確認し、最初に直すところを表示します。個人情報を含まないレポートもコピーできます。
+- [制限のあるネットワーク](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ja.html)。 許可されたサイトだけが開く状態を検知し、その日に使えるサーバーを最大100台まで予備として保存します。
 - [必ず開くサイト](../phone/phone-extras.md)<sup>EN</sup>。 最大 4 つ指定すると、すべて開けるサーバーだけを使います。
 - [広告と追跡をブロック](../phone/phone-extras.md)<sup>EN</sup>。 リストはアプリに付属します。動画内の広告は残ることがあります。
-- [通話とゲーム](../phone/phone-extras.md)<sup>EN</sup>。 接続後、このサーバーで使えるかを知らせます。
-- [For the task](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html). Video, calls, games or AI: the app checks several servers and takes the one that fits.
-- [Share the VPN](../phone/other-devices.md#android-tv)<sup>EN</sup>. A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.
-- [Pause and quick controls](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html). Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.
-- [New address by the clock](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html). Switches to another working server every 10, 30 or 60 minutes without dropping the connection.
-- [By itself in a strange Wi-Fi](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html). The VPN turns on in unknown networks and off at home, if you wish.
-- [An app that does not stand out](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html). Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.
-- [Move to another phone](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html). Your own servers, stars and settings move with one code.
+- [ゲームと通話](../phone/phone-extras.md)<sup>EN</sup>。 通話やゲーム向けにサーバーの応答速度を確認して、より速いサーバーを探します。選んだゲームだけを VPN 経由にできます。
+- [目的に合わせて選ぶ](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html)。 動画、通話、ゲーム、AIに合わせて複数のサーバーを確認し、用途に合うものを選びます。
+- [VPNをほかの端末で使う](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.ja.html)。 テレビ、ゲーム機、パソコン、別のスマホで画面のQRコードを読み取ると、その端末向けの手順が表示されます。
+- [一時停止とクイック操作](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html)。 5分、15分、60分の一時停止や、1時間後の自動切断ができます。通知のボタンやホーム画面のウィジェットも使えます。
+- [定期的にアドレスを変更](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html)。 接続を切らずに、10分、30分、60分ごとに別の動作中サーバーへ切り替えます。
+- [知らない Wi-Fi で自動接続](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html)。 必要に応じて、知らないネットワークでは VPN を自動でオンにし、自宅ではオフにできます。
+- [目立たないアプリ](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html)。 アイコンと名前を変更でき、スマホの指紋認証または画面ロックのコードで保護できます。「すべて消去」も使えます。
+- [別のスマホに移行](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html)。 自分のサーバー、お気に入り、設定をひとつのコードで移行できます。
 - [クイック設定のボタン](../phone/phone-extras.md)<sup>EN</sup>。 1 回タップして VPN をオン・オフします。
 - [Android TV と Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>。 リモコンで同じアプリを使えます。
 - [身近な人に渡す](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.ja.html)。 インターネットがなくても、スマホからスマホへアプリを渡せます。
@@ -268,7 +268,7 @@ Linux · `sha256sum 'FILE'`
 <summary><b>許可されたサイトだけ開けるネットワーク</b> · <b>2</b></summary>
 
 - [確認](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ja.html)。 ネットワークが該当するか調べます。現在、アプリは 3 か国の許可サイトを把握しています。手動で試す方法はガイドをご覧ください。
-- [備えておく](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ja.html)。 ネットワークがまだ開いているうちに、ダウンロードできなくなったとき用の稼働中サーバーを最大 200 個保存します。
+- [サーバーを予備として保存](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ja.html)。 ネットワークがまだ使えるうちに、動作中のサーバーを保存します（パソコンは最大200台、スマホは最大100台）。
 
 このようなネットワークから抜け出す方法は保証できません。通信事業者や地域によって異なり、日ごとに変わります。
 

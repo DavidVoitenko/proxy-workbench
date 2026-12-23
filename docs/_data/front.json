@@ -420,7 +420,7 @@
    ],
    "android.beside": [
     "Share the VPN",
-    "other-devices.html#android-tv"
+    "start/tv-console-router.html"
    ],
    "android.pause": [
     "Pause and quick controls",
@@ -874,7 +874,7 @@
    ],
    "android.beside": [
     "Раздать VPN",
-    "other-devices.ru.html#android-tv"
+    "start/tv-console-router.ru.html"
    ],
    "android.pause": [
     "Пауза и быстрые кнопки",
@@ -1267,7 +1267,7 @@
     "start/check-connection.uk.html"
    ],
    "android.opens": [
-    "What opens",
+    "Що відкривається",
     "start/phone-android.uk.html"
    ],
    "android.ai": [
@@ -1287,7 +1287,7 @@
     "start/phone-android.uk.html"
    ],
    "android.sealed": [
-    "Sealed protection",
+    "Подвійний захист",
     "double-protection.html"
    ],
    "android.double": [
@@ -1303,11 +1303,11 @@
     "start/phone-android.uk.html"
    ],
    "android.health": [
-    "Is everything all right",
+    "Чи все гаразд",
     "start/it-does-not-work.uk.html"
    ],
    "android.reserve": [
-    "Closed networks",
+    "Закриті мережі",
     "start/allowed-sites-only.uk.html"
    ],
    "android.must": [
@@ -1319,35 +1319,35 @@
     "phone-extras.html"
    ],
    "android.calls": [
-    "Дзвінки та ігри",
+    "Ігри й дзвінки",
     "phone-extras.html"
    ],
    "android.task": [
-    "For the task",
+    "Для вашої задачі",
     "start/phone-android.uk.html"
    ],
    "android.beside": [
-    "Share the VPN",
-    "other-devices.html#android-tv"
+    "Поділитися VPN",
+    "start/tv-console-router.uk.html"
    ],
    "android.pause": [
-    "Pause and quick controls",
+    "Пауза й швидке керування",
     "start/phone-android.uk.html"
    ],
    "android.rotate": [
-    "New address by the clock",
+    "Нова адреса за розкладом",
     "start/phone-android.uk.html"
    ],
    "android.autonet": [
-    "By itself in a strange Wi-Fi",
+    "Автоматично в незнайомій мережі Wi-Fi",
     "start/phone-android.uk.html"
    ],
    "android.quiet": [
-    "An app that does not stand out",
+    "Застосунок, що не привертає уваги",
     "start/phone-android.uk.html"
    ],
    "android.move": [
-    "Move to another phone",
+    "Перенести на інший телефон",
     "start/phone-android.uk.html"
    ],
    "android.tile": [
@@ -1721,7 +1721,7 @@
     "start/check-connection.pl.html"
    ],
    "android.opens": [
-    "What opens",
+    "Co się otwiera",
     "start/phone-android.pl.html"
    ],
    "android.ai": [
@@ -1741,7 +1741,7 @@
     "start/phone-android.pl.html"
    ],
    "android.sealed": [
-    "Sealed protection",
+    "Podwójna ochrona",
     "double-protection.html"
    ],
    "android.double": [
@@ -1757,11 +1757,11 @@
     "start/phone-android.pl.html"
    ],
    "android.health": [
-    "Is everything all right",
+    "Czy wszystko działa",
     "start/it-does-not-work.pl.html"
    ],
    "android.reserve": [
-    "Closed networks",
+    "Sieci z ograniczeniami",
     "start/allowed-sites-only.pl.html"
    ],
    "android.must": [
@@ -1773,35 +1773,35 @@
     "phone-extras.html"
    ],
    "android.calls": [
-    "Rozmowy i gry",
+    "Gry i rozmowy",
     "phone-extras.html"
    ],
    "android.task": [
-    "For the task",
+    "Dobór do zadania",
     "start/phone-android.pl.html"
    ],
    "android.beside": [
-    "Share the VPN",
-    "other-devices.html#android-tv"
+    "Udostępnij VPN",
+    "start/tv-console-router.pl.html"
    ],
    "android.pause": [
-    "Pause and quick controls",
+    "Pauza i szybkie sterowanie",
     "start/phone-android.pl.html"
    ],
    "android.rotate": [
-    "New address by the clock",
+    "Nowy adres o wybranej porze",
     "start/phone-android.pl.html"
    ],
    "android.autonet": [
-    "By itself in a strange Wi-Fi",
+    "Automatycznie w nieznanej sieci Wi-Fi",
     "start/phone-android.pl.html"
    ],
    "android.quiet": [
-    "An app that does not stand out",
+    "Dyskretna aplikacja",
     "start/phone-android.pl.html"
    ],
    "android.move": [
-    "Move to another phone",
+    "Przenieś na inny telefon",
     "start/phone-android.pl.html"
    ],
    "android.tile": [
@@ -2079,7 +2079,7 @@
     "start/whole-computer.de.html"
    ],
    "vpn.devices": [
-    "Eine Konsole, ein Fernseher oder ein Router",
+    "Spielkonsole, Fernseher oder Router",
     "start/tv-console-router.de.html"
    ],
    "vpn.sites": [
@@ -2175,7 +2175,7 @@
     "start/check-connection.de.html"
    ],
    "android.opens": [
-    "What opens",
+    "Was sich öffnen lässt",
     "start/phone-android.de.html"
    ],
    "android.ai": [
@@ -2195,7 +2195,7 @@
     "start/phone-android.de.html"
    ],
    "android.sealed": [
-    "Sealed protection",
+    "Abgeschirmter Schutz",
     "double-protection.html"
    ],
    "android.double": [
@@ -2211,11 +2211,11 @@
     "start/phone-android.de.html"
    ],
    "android.health": [
-    "Is everything all right",
+    "Ist alles in Ordnung",
     "start/it-does-not-work.de.html"
    ],
    "android.reserve": [
-    "Closed networks",
+    "Gesperrte Netze",
     "start/allowed-sites-only.de.html"
    ],
    "android.must": [
@@ -2227,35 +2227,35 @@
     "phone-extras.html"
    ],
    "android.calls": [
-    "Anrufe und Spiele",
+    "Spiele und Anrufe",
     "phone-extras.html"
    ],
    "android.task": [
-    "For the task",
+    "Passend zur Aufgabe",
     "start/phone-android.de.html"
    ],
    "android.beside": [
-    "Share the VPN",
-    "other-devices.html#android-tv"
+    "VPN teilen",
+    "start/tv-console-router.de.html"
    ],
    "android.pause": [
-    "Pause and quick controls",
+    "Pause und Schnellzugriff",
     "start/phone-android.de.html"
    ],
    "android.rotate": [
-    "New address by the clock",
+    "Neue Adresse nach Zeitplan",
     "start/phone-android.de.html"
    ],
    "android.autonet": [
-    "By itself in a strange Wi-Fi",
+    "Automatisch in unbekannten WLANs",
     "start/phone-android.de.html"
    ],
    "android.quiet": [
-    "An app that does not stand out",
+    "Eine unauffällige App",
     "start/phone-android.de.html"
    ],
    "android.move": [
-    "Move to another phone",
+    "Auf ein anderes Telefon umziehen",
     "start/phone-android.de.html"
    ],
    "android.tile": [
@@ -2295,7 +2295,7 @@
     "start/allowed-sites-only.de.html"
    ],
    "allowed.reserve": [
-    "Vorrat anlegen",
+    "Serverreserve",
     "start/allowed-sites-only.de.html"
    ],
    "people.offline": [
@@ -2629,7 +2629,7 @@
     "start/check-connection.fr.html"
    ],
    "android.opens": [
-    "What opens",
+    "Sites accessibles",
     "start/phone-android.fr.html"
    ],
    "android.ai": [
@@ -2649,7 +2649,7 @@
     "start/phone-android.fr.html"
    ],
    "android.sealed": [
-    "Sealed protection",
+    "Protection renforcée",
     "double-protection.html"
    ],
    "android.double": [
@@ -2665,11 +2665,11 @@
     "start/phone-android.fr.html"
    ],
    "android.health": [
-    "Is everything all right",
+    "Tout va bien ?",
     "start/it-does-not-work.fr.html"
    ],
    "android.reserve": [
-    "Closed networks",
+    "Réseaux restreints",
     "start/allowed-sites-only.fr.html"
    ],
    "android.must": [
@@ -2681,35 +2681,35 @@
     "phone-extras.html"
    ],
    "android.calls": [
-    "Appels et jeux",
+    "Jeux et appels",
     "phone-extras.html"
    ],
    "android.task": [
-    "For the task",
+    "Selon votre besoin",
     "start/phone-android.fr.html"
    ],
    "android.beside": [
-    "Share the VPN",
-    "other-devices.html#android-tv"
+    "Partager le VPN",
+    "start/tv-console-router.fr.html"
    ],
    "android.pause": [
-    "Pause and quick controls",
+    "Pause et commandes rapides",
     "start/phone-android.fr.html"
    ],
    "android.rotate": [
-    "New address by the clock",
+    "Nouvelle adresse à intervalles réguliers",
     "start/phone-android.fr.html"
    ],
    "android.autonet": [
-    "By itself in a strange Wi-Fi",
+    "Automatique sur un Wi-Fi inconnu",
     "start/phone-android.fr.html"
    ],
    "android.quiet": [
-    "An app that does not stand out",
+    "Une application discrète",
     "start/phone-android.fr.html"
    ],
    "android.move": [
-    "Move to another phone",
+    "Passer à un autre téléphone",
     "start/phone-android.fr.html"
    ],
    "android.tile": [
@@ -2749,7 +2749,7 @@
     "start/allowed-sites-only.fr.html"
    ],
    "allowed.reserve": [
-    "Préparer une réserve",
+    "Réserve",
     "start/allowed-sites-only.fr.html"
    ],
    "people.offline": [
@@ -3083,7 +3083,7 @@
     "start/check-connection.es.html"
    ],
    "android.opens": [
-    "What opens",
+    "Qué se abre",
     "start/phone-android.es.html"
    ],
    "android.ai": [
@@ -3103,7 +3103,7 @@
     "start/phone-android.es.html"
    ],
    "android.sealed": [
-    "Sealed protection",
+    "Protección sellada",
     "double-protection.html"
    ],
    "android.double": [
@@ -3119,11 +3119,11 @@
     "start/phone-android.es.html"
    ],
    "android.health": [
-    "Is everything all right",
+    "¿Todo está bien?",
     "start/it-does-not-work.es.html"
    ],
    "android.reserve": [
-    "Closed networks",
+    "Redes cerradas",
     "start/allowed-sites-only.es.html"
    ],
    "android.must": [
@@ -3135,35 +3135,35 @@
     "phone-extras.html"
    ],
    "android.calls": [
-    "Llamadas y juegos",
+    "Juegos y llamadas",
     "phone-extras.html"
    ],
    "android.task": [
-    "For the task",
+    "Según lo que necesites",
     "start/phone-android.es.html"
    ],
    "android.beside": [
-    "Share the VPN",
-    "other-devices.html#android-tv"
+    "Compartir la VPN",
+    "start/tv-console-router.es.html"
    ],
    "android.pause": [
-    "Pause and quick controls",
+    "Pausa y controles rápidos",
     "start/phone-android.es.html"
    ],
    "android.rotate": [
-    "New address by the clock",
+    "Nueva dirección cada cierto tiempo",
     "start/phone-android.es.html"
    ],
    "android.autonet": [
-    "By itself in a strange Wi-Fi",
+    "Automática en redes desconocidas",
     "start/phone-android.es.html"
    ],
    "android.quiet": [
-    "An app that does not stand out",
+    "Una aplicación discreta",
     "start/phone-android.es.html"
    ],
    "android.move": [
-    "Move to another phone",
+    "Pasar a otro teléfono",
     "start/phone-android.es.html"
    ],
    "android.tile": [
@@ -3203,7 +3203,7 @@
     "start/allowed-sites-only.es.html"
    ],
    "allowed.reserve": [
-    "Guardar una reserva",
+    "Reserva",
     "start/allowed-sites-only.es.html"
    ],
    "people.offline": [
@@ -3537,7 +3537,7 @@
     "start/check-connection.pt.html"
    ],
    "android.opens": [
-    "What opens",
+    "O que abre",
     "start/phone-android.pt.html"
    ],
    "android.ai": [
@@ -3557,7 +3557,7 @@
     "start/phone-android.pt.html"
    ],
    "android.sealed": [
-    "Sealed protection",
+    "Proteção dupla",
     "double-protection.html"
    ],
    "android.double": [
@@ -3573,11 +3573,11 @@
     "start/phone-android.pt.html"
    ],
    "android.health": [
-    "Is everything all right",
+    "Está tudo certo?",
     "start/it-does-not-work.pt.html"
    ],
    "android.reserve": [
-    "Closed networks",
+    "Redes fechadas",
     "start/allowed-sites-only.pt.html"
    ],
    "android.must": [
@@ -3589,35 +3589,35 @@
     "phone-extras.html"
    ],
    "android.calls": [
-    "Chamadas e jogos",
+    "Jogos e chamadas",
     "phone-extras.html"
    ],
    "android.task": [
-    "For the task",
+    "Escolha por objetivo",
     "start/phone-android.pt.html"
    ],
    "android.beside": [
-    "Share the VPN",
-    "other-devices.html#android-tv"
+    "Compartilhar a VPN",
+    "start/tv-console-router.pt.html"
    ],
    "android.pause": [
-    "Pause and quick controls",
+    "Pausa e controles rápidos",
     "start/phone-android.pt.html"
    ],
    "android.rotate": [
-    "New address by the clock",
+    "Novo endereço em intervalos",
     "start/phone-android.pt.html"
    ],
    "android.autonet": [
-    "By itself in a strange Wi-Fi",
+    "Automático em redes Wi-Fi desconhecidas",
     "start/phone-android.pt.html"
    ],
    "android.quiet": [
-    "An app that does not stand out",
+    "Um app discreto",
     "start/phone-android.pt.html"
    ],
    "android.move": [
-    "Move to another phone",
+    "Mudar para outro celular",
     "start/phone-android.pt.html"
    ],
    "android.tile": [
@@ -3657,7 +3657,7 @@
     "start/allowed-sites-only.pt.html"
    ],
    "allowed.reserve": [
-    "Reserve",
+    "Reserva",
     "start/allowed-sites-only.pt.html"
    ],
    "people.offline": [
@@ -3991,7 +3991,7 @@
     "start/check-connection.it.html"
    ],
    "android.opens": [
-    "What opens",
+    "Cosa si apre",
     "start/phone-android.it.html"
    ],
    "android.ai": [
@@ -4011,7 +4011,7 @@
     "start/phone-android.it.html"
    ],
    "android.sealed": [
-    "Sealed protection",
+    "Protezione doppia",
     "double-protection.html"
    ],
    "android.double": [
@@ -4027,11 +4027,11 @@
     "start/phone-android.it.html"
    ],
    "android.health": [
-    "Is everything all right",
+    "È tutto a posto?",
     "start/it-does-not-work.it.html"
    ],
    "android.reserve": [
-    "Closed networks",
+    "Reti chiuse",
     "start/allowed-sites-only.it.html"
    ],
    "android.must": [
@@ -4043,35 +4043,35 @@
     "phone-extras.html"
    ],
    "android.calls": [
-    "Chiamate e giochi",
+    "Giochi e chiamate",
     "phone-extras.html"
    ],
    "android.task": [
-    "For the task",
+    "In base a cosa fai",
     "start/phone-android.it.html"
    ],
    "android.beside": [
-    "Share the VPN",
-    "other-devices.html#android-tv"
+    "Condividere la VPN",
+    "start/tv-console-router.it.html"
    ],
    "android.pause": [
-    "Pause and quick controls",
+    "Pausa e controlli rapidi",
     "start/phone-android.it.html"
    ],
    "android.rotate": [
-    "New address by the clock",
+    "Nuovo indirizzo a intervalli",
     "start/phone-android.it.html"
    ],
    "android.autonet": [
-    "By itself in a strange Wi-Fi",
+    "Da solo su una rete Wi-Fi sconosciuta",
     "start/phone-android.it.html"
    ],
    "android.quiet": [
-    "An app that does not stand out",
+    "Un’app che passa inosservata",
     "start/phone-android.it.html"
    ],
    "android.move": [
-    "Move to another phone",
+    "Passare a un altro telefono",
     "start/phone-android.it.html"
    ],
    "android.tile": [
@@ -4111,7 +4111,7 @@
     "start/allowed-sites-only.it.html"
    ],
    "allowed.reserve": [
-    "Prepara una riserva",
+    "Riserva",
     "start/allowed-sites-only.it.html"
    ],
    "people.offline": [
@@ -4445,7 +4445,7 @@
     "start/check-connection.tr.html"
    ],
    "android.opens": [
-    "What opens",
+    "Hangi siteler açılıyor",
     "start/phone-android.tr.html"
    ],
    "android.ai": [
@@ -4465,7 +4465,7 @@
     "start/phone-android.tr.html"
    ],
    "android.sealed": [
-    "Sealed protection",
+    "Çift koruma",
     "double-protection.html"
    ],
    "android.double": [
@@ -4481,11 +4481,11 @@
     "start/phone-android.tr.html"
    ],
    "android.health": [
-    "Is everything all right",
+    "Her şey yolunda mı",
     "start/it-does-not-work.tr.html"
    ],
    "android.reserve": [
-    "Closed networks",
+    "Kapalı ağlar",
     "start/allowed-sites-only.tr.html"
    ],
    "android.must": [
@@ -4497,35 +4497,35 @@
     "phone-extras.html"
    ],
    "android.calls": [
-    "Aramalar ve oyunlar",
+    "Oyunlar ve aramalar",
     "phone-extras.html"
    ],
    "android.task": [
-    "For the task",
+    "İhtiyacınıza göre seçin",
     "start/phone-android.tr.html"
    ],
    "android.beside": [
-    "Share the VPN",
-    "other-devices.html#android-tv"
+    "VPN’i paylaşın",
+    "start/tv-console-router.tr.html"
    ],
    "android.pause": [
-    "Pause and quick controls",
+    "Duraklatma ve hızlı denetimler",
     "start/phone-android.tr.html"
    ],
    "android.rotate": [
-    "New address by the clock",
+    "Belirli aralıklarla yeni adres",
     "start/phone-android.tr.html"
    ],
    "android.autonet": [
-    "By itself in a strange Wi-Fi",
+    "Tanımadığınız Wi-Fi ağlarında otomatik",
     "start/phone-android.tr.html"
    ],
    "android.quiet": [
-    "An app that does not stand out",
+    "Dikkat çekmeyen uygulama",
     "start/phone-android.tr.html"
    ],
    "android.move": [
-    "Move to another phone",
+    "Başka telefona aktarın",
     "start/phone-android.tr.html"
    ],
    "android.tile": [
@@ -4565,7 +4565,7 @@
     "start/allowed-sites-only.tr.html"
    ],
    "allowed.reserve": [
-    "Yedek hazırlayın",
+    "Yedek",
     "start/allowed-sites-only.tr.html"
    ],
    "people.offline": [
@@ -4899,7 +4899,7 @@
     "start/check-connection.ja.html"
    ],
    "android.opens": [
-    "What opens",
+    "開けるサイト",
     "start/phone-android.ja.html"
    ],
    "android.ai": [
@@ -4919,7 +4919,7 @@
     "start/phone-android.ja.html"
    ],
    "android.sealed": [
-    "Sealed protection",
+    "二重の保護",
     "double-protection.html"
    ],
    "android.double": [
@@ -4935,11 +4935,11 @@
     "start/phone-android.ja.html"
    ],
    "android.health": [
-    "Is everything all right",
+    "問題がないか確認",
     "start/it-does-not-work.ja.html"
    ],
    "android.reserve": [
-    "Closed networks",
+    "制限のあるネットワーク",
     "start/allowed-sites-only.ja.html"
    ],
    "android.must": [
@@ -4951,35 +4951,35 @@
     "phone-extras.html"
    ],
    "android.calls": [
-    "通話とゲーム",
+    "ゲームと通話",
     "phone-extras.html"
    ],
    "android.task": [
-    "For the task",
+    "目的に合わせて選ぶ",
     "start/phone-android.ja.html"
    ],
    "android.beside": [
-    "Share the VPN",
-    "other-devices.html#android-tv"
+    "VPNをほかの端末で使う",
+    "start/tv-console-router.ja.html"
    ],
    "android.pause": [
-    "Pause and quick controls",
+    "一時停止とクイック操作",
     "start/phone-android.ja.html"
    ],
    "android.rotate": [
-    "New address by the clock",
+    "定期的にアドレスを変更",
     "start/phone-android.ja.html"
    ],
    "android.autonet": [
-    "By itself in a strange Wi-Fi",
+    "知らない Wi-Fi で自動接続",
     "start/phone-android.ja.html"
    ],
    "android.quiet": [
-    "An app that does not stand out",
+    "目立たないアプリ",
     "start/phone-android.ja.html"
    ],
    "android.move": [
-    "Move to another phone",
+    "別のスマホに移行",
     "start/phone-android.ja.html"
    ],
    "android.tile": [
@@ -5019,7 +5019,7 @@
     "start/allowed-sites-only.ja.html"
    ],
    "allowed.reserve": [
-    "備えておく",
+    "サーバーを予備として保存",
     "start/allowed-sites-only.ja.html"
    ],
    "people.offline": [
@@ -5353,7 +5353,7 @@
     "start/check-connection.zh-CN.html"
    ],
    "android.opens": [
-    "What opens",
+    "哪些网站能打开",
     "start/phone-android.zh-CN.html"
    ],
    "android.ai": [
@@ -5373,7 +5373,7 @@
     "start/phone-android.zh-CN.html"
    ],
    "android.sealed": [
-    "Sealed protection",
+    "双重防护",
     "double-protection.html"
    ],
    "android.double": [
@@ -5389,11 +5389,11 @@
     "start/phone-android.zh-CN.html"
    ],
    "android.health": [
-    "Is everything all right",
+    "一切正常吗",
     "start/it-does-not-work.zh-CN.html"
    ],
    "android.reserve": [
-    "Closed networks",
+    "受限网络",
     "start/allowed-sites-only.zh-CN.html"
    ],
    "android.must": [
@@ -5405,35 +5405,35 @@
     "phone-extras.html"
    ],
    "android.calls": [
-    "通话和游戏",
+    "游戏和通话",
     "phone-extras.html"
    ],
    "android.task": [
-    "For the task",
+    "按用途选择",
     "start/phone-android.zh-CN.html"
    ],
    "android.beside": [
-    "Share the VPN",
-    "other-devices.html#android-tv"
+    "共享 VPN",
+    "start/tv-console-router.zh-CN.html"
    ],
    "android.pause": [
-    "Pause and quick controls",
+    "暂停和快捷控制",
     "start/phone-android.zh-CN.html"
    ],
    "android.rotate": [
-    "New address by the clock",
+    "定时更换地址",
     "start/phone-android.zh-CN.html"
    ],
    "android.autonet": [
-    "By itself in a strange Wi-Fi",
+    "在陌生 Wi-Fi 中自动连接",
     "start/phone-android.zh-CN.html"
    ],
    "android.quiet": [
-    "An app that does not stand out",
+    "低调使用应用",
     "start/phone-android.zh-CN.html"
    ],
    "android.move": [
-    "Move to another phone",
+    "换到另一部手机",
     "start/phone-android.zh-CN.html"
    ],
    "android.tile": [
@@ -5473,7 +5473,7 @@
     "start/allowed-sites-only.zh-CN.html"
    ],
    "allowed.reserve": [
-    "预先保存",
+    "备用服务器",
     "start/allowed-sites-only.zh-CN.html"
    ],
    "people.offline": [
@@ -5807,7 +5807,7 @@
     "start/check-connection.html"
    ],
    "android.opens": [
-    "What opens",
+    "چه سایت‌هایی باز می‌شوند",
     "start/phone-android.fa.html"
    ],
    "android.ai": [
@@ -5827,7 +5827,7 @@
     "start/phone-android.fa.html"
    ],
    "android.sealed": [
-    "Sealed protection",
+    "محافظت مهروموم‌شده",
     "double-protection.html"
    ],
    "android.double": [
@@ -5843,11 +5843,11 @@
     "start/phone-android.fa.html"
    ],
    "android.health": [
-    "Is everything all right",
+    "همه‌چیز روبه‌راه است؟",
     "start/it-does-not-work.fa.html"
    ],
    "android.reserve": [
-    "Closed networks",
+    "شبکه‌های محدود",
     "start/allowed-sites-only.fa.html"
    ],
    "android.must": [
@@ -5859,35 +5859,35 @@
     "phone-extras.html"
    ],
    "android.calls": [
-    "تماس‌ها و بازی‌ها",
+    "بازی و تماس",
     "phone-extras.html"
    ],
    "android.task": [
-    "For the task",
+    "انتخاب بر اساس کار",
     "start/phone-android.fa.html"
    ],
    "android.beside": [
-    "Share the VPN",
-    "other-devices.html#android-tv"
+    "اشتراک‌گذاری VPN",
+    "start/tv-console-router.html"
    ],
    "android.pause": [
-    "Pause and quick controls",
+    "مکث و کنترل‌های سریع",
     "start/phone-android.fa.html"
    ],
    "android.rotate": [
-    "New address by the clock",
+    "تغییر خودکار آدرس",
     "start/phone-android.fa.html"
    ],
    "android.autonet": [
-    "By itself in a strange Wi-Fi",
+    "خودکار در Wi-Fi ناآشنا",
     "start/phone-android.fa.html"
    ],
    "android.quiet": [
-    "An app that does not stand out",
+    "برنامه‌ای که جلب توجه نمی‌کند",
     "start/phone-android.fa.html"
    ],
    "android.move": [
-    "Move to another phone",
+    "انتقال به گوشی دیگر",
     "start/phone-android.fa.html"
    ],
    "android.tile": [
@@ -6261,7 +6261,7 @@
     "start/check-connection.html"
    ],
    "android.opens": [
-    "What opens",
+    "ما الذي يفتح",
     "start/phone-android.ar.html"
    ],
    "android.ai": [
@@ -6281,7 +6281,7 @@
     "start/phone-android.ar.html"
    ],
    "android.sealed": [
-    "Sealed protection",
+    "حماية مغلقة",
     "double-protection.html"
    ],
    "android.double": [
@@ -6297,11 +6297,11 @@
     "start/phone-android.ar.html"
    ],
    "android.health": [
-    "Is everything all right",
+    "هل كل شيء على ما يرام",
     "start/it-does-not-work.ar.html"
    ],
    "android.reserve": [
-    "Closed networks",
+    "الشبكات المغلقة",
     "start/allowed-sites-only.ar.html"
    ],
    "android.must": [
@@ -6313,35 +6313,35 @@
     "phone-extras.html"
    ],
    "android.calls": [
-    "المكالمات والألعاب",
+    "الألعاب والمكالمات",
     "phone-extras.html"
    ],
    "android.task": [
-    "For the task",
+    "اختر حسب المهمة",
     "start/phone-android.ar.html"
    ],
    "android.beside": [
-    "Share the VPN",
-    "other-devices.html#android-tv"
+    "شارك VPN",
+    "start/tv-console-router.html"
    ],
    "android.pause": [
-    "Pause and quick controls",
+    "الإيقاف المؤقت والتحكم السريع",
     "start/phone-android.ar.html"
    ],
    "android.rotate": [
-    "New address by the clock",
+    "عنوان جديد في أوقات محددة",
     "start/phone-android.ar.html"
    ],
    "android.autonet": [
-    "By itself in a strange Wi-Fi",
+    "يعمل تلقائيًا على Wi-Fi غير مألوف",
     "start/phone-android.ar.html"
    ],
    "android.quiet": [
-    "An app that does not stand out",
+    "تطبيق لا يلفت الانتباه",
     "start/phone-android.ar.html"
    ],
    "android.move": [
-    "Move to another phone",
+    "النقل إلى هاتف آخر",
     "start/phone-android.ar.html"
    ],
    "android.tile": [
@@ -6381,7 +6381,7 @@
     "start/allowed-sites-only.ar.html"
    ],
    "allowed.reserve": [
-    "خادم احتياطي",
+    "الاحتياط",
     "start/allowed-sites-only.ar.html"
    ],
    "people.offline": [
@@ -6619,7 +6619,7 @@
     "start/whole-computer.html"
    ],
    "vpn.devices": [
-    "गेम कंसोल, TV या राउटर",
+    "गेम कंसोल, टीवी या राउटर",
     "start/tv-console-router.html"
    ],
    "vpn.sites": [
@@ -6715,7 +6715,7 @@
     "start/check-connection.html"
    ],
    "android.opens": [
-    "What opens",
+    "क्या खुलता है",
     "start/phone-android.hi.html"
    ],
    "android.ai": [
@@ -6735,7 +6735,7 @@
     "start/phone-android.hi.html"
    ],
    "android.sealed": [
-    "Sealed protection",
+    "डबल सुरक्षा",
     "double-protection.html"
    ],
    "android.double": [
@@ -6751,11 +6751,11 @@
     "start/phone-android.hi.html"
    ],
    "android.health": [
-    "Is everything all right",
+    "सब ठीक है?",
     "start/it-does-not-work.hi.html"
    ],
    "android.reserve": [
-    "Closed networks",
+    "बंद नेटवर्क",
     "start/allowed-sites-only.hi.html"
    ],
    "android.must": [
@@ -6767,35 +6767,35 @@
     "phone-extras.html"
    ],
    "android.calls": [
-    "कॉल और गेम",
+    "गेम और कॉल",
     "phone-extras.html"
    ],
    "android.task": [
-    "For the task",
+    "काम के हिसाब से चुनें",
     "start/phone-android.hi.html"
    ],
    "android.beside": [
-    "Share the VPN",
-    "other-devices.html#android-tv"
+    "VPN साझा करें",
+    "start/tv-console-router.html"
    ],
    "android.pause": [
-    "Pause and quick controls",
+    "रोकें और तुरंत नियंत्रण",
     "start/phone-android.hi.html"
    ],
    "android.rotate": [
-    "New address by the clock",
+    "समय-समय पर नया पता",
     "start/phone-android.hi.html"
    ],
    "android.autonet": [
-    "By itself in a strange Wi-Fi",
+    "अनजान Wi-Fi पर अपने आप",
     "start/phone-android.hi.html"
    ],
    "android.quiet": [
-    "An app that does not stand out",
+    "ध्यान न खींचने वाला ऐप",
     "start/phone-android.hi.html"
    ],
    "android.move": [
-    "Move to another phone",
+    "दूसरे फ़ोन पर ले जाएँ",
     "start/phone-android.hi.html"
    ],
    "android.tile": [
@@ -6835,7 +6835,7 @@
     "start/allowed-sites-only.hi.html"
    ],
    "allowed.reserve": [
-    "बचाकर रखें",
+    "बैकअप",
     "start/allowed-sites-only.hi.html"
    ],
    "people.offline": [
@@ -7169,7 +7169,7 @@
     "start/check-connection.html"
    ],
    "android.opens": [
-    "What opens",
+    "Situs yang bisa dibuka",
     "start/phone-android.id.html"
    ],
    "android.ai": [
@@ -7189,7 +7189,7 @@
     "start/phone-android.id.html"
    ],
    "android.sealed": [
-    "Sealed protection",
+    "Perlindungan ekstra",
     "double-protection.html"
    ],
    "android.double": [
@@ -7205,11 +7205,11 @@
     "start/phone-android.id.html"
    ],
    "android.health": [
-    "Is everything all right",
+    "Periksa apakah semuanya beres",
     "start/it-does-not-work.id.html"
    ],
    "android.reserve": [
-    "Closed networks",
+    "Jaringan tertutup",
     "start/allowed-sites-only.id.html"
    ],
    "android.must": [
@@ -7221,35 +7221,35 @@
     "phone-extras.html"
    ],
    "android.calls": [
-    "Panggilan dan gim",
+    "Gim dan panggilan",
     "phone-extras.html"
    ],
    "android.task": [
-    "For the task",
+    "Pilih sesuai kebutuhan",
     "start/phone-android.id.html"
    ],
    "android.beside": [
-    "Share the VPN",
-    "other-devices.html#android-tv"
+    "Bagikan VPN",
+    "start/tv-console-router.html"
    ],
    "android.pause": [
-    "Pause and quick controls",
+    "Jeda dan kontrol cepat",
     "start/phone-android.id.html"
    ],
    "android.rotate": [
-    "New address by the clock",
+    "Ganti alamat sesuai jadwal",
     "start/phone-android.id.html"
    ],
    "android.autonet": [
-    "By itself in a strange Wi-Fi",
+    "Otomatis di Wi-Fi yang tidak dikenal",
     "start/phone-android.id.html"
    ],
    "android.quiet": [
-    "An app that does not stand out",
+    "Aplikasi yang tidak mencolok",
     "start/phone-android.id.html"
    ],
    "android.move": [
-    "Move to another phone",
+    "Pindah ke ponsel lain",
     "start/phone-android.id.html"
    ],
    "android.tile": [
@@ -7527,7 +7527,7 @@
     "start/whole-computer.html"
    ],
    "vpn.devices": [
-    "Máy chơi game, TV hoặc bộ định tuyến",
+    "TV, máy chơi game hoặc bộ định tuyến",
     "start/tv-console-router.html"
    ],
    "vpn.sites": [
@@ -7623,7 +7623,7 @@
     "start/check-connection.html"
    ],
    "android.opens": [
-    "What opens",
+    "Trang web nào mở được",
     "start/phone-android.vi.html"
    ],
    "android.ai": [
@@ -7643,7 +7643,7 @@
     "start/phone-android.vi.html"
    ],
    "android.sealed": [
-    "Sealed protection",
+    "Bảo vệ kín",
     "double-protection.html"
    ],
    "android.double": [
@@ -7659,11 +7659,11 @@
     "start/phone-android.vi.html"
    ],
    "android.health": [
-    "Is everything all right",
+    "Mọi thứ ổn chứ",
     "start/it-does-not-work.vi.html"
    ],
    "android.reserve": [
-    "Closed networks",
+    "Mạng bị hạn chế",
     "start/allowed-sites-only.vi.html"
    ],
    "android.must": [
@@ -7675,35 +7675,35 @@
     "phone-extras.html"
    ],
    "android.calls": [
-    "Cuộc gọi và trò chơi",
+    "Trò chơi và cuộc gọi",
     "phone-extras.html"
    ],
    "android.task": [
-    "For the task",
+    "Chọn theo nhu cầu",
     "start/phone-android.vi.html"
    ],
    "android.beside": [
-    "Share the VPN",
-    "other-devices.html#android-tv"
+    "Chia sẻ VPN",
+    "start/tv-console-router.html"
    ],
    "android.pause": [
-    "Pause and quick controls",
+    "Tạm dừng và điều khiển nhanh",
     "start/phone-android.vi.html"
    ],
    "android.rotate": [
-    "New address by the clock",
+    "Đổi địa chỉ theo lịch",
     "start/phone-android.vi.html"
    ],
    "android.autonet": [
-    "By itself in a strange Wi-Fi",
+    "Tự bật khi dùng Wi-Fi lạ",
     "start/phone-android.vi.html"
    ],
    "android.quiet": [
-    "An app that does not stand out",
+    "Ứng dụng kín đáo",
     "start/phone-android.vi.html"
    ],
    "android.move": [
-    "Move to another phone",
+    "Chuyển sang điện thoại khác",
     "start/phone-android.vi.html"
    ],
    "android.tile": [
@@ -7743,7 +7743,7 @@
     "start/allowed-sites-only.vi.html"
    ],
    "allowed.reserve": [
-    "Dự phòng",
+    "Máy chủ dự phòng",
     "start/allowed-sites-only.vi.html"
    ],
    "people.offline": [
@@ -8077,7 +8077,7 @@
     "start/check-connection.html"
    ],
    "android.opens": [
-    "What opens",
+    "접속 가능한 서비스",
     "start/phone-android.ko.html"
    ],
    "android.ai": [
@@ -8097,7 +8097,7 @@
     "start/phone-android.ko.html"
    ],
    "android.sealed": [
-    "Sealed protection",
+    "봉인 보호",
     "double-protection.html"
    ],
    "android.double": [
@@ -8113,11 +8113,11 @@
     "start/phone-android.ko.html"
    ],
    "android.health": [
-    "Is everything all right",
+    "문제가 없는지 확인",
     "start/it-does-not-work.ko.html"
    ],
    "android.reserve": [
-    "Closed networks",
+    "제한된 네트워크",
     "start/allowed-sites-only.ko.html"
    ],
    "android.must": [
@@ -8129,35 +8129,35 @@
     "phone-extras.html"
    ],
    "android.calls": [
-    "통화와 게임",
+    "게임과 통화",
     "phone-extras.html"
    ],
    "android.task": [
-    "For the task",
+    "용도에 맞는 서버",
     "start/phone-android.ko.html"
    ],
    "android.beside": [
-    "Share the VPN",
-    "other-devices.html#android-tv"
+    "VPN 연결 공유",
+    "start/tv-console-router.html"
    ],
    "android.pause": [
-    "Pause and quick controls",
+    "일시 중지와 빠른 제어",
     "start/phone-android.ko.html"
    ],
    "android.rotate": [
-    "New address by the clock",
+    "정해진 시간마다 새 주소",
     "start/phone-android.ko.html"
    ],
    "android.autonet": [
-    "By itself in a strange Wi-Fi",
+    "낯선 Wi-Fi에서 자동 연결",
     "start/phone-android.ko.html"
    ],
    "android.quiet": [
-    "An app that does not stand out",
+    "눈에 띄지 않는 앱",
     "start/phone-android.ko.html"
    ],
    "android.move": [
-    "Move to another phone",
+    "다른 휴대전화로 옮기기",
     "start/phone-android.ko.html"
    ],
    "android.tile": [
@@ -8197,7 +8197,7 @@
     "start/allowed-sites-only.ko.html"
    ],
    "allowed.reserve": [
-    "예비 서버",
+    "서버 미리 저장",
     "start/allowed-sites-only.ko.html"
    ],
    "people.offline": [
@@ -8511,7 +8511,7 @@
    "android.ads": "**[Block ads and trackers](phone-extras.html).** The list comes with the app. Ads inside videos may stay.",
    "android.calls": "**[Games and calls](phone-extras.html).** Checks server response time for calls and games, finds a faster server and routes only a chosen game.",
    "android.task": "**[For the task](start/phone-android.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
-   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
+   "android.beside": "**[Share the VPN](start/tv-console-router.html).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
    "android.pause": "**[Pause and quick controls](start/phone-android.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
    "android.rotate": "**[New address by the clock](start/phone-android.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
    "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.html).** The VPN turns on in unknown networks and off at home, if you wish.",
@@ -8725,7 +8725,7 @@
    "android.ads": "**[Блокировка рекламы и слежки](phone-extras.ru.html).** Список лежит в приложении. Реклама внутри видео может остаться.",
    "android.calls": "**[Игры и звонки](phone-extras.ru.html).** Проверяет отклик сервера для звонков и игр, ищет более быстрый сервер и пускает через VPN только выбранную игру.",
    "android.task": "**[Выбор по задаче](start/phone-android.ru.html).** Видео, звонки, игры или нейросети: приложение проверит несколько серверов и возьмёт подходящий.",
-   "android.beside": "**[Раздать VPN](other-devices.ru.html#android-tv).** Телевизор, приставка, компьютер или второй телефон открывают QR-код с экрана и видят шаги для себя.",
+   "android.beside": "**[Раздать VPN](start/tv-console-router.ru.html).** Телевизор, приставка, компьютер или второй телефон открывают QR-код с экрана и видят шаги для себя.",
    "android.pause": "**[Пауза и быстрые кнопки](start/phone-android.ru.html).** Пауза на 5, 15 или 60 минут, автоотключение через час, кнопки в уведомлении и виджет.",
    "android.rotate": "**[Новый адрес по часам](start/phone-android.ru.html).** Меняет сервер на другой рабочий каждые 10, 30 или 60 минут без обрыва связи.",
    "android.autonet": "**[Сам в чужом Wi-Fi](start/phone-android.ru.html).** VPN включается в незнакомых сетях, а дома, если хотите, выключается.",
@@ -8904,7 +8904,7 @@
    "vpn.proxy": "**[Власний проксі](start/own-proxy.uk.html).** Вставте рядок від продавця й натисніть **Перевірити й підключити**.",
    "vpn.next": "**[Сервер перестав відповідати](start/connect.uk.html)?** Застосунок перейде на наступний робочий. Якщо ви дозволили безкоштовні сервери, це може бути один із них.",
    "vpn.whole": "**[Увесь комп’ютер чи браузер](start/whole-computer.uk.html).** Один перемикач підключає всі програми. Без нього VPN працює для браузера й більшості програм.",
-   "vpn.devices": "**[Приставка, телевізор або роутер](start/tv-console-router.uk.html).** Комп’ютер передає адресу PlayStation, Switch або телевізору й готує файл для роутера.",
+   "vpn.devices": "**[Приставка, телевізор або роутер](start/tv-console-router.uk.html).** Телефон або комп’ютер допоможе підключити PlayStation, Switch, Apple TV, Samsung, LG чи Xbox; для роутера комп’ютер підготує файл.",
    "vpn.sites": "**[Які сайти](start/whole-computer.uk.html).** Усі, лише зі списку або всі, крім них, наприклад банку.",
    "vpn.programs": "**[Програми без VPN](start/one-program.uk.html).** Виберіть файл самої програми: зі Snap, Flatpak та AppImage це не працює. На Mac із macOS 27 натомість укажіть сайти.",
    "vpn.ads": "**[Блокувати рекламу й трекери](internet-connection.html).** Спочатку вимкнено. Реклама у відео може залишитися.",
@@ -8922,29 +8922,29 @@
    "phone.alt_proxy": "Workbench VPN: сторінка «Мій проксі» з кнопкою «Перевірити й підключити»",
    "android.title": "Android",
    "android.button": "**[Та сама кнопка на телефоні](start/phone-android.uk.html).** Власний застосунок, без комп’ютера й облікового запису, 24 мовами.",
-   "android.countries": "**[Країни](start/choose-country.uk.html).** Найшвидша або будь-яка країна з безкоштовних списків.",
+   "android.countries": "**[Країни](start/choose-country.uk.html).** Найшвидша або будь-яка країна, сортування та до 20 робочих серверів у кожній.",
    "android.check": "**[Перевірити підключення](start/check-connection.uk.html).** Швидкість, чистота адреси й витоки.",
-   "android.opens": "**[What opens](start/phone-android.uk.html).** Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.",
+   "android.opens": "**[Що відкривається](start/phone-android.uk.html).** Перевіряє YouTube, Telegram, Instagram, ШІ-сервіси та інші сайти й знаходить сервер, через який відкриється те, що не працювало.",
    "android.ai": "**[Сервіси ШІ](start/ai-services.uk.html).** Застосунок шукатиме сервер, який підходить для ChatGPT, Claude, Gemini та інших сервісів.",
    "android.proxies": "**[Безкоштовні проксі](start/find-free-proxies.uk.html).** До 30 робочих зараз, із зазначенням країни. Скопіюйте їх або підключіться через один із них.",
    "android.apps": "**[Які застосунки використовують VPN](start/phone-android.uk.html).** Усі, крім вибраних, наприклад банку, або лише вибрані.",
    "android.own": "**[Ваш власний проксі](start/phone-android.uk.html).** Вставте рядок від продавця або відскануйте код.",
-   "android.sealed": "**[Sealed protection](double-protection.html).** A server with Cloudflare WARP behind it: the server owner does not see your sites, and Cloudflare does not see your address.",
+   "android.sealed": "**[Подвійний захист](double-protection.html).** Сервер із Cloudflare WARP за ним: власник сервера не бачить, які сайти ви відкриваєте, а Cloudflare не бачить вашої адреси.",
    "android.double": "**[Подвійний захист](start/phone-android.uk.html).** Два сервери в різних країнах: перший знає вас, але не сайти; другий — навпаки.",
    "android.guard": "**[Захист від чужих серверів](strangers-servers.html).** Поки ви підключені, застосунок і далі перевіряє сертифікати відомих сайтів і відкидає сервер, який їх підробляє.",
    "android.site": "**[Сайт не відкривається?](start/phone-android.uk.html)** Телефон сам знайде причину.",
-   "android.health": "**[Is everything all right](start/it-does-not-work.uk.html).** One tap checks the phone, network and app, shows what to fix first and copies a private report.",
-   "android.reserve": "**[Closed networks](start/allowed-sites-only.uk.html).** Sees when only approved sites open and keeps a reserve of up to 100 servers for that day.",
+   "android.health": "**[Чи все гаразд](start/it-does-not-work.uk.html).** Одне натискання перевіряє телефон, мережу й застосунок, підказує, що виправити спершу, і копіює звіт без особистих даних.",
+   "android.reserve": "**[Закриті мережі](start/allowed-sites-only.uk.html).** Визначає, коли відкриваються лише дозволені сайти, і тримає запас до 100 серверів на такий день.",
    "android.must": "**[Сайти, які мають відкриватися](phone-extras.html).** Вкажіть до чотирьох сайтів, і застосунок вибере лише сервер, який відкриває їх усі.",
    "android.ads": "**[Блокуйте рекламу й стеження](phone-extras.html).** Список уже є в застосунку. Реклама у відео може залишитися.",
-   "android.calls": "**[Дзвінки та ігри](phone-extras.html).** Після підключення застосунок повідомить, чи працюють вони через цей сервер.",
-   "android.task": "**[For the task](start/phone-android.uk.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
-   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
-   "android.pause": "**[Pause and quick controls](start/phone-android.uk.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
-   "android.rotate": "**[New address by the clock](start/phone-android.uk.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
-   "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.uk.html).** The VPN turns on in unknown networks and off at home, if you wish.",
-   "android.quiet": "**[An app that does not stand out](start/phone-android.uk.html).** Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.",
-   "android.move": "**[Move to another phone](start/phone-android.uk.html).** Your own servers, stars and settings move with one code.",
+   "android.calls": "**[Ігри й дзвінки](phone-extras.html).** Перевіряє затримку сервера для дзвінків та ігор, знаходить швидший і спрямовує через VPN лише вибрану гру.",
+   "android.task": "**[Для вашої задачі](start/phone-android.uk.html).** Відео, дзвінки, ігри чи ШІ: застосунок перевіряє кілька серверів і вибирає той, що підходить.",
+   "android.beside": "**[Поділитися VPN](start/tv-console-router.uk.html).** Телевізор, приставка, комп’ютер або інший телефон відкриває QR-код на екрані й отримує власні інструкції.",
+   "android.pause": "**[Пауза й швидке керування](start/phone-android.uk.html).** Пауза на 5, 15 або 60 хвилин, вимкнення за годину, кнопки в сповіщенні та віджет на головному екрані.",
+   "android.rotate": "**[Нова адреса за розкладом](start/phone-android.uk.html).** Перемикається на інший робочий сервер кожні 10, 30 або 60 хвилин, не перериваючи з’єднання.",
+   "android.autonet": "**[Автоматично в незнайомій мережі Wi-Fi](start/phone-android.uk.html).** VPN вмикається в незнайомих мережах і, якщо хочете, вимикається вдома.",
+   "android.quiet": "**[Застосунок, що не привертає уваги](start/phone-android.uk.html).** Інша назва й значок, блокування відбитком пальця або кодом телефона та кнопка «Стерти все».",
+   "android.move": "**[Перенести на інший телефон](start/phone-android.uk.html).** Ваші сервери, обране й налаштування переносяться за одним кодом.",
    "android.tile": "**[Кнопка в швидких налаштуваннях](phone-extras.html).** Один дотик вмикає або вимикає VPN.",
    "android.tv": "**[Android TV і Google TV](other-devices.html#android-tv).** Той самий застосунок, керувати можна пультом.",
    "android.share": "**[Поділитися з близькою людиною](start/without-internet.uk.html).** Застосунок можна передати з телефона на телефон навіть без інтернету.",
@@ -8957,7 +8957,7 @@
    "ai.connect": "**[Знайти спосіб і підключитися](start/ai-services.uk.html).** Позначте потрібні сервіси — застосунок шукатиме адресу, яку приймуть усі.",
    "allowed.title": "Мережі, де відкриваються лише дозволені сайти",
    "allowed.check": "**[Перевірка](start/allowed-sites-only.uk.html).** Дізнайтеся, чи ваша мережа одна з таких. Наразі застосунок знає дозволені сайти кількох країн. У посібнику показано, як перевірити вручну.",
-   "allowed.reserve": "**[Запас](start/allowed-sites-only.uk.html).** Поки мережа ще відкрита, застосунок збереже до 200 робочих серверів на той день, коли завантажити вже нічого не можна буде.",
+   "allowed.reserve": "**[Запас](start/allowed-sites-only.uk.html).** Поки мережа ще відкрита, застосунок зберігає робочі сервери (до 200 на комп’ютері й 100 на телефоні) на потім.",
    "allowed.note": "Ніхто не може гарантувати вихід із такої мережі. Усе залежить від оператора й регіону та змінюється щодня.",
    "people.title": "Для інших людей",
    "people.offline": "**[Передати застосунок без інтернету](start/without-internet.uk.html).** На флешці, через Wi-Fi або кодами на екрані.",
@@ -9118,7 +9118,7 @@
    "vpn.proxy": "**[Własne proxy](start/own-proxy.pl.html).** Wklej wiersz od sprzedawcy i naciśnij **Sprawdź i połącz**.",
    "vpn.next": "**[Gdy serwer przestanie działać](start/connect.pl.html),** aplikacja przełączy się na kolejny działający. Jeśli zezwolisz na darmowe serwery, może wybrać jeden z nich.",
    "vpn.whole": "**[Cały komputer czy przeglądarka](start/whole-computer.pl.html).** Jeden przełącznik obejmuje wszystkie programy. Bez niego VPN obsługuje przeglądarkę i większość programów.",
-   "vpn.devices": "**[Konsola, telewizor lub router](start/tv-console-router.pl.html).** Komputer udostępnia adres PlayStation, Switchowi lub telewizorowi, a routerowi plik.",
+   "vpn.devices": "**[Konsola, telewizor lub router](start/tv-console-router.pl.html).** Telefon lub komputer pomaga korzystać z PlayStation, Switcha, Apple TV, telewizorów Samsung i LG oraz Xboxa; komputer przygotowuje plik dla routera.",
    "vpn.sites": "**[Które strony](start/whole-computer.pl.html).** Wszystkie, tylko te z listy albo wszystkie oprócz nich, na przykład strony banków.",
    "vpn.programs": "**[Programy poza VPN](start/one-program.pl.html).** Wybierz plik samego programu: Snap, Flatpak i AppImage nie działają w ten sposób. Na Macu z macOS 27 wpisz zamiast tego strony.",
    "vpn.ads": "**[Blokowanie reklam i modułów śledzących](internet-connection.html).** Domyślnie wyłączone. Reklamy w filmach mogą się wyświetlać.",
@@ -9136,29 +9136,29 @@
    "phone.alt_proxy": "Workbench VPN: strona Moje proxy z przyciskiem Sprawdź i połącz",
    "android.title": "Android",
    "android.button": "**[Ten sam przycisk w telefonie](start/phone-android.pl.html).** Nasza aplikacja bez komputera i konta, w 24 językach.",
-   "android.countries": "**[Kraje](start/choose-country.pl.html).** Najszybszy serwer albo dowolny kraj z darmowych list.",
+   "android.countries": "**[Kraje](start/choose-country.pl.html).** Najszybszy lub dowolny kraj, sortowanie i do 20 działających serwerów w każdym kraju.",
    "android.check": "**[Sprawdź połączenie](start/check-connection.pl.html).** Szybkość, czysty adres i wycieki.",
-   "android.opens": "**[What opens](start/phone-android.pl.html).** Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.",
+   "android.opens": "**[Co się otwiera](start/phone-android.pl.html).** Sprawdza YouTube, Telegram, Instagram, usługi AI i inne strony, a także szuka serwera, który otworzy to, co się nie otwiera.",
    "android.ai": "**[Usługi AI](start/ai-services.pl.html).** Aplikacja szuka serwera akceptowanego przez ChatGPT, Claude, Gemini i inne usługi.",
    "android.proxies": "**[Darmowe proxy](start/find-free-proxies.pl.html).** Do 30 działających proxy według kraju. Skopiuj je albo połącz się przez jedno.",
    "android.apps": "**[Które aplikacje korzystają z VPN](start/phone-android.pl.html).** Wszystkie poza wybranymi, na przykład bankiem, albo tylko wybrane.",
    "android.own": "**[Własne proxy](start/phone-android.pl.html).** Wklej wiersz od sprzedawcy albo zeskanuj kod.",
-   "android.sealed": "**[Sealed protection](double-protection.html).** A server with Cloudflare WARP behind it: the server owner does not see your sites, and Cloudflare does not see your address.",
+   "android.sealed": "**[Podwójna ochrona](double-protection.html).** Serwer z Cloudflare WARP za nim: właściciel serwera nie widzi odwiedzanych stron, a Cloudflare nie widzi Twojego adresu.",
    "android.double": "**[Podwójna ochrona](start/phone-android.pl.html).** Dwa serwery w dwóch krajach: pierwszy zna Ciebie, ale nie strony, drugi odwrotnie.",
    "android.guard": "**[Ochrona przed cudzymi serwerami](strangers-servers.html).** Podczas połączenia aplikacja sprawdza certyfikaty znanych stron i odrzuca serwer, który je fałszuje.",
    "android.site": "**[Strona się nie otwiera?](start/phone-android.pl.html)** Telefon sam znajdzie przyczynę.",
-   "android.health": "**[Is everything all right](start/it-does-not-work.pl.html).** One tap checks the phone, network and app, shows what to fix first and copies a private report.",
-   "android.reserve": "**[Closed networks](start/allowed-sites-only.pl.html).** Sees when only approved sites open and keeps a reserve of up to 100 servers for that day.",
+   "android.health": "**[Czy wszystko działa](start/it-does-not-work.pl.html).** Jedno dotknięcie sprawdza telefon, sieć i aplikację, podpowiada, co naprawić najpierw, i kopiuje raport bez danych osobowych.",
+   "android.reserve": "**[Sieci z ograniczeniami](start/allowed-sites-only.pl.html).** Rozpoznaje, gdy otwierają się tylko zatwierdzone strony, i zachowuje na taką sytuację do 100 serwerów.",
    "android.must": "**[Strony, które muszą się otwierać](phone-extras.html).** Wpisz do czterech. Aplikacja wybierze tylko serwer otwierający je wszystkie.",
    "android.ads": "**[Blokowanie reklam i modułów śledzących](phone-extras.html).** Lista jest w aplikacji. Reklamy w filmach mogą się wyświetlać.",
-   "android.calls": "**[Rozmowy i gry](phone-extras.html).** Po połączeniu aplikacja powie, czy działają przez ten serwer.",
-   "android.task": "**[For the task](start/phone-android.pl.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
-   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
-   "android.pause": "**[Pause and quick controls](start/phone-android.pl.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
-   "android.rotate": "**[New address by the clock](start/phone-android.pl.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
-   "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.pl.html).** The VPN turns on in unknown networks and off at home, if you wish.",
-   "android.quiet": "**[An app that does not stand out](start/phone-android.pl.html).** Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.",
-   "android.move": "**[Move to another phone](start/phone-android.pl.html).** Your own servers, stars and settings move with one code.",
+   "android.calls": "**[Gry i rozmowy](phone-extras.html).** Sprawdza czas odpowiedzi serwera podczas rozmów i gier, znajduje szybszy serwer i kieruje przez VPN tylko wybraną grę.",
+   "android.task": "**[Dobór do zadania](start/phone-android.pl.html).** Wideo, rozmowy, gry lub AI: aplikacja sprawdza kilka serwerów i wybiera ten, który najlepiej pasuje.",
+   "android.beside": "**[Udostępnij VPN](start/tv-console-router.pl.html).** Telewizor, konsola, komputer lub drugi telefon otwiera kod QR z ekranu i wyświetla instrukcję dla siebie.",
+   "android.pause": "**[Pauza i szybkie sterowanie](start/phone-android.pl.html).** Pauza na 5, 15 lub 60 minut, wyłączenie za godzinę, przyciski w powiadomieniu i widżet na ekranie głównym.",
+   "android.rotate": "**[Nowy adres o wybranej porze](start/phone-android.pl.html).** Co 10, 30 lub 60 minut przełącza na inny działający serwer bez zrywania połączenia.",
+   "android.autonet": "**[Automatycznie w nieznanej sieci Wi-Fi](start/phone-android.pl.html).** VPN włącza się w nieznanych sieciach, a w domu może się wyłączać.",
+   "android.quiet": "**[Dyskretna aplikacja](start/phone-android.pl.html).** Inna ikona i nazwa, odblokowanie odciskiem palca lub kodem telefonu oraz przycisk „Wymaż wszystko”.",
+   "android.move": "**[Przenieś na inny telefon](start/phone-android.pl.html).** Własne serwery, ulubione i ustawienia przeniesiesz jednym kodem.",
    "android.tile": "**[Przycisk w szybkich ustawieniach](phone-extras.html).** Jedno dotknięcie włącza lub wyłącza VPN.",
    "android.tv": "**[Android TV i Google TV](other-devices.html#android-tv).** Ta sama aplikacja obsługiwana pilotem.",
    "android.share": "**[Przekaż aplikację bliskiej osobie](start/without-internet.pl.html).** Można ją wysłać z telefonu na telefon nawet bez internetu.",
@@ -9171,7 +9171,7 @@
    "ai.connect": "**[Znajdź sposób i połącz](start/ai-services.pl.html).** Zaznacz potrzebne usługi, a aplikacja poszuka adresu akceptowanego przez wszystkie.",
    "allowed.title": "Sieci, w których otwierają się tylko zatwierdzone strony",
    "allowed.check": "**[Sprawdź](start/allowed-sites-only.pl.html).** Dowiedz się, czy Twoja sieć jest jedną z nich. Aplikacja zna już zatwierdzone strony z trzech krajów. Instrukcja pokazuje, jak sprawdzić je ręcznie.",
-   "allowed.reserve": "**[Zapas serwerów](start/allowed-sites-only.pl.html).** Gdy sieć jeszcze działa, aplikacja zapisze do 200 sprawdzonych serwerów na dzień, gdy nie da się już nic pobrać.",
+   "allowed.reserve": "**[Zapas serwerów](start/allowed-sites-only.pl.html).** Gdy sieć jest jeszcze otwarta, aplikacja zapisuje działające serwery (do 200 na komputerze i 100 na telefonie) na później.",
    "allowed.note": "Nikt nie może obiecać, że uda się ominąć takie ograniczenia. To zależy od operatora i regionu, a sytuacja zmienia się z dnia na dzień.",
    "people.title": "Dla innych osób",
    "people.offline": "**[Przekaż aplikację bez internetu](start/without-internet.pl.html).** Na pendrivie, przez Wi-Fi albo za pomocą kodów na ekranie.",
@@ -9332,7 +9332,7 @@
    "vpn.proxy": "**[Ihr eigener Proxy](start/own-proxy.de.html).** Fügen Sie die Zeile des Anbieters ein und klicken Sie auf **Prüfen und verbinden**.",
    "vpn.next": "**[Wenn ein Server ausfällt](start/connect.de.html),** wechselt die App zum nächsten funktionierenden. Wenn Sie kostenlose Server erlaubt haben, kann es einer davon sein.",
    "vpn.whole": "**[Der ganze Computer oder der Browser](start/whole-computer.de.html).** Mit einem Schalter nehmen Sie alle Programme mit. Ohne ihn bedient das VPN den Browser und die meisten Programme.",
-   "vpn.devices": "**[Eine Konsole, ein Fernseher oder ein Router](start/tv-console-router.de.html).** Das Telefon oder der Computer weist einer PlayStation, einer Switch oder einem Fernseher eine Adresse zu. Für einen Router erstellt der Computer eine Datei.",
+   "vpn.devices": "**[Spielkonsole, Fernseher oder Router](start/tv-console-router.de.html).** Das Telefon oder der Computer hilft bei PlayStation, Switch, Apple TV, Samsung, LG und Xbox; für den Router erstellt der Computer eine Datei.",
    "vpn.sites": "**[Welche Webseiten](start/whole-computer.de.html).** Alle, nur die auf Ihrer Liste oder alle außer denen auf Ihrer Liste, zum Beispiel Ihrer Bank.",
    "vpn.programs": "**[Programme ohne VPN](start/one-program.de.html).** Wählen Sie die Datei des Programms selbst aus: Mit Snap, Flatpak und AppImage funktioniert das nicht. Auf einem Mac mit macOS 27 geben Sie stattdessen die Websites an.",
    "vpn.ads": "**[Werbung und Tracker blockieren](internet-connection.html).** Anfangs ausgeschaltet. Werbung in Videos kann weiterhin erscheinen.",
@@ -9350,29 +9350,29 @@
    "phone.alt_proxy": "Workbench VPN: die Seite Eigener Proxy mit der Schaltfläche Prüfen und verbinden",
    "android.title": "Android",
    "android.button": "**[Derselbe Knopf auf dem Handy](start/phone-android.de.html).** Unsere eigene App, ohne Computer und ohne Konto, in 24 Sprachen.",
-   "android.countries": "**[Länder](start/choose-country.de.html).** Das schnellste Land oder ein beliebiges Land aus den kostenlosen Listen.",
+   "android.countries": "**[Länder](start/choose-country.de.html).** Das schnellste Land oder ein Land Ihrer Wahl, mit Sortierung und bis zu 20 funktionierenden Servern pro Land.",
    "android.check": "**[Verbindung prüfen](start/check-connection.de.html).** Geschwindigkeit, eine saubere Adresse und Datenlecks.",
-   "android.opens": "**[What opens](start/phone-android.de.html).** Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.",
+   "android.opens": "**[Was sich öffnen lässt](start/phone-android.de.html).** Prüft YouTube, Telegram, Instagram, KI-Dienste und mehr und sucht einen Server, über den sich gesperrte Dienste öffnen lassen.",
    "android.ai": "**[KI-Dienste](start/ai-services.de.html).** Die App sucht einen Server, den ChatGPT, Claude, Gemini und andere akzeptieren.",
    "android.proxies": "**[Kostenlose Proxys](start/find-free-proxies.de.html).** Bis zu 30, die gerade funktionieren, nach Land sortiert. Kopieren Sie sie oder verbinden Sie sich über einen davon.",
    "android.apps": "**[Welche Apps das VPN nutzen](start/phone-android.de.html).** Alle außer den ausgewählten, zum Beispiel Ihrer Bank, oder nur die ausgewählten.",
    "android.own": "**[Ihr eigener Proxy](start/phone-android.de.html).** Fügen Sie die Zeile des Anbieters ein oder scannen Sie einen Code.",
-   "android.sealed": "**[Sealed protection](double-protection.html).** A server with Cloudflare WARP behind it: the server owner does not see your sites, and Cloudflare does not see your address.",
+   "android.sealed": "**[Abgeschirmter Schutz](double-protection.html).** Ein Server mit Cloudflare WARP dahinter: Der Serverbetreiber sieht nicht, welche Seiten Sie öffnen, und Cloudflare sieht Ihre Adresse nicht.",
    "android.double": "**[Doppelter Schutz](start/phone-android.de.html).** Zwei Server in zwei Ländern: Der erste kennt Sie, aber nicht die Websites; beim zweiten ist es umgekehrt.",
    "android.guard": "**[Schutz vor fremden Servern](strangers-servers.html).** Während Sie verbunden sind, prüft die App weiter die Zertifikate bekannter Websites und sortiert Server aus, die sie fälschen.",
    "android.site": "**[Eine Website öffnet sich nicht?](start/phone-android.de.html)** Das Telefon findet den Grund selbst heraus.",
-   "android.health": "**[Is everything all right](start/it-does-not-work.de.html).** One tap checks the phone, network and app, shows what to fix first and copies a private report.",
-   "android.reserve": "**[Closed networks](start/allowed-sites-only.de.html).** Sees when only approved sites open and keeps a reserve of up to 100 servers for that day.",
+   "android.health": "**[Ist alles in Ordnung](start/it-does-not-work.de.html).** Ein Fingertipp prüft Telefon, Netzwerk und App, zeigt, was zuerst zu tun ist, und kopiert einen Bericht ohne persönliche Daten.",
+   "android.reserve": "**[Gesperrte Netze](start/allowed-sites-only.de.html).** Erkennt, wenn sich nur erlaubte Seiten öffnen lassen, und hält für diesen Tag bis zu 100 Server bereit.",
    "android.must": "**[Websites, die sich öffnen müssen](phone-extras.html).** Geben Sie bis zu vier an. Die App nimmt nur einen Server, der sie alle öffnet.",
    "android.ads": "**[Werbung und Tracker blockieren](phone-extras.html).** Die Liste ist in der App enthalten. Werbung in Videos wird möglicherweise weiterhin angezeigt.",
-   "android.calls": "**[Anrufe und Spiele](phone-extras.html).** Nach dem Verbinden sagt die App, ob sie über diesen Server funktionieren.",
-   "android.task": "**[For the task](start/phone-android.de.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
-   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
-   "android.pause": "**[Pause and quick controls](start/phone-android.de.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
-   "android.rotate": "**[New address by the clock](start/phone-android.de.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
-   "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.de.html).** The VPN turns on in unknown networks and off at home, if you wish.",
-   "android.quiet": "**[An app that does not stand out](start/phone-android.de.html).** Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.",
-   "android.move": "**[Move to another phone](start/phone-android.de.html).** Your own servers, stars and settings move with one code.",
+   "android.calls": "**[Spiele und Anrufe](phone-extras.html).** Prüft die Antwortzeit des Servers für Anrufe und Spiele, findet einen schnelleren Server und leitet nur ein ausgewähltes Spiel darüber.",
+   "android.task": "**[Passend zur Aufgabe](start/phone-android.de.html).** Video, Anrufe, Spiele oder KI: Die App prüft mehrere Server und nimmt den passenden.",
+   "android.beside": "**[VPN teilen](start/tv-console-router.de.html).** Ein Fernseher, eine Spielkonsole, ein Computer oder ein anderes Telefon scannt den QR-Code auf dem Bildschirm und zeigt die passenden Schritte.",
+   "android.pause": "**[Pause und Schnellzugriff](start/phone-android.de.html).** Pause für 5, 15 oder 60 Minuten, nach einer Stunde automatisch ausschalten, Schaltflächen in der Benachrichtigung und ein Widget auf dem Startbildschirm.",
+   "android.rotate": "**[Neue Adresse nach Zeitplan](start/phone-android.de.html).** Wechselt alle 10, 30 oder 60 Minuten zu einem anderen funktionierenden Server, ohne die Verbindung zu unterbrechen.",
+   "android.autonet": "**[Automatisch in unbekannten WLANs](start/phone-android.de.html).** Das VPN schaltet sich in unbekannten Netzen ein und zu Hause auf Wunsch aus.",
+   "android.quiet": "**[Eine unauffällige App](start/phone-android.de.html).** Anderes Symbol und anderer Name, Sperre mit Fingerabdruck oder Gerätesperre und „Alles löschen“.",
+   "android.move": "**[Auf ein anderes Telefon umziehen](start/phone-android.de.html).** Eigene Server, Favoriten und Einstellungen mit einem Code übertragen.",
    "android.tile": "**[Ein Knopf in den Schnelleinstellungen](phone-extras.html).** Einmal tippen, und das VPN wird ein- oder ausgeschaltet.",
    "android.tv": "**[Android TV und Google TV](other-devices.html#android-tv).** Dieselbe App, mit der Fernbedienung.",
    "android.share": "**[Mit einer nahestehenden Person teilen](start/without-internet.de.html).** Die App lässt sich auch ohne Internet von Telefon zu Telefon übertragen.",
@@ -9385,7 +9385,7 @@
    "ai.connect": "**[Einen Weg finden und verbinden](start/ai-services.de.html).** Wählen Sie die benötigten Dienste aus. Die App sucht eine Adresse, die alle akzeptieren.",
    "allowed.title": "Netze, in denen nur zugelassene Webseiten öffnen",
    "allowed.check": "**[Prüfen](start/allowed-sites-only.de.html).** Finden Sie heraus, ob Ihr Netzwerk dazugehört. Bisher kennt die App die zugelassenen Websites aus drei Ländern. Die Anleitung zeigt, wie Sie von Hand testen.",
-   "allowed.reserve": "**[Vorrat anlegen](start/allowed-sites-only.de.html).** Solange das Netz noch offen ist, speichert die App bis zu 200 erreichbare Server für den Tag, an dem sich nichts mehr herunterladen lässt.",
+   "allowed.reserve": "**[Serverreserve](start/allowed-sites-only.de.html).** Solange das Netz noch offen ist, speichert die App funktionierende Server (bis zu 200 am Computer, 100 am Telefon) für später.",
    "allowed.note": "Niemand kann versprechen, dass es einen Weg aus so einem Netz gibt. Das hängt vom Betreiber und der Region ab und kann sich täglich ändern.",
    "people.title": "Für andere Menschen",
    "people.offline": "**[Die App ohne Internet weitergeben](start/without-internet.de.html).** Auf einem USB-Stick, über WLAN oder mit Codes auf dem Bildschirm.",
@@ -9546,7 +9546,7 @@
    "vpn.proxy": "**[Votre propre proxy](start/own-proxy.fr.html).** Collez la ligne du vendeur et cliquez sur **Vérifier et se connecter**.",
    "vpn.next": "**[Si un serveur ne répond plus](start/connect.fr.html),** l’application passe au suivant qui fonctionne. Si vous avez autorisé les serveurs gratuits, elle peut en choisir un.",
    "vpn.whole": "**[Tout l’ordinateur ou le navigateur](start/whole-computer.fr.html).** Un interrupteur fait passer tous les programmes par le VPN. Sinon, celui-ci sert au navigateur et à la plupart des programmes.",
-   "vpn.devices": "**[Console, télévision ou routeur](start/tv-console-router.fr.html).** Le téléphone ou l’ordinateur fournit une adresse à une PlayStation, une Switch ou une télévision. Pour un routeur, l’ordinateur prépare un fichier.",
+   "vpn.devices": "**[Console, télévision ou routeur](start/tv-console-router.fr.html).** Le téléphone ou l’ordinateur permet de connecter une PlayStation, une Switch, une Apple TV, un téléviseur Samsung ou LG, ou une Xbox. Pour un routeur, l’ordinateur prépare un fichier.",
    "vpn.sites": "**[Quels sites](start/whole-computer.fr.html).** Tous, ceux de votre liste seulement, ou tous sauf ceux de votre liste, comme votre banque.",
    "vpn.programs": "**[Programmes sans VPN](start/one-program.fr.html).** Choisissez le fichier du programme : Snap, Flatpak et AppImage ne fonctionnent pas ainsi. Sur Mac avec macOS 27, indiquez plutôt les sites.",
    "vpn.ads": "**[Bloquer les publicités et les traqueurs](internet-connection.html).** Désactivé au départ. Les publicités dans les vidéos peuvent rester.",
@@ -9564,29 +9564,29 @@
    "phone.alt_proxy": "Workbench VPN : la page Mon proxy avec le bouton Vérifier et se connecter",
    "android.title": "Android",
    "android.button": "**[Le même bouton sur votre téléphone](start/phone-android.fr.html).** Une application à part, sans ordinateur ni compte.",
-   "android.countries": "**[Pays](start/choose-country.fr.html).** Le plus rapide ou n’importe quel pays des listes gratuites.",
+   "android.countries": "**[Pays](start/choose-country.fr.html).** Le plus rapide ou n’importe quel pays, avec possibilité de trier et jusqu’à 20 serveurs actifs par pays.",
    "android.check": "**[Vérifier la connexion](start/check-connection.fr.html).** Vitesse, adresse propre et fuites.",
-   "android.opens": "**[What opens](start/phone-android.fr.html).** Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.",
+   "android.opens": "**[Sites accessibles](start/phone-android.fr.html).** Vérifie YouTube, Telegram, Instagram, les services d’IA et d’autres sites, puis trouve un serveur qui ouvre ceux qui sont bloqués.",
    "android.ai": "**[Services d’IA](start/ai-services.fr.html).** L’application cherche un serveur accepté par ChatGPT, Claude, Gemini et les autres.",
    "android.proxies": "**[Proxys gratuits](start/find-free-proxies.fr.html).** Jusqu’à 30 proxys qui fonctionnent, par pays. Copiez-les ou connectez-vous avec l’un d’eux.",
    "android.apps": "**[Quelles applications utilisent le VPN](start/phone-android.fr.html).** Vous pouvez laisser votre banque et d’autres applications en dehors.",
    "android.own": "**[Votre propre proxy](start/phone-android.fr.html).** Collez la ligne du vendeur ou scannez un code.",
-   "android.sealed": "**[Sealed protection](double-protection.html).** A server with Cloudflare WARP behind it: the server owner does not see your sites, and Cloudflare does not see your address.",
+   "android.sealed": "**[Protection renforcée](double-protection.html).** Un serveur avec Cloudflare WARP derrière lui : le propriétaire du serveur ne voit pas les sites que vous consultez, et Cloudflare ne voit pas votre adresse.",
    "android.double": "**[Double protection](start/phone-android.fr.html).** Deux serveurs dans deux pays : le premier connaît votre identité, pas les sites ; le second, l’inverse.",
    "android.guard": "**[Protection contre les serveurs d’inconnus](strangers-servers.html).** Pendant la connexion, l’application vérifie les certificats de sites connus et écarte tout serveur qui les falsifie.",
    "android.site": "**[Un site ne s’ouvre pas ?](start/phone-android.fr.html)** Le téléphone cherche lui-même la cause.",
-   "android.health": "**[Is everything all right](start/it-does-not-work.fr.html).** One tap checks the phone, network and app, shows what to fix first and copies a private report.",
-   "android.reserve": "**[Closed networks](start/allowed-sites-only.fr.html).** Sees when only approved sites open and keeps a reserve of up to 100 servers for that day.",
+   "android.health": "**[Tout va bien ?](start/it-does-not-work.fr.html).** Un appui suffit pour vérifier le téléphone, le réseau et l’application, savoir quoi corriger en premier et copier un rapport sans données personnelles.",
+   "android.reserve": "**[Réseaux restreints](start/allowed-sites-only.fr.html).** Repère quand seuls les sites autorisés s’ouvrent et garde jusqu’à 100 serveurs en réserve pour ce jour-là.",
    "android.must": "**[Sites à ouvrir absolument](phone-extras.html).** Indiquez-en jusqu’à quatre ; l’application ne choisit qu’un serveur qui les ouvre tous.",
    "android.ads": "**[Bloquer les publicités et les traqueurs](phone-extras.html).** La liste est incluse. Les publicités dans les vidéos peuvent rester.",
-   "android.calls": "**[Appels et jeux](phone-extras.html).** Après la connexion, l’application indique s’ils passent par ce serveur.",
-   "android.task": "**[For the task](start/phone-android.fr.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
-   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
-   "android.pause": "**[Pause and quick controls](start/phone-android.fr.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
-   "android.rotate": "**[New address by the clock](start/phone-android.fr.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
-   "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.fr.html).** The VPN turns on in unknown networks and off at home, if you wish.",
-   "android.quiet": "**[An app that does not stand out](start/phone-android.fr.html).** Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.",
-   "android.move": "**[Move to another phone](start/phone-android.fr.html).** Your own servers, stars and settings move with one code.",
+   "android.calls": "**[Jeux et appels](phone-extras.html).** Vérifie le temps de réponse des serveurs pour les appels et les jeux, trouve un serveur plus rapide et ne fait passer par le VPN que le jeu choisi.",
+   "android.task": "**[Selon votre besoin](start/phone-android.fr.html).** Vidéo, appels, jeux ou IA : l’application vérifie plusieurs serveurs et choisit celui qui convient.",
+   "android.beside": "**[Partager le VPN](start/tv-console-router.fr.html).** Un téléviseur, une console, un ordinateur ou un autre téléphone scanne le code QR affiché et obtient ses propres instructions.",
+   "android.pause": "**[Pause et commandes rapides](start/phone-android.fr.html).** Mettez en pause pendant 5, 15 ou 60 minutes, programmez l’arrêt dans une heure, utilisez les boutons de notification ou le widget d’accueil.",
+   "android.rotate": "**[Nouvelle adresse à intervalles réguliers](start/phone-android.fr.html).** Passe à un autre serveur actif toutes les 10, 30 ou 60 minutes sans couper la connexion.",
+   "android.autonet": "**[Automatique sur un Wi-Fi inconnu](start/phone-android.fr.html).** Le VPN s’active sur les réseaux inconnus et se désactive à la maison, si vous le souhaitez.",
+   "android.quiet": "**[Une application discrète](start/phone-android.fr.html).** Changez son icône et son nom, protégez-la avec votre empreinte ou le code du téléphone, et utilisez « Tout effacer ».",
+   "android.move": "**[Passer à un autre téléphone](start/phone-android.fr.html).** Transférez vos serveurs, favoris et réglages avec un seul code.",
    "android.tile": "**[Bouton dans les réglages rapides](phone-extras.html).** Un appui active ou désactive le VPN.",
    "android.tv": "**[Android TV et Google TV](other-devices.html#android-tv).** La même application, avec la télécommande.",
    "android.share": "**[Partager avec un proche](start/without-internet.fr.html).** L’application passe d’un téléphone à l’autre, même sans internet.",
@@ -9599,7 +9599,7 @@
    "ai.connect": "**[Trouver une solution et se connecter](start/ai-services.fr.html).** Cochez les services voulus. L’application cherche une adresse qu’ils acceptent tous.",
    "allowed.title": "Réseaux qui n’ouvrent que les sites autorisés",
    "allowed.check": "**[Vérification](start/allowed-sites-only.fr.html).** Découvrez si votre réseau en fait partie. Pour l’instant, l’application connaît les sites autorisés de plusieurs pays. Le guide explique comment faire le test à la main.",
-   "allowed.reserve": "**[Préparer une réserve](start/allowed-sites-only.fr.html).** Tant que le réseau est ouvert, l’application enregistre jusqu’à 200 serveurs actifs pour le jour où vous ne pourrez plus rien télécharger.",
+   "allowed.reserve": "**[Réserve](start/allowed-sites-only.fr.html).** Tant que le réseau est encore ouvert, l’application enregistre des serveurs actifs (jusqu’à 200 sur ordinateur et 100 sur téléphone) pour plus tard.",
    "allowed.note": "Personne ne peut garantir une solution sur ce type de réseau. Cela dépend de l’opérateur et de la région, et peut changer chaque jour.",
    "people.title": "Pour aider d’autres personnes",
    "people.offline": "**[Transmettre l’application sans internet](start/without-internet.fr.html).** Sur une clé USB, par Wi-Fi ou avec des codes affichés à l’écran.",
@@ -9760,7 +9760,7 @@
    "vpn.proxy": "**[Su propio proxy](start/own-proxy.es.html).** Pegue la línea del vendedor y pulse **Comprobar y conectar**.",
    "vpn.next": "**[Si un servidor deja de funcionar](start/connect.es.html),** la aplicación pasa al siguiente que funcione. Si ha permitido usar servidores gratis, puede ser uno de ellos.",
    "vpn.whole": "**[Todo el ordenador o el navegador](start/whole-computer.es.html).** Con un interruptor, todos los programas usan la VPN. Si no lo activa, la VPN protege el navegador y la mayoría de los programas.",
-   "vpn.devices": "**[Una consola, un televisor o un router](start/tv-console-router.es.html).** El teléfono o el ordenador proporciona una dirección a una PlayStation, una Switch o un televisor. El ordenador prepara un archivo para un router.",
+   "vpn.devices": "**[Una consola, un televisor o un router](start/tv-console-router.es.html).** El teléfono o el ordenador ayuda a conectar una PlayStation, Switch, Apple TV, Samsung, LG o Xbox. En el ordenador puede preparar un archivo para el router.",
    "vpn.sites": "**[Qué sitios](start/whole-computer.es.html).** Todos, solo los de su lista o todos salvo esos, como el banco.",
    "vpn.programs": "**[Programas sin VPN](start/one-program.es.html).** Elija el archivo del programa. Este método no funciona con Snap, Flatpak ni AppImage. En un Mac con macOS 27, indique los sitios en su lugar.",
    "vpn.ads": "**[Bloquear anuncios y rastreadores](internet-connection.html).** Al principio está desactivado. Puede que sigan apareciendo anuncios dentro de los vídeos.",
@@ -9778,29 +9778,29 @@
    "phone.alt_proxy": "Workbench VPN: la página Mi propio proxy con el botón Comprobar y conectar",
    "android.title": "Android",
    "android.button": "**[El mismo botón en el teléfono](start/phone-android.es.html).** Una aplicación nuestra, sin ordenador ni cuenta, en 24 idiomas.",
-   "android.countries": "**[Países](start/choose-country.es.html).** El más rápido o cualquier país de las listas gratuitas.",
+   "android.countries": "**[Países](start/choose-country.es.html).** El más rápido o cualquier país, con ordenación y hasta 20 servidores activos por país.",
    "android.check": "**[Comprobar la conexión](start/check-connection.es.html).** Velocidad, una dirección limpia y posibles fugas.",
-   "android.opens": "**[What opens](start/phone-android.es.html).** Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.",
+   "android.opens": "**[Qué se abre](start/phone-android.es.html).** Comprueba YouTube, Telegram, Instagram, servicios de IA y otros sitios, y busca un servidor que abra los que no funcionan.",
    "android.ai": "**[Servicios de IA](start/ai-services.es.html).** La aplicación busca un servidor que acepten ChatGPT, Claude, Gemini y otros servicios.",
    "android.proxies": "**[Proxies gratis](start/find-free-proxies.es.html).** Hasta 30 que funcionan en ese momento, por país. Cópielos o conéctese mediante uno.",
    "android.apps": "**[Qué aplicaciones usan la VPN](start/phone-android.es.html).** Todas menos las que elija, como la del banco, o solo las que elija.",
    "android.own": "**[Su propio proxy](start/phone-android.es.html).** Pegue la línea del vendedor o escanee un código.",
-   "android.sealed": "**[Sealed protection](double-protection.html).** A server with Cloudflare WARP behind it: the server owner does not see your sites, and Cloudflare does not see your address.",
+   "android.sealed": "**[Protección sellada](double-protection.html).** Un servidor con Cloudflare WARP detrás: el dueño del servidor no ve los sitios que visitas y Cloudflare no ve tu dirección.",
    "android.double": "**[Doble protección](start/phone-android.es.html).** Dos servidores en dos países: el primero sabe quién es usted, pero no qué sitios visita; el segundo, al revés.",
    "android.guard": "**[Protección contra servidores desconocidos](strangers-servers.html).** Mientras esté conectado, la aplicación comprueba los certificados de sitios conocidos y descarta los servidores que los falsifican.",
    "android.site": "**[¿No se abre un sitio?](start/phone-android.es.html)** El teléfono encuentra el motivo por sí solo.",
-   "android.health": "**[Is everything all right](start/it-does-not-work.es.html).** One tap checks the phone, network and app, shows what to fix first and copies a private report.",
-   "android.reserve": "**[Closed networks](start/allowed-sites-only.es.html).** Sees when only approved sites open and keeps a reserve of up to 100 servers for that day.",
+   "android.health": "**[¿Todo está bien?](start/it-does-not-work.es.html).** Con un toque comprueba el teléfono, la red y la aplicación, indica qué conviene arreglar primero y copia un informe privado.",
+   "android.reserve": "**[Redes cerradas](start/allowed-sites-only.es.html).** Detecta cuándo solo se abren sitios autorizados y guarda una reserva de hasta 100 servidores para ese día.",
    "android.must": "**[Sitios que deben abrirse](phone-extras.html).** Indique hasta cuatro y la aplicación usará solo un servidor que los abra todos.",
    "android.ads": "**[Bloquee anuncios y rastreadores](phone-extras.html).** La aplicación incluye la lista. Puede que sigan apareciendo anuncios dentro de los vídeos.",
-   "android.calls": "**[Llamadas y juegos](phone-extras.html).** Al conectarse, la app le indica si funcionan a través de ese servidor.",
-   "android.task": "**[For the task](start/phone-android.es.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
-   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
-   "android.pause": "**[Pause and quick controls](start/phone-android.es.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
-   "android.rotate": "**[New address by the clock](start/phone-android.es.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
-   "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.es.html).** The VPN turns on in unknown networks and off at home, if you wish.",
-   "android.quiet": "**[An app that does not stand out](start/phone-android.es.html).** Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.",
-   "android.move": "**[Move to another phone](start/phone-android.es.html).** Your own servers, stars and settings move with one code.",
+   "android.calls": "**[Juegos y llamadas](phone-extras.html).** Comprueba el tiempo de respuesta del servidor para llamadas y juegos, busca uno más rápido y permite pasar por la VPN solo un juego elegido.",
+   "android.task": "**[Según lo que necesites](start/phone-android.es.html).** Vídeo, llamadas, juegos o IA: la aplicación comprueba varios servidores y elige el que mejor encaja.",
+   "android.beside": "**[Compartir la VPN](start/tv-console-router.es.html).** Un televisor, una consola, un ordenador u otro teléfono abre el código QR de la pantalla y muestra sus propios pasos.",
+   "android.pause": "**[Pausa y controles rápidos](start/phone-android.es.html).** Pausa de 5, 15 o 60 minutos, desconexión automática al cabo de una hora, botones en la notificación y un widget en la pantalla de inicio.",
+   "android.rotate": "**[Nueva dirección cada cierto tiempo](start/phone-android.es.html).** Cambia a otro servidor activo cada 10, 30 o 60 minutos sin interrumpir la conexión.",
+   "android.autonet": "**[Automática en redes desconocidas](start/phone-android.es.html).** La VPN se activa en redes desconocidas y, si quieres, se desactiva al llegar a casa.",
+   "android.quiet": "**[Una aplicación discreta](start/phone-android.es.html).** Cambia el icono y el nombre, protege el acceso con la huella o el código del teléfono e incluye «Borrar todo».",
+   "android.move": "**[Pasar a otro teléfono](start/phone-android.es.html).** Tus servidores, favoritos y ajustes se transfieren con un solo código.",
    "android.tile": "**[Un botón en los ajustes rápidos](phone-extras.html).** Tóquelo para activar o desactivar la VPN.",
    "android.tv": "**[Android TV y Google TV](other-devices.html#android-tv).** La misma aplicación, con el mando a distancia.",
    "android.share": "**[Compartir con alguien cercano](start/without-internet.es.html).** La aplicación pasa de un teléfono a otro, incluso sin internet.",
@@ -9813,7 +9813,7 @@
    "ai.connect": "**[Buscar una opción y conectar](start/ai-services.es.html).** Marque los servicios que necesita y la aplicación buscará una dirección que acepten todos.",
    "allowed.title": "Redes donde solo se abren sitios autorizados",
    "allowed.check": "**[Una comprobación](start/allowed-sites-only.es.html).** Averigüe si su red es una de ellas. Por ahora, la aplicación conoce los sitios autorizados de varios países, no de uno solo. La guía explica cómo comprobarlo manualmente.",
-   "allowed.reserve": "**[Guardar una reserva](start/allowed-sites-only.es.html).** Mientras la red siga abierta, la aplicación guarda hasta 200 servidores activos para cuando ya no se pueda descargar nada.",
+   "allowed.reserve": "**[Reserva](start/allowed-sites-only.es.html).** Mientras la red siga abierta, la aplicación guarda servidores activos (hasta 200 en el ordenador y 100 en el teléfono) para más adelante.",
    "allowed.note": "Nadie puede garantizar una forma de salir de una red así. Depende del operador y de la región, y cambia cada día.",
    "people.title": "Para otras personas",
    "people.offline": "**[Pasar la aplicación sin internet](start/without-internet.es.html).** En una memoria USB, por Wi-Fi o con códigos en la pantalla.",
@@ -9974,7 +9974,7 @@
    "vpn.proxy": "**[Seu próprio proxy](start/own-proxy.pt.html).** Cole a linha enviada pelo vendedor e clique em **Verificar e conectar**.",
    "vpn.next": "**[Quando um servidor para](start/connect.pt.html),** o aplicativo passa para o próximo que funciona. Se você permitiu servidores grátis, pode ser um deles.",
    "vpn.whole": "**[O computador inteiro ou o navegador](start/whole-computer.pt.html).** Uma opção inclui todos os programas. Sem ela, a VPN atende ao navegador e à maioria dos programas.",
-   "vpn.devices": "**[Console, TV ou roteador](start/tv-console-router.pt.html).** O celular ou computador fornece um endereço para PlayStation, Switch ou TV. O computador prepara um arquivo para o roteador.",
+   "vpn.devices": "**[Console, TV ou roteador](start/tv-console-router.pt.html).** O celular ou computador ajuda a conectar PlayStation, Switch, Apple TV, Samsung, LG ou Xbox; no computador, você prepara um arquivo para o roteador.",
    "vpn.sites": "**[Quais sites](start/whole-computer.pt.html).** Todos, só os da sua lista ou todos menos eles, como o banco.",
    "vpn.programs": "**[Programas fora da VPN](start/one-program.pt.html).** Escolha o arquivo do próprio programa: Snap, Flatpak e AppImage não funcionam assim. Em Mac com macOS 27, informe os sites.",
    "vpn.ads": "**[Bloquear anúncios e rastreadores](internet-connection.html).** Vem desligado. Anúncios dentro de vídeos podem continuar aparecendo.",
@@ -9992,29 +9992,29 @@
    "phone.alt_proxy": "Workbench VPN: a página Meu proxy com o botão Verificar e conectar",
    "android.title": "Android",
    "android.button": "**[O mesmo botão no celular](start/phone-android.pt.html).** Um aplicativo nosso, sem computador nem cadastro.",
-   "android.countries": "**[Países](start/choose-country.pt.html).** O mais rápido ou qualquer país das listas grátis.",
+   "android.countries": "**[Países](start/choose-country.pt.html).** Escolha o país mais rápido ou qualquer outro, com ordenação e até 20 servidores ativos por país.",
    "android.check": "**[Verificar a conexão](start/check-connection.pt.html).** Velocidade, segurança do endereço e vazamentos.",
-   "android.opens": "**[What opens](start/phone-android.pt.html).** Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.",
+   "android.opens": "**[O que abre](start/phone-android.pt.html).** Verifica YouTube, Telegram, Instagram, serviços de IA e outros, e encontra um servidor que abre o que não funcionou.",
    "android.ai": "**[Serviços de IA](start/ai-services.pt.html).** O aplicativo procura um servidor aceito por ChatGPT, Claude, Gemini e outros.",
    "android.proxies": "**[Proxies grátis](start/find-free-proxies.pt.html).** Até 30 que funcionam agora, por país. Copie-os ou conecte por um deles.",
    "android.apps": "**[Quais aplicativos usam a VPN](start/phone-android.pt.html).** Deixe o banco e outros de fora.",
    "android.own": "**[Seu próprio proxy](start/phone-android.pt.html).** Cole a linha enviada pelo vendedor ou leia um código.",
-   "android.sealed": "**[Sealed protection](double-protection.html).** A server with Cloudflare WARP behind it: the server owner does not see your sites, and Cloudflare does not see your address.",
+   "android.sealed": "**[Proteção dupla](double-protection.html).** Um servidor com o Cloudflare WARP por trás: o dono do servidor não vê os sites que você acessa, e a Cloudflare não vê seu endereço.",
    "android.double": "**[Proteção dupla](start/phone-android.pt.html).** Dois servidores em países diferentes: o primeiro sabe quem você é, mas não os sites; o segundo, o contrário.",
    "android.guard": "**[Proteção contra servidores desconhecidos](strangers-servers.html).** Enquanto você está conectado, o aplicativo confere os certificados de sites conhecidos e descarta servidores que os falsificam.",
    "android.site": "**[Um site não abre?](start/phone-android.pt.html)** O celular procura o motivo sozinho.",
-   "android.health": "**[Is everything all right](start/it-does-not-work.pt.html).** One tap checks the phone, network and app, shows what to fix first and copies a private report.",
-   "android.reserve": "**[Closed networks](start/allowed-sites-only.pt.html).** Sees when only approved sites open and keeps a reserve of up to 100 servers for that day.",
+   "android.health": "**[Está tudo certo?](start/it-does-not-work.pt.html).** Com um toque, verifica o celular, a rede e o app, mostra o que corrigir primeiro e copia um relatório sem dados pessoais.",
+   "android.reserve": "**[Redes fechadas](start/allowed-sites-only.pt.html).** Percebe quando só alguns sites autorizados abrem e guarda até 100 servidores para usar nesses dias.",
    "android.must": "**[Sites que precisam abrir](phone-extras.html).** Informe até quatro; o aplicativo usa apenas servidores que abrem todos eles.",
    "android.ads": "**[Bloquear anúncios e rastreadores](phone-extras.html).** A lista já vem com o aplicativo. Anúncios dentro de vídeos podem continuar aparecendo.",
-   "android.calls": "**[Chamadas e jogos](phone-extras.html).** Depois de conectar, o aplicativo informa se funcionam por esse servidor.",
-   "android.task": "**[For the task](start/phone-android.pt.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
-   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
-   "android.pause": "**[Pause and quick controls](start/phone-android.pt.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
-   "android.rotate": "**[New address by the clock](start/phone-android.pt.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
-   "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.pt.html).** The VPN turns on in unknown networks and off at home, if you wish.",
-   "android.quiet": "**[An app that does not stand out](start/phone-android.pt.html).** Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.",
-   "android.move": "**[Move to another phone](start/phone-android.pt.html).** Your own servers, stars and settings move with one code.",
+   "android.calls": "**[Jogos e chamadas](phone-extras.html).** Verifica o tempo de resposta dos servidores para chamadas e jogos, encontra um servidor mais rápido e encaminha pela VPN só o jogo escolhido.",
+   "android.task": "**[Escolha por objetivo](start/phone-android.pt.html).** Vídeos, chamadas, jogos ou serviços de IA: o app verifica vários servidores e escolhe o mais adequado.",
+   "android.beside": "**[Compartilhar a VPN](start/tv-console-router.pt.html).** A TV, o console, o computador ou outro celular abre o QR code da tela e vê as instruções para aquele aparelho.",
+   "android.pause": "**[Pausa e controles rápidos](start/phone-android.pt.html).** Pause por 5, 15 ou 60 minutos, programe para desligar em uma hora e use os botões da notificação e o widget da tela inicial.",
+   "android.rotate": "**[Novo endereço em intervalos](start/phone-android.pt.html).** A cada 10, 30 ou 60 minutos, muda para outro servidor ativo sem interromper a conexão.",
+   "android.autonet": "**[Automático em redes Wi-Fi desconhecidas](start/phone-android.pt.html).** A VPN liga em redes desconhecidas e, se você quiser, desliga quando chegar em casa.",
+   "android.quiet": "**[Um app discreto](start/phone-android.pt.html).** Troque o ícone e o nome, proteja o acesso com a digital ou o código do celular e use “Apagar tudo”.",
+   "android.move": "**[Mudar para outro celular](start/phone-android.pt.html).** Seus servidores, favoritos e configurações vão junto com um único código.",
    "android.tile": "**[Botão nos ajustes rápidos](phone-extras.html).** Um toque liga ou desliga a VPN.",
    "android.tv": "**[Android TV e Google TV](other-devices.html#android-tv).** O mesmo aplicativo, com o controle remoto.",
    "android.share": "**[Compartilhar com alguém próximo](start/without-internet.pt.html).** O aplicativo passa de um celular para outro até sem internet.",
@@ -10027,7 +10027,7 @@
    "ai.connect": "**[Encontrar uma forma e conectar](start/ai-services.pt.html).** Marque os serviços de que precisa. O aplicativo procura um endereço aceito por todos eles.",
    "allowed.title": "Redes que só abrem sites autorizados",
    "allowed.check": "**[Um teste](start/allowed-sites-only.pt.html).** Descubra se sua rede é uma delas. Por enquanto, o aplicativo conhece os sites autorizados de três países. O guia explica como testar manualmente.",
-   "allowed.reserve": "**[Reserve](start/allowed-sites-only.pt.html).** Enquanto a rede ainda está aberta, o aplicativo guarda até 200 servidores ativos para quando não der mais para baixar nada.",
+   "allowed.reserve": "**[Reserva](start/allowed-sites-only.pt.html).** Enquanto a rede ainda está aberta, o app guarda servidores ativos (até 200 no computador e 100 no celular) para usar depois.",
    "allowed.note": "Ninguém pode prometer uma saída dessa rede. Depende da operadora e da região e pode mudar de um dia para o outro.",
    "people.title": "Para ajudar outras pessoas",
    "people.offline": "**[Passe o aplicativo sem internet](start/without-internet.pt.html).** Em um pendrive, pelo Wi-Fi ou com códigos na tela.",
@@ -10188,7 +10188,7 @@
    "vpn.proxy": "**[Il tuo proxy](start/own-proxy.it.html).** Incolla la riga del venditore e premi **Verifica e connetti**.",
    "vpn.next": "**[Quando un server smette di funzionare](start/connect.it.html),** l’app passa al successivo che funziona. Se hai consentito l’uso di server gratuiti, può passare a uno di quelli.",
    "vpn.whole": "**[Tutto il computer o il browser](start/whole-computer.it.html).** Con un interruttore fai passare tutti i programmi dalla VPN. Senza, la VPN serve il browser e la maggior parte dei programmi.",
-   "vpn.devices": "**[Una console, una TV o un router](start/tv-console-router.it.html).** Il computer dà un indirizzo a una PlayStation, una Switch o una TV e un file a un router.",
+   "vpn.devices": "**[Una console, una TV o un router](start/tv-console-router.it.html).** Il telefono o il computer aiutano PlayStation, Switch, Apple TV, Samsung, LG o Xbox; il computer prepara un file per il router.",
    "vpn.sites": "**[Quali siti](start/whole-computer.it.html).** Tutti, solo quelli nell’elenco o tutti tranne quelli, per esempio la banca.",
    "vpn.programs": "**[Programmi senza VPN](start/one-program.it.html).** Scegli il file del programma stesso: con Snap, Flatpak e AppImage non funziona. Su un Mac con macOS 27, indica invece i siti.",
    "vpn.ads": "**[Bloccare pubblicità e sistemi di tracciamento](internet-connection.html).** All’inizio è disattivato. Le pubblicità nei video potrebbero restare.",
@@ -10206,29 +10206,29 @@
    "phone.alt_proxy": "Workbench VPN: la pagina Il mio proxy con il pulsante Verifica e connetti",
    "android.title": "Android",
    "android.button": "**[Lo stesso pulsante sul telefono](start/phone-android.it.html).** Un’app nostra, senza computer né account, in 24 lingue.",
-   "android.countries": "**[Paesi](start/choose-country.it.html).** Il più veloce oppure un paese qualsiasi degli elenchi gratuiti.",
+   "android.countries": "**[Paesi](start/choose-country.it.html).** Il più veloce o uno qualsiasi, con ordinamento e fino a 20 server funzionanti per paese.",
    "android.check": "**[Controlla la connessione](start/check-connection.it.html).** Velocità, indirizzo pulito e fughe di dati.",
-   "android.opens": "**[What opens](start/phone-android.it.html).** Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.",
+   "android.opens": "**[Cosa si apre](start/phone-android.it.html).** Controlla YouTube, Telegram, Instagram, i servizi di IA e altro, poi trova un server che apra ciò che non funziona.",
    "android.ai": "**[Servizi di IA](start/ai-services.it.html).** L’app cerca un server accettato da ChatGPT, Claude, Gemini e dagli altri servizi.",
    "android.proxies": "**[Proxy gratuiti](start/find-free-proxies.it.html).** Fino a 30 proxy funzionanti adesso, per paese. Copiali o connettiti tramite uno.",
    "android.apps": "**[Quali app usano la VPN](start/phone-android.it.html).** Tutte tranne quelle che scegli, per esempio l'app della banca, oppure solo quelle che scegli.",
    "android.own": "**[Il tuo proxy](start/phone-android.it.html).** Incolla la riga del venditore o scansiona un codice.",
-   "android.sealed": "**[Sealed protection](double-protection.html).** A server with Cloudflare WARP behind it: the server owner does not see your sites, and Cloudflare does not see your address.",
+   "android.sealed": "**[Protezione doppia](double-protection.html).** Un server con Cloudflare WARP dietro: chi gestisce il server non vede i siti che visiti e Cloudflare non vede il tuo indirizzo.",
    "android.double": "**[Doppia protezione](start/phone-android.it.html).** Due server in due paesi: il primo sa chi sei ma non quali siti visiti, il secondo il contrario.",
    "android.guard": "**[Protezione dai server di sconosciuti](strangers-servers.html).** Mentre sei connesso, l’app continua a controllare i certificati dei siti noti ed esclude i server che li falsificano.",
    "android.site": "**[Un sito non si apre?](start/phone-android.it.html)** Il telefono ne cerca da solo il motivo.",
-   "android.health": "**[Is everything all right](start/it-does-not-work.it.html).** One tap checks the phone, network and app, shows what to fix first and copies a private report.",
-   "android.reserve": "**[Closed networks](start/allowed-sites-only.it.html).** Sees when only approved sites open and keeps a reserve of up to 100 servers for that day.",
+   "android.health": "**[È tutto a posto?](start/it-does-not-work.it.html).** Un tocco controlla il telefono, la rete e l’app, indica da dove cominciare e copia un rapporto senza dati personali.",
+   "android.reserve": "**[Reti chiuse](start/allowed-sites-only.it.html).** Rileva quando si aprono solo i siti autorizzati e tiene una riserva fino a 100 server per quel giorno.",
    "android.must": "**[Siti che devono aprirsi](phone-extras.html).** Indicane fino a quattro: l’app sceglie solo un server che li apre tutti.",
    "android.ads": "**[Blocca pubblicità e sistemi di tracciamento](phone-extras.html).** L'elenco è incluso nell'app. La pubblicità dentro i video potrebbe restare.",
-   "android.calls": "**[Chiamate e giochi](phone-extras.html).** Dopo la connessione, l’app ti dice se funzionano passando da questo server.",
-   "android.task": "**[For the task](start/phone-android.it.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
-   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
-   "android.pause": "**[Pause and quick controls](start/phone-android.it.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
-   "android.rotate": "**[New address by the clock](start/phone-android.it.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
-   "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.it.html).** The VPN turns on in unknown networks and off at home, if you wish.",
-   "android.quiet": "**[An app that does not stand out](start/phone-android.it.html).** Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.",
-   "android.move": "**[Move to another phone](start/phone-android.it.html).** Your own servers, stars and settings move with one code.",
+   "android.calls": "**[Giochi e chiamate](phone-extras.html).** Controlla il tempo di risposta dei server per chiamate e giochi, trova un server più veloce e fa passare dalla VPN solo il gioco scelto.",
+   "android.task": "**[In base a cosa fai](start/phone-android.it.html).** Video, chiamate, giochi o IA: l’app controlla diversi server e sceglie quello adatto.",
+   "android.beside": "**[Condividere la VPN](start/tv-console-router.it.html).** Una TV, una console, un computer o un altro telefono inquadra il codice QR sullo schermo e vede i passaggi da seguire.",
+   "android.pause": "**[Pausa e controlli rapidi](start/phone-android.it.html).** Pausa di 5, 15 o 60 minuti, spegnimento dopo un’ora, pulsanti nelle notifiche e widget nella schermata Home.",
+   "android.rotate": "**[Nuovo indirizzo a intervalli](start/phone-android.it.html).** Passa a un altro server funzionante ogni 10, 30 o 60 minuti senza interrompere la connessione.",
+   "android.autonet": "**[Da solo su una rete Wi-Fi sconosciuta](start/phone-android.it.html).** La VPN si attiva sulle reti sconosciute e, se vuoi, si disattiva a casa.",
+   "android.quiet": "**[Un’app che passa inosservata](start/phone-android.it.html).** Un’altra icona e un altro nome, accesso con l’impronta o il codice del telefono e «Cancella tutto».",
+   "android.move": "**[Passare a un altro telefono](start/phone-android.it.html).** I tuoi server, preferiti e impostazioni si trasferiscono con un solo codice.",
    "android.tile": "**[Un pulsante nelle impostazioni rapide](phone-extras.html).** Basta un tocco per attivare o disattivare la VPN.",
    "android.tv": "**[Android TV e Google TV](other-devices.html#android-tv).** La stessa app, con il telecomando.",
    "android.share": "**[Condividere con una persona vicina](start/without-internet.it.html).** L’app passa da un telefono all’altro anche senza internet.",
@@ -10241,7 +10241,7 @@
    "ai.connect": "**[Trova un modo e connettiti](start/ai-services.it.html).** Seleziona i servizi che ti servono: l’app cerca un indirizzo accettato da tutti.",
    "allowed.title": "Reti che aprono solo i siti autorizzati",
    "allowed.check": "**[Verifica](start/allowed-sites-only.it.html).** Scopri se la tua rete è una di queste. Al momento l'app conosce i siti autorizzati di alcuni paesi. La guida spiega come fare una prova manuale.",
-   "allowed.reserve": "**[Prepara una riserva](start/allowed-sites-only.it.html).** Finché la rete è aperta, l’app salva fino a 200 server attivi per il giorno in cui non si può più scaricare nulla.",
+   "allowed.reserve": "**[Riserva](start/allowed-sites-only.it.html).** Finché la rete è ancora aperta, l’app salva i server attivi (fino a 200 sul computer e 100 sul telefono) per dopo.",
    "allowed.note": "Nessuno può garantire una via d’uscita da una rete così. Dipende dall’operatore e dalla zona e cambia ogni giorno.",
    "people.title": "Per aiutare gli altri",
    "people.offline": "**[Passare l’app senza internet](start/without-internet.it.html).** Con una chiavetta USB, via Wi-Fi o mostrando codici sullo schermo.",
@@ -10402,7 +10402,7 @@
    "vpn.proxy": "**[Kendi proxy’niz](start/own-proxy.tr.html).** Satıcının gönderdiği satırı yapıştırın ve **Denetle ve bağlan** düğmesine basın.",
    "vpn.next": "**[Sunucu çalışmazsa](start/connect.tr.html),** uygulama çalışan bir sonrakine geçer. Ücretsiz sunuculara izin verdiyseniz sıradaki onlardan biri olabilir.",
    "vpn.whole": "**[Tüm bilgisayar veya tarayıcı](start/whole-computer.tr.html).** Tek anahtarla tüm programlar VPN’e bağlanır. Bu seçenek kapalıyken VPN tarayıcıya ve çoğu programa hizmet eder.",
-   "vpn.devices": "**[Oyun konsolu, televizyon veya yönlendirici](start/tv-console-router.tr.html).** Telefon veya bilgisayar, PlayStation'a, Switch'e ya da televizyona bir adres verir. Bilgisayar yönlendirici için bir dosya hazırlar.",
+   "vpn.devices": "**[Oyun konsolu, televizyon veya yönlendirici](start/tv-console-router.tr.html).** Telefon veya bilgisayar PlayStation, Switch, Apple TV, Samsung, LG ya da Xbox’ı bağlamanıza yardımcı olur; bilgisayar yönlendirici için dosya hazırlar.",
    "vpn.sites": "**[Hangi siteler](start/whole-computer.tr.html).** Tümü, yalnızca listenizdekiler veya listenizdekiler hariç tümü; örneğin bankanız.",
    "vpn.programs": "**[VPN dışında kalan programlar](start/one-program.tr.html).** Programın kendi dosyasını seçin: Snap, Flatpak ve AppImage bu şekilde çalışmaz. macOS 27 yüklü Mac’te bunun yerine siteleri listeleyin.",
    "vpn.ads": "**[Reklamları ve izleyicileri engelleyin](internet-connection.html).** Başlangıçta kapalıdır. Videoların içindeki reklamlar kalabilir.",
@@ -10420,29 +10420,29 @@
    "phone.alt_proxy": "Workbench VPN, Kendi proxy’m sayfası: Denetle ve bağlan düğmesi",
    "android.title": "Android",
    "android.button": "**[Telefonda da aynı düğme](start/phone-android.tr.html).** Bilgisayar ve hesap gerektirmeyen kendi uygulamamız.",
-   "android.countries": "**[Ülkeler](start/choose-country.tr.html).** En hızlısını veya ücretsiz listelerdeki herhangi bir ülkeyi seçin.",
+   "android.countries": "**[Ülkeler](start/choose-country.tr.html).** En hızlı ülkeyi ya da istediğiniz herhangi bir ülkeyi seçin; sıralama yapabilir ve her ülkede çalışan en fazla 20 sunucu görebilirsiniz.",
    "android.check": "**[Bağlantıyı kontrol edin](start/check-connection.tr.html).** Hız, temiz adres ve sızıntılar.",
-   "android.opens": "**[What opens](start/phone-android.tr.html).** Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.",
+   "android.opens": "**[Hangi siteler açılıyor](start/phone-android.tr.html).** YouTube, Telegram, Instagram, yapay zekâ hizmetleri ve daha fazlasını kontrol eder; açılmayanlar için çalışan bir sunucu bulur.",
    "android.ai": "**[Yapay zekâ hizmetleri](start/ai-services.tr.html).** Uygulama ChatGPT, Claude, Gemini ve diğerlerinin kabul ettiği bir sunucu arar.",
    "android.proxies": "**[Ücretsiz proxy’ler](start/find-free-proxies.tr.html).** Ülkeye göre şu anda çalışan en fazla 30 proxy. Kopyalayın veya birine bağlanın.",
    "android.apps": "**[VPN’i hangi uygulamalar kullanıyor?](start/phone-android.tr.html).** Banka ve diğer uygulamaları VPN dışında bırakın.",
    "android.own": "**[Kendi proxy’niz](start/phone-android.tr.html).** Satıcının gönderdiği satırı yapıştırın veya kodu tarayın.",
-   "android.sealed": "**[Sealed protection](double-protection.html).** A server with Cloudflare WARP behind it: the server owner does not see your sites, and Cloudflare does not see your address.",
+   "android.sealed": "**[Çift koruma](double-protection.html).** Arkasında Cloudflare WARP bulunan bir sunucu kullanır: sunucu sahibi hangi sitelere girdiğinizi, Cloudflare ise adresinizi göremez.",
    "android.double": "**[Çift koruma](start/phone-android.tr.html).** İki ülkede iki sunucu: ilki sizi bilir, siteleri bilmez; ikincisi tersini bilir.",
    "android.guard": "**[Yabancı sunuculara karşı koruma](strangers-servers.html).** Bağlıyken uygulama tanınmış sitelerin sertifikalarını kontrol eder ve sahtesini gösteren sunucuyu devre dışı bırakır.",
    "android.site": "**[Bir site açılmıyor mu?](start/phone-android.tr.html)** Telefon nedeni kendi bulur.",
-   "android.health": "**[Is everything all right](start/it-does-not-work.tr.html).** One tap checks the phone, network and app, shows what to fix first and copies a private report.",
-   "android.reserve": "**[Closed networks](start/allowed-sites-only.tr.html).** Sees when only approved sites open and keeps a reserve of up to 100 servers for that day.",
+   "android.health": "**[Her şey yolunda mı](start/it-does-not-work.tr.html).** Tek dokunuşla telefonu, ağı ve uygulamayı kontrol eder, önce neyi düzeltmeniz gerektiğini gösterir ve kişisel bilgi içermeyen bir raporu kopyalar.",
+   "android.reserve": "**[Kapalı ağlar](start/allowed-sites-only.tr.html).** Yalnızca izin verilen siteler açıldığında bunu fark eder ve o gün için 100’e kadar sunucuyu yedekte tutar.",
    "android.must": "**[Mutlaka açılması gereken siteler](phone-extras.html).** En fazla dört site yazın; uygulama hepsini açan sunucuyu kullanır.",
    "android.ads": "**[Reklamları ve izleyicileri engelleyin](phone-extras.html).** Liste uygulamayla birlikte gelir. Videoların içindeki reklamlar kalabilir.",
-   "android.calls": "**[Aramalar ve oyunlar](phone-extras.html).** Bağlandıktan sonra bu sunucudan geçip geçemediklerini gösterir.",
-   "android.task": "**[For the task](start/phone-android.tr.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
-   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
-   "android.pause": "**[Pause and quick controls](start/phone-android.tr.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
-   "android.rotate": "**[New address by the clock](start/phone-android.tr.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
-   "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.tr.html).** The VPN turns on in unknown networks and off at home, if you wish.",
-   "android.quiet": "**[An app that does not stand out](start/phone-android.tr.html).** Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.",
-   "android.move": "**[Move to another phone](start/phone-android.tr.html).** Your own servers, stars and settings move with one code.",
+   "android.calls": "**[Oyunlar ve aramalar](phone-extras.html).** Aramalar ve oyunlar için sunucu yanıt süresini ölçer, daha hızlı bir sunucu bulur ve yalnızca seçtiğiniz oyunu VPN üzerinden yönlendirir.",
+   "android.task": "**[İhtiyacınıza göre seçin](start/phone-android.tr.html).** Video, arama, oyun veya yapay zekâ: uygulama birkaç sunucuyu kontrol eder ve size uygun olanı seçer.",
+   "android.beside": "**[VPN’i paylaşın](start/tv-console-router.tr.html).** Televizyon, oyun konsolu, bilgisayar veya başka bir telefon ekrandaki QR kodunu okutup kendi kurulum adımlarını görür.",
+   "android.pause": "**[Duraklatma ve hızlı denetimler](start/phone-android.tr.html).** 5, 15 veya 60 dakika duraklatın, bir saat sonra kapanmasını ayarlayın; bildirim düğmelerini ve ana ekran aracını kullanın.",
+   "android.rotate": "**[Belirli aralıklarla yeni adres](start/phone-android.tr.html).** Bağlantıyı kesmeden her 10, 30 veya 60 dakikada bir başka çalışan sunucuya geçer.",
+   "android.autonet": "**[Tanımadığınız Wi-Fi ağlarında otomatik](start/phone-android.tr.html).** İsterseniz VPN bilinmeyen ağlarda açılır, evde kapanır.",
+   "android.quiet": "**[Dikkat çekmeyen uygulama](start/phone-android.tr.html).** Farklı bir simge ve ad, telefonunuzun parmak iziyle ya da ekran kilidi koduyla açma ve “Her şeyi sil” düğmesi sunar.",
+   "android.move": "**[Başka telefona aktarın](start/phone-android.tr.html).** Kendi sunucularınız, yıldızlarınız ve ayarlarınız tek bir kodla taşınır.",
    "android.tile": "**[Hızlı ayarlara düğme ekleyin](phone-extras.html).** VPN’i tek dokunuşla açıp kapatın.",
    "android.tv": "**[Android TV ve Google TV](other-devices.html#android-tv).** Kumandayla aynı uygulama.",
    "android.share": "**[Yakınınızla paylaşın](start/without-internet.tr.html).** İnternet olmasa bile uygulamayı telefondan telefona aktarın.",
@@ -10455,7 +10455,7 @@
    "ai.connect": "**[Yol bul ve bağlan](start/ai-services.tr.html).** İhtiyacınız olan hizmetleri işaretleyin; uygulama hepsinin kabul ettiği bir adres arar.",
    "allowed.title": "Yalnızca izin verilen sitelerin açıldığı ağlar",
    "allowed.check": "**[Kontrol edin](start/allowed-sites-only.tr.html):** ağınız bunlardan biri mi öğrenin. Şimdilik uygulama üç ülkenin onaylı sitelerini biliyor. Kılavuzda elle deneme yolu var.",
-   "allowed.reserve": "**[Yedek hazırlayın](start/allowed-sites-only.tr.html).** Ağ hâlâ açıkken uygulama, hiçbir şey indirilemeyen gün için çalışan 200 sunucuya kadar kaydeder.",
+   "allowed.reserve": "**[Yedek](start/allowed-sites-only.tr.html).** Ağ hâlâ açıkken uygulama, daha sonra kullanmak üzere çalışan sunucuları kaydeder (bilgisayarda 200’e, telefonda 100’e kadar).",
    "allowed.note": "Böyle bir ağdan çıkış yolu garanti edilemez. Operatöre ve bölgeye bağlıdır, günden güne değişir.",
    "people.title": "Başkaları için",
    "people.offline": "**[Uygulamayı internet olmadan aktarın](start/without-internet.tr.html).** USB bellekle, Wi-Fi üzerinden veya ekrandaki kodlarla.",
@@ -10616,7 +10616,7 @@
    "vpn.proxy": "**[自分のプロキシ](start/own-proxy.ja.html)。** 販売元から届いた情報を貼り付け、**確認して接続**を押します。",
    "vpn.next": "**[サーバーが使えなくなったら](start/connect.ja.html)、** 次に使えるサーバーへ切り替えます。無料サーバーを許可していれば、そのひとつに切り替わることもあります。",
    "vpn.whole": "**[パソコン全体かブラウザーか](start/whole-computer.ja.html)。** スイッチを入れるとすべてのプログラムが VPN を使います。オフならブラウザーと大半のプログラムが対象です。",
-   "vpn.devices": "**[ゲーム機、テレビ、ルーター](start/tv-console-router.ja.html)。** スマホまたはパソコンが PlayStation、Switch、テレビにアドレスを設定します。ルーター用のファイルはパソコンで作成します。",
+   "vpn.devices": "**[ゲーム機、テレビ、ルーター](start/tv-console-router.ja.html)。** スマホやパソコンから PlayStation、Switch、Apple TV、Samsung、LG、Xbox を接続できます。ルーター用のファイルはパソコンで作成します。",
    "vpn.sites": "**[接続するサイト](start/whole-computer.ja.html)。** すべて、一覧にあるサイトだけ、または銀行など一覧にあるサイト以外のすべてを選べます。",
    "vpn.programs": "**[VPN を使わないプログラム](start/one-program.ja.html)。** プログラム本体のファイルを選びます。Snap、Flatpak、AppImage では使えません。macOS 27 の Mac ではサイトを指定します。",
    "vpn.ads": "**[広告と追跡をブロック](internet-connection.html)。** 初期設定ではオフです。動画内の広告は残ることがあります。",
@@ -10634,29 +10634,29 @@
    "phone.alt_proxy": "Workbench VPN の自分のプロキシ画面：「確認して接続」ボタン",
    "android.title": "Android",
    "android.button": "**[スマホでも同じボタン](start/phone-android.ja.html)。** パソコンもアカウントも不要の専用アプリで、24 言語に対応しています。",
-   "android.countries": "**[国](start/choose-country.ja.html)。** 最速の国、または無料リストにある好きな国を選べます。",
+   "android.countries": "**[国](start/choose-country.ja.html)。** 最速の国や好きな国を選べます。並べ替えもでき、国ごとに動作中のサーバーを最大20台表示します。",
    "android.check": "**[接続を確認](start/check-connection.ja.html)。** 速度、安全なアドレス、漏れを確認します。",
-   "android.opens": "**[What opens](start/phone-android.ja.html).** Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.",
+   "android.opens": "**[開けるサイト](start/phone-android.ja.html)。** YouTube、Telegram、Instagram、AIサービスなどを確認し、開けなかったサイトに接続できるサーバーを探します。",
    "android.ai": "**[AI サービス](start/ai-services.ja.html)。** ChatGPT、Claude、Gemini などが使えるサーバーを探します。",
    "android.proxies": "**[無料プロキシ](start/find-free-proxies.ja.html)。** 今使えるものを国別に最大 30 個表示。コピーするか、ひとつ経由して接続します。",
    "android.apps": "**[VPN を使うアプリ](start/phone-android.ja.html)。** 銀行など選んだアプリ以外すべて、または選んだアプリだけを対象にします。",
    "android.own": "**[自分のプロキシ](start/phone-android.ja.html)。** 販売元から届いた情報を貼り付けるか、コードを読み取ります。",
-   "android.sealed": "**[Sealed protection](double-protection.html).** A server with Cloudflare WARP behind it: the server owner does not see your sites, and Cloudflare does not see your address.",
+   "android.sealed": "**[二重の保護](double-protection.html)。** サーバーの先に Cloudflare WARP を経由します。サーバーの運営者には閲覧したサイトがわからず、Cloudflare にはあなたのアドレスがわかりません。",
    "android.double": "**[二重の保護](start/phone-android.ja.html)。** 2 か国のサーバーを経由します。最初はあなたを知り、閲覧先は知りません。次はその逆です。",
    "android.guard": "**[見知らぬサーバーから保護](strangers-servers.html)。** 接続中に有名サイトの証明書を確認し、偽装するサーバーを除外します。",
    "android.site": "**[サイトが開かないとき](start/phone-android.ja.html)** は、スマホが理由を調べます。",
-   "android.health": "**[Is everything all right](start/it-does-not-work.ja.html).** One tap checks the phone, network and app, shows what to fix first and copies a private report.",
-   "android.reserve": "**[Closed networks](start/allowed-sites-only.ja.html).** Sees when only approved sites open and keeps a reserve of up to 100 servers for that day.",
+   "android.health": "**[問題がないか確認](start/it-does-not-work.ja.html)。** 1回タップするだけでスマホ、ネットワーク、アプリを確認し、最初に直すところを表示します。個人情報を含まないレポートもコピーできます。",
+   "android.reserve": "**[制限のあるネットワーク](start/allowed-sites-only.ja.html)。** 許可されたサイトだけが開く状態を検知し、その日に使えるサーバーを最大100台まで予備として保存します。",
    "android.must": "**[必ず開くサイト](phone-extras.html)。** 最大 4 つ指定すると、すべて開けるサーバーだけを使います。",
    "android.ads": "**[広告と追跡をブロック](phone-extras.html)。** リストはアプリに付属します。動画内の広告は残ることがあります。",
-   "android.calls": "**[通話とゲーム](phone-extras.html)。** 接続後、このサーバーで使えるかを知らせます。",
-   "android.task": "**[For the task](start/phone-android.ja.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
-   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
-   "android.pause": "**[Pause and quick controls](start/phone-android.ja.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
-   "android.rotate": "**[New address by the clock](start/phone-android.ja.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
-   "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.ja.html).** The VPN turns on in unknown networks and off at home, if you wish.",
-   "android.quiet": "**[An app that does not stand out](start/phone-android.ja.html).** Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.",
-   "android.move": "**[Move to another phone](start/phone-android.ja.html).** Your own servers, stars and settings move with one code.",
+   "android.calls": "**[ゲームと通話](phone-extras.html)。** 通話やゲーム向けにサーバーの応答速度を確認して、より速いサーバーを探します。選んだゲームだけを VPN 経由にできます。",
+   "android.task": "**[目的に合わせて選ぶ](start/phone-android.ja.html)。** 動画、通話、ゲーム、AIに合わせて複数のサーバーを確認し、用途に合うものを選びます。",
+   "android.beside": "**[VPNをほかの端末で使う](start/tv-console-router.ja.html)。** テレビ、ゲーム機、パソコン、別のスマホで画面のQRコードを読み取ると、その端末向けの手順が表示されます。",
+   "android.pause": "**[一時停止とクイック操作](start/phone-android.ja.html)。** 5分、15分、60分の一時停止や、1時間後の自動切断ができます。通知のボタンやホーム画面のウィジェットも使えます。",
+   "android.rotate": "**[定期的にアドレスを変更](start/phone-android.ja.html)。** 接続を切らずに、10分、30分、60分ごとに別の動作中サーバーへ切り替えます。",
+   "android.autonet": "**[知らない Wi-Fi で自動接続](start/phone-android.ja.html)。** 必要に応じて、知らないネットワークでは VPN を自動でオンにし、自宅ではオフにできます。",
+   "android.quiet": "**[目立たないアプリ](start/phone-android.ja.html)。** アイコンと名前を変更でき、スマホの指紋認証または画面ロックのコードで保護できます。「すべて消去」も使えます。",
+   "android.move": "**[別のスマホに移行](start/phone-android.ja.html)。** 自分のサーバー、お気に入り、設定をひとつのコードで移行できます。",
    "android.tile": "**[クイック設定のボタン](phone-extras.html)。** 1 回タップして VPN をオン・オフします。",
    "android.tv": "**[Android TV と Google TV](other-devices.html#android-tv)。** リモコンで同じアプリを使えます。",
    "android.share": "**[身近な人に渡す](start/without-internet.ja.html)。** インターネットがなくても、スマホからスマホへアプリを渡せます。",
@@ -10669,7 +10669,7 @@
    "ai.connect": "**[使える方法を探して接続](start/ai-services.ja.html)。** 必要なサービスを選ぶと、すべてで使えるアドレスをアプリが探します。",
    "allowed.title": "許可されたサイトだけ開けるネットワーク",
    "allowed.check": "**[確認](start/allowed-sites-only.ja.html)。** ネットワークが該当するか調べます。現在、アプリは 3 か国の許可サイトを把握しています。手動で試す方法はガイドをご覧ください。",
-   "allowed.reserve": "**[備えておく](start/allowed-sites-only.ja.html)。** ネットワークがまだ開いているうちに、ダウンロードできなくなったとき用の稼働中サーバーを最大 200 個保存します。",
+   "allowed.reserve": "**[サーバーを予備として保存](start/allowed-sites-only.ja.html)。** ネットワークがまだ使えるうちに、動作中のサーバーを保存します（パソコンは最大200台、スマホは最大100台）。",
    "allowed.note": "このようなネットワークから抜け出す方法は保証できません。通信事業者や地域によって異なり、日ごとに変わります。",
    "people.title": "ほかの人のために",
    "people.offline": "**[インターネットなしでアプリを渡す](start/without-internet.ja.html)。** USB メモリ、Wi-Fi、画面のコードを使えます。",
@@ -10830,7 +10830,7 @@
    "vpn.proxy": "**[自己的代理](start/own-proxy.zh-CN.html)。** 粘贴卖家发来的那一行，再点击 **检查并连接**。",
    "vpn.next": "**[服务器失效时](start/connect.zh-CN.html)，**应用会自动切换到下一个可用的服务器。",
    "vpn.whole": "**[整台电脑或仅浏览器](start/whole-computer.zh-CN.html)。** 您可以选择哪些程序使用 VPN。",
-   "vpn.devices": "**[游戏机、电视或路由器](start/tv-console-router.zh-CN.html)。** 手机或电脑可以为 PlayStation、Switch 或电视提供地址。电脑可以为路由器生成配置文件。",
+   "vpn.devices": "**[游戏机、电视或路由器](start/tv-console-router.zh-CN.html)。** 手机或电脑可以帮助 PlayStation、Switch、Apple TV、Samsung、LG 或 Xbox 联网；电脑还可以生成路由器配置文件。",
    "vpn.sites": "**[哪些网站走 VPN](start/whole-computer.zh-CN.html)。** 可以全部使用、只让列表中的网站使用，也可以让除列表外的网站使用，例如网银。",
    "vpn.programs": "**[不使用 VPN 的程序](start/one-program.zh-CN.html)。** 请选择程序本身的文件；Snap、Flatpak 和 AppImage 不能这样设置。使用 macOS 27 的 Mac 用户请改为列出网站。",
    "vpn.ads": "**[屏蔽广告和跟踪器](internet-connection.html)。** 默认关闭。视频中的广告可能仍会显示。",
@@ -10848,29 +10848,29 @@
    "phone.alt_proxy": "Workbench VPN 的“自己的代理”页面，带有“检查并连接”按钮",
    "android.title": "Android",
    "android.button": "**[手机上也能按同一个按钮](start/phone-android.zh-CN.html)。** 我们自己的应用，无需电脑或账号，支持 24 种语言。",
-   "android.countries": "**[国家/地区](start/choose-country.zh-CN.html)。**可选最快的服务器，也可从免费列表中选择任意国家/地区。",
+   "android.countries": "**[国家/地区](start/choose-country.zh-CN.html)。** 选择速度最快的国家/地区，也可以任选一个；支持排序，每个国家/地区最多显示 20 台可用服务器。",
    "android.check": "**[检查连接](start/check-connection.zh-CN.html)。** 查看速度、地址是否干净，以及是否有流量泄漏。",
-   "android.opens": "**[What opens](start/phone-android.zh-CN.html).** Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.",
+   "android.opens": "**[哪些网站能打开](start/phone-android.zh-CN.html)。** 检查 YouTube、Telegram、Instagram、AI 服务等网站，并寻找能打开无法访问网站的服务器。",
    "android.ai": "**[AI 服务](start/ai-services.zh-CN.html)。** 应用会寻找 ChatGPT、Claude、Gemini 等服务接受的服务器。",
    "android.proxies": "**[免费代理](start/find-free-proxies.zh-CN.html)。** 按国家/地区查找最多 30 个当前可用的代理。您可以复制，也可以通过其中一个连接。",
    "android.apps": "**[哪些应用使用 VPN](start/phone-android.zh-CN.html)。**可让除指定应用（例如银行应用）外的所有应用使用，也可只让指定应用使用。",
    "android.own": "**[自己的代理](start/phone-android.zh-CN.html)。** 粘贴卖家发来的那一行，或扫描二维码。",
-   "android.sealed": "**[Sealed protection](double-protection.html).** A server with Cloudflare WARP behind it: the server owner does not see your sites, and Cloudflare does not see your address.",
+   "android.sealed": "**[双重防护](double-protection.html)。** 先连接服务器，再经由 Cloudflare WARP 访问网络：服务器所有者看不到您访问的网站，Cloudflare 看不到您的地址。",
    "android.double": "**[双重保护](start/phone-android.zh-CN.html)。** 依次经过两个国家/地区的服务器：第一台知道您是谁，但不知道您访问哪些网站；第二台则相反。",
    "android.guard": "**[防范陌生人服务器](strangers-servers.html)。** 连接期间，应用会继续检查知名网站的证书，并断开伪造证书的服务器。",
    "android.site": "**[网站打不开？](start/phone-android.zh-CN.html)** 手机会自动查找原因。",
-   "android.health": "**[Is everything all right](start/it-does-not-work.zh-CN.html).** One tap checks the phone, network and app, shows what to fix first and copies a private report.",
-   "android.reserve": "**[Closed networks](start/allowed-sites-only.zh-CN.html).** Sees when only approved sites open and keeps a reserve of up to 100 servers for that day.",
+   "android.health": "**[一切正常吗](start/it-does-not-work.zh-CN.html)。** 点按一次即可检查手机、网络和应用，告诉您先处理什么问题，并复制一份不含个人信息的报告。",
+   "android.reserve": "**[受限网络](start/allowed-sites-only.zh-CN.html)。** 检测到网络只能打开获准的网站时，会保留当天可用的备用服务器，最多 100 台。",
    "android.must": "**[必须能打开的网站](phone-extras.html)。** 最多填写四个，应用只会选择能打开所有这些网站的服务器。",
    "android.ads": "**[屏蔽广告和跟踪器](phone-extras.html)。**应用自带屏蔽列表。视频中的广告可能仍会出现。",
-   "android.calls": "**[通话和游戏](phone-extras.html)。** 连接后，应用会告诉您它们能否通过这台服务器连接。",
-   "android.task": "**[For the task](start/phone-android.zh-CN.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
-   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
-   "android.pause": "**[Pause and quick controls](start/phone-android.zh-CN.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
-   "android.rotate": "**[New address by the clock](start/phone-android.zh-CN.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
-   "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.zh-CN.html).** The VPN turns on in unknown networks and off at home, if you wish.",
-   "android.quiet": "**[An app that does not stand out](start/phone-android.zh-CN.html).** Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.",
-   "android.move": "**[Move to another phone](start/phone-android.zh-CN.html).** Your own servers, stars and settings move with one code.",
+   "android.calls": "**[游戏和通话](phone-extras.html)。** 检查服务器对通话和游戏的响应时间，寻找更快的服务器，也可以只让指定游戏通过 VPN。",
+   "android.task": "**[按用途选择](start/phone-android.zh-CN.html)。** 看视频、通话、玩游戏或使用 AI：应用会检查多台服务器，并选择合适的一台。",
+   "android.beside": "**[共享 VPN](start/tv-console-router.zh-CN.html)。** 电视、游戏机、电脑或另一部手机扫描屏幕上的二维码，就能查看适合自己的操作步骤。",
+   "android.pause": "**[暂停和快捷控制](start/phone-android.zh-CN.html)。** 可暂停 5、15 或 60 分钟，也可设置一小时后关闭；还提供通知栏按钮和主屏幕小组件。",
+   "android.rotate": "**[定时更换地址](start/phone-android.zh-CN.html)。** 每隔 10、30 或 60 分钟自动切换到另一台可用服务器，连接不会中断。",
+   "android.autonet": "**[在陌生 Wi-Fi 中自动连接](start/phone-android.zh-CN.html)。** VPN 可在陌生网络中自动开启；如果愿意，也可以设置为回家后自动关闭。",
+   "android.quiet": "**[低调使用应用](start/phone-android.zh-CN.html)。** 可以更换图标和名称，用手机指纹或锁屏密码解锁，也可以点按“全部清除”。",
+   "android.move": "**[换到另一部手机](start/phone-android.zh-CN.html)。** 自有服务器、收藏和设置都可以通过一个代码迁移过去。",
    "android.tile": "**[快捷设置中的按钮](phone-extras.html)。** 点一下即可打开或关闭 VPN。",
    "android.tv": "**[Android TV 和 Google TV](other-devices.html#android-tv)。** 同一个应用，可用遥控器操作。",
    "android.share": "**[分享给身边的人](start/without-internet.zh-CN.html)。** 即使没有网络，也可以把应用从一部手机传到另一部。",
@@ -10883,7 +10883,7 @@
    "ai.connect": "**[寻找可用方式并连接](start/ai-services.zh-CN.html)。** 勾选您需要的服务，应用会寻找一个它们都接受的地址。",
    "allowed.title": "只能访问获准网站的网络",
    "allowed.check": "**[检测网络](start/allowed-sites-only.zh-CN.html)。**看看您的网络是否属于这类网络。目前应用已了解多个国家/地区获准访问的网站。指南介绍了如何手动检测。",
-   "allowed.reserve": "**[预先保存](start/allowed-sites-only.zh-CN.html)。** 趁网络还开放，应用可以保存最多 200 台可用服务器，以备无法下载时使用。",
+   "allowed.reserve": "**[备用服务器](start/allowed-sites-only.zh-CN.html)。** 网络还可以正常访问时，应用会保存可用服务器，供之后使用（电脑最多 200 台，手机最多 100 台）。",
    "allowed.note": "没人能保证一定能绕过这种网络限制。能否连接取决于运营商和地区，而且情况每天都可能变化。",
    "people.title": "与他人分享",
    "people.offline": "**[不用网络也能传送应用](start/without-internet.zh-CN.html)。** 可以用 U 盘、Wi-Fi，或屏幕上的二维码。",
@@ -11044,7 +11044,7 @@
    "vpn.proxy": "**[پروکسی خودتان](start/own-proxy.html)<sup>EN</sup>.** خطی را که فروشنده داده وارد کنید و **بررسی و اتصال** را بزنید.",
    "vpn.next": "**[وقتی سروری از کار می‌افتد](start/connect.html)<sup>EN</sup>،** برنامه به سرور فعال بعدی می‌رود. اگر اجازهٔ استفاده از سرورهای رایگان را داده باشید، ممکن است یکی از آن‌ها باشد.",
    "vpn.whole": "**[کل رایانه یا مرورگر](start/whole-computer.html)<sup>EN</sup>.** با یک کلید، همهٔ برنامه‌ها از این اتصال استفاده می‌کنند. اگر آن را روشن نکنید، VPN برای مرورگر و بیشتر برنامه‌هاست.",
-   "vpn.devices": "**[کنسول بازی، تلویزیون یا روتر](start/tv-console-router.html)<sup>EN</sup>.** گوشی یا رایانه به PlayStation، Switch یا تلویزیون آدرس می‌دهد. رایانه برای روتر یک فایل می‌سازد.",
+   "vpn.devices": "**[کنسول بازی، تلویزیون یا روتر](start/tv-console-router.html)<sup>EN</sup>.** گوشی یا رایانه به PlayStation، Switch، Apple TV، Samsung، LG یا Xbox کمک می‌کند؛ رایانه فایل روتر را آماده می‌کند.",
    "vpn.sites": "**[کدام سایت‌ها](start/whole-computer.html)<sup>EN</sup>.** همهٔ سایت‌ها، فقط سایت‌های فهرست شما، یا همه به‌جز آن‌ها، مثلاً بانک.",
    "vpn.programs": "**[برنامه‌های بیرون از VPN](start/one-program.html)<sup>EN</sup>.** فایل خود برنامه را انتخاب کنید: این روش برای Snap، Flatpak و AppImage کار نمی‌کند. در Mac با macOS 27 به‌جای برنامه‌ها، سایت‌ها را مشخص کنید.",
    "vpn.ads": "**[مسدود کردن تبلیغات و ردیاب‌ها](internet-connection.html).** در آغاز خاموش است. ممکن است تبلیغات داخل ویدیوها باقی بمانند.",
@@ -11062,29 +11062,29 @@
    "phone.alt_proxy": "Workbench VPN: صفحهٔ پروکسی خودم با دکمهٔ بررسی و اتصال",
    "android.title": "Android",
    "android.button": "**[همان دکمه روی گوشی](start/phone-android.fa.html).** برنامهٔ خودمان، بدون رایانه یا حساب کاربری، به ۱۸ زبان.",
-   "android.countries": "**[کشورها](start/choose-country.fa.html).** سریع‌ترین کشور یا هر کشوری از فهرست‌های رایگان.",
+   "android.countries": "**[کشورها](start/choose-country.fa.html).** سریع‌ترین کشور یا هر کشور دلخواه، با امکان مرتب‌سازی و حداکثر ۲۰ سرور فعال در هر کشور.",
    "android.check": "**[بررسی اتصال](start/check-connection.html)<sup>EN</sup>.** سرعت، پاک بودن آدرس و نشت اطلاعات.",
-   "android.opens": "**[What opens](start/phone-android.fa.html).** Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.",
+   "android.opens": "**[چه سایت‌هایی باز می‌شوند](start/phone-android.fa.html).** YouTube، Telegram، Instagram، سرویس‌های هوش مصنوعی و موارد دیگر را بررسی می‌کند و سروری را پیدا می‌کند که سایت‌های بازنشده را باز کند.",
    "android.ai": "**[سرویس‌های هوش مصنوعی](start/ai-services.html)<sup>EN</sup>.** برنامه سروری پیدا می‌کند که ChatGPT، Claude، Gemini و سرویس‌های دیگر بپذیرند.",
    "android.proxies": "**[پروکسی‌های رایگان](start/find-free-proxies.html)<sup>EN</sup>.** تا ۳۰ پروکسی که همین حالا کار می‌کنند، بر اساس کشور. آن‌ها را کپی کنید یا از راه یکی وصل شوید.",
    "android.apps": "**[کدام برنامه‌ها از VPN استفاده کنند](start/phone-android.fa.html).** همه به‌جز موارد انتخاب‌شده، مثلاً بانک، یا فقط موارد انتخاب‌شده.",
    "android.own": "**[پروکسی خودتان](start/phone-android.fa.html).** خطی را که فروشنده داده وارد کنید یا کد را اسکن کنید.",
-   "android.sealed": "**[Sealed protection](double-protection.html).** A server with Cloudflare WARP behind it: the server owner does not see your sites, and Cloudflare does not see your address.",
+   "android.sealed": "**[محافظت مهروموم‌شده](double-protection.html).** سروری با Cloudflare WARP در پشت آن: صاحب سرور سایت‌هایی را که می‌بینید نمی‌بیند و Cloudflare هم آدرس شما را نمی‌بیند.",
    "android.double": "**[محافظت دوگانه](start/phone-android.fa.html).** دو سرور در دو کشور: اولی شما را می‌شناسد، اما سایت‌ها را نه؛ دومی برعکس.",
    "android.guard": "**[محافظت در برابر سرورهای غریبه](strangers-servers.html).** تا وقتی وصل هستید، برنامه گواهی سایت‌های شناخته‌شده را پیوسته بررسی می‌کند و سروری را که آن‌ها را جعل کند قطع می‌کند.",
    "android.site": "**[سایتی باز نمی‌شود؟](start/phone-android.fa.html)** گوشی خودش دلیل را پیدا می‌کند.",
-   "android.health": "**[Is everything all right](start/it-does-not-work.fa.html).** One tap checks the phone, network and app, shows what to fix first and copies a private report.",
-   "android.reserve": "**[Closed networks](start/allowed-sites-only.fa.html).** Sees when only approved sites open and keeps a reserve of up to 100 servers for that day.",
+   "android.health": "**[همه‌چیز روبه‌راه است؟](start/it-does-not-work.fa.html).** با یک لمس، گوشی، شبکه و برنامه را بررسی می‌کند، می‌گوید اول چه چیزی را درست کنید و گزارشی بدون اطلاعات شخصی کپی می‌کند.",
+   "android.reserve": "**[شبکه‌های محدود](start/allowed-sites-only.fa.html).** تشخیص می‌دهد چه وقت فقط سایت‌های مجاز باز می‌شوند و برای همان روز تا ۱۰۰ سرور ذخیره می‌کند.",
    "android.must": "**[سایت‌هایی که باید باز شوند](phone-extras.html).** حداکثر چهار سایت را نام ببرید تا برنامه فقط سروری را انتخاب کند که همهٔ آن‌ها را باز می‌کند.",
    "android.ads": "**[مسدود کردن تبلیغات و ردیاب‌ها](phone-extras.html).** فهرست همراه برنامه است. ممکن است تبلیغات داخل ویدیوها باقی بمانند.",
-   "android.calls": "**[تماس‌ها و بازی‌ها](phone-extras.html).** پس از اتصال، برنامه می‌گوید از راه این سرور وصل می‌شوند یا نه.",
-   "android.task": "**[For the task](start/phone-android.fa.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
-   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
-   "android.pause": "**[Pause and quick controls](start/phone-android.fa.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
-   "android.rotate": "**[New address by the clock](start/phone-android.fa.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
-   "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.fa.html).** The VPN turns on in unknown networks and off at home, if you wish.",
-   "android.quiet": "**[An app that does not stand out](start/phone-android.fa.html).** Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.",
-   "android.move": "**[Move to another phone](start/phone-android.fa.html).** Your own servers, stars and settings move with one code.",
+   "android.calls": "**[بازی و تماس](phone-extras.html).** زمان پاسخ سرور را برای تماس و بازی بررسی می‌کند، سرور سریع‌تری پیدا می‌کند و فقط بازی انتخابی را از VPN می‌گذراند.",
+   "android.task": "**[انتخاب بر اساس کار](start/phone-android.fa.html).** ویدیو، تماس، بازی یا هوش مصنوعی: برنامه چند سرور را بررسی می‌کند و سروری را برمی‌گزیند که مناسب باشد.",
+   "android.beside": "**[اشتراک‌گذاری VPN](start/tv-console-router.html)<sup>EN</sup>.** تلویزیون، کنسول، رایانه یا گوشی دیگری کد QR روی صفحه را باز می‌کند و راهنمای مخصوص خودش را می‌بیند.",
+   "android.pause": "**[مکث و کنترل‌های سریع](start/phone-android.fa.html).** مکث برای ۵، ۱۵ یا ۶۰ دقیقه، خاموش‌شدن پس از یک ساعت، دکمه‌های اعلان و ابزارک صفحهٔ اصلی.",
+   "android.rotate": "**[تغییر خودکار آدرس](start/phone-android.fa.html).** هر ۱۰، ۳۰ یا ۶۰ دقیقه به سرور فعال دیگری می‌رود، بی‌آنکه اتصال قطع شود.",
+   "android.autonet": "**[خودکار در Wi-Fi ناآشنا](start/phone-android.fa.html).** اگر بخواهید، VPN در شبکه‌های ناآشنا روشن می‌شود و در خانه خاموش.",
+   "android.quiet": "**[برنامه‌ای که جلب توجه نمی‌کند](start/phone-android.fa.html).** آیکن و نامی دیگر، قفل با اثر انگشت یا رمز گوشی و گزینهٔ «پاک‌کردن همه‌چیز».",
+   "android.move": "**[انتقال به گوشی دیگر](start/phone-android.fa.html).** سرورهای شخصی، موارد ستاره‌دار و تنظیمات با یک کد منتقل می‌شوند.",
    "android.tile": "**[دکمه در تنظیمات سریع](phone-extras.html).** با یک لمس VPN روشن یا خاموش می‌شود.",
    "android.tv": "**[Android TV و Google TV](other-devices.html#android-tv).** همان برنامه، با کنترل از راه دور.",
    "android.share": "**[به یکی از نزدیکانتان بدهید](start/without-internet.html)<sup>EN</sup>.** برنامه حتی بدون اینترنت از یک گوشی به گوشی دیگر منتقل می‌شود.",
@@ -11097,7 +11097,7 @@
    "ai.connect": "**[پیدا کردن راه و اتصال](start/ai-services.html)<sup>EN</sup>.** سرویس‌های موردنیاز را علامت بزنید تا برنامه آدرسی پیدا کند که همهٔ آن‌ها بپذیرند.",
    "allowed.title": "شبکه‌هایی که فقط سایت‌های تأییدشده را باز می‌کنند",
    "allowed.check": "**[بررسی](start/allowed-sites-only.fa.html).** ببینید شبکهٔ شما هم از این نوع است یا نه. فعلاً برنامه سایت‌های تأییدشدهٔ سه کشور را می‌شناسد. راهنمای برنامه روش بررسی دستی را نشان می‌دهد.",
-   "allowed.reserve": "**[ذخیره](start/allowed-sites-only.fa.html).** تا وقتی شبکه هنوز باز است، برنامه حداکثر ۲۰۰ سرور فعال را برای روزی نگه می‌دارد که دیگر چیزی نتوان دانلود کرد.",
+   "allowed.reserve": "**[ذخیره](start/allowed-sites-only.fa.html).** تا وقتی شبکه باز است، برنامه سرورهای فعال را برای بعد نگه می‌دارد: حداکثر ۲۰۰ تا در رایانه و ۱۰۰ تا در گوشی.",
    "allowed.note": "هیچ‌کس نمی‌تواند راهی برای عبور از چنین شبکه‌ای را تضمین کند. این موضوع به اپراتور و منطقه بستگی دارد و هر روز تغییر می‌کند.",
    "people.title": "برای دیگران",
    "people.offline": "**[دادن برنامه به دیگران بدون اینترنت](start/without-internet.html)<sup>EN</sup>.** با فلش USB، از راه Wi-Fi یا با کدهایی روی صفحه.",
@@ -11258,7 +11258,7 @@
    "vpn.proxy": "**[البروكسي الخاص بك](start/own-proxy.html)<sup>EN</sup>.** ألصق السطر الذي أرسله البائع واضغط **تحقق واتصل**.",
    "vpn.next": "**[عند تعطل خادم](start/connect.html)<sup>EN</sup>،** ينتقل التطبيق إلى الخادم التالي الذي يعمل. وإذا سمحت بالخوادم المجانية، فقد يكون أحدها.",
    "vpn.whole": "**[الكمبيوتر كله أو المتصفح](start/whole-computer.html)<sup>EN</sup>.** يجعل مفتاح واحد كل التطبيقات تستخدم VPN. ومن دونه، يعمل VPN للمتصفح ومعظم التطبيقات.",
-   "vpn.devices": "**[جهاز ألعاب أو تلفاز أو موجّه](start/tv-console-router.html)<sup>EN</sup>.** يزوّد الهاتف أو الكمبيوتر جهاز PlayStation أو Switch أو التلفاز بعنوان. ويحفظ الكمبيوتر ملفًا للموجّه.",
+   "vpn.devices": "**[جهاز ألعاب أو تلفاز أو موجّه](start/tv-console-router.html)<sup>EN</sup>.** يساعد الهاتف أو الكمبيوتر PlayStation وSwitch وApple TV وSamsung وLG وXbox، ويُعدّ الكمبيوتر ملفًا للموجّه.",
    "vpn.sites": "**[المواقع التي تستخدم VPN](start/whole-computer.html)<sup>EN</sup>.** كل المواقع، أو المواقع في قائمتك فقط، أو كلها باستثنائها، مثل موقع البنك.",
    "vpn.programs": "**[تطبيقات خارج VPN](start/one-program.html)<sup>EN</sup>.** اختر ملف التطبيق نفسه: لا تعمل هذه الطريقة مع Snap وFlatpak وAppImage. على Mac مع macOS 27، حدّد المواقع بدلًا من ذلك.",
    "vpn.ads": "**[حظر الإعلانات وأدوات التتبع](internet-connection.html).** الميزة متوقفة في البداية. قد تبقى الإعلانات داخل الفيديوهات.",
@@ -11276,29 +11276,29 @@
    "phone.alt_proxy": "Workbench VPN: صفحة البروكسي الخاص بي، مع زر التحقق والاتصال",
    "android.title": "Android",
    "android.button": "**[الزر نفسه على الهاتف](start/phone-android.ar.html).** تطبيقنا الخاص، من دون كمبيوتر أو حساب، ومتاح بـ 18 لغة.",
-   "android.countries": "**[البلدان](start/choose-country.ar.html).** البلد الأسرع أو أي بلد من القوائم المجانية.",
+   "android.countries": "**[البلدان](start/choose-country.ar.html).** اختر أسرع بلد أو أي بلد، ورتّب البلدان، مع ما يصل إلى 20 خادمًا يعمل في كل بلد.",
    "android.check": "**[تحقق من الاتصال](start/check-connection.html)<sup>EN</sup>.** السرعة ونظافة العنوان والتسريبات.",
-   "android.opens": "**[What opens](start/phone-android.ar.html).** Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.",
+   "android.opens": "**[ما الذي يفتح](start/phone-android.ar.html).** يفحص YouTube وTelegram وInstagram وخدمات الذكاء الاصطناعي وغيرها، ويبحث عن خادم يفتح ما تعذّر فتحه.",
    "android.ai": "**[خدمات الذكاء الاصطناعي](start/ai-services.html)<sup>EN</sup>.** يبحث التطبيق عن خادم تقبله ChatGPT وClaude وGemini وغيرها.",
    "android.proxies": "**[بروكسيات مجانية](start/find-free-proxies.html)<sup>EN</sup>.** ما يصل إلى 30 بروكسيًا يعمل الآن، حسب البلد. انسخها أو اتصل بأحدها.",
    "android.apps": "**[التطبيقات التي تستخدم VPN](start/phone-android.ar.html).** كلها باستثناء ما تختاره، مثل تطبيق البنك، أو التطبيقات التي تختارها فقط.",
    "android.own": "**[البروكسي الخاص بك](start/phone-android.ar.html).** ألصق السطر الذي أرسله البائع أو امسح رمزًا.",
-   "android.sealed": "**[Sealed protection](double-protection.html).** A server with Cloudflare WARP behind it: the server owner does not see your sites, and Cloudflare does not see your address.",
+   "android.sealed": "**[حماية مغلقة](double-protection.html).** خادم يمر عبر Cloudflare WARP: لا يرى مالك الخادم المواقع التي تزورها، ولا ترى Cloudflare عنوانك.",
    "android.double": "**[حماية مضاعفة](start/phone-android.ar.html).** خادمان في بلدين: يعرف الأول هويتك ولا يعرف المواقع، والعكس صحيح بالنسبة للثاني.",
    "android.guard": "**[الحماية من خوادم الغرباء](strangers-servers.html).** أثناء الاتصال، يواصل التطبيق التحقق من شهادات المواقع المعروفة ويفصل أي خادم يزوّرها.",
    "android.site": "**[هل تعذّر فتح موقع؟](start/phone-android.ar.html)** يعثر الهاتف على السبب بنفسه.",
-   "android.health": "**[Is everything all right](start/it-does-not-work.ar.html).** One tap checks the phone, network and app, shows what to fix first and copies a private report.",
-   "android.reserve": "**[Closed networks](start/allowed-sites-only.ar.html).** Sees when only approved sites open and keeps a reserve of up to 100 servers for that day.",
+   "android.health": "**[هل كل شيء على ما يرام](start/it-does-not-work.ar.html).** يفحص الهاتف والشبكة والتطبيق بلمسة واحدة، ويوضح ما ينبغي إصلاحه أولًا، وينسخ تقريرًا بلا بيانات شخصية.",
+   "android.reserve": "**[الشبكات المغلقة](start/allowed-sites-only.ar.html).** يكتشف متى لا تفتح إلا المواقع المسموح بها، ويحتفظ باحتياط يصل إلى 100 خادم لذلك اليوم.",
    "android.must": "**[مواقع يجب أن تفتح](phone-extras.html).** حدّد ما يصل إلى أربعة، ولن يستخدم التطبيق إلا خادمًا يفتحها كلها.",
    "android.ads": "**[حظر الإعلانات وأدوات التتبع](phone-extras.html).** تأتي القائمة مع التطبيق. قد تبقى الإعلانات داخل الفيديوهات.",
-   "android.calls": "**[المكالمات والألعاب](phone-extras.html).** بعد الاتصال، يخبرك التطبيق إن كانت تعمل عبر هذا الخادم.",
-   "android.task": "**[For the task](start/phone-android.ar.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
-   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
-   "android.pause": "**[Pause and quick controls](start/phone-android.ar.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
-   "android.rotate": "**[New address by the clock](start/phone-android.ar.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
-   "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.ar.html).** The VPN turns on in unknown networks and off at home, if you wish.",
-   "android.quiet": "**[An app that does not stand out](start/phone-android.ar.html).** Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.",
-   "android.move": "**[Move to another phone](start/phone-android.ar.html).** Your own servers, stars and settings move with one code.",
+   "android.calls": "**[الألعاب والمكالمات](phone-extras.html).** يفحص زمن استجابة الخادم للمكالمات والألعاب، ويبحث عن خادم أسرع، ويوجّه لعبة تختارها وحدها عبر VPN.",
+   "android.task": "**[اختر حسب المهمة](start/phone-android.ar.html).** فيديو أو مكالمات أو ألعاب أو ذكاء اصطناعي: يفحص التطبيق عدة خوادم ويختار الأنسب.",
+   "android.beside": "**[شارك VPN](start/tv-console-router.html)<sup>EN</sup>.** يمسح التلفاز أو جهاز الألعاب أو الكمبيوتر أو هاتف آخر رمز QR على الشاشة، فتظهر له خطوات الإعداد.",
+   "android.pause": "**[الإيقاف المؤقت والتحكم السريع](start/phone-android.ar.html).** أوقفه مؤقتًا 5 أو 15 أو 60 دقيقة، أو أوقفه تلقائيًا بعد ساعة. استخدم أزرار الإشعار وأداة الشاشة الرئيسية.",
+   "android.rotate": "**[عنوان جديد في أوقات محددة](start/phone-android.ar.html).** ينتقل إلى خادم آخر يعمل كل 10 أو 30 أو 60 دقيقة من دون قطع الاتصال.",
+   "android.autonet": "**[يعمل تلقائيًا على Wi-Fi غير مألوف](start/phone-android.ar.html).** يتصل VPN بالشبكات غير المعروفة ويفصل عنها في المنزل، إذا رغبت.",
+   "android.quiet": "**[تطبيق لا يلفت الانتباه](start/phone-android.ar.html).** غيّر الأيقونة والاسم، واقفل التطبيق ببصمة الهاتف أو رمزه، مع خيار «محو كل شيء».",
+   "android.move": "**[النقل إلى هاتف آخر](start/phone-android.ar.html).** انقل خوادمك ونجومك وإعداداتك برمز واحد.",
    "android.tile": "**[زر في الإعدادات السريعة](phone-extras.html).** لمسة واحدة لتشغيل VPN أو إيقافه.",
    "android.tv": "**[Android TV وGoogle TV](other-devices.html#android-tv).** التطبيق نفسه، مع جهاز التحكم عن بُعد.",
    "android.share": "**[شارك التطبيق مع شخص قريب](start/without-internet.html)<sup>EN</sup>.** انقله من هاتف إلى آخر حتى من دون إنترنت.",
@@ -11311,7 +11311,7 @@
    "ai.connect": "**[اعثر على طريقة واتصل](start/ai-services.html)<sup>EN</sup>.** حدّد الخدمات التي تحتاجها، وسيبحث التطبيق عن عنوان تقبله جميعها.",
    "allowed.title": "شبكات لا تفتح إلا المواقع المسموح بها",
    "allowed.check": "**[تحقق](start/allowed-sites-only.ar.html).** اعرف ما إذا كانت شبكتك من هذا النوع. يعرف التطبيق حاليًا المواقع المسموح بها في ثلاثة بلدان. يشرح الدليل طريقة التحقق يدويًا.",
-   "allowed.reserve": "**[خادم احتياطي](start/allowed-sites-only.ar.html).** بينما لا تزال الشبكة مفتوحة، يحفظ التطبيق ما يصل إلى 200 خادم يعمل لاستخدامها في اليوم الذي يتعذّر فيه تنزيل أي شيء.",
+   "allowed.reserve": "**[الاحتياط](start/allowed-sites-only.ar.html).** ما دامت الشبكة مفتوحة، يحفظ التطبيق الخوادم المتاحة لاستخدامها لاحقًا، حتى 200 على الكمبيوتر و100 على الهاتف.",
    "allowed.note": "لا يمكن لأحد أن يضمن طريقة للخروج من مثل هذه الشبكة. يتوقف ذلك على المشغّل والمنطقة، ويتغير من يوم إلى آخر.",
    "people.title": "للآخرين",
    "people.offline": "**[انقل التطبيق من دون إنترنت](start/without-internet.html)<sup>EN</sup>.** على ذاكرة USB أو عبر Wi-Fi أو باستخدام رموز على الشاشة.",
@@ -11472,7 +11472,7 @@
    "vpn.proxy": "**[अपना प्रॉक्सी](start/own-proxy.html)<sup>EN</sup>।** विक्रेता की दी हुई लाइन चिपकाएँ और **जाँचें और कनेक्ट करें** दबाएँ।",
    "vpn.next": "**[सर्वर बंद हो जाए](start/connect.html)<sup>EN</sup>,** तो ऐप अगले काम कर रहे सर्वर पर चला जाता है। अगर आपने मुफ़्त सर्वरों की अनुमति दी है, तो उनमें से कोई सर्वर इस्तेमाल हो सकता है।",
    "vpn.whole": "**[पूरा कंप्यूटर या ब्राउज़र](start/whole-computer.html)<sup>EN</sup>।** एक स्विच से सभी ऐप VPN से जुड़ जाते हैं। इसे बंद रखने पर VPN ब्राउज़र और ज़्यादातर ऐप के लिए काम करता है।",
-   "vpn.devices": "**[गेम कंसोल, TV या राउटर](start/tv-console-router.html)<sup>EN</sup>।** फ़ोन या कंप्यूटर PlayStation, Switch या TV को पता देता है। राउटर के लिए कंप्यूटर एक फ़ाइल बनाता है।",
+   "vpn.devices": "**[गेम कंसोल, टीवी या राउटर](start/tv-console-router.html)<sup>EN</sup>.** फ़ोन या कंप्यूटर PlayStation, Switch, Apple TV, Samsung, LG या Xbox को कनेक्ट करने में मदद करता है; राउटर के लिए कंप्यूटर कॉन्फ़िगरेशन फ़ाइल बनाता है।",
    "vpn.sites": "**[कौन-सी साइटें](start/whole-computer.html)<sup>EN</sup>।** सभी साइटें, सिर्फ़ आपकी सूची वाली साइटें, या आपकी सूची वाली साइटों को छोड़कर बाकी सभी, जैसे आपका बैंक।",
    "vpn.programs": "**[VPN के बिना ऐप](start/one-program.html)<sup>EN</sup>।** ऐप की अपनी फ़ाइल चुनें: Snap, Flatpak और AppImage के साथ यह तरीका काम नहीं करता। macOS 27 वाले Mac पर ऐप के बजाय साइटें बताएँ।",
    "vpn.ads": "**[विज्ञापन और ट्रैकर ब्लॉक करें](internet-connection.html)।** शुरू में बंद रहता है। वीडियो के अंदर के विज्ञापन फिर भी दिख सकते हैं।",
@@ -11490,29 +11490,29 @@
    "phone.alt_proxy": "Workbench VPN: अपना प्रॉक्सी वाला पेज और जाँचें और कनेक्ट करें बटन",
    "android.title": "Android",
    "android.button": "**[फ़ोन पर वही बटन](start/phone-android.hi.html)।** हमारा अपना ऐप, कंप्यूटर या खाते के बिना, 18 भाषाओं में।",
-   "android.countries": "**[देश](start/choose-country.hi.html)।** सबसे तेज़ देश या मुफ़्त सूचियों में से कोई भी देश।",
+   "android.countries": "**[देश](start/choose-country.hi.html).** सबसे तेज़ या कोई भी देश चुनें, सूची को क्रम में लगाएँ और हर देश में 20 तक काम करने वाले सर्वर पाएँ।",
    "android.check": "**[कनेक्शन जाँचें](start/check-connection.html)<sup>EN</sup>।** रफ़्तार, साफ़ पता और लीक।",
-   "android.opens": "**[What opens](start/phone-android.hi.html).** Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.",
+   "android.opens": "**[क्या खुलता है](start/phone-android.hi.html).** YouTube, Telegram, Instagram, AI सेवाओं और दूसरी साइटों को जाँचता है, फिर जो नहीं खुलती उसके लिए सर्वर ढूँढता है।",
    "android.ai": "**[एआई सेवाएँ](start/ai-services.html)<sup>EN</sup>।** ऐप ऐसा सर्वर ढूँढता है जिसे ChatGPT, Claude, Gemini और दूसरी सेवाएँ मंज़ूर करें।",
    "android.proxies": "**[मुफ़्त प्रॉक्सी](start/find-free-proxies.html)<sup>EN</sup>।** देश के हिसाब से अभी काम कर रहे ज़्यादा से ज़्यादा 30 प्रॉक्सी। इन्हें कॉपी करें या किसी एक से कनेक्ट करें।",
    "android.apps": "**[कौन-से ऐप VPN इस्तेमाल करें](start/phone-android.hi.html)।** चुने हुए ऐप को छोड़कर सभी, जैसे बैंक वाला ऐप, या सिर्फ़ चुने हुए ऐप।",
    "android.own": "**[अपना प्रॉक्सी](start/phone-android.hi.html)।** विक्रेता की दी हुई लाइन चिपकाएँ या कोड स्कैन करें।",
-   "android.sealed": "**[Sealed protection](double-protection.html).** A server with Cloudflare WARP behind it: the server owner does not see your sites, and Cloudflare does not see your address.",
+   "android.sealed": "**[डबल सुरक्षा](double-protection.html).** Cloudflare WARP के पीछे एक सर्वर: सर्वर का मालिक यह नहीं देखता कि आप कौन-सी साइटें खोलते हैं, और Cloudflare आपका पता नहीं देखता।",
    "android.double": "**[दोहरी सुरक्षा](start/phone-android.hi.html)।** दो देशों में दो सर्वर: पहले को आपके बारे में पता होता है, साइटों के बारे में नहीं; दूसरे को इसका उलटा।",
    "android.guard": "**[अनजान सर्वरों से सुरक्षा](strangers-servers.html)।** कनेक्ट रहने पर ऐप जानी-मानी साइटों के प्रमाणपत्र बार-बार जाँचता है और उनकी नक़ल करने वाले सर्वर को हटा देता है।",
    "android.site": "**[साइट नहीं खुल रही?](start/phone-android.hi.html)** फ़ोन खुद वजह ढूँढ लेता है।",
-   "android.health": "**[Is everything all right](start/it-does-not-work.hi.html).** One tap checks the phone, network and app, shows what to fix first and copies a private report.",
-   "android.reserve": "**[Closed networks](start/allowed-sites-only.hi.html).** Sees when only approved sites open and keeps a reserve of up to 100 servers for that day.",
+   "android.health": "**[सब ठीक है?](start/it-does-not-work.hi.html).** एक टैप से फ़ोन, नेटवर्क और ऐप की जाँच करें। पता चलेगा कि पहले क्या ठीक करना है, और निजी जानकारी के बिना रिपोर्ट कॉपी हो जाएगी।",
+   "android.reserve": "**[बंद नेटवर्क](start/allowed-sites-only.hi.html).** जब सिर्फ़ मंज़ूर की हुई साइटें खुलती हैं, तो यह पहचानकर उस दिन के लिए 100 तक सर्वर बचाकर रखता है।",
    "android.must": "**[ज़रूरी साइटें](phone-extras.html)।** चार तक साइटें बताएँ। ऐप सिर्फ़ उसी सर्वर से कनेक्ट होगा जो सभी को खोलता हो।",
    "android.ads": "**[विज्ञापन और ट्रैकर ब्लॉक करें](phone-extras.html)।** सूची ऐप के साथ आती है। वीडियो के अंदर के विज्ञापन फिर भी दिख सकते हैं।",
-   "android.calls": "**[कॉल और गेम](phone-extras.html)।** कनेक्ट होने के बाद ऐप बताएगा कि वे इस सर्वर से चल पाएँगे या नहीं।",
-   "android.task": "**[For the task](start/phone-android.hi.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
-   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
-   "android.pause": "**[Pause and quick controls](start/phone-android.hi.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
-   "android.rotate": "**[New address by the clock](start/phone-android.hi.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
-   "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.hi.html).** The VPN turns on in unknown networks and off at home, if you wish.",
-   "android.quiet": "**[An app that does not stand out](start/phone-android.hi.html).** Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.",
-   "android.move": "**[Move to another phone](start/phone-android.hi.html).** Your own servers, stars and settings move with one code.",
+   "android.calls": "**[गेम और कॉल](phone-extras.html).** कॉल और गेम के लिए सर्वर का जवाब देने का समय जाँचता है, तेज़ सर्वर ढूँढता है और चुने हुए गेम को ही VPN से चलाता है।",
+   "android.task": "**[काम के हिसाब से चुनें](start/phone-android.hi.html).** वीडियो, कॉल, गेम या AI: ऐप कई सर्वर जाँचता है और सही सर्वर चुनता है।",
+   "android.beside": "**[VPN साझा करें](start/tv-console-router.html)<sup>EN</sup>.** टीवी, गेम कंसोल, कंप्यूटर या दूसरा फ़ोन स्क्रीन पर QR कोड खोलता है और अपने लिए सेटअप के चरण देखता है।",
+   "android.pause": "**[रोकें और तुरंत नियंत्रण](start/phone-android.hi.html).** 5, 15 या 60 मिनट के लिए रोकें, एक घंटे बाद अपने आप बंद करें, और सूचना के बटन या होम स्क्रीन विजेट इस्तेमाल करें।",
+   "android.rotate": "**[समय-समय पर नया पता](start/phone-android.hi.html).** कनेक्शन टूटे बिना हर 10, 30 या 60 मिनट में किसी दूसरे काम करने वाले सर्वर पर बदल जाता है।",
+   "android.autonet": "**[अनजान Wi-Fi पर अपने आप](start/phone-android.hi.html).** चाहें तो VPN अनजान नेटवर्क पर चालू और घर पर बंद हो जाता है।",
+   "android.quiet": "**[ध्यान न खींचने वाला ऐप](start/phone-android.hi.html).** अलग आइकन और नाम, फ़ोन के फ़िंगरप्रिंट या कोड से लॉक, और “सब कुछ मिटाएँ” बटन।",
+   "android.move": "**[दूसरे फ़ोन पर ले जाएँ](start/phone-android.hi.html).** आपके अपने सर्वर, पसंदीदा और सेटिंग एक कोड से दूसरे फ़ोन पर पहुँच जाते हैं।",
    "android.tile": "**[त्वरित सेटिंग में बटन](phone-extras.html)।** एक बार दबाकर VPN चालू या बंद करें।",
    "android.tv": "**[Android TV और Google TV](other-devices.html#android-tv)।** वही ऐप, रिमोट से चलाएँ।",
    "android.share": "**[पास के किसी व्यक्ति के साथ साझा करें](start/without-internet.html)<sup>EN</sup>।** ऐप बिना इंटरनेट के भी एक फ़ोन से दूसरे फ़ोन तक पहुँचता है।",
@@ -11525,7 +11525,7 @@
    "ai.connect": "**[तरीका ढूँढें और कनेक्ट करें](start/ai-services.html)<sup>EN</sup>।** ज़रूरी सेवाएँ चुनें। ऐप ऐसा पता ढूँढेगा जिसे वे सभी मंज़ूर करें।",
    "allowed.title": "वे नेटवर्क जहाँ सिर्फ़ स्वीकृत साइटें खुलती हैं",
    "allowed.check": "**[जाँच](start/allowed-sites-only.hi.html)।** जानें कि आपका नेटवर्क भी ऐसा है या नहीं। अभी ऐप तीन देशों की स्वीकृत साइटों को जानता है। हाथ से जाँचने का तरीका गाइड में है।",
-   "allowed.reserve": "**[बचाकर रखें](start/allowed-sites-only.hi.html)।** नेटवर्क खुला होने पर ऐप उस दिन के लिए 200 तक चालू सर्वर सहेजता है जब कुछ भी डाउनलोड न हो सके।",
+   "allowed.reserve": "**[बैकअप](start/allowed-sites-only.hi.html).** नेटवर्क खुला रहते हुए ऐप काम करने वाले सर्वर बाद के लिए सहेजता है (कंप्यूटर पर 200 तक, फ़ोन पर 100 तक)।",
    "allowed.note": "ऐसे नेटवर्क से बाहर निकलने का तरीका कोई पक्का नहीं बता सकता। यह ऑपरेटर और इलाके पर निर्भर करता है और हर दिन बदल सकता है।",
    "people.title": "दूसरे लोगों के लिए",
    "people.offline": "**[इंटरनेट के बिना ऐप आगे दें](start/without-internet.html)<sup>EN</sup>।** USB ड्राइव से, Wi-Fi पर या स्क्रीन पर दिखाए कोड से।",
@@ -11686,7 +11686,7 @@
    "vpn.proxy": "**[Proxy Anda sendiri](start/own-proxy.html)<sup>EN</sup>.** Tempelkan baris dari penjual, lalu tekan **Periksa dan hubungkan**.",
    "vpn.next": "**[Jika server berhenti berfungsi](start/connect.html)<sup>EN</sup>,** aplikasi beralih ke server berikutnya yang berfungsi. Jika Anda mengizinkan server gratis, aplikasi dapat memakai salah satunya.",
    "vpn.whole": "**[Seluruh komputer atau browser](start/whole-computer.html)<sup>EN</sup>.** Satu tombol mengarahkan semua aplikasi lewat VPN. Jika dimatikan, VPN melindungi browser dan sebagian besar aplikasi.",
-   "vpn.devices": "**[Konsol gim, TV, atau router](start/tv-console-router.html)<sup>EN</sup>.** Ponsel atau komputer memberikan alamat kepada PlayStation, Switch, atau TV. Komputer menyiapkan file untuk router.",
+   "vpn.devices": "**[Konsol gim, TV, atau router](start/tv-console-router.html)<sup>EN</sup>.** Ponsel atau komputer membantu menghubungkan PlayStation, Switch, Apple TV, Samsung, LG, atau Xbox. Komputer menyiapkan file untuk router.",
    "vpn.sites": "**[Situs yang menggunakan VPN](start/whole-computer.html)<sup>EN</sup>.** Semua situs, hanya situs dalam daftar Anda, atau semua situs kecuali yang ada di daftar, misalnya bank Anda.",
    "vpn.programs": "**[Aplikasi tanpa VPN](start/one-program.html)<sup>EN</sup>.** Pilih file aplikasinya: cara ini tidak berlaku untuk Snap, Flatpak, dan AppImage. Di Mac dengan macOS 27, tentukan situs yang dikecualikan.",
    "vpn.ads": "**[Blokir iklan dan pelacak](internet-connection.html).** Awalnya nonaktif. Iklan di dalam video mungkin tetap muncul.",
@@ -11704,29 +11704,29 @@
    "phone.alt_proxy": "Workbench VPN: halaman Proxy saya dengan tombol Periksa dan hubungkan",
    "android.title": "Android",
    "android.button": "**[Tombol yang sama di ponsel](start/phone-android.id.html).** Aplikasi kami sendiri, tanpa komputer atau akun, tersedia dalam 18 bahasa.",
-   "android.countries": "**[Negara](start/choose-country.id.html).** Pilih yang tercepat atau negara mana saja dari daftar gratis.",
+   "android.countries": "**[Negara](start/choose-country.id.html).** Pilih negara tercepat atau negara mana saja, lalu urutkan daftar dan pilih hingga 20 server yang berfungsi di setiap negara.",
    "android.check": "**[Periksa koneksi](start/check-connection.html)<sup>EN</sup>.** Kecepatan, kebersihan alamat, dan kebocoran.",
-   "android.opens": "**[What opens](start/phone-android.id.html).** Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.",
+   "android.opens": "**[Situs yang bisa dibuka](start/phone-android.id.html).** Aplikasi memeriksa YouTube, Telegram, Instagram, layanan AI, dan lainnya, lalu mencari server yang bisa membuka situs yang gagal.",
    "android.ai": "**[Layanan AI](start/ai-services.html)<sup>EN</sup>.** Aplikasi mencari server yang diterima ChatGPT, Claude, Gemini, dan layanan lainnya.",
    "android.proxies": "**[Proxy gratis](start/find-free-proxies.html)<sup>EN</sup>.** Hingga 30 proxy yang sedang berfungsi, dikelompokkan menurut negara. Salin atau hubungkan lewat salah satunya.",
    "android.apps": "**[Aplikasi yang menggunakan VPN](start/phone-android.id.html).** Semua aplikasi kecuali yang Anda pilih, misalnya bank, atau hanya aplikasi pilihan Anda.",
    "android.own": "**[Proxy Anda sendiri](start/phone-android.id.html).** Tempelkan baris dari penjual atau pindai kode.",
-   "android.sealed": "**[Sealed protection](double-protection.html).** A server with Cloudflare WARP behind it: the server owner does not see your sites, and Cloudflare does not see your address.",
+   "android.sealed": "**[Perlindungan ekstra](double-protection.html).** Server terhubung melalui Cloudflare WARP. Pemilik server tidak melihat situs yang Anda buka, dan Cloudflare tidak melihat alamat Anda.",
    "android.double": "**[Perlindungan ganda](start/phone-android.id.html).** Koneksi melewati dua server di dua negara: server pertama mengetahui alamat Anda, tetapi tidak tahu situs yang Anda buka; server kedua tahu situsnya, tetapi tidak tahu alamat Anda.",
    "android.guard": "**[Perlindungan dari server orang asing](strangers-servers.html).** Saat Anda terhubung, aplikasi terus memeriksa sertifikat situs terkenal dan memutus koneksi dari server yang memalsukannya.",
    "android.site": "**[Situs tidak terbuka?](start/phone-android.id.html)** Ponsel akan mencari penyebabnya sendiri.",
-   "android.health": "**[Is everything all right](start/it-does-not-work.id.html).** One tap checks the phone, network and app, shows what to fix first and copies a private report.",
-   "android.reserve": "**[Closed networks](start/allowed-sites-only.id.html).** Sees when only approved sites open and keeps a reserve of up to 100 servers for that day.",
+   "android.health": "**[Periksa apakah semuanya beres](start/it-does-not-work.id.html).** Sekali tekan, aplikasi memeriksa ponsel, jaringan, dan aplikasi, menunjukkan apa yang perlu diperbaiki lebih dulu, lalu menyalin laporan tanpa data pribadi.",
+   "android.reserve": "**[Jaringan tertutup](start/allowed-sites-only.id.html).** Aplikasi mengetahui saat jaringan hanya membuka situs yang disetujui dan menyimpan hingga 100 server sebagai cadangan untuk hari itu.",
    "android.must": "**[Situs yang harus terbuka](phone-extras.html).** Sebutkan hingga empat situs. Aplikasi hanya memakai server yang dapat membuka semuanya.",
    "android.ads": "**[Blokir iklan dan pelacak](phone-extras.html).** Daftarnya sudah disertakan dalam aplikasi. Iklan di dalam video mungkin tetap muncul.",
-   "android.calls": "**[Panggilan dan gim](phone-extras.html).** Setelah terhubung, aplikasi memberi tahu apakah panggilan dan gim dapat berfungsi lewat server ini.",
-   "android.task": "**[For the task](start/phone-android.id.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
-   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
-   "android.pause": "**[Pause and quick controls](start/phone-android.id.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
-   "android.rotate": "**[New address by the clock](start/phone-android.id.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
-   "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.id.html).** The VPN turns on in unknown networks and off at home, if you wish.",
-   "android.quiet": "**[An app that does not stand out](start/phone-android.id.html).** Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.",
-   "android.move": "**[Move to another phone](start/phone-android.id.html).** Your own servers, stars and settings move with one code.",
+   "android.calls": "**[Gim dan panggilan](phone-extras.html).** Aplikasi memeriksa waktu respons server untuk panggilan dan gim, mencari server yang lebih cepat, dan hanya mengarahkan gim pilihan Anda lewat VPN.",
+   "android.task": "**[Pilih sesuai kebutuhan](start/phone-android.id.html).** Video, panggilan, gim, atau layanan AI: aplikasi memeriksa beberapa server dan memilih yang sesuai.",
+   "android.beside": "**[Bagikan VPN](start/tv-console-router.html)<sup>EN</sup>.** TV, konsol gim, komputer, atau ponsel lain dapat memindai kode QR di layar dan melihat panduan untuk perangkatnya.",
+   "android.pause": "**[Jeda dan kontrol cepat](start/phone-android.id.html).** Jeda selama 5, 15, atau 60 menit, matikan otomatis setelah satu jam, gunakan tombol di notifikasi atau widget layar utama.",
+   "android.rotate": "**[Ganti alamat sesuai jadwal](start/phone-android.id.html).** Aplikasi beralih ke server lain yang berfungsi setiap 10, 30, atau 60 menit tanpa memutus koneksi.",
+   "android.autonet": "**[Otomatis di Wi-Fi yang tidak dikenal](start/phone-android.id.html).** VPN menyala saat tersambung ke jaringan yang tidak dikenal dan, jika Anda mau, mati saat di rumah.",
+   "android.quiet": "**[Aplikasi yang tidak mencolok](start/phone-android.id.html).** Ganti ikon dan nama, kunci dengan sidik jari atau kode ponsel, dan gunakan tombol “Hapus semua”.",
+   "android.move": "**[Pindah ke ponsel lain](start/phone-android.id.html).** Server sendiri, favorit, dan setelan ikut berpindah dengan satu kode.",
    "android.tile": "**[Tombol di setelan cepat](phone-extras.html).** Ketuk sekali untuk menyalakan atau mematikan VPN.",
    "android.tv": "**[Android TV dan Google TV](other-devices.html#android-tv).** Aplikasi yang sama, dengan kendali jarak jauh.",
    "android.share": "**[Bagikan kepada orang di dekat Anda](start/without-internet.html)<sup>EN</sup>.** Aplikasi dapat dikirim dari satu ponsel ke ponsel lain tanpa internet.",
@@ -11739,7 +11739,7 @@
    "ai.connect": "**[Cari cara untuk terhubung](start/ai-services.html)<sup>EN</sup>.** Centang layanan yang Anda perlukan. Aplikasi mencari alamat yang diterima oleh semua layanan itu.",
    "allowed.title": "Jaringan yang hanya membuka situs yang disetujui",
    "allowed.check": "**[Periksa](start/allowed-sites-only.id.html).** Cari tahu apakah jaringan Anda termasuk jenis ini. Saat ini aplikasi mengetahui situs yang disetujui di tiga negara. Panduan menjelaskan cara memeriksanya sendiri.",
-   "allowed.reserve": "**[Cadangan](start/allowed-sites-only.id.html).** Selagi jaringan masih terbuka, aplikasi menyimpan hingga 200 server yang aktif untuk digunakan saat tidak ada yang dapat diunduh.",
+   "allowed.reserve": "**[Cadangan](start/allowed-sites-only.id.html).** Selagi jaringan masih terbuka, aplikasi menyimpan server yang aktif untuk digunakan nanti, hingga 200 di komputer dan 100 di ponsel.",
    "allowed.note": "Tidak ada yang dapat menjamin bahwa Anda bisa mengakses internet melalui jaringan seperti ini. Hasilnya bergantung pada operator dan wilayah, serta dapat berubah setiap hari.",
    "people.title": "Untuk orang lain",
    "people.offline": "**[Bagikan aplikasi tanpa internet](start/without-internet.html)<sup>EN</sup>.** Lewat USB, Wi-Fi, atau kode di layar.",
@@ -11900,7 +11900,7 @@
    "vpn.proxy": "**[Proxy riêng](start/own-proxy.html)<sup>EN</sup>.** Dán dòng người bán gửi rồi nhấn **Kiểm tra và kết nối**.",
    "vpn.next": "**[Khi máy chủ ngừng hoạt động](start/connect.html)<sup>EN</sup>,** ứng dụng chuyển sang máy chủ khác còn hoạt động. Nếu bạn cho phép dùng máy chủ miễn phí, ứng dụng có thể chuyển sang một máy chủ như vậy.",
    "vpn.whole": "**[Toàn bộ máy tính hoặc trình duyệt](start/whole-computer.html)<sup>EN</sup>.** Bật một công tắc để mọi ứng dụng đều dùng VPN. Nếu không bật, VPN chỉ dùng cho trình duyệt và hầu hết ứng dụng.",
-   "vpn.devices": "**[Máy chơi game, TV hoặc bộ định tuyến](start/tv-console-router.html)<sup>EN</sup>.** Điện thoại hoặc máy tính cấp địa chỉ mạng cho PlayStation, Switch hoặc TV. Máy tính tạo tệp cấu hình cho bộ định tuyến.",
+   "vpn.devices": "**[TV, máy chơi game hoặc bộ định tuyến](start/tv-console-router.html)<sup>EN</sup>.** Điện thoại hoặc máy tính giúp kết nối PlayStation, Switch, Apple TV, Samsung, LG hoặc Xbox; máy tính tạo tệp cấu hình cho bộ định tuyến.",
    "vpn.sites": "**[Trang web nào](start/whole-computer.html)<sup>EN</sup>.** Dùng VPN cho tất cả trang web, chỉ các trang trong danh sách của bạn, hoặc tất cả trừ những trang đó, chẳng hạn ngân hàng.",
    "vpn.programs": "**[Ứng dụng không dùng VPN](start/one-program.html)<sup>EN</sup>.** Chọn tệp của chính ứng dụng đó. Cách này không dùng được với Snap, Flatpak và AppImage. Trên Mac chạy macOS 27, hãy chỉ định trang web thay cho ứng dụng.",
    "vpn.ads": "**[Chặn quảng cáo và công cụ theo dõi](internet-connection.html).** Ban đầu tính năng này tắt. Quảng cáo trong video có thể vẫn còn.",
@@ -11918,29 +11918,29 @@
    "phone.alt_proxy": "Workbench VPN: trang Proxy riêng của tôi với nút Kiểm tra và kết nối",
    "android.title": "Android",
    "android.button": "**[Cùng một nút trên điện thoại](start/phone-android.vi.html).** Ứng dụng riêng, không cần máy tính hay tài khoản, có 18 ngôn ngữ.",
-   "android.countries": "**[Quốc gia](start/choose-country.vi.html).** Chọn quốc gia nhanh nhất hoặc bất kỳ quốc gia nào trong danh sách miễn phí.",
+   "android.countries": "**[Quốc gia](start/choose-country.vi.html).** Chọn quốc gia nhanh nhất hoặc bất kỳ quốc gia nào, sắp xếp danh sách và xem tối đa 20 máy chủ đang hoạt động ở mỗi quốc gia.",
    "android.check": "**[Kiểm tra kết nối](start/check-connection.html)<sup>EN</sup>.** Tốc độ, độ sạch của địa chỉ và rò rỉ.",
-   "android.opens": "**[What opens](start/phone-android.vi.html).** Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.",
+   "android.opens": "**[Trang web nào mở được](start/phone-android.vi.html).** Kiểm tra YouTube, Telegram, Instagram, dịch vụ AI và nhiều trang khác, rồi tìm máy chủ mở được những trang đang bị lỗi.",
    "android.ai": "**[Dịch vụ AI](start/ai-services.html)<sup>EN</sup>.** Ứng dụng tìm máy chủ được ChatGPT, Claude, Gemini và các dịch vụ khác chấp nhận.",
    "android.proxies": "**[Proxy miễn phí](start/find-free-proxies.html)<sup>EN</sup>.** Tối đa 30 proxy đang hoạt động, có thể xem theo quốc gia. Sao chép hoặc kết nối qua một proxy.",
    "android.apps": "**[Ứng dụng nào dùng VPN](start/phone-android.vi.html).** Cho tất cả ứng dụng trừ những ứng dụng bạn chọn, chẳng hạn ngân hàng, hoặc chỉ cho các ứng dụng được chọn.",
    "android.own": "**[Proxy riêng](start/phone-android.vi.html).** Dán dòng người bán gửi hoặc quét mã.",
-   "android.sealed": "**[Sealed protection](double-protection.html).** A server with Cloudflare WARP behind it: the server owner does not see your sites, and Cloudflare does not see your address.",
+   "android.sealed": "**[Bảo vệ kín](double-protection.html).** Máy chủ kết nối qua Cloudflare WARP: chủ máy chủ không biết bạn mở trang nào, còn Cloudflare không biết địa chỉ của bạn.",
    "android.double": "**[Bảo vệ hai lớp](start/phone-android.vi.html).** Hai máy chủ ở hai quốc gia: máy chủ thứ nhất biết bạn nhưng không biết các trang web, máy chủ thứ hai thì ngược lại.",
    "android.guard": "**[Bảo vệ khỏi máy chủ của người lạ](strangers-servers.html).** Khi bạn kết nối, ứng dụng liên tục kiểm tra chứng chỉ của các trang web quen thuộc và ngắt kết nối khỏi máy chủ giả mạo chứng chỉ.",
    "android.site": "**[Trang web không mở được?](start/phone-android.vi.html)** Điện thoại tự tìm nguyên nhân.",
-   "android.health": "**[Is everything all right](start/it-does-not-work.vi.html).** One tap checks the phone, network and app, shows what to fix first and copies a private report.",
-   "android.reserve": "**[Closed networks](start/allowed-sites-only.vi.html).** Sees when only approved sites open and keeps a reserve of up to 100 servers for that day.",
+   "android.health": "**[Mọi thứ ổn chứ](start/it-does-not-work.vi.html).** Chạm một lần để kiểm tra điện thoại, mạng và ứng dụng, biết việc cần xử lý trước, rồi sao chép báo cáo không có thông tin riêng tư.",
+   "android.reserve": "**[Mạng bị hạn chế](start/allowed-sites-only.vi.html).** Ứng dụng nhận biết khi mạng chỉ mở một số trang được duyệt và dự trữ tối đa 100 máy chủ cho ngày đó.",
    "android.must": "**[Trang web bắt buộc phải mở](phone-extras.html).** Chỉ định tối đa bốn trang web. Ứng dụng chỉ chọn máy chủ mở được tất cả.",
    "android.ads": "**[Chặn quảng cáo và công cụ theo dõi](phone-extras.html).** Danh sách có sẵn trong ứng dụng. Quảng cáo trong video có thể vẫn còn.",
-   "android.calls": "**[Cuộc gọi và trò chơi](phone-extras.html).** Sau khi kết nối, ứng dụng cho biết chúng có hoạt động qua máy chủ này không.",
-   "android.task": "**[For the task](start/phone-android.vi.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
-   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
-   "android.pause": "**[Pause and quick controls](start/phone-android.vi.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
-   "android.rotate": "**[New address by the clock](start/phone-android.vi.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
-   "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.vi.html).** The VPN turns on in unknown networks and off at home, if you wish.",
-   "android.quiet": "**[An app that does not stand out](start/phone-android.vi.html).** Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.",
-   "android.move": "**[Move to another phone](start/phone-android.vi.html).** Your own servers, stars and settings move with one code.",
+   "android.calls": "**[Trò chơi và cuộc gọi](phone-extras.html).** Kiểm tra độ trễ của máy chủ khi gọi điện và chơi game, tìm máy chủ nhanh hơn, đồng thời chỉ chuyển lưu lượng của trò chơi đã chọn qua VPN.",
+   "android.task": "**[Chọn theo nhu cầu](start/phone-android.vi.html).** Video, cuộc gọi, trò chơi hay AI: ứng dụng kiểm tra vài máy chủ rồi chọn máy chủ phù hợp.",
+   "android.beside": "**[Chia sẻ VPN](start/tv-console-router.html)<sup>EN</sup>.** TV, máy chơi game, máy tính hoặc điện thoại khác quét mã QR trên màn hình để xem hướng dẫn riêng cho thiết bị đó.",
+   "android.pause": "**[Tạm dừng và điều khiển nhanh](start/phone-android.vi.html).** Tạm dừng 5, 15 hoặc 60 phút, tự tắt sau một giờ, dùng nút trong thông báo và tiện ích trên màn hình chính.",
+   "android.rotate": "**[Đổi địa chỉ theo lịch](start/phone-android.vi.html).** Tự chuyển sang máy chủ đang hoạt động khác sau mỗi 10, 30 hoặc 60 phút mà không ngắt kết nối.",
+   "android.autonet": "**[Tự bật khi dùng Wi-Fi lạ](start/phone-android.vi.html).** VPN tự bật khi vào mạng lạ và có thể tự tắt khi ở nhà.",
+   "android.quiet": "**[Ứng dụng kín đáo](start/phone-android.vi.html).** Đổi biểu tượng và tên ứng dụng, khóa bằng vân tay hoặc mã mở khóa điện thoại, kèm nút “Xóa mọi thứ”.",
+   "android.move": "**[Chuyển sang điện thoại khác](start/phone-android.vi.html).** Máy chủ riêng, máy chủ đã đánh dấu và cài đặt được chuyển bằng một mã.",
    "android.tile": "**[Nút trong cài đặt nhanh](phone-extras.html).** Chạm một lần để bật hoặc tắt VPN.",
    "android.tv": "**[Android TV và Google TV](other-devices.html#android-tv).** Cùng ứng dụng đó, dùng điều khiển từ xa.",
    "android.share": "**[Chia sẻ với người quen](start/without-internet.html)<sup>EN</sup>.** Có thể chuyển ứng dụng từ điện thoại này sang điện thoại khác ngay cả khi không có Internet.",
@@ -11953,7 +11953,7 @@
    "ai.connect": "**[Tìm cách kết nối](start/ai-services.html)<sup>EN</sup>.** Chọn dịch vụ bạn cần, ứng dụng sẽ tìm địa chỉ được tất cả dịch vụ đó chấp nhận.",
    "allowed.title": "Mạng chỉ mở được các trang web được phép",
    "allowed.check": "**[Kiểm tra](start/allowed-sites-only.vi.html).** Tìm hiểu mạng của bạn có thuộc loại này không. Hiện ứng dụng có dữ liệu về các trang web được phép ở ba quốc gia. Hướng dẫn chỉ cách tự kiểm tra.",
-   "allowed.reserve": "**[Dự phòng](start/allowed-sites-only.vi.html).** Khi mạng vẫn còn mở, ứng dụng lưu tối đa 200 máy chủ đang hoạt động để dùng vào lúc không thể tải gì xuống.",
+   "allowed.reserve": "**[Máy chủ dự phòng](start/allowed-sites-only.vi.html).** Khi mạng còn mở, ứng dụng lưu các máy chủ đang hoạt động (tối đa 200 trên máy tính, 100 trên điện thoại) để dùng sau.",
    "allowed.note": "Không ai có thể đảm bảo sẽ truy cập được từ mạng như vậy. Điều đó tùy thuộc nhà mạng và khu vực, và có thể thay đổi từng ngày.",
    "people.title": "Dành cho người khác",
    "people.offline": "**[Chia sẻ ứng dụng khi không có Internet](start/without-internet.html)<sup>EN</sup>.** Dùng USB, Wi-Fi hoặc mã hiển thị trên màn hình.",
@@ -12114,7 +12114,7 @@
    "vpn.proxy": "**[내 프록시](start/own-proxy.html)<sup>EN</sup>.** 판매자가 보낸 한 줄을 붙여넣고 **연결 확인**을 누르세요.",
    "vpn.next": "**[서버가 응답하지 않으면](start/connect.html)<sup>EN</sup>,** 앱이 작동하는 다음 서버로 전환해요. 무료 서버를 허용했다면 그중 하나로 연결될 수 있어요.",
    "vpn.whole": "**[컴퓨터 전체 또는 브라우저](start/whole-computer.html)<sup>EN</sup>.** 스위치 하나로 모든 앱이 VPN을 사용해요. 끄면 브라우저와 대부분의 앱만 VPN을 사용해요.",
-   "vpn.devices": "**[게임기, TV 또는 라우터](start/tv-console-router.html)<sup>EN</sup>.** 휴대폰이나 컴퓨터에서 PlayStation, Switch, TV에 주소를 제공해요. 라우터용 파일은 컴퓨터에서 만들어요.",
+   "vpn.devices": "**[게임기, TV 또는 라우터](start/tv-console-router.html)<sup>EN</sup>.** 휴대전화나 컴퓨터로 PlayStation, Switch, Apple TV, Samsung, LG, Xbox를 연결할 수 있고, 컴퓨터에서는 라우터용 파일을 만들어요.",
    "vpn.sites": "**[VPN을 사용할 사이트](start/whole-computer.html)<sup>EN</sup>.** 모든 사이트, 목록에 있는 사이트만, 또는 은행처럼 목록에 있는 사이트를 제외한 모든 사이트 중에서 선택하세요.",
    "vpn.programs": "**[VPN을 사용하지 않을 앱](start/one-program.html)<sup>EN</sup>.** 앱 파일을 선택하세요. Snap, Flatpak, AppImage에서는 이 방법을 사용할 수 없어요. macOS 27을 사용하는 Mac에서는 앱 대신 사이트를 지정하세요.",
    "vpn.ads": "**[광고와 추적기 차단](internet-connection.html).** 처음에는 꺼져 있어요. 동영상 안에 나오는 광고는 차단되지 않을 수 있어요.",
@@ -12132,29 +12132,29 @@
    "phone.alt_proxy": "Workbench VPN 내 프록시 페이지: 연결 확인 버튼",
    "android.title": "Android",
    "android.button": "**[휴대폰에서도 같은 버튼](start/phone-android.ko.html).** 컴퓨터나 계정 없이 사용하는 자체 앱이에요. 18개 언어를 지원해요.",
-   "android.countries": "**[국가](start/choose-country.ko.html).** 가장 빠른 국가나 무료 목록에 있는 국가를 선택하세요.",
+   "android.countries": "**[국가](start/choose-country.ko.html).** 가장 빠른 국가나 원하는 국가를 선택하고 정렬할 수 있어요. 국가마다 작동하는 서버를 최대 20개까지 보여 줘요.",
    "android.check": "**[연결 확인](start/check-connection.html)<sup>EN</sup>.** 속도, 주소 상태, 정보 유출을 확인해요.",
-   "android.opens": "**[What opens](start/phone-android.ko.html).** Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.",
+   "android.opens": "**[접속 가능한 서비스](start/phone-android.ko.html).** YouTube, Telegram, Instagram, AI 서비스 등을 확인하고, 접속되지 않는 서비스에 맞는 서버를 찾아요.",
    "android.ai": "**[AI 서비스](start/ai-services.html)<sup>EN</sup>.** ChatGPT, Claude, Gemini 등이 허용하는 서버를 찾아요.",
    "android.proxies": "**[무료 프록시](start/find-free-proxies.html)<sup>EN</sup>.** 국가별로 지금 작동하는 프록시를 최대 30개 찾아요. 복사하거나 하나를 골라 연결하세요.",
    "android.apps": "**[VPN을 사용할 앱](start/phone-android.ko.html).** 은행처럼 선택한 앱을 제외한 모든 앱 또는 선택한 앱만 VPN을 사용하게 할 수 있어요.",
    "android.own": "**[내 프록시](start/phone-android.ko.html).** 판매자가 보낸 한 줄을 붙여넣거나 코드를 스캔하세요.",
-   "android.sealed": "**[Sealed protection](double-protection.html).** A server with Cloudflare WARP behind it: the server owner does not see your sites, and Cloudflare does not see your address.",
+   "android.sealed": "**[봉인 보호](double-protection.html).** 서버 뒤에 Cloudflare WARP를 연결해요. 서버 운영자는 방문한 사이트를 볼 수 없고, Cloudflare는 내 주소를 볼 수 없어요.",
    "android.double": "**[이중 보호](start/phone-android.ko.html).** 두 국가의 서버 두 대를 사용해요. 첫 번째 서버는 내 주소만 알고 사이트는 모르며, 두 번째 서버는 그 반대예요.",
    "android.guard": "**[모르는 사람의 서버로부터 보호](strangers-servers.html).** 연결 중에도 앱이 잘 알려진 사이트의 인증서를 계속 확인해요. 인증서를 위조하는 서버는 연결을 끊어요.",
    "android.site": "**[사이트가 열리지 않나요?](start/phone-android.ko.html)** 휴대폰이 이유를 직접 찾아요.",
-   "android.health": "**[Is everything all right](start/it-does-not-work.ko.html).** One tap checks the phone, network and app, shows what to fix first and copies a private report.",
-   "android.reserve": "**[Closed networks](start/allowed-sites-only.ko.html).** Sees when only approved sites open and keeps a reserve of up to 100 servers for that day.",
+   "android.health": "**[문제가 없는지 확인](start/it-does-not-work.ko.html).** 버튼을 한 번 누르면 휴대전화, 네트워크, 앱을 확인하고 먼저 해결할 항목을 알려 줘요. 개인정보가 담기지 않은 보고서도 복사해요.",
+   "android.reserve": "**[제한된 네트워크](start/allowed-sites-only.ko.html).** 허용된 사이트만 열리는 때를 알아채고, 그날 쓸 서버를 최대 100개까지 미리 보관해요.",
    "android.must": "**[꼭 열려야 하는 사이트](phone-extras.html).** 최대 네 개를 지정하면 앱이 모두 열리는 서버만 선택해요.",
    "android.ads": "**[광고와 추적기 차단](phone-extras.html).** 차단 목록이 앱에 포함되어 있어요. 동영상 안에 나오는 광고는 차단되지 않을 수 있어요.",
-   "android.calls": "**[통화와 게임](phone-extras.html).** 연결한 뒤 앱에서 이 서버를 통해 통화와 게임이 연결되는지 알려 줘요.",
-   "android.task": "**[For the task](start/phone-android.ko.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
-   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
-   "android.pause": "**[Pause and quick controls](start/phone-android.ko.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
-   "android.rotate": "**[New address by the clock](start/phone-android.ko.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
-   "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.ko.html).** The VPN turns on in unknown networks and off at home, if you wish.",
-   "android.quiet": "**[An app that does not stand out](start/phone-android.ko.html).** Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.",
-   "android.move": "**[Move to another phone](start/phone-android.ko.html).** Your own servers, stars and settings move with one code.",
+   "android.calls": "**[게임과 통화](phone-extras.html).** 통화와 게임에 맞춰 서버 응답 속도를 확인하고 더 빠른 서버를 찾아요. 선택한 게임만 VPN으로 연결할 수도 있어요.",
+   "android.task": "**[용도에 맞는 서버](start/phone-android.ko.html).** 동영상, 통화, 게임, AI 중 필요한 작업을 고르면 앱이 여러 서버를 확인해 가장 잘 맞는 서버를 선택해요.",
+   "android.beside": "**[VPN 연결 공유](start/tv-console-router.html)<sup>EN</sup>.** TV, 게임기, 컴퓨터 또는 다른 휴대전화로 화면의 QR 코드를 열면 해당 기기에 맞는 안내가 표시돼요.",
+   "android.pause": "**[일시 중지와 빠른 제어](start/phone-android.ko.html).** 5분, 15분 또는 60분 동안 일시 중지하거나 한 시간 뒤 자동으로 끌 수 있어요. 알림 버튼과 홈 화면 위젯도 제공해요.",
+   "android.rotate": "**[정해진 시간마다 새 주소](start/phone-android.ko.html).** 연결을 끊지 않고 10분, 30분 또는 60분마다 다른 작동 중인 서버로 바꿔요.",
+   "android.autonet": "**[낯선 Wi-Fi에서 자동 연결](start/phone-android.ko.html).** 원하면 모르는 네트워크에서는 VPN을 켜고 집에서는 꺼요.",
+   "android.quiet": "**[눈에 띄지 않는 앱](start/phone-android.ko.html).** 아이콘과 이름을 바꾸고, 휴대전화 지문이나 잠금 코드로 앱을 열 수 있어요. ‘모두 지우기’ 버튼도 있어요.",
+   "android.move": "**[다른 휴대전화로 옮기기](start/phone-android.ko.html).** 내 서버, 즐겨찾기와 설정을 코드 하나로 옮겨요.",
    "android.tile": "**[빠른 설정 버튼](phone-extras.html).** 한 번 눌러 VPN을 켜거나 끄세요.",
    "android.tv": "**[Android TV와 Google TV](other-devices.html#android-tv).** 같은 앱을 리모컨으로 사용할 수 있어요.",
    "android.share": "**[가까운 사람에게 공유](start/without-internet.html)<sup>EN</sup>.** 인터넷이 없어도 휴대폰에서 휴대폰으로 앱을 전달할 수 있어요.",
@@ -12167,7 +12167,7 @@
    "ai.connect": "**[연결 방법 찾기](start/ai-services.html)<sup>EN</sup>.** 필요한 서비스를 체크하면 앱이 모두 허용하는 주소를 찾아요.",
    "allowed.title": "허용된 사이트만 열리는 네트워크",
    "allowed.check": "**[네트워크 확인](start/allowed-sites-only.ko.html).** 내가 사용하는 네트워크가 여기에 해당하는지 확인하세요. 현재 앱은 세 국가의 허용된 사이트를 알고 있어요. 직접 확인하는 방법은 안내에 나와 있어요.",
-   "allowed.reserve": "**[예비 서버](start/allowed-sites-only.ko.html).** 네트워크가 열려 있을 때 앱이 작동하는 서버를 최대 200개 저장해 둬요. 아무것도 다운로드할 수 없는 날에 사용할 수 있어요.",
+   "allowed.reserve": "**[서버 미리 저장](start/allowed-sites-only.ko.html).** 네트워크가 열려 있을 때 나중에 쓸 작동 중인 서버를 앱에 저장해요. 컴퓨터에는 최대 200개, 휴대전화에는 최대 100개까지 저장할 수 있어요.",
    "allowed.note": "이런 네트워크에서 빠져나올 방법을 누구도 장담할 수 없어요. 통신사와 지역에 따라 다르고 매일 바뀌어요.",
    "people.title": "다른 사람과 공유",
    "people.offline": "**[인터넷 없이 앱 전달](start/without-internet.html)<sup>EN</sup>.** USB 드라이브, Wi-Fi 또는 화면에 표시되는 코드를 사용하세요.",

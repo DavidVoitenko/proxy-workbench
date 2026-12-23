@@ -184,7 +184,7 @@ Aynısı ve daha fazlası; her işlevin kendi kılavuzu var:
 - [Kendi proxy’niz](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.tr.html). Satıcının gönderdiği satırı yapıştırın ve **Denetle ve bağlan** düğmesine basın.
 - [Sunucu çalışmazsa](https://davidvoitenko.github.io/proxy-workbench/start/connect.tr.html), uygulama çalışan bir sonrakine geçer. Ücretsiz sunuculara izin verdiyseniz sıradaki onlardan biri olabilir.
 - [Tüm bilgisayar veya tarayıcı](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.tr.html). Tek anahtarla tüm programlar VPN’e bağlanır. Bu seçenek kapalıyken VPN tarayıcıya ve çoğu programa hizmet eder.
-- [Oyun konsolu, televizyon veya yönlendirici](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.tr.html). Telefon veya bilgisayar, PlayStation'a, Switch'e ya da televizyona bir adres verir. Bilgisayar yönlendirici için bir dosya hazırlar.
+- [Oyun konsolu, televizyon veya yönlendirici](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.tr.html). Telefon veya bilgisayar PlayStation, Switch, Apple TV, Samsung, LG ya da Xbox’ı bağlamanıza yardımcı olur; bilgisayar yönlendirici için dosya hazırlar.
 - [Hangi siteler](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.tr.html). Tümü, yalnızca listenizdekiler veya listenizdekiler hariç tümü; örneğin bankanız.
 - [VPN dışında kalan programlar](https://davidvoitenko.github.io/proxy-workbench/start/one-program.tr.html). Programın kendi dosyasını seçin: Snap, Flatpak ve AppImage bu şekilde çalışmaz. macOS 27 yüklü Mac’te bunun yerine siteleri listeleyin.
 - [Reklamları ve izleyicileri engelleyin](../vpn/internet-connection.md)<sup>EN</sup>. Başlangıçta kapalıdır. Videoların içindeki reklamlar kalabilir.
@@ -218,29 +218,29 @@ Aynısı ve daha fazlası; her işlevin kendi kılavuzu var:
 <summary><b>Android</b> · <b>27</b></summary>
 
 - [Telefonda da aynı düğme](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html). Bilgisayar ve hesap gerektirmeyen kendi uygulamamız.
-- [Ülkeler](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.tr.html). En hızlısını veya ücretsiz listelerdeki herhangi bir ülkeyi seçin.
+- [Ülkeler](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.tr.html). En hızlı ülkeyi ya da istediğiniz herhangi bir ülkeyi seçin; sıralama yapabilir ve her ülkede çalışan en fazla 20 sunucu görebilirsiniz.
 - [Bağlantıyı kontrol edin](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.tr.html). Hız, temiz adres ve sızıntılar.
-- [What opens](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html). Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.
+- [Hangi siteler açılıyor](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html). YouTube, Telegram, Instagram, yapay zekâ hizmetleri ve daha fazlasını kontrol eder; açılmayanlar için çalışan bir sunucu bulur.
 - [Yapay zekâ hizmetleri](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.tr.html). Uygulama ChatGPT, Claude, Gemini ve diğerlerinin kabul ettiği bir sunucu arar.
 - [Ücretsiz proxy’ler](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.tr.html). Ülkeye göre şu anda çalışan en fazla 30 proxy. Kopyalayın veya birine bağlanın.
 - [VPN’i hangi uygulamalar kullanıyor?](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html). Banka ve diğer uygulamaları VPN dışında bırakın.
 - [Kendi proxy’niz](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html). Satıcının gönderdiği satırı yapıştırın veya kodu tarayın.
-- [Sealed protection](../vpn/double-protection.md)<sup>EN</sup>. A server with Cloudflare WARP behind it: the server owner does not see your sites, and Cloudflare does not see your address.
+- [Çift koruma](../vpn/double-protection.md)<sup>EN</sup>. Arkasında Cloudflare WARP bulunan bir sunucu kullanır: sunucu sahibi hangi sitelere girdiğinizi, Cloudflare ise adresinizi göremez.
 - [Çift koruma](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html). İki ülkede iki sunucu: ilki sizi bilir, siteleri bilmez; ikincisi tersini bilir.
 - [Yabancı sunuculara karşı koruma](../vpn/strangers-servers.md)<sup>EN</sup>. Bağlıyken uygulama tanınmış sitelerin sertifikalarını kontrol eder ve sahtesini gösteren sunucuyu devre dışı bırakır.
 - [Bir site açılmıyor mu?](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html) Telefon nedeni kendi bulur.
-- [Is everything all right](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.tr.html). One tap checks the phone, network and app, shows what to fix first and copies a private report.
-- [Closed networks](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.tr.html). Sees when only approved sites open and keeps a reserve of up to 100 servers for that day.
+- [Her şey yolunda mı](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.tr.html). Tek dokunuşla telefonu, ağı ve uygulamayı kontrol eder, önce neyi düzeltmeniz gerektiğini gösterir ve kişisel bilgi içermeyen bir raporu kopyalar.
+- [Kapalı ağlar](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.tr.html). Yalnızca izin verilen siteler açıldığında bunu fark eder ve o gün için 100’e kadar sunucuyu yedekte tutar.
 - [Mutlaka açılması gereken siteler](../phone/phone-extras.md)<sup>EN</sup>. En fazla dört site yazın; uygulama hepsini açan sunucuyu kullanır.
 - [Reklamları ve izleyicileri engelleyin](../phone/phone-extras.md)<sup>EN</sup>. Liste uygulamayla birlikte gelir. Videoların içindeki reklamlar kalabilir.
-- [Aramalar ve oyunlar](../phone/phone-extras.md)<sup>EN</sup>. Bağlandıktan sonra bu sunucudan geçip geçemediklerini gösterir.
-- [For the task](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html). Video, calls, games or AI: the app checks several servers and takes the one that fits.
-- [Share the VPN](../phone/other-devices.md#android-tv)<sup>EN</sup>. A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.
-- [Pause and quick controls](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html). Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.
-- [New address by the clock](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html). Switches to another working server every 10, 30 or 60 minutes without dropping the connection.
-- [By itself in a strange Wi-Fi](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html). The VPN turns on in unknown networks and off at home, if you wish.
-- [An app that does not stand out](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html). Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.
-- [Move to another phone](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html). Your own servers, stars and settings move with one code.
+- [Oyunlar ve aramalar](../phone/phone-extras.md)<sup>EN</sup>. Aramalar ve oyunlar için sunucu yanıt süresini ölçer, daha hızlı bir sunucu bulur ve yalnızca seçtiğiniz oyunu VPN üzerinden yönlendirir.
+- [İhtiyacınıza göre seçin](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html). Video, arama, oyun veya yapay zekâ: uygulama birkaç sunucuyu kontrol eder ve size uygun olanı seçer.
+- [VPN’i paylaşın](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.tr.html). Televizyon, oyun konsolu, bilgisayar veya başka bir telefon ekrandaki QR kodunu okutup kendi kurulum adımlarını görür.
+- [Duraklatma ve hızlı denetimler](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html). 5, 15 veya 60 dakika duraklatın, bir saat sonra kapanmasını ayarlayın; bildirim düğmelerini ve ana ekran aracını kullanın.
+- [Belirli aralıklarla yeni adres](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html). Bağlantıyı kesmeden her 10, 30 veya 60 dakikada bir başka çalışan sunucuya geçer.
+- [Tanımadığınız Wi-Fi ağlarında otomatik](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html). İsterseniz VPN bilinmeyen ağlarda açılır, evde kapanır.
+- [Dikkat çekmeyen uygulama](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html). Farklı bir simge ve ad, telefonunuzun parmak iziyle ya da ekran kilidi koduyla açma ve “Her şeyi sil” düğmesi sunar.
+- [Başka telefona aktarın](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html). Kendi sunucularınız, yıldızlarınız ve ayarlarınız tek bir kodla taşınır.
 - [Hızlı ayarlara düğme ekleyin](../phone/phone-extras.md)<sup>EN</sup>. VPN’i tek dokunuşla açıp kapatın.
 - [Android TV ve Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. Kumandayla aynı uygulama.
 - [Yakınınızla paylaşın](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.tr.html). İnternet olmasa bile uygulamayı telefondan telefona aktarın.
@@ -268,7 +268,7 @@ Aynısı ve daha fazlası; her işlevin kendi kılavuzu var:
 <summary><b>Yalnızca izin verilen sitelerin açıldığı ağlar</b> · <b>2</b></summary>
 
 - [Kontrol edin](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.tr.html): ağınız bunlardan biri mi öğrenin. Şimdilik uygulama üç ülkenin onaylı sitelerini biliyor. Kılavuzda elle deneme yolu var.
-- [Yedek hazırlayın](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.tr.html). Ağ hâlâ açıkken uygulama, hiçbir şey indirilemeyen gün için çalışan 200 sunucuya kadar kaydeder.
+- [Yedek](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.tr.html). Ağ hâlâ açıkken uygulama, daha sonra kullanmak üzere çalışan sunucuları kaydeder (bilgisayarda 200’e, telefonda 100’e kadar).
 
 Böyle bir ağdan çıkış yolu garanti edilemez. Operatöre ve bölgeye bağlıdır, günden güne değişir.
 

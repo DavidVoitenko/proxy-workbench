@@ -184,7 +184,7 @@ Linux · `sha256sum 'FILE'`
 - [自己的代理](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.zh-CN.html)。 粘贴卖家发来的那一行，再点击 <b>检查并连接</b>。
 - [服务器失效时](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)，应用会自动切换到下一个可用的服务器。
 - [整台电脑或仅浏览器](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.zh-CN.html)。 您可以选择哪些程序使用 VPN。
-- [游戏机、电视或路由器](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.zh-CN.html)。 手机或电脑可以为 PlayStation、Switch 或电视提供地址。电脑可以为路由器生成配置文件。
+- [游戏机、电视或路由器](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.zh-CN.html)。 手机或电脑可以帮助 PlayStation、Switch、Apple TV、Samsung、LG 或 Xbox 联网；电脑还可以生成路由器配置文件。
 - [哪些网站走 VPN](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.zh-CN.html)。 可以全部使用、只让列表中的网站使用，也可以让除列表外的网站使用，例如网银。
 - [不使用 VPN 的程序](https://davidvoitenko.github.io/proxy-workbench/start/one-program.zh-CN.html)。 请选择程序本身的文件；Snap、Flatpak 和 AppImage 不能这样设置。使用 macOS 27 的 Mac 用户请改为列出网站。
 - [屏蔽广告和跟踪器](../vpn/internet-connection.md)<sup>EN</sup>。 默认关闭。视频中的广告可能仍会显示。
@@ -218,29 +218,29 @@ Linux · `sha256sum 'FILE'`
 <summary><b>Android</b> · <b>27</b></summary>
 
 - [手机上也能按同一个按钮](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。 我们自己的应用，无需电脑或账号，支持 24 种语言。
-- [国家/地区](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.zh-CN.html)。可选最快的服务器，也可从免费列表中选择任意国家/地区。
+- [国家/地区](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.zh-CN.html)。 选择速度最快的国家/地区，也可以任选一个；支持排序，每个国家/地区最多显示 20 台可用服务器。
 - [检查连接](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.zh-CN.html)。 查看速度、地址是否干净，以及是否有流量泄漏。
-- [What opens](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html). Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.
+- [哪些网站能打开](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。 检查 YouTube、Telegram、Instagram、AI 服务等网站，并寻找能打开无法访问网站的服务器。
 - [AI 服务](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.zh-CN.html)。 应用会寻找 ChatGPT、Claude、Gemini 等服务接受的服务器。
 - [免费代理](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.zh-CN.html)。 按国家/地区查找最多 30 个当前可用的代理。您可以复制，也可以通过其中一个连接。
 - [哪些应用使用 VPN](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。可让除指定应用（例如银行应用）外的所有应用使用，也可只让指定应用使用。
 - [自己的代理](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。 粘贴卖家发来的那一行，或扫描二维码。
-- [Sealed protection](../vpn/double-protection.md)<sup>EN</sup>. A server with Cloudflare WARP behind it: the server owner does not see your sites, and Cloudflare does not see your address.
+- [双重防护](../vpn/double-protection.md)<sup>EN</sup>。 先连接服务器，再经由 Cloudflare WARP 访问网络：服务器所有者看不到您访问的网站，Cloudflare 看不到您的地址。
 - [双重保护](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。 依次经过两个国家/地区的服务器：第一台知道您是谁，但不知道您访问哪些网站；第二台则相反。
 - [防范陌生人服务器](../vpn/strangers-servers.md)<sup>EN</sup>。 连接期间，应用会继续检查知名网站的证书，并断开伪造证书的服务器。
 - [网站打不开？](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html) 手机会自动查找原因。
-- [Is everything all right](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.zh-CN.html). One tap checks the phone, network and app, shows what to fix first and copies a private report.
-- [Closed networks](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.zh-CN.html). Sees when only approved sites open and keeps a reserve of up to 100 servers for that day.
+- [一切正常吗](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.zh-CN.html)。 点按一次即可检查手机、网络和应用，告诉您先处理什么问题，并复制一份不含个人信息的报告。
+- [受限网络](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.zh-CN.html)。 检测到网络只能打开获准的网站时，会保留当天可用的备用服务器，最多 100 台。
 - [必须能打开的网站](../phone/phone-extras.md)<sup>EN</sup>。 最多填写四个，应用只会选择能打开所有这些网站的服务器。
 - [屏蔽广告和跟踪器](../phone/phone-extras.md)<sup>EN</sup>。应用自带屏蔽列表。视频中的广告可能仍会出现。
-- [通话和游戏](../phone/phone-extras.md)<sup>EN</sup>。 连接后，应用会告诉您它们能否通过这台服务器连接。
-- [For the task](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html). Video, calls, games or AI: the app checks several servers and takes the one that fits.
-- [Share the VPN](../phone/other-devices.md#android-tv)<sup>EN</sup>. A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.
-- [Pause and quick controls](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html). Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.
-- [New address by the clock](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html). Switches to another working server every 10, 30 or 60 minutes without dropping the connection.
-- [By itself in a strange Wi-Fi](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html). The VPN turns on in unknown networks and off at home, if you wish.
-- [An app that does not stand out](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html). Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.
-- [Move to another phone](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html). Your own servers, stars and settings move with one code.
+- [游戏和通话](../phone/phone-extras.md)<sup>EN</sup>。 检查服务器对通话和游戏的响应时间，寻找更快的服务器，也可以只让指定游戏通过 VPN。
+- [按用途选择](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。 看视频、通话、玩游戏或使用 AI：应用会检查多台服务器，并选择合适的一台。
+- [共享 VPN](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.zh-CN.html)。 电视、游戏机、电脑或另一部手机扫描屏幕上的二维码，就能查看适合自己的操作步骤。
+- [暂停和快捷控制](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。 可暂停 5、15 或 60 分钟，也可设置一小时后关闭；还提供通知栏按钮和主屏幕小组件。
+- [定时更换地址](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。 每隔 10、30 或 60 分钟自动切换到另一台可用服务器，连接不会中断。
+- [在陌生 Wi-Fi 中自动连接](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。 VPN 可在陌生网络中自动开启；如果愿意，也可以设置为回家后自动关闭。
+- [低调使用应用](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。 可以更换图标和名称，用手机指纹或锁屏密码解锁，也可以点按“全部清除”。
+- [换到另一部手机](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。 自有服务器、收藏和设置都可以通过一个代码迁移过去。
 - [快捷设置中的按钮](../phone/phone-extras.md)<sup>EN</sup>。 点一下即可打开或关闭 VPN。
 - [Android TV 和 Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>。 同一个应用，可用遥控器操作。
 - [分享给身边的人](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.zh-CN.html)。 即使没有网络，也可以把应用从一部手机传到另一部。
@@ -268,7 +268,7 @@ Linux · `sha256sum 'FILE'`
 <summary><b>只能访问获准网站的网络</b> · <b>2</b></summary>
 
 - [检测网络](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.zh-CN.html)。看看您的网络是否属于这类网络。目前应用已了解多个国家/地区获准访问的网站。指南介绍了如何手动检测。
-- [预先保存](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.zh-CN.html)。 趁网络还开放，应用可以保存最多 200 台可用服务器，以备无法下载时使用。
+- [备用服务器](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.zh-CN.html)。 网络还可以正常访问时，应用会保存可用服务器，供之后使用（电脑最多 200 台，手机最多 100 台）。
 
 没人能保证一定能绕过这种网络限制。能否连接取决于运营商和地区，而且情况每天都可能变化。
 

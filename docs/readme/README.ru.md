@@ -235,7 +235,7 @@ Linux · `sha256sum 'FILE'`
 - [Блокировка рекламы и слежки](../phone/phone-extras.ru.md). Список лежит в приложении. Реклама внутри видео может остаться.
 - [Игры и звонки](../phone/phone-extras.ru.md). Проверяет отклик сервера для звонков и игр, ищет более быстрый сервер и пускает через VPN только выбранную игру.
 - [Выбор по задаче](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html). Видео, звонки, игры или нейросети: приложение проверит несколько серверов и возьмёт подходящий.
-- [Раздать VPN](../phone/other-devices.ru.md#android-tv). Телевизор, приставка, компьютер или второй телефон открывают QR-код с экрана и видят шаги для себя.
+- [Раздать VPN](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.ru.html). Телевизор, приставка, компьютер или второй телефон открывают QR-код с экрана и видят шаги для себя.
 - [Пауза и быстрые кнопки](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html). Пауза на 5, 15 или 60 минут, автоотключение через час, кнопки в уведомлении и виджет.
 - [Новый адрес по часам](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html). Меняет сервер на другой рабочий каждые 10, 30 или 60 минут без обрыва связи.
 - [Сам в чужом Wi-Fi](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html). VPN включается в незнакомых сетях, а дома, если хотите, выключается.

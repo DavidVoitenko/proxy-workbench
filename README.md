@@ -235,7 +235,7 @@ The same and more, each function with its guide:
 - [Block ads and trackers](docs/phone/phone-extras.md). The list comes with the app. Ads inside videos may stay.
 - [Games and calls](docs/phone/phone-extras.md). Checks server response time for calls and games, finds a faster server and routes only a chosen game.
 - [For the task](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.html). Video, calls, games or AI: the app checks several servers and takes the one that fits.
-- [Share the VPN](docs/phone/other-devices.md#android-tv). A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.
+- [Share the VPN](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html). A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.
 - [Pause and quick controls](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.html). Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.
 - [New address by the clock](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.html). Switches to another working server every 10, 30 or 60 minutes without dropping the connection.
 - [By itself in a strange Wi-Fi](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.html). The VPN turns on in unknown networks and off at home, if you wish.
