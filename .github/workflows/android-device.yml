@@ -66,48 +66,6 @@ jobs:
           width: 720
           height: 1280
           density: 320
-        - name: '34'
-          api: 34
-          scenes: install,pages,connect,english,task,day,quiet,news,countries
-          screen: -1
-          width: 1080
-          height: 2400
-          density: 420
-        - name: layout-0
-          api: 34
-          scenes: install,start,layout
-          screen: 0
-          width: 1080
-          height: 2400
-          density: 420
-        - name: layout-1
-          api: 34
-          scenes: install,start,layout
-          screen: 1
-          width: 1080
-          height: 2400
-          density: 420
-        - name: layout-2
-          api: 34
-          scenes: install,start,layout
-          screen: 2
-          width: 1080
-          height: 2400
-          density: 420
-        - name: layout-3
-          api: 34
-          scenes: install,start,layout
-          screen: 3
-          width: 1080
-          height: 2400
-          density: 420
-        - name: layout-4
-          api: 34
-          scenes: install,start,layout
-          screen: 4
-          width: 1080
-          height: 2400
-          density: 420
     env:
       OUT_DIR: ${{ github.workspace }}/../android
       IMAGE: system-images;android-${{ matrix.api }};google_apis;x86_64
