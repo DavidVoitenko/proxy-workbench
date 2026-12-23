@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="risk_title">Quanto è sicuro?</string>
+    <string name="risk_lead">Un server di uno sconosciuto va bene per i siti e i video. Non usarlo per password, banca, lavoro o documenti.</string>
+    <string name="risk_who">Chi vede quali siti apri</string>
+    <string name="risk_free">Server gratuito</string>
+    <string name="risk_free_sees">Il suo proprietario, uno sconosciuto. Vede anche il tuo indirizzo.</string>
+    <string name="risk_free_good">Siti e video senza accedere</string>
+    <string name="risk_free_never">Password, banca, lavoro, documenti, torrent</string>
+    <string name="risk_proxy">Proxy gratuito</string>
+    <string name="risk_proxy_sees">Il suo proprietario, uno sconosciuto, e anche il tuo provider: il collegamento al proxy di solito non è cifrato.</string>
+    <string name="risk_proxy_good">Pagine pubbliche e vedere come appare un sito da un altro paese</string>
+    <string name="risk_paid">Proxy o VPN a pagamento</string>
+    <string name="risk_paid_sees">Chi te lo vende, che sa anche chi ha pagato. Se il proxy non è cifrato, anche il tuo provider.</string>
+    <string name="risk_paid_good">Tutto quello che affideresti a chi te lo vende</string>
+    <string name="risk_paid_never">La tua banca e i tuoi documenti, a meno che tu non sia sicuro di chi te lo vende</string>
+    <string name="risk_own">Il tuo server</string>
+    <string name="risk_own_sees">La società di hosting vede dove va il traffico e sa chi paga. Nessuno sconosciuto.</string>
+    <string name="risk_own_good">Account, posta e cose di tutti i giorni. La banca potrebbe rifiutare l’indirizzo del server.</string>
+    <string name="risk_own_never">Condividerlo con sconosciuti: tutto quello che fanno sembrerà fatto da te</string>
+    <string name="risk_none">Senza server</string>
+    <string name="risk_none_sees">Il tuo provider, come al solito.</string>
+    <string name="risk_none_good">Tutto quello che fai su Internet normalmente, banca compresa</string>
+    <string name="risk_none_never">Nascondere il tuo indirizzo: i siti lo vedono</string>
+    <string name="risk_sees">Chi vede</string>
+    <string name="risk_good">Adatto a</string>
+    <string name="risk_never">Non adatto a</string>
+    <string name="risk_protects">Cosa ti protegge</string>
+    <string name="risk_lock">Il lucchetto nel browser</string>
+    <string name="risk_lock_text">Su una pagina https://, il proprietario del server vede il nome del sito, ma non quello che leggi e scrivi. Una pagina senza lucchetto può essere letta e modificata. Se il browser avvisa che il certificato non è valido, chiudi la pagina.</string>
+    <string name="risk_forged">Controllo dei certificati</string>
+    <string name="risk_forged_text">Prima di connettersi, l’app apre un sito vero tramite il server e ne controlla il certificato. Un server che lo sostituisce non viene usato.</string>
+    <string name="risk_limits">Cosa non può fare l’app</string>
+    <string name="risk_limits_owner">Scoprire chi gestisce un server gratuito e cosa registra. Il controllo mostra che il server funziona, non che puoi fidarti di chi lo gestisce.</string>
+    <string name="risk_limits_sites">Controllare ogni sito. Un server può falsificarne uno non controllato; in quel caso ti avvisa solo il browser.</string>
+    <string name="risk_limits_account">Nasconderti a un sito a cui hai effettuato l’accesso.</string>
+    <string name="risk_limits_files">Proteggerti dai virus nei file o dai siti falsi.</string>
+    <string name="risk_limits_vpn">Nascondere al tuo provider che usi una VPN.</string>
+    <string name="risk_limits_copied">Proteggere un proxy che hai copiato in un altro programma. Lì questi controlli non funzionano.</string>
+    <string name="risk_after">Se hai già inserito qualcosa tramite il server di uno sconosciuto</string>
+    <string name="risk_after_1">Disconnettiti. Fai il resto usando la tua connessione normale.</string>
+    <string name="risk_after_2">Cambia la password su quel sito e su tutti gli altri dove usi la stessa.</string>
+    <string name="risk_after_3">Attiva l’accesso in due passaggi: password e codice.</string>
+    <string name="risk_after_4">Nelle impostazioni dell’account, disconnetti tutti gli altri dispositivi.</string>
+    <string name="risk_after_5">Hai inserito i dati della carta? Chiama la banca al numero stampato sulla carta.</string>
+    <string name="risk_after_note">Se la pagina aveva il lucchetto e il browser non ha dato avvisi, probabilmente nessuno ha visto la password. Vale comunque la pena cambiarla.</string>
+    <string name="risk_rules">Cosa dipende da te</string>
+    <string name="risk_rules_law">Le leggi su VPN e proxy cambiano da un paese all’altro. Informati sulle leggi del tuo paese: sei responsabile di come usi l’app.</string>
+    <string name="risk_rules_fair">Niente attacchi, spam, intrusioni o download enormi tramite i server di altre persone. Li usano anche altri.</string>
+    <string name="risk_rules_licence">L’app è gratuita e senza garanzie, come indicato nella licenza. Questa pagina non è una consulenza legale.</string>
+    <string name="risk_copied">I proxy gratuiti sono gestiti da sconosciuti: non inserire password mentre li usi.</string>
+</resources>

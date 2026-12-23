@@ -1159,6 +1159,8 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             search.finish("consent_required");
             return;
         }
+        // The person may have edited both lists while this candidate was being tested.
+        choice = choice.apps(saved.state.only, saved.state.outside, saved.state.inside);
         if (app == null ? !save(choice) : !app.save(choice)) {
             search.finish("not_saved");
             return;

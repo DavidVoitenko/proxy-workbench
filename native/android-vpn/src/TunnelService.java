@@ -88,14 +88,16 @@ public final class TunnelService extends VpnService {
     // Cover the gap between the permission result and onStartCommand, including recreation.
     private static VpnRequest queued;
     static String appDetails() {
-        if (live != null && live.request.open && live.request.count() > 0)
+        if (live != null && live.request.open && !live.request.split && live.request.count() > 0)
             return "\n" + Lang.t("pool_apps_outside") + "\n" + live.request.names();
         return live != null && live.request.split
             ? "\n" + Lang.t("pool_apps_inside") + "\n" + live.request.names() : "";
     }
     static boolean starting() { return queued != null; }
 
-    /** Apps outside of the open session that runs now. A change of that list waits for the next connection. */
+    static boolean onlyApps() { return live != null && live.request.open && live.request.split; }
+
+    /** Size of the active list. Zero means all apps, even if a different choice is saved for next time. */
     static int apart() { return live == null || !live.request.open ? 0 : live.request.count(); }
 
     /** The server that has carried the last connection, or null. */
@@ -298,8 +300,14 @@ public final class TunnelService extends VpnService {
                 stopped = new String[]{"note_not_started", "home_no_keys"};
                 return null;
             }
-            VpnRequest request = VpnRequest.open(saved.identity(), saved.state.outside, getPackageName(), android.os.Process.myUid(),
-                new AndroidApps(this), SystemClock.elapsedRealtime());
+            VpnRequest request;
+            try {
+                request = VpnRequest.open(saved.identity(), saved.state.packages(), saved.state.only, getPackageName(),
+                    android.os.Process.myUid(), new AndroidApps(this), SystemClock.elapsedRealtime());
+            } catch (IllegalArgumentException invalid) {
+                stopped = new String[]{"note_not_started", saved.state.only ? "apps_only_none" : "note_check_apps"};
+                return null;
+            }
             request.confirmOpen(saved.identity());
             return request;
         } catch (Exception unreadable) {
@@ -350,6 +358,15 @@ public final class TunnelService extends VpnService {
         VpnRequest request = resumed != null ? resumed : queued;
         queued = null;
         if (connection != null || active >= 0) return kept();
+        establish(request, resumed != null);
+        return kept();
+    }
+
+    static void reconnect(VpnRequest request) {
+        if (live != null && live.request.open && request.open && !starting()) live.restart(request);
+    }
+
+    private void establish(VpnRequest request, boolean resumed) {
         try {
             enterForeground(Lang.t("note_connecting"));
             if (revoked || prepare(this) != null) throw new IllegalStateException();
@@ -390,12 +407,11 @@ public final class TunnelService extends VpnService {
             usesBackup = useBackup;
             usesCellularOnly = next.cellularOnly;
             next.waiting();
-            if (resumed != null) main.post(() -> { if (live == next) AutoRun.resume(getApplication(), nodes); });
+            if (resumed) main.post(() -> { if (live == next) AutoRun.resume(getApplication(), nodes); });
             main.postDelayed(() -> { if (live == next && next.phase() == Recovery.Phase.WAITING) next.waiting(); }, Health.FIRST_MS);
         } catch (Exception ex) {
-            end("note_not_started", request.open ? "note_check_keys" : request.split ? "note_check_apps" : "note_check_pool");
+            end("note_not_started", request.split ? "note_check_apps" : request.open ? "note_check_keys" : "note_check_pool");
         }
-        return kept();
     }
 
     private void closeTunnel() {
@@ -525,8 +541,17 @@ public final class TunnelService extends VpnService {
             this.request = request;
         }
 
+        // One turn of the main looper: AutoRun keeps its search or watch through the change of tunnel.
+        void restart(VpnRequest next) {
+            closeTunnel();
+            active = -1;
+            exit = null;
+            health = Health.OFF;
+            establish(next, false);
+        }
+
         void watch() {
-            if (request.split) {
+            if (request.split && !request.open) {
                 IntentFilter filter = new IntentFilter(Intent.ACTION_PACKAGE_REMOVED);
                 filter.addAction(Intent.ACTION_PACKAGE_REPLACED);
                 filter.addAction(Intent.ACTION_PACKAGE_CHANGED);
@@ -546,7 +571,8 @@ public final class TunnelService extends VpnService {
         boolean always() { return isAlwaysOn(); }
         boolean locked() { return isLockdownEnabled(); }
 
-        @Override void checkApps() throws Exception { request.checkApps(apps); }
+        // Whoever removes one of the chosen apps still wants the VPN for the others. Android itself forgets the removed one.
+        @Override void checkApps() throws Exception { if (!request.open) request.checkApps(apps); }
 
         void close() {
             stop();

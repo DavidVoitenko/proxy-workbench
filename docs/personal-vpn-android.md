@@ -96,6 +96,8 @@ in. The app does not sign in, and the service may still restrict an account.
 
 **More → Which apps use the VPN** shows your apps with a switch. Turn off up to 50 of them, for example
 banks and government apps that refuse to work with a VPN. The choice counts when you leave the page.
+Choose **Only the chosen ones** to send up to 50 selected apps through the VPN and all others directly. If the VPN is running, tap
+**Reconnect now** to apply your changes: for a few seconds sites see your address, unless Android blocks connections without the VPN.
 
 ### Without a server of your own
 
@@ -504,6 +506,8 @@ phone, and every control has a name for TalkBack.
 По умолчанию все сайты идут через сервер и видят его адрес. В **Ещё → Для опытных → Какие сайты через VPN** можно выбрать
 **Только заблокированные**: остальные откроются напрямую и увидят ваш адрес. Банки и государственные приложения,
 которые не работают с VPN, выключите в **Ещё → Какие приложения через VPN**, их может быть до 50.
+Выберите **Только выбранные**, чтобы направить через VPN до 50 приложений, а остальные напрямую. Если VPN уже работает, нажмите
+**Переподключить сейчас**: на пару секунд сайты увидят ваш адрес, если Android не закрывает соединения без VPN.
 
 * **Сайт не открывается?** — выберите сайт или введите адрес и нажмите **Проверить**. Приложение
   ответит одной фразой и предложит одну кнопку. Причина — в **Подробнее**.

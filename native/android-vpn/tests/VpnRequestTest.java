@@ -104,7 +104,7 @@ public final class VpnRequestTest {
 
     private static void openMode() throws Exception {
         List<String> allowed = new ArrayList<>(), excluded = new ArrayList<>();
-        VpnRequest request = VpnRequest.open(POOL, BOTH + ",org.removed.app", OWN, 10001, INSTALLED, 0);
+        VpnRequest request = VpnRequest.open(POOL, BOTH + ",org.removed.app", false, OWN, 10001, INSTALLED, 0);
         expect(request.open && !request.split && !request.backup && request.index == 0 && request.count() == 2);
         refuse(() -> request.configure(POOL, 0, INSTALLED, allowed::add, excluded::add));
         refuse(() -> request.confirmOpen(new byte[]{1}));
@@ -116,21 +116,57 @@ public final class VpnRequestTest {
         request.configure(POOL, VpnRequest.LIMIT_MS * 2, INSTALLED, allowed::add, excluded::add);
         expect(allowed.isEmpty() && excluded.equals(Arrays.asList(OWN, A, B)));
         refuse(() -> request.configure(POOL, 0, INSTALLED, allowed::add, excluded::add));
-        VpnRequest stale = VpnRequest.open(POOL, "", OWN, 10001, INSTALLED, 0);
+        VpnRequest stale = VpnRequest.open(POOL, "", false, OWN, 10001, INSTALLED, 0);
         stale.confirmOpen(POOL);
         refuse(() -> stale.configure(new byte[]{9}, 0, INSTALLED, allowed::add, excluded::add));
         for (String bad : new String[]{OWN, A + "," + A, "org", A + ",", "a.b/c"})
-            refuse(() -> VpnRequest.open(POOL, bad, OWN, 10001, INSTALLED, 0));
+            refuse(() -> VpnRequest.open(POOL, bad, false, OWN, 10001, INSTALLED, 0));
         // All sites use the server by default, so more than a few banks and services stay outside.
         StringBuilder many = new StringBuilder("org.bank.n0");
         for (int i = 1; i < VpnRequest.APART; i++) many.append(",org.bank.n").append(i);
         VpnRequest.Lookup any = name -> new VpnRequest.Installed(10200 + name.hashCode() % 100, 1, 1);
-        expect(VpnRequest.open(POOL, many.toString(), OWN, 10001, any, 0).count() == VpnRequest.APART);
-        refuse(() -> VpnRequest.open(POOL, many + ",org.bank.more", OWN, 10001, any, 0));
-        expect(VpnRequest.open(POOL, "org.removed.app", OWN, 10001, name -> { throw new Exception(); }, 0).count() == 0);
+        expect(VpnRequest.open(POOL, many.toString(), false, OWN, 10001, any, 0).count() == VpnRequest.APART);
+        refuse(() -> VpnRequest.open(POOL, many + ",org.bank.more", false, OWN, 10001, any, 0));
+        expect(VpnRequest.open(POOL, many.toString(), true, OWN, 10001, any, 0).count() == VpnRequest.APART);
+        refuse(() -> VpnRequest.open(POOL, many + ",org.bank.more", true, OWN, 10001, any, 0));
+        expect(VpnRequest.open(POOL, "org.removed.app", false, OWN, 10001, name -> { throw new Exception(); }, 0).count() == 0);
         VpnRequest closed = review(false, "", INSTALLED);
         refuse(() -> closed.confirmOpen(POOL));
         expect(!closed.open);
+    }
+
+    private static void onlyApps() throws Exception {
+        String shared = "org.example.shared", gone = "org.example.gone", missing = "org.example.missing";
+        VpnRequest.Lookup lookup = name -> {
+            if (name.equals(gone)) throw new Exception();
+            if (name.equals(shared)) return new VpnRequest.Installed(10001, 1, 1);
+            return INSTALLED.find(name);
+        };
+        List<String> allowed = new ArrayList<>(), excluded = new ArrayList<>();
+        String dropped = String.join(",", gone, shared, missing, OWN);
+        for (String empty : new String[]{"", gone, shared, missing, OWN, dropped})
+            refuse(() -> VpnRequest.open(POOL, empty, true, OWN, 10001, lookup, 0));
+        VpnRequest request = VpnRequest.open(POOL, BOTH + "," + dropped, true, OWN, 10001, lookup, 0);
+        expect(request.open && request.split && request.count() == 2);
+        refuse(() -> request.configure(POOL, 1, lookup, allowed::add, excluded::add));
+        request.confirmOpen(POOL);
+        request.configure(POOL, VpnRequest.LIMIT_MS * 2, lookup, allowed::add, excluded::add);
+        expect(allowed.equals(Arrays.asList(A, B)) && excluded.isEmpty());
+        request.checkApps(name -> new VpnRequest.Installed(lookup.find(name).uid, 10, 99));
+        refuse(() -> request.checkApps(name -> new VpnRequest.Installed(10001, 10, 99)));
+        refuse(() -> request.checkApps(name -> null));
+
+        // If the last app disappears between review and establish, never give Android an empty list.
+        allowed.clear();
+        VpnRequest last = VpnRequest.open(POOL, A, true, OWN, 10001, lookup, 0);
+        last.confirmOpen(POOL);
+        refuse(() -> last.configure(POOL, 1, name -> null, allowed::add, excluded::add));
+        refuse(() -> last.configure(POOL, 2, lookup, allowed::add, excluded::add));
+        expect(allowed.isEmpty() && excluded.isEmpty());
+        VpnRequest failed = VpnRequest.open(POOL, A, true, OWN, 10001, lookup, 0);
+        failed.confirmOpen(POOL);
+        refuse(() -> failed.configure(POOL, 1, lookup, name -> { throw new IllegalStateException(); }, excluded::add));
+        expect(excluded.isEmpty());
     }
 
     /** Only devices of the same network stay outside, also with an address that hides an IPv4 one inside IPv6. */
@@ -162,6 +198,7 @@ public final class VpnRequestTest {
         routes();
         consent();
         openMode();
+        onlyApps();
         startFailures();
         System.out.println("VPN app selection and one-use consent OK");
     }

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="risk_title">どれくらい安全？</string>
+    <string name="risk_lead">知らない人のサーバーは、サイトや動画を見るなら問題ありません。パスワード、銀行、仕事、書類には使わないでください。</string>
+    <string name="risk_who">開いたサイトを見られるのは誰？</string>
+    <string name="risk_free">無料サーバー</string>
+    <string name="risk_free_sees">サーバーの持ち主である知らない人です。あなたのアドレスも見えます。</string>
+    <string name="risk_free_good">ログインせずに見るサイトや動画</string>
+    <string name="risk_free_never">パスワード、銀行、仕事、書類、トレント</string>
+    <string name="risk_proxy">無料プロキシ</string>
+    <string name="risk_proxy_sees">プロキシの持ち主である知らない人と、あなたのプロバイダーです。プロキシへの通信は通常暗号化されていません。</string>
+    <string name="risk_proxy_good">公開ページや、別の国からサイトがどう見えるかの確認</string>
+    <string name="risk_paid">有料プロキシまたは VPN</string>
+    <string name="risk_paid_sees">販売した人です。その人は誰が支払ったかも知っています。暗号化されていないプロキシなら、あなたのプロバイダーにも見えます。</string>
+    <string name="risk_paid_good">販売した人に任せてもよいこと</string>
+    <string name="risk_paid_never">販売した人を信頼できると確信できない場合の銀行や書類</string>
+    <string name="risk_own">自分のサーバー</string>
+    <string name="risk_own_sees">ホスティング会社には通信先が見え、誰が支払ったかもわかります。知らない人には見られません。</string>
+    <string name="risk_own_good">アカウント、メール、日常的なこと。銀行はサーバーのアドレスからの接続を拒否することがあります。</string>
+    <string name="risk_own_never">知らない人と共有すること。その人の行為も、あなたがしたように見えてしまいます。</string>
+    <string name="risk_none">サーバーを使わない</string>
+    <string name="risk_none_sees">いつもどおり、あなたのプロバイダーです。</string>
+    <string name="risk_none_good">普段のインターネットで行うことすべて。銀行も含みます。</string>
+    <string name="risk_none_never">アドレスを隠すこと。サイトには見えます。</string>
+    <string name="risk_sees">見られるのは誰？</string>
+    <string name="risk_good">使えること</string>
+    <string name="risk_never">使わないこと</string>
+    <string name="risk_protects">あなたを守るもの</string>
+    <string name="risk_lock">ブラウザーの鍵マーク</string>
+    <string name="risk_lock_text">https:// のページでは、サーバーの持ち主にサイト名は見えますが、読んだ内容や入力した内容は見えません。鍵マークのないページは読まれたり、書き換えられたりすることがあります。ブラウザーが証明書について警告したら、ページを閉じてください。</string>
+    <string name="risk_forged">証明書の確認</string>
+    <string name="risk_forged_text">接続する前に、アプリはサーバー経由で実際のサイトを開き、証明書を確認します。証明書をすり替えるサーバーは使いません。</string>
+    <string name="risk_limits">アプリにできないこと</string>
+    <string name="risk_limits_owner">無料サーバーを誰が運営し、何を記録しているかを知ること。確認でわかるのはサーバーが動くことだけで、信頼できるかどうかではありません。</string>
+    <string name="risk_limits_sites">すべてのサイトを確認すること。確認していないサイトをサーバーが偽装することがあり、その場合はブラウザーだけが警告します。</string>
+    <string name="risk_limits_account">ログインしたサイトからあなたを隠すこと。</string>
+    <string name="risk_limits_files">ファイル内のウイルスや偽サイトからあなたを守ること。</string>
+    <string name="risk_limits_vpn">VPN を使っていることをプロバイダーから隠すこと。</string>
+    <string name="risk_limits_copied">別のアプリにコピーしたプロキシを見守ること。そこでこの確認は働きません。</string>
+    <string name="risk_after">知らない人のサーバー経由ですでに何かを入力した場合</string>
+    <string name="risk_after_1">接続を切ってください。続きは普段のインターネットで行ってください。</string>
+    <string name="risk_after_2">そのサイトと、同じパスワードを使っているほかのすべての場所で、パスワードを変更してください。</string>
+    <string name="risk_after_3">パスワードとコードを使う二段階認証をオンにしてください。</string>
+    <string name="risk_after_4">アカウントの設定から、ほかのすべての端末でログアウトしてください。</string>
+    <string name="risk_after_5">カード情報を入力しましたか？カードに記載された番号で銀行に電話してください。</string>
+    <string name="risk_after_note">ページに鍵マークがあり、ブラウザーに警告されていなければ、パスワードを見られた可能性は低いでしょう。それでも変更しておくと安心です。</string>
+    <string name="risk_rules">あなたが気をつけること</string>
+    <string name="risk_rules_law">VPN やプロキシに関する法律は国によって異なります。自分の国の法律を確認してください。アプリの使い方はあなたの責任です。</string>
+    <string name="risk_rules_fair">他人のサーバー経由で、攻撃、スパム、不正侵入、大量のダウンロードをしないでください。ほかの人も使っています。</string>
+    <string name="risk_rules_licence">アプリは無料で、ライセンスに記載のとおり保証はありません。このページは法律相談ではありません。</string>
+    <string name="risk_copied">無料プロキシは知らない人が運営しています。そこでパスワードを入力しないでください。</string>
+</resources>
