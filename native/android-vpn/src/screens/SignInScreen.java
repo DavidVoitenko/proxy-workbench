@@ -120,6 +120,7 @@ public final class SignInScreen extends Screen {
 
     /** Neither the code from a message nor the page is lost when the person looks into another app. */
     @Override public void closed() {
+        main.removeCallbacksAndMessages(null);
         if (watcher != null) app.getSystemService(ConnectivityManager.class).unregisterNetworkCallback(watcher);
         watcher = null;
         if (web == null) return;

@@ -138,8 +138,14 @@ public final class Gauge extends FrameLayout {
     }
 
     @Override protected void onDetachedFromWindow() {
-        if (move != null) move.cancel();
-        if (countAnim != null) countAnim.cancel();
+        if (move != null) {
+            move.cancel();
+            move = null;
+        }
+        if (countAnim != null) {
+            countAnim.cancel();
+            countAnim = null;
+        }
         super.onDetachedFromWindow();
     }
 

@@ -14,6 +14,8 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import org.proxyworkbench.vpn.MainActivity;
 import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.search.AutoRun;
@@ -57,7 +59,9 @@ public final class Safety {
     private static volatile boolean agreed;   // to a stranger's server while the own one is silent
     private static boolean told;              // that the own server is silent
     private static volatile Set<String> bad;  // for good, as Node.place()
-    private static final Set<String> doubtful = java.util.Collections.synchronizedSet(new HashSet<>()); // until the app ends
+    private static volatile String provenCache;
+    private static final ExecutorService FILES = Executors.newSingleThreadExecutor(work -> new Thread(work, "safety-store"));
+    private static final Set<String> doubtful = java.util.Collections.synchronizedSet(new java.util.LinkedHashSet<>()); // until the app ends
 
     private Safety() { }
 
@@ -88,7 +92,9 @@ public final class Safety {
         next.add(place);
         while (next.size() > KEPT) next.remove(next.iterator().next());
         bad = next;
-        memory(context).edit().putString(BAD, String.join(" ", next)).apply();
+        String joined = String.join(" ", next);
+        Context app = context.getApplicationContext();
+        FILES.execute(() -> memory(app).edit().putString(BAD, joined).apply());
     }
 
     // ---- The session ----
@@ -101,7 +107,12 @@ public final class Safety {
         synchronized (doubtful) { closed.addAll(doubtful); }
         // A check carries nothing of the person. Closed to it, a server that nobody has asked would stand on the page as dead.
         boolean refused = !AutoRun.strangers(context) || !check && AutoRun.asks(context, nodes);
-        return Proof.guarded(request, nodes, closed, refused, memory(context).getString("proven", ""), day(), open,
+        String proven = provenCache;
+        if (proven == null) {
+            proven = memory(context).getString("proven", "");
+            provenCache = proven;
+        }
+        return Proof.guarded(request, nodes, closed, refused, proven, day(), open,
             Lang.t("safe_home_stopped"), Lang.t("safe_page_text"));
     }
 
@@ -159,7 +170,14 @@ public final class Safety {
         Proof proof = report.proof;
         if (proof == null || proof.at < 0 || proof.at >= used.size()) return;
         OpenNodes.Node node = used.get(proof.at);
-        memory(context).edit().putString("proven", proof.proven(memory(context).getString("proven", ""), day())).apply();
+        String currentProven = provenCache;
+        if (currentProven == null) currentProven = memory(context).getString("proven", "");
+        String nextProven = proof.proven(currentProven, day());
+        if (!nextProven.equals(currentProven)) {
+            provenCache = nextProven;
+            Context app = context.getApplicationContext();
+            FILES.execute(() -> memory(app).edit().putString("proven", nextProven).apply());
+        }
         if (!proof.over()) {
             if (!node.key.equals(server)) return;
             // A false certificate that was seen once does not become a tick again, whatever this server shows later.
@@ -174,7 +192,15 @@ public final class Safety {
         else if (proof.forged()) {
             condemn(context, node.place());
             tell(context, LEFT, Lang.t("safe_left"), Lang.t("safe_left_more"));
-        } else doubtful.add(node.place());
+        } else {
+            synchronized (doubtful) {
+                while (doubtful.size() >= KEPT && !doubtful.contains(node.place())) {
+                    java.util.Iterator<String> it = doubtful.iterator();
+                    if (it.hasNext()) { it.next(); it.remove(); }
+                }
+                doubtful.add(node.place());
+            }
+        }
         AutoRun.betrayed();
     }
 

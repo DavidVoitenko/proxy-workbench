@@ -69,6 +69,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     private boolean disconnectOnStop = true;
     private long paused, waited;
     private OpenNodes origin;       // the choice before a search that has found nothing yet
+    private static final int MAX_TRACKED = 2_048, MAX_SMALL = 256, MAX_ASKED_COUNTRIES = 32, MAX_ASKED_KEYS = 1_000;
     private final Set<String> tried = new HashSet<>(); // strangers' servers of this search, so that a dead one is not taken again
     private final Set<String> worn = new HashSet<>(); // halves of pairs that the person did not want to keep
     private final Set<String> silent = new HashSet<>(); // and those that have not answered in a test of this round
@@ -118,6 +119,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     private Network judged;
     private Network signIn;         // the last one whose own page the person has been told about
     private ConnectivityManager.NetworkCallback watcher; // after a search in vain
+    private Runnable settleNetwork;
     private boolean visible, chance; // a page of the app is open, and the network has changed since the failure
     private boolean over;           // the session of that search has ended, so any other one is of the person's making
     private long judgedAt;
@@ -132,9 +134,17 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     private String vain, ended;     // the country of a hunt in vain, after which the connection before goes on, and why it was
     private String shown;           // the last server whose country was remembered
     private static final long ASKED_MS = 30 * 60_000L, READ_MS = 20_000, MORE_MS = 1_500;
-    private static final java.util.Map<String, Set<String>> ASKED = new java.util.HashMap<>(); // by country: silent or elsewhere, so the next search goes on behind them
+    private static final java.util.Map<String, Set<String>> ASKED = new java.util.LinkedHashMap<String, Set<String>>(16, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, Set<String>> eldest) { return size() > MAX_ASKED_COUNTRIES; }
+    }; // by country: silent or elsewhere, so the next search goes on behind them
     private static Network askedIn;
     private static long askedAt;
+
+    private static void addBounded(Set<String> target, String value, int limit) {
+        if (value == null) return;
+        if (target.size() >= limit && !target.contains(value)) target.clear();
+        target.add(value);
+    }
 
     private AutoRun() { }
 
@@ -148,7 +158,15 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
 
     public static void strangers(Context context, boolean allowed) {
         prefs(context).edit().putBoolean("strangers", allowed).apply();
-        if (!allowed) {
+        if (allowed) {
+            Known.armWarm();
+            MainActivity app = RUN.activity();
+            if (app != null && !RUN.active() && !RUN.search.running()) {
+                Context appCtx = app.getApplicationContext();
+                OpenNodes state = app.state();
+                RUN.main.post(() -> Known.warm(appCtx, state));
+            }
+        } else {
             Safety.revoked(context);
             ReserveKeeper.stop();
             Known.stop();
@@ -309,7 +327,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             if (extending != mine) return;
             extraDone = report.delays.size();
             shown.look(report);
-            for (int at : report.delays.keySet()) if (at < list.nodes.size() && !report.stands(at, code)) gone.add(list.nodes.get(at).key);
+            for (int at : report.delays.keySet()) if (at < list.nodes.size() && !report.stands(at, code)) addBounded(gone, list.nodes.get(at).key, MAX_ASKED_KEYS);
             if (Known.finds().in(code, System.currentTimeMillis()).size() >= Finds.OF_COUNTRY) enough(); // the page shows no more
             refresh();
         }, null, result -> {
@@ -557,9 +575,9 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
      */
     private void wear(OpenNodes state, String key) {
         for (OpenNodes.Node node : state.nodes) if (Pairs.pair(node) && node.key.equals(key)) {
-            worn.add(key);
-            if (!Pairs.ownLater(state, node)) worn.add(Pairs.halves(node).get(1).key);
-            else if (Pairs.publicContact(state, node) != null) worn.add(Pairs.halves(node).get(0).key);
+            addBounded(worn, key, MAX_SMALL);
+            if (!Pairs.ownLater(state, node)) addBounded(worn, Pairs.halves(node).get(1).key, MAX_SMALL);
+            else if (Pairs.publicContact(state, node) != null) addBounded(worn, Pairs.halves(node).get(0).key, MAX_SMALL);
         }
     }
 
@@ -613,10 +631,10 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         gamesOriginKey = games ? TunnelService.lastKey() : null;
         gamesOriginUdp = games && TunnelService.health.state == Health.State.CONNECTED ? TunnelService.health.calls : 0;
         if (calls && TunnelService.lastKey() != null) { // the one that does not carry them
-            bare.add(TunnelService.lastKey());
+            addBounded(bare, TunnelService.lastKey(), MAX_TRACKED);
             wear(store.state, TunnelService.lastKey());
         } else if (games && gamesOriginKey != null && gamesOriginUdp != 0) {
-            bare.add(gamesOriginKey);
+            addBounded(bare, gamesOriginKey, MAX_TRACKED);
         }
         mute = doubt = false;
         WAITS.clear();
@@ -795,7 +813,10 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     public static void changed() {
         MainActivity app = RUN.activity();
         RUN.overtaken();
-        if (app != null && !RUN.active()) ReserveKeeper.consider(app);
+        if (app != null && !RUN.active()) {
+            ReserveKeeper.consider(app);
+            Known.warm(app, app.state());
+        }
         if (!RUN.refreshing && (RUN.active() || RUN.stopOnGrant)) {
             RUN.main.removeCallbacks(RUN.pulse);
             RUN.main.post(RUN.pulse);
@@ -1094,7 +1115,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     private boolean there(Health health) {
         if (calls && search.running() && health.state == Health.State.CONNECTED && health.calls <= 0) {
             if (health.calls == 0 && SystemClock.elapsedRealtime() - health.since < CALLS_MS) return false; // the answer is on its way
-            if (saved.state.picked != null) bare.add(saved.state.picked);
+            if (saved.state.picked != null) addBounded(bare, saved.state.picked, MAX_TRACKED);
             wear(saved.state, saved.state.picked);
             denied = true;
             if (SystemClock.elapsedRealtime() < callsEnd || !search.giveUp()) use(search.current());
@@ -1108,7 +1129,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             if (exit == null) return passed >= EXIT_MS && hidden(null, passed);
             if (exit.country != null && !exit.country.equals(wanted)) {
                 denied = true;
-                if (hunted != null && saved.state.picked != null) asked().add(saved.state.picked);
+                if (hunted != null && saved.state.picked != null) addBounded(asked(), saved.state.picked, MAX_ASKED_KEYS);
                 wear(saved.state, saved.state.picked);
                 use(search.current());
                 return false;
@@ -1147,9 +1168,9 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     /** Not this server, and none of these. */
     private void pass(Set<String> all) {
         wear(saved.state, saved.state.picked);
-        bare.addAll(all);
-        if (saved.state.picked != null) bare.add(saved.state.picked);
-        else for (OpenNodes.Node node : saved.state.nodes) if (node.name.equals(TunnelService.health.server)) bare.add(node.key);
+        for (String key : all) addBounded(bare, key, MAX_TRACKED);
+        if (saved.state.picked != null) addBounded(bare, saved.state.picked, MAX_TRACKED);
+        else for (OpenNodes.Node node : saved.state.nodes) if (node.name.equals(TunnelService.health.server)) addBounded(bare, node.key, MAX_TRACKED);
         denied = true;
     }
 
@@ -1169,7 +1190,9 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
 
     /** "Wait": everything stays closed, and the question does not come again before the next press. */
     public static void waits() {
-        WAITS.addAll(TunnelService.doubted());
+        synchronized (WAITS) {
+            for (String key : TunnelService.doubted()) addBounded(WAITS, key, MAX_SMALL);
+        }
         RUN.refresh();
     }
 
@@ -1268,11 +1291,15 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
                 if (network.equals(before) && !(portal && open)) return;
                 // Not in the first moment: Android needs some seconds to find such a page. But where its own test address is
                 // blocked, it never calls a network open, so nothing waits for that word alone.
-                main.postDelayed(() -> {
+                if (settleNetwork != null) main.removeCallbacks(settleNetwork);
+                Runnable pendingSettle = () -> {
                     if (watcher != this || Look.portal(context)) return;
+                    settleNetwork = null;
                     chance = true;
                     again();
-                }, open ? 0 : SETTLED_MS);
+                };
+                settleNetwork = pendingSettle;
+                main.postDelayed(pendingSettle, open ? 0 : SETTLED_MS);
             }
         };
         try { networks.registerDefaultNetworkCallback(mine, main); }
@@ -1298,6 +1325,10 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
 
     private void unwatch() {
         chance = false;
+        if (settleNetwork != null) {
+            main.removeCallbacks(settleNetwork);
+            settleNetwork = null;
+        }
         if (watcher == null) return;
         try { context.getSystemService(ConnectivityManager.class).unregisterNetworkCallback(watcher); }
         catch (IllegalArgumentException gone) { /* already over */ }
@@ -1421,6 +1452,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     }
 
     @Override public void stop() {
+        main.removeCallbacks(peek);
         finishRotate(Rotate.Outcome.CANCELLED);
         Safety.over();
         clearWork();
@@ -1437,6 +1469,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         if (ownsSession && !stopOnGrant && disconnectOnStop) disconnect();
         ownsSession = false;
         saved = null;
+        Known.armWarm();
     }
 
     private void disconnect() {
@@ -1506,7 +1539,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         OpenNodes state = Pairs.without(saved.state);
         for (OpenNodes.Node node : state.nodes)
             if (saved.state.strangers.contains(node.key) && !node.key.equals(key) && brief(node.key).equals(before)) state = state.remove(node.key);
-        if (list.strangers.contains(key)) tried.add(key);
+        if (list.strangers.contains(key)) addBounded(tried, key, MAX_TRACKED);
         prefs(context).edit().putString("auto_pick", brief(key)).apply();
         return AutoWay.pick(state, list, index);
     }
@@ -2008,7 +2041,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
                 // In another network the same servers may answer. A server of the person stays until it was silent itself.
                 if (AutoWay.strange(way) && network.equals(context.getSystemService(ConnectivityManager.class).getActiveNetwork()))
                     for (int i = 0; i < quest.list.nodes.size(); i++)
-                        if (!quest.mine(i) || answers.getOrDefault(i, 1) <= 0) silent.add(quest.list.nodes.get(i).key);
+                        if (!quest.mine(i) || answers.getOrDefault(i, 1) <= 0) addBounded(silent, quest.list.nodes.get(i).key, MAX_TRACKED);
                 if (more && way == Way.PUBLIC && search.current() == way) further();
                 else none("no_pair");
             }
@@ -2065,7 +2098,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             }
             if (checking != null) checking.cancel();
             checking = null;
-            if (strange) for (OpenNodes.Node node : list.nodes) silent.add(node.key);
+            if (strange) for (OpenNodes.Node node : list.nodes) addBounded(silent, node.key, MAX_TRACKED);
             if (strange) shown.end();
             if (more && way == Way.PUBLIC && search.current() == way && priorSampled + measuredUdp.size() < Calls.SAMPLE && SystemClock.elapsedRealtime() < gamesEnd) further();
             else none("no_key");
@@ -2086,12 +2119,12 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
                 if (row.getKey() >= list.nodes.size()) continue;
                 Known.measured(list.nodes.get(row.getKey()).key, row.getValue());
                 if (strange && row.getValue() <= 0) {
-                    silent.add(list.nodes.get(row.getKey()).key);
-                    dead.add(list.nodes.get(row.getKey()).key);
+                    addBounded(silent, list.nodes.get(row.getKey()).key, MAX_TRACKED);
+                    addBounded(dead, list.nodes.get(row.getKey()).key, MAX_TRACKED);
                 }
                 if (wanted != null && !report.stands(row.getKey(), wanted)) {
-                    silent.add(list.nodes.get(row.getKey()).key);
-                    if (hunted != null) asked().add(list.nodes.get(row.getKey()).key);
+                    addBounded(silent, list.nodes.get(row.getKey()).key, MAX_TRACKED);
+                    if (hunted != null) addBounded(asked(), list.nodes.get(row.getKey()).key, MAX_ASKED_KEYS);
                     continue;
                 }
                 if (row.getValue() <= 0) continue;
@@ -2157,7 +2190,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             }
             // They all had their turn. A core that could not start names none of them, and one that is refused by a service
             // answers: both would come back at once and for ever.
-            if (strange) for (OpenNodes.Node node : list.nodes) silent.add(node.key);
+            if (strange) for (OpenNodes.Node node : list.nodes) addBounded(silent, node.key, MAX_TRACKED);
             if (strange) shown.end();
             if (sure[0] >= 0 && search.current() == way) take(list, sure[0]);
             else if (cut[0] >= 0 && search.current() == way) take(list, cut[0]);

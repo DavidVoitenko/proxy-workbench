@@ -86,6 +86,7 @@ public final class Look {
 
     public void cancel() {
         cancelled = true;
+        main.removeCallbacksAndMessages(null);
         questions.cancel();
         core.kill();
     }
@@ -250,7 +251,7 @@ public final class Look {
 
         /** `progress` receives the bytes so far on the main thread, or is null. */
         public Download(Context context, OpenNodes keys, long limitMs, LongConsumer progress) {
-            this.context = context;
+            this.context = context.getApplicationContext();
             this.keys = keys;
             this.limitMs = limitMs;
             this.progress = progress;

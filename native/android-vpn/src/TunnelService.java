@@ -305,6 +305,7 @@ public final class TunnelService extends VpnService {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable rotateTick = this::onRotateTick;
     private final Runnable besideTick = this::checkBesideNow;
+    private Runnable firstWait;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private ParcelFileDescriptor tun;
     private Connection connection;
@@ -676,7 +677,10 @@ public final class TunnelService extends VpnService {
             next.waiting();
             updateRotate();
             if (resumed) main.post(() -> { if (live == next) AutoRun.resume(getApplication(), nodes); });
-            main.postDelayed(() -> { if (live == next && next.phase() == Recovery.Phase.WAITING) next.waiting(); }, Health.FIRST_MS);
+            if (firstWait != null) main.removeCallbacks(firstWait);
+            Runnable wait = () -> { if (live == next && next.phase() == Recovery.Phase.WAITING) next.waiting(); };
+            firstWait = wait;
+            main.postDelayed(wait, Health.FIRST_MS);
         } catch (Exception ex) {
             end("note_not_started", request.split ? "note_check_apps" : request.open ? "note_check_keys" : "note_check_pool");
         }
@@ -689,6 +693,10 @@ public final class TunnelService extends VpnService {
         connection = null;
         main.removeCallbacks(rotateTick);
         main.removeCallbacks(besideTick);
+        if (firstWait != null) {
+            main.removeCallbacks(firstWait);
+            firstWait = null;
+        }
         rotate.stop();
         if (tun != null) {
             try { tun.close(); } catch (IOException ignored) { }
@@ -714,6 +722,7 @@ public final class TunnelService extends VpnService {
 
     @Override public void onDestroy() {
         closeTunnel();
+        main.removeCallbacksAndMessages(null);
         worker.shutdownNow();
         stopForeground(STOP_FOREGROUND_REMOVE);
         memory(this).edit().putBoolean("on", false).apply();
@@ -921,7 +930,10 @@ public final class TunnelService extends VpnService {
             publish(index, words);
             if (nodes != null) {
                 ReserveKeeper.consider(TunnelService.this);
-                if (health.good()) Known.consider(TunnelService.this, nodes);
+                if (health.good()) {
+                    Known.consider(TunnelService.this, nodes);
+                    if (!AutoRun.view().running()) Known.warm(TunnelService.this, nodes);
+                }
             }
             getSystemService(NotificationManager.class).notify(1, notification(TunnelService.status()));
         }

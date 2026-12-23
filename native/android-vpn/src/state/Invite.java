@@ -36,8 +36,17 @@ public final class Invite {
     private static boolean counted;     // the connection of now
     private static boolean placed;      // the invitation, in the connection of now. It stays until that one ends
     private static Runnable later;
+    private static View.OnAttachStateChangeListener laterAttach;
 
     private Invite() { }
+
+    /** Removes any pending delayed invite callback bound to this view. */
+    public static void cancel(View foot) {
+        if (later != null && foot != null) foot.removeCallbacks(later);
+        if (laterAttach != null && foot != null) foot.removeOnAttachStateChangeListener(laterAttach);
+        later = null;
+        laterAttach = null;
+    }
 
     private static SharedPreferences memory(Context context) { return context.getSharedPreferences("project", Context.MODE_PRIVATE); }
 
@@ -48,8 +57,7 @@ public final class Invite {
 
     /** From the main page, each time when it has drawn its parts for a state anew. */
     public static void below(MainActivity app, Ui ui, LinearLayout foot, Moment.Now now) {
-        if (later != null) foot.removeCallbacks(later);
-        later = null;
+        cancel(foot);
         if (now.state == Moment.State.WEAK) return; // the same connection is being brought back
         if (now.state != Moment.State.CONNECTED || now.since == 0) {
             counted = placed = false;
@@ -61,10 +69,26 @@ public final class Invite {
         if (worked + (counted ? 0 : 1) == 1 && handed(app)) line(app, ui, foot);
         long rest = Project.HELD_MS - (SystemClock.elapsedRealtime() - now.since);
         if (counted || rest <= 0) offer(app, ui, foot, now);
-        else foot.postDelayed(later = () -> {
-            Moment.Now then = Model.now(app);
-            if (then.since == now.since && foot.isAttachedToWindow()) offer(app, ui, foot, then);
-        }, rest);
+        else {
+            Runnable task = new Runnable() {
+                @Override public void run() {
+                    if (later != this) return;
+                    cancel(foot);
+                    Moment.Now then = Model.now(app);
+                    if (then.since == now.since && foot.isAttachedToWindow()) offer(app, ui, foot, then);
+                }
+            };
+            View.OnAttachStateChangeListener detach = new View.OnAttachStateChangeListener() {
+                @Override public void onViewAttachedToWindow(View view) { }
+                @Override public void onViewDetachedFromWindow(View view) {
+                    if (later == task) cancel(view);
+                }
+            };
+            later = task;
+            laterAttach = detach;
+            foot.addOnAttachStateChangeListener(detach);
+            foot.postDelayed(task, rest);
+        }
     }
 
     private static void offer(MainActivity app, Ui ui, LinearLayout foot, Moment.Now now) {
@@ -92,11 +116,21 @@ public final class Invite {
             return;
         }
         ViewTreeObserver window = page.getViewTreeObserver();
-        window.addOnWindowFocusChangeListener(new ViewTreeObserver.OnWindowFocusChangeListener() {
+        ViewTreeObserver.OnWindowFocusChangeListener listener = new ViewTreeObserver.OnWindowFocusChangeListener() {
             @Override public void onWindowFocusChanged(boolean focus) {
                 if (focus) return;
                 if (window.isAlive()) window.removeOnWindowFocusChangeListener(this);
                 action.run();
+            }
+        };
+        window.addOnWindowFocusChangeListener(listener);
+        page.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View view) { }
+            @Override public void onViewDetachedFromWindow(View view) {
+                view.removeOnAttachStateChangeListener(this);
+                ViewTreeObserver now = view.getViewTreeObserver();
+                if (now.isAlive()) now.removeOnWindowFocusChangeListener(listener);
+                if (window.isAlive()) window.removeOnWindowFocusChangeListener(listener);
             }
         });
     }

@@ -98,8 +98,15 @@ public final class PlacesScreen extends Screen {
         Parts.radio(row, on);
     }
 
+    @Override public void paused() {
+        if (rows != null) rows.removeCallbacks(next);
+        next = () -> { };
+        super.paused();
+    }
+
     @Override public void leave() {
-        rows.removeCallbacks(next);
+        if (rows != null) rows.removeCallbacks(next);
+        next = () -> { };
         super.leave();
     }
 }

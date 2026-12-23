@@ -136,6 +136,9 @@ public final class CoreSession implements Runnable {
 
     public void cancel() {
         cancelled = true;
+        examined = null;
+        besideListener = null;
+        main.removeCallbacksAndMessages(null);
         core.kill();
     }
 
@@ -329,6 +332,7 @@ public final class CoreSession implements Runnable {
         } catch (Exception ignored) {
             // No config, exceptions containing URIs, or native output in logcat.
         } finally {
+            examined = null;
             besideListener = null;
             control(null);
             if (!core.end()) cancelled = true;

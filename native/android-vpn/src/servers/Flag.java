@@ -4,6 +4,7 @@ package org.proxyworkbench.vpn.servers;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -28,8 +29,12 @@ public final class Flag {
         + "us new+york los+angeles chicago dallas miami seattle ashburn san+jose usa;br sao+paulo;kz almaty astana;am yerevan;ge tbilisi;"
         + "rs belgrade;bg sofia;ro bucharest;hu budapest;no oslo;dk copenhagen;be brussels;ie dublin;pt lisbon;gr athens;id jakarta;"
         + "my kuala+lumpur;th bangkok;vn hanoi;za johannesburg;il tel+aviv;ru moscow;mx mexico";
+    private static final int MAX_LOCALES = 4;
+    private static final Pattern SPLIT = Pattern.compile("[^\\p{L}\\p{M}]+");
     private static final Set<String> CODES = new HashSet<>(Arrays.asList(Locale.getISOCountries()));
-    private static final Map<String, Map<String, String>> PLACES = new HashMap<>();
+    private static final Map<String, Map<String, String>> PLACES = new LinkedHashMap<String, Map<String, String>>(8, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, Map<String, String>> eldest) { return size() > MAX_LOCALES; }
+    };
 
     private Flag() { }
 
@@ -74,15 +79,27 @@ public final class Flag {
         }
         Matcher letters = CODE.matcher(name);
         if (letters.find() && country(letters.group(1))) return letters.group(1);
-        String[] words = name.toLowerCase(Locale.ROOT).split("[^\\p{L}\\p{M}]+");
+        if (!hasLetter(name)) return null;
+        String[] words = SPLIT.split(name.toLowerCase(Locale.ROOT));
         Map<String, String> places = places(Lang.t("language_code"));
         for (int size = 3; size > 0; size--) for (int i = 0; i + size <= words.length; i++) {
-            StringBuilder text = new StringBuilder(words[i]);
-            for (int j = 1; j < size; j++) text.append(' ').append(words[i + j]);
-            String found = places.get(text.toString());
-            if (found != null) return found;
+            if (words[i].isEmpty()) continue;
+            if (size == 1) {
+                String found = places.get(words[i]);
+                if (found != null) return found;
+            } else {
+                StringBuilder text = new StringBuilder(words[i]);
+                for (int j = 1; j < size; j++) text.append(' ').append(words[i + j]);
+                String found = places.get(text.toString());
+                if (found != null) return found;
+            }
         }
         return null;
+    }
+
+    private static boolean hasLetter(String name) {
+        for (int i = 0; i < name.length(); i++) if (Character.isLetter(name.charAt(i))) return true;
+        return false;
     }
 
     /** The flag of a country as text. */

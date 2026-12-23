@@ -167,6 +167,16 @@ public final class BesideTest {
         switching.reset("");
         ok(switching.resumeCommand(Collections.singletonList("192.168.1.10")) == null, "reset clears resume");
 
+        // Cap allowed devices at MAX_ALLOWED.
+        Beside capped = new Beside();
+        capped.begin("192.168.1.10", 8899);
+        capped.onEvent("{\"kind\":\"started\",\"host\":\"192.168.1.10\",\"port\":8899,\"allowed\":[]}");
+        for (int i = 1; i <= Beside.MAX_ALLOWED + 5; i++) {
+            String cmd = capped.allowCommand("10.0.0." + i);
+            same(cmd != null, i <= Beside.MAX_ALLOWED);
+        }
+        same(capped.snapshot().allowed.size(), Beside.MAX_ALLOWED);
+
         System.out.println("Beside OK");
     }
 }

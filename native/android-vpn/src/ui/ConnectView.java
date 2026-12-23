@@ -110,6 +110,7 @@ public final class ConnectView extends FrameLayout {
 
     @Override protected void onDetachedFromWindow() {
         removeCallbacks(frame);
+        animate().cancel();
         super.onDetachedFromWindow();
     }
 

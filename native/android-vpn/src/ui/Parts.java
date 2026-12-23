@@ -1476,6 +1476,7 @@ public final class Parts {
         private final Path ink = new Path();
         private final float[] radii = new float[8];
         private final float unit;
+        private ValueAnimator grow;
         private float grown = 1;
 
         QrView(Parts parts, boolean[][] code) {
@@ -1484,13 +1485,21 @@ public final class Parts {
             unit = parts.dp(100) / 100f;
             if (!parts.first || !Ui.motion()) return;
             grown = 0;
-            ValueAnimator grow = ValueAnimator.ofFloat(0, 1);
+            grow = ValueAnimator.ofFloat(0, 1);
             grow.setDuration(400);
             grow.addUpdateListener(a -> {
                 grown = (Float) a.getAnimatedValue();
                 invalidate();
             });
             grow.start();
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            if (grow != null) {
+                grow.cancel();
+                grow = null;
+            }
+            super.onDetachedFromWindow();
         }
 
         private boolean dark(int y, int x) { return y >= 0 && x >= 0 && y < code.length && x < code.length && code[y][x]; }
@@ -1657,6 +1666,14 @@ public final class Parts {
                 invalidate();
             });
             move.start();
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            if (move != null) {
+                move.cancel();
+                move = null;
+            }
+            super.onDetachedFromWindow();
         }
 
         @Override protected void onDraw(Canvas canvas) {

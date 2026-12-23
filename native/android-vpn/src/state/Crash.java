@@ -121,14 +121,23 @@ public final class Crash {
      * the one with Help as well.
      */
     public static void ask(MainActivity app) {
-        if (TunnelService.active < 0 && !TunnelService.starting()) sweep(app);
-        try { if (Build.VERSION.SDK_INT >= 30) Ended.look(app); }
-        catch (IOException | RuntimeException unavailable) { /* the file of the app itself is there */ }
-        android.content.SharedPreferences memory = app.getSharedPreferences("service", Context.MODE_PRIVATE);
-        if (!memory.getBoolean("crash_new", false) || text(app).isEmpty()) return;
-        memory.edit().putBoolean("crash_new", false).apply();
-        app.window(new AlertDialog.Builder(app).setMessage(Lang.t("crash_title")).setNegativeButton(Lang.t("close"), null)
-            .setPositiveButton(Lang.t("crash_show"), (window, which) -> show(app)));
+        boolean idle = TunnelService.active < 0 && !TunnelService.starting();
+        Context context = app.getApplicationContext();
+        java.lang.ref.WeakReference<MainActivity> ref = new java.lang.ref.WeakReference<>(app);
+        new Thread(() -> {
+            if (idle) sweep(context);
+            try { if (Build.VERSION.SDK_INT >= 30) Ended.look(context); }
+            catch (IOException | RuntimeException unavailable) { /* the file of the app itself is there */ }
+            android.content.SharedPreferences memory = context.getSharedPreferences("service", Context.MODE_PRIVATE);
+            if (!memory.getBoolean("crash_new", false) || text(context).isEmpty()) return;
+            memory.edit().putBoolean("crash_new", false).apply();
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                MainActivity window = ref.get();
+                if (window == null || window.isFinishing() || window.isDestroyed() || window.preview != null) return;
+                window.window(new AlertDialog.Builder(window).setMessage(Lang.t("crash_title")).setNegativeButton(Lang.t("close"), null)
+                    .setPositiveButton(Lang.t("crash_show"), (dialog, which) -> show(window)));
+            });
+        }, "crash-check").start();
     }
 
     public static void show(MainActivity app) {
