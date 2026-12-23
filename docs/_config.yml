@@ -77,6 +77,8 @@ languages:
     name: Қазақша
   - code: az
     name: Azərbaycanca
+  - code: my
+    name: မြန်မာ
 
 # Russian guides without the usual .ru.md ending.
 russian_pages:

@@ -52,6 +52,8 @@ languages:
     name: Қазақша
   - code: az
     name: Azərbaycanca
+  - code: my
+    name: မြန်မာ
 
 # Made by packaging/icon/build.py.
 icon: docs/assets/icon.png
