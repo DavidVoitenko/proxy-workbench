@@ -526,10 +526,14 @@ def page(host):
 def check_stopped_pages(data, rows, server, exit_, root, before, sniffer):
     """A stranger's server carries the computer. A page without encryption ends at the application, and the end of the
     server opens nothing."""
-    from proxy_workbench.unblock.connection import plain_gate, runtime
+    from unittest.mock import patch
+    from proxy_workbench.unblock.connection import pins, plain_gate, runtime
     from proxy_workbench.unblock.nodes.model import Node
     stranger, gate = Node.build(rows[0].options, rows[0].name, 'public'), plain_gate.Gate()
-    with beside(gate) as port, session(data, kill_switch=True, timing=runtime.Timing(probe=2, rescan=(2,))) as found:
+    # The app never takes a stranger's server that stands on this very computer. The one of this check does.
+    require(pins.look([stranger]) == [], 'local_stranger_accepted')
+    with (patch.object(pins, '_literals_ok', lambda node: True), beside(gate) as port,
+          session(data, kill_switch=True, timing=runtime.Timing(probe=2, rescan=(2,))) as found):
         begin(found, [stranger], allow_public=True, plain_port=port)
         reply(SERVICE, exit_, root, stranger.name)
         refused = len(exit_.refused)
