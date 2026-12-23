@@ -66,7 +66,7 @@ public final class PublicLists {
     /** The list that GitHub checks for this project every three hours: servers that have just answered, with their real countries. */
     private static final String FRESH = "{\"sources\":[{\"id\":\"proxy-workbench-fresh\",\"format\":\"links\",\"region\":\"any\",\"purpose\":\"blocked\",\"nodes\":1500,"
         + "\"homepage\":\"https://github.com/DavidVoitenko/proxy-workbench\",\"checked\":\"2026-12-23\","
-        + "\"url\":\"https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt\",\"mirrors\":["
+        + "\"url\":\"https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/refs/heads/ci/next/fresh.txt\",\"mirrors\":["
         + "\"https://raw.githack.com/DavidVoitenko/proxy-workbench/servers/fresh.txt\","
         + "\"https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/fresh.txt\"]}]}";
 

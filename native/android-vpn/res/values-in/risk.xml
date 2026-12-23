@@ -23,12 +23,17 @@
     <string name="risk_none_sees">Penyedia internet Anda, seperti biasa.</string>
     <string name="risk_none_good">Semua yang Anda lakukan di internet biasa, termasuk urusan bank</string>
     <string name="risk_none_never">Menyembunyikan Alamat Anda: situs bisa melihatnya</string>
+    <string name="risk_who_note">Server yang dibagikan seseorang di chat atau kanal untuk digunakan semua orang juga gratis: server itu dikelola orang yang tidak Anda kenal.</string>
     <string name="risk_sees">Siapa yang melihat</string>
     <string name="risk_good">Cocok untuk</string>
     <string name="risk_never">Jangan gunakan untuk</string>
     <string name="risk_protects">Apa yang melindungi Anda</string>
     <string name="risk_lock">Enkripsi situs: https://</string>
     <string name="risk_lock_text">Dengan enkripsi ini, pemilik Server melihat nama situs, tetapi tidak melihat apa yang Anda baca dan ketik. Halaman yang ditandai browser sebagai “Tidak aman” dapat dibaca dan diubah. Jika browser memperingatkan tentang sertifikat, tutup halaman tersebut.</string>
+    <string name="risk_two">Dua server</string>
+    <string name="risk_two_text">Server pertama melihat alamat Anda, tetapi tidak melihat situs yang Anda kunjungi. Server kedua melihat situs yang Anda kunjungi, tetapi tidak melihat alamat Anda. Koneksi lebih lambat. Cara ini tidak membantu jika kedua server dikelola orang yang sama.</string>
+    <string name="risk_plain">Halaman tanpa enkripsi</string>
+    <string name="risk_plain_text">Melalui server milik orang lain, aplikasi membuka halaman seperti ini dengan https:// atau memblokirnya, karena pemilik server dapat membaca dan mengubah isinya. Anda dapat mengizinkan halaman seperti ini di halaman “Yang dilindungi saat ini” sampai Anda memutuskan koneksi.</string>
     <string name="risk_forged">Pemeriksaan sertifikat</string>
     <string name="risk_forged_text">Sebelum terhubung, aplikasi membuka situs asli melalui Server dan memeriksa sertifikatnya. Selama Anda menggunakan Server milik orang yang tidak Anda kenal, aplikasi memeriksa ulang enam situs terkenal setiap 5 hingga 10 menit dan memutus koneksi dari Server yang menunjukkan sertifikat palsu.</string>
     <string name="risk_limits">Yang tidak dapat dilakukan Aplikasi</string>
@@ -50,9 +55,4 @@
     <string name="risk_rules_fair">Jangan melakukan serangan, mengirim spam, membobol sistem, atau mengunduh file berukuran besar melalui Server orang lain. Orang lain juga menggunakannya.</string>
     <string name="risk_rules_licence">Aplikasi ini gratis dan tanpa jaminan, sesuai lisensinya. Halaman ini bukan nasihat hukum.</string>
     <string name="risk_copied">Proxy gratis dikelola orang asing: jangan masukkan kata sandi melaluinya.</string>
-    <string name="risk_who_note">Server yang dibagikan seseorang di chat atau kanal untuk digunakan semua orang juga gratis: server itu dikelola orang yang tidak Anda kenal.</string>
-    <string name="risk_two">Dua server</string>
-    <string name="risk_two_text">Server pertama melihat alamat Anda, tetapi tidak melihat situs yang Anda kunjungi. Server kedua melihat situs yang Anda kunjungi, tetapi tidak melihat alamat Anda. Koneksi lebih lambat. Cara ini tidak membantu jika kedua server dikelola orang yang sama.</string>
-    <string name="risk_plain">Halaman tanpa enkripsi</string>
-    <string name="risk_plain_text">Melalui server milik orang lain, aplikasi membuka halaman seperti ini dengan https:// atau memblokirnya, karena pemilik server dapat membaca dan mengubah isinya. Anda dapat mengizinkan halaman seperti ini di halaman “Yang dilindungi saat ini” sampai Anda memutuskan koneksi.</string>
 </resources>

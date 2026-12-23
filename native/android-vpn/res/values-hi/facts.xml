@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
+    <string name="home_free">मुफ़्त सर्वर</string>
     <string name="home_bank">बैंक ऐप बिना VPN</string>
     <string name="home_hotspot">आप इंटरनेट साझा कर रहे हैं। उन डिवाइसों का कनेक्शन VPN से बाहर जाता है।</string>
-    <string name="home_free">मुफ़्त सर्वर</string>
     <string name="home_partly">हर ऐप में आपका पता छिपा नहीं रहता</string>
     <string name="key_claimed">सर्वर के नाम से लिया गया देश</string>
     <string name="key_use_stranger">अगर वह जवाब देना बंद कर दे, तो ऐप दूसरा सर्वर ले लेगा।</string>
@@ -16,9 +16,9 @@
     <string name="home_proving">जाँच रहे हैं कि आपका पता छिपा है</string>
     <string name="health_unproven">यह पक्का नहीं है कि आपका पता छिपा है</string>
     <string name="health_visible">इस सर्वर से साइटों को आपका अपना पता दिखेगा</string>
+    <string name="trouble_unproven_own">पतों की तुलना नहीं हो सकी। यह आपका सर्वर है। अगर यह सर्वर आपके घर पर है, तो साइटों को आपका पता दिखेगा। कनेक्ट करें?</string>
     <string name="trouble_visible">इस सर्वर से साइटों को आपका अपना पता दिखेगा। “मेरा पता हमेशा छिपाएँ” चालू है, इसलिए सब कुछ बंद है।</string>
     <string name="help_trust">कनेक्ट करें</string>
     <string name="help_wait">रुकें</string>
     <string name="safe_address_pair">दो सर्वरों के साथ पतों की तुलना नहीं होती, ताकि किसी एक को दोनों तरफ़ के पते पता न चलें</string>
-    <string name="trouble_unproven_own">पतों की तुलना नहीं हो सकी। यह आपका सर्वर है। अगर यह सर्वर आपके घर पर है, तो साइटों को आपका पता दिखेगा। कनेक्ट करें?</string>
 </resources>

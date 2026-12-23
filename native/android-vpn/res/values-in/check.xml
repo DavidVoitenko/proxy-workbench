@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
+    <string name="check_title">Kecepatan dan alamat</string>
     <string name="check_first">Hubungkan dulu. Lalu, cukup sekali tekan untuk melihat kecepatan, bagaimana situs melihat alamat Anda, dan apakah ada yang melewati VPN.</string>
     <string name="check_start">Periksa</string>
     <string name="check_stop">Berhenti</string>
@@ -36,6 +37,7 @@
     <string name="check_clean_quiet_more">Alamat ini tidak ada di daftar hitam dan tidak dikenali sebagai VPN.</string>
     <string name="check_clean_seen">Terlihat seperti VPN</string>
     <string name="check_clean_seen_more">ChatGPT dan toko mungkin meminta Anda membuktikan bahwa Anda bukan robot.</string>
+    <string name="check_clean_listed">Ada di daftar hitam</string>
     <string name="check_clean_listed_more">Beberapa situs mungkin tidak mengizinkan Anda masuk.</string>
     <string name="check_clean_unknown_more">Layanan tidak merespons atau jawabannya berbeda-beda. Coba lagi nanti.</string>
     <string name="check_clean_own">Ini alamat Anda sendiri</string>
@@ -78,6 +80,4 @@
     <string name="check_state_closed">tertutup, tidak ada yang keluar</string>
     <string name="check_state_visible">terlihat</string>
     <string name="check_asked">Aplikasi menanyakan kecepatan kepada Cloudflare atau CacheFly, dan alamat server kepada proxycheck.io, IPQuery, Tor Project, serta tiga daftar hitam. Tidak ada yang dikirim kepada kami.</string>
-    <string name="check_title">Kecepatan dan alamat</string>
-    <string name="check_clean_listed">Ada di daftar hitam</string>
 </resources>
