@@ -33,7 +33,7 @@ Nuestra aplicación [Workbench VPN](phone-android.es.md) comprueba la red del pr
 5. Conéctese a otra red, por ejemplo al Wi-Fi de casa, y pulse **Conectar**.
 6. ¿No tiene otra red? Pulse **Conectar** aquí mismo. La aplicación probará los servidores que guardó de antemano.
 
-**Prepárese de antemano.** Permita usar servidores gratuitos una vez con **Entendido, conectar** y abra la aplicación de vez en cuando mientras tenga Wi-Fi. Una vez al día, renueva una reserva de hasta 100 servidores activos, si hay listas para esa red.
+**Prepararlo de antemano.** Permita usar servidores gratuitos una vez con **Entendido, conectar** y abra la aplicación de vez en cuando mientras tenga Wi-Fi. Una vez al día, renueva una reserva de hasta 100 servidores activos, si hay listas para esa red.
 
 ## En un ordenador
 

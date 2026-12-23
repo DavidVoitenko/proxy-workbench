@@ -45,7 +45,7 @@ Isso funciona no computador e [em um celular Android](#em-um-celular-android).
 - **Estão lentos ou os sites acham que você é um robô.** Marque **Só os rápidos** ou **Só os limpos** em **Procurar** e pesquise de novo. A busca vai demorar mais.
 - **“Serviço indisponível.”** O próprio site não responde ou pede que você espere. Confira o endereço e tente mais tarde.
 - **Funcionava há uma hora, mas agora não.** Isso é normal com proxies gratuitos. Verifique-os de novo pouco antes de usar.
-- **Você quer saber por que um proxy falhou.** Escolha **Proxies** à esquerda, abra **Mais definições** e escolha **Com falha**.
+- **Você quer saber por que um proxy falhou.** Escolha **Proxies** à esquerda, abra **Mais configurações** e escolha **Com falha**.
 - **A internet de casa fica lenta durante a busca.** Muitas conexões ao mesmo tempo sobrecarregam roteadores pequenos. O aplicativo reduz o ritmo quando o roteador recusa conexões. Espere a busca terminar.
 - **Os nomes à esquerda são diferentes.** O **Modo avançado** está ativado. Pressione-o no alto para voltar à visualização simples descrita nesta página.
 

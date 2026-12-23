@@ -20,7 +20,7 @@ Die andere Person kann die Download-Seite nicht öffnen. Geben Sie ihr die App u
 ## Sie sind im selben Raum: über WLAN
 
 1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. Klicken Sie auf **Alle Wege und Einstellungen**, dann auf **App teilen**. Öffnen Sie **GitHub does not open?** und klicken Sie auf **Give it without internet**.
+2. Klicken Sie auf **Alle Wege und Einstellungen**, dann auf **App teilen**. Öffnen Sie **GitHub nicht erreichbar?** und klicken Sie auf **Ohne Internet weitergeben**.
 3. Wählen Sie unter **App hinzufügen für** das System des anderen Geräts aus.
 4. Klicken Sie auf **Über WLAN teilen**. Ein Code und eine Zahl erscheinen.
 5. Die andere Person verbindet sich mit demselben WLAN, richtet die Kamera auf den Code und gibt die Zahl ein.

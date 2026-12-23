@@ -20,7 +20,7 @@ Diğer kişi indirme sayfasını açamıyor. Uygulamayı ve çalışan sunucular
 ## Aynı odadasınız: Wi-Fi ile
 
 1. Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. **Tüm yöntemler ve ayarlar** düğmesine, ardından **Uygulamayı paylaşın** seçeneğine basın. **GitHub does not open?** bölümünü açıp **Give it without internet** düğmesine basın.
+2. **Tüm yöntemler ve ayarlar** düğmesine, ardından **Uygulamayı paylaşın** seçeneğine basın. **GitHub açılmıyor mu?** bölümünü açıp **İnternet olmadan ver** düğmesine basın.
 3. **Uygulamayı şunun için ekle** alanında diğer cihazın sistemini seçin.
 4. **Wi-Fi ile paylaş** düğmesine basın. Bir kod ve sayı görürsünüz.
 5. Diğer kişi aynı Wi-Fi ağına bağlanıp kamerayı koda tutar ve sayıyı yazar.

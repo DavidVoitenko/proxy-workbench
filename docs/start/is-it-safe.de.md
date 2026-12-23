@@ -35,7 +35,7 @@ Warum keine Torrents? Alle, die dieselbe Datei teilen, sehen die Serveradresse, 
 
 - **Verschlüsselte Websites: `https://`.** Damit sieht der Serverbetreiber den Namen der Website, aber nicht, was Sie lesen oder eingeben. Eine Seite, die der Browser als „Nicht sicher“ kennzeichnet, kann gelesen und verändert werden. Warnt der Browser vor dem Zertifikat, schließen Sie die Seite.
 - **Zertifikatsprüfung.** Vor dem Verbinden öffnet die App über den Server eine echte Website und prüft ihr Zertifikat. Ein Server, der es austauscht, wird nicht verwendet.
-- **Seiten ohne Verschlüsselung.** Die App lässt gewöhnliche `http://`-Seiten nicht über kostenlose Server und Proxys zu, die sie findet. Der Betreiber könnte sie lesen und verändern. Auf dem Handy können Sie sie bis zum Trennen der Verbindung erlauben: **Mehr → Für Erfahrene → Was ist jetzt geschützt**. Über einen selbst hinzugefügten Schlüssel öffnen sie sich.
+- **Seiten ohne Verschlüsselung.** Die App lässt gewöhnliche `http://`-Seiten nicht über kostenlose Server und Proxys zu, die sie findet. Der Betreiber könnte sie lesen und verändern. Auf dem Handy können Sie sie bis zum Trennen der Verbindung erlauben: **Mehr → Für Fortgeschrittene → Was jetzt geschützt ist**. Über einen selbst hinzugefügten Schlüssel öffnen sie sich.
 - **Zwei Server.** Die Verbindung kann nacheinander über zwei Server laufen. Der erste sieht Ihre Adresse, aber nicht die Websites. Der zweite sieht die Websites, aber nicht Ihre Adresse. Es ist langsamer. Es hilft nicht, wenn beide Server derselben Person gehören oder der zweite ein Proxy ohne Verschlüsselung ist.
 
 ## Was die App nicht kann
@@ -65,8 +65,8 @@ War die Adresse der Website korrekt und hat der Browser weder „Nicht sicher“
 
 ## Wo Sie das in der App finden
 
-- **Am Computer:** **Internet → Alle Wege und Einstellungen → How safe is it?** Denselben Link finden Sie in der Frage vor den kostenlosen Servern und unter der Proxy-Liste.
-- **Auf einem Android-Handy:** **Mehr → Hilfe → How safe is it?**
+- **Am Computer:** **Internet → Alle Wege und Einstellungen → Wie sicher ist das?** Denselben Link finden Sie in der Frage vor den kostenlosen Servern und unter der Proxy-Liste.
+- **Auf einem Android-Handy:** **Mehr → Hilfe → Wie sicher ist das?**
 
 Möchten Sie ganz ohne Fremde auskommen? Nutzen Sie [einen Proxy oder ein VPN von jemandem, dem Sie vertrauen](i-have-a-key.de.md), oder richten Sie [Ihren eigenen Server](own-server.de.md) ein. Welche Adressen die App selbst abfragt, steht unter [Datenschutz](../privacy.md).
 

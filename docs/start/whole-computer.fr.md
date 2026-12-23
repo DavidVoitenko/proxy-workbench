@@ -31,9 +31,9 @@ Quand l’interrupteur est activé, l’application utilise uniquement des méth
 
 1. Appuyez sur **Toutes les méthodes et réglages**, puis sur **Choisir les sites passant par la connexion**.
 2. Choisissez l’une de ces options :
-   - **Tout.**
+   - **Tous.**
    - **Seulement les sites de ma liste.** Les autres s’ouvrent directement, sans VPN.
-   - **Tout sauf.** Choisissez cette option pour votre banque et les sites qui refusent le VPN.
+   - **Tous sauf.** Choisissez cette option pour votre banque et les sites qui refusent le VPN.
 3. Saisissez les sites, un par ligne.
 4. Appuyez sur **Enregistrer**.
 

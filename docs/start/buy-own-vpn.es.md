@@ -17,7 +17,7 @@ order: 7.5
 
 Alquile un servidor pequeño y Proxy Workbench lo convertirá en una VPN solo para usted. El alquiler cuesta unos 2–7 dólares o euros al mes; la aplicación es gratuita. No necesita usar el terminal en su ordenador. Quizá tenga que pegar uno o dos comandos preparados en la consola del servidor, en el sitio de la empresa de alojamiento.
 
-**El botón que necesita: A safe VPN of your own**. Está en **Herramientas** y en **Internet → Todas las opciones y ajustes**.
+**El botón que necesita: Una VPN propia y segura**. Está en **Herramientas** y en **Internet → Todas las opciones y ajustes**.
 
 ## ¿La necesita?
 
@@ -40,10 +40,10 @@ Se llama VPS o «servidor virtual». Al contratarlo, elija estas opciones:
 
 - **Memory:** 1 GB es suficiente; 512 MB también sirve. No hace falta pagar más.
 - **Sistema:** Ubuntu o Debian sin añadidos. No elija una imagen con programas ya instalados (WordPress, LEMP o Plesk): su servidor web ocupa el puerto que necesita la VPN. En Amazon Lightsail, elija la pestaña **OS Only**.
-- **Address:** una dirección IPv4 propia. Los planes más baratos a veces solo tienen IPv6 y no sirven.
-- **Traffic:** 500 GB al mes suelen bastar para una persona. El vídeo de alta definición consume varios gigabytes por hora. Algunos vendedores suman los datos que recibe el servidor y los que envía; en ese caso, de 1 TB le queda la mitad. Averigüe qué pasa si supera el límite: algunos reducen la velocidad y otros cobran más. En Amazon Lightsail, cada gigabyte extra cuesta desde 0,09 $; 100 GB salen más caros que el propio servidor.
+- **Dirección:** una dirección IPv4 propia. Los planes más baratos a veces solo tienen IPv6 y no sirven.
+- **Tráfico:** 500 GB al mes suelen bastar para una persona. El vídeo de alta definición consume varios gigabytes por hora. Algunos vendedores suman los datos que recibe el servidor y los que envía; en ese caso, de 1 TB le queda la mitad. Averigüe qué pasa si supera el límite: algunos reducen la velocidad y otros cobran más. En Amazon Lightsail, cada gigabyte extra cuesta desde 0,09 $; 100 GB salen más caros que el propio servidor.
 - **Duración:** por horas o un mes. No pague un año entero por adelantado.
-- **Clave SSH:** pegue la línea que le da la aplicación. El botón **Create a key for the server** la prepara.
+- **Clave SSH:** pegue la línea que le da la aplicación. El botón **Crear una clave para el servidor** la prepara.
 
 No necesita paneles de control, copias de seguridad, licencias ni una segunda dirección.
 
@@ -139,15 +139,15 @@ Para los demás, consulte el correo sobre el servidor. Casi siempre es `root`.
 
 ## Después de comprarlo: tres pasos
 
-1. **Contratarlo.** En la aplicación, abra **Todas las opciones y ajustes → A safe VPN of your own** y pulse **Create a key for the server**. Copie la línea en el campo «SSH key» del pedido. ¿El servidor ya está creado o no aparece ese campo? Copie el comando y péguelo en la consola del servidor, en el sitio de alojamiento.
+1. **Contratarlo.** En la aplicación, abra **Todas las opciones y ajustes → Una VPN propia y segura** y pulse **Crear una clave para el servidor**. Copie la línea en el campo «SSH key» del pedido. ¿El servidor ya está creado o no aparece ese campo? Copie el comando y péguelo en la consola del servidor, en el sitio de alojamiento.
 2. **Pegar la dirección.** Se parece a `203.0.113.5` y aparece en el panel de alojamiento o en el correo. Compruebe el nombre de usuario.
 3. **Configurar.** La aplicación indica qué cambiará en el servidor y muestra su huella digital. Compárela con la del sitio de alojamiento. ¿No aparece allí? Junto a la huella hay un comando para verla en la consola. ¿Coinciden? Pulse **Configurar el servidor** y después **Conectar**.
 
-Teléfono: al terminar la configuración, pulse **Show the code to a phone** y apunte la cámara hacia él. Más información: [Android](phone-android.es.md) y [iPhone](phone-iphone.es.md).
+Teléfono: al terminar la configuración, pulse **Mostrar el código en un teléfono** y apunte la cámara hacia él. Más información: [Android](phone-android.es.md) y [iPhone](phone-iphone.es.md).
 
 ## Si no funciona
 
-- **«El servidor no dejó entrar a la aplicación».** Compruebe el nombre de usuario y la clave. Pulse otra vez **Create a key for the server**: será la misma. Pegue el comando en la consola del servidor. El nombre de la aplicación debe ser el que usó para entrar en la consola.
+- **«El servidor no dejó entrar a la aplicación».** Compruebe el nombre de usuario y la clave. Pulse otra vez **Crear una clave para el servidor**: será la misma. Pegue el comando en la consola del servidor. El nombre de la aplicación debe ser el que usó para entrar en la consola.
 - **La consola pide una contraseña.** Está en el panel de alojamiento o en el correo del servidor; muchas veces puede restablecerla allí. ¿La consola no permite pegar texto? Escriba el comando.
 - **«El servidor está configurado, pero no responde desde aquí».** El sitio de alojamiento tiene su propio cortafuegos. Abra allí los puertos que indica la aplicación. Al principio, Amazon Lightsail solo abre los puertos 22 y 80 para Ubuntu y Debian.
 - **«Este servidor no sirve. Use un servidor virtual normal con Debian o Ubuntu»** o **«Another program on the server already holds a port the VPN needs, most often a web server. Install plain Ubuntu or Debian on the server again in the hosting panel (this erases it), then set it up once more».** Vuelva a instalar Ubuntu o Debian sin añadidos desde el panel de alojamiento. Se borrará todo lo que había en el servidor.

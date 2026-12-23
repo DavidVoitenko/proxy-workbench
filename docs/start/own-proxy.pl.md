@@ -19,7 +19,7 @@ Kupione proxy: sprzedawca przysłał adres, port, login i hasło. Nie musisz prz
 
 1. Skopiuj wszystko, co przysłał sprzedawca.
 2. Otwórz Proxy Workbench i po lewej wybierz **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
-3. Naciśnij **Mój własny serwer lub proxy** i wklej skopiowany tekst.
+3. Naciśnij **Mam własne proxy** i wklej skopiowany tekst.
 4. Naciśnij **Sprawdź i połącz**. Aplikacja rozpozna rodzaj proxy, sprawdzi, czy otwierają się przez nie strony, i połączy się.
 5. Gdy zobaczysz komunikat **Połączono**, sprawdź kraj. Aplikacja powie Ci, jeśli różni się od kraju obiecanego przez sprzedawcę.
 
@@ -27,7 +27,7 @@ Kupione proxy: sprzedawca przysłał adres, port, login i hasło. Nie musisz prz
 
 ## Na telefonie
 
-- **Android:** w aplikacji [Workbench VPN](phone-android.pl.md) naciśnij **Więcej**, potem **Moje własne proxy**. Wklej wiersz i naciśnij **Sprawdź i połącz**.
+- **Android:** w aplikacji [Workbench VPN](phone-android.pl.md) naciśnij **Więcej**, potem **Mój własny serwer lub proxy**. Wklej wiersz i naciśnij **Sprawdź i połącz**.
 - **iPhone:** dodaj proxy na komputerze, a potem [przekaż je za pomocą kodu](phone-iphone.pl.md#3-z-własnym-proxy).
 
 ## Jeden adres czy kilka

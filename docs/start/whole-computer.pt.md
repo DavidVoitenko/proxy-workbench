@@ -31,7 +31,7 @@ Enquanto a chave estiver ligada, o aplicativo usa apenas opções que passam por
 
 1. Toque em **Todos os métodos e ajustes** e depois em **Escolher quais sites usam a conexão**.
 2. Escolha uma das três opções:
-   - **Todos.**
+   - **Tudo.**
    - **Só os sites da minha lista.** Os outros abrem direto, sem VPN.
    - **Todos, exceto.** É útil para o banco e outros sites que recusam VPN.
 3. Digite os sites, um por linha.

@@ -13,7 +13,7 @@ order: 30
 
 Soldan **İnternet** bölümünü seçip büyük yazıya bakın. Ne olduğunu söyler. Solda **İnternet** yok mu? [İndirme sayfasından](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) 4.0.0 veya daha yeni bir sürüm indirin.
 
-**Size gereken düğme: Yeniden dene**
+**Size gereken düğme: Yeniden deneyin**
 
 ## Yazıda ne yazıyor
 

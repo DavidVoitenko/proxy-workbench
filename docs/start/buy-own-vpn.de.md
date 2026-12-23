@@ -17,7 +17,7 @@ order: 7.5
 
 Sie mieten einen kleinen Server. Proxy Workbench macht daraus ein VPN nur für Sie. Die Miete kostet etwa 2 bis 7 Dollar oder Euro im Monat, die App selbst ist kostenlos. Auf Ihrem Computer brauchen Sie kein Terminal. Vielleicht müssen Sie ein oder zwei fertige Befehle in die Serverkonsole auf der Website des Hosters kopieren.
 
-**Diesen Knopf brauchen Sie: A safe VPN of your own**. Sie finden ihn auf der Seite **Werkzeuge** und unter **Internet → Alle Wege und Einstellungen**.
+**Diesen Knopf brauchen Sie: Sicheres VPN mit eigenem Server**. Sie finden ihn auf der Seite **Werkzeuge** und unter **Internet → Alle Wege und Einstellungen**.
 
 ## Brauchen Sie das?
 
@@ -43,7 +43,7 @@ Das heißt VPS oder „virtueller Server“. Wählen Sie bei der Bestellung:
 - **Adresse:** eine eigene IPv4-Adresse. Die günstigsten Tarife bieten manchmal nur IPv6. Das passt nicht.
 - **Datenverkehr:** 500 GB im Monat reichen meist für eine Person. HD-Videos brauchen einige Gigabyte pro Stunde. Manche Anbieter rechnen empfangene und gesendete Daten zusammen. Dann bleiben von 1 TB nur 500 GB für Sie. Erkundigen Sie sich, was nach Erreichen des Limits passiert: Manche drosseln den Server, andere berechnen Geld. Bei Amazon Lightsail kostet jedes zusätzliche Gigabyte ab 0,09 $. 100 GB kosten dort mehr als der Server selbst.
 - **Laufzeit:** stundenweise oder für einen Monat. Zahlen Sie nicht gleich für ein ganzes Jahr.
-- **SSH-Schlüssel:** Kopieren Sie die Zeile aus der App. Der Knopf **Create a key for the server** erstellt sie.
+- **SSH-Schlüssel:** Kopieren Sie die Zeile aus der App. Der Knopf **Schlüssel für den Server erstellen** erstellt sie.
 
 Sie brauchen keine Verwaltungsoberfläche, Sicherungskopien, Lizenzen oder eine zweite Adresse.
 
@@ -139,15 +139,15 @@ Bei den anderen Anbietern sehen Sie im Schreiben zum Server nach. Meist ist es `
 
 ## Nach dem Kauf: drei Schritte
 
-1. **Kaufen.** Öffnen Sie in der App **Alle Wege und Einstellungen → A safe VPN of your own** und klicken Sie auf **Create a key for the server**. Kopieren Sie die Zeile in das Feld „SSH key“ bei der Bestellung. Ist der Server schon da oder gibt es das Feld nicht? Kopieren Sie den Befehl und fügen Sie ihn in die Serverkonsole auf der Hoster-Website ein.
+1. **Kaufen.** Öffnen Sie in der App **Alle Wege und Einstellungen → Sicheres VPN mit eigenem Server** und klicken Sie auf **Schlüssel für den Server erstellen**. Kopieren Sie die Zeile in das Feld „SSH key“ bei der Bestellung. Ist der Server schon da oder gibt es das Feld nicht? Kopieren Sie den Befehl und fügen Sie ihn in die Serverkonsole auf der Hoster-Website ein.
 2. **Adresse eintragen.** Sie sieht etwa so aus: `203.0.113.5`. Sie steht im Hoster-Bedienfeld oder im Schreiben. Prüfen Sie den Benutzernamen.
 3. **Einrichten.** Die App zeigt, was am Server geändert wird, sowie dessen Fingerabdruck. Vergleichen Sie ihn mit dem Fingerabdruck auf der Hoster-Website. Ist er dort nicht zu finden? Daneben steht ein Befehl, der ihn in der Serverkonsole anzeigt. Stimmen die Werte überein? Klicken Sie auf **Server einrichten** und dann auf **Verbinden**.
 
-Handy: Klicken Sie nach der Einrichtung auf **Show the code to a phone** und richten Sie die Kamera darauf. Mehr dazu: [Android](phone-android.de.md), [iPhone](phone-iphone.de.md).
+Handy: Klicken Sie nach der Einrichtung auf **Code auf dem Smartphone anzeigen** und richten Sie die Kamera darauf. Mehr dazu: [Android](phone-android.de.md), [iPhone](phone-iphone.de.md).
 
 ## Wenn es nicht geklappt hat
 
-- **„Der Server hat die App nicht hereingelassen.“** Prüfen Sie Benutzernamen und Schlüssel. Klicken Sie noch einmal auf **Create a key for the server**. Es ist derselbe Schlüssel. Fügen Sie den Befehl in die Serverkonsole ein. Der Name in der App muss derselbe sein, mit dem Sie sich in der Konsole anmelden.
+- **„Der Server hat die App nicht hereingelassen.“** Prüfen Sie Benutzernamen und Schlüssel. Klicken Sie noch einmal auf **Schlüssel für den Server erstellen**. Es ist derselbe Schlüssel. Fügen Sie den Befehl in die Serverkonsole ein. Der Name in der App muss derselbe sein, mit dem Sie sich in der Konsole anmelden.
 - **Die Konsole fragt nach einem Passwort.** Es steht im Hoster-Bedienfeld oder im Schreiben zum Server. Oft können Sie es dort zurücksetzen. Lässt sich in der Konsole kein Text einfügen? Tippen Sie den Befehl ein.
 - **„Der Server ist eingerichtet, antwortet aber von hier aus nicht.“** Die Hoster-Website hat eine eigene Firewall. Öffnen Sie dort die von der App genannten Ports. Amazon Lightsail öffnet bei Ubuntu und Debian zunächst nur 22 und 80.
 - **„Dieser Server passt nicht“** oder **„Ein anderes Programm belegt bereits einen Port auf dem Server.“** Installieren Sie im Hoster-Bedienfeld erneut ein einfaches Ubuntu oder Debian. Dabei wird alles auf dem Server gelöscht.

@@ -17,7 +17,7 @@ order: 7.5
 
 小さなサーバーを借りると、Proxy Workbenchが自分専用のVPNにします。レンタル料は月に約2～7ドルまたはユーロで、アプリは無料です。パソコンのターミナルは不要です。ホスティング会社のサイトにあるサーバーのコンソールへ、用意されたコマンドを1、2個貼り付ける場合があります。
 
-<b>使うボタン：A safe VPN of your own</b>。<b>ツール</b>のページと、<b>ネット → すべての方法と設定</b>にあります。
+<b>使うボタン：自分用の安全なVPN</b>。<b>ツール</b>のページと、<b>ネット → すべての方法と設定</b>にあります。
 
 ## 必要ですか
 
@@ -43,7 +43,7 @@ VPS、または「仮想サーバー」と呼ばれるものです。注文時�
 - <b>アドレス：</b> 専用のIPv4が必要です。最安プランにはIPv6しかないことがあり、その場合は使えません。
 - <b>通信量：</b> 1人なら月500 GBで通常は十分です。高画質動画は1時間に数GB使います。受信と送信を合算する販売元では、1 TBの半分しか使えない場合があります。上限を超えたときの扱いも確認してください。速度を落とす会社もあれば、追加料金を取る会社もあります。Amazon Lightsailでは超過分1 GBにつき0.09ドルからかかり、100 GBではサーバー本体より高くなります。
 - <b>契約期間：</b> 1時間ごとか1か月。最初から1年分を払わないでください。
-- <b>SSHキー：</b> アプリに表示された行を貼り付けます。<b>Create a key for the server</b>ボタンで作成できます。
+- <b>SSHキー：</b> アプリに表示された行を貼り付けます。<b>サーバー用の鍵を作成</b>ボタンで作成できます。
 
 管理パネル、バックアップ、ライセンス、2つ目のアドレスは不要です。
 
@@ -139,15 +139,15 @@ VPS、または「仮想サーバー」と呼ばれるものです。注文時�
 
 ## 購入後にする3つのこと
 
-1. <b>購入する。</b> アプリで<b>すべての方法と設定 → A safe VPN of your own</b>を開き、<b>Create a key for the server</b>を押します。表示された行を注文画面の「SSH key」欄にコピーします。すでにサーバーがある場合や欄がない場合は、コマンドをコピーしてホスティング会社サイトのサーバーコンソールに貼り付けます。
+1. <b>購入する。</b> アプリで<b>すべての方法と設定 → 自分用の安全なVPN</b>を開き、<b>サーバー用の鍵を作成</b>を押します。表示された行を注文画面の「SSH key」欄にコピーします。すでにサーバーがある場合や欄がない場合は、コマンドをコピーしてホスティング会社サイトのサーバーコンソールに貼り付けます。
 2. <b>アドレスを貼り付ける。</b> `203.0.113.5`のような形式です。ホスティング管理画面か案内メールにあります。ユーザー名も確認してください。
-3. <b>Set up.</b> アプリにサーバー上で変更する内容とサーバーの指紋が表示されます。指紋をホスティング会社のサイトにあるものと比べてください。表示されない場合は、横にあるコマンドをサーバーコンソールで実行すると確認できます。同じなら<b>サーバーを設定</b>、続いて<b>接続</b>を押します。
+3. <b>設定.</b> アプリにサーバー上で変更する内容とサーバーの指紋が表示されます。指紋をホスティング会社のサイトにあるものと比べてください。表示されない場合は、横にあるコマンドをサーバーコンソールで実行すると確認できます。同じなら<b>サーバーを設定</b>、続いて<b>接続</b>を押します。
 
-スマホで使うには、設定後に<b>Show the code to a phone</b>を押し、カメラをコードに向けます。詳しくは[Android](phone-android.ja.md)と[iPhone](phone-iphone.ja.md)を参照してください。
+スマホで使うには、設定後に<b>スマートフォンにコードを表示</b>を押し、カメラをコードに向けます。詳しくは[Android](phone-android.ja.md)と[iPhone](phone-iphone.ja.md)を参照してください。
 
 ## うまくいかないとき
 
-- <b>「The server did not let the app in. Check the user: some sellers use ubuntu, debian or admin instead of root. And check that the key from the app is on the server」</b> ユーザー名とキーを確認します。<b>Create a key for the server</b>をもう一度押しても、同じキーが表示されます。コマンドをサーバーのコンソールに貼り付けます。アプリのユーザー名は、コンソールへのログインに使ったものと同じにしてください。
+- <b>「The server did not let the app in. Check the user: some sellers use ubuntu, debian or admin instead of root. And check that the key from the app is on the server」</b> ユーザー名とキーを確認します。<b>サーバー用の鍵を作成</b>をもう一度押しても、同じキーが表示されます。コマンドをサーバーのコンソールに貼り付けます。アプリのユーザー名は、コンソールへのログインに使ったものと同じにしてください。
 - <b>コンソールでパスワードを求められる。</b> ホスティング管理画面か案内メールを確認してください。多くの場合、そこで再設定できます。コンソールに文章を貼り付けられない場合は、コマンドを入力します。
 - <b>「The server is set up, but it does not answer from here. Open these ports in the firewall of the hosting panel, then press “Connect”: {ports}」</b> ホスティング会社側にもファイアウォールがあります。アプリが示したポートをそこで開きます。Amazon LightsailではUbuntuとDebianの初期設定で22と80だけが開いています。
 - <b>「このサーバーは使えません。Debian か Ubuntu の普通の仮想サーバーを使ってください。」</b> または <b>「Another program on the server already holds a port the VPN needs, most often a web server. Install plain Ubuntu or Debian on the server again in the hosting panel (this erases it), then set it up once more」</b>。ホスティング管理画面でUbuntuかDebianだけを入れ直します。サーバー上のデータはすべて消えます。

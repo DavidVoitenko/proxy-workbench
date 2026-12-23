@@ -20,8 +20,8 @@ Yabancıların işlettiği bir sunucuyu siteler ve videolar için kullanabilirsi
 | Yöntem | Açtığınız siteleri kim görür? | Uygun olduğu işler | Uygun olmadığı işler |
 | --- | --- | --- | --- |
 | **Ücretsiz sunucu** | İşleten yabancı kişi. Adresinizi de görür. | Oturum açmadan girilen siteler ve videolar | Parolalar, banka, iş, belgeler, torrent |
-| **Free proxy** | Proxy'yi işleten yabancı kişi adresinizi de görür. İnternet sağlayıcınız da görür; proxy bağlantısı genellikle şifrelenmez. | Herkese açık sayfalar ve bir sitenin başka ülkeden nasıl göründüğünü kontrol etmek | Parolalar, banka, iş, belgeler, torrent |
-| **Paid proxy or VPN** | Satıcı adresinizi görür ve genellikle kimin ödeme yaptığını bilir. Proxy şifreleme kullanmıyorsa internet sağlayıcınız da görür. | Satıcıya güvenebileceğiniz her şey | Satıcıdan emin değilseniz banka işlemleri ve belgeler |
+| **Ücretsiz proxy** | Proxy'yi işleten yabancı kişi adresinizi de görür. İnternet sağlayıcınız da görür; proxy bağlantısı genellikle şifrelenmez. | Herkese açık sayfalar ve bir sitenin başka ülkeden nasıl göründüğünü kontrol etmek | Parolalar, banka, iş, belgeler, torrent |
+| **Ücretli proxy veya VPN** | Satıcı adresinizi görür ve genellikle kimin ödeme yaptığını bilir. Proxy şifreleme kullanmıyorsa internet sağlayıcınız da görür. | Satıcıya güvenebileceğiniz her şey | Satıcıdan emin değilseniz banka işlemleri ve belgeler |
 | [**Kendi sunucunuz**](own-server.tr.md) | Barındırma şirketi sunucu trafiğinin nereye gittiğini görür ve genellikle kimin ödeme yaptığını bilir. Yabancı kişiler kullanmaz. | Hesaplar, e-posta ve günlük işler. Banka, sunucu adresini reddedebilir. | Yabancılarla paylaşmak: yaptıkları her şey sizin yapmışsınız gibi görünür |
 | **Sunucusuz** | Her zamanki gibi internet sağlayıcınız. | Banka dâhil normal internet kullanımı | Adresinizi gizlemek: siteler adresinizi görür |
 
@@ -34,7 +34,7 @@ Torrent kullanmamanızın nedeni şu: aynı dosyayı paylaşan herkes sunucunun 
 ## Sizi neler korur?
 
 - **Site şifrelemesi: `https://`.** Sunucu sahibi site adını görür, ama okuduklarınızı ve yazdıklarınızı göremez. Tarayıcının **Güvenli değil** olarak işaretlediği bir sayfa okunabilir ve değiştirilebilir. Tarayıcı sertifikayla ilgili uyarı verirse sayfayı kapatın.
-- **Certificate checks.** Uygulama bağlanmadan önce sunucu üzerinden gerçek bir siteyi açar ve sertifikasını kontrol eder. Sertifikayı değiştiren sunucuyu kullanmaz.
+- **Sertifika kontrolleri.** Uygulama bağlanmadan önce sunucu üzerinden gerçek bir siteyi açar ve sertifikasını kontrol eder. Sertifikayı değiştiren sunucuyu kullanmaz.
 - **Şifrelenmemiş sayfalar.** Uygulama, bulduğu ücretsiz sunucu ve proxy'ler üzerinden normal `http://` sayfalarını açmaz; sunucu sahibi bu sayfaları okuyup değiştirebilir. Telefonda bağlantıyı kesene kadar izin verebilirsiniz: **Daha fazla → Deneyimli kullanıcılar için → Şu anda korunanlar**. Kendiniz eklediğiniz bir anahtarla bu sayfalar açılır.
 - **İki sunucu.** Bağlantı arka arkaya iki sunucudan geçebilir. İlk sunucu adresinizi görür ama siteleri görmez; ikincisi siteleri görür ama adresinizi görmez. Bağlantı yavaşlar. İkisi de aynı kişiye aitse veya ikinci sunucu şifreleme kullanmayan bir proxy ise bu yöntem işe yaramaz.
 
@@ -65,8 +65,8 @@ Site adresi doğruysa ve tarayıcı **Güvenli değil** uyarısı vermediyse ya 
 
 ## Uygulamada nerede bulabilirsiniz?
 
-- **Bilgisayarda:** **İnternet → Tüm yöntemler ve ayarlar → How safe is it?** Aynı bağlantı, ücretsiz sunuculardan önceki soruda ve proxy listesinin altında da bulunur.
-- **Android telefonda:** **Daha fazla → Yardım → How safe is it?**
+- **Bilgisayarda:** **İnternet → Tüm yöntemler ve ayarlar → Ne kadar güvenli?** Aynı bağlantı, ücretsiz sunuculardan önceki soruda ve proxy listesinin altında da bulunur.
+- **Android telefonda:** **Daha fazla → Yardım → Ne kadar güvenli?**
 
 Yabancı sunucuları hiç kullanmak istemiyor musunuz? [Güvendiğiniz birinden proxy veya VPN alın](i-have-a-key.tr.md) ya da [kendi sunucunuzu kurun](own-server.tr.md). Uygulamanın kendisinin hangi adreslere bağlandığını [Gizlilik](../privacy.md) sayfasında bulabilirsiniz.
 

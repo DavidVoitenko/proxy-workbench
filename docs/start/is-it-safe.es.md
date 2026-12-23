@@ -20,8 +20,8 @@ Otras personas administran los servidores y proxies gratuitos. No las conocemos 
 | Forma de conexión | Quién ve los sitios que abre | Sirve para | No sirve para |
 | --- | --- | --- | --- |
 | **Servidor gratuito** | Su propietario, una persona desconocida. También ve su dirección. | Páginas y vídeos sin iniciar sesión | Contraseñas, banco, trabajo, documentos y torrents |
-| **Free proxy** | Su propietario, una persona desconocida, que también ve su dirección. Su proveedor de internet también: el enlace al proxy casi nunca está cifrado. | Páginas públicas y ver un sitio como se ve desde otro país | Contraseñas, banco, trabajo, documentos y torrents |
-| **Paid proxy or VPN** | El vendedor, que también ve su dirección y normalmente sabe quién pagó. Si el proxy no cifra, también lo ve su proveedor de internet. | Lo que confiaría al vendedor | El banco y los documentos, salvo que confíe en el vendedor |
+| **Proxy gratis** | Su propietario, una persona desconocida, que también ve su dirección. Su proveedor de internet también: el enlace al proxy casi nunca está cifrado. | Páginas públicas y ver un sitio como se ve desde otro país | Contraseñas, banco, trabajo, documentos y torrents |
+| **Proxy o VPN de pago** | El vendedor, que también ve su dirección y normalmente sabe quién pagó. Si el proxy no cifra, también lo ve su proveedor de internet. | Lo que confiaría al vendedor | El banco y los documentos, salvo que confíe en el vendedor |
 | [**Servidor propio**](own-server.es.md) | La empresa de alojamiento ve adónde va el tráfico del servidor y normalmente sabe quién lo paga. No hay desconocidos. | Cuentas, correo y tareas cotidianas. El banco podría rechazar la dirección del servidor. | Compartirlo con desconocidos: lo que hagan parecerá que lo hizo usted |
 | **Sin servidor** | Su proveedor de internet, como siempre. | Todo lo que hace con su conexión habitual, incluido entrar en el banco | Ocultar su dirección: los sitios la ven |
 
@@ -34,7 +34,7 @@ Una clave gratuita de WARP es distinta: allí Cloudflare, una empresa, ocupa el 
 ## Qué le protege
 
 - **Cifrado de los sitios: `https://`.** El propietario del servidor ve el nombre del sitio, pero no lo que usted lee ni escribe. Se puede leer y modificar una página que el navegador marque como «No es seguro». Si el navegador le avisa del certificado, cierre la página.
-- **Certificate checks.** Antes de conectarse, la aplicación abre un sitio real a través del servidor y comprueba su certificado. No usa servidores que lo sustituyen.
+- **Comprobación de certificados.** Antes de conectarse, la aplicación abre un sitio real a través del servidor y comprueba su certificado. No usa servidores que lo sustituyen.
 - **Páginas sin cifrar.** La aplicación no permite abrir páginas normales `http://` mediante los servidores y proxies gratuitos que encuentra: su propietario podría leerlas y modificarlas. En el teléfono puede permitirlas hasta que se desconecte: **Más → Para usuarios con experiencia → Qué está protegido ahora**. Sí se abren si usa una clave que añadió usted.
 - **Dos servidores.** La conexión puede pasar por dos servidores seguidos. El primero ve su dirección, pero no los sitios; el segundo ve los sitios, pero no su dirección. Es más lento. No ayuda si los dos pertenecen a la misma persona o si el segundo es un proxy sin cifrado.
 
@@ -65,8 +65,8 @@ Si la dirección del sitio era correcta y el navegador no lo marcó como «No es
 
 ## Dónde encontrar esta información en la aplicación
 
-- **En el ordenador:** **Internet → Todas las opciones y ajustes → How safe is it?** También hay un enlace en la pregunta anterior a los servidores gratuitos y debajo de la lista de proxies.
-- **En un teléfono Android:** **Más → Ayuda → How safe is it?**
+- **En el ordenador:** **Internet → Todas las opciones y ajustes → ¿Es seguro?** También hay un enlace en la pregunta anterior a los servidores gratuitos y debajo de la lista de proxies.
+- **En un teléfono Android:** **Más → Ayuda → ¿Es seguro?**
 
 ¿Prefiere no usar servidores de desconocidos? Elija [un proxy o una VPN de alguien de confianza](i-have-a-key.es.md), o configure [su propio servidor](own-server.es.md). En [Privacidad](../privacy.md) encontrará las direcciones a las que se conecta la aplicación.
 

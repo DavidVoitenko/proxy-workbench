@@ -20,9 +20,9 @@ I server e i proxy gratuiti sono gestiti da sconosciuti. Non li conosciamo e non
 | Metodo | Chi vede i siti che apri | Va bene per | Non usarlo per |
 | --- | --- | --- | --- |
 | **Server gratuito** | Il proprietario, uno sconosciuto. Vede anche il tuo indirizzo. | Siti e video senza accedere | Password, banca, lavoro, documenti, torrent |
-| **Free proxy** | Il proprietario, uno sconosciuto, che vede anche il tuo indirizzo. Anche il tuo operatore: il collegamento al proxy di solito non è cifrato. | Pagine pubbliche e vedere come appare un sito da un altro paese | Password, banca, lavoro, documenti, torrent |
-| **Paid proxy or VPN** | Il venditore, che vede anche il tuo indirizzo e di solito sa chi ha pagato. Se il proxy non cifra la connessione, anche il tuo operatore. | Tutto quello che affideresti al venditore | Banca e documenti, se non sei sicuro del venditore |
-| [**Your own server**](own-server.it.md) | L’hosting vede dove va il traffico del server e di solito sa chi paga. Non ci sono sconosciuti. | Account, posta e attività quotidiane. Una banca può rifiutare l’indirizzo del server. | Condividerlo con sconosciuti: quello che fanno sembrerà fatto da te |
+| **Proxy gratuito** | Il proprietario, uno sconosciuto, che vede anche il tuo indirizzo. Anche il tuo operatore: il collegamento al proxy di solito non è cifrato. | Pagine pubbliche e vedere come appare un sito da un altro paese | Password, banca, lavoro, documenti, torrent |
+| **Proxy o VPN a pagamento** | Il venditore, che vede anche il tuo indirizzo e di solito sa chi ha pagato. Se il proxy non cifra la connessione, anche il tuo operatore. | Tutto quello che affideresti al venditore | Banca e documenti, se non sei sicuro del venditore |
+| [**Il tuo server**](own-server.it.md) | L’hosting vede dove va il traffico del server e di solito sa chi paga. Non ci sono sconosciuti. | Account, posta e attività quotidiane. Una banca può rifiutare l’indirizzo del server. | Condividerlo con sconosciuti: quello che fanno sembrerà fatto da te |
 | **Senza server** | Il tuo operatore, come sempre. | Tutto quello che fai su internet normalmente, banca compresa | Nascondere il tuo indirizzo: i siti lo vedono |
 
 Anche una chiave pubblicata per tutti in una chat o in un canale è un server gratuito: lo gestisce uno sconosciuto. L’app non distingue una chiave così dalla tua e la considera tua.
@@ -34,7 +34,7 @@ Perché evitare i torrent? Chi condivide lo stesso file vede l’indirizzo del s
 ## Cosa ti protegge
 
 - **Cifratura dei siti: `https://`.** Il proprietario del server vede il nome del sito, ma non quello che leggi o scrivi. Una pagina che il browser indica come “Non sicura” può essere letta e modificata. Se il browser segnala un problema con il certificato, chiudi la pagina.
-- **Certificate checks.** Prima di connettersi, l’app apre un sito autentico tramite il server e ne controlla il certificato. Non usa i server che lo sostituiscono.
+- **Controllo dei certificati.** Prima di connettersi, l’app apre un sito autentico tramite il server e ne controlla il certificato. Non usa i server che lo sostituiscono.
 - **Pagine senza cifratura.** L’app non lascia passare le normali pagine `http://` tramite i server e proxy gratuiti che trova: il proprietario potrebbe leggerle e modificarle. Sul telefono puoi consentirle fino alla disconnessione: **Altro → Per chi se ne intende → Cosa è protetto ora**. Si aprono anche tramite una chiave che aggiungi tu.
 - **Due server.** La connessione può passare da due server in fila. Il primo vede il tuo indirizzo ma non i siti; il secondo vede i siti ma non il tuo indirizzo. È più lento. Non serve se entrambi appartengono alla stessa persona o se il secondo è un proxy senza cifratura.
 
@@ -65,8 +65,8 @@ Se l’indirizzo del sito era corretto e il browser non lo indicava come “Non 
 
 ## Dove trovare queste informazioni nell’app
 
-- **Sul computer:** **Internet → Tutti i metodi e le impostazioni → How safe is it?** Trovi lo stesso collegamento nella domanda prima dei server gratuiti e sotto l’elenco dei proxy.
-- **Su un telefono Android:** **Altro → Aiuto → How safe is it?**
+- **Sul computer:** **Internet → Tutti i metodi e le impostazioni → Quanto è sicuro?** Trovi lo stesso collegamento nella domanda prima dei server gratuiti e sotto l’elenco dei proxy.
+- **Su un telefono Android:** **Altro → Aiuto → Quanto è sicuro?**
 
 Preferisci evitare del tutto gli sconosciuti? Scegli [un proxy o una VPN di cui ti fidi](i-have-a-key.it.md), oppure configura [un tuo server](own-server.it.md). La pagina [Privacy](../privacy.md) spiega quali indirizzi controlla l’app.
 

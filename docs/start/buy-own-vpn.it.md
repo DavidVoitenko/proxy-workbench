@@ -17,7 +17,7 @@ order: 7.5
 
 Noleggi un piccolo server e Proxy Workbench lo trasforma in una VPN tutta per te. Costa circa 2–7 dollari o euro al mese; l’app è gratuita. Non serve usare il terminale sul computer. Potresti dover incollare uno o due comandi già pronti nella console del server, sul sito dell’hosting.
 
-**Il pulsante che ti serve: A safe VPN of your own**. Lo trovi nella pagina **Strumenti** e in **Internet → Tutti i metodi e le impostazioni**.
+**Il pulsante che ti serve: Una VPN sicura tutta tua**. Lo trovi nella pagina **Strumenti** e in **Internet → Tutti i metodi e le impostazioni**.
 
 ## Ti serve davvero?
 
@@ -43,7 +43,7 @@ Si chiama VPS o «server virtuale». Al momento dell’ordine scegli:
 - **Indirizzo:** un IPv4 dedicato. I piani più economici a volte offrono solo IPv6 e non vanno bene.
 - **Traffico:** di solito 500 GB al mese bastano a una persona. Un’ora di video ad alta definizione consuma alcuni gigabyte. Alcuni venditori sommano il traffico in entrata e in uscita: in quel caso ti resta metà di 1 TB. Informati su cosa succede oltre il limite: qualcuno rallenta il server, qualcun altro addebita un costo. Su Amazon Lightsail ogni gigabyte in più costa da 0,09 $; 100 GB costano più del server.
 - **Durata:** a ore oppure un mese. Non pagare subito un anno.
-- **Chiave SSH:** incolla la riga fornita dall’app. La crea il pulsante **Create a key for the server**.
+- **Chiave SSH:** incolla la riga fornita dall’app. La crea il pulsante **Crea una chiave per il server**.
 
 Non servono pannelli di controllo, copie di sicurezza, licenze o un secondo indirizzo.
 
@@ -133,15 +133,15 @@ Per gli altri, controlla l’email che parla del server. Di solito è `root`.
 
 ## Dopo l’acquisto: tre passaggi
 
-1. **Acquista.** Nell’app apri **Tutti i metodi e le impostazioni → A safe VPN of your own** e premi **Create a key for the server**. Copia la riga nel campo «Chiave SSH» dell’ordine. Il server è già pronto o non c’è quel campo? Copia il comando e incollalo nella console del server sul sito dell’hosting.
+1. **Acquista.** Nell’app apri **Tutti i metodi e le impostazioni → Una VPN sicura tutta tua** e premi **Crea una chiave per il server**. Copia la riga nel campo «Chiave SSH» dell’ordine. Il server è già pronto o non c’è quel campo? Copia il comando e incollalo nella console del server sul sito dell’hosting.
 2. **Inserisci l’indirizzo.** È simile a `203.0.113.5` e si trova nel pannello dell’hosting o nell’email. Controlla il nome utente.
-3. **Set up.** L’app mostra cosa cambierà sul server e la sua impronta. Confrontala con quella sul sito dell’hosting. Non la trovi? Accanto c’è un comando per mostrarla nella console del server. Se corrisponde, premi **Configura il server**, poi **Connetti**.
+3. **Configura.** L’app mostra cosa cambierà sul server e la sua impronta. Confrontala con quella sul sito dell’hosting. Non la trovi? Accanto c’è un comando per mostrarla nella console del server. Se corrisponde, premi **Configura il server**, poi **Connetti**.
 
-Sul telefono, dopo la configurazione premi **Show the code to a phone** e inquadra il codice con la fotocamera. Approfondisci: [Android](phone-android.it.md), [iPhone](phone-iphone.it.md).
+Sul telefono, dopo la configurazione premi **Mostra il codice al telefono** e inquadra il codice con la fotocamera. Approfondisci: [Android](phone-android.it.md), [iPhone](phone-iphone.it.md).
 
 ## Se non ha funzionato
 
-- **«The server did not let the app in. Check the user: some sellers use ubuntu, debian or admin instead of root. And check that the key from the app is on the server»** Controlla il nome utente e la chiave. Premi di nuovo **Create a key for the server**: la chiave è la stessa. Incolla il comando nella console del server. Il nome nell’app deve essere quello usato per accedere alla console.
+- **«The server did not let the app in. Check the user: some sellers use ubuntu, debian or admin instead of root. And check that the key from the app is on the server»** Controlla il nome utente e la chiave. Premi di nuovo **Crea una chiave per il server**: la chiave è la stessa. Incolla il comando nella console del server. Il nome nell’app deve essere quello usato per accedere alla console.
 - **La console chiede una password.** Si trova nel pannello dell’hosting o nell’email sul server; spesso puoi reimpostarla lì. La console non accetta il testo incollato? Digita il comando.
 - **«The server is set up, but it does not answer from here. Open these ports in the firewall of the hosting panel, then press “Connect”: {ports}»** Il sito dell’hosting ha un firewall proprio. Apri lì le porte indicate dall’app. All’inizio Amazon Lightsail apre solo le porte 22 e 80 per Ubuntu e Debian.
 - **«Questo server non va bene. Prendi un normale server virtuale con Debian o Ubuntu»** oppure **«Another program on the server already holds a port the VPN needs, most often a web server. Install plain Ubuntu or Debian on the server again in the hosting panel (this erases it), then set it up once more»**. Installa di nuovo Ubuntu o Debian senza programmi aggiuntivi dal pannello dell’hosting. Tutto ciò che c’è sul server verrà cancellato.

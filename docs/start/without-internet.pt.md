@@ -20,7 +20,7 @@ A outra pessoa não consegue abrir a página de download. Entregue o aplicativo 
 ## Vocês estão no mesmo lugar: usem o Wi-Fi
 
 1. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. Pressione **Todos os métodos e ajustes**, depois **Compartilhar o app**. Abra **GitHub does not open?** e pressione **Give it without internet**.
+2. Pressione **Todos os métodos e ajustes**, depois **Compartilhar o app**. Abra **O GitHub não abre?** e pressione **Compartilhar sem internet**.
 3. Em **Incluir o aplicativo para**, escolha o sistema do outro aparelho.
 4. Pressione **Compartilhar por Wi-Fi**. Vai aparecer um código e um número.
 5. A outra pessoa se conecta ao mesmo Wi-Fi, aponta a câmera para o código e digita o número.

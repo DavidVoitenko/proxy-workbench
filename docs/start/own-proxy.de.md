@@ -41,7 +41,7 @@ Sie haben einen Proxy gekauft: Der Anbieter hat Ihnen Adresse, Port, Benutzernam
 
 ## Wenn es nicht funktioniert
 
-- **„Benutzername oder Passwort falsch“.** Kopieren Sie beides noch einmal. Manche Anbieter erlauben den Zugang nur von einer Adresse aus, die Sie im Kundenkonto angegeben haben.
+- **„Falscher Benutzername oder falsches Passwort“.** Kopieren Sie beides noch einmal. Manche Anbieter erlauben den Zugang nur von einer Adresse aus, die Sie im Kundenkonto angegeben haben.
 - **Der Proxy antwortet nicht.** Prüfen Sie im Kundenkonto, ob er bezahlt und eingeschaltet ist.
 - **Die App fragt nach dem Proxy-Typ.** Suchen Sie in der Nachricht des Anbieters nach HTTP, HTTPS oder SOCKS5 und wählen Sie den passenden Typ.
 - **SOCKS4.** Diesen veralteten Typ kann das VPN nicht nutzen. Fragen Sie den Anbieter nach SOCKS5.

@@ -17,7 +17,7 @@ order: 7.5
 
 Você aluga um servidor pequeno, e o Proxy Workbench o transforma em uma VPN só sua. O aluguel custa cerca de 2 a 7 dólares ou euros por mês; o aplicativo é gratuito. Você não precisa usar o terminal no computador. Talvez precise colar um ou dois comandos prontos no console do servidor, no site da empresa de hospedagem.
 
-**O botão que você precisa: A safe VPN of your own**. Ele fica na página **Ferramentas** e em **Internet → Todos os métodos e ajustes**.
+**O botão que você precisa: Uma VPN segura só sua**. Ele fica na página **Ferramentas** e em **Internet → Todos os métodos e ajustes**.
 
 ## Você precisa de uma?
 
@@ -43,7 +43,7 @@ Ele é chamado de VPS ou “servidor virtual”. No pedido, escolha:
 - **Endereço:** um IPv4 próprio. Às vezes, os planos mais baratos só têm IPv6 e não servem.
 - **Tráfego:** 500 GB por mês geralmente bastam para uma pessoa. Vídeos em alta definição consomem alguns gigabytes por hora. Alguns vendedores somam o tráfego que o servidor recebe e envia; nesse caso, metade de 1 TB fica disponível para você. Confira o que acontece quando passa do limite: alguns reduzem a velocidade, outros cobram mais. No Amazon Lightsail, cada gigabyte extra custa a partir de US$ 0,09, e 100 GB custam mais que o próprio servidor.
 - **Prazo:** por hora ou um mês. Não pague um ano de uma vez.
-- **Chave SSH:** cole a linha do aplicativo. O botão **Create a key for the server** cria essa linha.
+- **Chave SSH:** cole a linha do aplicativo. O botão **Criar uma chave para o servidor** cria essa linha.
 
 Você não precisa de painel de controle, backups, licenças nem de um segundo endereço.
 
@@ -139,15 +139,15 @@ Para os outros, consulte a mensagem sobre o servidor. Na maioria dos casos, o no
 
 ## Depois da compra: três etapas
 
-1. **Compre.** No aplicativo, abra **Todos os métodos e ajustes → A safe VPN of your own** e pressione **Create a key for the server**. Cole a linha no campo “SSH key” do pedido. O servidor já está criado ou o campo não existe? Copie o comando e cole-o no console do servidor, no site da empresa de hospedagem.
+1. **Compre.** No aplicativo, abra **Todos os métodos e ajustes → Uma VPN segura só sua** e pressione **Criar uma chave para o servidor**. Cole a linha no campo “SSH key” do pedido. O servidor já está criado ou o campo não existe? Copie o comando e cole-o no console do servidor, no site da empresa de hospedagem.
 2. **Cole o endereço.** Ele é parecido com `203.0.113.5` e aparece no painel de hospedagem ou na mensagem. Confira o nome de usuário.
 3. **Configure.** O aplicativo mostra o que vai mudar no servidor e a impressão digital dele. Compare-a com a que aparece no site de hospedagem. Não encontrou? Ao lado há um comando para mostrá-la no console do servidor. São iguais? Pressione **Configurar o servidor** e depois **Conectar**.
 
-No celular: depois da configuração, pressione **Show the code to a phone** e aponte a câmera para o código. Saiba mais: [Android](phone-android.pt.md), [iPhone](phone-iphone.pt.md).
+No celular: depois da configuração, pressione **Mostrar o código ao celular** e aponte a câmera para o código. Saiba mais: [Android](phone-android.pt.md), [iPhone](phone-iphone.pt.md).
 
 ## Se não funcionou
 
-- **“O servidor não deixou o aplicativo entrar.”** Confira o nome de usuário e a chave. Pressione **Create a key for the server** de novo: a chave continua a mesma. Cole o comando no console do servidor. O nome no aplicativo deve ser o mesmo que você usou para entrar no console.
+- **“O servidor não deixou o aplicativo entrar.”** Confira o nome de usuário e a chave. Pressione **Criar uma chave para o servidor** de novo: a chave continua a mesma. Cole o comando no console do servidor. O nome no aplicativo deve ser o mesmo que você usou para entrar no console.
 - **O console pede uma senha.** Ela fica no painel de hospedagem ou na mensagem sobre o servidor; muitas vezes você pode redefini-la lá. O console não aceita colar o texto? Digite o comando.
 - **“O servidor está configurado, mas não responde daqui.”** O site de hospedagem tem o próprio firewall. Abra nele as portas indicadas pelo aplicativo. No início, o Amazon Lightsail só libera as portas 22 e 80 para Ubuntu e Debian.
 - **“Este servidor não serve. Use um servidor virtual comum com Debian ou Ubuntu”** ou **“Outro programa no servidor já está usando uma porta.”** Instale novamente o Ubuntu ou Debian sem extras pelo painel de hospedagem. Tudo o que estava no servidor será apagado.

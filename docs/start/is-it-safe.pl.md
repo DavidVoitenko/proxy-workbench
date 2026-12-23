@@ -20,8 +20,8 @@ Darmowymi serwerami i proxy zarządzają nieznajomi. Nie znamy ich i nie możemy
 | Sposób połączenia | Kto widzi otwierane strony | Do czego się nadaje | Do czego się nie nadaje |
 | --- | --- | --- | --- |
 | **Bezpłatny serwer** | Jego właściciel, czyli nieznajomy. Widzi też Twój adres. | Strony i filmy bez logowania | Hasła, bank, praca, dokumenty, torrenty |
-| **Darmowy proxy** | Właściciel, czyli nieznajomy, który widzi też Twój adres. Również operator internetu: połączenie z proxy zwykle nie jest szyfrowane. | Publiczne strony i sprawdzanie, jak strona wygląda w innym kraju | Hasła, bank, praca, dokumenty, torrenty |
-| **Płatny proxy lub VPN** | Sprzedawca. Widzi też Twój adres i zazwyczaj wie, kto zapłacił. Przy proxy bez szyfrowania widzi go również operator internetu. | Wszystko, czemu ufasz na tyle, by powierzyć to sprzedawcy | Bank i dokumenty, chyba że ufasz sprzedawcy |
+| **Darmowe proxy** | Właściciel, czyli nieznajomy, który widzi też Twój adres. Również operator internetu: połączenie z proxy zwykle nie jest szyfrowane. | Publiczne strony i sprawdzanie, jak strona wygląda w innym kraju | Hasła, bank, praca, dokumenty, torrenty |
+| **Płatne proxy lub VPN** | Sprzedawca. Widzi też Twój adres i zazwyczaj wie, kto zapłacił. Przy proxy bez szyfrowania widzi go również operator internetu. | Wszystko, czemu ufasz na tyle, by powierzyć to sprzedawcy | Bank i dokumenty, chyba że ufasz sprzedawcy |
 | [**Własny serwer**](own-server.pl.md) | Firma hostingowa widzi, dokąd trafiają dane z serwera, i zwykle wie, kto płaci. Nie ma tam nieznajomych. | Konta, poczta i codzienne sprawy. Bank może zablokować adres serwera. | Udostępnianie go nieznajomym: ich działania będą wyglądać tak, jakby to Ty je wykonał |
 | **Bez serwera** | Jak zwykle, operator internetu. | Wszystko w zwykłym internecie, również bank | Ukrywanie adresu: strony go widzą |
 
@@ -34,7 +34,7 @@ Dlaczego torrenty się nie nadają: każda osoba udostępniająca ten sam plik w
 ## Co Cię chroni
 
 - **Szyfrowanie stron: `https://`.** Właściciel serwera widzi nazwę strony, ale nie treść, którą czytasz lub wpisujesz. Stronę oznaczoną przez przeglądarkę jako „Niezabezpieczona” można odczytać i zmienić. Jeśli przeglądarka ostrzega o certyfikacie, zamknij stronę.
-- **Certificate checks.** Przed połączeniem aplikacja otwiera przez serwer prawdziwą stronę i sprawdza jej certyfikat. Nie korzysta z serwera, który go podmienia.
+- **Sprawdzanie certyfikatów.** Przed połączeniem aplikacja otwiera przez serwer prawdziwą stronę i sprawdza jej certyfikat. Nie korzysta z serwera, który go podmienia.
 - **Strony bez szyfrowania.** Aplikacja nie przepuszcza przez znalezione darmowe serwery i proxy zwykłych stron `http://`: właściciel mógłby je czytać i zmieniać. Na telefonie możesz na to zezwolić do czasu rozłączenia: **Więcej → Dla zaawansowanych → Co jest teraz chronione**. Strony otwierają się przez klucz dodany samodzielnie.
 - **Dwa serwery.** Połączenie może przechodzić kolejno przez dwa serwery. Pierwszy widzi Twój adres, ale nie strony; drugi widzi strony, ale nie Twój adres. Działa to wolniej. Nie pomaga, jeśli oba serwery należą do jednej osoby albo drugi jest proxy bez szyfrowania.
 
@@ -65,8 +65,8 @@ Jeśli adres strony był prawidłowy, a przeglądarka nie oznaczyła jej jako �
 
 ## Gdzie znaleźć tę stronę w aplikacji
 
-- **Na komputerze:** **Internet → Wszystkie sposoby i ustawienia → How safe is it?** Ten sam odnośnik jest w pytaniu przed darmowymi serwerami i pod listą proxy.
-- **Na telefonie z Androidem:** **Więcej → Pomoc → How safe is it?**
+- **Na komputerze:** **Internet → Wszystkie sposoby i ustawienia → Czy to bezpieczne?** Ten sam odnośnik jest w pytaniu przed darmowymi serwerami i pod listą proxy.
+- **Na telefonie z Androidem:** **Więcej → Pomoc → Czy to bezpieczne?**
 
 Nie chcesz korzystać z serwerów nieznajomych? Wybierz [proxy lub VPN od zaufanej osoby](i-have-a-key.pl.md) albo skonfiguruj [własny serwer](own-server.pl.md). Informacje o adresach, z którymi łączy się sama aplikacja, znajdziesz w dokumencie [Prywatność](../privacy.md).
 

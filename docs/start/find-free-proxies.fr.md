@@ -21,7 +21,7 @@ Cette méthode fonctionne sur un ordinateur et [sur un téléphone Android](#sur
 
 ## Que faire
 
-1. Ouvrez Proxy Workbench et choisissez **Test** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Ouvrez Proxy Workbench et choisissez **Tester** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Saisissez le site que les proxys doivent ouvrir, ou laissez le champ vide. Ne vérifiez que les sites que vous avez le droit de tester.
 3. Cliquez sur **Chercher**. Le compteur affiche par exemple **Trouvés 7 / 20**. La recherche prend jusqu’à trois minutes.
 4. Cliquez sur **Copier**. Les adresses qui fonctionnent sont dans le presse-papiers, une par ligne.

@@ -31,7 +31,6 @@ order: 1
 
 - **«Non ancora».** Internet funziona, ma questa rete ha bloccato tutti i modi trovati dall’app. Premi **Riprova**.
 - **Non è servito.** Lascia l’app aperta e connettiti a un’altra rete Wi-Fi o all’hotspot di un telefono. Per mezz’ora l’app riprova da sola. Non succede nulla? Premi **Riprova**.
-- **«Prima devi accedere o pagare per usare questa rete. Apri un sito qualsiasi nel browser e fallo: la ricerca riprenderà da sola»**. Apri un sito qualsiasi nel browser e fai quello che ti chiede. La ricerca continua da sola.
 - **«Questa rete chiede prima di accedere o pagare.»** Apri un sito qualsiasi nel browser e fallo lì. La ricerca continua da sola.
 - **Non funziona niente.** Riprova più tardi o con un’altra rete: i server gratuiti vanno e vengono. Se hai comprato un proxy, [collegati tramite quello](own-proxy.it.md).
 - **Un sito continua a non aprirsi.** Premi **Tutti i metodi e le impostazioni**, poi **Capire perché un sito non si apre**, e [scrivi il suo indirizzo](site-does-not-open.it.md).

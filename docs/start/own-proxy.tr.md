@@ -41,7 +41,7 @@ Bir proxy satın aldınız: satıcı size adres, bağlantı noktası, kullanıc�
 
 ## İşe yaramadıysa
 
-- **“Kullanıcı adı veya parola yanlış”.** Bilgileri yeniden kopyalayın. Bazı satıcılar yalnızca hesabınızda belirttiğiniz adresten bağlantıya izin verir.
+- **“Yanlış kullanıcı adı veya parola”.** Bilgileri yeniden kopyalayın. Bazı satıcılar yalnızca hesabınızda belirttiğiniz adresten bağlantıya izin verir.
 - **Proxy yanıt vermiyor.** Hesabınızda ücretinin ödendiğini ve açık olduğunu denetleyin.
 - **Uygulama proxy türünü soruyor.** Satıcının mesajında HTTP, HTTPS veya SOCKS5 olup olmadığına bakıp doğru türü seçin.
 - **SOCKS4.** Bu eski tür VPN ile kullanılamaz. Satıcıdan SOCKS5 isteyin.

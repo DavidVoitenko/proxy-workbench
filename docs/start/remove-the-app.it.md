@@ -26,9 +26,6 @@ Non ti serve più Proxy Workbench? Prima ripristina le impostazioni originali de
    - **Windows:** apri **Impostazioni → App → App installate**, cerca **Proxy Workbench** e premi **Disinstalla**. Usi la versione portatile? Elimina la sua cartella.
    - **Mac:** in **Applicazioni**, trascina **Proxy Workbench** nel Cestino.
    - **Linux:** elimina il file AppImage.
-   - **Windows:** apri **Impostazioni → App → App installate**, cerca **Proxy Workbench** e premi **Disinstalla**. Usi la versione portatile? Elimina la sua cartella.
-   - **Mac:** in **Applicazioni**, trascina **Proxy Workbench** nel Cestino.
-   - **Linux:** elimina il file AppImage.
 
 L’app ha configurato un server per te? Prima del passaggio 1, premi **Rimuovi dal server** come [descritto qui](own-server.it.md#se-non-ha-funzionato). Poi termina il noleggio sul sito del servizio di hosting, altrimenti continuerai a pagare.
 

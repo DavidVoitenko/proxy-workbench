@@ -20,8 +20,8 @@ Desconhecidos operam os servidores e proxies gratuitos. Não sabemos quem são e
 | Método | Quem vê os sites que você acessa | Serve para | Não serve para |
 | --- | --- | --- | --- |
 | **Servidor grátis** | O dono do servidor, que é um desconhecido. Ele também vê seu endereço. | Sites e vídeos sem fazer login | Senhas, banco, trabalho, documentos e torrents |
-| **Free proxy** | O dono do proxy, que é um desconhecido, e também vê seu endereço. Seu provedor também: o link para o proxy geralmente não é criptografado. | Páginas públicas e para ver como um site aparece em outro país | Senhas, banco, trabalho, documentos e torrents |
-| **Paid proxy or VPN** | O vendedor, que também vê seu endereço e geralmente sabe quem pagou. Se o proxy não for criptografado, seu provedor também. | O que você confiaria ao vendedor | Banco e documentos, a menos que você confie no vendedor |
+| **Proxy grátis** | O dono do proxy, que é um desconhecido, e também vê seu endereço. Seu provedor também: o link para o proxy geralmente não é criptografado. | Páginas públicas e para ver como um site aparece em outro país | Senhas, banco, trabalho, documentos e torrents |
+| **Proxy ou VPN pago** | O vendedor, que também vê seu endereço e geralmente sabe quem pagou. Se o proxy não for criptografado, seu provedor também. | O que você confiaria ao vendedor | Banco e documentos, a menos que você confie no vendedor |
 | [**Seu próprio servidor**](own-server.pt.md) | A empresa de hospedagem vê para onde vai o tráfego do servidor e geralmente sabe quem paga. Não há desconhecidos. | Contas, e-mail e tarefas do dia a dia. Um banco pode recusar o endereço de um servidor. | Compartilhar com desconhecidos: tudo o que fizerem vai parecer que foi você |
 | **Sem servidor** | Seu provedor, como sempre. | Tudo o que você faz na internet normalmente, inclusive acessar o banco | Esconder seu endereço: os sites veem esse endereço |
 
@@ -34,7 +34,7 @@ Por que não usar torrents: todos que compartilham o mesmo arquivo veem o endere
 ## O que protege você
 
 - **Criptografia dos sites: `https://`.** Com ela, o dono do servidor vê o nome do site, mas não o que você lê e digita. Qualquer pessoa pode ler e alterar uma página que o navegador marcar como “Não seguro”. Se o navegador avisar sobre o certificado, feche a página.
-- **Certificate checks.** Antes de conectar, o aplicativo abre um site verdadeiro pelo servidor e verifica o certificado. Ele não usa um servidor que troca o certificado.
+- **Verificação de certificados.** Antes de conectar, o aplicativo abre um site verdadeiro pelo servidor e verifica o certificado. Ele não usa um servidor que troca o certificado.
 - **Páginas sem criptografia.** O aplicativo não deixa passar páginas comuns `http://` pelos servidores e proxies gratuitos que encontra: o dono poderia ler e alterar essas páginas. No celular, você pode permitir isso até se desconectar: **Mais → Para quem entende do assunto → O que está protegido agora**. Páginas assim abrem quando você usa uma chave que adicionou.
 - **Dois servidores.** A conexão pode passar por dois servidores, um depois do outro. O primeiro vê seu endereço, mas não os sites; o segundo vê os sites, mas não seu endereço. A conexão fica mais lenta. Isso não ajuda se os dois servidores forem da mesma pessoa ou se o segundo for um proxy sem criptografia.
 
@@ -65,8 +65,8 @@ Se o endereço do site estava correto e o navegador não marcou a página como �
 
 ## Onde encontrar isso no aplicativo
 
-- **No computador:** **Internet → Todos os métodos e ajustes → How safe is it?** O mesmo link fica na pergunta antes dos servidores gratuitos e abaixo da lista de proxies.
-- **No celular Android:** **Mais → Ajuda → How safe is it?**
+- **No computador:** **Internet → Todos os métodos e ajustes → É seguro?** O mesmo link fica na pergunta antes dos servidores gratuitos e abaixo da lista de proxies.
+- **No celular Android:** **Mais → Ajuda → É seguro?**
 
 Prefere não usar servidores de desconhecidos? Use [um proxy ou uma VPN de alguém em quem confia](i-have-a-key.pt.md) ou configure [seu próprio servidor](own-server.pt.md). A página [Privacidade](../privacy.md) informa quais endereços o aplicativo consulta.
 

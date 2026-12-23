@@ -17,7 +17,7 @@ order: 7.5
 
 Wynajmujesz mały serwer, a Proxy Workbench zamienia go w VPN tylko dla Ciebie. Wynajem kosztuje około 2–7 dolarów lub euro miesięcznie, sama aplikacja jest darmowa. Nie potrzebujesz terminala na komputerze. Możliwe, że trzeba będzie wkleić jedną lub dwie gotowe komendy do konsoli serwera na stronie firmy hostingowej.
 
-**Potrzebny przycisk: A safe VPN of your own**. Znajdziesz go na stronie **Narzędzia** oraz w **Internet → Wszystkie sposoby i ustawienia**.
+**Potrzebny przycisk: Bezpieczny, własny VPN**. Znajdziesz go na stronie **Narzędzia** oraz w **Internet → Wszystkie sposoby i ustawienia**.
 
 ## Czy go potrzebujesz
 
@@ -43,7 +43,7 @@ Taki serwer nazywa się VPS, czyli „serwer wirtualny”. W zamówieniu wybierz
 - **Adres:** własny adres IPv4. Najtańsze plany czasem oferują tylko IPv6, który się nie nadaje.
 - **Transfer:** jednej osobie zwykle wystarczy 500 GB miesięcznie. Film w wysokiej rozdzielczości zużywa kilka gigabajtów na godzinę. Niektórzy sprzedawcy zliczają razem dane odbierane i wysyłane przez serwer: wtedy z 1 TB zostaje Ci połowa. Sprawdź, co się stanie po przekroczeniu limitu: jeden sprzedawca spowalnia serwer, inny pobiera opłatę. W Amazon Lightsail każdy dodatkowy gigabajt kosztuje od 0,09 USD, a 100 GB kosztuje więcej niż sam serwer.
 - **Okres:** rozliczenie godzinowe albo jeden miesiąc. Nie płać od razu za cały rok.
-- **Klucz SSH:** wklej wiersz z aplikacji. Tworzy go przycisk **Create a key for the server**.
+- **Klucz SSH:** wklej wiersz z aplikacji. Tworzy go przycisk **Utwórz klucz do serwera**.
 
 Nie potrzebujesz paneli sterowania, kopii zapasowych, licencji ani drugiego adresu.
 
@@ -139,15 +139,15 @@ W przypadku pozostałych sprzedawców sprawdź wiadomość o serwerze. Najczęś
 
 ## Po zakupie: trzy kroki
 
-1. **Kup serwer.** W aplikacji otwórz **Wszystkie sposoby i ustawienia → A safe VPN of your own** i naciśnij **Create a key for the server**. Skopiuj wiersz do pola „SSH key” w zamówieniu. Serwer już działa albo nie ma takiego pola? Skopiuj komendę i wklej ją w konsoli serwera na stronie firmy hostingowej.
+1. **Kup serwer.** W aplikacji otwórz **Wszystkie sposoby i ustawienia → Bezpieczny, własny VPN** i naciśnij **Utwórz klucz do serwera**. Skopiuj wiersz do pola „SSH key” w zamówieniu. Serwer już działa albo nie ma takiego pola? Skopiuj komendę i wklej ją w konsoli serwera na stronie firmy hostingowej.
 2. **Wklej adres.** Wygląda na przykład tak: `203.0.113.5`. Znajdziesz go w panelu firmy hostingowej albo w wiadomości. Sprawdź nazwę użytkownika.
 3. **Skonfiguruj serwer.** Aplikacja pokaże, co zmieni na serwerze, i jego odcisk palca. Porównaj go z odciskiem na stronie firmy hostingowej. Nie ma go tam? Obok znajduje się komenda, która pokaże go w konsoli serwera. Są takie same? Naciśnij **Skonfiguruj serwer**, a potem **Połącz**.
 
-Telefon: po konfiguracji naciśnij **Show the code to a phone** i skieruj aparat na kod. Więcej informacji: [Android](phone-android.pl.md), [iPhone](phone-iphone.pl.md).
+Telefon: po konfiguracji naciśnij **Pokaż kod telefonowi** i skieruj aparat na kod. Więcej informacji: [Android](phone-android.pl.md), [iPhone](phone-iphone.pl.md).
 
 ## Jeśli się nie udało
 
-- **„The server did not let the app in.”** Sprawdź nazwę użytkownika i klucz. Ponownie naciśnij **Create a key for the server**: to ten sam klucz. Wklej komendę w konsoli serwera. Nazwa w aplikacji musi być taka jak przy logowaniu do konsoli.
+- **„The server did not let the app in.”** Sprawdź nazwę użytkownika i klucz. Ponownie naciśnij **Utwórz klucz do serwera**: to ten sam klucz. Wklej komendę w konsoli serwera. Nazwa w aplikacji musi być taka jak przy logowaniu do konsoli.
 - **Konsola prosi o hasło.** Znajdziesz je w panelu firmy hostingowej albo w wiadomości o serwerze. Często można je tam również zmienić. Konsola nie pozwala wkleić tekstu? Wpisz komendę.
 - **„The server is set up, but it does not answer from here.”** Firma hostingowa ma własną zaporę. Otwórz tam porty wskazane przez aplikację. Amazon Lightsail domyślnie otwiera tylko porty 22 i 80 dla Ubuntu i Debiana.
 - **„This server does not fit”** albo **„Another program on the server already holds a port.”** Zainstaluj na serwerze czysty Ubuntu lub Debian przez panel firmy hostingowej. Usunie to wszystko, co się na nim znajdowało.

@@ -42,7 +42,7 @@ Esto funciona en un [ordenador y un teléfono Android](#en-un-teléfono-android)
 
 - **Se han encontrado pocos o ninguno.** Abra **Más ajustes**, vacíe el campo **Países**, marque **Todas las fuentes activas** y vuelva a pulsar **Buscar**.
 - **No abren Telegram ni YouTube.** Abra **Más ajustes**, elija esa opción en **¿Para qué necesitas el proxy?** y vuelva a buscar.
-- **Son lentos o algunos sitios lo toman por un robot.** Marque **Solo rápidos** o **Solo limpios** debajo de **Buscar** y vuelva a buscar. La búsqueda tardará más.
+- **Son lentos o algunos sitios lo toman por un robot.** Marque **Solo rápidas** o **Solo limpias** debajo de **Buscar** y vuelva a buscar. La búsqueda tardará más.
 - **«Servicio no disponible».** El propio sitio no responde o le pide que espere. Compruebe su dirección e inténtelo más tarde.
 - **Funcionaban hace una hora y ahora ya no.** Es normal en los proxies gratis. Vuelva a comprobarlos justo antes de usarlos.
 - **Quiere saber por qué ha fallado un proxy.** Elija **Proxies** a la izquierda, abra **Más ajustes** y elija **Fallida**.

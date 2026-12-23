@@ -17,7 +17,7 @@ order: 7.5
 
 Vous louez un petit serveur et Proxy Workbench le transforme en VPN réservé à votre usage. La location coûte environ 2 à 7 dollars ou euros par mois ; l’application est gratuite. Vous n’avez pas besoin de terminal sur votre ordinateur. Il faudra peut-être coller une ou deux commandes prêtes à l’emploi dans la console du serveur, sur le site de l’hébergeur.
 
-**Le bouton qu’il vous faut : A safe VPN of your own**. Il se trouve dans la page **Outils** et sous **Internet → Toutes les méthodes et réglages**.
+**Le bouton qu’il vous faut : Un VPN personnel et sûr**. Il se trouve dans la page **Outils** et sous **Internet → Toutes les méthodes et réglages**.
 
 ## Est-ce nécessaire ?
 
@@ -43,7 +43,7 @@ On appelle cela un VPS ou « serveur virtuel ». Dans la commande, choisissez :
 - **Adresse :** une adresse IPv4 dédiée. Les offres les moins chères n’ont parfois qu’une IPv6 : elles ne conviennent pas.
 - **Trafic :** 500 Go par mois suffisent généralement à une personne. La vidéo haute définition consomme quelques gigaoctets par heure. Certains hébergeurs additionnent le trafic reçu et envoyé : il ne reste alors que la moitié d’1 To pour vous. Vérifiez ce qui se passe une fois la limite dépassée : certains ralentissent le serveur, d’autres facturent un supplément. Chez Amazon Lightsail, chaque gigaoctet en trop coûte au moins 0,09 $ ; 100 Go coûtent plus que le serveur lui-même.
 - **Durée :** à l’heure ou au mois. Ne payez pas une année d’avance.
-- **Clé SSH :** collez la ligne fournie par l’application. Le bouton **Create a key for the server** la génère.
+- **Clé SSH :** collez la ligne fournie par l’application. Le bouton **Créer une clé pour le serveur** la génère.
 
 Pas besoin de panneau de contrôle, de sauvegardes, de licences ni d’une deuxième adresse.
 
@@ -139,11 +139,11 @@ Pour les autres, consultez le message concernant le serveur. Le nom est généra
 
 ## Après l’achat : trois étapes
 
-1. **Acheter.** Dans l’application, ouvrez **Toutes les méthodes et réglages → A safe VPN of your own** et appuyez sur **Create a key for the server**. Copiez la ligne dans le champ « SSH key » de la commande. Le serveur est déjà créé ou ce champ n’existe pas ? Copiez la commande et collez-la dans la console du serveur sur le site de l’hébergeur.
+1. **Acheter.** Dans l’application, ouvrez **Toutes les méthodes et réglages → Un VPN personnel et sûr** et appuyez sur **Créer une clé pour le serveur**. Copiez la ligne dans le champ « SSH key » de la commande. Le serveur est déjà créé ou ce champ n’existe pas ? Copiez la commande et collez-la dans la console du serveur sur le site de l’hébergeur.
 2. **Saisir l’adresse.** Elle ressemble à `203.0.113.5` et figure dans le panneau d’hébergement ou dans le message reçu. Vérifiez le nom d’utilisateur.
 3. **Configurer.** L’application indique les changements prévus sur le serveur et son empreinte. Comparez cette empreinte à celle affichée par l’hébergeur. Elle n’y figure pas ? Une commande, à côté, permet de l’afficher dans la console du serveur. Elles correspondent ? Appuyez sur **Configurer le serveur**, puis sur **Se connecter**.
 
-Sur téléphone : après la configuration, appuyez sur **Show the code to a phone** et pointez l’appareil photo dessus. Plus d’informations : [Android](phone-android.fr.md), [iPhone](phone-iphone.fr.md).
+Sur téléphone : après la configuration, appuyez sur **Afficher le code sur un téléphone** et pointez l’appareil photo dessus. Plus d’informations : [Android](phone-android.fr.md), [iPhone](phone-iphone.fr.md).
 
 ## Si ça n’a pas marché
 

@@ -31,7 +31,7 @@ Gdy przełącznik jest włączony, aplikacja korzysta tylko ze sposobów prowadz
 
 1. Naciśnij **Wszystkie sposoby i ustawienia**, a potem **Wybierz, które strony idą przez połączenie**.
 2. Wybierz jedną z trzech opcji:
-   - **Wszystko.**
+   - **Wszystkie.**
    - **Tylko strony z mojej listy.** Pozostałe otwierają się bezpośrednio, tak jak bez VPN.
    - **Wszystkie oprócz.** To dobre rozwiązanie dla banku i innych stron, które nie działają przez VPN.
 3. Wpisz adresy stron, każdy w osobnym wierszu.

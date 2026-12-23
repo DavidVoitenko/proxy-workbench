@@ -39,7 +39,7 @@ Los servidores son de desconocidos, que pueden ver qué sitios abre. No escriba 
 
 ## 2. Sin aplicaciones, con esta red Wi-Fi
 
-1. En el ordenador, pulse **Conectar** y espere a que aparezca **Estás conectado**.
+1. En el ordenador, pulse **Conectar** y espere a que aparezca **Está conectado**.
 2. Elija **Sin aplicaciones, por esta Wi-Fi**. Aparecerá un código.
 3. Escanéelo con el iPhone y pulse **Copiar la dirección** en la página.
 4. En el iPhone, abra **Ajustes → Wi-Fi** y pulse la «i» junto a su red.

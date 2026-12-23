@@ -52,7 +52,7 @@ Votre téléphone a sa propre application gratuite : Workbench VPN. Vous n’ave
 - **Le téléphone vous avertit au sujet du fichier.** « Développeur inconnu » est un message courant pour une application installée en dehors du magasin. Si le téléphone signale un virus ou dit que l’application est dangereuse, arrêtez-vous et ne désactivez pas la protection.
 - **Le fichier ne s’installe pas.** Dans les réglages, sous **À propos du téléphone**, vérifiez que vous avez Android 10 ou une version plus récente.
 - **« Connexion impossible pour le moment ».** Touchez **Réessayer**. Si le bouton **Choisir un autre réseau** s’affiche, essayez-le.
-- **Un site ne s’ouvre pas.** Touchez **Plus**, puis **Savoir pourquoi un site ne s’ouvre pas**. Saisissez son adresse.
+- **Un site ne s’ouvre pas ?.** Touchez **Plus**, puis **Savoir pourquoi un site ne s’ouvre pas**. Saisissez son adresse.
 - **Un autre VPN est actif.** Android n’en autorise qu’un seul. Désactivez l’autre.
 - **Seuls quelques sites s’ouvrent, comme les banques.** Consultez [Les sites autorisés sont les seuls à s’ouvrir](allowed-sites-only.fr.md).
 

@@ -23,15 +23,15 @@ Necesita [su propio servidor en el extranjero](own-server.es.md) y dinero para u
 
 Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download). Pulse **¿No se abre un sitio?** y después **Aquí solo se abren algunos sitios**. La aplicación le guiará por siete pasos.
 
-1. **Compruebe la red.** Desactive cualquier VPN y conecte el ordenador al [punto de acceso de su teléfono](allowed-sites-only.es.md#en-un-ordenador). Pulse **Comprobar desde este ordenador**.
+1. **Comprobar la red.** Desactive cualquier VPN y conecte el ordenador al [punto de acceso de su teléfono](allowed-sites-only.es.md#en-un-ordenador). Pulse **Comprobar desde este ordenador**.
 2. **Un servidor en el extranjero.** Elija su servidor en el extranjero y pulse **Continuar**.
 3. **A nombre de quién está el servidor.** Lea la advertencia. Continúe solo si la acepta: marque **Entiendo que el proveedor sabe quién soy** y pulse **Continuar**.
-4. **Alquile un servidor dentro del país.** Contrate el más barato, por horas. La aplicación muestra una línea que empieza por `ssh-ed25519`: péguela donde el pedido solicite una clave SSH. Escriba la dirección del servidor nuevo y pulse **Continuar**.
-5. **Compruebe su dirección.** Vuelva a conectarse al punto de acceso del teléfono y pulse **Comprobar desde este ordenador**. Esta comprobación decide.
+4. **Alquilar un servidor dentro del país.** Contrate el más barato, por horas. La aplicación muestra una línea que empieza por `ssh-ed25519`: péguela donde el pedido solicite una clave SSH. Escriba la dirección del servidor nuevo y pulse **Continuar**.
+5. **Comprobar su dirección.** Vuelva a conectarse al punto de acceso del teléfono y pulse **Comprobar desde este ordenador**. Esta comprobación decide.
    - **Se puede acceder a la dirección.** Vaya al paso 6.
    - **No se puede.** Contrate primero una dirección nueva y luego elimine el servidor antiguo. De lo contrario, podrían asignarle otra vez la misma. Escriba la dirección nueva y pulse **Tomar otra dirección**.
 6. **Configure el servidor.** Conecte el ordenador a su internet habitual y pulse **Empezar a configurar**. Compare la huella con la que aparece en la web de alojamiento. ¿Coinciden? Pulse **Son iguales**, lea la lista de cambios y pulse **Configurar el servidor**.
-7. **Compruebe ambos servidores juntos.** Vuelva a la zona con el punto de acceso y pulse **Comprobar desde este ordenador**. Cuando aparezca **Todo funciona**, pulse **Conectar**.
+7. **Comprobar los dos servidores juntos.** Vuelva a la zona con el punto de acceso y pulse **Comprobar desde este ordenador**. Cuando aparezca **Todo funciona**, pulse **Conectar**.
 
 <!-- screenshot: ../assets/screenshots/open/entry-check.png | alt: La aplicación indica si la red permite el acceso a la dirección del servidor de entrada -->
 

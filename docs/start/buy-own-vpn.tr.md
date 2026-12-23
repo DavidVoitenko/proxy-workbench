@@ -17,7 +17,7 @@ order: 7.5
 
 Küçük bir sunucu kiralayın; Proxy Workbench onu yalnızca sizin kullanacağınız bir VPN'e dönüştürür. Kira ayda yaklaşık 2–7 dolar veya avrodur; uygulama ücretsizdir. Bilgisayarınızda terminal kullanmanız gerekmez. Barındırma sitesindeki sunucu konsoluna hazır bir ya da iki komut yapıştırmanız gerekebilir.
 
-**Aradığınız düğme: A safe VPN of your own**. **Araçlar** sayfasında ve **İnternet → Tüm yöntemler ve ayarlar** bölümünde bulunur.
+**Aradığınız düğme: Kendi güvenli VPN'iniz**. **Araçlar** sayfasında ve **İnternet → Tüm yöntemler ve ayarlar** bölümünde bulunur.
 
 ## Size gerekli mi?
 
@@ -43,7 +43,7 @@ Buna VPS, yani “sanal sunucu” denir. Sipariş verirken şunları seçin:
 - **Adres:** kendine ait bir IPv4 adresi. En ucuz paketlerde bazen yalnızca IPv6 bulunur; bunlar uygun değildir.
 - **Trafik:** tek kişi için ayda 500 GB genellikle yeterlidir. HD video saatte birkaç GB kullanır. Bazı satıcılar sunucunun aldığı ve gönderdiği verileri birlikte sayar; böylece 1 TB'ın yarısı size kalır. Limiti aşınca ne olduğunu öğrenin: bazıları sunucuyu yavaşlatır, bazıları ücret alır. Amazon Lightsail'de fazladan her GB en az 0,09 $ tutar; fazladan 100 GB, sunucunun kendisinden pahalıdır.
 - **Süre:** saatlik veya bir aylık ödeme. Bir yıllık ücreti peşin ödemeyin.
-- **SSH anahtarı:** uygulamadaki satırı yapıştırın. Satır, **Create a key for the server** düğmesiyle hazırlanır.
+- **SSH anahtarı:** uygulamadaki satırı yapıştırın. Satır, **Sunucu için anahtar oluşturun** düğmesiyle hazırlanır.
 
 Kontrol paneli, yedekleme, lisans veya ikinci bir adrese ihtiyacınız yok.
 
@@ -139,15 +139,15 @@ Diğer satıcılar için sunucu hakkındaki e-postaya bakın. Genellikle kullan�
 
 ## Satın aldıktan sonra: üç adım
 
-1. **Satın alın.** Uygulamada **Tüm yöntemler ve ayarlar → A safe VPN of your own** bölümünü açıp **Create a key for the server**'a basın. Satırın tamamını siparişteki “SSH key” alanına kopyalayın. Sunucu zaten hazırsa veya böyle bir alan yoksa komutu kopyalayıp barındırma sitesindeki sunucu konsoluna yapıştırın.
+1. **Satın alın.** Uygulamada **Tüm yöntemler ve ayarlar → Kendi güvenli VPN'iniz** bölümünü açıp **Sunucu için anahtar oluşturun**'a basın. Satırın tamamını siparişteki “SSH key” alanına kopyalayın. Sunucu zaten hazırsa veya böyle bir alan yoksa komutu kopyalayıp barındırma sitesindeki sunucu konsoluna yapıştırın.
 2. **Adresi yapıştırın.** Adres `203.0.113.5` biçimindedir; barındırma panelinde veya e-postada bulabilirsiniz. Kullanıcı adını kontrol edin.
-3. **Set up.** Uygulama sunucuda nelerin değişeceğini ve sunucu parmak izini gösterir. Parmak izini barındırma sitesindekilerle karşılaştırın. Sitede görünmüyor mu? Yanında, sunucu konsolunda gösteren bir komut bulunur. Aynı mı? **Sunucuyu ayarla**'ya, ardından **Bağlan**'a basın.
+3. **Kur.** Uygulama sunucuda nelerin değişeceğini ve sunucu parmak izini gösterir. Parmak izini barındırma sitesindekilerle karşılaştırın. Sitede görünmüyor mu? Yanında, sunucu konsolunda gösteren bir komut bulunur. Aynı mı? **Sunucuyu ayarla**'ya, ardından **Bağlan**'a basın.
 
-Telefon için: kurulumdan sonra **Show the code to a phone**'a basıp telefonu koda doğrultun. Ayrıntılar: [Android](phone-android.tr.md), [iPhone](phone-iphone.tr.md).
+Telefon için: kurulumdan sonra **Kodu telefona gösterin**'a basıp telefonu koda doğrultun. Ayrıntılar: [Android](phone-android.tr.md), [iPhone](phone-iphone.tr.md).
 
 ## Çalışmadıysa
 
-- **“Sunucu uygulamanın içeri girmesine izin vermedi.”** Kullanıcı adını ve anahtarı kontrol edin. **Create a key for the server**'a yeniden basın; anahtar değişmez. Komutu sunucu konsoluna yapıştırın. Uygulamadaki kullanıcı adı, konsolda oturum açarken kullandığınız ad olmalı.
+- **“Sunucu uygulamanın içeri girmesine izin vermedi.”** Kullanıcı adını ve anahtarı kontrol edin. **Sunucu için anahtar oluşturun**'a yeniden basın; anahtar değişmez. Komutu sunucu konsoluna yapıştırın. Uygulamadaki kullanıcı adı, konsolda oturum açarken kullandığınız ad olmalı.
 - **Konsol parola istiyor.** Parolayı barındırma panelinde veya sunucu hakkındaki e-postada bulabilirsiniz; çoğu zaman panelden sıfırlamak da mümkündür. Konsola metin yapışmıyor mu? Komutu yazın.
 - **“Sunucu kuruldu ama buradan yanıt vermiyor.”** Barındırma sitesinin kendi güvenlik duvarı olabilir. Uygulamanın belirttiği bağlantı noktalarını açın. Amazon Lightsail, Ubuntu ve Debian'da başlangıçta yalnızca 22 ve 80 numaralı bağlantı noktalarını açar.
 - **“Bu sunucu uygun değil”** ya da **“Sunucudaki başka bir program bir bağlantı noktasını zaten kullanıyor.”** Barındırma panelinden sade Ubuntu veya Debian'ı yeniden yükleyin. Sunucudaki her şey silinir.

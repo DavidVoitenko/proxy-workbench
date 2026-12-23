@@ -21,14 +21,14 @@ Adresi yazın. Uygulama sorunun nedenini bulup işe yarayabilecek bir düğme ö
 2. **Tüm yöntemler ve ayarlar**, ardından **Bir sitenin neden açılmadığını bulun** düğmesine basın.
 3. Site adresini yazın, örneğin `example.org`. Mesajlaşma uygulaması için onun sitesini yazın: `whatsapp.com`, `signal.org` veya `discord.com`. Telegram'ın [kendi düğmesi](telegram.tr.md) var.
 4. **Öğren** düğmesine basın. Kısa süre sonra, örneğin **Ağınız bu siteyi engelliyor** gibi sade bir açıklama görürsünüz.
-5. Açıklamanın altındaki büyük yeşil düğmeye basın. Örneğin **Sunucu üzerinden aç** yazabilir.
+5. Açıklamanın altındaki büyük yeşil düğmeye basın. Örneğin **Sunucu üzerinden açın** yazabilir.
 6. Siteyi yenileyin.
 
 <img src="../assets/screenshots/open/why-result.webp" alt="Sitenin neden açılmadığı ve işe yarayabilecek yeşil düğme" width="440">
 
 ## Hangi düğme çıkabilir
 
-- **Sunucu üzerinden aç.** Site burada engellenmiş. Uygulama bağlanıp siteyi açar.
+- **Sunucu üzerinden açın.** Site burada engellenmiş. Uygulama bağlanıp siteyi açar.
 - **Siteyi sunucusuz aç**, **Diğer yollar** altında. Uygulama, arada sunucu olmadan engeli aşmanın ücretsiz bir yolunu arar. Bu durumda site kendi adresinizi görür.
 - **IP adresini değiştir** veya kendi sunucunuz yoksa **Kendi sunucum olmadan yollar**. Ağda sorun yok; site sizi kabul etmiyor. Başka bir adres işe yarayabilir.
 

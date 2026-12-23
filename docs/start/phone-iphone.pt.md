@@ -41,7 +41,7 @@ Esses servidores são mantidos por desconhecidos, que podem ver quais sites voc�
 
 1. No computador, toque em **Conectar** e espere aparecer **Você está conectado**.
 2. Escolha **Sem aplicativos, por este Wi-Fi**. Um código aparecerá.
-3. Leia o código com o iPhone e toque em **Copiar o endereço** na página.
+3. Leia o código com o iPhone e toque em **Copiar endereço** na página.
 4. No iPhone, abra **Definições → Wi-Fi** e toque no “i” ao lado da sua rede.
 5. No fim da página, abra **Configurar Proxy**, escolha **Automático**, cole o endereço no campo **URL** e toque em **Salvar**.
 6. Volte à página e toque em **Verificar**.

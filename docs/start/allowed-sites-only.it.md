@@ -33,7 +33,7 @@ La nostra app [Workbench VPN](phone-android.it.md) controlla la rete del telefon
 5. Collegati a un’altra rete, per esempio al Wi-Fi di casa, e tocca **Connetti**.
 6. Non hai un’altra rete? Tocca **Connetti** qui. L’app prova i server che ha salvato in anticipo.
 
-**Prepara tutto in anticipo.** Consenti una volta i server gratuiti con **Ho capito, connetti** e apri ogni tanto l’app mentre sei connesso al Wi-Fi. Una volta al giorno aggiorna una riserva di fino a 100 server attivi, se ci sono elenchi per una rete del genere.
+**Prepara in anticipo.** Consenti una volta i server gratuiti con **Ho capito, connetti** e apri ogni tanto l’app mentre sei connesso al Wi-Fi. Una volta al giorno aggiorna una riserva di fino a 100 server attivi, se ci sono elenchi per una rete del genere.
 
 ## Su un computer
 

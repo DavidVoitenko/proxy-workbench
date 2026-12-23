@@ -21,7 +21,7 @@ Ha comprado un proxy: el vendedor le ha enviado una dirección, un puerto, un us
 2. Abra Proxy Workbench y, a la izquierda, elija **Internet**. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. Pulse **Tengo mi propio proxy** y pegue el texto.
 4. Pulse **Comprobar y conectar**. La aplicación identifica el tipo de proxy, comprueba si puede abrir sitios a través de él y se conecta.
-5. Cuando aparezca **Estás conectado**, mire el país. La aplicación le avisará si no es el que prometió el vendedor.
+5. Cuando aparezca **Está conectado**, mire el país. La aplicación le avisará si no es el que prometió el vendedor.
 
 <img src="../assets/screenshots/open/own-proxy-checked.webp" alt="El mensaje del vendedor en el campo y, debajo, el botón Comprobar y conectar" width="440">
 

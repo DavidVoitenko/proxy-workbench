@@ -20,7 +20,7 @@ order: 11
 ## 同じ部屋にいる場合：Wi-Fi で渡す
 
 1. Proxy Workbench を開き、左側の<b>ネット</b>を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)し、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
-2. <b>すべての方法と設定</b>、<b>アプリを共有</b>の順に押します。<b>GitHubが開かない？</b>を開き、<b>インターネットなしで渡す</b>を押します。
+2. <b>すべての方法と設定</b>、<b>アプリを共有</b>の順に押します。<b>GitHubが開きませんか？</b>を開き、<b>インターネットなしで渡す</b>を押します。
 3. <b>アプリを付ける</b>で、相手の端末のシステムを選びます。
 4. <b>Wi-Fi で共有</b>を押します。コードと番号が表示されます。
 5. 相手は同じ Wi-Fi につなぎ、カメラをコードに向けて番号を入力します。

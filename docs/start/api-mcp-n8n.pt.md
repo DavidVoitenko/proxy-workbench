@@ -20,7 +20,7 @@ Primeiro [encontre proxies gratuitos](find-free-proxies.pt.md) ou [verifique a s
 ## O que fazer
 
 1. Abra o Proxy Workbench e escolha **Gateway** à esquerda.
-2. Abra **Mais definições**. No fim da página, encontre a linha **API para os seus programas:** e clique em **Copiar**.
+2. Abra **Mais configurações**. No fim da página, encontre a linha **API para os seus programas:** e clique em **Copiar**.
 3. Cole o endereço copiado no navegador. Você vê um proxy que funciona. Recarregue a página para receber outro.
 4. Use o mesmo endereço no seu script:
 

@@ -32,8 +32,8 @@ Solange der Schalter eingeschaltet ist, nutzt die App nur Wege über einen Serve
 1. Drücken Sie **Alle Wege und Einstellungen** und dann **Wählen, welche Seiten über die Verbindung gehen**.
 2. Wählen Sie eine der drei Möglichkeiten:
    - **Alles.**
-   - **Nur Websites aus meiner Liste.** Alle anderen werden direkt geöffnet, ohne VPN.
-   - **Alles außer.** Das eignet sich für Ihre Bank und andere Websites, die ein VPN ablehnen.
+   - **Nur Webseiten aus meiner Liste.** Alle anderen werden direkt geöffnet, ohne VPN.
+   - **Alle außer.** Das eignet sich für Ihre Bank und andere Websites, die ein VPN ablehnen.
 3. Geben Sie die Websites ein, eine pro Zeile.
 4. Drücken Sie **Speichern**.
 

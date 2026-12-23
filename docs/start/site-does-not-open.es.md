@@ -20,7 +20,7 @@ Escriba la dirección. La aplicación averiguará qué lo impide y le ofrecerá 
 1. Abra Proxy Workbench y, a la izquierda, elija **Internet**. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download). En un teléfono Android, abra [Workbench VPN](phone-android.es.md), pulse **Más**, luego **Ayuda** y **¿No se abre un sitio?**. Escriba el sitio y pulse **Prueba**: la aplicación le dirá qué hacer.
 2. Pulse **Todas las opciones y ajustes** y después **Averiguar por qué no abre un sitio**.
 3. Escriba el sitio, por ejemplo `example.org`. Si es una aplicación de mensajería, escriba su sitio web: `whatsapp.com`, `signal.org` o `discord.com`. Telegram tiene [su propio botón](telegram.es.md).
-4. Pulse **Averiguar**. Tras unos instantes verá el motivo explicado con palabras sencillas, por ejemplo **Tu red bloquea este sitio**.
+4. Pulse **Averiguar**. Tras unos instantes verá el motivo explicado con palabras sencillas, por ejemplo **Su red bloquea este sitio**.
 5. Pulse el botón verde grande de debajo; por ejemplo, **Abrir a través de un servidor**.
 6. Recargue la página del sitio.
 

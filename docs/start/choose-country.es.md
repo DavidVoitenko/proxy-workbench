@@ -39,7 +39,7 @@ Algunos sitios solo se abren para visitantes de ciertos países. Elija uno y la 
 - **Buscaremos un servidor allí.** Las listas de hoy no indican ningún servidor en este país. Púlselo en el ordenador y la aplicación volverá a buscar. El teléfono no muestra esos países.
 - **Una estrella.** Su teléfono u ordenador probará primero el servidor marcado con la estrella. Usted elige cuál.
 
-¿Hay algún país por el que nunca quiera conectarse, por ejemplo el suyo? En el ordenador, pulse **No conectarse por…** al final de la lista y márquelo.
+¿Hay algún país por el que nunca quiera conectarse, por ejemplo el suyo? En el ordenador, pulse **No conectar a través de…** al final de la lista y márquelo.
 
 Para volver, elija **El más rápido**; en Android, **El más rápido**.
 

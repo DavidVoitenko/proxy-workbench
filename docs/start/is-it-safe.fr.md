@@ -20,8 +20,8 @@ Les serveurs et proxys gratuits sont gérés par des inconnus. Nous ne les conna
 | Méthode | Qui voit les sites que vous ouvrez | Adapté à | À éviter pour |
 | --- | --- | --- | --- |
 | **Serveur gratuit** | Son propriétaire, un inconnu. Il voit aussi votre adresse. | Les sites et vidéos sans connexion à un compte | Mots de passe, banque, travail, documents, torrents |
-| **Free proxy** | Son propriétaire, un inconnu, qui voit aussi votre adresse. Votre fournisseur d’accès également : la liaison avec un proxy n’est généralement pas chiffrée. | Les pages publiques et l’affichage d’un site depuis un autre pays | Mots de passe, banque, travail, documents, torrents |
-| **Paid proxy or VPN** | Le vendeur, qui voit aussi votre adresse et sait généralement qui a payé. Avec un proxy non chiffré, votre fournisseur d’accès aussi. | Tout ce que vous confieriez au vendeur | Banque et documents, sauf si vous êtes sûr de pouvoir lui faire confiance |
+| **Proxy gratuit** | Son propriétaire, un inconnu, qui voit aussi votre adresse. Votre fournisseur d’accès également : la liaison avec un proxy n’est généralement pas chiffrée. | Les pages publiques et l’affichage d’un site depuis un autre pays | Mots de passe, banque, travail, documents, torrents |
+| **Proxy ou VPN payant** | Le vendeur, qui voit aussi votre adresse et sait généralement qui a payé. Avec un proxy non chiffré, votre fournisseur d’accès aussi. | Tout ce que vous confieriez au vendeur | Banque et documents, sauf si vous êtes sûr de pouvoir lui faire confiance |
 | [**Votre serveur**](own-server.fr.md) | L’hébergeur voit où va le trafic du serveur et sait généralement qui paie. Aucun inconnu ne l’utilise. | Comptes, courrier et usage quotidien. Une banque peut refuser l’adresse d’un serveur. | Le partager avec des inconnus : leurs actions sembleront venir de vous |
 | **Sans serveur** | Votre fournisseur d’accès, comme d’habitude. | Tout ce que vous faites sur internet, y compris les opérations bancaires | Masquer votre adresse : les sites la voient |
 
@@ -65,8 +65,8 @@ Si l’adresse du site était correcte et que le navigateur ne l’a pas signal�
 
 ## Où trouver cette page dans l’application
 
-- **Sur ordinateur :** **Internet → Toutes les méthodes et réglages → How safe is it?** Le même lien se trouve dans la question avant les serveurs gratuits et sous la liste des proxys.
-- **Sur un téléphone Android :** **Plus → Aide → How safe is it?**
+- **Sur ordinateur :** **Internet → Toutes les méthodes et réglages → Est-ce sûr ?** Le même lien se trouve dans la question avant les serveurs gratuits et sous la liste des proxys.
+- **Sur un téléphone Android :** **Plus → Aide → Est-ce sûr ?**
 
 Vous préférez éviter complètement les inconnus ? Prenez [un proxy ou un VPN auprès d’une personne de confiance](i-have-a-key.fr.md) ou configurez [votre propre serveur](own-server.fr.md). Les adresses auxquelles l’application elle-même fait appel sont indiquées dans [Confidentialité](../privacy.md).
 

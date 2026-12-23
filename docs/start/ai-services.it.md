@@ -36,7 +36,7 @@ Un servizio di IA può mostrare la sua pagina e poi rifiutare il tuo paese o il 
 - **Non disponibile nel paese di questo indirizzo.** Ti serve un server in un altro paese.
 - **Questo indirizzo non è accettato.** Il paese va bene, ma il servizio ha bloccato proprio questo indirizzo. Un altro potrebbe funzionare.
 - **Il servizio non funziona.** Aspetta e riprova.
-- **Non è chiaro.** Apri il servizio nel browser e controlla.
+- **Non chiaro.** Apri il servizio nel browser e controlla.
 
 **Da sapere.** Cambiare paese non modifica le condizioni del servizio, che può comunque limitare il tuo account. OpenAI e Anthropic pubblicano gli elenchi dei paesi supportati: [ChatGPT](https://help.openai.com/en/articles/7947663-chatgpt-supported-countries), [Claude](https://www.anthropic.com/legal/supported-regions).
 

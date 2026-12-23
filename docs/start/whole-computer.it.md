@@ -32,7 +32,7 @@ Quando l’interruttore è attivo, l’app usa solo metodi tramite server. Disat
 1. Premi **Tutti i metodi e le impostazioni**, poi **Scegliere quali siti passano dalla connessione**.
 2. Scegli una delle tre opzioni:
    - **Tutti.**
-   - **Solo i siti della mia lista.** Gli altri si aprono direttamente, come senza VPN.
+   - **Solo i siti del mio elenco.** Gli altri si aprono direttamente, come senza VPN.
    - **Tutti tranne.** Va bene per la banca e per altri siti che non accettano la VPN.
 3. Scrivi i siti, uno per riga.
 4. Premi **Salva**.

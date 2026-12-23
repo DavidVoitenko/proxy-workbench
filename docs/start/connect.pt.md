@@ -29,7 +29,7 @@ Esta é uma VPN gratuita para computador. Toque em um botão e o aplicativo proc
 
 ## Se não funcionar
 
-- **“Ainda não”.** A internet funciona, mas esta rede bloqueou tudo o que o aplicativo encontrou. Toque em **Tentar de novo**.
+- **“Ainda não deu”.** A internet funciona, mas esta rede bloqueou tudo o que o aplicativo encontrou. Toque em **Tentar de novo**.
 - **Não ajudou.** Deixe o aplicativo aberto e conecte-se a outra rede Wi-Fi ou ao roteador Wi-Fi de um celular. Por meia hora, o aplicativo tenta de novo sozinho. Se nada acontecer, pressione **Tentar de novo**.
 - **“Esta rede exige que você faça login ou pague antes. Abra qualquer site no navegador e faça isso: a busca continua sozinha”**
 - **Nada ajuda.** Tente de novo mais tarde ou em outra rede: proxies gratuitos aparecem e desaparecem. Se comprou um proxy, [conecte-se por ele](own-proxy.pt.md).

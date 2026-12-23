@@ -28,7 +28,7 @@ Niektóre strony otwierają się tylko dla osób z wybranych krajów. Wybierz kr
 ## Na telefonie z Androidem
 
 1. Otwórz [Workbench VPN](phone-android.pl.md) i naciśnij u dołu **Kraje**.
-2. Znajdź kraj i go wybierz. Kraj pod nagłówkiem **Jeszcze niesprawdzone** działa tak samo.
+2. Znajdź kraj i go wybierz. Kraj pod nagłówkiem **Jeszcze niesprawdzony** działa tak samo.
 3. Poczekaj. Zobaczysz, ile serwerów już sprawdzono. Obecne połączenie pozostanie aktywne, aż aplikacja znajdzie nowy serwer.
 4. Gdy zobaczysz **Połączono**, otwórz stronę.
 

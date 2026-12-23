@@ -13,7 +13,7 @@ order: 5
 
 Bir yapay zekâ hizmeti sayfasını gösterebilir ama ülkenize veya adresinize yine de izin vermeyebilir. Uygulama her hizmeti kendi kuralına göre kontrol eder. Bu yüzden “ülkenizde kullanılamıyor” yazan bir sayfa, hizmet açılıyor demek değildir. Uygulama ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney ve Mistral'i tanır.
 
-**İhtiyacınız olan düğme: Bir yol bul ve bağlan**
+**İhtiyacınız olan düğme: Bir yol bulun ve bağlanın**
 
 ## Bilgisayarda
 
