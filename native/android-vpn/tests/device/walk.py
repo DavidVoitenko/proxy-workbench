@@ -320,7 +320,7 @@ class Walk:
             'project_title', 'expert_title')
     INSIDE = [('expert_title', name) for name in ('guard_two_title', 'help_warp', 'help_tor', 'menu_sites', 'must_title', 'own_all', 'help_ask_friend', 'pool_title',
                                                  'safe_now', 'bypass_test', 'menu_report', 'menu_update')] \
-        + [('support_title', name) for name in ('risk_title', 'receive_title', 'entry_title', 'licences_title')]
+        + [('support_title', name) for name in ('health_title', 'risk_title', 'receive_title', 'entry_title', 'licences_title')]
 
     def pages(self):
         """Each page once, the first thing that a person does."""
@@ -455,13 +455,14 @@ class Walk:
 
     def countries(self):
         """Countries while connected: slowly, twice, quickly."""
+        sorts = {word for name in ('face_order_fast', 'face_order_name', 'face_order_count', 'face_order_region') for word in TEXTS.get(name, ())}
         for turn in range(3):
             self.tab(1)
             nodes = self.step(f'countries, connected {turn}')
-            rows = [n for n in nodes or [] if n.click and n.package == APP and n.box[1] > self.size()[1] // 5 and n.box[3] < self.size()[1] - self.bar - 60]
-            if len(rows) > turn + 1:
-                self.tap(*rows[turn + 1].middle)
-                self.step(f'country {turn} chosen: {rows[turn + 1].name}'[:80], wait=1)
+            rows = [n for n in nodes or [] if n.click and n.name not in sorts and '. ' in n.name and n.package == APP and n.box[1] > self.size()[1] // 5 and n.box[3] < self.size()[1] - self.bar - 60]
+            if len(rows) > turn:
+                self.tap(*rows[turn].middle)
+                self.step(f'country {turn} chosen: {rows[turn].name}'[:80], wait=1)
                 self.step(f'country {turn} later', wait=9)
         self.tab(1)
         time.sleep(.7)
