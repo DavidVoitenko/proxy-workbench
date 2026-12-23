@@ -373,7 +373,11 @@ class Connection:
         the session, so after "stop" nothing is closed.
         """
         if self.session is not None:
-            self.session.held = bool(self.settings.get('sealed')) or self._service.guard.holds
+            self.session.held = self.promised(self.settings)
+
+    def promised(self, settings):
+        """Whether these settings, or the protection, ask for a closed internet while no server works."""
+        return bool(settings.get('sealed')) or self._service.guard.holds
 
     async def seal(self, settings):
         """Let nothing past the connection from now on, also while the first server is still being looked for."""
@@ -563,10 +567,13 @@ class Connection:
                 if first and asks and code in (*_NEXT, 'auth') and reason != 'clock_wrong' and (
                         generation == self.generation and await self._ask_first(steps[0][0], settings)):
                     code = None                 # The question on the page says it all.
-                elif gone and settings.get('sealed') and (held or not first):
-                    # A subscription without servers must not show the address, least of all while nobody looks.
+                elif gone and self.promised(settings) and (held or not first):
+                    # A subscription without servers must not show the address, least of all while nobody looks. And a
+                    # server of the person that is gone is asked about like one that is silent.
                     await self._close(settings, card)
                     self._used = frozenset(node.key for node in self.candidates(settings))
+                    if self._service.guard.holds:
+                        self._service.guard.helps()
                 elif first:
                     if generation == self.generation or not self.holding:
                         await self._give_up(code, settings, held and card)      # Else a newer wish goes on with a closed internet.
@@ -791,7 +798,10 @@ class Connection:
                         raise UnblockError('recovery_pending')
                 self._retry = time.monotonic() + 5
                 self._service.marks.set(system_proxy=self.session.port)
-                await blocking(system.enable, confirmed=True, allow_public=self.settings['allow_public'])
+                # The yes of the person, and not what this one step of the search uses: with a promise of "only my own"
+                # the settings would have to go back for a moment when somebody else takes over.
+                agreed = self.settings['allow_public'] or self._service.auto.wishes('allow_public')
+                await blocking(system.enable, confirmed=True, allow_public=bool(agreed))
             except Exception as exc:
                 # The local port goes on working, and the page tells how to use it.
                 self.wants_system, self._refused = False, True

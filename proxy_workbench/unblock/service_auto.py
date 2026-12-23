@@ -463,7 +463,7 @@ class Auto(Steps, FarWays):
                     reason = 'countries_avoided'
             again = self._changed and not signing
             if code is not None and (not had or connection.holding and not (
-                    self._settings.get('sealed') and (again or keeps_closed(code, reason)))):
+                    connection.promised(self._settings) and (again or keeps_closed(code, reason)))):
                 await connection.stop()         # Nothing of a failed attempt stays on.
             if not again:
                 break

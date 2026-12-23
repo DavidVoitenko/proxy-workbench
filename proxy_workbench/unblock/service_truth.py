@@ -39,7 +39,8 @@ _OTHER = 60.0                                   # Seconds between looks for anot
 _KNOWN = 600.0                                  # Seconds for which an answer about datagrams needs no new question.
 #: A search that ended with one of these found no server. Everything else is a fault that the person has to see.
 NO_SERVER = frozenset(('nothing_worked', 'no_working_node', 'node_unavailable', 'sites_not_open', 'no_server_there',
-                       'entry_needed', 'auth', 'offline', 'address_visible', 'other_country', 'download_failed',
+                       'entry_needed', 'auth', 'offline', 'address_visible', 'address_unknown', 'own_silent',
+                       'server_forged', 'other_country', 'download_failed',
                        'download_timeout'))
 
 
