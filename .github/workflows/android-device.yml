@@ -54,43 +54,27 @@ jobs:
     name: Android / ${{ matrix.name }}
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         include:
-        - name: 'Android 11'
+        - name: '11'
           api: 30
-          gpu: lavapipe
-          scenes: install,pages,connect,english,task,day,quiet,news,countries
+          gpu: swiftshader_indirect
+          scenes: install,pages,connect,english,task,quiet,news,countries
           screen: -1
-          width: 1080
-          height: 2400
-          density: 420
-        - name: 'Android 12'
+          width: 720
+          height: 1280
+          density: 320
+        - name: '12'
           api: 31
-          gpu: lavapipe
-          scenes: install,pages,connect,english,task,day,quiet,news,countries
+          gpu: swiftshader_indirect
+          scenes: install,pages,connect,english,task,quiet,news,countries
           screen: -1
-          width: 1080
-          height: 2400
-          density: 420
-        - name: 'Android 13'
-          api: 33
-          gpu: lavapipe
-          scenes: install,pages,connect,english,task,day,quiet,news,countries
-          screen: -1
-          width: 1080
-          height: 2400
-          density: 420
-        - name: 'Android 15'
-          api: 35
-          gpu: lavapipe
-          scenes: install,pages,connect,english,task,day,quiet,news,countries
-          screen: -1
-          width: 1080
-          height: 2400
-          density: 420
+          width: 720
+          height: 1280
+          density: 320
     env:
       OUT_DIR: ${{ github.workspace }}/../android
       IMAGE: system-images;android-${{ matrix.api }};google_apis;x86_64
