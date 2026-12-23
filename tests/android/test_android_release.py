@@ -37,12 +37,14 @@ def write_apk(path, entries, *, duplicate=None, corrupt=False):
         path.write_bytes(raw)
 
 def make_badging(name='3.3.3', code=3_003_003, package=release.PACKAGE, activity=None, native_code='arm64-v8a', min_sdk='29', target_sdk='35'):
-    act = f'{package}.MainActivity' if activity is None else activity
+    act = f'{package}.DiscreetDefault' if activity is None else activity
     return '\n'.join((f"package: name='{package}' versionCode='{code}' versionName='{name}'", f"minSdkVersion:'{min_sdk}'",
                       f"targetSdkVersion:'{target_sdk}'", f"launchable-activity: name='{act}' label='Workbench VPN'", f"native-code: '{native_code}'"))
 
-def make_xmltree(extra='', permission='android.permission.BIND_VPN_SERVICE'):
+def make_xmltree(extra='', permission='android.permission.BIND_VPN_SERVICE', alias='.DiscreetDefault', target=None):
+    target_name = f'{release.PACKAGE}.MainActivity' if target is None else target
     lines = ['E: manifest', '  E: application'] + ([f'    {extra}'] if extra else [])
+    lines += ['    E: activity-alias', f'      A: android:name="{alias}"', f'      A: android:targetActivity="{target_name}"']
     return '\n'.join(lines + (['    E: service', f'      A: android:permission="{permission}"'] if permission else []))
 
 def make_aapt(badging, tree, expected_apk=None):
@@ -151,7 +153,7 @@ class InspectAndSignTests(unittest.TestCase):
                  ('debuggable-false', {}, {'extra': 'A: android:debuggable(0x0101000f)=(type 0x12)0x0'}),
                  ('missing-vpn-permission', {}, {'permission': ''}), ('wrong-package', {'package': 'org.example.vpn'}, {}),
                  ('wrong-version-code', {'code': 3_003_002}, {}), ('wrong-version-name', {'name': '3.3.2'}, {}),
-                 ('wrong-activity', {'activity': 'org.proxyworkbench.vpn.DebugActivity'}, {}),
+                 ('wrong-activity', {}, {'alias': '.DebugActivity'}),
                  ('wrong-abi', {'native_code': 'armeabi-v7a'}, {}), ('wrong-min-sdk', {'min_sdk': '28'}, {}), ('wrong-target-sdk', {'target_sdk': '34'}, {}))
         with tempfile.TemporaryDirectory() as work:
             apk = Path(work) / 'release-input.apk'
@@ -199,10 +201,17 @@ class InspectAndSignTests(unittest.TestCase):
         for name in ('hardware.touchscreen', 'hardware.faketouch', 'hardware.camera', 'hardware.camera.autofocus', 'software.leanback'):
             self.assertEqual(features['android.' + name], 'false')
         self.assertEqual(root.find('application').get(ns + 'banner'), '@drawable/banner')
-        start = root.find('application/activity/intent-filter')
-        self.assertEqual({row.get(ns + 'name').rsplit('.', 1)[1] for row in start.findall('category')}, {'LAUNCHER', 'LEANBACK_LAUNCHER'})
-        banner = ET.parse(SOURCE / 'drawable/banner.xml').getroot()
-        self.assertEqual((banner.get(ns + 'width'), banner.get(ns + 'height')), ('160dp', '90dp'))
+        aliases = root.findall('application/activity-alias')
+        self.assertEqual(len(aliases), 5)
+        enabled = [row.get(ns + 'name') for row in aliases if row.get(ns + 'enabled') == 'true']
+        self.assertEqual(enabled, ['.DiscreetDefault'])
+        for alias in aliases:
+            start = alias.find('intent-filter')
+            self.assertIsNotNone(start)
+            self.assertEqual({row.get(ns + 'name').rsplit('.', 1)[1] for row in start.findall('category')}, {'LAUNCHER', 'LEANBACK_LAUNCHER'})
+            banner_name = alias.get(ns + 'banner').split('/', 1)[1]
+            banner = ET.parse(SOURCE / f'drawable/{banner_name}.xml').getroot()
+            self.assertEqual((banner.get(ns + 'width'), banner.get(ns + 'height')), ('160dp', '90dp'))
 
     def test_pictures_are_those_of_the_source(self):
         self.assertIn('res/drawable/ic_layers.xml', release.PAYLOAD)

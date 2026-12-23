@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.LongConsumer;
 import org.proxyworkbench.vpn.Installed;
+import org.proxyworkbench.vpn.DiscreetStore;
 import org.proxyworkbench.vpn.MainActivity;
 import org.proxyworkbench.vpn.ShareFiles;
 import org.proxyworkbench.vpn.TunnelService;
@@ -414,14 +415,22 @@ public final class AutoUpdate {
     /** Once for every version. */
     private static void note(Context context, String title, String text, String what) {
         if (what.equals(memory(context).getString("noted", null))) return;
+        boolean quiet = DiscreetStore.disguised(context);
         String token = freshToken();
         NotificationManager manager = context.getSystemService(NotificationManager.class);
-        manager.createNotificationChannel(new NotificationChannel("update", Lang.t("menu_update"), NotificationManager.IMPORTANCE_DEFAULT));
-        manager.notify(NOTE, new Notification.Builder(context, "update")
+        NotificationChannel channel = new NotificationChannel("update",
+            quiet ? Lang.t("discreet_channel") : Lang.t("menu_update"), NotificationManager.IMPORTANCE_DEFAULT);
+        if (quiet) channel.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
+        manager.createNotificationChannel(channel);
+        String shownTitle = quiet ? Lang.t("discreet_update_title") : title;
+        String shownText = quiet ? Lang.t("discreet_update_note") : text;
+        Notification.Builder notice = new Notification.Builder(context, "update")
             .setSmallIcon(TunnelService.icon(context)).setAutoCancel(true)
-            .setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
+            .setContentTitle(shownTitle).setContentText(shownText).setStyle(new Notification.BigTextStyle().bigText(shownText))
             .setContentIntent(PendingIntent.getActivity(context, 2, new Intent(context, MainActivity.class).setAction(OPEN).putExtra(NOTICE_TOKEN, token),
-                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+        if (quiet) notice.setVisibility(Notification.VISIBILITY_SECRET);
+        manager.notify(NOTE, notice.build());
         memory(context).edit().putString("noted", what).putString(NOTICE_TOKEN, token).apply();
     }
 }

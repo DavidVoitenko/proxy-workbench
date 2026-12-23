@@ -36,7 +36,7 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 - **What opens through this server.** Tap **Speed and address**, then **What opens**. The app checks YouTube, Telegram, Instagram, AI services and others. Tap one that did not open, and it looks for a server that opens it.
 - **Protection.** Tap **More**, then **Protection**. Choose **Standard** (one server), **Sealed** (a server with Cloudflare WARP behind it, so the server owner does not see your sites and Cloudflare does not see your address) or **Double** (two servers in two countries). [More about it](../vpn/double-protection.md)
 - **Networks where only approved sites open.** Tap **More**, then **Closed networks**. You see whether this is such a network and whether the reserve of servers is ready. [More about it](allowed-sites-only.md)
-- **Share with a TV or console.** Tap **More**, then **Share the VPN with a TV** to lend the phone VPN over Wi-Fi or your hotspot to a PlayStation, Switch or TV with a proxy menu. [More about it](tv-console-router.md)
+- **Share with a TV or console.** Tap **More**, then **Share the VPN** to lend the phone VPN over Wi-Fi or your hotspot to a PlayStation, Switch or TV with a proxy menu. [More about it](tv-console-router.md)
 - **Keep the bank outside.** Tap **More**, then **Which apps use the VPN**, and turn the bank off in the list.
 - **Games and calls.** Tap **More**, then **Games and calls**. You see the server response time for calls and games, can search for a server with lower delay, and let only a chosen game use the VPN. A VPN seldom lowers ping; it helps when a game or its servers are blocked.
 - **Your own proxy.** Tap **More**, then **My own server or proxy**. Paste the line from the seller and tap **Check and connect**. [More about it](own-proxy.md)
@@ -53,11 +53,12 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 - **Is everything all right.** Tap **More → Help → Is everything all right** to check the phone, the network and the app in one tap and copy a private report. [More about it](it-does-not-work.md#is-everything-all-right)
 - **Get new versions.** The app updates itself. Sometimes Android asks you to confirm. Everything about it is under **More → For experienced people → Update** (and **More → Update** when an update is ready).
 - **Free proxies for another app.** Tap **More**, then **Free proxies**. [More about it](find-free-proxies.md#on-an-android-phone)
+- **An app that does not stand out.** Under **More → An app that does not stand out** you can pick a neutral sign and name on the home screen (Calculator, Notes, Weather or Clock), turn on a lock with your phone PIN, pattern, fingerprint or face, or tap **Erase everything** to delete saved data and close the app. Android still keeps the real name in Android settings, the VPN sign in the status bar while connected, and the system notice Android requires.
 - **Your language.** The app speaks 24 languages and follows the phone. **More → Language and theme** changes only the app.
 
 **After the installation.** Take the permission from step 2 back: in the phone settings, search for “unknown apps”, choose your browser and turn it off.
 
-**What the app may do.** Camera: only to scan a code, and Android asks first. Install apps: only its own updates. It does not ask for contacts, location, files or messages.
+**What the app may do.** Camera: only to scan a code, and Android asks first. Phone lock: only when you turn on the app lock. Install apps: only its own updates. It does not ask for contacts, location, files or messages.
 
 ## Move to another phone
 

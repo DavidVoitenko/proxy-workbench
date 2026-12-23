@@ -99,6 +99,7 @@ public final class MainActivity extends Activity {
     private long asked;     // when Android was told to show its window
     private int refusals;   // one after another
     private boolean interrupted, typing;
+    private final AppLock appLock = new AppLock();
     private final Runnable onChanged = this::refresh;
     public AlertDialog preview;
     public OpenStore store;        // null when the saved list cannot be read
@@ -112,6 +113,7 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         Crash.watch(this);
         Locales.load(this);
+        DiscreetStore.reconcile(this);
         // Keys, server names and passwords stay out of screenshots, recordings and the list of recent apps.
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         ui = new Ui(this);
@@ -149,8 +151,12 @@ public final class MainActivity extends Activity {
                 && idle() && !AutoRun.view().running()) stack.add(new WelcomeScreen());
         else if (stack.size() == 1 && state != null && state.getBoolean("countries")) stack.add(new CountriesScreen());
         show(top());
-        if (state == null) handle(getIntent());
-        root.post(() -> { if (!isFinishing() && !isDestroyed() && preview == null) Crash.ask(this); });
+        appLock.prepareOnCreate(this, root, ui);
+        if (state == null) {
+            if (appLock.locked()) appLock.deferIfLocked(getIntent());
+            else handle(getIntent());
+        }
+        root.post(() -> { if (!isFinishing() && !isDestroyed() && preview == null && !appLock.locked()) Crash.ask(this); });
     }
 
     private WindowInsets fit(View view, WindowInsets insets) {
@@ -225,6 +231,7 @@ public final class MainActivity extends Activity {
         Known.preload(this);
         Known.warm(this, state());
         AutoUpdate.opened(this);
+        appLock.onStart(this, root, ui, this::afterUnlock);
         if (!(top() instanceof HomeScreen)) top().resumed();
         if (interrupted) {
             interrupted = false;
@@ -247,6 +254,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onStop() {
+        appLock.onStop();
         if (TunnelService.changed == onChanged) TunnelService.changed = null;
         interrupted = top().working();
         top().leave();
@@ -434,7 +442,21 @@ public final class MainActivity extends Activity {
 
     public void notice(String text) { Toast.makeText(this, text, Toast.LENGTH_LONG).show(); }
 
+    void afterUnlock() {
+        Intent pendingIntent = appLock.takeDeferred();
+        if (pendingIntent != null) handle(pendingIntent);
+        root.post(() -> { if (!isFinishing() && !isDestroyed() && preview == null && !appLock.locked()) Crash.ask(this); });
+    }
+
+    public void verifyLock(String subtitle, java.util.function.Consumer<Boolean> callback) {
+        appLock.verify(this, DiscreetStore.appLabel(this), subtitle, callback);
+    }
+
     @Override public void onBackPressed() {
+        if (appLock.locked()) {
+            moveTaskToBack(true);
+            return;
+        }
         if (top().back()) return;
         if (stack.size() == 1) {
             super.onBackPressed();
@@ -723,6 +745,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (appLock.onActivityResult(request, result)) return;
         if (request == PREPARE) {
             if (result == RESULT_OK) {
                 begin();
@@ -784,6 +807,10 @@ public final class MainActivity extends Activity {
 
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        if (appLock.locked()) {
+            appLock.deferIfLocked(intent);
+            return;
+        }
         handle(intent);
     }
 

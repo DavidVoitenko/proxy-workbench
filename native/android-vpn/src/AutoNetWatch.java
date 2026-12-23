@@ -306,9 +306,10 @@ public final class AutoNetWatch {
     private static void notifyConnect(Context context, AutoNet.NetKind kind, boolean directStart) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager == null) return;
-        manager.createNotificationChannel(new NotificationChannel(CHANNEL, Lang.t("autonet_channel"), NotificationManager.IMPORTANCE_HIGH));
-        String title = Lang.t(kind == AutoNet.NetKind.MOBILE ? "autonet_note_title_mobile" : "autonet_note_title_wifi");
-        String body = Lang.t(directStart ? "autonet_note_blocked" : "autonet_note_open");
+        boolean quiet = DiscreetStore.disguised(context); // the name of the app and the word VPN stay away from the notice
+        manager.createNotificationChannel(new NotificationChannel(CHANNEL, Lang.t(quiet ? "discreet_channel" : "autonet_channel"), NotificationManager.IMPORTANCE_HIGH));
+        String title = quiet ? DiscreetStore.appLabel(context) : Lang.t(kind == AutoNet.NetKind.MOBILE ? "autonet_note_title_mobile" : "autonet_note_title_wifi");
+        String body = Lang.t(quiet ? "discreet_note_off" : directStart ? "autonet_note_blocked" : "autonet_note_open");
         PendingIntent openApp = PendingIntent.getActivity(context, REQ_OPEN,
             new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -325,7 +326,8 @@ public final class AutoNetWatch {
             .setContentText(body)
             .setStyle(new Notification.BigTextStyle().bigText(body))
             .setContentIntent(openApp)
-            .addAction(new Notification.Action.Builder(null, Lang.t("connect"), actionIntent).build());
+            .addAction(new Notification.Action.Builder(null, Lang.t(quiet ? "discreet_act_start" : "connect"), actionIntent).build());
+        if (quiet) builder.setVisibility(Notification.VISIBILITY_SECRET);
         manager.notify(NOTE_ID, builder.build());
     }
 

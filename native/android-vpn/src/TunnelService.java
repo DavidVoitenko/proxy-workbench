@@ -57,6 +57,7 @@ import org.proxyworkbench.vpn.session.Recovery;
 import org.proxyworkbench.vpn.session.TunnelRoutes;
 import org.proxyworkbench.vpn.session.VpnRequest;
 import org.proxyworkbench.vpn.state.Crash;
+import org.proxyworkbench.vpn.state.Discreet;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Locales;
 import org.proxyworkbench.vpn.state.PauseTimer;
@@ -465,7 +466,41 @@ public final class TunnelService extends VpnService {
     }
 
     /** The white sign of the app. The build has no generated class with numbers of resources. */
-    public static int icon(Context context) { return context.getResources().getIdentifier("ic_sign", "drawable", context.getPackageName()); }
+    public static int icon(Context context) {
+        String name = DiscreetStore.disguised(context) ? "ic_discreet" : "ic_sign";
+        return context.getResources().getIdentifier(name, "drawable", context.getPackageName());
+    }
+
+    static void refreshDiscreet(Context context) {
+        TunnelService service = instance;
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        if (manager != null) {
+            NotificationChannel channel = new NotificationChannel(CHANNEL,
+                DiscreetStore.disguised(context) ? Lang.t("discreet_channel") : "VPN",
+                NotificationManager.IMPORTANCE_LOW);
+            if (DiscreetStore.disguised(context)) channel.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
+            manager.createNotificationChannel(channel);
+        }
+        if (service != null && service.foreground) {
+            service.lastNotification = null;
+            service.notifyStatus();
+        }
+    }
+
+    static void eraseStop(Context context) {
+        queued = null;
+        memory(context).edit().putBoolean("on", false).apply();
+        PauseAlarm.cancel(context);
+        TunnelService service = instance;
+        if (service != null) {
+            service.stopped = new String[]{IDLE};
+            service.closeTunnel();
+            service.stopForeground(STOP_FOREGROUND_REMOVE);
+            service.stopSelf();
+        }
+        try { context.stopService(new Intent(context, TunnelService.class)); }
+        catch (RuntimeException ignored) { }
+    }
 
     private static PendingIntent screen(Context context) {
         return PendingIntent.getActivity(context, 0, new Intent(context, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
@@ -476,12 +511,19 @@ public final class TunnelService extends VpnService {
      * would learn about it.
      */
     private static void warn(Context context, String title, String message, boolean button) {
+        boolean quiet = DiscreetStore.disguised(context);
         NotificationManager manager = context.getSystemService(NotificationManager.class);
-        manager.createNotificationChannel(new NotificationChannel(LOST, Lang.t("health_stopped"), NotificationManager.IMPORTANCE_HIGH));
+        NotificationChannel channel = new NotificationChannel(LOST,
+            quiet ? Lang.t("discreet_channel") : Lang.t("health_stopped"), NotificationManager.IMPORTANCE_HIGH);
+        if (quiet) channel.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
+        manager.createNotificationChannel(channel);
+        String shownTitle = quiet ? DiscreetStore.appLabel(context) : title;
+        String shownMessage = quiet ? Lang.t("discreet_note_off") : message;
         Notification.Builder notice = new Notification.Builder(context, LOST).setSmallIcon(icon(context)).setAutoCancel(true)
-            .setContentTitle(title).setContentText(message).setStyle(new Notification.BigTextStyle().bigText(message))
+            .setContentTitle(shownTitle).setContentText(shownMessage).setStyle(new Notification.BigTextStyle().bigText(shownMessage))
             .setContentIntent(screen(context));
-        if (button) notice.addAction(new Notification.Action.Builder(null, Lang.t("connect"), PendingIntent.getForegroundService(context, 1,
+        if (quiet) notice.setVisibility(Notification.VISIBILITY_SECRET);
+        if (button) notice.addAction(new Notification.Action.Builder(null, Lang.t(quiet ? "discreet_act_start" : "connect"), PendingIntent.getForegroundService(context, 1,
             new Intent(context, TunnelService.class).setAction(AGAIN), PendingIntent.FLAG_IMMUTABLE)).build());
         manager.notify(2, notice.build());
     }
@@ -515,12 +557,20 @@ public final class TunnelService extends VpnService {
     private static void visible(Context context, String why) { visible(context, "note_visible", why); }
 
     private static void visible(Context context, String title, String why) {
+        boolean quiet = DiscreetStore.disguised(context);
         NotificationManager manager = context.getSystemService(NotificationManager.class);
-        manager.createNotificationChannel(new NotificationChannel(SEEN, Lang.t("note_visible"), NotificationManager.IMPORTANCE_HIGH));
-        manager.notify(3, new Notification.Builder(context, SEEN).setSmallIcon(icon(context)).setAutoCancel(true)
-            .setContentTitle(Lang.t(title)).setContentText(Lang.t(why))
-            .setStyle(new Notification.BigTextStyle().bigText(Lang.t(why))).setContentIntent(screen(context))
-            .addAction(action(context, "disconnect", STOP)).build());
+        NotificationChannel channel = new NotificationChannel(SEEN,
+            quiet ? Lang.t("discreet_channel") : Lang.t("note_visible"), NotificationManager.IMPORTANCE_HIGH);
+        if (quiet) channel.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
+        manager.createNotificationChannel(channel);
+        String shownTitle = quiet ? DiscreetStore.appLabel(context) : Lang.t(title);
+        String shownMessage = quiet ? Lang.t("discreet_note_check") : Lang.t(why);
+        Notification.Builder notice = new Notification.Builder(context, SEEN).setSmallIcon(icon(context)).setAutoCancel(true)
+            .setContentTitle(shownTitle).setContentText(shownMessage)
+            .setStyle(new Notification.BigTextStyle().bigText(shownMessage)).setContentIntent(screen(context));
+        if (quiet) notice.setVisibility(Notification.VISIBILITY_SECRET).addAction(action(context, "discreet_act_stop", STOP));
+        else notice.addAction(action(context, "disconnect", STOP));
+        manager.notify(3, notice.build());
     }
 
     /**
@@ -529,22 +579,39 @@ public final class TunnelService extends VpnService {
      */
     /** With "always hide my address": everything is closed now because of this server. The page says the same while somebody looks. */
     private static void refused(Context context, Health.State state, boolean own) {
+        boolean quiet = DiscreetStore.disguised(context);
         NotificationManager manager = context.getSystemService(NotificationManager.class);
-        manager.createNotificationChannel(new NotificationChannel(LOST, Lang.t("health_stopped"), NotificationManager.IMPORTANCE_HIGH));
-        String more = (state == Health.State.VISIBLE ? Trouble.Reason.VISIBLE : own ? Trouble.Reason.UNPROVEN_OWN : Trouble.Reason.UNPROVEN).text();
+        NotificationChannel channel = new NotificationChannel(LOST,
+            quiet ? Lang.t("discreet_channel") : Lang.t("health_stopped"), NotificationManager.IMPORTANCE_HIGH);
+        if (quiet) channel.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
+        manager.createNotificationChannel(channel);
+        String more = quiet ? Lang.t("discreet_note_check")
+            : (state == Health.State.VISIBLE ? Trouble.Reason.VISIBLE : own ? Trouble.Reason.UNPROVEN_OWN : Trouble.Reason.UNPROVEN).text();
         Notification.Builder notice = new Notification.Builder(context, LOST).setSmallIcon(icon(context)).setAutoCancel(true).setOnlyAlertOnce(true)
-            .setContentTitle(Lang.t("health_all_closed")).setContentText(more).setStyle(new Notification.BigTextStyle().bigText(more)).setContentIntent(screen(context));
-        if (own) notice.addAction(action(context, "help_trust", TRUST));
-        manager.notify(3, notice.addAction(action(context, "disconnect", STOP)).build());
+            .setContentTitle(quiet ? DiscreetStore.appLabel(context) : Lang.t("health_all_closed"))
+            .setContentText(more).setStyle(new Notification.BigTextStyle().bigText(more)).setContentIntent(screen(context));
+        if (quiet) notice.setVisibility(Notification.VISIBILITY_SECRET);
+        if (own && !quiet) notice.addAction(action(context, "help_trust", TRUST));
+        manager.notify(3, notice.addAction(action(context, quiet ? "discreet_act_stop" : "disconnect", STOP)).build());
     }
 
     public static void closed(Context context, boolean open) {
+        boolean quiet = DiscreetStore.disguised(context);
         NotificationManager manager = context.getSystemService(NotificationManager.class);
-        manager.createNotificationChannel(new NotificationChannel(LOST, Lang.t("health_stopped"), NotificationManager.IMPORTANCE_HIGH));
-        String more = Lang.t(open ? "note_closed_more" : "note_closed_search");
+        NotificationChannel channel = new NotificationChannel(LOST,
+            quiet ? Lang.t("discreet_channel") : Lang.t("health_stopped"), NotificationManager.IMPORTANCE_HIGH);
+        if (quiet) channel.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
+        manager.createNotificationChannel(channel);
+        String more = quiet ? Lang.t("discreet_note_check") : Lang.t(open ? "note_closed_more" : "note_closed_search");
         Notification.Builder notice = new Notification.Builder(context, LOST).setSmallIcon(icon(context)).setAutoCancel(true).setOnlyAlertOnce(true)
-            .setContentTitle(Lang.t("note_closed")).setContentText(more).setStyle(new Notification.BigTextStyle().bigText(more))
+            .setContentTitle(quiet ? DiscreetStore.appLabel(context) : Lang.t("note_closed"))
+            .setContentText(more).setStyle(new Notification.BigTextStyle().bigText(more))
             .setContentIntent(screen(context));
+        if (quiet) {
+            notice.setVisibility(Notification.VISIBILITY_SECRET);
+            manager.notify(3, notice.addAction(action(context, "discreet_act_stop", STOP)).build());
+            return;
+        }
         if (open) notice.addAction(action(context, "note_open", BARE));
         manager.notify(3, notice.addAction(action(context, "disconnect", STOP)).build());
     }
@@ -593,14 +660,25 @@ public final class TunnelService extends VpnService {
     }
 
     private Notification notification(String message) {
+        boolean quiet = DiscreetStore.disguised(this);
+        String shownTitle = quiet ? DiscreetStore.appLabel(this) : "Workbench VPN";
+        String shownText = quiet ? Lang.t(Discreet.neutralNotificationKey(active >= 0, health.state)) : message;
         Notification.Builder builder = new Notification.Builder(this, CHANNEL)
             .setSmallIcon(icon(this))
-            .setOngoing(true).setOnlyAlertOnce(true).setContentTitle("Workbench VPN")
-            .setContentText(message).setStyle(new Notification.BigTextStyle().bigText(message))
-            .setContentIntent(screen(this))
-            .addAction(action(this, "disconnect", STOP));
+            .setOngoing(true).setOnlyAlertOnce(true).setContentTitle(shownTitle)
+            .setContentText(shownText).setStyle(new Notification.BigTextStyle().bigText(shownText))
+            .setContentIntent(screen(this));
+        if (quiet) {
+            builder.setVisibility(Notification.VISIBILITY_SECRET)
+                .addAction(action(this, "discreet_act_stop", STOP));
+        } else {
+            builder.addAction(action(this, "disconnect", STOP));
+        }
         if (connection != null && connection.request.open && health.good()) {
-            if (!alone()) builder.addAction(action(this, "face_other", OTHER));
+            if (!alone()) {
+                if (quiet) builder.addAction(action(this, "discreet_act_next", OTHER));
+                else builder.addAction(action(this, "face_other", OTHER));
+            }
             if (PauseTimer.canPause(true, true, isLockdownEnabled())) {
                 if (connection.nodes != null && connection.nodes.hide) {
                     PendingIntent ask = PendingIntent.getActivity(this, 3,
@@ -620,7 +698,9 @@ public final class TunnelService extends VpnService {
         boolean canOther = good && !alone();
         boolean canPause = good && PauseTimer.canPause(true, true, isLockdownEnabled());
         boolean hide = connection != null && connection.nodes != null && connection.nodes.hide;
-        return message + "|" + canOther + "|" + canPause + "|" + hide;
+        Discreet.Appearance appearance = DiscreetStore.appearance(this);
+        String body = appearance.disguised() ? Discreet.neutralNotificationKey(active >= 0, health.state) : message;
+        return appearance.id + "|" + body + "|" + canOther + "|" + canPause + "|" + hide;
     }
 
     private void notifyStatus() {
@@ -633,8 +713,11 @@ public final class TunnelService extends VpnService {
 
     private void enterForeground(String message) {
         if (foreground) return;
-        getSystemService(NotificationManager.class).createNotificationChannel(
-            new NotificationChannel(CHANNEL, "VPN", NotificationManager.IMPORTANCE_LOW));
+        boolean quiet = DiscreetStore.disguised(this);
+        NotificationChannel channel = new NotificationChannel(CHANNEL, quiet ? Lang.t("discreet_channel") : "VPN",
+            NotificationManager.IMPORTANCE_LOW);
+        if (quiet) channel.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
+        getSystemService(NotificationManager.class).createNotificationChannel(channel);
         lastNotification = notificationKey(message);
         startForeground(1, notification(message));
         foreground = true;

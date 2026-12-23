@@ -6,6 +6,7 @@ import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import org.proxyworkbench.vpn.DiscreetStore;
 import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.screens.keys.AddScreen;
 import org.proxyworkbench.vpn.screens.keys.GiveScreen;
@@ -20,6 +21,7 @@ import org.proxyworkbench.vpn.screens.settings.ExpertScreen;
 import org.proxyworkbench.vpn.screens.settings.LanguageScreen;
 import org.proxyworkbench.vpn.screens.settings.LicencesScreen;
 import org.proxyworkbench.vpn.screens.settings.MustScreen;
+import org.proxyworkbench.vpn.screens.settings.QuietScreen;
 import org.proxyworkbench.vpn.screens.settings.RotateScreen;
 import org.proxyworkbench.vpn.screens.settings.RoutesScreen;
 import org.proxyworkbench.vpn.screens.settings.SafetyScreen;
@@ -74,6 +76,7 @@ public final class MoreScreen extends Screen {
         LinearLayout phone = group(p, "more_phone");
         p.row(phone, "phone", Parts.AZURE, t("move_title"), () -> app.open(new MoveScreen()));
         p.row(phone, "power", Parts.GREEN, t("auto_title"), () -> app.open(new AutoScreen()));
+        p.row(phone, "lock", Parts.PURPLE, t("discreet_title"), DiscreetStore.summary(app), "", () -> app.open(new QuietScreen()));
         p.row(phone, "language", Parts.PINK, t("look_title"), () -> app.open(new LanguageScreen()));
         if (AutoUpdate.known(app) != null) p.row(phone, "update", Parts.AMBER, t("menu_update"), "", t("update_badge"), () -> app.open(new UpdateScreen()));
 
@@ -166,6 +169,7 @@ public final class MoreScreen extends Screen {
             case "ProxiesScreen": return new ProxiesScreen();
             case "TorScreen": return new TorScreen();
             case "WarpScreen": return new WarpScreen();
+            case "QuietScreen": return new QuietScreen();
             default: return null;
         }
     }

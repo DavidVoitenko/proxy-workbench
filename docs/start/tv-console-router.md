@@ -42,7 +42,7 @@ The store, video and downloads then go through the computer (TCP only). Online p
 On an Android TV, Google TV or TV box, install Workbench VPN right on the TV. For a PlayStation, Switch, another TV with a proxy menu, or a tablet on the same Wi-Fi or on the phone hotspot, the phone can share its VPN:
 
 1. Connect Workbench VPN on the phone through a server. Direct bypass mode cannot share.
-2. Open **More → Share the VPN with a TV** and tap **Turn on sharing**. The **Address** and **Port** appear on the page (usually port `8899`).
+2. Open **More → Share the VPN** and tap **Turn on sharing**. The **Address** and **Port** appear on the page (usually port `8899`).
 3. On the TV, console or tablet, open the network settings, connect to the same Wi-Fi or hotspot, choose a manual proxy and enter that address and port. Leave login and password empty.
 4. When the device connects, the phone asks whether it is yours. Tap **Yes, allow**. The device appears under **Allowed devices** and stays allowed only for this session.
 

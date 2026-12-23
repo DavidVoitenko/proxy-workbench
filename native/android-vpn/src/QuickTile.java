@@ -17,6 +17,8 @@ import org.proxyworkbench.vpn.search.AutoRun;
 import org.proxyworkbench.vpn.search.Countries;
 import org.proxyworkbench.vpn.session.Exit;
 import org.proxyworkbench.vpn.session.Health;
+import org.proxyworkbench.vpn.state.Discreet;
+import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Locales;
 import org.proxyworkbench.vpn.state.TileFace;
 
@@ -65,13 +67,18 @@ public final class QuickTile extends TileService {
         Tile tile = getQsTile();
         if (tile == null) return;
         TileFace face = face();
-        String next = face.lit + face.text;
+        Discreet.Appearance appearance = DiscreetStore.appearance(this);
+        boolean quiet = appearance.disguised();
+        boolean failed = AutoRun.view().failed() || TunnelService.neverStarted();
+        String label = quiet ? DiscreetStore.appLabel(this) : "Workbench VPN";
+        String subtitle = quiet ? Lang.t(Discreet.neutralTileKey(face.on, face.lit, failed)) : face.text;
+        String next = appearance.id + ":" + face.lit + ":" + label + ":" + subtitle;
         if (next.equals(shown)) return;
         shown = next;
         tile.setIcon(Icon.createWithResource(this, TunnelService.icon(this)));
-        tile.setLabel("Workbench VPN");
-        tile.setSubtitle(face.text);
-        tile.setContentDescription("Workbench VPN. " + face.text);
+        tile.setLabel(label);
+        tile.setSubtitle(subtitle);
+        tile.setContentDescription(label + ". " + subtitle);
         tile.setState(face.lit ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
         tile.updateTile();
     }
@@ -116,7 +123,7 @@ public final class QuickTile extends TileService {
     public static boolean offer(Context context, Consumer<Boolean> then) {
         if (Build.VERSION.SDK_INT < 33) return false;
         try {
-            context.getSystemService(StatusBarManager.class).requestAddTileService(new ComponentName(context, QuickTile.class), "Workbench VPN",
+            context.getSystemService(StatusBarManager.class).requestAddTileService(new ComponentName(context, QuickTile.class), DiscreetStore.appLabel(context),
                 Icon.createWithResource(context, TunnelService.icon(context)), context.getMainExecutor(),
                 result -> then.accept(result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED
                     || result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED));
