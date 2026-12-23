@@ -1965,7 +1965,7 @@ class Desktop(unittest.TestCase):
         self.page.reload()
         card = self.page.locator('#ob-guard-ask')
         expect(card).to_contain_text('We left a server that forged sites')
-        expect(card.get_by_role('button', name='Disconnect')).to_be_visible()
+        expect(self.page.locator('#ob-open-anyway')).to_be_visible()
         expect(self.page.locator('#ob-note')).to_contain_text('The server forged sites, so we closed the connection')
 
     def test_a_closed_connection_can_be_ended_and_the_page_chooses_nothing_for_the_person(self):
@@ -1978,9 +1978,12 @@ class Desktop(unittest.TestCase):
         state['session'] = dict(before, running=True, phase='blocked', sites='closed', current=None, code='address_unknown')
         self.page.goto(self.url + '#unblock')
         expect(self.page.locator('#ob-note')).to_contain_text('Could not check which address sites see')
-        self.page.locator('#ob-guard-ask').get_by_role('button', name='Disconnect').click()
-        self.until("!document.querySelector('#ob-guard-ask button')?.disabled")
-        self.assertIn('stop', self.stub.actions())
+        expect(self.page.locator('#ob-guard-ask')).to_be_hidden()       # One card at most, and one way out.
+        self.page.locator('#ob-open-anyway').click()
+        deadline = time.monotonic() + 8
+        while 'stop' not in self.stub.actions():
+            self.assertLess(time.monotonic(), deadline)
+            self.page.wait_for_timeout(50)
         # The switch for the whole computer brings "stay offline" with it, unless somebody has decided about that.
         state['session'] = dict(before, running=True, phase='connected', sites='connection', way='key', device=False,
                                 current=dict(id=state['nodes'][0]['id'], name='x', latency_ms=80, tool=None, source='personal'))
@@ -2029,7 +2032,7 @@ class Desktop(unittest.TestCase):
         sheet.locator('#ob-find-agree').click()
         expect(self.page.locator('#ob-public-mark')).to_be_visible(timeout=20000)
         self.assertEqual(self.last('auto.start'), dict(action='auto.start', allow_public=True, hide_address=True, use_tor=True))
-        expect(shield).to_have_text('Your address is hidden')
+        expect(shield).to_have_text('Sites in the browser do not see your address')
         expect(button).to_be_hidden()
         self.page.locator('#ob-home-ways').click()
         self.page.locator('#ob-ways button[data-ob-open="routes"]').click()
@@ -3259,10 +3262,10 @@ class Desktop(unittest.TestCase):
             self.assertNotIn('Not connected', self.page.locator('#ob-state').inner_text())
         self.page.locator('#ob-connect').focus()
         order = []
-        for _ in range(3):
+        for _ in range(4):
             self.page.keyboard.press('Tab')
-            order.append(self.page.evaluate("document.activeElement.closest('details')?.id"))
-        self.assertEqual(order, ['ob-more-keys', 'ob-why', 'ob-free'])
+            order.append(self.page.evaluate("document.activeElement.closest('details')?.id || document.activeElement.id"))
+        self.assertEqual(order, ['ob-tile-country', 'ob-more-keys', 'ob-why', 'ob-free'])
         self.assertEqual(self.page.locator('#ob-state').get_attribute('role'), 'status')
 
 

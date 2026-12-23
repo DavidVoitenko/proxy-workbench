@@ -43,6 +43,8 @@ TEXTS = dict(
     noticeLost=('Подключение пропало. Ищем другой сервер.', 'Connection lost. Looking for another server.'),
     noticeSeen=('Сайты видят ваш адрес. Откройте приложение.', 'Sites can see your address. Open the app.'),
     noticeBack=('Снова подключено.', 'Connected again.'),
+    noticePartly=('Защищён только браузер. Для всех программ откройте приложение и включите «Весь компьютер».',
+                  'Only the browser is protected. For all programs, open the app and turn on “Entire computer”.'),
     systemProxyPersonal=('Системный прокси включён · личный шлюз', 'System proxy is on · personal gateway'),
     systemProxyShared=('Системный прокси включён · общий шлюз', 'System proxy is on · shared gateway'),
     port=('порт {port}', 'port {port}'),

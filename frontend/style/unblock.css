@@ -479,6 +479,7 @@ html[data-theme="light"] #page-unblock .badge.fail { color: #be123c; }
   position: relative; isolation: isolate; color: var(--ob-white);
 }
 .ob-ready .ob-light, #page-unblock.ob-ready #ob-better { display: none; }
+.ob-scene { pointer-events: none; }       /* A picture, never in the way of a press. */
 .ob-scene {
   position: absolute; z-index: -1; inset: var(--ob-top, -24px) 0 -72px; overflow: hidden; background: #04100f;
   mask-image: linear-gradient(#000 calc(100% - 190px), transparent);
@@ -579,6 +580,9 @@ html[data-theme="light"] #page-unblock .badge.fail { color: #be123c; }
 .ob-device-text { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .ob-device-text b { font-size: 18px; font-weight: 600; line-height: 1.3; color: var(--ink); }
 .ob-device-text small { font-size: 15px; line-height: 1.35; color: var(--pw-muted); }
+#page-unblock .ob-calls { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin: 0; font-size: 17px; line-height: 1.4; color: var(--ink); }
+#page-unblock .ob-calls .ob-link { min-height: 40px; padding: 0; }
+.ob-shield.ob-asks svg { stroke: var(--ob-soft); }
 
 /* The one main action where the round button is not it */
 #page-unblock .ob-go {
@@ -986,7 +990,9 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
   .ob-flow > div { text-align: start; padding-inline: 16px; }
   #page-unblock .ob-shield { margin-bottom: 14px !important; }
   #ob-progress { margin-bottom: 16px; text-align: start; max-width: none !important; }
+  #page-unblock .ob-calls { justify-content: center; }
   #page-unblock #ob-next { width: 100%; }
+  #page-unblock #ob-open-anyway { margin-top: 12px; }
   #page-unblock #ob-next .button { flex: 1; }
   #ob-picture { width: 106%; margin-block: -12px; }
   .ob-tip { margin-top: 0; padding-left: 18px; }

@@ -38,6 +38,7 @@ from .service_rules import allowed, avoided, left_out
 from .service_steps import BUDGET, Steps, _Limited, _Skip, _surely
 from .service_tools import agreed, given
 from .service_ways import FarWays
+from .service_truth import keeps_closed, sealed
 
 
 WAYS = ('own', 'without_server', 'public', 'warp', 'proxies', 'reserve', 'tor')
@@ -63,6 +64,8 @@ LEARN = (0, 5, 20)
 _NETWORKS = 20
 #: A search ended with one of these because of the network, so another network is worth a new one.
 _NO_WAY = ('nothing_worked', 'entry_needed', 'download_failed', 'download_timeout')
+#: What the person can end himself, and then the search goes on without a press.
+_WAITS = ('sign_in_first', 'clock_wrong')
 
 
 #: Two doors of one company that tell who asks.
@@ -131,6 +134,9 @@ class Auto(Steps, FarWays):
         self._warp, self._tor_bytes = None, (0, 0)      # The search for WARP, and the download of Tor.
         self._cause = self._vain = None         # Why nothing opened at all. After a press in vain: where it was.
         self._until = None                      # The end of the half hour in which another network is worth a search.
+        self._stuck = None                      # The network in which a held connection has found no other way.
+        self._stay_closed = False               # What ends the search keeps the internet closed itself.
+        self._calm = 0.0                        # Somebody talks or plays: no better server before this moment.
 
     # What the page shows
 
@@ -165,6 +171,14 @@ class Auto(Steps, FarWays):
     @property
     def active(self):
         return self.running or self.way is not None
+
+    @property
+    def waits(self):
+        """Whether the port has to stay as it is while its server is silent: the address was hidden, and another way
+        is being looked for. Without a word nothing goes past it. The session asks this from a thread of its own.
+
+        A network that wants a sign-in first has to be able to show its page."""
+        return (self._hides or self.running and self._hid) and self._cause != 'sign_in_first'
 
     @property
     def hoping(self):
@@ -223,7 +237,8 @@ class Auto(Steps, FarWays):
                     raise asyncio.CancelledError
             except BaseException as exc:
                 self._quiet(exc)
-                if before is None or not await _surely(self._go_on(before, saved)):
+                if not (self._stay_closed and connection.holding) and (
+                        before is None or not await _surely(self._go_on(before, saved))):
                     await _surely(connection.stop())
                 raise
             finally:
@@ -344,6 +359,7 @@ class Auto(Steps, FarWays):
                 await asyncio.shield(self._installing)
             finally:
                 self._waited += time.monotonic() - begun
+            await self._seal()
 
     def _spawn(self, work):
         """A search or a look of our own, without a job."""
@@ -380,16 +396,21 @@ class Auto(Steps, FarWays):
             if self._climbing is not None:
                 self._climbing.cancel()
             return
-        if self._service.connection.view()['address_hidden'] and (
+        if self._service.connection.presumed() and (
                 self._settings['hide_address'] or self._service.connection.steady()):
+            await self._seal()
             return                              # It hides already, and to need it no more is no reason to end it.
         if self._task is not None:
             self._task.cancel()
         self.running = True
         self._spawn(self._search)
 
-    async def leave(self):
-        """The person has stopped the connection or started another one. Returns when nothing of a search is left."""
+    async def leave(self, *, closed=False):
+        """The person has stopped the connection or started another one. Returns when nothing of a search is left.
+
+        With `closed` the next connection hides the address too, so a closed internet stays closed until then.
+        """
+        self._stay_closed = closed
         self._service.jobs.cancel_all('auto')
         if self._task is not None:
             self._task.cancel()
@@ -399,15 +420,20 @@ class Auto(Steps, FarWays):
         self._loyal, self._vain = False, None
         async with self._gate:
             self.running, self.way, self.steps, self.code, self._task = False, None, [], None, None
+            self._stay_closed = False
 
     # The ladder
 
     async def _search(self, first=None):
         """Climb until there is an answer. Whoever cancels this coroutine ends everything that it has begun."""
         connection = self._service.connection
-        had = connection.session is not None
+        self.running = True
         while True:
             self._changed = False
+            await self._seal()                  # Also for a wish that came while we were looking.
+            if self._changed:
+                continue                        # And for one that came just now.
+            had = connection.session is not None
             self.running, self.way, self.code, self.steps, self.network = True, None, None, _rows(self._order()), None
             self._plain = self._cause = self._vain = None
             country = self._settings['country']
@@ -427,17 +453,19 @@ class Auto(Steps, FarWays):
             if self._installing is not None and self._installing.done():
                 install, self._installing = self._installing, None
                 if not install.cancelled() and install.exception():
-                    if self._cause != 'sign_in_first':
+                    if self._cause not in _WAITS:
                         raise install.exception()
-                    code, reason, signing = 'nothing_worked', self._cause, True     # The page of the network stopped it.
+                    code, reason, signing = 'nothing_worked', self._cause, True     # The network or the clock stopped it.
             await blocking(self._tell_country)
             if not climb.cancelled() and not signing:
                 code, reason = code_of(climb.exception(), 'auto') if climb.exception() else climb.result()
                 if code == 'nothing_worked' and reason is None and left_out(self._service, self._consent):
                     reason = 'countries_avoided'
-            if code is not None and not had:
+            again = self._changed and not signing
+            if code is not None and (not had or connection.holding and not (
+                    self._settings.get('sealed') and (again or keeps_closed(code, reason)))):
                 await connection.stop()         # Nothing of a failed attempt stays on.
-            if not self._changed or signing:
+            if not again:
                 break
             first = None
         self.running = False
@@ -453,11 +481,14 @@ class Auto(Steps, FarWays):
             self._service.event(code, reason=reason)
         why = dict(own_silent=None, sites_not_open='sites', address_visible='address', address_unknown='address')
         asks = self._faithful and self.network != 'offline' and code in why
-        if asks and connection.session is None:     # After a restart. The way stays closed until the answer.
+        if asks and (connection.session is None or connection.holding):     # After a restart. The way stays closed until the answer.
             with suppress(UnblockError):
                 await connection.wait({**self._settings, 'only': 'keys'})
             connection.code = code
+        if self._hid and not (self._settings['kill_switch'] or self._settings.get('sealed')) and not connection.captured():
+            self._service.event('address_open')     # The search is over, and nothing keeps the sites closed any more.
         if connection.session is not None:      # An old way is still held. It may come back, or another may appear.
+            self._stuck = self._service.network()
             self._again = time.monotonic() + PAUSE[min(self._failures, len(PAUSE) - 1)]
             self._failures += 1
             if asks:
@@ -563,6 +594,9 @@ class Auto(Steps, FarWays):
         if self.network != 'offline' and self._settings['must_open'] and 'sites_not_open' in failed:
             # Servers answer, and the sites of the person do not open there. Perhaps one of them refuses everybody.
             return 'sites_not_open', 'site_refuses_all' if self._service.sites.suspects() else None
+        if self.network != 'offline' and failed and await self._service.truth.clock():
+            self._cause = 'clock_wrong'
+            return 'nothing_worked', self._cause
         # With a choice of a country the person can also take back that choice.
         return 'nothing_worked', (self._cause or 'offline') if self.network == 'offline' else (
             'no_server_there' if country else None)
@@ -731,7 +765,7 @@ class Auto(Steps, FarWays):
         """Nothing has opened. A network that wants a sign-in, or that lets names through and no site, is not dead."""
         from . import diagnose
         portal, names = await asyncio.gather(diagnose.portal(witness), diagnose.names_answer(witness))
-        self._cause = 'sign_in_first' if portal else 'names_only' if names else None
+        self._cause = 'sign_in_first' if portal else 'clock_wrong' if witness.dated else 'names_only' if names else None
         return 'offline'
 
     async def _test(self, only, budget, *, allow_public=False, nameless=False):
@@ -876,8 +910,12 @@ class Auto(Steps, FarWays):
         return 'address_unknown' if hides is None else 'address_visible'
 
     async def place(self, ident):
-        """The country where sites see this server, asked now. None when it is not clear or another one runs."""
-        await self._measure()
+        """The country where sites see this server. None when it is not clear or another one runs.
+
+        What this connection has measured already is not asked for a second time.
+        """
+        if self._exit[0] != ident or self._country is None:
+            await self._measure()
         return self._country if self._exit[0] == ident else None
 
     def _elsewhere(self):
@@ -964,6 +1002,8 @@ class Auto(Steps, FarWays):
         if self.running or not self.active and not self._again:
             return
         if self._again:
+            if (place := self._service.network()) and place != self._stuck:
+                self._stuck, self._again = place, min(self._again, now + SETTLED)   # Another network may let us out.
             if now >= self._again:
                 self._again = 0.0
                 self._resume()
@@ -979,6 +1019,8 @@ class Auto(Steps, FarWays):
             self._service.sites.clear()
             self._service.sites.soon(3)
         dead = state in ('off', 'no_node') or connection.code in ('sites_not_open', 'no_working_node', 'auth')
+        if state == 'on' and not dead:
+            self._cause = None                  # The network lets us through, whatever was seen before.
         if state == 'on' and not dead and self._dead > now - PATIENCE:
             self._dead = 0.0
         elif dead and not self._dead:
@@ -1003,14 +1045,27 @@ class Auto(Steps, FarWays):
                 self._spawn(self._follow)
                 return
         own = frozenset(node.key for node in self._usable(False, only='keys'))
-        if own - self._own and self.way != 'own' and not busy:
+        if own - self._own and self.way != 'own' and not busy and now >= self._calm:
             self._own = own
             self._spawn(self._prefer_own)
+
+    def parted(self):
+        """The person has no server of his own any more, by his own act."""
+        self._loyal = False
 
     def hurry(self):
         """The person has answered, or his own server has. The next try begins now."""
         if self._again:
             self._again = time.monotonic()
+
+    async def _seal(self):
+        """Close what goes past the connection, if the person has asked for that, before anything is looked for."""
+        connection = self._service.connection
+        if not self._settings.get('sealed'):
+            await connection.unseal()
+        elif self._service.core()['installed']:
+            sealing = asyncio.ensure_future(connection.seal(self._settings))
+            await asyncio.shield(sealing)       # Whoever cancels us stops the connection, and that waits for it.
 
     def _expect(self):
         """This press was in vain. `_hope` goes on from here when the network changes, half an hour long in all."""
@@ -1022,11 +1077,13 @@ class Auto(Steps, FarWays):
     def _hope(self, now):
         """The last press found no way. Another network, or a sign-in in this one, is worth the same search again."""
         vain, place = self._vain, self._service.network()
+        if self._cause == 'clock_wrong' and not 0 < self._until - time.time() <= HOPE:
+            self._until, vain.ask = time.time() + HOPE, now     # The person has set it.
         if not 0 < self._until - time.time() <= HOPE or self._base is None:
             self._vain = None
         elif not place or place == vain.place:
             vain.new = None
-            if self._cause == 'sign_in_first' and now >= vain.ask and (self._task is None or self._task.done()):
+            if self._cause in _WAITS and now >= vain.ask and (self._task is None or self._task.done()):
                 vain.ask = now + SIGNED_IN
                 self._spawn(self._signed_in)
         elif vain.new is None or vain.new[0] != place:
@@ -1043,10 +1100,13 @@ class Auto(Steps, FarWays):
         """The network has stopped to answer with its own page: go on from where the search had to end."""
         from . import diagnose
         network = self._service.sites.direct()
+        if self._cause == 'clock_wrong' and await self._service.truth.clock():
+            return
         if self._vain is None or await diagnose.portal(network) or not await diagnose.names_answer(network):
             return
         if self._vain is not None and not self.running:
             self._service.finding, self.running = None, True
+            self._service.sites.clear()         # What was seen through a wrong clock or a closed door is no result.
             self._again_with_core()
             await self._search()
 
@@ -1090,6 +1150,8 @@ class Auto(Steps, FarWays):
         The present way carries the traffic until the other one has opened everything, and stays when none does.
         The core cuts what is open at the moment of the change, and for some milliseconds new connections too.
         """
+        if await self._service.truth.talking():
+            return                              # It would cut a call or a game. The next look comes soon.
         for pause in (0, TWICE):
             await asyncio.sleep(pause)
             if await self._look(0) != 'open':
@@ -1135,12 +1197,16 @@ class Auto(Steps, FarWays):
 
     async def _prefer_own(self):
         """A key of the person has appeared. It takes over from a stranger's server if it opens everything."""
+        if await self._service.truth.talking():
+            self._own, self._calm = frozenset(), time.monotonic() + 60      # Not in the middle of a call or a game.
+            return
         self._single = self.network != 'limited'        # Two servers are a detour where one is enough.
         await self._prefer('own')
 
 
 def _tuned(settings):
     """To hide the address everything has to go through the server, not only the listed sites."""
+    settings = sealed(settings)
     hidden = settings['hide_address'] or bool(settings['country'])      # Another country is another address.
     return {**settings, 'hide_address': hidden, 'mode': 'all' if hidden and settings['mode'] == 'blocked' else settings['mode']}
 

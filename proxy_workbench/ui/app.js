@@ -10234,6 +10234,48 @@ const messages = {
     'workspace.unblock.home.normalNow': "Good connection",
     'workspace.unblock.home.slowNow': "Slow connection",
     'workspace.unblock.home.seen': "Sites see {country}, not you",
+    'workspace.unblock.home.sealedPress': "The connection has ended, and your address must stay hidden. Connect again.",
+    'workspace.unblock.calls.blockedOff': "Games and calls: this server would not let them through",
+    'workspace.unblock.torrents.otherVpn': "Not connected for torrents: another VPN is on. Turn it off and try again.",
+    'workspace.unblock.torrents.after': "Connect first, then open your torrent program. After a restart of the computer or of this app you are not protected: connect again.",
+    'workspace.unblock.torrents.refused': "Not connected for torrents: without the permission of the system they would show your address.",
+    'workspace.unblock.torrents.add': "Add my server",
+    'workspace.unblock.torrents.need': "You need a server or a VPN link of your own.",
+    'workspace.unblock.torrents.password': "The system will ask for a password",
+    'workspace.unblock.torrents.run': "Connect for torrents",
+    'workspace.unblock.torrents.free': "Free servers of strangers do not fit: their owner answers for your download. If you rent your server, check the rules of the hosting company too.",
+    'workspace.unblock.torrents.lead': "The app connects the entire computer through your own server. If the server stops answering, the internet closes.",
+    'workspace.unblock.torrents.tile': "For torrents: hide my address from the others",
+    'workspace.unblock.torrents.title': "For torrents",
+    'workspace.unblock.autostartDevice': "After the start the browser is protected first. For all programs the system asks for a password. Until then sites see your address.",
+    'workspace.unblock.autostartGap': "Until the connection is ready, for the first seconds after the start, sites see your address.",
+    'workspace.unblock.auto.hideAlwaysClosed': "Without a working server no site opens. Calls in the browser and some programs are hidden only by “Entire computer”.",
+    'workspace.unblock.routes.killHintNow': "Sites do not open without protection while the app is running. Right after the computer starts this does not work yet.",
+    'workspace.unblock.ev.onlyBrowser': "After the restart only the browser is protected",
+    'workspace.unblock.err.noCalls': "None of the working servers lets games and calls through. The server stays the same.",
+    'workspace.unblock.err.otherVpnOn': "Another VPN is already on. If it is from your work, leave it on and connect only the browser. Otherwise turn it off and try again.",
+    'workspace.unblock.home.workVpnFree': "Another VPN is on. If it is from your work, name the work sites: now they go through a stranger’s server.",
+    'workspace.unblock.home.workVpn': "Another VPN is on. If it is from your work, name the work sites: now they go through the server.",
+    'workspace.unblock.home.workSites': "Name the work sites",
+    'workspace.unblock.home.clockOpen': "Open date and time",
+    'workspace.unblock.home.clock': "The date or the time on this computer is wrong: it shows {now}. That is why sites and servers do not answer. Correct it and try again.",
+    'workspace.unblock.home.openAnyway': "Disconnect: sites will see your address",
+    'workspace.unblock.home.sealedVisible': "Through this server sites would see your own address, so the internet is closed. Take another server.",
+    'workspace.unblock.home.sealedOwn': "Your server does not answer, and your address must stay hidden. As soon as it answers, sites open again.",
+    'workspace.unblock.home.sealedWhy': "No server works yet, and your address must stay hidden. The search goes on by itself.",
+    'workspace.unblock.home.sealed': "The internet is closed",
+    'workspace.unblock.calls.none': "Games and calls: none of the working servers lets them through",
+    'workspace.unblock.calls.looking': "Looking for a server for games and calls…",
+    'workspace.unblock.calls.other': "Another server",
+    'workspace.unblock.calls.unknown': "Games and calls: could not find out",
+    'workspace.unblock.calls.blocked': "Games and calls: they do not get through",
+    'workspace.unblock.calls.passOff': "Games and calls: they work once you turn on “Entire computer”",
+    'workspace.unblock.calls.pass': "Games and calls: they work",
+    'workspace.unblock.home.devicePartly': "After the restart only the browser is protected. The system will ask for a password",
+    'workspace.unblock.home.devicePast': "Calls in the browser and some programs still go past it. The system will ask for a password",
+    'workspace.unblock.home.addressUnknown': "Could not find out whether sites see your address",
+    'workspace.unblock.home.checkingAddress': "Checking whether sites see your address…",
+    'workspace.unblock.home.hiddenPages': "Sites in the browser do not see your address",
     'workspace.unblock.home.country': "Country",
     'workspace.unblock.home.fastest': "The fastest one",
     'workspace.unblock.home.phoneSub': "Android or iPhone",
@@ -10606,6 +10648,7 @@ const messages = {
     'card.open': "Open source on GitHub",
     'card.mine': "My VPN right now: {facts}",
     'card.about': "Proxy Workbench: free open source VPN and proxies",
+    'tray.noticePartly': "Only the browser is protected. For all programs, open the app and turn on “Entire computer”.",
   },
   ru: {
     // The page with all tools
@@ -20822,6 +20865,48 @@ const messages = {
     'workspace.unblock.home.normalNow': "Хорошее соединение",
     'workspace.unblock.home.slowNow': "Медленное соединение",
     'workspace.unblock.home.seen': "Сайты видят {country}, а не вас",
+    'workspace.unblock.home.sealedPress': "Подключение закончилось, а ваш адрес должен быть скрыт. Подключитесь снова.",
+    'workspace.unblock.calls.blockedOff': "Игры и звонки: через этот сервер не пройдут",
+    'workspace.unblock.torrents.otherVpn': "Подключение для торрентов не включено: на компьютере работает другой VPN. Выключите его и повторите.",
+    'workspace.unblock.torrents.after': "Сначала подключитесь, потом открывайте программу для торрентов. После перезапуска компьютера или приложения защиты нет: подключитесь снова.",
+    'workspace.unblock.torrents.refused': "Подключение для торрентов не включено: без разрешения системы они показали бы ваш адрес.",
+    'workspace.unblock.torrents.add': "Добавить свой сервер",
+    'workspace.unblock.torrents.need': "Нужен свой сервер или своя ссылка VPN.",
+    'workspace.unblock.torrents.password': "Система спросит пароль",
+    'workspace.unblock.torrents.run': "Подключить для торрентов",
+    'workspace.unblock.torrents.free': "Бесплатные чужие серверы не подходят: за вашу загрузку отвечает их владелец. Если сервер вы арендуете, проверьте и правила хостинга.",
+    'workspace.unblock.torrents.lead': "Программа подключит весь компьютер через ваш сервер. Если сервер перестанет отвечать, интернет закроется.",
+    'workspace.unblock.torrents.tile': "Для торрентов: скрыть мой адрес от остальных",
+    'workspace.unblock.torrents.title': "Для торрентов",
+    'workspace.unblock.autostartDevice': "После включения сначала защитится браузер, для всех программ система спросит пароль. До этого сайты видят ваш адрес.",
+    'workspace.unblock.autostartGap': "Первые секунды после включения, пока подключение не готово, сайты видят ваш адрес.",
+    'workspace.unblock.auto.hideAlwaysClosed': "Без рабочего сервера сайты не откроются. Звонки в браузере и часть программ скрывает только «Весь компьютер».",
+    'workspace.unblock.routes.killHintNow': "Пока приложение запущено, сайты не откроются без защиты. Сразу после включения компьютера это ещё не действует.",
+    'workspace.unblock.ev.onlyBrowser': "После включения компьютера защищён только браузер",
+    'workspace.unblock.err.noCalls': "Ни один из рабочих серверов не пропускает игры и звонки. Сервер остался прежним.",
+    'workspace.unblock.err.otherVpnOn': "На компьютере уже включён другой VPN. Если он рабочий, оставьте его и подключите только браузер. Если нет, выключите его и повторите.",
+    'workspace.unblock.home.workVpnFree': "Включён ещё один VPN. Если он рабочий, укажите рабочие сайты: сейчас они идут через чужой сервер.",
+    'workspace.unblock.home.workVpn': "Включён ещё один VPN. Если он рабочий, укажите рабочие сайты: сейчас они идут через сервер.",
+    'workspace.unblock.home.workSites': "Указать рабочие сайты",
+    'workspace.unblock.home.clockOpen': "Открыть дату и время",
+    'workspace.unblock.home.clock': "Дата или время на компьютере неверны: сейчас на нём {now}. Поэтому сайты и серверы не отвечают. Исправьте и попробуйте ещё раз.",
+    'workspace.unblock.home.openAnyway': "Отключить: сайты увидят ваш адрес",
+    'workspace.unblock.home.sealedVisible': "Через этот сервер сайты увидели бы ваш адрес, поэтому интернет закрыт. Выберите другой сервер.",
+    'workspace.unblock.home.sealedOwn': "Ваш сервер не отвечает, а ваш адрес должен быть скрыт. Как только он ответит, сайты откроются.",
+    'workspace.unblock.home.sealedWhy': "Рабочего сервера пока нет, а ваш адрес должен быть скрыт. Поиск продолжается сам.",
+    'workspace.unblock.home.sealed': "Интернет закрыт",
+    'workspace.unblock.calls.none': "Игры и звонки: ни один из рабочих серверов их не пропускает",
+    'workspace.unblock.calls.looking': "Ищем сервер для игр и звонков…",
+    'workspace.unblock.calls.other': "Другой сервер",
+    'workspace.unblock.calls.unknown': "Игры и звонки: не удалось узнать",
+    'workspace.unblock.calls.blocked': "Игры и звонки: не проходят",
+    'workspace.unblock.calls.passOff': "Игры и звонки: пройдут, если включить «Весь компьютер»",
+    'workspace.unblock.calls.pass': "Игры и звонки: проходят",
+    'workspace.unblock.home.devicePartly': "После включения компьютера защищён только браузер. Система спросит пароль",
+    'workspace.unblock.home.devicePast': "Звонки в браузере и часть программ идут мимо. Система спросит пароль",
+    'workspace.unblock.home.addressUnknown': "Не удалось узнать, видят ли сайты ваш адрес",
+    'workspace.unblock.home.checkingAddress': "Проверяем, видят ли сайты ваш адрес…",
+    'workspace.unblock.home.hiddenPages': "Сайты в браузере не видят ваш адрес",
     'workspace.unblock.home.country': "Страна",
     'workspace.unblock.home.fastest': "Самая быстрая",
     'workspace.unblock.home.phoneSub': "Android или iPhone",
@@ -21194,6 +21279,7 @@ const messages = {
     'card.open': "Открытый код на GitHub",
     'card.mine': "Мой VPN сейчас: {facts}",
     'card.about': "Proxy Workbench: бесплатный VPN и прокси с открытым кодом",
+    'tray.noticePartly': "Защищён только браузер. Для всех программ откройте приложение и включите «Весь компьютер».",
   }
 };
 
@@ -35987,13 +36073,9 @@ function setupDiagnosticsListeners() {
       card.append(line, agree);
       return card;
     }
-    if (state?.session?.phase === 'blocked' && state.session.sites === 'closed') {
-      // The picture stands where the round button was, and without this one there would be no way back to the internet.
-      const line = make('div', 'pw-guard-line');
-      if (state.session.code === 'server_forged') card.append(make('b', '', label('left.title')), make('p', '', label('left.text')));
-      line.append(make('span', '', label('ask.closed')), press('ask.stop', 'ob-quiet', () => send('stop')));
-      card.append(line);
-      return card;
+    if (state?.session?.phase === 'blocked' && state.session.code === 'server_forged') {
+      card.append(make('b', '', label('left.title')), make('p', '', label('left.text')));
+      return card;                             // The way back to the internet stands below the picture, as always.
     }
     const last = on() && guard?.stopped?.pages?.[0];
     if (last && last.at > dismissed && Date.now() / 1000 - last.at < 300) {

@@ -342,6 +342,7 @@
             </button>
             <div id="ob-next" hidden>
               <button type="button" id="ob-cancel" class="button light" data-i18n="workspace.unblock.home.cancelSearch" hidden>Cancel search</button>
+              <button type="button" id="ob-open-anyway" class="button light" data-i18n="workspace.unblock.home.openAnyway" hidden>Disconnect: sites will see your address</button>
               <button type="button" id="ob-review" class="button light" data-ob-open="connection" data-i18n="workspace.unblock.details" hidden>Details</button>
             </div>
           </div>
@@ -446,6 +447,10 @@
               <span class="ob-chip ob-rose"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.8 5.8 18.2 18.2"/></svg></span>
               <span class="ob-ads-text"><b id="ob-ads-label" data-i18n="workspace.unblock.ads.title">Block ads and trackers</b><small id="ob-ads-hint" data-i18n="workspace.unblock.ads.hint">Works while you are connected. Ads inside videos may stay.</small></span>
               <i class="pw-switch" id="ob-ads-switch" aria-hidden="true"><span class="pw-switch-thumb"></span></i>
+            </button>
+            <button type="button" id="ob-ways-torrents" data-ob-open="torrents" hidden>
+              <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m-4.5-4.5L12 14l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span>
+              <span data-i18n="workspace.unblock.torrents.tile">For torrents: hide my address from the others</span>
             </button>
           </div>
           <div id="ob-ads-message" role="status"></div>
@@ -606,6 +611,7 @@
             <button type="button" class="ob-check-act" data-i18n="workspace.unblock.check.next" hidden>Another server</button>
           </section>
         </div>
+        <p class="ob-calls" id="ob-calls" hidden><span id="ob-calls-state" role="status"></span> <button type="button" class="ob-link" id="ob-calls-other" hidden data-i18n="workspace.unblock.calls.other">Another server</button></p>
         <p class="ob-check-note" id="ob-check-note" role="status"></p>
         <button type="button" class="ob-quiet" id="ob-check-again"><span id="ob-check-again-word" data-i18n="workspace.unblock.check.again">Check again</span><small id="ob-check-again-size"></small></button>
         <button type="button" class="ob-quiet" id="ob-check-stop" data-i18n="monitor.stop" hidden>Stop</button>
@@ -615,6 +621,16 @@
           <summary data-i18n="workspace.unblock.check.who">Who is asked</summary>
           <p class="hint" data-i18n="workspace.unblock.check.whoText">Cloudflare measures the speed.</p>
         </details>
+      </details>
+
+      <details class="card ob-group" id="ob-torrents" hidden>
+        <summary><span><b data-i18n="workspace.unblock.torrents.title">For torrents</b></span></summary>
+        <p class="ob-lead" data-i18n="workspace.unblock.torrents.lead">The app connects the entire computer through your own server. If the server stops answering, the internet closes.</p>
+        <p class="hint" data-i18n="workspace.unblock.torrents.free">Free servers of strangers do not fit: their owner answers for your download. If you rent your server, check the rules of the hosting company too.</p>
+        <p class="hint" data-i18n="workspace.unblock.torrents.after">Connect first, then open your torrent program. After a restart of the computer or of this app you are not protected: connect again.</p>
+        <p class="ob-message" id="ob-torrents-need" hidden data-i18n="workspace.unblock.torrents.need">You need a server or a VPN link of your own.</p>
+        <button type="button" class="ob-go" id="ob-torrents-run"><span data-i18n="workspace.unblock.torrents.run">Connect for torrents</span><small data-i18n="workspace.unblock.torrents.password">The system will ask for a password</small></button>
+        <button type="button" class="ob-go" id="ob-torrents-add" hidden data-ob-open="more-keys" data-i18n="workspace.unblock.torrents.add">Add my server</button>
       </details>
 
       <details class="card ob-group" id="ob-ai" hidden>
@@ -933,12 +949,12 @@
               <label><input type="radio" name="ob-reach" value="apps"><span><b data-i18n="workspace.unblock.reach.apps">Only programs that I set up myself</b><small data-i18n="workspace.unblock.reach.appsHint">The app shows the address to enter in them.</small></span></label>
             </fieldset>
             <div class="ob-choices">
-              <label><input type="checkbox" id="ob-kill"><span><b data-i18n="workspace.unblock.routes.kill">Stay offline if the connection drops</b><small data-i18n="workspace.unblock.routes.killHint">So that sites never open without protection by accident.</small></span></label>
+              <label><input type="checkbox" id="ob-kill"><span><b data-i18n="workspace.unblock.routes.kill">Stay offline if the connection drops</b><small data-i18n="workspace.unblock.routes.killHintNow">Sites do not open without protection while the app is running. Right after the computer starts this does not work yet.</small></span></label>
               <label id="ob-tell-box" hidden><input type="checkbox" id="ob-tell"><span><b data-i18n="workspace.unblock.routes.tell">Tell me if the connection is lost</b><small data-i18n="workspace.unblock.routes.tellHint">A message on the screen, also when this page is closed.</small></span></label>
               <label><input type="checkbox" id="ob-strangers"><span><b data-i18n="workspace.unblock.auto.agree">Also use servers and proxies of strangers</b><small data-i18n="workspace.unblock.auto.riskShort">Their owners see which sites you open. Do not enter passwords or open your bank through them.</small></span></label>
               <label><input type="checkbox" id="ob-use-tor"><span><b data-i18n="workspace.unblock.tor.auto">Use Tor when everything faster is closed</b><small data-i18n="workspace.unblock.tor.autoHint">The app downloads it in advance. Your network can notice Tor.</small></span></label>
               <label><input type="checkbox" id="ob-use-warp"><span><b data-i18n="workspace.unblock.warp.auto">Try Cloudflare WARP when connecting</b><small data-i18n="workspace.unblock.warp.autoHint">With this tick you accept the terms of Cloudflare. The company sees your real address.</small><small><a href="https://www.cloudflare.com/application/terms/" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.warp.terms">Read the terms</a></small></span></label>
-              <label id="ob-hide-box" hidden><input type="checkbox" id="ob-hide"><span><b data-i18n="workspace.unblock.auto.hideAlways">Always hide my address</b><small data-i18n="workspace.unblock.auto.hideAlwaysHint">Every site goes through the server, not only the listed ones. Slower. The way without a server is not used.</small></span></label>
+              <label id="ob-hide-box" hidden><input type="checkbox" id="ob-hide"><span><b data-i18n="workspace.unblock.auto.hideAlways">Always hide my address</b><small data-i18n="workspace.unblock.auto.hideAlwaysClosed">Without a working server no site opens. Calls in the browser and some programs are hidden only by “Entire computer”.</small></span></label>
             </div>
             <details id="ob-routes-more">
               <summary data-i18n="workspace.unblock.more">More settings</summary>
@@ -963,6 +979,7 @@
               </fieldset>
             </details>
             <label class="check-label ob-autostart" id="ob-autostart-box" hidden><input type="checkbox" id="ob-autostart" autocomplete="off"><span data-i18n="workspace.unblock.autostart">Connect when the computer starts</span></label>
+            <p class="hint" id="ob-autostart-hint" hidden></p>
             <div class="ob-actions"><button type="submit" class="button primary" id="ob-routes-save" data-i18n="workspace.unblock.save">Save</button></div>
             <div id="ob-routes-message" role="status"></div>
           </form>

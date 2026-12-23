@@ -86,6 +86,7 @@ class Guard:
         # The own server that is of no use now: (name, time, why). None: it does not answer. 'sites': it does, and a
         # needed site stays closed. 'address': the wish to hide the address is not kept.
         self.silent = None
+        self.holds = False                      # The protection keeps the connection closed, see `Connection.hold`.
         self.left = None                        # When a server was left because it forged certificates.
         self.gate.forget()
 
@@ -181,7 +182,8 @@ class Guard:
         if current is not None:
             own = current['source'] == 'personal'
             # "Always hide" would be no such thing if the browser went on by itself when the server dies.
-            session.held = connection.settings['hide_address'] or own and self._asks(connection)
+            self.holds = own and self._asks(connection)
+            connection.hold()
             if own and self.silent and self.silent[2] != 'sites':
                 self._back()
             if own and connection.alone(self.may()):
@@ -365,7 +367,8 @@ class Guard:
         others = [] if settings['chain'] else others
         self._ident = None                      # Should it come back, it is asked again.
         if not others:                          # We end it, so nothing goes on past it until the person decides.
-            connection.session.held = True
+            self.holds = True
+            connection.hold()
         await connection.without(ident, settings, others)
         if not others:
             connection.code = 'server_forged'   # Nothing is left, and the page has to say why.
@@ -434,8 +437,8 @@ class Guard:
             self.silent = name, int(time.time()), why
             if why is None:                     # The other reasons have been told already.
                 self._service.event('own_silent', name)
-        if connection.session is not None:
-            connection.session.held = True
+        self.holds = True
+        connection.hold()
         return False
 
     def answers(self):
@@ -443,6 +446,18 @@ class Guard:
         session = self._service.connection.session
         state = session.state() if session is not None else {}
         return state.get('state') == 'on' and (state['current'] or {}).get('source') == 'personal'
+
+    def parted(self):
+        """The person has taken a server away. After the last one there is nobody to wait for, and nothing to ask about.
+
+        Only an act of the person counts. A subscription that comes back empty still ends in the question.
+        """
+        service = self._service
+        if not service.connection.keys():
+            service.auto.parted()
+            service.connection.parted()
+            self.settled()
+            self.holds = False
 
     def settled(self):
         """An own server opens everything again."""

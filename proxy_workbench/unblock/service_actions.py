@@ -17,8 +17,8 @@ import re
 import threading
 
 from . import (service_auto, service_check, service_countries, service_devices, service_files, service_guard,        # noqa: F401  (they register more)
-               service_many, service_moving, service_network, service_programs, service_proxies, service_servers,
-               service_sites, service_undo)
+               service_many, service_moving, service_network, service_programs, service_proxies,
+               service_servers, service_sites, service_truth, service_undo)
 from .model import MAX_NAME, UnblockError
 from .service_jobs import action, answer, blocking, job
 from .service_connection import KEPT, WITHOUT_SERVER, everywhere
@@ -129,6 +129,7 @@ def remove(service, ids, subscription):
             service.private.set(**{name: {ident: value for ident, value in values.items() if ident in kept}})
     if ids and service.private.get('selected') in ids:
         service.private.forget('selected')
+    service.guard.parted()
     service.connection.renew()
     return dict(removed=count)
 
@@ -136,6 +137,8 @@ def remove(service, ids, subscription):
 @action('enable', ids=list, enabled=bool)
 def enable(service, ids, enabled):
     service.store.enable(*ids, enabled=enabled)
+    if not enabled:
+        service.guard.parted()
     service.connection.renew()
 
 
@@ -225,8 +228,8 @@ def start(service, remember, without_server, only, loyal, answer_ports, listen, 
         raise UnblockError('invalid_request')
     if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:
         changes['system_proxy'] = False
-    service.loop.run(service.auto.leave())
     asked = {**service.options(changes), **reached, 'once': not remember, 'loyal': loyal}
+    service.loop.run(service.auto.leave(closed=asked['hide_address'] and not without_server))
     if asked['auto'] and not (without_server or only or asked['chain'] or service.usable(False, country=asked['country'])):
         if remember:
             service.save_options(changes)

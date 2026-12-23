@@ -88,7 +88,7 @@ class Session:
     local only, because browsers and the system proxy cannot send one. With
     `kill_switch` the port refuses connections while no node works; otherwise
     they fail at the node and a system proxy is handed back to the owner's
-    previous settings.
+    previous settings, unless `waits` says that another way is being looked for.
 
     With `tun` in the options the core takes the traffic of the whole computer.
     It then belongs to an administrator's process, for which the system asks the
@@ -104,13 +104,16 @@ class Session:
         self._make_cores, self._profile = cores or (lambda: Cores(data)), profile
         # Tests bring cores of their own. Those need no administrator's process unless the test brings that too.
         self._make_device = device or (None if cores else _device)
-        self.held = False                   # Like the kill switch for the system proxy, until the person has answered.
+        self.held = False                   # The same as the kill switch, by a promise and not by a setting. Only
+                                            # `service_connection.Connection.hold` turns it.
         self._op = threading.RLock()        # Starts, reloads, choices and the end. Never held during a test.
         self._lock = threading.RLock()      # Short state updates.
         self._stop, self._kick, self._first = threading.Event(), threading.Event(), threading.Event()
         self._declined = threading.Event()  # Another wish of the person has made the open question useless.
         self._events = deque(maxlen=200)
         self._system = None
+        #: Whether the port stays with the system while nothing answers: a search for another server is under way.
+        self.waits = lambda: False
         self._reset()
 
     def _reset(self):
@@ -319,7 +322,18 @@ class Session:
         if self._stop.is_set() or self._state == 'off':
             return False
         # A single quick restart is not a reason to send traffic past the node.
-        return self.kill_switch or self.held or self._state == 'on' or self._state == 'restarting' and self._crashes <= 1
+        return (self.closes or self._state == 'on' or self._state == 'restarting' and self._crashes <= 1
+                or bool(self.waits()))
+
+    @property
+    def closes(self):
+        """Whether nothing may go past the port while no server works: by the kill switch, or by `held`."""
+        return self.kill_switch or self.held
+
+    def datagrams(self):
+        """Bytes of each open flow of datagrams, see `Controller.datagrams`."""
+        core = self._core
+        return core.controller.datagrams() if core is not None else {}
 
     # -- helpers -----------------------------------------------------------
 
@@ -498,7 +512,7 @@ class Session:
             try:
                 if hasattr(core, 'load'):   # The administrator's process builds the same document itself.
                     core.load(nodes, options, port=self.port, listen=port, password=self._password,
-                              kill_switch=self.kill_switch)
+                              kill_switch=self.closes)
                 else:
                     core.controller.load(self._builder().encode(dict(config, **{'mixed-port': port})))
                 used = {proxy.get('name') for proxy in config.get('proxies') or ()}
@@ -548,7 +562,7 @@ class Session:
             groups = self._confirm(core, options)
             members = groups[OPEN].members
             known = self._current if self._current in members else None
-            if known or self.kill_switch:
+            if known or self.closes:
                 core.controller.select(OPEN, known or REJECT)
             self._barrier.close()
             try:
@@ -638,7 +652,7 @@ class Session:
             self._forget()
             if self._chosen not in {node.key for node in live}:
                 self._chosen = None
-        if keep or self.kill_switch:
+        if keep or self.closes:
             core.controller.select(OPEN, keep or REJECT)
         if past - {*getattr(options, 'direct_apps', ())}:
             core.controller.close_rule('direct-apps')   # Or a program would go on past the connection for hours.
@@ -668,7 +682,7 @@ class Session:
         try:
             self._load(core, self._live, self._options, port=self.port)
             core.listen(self.port)
-            if self._current or self.kill_switch:
+            if self._current or self.closes:
                 core.controller.select(OPEN, self._current or REJECT)
         except UnblockError:
             core.close()                    # The supervisor starts another one with the same nodes.
@@ -971,7 +985,7 @@ class Session:
 
     def _lost(self):
         """No node answers. With the kill switch the core refuses instead of trying."""
-        if self.kill_switch:
+        if self.closes:
             self._core.controller.select(OPEN, REJECT)
         self._core.controller.close_connections(OPEN)
         pauses = self.timing.rescan

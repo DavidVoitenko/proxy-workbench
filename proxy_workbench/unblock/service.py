@@ -38,6 +38,7 @@ from .service_jobs import ACTIONS, Confirmations, Jobs, Loop, blocking, code_of,
 from .service_many import Many
 from .service_notices import Notices
 from . import service_rules
+from .service_truth import Truth
 
 
 _TOOLS = dict(desync=dict(running=False, port=None, strategy=None), telegram=dict(running=False, port=None),
@@ -123,7 +124,7 @@ class Service:
         self.private, self.marks = Private(self.folder / 'service.json'), Private(self.folder / 'running.json')
         self.loop, self.confirm = Loop(), Confirmations()
         self.jobs = Jobs(self.loop)
-        self.connection = Connection(self)
+        self.connection, self.truth = Connection(self), Truth(self)
         self.tools, self.edges, self.finding = {}, {}, None
         self.picked, self.rotator, self.wizard, self.dns_switch = None, None, None, None
         self._tries, self._uploads, self.dns_recovery = deque(maxlen=500), None, False
@@ -237,14 +238,15 @@ class Service:
             self.coming = False
 
     def _left_connected(self):
-        """Whether the application ended while connected. A VPN card needs the person: the system asks for a password."""
-        return self.application is not None and bool(self.private.get('resume')) and not self.options()['device']
+        """Whether the application ended while connected."""
+        return self.application is not None and bool(self.private.get('resume'))
 
     async def _come_back(self):
         """Connect again after a restart of the application or of the computer, as the person left it.
 
         After a login the network appears a little later than the application, so a few attempts follow.
-        Any command of the person ends them.
+        Any command of the person ends them. A VPN card for the whole computer needs the person, because the system
+        asks for a password. Until then at least the browser is protected, and `truth` says that it is no more.
         """
         connection, self.returning = self.connection, self.private.get('resume')
         try:
@@ -257,11 +259,14 @@ class Service:
                 if (connection.session is not None or connection.starting or self.auto.active
                         or not self._left_connected()):
                     return
-                reply = await blocking(self.act, self.returning)
+                partly = self.options()['device']
+                reply = await blocking(self.act, {**self.returning, **(
+                    dict(remember=False, device=False, system_proxy=True) if partly else {})})
                 self.coming = False         # From here on the connection itself says what it does.
                 job = self.jobs.get(reply['job']) if 'job' in reply else None
                 while connection.starting or job is not None and job.state == 'running':
                     await asyncio.sleep(.2)
+                self.truth.came_back(partly)
                 if job is not None and job.state == 'cancelled' and not self._closed:
                     self.private.set(resume=None)       # By the person, not by the end of the application.
                 if not reply['ok'] or connection.session is not None or connection.code not in (
@@ -678,9 +683,11 @@ class Service:
     def session(self, settings):
         from .runtime import Session
         listen = settings.get('listen') or {}       # Other devices use the port, with a password.
-        return Session(self.data, port=listen.get('port') or self.private.get('port', 0),
-                       password=listen.get('password'), kill_switch=settings['kill_switch'],
-                       on_event=self._session_event, timing=self._timing)
+        session = Session(self.data, port=listen.get('port') or self.private.get('port', 0),
+                          password=listen.get('password'), kill_switch=settings['kill_switch'],
+                          on_event=self._session_event, timing=self._timing)
+        session.waits = lambda: self.auto.waits
+        return session
 
     def _session_event(self, row):
         if row['event'] == 'probe_failed':
@@ -720,8 +727,8 @@ class Service:
             return
         if settings is None:
             way = self.returning
-        elif settings.get('once'):
-            way = None
+        elif settings.get('once'):          # Only the browser after a restart: the next one asks for the same again.
+            way = self.returning or (self.private.get('resume') if self.truth.partly else None)
         elif settings.get('ladder'):
             way = dict(action='auto.start') if self.options()['auto'] else None
         elif settings.get('without_server'):
@@ -793,6 +800,7 @@ class Service:
                 self.guard.tick()
                 await self.notices.tick()
                 await service_rules.follow(self)
+                await self.truth.tick()
                 await self.proxies.tick()
                 await self.many.tick()
                 if time.monotonic() >= due:
@@ -945,7 +953,7 @@ class Service:
                     tools=tools, jobs=self.jobs.rows(), events=list(self._events),
                     options=self.options(), capabilities=self.capabilities(),
                     without_server=self.private.get('without_server'),
-                    auto=self.auto.view(), guard=self.guard.view(), reserve=self.reserve.view(), many=self.many.view(),
+                    auto=self.auto.view(), guard=self.guard.view(), reserve=self.reserve.view(), many=self.many.view(), truth=self.truth.view(),
                     saved=dict(address_link=self.private.get('mobile') is not None, cloud=self.cloud_keys(),
                                programs=_kept(self.private.get('programs', {})), rules=service_rules.view(self)),
                     # The start does it alone in a few seconds. Until then there is nothing to report or to press.

@@ -31,7 +31,7 @@ import unittest
 from unittest import mock
 
 from proxy_workbench import pace, system_proxy
-from proxy_workbench.unblock import controller, runtime, seed, server, service, service_guard, service_jobs
+from proxy_workbench.unblock import controller, runtime, seed, server, service, service_auto, service_guard, service_jobs, service_truth
 from proxy_workbench.unblock.model import UnblockError
 
 
@@ -79,6 +79,7 @@ class Session:
         self.kill_switch, self.on_event, self.port, self._instance = kill_switch, on_event, 41234, 'one'
         self.nodes, self.phase, self.chosen, self.now, self.system, self.log = (), 'off', None, None, None, []
         self._op, self.open_port, self.failure, self.code = threading.RLock(), True, 'timeout', None
+        self.waits = lambda: False
 
     def start(self, nodes, options):
         self.phase, self.nodes, self.options = 'starting', tuple(nodes), options
@@ -144,7 +145,7 @@ class Session:
                     traffic=dict(up_total=3, down_total=4))
 
     def serving(self):
-        return self.phase == 'on' or (self.kill_switch or self.held) and self.phase != 'off'
+        return self.phase == 'on' or (self.kill_switch or self.held or self.waits()) and self.phase != 'off'
 
     def credentials(self):
         return None
@@ -168,6 +169,24 @@ class Case(unittest.TestCase):
         self.sessions = []
         self.packed = []                        # The public servers that came inside the package.
         self.enterContext(mock.patch.object(seed, 'nodes', lambda limited=False: list(self.packed)))
+        self.truths = SimpleNamespace(passes=True, clock=False, other_vpn=False, address=None, asked=[])
+
+        async def clock(*args, **options):
+            self.truths.asked.append('clock')
+            return self.truths.clock
+
+        async def address(proxy=None):
+            return self.truths.address
+
+        def datagrams(port, *args, **options):
+            self.truths.asked.append('datagrams')
+            found = self.truths.passes
+            return found(self.sessions[-1].now) if callable(found) else found
+        for name, value in dict(clock_wrong=clock, datagrams=datagrams,
+                                _other_vpn=lambda: self.truths.other_vpn,
+                                _notice=lambda kind, language=None: self.truths.asked.append(kind)).items():
+            self.enterContext(mock.patch.object(service_truth, name, value))
+        self.enterContext(mock.patch.object(service_auto, 'exit_address', address))
         Session.alive, Session.gate, Session.answer = {'One', 'Two'}, None, 'auth'
         quiet = mock.patch.object(service_guard, 'FIRST', 1000.0)       # Its own tests look at the connection.
         quiet.start()
@@ -195,6 +214,7 @@ class Case(unittest.TestCase):
 
         def session(settings):
             self.sessions.append(Session(settings['kill_switch'], found._session_event))
+            self.sessions[-1].waits = lambda: found.auto.waits
             return self.sessions[-1]
         found.session = session
         return found
@@ -379,7 +399,7 @@ class RequestTests(Case):
         self.ok('add', text=link('One'))
         self.service.store.add_subscription('https://sub.example.org/very-secret-token')
         state = self.ok('state')
-        self.assertEqual(state.keys() - {'recovery', 'restoring', 'returning', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'guard', 'reserve', 'many'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
+        self.assertEqual(state.keys() - {'recovery', 'restoring', 'returning', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'guard', 'reserve', 'many', 'truth'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
                                                                        'jobs', 'events', 'options'})
         self.assertLessEqual({'running', 'phase', 'mode', 'strategy', 'current', 'port', 'system_proxy',
                               'kill_switch', 'up', 'down', 'since'}, state['session'].keys())
@@ -1138,15 +1158,28 @@ class ReturnTests(Case):
         until(self.connected)
         self.assertFalse(self.again())
 
-    def test_a_terminal_and_a_card_that_asks_for_a_password_do_not(self):
+    def test_after_a_card_that_asks_for_a_password_the_browser_is_protected_and_that_is_said(self):
+        self.connect(device=True)
+        until(lambda: self.view()['device'])
+        for _ in range(2):                      # Also after the next restart: the note is kept.
+            self.assertTrue(self.again())
+            until(self.connected)
+            until(lambda: self.ok('state')['truth']['partly'])
+            self.assertEqual((self.view()['device'], self.view()['system_proxy']), (False, True))
+            self.assertTrue(self.ok('state')['options']['device'], 'the choice of the person stays')
+            self.assertIn('noticePartly', self.truths.asked)
+            self.assertIn('only_browser', self.codes())
+        self.ok('start', device=True)           # The switch on the main page asks for the password.
+        until(lambda: self.view()['device'])
+        until(lambda: not self.ok('state')['truth']['partly'])
+
+    def test_a_terminal_does_not(self):
         self.connect()
         self.again()
         self.service.application = None
         self.assertFalse(self.service.waiting())
         self.service.application = SimpleNamespace()
         self.assertTrue(self.service.waiting())
-        self.service.private.set(options=dict(device=True))
-        self.assertFalse(self.service.waiting())
 
     def test_not_when_it_was_no_longer_connected(self):
         self.connect()

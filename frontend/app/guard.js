@@ -175,13 +175,9 @@
       card.append(line, agree);
       return card;
     }
-    if (state?.session?.phase === 'blocked' && state.session.sites === 'closed') {
-      // The picture stands where the round button was, and without this one there would be no way back to the internet.
-      const line = make('div', 'pw-guard-line');
-      if (state.session.code === 'server_forged') card.append(make('b', '', label('left.title')), make('p', '', label('left.text')));
-      line.append(make('span', '', label('ask.closed')), press('ask.stop', 'ob-quiet', () => send('stop')));
-      card.append(line);
-      return card;
+    if (state?.session?.phase === 'blocked' && state.session.code === 'server_forged') {
+      card.append(make('b', '', label('left.title')), make('p', '', label('left.text')));
+      return card;                             // The way back to the internet stands below the picture, as always.
     }
     const last = on() && guard?.stopped?.pages?.[0];
     if (last && last.at > dismissed && Date.now() / 1000 - last.at < 300) {
