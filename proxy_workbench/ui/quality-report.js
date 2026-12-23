@@ -253,5 +253,5 @@ ${comparison()}
 ${failures()}
 ${networks()}
 ${intervals()}
-</body></html>`;
+${globalThis.projectSign?.() || ''}</body></html>`;
 }

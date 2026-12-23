@@ -237,6 +237,9 @@ class WorkspaceUpgradeTests(unittest.TestCase):
             chk_conn.execute('PRAGMA wal_checkpoint(TRUNCATE)')
 
         (v1_dir / 'denylist.txt').write_text('manual-deny.example\n', encoding='utf-8')
+        # The person has answered the one invitation and has turned the sign off. The new folder must not ask again.
+        answer = {**json.loads((v1_dir / 'project-sign.json').read_text(encoding='utf-8')), 'thanked': True, 'mode': 'off'}
+        (v1_dir / 'project-sign.json').write_text(json.dumps(answer), encoding='utf-8')
         user_notes_dir = v1_dir / 'notes'
         user_notes_dir.mkdir(mode=0o700)
         (user_notes_dir / 'operator.txt').write_text('keep operator notes\n', encoding='utf-8')
@@ -300,6 +303,7 @@ class WorkspaceUpgradeTests(unittest.TestCase):
         self.assertNotIn('gui-instance.lock', os.listdir(v2_dir))
         self.assertIn('gateway-password.json', os.listdir(v1_dir))
         self.assertNotIn('gateway-password.json', os.listdir(v2_dir))
+        self.assertEqual(json.loads((v2_dir / 'project-sign.json').read_text(encoding='utf-8')), answer)
         self.assertNotIn(f'{db.DB_FILENAME}-wal', os.listdir(v2_dir))
 
         # Verify v2 works end-to-end with real gui.App and proxytool.Workbench

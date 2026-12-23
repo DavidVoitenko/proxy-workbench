@@ -20,14 +20,14 @@ _OWNER_PANELS = {
     '/api/host-vpn': 1024, '/api/provider-invoice': 2 * 1024 * 1024,
     '/api/purchase-claim': 8192,
     '/api/personal-ca-panel': 65536, '/api/device-replacement': 16384,
-    '/api/observe-panel': 384 * 1024, '/api/tray-settings': 4096,
+    '/api/observe-panel': 384 * 1024, '/api/tray-settings': 4096, '/api/project-sign': 512,
     '/api/signed-gallery': 2 * 1024 * 1024, '/api/blocklist-panel': 4 * 1024 * 1024,
     '/api/macos-tun': 512, '/api/tun-session': 512,
     '/api/linux-tun': 512, '/api/windows-tun': 512, '/api/desktop-batch': 32 * 1024, '/api/collection-find': 16384,
     '/api/archive-panel': 16384, '/api/workspace-panel': 384 * 1024,
     '/api/scrapoxy-import': 4 * 1024 * 1024, '/api/outage-retry': 16384,
     '/api/provider-ledger': 16384, '/api/renewal-panel': 4096,
-    '/api/phone-control': 16384, '/api/grants-panel': 16384,
+    '/api/phone-control': 16384, '/api/grants-panel': 16384, '/api/project': 1024,
     '/api/rotation': 256 * 1024, '/api/antidetect': 2 * 1024 * 1024, '/api/ipv6-prefix': 4096,
 }
 _OWNER_JSON_LIMITS = {
@@ -212,6 +212,8 @@ class OwnerPanelsMixin:
             from .personal_ca_panel import handler
         elif path == '/api/tray-settings':
             from .tray_settings import handler
+        elif path == '/api/project-sign':
+            from .project_sign import handler
         elif path == '/api/asset-review':
             from .asset_catalog_panel import handler
         elif path == '/api/signed-gallery':
@@ -252,6 +254,8 @@ class OwnerPanelsMixin:
             from .phone_control import handler
         elif path == '/api/grants-panel':
             from .grants_panel import handler
+        elif path == '/api/project':
+            from .project_desk import handler
         else:
             return self.respond(404, dict(code='unavailable'))
         try:

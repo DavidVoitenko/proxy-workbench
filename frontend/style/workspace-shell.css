@@ -639,7 +639,7 @@
     width: 100%;
     margin-inline: auto;
   }
-  #shell-feedback:has(#quick-status:empty):has(#quick-output[hidden]),
+  #shell-feedback:has(#quick-status:empty):has(#quick-output[hidden]):has(#pic-found[hidden]),
   #shell-scan:not(.checking) #stop {
     display: none !important;
   }

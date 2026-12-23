@@ -34,6 +34,7 @@ from . import (
     pools,
     profile_gallery,
     profiles,
+    project_sign,
     route_policy,
     scheduler,
     source_catalog,
@@ -503,7 +504,7 @@ def _inspect_source_state(
             limit = _MAX_DB_BYTES if rel == db.DB_FILENAME else _MAX_JSON_BYTES
             file_hashes[rel] = _hash_file_checked(source_dir / rel, stamps[rel], limit)
             continue
-        if (rel not in (gui.VIEWS_FILE, 'denylist.txt', _PUBLIC_ADDRESS)
+        if (rel not in (gui.VIEWS_FILE, 'denylist.txt', _PUBLIC_ADDRESS, project_sign.STATE_NAME)
                 and not re.fullmatch(r'notes/[a-zA-Z0-9_-]{1,80}\.txt', rel)):
             blocked_files = True
             continue
@@ -1039,7 +1040,7 @@ def _compute_upgrade_diff(
         'user_pools': len(set(existing_pools) - {x.id for x in plan_model.pools}),
         'user_schedules': len(set(existing_scheds) - {x.id for x in plan_model.schedules}),
         'user_groups': len(set(existing_groups) - {g['id'] for g in plan_model.groups}),
-        'user_files': len(set(source_state['source_tree_hashes']) - _MANAGED_FILES),
+        'user_files': len(set(source_state['source_tree_hashes']) - _MANAGED_FILES - {project_sign.STATE_NAME}),
         'history_tables': {
             name: meta['count']
             for name, meta in db_state['history_tables'].items()

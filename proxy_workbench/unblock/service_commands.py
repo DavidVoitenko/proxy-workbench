@@ -242,7 +242,8 @@ def _proxies(args):
 
 _WAYS = {
     'own': ('ваши ключи', 'your own keys'), 'without_server': ('без сервера', 'without a server'),
-    'public': ('публичные серверы', 'public servers'), 'proxies': ('бесплатные прокси', 'free proxies'),
+    'public': ('публичные серверы', 'public servers'), 'warp': ('Cloudflare WARP', 'Cloudflare WARP'),
+    'proxies': ('бесплатные прокси', 'free proxies'),
     'reserve': ('резерв для сетей с белым списком', 'the reserve for networks with an approved list'), 'tor': ('Tor', 'Tor'),
 }
 _STATES = {'trying': ('проверяю', 'trying'), 'failed': ('не подошло', 'did not work'), 'chosen': ('подошло', 'works'),
@@ -252,6 +253,16 @@ _STATES = {'trying': ('проверяю', 'trying'), 'failed': ('не подош
 def step(way, state, code):
     """One line about a step of the automatic search."""
     return f'{tr(*_WAYS[way])}: {tr(*_STATES[state])}' + (f' ({say(TEXT, code)})' if code else '')
+
+
+def progress(steps):
+    """A line about a step that takes long, each quarter of the way, or None."""
+    row = next((row for row in steps if row['state'] == 'trying' and row.get('stage') in ('download', 'connect')), None)
+    if row is None or not row.get('total'):
+        return None
+    share = 25 * (4 * row['done'] // row['total'])
+    return tr(f'скачиваю Tor: {share}%', f'downloading Tor: {share}%') if row['stage'] == 'download' else tr(
+        f'подключаюсь к сети Tor: {share}%', f'connecting to the Tor network: {share}%')
 
 
 def _reserve(args):

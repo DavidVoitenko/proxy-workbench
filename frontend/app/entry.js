@@ -74,6 +74,7 @@ const messages = {
 
 // @include api-keys.js
 // @include diagnostics.js
+// @include guard.js
 
 // ---------------------------------------------------------------------------
 // The background layer
@@ -119,6 +120,8 @@ setupStartChoice();
 // @include tool-groups.js
 
 // @include narrow.js
+
+// @include github.js
 
 (async () => {
   try {

@@ -23,6 +23,7 @@ import zipfile
 import zlib
 
 from . import profile
+from .. import project_sign
 from .model import FIELDS, Node, UnblockError, unique
 
 
@@ -505,7 +506,8 @@ def _profile(item, nodes, options):
     if item.format == 'clash':
         config = profile.build(nodes, options, mixed_port=7890)
         config.pop('tun', None)         # the application manages its own VPN
-        return _file('profile.yaml', profile.encode(config)), len(links), ()
+        # A field and not a comment: the profile is JSON inside YAML, and many readers take it as JSON.
+        return _file('profile.yaml', profile.encode({**project_sign.field(), **config})), len(links), ()
     from . import profile_singbox
 
     rendered = profile_singbox.build(nodes, options)

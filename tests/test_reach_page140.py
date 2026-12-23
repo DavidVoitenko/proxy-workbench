@@ -5,6 +5,7 @@ import shutil
 import unittest
 
 from proxy_workbench import vpn_reach_page as page
+from proxy_workbench.branding import PROJECT_URL
 from tests import web_support
 
 
@@ -22,13 +23,15 @@ class ReachAssets(unittest.TestCase):
         markup = Markup()
         markup.feed(page.page().decode())
         self.assertEqual([(tag, attrs[attr]) for tag, attrs in markup.tags for attr in ('src', 'href')
-                          if attr in attrs], [('script', '/check.js'), ('link', '/check.css')])
+                          if attr in attrs and tag != 'a'], [('script', '/check.js'), ('link', '/check.css')])
+        # The only link leads to the project. It loads nothing until somebody clicks it.
+        self.assertIn([attrs['href'] for tag, attrs in markup.tags if tag == 'a'], ([], [PROJECT_URL]))
         button, = [attrs for tag, attrs in markup.tags if tag == 'button']
         self.assertEqual(button['id'], 'check')
         self.assertIn('disabled', button)
         self.assertIn(('meta', {'name': 'referrer', 'content': 'no-referrer'}), markup.tags)
         self.assertIn(b"connect-src 'self'", page.page())
-        self.assertFalse(any(tag in ('form', 'a', 'input', 'textarea', 'iframe') for tag, _ in markup.tags))
+        self.assertFalse(any(tag in ('form', 'input', 'textarea', 'iframe') for tag, _ in markup.tags))
         for marker in ('localStorage', 'sessionStorage', 'navigator.clipboard', 'document.cookie',
                        'innerHTML', 'console.', 'sendBeacon', 'pushState', '/api/', '/sub/'):
             self.assertNotIn(marker, page.script().decode())

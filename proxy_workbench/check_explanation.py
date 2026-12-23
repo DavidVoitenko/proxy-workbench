@@ -42,7 +42,7 @@ import os
 import re as re
 import sys
 
-from . import diagnostics, i18n, probes, wire_report as wire_report
+from . import diagnostics, i18n, probes, project_sign, wire_report as wire_report
 from .check_attempts import (
     ReportFormatError, STAGES,
     _LATENCY_CODES, _PROXY_SCHEMES, _SOCKS_REPLIES, _TUNNEL_CODES, _UNAVAILABLE_CODES,
@@ -815,7 +815,7 @@ def render_html(report, *, lang=None, attempt=None, include_evidence=False):
         lines.append('<section><h2>' + _t('Ограничения всей проверки', 'Limits of the full check', lang) + '</h2><ul>')
         lines.extend('<li>' + escape(warning['message']) + '</li>' for warning in analysis['missing_evidence'])
         lines.append('</ul></section>')
-    lines.append('</main></body></html>')
+    lines.append(project_sign.footer(lang, link=False) + '</main></body></html>')
     return '\n'.join(lines)
 
 
@@ -1340,7 +1340,7 @@ def render_comparison_html(before, after, *, lang=None, attempt=None, include_ev
                          + _ms_text(pair['total_delta_ms'], lang, signed=True) + '</p>')
         lines.append(_html_comparison_stages(pair, trace, comparable, lang, include_evidence))
         lines.append('</section>')
-    lines.append('</main></body></html>')
+    lines.append(project_sign.footer(lang, link=False) + '</main></body></html>')
     return '\n'.join(lines)
 
 

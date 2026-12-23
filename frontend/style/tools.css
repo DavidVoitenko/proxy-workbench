@@ -492,4 +492,6 @@
   .page:not(#page-unblock) :is([hidden], .hidden):not(#_#_#_) { display: none !important; }
   /* The simple view takes the filters into its own sheet. An empty panel would stay behind. */
   .page:not(#page-unblock) .tool-panel:not(#_#_#_, :has(label, .tool-chips, .results-tb-downloads)) { display: none !important; }
+  /* A link to the page about safety is read, not searched for: the same size on every page and width. */
+  .pw-safe-link { min-height: 44px !important; font-size: 15px !important; }
 }

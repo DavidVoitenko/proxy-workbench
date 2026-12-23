@@ -12,7 +12,7 @@ SOURCE = (ROOT / 'frontend' / 'app' / 'all-tools.js').read_text(encoding='utf-8'
 STATE = re.compile(r'/api/state(?:/stream)?(?:\?.*)?$')
 # These depend on the system, on the running service or on a panel that is not in every build.
 # One name for one thing: the tile and the switch or the panel it opens.
-SAME = dict(check='check.title', kill='routes.kill', blocklist='ads.title', move='move.title', undo='undo.title', devices='devices.tv')
+SAME = dict(check='check.title', kill='routes.kill', blocklist='ads.title', move='move.title', undo='undo.title', ownvpn='buy.title', devices='devices.tv')
 MAY_BE_MISSING = {'autostart', 'api', 'torrents', 'move', 'undo'}
 LANDED = """() => {
     const node = document.activeElement, box = node.getBoundingClientRect(), bar = document.getElementById('tool-return');
@@ -89,6 +89,11 @@ class Tools(unittest.TestCase):
         shown = self.page.locator('#tools-groups [data-tool]').evaluate_all('nodes => nodes.map(node => node.dataset.tool)')
         self.assertLessEqual({name for group in tiles().values() for name in group} - set(shown), MAY_BE_MISSING)
         for name in shown:
+            if name == 'handoff':       # The link to GitHub opens over the page, and the way without internet stands behind it.
+                self.tile(name).click()
+                self.until("document.querySelector('#gh-about').open && !document.querySelector('[data-gh-view=share]').hidden")
+                self.page.keyboard.press('Escape')
+                continue
             with self.subTest(tile=name, width=width):
                 self.tile(name).click()
                 self.until("currentTab !== 'tools' && document.activeElement !== document.body")

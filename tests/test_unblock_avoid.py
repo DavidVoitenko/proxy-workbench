@@ -4,7 +4,7 @@ import time
 from unittest.mock import patch
 from urllib.parse import quote
 
-from proxy_workbench.unblock import service_auto
+from proxy_workbench.unblock import service_auto, service_guard
 from tests import test_unblock_auto, test_unblock_service
 from tests.test_unblock_service import link, until
 
@@ -112,9 +112,11 @@ class SeenTests(test_unblock_auto.Case):
     def test_a_key_that_turns_out_to_be_there_is_left_as_well(self):
         self.exits.update({None: place('PL', '192.0.2.9'), 'First': place('DE'), 'Second': place('NL')})
         self.enterContext(patch.object(service_auto, 'LEARN', (0, .1, .2)))
+        self.enterContext(patch.object(service_guard, 'FIRST', 999))      # The protection asks on its own account.
         self.assertEqual(self.own('First', 'Second'), 'First')
         time.sleep(.2)
-        self.assertNotIn('address', self.asked)                 # Without such a list nobody is asked.
+        # Without such a list only the truth about the address is asked for: this computer once and the server once.
+        self.assertLessEqual(self.asked.count('address'), 2)
         self.ok('save_options', avoid_countries=['DE'])
         until(lambda: self.view()['current']['name'] == 'Second')
         self.assertEqual((len(self.sessions), self.view()['phase']), (1, 'connected'))

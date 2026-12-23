@@ -205,6 +205,9 @@ class OrderTests(base.Case):
         self.assertEqual((self.names(), self.sessions[-1].options.strategy), (['One', 'Three'], 'auto'))
         base.Session.alive = {'Two'}                                # The own ones die, and one comes back later.
         self.sessions[-1].settle()
+        until(lambda: self.ok('state')['guard']['silent'])          # Not in silence: the person is asked first.
+        self.assertIsNone(self.view()['current'])
+        self.ok('guard.answer', connect=True)
         until(lambda: self.view()['way'] == 'public')
         session, = self.sessions
         self.assertEqual((self.names(), session.options.strategy), (['One', 'Three', 'Two'], 'fallback'))
@@ -750,6 +753,7 @@ class ChainTests(Trusting, Live):
         time.sleep(3)
         self.assertEqual((view['way'], self.view()['way'], self.lab.hits.get('free')), ('key', 'key', None))
         self.service.extra['interval'] = 10
+        self.ok('guard.save', helpers=True)     # Without this the person is asked first, see test_unblock_guard.
         self.lab.kill('mine')
         until(lambda: (found := self.view())['phase'] == 'connected' and found['way'] == 'public', 40)
         self.assertEqual(self.request(view['port']), b'the target')

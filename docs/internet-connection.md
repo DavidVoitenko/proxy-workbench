@@ -55,13 +55,23 @@ The list is Steven Black's (MIT licence), published by the [AdGuard Hostlists Re
 
 For your own lists and the personal gateway there is a separate [tool for domain lists](domain-blocklist.md).
 
+## Double protection
+
+Open **Choose which sites go through the connection** → **More settings** → **Double protection**. Choose two different servers and press **Save**. Sites see the address of the second server. To turn off double protection, choose **Do not use** in both lists and save.
+
+The app asks before switching to a country or deleting a server used for double protection. Choosing a country turns off double protection. Deleting a server leaves the pair saved. If either server is missing, the app stops when you try to connect. Press **Choose another server**, choose a replacement and save.
+
+## What country do sites see?
+
+The **Internet** page shows the country only after a check through the server. Until then you see your server’s name or **Free server**, with **Country not checked yet** underneath. In a server list, the country may still come from the server’s name.
+
 ## Leave out some countries
 
 **Don’t connect through…** stands at the end of the window **Countries**. Mark the countries where you do not want to be, for example your own, and press **Done**. The automatic choice then skips servers there: your own ones, free servers, free proxies and the reserve.
 
 - A running connection in such a country moves to another server at once.
 - The name of a server can be wrong. After connecting the app asks `1.1.1.1` where it sees the server, and switches at once if that country is on your list. A server whose country nobody knows yet may be tried.
-- With two servers in a row the pair you have chosen stays.
+- With **Double protection**, the pair you have chosen stays.
 - What you pick by hand wins. A country that you choose under **Countries** leaves the list, and a server that you pick yourself is used.
 - If nothing is left, the page says so and offers **Change countries**. A connection that works is not ended for it.
 
