@@ -71,6 +71,9 @@ Data location:
 
 The files in this folder may be read-only. The application never writes here
 unless you ask for portable mode.
+
+Free VPN and free proxies, open source. New versions, help and the code:
+  https://github.com/DavidVoitenko/proxy-workbench
 '''
 
 

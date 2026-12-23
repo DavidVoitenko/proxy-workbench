@@ -11,6 +11,7 @@ import sys
 import threading
 
 from ..i18n import tr
+from . import service_ways
 from .model import MAX_NAME, UnblockError
 from .service_jobs import action, blocking, code_of, job
 from .service_tools import Tool, agreed, given, local_path, programs, stopper, through
@@ -18,76 +19,71 @@ from .service_tools import Tool, agreed, given, local_path, programs, stopper, t
 
 # Tor --------------------------------------------------------------------------
 
-def _installation(service, path, approve, cancel):
-    """The Tor that was approved, still the same files, or the one the person starts for the first time.
-
-    A program that has changed since then is not run until the person says so.
-    """
-    from . import tor
-    saved = service.private.get('tor')
-    if saved and path is None and not approve:
-        known = tor.Installation.from_dict(saved)
-        if Path(known.path).is_file():
-            known.verify()
-            return known
-    places = [str(local_path(path))] if path else tor.find()
-    if not places:
-        raise UnblockError('tor_missing')
-    found = tor.connect(places[0], cancel=cancel)
-    service.private.set(tor=found.to_dict())
-    return found
-
-
 @action('tor.start', country=(str, None), bridges=(str, None), path=(str, None), approve=(bool, False))
 def tor_start(service, country, bridges, path, approve):
-    """Start the installed Tor. The progress is in the state, and the ready client joins the list of nodes.
+    """Start Tor, the one of the person or the component. The progress is in the state, and the ready client joins the
+    list of nodes.
 
-    After an update of Tor the event is `tor_changed`: with `approve` the new files are accepted.
+    `bridges` are lines, `saved` for those of `tor.bridges`, or `auto`: then each kind of bridge that may work here
+    has its turn. After an update of the person's Tor the event is `tor_changed`: with `approve` the new files are
+    accepted.
     """
-    from . import tor, tor_bridges
+    from . import tor, tor_bridges, tor_way
     if 'tor' in service.tools:
         raise UnblockError('already_running')
+    auto = bridges == 'auto'
     if bridges == 'saved':
         bridges = '\n'.join(service.private.get('bridges', ()))
-    lines = tor_bridges.parse_many(bridges) if bridges and bridges.strip() else ()
-    if path is None and not tor.find() and not service.private.get('tor'):
+    lines = tor_bridges.parse_many(bridges) if bridges and bridges.strip() and not auto else ()
+    if path is None and not tor.find() and not service.private.get('tor') and not service.tor_available():
         raise UnblockError('tor_missing')
-    holder, cancel = dict(client=None, view=dict(progress=0, status='starting')), threading.Event()
-    way = 'tor_' + (lines[0].transport if lines else 'vanilla')
+    holder, cancel = dict(client=None, climb=None, view=dict(progress=0, status='starting')), threading.Event()
 
     def refresh():
-        if holder['client'] is not None:
-            found = holder['client'].state()
-            holder['view'] = {key: found[key] for key in ('status', 'progress', 'reason', 'warnings', 'version')}
+        if (source := holder['client'] or holder['climb']) is not None:
+            found = source.state()
+            holder['view'] = {key: found[key] for key in ('status', 'progress', 'reason', 'warnings', 'version')
+                              if key in found}
 
     async def close():
         cancel.set()                        # The first check of a program may take minutes.
         task.cancel()
-        if holder['client'] is not None:
-            await blocking(holder['client'].stop)
+        if holder['climb'] is not None:
+            await blocking(holder['climb'].close)
 
     async def run():
+        climb = None
         try:
-            installation = await blocking(_installation, service, path, approve, cancel)
-            client = holder['client'] = tor.Tor(installation, service.folder / 'tor', lines,
-                                                [country.lower()] if country else ())
-            await blocking(client.start)
-            await blocking(client.wait_ready)
+            found = await blocking(service_ways.installation, service, path and str(local_path(path)), approve, cancel,
+                                   auto)
+            rounds = service_ways.tor_rounds(service, found) if auto else (
+                tor_way.grouped(lines) or [(tor_bridges.VANILLA, ())])
+
+            def make(some):
+                return tor.Tor(found, service.folder / 'tor', some, [country.lower()] if country else ())
+            # Whoever has chosen the bridges knows them, and may wait longer for them.
+            stall = None if auto else dict.fromkeys((tor_bridges.VANILLA, *tor_bridges.TRANSPORTS), 90.0)
+            climb = holder['climb'] = tor_way.Climb(make, rounds, stall=stall)
+            client = await blocking(climb.run)
+            holder['client'] = client
             await blocking(refresh)
             tool.node = client.to_node()
-            service.tried(way, True)
+            service.tried('tor_' + climb.transport, True)
+            if auto:
+                service.passing.note(tor=climb.transport)
             service.event('tor_ready')
         except asyncio.CancelledError:
             raise
         except Exception as exc:
             code, reason = code_of(exc, 'tor.start')
-            if code == 'tor_bootstrap_timeout':     # The program works and the network does not let it out.
-                service.tried(way, False)
+            if code == 'tor_bootstrap_timeout' and climb is not None and climb.transport:
+                service.tried('tor_' + climb.transport, False)     # The program works, the network does not let it out.
+            holder['code'] = code
             service.event(code if code.startswith('tor') else 'tor_failed', reason=reason or code)
             if service.tools.get('tor') is tool:
                 del service.tools['tor']
-            if holder['client'] is not None:
-                await blocking(holder['client'].stop)
+            if climb is not None:
+                await blocking(climb.close)
 
     async def begin():
         nonlocal task
@@ -112,6 +108,13 @@ async def tor_identity(service, job):
     await blocking(tool.holder['client'].new_identity, wait=True)
 
 
+@job('tor.install', key='tor.install')
+async def tor_install(service, job):
+    """Download Tor and ask for its bridges in advance. Nothing connects to Tor."""
+    await service_ways.get_tor(service, job.progress)
+    return dict(available=service.tor_available())
+
+
 @job('tor.bridges', country=(str, None))
 async def tor_bridges_find(service, job, country):
     """Ask the Tor Project for bridges. They stay private and are used by `tor.start` with `"bridges": "saved"`.
@@ -119,29 +122,17 @@ async def tor_bridges_find(service, job, country):
     Its address is often blocked as well. Then the request goes the way Tor Browser uses, through a
     large content network, with the transport program of the installed Tor.
     """
-    from . import tor, tor_bridges
     proxy, cancel = through(service), threading.Event()
-
-    def ask():
-        installation = None
-        if tor.find() or service.private.get('tor'):
-            try:
-                installation = _installation(service, None, False, cancel)
-            except UnblockError:            # Bridges are useful for another computer too.
-                if cancel.is_set():
-                    raise
-        # Without the list the answer may name bridges for which there is no program.
-        kinds = (*installation.transports, 'vanilla') if installation else ()
-        try:
-            return tor_bridges.recommend(tor_bridges.fetcher(proxy), country, kinds)
-        except UnblockError as exc:
-            plugin = installation and installation.plugin('meek_lite')
-            if exc.code != 'moat_unavailable' or not plugin:
-                raise
-        with tor_bridges.Front(plugin.path, plugin.sha256, cancel=cancel) as front:
-            return tor_bridges.recommend(front.fetch, country, kinds)
     try:
-        advice = await blocking(ask)
+        try:
+            advice = await blocking(service_ways.ask_bridges, service, country, proxy, cancel, always=True)
+        except UnblockError as exc:
+            if exc.code != 'moat_unavailable':
+                raise
+            try:
+                advice = await blocking(service_ways.ask_bridges, service, country, None, cancel, front=True, always=True)
+            except UnblockError as other:       # Without a program for the front the first reason stays the reason.
+                raise (exc if other.code.startswith('tor') else other) from None
     except asyncio.CancelledError:
         cancel.set()
         raise

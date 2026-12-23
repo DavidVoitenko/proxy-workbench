@@ -31,7 +31,8 @@ import unittest
 from unittest import mock
 
 from proxy_workbench import pace, system_proxy
-from proxy_workbench.unblock import controller, runtime, seed, server, service, service_exit, service_jobs
+from proxy_workbench.unblock import (controller, runtime, seed, server, service, service_auto, service_exit,
+                                     service_guard, service_jobs, service_truth)
 from proxy_workbench.unblock.model import UnblockError
 
 
@@ -73,12 +74,13 @@ class Adapter:
 
 class Session:
     """What `Connection` uses of `runtime.Session`. Nodes answer when their name is in `alive`."""
-    alive, gate, answer = set(), None, 'auth'
+    alive, gate, answer, held = set(), None, 'auth', False
 
     def __init__(self, kill_switch, on_event):
         self.kill_switch, self.on_event, self.port, self._instance = kill_switch, on_event, 41234, 'one'
         self.nodes, self.phase, self.chosen, self.now, self.system, self.log = (), 'off', None, None, None, []
         self._op, self.open_port, self.failure, self.code = threading.RLock(), True, 'timeout', None
+        self.waits = lambda: False
 
     def start(self, nodes, options):
         self.phase, self.nodes, self.options = 'starting', tuple(nodes), options
@@ -144,7 +146,7 @@ class Session:
                     traffic=dict(up_total=3, down_total=4))
 
     def serving(self):
-        return self.phase == 'on' or self.kill_switch and self.phase != 'off'
+        return self.phase == 'on' or (self.kill_switch or self.held or self.waits()) and self.phase != 'off'
 
     def credentials(self):
         return None
@@ -180,7 +182,28 @@ class Case(unittest.TestCase):
         for name, stand_in in (('_apart', lambda exits, ways, *_: prove(ways)), ('own', own),
                                ('_beside', lambda exits, session, ways: prove(ways))):
             self.enterContext(mock.patch.object(service_exit.Exits, name, stand_in))
+        self.truths = SimpleNamespace(passes=True, clock=False, other_vpn=False, address=None, asked=[])
+
+        async def clock(*args, **options):
+            self.truths.asked.append('clock')
+            return self.truths.clock
+
+        async def address(proxy=None):
+            return self.truths.address
+
+        def datagrams(port, *args, **options):
+            self.truths.asked.append('datagrams')
+            found = self.truths.passes
+            return found(self.sessions[-1].now) if callable(found) else found
+        for name, value in dict(clock_wrong=clock, datagrams=datagrams,
+                                _other_vpn=lambda: self.truths.other_vpn,
+                                _notice=lambda kind, language=None: self.truths.asked.append(kind)).items():
+            self.enterContext(mock.patch.object(service_truth, name, value))
+        self.enterContext(mock.patch.object(service_auto, 'exit_address', address))
         Session.alive, Session.gate, Session.answer = {'One', 'Two'}, None, 'auth'
+        quiet = mock.patch.object(service_guard, 'FIRST', 1000.0)       # Its own tests look at the connection.
+        quiet.start()
+        self.addCleanup(quiet.stop)
         self.service = self.make()
         self.addCleanup(self.service.close)
 
@@ -199,10 +222,12 @@ class Case(unittest.TestCase):
         found = service.Service(self.data, manager=self.manager(), **options)
         found.tick, found.patience = .02, .2
         found.core = lambda: dict(installed=True, version='v1', download_bytes=5)
+        found.guard.known = ()              # Nothing here asks a real site.
         found.tor_available = lambda: False
 
         def session(settings):
             self.sessions.append(Session(settings['kill_switch'], found._session_event))
+            self.sessions[-1].waits = lambda: found.auto.waits
             return self.sessions[-1]
         found.session = session
         return found
@@ -387,7 +412,7 @@ class RequestTests(Case):
         self.ok('add', text=link('One'))
         self.service.store.add_subscription('https://sub.example.org/very-secret-token')
         state = self.ok('state')
-        self.assertEqual(state.keys() - {'recovery', 'restoring', 'returning', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'reserve', 'many'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
+        self.assertEqual(state.keys() - {'recovery', 'restoring', 'returning', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'guard', 'reserve', 'many', 'truth'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
                                                                        'jobs', 'events', 'options'})
         self.assertLessEqual({'running', 'phase', 'mode', 'strategy', 'current', 'port', 'system_proxy',
                               'kill_switch', 'up', 'down', 'since'}, state['session'].keys())
@@ -1146,15 +1171,28 @@ class ReturnTests(Case):
         until(self.connected)
         self.assertFalse(self.again())
 
-    def test_a_terminal_and_a_card_that_asks_for_a_password_do_not(self):
+    def test_after_a_card_that_asks_for_a_password_the_browser_is_protected_and_that_is_said(self):
+        self.connect(device=True)
+        until(lambda: self.view()['device'])
+        for _ in range(2):                      # Also after the next restart: the note is kept.
+            self.assertTrue(self.again())
+            until(self.connected)
+            until(lambda: self.ok('state')['truth']['partly'])
+            self.assertEqual((self.view()['device'], self.view()['system_proxy']), (False, True))
+            self.assertTrue(self.ok('state')['options']['device'], 'the choice of the person stays')
+            self.assertIn('noticePartly', self.truths.asked)
+            self.assertIn('only_browser', self.codes())
+        self.ok('start', device=True)           # The switch on the main page asks for the password.
+        until(lambda: self.view()['device'])
+        until(lambda: not self.ok('state')['truth']['partly'])
+
+    def test_a_terminal_does_not(self):
         self.connect()
         self.again()
         self.service.application = None
         self.assertFalse(self.service.waiting())
         self.service.application = SimpleNamespace()
         self.assertTrue(self.service.waiting())
-        self.service.private.set(options=dict(device=True))
-        self.assertFalse(self.service.waiting())
 
     def test_not_when_it_was_no_longer_connected(self):
         self.connect()
@@ -1460,8 +1498,8 @@ class ToolTests(Case):
         from proxy_workbench.unblock import tor
         from proxy_workbench.unblock.model import Node
         gate, client = threading.Event(), mock.Mock()
-        client.wait_ready.side_effect = lambda: gate.wait(5)
-        client.state.return_value = dict(status='bootstrapping', progress=45, reason=None, warnings=[], version='0.4')
+        client.state.side_effect = lambda: dict(status='ready' if gate.is_set() else 'bootstrapping', progress=45,
+                                                reason=None, warnings=[], version='0.4')
         client.to_node.return_value = Node.build(dict(type='socks5', server='127.0.0.1', port=9), 'Tor')
         with mock.patch.object(tor, 'find', return_value=[]):
             self.assertEqual(self.act('tor.start')['code'], 'tor_missing')
@@ -1729,20 +1767,28 @@ class LiveTests(unittest.TestCase):
         return body.rpartition(b'\r\n')[2]
 
     @staticmethod
-    def children(pid):
+    def processes():
+        """[number, number of the parent, command] of everything that runs."""
+        command = ['ps', '-axo', 'pid=,ppid=,command='] if sys.platform != 'win32' else [
+            'powershell.exe', '-NoProfile', '-NonInteractive', '-Command', "Get-CimInstance Win32_Process | "
+            "ForEach-Object { '{0} {1} {2}' -f $_.ProcessId, $_.ParentProcessId, $_.Name }"]
         rows = [line.split(None, 2) for line in subprocess.run(
-            ['ps', '-axo', 'pid=,ppid=,command='], capture_output=True, text=True, check=True).stdout.splitlines()]
-        found, wanted = [], [str(pid)]
+            command, capture_output=True, text=True, check=True).stdout.splitlines()]
+        return [row for row in rows if len(row) == 3 and not row[2].startswith(('ps -axo', 'powershell'))]
+
+    def children(self, pid):
+        rows, found, wanted = self.processes(), [], [str(pid)]
         while wanted:
             parent = wanted.pop()
-            for number, owner, command in rows:
-                if owner == parent and 'ps -axo' not in command:
+            for number, owner, _ in rows:
+                if owner == parent:
                     found.append(int(number))
                     wanted.append(number)
         return found
 
-    @staticmethod
-    def alive(pid):
+    def alive(self, pid):
+        if sys.platform == 'win32':             # There number 0 is not a question but Ctrl+C.
+            return any(row[0] == str(pid) for row in self.processes())
         try:
             os.kill(pid, 0)
         except ProcessLookupError:

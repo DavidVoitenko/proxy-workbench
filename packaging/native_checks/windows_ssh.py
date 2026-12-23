@@ -277,10 +277,17 @@ def exercise(command, arguments, root, answers, *, processes=ssh_processes, seco
                 other_port='refused', closed_on_time=True, children_after_kill=0)
 
 
+def remove(path, *sids):
+    done = subprocess.run([windows_tool('icacls.exe'), str(path), '/remove:g', *sids], capture_output=True, timeout=60)
+    require(done.returncode == 0, 'access_list_failed', done.stdout[-300:].decode('utf-8', 'replace'))
+
+
 def private_file(path, text, sid):
     """The documented permissions: the user owns the file and is its only entry."""
     path.write_text(text, encoding='ascii', newline='\n')
     grant(path, f'*{sid}:F')
+    # A new profile gives its files entries of their own for these two, and `/inheritance:r` leaves them.
+    remove(path, _SYSTEM, _ADMINS)
 
 
 def as_user(request):

@@ -13,6 +13,7 @@ final class SupportScreen extends Screen {
         p.art(page, "gift", 150);
         if (!Crash.text(app).isEmpty()) p.row(page, "report", Parts.RED, t("crash_title"), t("crash_show"), "", () -> Crash.show(app));
         p.row(page, "globe", Parts.AMBER, t("site_title"), () -> app.open(new WhyScreen()));
+        p.row(page, "shield", Parts.GREEN, t("risk_title"), () -> app.open(new RiskScreen()));
         p.row(page, "inbox", Parts.BLUE, t("receive_title"), () -> app.open(new ReceiveScreen(null)));
         p.row(page, "phone", Parts.AZURE, t("entry_title"), () -> app.open(new EntryScreen(null)));
         p.row(page, "report", Parts.PURPLE, t("menu_report"), () -> app.open(new ReportScreen()));

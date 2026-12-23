@@ -61,6 +61,8 @@
 
 /* @include connection-rules.css */
 
+/* @include safe.css */
+
 /* @include shell-fit.css */
 
 /* @include kit-micro.css */
@@ -69,9 +71,15 @@
 
 /* @include shell-look.css */
 
+/* @include guard.css */
+
 /* @include line-check.css */
 
+/* @include result-card.css */
+
 /* @include tools.css */
+
+/* @include github.css */
 
 /* @include panels.css */
 

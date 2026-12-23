@@ -21,6 +21,7 @@ from urllib.parse import urlsplit
 from .. import ai_services, pace
 from . import blocked_sites, controller, diagnose_net
 from .model import Node, UnblockError, host
+from .profile import _encrypted
 from .service_jobs import Reported, blocking, job
 
 
@@ -29,7 +30,11 @@ MAX_SITES = 8
 FRESH, PERIOD = 600.0, 300.0
 WANT, FEW = 5, 3                    # nodes that are enough to start with, and too few to go on with
 MANY = 30                           # longer lists are first reduced to the nodes that answer at all
-_ORDINARY = 60
+_ENOUGH = 24                        # of them that answered are enough for a try with the sites
+#: Seconds on top of a budget when servers answer and none of them has opened every site yet.
+GRACE = 20.0
+#: What a site says when the network has cut or swallowed the connection. Every other refusal is of the site itself.
+_CUT = frozenset({None, 'throttled', 'site_unreachable'})
 #: Many sites stand behind this company, and it refuses many servers of strangers: 140 of 375 that opened everything
 #: else. A server through which it opens comes first.
 BEHIND = 'www.cloudflare.com'
@@ -120,12 +125,19 @@ class Witness(diagnose_net.Network):
     """The ordinary network, and whether any site has answered in it. For a look that does not end in time."""
 
     def __init__(self):
-        self.answered = False
+        self.answered, self._dates = False, set()
 
     async def visit(self, *args, **options):
         found = await super().visit(*args, **options)
         self.answered = self.answered or found.tls == 'ok'
+        if found.tls == 'expired':
+            self._dates.add(args[2] if len(args) > 2 else args[0])
         return found
+
+    @property
+    def dated(self):
+        """Whether certificates of several sites are good except for their dates: then the clock here is wrong."""
+        return len(self._dates) >= 2 and not self.answered
 
 
 def judge(visit):
@@ -308,6 +320,7 @@ class Sites:
         self._rows, self._looks = {}, 0         # What the page shows: {site: [ok, code]}
         self._held = None                       # The same while another way is being tried, see `aside`.
         self.done = self.total = 0
+        self._answers = False                   # In this look some server has answered.
         self._due, self._task = 0.0, None
 
     @property
@@ -353,6 +366,10 @@ class Sites:
     def clear(self):
         """Forget everything: another network, or a way that has just died."""
         self._known, self._refused = {}, {}
+
+    def again(self, node):
+        """This node leaves from another address now, so what its sites have said is old."""
+        self._known.pop((self._service.network(), node.key), None)
 
     def drop(self, nodes, code='site_unreachable'):
         """These nodes have passed and must not be chosen any more."""
@@ -495,9 +512,16 @@ class Sites:
             with self._lock:
                 self._looks += 1
             try:
-                end = None if budget is None else time.monotonic() + budget
-                over = lambda: stopped() or end and time.monotonic() > end              # noqa: E731
-                ordered, named = settings.get('only') == 'reserve', bool(settings.get('must_open'))
+                end, self._answers = None if budget is None else time.monotonic() + budget, False
+
+                def over():
+                    # A filter that lets few servers through needs more tests than an open network.
+                    return stopped() or end and time.monotonic() > end + (min(GRACE, budget) if self._answers else 0)
+                # Approved addresses go first under limits, and servers that check their certificate where somebody reads
+                # along. Both say more than the kind of a server.
+                ordered = (settings.get('only') == 'reserve' or bool(self._service.limits())
+                           or 'tls_intercepted' in getattr(self._service.recent(), 'codes', ()))
+                named = bool(settings.get('must_open'))
                 found = self._look(rest, sites, options, lambda: over() or not named and self.suspects(), need, in_order=ordered)
                 if not found and not over() and self._hear(settings):
                     # One of our own sites refuses everybody. The servers that opened the others come first now.
@@ -505,7 +529,7 @@ class Sites:
                     rest.sort(key=lambda node: sum(code is None for code in known[node.key].values()), reverse=True)
                     self._sites = sites = self.wanted(settings)
                     self.reset(sites)
-                    found = self._look(rest, sites, options, over, need, in_order=ordered)
+                    found = self._look(rest, sites, options, over, need, in_order=True)
                 good += found
             finally:
                 with self._lock:
@@ -526,11 +550,14 @@ class Sites:
         good.sort(key=lambda node: (node.key[:16] not in stars, self._behind.get(node.key) is False, order[node.key]))
         better = [node for node in good if self._behind.get(node.key) is not False or node.key[:16] in stars]
         # The core takes the fastest of those it gets, so the lesser ones go along only when there is no choice.
-        return tuple(better if len(better) >= min(FEW, want) else good)
+        found = better if len(better) >= min(FEW, want) else good
+        # A stranger's server without a proof of its own could be anybody on the way. It is for want of another one.
+        return tuple([node for node in found if node.source == 'personal' or _encrypted(node)] or found)
 
     def _look(self, nodes, sites, options, stopped, want, in_order=False):
         from . import profile, runtime, service_countries
-        partial, places, country, stars = {}, {}, self._country, self._service.private.get('stars', {})
+        partial, counting = {}, True
+        places, country, stars = {}, self._country, self._service.private.get('stars', {})
 
         def site(node, name, code):
             found = partial.setdefault(node.key, {})
@@ -539,7 +566,7 @@ class Sites:
                 self._show(found)
 
         def done(row):
-            self.done += 1
+            self.done += counting
             if isinstance(row, Seen):
                 if row.place is not None:
                     places[row.node.key[:16]] = row.place
@@ -555,35 +582,65 @@ class Sites:
             else:                               # The core itself did not take the key.
                 self.keep(row.node, dict.fromkeys(sites, row.code or 'invalid'))
 
-        dns, good = None, []
+        dns = None
         self.done, self.total = 0, len(nodes)
         with suppress(UnblockError):            # The servers are found the way the connection will find them.
             dns = runtime.Session._resolver(profile.build(nodes, options, mixed_port=1, control_port=2, secret='-'))
         with controller.Cores(self._service.data) as cores:
-            if len(nodes) > MANY:
-                url = {'url': self._service.extra['test_url']} if 'test_url' in self._service.extra else {}
-                rows = controller.check(self._service.data, nodes, want=_ORDINARY, dns=dns, cancelled=stopped,
-                                        cores=cores, **url)
-                self._service.remember(rows)
-                if country:
-                    self._service.lists.note([row.node for row in rows if not row.ok and row.code != 'not_checked'])
-                # `check` keeps the order it got. For the reserve that says more than a delay.
-                nodes = self._nearest([row.node for row in (rows if in_order else controller.rank(rows)) if row.ok])
-                # The favourites first, and those that are said to be in the country before those that name none.
-                nodes.sort(key=lambda node: (node.key[:16] not in stars, bool(country) and service_countries.of(
-                    self._service, node) != country))
-                self.done, self.total = 0, len(nodes)
             scan = _Scan(cores, list(sites), timeout=8.0, want=want, dns=dns, cancelled=stopped, on_result=done,
                          on_site=site, network=self.network, country=country, hidden=self._hidden)
+
+            def nearer(node):                   # The favourites first, then those that are said to be in the country.
+                return node.key[:16] not in stars, bool(country) and service_countries.of(self._service, node) != country
             try:
-                for start in range(0, len(nodes), 48):
-                    if scan.stopped():
-                        break
-                    scan.run(nodes[start:start + 48])
+                if len(nodes) > MANY:
+                    counting = False            # The servers that are tested first are the longer list.
+                    self._narrow(sorted(nodes, key=nearer), scan, cores, dns, in_order, nearer)
+                else:
+                    self._open(nodes, scan)
             finally:
                 service_countries.seen(self._service, places)
-            good = [row.node for row in scan.results.values() if row.ok]
-        return good
+            return [row.node for row in scan.results.values() if row.ok]
+
+    @staticmethod
+    def _open(nodes, scan):
+        for start in range(0, len(nodes), 48):
+            if scan.stopped():
+                break
+            scan.run(nodes[start:start + 48])
+
+    def _narrow(self, nodes, scan, cores, dns, in_order, nearer):
+        """A long list in parts: who answers at all goes on to the sites at once, before the next part is tested.
+
+        The first part is a look at a few servers of every kind. The kinds that pass here come more often after it.
+        """
+        from . import passing
+        memory, url = self._service.passing, {}
+        if 'test_url' in self._service.extra:
+            url = {'url': self._service.extra['test_url']}
+
+        def tested(row):
+            self.done += 1
+            self._answers = self._answers or row.ok
+        chosen = [node for node in nodes[:1] if node.key[:16] == self._service.private.get('selected')]
+        left, part = list(nodes), nodes[:passing.FIRST] if in_order else memory.first(nodes, chosen)
+        while part and not scan.stopped():
+            # Those that answer first are the quick ones. With enough of them nobody waits for the silent rest.
+            rows = controller.check(self._service.data, part, want=_ENOUGH, dns=dns, cancelled=scan.stopped,
+                                    on_result=tested, cores=cores, **url)
+            self._service.remember(rows)
+            memory.learn(rows)
+            if self._country:                   # The lists hold back what is silent, so the next look asks others.
+                self._service.lists.note([row.node for row in rows if not row.ok and row.code != 'not_checked'])
+            # `check` keeps the order it got. For the reserve that says more than a delay.
+            alive = self._nearest([row.node for row in (rows if in_order else controller.rank(rows)) if row.ok])
+            alive.sort(key=nearer)
+            self._open(alive, scan)
+            seen = [scan.results[node.key] for node in alive if node.key in scan.results]
+            memory.learn([row for row in seen if isinstance(row, Seen) and _CUT.issuperset(row.sites.values())])
+            over = {row.node.key for row in rows if row.code != 'not_checked'}
+            left = [node for node in left if node.key not in over] if over else []
+            part = (left if in_order else memory.order(left))[:passing.NEXT]
 
     # While connected
 
@@ -643,6 +700,7 @@ class Sites:
             node = self._service.find(current['id'])
             if not any(found.values()):
                 self.keep(node, found)
+                self._service.guard.opens()
                 if len(connection.health()) < FEW and not settings['chain'] and not connection.captured():
                     await self._more(connection, settings)
                 return self.rows()
@@ -651,6 +709,8 @@ class Sites:
             self.keep(node, found)
             site, code = next((site, code) for site, code in found.items() if code)
             self._service.event('site_stopped_opening', node.name, reason=code, site=site)
+            if doubted := [site for site, code in found.items() if code == 'tls_intercepted']:
+                await self._service.guard.certificates(node, doubted)   # Is it these sites, or does the server forge?
             if not settings['chain']:
                 await connection.replace()
         return self.rows()

@@ -8,7 +8,7 @@
   const list = value => Array.isArray(value) ? value : [];
   const wait = time => new Promise(resolve => setTimeout(resolve, time));
   const LAST_LOOK_MS = 150000;
-  let page = null, looked = null, saved = null, steps = [], running = false, ended = false;
+  let page = null, looked = null, saved = null, steps = [], running = false, heard = false, ended = false;
   const text = (key, values) => page.label(key, values);
   const lines = (box, rows) => box.replaceChildren(...rows.filter(Boolean).map(row => page.node('li', '', row)));
 
@@ -20,7 +20,7 @@
     lookInside();
   }
   function lookInside() {
-    page.work('move', async () => {
+    page.look('move', async () => {
       const found = await page.task('moving.look');
       lines(el('move-goes'), [text('move.servers', {count: found.servers}), found.subscriptions > 0 && text('move.subs', {count: found.subscriptions}),
         found.proxies > 0 && text('move.proxies', {count: found.proxies}), found.rented && text('move.rented'), text('move.choices')]);
@@ -66,7 +66,7 @@
     steps = NAMES.map(step => ({step, state: ''}));
     el('undo-agree').checked = false;
     drawUndo();
-    page.work('undo', look);
+    page.look('undo', look);
   }
   async function look() {
     looked = await page.task('undo.look');
@@ -86,7 +86,7 @@
       return item;
     }));
     const over = steps.every(row => row.state && row.state !== 'working'), good = over && steps.every(row => row.state === 'done');
-    el('undo-end').textContent = over ? text(good ? 'undo.allDone' : 'undo.notAll') : '';
+    el('undo-end').textContent = over ? text(good ? 'undo.allDone' : 'undo.notAll') : heard ? text('undo.heard') : '';
     el('undo-run').hidden = good;
     el('undo-run').disabled = running;
     el('undo-run').textContent = text(over ? 'undo.again' : 'undo.run');
@@ -101,8 +101,12 @@
   }
   const allowErase = () => { el('undo-erase').disabled = running || !el('undo-agree').checked; };
   function goBack() {
+    if (running) return;
+    // The first look takes seconds on a slow computer. The press waits for it, and the person sees at once that it was heard.
+    running = heard = true;
+    drawUndo();
     return page.work('undo', async () => {
-      running = true;
+      heard = false;
       try {
         for (const row of steps) {
           if (row.state === 'done') continue;
@@ -119,6 +123,9 @@
         running = false;
         drawUndo();
       }
+    }).finally(() => {
+      if (heard) running = heard = false;     // It never got its turn, so the button is there again.
+      drawUndo();
     });
   }
 

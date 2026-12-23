@@ -155,7 +155,7 @@ class TruthTests(Case):
         until(lambda: self.see('phase', 'sites', 'system_proxy') == ('blocked', 'closed', True))
 
     def test_the_whole_computer_while_the_core_starts_again(self):
-        for options, sites in ((dict(), 'direct'), (dict(kill_switch=True), 'closed'),
+        for options, sites in ((dict(), 'closed'), (dict(kill_switch=False), 'direct'), (dict(kill_switch=True), 'closed'),
                                (dict(kill_switch=True, mode='blocked', use_desync=True, domains=['blocked.test']), 'direct')):
             with self.subTest(options=options):
                 self.connect('One', device=True, **options)

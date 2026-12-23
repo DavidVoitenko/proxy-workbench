@@ -44,7 +44,7 @@ from urllib.parse import parse_qs
 
 from . import apikeys
 from .auth_backoff import AuthBackoff
-from .branding import PRODUCT_NAME, PRODUCT_VERSION as PRODUCT_VERSION
+from .branding import PRODUCT_NAME, PRODUCT_VERSION as PRODUCT_VERSION, PROJECT_URL
 from .i18n import tr
 
 # Keep /v1 contracts and helper names available from their original module.
@@ -969,8 +969,10 @@ def openapi_document():
                 'Idempotency-Key. Errors use stable E_* codes with a recovery action. '
                 'The default bind is loopback; a remote bind needs keys and TLS or a '
                 'reverse proxy, and a Bearer token is not encryption.'),
+            'contact': {'name': PRODUCT_NAME, 'url': PROJECT_URL},
             'license': {'name': 'MIT', 'identifier': 'MIT'},
         },
+        'externalDocs': {'description': 'Guide to the API', 'url': PROJECT_URL + '/blob/main/docs/api.md'},
         'servers': [
             {'url': 'http://127.0.0.1:8765', 'description': 'GUI and serve command on loopback'},
             {'url': f'http://127.0.0.1:{DEFAULT_PORT}', 'description': 'Standalone control API on loopback'},

@@ -2,7 +2,7 @@
   "name": "n8n-nodes-proxy-workbench",
   "version": "0.5.0",
   "private": true,
-  "description": "Monitor Proxy Workbench, run approved checks and read fresh HTTP or SOCKS proxy results in self-hosted n8n.",
+  "description": "Run approved checks in Proxy Workbench, the free VPN and free proxy app, and read fresh HTTP or SOCKS results in self-hosted n8n.",
   "license": "MIT",
   "author": {
     "name": "DavidVoitenko",
@@ -28,7 +28,11 @@
     "monitoring",
     "self-hosted",
     "proxy-checker",
-    "workflows"
+    "workflows",
+    "free proxy",
+    "free-proxy",
+    "free vpn",
+    "proxy-list"
   ],
   "main": "nodes/ProxyWorkbench/ProxyWorkbench.node.js",
   "files": [

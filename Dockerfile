@@ -1,11 +1,19 @@
 # Headless CLI image. The browser GUI stays loopback-only and is not exposed here.
 FROM python:3.12-slim
 
+LABEL org.opencontainers.image.title="Proxy Workbench" \
+      org.opencontainers.image.description="Free VPN and free proxies, open source: finds public proxies, checks them against your sites and serves the working ones" \
+      org.opencontainers.image.url="https://github.com/DavidVoitenko/proxy-workbench" \
+      org.opencontainers.image.source="https://github.com/DavidVoitenko/proxy-workbench" \
+      org.opencontainers.image.documentation="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/docker.md" \
+      org.opencontainers.image.licenses="MIT"
+
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONUTF8=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PROXY_WORKBENCH_CONTAINER=1 \
     PROXY_WORKBENCH_DATA=/app/data
 
 WORKDIR /app

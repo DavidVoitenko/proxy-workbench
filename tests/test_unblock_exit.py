@@ -48,8 +48,7 @@ class JudgeTests(unittest.TestCase):
                 self.assertEqual(service_exit.judge(node, seen, known, country_only=only), wanted)
 
     def test_a_server_that_lets_nothing_through_needs_no_proof(self):
-        self.assertTrue(service_exit.closed(service_connection.NOBODY))
-        self.assertTrue(service_exit.closed(Node.build(dict(type='trojan', server='127.0.0.1', port=1, password='-'))))
+        self.assertTrue(service_exit.closed(service_connection.CLOSED))
         for node in (parse_link(link('A')), Node.build(dict(type='trojan', server='192.0.2.1', port=443, password='a key')),
                      Node.build(dict(type='trojan', server='127.0.0.1', port=9050, password='-'))):
             self.assertFalse(service_exit.closed(node), node)

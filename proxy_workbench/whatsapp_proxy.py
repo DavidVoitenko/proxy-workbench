@@ -15,7 +15,7 @@ import tempfile
 import time
 from urllib.parse import urlencode
 
-from . import corporate_bundle, telegram_profile
+from . import corporate_bundle, project_sign, telegram_profile
 
 
 # Docker Hub facebook/whatsapp_proxy, 2026-12-17. Pin the platform manifest
@@ -185,7 +185,7 @@ No VPN client is needed. WhatsApp calls do not use this proxy.</p>
 <p>Для ручной настройки откройте Настройки → Данные и хранилище → Прокси.
 Ссылка и QR содержат адрес сервера. Не публикуйте их.
 VPN-клиент не нужен. Звонки через прокси не работают.</p>
-</main><script>{script}</script></body></html>
+{project_sign.footer('en', link=False)}</main><script>{script}</script></body></html>
 """.encode()
 
 

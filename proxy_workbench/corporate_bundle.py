@@ -8,6 +8,8 @@ from pathlib import Path
 import stat
 import sys
 
+from . import project_sign
+
 
 _VARIABLES = ('SSL_CERT_FILE', 'REQUESTS_CA_BUNDLE', 'PIP_CERT', 'NODE_EXTRA_CA_CERTS', 'GIT_SSL_CAINFO')
 _GUIDE = """# Corporate CA for one task
@@ -181,7 +183,8 @@ def publish_private_file(target, content, *, expected_parent=None):
 def publish(target, pem):
     """Use a private sibling and publish it only after every file is complete."""
     files = {'company-ca.pem': pem, 'session.env': ''.join(f'{key}=./company-ca.pem\n' for key in _VARIABLES),
-             'README.md': _GUIDE, 'Dockerfile.example': _DOCKERFILE, 'compose.example.yaml': _COMPOSE}
+             'README.md': _GUIDE, 'Dockerfile.example': _DOCKERFILE,
+             'compose.example.yaml': project_sign.comment() + _COMPOSE}
     parent = target.parent
     before = parent.lstat()
     with _directory(parent) as parent_fd:

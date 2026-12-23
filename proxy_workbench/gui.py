@@ -54,6 +54,7 @@ from . import gateway_password, gateway_recovery, gui_rechecks
 from .i18n import tr, utf8_output, state_detail_text as state_detail_text
 from . import paths
 from . import personal
+from . import project_sign
 from . import desktop_updates
 from . import geoip as geoip
 from . import importer as importer
@@ -242,7 +243,10 @@ class App(
 ):
     def __init__(self, data, *, execute_jobs=False):
         self.data = data.resolve()
+        project_sign.use(self.data)
         self.data.mkdir(parents=True, exist_ok=True)
+        from . import project_desk
+        project_desk.arrive(self.data)
         self.instance_lock = (self.data/'gui-instance.lock').open('a+b')
         try:
             if os.name == 'nt':

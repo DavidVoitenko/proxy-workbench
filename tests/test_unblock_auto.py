@@ -13,8 +13,8 @@ import unittest
 from unittest import mock
 
 from proxy_workbench.unblock import (blocked_sites, controller, desync, diagnose, handoff, public_nodes, service,
-                                     service_auto, service_files, service_proxies, service_programs,
-                                     service_reserve, service_sites, service_texts, share, whitelist)
+                                     service_auto, service_files, service_guard, service_proxies, service_programs,
+                                     service_reserve, service_sites, service_texts, service_truth, share, whitelist)
 from proxy_workbench.unblock.links import parse_link
 from proxy_workbench.unblock.model import Node, UnblockError
 from proxy_workbench.unblock.service_tools import Tool
@@ -83,7 +83,9 @@ class Case(base.Case):
         async def exit_address(proxy=None):
             self.asked.append('address')
             session = self.sessions[-1] if proxy else None
-            return self.exits.get(session.now.name if session else None)
+            found = self.exits.get(session.now.name if session else None) if self.exits else (
+                '203.0.113.200' if proxy else '203.0.113.5')
+            return service_auto.Address(found) if type(found) is str else found     # The real answer has a country, or None for it.
 
         self.real_look, self.real_whitelist = service_sites.Sites._look, diagnose.whitelist
         for patch in (mock.patch.object(service_auto, 'exit_address', exit_address),
@@ -123,7 +125,8 @@ class LadderTests(Case):
                          dict(asked=True, running=False, code=None))
         self.assertEqual((state['options']['auto'], state['options']['allow_public']), (True, True))
         self.assertEqual({way: found for way, (found, _) in self.steps().items()}, dict(
-            own='chosen', without_server='skipped', public='skipped', proxies='skipped', reserve='skipped', tor='skipped'))
+            own='chosen', without_server='skipped', public='skipped', warp='skipped', proxies='skipped', reserve='skipped',
+            tor='skipped'))
         self.assertNotIn(('search', ('telegram.org',)), self.asked)
 
     def test_without_a_server_when_the_bypass_opens_everything(self):
@@ -391,6 +394,10 @@ class LadderTests(Case):
 
 
 class AddressTests(Case):
+    def setUp(self):
+        super().setUp()
+        self.exits = {None: '203.0.113.5', 'Public': '203.0.113.9', 'Mine': '203.0.113.8'}
+
     def hidden(self):
         return self.view()['address_hidden']
 
@@ -404,7 +411,8 @@ class AddressTests(Case):
         self.phase('stopped')
         self.assertEqual(self.start(allow_public=True, hide_address=True)['result'], dict(way='public'))
         self.assertEqual(self.steps()['without_server'][0], 'skipped')
-        self.assertEqual((self.hidden(), self.ok('state')['options']['hide_address']), (True, True))
+        until(self.hidden)
+        self.assertTrue(self.ok('state')['options']['hide_address'])
         self.ok('stop')
         self.phase('stopped')
         # Two memories, and who has agreed to servers expects one, however open the network is.
@@ -434,7 +442,8 @@ class AddressTests(Case):
         port = self.view()['port']
         self.ok('save_options', hide_address=True)
         until(lambda: self.view()['way'] == 'public' and not self.ok('state')['auto']['running'])
-        self.assertEqual((self.view()['port'], self.hidden(), len(self.sessions)), (port, True, 1))
+        until(self.hidden)
+        self.assertEqual((self.view()['port'], len(self.sessions)), (port, 1))
         self.asked.clear()
         self.ok('save_options', hide_address=True)
         time.sleep(.2)
@@ -457,7 +466,7 @@ class AddressTests(Case):
     def test_a_present_way_that_hides_is_kept(self):
         self.opens.add('Public')
         self.start(allow_public=True)
-        self.assertTrue(self.hidden())
+        until(lambda: self.hidden() is True)                    # Measured a moment after the connection.
         self.asked.clear()
         self.ok('save_options', hide_address=True)
         time.sleep(.3)
@@ -498,9 +507,10 @@ class AddressTests(Case):
         self.ok('start', mode='blocked', domains=['needed.test'], system_proxy=False)
         self.phase('connected')
         self.assertIs(self.hidden(), False)
-        self.ok('start', mode='all', system_proxy=False)
-        until(lambda: self.hidden() is True)
-        self.assertNotIn('address', self.asked, 'an ordinary connection asks nobody')
+        with mock.patch.object(service_guard, 'FIRST', .05):
+            self.ok('start', mode='all', system_proxy=False)
+            until(lambda: self.hidden() is True)
+        self.assertIn('address', self.asked, 'hidden is said only after a look')
         self.ok('stop')
         self.phase('stopped')
         self.start(hide_address=True)
@@ -508,18 +518,45 @@ class AddressTests(Case):
         self.start(hide_address=True)
         self.assertEqual((self.view()['mode'], self.hidden()), ('all', True))
 
-    def test_what_nobody_can_know(self):
-        self.ok('add', text=link('Near', host='192.168.1.5'))
-        self.opens.add('Near')
+    def test_nothing_is_said_before_somebody_has_looked(self):
+        self.ok('add', text=link('Abroad', host='198.51.100.9'))
+        self.opens.add('Abroad')
         self.ok('start', system_proxy=False)
         self.phase('connected')
+        self.assertIsNone(self.hidden(), 'a public address of the server is no proof')
+
+    def test_an_unknown_answer_is_no_yes(self):
+        self.ok('add', text='\n'.join((link('Silent'), link('Abroad', 444))))
+        self.opens |= {'Silent', 'Abroad'}
+        self.exits = {None: '203.0.113.5', 'Abroad': '203.0.113.99', 'Silent': None}
+        self.assertEqual(self.start(hide_address=True)['result'], dict(way='own'))
+        self.assertEqual((self.view()['current']['name'], self.hidden()), ('Abroad', True))
+        self.ok('stop')
+        self.phase('stopped')
+        self.exits['Abroad'] = None
+        self.assertEqual(self.start(hide_address=True)['state'], 'failed')
+        self.assertFalse(self.view()['running'])
+        checks = {node['name']: node['checks'][0]['code'] for node in self.ok('state')['nodes']}
+        self.assertEqual(checks, dict(Silent='address_unknown', Abroad='address_unknown'))
+        self.assertEqual(self.start(hide_address=False)['result'], dict(way='own'))
         self.assertIsNone(self.hidden())
+        until(lambda: self.ok('state')['truth']['address'] == 'checking')
+        with mock.patch.object(service_truth, 'PATIENCE', 0):
+            self.assertEqual(self.ok('state')['truth']['address'], 'unknown')
+        # What may be expected of a server decides something, but it is never shown.
         for server, known in (('162.159.193.7', None), ('engage.cloudflareclient.com', None), ('198.51.100.9', True)):
             node = Node('Tunnel', parse_link('wireguard://'
                         'YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE%3D@' + server + ':2408?publickey='
                         'YmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmI%3D&address=172.16.0.2/32#Tunnel').options, 'personal')
             with mock.patch.object(self.service, 'find', return_value=node):
-                self.assertIs(self.hidden(), known, server)
+                self.assertIs(self.service.connection.presumed(), known, server)
+                self.assertIsNone(self.hidden())
+
+    def test_the_address_of_a_strangers_server_is_proof_enough(self):
+        self.opens.add('Public')
+        self.exits = {'Public': '198.51.100.7'}                 # Nothing tells the own address in this network.
+        self.assertEqual(self.start(allow_public=True, hide_address=True)['result'], dict(way='public'))
+        self.assertTrue(self.hidden())
 
 
 class ExitAddressTests(unittest.TestCase):
@@ -540,7 +577,8 @@ class ExitAddressTests(unittest.TestCase):
         asked = []
         with mock.patch('httpx.AsyncClient', Client):
             found = asyncio.run(service_auto.exit_address('http://127.0.0.1:1'))
-        self.assertEqual(asked, [('https://1.1.1.1/cdn-cgi/trace', 'http://127.0.0.1:1', False)])
+        self.assertEqual(asked[0], ('https://1.1.1.1/cdn-cgi/trace', 'http://127.0.0.1:1', False))
+        self.assertEqual(len(asked), 1 if 'fl=' in text or 'warp=on' in text else 2)
         return found
 
     def test_the_answer(self):

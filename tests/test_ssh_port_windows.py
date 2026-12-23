@@ -117,7 +117,8 @@ sys.stdin.buffer.read()
                        'UserKnownHostsFile="C:/Key folder/known_hosts"', 'GlobalKnownHostsFile="C:/Key folder/known_hosts"'):
             self.assertIn(option, command)
         self.assertFalse({'-L', '-R', '-D', '-n'} & set(command))
-        self.assertEqual(kwargs['env'], {'SystemRoot': r'C:\Windows'})
+        self.assertEqual({**kwargs['env'], 'ProgramData': None}, {'SystemRoot': r'C:\Windows', 'ProgramData': None})
+        self.assertTrue(kwargs['env']['ProgramData'].endswith('ProgramData'))     # ssh.exe says nothing and ends without it.
         self.assertEqual((kwargs['stdin'], kwargs['stdout'], kwargs['stderr']),
                          (subprocess.PIPE, subprocess.PIPE, subprocess.DEVNULL))
         self.assertNotIn(self.password, str(self.start.await_args))

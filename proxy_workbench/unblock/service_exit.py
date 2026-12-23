@@ -29,25 +29,35 @@ TOGETHER, ENOUGH, PATIENCE = 12, 12, 8.0
 CODES = ('address_visible', 'address_unknown')
 
 
-def judge(node, seen, own, *, country_only=False):
-    """Why this server does not keep the promise, or None. `seen` is what sites see, `own` the address of the person.
-
-    `country_only`: the person has chosen a country and not to be hidden. A measured country is enough then.
-    """
-    hides = None
-    if seen is not None and own is not None and (':' in seen) == (':' in own):
-        hides = seen != own                     # An address of the other kind can belong to the same line.
-    elif seen is not None and node.source != 'personal':
-        hides = node.server == seen or None     # Sites see the address of the stranger's server itself.
-    if hides or hides is None and country_only and getattr(seen, 'country', None):
+def hides(node, seen, own):
+    """Whether sites see another address behind this server than that of the person: True, False, or None for not known."""
+    from .service_connection import is_warp
+    if seen is None or is_warp(node):           # Cloudflare may tell its own sites who uses WARP, whatever one of them shows.
         return None
-    return 'address_unknown' if hides is None else 'address_visible'
+    if own is not None and (':' in seen) == (':' in own):
+        return seen != own                      # An address of the other kind can belong to the same line.
+    return node.source != 'personal' and node.server == seen or None    # Sites see the stranger's server itself.
+
+
+def refusal(hidden, country=None, *, country_only=False):
+    """Why that is not enough for the promise, or None. Not to know is no proof.
+
+    `country_only`: the person has chosen a country and not to be hidden. A measured `country` is enough then.
+    """
+    if hidden or hidden is None and country_only and country is not None:
+        return None
+    return 'address_unknown' if hidden is None else 'address_visible'
+
+
+def judge(node, seen, own, *, country_only=False):
+    """The one rule for every look at an exit, before a server is taken and while it is in use."""
+    return refusal(hides(node, seen, own), getattr(seen, 'country', None), country_only=country_only)
 
 
 def closed(node):
-    """A placeholder of `service_connection` that lets nothing through, such as `NOBODY`. No key has this password."""
-    return node.kind == 'trojan' and node.options.get('password') == '-' and (node.server, node.port) in (
-        ('192.0.2.1', 443), ('127.0.0.1', 1))
+    """The placeholder of `service_connection` that lets nothing through."""
+    from .service_connection import CLOSED
+    return node.key == CLOSED.key
 
 
 async def look(address, port, login, password):
@@ -133,6 +143,10 @@ class Exits:
         if at is None or seen is None:          # A lost answer is worth a new question soon.
             return at is not None and time.monotonic() - at < SILENT, None
         return old or time.monotonic() - at < FRESH, seen
+
+    def lately(self, node):
+        """What sites saw behind this server at its proof, while that still counts. None when nobody has looked."""
+        return self._known((node,))[1] if self._known((node,))[0] else None
 
     def forget(self):
         self._seen, self._mute = {}, None

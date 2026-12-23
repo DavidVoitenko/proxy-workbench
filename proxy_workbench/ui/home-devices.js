@@ -165,6 +165,7 @@
     /** The start page says it too: a console asks again after its address has changed, and nobody looks in here then. */
     function renderTile() {
       const asked = open() && list(wifi().asking).length > 0;
+      el('tile-asking').hidden = !asked;
       el('home-asking').hidden = !asked;
       el('home-devices').hidden = asked;
     }

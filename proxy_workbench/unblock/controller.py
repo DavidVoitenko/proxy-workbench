@@ -263,6 +263,15 @@ class Controller:
                            str(row.get('rulePayload') or '') if row.get('rule') == 'RuleSet' else '') for row in rows
                 if type(row) is dict and type(row.get('id')) is str and _ID.fullmatch(row['id'])]
 
+    def datagrams(self):
+        """Bytes sent and received by each open flow of datagrams, without the questions for names."""
+        found = {}
+        for row in self._object('/connections').get('connections') or []:
+            told = row.get('metadata') if type(row) is dict else None
+            if type(told) is dict and told.get('network') == 'udp' and str(told.get('destinationPort')) != '53':
+                found[row.get('id')] = row.get('upload') or 0, row.get('download') or 0
+        return found
+
     def close_all(self):
         self._done('DELETE', '/connections')
 
@@ -405,6 +414,10 @@ class DialErrors:
             self._changed.wait_for(lambda: user in self._codes, wait)
             self._socks.pop(user, None)
             return self._codes.get(user)
+
+    def known(self, user):
+        with self._changed:
+            return user in self._codes
 
     def close(self):
         self._closer.set()
@@ -731,24 +744,35 @@ def _explain(port, password, user, node, url, errors, timeout):
     """
     parts = urlsplit(url)
     target = f'{parts.hostname}:{parts.port or (443 if parts.scheme == "https" else 80)}'
-    outcome = None
+    outcome, end = None, time.monotonic() + timeout
+
+    def patient(step):
+        """Wait in short turns. Windows does not wake a socket that waits when another thread shuts it down."""
+        while True:
+            try:
+                return step()
+            except TimeoutError:
+                if errors.known(user) or time.monotonic() >= end:
+                    raise
     # The duplicate stays valid when the TLS wrapper below takes the socket over.
     with suppress(OSError), socket.create_connection((LOOPBACK, port), timeout) as sock, sock.dup() as handle:
         errors.watch(user, handle, node.security != 'none')
-        sock.settimeout(timeout)
+        sock.settimeout(min(timeout, .2))
         try:
             token = base64.b64encode(f'{user}:{password}'.encode()).decode()
             sock.sendall(f'CONNECT {target} HTTP/1.1\r\nHost: {target}\r\nProxy-Authorization: Basic {token}\r\n\r\n'
                          .encode())
             head = b''
-            while b'\r\n\r\n' not in head and (part := sock.recv(4096)):
+            while b'\r\n\r\n' not in head and (part := patient(lambda: sock.recv(4096))):
                 head += part
             if parts.scheme == 'https':
-                with ssl.create_default_context().wrap_socket(sock, server_hostname=parts.hostname):
+                with ssl.create_default_context().wrap_socket(sock, server_hostname=parts.hostname,
+                                                              do_handshake_on_connect=False) as secure:
+                    patient(secure.do_handshake)
                     return 'unknown'    # It works now. The test itself failed for another reason.
             sock.sendall(f'HEAD {parts.path or "/"} HTTP/1.1\r\nHost: {parts.netloc}\r\nConnection: close\r\n\r\n'
                          .encode())
-            outcome = 'unknown' if sock.recv(16) else None
+            outcome = 'unknown' if patient(lambda: sock.recv(16)) else None
         except ssl.SSLCertVerificationError:
             return 'tls'
         except TimeoutError:
