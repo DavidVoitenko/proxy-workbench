@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="task_title">لأي غرض؟</string>
+    <string name="task_lead">اختر ما يهمك الآن. يختار التطبيق الخادم المناسب.</string>
+    <string name="task_home_any">لأي غرض: كل شيء</string>
+    <string name="task_any">كل شيء</string>
+    <string name="task_any_hint">أسرع خادم يفتح المواقع المحجوبة</string>
+    <string name="task_video">فيديو</string>
+    <string name="task_video_hint">الأولوية لسرعة تنزيل أعلى وخوادم مستقرة</string>
+    <string name="task_calls">مكالمات</string>
+    <string name="task_calls_hint">يدعم UDP وتأخير منخفض وثابت</string>
+    <string name="task_games">ألعاب</string>
+    <string name="task_games_hint">أقل تأخير ومرور UDP عبر الخادم</string>
+    <string name="task_ai">الذكاء الاصطناعي</string>
+    <string name="task_ai_hint">خادم تقبله خدمات الذكاء الاصطناعي التي اخترتها</string>
+    <string name="task_for_video">للفيديو</string>
+    <string name="task_for_calls">للمكالمات</string>
+    <string name="task_for_games">للألعاب</string>
+    <string name="task_for_ai">للذكاء الاصطناعي</string>
+    <string name="task_fallback">لم يناسب هذه المهمة أي خادم، تم الاتصال كالمعتاد</string>
+    <string name="task_searching">جارٍ البحث عن خادم لهذه المهمة</string>
+    <string name="task_ai_pick">اختر خدمات الذكاء الاصطناعي التي تريد فتحها</string>
+    <string name="task_metered_note">على بيانات الهاتف، لا يبدأ فحص السرعة إلا عند الضغط.</string>
+</resources>

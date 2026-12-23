@@ -43,9 +43,20 @@ Zrób teraz zdjęcie tego fragmentu. Bez internetu nie uda Ci się go otworzyć.
    - **Windows:** otwórz **Ustawienia → Sieć i internet → Proxy**. W sekcji **Ręczna konfiguracja serwera proxy** wyłącz **Użyj serwera proxy**. W Windows 11 najpierw naciśnij przycisk obok tej opcji, a na końcu **Zapisz**.
    - **Mac:** otwórz **Ustawienia systemowe → Sieć**, wybierz swoje połączenie, a potem **Szczegóły → Proxy**. Wyłącz **Proxy WWW (HTTP)** i **Bezpieczne proxy WWW (HTTPS)**, a następnie naciśnij **OK**.
 
+## Czy wszystko jest w porządku
+
+W aplikacji na Androida otwórz **Więcej**, potem **Pomoc** i dotknij pierwszego wiersza **Czy wszystko jest w porządku**. Ten sam wiersz pojawia się też po nieudanym połączeniu w sekcji **Inne sposoby**.
+
+1. Dotknij **Sprawdź**.
+2. Aplikacja kolejno sprawdza internet, zegar, rodzaj sieci, inny VPN, zgodę na VPN, listy serwerów, zapas, uruchomienie modułu połączenia, bieżące połączenie, reguły baterii, powiadomienia, wolne miejsce, nowszą wersję i ostatnią awarię.
+3. Każdy wiersz pokazuje stan i, jeśli aplikacja może pomóc, jeden przycisk. Na dole znajduje się jedno krótkie zdanie z informacją, co zrobić najpierw.
+4. Jeśli chcesz napisać do zespołu projektu, dotknij **Kopiuj raport**. Tekst nie zawiera adresów, nazw sieci, stron ani aplikacji.
+
+Gdy ukrywasz swój adres albo używasz podwójnej ochrony, bezpośrednie sprawdzanie sieci jest pomijane, chyba że wyrazisz na nie zgodę.
+
 ## Zapytaj innych
 
-1. Włącz **Tryb zaawansowany**, otwórz **Jak to działa** i naciśnij **Zgłoś problem**.
+1. Włącz **Zaawansowany**, otwórz **Jak to działa** i naciśnij **Zgłoś problem**.
 2. Opisz, co zrobiłeś, i naciśnij **Kopiuj zgłoszenie**.
 3. Opublikuj raport w [dyskusjach projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions). Możesz napisać w dowolnym języku. Potrzebujesz bezpłatnego konta GitHub, a ta strona jest po angielsku.
 
@@ -55,6 +66,6 @@ Każdy może to przeczytać, więc nigdy nie publikuj swoich linków, haseł ani
 
 - **System nie pozwala otworzyć aplikacji.** Zobacz, [jak bezpiecznie ją otworzyć](../program/download-warnings.md#if-your-system-warns-about-a-download).
 - **Za mało proxy.** Zobacz [znajdź działające darmowe proxy](find-free-proxies.pl.md).
-- **Aplikacja w telefonie nie działa.** Zobacz instrukcję dla [Androida](phone-android.pl.md#jeśli-się-nie-udało) albo [iPhone’a](phone-iphone.pl.md#jeśli-się-nie-udało).
+- **Aplikacja w telefonie nie działa.** Zobacz instrukcję dla [Androida](phone-android.pl.md#if-it-did-not-work) albo [iPhone’a](phone-iphone.pl.md#if-it-did-not-work).
 
-Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

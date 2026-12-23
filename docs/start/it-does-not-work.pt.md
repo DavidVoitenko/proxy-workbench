@@ -38,12 +38,23 @@ Escolha **Internet** à esquerda e veja a mensagem grande. Ela explica o que est
 
 Tire uma foto desta parte agora: sem internet, você não vai conseguir abri-la.
 
-1. Abra o Proxy Workbench e escolha **Internet**. A mensagem diz que as configurações de rede do computador não foram restauradas? Pressione **Detalhes** e depois **Restaurar os ajustes**. Se o botão grande disser **Desconectar**, pressione-o.
+1. Abra o Proxy Workbench e escolha **Internet**. A mensagem diz que as configurações de rede do computador não foram restauradas? Pressione **Mais detalhes** e depois **Restaurar os ajustes**. Se o botão grande disser **Desconectar**, pressione-o.
 2. O aplicativo não inicia? Desative o proxy manualmente.
-   - **Windows:** abra **Definições → Rede e Internet → Proxy**. Em **Configuração manual de proxy**, desative **Usar um servidor proxy**. No Windows 11, primeiro toque no botão ao lado e, no fim, toque em **Salvar**.
+   - **Windows:** abra **Configurações → Rede e Internet → Proxy**. Em **Configuração manual de proxy**, desative **Usar um servidor proxy**. No Windows 11, primeiro toque no botão ao lado e, no fim, toque em **Salvar**.
    - **Mac:** abra **Ajustes do Sistema → Rede**, escolha sua conexão e depois **Detalhes → Proxies**. Desative **Proxy da web (HTTP)** e **Proxy seguro da web (HTTPS)** e toque em **OK**.
 
-## Falar com outras pessoas
+## Está tudo certo
+
+No aplicativo Android, abra **Mais**, depois **Ajuda** e toque na primeira linha, **Está tudo certo**. A mesma linha também aparece após uma conexão malsucedida, em **Outras opções**.
+
+1. Toque em **Verificar**.
+2. Em ordem, o aplicativo verifica a internet, a data e hora, o tipo de rede, outra VPN, a permissão da VPN, as listas de servidores, a reserva, a inicialização do motor, a conexão atual, os limites de bateria, as notificações, o espaço livre, uma versão mais recente e o último erro.
+3. Cada linha mostra um estado e, quando o aplicativo pode ajudar, um botão. No fim, há uma frase curta dizendo o que fazer primeiro.
+4. Se quiser escrever para o projeto, toque em **Copiar relatório**. O texto não contém endereços, nomes de redes, sites nem aplicativos.
+
+Quando você mantém seu endereço oculto ou usa proteção dupla, a verificação direta da rede é ignorada, a menos que você concorde em fazê-la.
+
+## Converse com outras pessoas
 
 1. Ative o **Modo avançado**, abra **Como funciona** e toque em **Relatar um problema**.
 2. Descreva o que você fez e toque em **Copiar relatório**.
@@ -55,6 +66,6 @@ Qualquer pessoa pode ler sua mensagem. Nunca publique seus links, senhas nem end
 
 - **O sistema não deixa abrir o aplicativo.** Veja [como abri-lo com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
 - **Há poucos proxies.** Veja [encontrar proxies gratuitos que funcionam](find-free-proxies.pt.md).
-- **O aplicativo no celular não funciona.** Veja [Android](phone-android.pt.md#se-não-funcionar) ou [iPhone](phone-iphone.pt.md#se-não-funcionar).
+- **O aplicativo no celular não funciona.** Veja [Android](phone-android.pt.md#if-it-did-not-work) ou [iPhone](phone-iphone.pt.md#if-it-did-not-work).
 
 Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

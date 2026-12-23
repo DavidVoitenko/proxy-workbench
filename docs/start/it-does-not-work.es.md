@@ -40,8 +40,19 @@ Haga una foto de esta parte ahora: sin internet no podrá volver a abrirla.
 
 1. Inicie Proxy Workbench y elija **Internet**. ¿Indica que los ajustes de red del ordenador no se han restaurado? Pulse **Detalles** y después **Restaurar los ajustes**. Si el botón grande dice **Desconectar**, púlselo.
 2. ¿La aplicación no se inicia? Desactive el proxy manualmente.
-   - **Windows:** abra **Ajustes → Red e internet → Proxy**. En **Configuración manual del proxy**, desactive **Usar un servidor proxy**. En Windows 11, pulse primero el botón que hay al lado y, al final, pulse **Guardar**.
+   - **Windows:** abra **Configuración → Red e Internet → Proxy**. En **Configuración manual del proxy**, desactive **Usar un servidor proxy**. En Windows 11, pulse primero el botón que hay al lado y, al final, pulse **Guardar**.
    - **Mac:** abra **Ajustes del Sistema → Red**, elija su conexión y después **Detalles → Proxies**. Desactive **Proxy web (HTTP)** y **Proxy web seguro (HTTPS)** y pulse **Aceptar**.
+
+## ¿Todo está bien?
+
+En la aplicación Android, abra **Más**, después **Ayuda** y pulse la primera fila, **¿Todo está bien?**. La misma fila también aparece después de un fallo de conexión, en **Otras opciones**.
+
+1. Pulse **Comprobar**.
+2. Por orden, la aplicación comprueba internet, la hora, el tipo de red, otra VPN, el permiso de VPN, las listas de servidores, la reserva, el inicio del motor, la conexión actual, los límites de batería, las notificaciones, el espacio libre, si hay una versión más reciente y el último fallo.
+3. Cada fila muestra un estado y, cuando la aplicación puede ayudar, un botón. Abajo aparece una línea breve que indica qué hacer primero.
+4. Si quiere escribir al proyecto, pulse **Copiar informe**. El texto no incluye direcciones, nombres de redes, sitios ni aplicaciones.
+
+Si oculta su dirección o usa la protección Doble, la comprobación directa de la red se omite salvo que dé su consentimiento.
 
 ## Pida ayuda
 
@@ -55,6 +66,6 @@ Cualquiera puede leerlo. No publique nunca sus enlaces, contraseñas ni direccio
 
 - **El sistema no le deja abrir la aplicación.** Consulte [cómo abrirla de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download) (en inglés).
 - **Hay muy pocos proxies.** Consulte [Buscar proxies gratuitos que funcionen](find-free-proxies.es.md).
-- **La aplicación del teléfono no funciona.** Consulte [Android](phone-android.es.md#si-no-ha-funcionado) o [iPhone](phone-iphone.es.md#si-no-ha-funcionado).
+- **La aplicación del teléfono no funciona.** Consulte [Android](phone-android.es.md#if-it-did-not-work) o [iPhone](phone-iphone.es.md#if-it-did-not-work).
 
 ¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

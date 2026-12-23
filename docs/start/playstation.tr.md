@@ -19,11 +19,11 @@ PlayStation'a VPN uygulaması yükleyemezsiniz, ancak ağ ayarlarında proxy kul
 
 ## Android telefonla
 
-1. Telefonda **Workbench VPN**'i bir sunucu üzerinden bağlayın. Doğrudan bağlantı modunda paylaşım yapılamaz. Uygulamayı yükleme: [Android](phone-android.tr.md).
+1. Telefonda **Workbench VPN**'i bir sunucu üzerinden bağlayın. Sunucusuz modda paylaşım yapılamaz. Uygulamayı yükleme: [Android](phone-android.tr.md).
 2. **Daha fazla → VPN’i paylaş** bölümünü açın ve **Paylaşımı aç**'a dokunun. Bu sayfayı açık tutun: adımların hemen altında **Adres** ve **Bağlantı noktası** görünür (bağlantı noktası genellikle `8899` olur).
 3. PlayStation'ı aynı Wi-Fi ağına, telefonun erişim noktasına veya LAN kablosuyla aynı ev yönlendiricisine bağlayın.
 4. Konsolda proxy ayarlarını açın:
-   - PS5'te **Ayarlar → Ağ → Ayarlar → İnternet Bağlantısını Ayarla** bölümüne gidin. Wi-Fi veya LAN ağınızı seçin, DualSense kumandasındaki **Seçenekler** düğmesine basın, **Gelişmiş Ayarlar**'ı seçin ve **Proxy Sunucusu**'nu açın.
+   - PS5'te **Ayarlar → Ağ → Ayarlar → İnternet Bağlantısını Ayarla** bölümüne gidin. Wi-Fi veya LAN ağınızı seçin, DualSense kumandasındaki **OPTIONS** düğmesine basın, **Gelişmiş Ayarlar**'ı seçin ve **Proxy Sunucusu**'nu açın.
    - PS4'te **Ayarlar → Ağ → İnternet Bağlantısını Ayarla** bölümüne gidin, **Wi-Fi Kullan** veya **LAN Kablosu Kullan**'ı, ardından **Özel**'i seçin. **Proxy Sunucusu** görünene kadar **IP Adresi Ayarları**'nı **Otomatik**, **DHCP Ana Bilgisayar Adı**'nı **Belirtme**, **DNS Ayarları**'nı **Otomatik** ve **MTU Ayarları**'nı **Otomatik** bırakın.
    - Sistem güncellemesinden sonra bir menü adı farklıysa kaydedilmiş ağ ayarlarını açıp **Proxy Sunucusu**'nu bulun.
 5. **Kullan**'ı seçin ve telefonda gösterilen adresi ve bağlantı noktasını girin. PlayStation'da proxy için kullanıcı adı veya parola alanı yoktur.
