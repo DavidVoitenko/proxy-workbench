@@ -9641,6 +9641,7 @@ export default {
     'workspace.unblock.undo.on': "Сейчас включено",
     'workspace.unblock.undo.off': "Ничего не включено",
     'workspace.unblock.undo.working': "Делаем…",
+    'workspace.unblock.undo.heard': "Возвращаем настройки…",
     'workspace.unblock.undo.done': "Готово и проверено",
     'workspace.unblock.undo.none': "Проверено: ничего не было включено",
     'workspace.unblock.undo.f.profile': "Удалите профиль DNS в настройках компьютера и проверьте снова.",
