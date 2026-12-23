@@ -136,6 +136,17 @@ class QuietManifestAndDrawables(unittest.TestCase):
 
 
 class QuietPurityAndWiring(unittest.TestCase):
+    def test_every_notice_is_neutral_in_disguise(self):
+        """Whoever adds a notice has to think of the person whose phone somebody else looks at."""
+        for file in sorted((PHONE / 'src').rglob('*.java')):
+            text = file.read_text('utf-8')
+            for match in re.finditer(r'new Notification\.Builder\(', text):
+                start = max(text.rfind('\n    }\n', 0, match.start()), 0)
+                end = text.index('\n    }\n', match.start())
+                with self.subTest(file=file.name, at=text.count('\n', 0, match.start()) + 1):
+                    self.assertIn('DiscreetStore.disguised(', text[start:end])
+                    self.assertIn('VISIBILITY_SECRET', text[start:end])
+
     def test_pure_class_is_java8_without_android(self):
         src = (PHONE / 'src/state/Discreet.java').read_text(encoding='utf-8')
         self.assertIsNone(re.search(r'^import android|android\.os\.|Context context|extends Screen', src, re.M))
