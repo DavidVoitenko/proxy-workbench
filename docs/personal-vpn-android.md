@@ -69,29 +69,33 @@ quiet line **Protection** below the big button, or **More → Protection**, lets
 | **Double** | Two servers in two countries. The first one knows you, but not the sites. The second one knows the sites, but not you. Slower |
 
 The choice holds until you change it. If you change it while you are connected, the app finds the new way first and then
-switches. **Double** also takes all sites through the servers.
+switches. **Double** routes all sites through the VPN for the apps it covers. To use the VPN only for blocked sites,
+choose **Standard** first. Apps you excluded still go outside the VPN.
 
-**How a pair is found.** The app tests first servers directly and second ones only through a first one. While **Double** is
-chosen, a second server never hears from your phone, not even in a test. The core refuses every connection from the phone to
-it, and its name is looked up through the first server. A free server that has carried your connection before, with
-**Standard**, never becomes the second one. The app may also have tested free servers directly, as some of hundreds. These
-come second only after all others. A pair counts only when
+**How a pair is found.** The app tests first servers directly. It tests a second server and looks up its name through
+a first server. A free server may already have heard from your phone during an earlier search. The app keeps short
+identifiers on the phone for up to 4,000 recent direct tests and 1,000 servers used for traffic. It tries previously
+tested servers last for the second position and excludes those it remembers using for traffic. A new list entry with
+different settings can look like a different server. A pair counts only when
 
-* a page opens through both and the download does not stop halfway,
+* a page opens through both. The app times up to 40 KiB of the page and ranks short responses after full samples,
 * a service on the internet, asked through the servers, names two different countries,
-* the two share no address, no network (the first half of the address), no domain, no account and no sign of a list, and do
+* the checks find no common address, network prefix (the first 16 bits of IPv4 or 32 bits of IPv6), domain, account or list signature. The servers do
   not both stand behind Cloudflare or both behind Fastly, which open the encryption of their customers. When the first
   server is given by its name, the app looks up its address for this,
-* one of your own servers does not have the address of this phone, as a server at home has,
+* when the phone can compare addresses, your own server does not have the same address as the phone,
 * the first server can neither read nor imitate the second one: its certificate or its Reality key is checked. A
   Shadowsocks server from a public list can only be the first one, because everybody knows its password.
 
-Up to three pairs stay ready. When one half stops answering, the next pair takes over within seconds.
+The app keeps up to three pairs. If one server stops responding, the app tries a reserve pair. It shows the two countries
+once it has checked the current exit country against the first country recorded during the search.
 
 **Who is asked.** A service that hears from your phone and from the second server at the same moment could join the two.
 So while a pair works, the phone asks Quad9 (`9.9.9.9`) for the names that it needs itself, and `1.1.1.1` and `8.8.8.8` are
-asked through the pair. `1.1.1.1` hears directly from your phone only when one of your own servers takes part. The check
-whether a network opens only approved sites still goes past the servers, see [Privacy](privacy.md).
+asked through the servers. The search also asks Cloudflare (`1.1.1.1`) directly when it includes your own server.
+During a session this direct comparison runs only for your own second server. Cloudflare could then link your address
+to the servers’ addresses. Without both answers the app cannot confirm that your address changed. The check for a
+network that opens only approved sites still goes outside the VPN. See [Privacy](privacy.md).
 
 **When there is no pair.** The app never goes on with one server by itself. It asks: **Connect through one server?** Your
 answer counts for that connection, and the main page says **Only one server for now**. If you have turned on **Always
@@ -99,9 +103,9 @@ hide my address**, nobody asks, and a connection that was lost stays closed unti
 before, the VPN is off after a search in vain, and the page says that sites see your address. If you choose **Double** while
 you are connected without a server and no pair is found, that connection goes on, and the main page says **No double protection now**.
 
-**Your own server or proxy** is always one of the two while it answers. Two of your own in different countries, networks and
-accounts are tried before free ones. A server that encrypts is the second one, which sites see; a switch under **More
-details** makes it the first one. As the second one your server does not see your address, but the first server learns where
+**Your own server or proxy** can be part of a pair. The app can try two of your own servers before looking for free ones.
+If the connection to your server supports suitable encryption, it can be the second one. A switch under **More
+details** lets you use it first. In the second position your server sees the first server’s address. The first server learns where
 yours stands. During a search several first servers can learn it, because the app tries them in turn. A SOCKS5 or HTTP proxy
 without TLS does not hide which sites you open, and Hysteria2, TUIC and WireGuard do not pass through another server here, so
 these can only be the first one. A proxy with TLS can be the second one, but then calls and games that need UDP do not work.
@@ -109,7 +113,7 @@ When you add a server while a pair works, that pair goes on until a new one with
 you start yourself on the page of your servers contacts them directly.
 
 Under **More details** you also choose the country of the first server. The second one has the country of the main page.
-**Another pair** looks for two others.
+**Another pair** starts a new search. If it finds no replacement, the home screen tells you the previous pair is still in use.
 
 **What it does not do.** A site knows you when you sign in. Your provider still sees that you use a VPN. If one person or
 one company runs both servers, it can see everything: the app compares countries, addresses and names, but two networks of
@@ -216,7 +220,7 @@ VPN is on.
 
 Open **More → Help → A site does not open?**, choose a site or type its address and tap **Check**. The
 check takes up to a minute and a half and looks at the network below the VPN, so the site sees your address. If you are
-connected through a server, or have chosen **Double** protection or **Always hide my address**, the app asks first. The answer is one
+connected through a server, or have chosen **Double** protection or **Always hide my address**, the app asks before each check. The answer is one
 sentence and one button that helps: **Open through Workbench** connects and sends this site through the
 connection, **Open the site** shows that nothing blocks it.
 
@@ -349,20 +353,27 @@ phone, and every control has a name for TalkBack.
 * **Двойная** — два сервера в двух странах. Первый знает вас, но не сайты. Второй — наоборот. Работает медленнее.
 
 Выбор действует, пока вы его не измените. Если менять его при включённом VPN, приложение сначала найдёт новый путь и
-только потом переключится. В режиме **Двойная** через серверы идут все сайты.
+только потом переключится. В режиме **Двойная** все сайты открываются через VPN. Исключения действуют для приложений, которые вы
+оставили вне VPN. Чтобы оставить VPN только для заблокированных сайтов, сначала выберите обычную защиту.
 
-Пока выбрана **Двойная**, второй сервер не получает соединений с вашего телефона, даже при проверке: его проверяют только
-через первый, и имя его тоже узнают через первый. Раньше, в режиме **Обычная**, приложение могло проверить тот же бесплатный
-сервер напрямую, как один из сотен. Такие серверы оно ставит вторыми в последнюю очередь, а сервер, который уже нёс ваше
-подключение, вторым не становится никогда. Пара подходит, если через неё открылась страница, служба в интернете, которую
-спросили через серверы, назвала две разные страны, у серверов нет общего адреса, сети, домена и учётной записи, они не стоят
-вместе за Cloudflare или вместе за Fastly, а первый не может ни прочитать, ни подменить второй. Готовыми остаются до трёх пар:
-если половина пары замолчала, через несколько секунд работает следующая.
+Приложение проверяет первый сервер напрямую. Второй сервер оно проверяет через первый и так же узнаёт его адрес по имени.
+При прошлом поиске телефон уже мог обращаться к этому бесплатному серверу напрямую. На телефоне сохраняются короткие
+идентификаторы до 4 000 недавно проверенных серверов и до 1 000 серверов, через которые шёл трафик. На второе место в паре
+приложение сначала пробует незнакомые серверы, затем проверенные. Те, через которые уже шёл трафик, оно пропускает,
+пока помнит их. Запись с изменёнными настройками может выглядеть как другой сервер.
+
+Приложение измеряет время загрузки первых 40 КиБ страницы. Пары с более короткими ответами идут после тех, через которые
+удалось загрузить все 40 КиБ. При поиске приложение сверяет страны, адреса, домены и учётные записи, сравнивает первые
+16 бит адресов IPv4 или 32 бита IPv6 и исключает пары, где оба сервера стоят за Cloudflare или оба за Fastly.
+Для второго сервера обязательно шифрование, которое не позволяет первому читать или подменять данные.
+Приложение сохраняет до трёх пар. Если один из серверов перестаёт отвечать, оно пробует резервную пару.
+Две страны появятся на экране, когда приложение сверит текущую страну выхода со страной первого сервера, записанной при поиске.
 
 Если одна служба в один момент услышит и ваш телефон, и второй сервер, она может связать их. Поэтому, пока работает пара,
-нужные самому телефону имена он узнаёт у Quad9 (`9.9.9.9`), а `1.1.1.1` и `8.8.8.8` отвечают только через пару. Напрямую
-`1.1.1.1` слышит ваш телефон, лишь когда в паре есть ваш собственный сервер. Проверка, не открывает ли сеть одни разрешённые
-сайты, по-прежнему идёт мимо серверов, подробнее в [«Приватности»](privacy.ru.md).
+нужные самому телефону имена он узнаёт у Quad9 (`9.9.9.9`), а за именами сайтов приложение обращается к `1.1.1.1` и `8.8.8.8` через пару. Напрямую
+`1.1.1.1` слышит телефон при поиске с вашим сервером и при подключении через ваш сервер на втором месте. Тогда Cloudflare
+может связать ваш адрес с адресами серверов. Без обоих ответов приложение не может подтвердить, что адрес изменился.
+Проверка того, не ограничивает ли сеть доступ списком разрешённых сайтов, идёт мимо серверов. Подробнее в [«Приватности»](privacy.ru.md).
 
 Пара не нашлась? Сам на один сервер телефон не перейдёт, а спросит: **Подключиться через один сервер?** Ответ действует до
 конца этого подключения, и главная страница говорит **Сейчас только один сервер**. Если включено **Всегда скрывать мой адрес**,
@@ -370,17 +381,17 @@ phone, and every control has a name for TalkBack.
 подключено, после неудачи VPN выключен, и страница говорит, что сайты видят ваш адрес. Если выбрать **Двойную**, когда вы
 подключены без сервера, и пара не найдётся, это подключение продолжит работать, а главная страница скажет **Двойной защиты сейчас нет**.
 
-Свой сервер всегда один из двух, пока он отвечает. Два своих сервера в разных странах, сетях и с разными учётными записями
-приложение пробует раньше бесплатных. Сервер с шифрованием становится вторым, его видят сайты; переключатель в **Подробнее**
-делает его первым. Вторым он не видит ваш адрес, зато первый сервер узнаёт, где стоит ваш. При поиске это могут узнать
-несколько первых серверов: приложение пробует их по очереди. Прокси SOCKS5 или HTTP без TLS не скрывает адреса сайтов, а
+Приложение может сначала попробовать два ваших сервера. Если ваш сервер поддерживает подходящее шифрование, он может
+стать вторым. Переключатель в **Подробнее** позволяет поставить его первым. На втором месте ваш сервер видит адрес первого
+сервера. При поиске несколько первых серверов могут узнать и ваш адрес, и адрес вашего сервера.
+Прокси SOCKS5 или HTTP без TLS не скрывает адреса сайтов, а
 Hysteria2, TUIC и WireGuard здесь не проходят через другой сервер, поэтому они могут быть только первыми. Прокси с TLS может
 быть вторым, но тогда не работают звонки и игры, которым нужен UDP. Если добавить сервер, когда пара уже работает, она
 продолжит работать, пока новая пара с вашим сервером не откроет страницу. Проверка, которую вы сами запускаете на странице
 своих серверов, обращается к ним напрямую.
 
-В **Подробнее** выбирается и страна первого сервера, а страна второго — на главной странице. **Другая пара** ищет два других
-сервера.
+В **Подробнее** можно выбрать страну первого сервера, а на главной странице — второго. **Другая пара** запускает новый
+поиск. Если замены нет, на главной странице появится сообщение, что работает прежняя пара.
 
 Чего это не даёт: сайт узнает вас, если вы войдёте в аккаунт. Провайдер видит, что вы пользуетесь VPN. Если оба сервера держит
 один человек или одна компания, там могут увидеть всё: приложение сравнивает страны, адреса и имена, но две сети одного
@@ -391,7 +402,7 @@ Hysteria2, TUIC и WireGuard здесь не проходят через дру�
 * **Сайт не открывается?** — выберите сайт или введите адрес и нажмите **Проверить**. Приложение
   ответит одной фразой и предложит одну кнопку. Причина — в **Подробнее**. Проверка идёт мимо серверов, поэтому сайт
   видит ваш адрес. Если вы подключены через сервер, выбрали **Двойную** защиту или **Всегда скрывать мой адрес**,
-  приложение сначала спросит.
+  приложение спросит разрешение перед каждой проверкой.
 * **Меня попросили проверить** — откройте присланную ссылку, выключите Wi-Fi и VPN, нажмите
   **Проверить** и отправьте ответ обратно.
 * **Поделиться приложением** — покажите код, отправьте приложение файлом или раздайте по Wi-Fi.

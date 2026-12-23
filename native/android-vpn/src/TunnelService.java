@@ -43,15 +43,15 @@ public final class TunnelService extends VpnService {
     static int active = -1;
     private static String[] notes = {IDLE}; // names of texts about the private pool and about the end of a session
     /** What the screen may say about an open session. Read on main, after `changed` ran. */
-    static Health health = Health.OFF;
+    static volatile Health health = Health.OFF; // download workers also check the current carrier
     /** What sites see through the connection of now, or null until somebody has told. Never written to a file. */
     static Exit exit;
-    private static String lastKey; // of the node that worked last, never written to a file
+    private static volatile String lastKey; // of the node that worked last, never written to a file
     private static Network silentDns; // where the encrypted resolvers do not answer, or null
     static boolean usesBackup, usesCellularOnly;
     // MainActivity and the service share one main looper. Never send a
     // switch as a start intent that could outlive or recreate its session.
-    private static Connection live;
+    private static volatile Connection live;
     /** The state in words of the present language. */
     static String status() {
         if (active >= 0 && openSession()) return health.line();
@@ -83,7 +83,7 @@ public final class TunnelService extends VpnService {
         return live != null && live.request.open || queued != null && queued.open;
     }
     // Cover the gap between the permission result and onStartCommand, including recreation.
-    private static VpnRequest queued;
+    private static volatile VpnRequest queued;
     static String appDetails() {
         if (live != null && live.request.open && live.request.count() > 0)
             return "\n" + Lang.t("pool_apps_outside") + "\n" + live.request.names();
@@ -519,7 +519,17 @@ public final class TunnelService extends VpnService {
             if (nodes != null) {
                 worked |= phase() == Phase.WORKS;
                 health = Health.of(nodes, phase(), report, health, now());
-                if (health.state == Health.State.CONNECTED) Known.measured(lastKey = nodes.nodes.get(report.now).key, health.ms);
+                if (health.state == Health.State.CONNECTED) {
+                    OpenNodes.Node current = nodes.nodes.get(report.now);
+                    if (!current.key.equals(lastKey) && health.stranger) {
+                        String contact = Pairs.publicContact(nodes, current);
+                        if (contact != null) {
+                            Known.worked(TunnelService.this, contact);
+                            ReserveKeeper.worked(TunnelService.this, contact);
+                        }
+                    }
+                    Known.measured(lastKey = current.key, health.ms);
+                }
             }
             publish(index, words);
             if (nodes != null) {

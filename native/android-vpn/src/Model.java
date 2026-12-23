@@ -39,6 +39,7 @@ final class Model extends Moment {
         }
         facts.wanted = country(app);
         facts.missed = AutoRun.missed();
+        facts.kept = AutoRun.kept() && health.pair;
         facts.doubled = Shield.doubled(app);
         facts.others = others(app);
         facts.readable = app.store != null;
@@ -168,7 +169,13 @@ final class Model extends Moment {
     static boolean everything(MainActivity app) { return app.state().everything; }
 
     /** False when it could not be saved: draw the old value again. "Only blocked sites" also ends alwaysHide(). */
-    static boolean everything(MainActivity app, boolean all) { return app.save(app.state().rules(all, app.state().quic)); }
+    static boolean everything(MainActivity app, boolean all) {
+        if (!all && Shield.level(app) == Shield.Level.TWO) {
+            app.say(Lang.t("guard_all_sites"), Ui.WAIT);
+            return false;
+        }
+        return app.save(app.state().rules(all, app.state().quic));
+    }
 
     /** "Always hide my address": without a server nothing opens, and all sites go through it. Off by default. */
     static boolean alwaysHide(MainActivity app) { return app.state().hide; }

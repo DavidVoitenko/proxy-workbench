@@ -33,6 +33,8 @@ public final class PairsTest {
             {"{\"type\":\"vless\",\"tls\":true,\"reality-opts\":{\"public-key\":\"x\"}}", true, true},
             {"{\"type\":\"vless\",\"reality-opts\":{\"public-key\":\"\"}}", false, false}, {"{\"type\":\"vmess\",\"cipher\":\"none\",\"reality-opts\":{\"public-key\":\"\"}}", false, false}, {"{\"type\":\"ss\",\"cipher\":\"aes-256-gcm\"}", false, true},
             {"{\"type\":\"ss\",\"cipher\":\"none\"}", false, false}, {"{\"type\":\"vmess\",\"cipher\":\"auto\"}", false, true}, {"{\"type\":\"vmess\",\"cipher\":\"zero\"}", false, false},
+            {"{\"type\":\"vmess\",\"cipher\":\"NONE\"}", false, false}, {"{\"type\":\"vmess\",\"cipher\":\"Zero\"}", false, false},
+            {"{\"type\":\"ss\",\"cipher\":\"DUMMY\"}", false, false}, {"{\"type\":\"ss\",\"cipher\":\"Plain\"}", false, false}, {"{\"type\":\"ss\"}", false, false},
             {"{\"type\":\"socks5\"}", false, false}, {"{\"type\":\"http\"}", false, false}, {"{\"type\":\"http\",\"tls\":true}", true, true},
             {"{\"type\":\"hysteria2\"}", false, false}, {"{\"type\":\"wireguard\"}", false, false}};
         for (Object[] row : rows) {
@@ -110,6 +112,35 @@ public final class PairsTest {
         expect(!seconds.contains("used") && names(quest, quest.firsts()).contains("used"), "whoever has carried the traffic of this phone became the second server " + seconds);
     }
 
+    /** Which servers hear from this phone itself, and what stays of that after a restart. */
+    private static void contacted() {
+        List<OpenNodes.Node> strangers = new ArrayList<>();
+        for (int i = 0; i < 60; i++) strangers.add(vless(i, "x"));
+        OpenNodes.Node server = node("{\"type\":\"ss\",\"server\":\"192.0.2.1\",\"port\":1,\"cipher\":\"aes-256-gcm\",\"password\":\"mine\"}", "mine");
+        OpenNodes list = OpenNodes.strangers(strangers);
+        expect(Pairs.contacts(list, null).size() == 60 && Pairs.contacts(OpenNodes.of(Collections.singletonList(server)), null).isEmpty(), "a test of many, and never a server of the person");
+        Pairs.Quest quest = Pairs.quest(Collections.singletonList(server), strangers, false, null, null, node -> null, node -> false, NEW);
+        expect(quest.firsts().size() == 1 && Pairs.contacts(quest.list, quest).isEmpty(), "only the server of the person is asked directly");
+        quest = Pairs.quest(Collections.emptyList(), strangers, true, null, null, node -> null, node -> false, NEW);
+        List<String> told = Pairs.contacts(quest.list, quest);
+        expect(told.size() == quest.firsts().size() && !told.contains(quest.list.nodes.get(((Long) quest.seconds().get(0)).intValue()).key), "second servers have heard nothing in a search");
+        OpenNodes pair = Pairs.choice(OpenNodes.EMPTY, quest, Collections.singletonList(new Pairs.Found(0, quest.list.nodes.size() - 1, 1, "PL", "JP")), true);
+        expect(Pairs.contacts(pair, null).equals(Collections.singletonList(quest.list.nodes.get(0).key)), "nor in a session");
+
+        // The country of the second server may be chosen later, and then a first one of the last search could take that place.
+        Set<String> memory = Pairs.signs(Pairs.remember(Pairs.remember("", told, 4000), Collections.singletonList(strangers.get(0).key), 4000));
+        List<OpenNodes.Node> japan = new ArrayList<>();
+        for (OpenNodes.Node node : strangers) japan.add(OpenNodes.Node.build(node.options, memory.contains(Pairs.sign(node.key)) ? "told" : "new"));
+        quest = Pairs.quest(Collections.emptyList(), japan, true, null, "JP", node -> "JP", node -> false, node -> memory.contains(Pairs.sign(node.key)) ? Pairs.Met.TESTED : Pairs.Met.NEVER);
+        List<String> seconds = names(quest, quest.seconds());
+        expect(seconds.size() == 60 && seconds.contains("told") && seconds.indexOf("told") > seconds.lastIndexOf("new"), "whoever has heard from this phone comes last " + seconds);
+
+        String saved = "";
+        for (OpenNodes.Node node : strangers) saved = Pairs.remember(saved, Collections.singletonList(node.key), 50);
+        expect(Pairs.signs(saved).size() == 50 && saved.startsWith(Pairs.sign(strangers.get(59).key)) && !Pairs.signs(saved).contains(Pairs.sign(strangers.get(0).key)), "the oldest ones go");
+        expect(Pairs.signs("").isEmpty() && Pairs.remember(saved, Collections.emptyList(), 50).equals(saved) && saved.matches("[0-9a-f ]+"), "a part of a hash and nothing else");
+    }
+
     private static String text(byte[] framed) {
         expect(ByteBuffer.wrap(framed).getInt() == framed.length - 4, "the length of the frame");
         return new String(framed, 4, framed.length - 4, StandardCharsets.US_ASCII);
@@ -128,10 +159,25 @@ public final class PairsTest {
         expect(Pairs.chosen(next) && next.nodes.size() == 3 && next.strangers.size() == 2 && next.hide && next.everything, "two pairs beside the own server");
         OpenNodes.Node used = next.nodes.get(next.index());
         expect(Arrays.equals(Pairs.codes(used.name), new String[]{"PL", "JP"}) && Flag.code(used.name).equals("JP"), "sites see the second country: " + used.name);
+        expect(Pairs.route(Pairs.codes(used.name), null) == null, "an old country is not a measurement");
+        expect(Pairs.route(Pairs.codes(used.name), new Exit("PL", "192.0.2.1", true)) == null, "both servers now in one country");
+        expect(Pairs.route(Pairs.codes(used.name), new Exit("JP", "192.0.2.1", false)) == null, "the phone is visible");
+        expect(Arrays.equals(Pairs.route(Pairs.codes(used.name), new Exit("SE", "192.0.2.1", null)), new String[]{"PL", "SE"}), "show the current exit even without a direct comparison");
+        expect(Pairs.choice(state, quest, found, true, Collections.singleton(used.key)).picked.equals(next.nodes.get(2).key), "another pair must actually differ");
+        expect(Pairs.choice(state, quest, found.subList(0, 1), true, Collections.singleton(used.key)) == null,
+            "offered the current pair as a replacement");
         Texts.use("ru");
         expect(Flag.plain(used.name).equals("Польша → Япония"), Flag.plain(used.name));
         Texts.use("en");
         expect(Pairs.halves(used).get(0).key.equals(quest.list.nodes.get(0).key) && Pairs.halves(used).get(1).key.equals(quest.list.nodes.get(last).key), "the halves");
+        OpenNodes.Node spare = next.nodes.get(2);
+        expect(Pairs.publicContact(next, spare).equals(Pairs.halves(spare).get(0).key), "the reserve has its own first server");
+        expect(Pairs.publicContact(next, server) == null, "never record a personal server");
+        Set<String> exits = Pairs.secondHosts(next);
+        Pairs.Quest moved = Pairs.quest(Collections.emptyList(), strangers, true, "JP", null, n -> "JP", n -> false, NEW, exits);
+        for (Object at : moved.firsts())
+            expect(!exits.contains(moved.list.nodes.get(((Long) at).intValue()).options.get("server")), "a change of country contacted a second server directly");
+        expect(!exits.isEmpty() && !moved.firsts().isEmpty(), "other servers are still available");
         expect(OpenNodes.restore(next.save()).nodes.get(next.index()).key.equals(used.key), "saved and read again");
         expect(Pairs.without(next).nodes.size() == 1 && Pairs.choice(next, quest, found.subList(1, 2), true).nodes.size() == 2, "a new search takes the place of the old one");
 
@@ -141,6 +187,14 @@ public final class PairsTest {
         Map<String, Object> request = Json.read(text(Pairs.mark(next.request(false, Collections.emptyList()), null, next, false)));
         expect(request.containsKey("Double") && ((List<?>) request.get("Nodes")).size() == 3, "a session with a pair uses nothing else");
         expect(Json.object(Json.list(request, "Nodes").get(next.index())).containsKey(Pairs.BEFORE), "both halves reach the core");
+        // A saved pair and its reserves must not leak into a restart after permission was withdrawn.
+        for (OpenNodes saved : Arrays.asList(next, next.choose(OpenNodes.Mode.AUTO, null))) {
+            OpenNodes reopened = OpenNodes.restore(saved.save());
+            byte[] frame = reopened.request(false, Collections.emptyList(), null, "", false, false, false, false);
+            List<?> entries = Json.list(Json.read(text(Pairs.mark(frame, null, reopened, true))), "Nodes");
+            expect(entries.size() == 3 && !Json.object(entries.get(0)).isEmpty(), "the own server keeps its position");
+            expect(Json.object(entries.get(1)).isEmpty() && Json.object(entries.get(2)).isEmpty(), "no consent for a public pair or reserve");
+        }
         // The level is what counts, whatever was saved before it was chosen.
         for (OpenNodes old : new OpenNodes[]{state, OpenNodes.EMPTY, state.choose(OpenNodes.Mode.PICKED, server.key)})
             expect(Json.read(text(Pairs.mark(old.request(false, Collections.emptyList()), null, old, true))).containsKey("Double"), "one server would pass for two");
@@ -176,6 +230,13 @@ public final class PairsTest {
         options.put(Pairs.BEFORE, half.options);
         OpenNodes two = OpenNodes.EMPTY.add(OpenNodes.own(Arrays.asList(OpenNodes.Node.build(options, Pairs.name("PL", "JP")), other)));
         expect(Health.of(two, Recovery.Phase.WORKS, report, Health.OFF, 1).pair && !Health.of(two, Recovery.Phase.CHECKING, report, Health.OFF, 1).pair, "two servers");
+        Moment.Facts pending = new Moment.Facts();
+        pending.health = Health.of(two, Recovery.Phase.WORKS, report, Health.OFF, 1);
+        pending.on = pending.doubled = true;
+        pending.nodes = two;
+        pending.search = new AutoWay(null);
+        Moment.Now now = Moment.at(pending);
+        expect(now.country == null && now.server == null && !now.hidden, "saved flags cannot confirm the present route");
         OpenNodes.Import from = OpenNodes.parse(two.export());
         expect(from.nodes.size() == 1 && from.skipped == 1 && !Pairs.pair(from.nodes.get(0)), "a file has brought a pair");
         // Settings that are changed during a search must not lose the pair in use.
@@ -210,6 +271,7 @@ public final class PairsTest {
         roles();
         own();
         heard();
+        contacted();
         choice();
         pretended();
         question();

@@ -284,7 +284,7 @@ final class AutoWay {
     /** The person has withdrawn the consent. */
     void refused() {
         download = Download.NONE;
-        if (strange(current) || strange(chosen)) finish("consent_required");
+        if (strange(current) || strange(chosen) || strange(phone.session())) finish("consent_required");
     }
 
     private void restrict() {

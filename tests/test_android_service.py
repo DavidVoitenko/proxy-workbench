@@ -128,16 +128,92 @@ class Service(unittest.TestCase):
         rule = (PHONE / 'src/Shield.java').read_text(encoding='utf-8')
         self.assertIn('return !doubled(context) || Pairs.pair(node) || !Pairs.sealed(node.options, true) || !ownLater(context) && AutoRun.strangers(context);', rule)
 
+    def test_with_two_servers_the_phone_asks_nobody_who_also_answers_through_them(self):
+        look = (PHONE / 'src/Look.java').read_text(encoding='utf-8')
+        ask = look[look.index('private Map<String, Object> ask(long limitMs)'):]
+        self.assertLess(ask.index('request.put("Apart", Shield.doubled(context));'), ask.index('core.launch()'))
+        # A pair whose second server is one of the person carries downloads as well, or they would go out directly.
+        self.assertEqual(look.count('look.request.put("Own", Pairs.pair(carrier) && Pairs.ownLater(keys, carrier));'), 2)
+        engine = (PHONE / 'engine/look.go').read_text(encoding='utf-8')
+        answer = engine[engine.index('func runLook('):engine.index('// addresses finds one public IPv4')]
+        self.assertLess(answer.index('guard(conn, true, questions)'), answer.index('r.open()'))
+        self.assertNotIn('openRequest{', answer)
+        start = (PHONE / 'engine/policy.go').read_text(encoding='utf-8')
+        start = start[start.index('func runOpen('):]
+        self.assertLess(start.index('r.settle()'), start.index('r.serve(conn, fd)'))
+
+    def test_servers_that_heard_from_the_phone_are_remembered_before_they_are_asked(self):
+        run = (PHONE / 'src/CoreSession.java').read_text(encoding='utf-8')
+        self.assertLess(run.index('Known.contacted(context, Pairs.contacts(open, quest));'), run.index('output.write(request());'))
+        known = (PHONE / 'src/Known.java').read_text(encoding='utf-8')
+        cleared = known[known.index('static void cleared(Context context)'):]
+        self.assertIn('met(context).edit().clear().apply();', cleared[:cleared.index('\n    }')])
+
+    def test_consent_is_checked_again_before_starting_the_core(self):
+        run = (PHONE / 'src/CoreSession.java').read_text(encoding='utf-8')
+        request = run[run.index('private byte[] request()'):run.index('private OpenNodes.Report report(')]
+        self.assertIn('boolean allowed = AutoRun.strangers(context);', request)
+        self.assertIn('patient(), allowed)', request)
+        self.assertIn('quest != null && !allowed', request)
+
+    def test_downloads_stay_with_the_current_pair(self):
+        for field in ('volatile Health health', 'volatile Connection live', 'volatile VpnRequest queued', 'volatile String lastKey'):
+            self.assertIn(field, self.source)
+        look = (PHONE / 'src/Look.java').read_text(encoding='utf-8')
+        self.assertIn('only = alone || server != null && Pairs.pair(server);', look)
+        self.assertEqual(look.count('protect();'), 2)
+        protect = look[look.index('private void protect()'):look.index('private Map<String, Object> fetch(')]
+        self.assertIn('TunnelService.lastKey()', protect)
+        self.assertIn('!AutoRun.strangers(context)', protect)
+        self.assertIn('throw new IOException()', protect)
+        self.assertIn('if (only) task.put("Only", true);', look)
+
+    def test_only_a_complete_pair_check_on_this_network_can_be_used(self):
+        run = (PHONE / 'src/AutoRun.java').read_text(encoding='utf-8')
+        seek = run[run.index('private void seek('):run.index('private void check(OpenNodes list, Way way,')]
+        use = seek.index('Pairs.choice(')
+        self.assertLess(seek.index('CoreSession.current(networks, network, false)'), use)
+        self.assertLess(seek.index('result == Pool.Check.PASSED'), use)
+        self.assertIn('Pairs.secondHosts(state)', run)
+        status = self.method('@Override void status(int index, String... words)')
+        self.assertIn('nodes.nodes.get(report.now)', status)
+        self.assertIn('Pairs.publicContact(nodes,', status)
+        self.assertIn('Known.worked(', status)
+
+    def test_double_has_no_silent_split_route(self):
+        model = (PHONE / 'src/Model.java').read_text(encoding='utf-8')
+        choice = model[model.index('static boolean everything(MainActivity app, boolean all)'):model.index('static boolean alwaysHide(')]
+        self.assertLess(choice.index('!all && Shield.level(app) == Shield.Level.TWO'), choice.index('app.save('))
+        self.assertIn('guard_all_sites', choice)
+
+    def test_no_tick_before_sites_see_a_server(self):
+        page = (PHONE / 'src/ShieldScreen.java').read_text(encoding='utf-8')
+        line = page[page.index('static void line(MainActivity app, Ui ui, LinearLayout foot) {'):]
+        line = line[:line.index('/** The way of the connection')]
+        self.assertEqual(line.count('"shield"'), 1)
+        self.assertIn('proven ? ui.icon("shield"', line)
+        self.assertRegex(line, r'boolean proven = !single && [^;]*Health\.State\.CONNECTED\s+&& TunnelService\.exit != null && Boolean\.TRUE\.equals\(TunnelService\.exit\.hidden\);')
+
+    def test_a_search_in_vain_for_another_pair_is_told(self):
+        run = (PHONE / 'src/AutoRun.java').read_text(encoding='utf-8')
+        back = run[run.index('@Override public Way back() {'):run.index('@Override public void stop() {')]
+        self.assertIn('kept = wished && Shield.doubled(context) && Pairs.chosen(saved.state);', back)
+        better = run[run.index('private void peeked(Boolean active) {'):run.index('search.better();')]
+        self.assertIn('wished = kept = false;', better)
+
     def test_the_consent_to_one_server_ends_with_the_connection(self):
         start = self.method('@Override public int onStartCommand(Intent intent, int flags, int startId)')
         self.assertLess(start.index('return kept(); // it runs already'), start.index('if (saved) Shield.again();'))
         self.assertLess(start.index('if (saved) Shield.again();'), start.index('again(intent == null)'))
         rule = (PHONE / 'src/Shield.java').read_text(encoding='utf-8')
         self.assertRegex(rule, r'static void connect\(MainActivity app\) \{\s+if \(app\.idle\(\)\) once = false;')
+        lower = rule[rule.index('static void lower('):rule.index('static void renew(')]
+        self.assertLess(lower.index('app.state().hide || level(app) != Level.TWO'), lower.index('once = true;'))
 
     def test_the_level_is_told_from_the_connection_and_never_from_a_name(self):
         rule = (PHONE / 'src/Shield.java').read_text(encoding='utf-8')
         self.assertIn('health.pair ? Pairs.codes(health.server) : null;', rule)
+        self.assertIn('return Pairs.route(codes, TunnelService.exit);', rule)
         self.assertIn('!health.pair);', rule)
         self.assertIn('TunnelService.health.state == Health.State.BYPASS;', rule)
         for path in (PHONE / 'src').glob('*.java'):
@@ -149,6 +225,40 @@ class Service(unittest.TestCase):
         check = page[page.index('private void check() {'):page.index('private void network() {')]
         self.assertLess(check.index('if (!agreed && hidden()) {'), check.index('Look.site('))
         self.assertIn('Shield.level(app) == Shield.Level.TWO || state.hide', page)
+
+    def test_direct_consent_belongs_to_one_check_of_one_site(self):
+        page = (PHONE / 'src/WhyScreen.java').read_text(encoding='utf-8')
+        check = page[page.index('private void check() {'):page.index('private void network() {')]
+        self.assertNotIn('private boolean agreed;', page)
+        self.assertIn('check(host, false);', check)
+        self.assertIn('() -> check(host, true)', check)
+        self.assertIn('Look.site(app, host,', check)
+        self.assertEqual(page.count('Look.site('), 1)
+
+    def test_tick_requires_full_coverage(self):
+        run = (PHONE / 'src/AutoRun.java').read_text(encoding='utf-8')
+        self.assertIn('RUN.presentExit == TunnelService.exit ? RUN.presentExit : null', run)
+        page = (PHONE / 'src/ShieldScreen.java').read_text(encoding='utf-8')
+        proven = page[page.index('boolean proven = '):].split(';', 1)[0]
+        for guard in ('Model.everything(app)', 'Model.apart(app) == 0', 'TunnelService.apart() == 0', 'TunnelService.health.pair'):
+            self.assertIn(guard, proven)
+
+    def test_pair_messages_are_available_in_english_and_russian(self):
+        for folder in ('values', 'values-ru'):
+            texts = {e.attrib['name']: e.text for e in ET.parse(PHONE / 'res' / folder / 'strings.xml').findall('string')}
+            for name in ('guard_finding', 'trouble_pair_kept', 'guard_route_unknown', 'guard_all_sites', 'site_direct_ask'):
+                self.assertTrue(texts[name].strip())
+            for name in ('guard_two_limits', 'guard_two_own_limits'):
+                self.assertIn('1.1.1.1', texts[name])
+                self.assertIn('Cloudflare', texts[name])
+        circle = (PHONE / 'src/ConnectView.java').read_text(encoding='utf-8')
+        self.assertIn('pair ? Lang.t("guard_finding")', circle)
+
+    def test_one_server_consent_does_not_survive_a_failed_start(self):
+        run = (PHONE / 'src/AutoRun.java').read_text(encoding='utf-8')
+        stop = run[run.index('@Override public void stop() {'):run.index('private void disconnect() {')]
+        self.assertIn('Shield.again();', stop)
+        self.assertIn('"no_pair"', run[run.index('private static final Set<String> NETWORK'):run.index('private void awaitNetwork()')])
 
     def test_every_connection_through_a_server_is_watched(self):
         run = (PHONE / 'src/AutoRun.java').read_text(encoding='utf-8')

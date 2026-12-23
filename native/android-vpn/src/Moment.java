@@ -58,15 +58,15 @@ class Moment {
             fraction = seeking ? facts.progress.fraction() : 0;
             since = on ? health.since : 0;
             exit = on ? facts.exit : null;
-            country = !server ? null : exit != null && exit.country != null ? exit.country : Flag.code(health.server);
-            this.server = server && !health.stranger ? Flag.plain(health.server) : null;
+            country = !server ? null : exit != null && exit.country != null ? exit.country : health.pair ? null : Flag.code(health.server);
+            this.server = server && !health.stranger && !health.pair ? Flag.plain(health.server) : null;
             ms = on ? health.ms : 0;
             hidden = server && facts.nodes.everything && exit != null && Boolean.TRUE.equals(exit.hidden);
             serverless = on && !server;
             others = server && health.stranger;
             cut = on && health.cut;
             this.reason = reason;
-            help = reason == null ? Collections.emptyList() : state == State.CONNECTED ? Trouble.MISSED
+            help = reason == null ? Collections.emptyList() : state == State.CONNECTED && reason != Trouble.Reason.PAIR_KEPT ? Trouble.MISSED
                 : Trouble.help(reason, facts.wanted != null, facts.others, facts.locked);
         }
     }
@@ -81,6 +81,7 @@ class Moment {
         String wanted;          // the chosen country, or null
         boolean doubled;        // two servers in a row are wanted, and one never takes their place
         String missed;          // a country that was chosen in vain while another connection goes on, or null
+        boolean kept;           // another pair of servers was looked for in vain, and the one before goes on
         boolean others;         // servers of other people are allowed
         boolean readable = true; // the saved servers
         boolean starting;       // Android asks for its permission or starts the service
@@ -112,7 +113,7 @@ class Moment {
         }
         if (search.running() && !search.recovering() && !facts.quiet) return new Now(State.SEARCHING, facts, null, null);
         if (facts.on && health.good())
-            return new Now(State.CONNECTED, facts, health, facts.missed == null ? null : Trouble.Reason.COUNTRY_SILENT);
+            return new Now(State.CONNECTED, facts, health, facts.missed != null ? Trouble.Reason.COUNTRY_SILENT : facts.kept ? Trouble.Reason.PAIR_KEPT : null);
         if (facts.changing || search.recovering() || facts.on && health.worked && health.busy()) return new Now(State.WEAK, facts, null, null);
         if (facts.starting || facts.on && (health.busy() || health.state == Health.State.OFF)) return new Now(State.SEARCHING, facts, null, null);
         // The country explains more than the last server of it that was tried.

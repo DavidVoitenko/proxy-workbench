@@ -90,6 +90,7 @@ type half struct {
 func sealed(item map[string]any, own bool) bool {
 	is := func(key string) bool { on, _ := item[key].(bool); return on }
 	text := func(key string) string { value, _ := item[key].(string); return value }
+	cipher := strings.ToLower(text("cipher"))
 	if item["ech-opts"] != nil || text("network") == "kcp" { // a name asked from here, or datagrams
 		return false
 	}
@@ -106,9 +107,10 @@ func sealed(item map[string]any, own bool) bool {
 	case "vless":
 		return is("tls") || text("encryption") != "" && text("encryption") != "none"
 	case "vmess":
-		return is("tls") || own && !slices.Contains([]string{"none", "zero"}, text("cipher"))
+		return is("tls") || own && slices.Contains([]string{"auto", "aes-128-gcm", "chacha20-poly1305"}, cipher)
 	case "ss":
-		return own && !slices.Contains([]string{"none", "plain", "dummy", "table"}, text("cipher"))
+		return own && slices.Contains([]string{"aes-128-gcm", "aes-192-gcm", "aes-256-gcm", "chacha20-ietf-poly1305",
+			"xchacha20-ietf-poly1305", "2022-blake3-aes-128-gcm", "2022-blake3-aes-256-gcm", "2022-blake3-chacha20-poly1305"}, cipher)
 	case "socks5", "http":
 		return is("tls")
 	}
@@ -332,6 +334,7 @@ func (r openRequest) paired() openRequest {
 		}
 	}
 	enclose(seconds)
+	r.Everything = true // even a saved choice from before Double must not let ordinary sites out directly
 	if r.Prefer == 0 && r.Pick >= 0 {
 		r.Prefer = r.Pick + 1
 	}
@@ -540,11 +543,10 @@ func (s *search) try(first, second *half) (*couple, int) {
 	if delay == 0 {
 		return nil, 0
 	}
-	last, opened, whole := *second, atomic.Bool{}, time.Duration(0)
+	last := *second
 	known := false
 	var questions sync.WaitGroup
 	questions.Go(func() { known = s.place(&last, via(proxy)) })
-	questions.Go(func() { whole = carried(via(proxy), testURL, pairTime) })
 	server, _ := second.item["server"].(string)
 	var addresses []netip.Addr
 	unknown := len(second.places) == 0
@@ -557,23 +559,25 @@ func (s *search) try(first, second *half) (*couple, int) {
 			}
 		})
 	}
-	for _, address := range siteURLs {
-		questions.Go(func() {
-			if trip(via(proxy), address, pairTime, false) > 0 {
-				opened.Store(true)
-			}
-		})
+	times := make([]time.Duration, len(siteURLs))
+	for i, address := range siteURLs {
+		questions.Go(func() { times[i] = carried(via(proxy), address, pairTime) })
 	}
 	questions.Wait()
+	var whole time.Duration
+	for _, elapsed := range times {
+		if elapsed > 0 && (whole == 0 || elapsed < whole) {
+			whole = elapsed
+		}
+	}
 	last.places = append(last.places, addresses...)
-	if unknown && len(addresses) == 0 || !known || whole == 0 || !opened.Load() || !apart(first, &last) || s.Double.To != "" && s.Double.To != last.country {
+	if unknown && len(addresses) == 0 || !known || whole == 0 || !apart(first, &last) || s.Double.To != "" && s.Double.To != last.country {
 		return nil, 0
 	}
 	return &couple{First: first.at, Second: second.at, MS: delay, From: first.country, To: last.country, whole: whole}, delay
 }
 
-// carried tells how long a page and some 40 KB after it take. Zero when they do not come: a pair can answer every test and
-// then stop, or be too slow for any page.
+// carried times up to 40 KiB of a real page. A quick 204 and outgoing padding say nothing about download speed.
 func carried(dial dialing, address string, wait time.Duration) time.Duration {
 	began := time.Now()
 	stream, m, target := reach(dial, address, wait)
@@ -582,19 +586,33 @@ func carried(dial dialing, address string, wait time.Duration) time.Duration {
 	}
 	defer m.Close()
 	m.expect(wait)
-	page, _ := request(stream, m, target.Host, target.RequestURI(), true)
-	if page.Status == 0 || !is([]string{"complete", "sample"}, page.Outcome) {
+	if _, err := io.WriteString(stream, head("GET", target.RequestURI(), target.Host, "")); err != nil {
 		return 0
 	}
-	if page.Size < enough {
-		return 3 * wait // the site has ended it earlier, so nobody knows how fast this pair is
+	reply, err := http.ReadResponse(bufio.NewReader(io.LimitReader(stream, enough+(32<<10))), nil)
+	if err != nil || reply.StatusCode != http.StatusOK {
+		return 0
+	}
+	n, err := io.CopyN(io.Discard, reply.Body, enough)
+	if err == io.EOF && n > 0 {
+		return 6 * wait // a complete short page comes after every measured download
+	}
+	if err != nil {
+		return 0
 	}
 	return time.Since(began)
 }
 
 // ask finds the address of a second server through the first one, so nobody hears from the phone about it.
 func ask(dial dialing, service, host string) (list []netip.Addr) {
-	q := new(dns.Msg).SetQuestion(dns.Fqdn(host), dns.TypeA)
+	// Either family can reveal that the two servers share a network. Neither lookup may use the phone's resolver.
+	v6 := make(chan []netip.Addr, 1)
+	go func() { v6 <- askFamily(dial, service, host, dns.TypeAAAA) }()
+	return append(askFamily(dial, service, host, dns.TypeA), (<-v6)...)
+}
+
+func askFamily(dial dialing, service, host string, kind uint16) (list []netip.Addr) {
+	q := new(dns.Msg).SetQuestion(dns.Fqdn(host), kind)
 	q.Id = 0
 	packed, err := q.Pack()
 	if err != nil {
@@ -624,9 +642,14 @@ func ask(dial dialing, service, host string) (list []netip.Addr) {
 		return
 	}
 	for _, record := range answer.Answer {
-		if a, ok := record.(*dns.A); ok {
-			if ip, ok := netip.AddrFromSlice(a.A.To4()); ok {
+		switch a := record.(type) {
+		case *dns.A:
+			if ip, ok := netip.AddrFromSlice(a.A.To4()); ok && kind == dns.TypeA {
 				list = append(list, ip)
+			}
+		case *dns.AAAA:
+			if ip, ok := netip.AddrFromSlice(a.AAAA); ok && kind == dns.TypeAAAA {
+				list = append(list, ip.Unmap())
 			}
 		}
 	}

@@ -81,6 +81,10 @@ public final class MomentTest {
         now = now(f -> { f.on = true; f.health = own; f.nodes = MINE; f.missed = "NL"; f.wanted = null; });
         expect(now.state == State.CONNECTED && now.reason == Reason.COUNTRY_SILENT && now.help.equals(Arrays.asList(Help.FASTEST, Help.RETRY)), "The move was in vain, and the page says so");
 
+        now = now(f -> { f.on = true; f.health = own; f.nodes = MINE; f.doubled = f.kept = true; });
+        expect(now.state == State.CONNECTED && now.reason == Reason.PAIR_KEPT && now.help.equals(Collections.singletonList(Help.RETRY)), "No other pair was found, and the page says so");
+        expect(now(f -> { f.on = true; f.health = own; f.nodes = MINE; f.kept = true; f.missed = "NL"; }).reason == Reason.COUNTRY_SILENT, "The country says more");
+
         // A connection that has worked is weak, and one that has not is a search.
         Health lost = health(MINE, Recovery.Phase.CHECKING, null, own), begun = health(MINE, Recovery.Phase.CHECKING, null, Health.OFF);
         expect(now(f -> { f.on = true; f.health = lost; }).state == State.WEAK, "Lost");

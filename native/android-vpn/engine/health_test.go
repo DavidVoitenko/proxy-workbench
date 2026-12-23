@@ -333,6 +333,18 @@ func TestSessionTellsWhatSitesSee(t *testing.T) {
 	}
 }
 
+func TestExitFromEarlierUseOfSameServerIsIgnored(t *testing.T) {
+	p := pilot{chosen: 1, asked: 1, round: 3}
+	p.hear(located{at: 1, round: 1, exit: &exit{Address: "203.0.113.1"}})
+	if p.exit != nil {
+		t.Fatal("an old exit appeared after two switches")
+	}
+	p.hear(located{at: 1, round: 3, exit: &exit{Address: "203.0.113.2"}})
+	if p.exit == nil || p.exit.Address != "203.0.113.2" {
+		t.Fatal("the current exit was ignored")
+	}
+}
+
 // Without a server nothing asks the network again while sites open. A network that begins to let only approved
 // sites through is noticed by apps that ask and hear nothing.
 func TestSessionWithoutServerNoticesSilence(t *testing.T) {

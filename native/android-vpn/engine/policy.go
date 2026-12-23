@@ -305,9 +305,17 @@ func atHome(host string) bool {
 	return slices.ContainsFunc(homeZones, func(zone string) bool { return strings.HasSuffix(host, zone[1:]) })
 }
 
+// Android may offer the very resolvers that the pair uses. A timeout of Quad9 must not join both ends again.
+var exitResolvers = ranges("1.1.1.0/24 1.0.0.0/24 2606:4700:4700::/48 8.8.8.8/32 8.8.4.4/32 2001:4860:4860::/48")[0]
+
 func (r openRequest) local() (servers []string) {
+	// A separate network check uses stayApart even when it has no nodes of its own.
+	apart := r.Double != nil || slices.Equal(secureDNS, pairNear)
 	for _, text := range r.Resolvers {
 		if ip, err := netip.ParseAddr(text); err == nil && ip.Zone() == "" && !ip.IsUnspecified() && len(servers) < 4 {
+			if apart && slices.ContainsFunc(exitResolvers, func(p netip.Prefix) bool { return p.Contains(ip.Unmap()) }) {
+				continue
+			}
 			servers = append(servers, net.JoinHostPort(ip.String(), "53"))
 		}
 	}
@@ -324,6 +332,9 @@ func position(name string) int {
 
 // config builds the whole profile. The nodes are already cleaned and tested.
 func (r openRequest) config(fd int, nodes []map[string]any) (*config.Config, error) {
+	if r.Double != nil && (len(nodes) == 0 || !r.Everything) {
+		return nil, errNode
+	}
 	if fd != checkOnly && fd < 3 {
 		return nil, errors.New("invalid descriptor")
 	}

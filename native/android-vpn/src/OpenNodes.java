@@ -757,9 +757,15 @@ final class OpenNodes {
 
     /** `whole`: a server that answers in a check also has to carry more than the first kilobytes. That costs some traffic. */
     byte[] request(boolean check, List<String> resolvers, String prefer, String country, boolean silentDns, boolean whole, boolean slow) {
+        return request(check, resolvers, prefer, country, silentDns, whole, slow, true);
+    }
+
+    byte[] request(boolean check, List<String> resolvers, String prefer, String country, boolean silentDns, boolean whole, boolean slow, boolean allowed) {
         Map<String, Object> request = new LinkedHashMap<>();
         List<Object> entries = new ArrayList<>();
-        if (mode != Mode.ALONE) for (Node node : nodes) entries.add(node.outbound());
+        // Keep report positions stable, including Pick and Double.Own. The core refuses an empty entry.
+        if (mode != Mode.ALONE) for (Node node : nodes)
+            entries.add(!allowed && strangers.contains(node.key) ? Collections.emptyMap() : node.outbound());
         request.put("Nodes", entries);
         request.put("Pick", check || mode != Mode.PICKED ? -1L : (long) index());
         for (int i = 0; prefer != null && mode != Mode.ALONE && i < nodes.size(); i++)

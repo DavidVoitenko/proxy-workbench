@@ -266,7 +266,9 @@ final class HomeScreen extends Screen {
             now.server == null ? "" : t("route_server",Lang.quoted(now.server))));
         Ui.hug(line);
         if (now.reason != null) {
-            ui.note(foot,now.reason.text()).setTextColor(ui.warn());
+            TextView told = ui.note(foot,now.reason.text());
+            told.setGravity(Gravity.CENTER);
+            told.setTextColor(ui.warn());
             for (Trouble.Help help : now.help)
                 ui.button(foot,help.text(),Ui.SECONDARY,() -> Model.take(app,help));
         }

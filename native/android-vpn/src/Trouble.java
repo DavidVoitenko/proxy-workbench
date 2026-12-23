@@ -17,6 +17,7 @@ final class Trouble {
         SERVERS_SILENT,     // the internet works, no server answers
         NO_PAIR,            // two servers in a row are wanted and none were found. The person decides about one
         NO_PAIR_CLOSED,     // the same for somebody who always hides the address, so nobody asks
+        PAIR_KEPT,          // another pair was looked for in vain, and the one in use goes on
         BLOCKED,            // the internet works, this network closes every way that was tried
         OTHER_VPN,          // another VPN is on
         NOT_ALLOWED,        // Android did not get the permission, or gave no window for it
@@ -85,7 +86,7 @@ final class Trouble {
             case NO_PAIR_CLOSED: return !others || country ? Arrays.asList(others ? Help.FASTEST : Help.ALLOW_OTHERS, Help.RETRY) : Arrays.asList(Help.RETRY, Help.OTHER_NETWORK);
             case OTHER_VPN: return Arrays.asList(Help.SETTINGS, Help.RETRY);
             case NOT_ALLOWED: return locked ? Arrays.asList(Help.SETTINGS, Help.RETRY) : Arrays.asList(Help.RETRY, Help.SETTINGS);
-            case ENDED: case NO_SPACE: return Collections.singletonList(Help.RETRY);
+            case PAIR_KEPT: case ENDED: case NO_SPACE: return Collections.singletonList(Help.RETRY);
             case DAMAGED: return Collections.singletonList(Help.RESET);
             default: return others ? Arrays.asList(Help.RETRY, Help.OTHER_NETWORK, Help.OWN_SERVER) : Arrays.asList(Help.ALLOW_OTHERS, Help.RETRY, Help.OWN_SERVER);
         }

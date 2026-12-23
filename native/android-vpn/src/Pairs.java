@@ -8,8 +8,10 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
@@ -82,6 +84,12 @@ final class Pairs {
         return route.matches() ? new String[]{letters(route.group(1)), letters(route.group(2))} : null;
     }
 
+    /** A saved flag is only the result of an earlier search. Confirm the second country on this connection. */
+    static String[] route(String[] codes, Exit exit) {
+        if (codes == null || exit == null || exit.country == null || Boolean.FALSE.equals(exit.hidden) || codes[0].equals(exit.country)) return null;
+        return new String[]{codes[0], exit.country};
+    }
+
     private static String letters(String flag) {
         return "" + (char) (flag.codePointAt(0) - 0x1F1E6 + 'A') + (char) (flag.codePointAt(2) - 0x1F1E6 + 'A');
     }
@@ -100,13 +108,15 @@ final class Pairs {
         if (item.containsKey("ech-opts") || "kcp".equals(network) || alpn instanceof List && ((List<?>) alpn).contains("h3")
             || more instanceof Map && ((Map<?, ?>) more).containsKey("download-settings")) return false;
         boolean tls = Boolean.TRUE.equals(item.get("tls")); // Reality has it as well, and the core leaves an empty key out
-        String cipher = String.valueOf(item.get("cipher")), encryption = String.valueOf(item.getOrDefault("encryption", "none"));
+        String cipher = String.valueOf(item.get("cipher")).toLowerCase(java.util.Locale.ROOT);
+        String encryption = String.valueOf(item.getOrDefault("encryption", "none"));
         switch (String.valueOf(item.get("type"))) {
             case "trojan": case "anytls": return true;
             case "vless": return tls || !encryption.isEmpty() && !encryption.equals("none");
             // The password of a server from a public list is known to everybody, also to the owner of the first server.
-            case "vmess": return tls || own && !Arrays.asList("none", "zero").contains(cipher);
-            case "ss": return own && !Arrays.asList("none", "plain", "dummy", "table").contains(cipher);
+            case "vmess": return tls || own && Arrays.asList("auto", "aes-128-gcm", "chacha20-poly1305").contains(cipher);
+            case "ss": return own && Arrays.asList("aes-128-gcm", "aes-192-gcm", "aes-256-gcm", "chacha20-ietf-poly1305",
+                "xchacha20-ietf-poly1305", "2022-blake3-aes-128-gcm", "2022-blake3-aes-256-gcm", "2022-blake3-chacha20-poly1305").contains(cipher);
             case "socks5": case "http": return tls;
             default: return false;
         }
@@ -121,9 +131,47 @@ final class Pairs {
     /** What a server of a stranger knows about this phone. */
     enum Met {
         NEVER,
-        TESTED, // it was contacted from here in a test of many. It comes second only after all others
+        TESTED, // it was contacted from here in a test of many, or as a first one. It comes second only after all others
         USED    // it has carried the traffic of this phone, so it is never the second one
     }
+
+    /** A reserve may be carrying traffic even though the saved selection still points at the original pair. */
+    static String publicContact(OpenNodes state, OpenNodes.Node node) {
+        if (!state.strangers.contains(node.key)) return null;
+        if (!pair(node)) return node.key;
+        String first = halves(node).get(0).key;
+        return own(state, first) ? null : first;
+    }
+
+    static Set<String> secondHosts(OpenNodes state) {
+        Set<String> hosts = new LinkedHashSet<>();
+        for (OpenNodes.Node node : state.nodes) if (pair(node)) hosts.add((String) node.options.get("server"));
+        return hosts;
+    }
+
+    /** Keys of the strangers' servers that hear from this phone itself in a check or a session. Of a pair that is the first one. */
+    static List<String> contacts(OpenNodes open, Quest quest) {
+        List<String> keys = new ArrayList<>();
+        if (quest == null) {
+            for (OpenNodes.Node node : open.nodes) {
+                String key = publicContact(open, node);
+                if (key != null) keys.add(key);
+            }
+        } else for (Object at : quest.firsts()) if (!quest.mine(((Long) at).intValue())) keys.add(quest.list.nodes.get(((Long) at).intValue()).key);
+        return keys;
+    }
+
+    /** The start of a hash for every key, the latest first, and no more than `most` of them. It names neither a server nor an address. */
+    static String remember(String saved, List<String> keys, int most) {
+        Set<String> all = new LinkedHashSet<>();
+        for (String key : keys) all.add(sign(key));
+        all.addAll(signs(saved));
+        return String.join(" ", new ArrayList<>(all).subList(0, Math.min(most, all.size())));
+    }
+
+    static Set<String> signs(String saved) { return new LinkedHashSet<>(saved.isEmpty() ? Collections.emptyList() : Arrays.asList(saved.split(" "))); }
+
+    static String sign(String key) { return key.substring(0, 8); }
 
     /** What the engine needs to look for a pair. */
     static final class Quest {
@@ -165,6 +213,11 @@ final class Pairs {
      */
     static Quest quest(List<OpenNodes.Node> own, List<OpenNodes.Node> others, boolean ownLater, String from, String to,
                        Function<OpenNodes.Node, String> place, Predicate<OpenNodes.Node> skip, Function<OpenNodes.Node, Met> met) {
+        return quest(own, others, ownLater, from, to, place, skip, met, Collections.emptySet());
+    }
+
+    static Quest quest(List<OpenNodes.Node> own, List<OpenNodes.Node> others, boolean ownLater, String from, String to,
+                       Function<OpenNodes.Node, String> place, Predicate<OpenNodes.Node> skip, Function<OpenNodes.Node, Met> met, Set<String> exits) {
         List<OpenNodes.Node> firsts = new ArrayList<>(), seconds = new ArrayList<>(), mine = new ArrayList<>(), rest = new ArrayList<>();
         for (OpenNodes.Node node : own) if (!pair(node) && !skip.test(node)) mine.add(node);
         for (OpenNodes.Node node : others) if (!pair(node) && !skip.test(node)) rest.add(node);
@@ -191,7 +244,7 @@ final class Pairs {
             if (needSecond && !near && met.apply(node) != Met.USED && (there || later(node))) {
                 if (to == null || there) after.add(node);
                 else if (here == null) unknownLater.add(node);
-            } else if (needFirst && !there && !later(node) || near) {
+            } else if (needFirst && !exits.contains(node.options.get("server")) && (!there && !later(node) || near)) {
                 if (from == null ? to == null || !to.equals(here) : near) before.add(node);
                 else if (here == null) unknown.add(node);
             }
@@ -211,19 +264,29 @@ final class Pairs {
 
     /** The found pairs in the place of earlier ones: the best one in use, the others as the reserve of the running core. */
     static OpenNodes choice(OpenNodes state, Quest quest, List<Found> found, boolean strangers) {
+        return choice(state, quest, found, strangers, Collections.emptySet());
+    }
+
+    /** Null when the only working pair is the one the person wants to replace. */
+    static OpenNodes choice(OpenNodes state, Quest quest, List<Found> found, boolean strangers, Set<String> worn) {
         List<OpenNodes.Node> pairs = new ArrayList<>();
         for (Found pair : found) {
             Map<String, Object> options = new LinkedHashMap<>(quest.list.nodes.get(pair.second).options);
             options.put(BEFORE, quest.list.nodes.get(pair.first).options);
-            pairs.add(OpenNodes.Node.build(options, name(pair.from, pair.to)));
+            OpenNodes.Node node = OpenNodes.Node.build(options, name(pair.from, pair.to));
+            if (!worn.contains(node.key)) pairs.add(node);
         }
+        if (pairs.isEmpty()) return null;
         OpenNodes.Import list = OpenNodes.own(pairs);
         return without(state).add(strangers ? list.ofStrangers() : list).choose(OpenNodes.Mode.PICKED, pairs.get(0).key);
     }
 
     /** The second half of this pair is a server of the person. */
-    private static boolean ownLater(OpenNodes state, OpenNodes.Node pair) {
-        String key = halves(pair).get(1).key;
+    static boolean ownLater(OpenNodes state, OpenNodes.Node pair) {
+        return own(state, halves(pair).get(1).key);
+    }
+
+    private static boolean own(OpenNodes state, String key) {
         return !state.strangers.contains(key) && state.nodes.stream().anyMatch(node -> node.key.equals(key));
     }
 

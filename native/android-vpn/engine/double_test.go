@@ -4,6 +4,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"crypto/ecdh"
 	"crypto/rand"
 	"encoding/base64"
@@ -57,6 +58,11 @@ func TestSecondServerIsSealed(t *testing.T) {
 		`{"type":"ss","cipher":"none"}`:        {false, false},
 		`{"type":"vmess","cipher":"auto"}`:     {false, true},
 		`{"type":"vmess","cipher":"zero"}`:     {false, false},
+		`{"type":"vmess","cipher":"NONE"}`:     {false, false},
+		`{"type":"vmess","cipher":"Zero"}`:     {false, false},
+		`{"type":"ss","cipher":"DUMMY"}`:       {false, false},
+		`{"type":"ss","cipher":"Plain"}`:       {false, false},
+		`{"type":"ss"}`:                        {false, false},
 		// "CONNECT site" goes through the first server in the clear.
 		`{"type":"socks5"}`:          {false, false},
 		`{"type":"http"}`:            {false, false},
@@ -145,6 +151,39 @@ func TestReserveOfPairs(t *testing.T) {
 	}
 }
 
+func TestPairRanksOnlyDownloadedBytes(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/page" {
+			w.Write(make([]byte, enough))
+		} else {
+			w.WriteHeader(http.StatusNoContent)
+		}
+	}))
+	defer server.Close()
+	dial := func(ctx context.Context, host string, port int) (net.Conn, error) {
+		return (&net.Dialer{}).DialContext(ctx, "tcp", server.Listener.Addr().String())
+	}
+	// The requests sent to fill a connection after a 204 are not downloaded bytes.
+	if elapsed := carried(dial, server.URL+"/page", time.Second); elapsed <= 0 || elapsed >= time.Second {
+		t.Fatal("a page was not measured", elapsed)
+	}
+	if elapsed := carried(dial, server.URL+"/empty", time.Second); elapsed > 0 && elapsed < time.Second {
+		t.Fatal("counted outgoing padding as a download", elapsed)
+	}
+}
+
+func TestPairAlwaysCoversAllSites(t *testing.T) {
+	hook := dialer.DefaultSocketHook
+	t.Cleanup(func() { dialer.DefaultSocketHook = hook; enclosed.Store(nil) })
+	r := openRequest{Nodes: []map[string]any{{}}, Double: &quest{}, Everything: false}.paired()
+	if !r.Everything || !slices.Equal(r.rules()[len(r.rules())-2:], []string{"MATCH," + autoGroup, "MATCH,REJECT"}) {
+		t.Fatal("ordinary TCP or UDP could bypass the pair")
+	}
+	if _, err := r.config(checkOnly, nil); err == nil {
+		t.Fatal("a pair with neither server may never become a direct session")
+	}
+}
+
 func TestSecondServerIsTriedBehindEveryFirst(t *testing.T) {
 	s := &search{seconds: []*half{piece(5, "", "", "198.51.100.1"), piece(6, "", "", "203.0.113.1")}, tried: map[[2]int]bool{}, tries: map[int]int{}, taken: map[int]bool{}}
 	one, two := piece(1, "PL", "", "192.0.2.1"), piece(2, "DE", "", "192.88.0.1")
@@ -219,7 +258,13 @@ type world struct {
 
 func newWorld(t *testing.T) *world {
 	w := &world{t: t, sites: map[string]string{}}
-	page := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) { rw.WriteHeader(204) }))
+	page := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		if r.Host == "site.example" {
+			rw.Write(make([]byte, enough))
+		} else {
+			rw.WriteHeader(204)
+		}
+	}))
 	t.Cleanup(page.Close)
 	w.sites["test.example:80"], w.sites["site.example:80"] = page.Listener.Addr().String(), page.Listener.Addr().String()
 	w.sites["192.0.2.53:80"] = dnsServer(t).Listener.Addr().String()
@@ -548,14 +593,24 @@ func TestNobodyIsAskedFromBothEnds(t *testing.T) {
 		}
 		s := start(t, openRequest{Nodes: []map[string]any{couples(second, first, "one")}, Pick: 0, Everything: true, Double: &quest{Own: own}}.paired())
 		s.until("the pair", working(0))
-		exit := s.until("what sites see", func(event any) bool { r, ok := event.(report); return ok && r.Exit != nil && r.Exit.Own != nil }).(report).Exit
+		exit := s.until("what sites see", func(event any) bool {
+			r, ok := event.(report)
+			return ok && r.Exit != nil && (len(own) == 0 || r.Exit.Own != nil)
+		}).(report).Exit
+		// Wait for the next check as well. A later report may not turn a missing comparison into proof.
+		nudge <- struct{}{}
+		again := s.until("the next check", working(0)).(report).Exit
+		if again == nil || again.Address != "192.0.2.200" || exit.Address != again.Address {
+			t.Fatal("lost the measured exit", exit, again)
+		}
 		// Here the service gives the same answer to both, as it does when the person's own server stands where the phone is.
-		if len(own) == 0 && (direct.Load() != 0 || questions.Load() != 1 || *exit.Own) {
-			t.Fatal("one service has heard from the phone and from the second server", direct.Load(), questions.Load(), *exit.Own)
+		if len(own) == 0 && (direct.Load() != 0 || questions.Load() != 1 || exit.Own != nil || again.Own != nil) {
+			t.Fatal("one service has heard from both ends or a comparison was invented", direct.Load(), questions.Load(), exit, again)
 		}
 		if len(own) == 1 && (direct.Load() != 1 || !*exit.Own) {
 			t.Fatal("the own server at home was not noticed", direct.Load(), *exit.Own)
 		}
+		s.stop()
 	}
 	// The search: only a server of the person can stand where the phone is.
 	for own, want := range map[int]int32{0: 1, 9: 0} {
@@ -573,6 +628,22 @@ func TestNobodyIsAskedFromBothEnds(t *testing.T) {
 		if direct.Load() != want {
 			t.Fatal("direct questions in the search: ", direct.Load(), " own: ", own)
 		}
+	}
+}
+
+func TestMissingDirectAnswerProvesNothing(t *testing.T) {
+	w := newWorld(t)
+	alice, first, _ := w.server("198.18.77.1", "PL")
+	_, second, road := w.server("192.0.2.200", "JP")
+	second = far(second, "second.example", road, alice)
+	// Only the second server can resolve trace.example here.
+	s := start(t, openRequest{Nodes: []map[string]any{couples(second, first, "one")}, Pick: 0, Everything: true, Double: &quest{Own: []int{0}}}.paired())
+	s.until("the pair", working(0))
+	s.until("the exit", func(event any) bool { r, ok := event.(report); return ok && r.Exit != nil })
+	nudge <- struct{}{}
+	r := s.until("after the comparison", working(0)).(report)
+	if r.Exit == nil || r.Exit.Address != "192.0.2.200" || r.Exit.Own != nil {
+		t.Fatal("no direct answer", r.Exit)
 	}
 }
 
@@ -642,6 +713,9 @@ func TestLooksAtTheNetworkStayApartFromAPair(t *testing.T) {
 		}
 		if slices.Contains(controlSites, neutralName) || !slices.Equal(secureDNS, pairNear) || !slices.Equal(twinDNS, pairTwin) {
 			t.Error(name, controlSites, secureDNS, twinDNS)
+		}
+		if fallback := (openRequest{Resolvers: both[:6]}).local(); len(fallback) > 0 {
+			t.Error(name, "a fallback during a network check can contact a resolver of the pair", fallback)
 		}
 		// The answers are as good as before.
 		if found := look(guarded{open: []string{"www.debian.org"}, udp: "answered"}, "TR"); found.Active == nil || *found.Active || found.UDP != "open" {
@@ -735,6 +809,42 @@ func TestResolversOfAPairHaveOneEndEach(t *testing.T) {
 		if len(list) != 1 || !strings.Contains(list[0].Addr, "192.0.2.54") {
 			t.Error("names that the phone needs itself: ", list)
 		}
+	}
+}
+
+func TestPairNetworkDNSCannotRejoinBothEnds(t *testing.T) {
+	list := []string{"1.1.1.1", "8.8.4.4", "::ffff:8.8.8.8", "2606:4700:4700::1111", "2001:4860:4860::8888", "192.168.1.1"}
+	if got := (openRequest{Resolvers: list, Double: &quest{}}).local(); !slices.Equal(got, []string{"192.168.1.1:53"}) {
+		t.Fatal("the phone could ask the same DNS operator directly", got)
+	}
+	if got := (openRequest{Resolvers: list}).local(); len(got) != 4 || got[0] != "1.1.1.1:53" {
+		t.Fatal("an ordinary session changed", got)
+	}
+}
+
+func TestOnlyAAAASecondServer(t *testing.T) {
+	service := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		body, _ := base64.RawURLEncoding.DecodeString(r.URL.Query().Get("dns"))
+		q := new(dns.Msg)
+		if q.Unpack(body) != nil || len(q.Question) != 1 {
+			t.Error("bad question")
+			return
+		}
+		kind := q.Question[0].Qtype
+		reply := new(dns.Msg).SetReply(q)
+		if kind == dns.TypeAAAA {
+			record, _ := dns.NewRR(q.Question[0].Name + " 60 IN AAAA 2001:db8:1::1")
+			reply.Answer = []dns.RR{record}
+		}
+		packed, _ := reply.Pack()
+		rw.Write(packed)
+	}))
+	defer service.Close()
+	dial := func(ctx context.Context, host string, port int) (net.Conn, error) {
+		return (&net.Dialer{}).DialContext(ctx, "tcp", service.Listener.Addr().String())
+	}
+	if got := ask(dial, "http://resolver.example/dns-query", "second.example"); !slices.Equal(got, []netip.Addr{netip.MustParseAddr("2001:db8:1::1")}) {
+		t.Fatal("the second server has only IPv6", got)
 	}
 }
 

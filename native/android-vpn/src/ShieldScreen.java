@@ -38,15 +38,18 @@ final class ShieldScreen extends Screen {
                 app.home("", Ui.IDLE);
             });
         } else if (two && !Model.everything(app)) p.hint(page, "help", t("guard_some_sites"), Parts.AMBER);
-        p.answer(page, "shield", null, t("guard_one"), t("guard_one_hint"), !two, () -> choose(Shield.Level.ONE));
+        else if (two && TunnelService.health.pair && route == null) p.hint(page, "help", t("guard_route_unknown"), Parts.AMBER);
+        p.answer(page, "server", null, t("guard_one"), t("guard_one_hint"), !two, () -> choose(Shield.Level.ONE));
         p.answer(page, "double", null, t("guard_two"), t("guard_two_hint"), two, () -> choose(Shield.Level.TWO));
-        if (two && route != null) {
+        if (two && TunnelService.health.pair) {
             LinearLayout card = p.card(page);
-            Route view = new Route(ui, card, route);
-            view.setContentDescription(words(route));
-            TextView line = p.words(card, words(route), 18, 600, ui.text());
-            line.setGravity(Gravity.CENTER);
-            line.setPadding(0, p.dp(8), 0, 0);
+            if (route != null) {
+                Route view = new Route(ui, card, route);
+                view.setContentDescription(words(route));
+                TextView line = p.words(card, words(route), 18, 600, ui.text());
+                line.setGravity(Gravity.CENTER);
+                line.setPadding(0, p.dp(8), 0, 0);
+            }
             p.second(page, t("guard_other"), () -> {
                 AutoRun.otherPair(app);
                 app.home("", Ui.IDLE);
@@ -75,6 +78,7 @@ final class ShieldScreen extends Screen {
         }
         p.section(more, t("guard_limits"));
         p.note(more, t(two ? "guard_two_limits" : "guard_one_limits"));
+        if (two && Model.ownServers(app) > 0) p.note(more, t("guard_two_own_limits"));
     }
 
     private void again() {
@@ -113,15 +117,20 @@ final class ShieldScreen extends Screen {
     static void line(MainActivity app, Ui ui, LinearLayout foot) {
         if (Shield.route() != null) return;
         boolean two = Shield.level(app) == Shield.Level.TWO, bare = Shield.bare(app), single = bare || Shield.single(app);
-        TextView line = ui.type(foot, Lang.t(bare ? "guard_line_bare" : single ? "guard_line_lowered" : two ? "guard_line_two" : "guard_line_one"), 16, 500);
-        line.setTextColor(single ? ui.warn() : ui.ink());
+        boolean unknown = two && TunnelService.health.pair;
+        TextView line = ui.type(foot, Lang.t(bare ? "guard_line_bare" : single ? "guard_line_lowered" : unknown ? "guard_route_unknown" : two ? "guard_line_two" : "guard_line_one"), 16, 500);
+        line.setTextColor(single || unknown ? ui.warn() : ui.ink());
         line.setGravity(Gravity.CENTER);
         line.setMinHeight(ui.dp(48));
         line.setPadding(ui.dp(14), 0, ui.dp(14), 0);
         line.setCompoundDrawablePadding(ui.dp(8));
-        android.graphics.drawable.Drawable sign = single ? ui.line("help") : ui.icon("shield", 22, ui.emerald()); // the shield has a tick
-        if (single) {
-            sign.setTint(ui.warn());
+        // The shield has a tick, and a choice proves nothing: first sites have to see a server and not this phone.
+        boolean proven = !single && TunnelService.openSession() && !two && !TunnelService.health.pair
+            && Model.everything(app) && Model.apart(app) == 0 && TunnelService.apart() == 0 && TunnelService.health.state == Health.State.CONNECTED
+            && TunnelService.exit != null && Boolean.TRUE.equals(TunnelService.exit.hidden);
+        android.graphics.drawable.Drawable sign = proven ? ui.icon("shield", 22, ui.emerald()) : ui.line(single || unknown ? "help" : two ? "double" : "server");
+        if (!proven) {
+            sign.setTint(single || unknown ? ui.warn() : ui.ink());
             sign.setBounds(0, 0, ui.dp(22), ui.dp(22));
         }
         line.setCompoundDrawablesRelative(sign, null, null, null);

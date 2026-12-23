@@ -11,7 +11,7 @@ import android.content.SharedPreferences;
 final class Shield {
     enum Level { ONE, TWO }
 
-    /** The person has agreed to one server until the next press of the big button. Never saved. */
+    /** The person has agreed to one server for this connection only. Never saved. */
     private static volatile boolean once;
 
     private Shield() { }
@@ -56,6 +56,7 @@ final class Shield {
 
     /** "Connect through one server", the answer to the question of the main page. */
     static void lower(MainActivity app) {
+        if (app.state().hide || level(app) != Level.TWO) return;
         once = true;
         AutoRun.start(app, Model.others(app));
     }
@@ -109,13 +110,12 @@ final class Shield {
     static String[] route() {
         Health health = TunnelService.health;
         String[] codes = health.pair ? Pairs.codes(health.server) : null;
-        if (codes != null && TunnelService.exit != null && TunnelService.exit.country != null) codes[1] = TunnelService.exit.country;
-        return codes == null || codes[0].equals(codes[1]) ? null : codes;
+        return Pairs.route(codes, TunnelService.exit);
     }
 
     /** Changes with everything that a page says about the level. */
     static String version(Context context) {
         String[] route = route();
-        return level(context) + ":" + single(context) + ":" + bare(context) + ":" + (route == null ? "" : route[0] + route[1]);
+        return level(context) + ":" + single(context) + ":" + bare(context) + ":" + TunnelService.health.pair + ":" + (route == null ? "" : route[0] + route[1]);
     }
 }
