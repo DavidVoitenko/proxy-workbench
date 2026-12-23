@@ -24,6 +24,7 @@ import org.proxyworkbench.vpn.search.AutoWay.Way;
 import org.proxyworkbench.vpn.MainActivity;
 import org.proxyworkbench.vpn.QuickTile;
 import org.proxyworkbench.vpn.TunnelService;
+import org.proxyworkbench.vpn.Widget;
 import org.proxyworkbench.vpn.check.Look;
 import org.proxyworkbench.vpn.check.Safety;
 import org.proxyworkbench.vpn.check.ServiceDesk;
@@ -439,6 +440,42 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     public static void otherPair(MainActivity app) {
         RUN.wear(app.state(), TunnelService.lastKey());
         start(app, strangers(app));
+    }
+
+    /** Switches to another server from the notification action without opening the window. */
+    public static void otherBackground(Application owner) {
+        if (!TunnelService.openSession() || !TunnelService.health.good() || TunnelService.starting()) return;
+        OpenStore store;
+        try { store = OpenStore.load(owner); }
+        catch (Exception unreadable) { return; }
+        RUN.beginBackground(owner, store);
+    }
+
+    private void beginBackground(Application owner, OpenStore store) {
+        if (TunnelService.health.pair) {
+            wear(store.state, TunnelService.lastKey());
+            tapped = avoid = null;
+        } else {
+            String last = TunnelService.lastKey();
+            avoid = store.state.mode == OpenNodes.Mode.PICKED ? store.state.picked : last;
+            if (avoid != null) wear(store.state, avoid);
+            tapped = null;
+        }
+        String before = country(owner);
+        boolean unwatched = !active();
+        prepare(owner, store);
+        originWay = search.chosen();
+        pressed = true;
+        if (ownsSession && unwatched) hid = covers(saved.state);
+        sought = false;
+        origin = saved.state;
+        previous = before;
+        previousPick = prefs(owner).getString("auto_pick", null);
+        hides(TunnelService.health);
+        shown(false);
+        remember("watch");
+        search.move();
+        refresh();
     }
 
     /**
@@ -1113,6 +1150,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         try { if (TunnelService.changed != null) TunnelService.changed.run(); }
         finally { refreshing = false; }
         QuickTile.changed();
+        if (context != null) Widget.changed(context);
     }
 
     // ---- After a search in vain ----

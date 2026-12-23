@@ -85,7 +85,7 @@ for file in $(find src -name '*.java' | sort); do
 done
 # shellcheck disable=SC2086  # The names have no spaces.
 javac -encoding UTF-8 -d "$out/jvm" $plain $(find tests/unit -name '*.java')
-for name in state.TextsTest state.CallsTest state.OfferTest servers.PoolTest session.RecoveryTest session.VpnRequestTest usb.UsbProxyTest servers.OpenNodesTest session.HealthTest search.AutoWayTest search.LearnedTest state.MomentTest servers.ProxyLinesTest search.ReserveTest search.QueueTest search.AtlasTest search.NetStateTest check.CheckTest state.CardTest state.PhoneTest qr.QrTest state.TraceTest check.ProofTest search.PairsTest check.ServicesTest servers.ProxyFinderTest state.TileTest state.ProjectTest; do
+for name in state.TextsTest state.CallsTest state.OfferTest servers.PoolTest session.RecoveryTest session.VpnRequestTest usb.UsbProxyTest servers.OpenNodesTest session.HealthTest search.AutoWayTest search.LearnedTest state.MomentTest servers.ProxyLinesTest search.ReserveTest search.QueueTest search.AtlasTest search.NetStateTest check.CheckTest state.CardTest state.PhoneTest qr.QrTest state.TraceTest check.ProofTest search.PairsTest check.ServicesTest servers.ProxyFinderTest state.TileTest state.ProjectTest state.PauseTimerTest state.WidgetFaceTest state.RecentCountriesTest; do
   PWB_SEEDS="$seeds" PWB_PROXY_LISTS="$out/proxy_lists.json" java -cp "$out/jvm" "org.proxyworkbench.vpn.$name"
 done
 

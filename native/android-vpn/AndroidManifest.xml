@@ -124,5 +124,14 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
             </intent-filter>
         </receiver>
+        <!-- Fires when a timed pause ends or a one-hour auto turn-off is due. -->
+        <receiver android:name=".PauseAlarm" android:exported="false"/>
+        <!-- Home screen widget (2x1 and larger). -->
+        <receiver android:name=".Widget" android:exported="false" android:label="Workbench VPN">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_vpn_info"/>
+        </receiver>
     </application>
 </manifest>
