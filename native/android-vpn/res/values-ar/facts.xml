@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="home_bank">البنك بلا VPN</string>
+    <string name="home_hotspot">أنت تشارك اتصال الإنترنت. تتصل تلك الأجهزة خارج VPN.</string>
+    <string name="home_free">خادم مجاني</string>
+    <string name="home_partly">عنوانك غير مخفي في كل التطبيقات</string>
+    <string name="key_claimed">البلد مأخوذ من اسم الخادم</string>
+    <string name="key_use_stranger">إذا توقف عن الاستجابة، يختار التطبيق خادمًا آخر.</string>
+    <string name="why_cast">زر البث لا يفيد: يحمّل التلفاز الفيديو بنفسه، متجاوزًا VPN. اعرض شاشة الهاتف كاملة بدلًا من ذلك.</string>
+    <string name="routes_home">تظل الطابعات وأجهزة التلفاز وغيرها من الأجهزة في المنزل تعمل عند تشغيل VPN.</string>
+    <string name="routes_home_locked">قد يتعذر الآن البحث عن هذه الأجهزة، لأن Android يحظر الاتصالات من دون VPN.</string>
+</resources>

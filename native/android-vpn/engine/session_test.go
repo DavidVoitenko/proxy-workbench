@@ -469,7 +469,7 @@ func TestMain(m *testing.M) {
 		imitateTor()
 		os.Exit(0)
 	}
-	traceURL = "" // only TestSessionTellsWhatSitesSee and its like ask, and on loopback
+	traceURL, traceTwin = "", "" // only TestSessionTellsWhatSitesSee and its like ask, and on loopback
 	if path := os.Getenv("PWB_TEST_ENGINE"); path != "" {
 		testURL, siteURLs = os.Getenv("PWB_TEST_URL"), []string{os.Getenv("PWB_TEST_URL"), "http://127.0.0.1:1/"}
 		nowhereElse()

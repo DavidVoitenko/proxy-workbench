@@ -21,6 +21,7 @@ class MacLaunchTests(unittest.TestCase):
         with patch.object(build, 'verify_local_explanation'), \
                 patch.object(build, 'wait_for_gui_page', return_value=(12345, b'page')), \
                 patch.object(build, 'verify_service_catalog', return_value={}), \
+                patch.object(build, 'verify_component', return_value={}), \
                 patch.object(build, '_wait_no_helper', return_value=[]), \
                 patch.object(build, '_instances', return_value=1), \
                 patch.object(subprocess, 'Popen') as first, \

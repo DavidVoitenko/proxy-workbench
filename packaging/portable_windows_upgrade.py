@@ -75,9 +75,10 @@ def _pin_cli(stack, publisher):
 def _programs(stack, root, source, publisher):
     """Keep the original or staged program files pinned through verification."""
     pins = {}
-    for name in (*kit.MEMBERS, kit.INSTALL_RECEIPT):
+    for name in (*source['members'], kit.INSTALL_RECEIPT):
         path = root / name
-        if name == kit.INSTALL_RECEIPT and not os.path.lexists(path):
+        # An antivirus may have taken the network component away. The profile can still move.
+        if (name == kit.INSTALL_RECEIPT or kit.CORE_FILE.fullmatch(name)) and not os.path.lexists(path):
             continue
         acl = stack.enter_context(storage._pin(path, directory=False))
         stamp = workspace._stat_stamp(path.lstat())
@@ -369,7 +370,7 @@ def _prepare(args):
                 else:
                     kit.install_kit(archive, stage, sha256=release['sha256'])
                     _programs(staged, stage, release, publisher)
-                    expected = {*kit.MEMBERS, kit.INSTALL_RECEIPT}
+                    expected = {*release['members'], kit.INSTALL_RECEIPT}
                     # Preserve the refusal across a move of an interrupted
                     # stage, even if its temporary parent is left behind.
                     pending = stage / profile.INCOMPLETE_PROFILE

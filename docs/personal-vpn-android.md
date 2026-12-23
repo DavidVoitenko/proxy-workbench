@@ -13,7 +13,7 @@ has only the private pool and the USB mode, and its labels are in Russian.
 The app speaks the language of the phone: English, Russian, German, Spanish,
 French, Italian, Japanese, Polish, Portuguese, Turkish, Ukrainian, Chinese,
 Arabic, Persian, Hindi, Indonesian, Korean or Vietnamese.
-**More → Language** changes it for this app alone. The app is dark on every phone. **More → Theme** also has
+**More → Language and theme** changes it for this app alone. The app is dark on every phone. The same page also has
 **Light** and **As on the phone**.
 
 ## Which file to take
@@ -63,8 +63,8 @@ page says so. When a connection stops working, the button turns
 amber, **Weak connection**, and the app reconnects or takes another way.
 
 **You have bought a proxy.** The app needs none: it finds free servers by itself. If you have one, open
-**More → My own proxy** and paste the line from the seller as it is, for example `203.0.113.7:8000:user:pass`.
-**Check and connect** tests it first. A proxy that answers is saved and used at once. If it does not answer, the page
+**More → My own server or proxy** and paste the line from the seller as it is, for example `203.0.113.7:8000:user:pass`.
+A link or a file of your own server goes into the same place: **Open a file** reads it. **Check and connect** tests it first. A proxy that answers is saved and used at once. If it does not answer, the page
 says so and waits for you. A proxy does not encrypt: your provider still sees which sites you open, and the app tells
 you that.
 
@@ -80,13 +80,17 @@ TUIC, AnyTLS, WireGuard and AmneziaWG, SOCKS5 and HTTP proxies as the seller wro
 the `.pwb` and `.pwopen` files of Proxy Workbench. With several servers it uses one
 that works and moves to another when it stops answering. Your servers stand on the same page
 with a flag, the country and a word for the speed. Tap one to use only this one, to share it or to delete it.
-**All servers** has the choice **Best available server** and, under **More details**, the check of all of them.
+**All servers**, there and under **More → For experienced people**, has the choice **Best available server** and, under **More details**, the check of all of them.
 The last server cannot be deleted while you are connected: sites would then see your own address.
 
 **All sites use the server by default.** They see its address and stay closed while no server
-answers. In **More → Which sites use the VPN** you can choose **Only blocked ones**. The others then open
+answers. In **More → For experienced people → Which sites use the VPN** you can choose **Only blocked ones**. The others then open
 directly and see your own address. **Always hide my address** goes further: without a working server no site opens
-at all. **More details** adds sites that always go through the server.
+at all, and nothing of an app passes before the app has compared your address with the one that sites see. Until then the page
+says **Checking that your address is hidden**, for some seconds. This holds for every start, also after a change of network. When
+sites would see your own address, everything stays closed and the page says why. Some networks close every way to learn your
+address. Then the app takes no server of a stranger, unless sites see exactly the address at which the phone reaches it. About a
+server of your own it asks you once: **Connect** holds for this server until the phone leaves the network, **Wait** leaves everything closed. **More details** adds sites that always go through the server.
 
 **ChatGPT, Claude and other AI services** let in only some countries and addresses. **More → For AI services** asks nine of them
 what they say to the address that sites see now: yours, or the one of your server. Mark those you need and tap **Find a server and
@@ -96,6 +100,71 @@ in. The app does not sign in, and the service may still restrict an account.
 
 **More → Which apps use the VPN** shows your apps with a switch. Turn off up to 50 of them, for example
 banks and government apps that refuse to work with a VPN. The choice counts when you leave the page.
+Choose **Only the chosen ones** to send up to 50 selected apps through the VPN and all others directly. If the VPN is running, tap
+**Reconnect now** to apply your changes: for a few seconds sites see your address, unless Android blocks connections without the VPN.
+
+### Double protection: two servers in a row
+
+One server hides you from the sites, but its owner sees which sites you open, and free servers belong to strangers.
+**More → For experienced people → Double protection** lets you choose:
+
+| Level | What it means |
+| --- | --- |
+| **Standard** | One server. Sites see the server, not you. The owner of the server sees the addresses of the sites that you open |
+| **Double** | Two servers in two countries. The first one knows you, but not the sites. The second one knows the sites, but not you. Slower |
+
+The choice holds until you change it. If you change it while you are connected, the app finds the new way first and then
+switches. **Double** routes all sites through the VPN for the apps it covers. To use the VPN only for blocked sites,
+choose **Standard** first. Apps you excluded still go outside the VPN.
+
+**How a pair is found.** The app tests first servers directly. It tests a second server and looks up its name through
+a first server. A free server may already have heard from your phone during an earlier search. The app keeps short
+identifiers on the phone for up to 4,000 recent direct tests and 1,000 servers used for traffic. It tries previously
+tested servers last for the second position and excludes those it remembers using for traffic. A new list entry with
+different settings can look like a different server. A pair counts only when
+
+* a page opens through both. The app times up to 40 KiB of the page and ranks short responses after full samples,
+* a service on the internet, asked through the servers, names two different countries,
+* the checks find no common address, network prefix (the first 16 bits of IPv4 or 32 bits of IPv6), domain, account or list signature. The servers do
+  not both stand behind Cloudflare or both behind Fastly, which open the encryption of their customers. When the first
+  server is given by its name, the app looks up its address for this,
+* when the phone can compare addresses, your own server does not have the same address as the phone,
+* the first server can neither read nor imitate the second one: its certificate or its Reality key is checked. A
+  Shadowsocks server from a public list can only be the first one, because everybody knows its password.
+
+The app keeps up to three pairs. If one server stops responding, the app tries a reserve pair. It shows the two countries
+once it has checked the current exit country against the first country recorded during the search.
+
+**Who is asked.** A service that hears from your phone and from the second server at the same moment could join the two.
+So while a pair works, the phone asks Quad9 (`9.9.9.9`) for the names that it needs itself, and `1.1.1.1` and `8.8.8.8` are
+asked through the servers. The search also asks Cloudflare (`1.1.1.1`) directly when it includes your own server.
+During a session this direct comparison runs only for your own second server. Cloudflare could then link your address
+to the servers’ addresses. Without both answers the app cannot confirm that your address changed. The check for a
+network that opens only approved sites still goes outside the VPN. See [Privacy](privacy.md).
+
+**When there is no pair.** The app never goes on with one server by itself. It asks: **Connect through one server?** Your
+answer counts for that connection, and the main page says **Only one server for now**. If you have turned on **Always
+hide my address**, nobody asks, and a connection that was lost stays closed until a pair is found. When nothing was connected
+before, the VPN is off after a search in vain, and the page says that sites see your address. If you choose **Double** while
+you are connected without a server and no pair is found, that connection goes on, and the main page says **No double protection now**.
+
+**Your own server or proxy** can be part of a pair. The app can try two of your own servers before looking for free ones.
+If the connection to your server supports suitable encryption, it can be the second one. A switch on the
+same page lets you use it first. In the second position your server sees the first server’s address. The first server learns where
+yours stands. During a search several first servers can learn it, because the app tries them in turn. A SOCKS5 or HTTP proxy
+without TLS does not hide which sites you open, and Hysteria2, TUIC and WireGuard do not pass through another server here, so
+these can only be the first one. A proxy with TLS can be the second one, but then calls and games that need UDP do not work.
+When you add a server while a pair works, that pair goes on until a new one with your server has opened a page. A check that
+you start yourself on the page of your servers contacts them directly.
+
+On the same page you also choose the country of the first server. The second one has the country of the main page.
+**Another pair** starts a new search. If it finds no replacement, the home screen tells you the previous pair is still in use.
+
+**What it does not do.** A site knows you when you sign in. Your provider still sees that you use a VPN. If one person or
+one company runs both servers, it can see everything: the app compares countries, addresses and names, but two networks of
+one hosting company look different to it, and nobody can prove who owns a free server. For the same reason do not enter passwords. While **Double** is chosen the app does not
+measure servers on the page **Countries** and does not collect its reserve, because both would contact second servers
+directly.
 
 ### Without a server of your own
 
@@ -134,6 +203,48 @@ sites have seen that country through it. Your present connection stays on until 
 What was found is remembered, so the next connection there usually takes a few seconds. The lists together have about three
 megabytes. On mobile data they are read again after three days. Without a network the page shows the numbers of the last time.
 
+### Protection from bad servers
+
+**More → For experienced people → What is protected now** shows only what was checked in the present
+connection, each line with its time: which address sites see, whether known sites are genuine, whether pages without
+encryption are stopped, and which of YouTube, Discord and Instagram open. Without a check there is no tick.
+
+The rest works by itself, for servers of strangers only. Your own server is never touched.
+
+* **Pages without encryption are stopped.** The owner of the server could read and change a page that begins with `http://`.
+  When the site has the same page with encryption, the browser goes there by itself. Otherwise it says that the page was
+  stopped. Unprotected mail, file transfer, terminals and remote screens are stopped too (ports 21, 23, 25, 80, 110, 143, 389, 587,
+  1883, 5900 and 8080, and web pages on any other port). Turn the switch off to open all of them until you disconnect. The app asks
+  first, and the next connection is closed again. When you turn the switch on again yourself, everything that goes through the
+  server starts anew, so a download may stop.
+* **A server that replaces sites is left.** While you use the connection, the app checks every 5 to 10 minutes whether six
+  well-known sites show their own certificates: Wikipedia, Apple, GitHub, Mozilla, Microsoft and Cloudflare. The tick appears only
+  when none of them was false, and names those that have answered. When the app leaves a server, nothing goes through it any more
+  and the search for another one begins at once:
+  * Two sites that the phone knows were false, or one that another server shows as genuine. The app never uses a server at this address
+    again, under whatever name a list has it.
+  * One site that the phone knows was false, or three new to it. The server is not used until the app starts anew.
+  * The server opens other pages, but none of the six sites answers three times in a row. The same.
+
+  One or two false sites that are new to the phone are no proof: an old phone may not know who has signed them. The server stays then,
+  without a tick, and the main page says that the app could not check whether sites are genuine. A wrong clock of the phone
+  is no reason to leave.
+* **A server that does not encrypt is not taken** from the public lists, and neither is an address inside a home network.
+* **Before the first connection** a server has to open two of four sites that are often blocked, not only a small test page:
+  Wikipedia, YouTube, Telegram and the BBC.
+* **Ask before another person's server.** If you have a server of your own and it stops answering, everything stays closed. The
+  app keeps trying it and asks whether to connect a free server of strangers. Your answer counts for this connection, also when
+  Android interrupts it and starts it again. The next time you connect, your own server is tried first, and the app asks again if
+  it is silent. The question also comes when the AI services that you have
+  ticked do not work through it. For a country in which you have no server the app takes a free one without asking. Turn the switch off if the app may change over without asking.
+* **If Android closes the app**, sites open without protection until the VPN is back. Only the setting **Block connections without VPN**
+  of Android prevents that. The page shows whether it is on and opens the right place. Apps that you left outside the VPN, such as a
+  bank, have no internet under this setting.
+
+What this does not do: the owner of a stranger's server still sees which sites you open and when. The app checks only
+the six sites above. A server that leaves them alone can replace any other site, and the app does not notice it. Your browser warns
+you then, so do not go on past that warning.
+
 ### What the main page says
 
 | Status | Meaning |
@@ -141,7 +252,7 @@ megabytes. On mobile data they are read again after three days. Without a networ
 | Connected | A page came through. Below it you see the server or **No server**, its speed, and whether sites see your address |
 | Finding a way | The app tries one way after another and names the present one |
 | Weak connection | A connection that worked is being brought back. There is nothing to do |
-| Couldn’t connect | One sentence says why: no network, a network without internet, only approved sites, silent keys or a network that blocks every way. **Try again** starts a new search. If the VPN is still on, **Turn off the VPN** ends it. Until then it may keep the internet closed, so that sites do not see your address, and the page says so. Below are the other ways, such as another network or **My own proxy** |
+| Couldn’t connect | One sentence says why: no network, a network without internet, only approved sites, silent keys or a network that blocks every way. **Try again** starts a new search. If the VPN is still on, **Turn off the VPN** ends it. Until then it may keep the internet closed, so that sites do not see your address, and the page says so. Below are the other ways, such as another network or **My own server or proxy** |
 
 If Android did not show its permission window at all, another VPN is probably set as always-on:
 tap **Open the settings** and turn that off.
@@ -172,7 +283,7 @@ casting to a TV may stop working. The private pool never starts this way.
 
 ### Check speed, address and leaks
 
-While you are connected, tap **Speed and address** on the main page or in **More**, and then **Check**.
+While you are connected, tap **Speed and address** in **More**, or one of the two graphs on the main page, and then **Check**.
 Three cards fill one after another. It takes about half a minute and up to 25 MB, and on mobile data the app asks first.
 
 | Card | What it measures |
@@ -189,6 +300,18 @@ connected without a server, the page measures the speed and says that sites see 
 What the check cannot see: a leak inside a browser (WebRTC). This app is outside its own VPN, so a page opened in it
 would prove nothing. Android sends the packets of every other app into the VPN, and the card checks exactly that. If the download
 came from the second source, there is no upload: that source takes no files.
+
+### Share the result
+
+After a good check **Share the result** makes a picture: the speed, the country of the server, whether its address is clean, the
+link of the project and its QR code. You see the picture first. Choose **Square** or **Wide**, leave the country out if you
+like, then tap **Share**, or keep it with **Save to the gallery** or **Copy the picture**. The text with the link goes with it.
+
+Everyone who sees the picture will know that you use a VPN. Show it only where that is safe for you.
+
+The phone draws the picture itself and sends it nowhere. Your address, provider and city are not on it. The country is there
+only when the check saw that your address is hidden. With a leak, a very slow line or no server there is no
+such button. It stays for ten minutes after the check, because the text says “right now”.
 
 ### When the usual places are closed
 
@@ -283,7 +406,9 @@ first ones usually come within ten seconds.
   goes on for the country you choose.
 * Tap a proxy to copy its address or a link, to share it, to check it again or to **connect through it**. That opens the same
   check as for [your own proxy](#open-blocked-sites): only a proxy that passes it is saved and used. In the list of your
-  servers its name says **Somebody else’s server**. **Copy all** takes the whole list, one link on a line.
+  servers it has the sign **Free, someone else’s**. **Copy all** takes the whole list, one link on a line.
+* With three or more working ones, [**Share the result**](#share-the-result) makes a picture of the search: how many work, in how
+  many countries and how long it took. No address of a proxy is on it. Others will learn from it that you use proxies.
 
 Strangers run these proxies. They see which sites you open and can read unprotected pages, so never enter passwords
 through them. The app asks once before the first search. While you are connected through a server, the search goes through
@@ -293,16 +418,19 @@ server, so connect first. Free proxies often stop within hours. Then search agai
 
 ### Your own network
 
+**Hotspot.** Android sends the devices that use this phone as a hotspot past every VPN app. The main page says so while you
+share your internet. The cast button does not help either: the TV loads the video itself. Mirror the whole screen instead.
+
 **TV, printer and router.** Devices of your own network stay reachable directly while the
 VPN is on.
 
 ### A site does not open?
 
-Open **More → Help → A site does not open?**, choose a site or type its address and tap **Check**. The
+Open **More → A site does not open?**, choose a site or type its address and tap **Check**. The
 check takes up to a minute and a half. While you are connected through a server, the app opens the site
 through it. When it does not open there, **Find a server that opens this site** looks for another one, and
 the present connection goes on meanwhile. Without a connection the app looks at your network itself; the site
-sees your address then, so with **Always hide my address** the app asks you first. The answer is one
+sees your address then, so with **Double** protection or **Always hide my address** the app asks before each check. The answer is one
 sentence and one button that helps: **Open through Workbench** connects and sends this site through the
 connection, **Open the site** shows that nothing blocks it.
 
@@ -324,8 +452,10 @@ code that starts with `pwb-entry://task/`. Open it on a phone in that network, o
 
 ### Share the app
 
-**More → Share the app** shows a code at once. A phone camera that reads it opens the download
-page, so that phone needs internet. Without internet there are two other ways:
+**More → Share the app** shows a code at once. A phone camera that reads it opens the project on GitHub, where the newest
+version for every system is, so that phone needs internet. **Send the link** hands the same address with a short text to any app.
+
+**GitHub does not open?** is the second way, for a phone without internet or where GitHub is closed:
 
 * **Send as a file** hands the installed APK to Bluetooth, Quick Share or a messenger.
 * **Share over Wi-Fi** opens a page for a phone in your Wi-Fi or hotspot. It
@@ -342,11 +472,14 @@ the developers of this app signed it.
 
 ### Tell what works, and update
 
-* **More → Help → Share what works here** makes a short text without addresses,
-  names or keys. You see every letter of it first, and nothing is sent by itself.
+* **More → For experienced people → Share what works here** makes a short text without addresses,
+  names or keys. You see every letter of it first, and nothing is sent by itself. While you are connected, the text is
+  ready at once: choose the operator and tap **Show the text**. **Open the form on GitHub** takes it to the browser, and you send
+  it there yourself. **Share** gives it to any other app and needs no account. For a country or a server that the text has
+  no name for there is a **Short form on GitHub** with a few choices.
 * The app updates by itself. Once a day, and when you open it, it asks `github.com` for a newer version: through
   your server while you are connected, otherwise directly. On Wi-Fi without a data limit it downloads the file at once,
-  on mobile data only when you tap **Download** in **More → Update**.
+  on mobile data only when you tap **Download** in **More → For experienced people → Update**.
 * On Android 12 and newer the app may install it without a question, and does that while nobody uses the phone. Android 10
   and 11 always ask: a notification says that the new version is ready, and one tap leads to the question of Android.
   A phone with Android 12 or newer may ask as well.
@@ -357,6 +490,23 @@ the developers of this app signed it.
   it came from. If the project site is blocked, enter another address under **More details**: a GitLab project
   or an https folder with `updates.json` and the APK. Such an address needs no list, but the signature always counts.
 * **Update automatically** on the same page turns all of this off. Then only the button looks for a new version.
+
+### The project on GitHub
+
+The app comes from an open project, and **More → About the project** has all of its doors. Everything in the app works without
+GitHub, and nothing is given in return for taking part.
+
+* **Without an account:** tell a friend, look at the new versions and at the source code.
+* **With a GitHub account:** give a star, tell the project what works here, suggest an idea or vote for one, improve a phrase of a
+  translation, send a list of open proxies or servers, or report a problem.
+
+GitHub opens only in your browser, after your tap. The app itself never signs in, posts, votes or gives a star. **What you do on GitHub is
+visible to everybody, next to your account name.** If that is dangerous where you live, just tell a friend.
+
+The main page asks for a star once: below everything else, after your third connection that has held for a minute. It never
+asks where the clock of the phone names a place in which a public star could harm you. Any answer ends it for good, **Not now** too, and so does a connection in which you have seen it and left it. If the app came
+to you as a file from somebody, one line in the first connection says that new versions and the source code are on GitHub.
+Android tells a file from a download only since version 13. Before it, the line can also appear after a download.
 
 ### What the app can see and keep
 
@@ -376,7 +526,8 @@ system log. After you copy a link, it stays in the clipboard until you copy
 something else.
 
 If the app closes because of an error, its next start says so. **Show what happened**
-opens a short text without sites, servers or addresses, and **Copy** takes it. The
+opens a short text without sites, servers or addresses, and **Copy** takes it. **Report on GitHub** opens the form for
+errors in the browser with that text in it: add what you did, read it and send it yourself. Everybody can see it there. The
 same text stays on the page **Help** for 14 days. The app never sends it.
 
 The app fits a small screen, the largest font, both themes and a turned
@@ -390,20 +541,29 @@ phone, and every control has a name for TalkBack.
    Ниже видно сервер, его скорость и то, видят ли сайты ваш адрес.
 
 Купили прокси? Приложению он не нужен, бесплатные серверы оно находит само. Если прокси есть, откройте
-**Ещё → Свой прокси**, вставьте строку от продавца как есть и нажмите **Проверить и подключить**. Прокси, который
+**Ещё → Свой сервер или прокси**, вставьте строку от продавца как есть и нажмите **Проверить и подключить**. Прокси, который
 отвечает, сохранится и сразу подключится. Прокси не шифрует: провайдер по-прежнему видит, какие сайты вы открываете.
 Туда же вставляются ссылки `vless://…`, `ss://…` и целые списки, а кнопка сканера читает код или файл.
 
 Нужен прокси для браузера или другой программы? **Ещё → Бесплатные прокси → Найти прокси**. Приложение прочитает 13
 открытых списков и покажет HTTP и SOCKS5, через которые дважды открылась защищённая страница: страна, адрес, время ответа.
 Нажмите на прокси, чтобы скопировать, отправить, проверить ещё раз или подключиться через него. Среди ваших серверов он
-называется **Сервер другого человека**. **Скопировать все** берёт весь список. Поиск останавливается на 30 найденных, через
+отмечен словами **Бесплатный, чужой**. **Скопировать все** берёт весь список. Поиск останавливается на 30 найденных, через
 четыре минуты или когда вы уходите со страницы, **Найти ещё** продолжает его.
+Если работают хотя бы три, **Поделиться результатом** сделает картинку поиска: сколько прокси, из скольких стран и за какое
+время. Адресов прокси на ней нет, но другие поймут, что вы ими пользуетесь.
 Страну и тип можно выбрать сверху. Эти прокси держат незнакомые люди, поэтому не вводите через них пароли. Если вы
 подключены через сервер, поиск идёт через него. Без сервера списки и сами прокси увидят ваш адрес, и приложение скажет об
 этом до первого поиска. Если включено
 **Всегда скрывать мой адрес**, сначала подключитесь: поиск пойдёт только через ваш сервер. Бесплатные прокси часто
 перестают работать через несколько часов, тогда поищите снова.
+
+При включённом **Всегда скрывать мой адрес** ни одно приложение не выходит в сеть, пока ваш адрес не сравнён с тем, который видят
+сайты. Несколько секунд на странице написано **Проверяем, что адрес скрыт**. Так при каждом подключении и после смены сети. Если
+сайты увидели бы ваш собственный адрес, всё остаётся закрытым, и страница говорит почему. Некоторые сети закрывают все способы
+узнать ваш адрес. Тогда чужой сервер берётся, только если сайты видят ровно тот адрес, по которому к нему подключается телефон. О
+вашем собственном сервере приложение спросит один раз: **Подключиться** действует для этого сервера, пока телефон не вышел из этой
+сети, **Ждать** оставляет всё закрытым.
 
 Если связь пропала, кнопка становится янтарной, и приложение переподключается само. Если не
 вышло, экран одной фразой говорит почему и предлагает **Попробовать ещё раз**. Окно с
@@ -475,30 +635,144 @@ phone, and every control has a name for TalkBack.
 и не открывайте банк. Близкий, у которого сайты открываются свободно, может поделиться своим интернетом:
 **Ещё → Для опытных → Попросить близкого поделиться**.
 
+По умолчанию все сайты идут через сервер и видят его адрес. В **Ещё → Для опытных → Какие сайты через VPN** можно выбрать
+
+**Ещё → Для опытных → Что защищено сейчас** показывает, что проверено в этом подключении и когда: какой адрес видят сайты, настоящие
+ли известные сайты, останавливаются ли незащищённые страницы и открываются ли YouTube, Discord и Instagram. Нет проверки —
+нет и галочки. Остальное работает само и только на чужих серверах, ваш собственный сервер не затрагивается:
+
+* **Незащищённые страницы останавливаются.** Страницу, которая начинается с `http://`, владелец сервера мог бы прочитать и
+  изменить. Если у сайта есть такая же страница с шифрованием, браузер сам перейдёт на неё, если нет — скажет, что страница
+  остановлена. Почта, передача файлов, терминалы и удалённые экраны без защиты тоже останавливаются (порты 21, 23, 25, 80, 110,
+  143, 389, 587, 1883, 5900 и 8080, а веб-страницы — на любом порту). Переключатель открывает всё это до отключения. Приложение сначала
+  спросит, а в следующем подключении они снова закрыты. Если вернуть переключатель самому, всё, что идёт через сервер, начнётся
+  заново, и загрузка может прерваться.
+* **С сервера, который подменяет сайты, приложение уходит.** Пока вы пользуетесь подключением, оно раз в 5–10 минут проверяет, свои ли
+  сертификаты показывают шесть известных сайтов: Википедия, Apple, GitHub, Mozilla, Microsoft и Cloudflare. Галочка появляется,
+  только если ни один не оказался чужим, и рядом названы те, что ответили. Когда приложение уходит с сервера, через него больше
+  ничего не идёт и сразу начинается поиск другого:
+  * Чужими оказались два сайта, которые телефон знает, или один, который через другой сервер настоящий. Сервер с таким адресом
+    приложение больше никогда не возьмёт, как бы он ни назывался в списке.
+  * Чужим оказался один сайт, который телефон знает, или три новых для него. Сервер не используется, пока приложение не запустится заново.
+  * Сервер открывает другие страницы, но ни один из шести сайтов не отвечает три раза подряд. То же самое.
+
+  Один или два чужих сертификата у сайтов, новых для телефона, ничего не доказывают: старый телефон может не знать, кто их подписал.
+  Тогда сервер остаётся, но без галочки, а главная страница говорит, что проверить сайты не удалось. Неверные часы телефона —
+  не причина уходить.
+* **Сервер без шифрования** из открытых списков не берётся, как и адрес внутри домашней сети.
+* **До первого подключения** через сервер должны открыться два из четырёх сайтов, которые часто блокируют, а не только маленькая
+  проверочная страница: Википедия, YouTube, Telegram и BBC.
+* **Спрашивать перед чужим сервером.** Если у вас есть свой сервер и он перестал отвечать, всё остаётся закрытым. Приложение
+  продолжает его пробовать и спрашивает, подключить ли бесплатный сервер незнакомых людей. Ответ действует на это
+  подключение, даже если Android прервёт его и запустит снова. В следующий раз первым проверяется ваш сервер, и если он молчит,
+  приложение спросит ещё раз. Вопрос появляется и тогда, когда через ваш
+  сервер не работают отмеченные вами ИИ-сервисы. Для страны, где у вас нет сервера, приложение берёт бесплатный без вопроса. Выключите переключатель, если спрашивать не нужно.
+* **Если Android закроет приложение**, сайты откроются без защиты, пока VPN не вернётся. От этого спасает только настройка Android
+  **Блокировать соединения без VPN**. Страница показывает, включена ли она, и открывает нужное место. Приложения вне VPN, например
+  банк, с этой настройкой остаются без интернета.
+
+Чего это не даёт: владелец чужого сервера по-прежнему видит, какие сайты вы открываете и когда. Приложение проверяет
+только шесть сайтов, названных выше. Сервер, который их не трогает, может подменить любой другой, и приложение этого не заметит.
+Тогда предупредит браузер, и пропускать такое предупреждение нельзя.
+
 По умолчанию все сайты идут через сервер и видят его адрес. В **Ещё → Какие сайты через VPN** можно выбрать
 **Только заблокированные**: остальные откроются напрямую и увидят ваш адрес. Банки и государственные приложения,
 которые не работают с VPN, выключите в **Ещё → Какие приложения через VPN**, их может быть до 50.
+Выберите **Только выбранные**, чтобы направить через VPN до 50 приложений, а остальные напрямую. Если VPN уже работает, нажмите
+**Переподключить сейчас**: на пару секунд сайты увидят ваш адрес, если Android не закрывает соединения без VPN.
+
+### Двойная защита
+
+Один сервер скрывает вас от сайтов, но его владелец видит, какие сайты вы открываете, а бесплатные серверы держат
+незнакомые люди. Выбор — на странице **Ещё → Для опытных → Двойная защита**:
+
+* **Обычная** — один сервер. Сайты видят сервер, а не вас. Владелец сервера видит адреса сайтов, которые вы открываете.
+* **Двойная** — два сервера в двух странах. Первый знает вас, но не сайты. Второй — наоборот. Работает медленнее.
+
+Выбор действует, пока вы его не измените. Если менять его при включённом VPN, приложение сначала найдёт новый путь и
+только потом переключится. В режиме **Двойная** все сайты открываются через VPN. Исключения действуют для приложений, которые вы
+оставили вне VPN. Чтобы оставить VPN только для заблокированных сайтов, сначала выберите обычную защиту.
+
+Приложение проверяет первый сервер напрямую. Второй сервер оно проверяет через первый и так же узнаёт его адрес по имени.
+При прошлом поиске телефон уже мог обращаться к этому бесплатному серверу напрямую. На телефоне сохраняются короткие
+идентификаторы до 4 000 недавно проверенных серверов и до 1 000 серверов, через которые шёл трафик. На второе место в паре
+приложение сначала пробует незнакомые серверы, затем проверенные. Те, через которые уже шёл трафик, оно пропускает,
+пока помнит их. Запись с изменёнными настройками может выглядеть как другой сервер.
+
+Приложение измеряет время загрузки первых 40 КиБ страницы. Пары с более короткими ответами идут после тех, через которые
+удалось загрузить все 40 КиБ. При поиске приложение сверяет страны, адреса, домены и учётные записи, сравнивает первые
+16 бит адресов IPv4 или 32 бита IPv6 и исключает пары, где оба сервера стоят за Cloudflare или оба за Fastly.
+Для второго сервера обязательно шифрование, которое не позволяет первому читать или подменять данные.
+Приложение сохраняет до трёх пар. Если один из серверов перестаёт отвечать, оно пробует резервную пару.
+Две страны появятся на экране, когда приложение сверит текущую страну выхода со страной первого сервера, записанной при поиске.
+
+Если одна служба в один момент услышит и ваш телефон, и второй сервер, она может связать их. Поэтому, пока работает пара,
+нужные самому телефону имена он узнаёт у Quad9 (`9.9.9.9`), а за именами сайтов приложение обращается к `1.1.1.1` и `8.8.8.8` через пару. Напрямую
+`1.1.1.1` слышит телефон при поиске с вашим сервером и при подключении через ваш сервер на втором месте. Тогда Cloudflare
+может связать ваш адрес с адресами серверов. Без обоих ответов приложение не может подтвердить, что адрес изменился.
+Проверка того, не ограничивает ли сеть доступ списком разрешённых сайтов, идёт мимо серверов. Подробнее в [«Приватности»](privacy.ru.md).
+
+Пара не нашлась? Сам на один сервер телефон не перейдёт, а спросит: **Подключиться через один сервер?** Ответ действует до
+конца этого подключения, и главная страница говорит **Сейчас только один сервер**. Если включено **Всегда скрывать мой адрес**,
+приложение не спрашивает, и прерванная связь остаётся закрытой, пока пара не найдётся. Если до поиска ничего не было
+подключено, после неудачи VPN выключен, и страница говорит, что сайты видят ваш адрес. Если выбрать **Двойную**, когда вы
+подключены без сервера, и пара не найдётся, это подключение продолжит работать, а главная страница скажет **Двойной защиты сейчас нет**.
+
+Приложение может сначала попробовать два ваших сервера. Если ваш сервер поддерживает подходящее шифрование, он может
+стать вторым. Переключатель в **Подробнее** позволяет поставить его первым. На втором месте ваш сервер видит адрес первого
+сервера. При поиске несколько первых серверов могут узнать и ваш адрес, и адрес вашего сервера.
+Прокси SOCKS5 или HTTP без TLS не скрывает адреса сайтов, а
+Hysteria2, TUIC и WireGuard здесь не проходят через другой сервер, поэтому они могут быть только первыми. Прокси с TLS может
+быть вторым, но тогда не работают звонки и игры, которым нужен UDP. Если добавить сервер, когда пара уже работает, она
+продолжит работать, пока новая пара с вашим сервером не откроет страницу. Проверка, которую вы сами запускаете на странице
+своих серверов, обращается к ним напрямую.
+
+Там же можно выбрать страну первого сервера, а на главной странице — второго. **Другая пара** запускает новый
+поиск. Если замены нет, на главной странице появится сообщение, что работает прежняя пара.
+
+Чего это не даёт: сайт узнает вас, если вы войдёте в аккаунт. Провайдер видит, что вы пользуетесь VPN. Если оба сервера держит
+один человек или одна компания, там могут увидеть всё: приложение сравнивает страны, адреса и имена, но две сети одного
+хостинга для него разные, и доказать, кому принадлежит бесплатный сервер, нельзя. Поэтому и здесь не вводите пароли.
+
+### Другие страницы
 
 * **Сайт не открывается?** — выберите сайт или введите адрес и нажмите **Проверить**. Приложение
   ответит одной фразой и предложит одну кнопку. Причина — в **Подробнее**.
-* **Скорость и чистота** (на главной и в **Ещё**) — одно нажатие, около полуминуты и до 25 МБ. Три карточки:
+* **Скорость и чистота** (в **Ещё** или по нажатию на график скорости на главной) — одно нажатие, около полуминуты и до 25 МБ. Три карточки:
   скорость и на что её хватит; каким сайты видят адрес сервера, известен ли он как VPN и есть ли в чёрных списках; не идёт ли
   что-то мимо VPN. Оценок в баллах нет: если службы молчат или говорят разное, приложение так и пишет — **Не удалось узнать**.
   «Похоже на VPN» для бесплатного сервера обычно. Если карточка плохая, нажмите **Другой сервер**. Утечку внутри браузера
   (WebRTC) эта проверка не видит. Если вы подключены без сервера, приложение измерит скорость и скажет, что сайты видят ваш
   собственный адрес. Службам, которые оценивают адреса, оно его не передаёт.
+* **Поделиться результатом** — после хорошей проверки. Телефон сам рисует картинку: скорость, страна сервера, чистый ли адрес,
+  ссылка на проект и QR-код. Сначала вы её видите, можете убрать страну и выбрать форму, а потом отправить, сохранить в галерею
+  или скопировать. Каждый, кто увидит картинку, поймёт, что у вас VPN: показывайте её там, где это для вас безопасно. Вашего
+  адреса, провайдера и города на ней нет, и сама она никуда не уходит. При утечке, очень медленной скорости или без сервера кнопки нет.
+  Она видна десять минут после проверки: в тексте сказано «сейчас».
 * **Меня попросили проверить** — откройте присланную ссылку, выключите Wi-Fi и VPN, нажмите
   **Проверить** и отправьте ответ обратно.
-* **Поделиться приложением** — покажите код, отправьте приложение файлом или раздайте по Wi-Fi.
-  Код открывает страницу загрузки, поэтому на том телефоне нужен интернет. Свои серверы добавляются
-  кнопкой **Изменить**, пароль к ним назовите лично.
+* **Поделиться приложением** — покажите код или нажмите **Отправить ссылку**. Откроется страница проекта на GitHub, там
+  всегда новая версия, поэтому на том телефоне нужен интернет. **GitHub не открывается?** — отправьте приложение
+  файлом или раздайте по Wi-Fi. Свои серверы добавляются кнопкой **Изменить**, пароль к ним назовите лично.
 * **Мне передали файл** — откройте `.pwopen` или `.pwb`.
 * **Рассказать, что здесь работает** — текст без адресов и имён, сначала
-  прочитайте его сами.
+  прочитайте его сами. Если вы подключены, он готов сразу: выберите оператора и нажмите **Показать текст**. На GitHub
+  его отправляете вы сами, а **Поделиться** передаёт его в любое другое приложение без аккаунта.
+* **О проекте** — звезда, идеи и голоса, перевод, списки, сообщение об ошибке. Всё открывается в браузере, само
+  приложение ничего не публикует и не ставит. Всё, что вы делаете на GitHub, видно всем рядом с именем аккаунта. Если там, где
+  вы живёте, это опасно, просто расскажите другу: приложение полностью работает и без GitHub.
+* Главная страница попросит звезду один раз: в самом низу, после третьего подключения, которое продержалось минуту. Она не
+  просит там, где по часовому поясу телефона публичная звезда может вам навредить. Любой ответ, и **Не сейчас** тоже, убирает просьбу навсегда. Если вы её увидели и ничего не нажали, она тоже
+  больше не появится. Если приложение вам передали файлом, при первом
+  подключении одна строка скажет, что новые версии и исходный код — на GitHub. До Android 13 она может появиться и
+  после обычной загрузки.
+* **Приложение закрылось с ошибкой** — при следующем запуске посмотрите текст, скопируйте его или нажмите **Сообщить на
+  GitHub**. Откроется форма с этим текстом, отправляете её вы сами.
 * **Обновление** — приложение обновляется само: раз в день и при запуске спрашивает о новой версии, по Wi-Fi скачивает её сразу.
   На Android 10 и 11 установку всегда подтверждаете вы. Подпись файла должна совпасть с подписью установленного
   приложения. Выключается на той же странице.
-* **Для опытных** — прежний пул своих серверов Trojan и мобильный прокси по USB.
+* **Для опытных** — всё остальное, по группам: способы подключения, сайты и реклама, серверы, обмен и пул, проверки и
+  обновления. Там же прежний пул своих серверов Trojan и мобильный прокси по USB.
 
 ## Private pool: scope and checks
 

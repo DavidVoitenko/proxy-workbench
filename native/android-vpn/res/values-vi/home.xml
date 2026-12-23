@@ -15,9 +15,7 @@
     <string name="face_home_connecting">Đang tìm máy chủ</string>
     <string name="face_progress">%1$s / %2$s</string>
     <string name="face_way_title">Máy chủ miễn phí</string>
-    <string name="face_risk">Người khác vận hành các máy chủ này. Dùng để truy cập trang web và xem video. Tránh nhập mật khẩu hoặc dùng ứng dụng ngân hàng.</string>
     <string name="face_way_fast">Đã hiểu, kết nối</string>
-    <string name="face_way_own">Bỏ qua máy chủ dùng chung</string>
     <string name="face_download">Tải xuống</string>
     <string name="face_upload">Tải lên</string>
     <string name="face_exit">Trang web thấy bạn ở %1$s.</string>

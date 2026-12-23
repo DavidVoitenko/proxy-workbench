@@ -14,16 +14,17 @@ final class FirstScreen extends Screen {
     @Override void build() {
         String permission = app.permitted() ? null : t("vpn_permission");
         page.addView(Parts.picture(ui,"gift"),new LinearLayout.LayoutParams(-1,ui.dp(ui.compact() ? 156 : 196)));
-        TextView risk = ui.type(page,Face.word("risk"),ui.compact() ? 18 : 20,500);
+        TextView risk = ui.type(page,t("public_risk"),ui.compact() ? 17 : 19,500);
         risk.setGravity(Gravity.CENTER);
         risk.setLineSpacing(0,1.13f);
         risk.setPadding(0,ui.dp(6),0,ui.dp(14));
         card("people",true,permission);
         card("shield",false,permission);
+        new Parts(this,false).quiet(page,t("risk_title"),() -> app.open(new RiskScreen()));
     }
 
     private void card(String icon,boolean others,String permission) {
-        Button button = ui.button(page,Face.word(others ? "way_fast" : "way_own"),others ? Ui.PRIMARY : Ui.SECONDARY,() -> {
+        Button button = ui.button(page,others ? Face.word("way_fast") : t("safe_own_only"),others ? Ui.PRIMARY : Ui.SECONDARY,() -> {
             if (app.top() != this || !app.readable()) return;
             if (!app.idle()) { app.home(t("error_busy"),Ui.WAIT); return; }
             boolean first = !Model.asked(app);

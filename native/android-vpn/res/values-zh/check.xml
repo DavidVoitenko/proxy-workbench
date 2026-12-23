@@ -45,7 +45,7 @@
     <string name="check_leaks_none_more">所有流量都通过 VPN。</string>
     <string name="check_leaks_apart">所有流量都通过 VPN，您排除的应用除外：%1$s。</string>
     <string name="check_leaks_part">仅部分网站被隐藏</string>
-    <string name="check_leaks_part_more">您在“哪些网站使用 VPN”中选择了此设置。其他网站会看到您的地址。</string>
+    <string name="check_leaks_part_more">您在“使用 VPN 的网站”中选择了此设置。其他网站会看到您的地址。</string>
     <string name="check_leaks_open">存在泄漏</string>
     <string name="check_leaks_open_more">有流量绕过了 VPN。请重新连接。</string>
     <string name="check_leaks_unknown_more">部分问题尚未得到答复。请稍后再检查。</string>

@@ -45,7 +45,7 @@
     <string name="check_leaks_none_more">Alles läuft über das VPN.</string>
     <string name="check_leaks_apart">Alles läuft über das VPN, außer den Apps, die Sie ausgenommen haben: %1$s.</string>
     <string name="check_leaks_part">Nur manche Websites sind verborgen</string>
-    <string name="check_leaks_part_more">Das haben Sie unter „Welche Websites nutzen das VPN“ ausgewählt. Andere Websites sehen Ihre Adresse.</string>
+    <string name="check_leaks_part_more">Das haben Sie unter „Seiten über VPN“ ausgewählt. Andere Websites sehen Ihre Adresse.</string>
     <string name="check_leaks_open">Es gibt ein Datenleck</string>
     <string name="check_leaks_open_more">Etwas geht am VPN vorbei. Verbinden Sie sich erneut.</string>
     <string name="check_leaks_unknown_more">Nicht alle Fragen wurden beantwortet. Prüfen Sie es später erneut.</string>

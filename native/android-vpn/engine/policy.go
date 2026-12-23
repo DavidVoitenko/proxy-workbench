@@ -205,6 +205,16 @@ type openRequest struct {
 	Tor          *torTask // the only node is the Tor network, see tor.go
 	Form         int      // place in serverless of the first bytes that opened sites in this network the last time
 	gate         *gateway // into tor, once it runs
+	Double       *quest   // two servers in a row, see double.go. Of a session: nothing but pairs may carry it
+	// About servers of other people, see guard.go.
+	Strangers []int    // their positions
+	Hide      bool     // of a session: nothing of an app passes before sites are known to see another address, see hide.go
+	Sure      []int    // servers of the person that may be used in this network although nobody can compare the addresses
+	Aliases   [][]int  // groups of strangers at the same address
+	Bad       []int    // those that have shown false certificates. Nothing goes through them any more
+	Proven    []int    // watched sites whose certificate this phone has recognised lately
+	Plain     bool     // the person has opened connections without encryption until the end of the session
+	Notice    []string // title and text of the page in place of one without encryption
 }
 
 // report holds list positions and times. Names and addresses stay in the parent.
@@ -217,6 +227,7 @@ type report struct {
 	Places map[int]string `json:"places,omitempty"`
 	Slow   bool           `json:"slow,omitempty"`  // of a check: this line needs more time, and the search has to give it
 	Forms  [][2]int       `json:"forms,omitempty"` // of an opened test site: 0 needs no bypass, else 1 to 3
+	Pairs  []couple       `json:"pairs,omitempty"` // of a check with Double: up to three that have opened a page, the best first
 	// Of a session. A started service proves nothing, so Real comes from a request that went
 	// the whole way through the rules, the names and the outbound of this core.
 	Real  int      `json:"real,omitempty"`  // milliseconds, 0 while nothing has answered
@@ -225,6 +236,13 @@ type report struct {
 	Why   string   `json:"why,omitempty"`   // offline, allowed_only, keys, blocked or unclear
 	Exit  *exit    `json:"exit,omitempty"`  // what sites see through the node in use
 	Calls int      `json:"calls,omitempty"` // whether datagrams come back through it: milliseconds, -1 when none does
+	// With openRequest.Hide: the way of the apps is still closed, because the address of `Now` is being compared.
+	Proving bool  `json:"proving,omitempty"`
+	Doubt   []int `json:"doubt,omitempty"` // and nodes that were given up because nobody could compare it
+	// Of a session through a stranger: a look at the certificates, once, and how many connections without encryption
+	// have been stopped here and sent to the encrypted page so far, and how many of the stopped ones were pages in a browser.
+	Proof *attested `json:"proof,omitempty"`
+	Plain *[3]int32 `json:"plain,omitempty"`
 	// The parent returns it as SilentDNS with the next request in the same network.
 	Silent bool   `json:"silent,omitempty"`
 	Tor    int    `json:"tor,omitempty"`  // per cent of the start of the way through Tor
@@ -248,7 +266,8 @@ func (r report) send(conn io.Writer) error {
 // Variables only for the loopback tests.
 var (
 	testURL   = "https://www.gstatic.com/generate_204"
-	traceURL  = "https://1.1.1.1/cdn-cgi/trace" // the same service as on the desktop. secureDNS asks this host anyway
+	traceURL  = "https://1.1.1.1/cdn-cgi/trace"      // the same service as on the desktop. secureDNS asks this host anyway
+	traceTwin = "https://www.iana.org/cdn-cgi/trace" // the same page, where networks close the first one. The desktop asks both as well
 	secureDNS = []string{"https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query", "https://9.9.9.9/dns-query"}
 	twinDNS   = []string{"https://1.0.0.1/dns-query", "https://8.8.4.4/dns-query", "https://149.112.112.112/dns-query"}
 	siteURLs  = []string{"https://www.youtube.com/", "https://discord.com/", "https://www.instagram.com/"}
@@ -322,9 +341,17 @@ func atHome(host string) bool {
 	return slices.ContainsFunc(homeZones, func(zone string) bool { return strings.HasSuffix(host, zone[1:]) })
 }
 
+// Android may offer the very resolvers that the pair uses. A timeout of Quad9 must not join both ends again.
+var exitResolvers = ranges("1.1.1.0/24 1.0.0.0/24 2606:4700:4700::/48 8.8.8.8/32 8.8.4.4/32 2001:4860:4860::/48")[0]
+
 func (r openRequest) local() (servers []string) {
+	// A separate network check uses stayApart even when it has no nodes of its own.
+	apart := r.Double != nil || slices.Equal(secureDNS, pairNear)
 	for _, text := range r.Resolvers {
 		if ip, err := netip.ParseAddr(text); err == nil && ip.Zone() == "" && !ip.IsUnspecified() && len(servers) < 4 {
+			if apart && slices.ContainsFunc(exitResolvers, func(p netip.Prefix) bool { return p.Contains(ip.Unmap()) }) {
+				continue
+			}
 			servers = append(servers, net.JoinHostPort(ip.String(), "53"))
 		}
 	}
@@ -341,6 +368,10 @@ func position(name string) int {
 
 // config builds the whole profile. The nodes are already cleaned and tested.
 func (r openRequest) config(fd int, nodes []map[string]any) (*config.Config, error) {
+	r = r.strict()
+	if r.Double != nil && (len(nodes) == 0 || !r.Everything) {
+		return nil, errNode
+	}
 	if fd != checkOnly && fd < 3 {
 		return nil, errors.New("invalid descriptor")
 	}
@@ -349,7 +380,7 @@ func (r openRequest) config(fd int, nodes []map[string]any) (*config.Config, err
 	names := []string{}
 	through := ""
 	for _, item := range nodes {
-		proxies = append(proxies, item)
+		proxies = append(proxies, outbounds(item)...)
 		names = append(names, item["name"].(string))
 	}
 	if r.gate != nil {
@@ -377,8 +408,9 @@ func (r openRequest) config(fd int, nodes []map[string]any) (*config.Config, err
 		// blocked site would miss its rule and see the person's own address.
 		sniffers["QUIC"] = map[string]any{"ports": secure}
 	}
-	nameservers := make([]string, len(secureDNS))
-	for i, server := range secureDNS {
+	near, _, far := r.services()
+	nameservers := make([]string, len(far))
+	for i, server := range far {
 		nameservers[i] = server + through
 	}
 	profile := map[string]any{
@@ -389,8 +421,8 @@ func (r openRequest) config(fd int, nodes []map[string]any) (*config.Config, err
 		"dns": map[string]any{"enable": true, "ipv6": true, "use-hosts": false, "use-system-hosts": false,
 			"enhanced-mode": "fake-ip", "fake-ip-range": placeholderBlock(time.Now()),
 			"fake-ip-filter": homeZones, "nameserver-policy": policy,
-			"default-nameserver": secureDNS, "nameserver": nameservers,
-			"proxy-server-nameserver": secureDNS, "direct-nameserver": secureDNS},
+			"default-nameserver": near, "nameserver": nameservers,
+			"proxy-server-nameserver": near, "direct-nameserver": near},
 		// An app with its own DNS, or one that cached a placeholder before a restart.
 		"sniffer": map[string]any{"enable": true, "parse-pure-ip": true, "override-destination": false, "sniff": sniffers},
 		"proxies": proxies, "proxy-groups": groups, "rules": r.rules(),
@@ -414,6 +446,10 @@ func (r openRequest) config(fd int, nodes []map[string]any) (*config.Config, err
 	direct := &open{Direct: outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}), steps: serverless}
 	if r.Form > 0 && r.Form < len(serverless) && serverless[r.Form].cut != nil {
 		direct.best = r.Form
+	}
+	ward.Store(r.sentry())
+	if veiled.Store(nil); r.Hide {
+		veiled.Store(&veil{good: map[int]bool{}})
 	}
 	if group := cfg.Proxies[autoGroup]; group != nil {
 		via := relay{group.Adapter(), new(atomic.Int32)}
@@ -462,11 +498,32 @@ func (r relay) DialContext(ctx context.Context, m *C.Metadata) (C.Conn, error) {
 	if err != nil {
 		return nil, err
 	}
-	conn, err := r.ProxyAdapter.DialContext(ctx, target)
+	v := veiled.Load()
+	if !v.passes(r.current(), target) {
+		return nil, errVeiled
+	}
+	conn, err := ward.Load().dial(ctx, r, target)
+	if err == nil && v != nil && !v.through(conn.Chains(), target) {
+		conn.Close()
+		return nil, errVeiled
+	}
 	if err == nil {
 		r.failed.Store(0)
 	} else if !errors.Is(err, context.Canceled) { // an app that gave up says nothing about the node
 		r.failed.Add(1)
+	}
+	return conn, err
+}
+
+func (r relay) ListenPacketContext(ctx context.Context, m *C.Metadata) (C.PacketConn, error) {
+	v := veiled.Load()
+	if !v.passes(r.current(), m) {
+		return nil, errVeiled
+	}
+	conn, err := ward.Load().listen(ctx, r, m)
+	if err == nil && v != nil && !v.through(conn.Chains(), m) {
+		conn.Close()
+		return nil, errVeiled
 	}
 	return conn, err
 }
@@ -491,7 +548,8 @@ func framed(conn io.Reader, request any) bool {
 
 func (r openRequest) valid() bool {
 	return (r.Tor == nil || len(r.Nodes) == 1 && r.Tor.valid()) && len(r.Nodes) <= maxNodes && len(r.Domains) <= 256 && r.Pick < len(r.Nodes) &&
-		len(r.Country) <= 2 && validDomains(r.Domains) && len(r.Direct) <= 256 && validDomains(r.Direct) && validNeeds(r.Services, r.Trace)
+		len(r.Country) <= 2 && validDomains(r.Domains) && len(r.Direct) <= 256 && validDomains(r.Direct) &&
+		(len(r.Notice) == 0 || len(r.Notice) == 2 && len(r.Notice[0])+len(r.Notice[1]) <= 2000) && validNeeds(r.Services, r.Trace)
 }
 
 func runOpen(conn *net.UnixConn, fd int) {
@@ -500,8 +558,12 @@ func runOpen(conn *net.UnixConn, fd int) {
 		return
 	}
 	conn.SetDeadline(time.Time{})
+	plainOpen.Store(r.Plain)
 	guard(conn, r.CellularOnly || fd == checkOnly, nil)
 	r.settle()
+	if fd != checkOnly {
+		r = r.paired()
+	}
 	r.serve(conn, fd)
 }
 
@@ -509,6 +571,10 @@ func runOpen(conn *net.UnixConn, fd int) {
 func (r openRequest) settle() {
 	if r.Slow {
 		nodeTimeout = patient().limit
+	}
+	if r.Double != nil {
+		pairTime = max(pairTime, nodeTimeout)
+		stayApart()
 	}
 }
 

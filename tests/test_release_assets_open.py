@@ -26,6 +26,7 @@ with patch.object(sys, 'path', [str(ROOT / 'packaging'), *sys.path]):
     import build_portable
     import ci_appimage
     import verify_release
+    from tests.test_build_portable import COMPONENT
 
 WORKFLOW = (ROOT / '.github/workflows/release.yml').read_text(encoding='utf-8')
 JOBS = dict(re.findall(r'^  ([a-z0-9-]+):\n(.*?)(?=^  [a-z0-9-]+:\n|\Z)', WORKFLOW.split('\njobs:\n', 1)[1], re.M | re.S))
@@ -356,7 +357,7 @@ class WindowsKit(unittest.TestCase):
         kit = dist / self.KIT
         self.assertEqual((dist / (self.KIT + '.sha256')).read_text(), f'{sha(kit.read_bytes())}  {self.KIT}\n')
         with zipfile.ZipFile(kit) as archive:
-            self.assertEqual({name.split('/')[1] for name in archive.namelist()}, set(build_portable.MEMBERS))
+            self.assertEqual({name.split('/')[1] for name in archive.namelist()}, {*build_portable.MEMBERS, *COMPONENT})
             for name, data in self.apps.items():
                 self.assertEqual(archive.read(f'{windows.BASE}-portable/{name}'), windows.response(data))
         manifest = dist / (windows.BASE + '.manifest.json')

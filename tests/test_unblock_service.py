@@ -9,6 +9,7 @@ from __future__ import annotations
 import ast
 import asyncio
 import base64
+from dataclasses import replace
 import functools
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import importlib
@@ -102,6 +103,11 @@ class Session:
         self.settle()
         return self.state()
 
+    def change(self, **options):
+        self.options = replace(self.options, **options)
+        self.log.append('change')
+        return self.state()
+
     def select(self, ident):
         if ident and ident not in {node.key[:16] for node in self.nodes}:
             raise UnblockError('unknown_node')
@@ -164,7 +170,7 @@ class Case(unittest.TestCase):
         self.enterContext(mock.patch.object(seed, 'nodes', lambda limited=False: list(self.packed)))
         Session.alive, Session.gate, Session.answer = {'One', 'Two'}, None, 'auth'
         self.service = self.make()
-        self.addCleanup(self.service.close)
+        self.addCleanup(lambda: self.service.close())           # Also one that a test has made after it.
 
     @staticmethod
     def threads_end():
@@ -369,7 +375,7 @@ class RequestTests(Case):
         self.ok('add', text=link('One'))
         self.service.store.add_subscription('https://sub.example.org/very-secret-token')
         state = self.ok('state')
-        self.assertEqual(state.keys() - {'recovery', 'restoring', 'returning', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'reserve'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
+        self.assertEqual(state.keys() - {'recovery', 'restoring', 'returning', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'reserve', 'many'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
                                                                        'jobs', 'events', 'options'})
         self.assertLessEqual({'running', 'phase', 'mode', 'strategy', 'current', 'port', 'system_proxy',
                               'kill_switch', 'up', 'down', 'since'}, state['session'].keys())
@@ -412,8 +418,11 @@ class RequestTests(Case):
         self.assertNotIn(PASSWORD, json.dumps(self.ok('state')))
         ident = self.ok('probe.private', **{'async': True})['job']
         until(lambda: self.ok('state')['jobs'][-1]['state'] == 'done')
+        more = lambda: next(row for row in self.ok('state')['jobs'] if row['id'] == ident).get('more')      # noqa: E731
+        self.assertTrue(more(), 'the page has to know that something waits for it')
         self.assertEqual(self.ok('answer', job=ident)['password'], PASSWORD)
         self.assertEqual(self.ok('answer', job=ident), dict(ok=True, count=1))
+        self.assertIsNone(more())
 
     def test_a_subscription_without_encryption_is_tried_with_it(self):
         async def fetch(url):
@@ -1041,6 +1050,21 @@ class OwnerTests(Case):
         self.service.close()
         self.assertFalse((self.data / 'unblock' / 'owner.json').exists())
         self.assertEqual(other.act({'action': 'state'})['session']['phase'], 'stopped')
+
+    @unittest.skipUnless(os.name == 'posix' and Path('/tmp').is_dir(), 'an AppImage runs on Linux')
+    def test_the_folder_of_a_portable_copy_holds_no_socket(self):
+        from proxy_workbench import desktop, desktop_control, portable_profile
+        self.service.close()
+        profile = desktop.Layout(self.data, self.data / 'cache', self.data / 'logs', 'portable', self.data, 'AppImage')
+        linux = functools.partial(desktop_control.ControlServer, platform='linux')
+        with mock.patch.object(desktop, '_portable_session', profile), mock.patch.object(desktop_control, 'ControlServer', linux):
+            self.service = self.make(control=True)
+            self.addCleanup(self.service.close)
+            self.connect('One')
+        portable_profile._inspect(self.data)            # What a second start looks at before anything else.
+        other = self.make()
+        self.addCleanup(other.close)
+        self.assertEqual(other.act({'action': 'state'})['session']['phase'], 'connected')
 
     def test_a_key_saved_by_another_process_reaches_the_session(self):
         self.connect('One')
@@ -1708,20 +1732,28 @@ class LiveTests(unittest.TestCase):
         return body.rpartition(b'\r\n')[2]
 
     @staticmethod
-    def children(pid):
+    def processes():
+        """[number, number of the parent, command] of everything that runs."""
+        command = ['ps', '-axo', 'pid=,ppid=,command='] if sys.platform != 'win32' else [
+            'powershell.exe', '-NoProfile', '-NonInteractive', '-Command', "Get-CimInstance Win32_Process | "
+            "ForEach-Object { '{0} {1} {2}' -f $_.ProcessId, $_.ParentProcessId, $_.Name }"]
         rows = [line.split(None, 2) for line in subprocess.run(
-            ['ps', '-axo', 'pid=,ppid=,command='], capture_output=True, text=True, check=True).stdout.splitlines()]
-        found, wanted = [], [str(pid)]
+            command, capture_output=True, text=True, check=True).stdout.splitlines()]
+        return [row for row in rows if len(row) == 3 and not row[2].startswith(('ps -axo', 'powershell'))]
+
+    def children(self, pid):
+        rows, found, wanted = self.processes(), [], [str(pid)]
         while wanted:
             parent = wanted.pop()
-            for number, owner, command in rows:
-                if owner == parent and 'ps -axo' not in command:
+            for number, owner, _ in rows:
+                if owner == parent:
                     found.append(int(number))
                     wanted.append(number)
         return found
 
-    @staticmethod
-    def alive(pid):
+    def alive(self, pid):
+        if sys.platform == 'win32':             # There number 0 is not a question but Ctrl+C.
+            return any(row[0] == str(pid) for row in self.processes())
         try:
             os.kill(pid, 0)
         except ProcessLookupError:

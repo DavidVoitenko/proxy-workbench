@@ -57,6 +57,7 @@ final class AutoWay {
     private enum Download { NONE, BUSY, READY, EMPTY }
 
     static final String SERVICES = "services_silent", SITE = "site_silent";
+    static final String UNPROVEN = "unproven"; // servers have answered, and nobody could show that sites do not see the phone behind them
     private static final long LOST_MS = 15_000, AGAIN_MS = 60_000;
     /** Rests of a session that has lost its way, while every other one is closed too. The core goes on trying. */
     private static final long[] PAUSE_MS = {60_000, 180_000, 600_000};
@@ -95,9 +96,9 @@ final class AutoWay {
 
     static boolean hasOwn(OpenNodes nodes) { return nodes.nodes.size() > nodes.strangers.size(); }
 
-    /** Check-only requests ignore PICKED and spare priority, so send just the requested group. */
+    /** Check-only requests ignore PICKED and spare priority, so send just the requested group. A found pair is no single server. */
     static OpenNodes candidates(OpenNodes nodes, boolean strangers) {
-        OpenNodes result = nodes.only(node -> nodes.strangers.contains(node.key) == strangers);
+        OpenNodes result = nodes.only(node -> nodes.strangers.contains(node.key) == strangers && !Pairs.pair(node));
         return result.nodes.isEmpty() ? result : result.choose(OpenNodes.Mode.AUTO, null);
     }
 
@@ -105,7 +106,7 @@ final class AutoWay {
     static OpenNodes pick(OpenNodes saved, OpenNodes list, int index) {
         String key = list.nodes.get(index).key;
         if (list.strangers.contains(key) && !saved.strangers.contains(key))
-            saved = saved.add(OpenNodes.parse(list.export(Collections.singleton(key))).ofStrangers());
+            saved = saved.add(OpenNodes.own(Collections.singletonList(list.nodes.get(index))).ofStrangers());
         return saved.choose(OpenNodes.Mode.PICKED, key);
     }
 
@@ -245,6 +246,13 @@ final class AutoWay {
         next();
     }
 
+    /** The server in use has shown false certificates. Nothing goes through it any more, so nobody waits for its return. */
+    void betrayed() {
+        if (chosen == null) return;
+        again = phone.now() + AGAIN_MS;
+        begin(chosen);
+    }
+
     void cancel() {
         boolean active = running() || chosen != null;
         cancelled();
@@ -322,7 +330,7 @@ final class AutoWay {
             return;
         }
         boolean silent = reason.isEmpty() || reason.equals("no_key") || reason.equals("unclear") || reason.equals("subscription_unreachable");
-        finish(limited ? "allowed_only" : silent && phone.wish() != null ? phone.wish() : reason.isEmpty() ? "unclear" : reason);
+        finish(limited && !reason.equals(UNPROVEN) ? "allowed_only" : silent && phone.wish() != null ? phone.wish() : reason.isEmpty() ? "unclear" : reason);
     }
 
     /** The start of Tor goes on, so there is a reason to wait for it. The core itself ends one that stands still. */
@@ -341,7 +349,7 @@ final class AutoWay {
     /** The person has withdrawn the consent. */
     void refused() {
         download = Download.NONE;
-        if (withdrawn(current) || withdrawn(chosen)) finish("consent_required");
+        if (withdrawn(current) || withdrawn(chosen) || withdrawn(phone.session())) finish("consent_required");
     }
 
     private void restrict() {
@@ -378,6 +386,9 @@ final class AutoWay {
         current = null;
         next();
     }
+
+    /** The core has refused a server because of the address. From now on no end of this search switches the VPN off. */
+    void hold() { held = true; }
 
     /** `consent_required` and `stopped` end the session. After any other end a session that has worked before stays. */
     void finish(String code) {

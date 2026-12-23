@@ -76,6 +76,38 @@ def verify_service_catalog(base, page):
     return {'presets': len(served['presets']), 'sets': len(served['sets'])}
 
 
+def verify_component(base, page, timeout=120):
+    """The installed GUI brings its network component along and takes it without a download."""
+    import httpx
+    try:
+        with httpx.Client(headers=browser_headers(base, page), trust_env=False, timeout=60) as client:
+            def act(action, **fields):
+                response = client.post(base.rstrip('/') + '/api/unblock', json=dict(action=action, **fields))
+                response.raise_for_status()
+                return response.json()
+            # The page "Licences" of a package names every part of others. packaging/notices.py has written the list.
+            answer = client.get(base.rstrip('/') + '/api/licences')
+            answer.raise_for_status()
+            if not answer.json()['parts']:
+                raise CheckError('the package does not name the parts of other authors that are in it')
+            core = act('state')['core']
+            if core['installed'] or core['download_bytes'] != 0:
+                raise CheckError(f'the network component of {core["platform"]} is not in the package')
+            act('core.install', confirm=True)
+            deadline = time.monotonic() + timeout
+            while time.monotonic() < deadline:
+                state = act('state')
+                if state['core']['installed']:
+                    return dict(platform=state['core']['platform'], version=state['core']['version'], installed=True)
+                job = next((row for row in state['jobs'] if row['action'] == 'core.install'), {})
+                if job.get('state') in ('failed', 'cancelled'):
+                    raise CheckError(f'the packed network component was not installed: {job.get("code")}')
+                time.sleep(0.25)
+    except (httpx.HTTPError, ValueError, KeyError) as exc:
+        raise CheckError(f'the interface does not answer about its component: {type(exc).__name__}') from exc
+    raise CheckError('the packed network component was not installed in time')
+
+
 class Report:
     def __init__(self):
         self.checks = []

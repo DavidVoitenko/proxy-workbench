@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="risk_title">ما مدى أمانه؟</string>
+    <string name="risk_lead">الخادم الذي يديره شخص غريب مناسب للمواقع والفيديوهات. لا تستخدمه لكلمات المرور أو البنك أو العمل أو المستندات.</string>
+    <string name="risk_who">من يرى المواقع التي تفتحها</string>
+    <string name="risk_free">خادم مجاني</string>
+    <string name="risk_free_sees">مالك الخادم، وهو شخص غريب، ويرى عنوانك أيضًا. ويراه مزود الخدمة كذلك إذا لم يشفّر الخادم الاتصال. لا يعثر التطبيق بنفسه إلا على خوادم تشفّر الاتصال، لكن الخادم المأخوذ من دردشة قد لا يشفّره.</string>
+    <string name="risk_free_good">المواقع والفيديوهات دون تسجيل الدخول</string>
+    <string name="risk_free_never">كلمات المرور، والبنك، والعمل، والمستندات، والتورنت</string>
+    <string name="risk_proxy">بروكسي مجاني</string>
+    <string name="risk_proxy_sees">مالكه، وهو شخص غريب، ويرى عنوانك أيضًا. ويراه مزود الخدمة كذلك: الاتصال بالبروكسي عادةً غير مشفّر.</string>
+    <string name="risk_proxy_good">الصفحات العامة، ومعرفة كيف يبدو الموقع من بلد آخر</string>
+    <string name="risk_paid">بروكسي أو VPN مدفوع</string>
+    <string name="risk_paid_sees">البائع، الذي يرى عنوانك ويعرف عادةً من دفع. ويرى مزود الخدمة المواقع أيضًا إذا كان البروكسي بلا تشفير.</string>
+    <string name="risk_paid_good">أي شيء تثق بالبائع بما يكفي لتفعله</string>
+    <string name="risk_paid_never">بيانات البنك والمستندات، ما لم تكن واثقًا من البائع</string>
+    <string name="risk_own">خادمك الخاص</string>
+    <string name="risk_own_sees">ترى شركة الاستضافة وجهة حركة مرور الخادم، وتعرف عادةً من يدفع. لا يوجد أشخاص غرباء.</string>
+    <string name="risk_own_good">الحسابات والبريد والأمور اليومية. قد يرفض البنك عنوان الخادم.</string>
+    <string name="risk_own_never">مشاركته مع الغرباء: سيبدو كل ما يفعلونه كأنه صادر منك</string>
+    <string name="risk_none">دون خادم</string>
+    <string name="risk_none_sees">مزود الخدمة لديك، كالمعتاد.</string>
+    <string name="risk_none_good">كل ما تفعله على الإنترنت العادي، بما في ذلك البنك</string>
+    <string name="risk_none_never">إخفاء عنوانك: المواقع تراه</string>
+    <string name="risk_sees">من يرى</string>
+    <string name="risk_good">مناسب لـ</string>
+    <string name="risk_never">غير مناسب لـ</string>
+    <string name="risk_protects">ما الذي يحميك</string>
+    <string name="risk_lock">تشفير المواقع: https://</string>
+    <string name="risk_lock_text">معه، يرى مالك الخادم اسم الموقع، لكن لا يرى ما تقرأه أو تكتبه. ويمكن قراءة الصفحة التي يضع المتصفح عليها علامة «غير آمن» وتغييرها. إذا حذّرك المتصفح من الشهادة، فأغلق الصفحة.</string>
+    <string name="risk_forged">التحقق من الشهادات</string>
+    <string name="risk_forged_text">قبل الاتصال، يفتح التطبيق موقعًا حقيقيًا عبر الخادم ويتحقق من شهادته. وأثناء استخدامك خادم شخص غريب، يعيد فحص ستة مواقع معروفة كل 5 إلى 10 دقائق، ويترك أي خادم يعرض شهادات مزيفة.</string>
+    <string name="risk_limits">ما لا يستطيع التطبيق فعله</string>
+    <string name="risk_limits_owner">معرفة من يدير خادمًا مجانيًا وما يسجله. يبيّن الفحص أن الخادم يعمل، لا أنه جدير بالثقة.</string>
+    <string name="risk_limits_sites">فحص كل موقع. قد يزوّر الخادم موقعًا لم يُفحص، وعندها يكون المتصفح وحده من يحذّرك.</string>
+    <string name="risk_limits_account">إخفاؤك عن موقع سجّلت الدخول إليه.</string>
+    <string name="risk_limits_files">حمايتك من فيروس في ملف أو من موقع مزيف.</string>
+    <string name="risk_limits_vpn">إخفاء استخدامك لـ VPN عن مزود الخدمة.</string>
+    <string name="risk_limits_copied">مراقبة بروكسي نسخته إلى تطبيق آخر. هذه الفحوصات لا تعمل هناك.</string>
+    <string name="risk_after">إذا أدخلت شيئًا بالفعل عبر خادم يديره شخص غريب</string>
+    <string name="risk_after_1">افصل الاتصال. أكمل ما تريد عبر اتصالك المعتاد بالإنترنت. إذا لم يفتح الموقع بهذه الطريقة، فاستخدم خادمك أو VPN تثق به.</string>
+    <string name="risk_after_2">غيّر كلمة المرور في ذلك الموقع، وفي كل مكان تستخدم فيه كلمة المرور نفسها.</string>
+    <string name="risk_after_3">فعّل تسجيل الدخول بخطوتين: كلمة مرور ورمز.</string>
+    <string name="risk_after_4">سجّل الخروج من كل الأجهزة الأخرى عبر إعدادات الحساب.</string>
+    <string name="risk_after_5">هل أدخلت بيانات بطاقة؟ اتصل بالبنك على الرقم المطبوع على البطاقة.</string>
+    <string name="risk_after_note">إذا كان عنوان الموقع صحيحًا، ولم يضع المتصفح علامة «غير آمن» ولم يحذّرك، فالأرجح أن أحدًا لم يرَ كلمة المرور. ومع ذلك، يُستحسن تغييرها.</string>
+    <string name="risk_rules">ما يعتمد عليك</string>
+    <string name="risk_rules_law">تختلف قوانين VPN والبروكسي من بلد إلى آخر. تعرّف على قوانين بلدك: أنت مسؤول عن طريقة استخدامك للتطبيق.</string>
+    <string name="risk_rules_fair">لا هجمات ولا رسائل مزعجة ولا اختراق ولا تنزيلات ضخمة عبر خوادم الآخرين. فهناك آخرون يستخدمونها أيضًا.</string>
+    <string name="risk_rules_licence">التطبيق مجاني ولا يأتي مع ضمان، وفقًا لما تنص عليه رخصته. هذه الصفحة ليست استشارة قانونية.</string>
+    <string name="risk_copied">يدير أشخاص غرباء البروكسيات المجانية: لا تُدخل كلمات المرور عبرها.</string>
+    <string name="risk_who_note">الخادم الذي ينشره شخص للجميع في دردشة أو قناة مجاني أيضًا: يديره شخص غريب.</string>
+</resources>

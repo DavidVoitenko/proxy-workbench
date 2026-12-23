@@ -99,6 +99,8 @@ public final class Auto {
         for (String name : new String[]{"live", "queued", "changed"}) set(TunnelService.class, null, name, null);
         for (String name : new String[]{"list", "reserve", "atlas", "finds", "stored"}) set(Known.class, null, name, null);
         ((java.util.Map<?, ?>) get(AutoRun.class, null, "ASKED")).clear();
+        Safety.over();
+        Safety.begins();
         TunnelService.exit = null;
         TunnelService.active = -1;
         TunnelService.health = Health.OFF;
@@ -130,6 +132,9 @@ public final class Auto {
             Shadows.shadowOf(caps).addCapability(c);
         Shadows.shadowOf(caps).addTransportType(NetworkCapabilities.TRANSPORT_WIFI);
         Shadows.shadowOf(networks).setNetworkCapabilities(networks.getActiveNetwork(), caps);
+        android.net.LinkProperties link = new android.net.LinkProperties();
+        link.setInterfaceName("wlan0");
+        Shadows.shadowOf(networks).setLinkProperties(networks.getActiveNetwork(), link);
     }
 
     /** The real Connection of the service without a TUN, which Robolectric cannot give. */
@@ -139,7 +144,7 @@ public final class Auto {
         java.lang.reflect.Constructor<?> c = type.getDeclaredConstructor(TunnelService.class, Vault.class, OpenNodes.class, Pool.Selection.class, VpnRequest.class);
         c.setAccessible(true);
         OpenStore store = OpenStore.load(app());
-        Object live = c.newInstance(s, null, store.state, new Pool.Selection(0, 1, false), VpnRequest.open(store.identity(), "", "a.b", 1, n -> null, 0));
+        Object live = c.newInstance(s, null, store.state, new Pool.Selection(0, 1, false), VpnRequest.open(store.identity(), "", false, "a.b", 1, n -> null, 0));
         set(TunnelService.class, null, "live", live);
         set(TunnelService.class, s, "connection", live);
         TunnelService.active = 0;
@@ -395,6 +400,7 @@ public final class Auto {
             TunnelService.update(window.store.state);
         }
         prefs().edit().putString("auto", "watch").putString("last_way", "RESERVE").commit();
+        Safety.agree(); // the service remembers it for a connection that has worked, see Safety.continuing()
         AutoRun.resume(app0(), OpenStore.load(app()));
         hear(health(OpenStore.load(app()).state, "\"real\":30"));
         exit("NL", true);
@@ -1192,6 +1198,285 @@ public final class Auto {
         assertEquals(own.nodes.get(0).key, OpenStore.load(app()).state.picked);
         while (Shadows.shadowOf(app0()).getNextStartedService() != null) fail("the VPN was switched off");
         System.out.println("AUTO ok a changed setting ends no watch");
+    }
+
+    /** The saved choice is two servers in a row, and they carry the connection. */
+    static MainActivity doubled(boolean own) throws Exception {
+        killed();
+        app().getSharedPreferences("guard", 0).edit().putString("level", "TWO").commit();
+        prefs().edit().clear().putBoolean("strangers", true).putBoolean("permitted", true).putString("auto", "watch").putString("last_way", "PUBLIC").commit();
+        OpenStore.list(app(), WORLD);
+        app().getSharedPreferences("servers", 0).edit().putLong("at", System.currentTimeMillis()).putInt("count", 4).commit();
+        OpenNodes all = (own ? OWN : OpenNodes.EMPTY).add(OpenNodes.own(WORLD.nodes).ofStrangers());
+        Pairs.Quest quest = Pairs.quest(own ? OWN.nodes : java.util.Collections.emptyList(), WORLD.nodes, true, null, null, n -> null, n -> false, n -> Pairs.Met.NEVER);
+        assertTrue("a pair is possible", quest.possible);
+        int first = ((Long) quest.firsts().get(0)).intValue(), second = ((Long) quest.seconds().get(0)).intValue();
+        OpenNodes state = Pairs.choice(all, quest, java.util.Collections.singletonList(new Pairs.Found(first, second, 50, "PL", "JP")), true);
+        save(state);
+        MainActivity window = Robolectric.buildActivity(MainActivity.class).setup().get();
+        later(0);
+        service();
+        AutoRun.resume(app0(), OpenStore.load(app()));
+        exit("JP", true);
+        hear(health(state, "\"real\":30"));
+        assertTrue(TunnelService.health.pair && AutoRun.view().chosen() == Way.PUBLIC);
+        assertEquals("an own second server is no stranger to the sites", !own, TunnelService.health.stranger);
+        return window;
+    }
+
+    static Object checking() {
+        try { return get(AutoRun.class, get(AutoRun.class, null, "RUN"), "checking"); }
+        catch (Exception impossible) { throw new AssertionError(impossible); }
+    }
+
+    /** Whatever is looked for, two servers are looked for, beside those that go on. */
+    @Test public void everySearchKeepsTwoServers() throws Exception {
+        String[] names = {"another server for calls", "a site", "the services", "a country", "the big button", "another pair", "another server of the country"};
+        for (int i = 0; i < names.length; i++) {
+            MainActivity window = doubled(false);
+            String pair = window.state().picked;
+            if (i == 0) AutoRun.forCalls(window);
+            else if (i == 1) AutoRun.seek(window, "one.example");
+            else if (i == 2) {
+                ServiceDesk.tick(window, "chatgpt", true);
+                AutoRun.seek(window);
+            } else if (i == 3) AutoRun.choose(window, "FI");
+            else if (i == 4) AutoRun.start(window, true);
+            else if (i == 5) AutoRun.otherPair(window);
+            else AutoRun.hunt(window, "FI", null, true);
+            assertTrue(names[i], AutoRun.view().running());
+            step(() -> checking() != null); // one task at a time: without a core in this stand the test ends at once
+            Object check = checking();
+            assertNotNull("a test has begun: " + names[i], check);
+            assertNotNull("of a pair: " + names[i], get(CoreSession.class, check, "quest"));
+            assertEquals("the present pair goes on: " + names[i], pair, OpenStore.load(app()).state.picked);
+            assertTrue(TunnelService.openSession());
+            if (i == 1 || i == 2) assertTrue("the wish is part of it: " + names[i], String.valueOf(get(CoreSession.class, check, "wanted")).contains(i == 1 ? "one.example" : "Services"));
+            AutoRun.cancel(window);
+            later(0);
+        }
+        // Tor and WARP are one server each, and so is the way without any.
+        MainActivity window = doubled(false);
+        Tor.on(app(), true);
+        AutoWay.Phone phone = (AutoWay.Phone) get(AutoRun.class, null, "RUN");
+        assertTrue(!phone.tor() && !phone.warp() && phone.hide());
+        AutoRun.first(window, Way.TOR);
+        assertFalse("not without another choice of the person", AutoRun.view().running());
+        app().getSharedPreferences("guard", 0).edit().clear().commit();
+        System.out.println("AUTO ok every search keeps two servers");
+    }
+
+    /** Where the page that names an address is closed to the phone itself, a pair that replaces a lost one is not thrown away. */
+    @Test public void aRecoveredPairIsKeptWithoutAComparison() throws Exception {
+        MainActivity window = doubled(true);
+        OpenNodes state = window.state();
+        assertTrue(((AutoWay.Phone) get(AutoRun.class, null, "RUN")).hides());
+        AutoRun.start(window, true); // beside the connection, so quietly
+        AutoWay search = (AutoWay) get(AutoRun.class, get(AutoRun.class, null, "RUN"), "search");
+        set(AutoWay.class, search, "quiet", true); // the way back when limits have ended, where nothing may cost the present connection
+        exit("JP", null);
+        Method hidden = AutoRun.class.getDeclaredMethod("hidden", Exit.class, long.class);
+        hidden.setAccessible(true);
+        assertEquals("the answer may still come", false, hidden.invoke(get(AutoRun.class, null, "RUN"), TunnelService.exit, 0L));
+        assertEquals("nobody can tell", true, hidden.invoke(get(AutoRun.class, null, "RUN"), TunnelService.exit, 600_000L));
+        assertTrue("and nothing was given up", AutoRun.view().running() && window.state().picked.equals(state.picked));
+        AutoRun.cancel(window);
+        app().getSharedPreferences("guard", 0).edit().clear().commit();
+        System.out.println("AUTO ok a pair without a comparison");
+    }
+
+    /** What the core says about a server that it has closed itself for, see engine/hide.go. */
+    static Health closed(OpenNodes n, String why) {
+        OpenNodes.Report report = new OpenNodes.Report("{\"now\":-1,\"rows\":null,\"why\":\"" + why + "\"" + (why.equals("unproven") ? ",\"doubt\":[0]" : "") + "}");
+        try {
+            Object live = get(TunnelService.class, null, "live");
+            set(live.getClass(), live, "report", report);
+            set(live.getClass(), live, "nodes", n);
+        } catch (Exception impossible) { throw new AssertionError(impossible); }
+        return Health.of(n, Recovery.Phase.FAILED, report, Health.OFF, 1);
+    }
+
+    /** "Always hide my address": a server that the core has refused is followed by the next one, and the VPN never ends. */
+    @Test public void whoeverAlwaysHidesGetsNoServerInDoubt() throws Exception {
+        MainActivity window = abroad();
+        window.save(window.state().hide(true));
+        Model.choose(window, "FI");
+        step(() -> AutoRun.total() == 2);
+        found(window, WORLD, 2);
+        String first = OpenStore.load(app()).state.picked;
+        hear(closed(OpenStore.load(app()).state, "visible"));
+        step(() -> AutoRun.total() == 1);
+        assertTrue("the search goes on", AutoRun.view().running());
+        found(window, WORLD, 3);
+        assertNotEquals(first, OpenStore.load(app()).state.picked);
+        hear(closed(OpenStore.load(app()).state, "unproven"));
+        until("nobody is left", () -> !AutoRun.view().running() || AutoRun.view().chosen() != null);
+        assertTrue("the tunnel stays and stays closed", TunnelService.openSession() && Shadows.shadowOf(app0()).getNextStartedService() == null);
+        assertTrue("and no question about a stranger's server", AutoRun.question(app()).isEmpty());
+        assertNotEquals(OpenNodes.Mode.ALONE, OpenStore.load(app()).state.mode);
+        System.out.println("AUTO ok no server in doubt for whoever always hides");
+    }
+
+    /** One server of the person: the first press never ends the VPN, one question comes, and a yes counts for this server in this network. */
+    @Test public void anOwnServerInDoubtIsAskedAboutOnce() throws Exception {
+        for (String why : new String[]{"visible", "unproven"}) {
+            killed();
+            prefs().edit().clear().putBoolean("strangers", false).putBoolean("permitted", true).commit();
+            save(OWN.hide(true));
+            MainActivity window = Robolectric.buildActivity(MainActivity.class).setup().get();
+            later(0);
+            AutoRun.start(window, false);
+            until("own key", () -> AutoRun.view().current() == Way.OWN);
+            granted(window);
+            set(TunnelService.class, null, "queued", null);
+            service();
+            until("it is in use", () -> {
+                try { return get(AutoRun.class, get(AutoRun.class, null, "RUN"), "applied") != null; }
+                catch (Exception impossible) { return false; }
+            });
+            while (Shadows.shadowOf(app0()).getNextStartedService() != null);
+            hear(closed(OWN.hide(true), why));
+            until("the end of the search", () -> !AutoRun.view().running());
+            assertTrue("the tunnel stays closed instead of ending", TunnelService.openSession() && Shadows.shadowOf(app0()).getNextStartedService() == null);
+            Moment.Now now = Model.now(window);
+            assertEquals(why.equals("visible") ? Trouble.Reason.VISIBLE : Trouble.Reason.UNPROVEN_OWN, now.reason);
+            if (why.equals("visible")) {
+                assertTrue("no yes can help here", AutoRun.question(app()).isEmpty() && !now.help.contains(Trouble.Help.TRUST));
+                continue;
+            }
+            assertEquals(Arrays.asList(Trouble.Help.TRUST, Trouble.Help.WAIT), now.help);
+            String key = OWN.nodes.get(0).key;
+            assertFalse(Where.trusts(app(), key));
+            Model.take(window, Trouble.Help.WAIT);
+            assertEquals("asked once", Trouble.Reason.UNPROVEN, Model.now(window).reason);
+            AutoRun.trust(app());
+            assertTrue("a yes counts here", Where.trusts(app(), key));
+            assertFalse("and for this server only", Where.trusts(app(), WORLD.nodes.get(0).key));
+            // Another network, and then the same one again: the yes was for the stay before.
+            ConnectivityManager networks = app().getSystemService(ConnectivityManager.class);
+            android.net.Network before = networks.getActiveNetwork(), other = null;
+            for (android.net.Network one : networks.getAllNetworks()) if (!one.equals(before)) other = one;
+            assertNotNull(other);
+            Shadows.shadowOf(networks).setActiveNetworkInfo(networks.getNetworkInfo(other));
+            assertEquals(other, networks.getActiveNetwork());
+            assertFalse("it ends with this network", Where.trusts(app(), key));
+            Shadows.shadowOf(networks).setActiveNetworkInfo(networks.getNetworkInfo(before));
+            assertFalse("and does not come back with it", Where.trusts(app(), key));
+            assertTrue(TunnelService.openSession());
+        }
+        System.out.println("AUTO ok one question about an own server in doubt");
+    }
+
+    /** The own server is half of every pair. When it is silent there is one question, and no second one about pairs. */
+    @Test public void aSilentOwnServerAsksOnce() throws Exception {
+        MainActivity window = doubled(true);
+        AutoRun.start(window, true);
+        step(() -> checking() != null);
+        assertFalse("nobody has been asked, and nothing is wrong yet", AutoRun.asks(app(), window.state()));
+        Object run = get(AutoRun.class, null, "RUN");
+        @SuppressWarnings("unchecked") java.util.Set<String> silent = (java.util.Set<String>) get(AutoRun.class, run, "silent");
+        silent.add(OWN.nodes.get(0).key);
+        AutoRun.cancel(window);
+        window.save(window.state().choose(OpenNodes.Mode.AUTO, null));
+        set(TunnelService.class, null, "live", null);
+        TunnelService.active = -1;
+        hear(Health.OFF);
+        AutoRun.start(window, true);
+        silent.add(OWN.nodes.get(0).key);
+        until("the end of the search", () -> !AutoRun.view().running());
+        assertTrue(AutoRun.asks(app(), window.state()));
+        Moment.Now now = Model.now(window);
+        assertEquals(Trouble.Reason.OWN_SILENT, now.reason);
+        assertEquals("one question about strangers", 1, now.help.stream().filter(help -> help == Trouble.Help.ALLOW_OTHERS || help == Trouble.Help.ONE_SERVER).count());
+        app().getSharedPreferences("guard", 0).edit().clear().commit();
+        System.out.println("AUTO ok one question about a silent own server");
+    }
+
+    static OpenNodes.Report look(String proof) { return new OpenNodes.Report("{\"now\":0,\"rows\":null,\"real\":30,\"proof\":{\"at\":0," + proof + "}}"); }
+
+    static int certificates() {
+        for (Safety.Line line : Safety.lines(app(), true))
+            if (line.title.equals(Lang.t("safe_certificates"))) return 1;
+            else if (line.title.equals(Lang.t("safe_certificates_unclear"))) return -1;
+        return 0;
+    }
+
+    /** A server that refuses the watched sites, at once or after a good look, never keeps a tick or an endless "checking". */
+    @Test public void aServerThatRefusesTheLookLosesItsTick() throws Exception {
+        prefs().edit().putBoolean("strangers", true).putBoolean("permitted", true).commit();
+        OpenNodes state = OpenNodes.EMPTY.add(STRANGERS).choose(OpenNodes.Mode.PICKED, STRANGERS.nodes.get(0).key);
+        save(state);
+        for (boolean good : new boolean[]{true, false}) {
+            killed();
+            service();
+            Safety.begins();
+            hear(health(state, "\"real\":30"));
+            Safety.state(app(), TunnelService.health, false);
+            Safety.heard(app(), state, look("\"word\":\"" + (good ? "genuine\",\"sites\":[0,1]" : "silent\"") + ",\"first\":true"));
+            assertEquals(good ? 1 : -1, certificates());
+            Safety.heard(app(), state, look("\"word\":\"silent\""));
+            assertEquals("no tick outlives a look without an answer", -1, certificates());
+            assertEquals(Lang.t("safe_home_unclear"), Safety.notice());
+            Safety.heard(app(), state, look("\"word\":\"genuine\",\"sites\":[2]"));
+            assertEquals("and it comes back with the sites", 1, certificates());
+            assertNull(Safety.notice());
+        }
+        System.out.println("AUTO ok a refused look takes the tick away");
+    }
+
+    @Test public void onlyTheChosenAppsAndANewTunnelOnRequest() throws Exception {
+        for (String name : new String[]{"org.example.chat", "org.example.bank"}) {
+            android.content.pm.PackageInfo info = new android.content.pm.PackageInfo();
+            info.packageName = name;
+            info.applicationInfo = new android.content.pm.ApplicationInfo();
+            info.applicationInfo.packageName = name;
+            info.applicationInfo.uid = 10_500 + name.length() + name.charAt(12);
+            info.applicationInfo.flags = android.content.pm.ApplicationInfo.FLAG_INSTALLED;
+            info.applicationInfo.enabled = true;
+            Shadows.shadowOf(app().getPackageManager()).installPackage(info);
+        }
+        prefs().edit().putBoolean("strangers", false).putBoolean("permitted", true).putString("auto", "watch").putString("last_way", "OWN").commit();
+        OpenNodes own = OWN.choose(OpenNodes.Mode.PICKED, OWN.nodes.get(0).key);
+        save(own.details("", "org.example.bank"));
+        MainActivity window = Robolectric.buildActivity(MainActivity.class).setup().get();
+        later(0);
+        service();
+        AutoRun.resume(app0(), OpenStore.load(app()));
+        hear(health(own, "\"real\":30"));
+        AppsScreen page = new AppsScreen();
+        window.open(page);
+        until("the apps are there", () -> {
+            try { return get(AppsScreen.class, page, "apps") != null; }
+            catch (Exception impossible) { return false; }
+        });
+        Method choose = AppsScreen.class.getDeclaredMethod("choose", boolean.class);
+        choose.setAccessible(true);
+        choose.invoke(page, true);
+        assertTrue("nobody chosen: the page stays", page.back());
+        assertFalse("and nothing is saved", window.state().only);
+
+        @SuppressWarnings("unchecked") java.util.Set<String> inside = (java.util.Set<String>) get(AppsScreen.class, page, "inside");
+        inside.add("org.example.chat");
+        page.back();
+        later(0);
+        OpenNodes saved = OpenStore.load(app()).state;
+        assertTrue(saved.only && saved.packages().equals("org.example.chat"));
+        assertEquals("the other list is kept", "org.example.bank", saved.outside);
+        assertTrue("the running tunnel is not touched without a tap", TunnelService.openSession() && !TunnelService.onlyApps());
+        android.app.AlertDialog question = (android.app.AlertDialog) get(MainActivity.class, window, "preview");
+        assertNotNull("the question about the new tunnel", question);
+        assertEquals(Lang.t("apps_reconnect_now"), question.getButton(android.app.AlertDialog.BUTTON_POSITIVE).getText().toString());
+        question.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).performClick();
+        later(0);
+        hear(health(own, "\"real\":30"));
+        assertEquals("still watched after a no", Way.OWN, AutoRun.view().chosen());
+
+        // The app that was chosen is gone: no connection rather than one for all apps.
+        Shadows.shadowOf(app().getPackageManager()).deletePackage("org.example.chat");
+        Method request = MainActivity.class.getDeclaredMethod("openRequest");
+        request.setAccessible(true);
+        assertNull("never all apps", request.invoke(window));
+        System.out.println("AUTO ok only the chosen apps");
     }
 
     @Test public void aSettingChangedOnTheWayToAnotherCountryStays() throws Exception {

@@ -204,3 +204,20 @@ class WatchProcess(unittest.TestCase):
         self.assertEqual(child.wait.call_count, 2)
         child.stdin.close.assert_called_once_with()
         child.stdout.close.assert_called_once_with()
+
+
+class SlowStart(unittest.TestCase):
+    def test_a_watcher_that_begins_slowly_is_waited_for(self):
+        """A packed program on a busy Windows needed more than eight seconds, and nobody got the system proxy there."""
+        def child(answer, pause):
+            return SimpleNamespace(stdin=SimpleNamespace(write=len), stdout=SimpleNamespace(
+                read=lambda count: time.sleep(pause) or answer))
+        self.assertGreaterEqual(watch.BEGINS, 45)
+        with patch.object(watch, '_fingerprint', return_value=b'f' * 64):
+            watch._arm(child(b'R', .3), {}, b'p' * 32)
+            with patch.object(watch, 'BEGINS', .05), self.assertRaises(sp.ProxyError):
+                watch._arm(child(b'R', .3), {}, b'p' * 32)
+            begun = time.monotonic()
+            with self.assertRaises(sp.ProxyError):
+                watch._arm(child(b'', 0), {}, b'p' * 32)        # It has ended: no reason to wait.
+            self.assertLess(time.monotonic() - begun, 10)

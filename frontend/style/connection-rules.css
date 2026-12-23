@@ -1,0 +1,25 @@
+/* Programs without the VPN and the switch against ads, on the page Internet. */
+#ob-programs .hint { margin: 0 0 6px; }
+.ob-programs { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px; padding: 0; list-style: none; }
+.ob-programs li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid var(--pw-border); }
+.ob-programs b { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.ob-programs b .badge { margin-inline-start: 6px; }
+.ob-programs small { grid-column: 1; font-size: 14.5px; line-height: 1.4; color: var(--ink-secondary); overflow-wrap: anywhere; }
+.ob-programs button { grid-column: 2; grid-row: 1 / span 2; }
+.ob-programs-wait { margin: 0 0 8px; font-size: 15.5px; line-height: 1.45; color: var(--ink); }
+
+#page-unblock #ob-ads::after { content: none; }
+#page-unblock #ob-ways .ob-ways-list .ob-ads-text { display: flex; flex-direction: column; gap: 3px; }
+.ob-ads-text b { font-weight: 600; }
+.ob-ads-text small { font-size: 15px; font-weight: 400; line-height: 1.35; color: var(--pw-muted); }
+#ob-ads[aria-busy="true"] { cursor: progress; }
+#ob-ads[aria-busy="true"] .pw-switch { opacity: .6; }
+#page-unblock #ob-ads-switch[aria-checked="true"] { border-color: var(--pw-accent); background: linear-gradient(135deg, var(--pw-accent-strong), var(--pw-accent)); }
+
+/* Countries that the automatic choice leaves out. */
+#ob-avoid-open { margin-top: 18px; }
+#ob-avoid .ob-line { min-height: 60px; }
+#ob-avoid .hint { margin: 14px 0; }
+/* The button stays in sight on a ground of its own, so that no country shines through under it. */
+#ob-panel-body > #ob-avoid > .ob-foot { position: sticky; bottom: 0; z-index: 2; margin: 0 -8px !important; padding: 18px 8px 14px; background: linear-gradient(to top, var(--bg-card) 72%, transparent); }
+#page-unblock #ob-avoid-done { width: 100%; }

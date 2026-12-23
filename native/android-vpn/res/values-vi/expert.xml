@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="kind_free">Miễn phí, của người khác</string>
+    <string name="kind_own">Của bạn</string>
+    <string name="kind_two">Kép</string>
+    <string name="look_title">Ngôn ngữ và giao diện</string>
+    <string name="expert_ways">Cách kết nối</string>
+    <string name="expert_sites">Trang web và quảng cáo</string>
+    <string name="expert_exchange">Chia sẻ và nhóm máy chủ</string>
+    <string name="expert_checks">Kiểm tra và cập nhật</string>
+    <string name="hint_routes">Tất cả hoặc chỉ các trang bị chặn, cùng các ngoại lệ của bạn</string>
+    <string name="hint_must">Chỉ dùng máy chủ truy cập được các trang đó</string>
+    <string name="hint_servers">Chọn, kiểm tra hoặc xóa máy chủ</string>
+    <string name="hint_friend">Người quen chia sẻ mạng với bạn</string>
+    <string name="hint_report">Giúp những người khác trong cùng mạng</string>
+    <string name="hint_update">Phiên bản mới, tự động hoặc thủ công</string>
+    <string name="hint_safe">Các thông số đã đo trên kết nối này</string>
+    <string name="hint_two">Hai máy chủ nối tiếp nhau, nhưng chậm hơn</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="home_bank">银行应用不使用 VPN</string>
+    <string name="home_hotspot">您正在共享网络。这些设备的流量会绕过 VPN。</string>
+    <string name="home_free">免费服务器</string>
+    <string name="home_partly">并非所有应用都隐藏了您的地址</string>
+    <string name="key_claimed">国家/地区取自服务器名称</string>
+    <string name="key_use_stranger">如果服务器没有响应，应用会换一台服务器。</string>
+    <string name="why_cast">投屏按钮不起作用：电视会绕过 VPN，直接加载视频。请改为投放整个手机屏幕。</string>
+    <string name="routes_home">开启 VPN 后，家里的打印机、电视和其他设备仍可使用。</string>
+    <string name="routes_home_locked">现在可能无法搜索这些设备，因为 Android 会阻止不经过 VPN 的连接。</string>
+    <string name="home_sees">网站看到：%1$s</string>
+    <string name="safe_address_unknown">无法将您的地址与网站看到的地址进行比较，因此无法确定您的地址是否已隐藏</string>
+</resources>

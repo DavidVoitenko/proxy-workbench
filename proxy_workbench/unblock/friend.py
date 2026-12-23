@@ -23,12 +23,14 @@ from pathlib import Path
 import secrets
 import socket
 import struct
+import sys
 import threading
 import time
 from types import SimpleNamespace
 from urllib.parse import quote
 
 from ..socket_address import socket_address
+from ..vpn_exits import VpnError
 from . import links, portmap, server
 from .model import UnblockError, host as _host, port as _port
 from .portmap import allowed
@@ -185,6 +187,7 @@ class Relay:
         self.accounts, self.own = {}, ()
         self._resolve, self._permit = resolver, permit
         self._loop = self._thread = self.port = None
+        self._ending = set()                # Connections that wait for their last bytes.
 
     def start(self):
         ready = threading.Event()
@@ -203,10 +206,12 @@ class Relay:
                 ready.set()
             await self._stop.wait()
             server.close()
-            tasks = [task for task in asyncio.all_tasks() if task is not asyncio.current_task()]
-            for task in tasks:
-                task.cancel()
-            await asyncio.gather(*tasks, return_exceptions=True)
+            # Every connection that ends here leaves one more task, for its last bytes.
+            while tasks := [task for task in asyncio.all_tasks() if task is not asyncio.current_task()]:
+                for task in tasks:
+                    task.cancel()
+                await asyncio.gather(*tasks, return_exceptions=True)
+                await asyncio.sleep(0)
 
         self._thread = threading.Thread(target=lambda: asyncio.run(main()), name='unblock-friend-relay', daemon=True)
         self._thread.start()
@@ -254,11 +259,20 @@ class Relay:
                 account.tasks.pop(task, None)
             self._end(writer, account is None or not (account.refusal or task.cancelling()))
 
-    @staticmethod
-    def _end(writer, whole):
+    def _end(self, writer, whole):
         """Close after the last bytes. Whoever does not take them must not hold the connection for ever."""
-        writer.close()
-        asyncio.get_running_loop().call_later(_IDLE if whole else _LAST, writer.transport.abort)
+        async def last():
+            try:
+                writer.transport.set_write_buffer_limits(0)     # `drain` waits for the very last byte now.
+                async with asyncio.timeout(_IDLE if whole else _LAST):
+                    await writer.drain()
+            except (OSError, TimeoutError):
+                pass
+            finally:
+                writer.transport.abort()        # Not `close` first: after it Python 3.11 on Windows ignores this.
+        task = asyncio.ensure_future(last())
+        self._ending.add(task)
+        task.add_done_callback(self._ending.discard)
 
     async def _login(self, reader, writer):
         version, count = await reader.readexactly(2)
@@ -663,7 +677,12 @@ class Sharing:
             probe.settimeout(1)
             if probe.connect_ex((_LOOPBACK, self.internal['tcp'])):
                 return False
-        return not self.plan.hysteria_port or not portmap.is_free('udp', self.internal['udp'])
+        if not self.plan.hysteria_port:
+            return True
+        if sys.platform == 'win32':             # No guess there: Windows names the process that has the port.
+            with suppress(VpnError, OSError):
+                return self._core.pid in portmap.udp_holders(self.internal['udp'])
+        return not portmap.is_free('udp', self.internal['udp'])
 
     def _create(self, name, limits):
         if len(self.guests) >= MAX_GUESTS:
@@ -926,7 +945,7 @@ def _start_core(data):
             stack.callback(core.close)
             api = core.controller
             return SimpleNamespace(
-                alive=core.alive, load=api.load, close=stack.pop_all().close,
+                alive=core.alive, pid=core._child.pid, load=api.load, close=stack.pop_all().close,
                 # `Controller.connections` leaves out the account and the address, which this module needs.
                 rows=lambda: api._object('/connections').get('connections') or [],
                 drop=lambda ident: api._done('DELETE', '/connections/' + quote(ident, safe='')))

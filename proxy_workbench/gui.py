@@ -448,6 +448,8 @@ class App(
                          all_columns=list(ALL_COLUMNS))
             if getattr(self, 'system_proxy', None) is not None:
                 state['system_proxy'] = self.system_proxy.status()
+            if getattr(self, '_unblock', None) is not None:
+                state['line_check'] = True          # Speed and cleanliness of proxies are measured by that service.
             if getattr(self, 'damaged_files', None):
                 state['damaged_files'] = list(self.damaged_files)
             if not active and self.job.get('exit_code', 0) not in (0, 130):
@@ -694,7 +696,7 @@ class Handler(
         path = urlsplit(self.path)
         # Language packs are public static strings (no user data) and are loaded
         # via a plain <script> tag, which cannot carry the session header.
-        public = (path.path in ('/', '/app.js', '/style.css', '/favicon.ico', '/connection-review-frame')
+        public = (path.path in ('/', '/app.js', '/style.css', '/favicon.ico', '/connection-review-frame', '/licences.txt')
                   or path.path in UI_ASSETS or path.path.startswith('/i18n/'))
         if not self.allowed(auth=not public):
             return
@@ -903,6 +905,11 @@ class Handler(
                 return self.respond(200, self.app.groups().status(include_dns=True))
             if path.path == '/api/version-notice':
                 return self.respond(200, self.app.version_notice.status())
+            if path.path in ('/api/licences', '/licences.txt'):
+                from . import licences
+                if path.path == '/licences.txt':
+                    return self.respond(200, licences.text().encode('utf-8'), 'text/plain; charset=utf-8')
+                return self.respond(200, licences.report())
             if path.path == '/api/diagnostics':
                 return self.respond(200, self.app.diagnostics_view(query))
             if path.path == '/api/jobs/forecast':

@@ -23,10 +23,21 @@ which is ``desktop.portable_root`` for a Windows program::
         proxy-workbench-cli.exe
         portable-README.txt
         proxy-workbench-portable.json
+        mihomo-windows-amd64-<v>.zip
+        mihomo-LICENSE.txt
+        mihomo-SOURCE.txt
 
 Nothing else is ever packed.  The list is fixed, not filtered, so user data
-(``data/``, ``*.sqlite3``), keys, VPN profiles and the optional external core
-(mihomo) cannot reach the archive even when they sit in the build folder.
+(``data/``, ``*.sqlite3``), keys and VPN profiles cannot reach the archive even
+when they sit in the build folder.
+
+The last three files are the network component (``pack_core.py`` puts them into
+the ``core`` folder of the build), without which the first connection would have
+to download it.  Until 3.3.3 no kit had it, and a network that closes GitHub and
+SourceForge left the program without any way out.  It is a program of other
+authors under the GPL-3.0, so its archive travels unchanged, under its own name,
+with its licence and the address of its source, and never as an unpacked program
+or inside of ours.  The archive must have the SHA-256 of ``vpn-cores.json``.
 
 What "already verified" means here: the build manifest written by
 ``packaging/build_windows.py`` records a launched GUI (``verified.launched``),
@@ -51,7 +62,7 @@ release workflows):
   ``top``, ``members``, ``sha256``; ``expected`` maps executable name to the
   SHA-256 it must have.
 * ``extract_kit(path, destination) -> Path`` - verifies first, then writes the
-  four files with exclusive creates; returns the unpacked program folder.
+  files with exclusive creates; returns the unpacked program folder.
 * ``install_kit(path, target, *, sha256, update=False, expected=None,
   dry_run=False) -> dict`` - checks the archive (the kit or the older
   ``-portable.zip``) against a trusted SHA-256, then installs it into a new
@@ -60,7 +71,8 @@ release workflows):
 * The kit is deliberately not an artifact of the Windows build manifest:
   ``package_managers.windows_release`` rejects unknown artifacts and its Scoop
   contract requires the existing ``-portable.zip`` to hold exactly the two
-  executables and the opt-in note.  Publish the kit next to its ``.sha256``.
+  executables, the opt-in note and the network component.  Publish the kit next
+  to its ``.sha256``.
 """
 from __future__ import annotations
 
@@ -87,15 +99,17 @@ else:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from proxy_workbench import desktop, portable_profile
-from windows_kit_format import (CLI_EXE, GUI_EXE, PE_MACHINE_AMD64, PORTABLE_README, PRODUCT,
-                                SHA256_RE, VERSION_RE as STABLE_VERSION_RE, pe_info)
+from windows_kit_format import (CLI_EXE, CORE_FILE, GUI_EXE, PE_MACHINE_AMD64, PORTABLE_README, PRODUCT,
+                                SHA256_RE, VERSION_RE as STABLE_VERSION_RE, core_files, pe_info)
 
 MARKER = desktop.PORTABLE_MARKER_NAME
 SUBSYSTEMS = {GUI_EXE: 'windows-gui', CLI_EXE: 'windows-console'}
 MEMBERS = (CLI_EXE, GUI_EXE, PORTABLE_README, MARKER)
+CORE_DIR = 'core'
 MAX_MANIFEST_BYTES = 1 << 20
 MAX_MEMBER_BYTES = 512 << 20
 MAX_TEXT_BYTES = 64 << 10
+MAX_CORE_BYTES = 64 << 20
 MAX_KIT_BYTES = 1 << 30
 READ_CHUNK = 1 << 20
 #: 1980-01-01 is the earliest time a ZIP header can hold; fixed for reproducibility.
@@ -134,8 +148,21 @@ Data location:
   outside the folder. Put it back to use this profile again. Updating
   the two executables in place keeps your choice.
 
-Not included: no data, profiles, keys or settings of anyone, and no external
-VPN core. Check the download with its .sha256 file before the first start.
+Network component:
+  mihomo-windows-amd64-...zip is Mihomo, the unchanged archive of its authors.
+  The program takes it at the first connection, which then needs no download.
+  Leave the file where it is. Mihomo is a separate program under the GNU GPL
+  v3: see mihomo-LICENSE.txt and mihomo-SOURCE.txt. On Windows for Arm the
+  program downloads the component for that processor instead.
+  If an antivirus removes the component, the program offers it again.
+
+Licenses:
+  Proxy Workbench: MIT License. Copyright (c) 2026 Proxy Workbench contributors
+  The text and the parts of other authors are in the program: open it, then
+  How it works, then Licenses.
+
+Not included: no data, profiles, keys or settings of anyone.
+Check the download with its .sha256 file before the first start.
 '''.replace('\n', '\r\n')
 
 
@@ -248,12 +275,28 @@ def read_build_manifest(path):
     return manifest, entries
 
 
-def pinned_core_digests(path=CORE_PINS):
-    """SHA-256 of every pinned external core binary and archive: none may be packed."""
+def _core_pins(path=CORE_PINS):
     try:
-        pins = json.loads(Path(path).read_text(encoding='utf-8'))
+        return json.loads(Path(path).read_text(encoding='utf-8'))
     except (OSError, ValueError):
-        return frozenset()
+        return {}
+
+
+def pinned_core(path=CORE_PINS):
+    """Name and SHA-256 of the archive that a kit of this version carries."""
+    try:
+        entry = _core_pins(path)['targets']['windows-amd64']
+        name, digest = entry['archive'], entry['archive_sha256']
+        if CORE_FILE.fullmatch(name) and SHA256_RE.fullmatch(digest):
+            return name, digest
+    except (KeyError, TypeError):
+        pass
+    raise PortableError('vpn-cores.json names no Windows x64 component')
+
+
+def pinned_core_digests(path=CORE_PINS):
+    """SHA-256 of every pinned external core binary and archive: none may take the place of a program of ours."""
+    pins = _core_pins(path)
     found = set()
     for release in (pins, pins.get('previous')) if isinstance(pins, dict) else ():
         if not isinstance(release, dict):
@@ -265,6 +308,22 @@ def pinned_core_digests(path=CORE_PINS):
                     if isinstance(target, dict):
                         found.update(str(target.get(k, '')).lower() for k in ('sha256', 'archive_sha256'))
     return frozenset(digest for digest in found if SHA256_RE.fullmatch(digest))
+
+
+def _component(folder):
+    """The three files of the network component, whose archive must be the pinned one."""
+    folder = _real_dir(folder, 'the folder of the network component')
+    archive, digest = pinned_core()
+    found = {}
+    for name in sorted(path.name for path in folder.iterdir()):
+        with _open_regular(folder / name, 'the network component') as handle:
+            found[name] = handle.read(MAX_CORE_BYTES + 1)
+    _with_component((), found, 'the folder of the network component')
+    if archive not in found:
+        raise PortableError(f'the folder of the network component must hold {archive}')
+    if hashlib.sha256(found[archive]).hexdigest() != digest:
+        raise PortableError(f'{archive} is not the pinned archive')
+    return found
 
 
 def _marker_bytes(requested_at):
@@ -357,6 +416,7 @@ def build_kit(dist, *, manifest=None, out=None, cores=None):
         if os.path.lexists(path):
             raise PortableError(f'{path.name} already exists; nothing was overwritten')
     cores = pinned_core_digests() if cores is None else frozenset(cores)
+    component = _component(dist / CORE_DIR)
     built_at = build.get('built_at')
     requested_at = built_at if type(built_at) in (int, float) and built_at >= 0 else 0
     texts = {MARKER: _marker_bytes(requested_at), PORTABLE_README: KIT_README.encode('utf-8')}
@@ -368,14 +428,14 @@ def build_kit(dist, *, manifest=None, out=None, cores=None):
         with os.fdopen(fd, 'w+b') as handle:
             with zipfile.ZipFile(handle, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=9,
                                  allowZip64=True) as archive:
-                for member in MEMBERS:
+                for member in (*MEMBERS, *component):
                     path = f'{top}/{member}'
                     if member in SUBSYSTEMS:
                         members[member] = _pack_executable(archive, path, dist / member, entries[member], cores)
                     else:
-                        archive.writestr(_zip_info(path, TEXT_MODE), texts[member])
-                        members[member] = dict(sha256=hashlib.sha256(texts[member]).hexdigest(),
-                                               bytes=len(texts[member]))
+                        content = texts.get(member) or component[member]
+                        archive.writestr(_zip_info(path, TEXT_MODE), content)
+                        members[member] = dict(sha256=hashlib.sha256(content).hexdigest(), bytes=len(content))
         report = verify_kit(temporary, expected={key: entries[key]['sha256'] for key in SUBSYSTEMS},
                             name=name)
         if not report['ok']:
@@ -447,9 +507,8 @@ def verify_kit(path, *, expected=None, name=None):
 
 def _verify_archive(archive, expected, kit_name):
     items = archive.infolist()
-    if len(items) != len(MEMBERS):
-        raise PortableError(f'the kit must hold exactly {len(MEMBERS)} files, found {len(items)}: '
-                            f'{[item.filename for item in items]}')
+    if len(items) > len(MEMBERS) + 3:
+        raise PortableError(f'the kit must hold at most {len(MEMBERS) + 3} files, found {len(items)}')
     seen = set()
     tops = set()
     for item in items:
@@ -470,15 +529,25 @@ def _verify_archive(archive, expected, kit_name):
         raise PortableError(f'unexpected kit folder {top!r}')
     if kit_name != kit_names(match[1])[0]:
         raise PortableError(f'{kit_name} does not match the folder {top} it holds')
-    names = {item.filename.split('/')[1] for item in items}
-    if names != set(MEMBERS):
-        raise PortableError(f'the kit must hold exactly {sorted(MEMBERS)}, found {sorted(names)}')
-    members = _read_members(archive, f'{top}/', MEMBERS, expected)
+    names = _with_component(MEMBERS, {item.filename.split('/')[1] for item in items}, 'the kit')
+    members = _read_members(archive, f'{top}/', names, expected)
     _check_marker(archive.read(f'{top}/{MARKER}'))
     readme = archive.read(f'{top}/{PORTABLE_README}').decode('utf-8', 'replace')
     if MARKER not in readme:
         raise PortableError(f'{PORTABLE_README} does not explain the portable marker')
     return dict(top=top, members=members, version=match[1])
+
+
+def _with_component(fixed, names, what):
+    """The fixed list and the network component, which a kit of 3.3.3 or older does not have."""
+    try:
+        component = core_files(names)
+    except ValueError as exc:
+        raise PortableError(f'{what} is damaged: {exc}') from None
+    if set(names) != {*fixed, *component}:
+        raise PortableError(f'{what} must hold exactly {sorted(fixed)} and the network component, '
+                            f'found {sorted(names)}')
+    return (*fixed, *component)
 
 
 def _check_plain(item):
@@ -512,6 +581,11 @@ def _read_members(archive, prefix, names, expected):
                 raise PortableError(f'{member} is not an x64 {SUBSYSTEMS[member]} program')
             if member in expected and expected[member] != members[member]['sha256']:
                 raise PortableError(f'{member} differs from the verified build')
+        elif member.endswith('.zip'):
+            # A kit of another version brings another archive. Its SHA-256 is that of the whole kit.
+            name, pinned = pinned_core()
+            if size > MAX_CORE_BYTES or member == name and digest.hexdigest() != pinned:
+                raise PortableError(f'{member} is not the pinned archive')
         elif size > MAX_TEXT_BYTES:
             raise PortableError(f'{member} is too large')
     return members
@@ -542,7 +616,7 @@ def extract_kit(path, destination):
     unit.mkdir()
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_BINARY', 0)
     with _open_regular(path, 'the kit') as handle, zipfile.ZipFile(handle) as archive:
-        for member in MEMBERS:
+        for member in report['members']:
             digest = hashlib.sha256()
             mode = 0o755 if member in SUBSYSTEMS else 0o644
             fd = os.open(unit / member, flags, mode)
@@ -560,7 +634,7 @@ def extract_kit(path, destination):
 # --------------------------------------------------------------------------
 
 #: The older Windows portable archive (the Scoop ``-portable.zip``): the two
-#: programs and the opt-in note at the archive root, no marker.
+#: programs, the opt-in note and the network component at the archive root, no marker.
 LEGACY_NAME_RE = re.compile(r'proxy-workbench-(.+)-windows-x64-portable\.zip')
 LEGACY_MEMBERS = (CLI_EXE, GUI_EXE, PORTABLE_README)
 DATA_DIRS = ('data', 'cache', 'logs')
@@ -589,9 +663,9 @@ def _verify_legacy_archive(archive, expected, name):
     if not match or not VERSION_RE.fullmatch(match[1]):
         raise PortableError(f'unexpected archive name {name!r}')
     items = archive.infolist()
-    if len(items) != len(LEGACY_MEMBERS):
-        raise PortableError(f'the older portable zip must hold exactly {len(LEGACY_MEMBERS)} files, '
-                            f'found {len(items)}: {[item.filename for item in items]}')
+    if len(items) > len(LEGACY_MEMBERS) + 3:
+        raise PortableError(f'the older portable zip must hold at most {len(LEGACY_MEMBERS) + 3} files, '
+                            f'found {len(items)}')
     seen = set()
     for item in items:
         member = item.filename
@@ -602,9 +676,8 @@ def _verify_legacy_archive(archive, expected, name):
             raise PortableError(f'{member} appears twice')
         seen.add(member.casefold())
         _check_plain(item)
-    if seen != {member.casefold() for member in LEGACY_MEMBERS} or {i.filename for i in items} != set(LEGACY_MEMBERS):
-        raise PortableError(f'the older portable zip must hold exactly {sorted(LEGACY_MEMBERS)}')
-    return dict(top='', members=_read_members(archive, '', LEGACY_MEMBERS, expected), version=match[1])
+    names = _with_component(LEGACY_MEMBERS, {item.filename for item in items}, 'the older portable zip')
+    return dict(top='', members=_read_members(archive, '', names, expected), version=match[1])
 
 
 def inspect_archive(path, *, sha256, expected=None):
@@ -681,7 +754,7 @@ def _inspect_target(target, update):
     for entry in entries:
         if entry.name.casefold().startswith(STAGE_PREFIX):
             raise PortableError('interrupted install detected; preserve this folder and recover in a new one')
-        if known.get(entry.name.casefold()) != entry.name:
+        if known.get(entry.name.casefold()) != entry.name and not CORE_FILE.fullmatch(entry.name):
             raise PortableError(f'unexpected entry {entry.name!r} in {target}; nothing was changed')
         # On Windows DirEntry.stat(follow_symlinks=False) uses WIN32_FIND_DATA,
         # which reports st_dev == 0 and st_ino == 0 unlike os.lstat().
@@ -769,8 +842,9 @@ def install_kit(path, target, *, sha256, update=False, expected=None, dry_run=Fa
     if previous and desktop.compare_versions(source['version'], previous) < 0:
         raise PortableError(f'{target} holds {previous}; refusing to replace it with the older '
                             f'{source["version"]}, whose program may not read newer data')
-    names = [name for name in (MEMBERS if source['format'] == 'kit' else LEGACY_MEMBERS)
-             if not (name == MARKER and state['action'] == 'update')]
+    names = [name for name in source['members'] if not (name == MARKER and state['action'] == 'update')]
+    # The archive of another version of the component has another name, so nothing would replace it.
+    retired = [name for name in state['files'] if CORE_FILE.fullmatch(name) and name not in names]
     if state['action'] == 'update':
         marker = 'kept' if state['marker'] else 'absent'
     else:
@@ -810,6 +884,14 @@ def install_kit(path, target, *, sha256, update=False, expected=None, dry_run=Fa
             os.rename(temporary, final)
             del staged[name]
             placed.append(final)
+        for name in retired:
+            final = target / name
+            info = os.lstat(final)
+            if (info.st_dev, info.st_ino) != state['files'][name] or _link_like(info):
+                raise PortableError(f'{name} in {target} changed during the install')
+            backup = target / f'{STAGE_PREFIX}old-{os.urandom(6).hex()}-{name}'
+            os.rename(final, backup)
+            backups.append((final, backup))
         for name in names:
             if _hash_regular(target / name, name) != installed[name]['sha256']:
                 raise PortableError(f'{name} does not hold the verified bytes after the install')

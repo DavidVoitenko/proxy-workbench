@@ -297,6 +297,8 @@ func TestListsFromAnyMirror(t *testing.T) {
 	}
 	// Four lists, one of them nowhere. A closed one does not hold up the others.
 	list = gather(t, &gatherTask{Lists: [][]string{{a + "/1"}, {b + "/2"}, {b + "/none"}, {b + "/3"}}, Limit: 1 << 20, Wait: 4})
+	// They come side by side, each with its number, and whichever is ready goes first.
+	slices.SortFunc(list, func(a, b taken) int { return a.At - b.At })
 	if len(list) != 2 || list[0].At != 1 || list[1].At != 3 || list[1].when > 2*time.Second {
 		t.Fatal(tell(list))
 	}

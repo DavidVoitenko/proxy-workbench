@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="kind_free">Gratis, milik orang lain</string>
+    <string name="kind_own">Milik Anda</string>
+    <string name="kind_two">Dua server</string>
+    <string name="look_title">Bahasa dan tema</string>
+    <string name="expert_ways">Cara terhubung</string>
+    <string name="expert_sites">Situs dan iklan</string>
+    <string name="expert_exchange">Berbagi dan kumpulan</string>
+    <string name="expert_checks">Pemeriksaan dan pembaruan</string>
+    <string name="hint_routes">Semua atau hanya yang diblokir, serta pengecualian Anda</string>
+    <string name="hint_must">Hanya server yang bisa membukanya yang dipakai</string>
+    <string name="hint_servers">Pilih, periksa, atau hapus</string>
+    <string name="hint_friend">Orang terdekat membagikan koneksi internetnya kepada Anda</string>
+    <string name="hint_report">Membantu orang lain di jaringan yang sama</string>
+    <string name="hint_update">Versi baru, otomatis atau manual</string>
+    <string name="hint_safe">Yang diukur pada koneksi ini</string>
+    <string name="hint_two">Dua server berurutan, tetapi lebih lambat</string>
+</resources>

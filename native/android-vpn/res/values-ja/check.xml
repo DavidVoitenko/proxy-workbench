@@ -45,7 +45,7 @@
     <string name="check_leaks_none_more">すべての通信がVPNを通っています。</string>
     <string name="check_leaks_apart">除外したアプリ（%1$s）以外の通信はすべてVPNを通っています。</string>
     <string name="check_leaks_part">一部のサイトでアドレスが見えます</string>
-    <string name="check_leaks_part_more">「VPNを使うサイト」で選んだ設定です。それ以外のサイトにはアドレスが見えます。</string>
+    <string name="check_leaks_part_more">「VPN を使うサイト」で選んだ設定です。それ以外のサイトにはアドレスが見えます。</string>
     <string name="check_leaks_open">通信が漏れています</string>
     <string name="check_leaks_open_more">VPNを通らない通信があります。再接続してください。</string>
     <string name="check_leaks_unknown_more">回答が得られなかった項目があります。後でもう一度確認してください。</string>

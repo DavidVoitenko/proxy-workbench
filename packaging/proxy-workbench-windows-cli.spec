@@ -19,8 +19,9 @@ analysis = Analysis(
     hiddenimports=[*package_files['frozen_imports'](), 'portable_windows_upgrade', 'build_portable',
                    'windows_kit_format', 'windows_signing'],
     # Release tooling is only used by windows_signing.verify_signed_set at build time.
-    excludes=['tkinter', 'unittest', 'pydoc', 'package_managers'],
+    excludes=[*package_files['UNUSED'], 'package_managers'],
 )
+analysis.datas += package_files['notices'](analysis)
 pyz = PYZ(analysis.pure)
 exe = EXE(
     pyz,

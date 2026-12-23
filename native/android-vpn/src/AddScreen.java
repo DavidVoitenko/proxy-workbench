@@ -59,6 +59,7 @@ final class AddScreen extends Screen {
                 app.take(text, true);
             }
         }, "scan", t("add_scan"), () -> app.open(new ScanScreen(null)));
+        p.quiet(page, t("pool_open_file"), () -> app.pick("*/*"));
         if (own.isEmpty()) p.calm();
     }
 

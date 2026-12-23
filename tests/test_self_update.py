@@ -210,6 +210,43 @@ class Updates(unittest.TestCase):
             updater.finish()
         return started, time.monotonic() - begun, updater
 
+    def test_nothing_is_imported_after_the_exchange(self):
+        """The file of a packed program on Windows is its library as well, and it has just been exchanged."""
+        import subprocess
+        updater = self.updater()
+        for name, extra in (('good', self.comes(NEW)), ('bad', 'exit 3')):
+            with self.subTest(name):
+                self.program.write_bytes(script(OLD))
+                self.publish(extra)
+                shutil.rmtree(self.cache / self_update.FOLDER, ignore_errors=True)
+                (self.data / self_update.STATE).unlink(missing_ok=True)
+                updater = self.updater()
+                updater.look()
+                done = subprocess.run([sys.executable, '-c', """
+import sys
+from pathlib import Path
+from proxy_workbench import self_update, self_update_install as install
+data, cache, program, old = sys.argv[1:]
+
+class Gone:
+    def find_spec(self, name, path=None, target=None):
+        print('LATE', name)
+        raise ImportError(name)
+
+def apply(self, download, real=install.Exchange.apply):
+    real(self, download)
+    sys.meta_path.insert(0, Gone())
+
+install.Exchange.apply = apply
+updater = self_update.SelfUpdate(data, cache, place=install.Installation('appimage', Path(program), 'linux-x86_64.AppImage'), current=old)
+finish = updater.before_start(quiet=True)
+self_update.COMES_UP = 20
+finish([], None)
+""", self.data, self.cache, self.program, OLD], capture_output=True, text=True, timeout=120,
+                    cwd=Path(__file__).resolve().parents[1], env={**os.environ, 'PYTHONPATH': os.pathsep.join(map(str, sys.path))})
+                self.assertEqual((done.returncode, done.stdout, done.stderr), (0, '', ''))
+                self.assertEqual(self.version(), NEW if name == 'good' else OLD)
+
     def test_a_process_that_only_lives_is_no_success(self):
         """On a real Windows a crashed version lived on behind `Unhandled exception in script`, and the old one never came."""
         alive = self.home / 'alive'
@@ -553,6 +590,44 @@ class Updates(unittest.TestCase):
         self.assertNotIn('XDG_CONFIG_HOME', seen['env'])
         self.assertNotIn('PROXY_WORKBENCH_DATA', seen['env'])
 
+    def test_a_leftover_in_use_is_renamed_and_no_reason_to_fail(self):
+        """A program that still runs cannot be deleted on Windows. Here the deletion is refused in its place."""
+        stage = install.Exchange(self.place, NEW).stage
+        (stage / install.OLD).mkdir(parents=True)
+        (stage / install.OLD / self.program.name).write_bytes(b'still running')
+        updater, real = self.updater(), shutil.rmtree
+
+        def rmtree(path, **options):
+            if Path(path) != stage or not list(stage.rglob('*' + self.program.name)):
+                real(path, **options)
+        updater.look()
+        with patch.object(install.shutil, 'rmtree', rmtree):
+            self.quit(updater)
+        self.assertEqual(self.version(), NEW)
+        self.assertEqual([item.read_bytes() for item in (stage / install.LEFT).iterdir()], [b'still running'])
+        self.assertIn(OLD.encode(), (stage / install.OLD / self.program.name).read_bytes())
+
+    def test_only_the_old_program_is_ended_and_only_when_it_stays(self):
+        old = [[4242, 7, 'C:\\Programs\\gui.exe']]
+        with patch.object(install, 'myself', return_value=old):
+            updater = self.updater()
+            updater.look()
+            self.quit(updater)
+        new, ended = self.updater(current=NEW), []
+        self.assertEqual(new._state['installed']['old'], old)
+        with patch.object(self_update, 'LINGER', .1), patch.object(install, 'end_old', side_effect=ended.append):
+            new.confirm()
+            end = time.monotonic() + 10
+            while new._state['installed']['old'] and time.monotonic() < end:
+                time.sleep(.02)
+        self.assertEqual((ended, new._state['installed']['old'], self.left()), ([old], [], [self.program.name]))
+        with patch.object(install, 'sys', SimpleNamespace(platform='win32')), patch.object(install.os, 'kill') as kill:
+            for found, count in (((7, 'c:\\programs\\GUI.exe'), 1), ((8, 'C:\\Programs\\gui.exe'), 0), ((7, 'C:\\other.exe'), 0), (None, 0)):
+                with self.subTest(found=found), patch.object(install, '_process', return_value=found), \
+                        patch.object(install.os.path, 'normcase', str.lower):
+                    kill.reset_mock()
+                    self.assertEqual((install.end_old(old), kill.call_count), (count, count))
+
     def test_the_list_of_windows_is_found_under_the_number_of_the_installer(self):
         script = (Path(__file__).resolve().parents[1] / 'packaging/windows-installer.iss').read_text('utf-8')
         number = install.UNINSTALL.rsplit('\\', 1)[1].removesuffix('_is1')
@@ -632,6 +707,58 @@ class Updates(unittest.TestCase):
         self.assertEqual((folder / 'data' / 'mine').read_text(), 'kept')
         self.assertEqual(len(list(folder.iterdir())), 4)
 
+    def test_the_network_component_goes_with_the_programs_of_windows(self):
+        folder, names = self.home / 'portable', (install.GUI, install.CLI, install.NOTE)
+        folder.mkdir()
+        texts = ('mihomo-LICENSE.txt', 'mihomo-SOURCE.txt')
+        old, new = 'mihomo-windows-amd64-v1.0.0.zip', 'mihomo-windows-amd64-v2.0.0.zip'
+        for name in (*names, *texts, old):
+            (folder / name).write_bytes(b'old')
+
+        def pack(*names):
+            path = self.home / 'new.zip'
+            with zipfile.ZipFile(path, 'w') as archive:
+                for name in names:
+                    archive.writestr(name, 'new')
+            return path
+
+        def held():
+            return {item.name: item.read_bytes() for item in folder.iterdir() if item.is_file()}
+
+        before, after = held(), dict.fromkeys((*names, *texts, new), b'new')
+        place = install.Installation('windows-portable', folder / install.GUI, 'windows-x64-portable.zip')
+        with patch.object(install, 'answers', return_value=True):
+            exchange = install.Exchange(place, NEW)
+            exchange.apply(pack(*names, *texts, new))
+            self.assertEqual(held(), after)
+            exchange.undo()
+            self.assertEqual(held(), before)
+            install.Exchange(place, NEW).apply(pack(*names, *texts, new))
+            with patch.object(install.sys, 'platform', 'win32'):        # The new version never came up.
+                self.assertTrue(install.Exchange(place, NEW).restore())
+            self.assertEqual({name: held()[name] for name in before}, before)
+            for wrong in ('mihomo.exe', 'core/' + new, 'mihomo-../x.zip'):
+                with self.assertRaises(release.Problem) as caught:
+                    install.Exchange(place, NEW).apply(pack(*names, *texts, wrong))
+                self.assertEqual(caught.exception.code, 'bad_release')
+
+    def test_a_failed_setup_gives_the_old_component_back(self):
+        folder = self.home / 'app'
+        folder.mkdir()
+        before = {install.GUI: b'old', install.CLI: b'old', 'mihomo-windows-amd64-v1.0.0.zip': b'old component'}
+        for name, content in before.items():
+            (folder / name).write_bytes(content)
+
+        def setup(command, **options):          # The installer deletes the old component before it copies the new one.
+            (folder / 'mihomo-windows-amd64-v1.0.0.zip').unlink()
+            (folder / install.GUI).write_bytes(b'new')
+            return SimpleNamespace(returncode=5, stdout=b'')
+
+        place = install.Installation('windows-setup', folder / install.GUI, 'windows-x64-setup.exe')
+        with patch.object(install, '_run', setup), self.assertRaises(release.Problem):
+            install.Exchange(place, NEW).apply(self.home / 'setup.exe')
+        self.assertEqual({item.name: item.read_bytes() for item in folder.iterdir()}, before)
+
     def test_the_installer_of_windows(self):
         folder = self.home / 'app'
         folder.mkdir()
@@ -680,6 +807,43 @@ class Updates(unittest.TestCase):
         actions = lambda **more: [item.get('action') for item in tray_menu(dict(base, **more))]     # noqa: E731
         self.assertIn('update', actions(update_ready=True))
         self.assertIn('version', actions())
+
+
+@unittest.skipUnless(sys.platform == 'win32', 'the processes of Windows')
+class OldProgram(unittest.TestCase):
+    """A copy of Python stands in for an old program that does not end."""
+
+    def test_a_program_that_hangs_is_ended_and_its_file_can_go(self):
+        import subprocess
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+            stage = Path(folder) / 'stage'
+            (stage / install.OLD).mkdir(parents=True)
+            program = stage / install.OLD / install.GUI
+            shutil.copyfile(Path(os.environ['SystemRoot']) / 'System32/PING.EXE', program)
+            hangs, other = [subprocess.Popen([str(program), '-n', '600', '127.0.0.1'], stdout=subprocess.DEVNULL) for _ in range(2)]
+            self.addCleanup(lambda: [item.kill() for item in (hangs, other) if item.poll() is None])
+            found = install._process(hangs.pid)
+            self.assertTrue(os.path.samefile(found[1], program))
+            self.assertEqual(install.end_old([[hangs.pid, found[0] + 1, found[1]], [hangs.pid, found[0], found[1] + 'x']]), 0)
+            self.assertIsNone(hangs.poll())
+            # In use, so it moves aside and the next exchange has its place.
+            install._folder(stage.parent, stage.name)
+            self.assertFalse(program.exists())
+            self.assertEqual(len(list((stage / install.LEFT).iterdir())), 1)
+            self.assertEqual(install.end_old([[hangs.pid, *install._process(hangs.pid)]]), 1)
+            hangs.wait(20)
+            self.assertIsNone(other.poll(), 'the other one was never named')
+            self.assertIsNone(install._process(hangs.pid), 'ended, although its handle is still held here')
+            other.kill()
+            other.wait(20)
+            time.sleep(.5)
+            install._folder(stage.parent, stage.name)
+            self.assertEqual(list(stage.iterdir()), [])
+
+    def test_this_process_knows_itself(self):
+        rows = install.myself()
+        self.assertEqual(rows[0][0], os.getpid())
+        self.assertEqual(install.end_old(rows[:1]), 0, 'never itself')
 
 
 @unittest.skipUnless(sys.platform == 'darwin' and shutil.which('hdiutil'), 'needs the disk images of macOS')

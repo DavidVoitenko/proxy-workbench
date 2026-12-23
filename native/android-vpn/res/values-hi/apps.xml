@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="apps_except">चुने हुए ऐप्स को छोड़कर सभी</string>
+    <string name="apps_only">सिर्फ़ चुने हुए ऐप्स</string>
+    <string name="apps_only_hint">बाकी ऐप्स सीधे इंटरनेट से जुड़ते हैं और साइटों को आपका पता दिखता है।</string>
+    <string name="apps_only_none">कम से कम एक ऐप चुनें।</string>
+    <string name="apps_reconnect_now">अभी फिर से कनेक्ट करें</string>
+    <string name="apps_locked">Android अब VPN के बिना ऐप्स का इंटरनेट बंद कर देता है।</string>
+    <string name="apps_gap">कुछ सेकंड तक साइटों को आपका पता दिखेगा।</string>
+</resources>
