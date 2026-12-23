@@ -1,5 +1,5 @@
 {
- "note": "Every number was read on the page of the seller on the day in `checked`. After a change run: python packaging/sellers.py --write",
+ "note": "Every number was read on the page of the seller on the day in `checked`. `price` is what a month costs without a longer promise (`term_months`). After a change run: python packaging/sellers.py --write",
  "checked": "2026-12-23",
  "servers": [
   {
@@ -17,6 +17,7 @@
    "price": 5,
    "currency": "USD",
    "hourly": 0.0075,
+   "term_months": 1,
    "price_note": null,
    "places": {
     "en": "USA, Canada, 7 countries of Europe, India, Indonesia, Japan, Singapore, Australia, Brazil",
@@ -53,12 +54,13 @@
    "plan": "Linux, 512 MB",
    "memory_mb": 512,
    "traffic": {
-    "en": "1 TB",
-    "ru": "1 ТБ"
+    "en": "1 TB, in and out together",
+    "ru": "1 ТБ, входящий и исходящий вместе"
    },
    "price": 5,
    "currency": "USD",
    "hourly": 0.0067,
+   "term_months": 1,
    "price_note": {
     "en": "The plan for $3.50 has no IPv4 and does not fit",
     "ru": "Тариф за 3,50 $ без IPv4 и не подходит"
@@ -107,6 +109,7 @@
    "price": 6.4,
    "currency": "EUR",
    "hourly": null,
+   "term_months": 1,
    "price_note": {
     "en": "Plus €2 once when you pay for one month; the tax depends on your country",
     "ru": "Плюс 2 € один раз при оплате за месяц; налог зависит от вашей страны"
@@ -153,6 +156,7 @@
    "price": 4,
    "currency": "USD",
    "hourly": 0.00595,
+   "term_months": 1,
    "price_note": null,
    "places": {
     "en": "USA, Canada, the Netherlands, Germany, the UK, India, Singapore, Australia",
@@ -197,9 +201,10 @@
    "price": 5.49,
    "currency": "EUR",
    "hourly": 0.0088,
+   "term_months": 1,
    "price_note": {
-    "en": "Without VAT, in Finland. In Germany €6.49, in Singapore €7.99. Some plans could not be ordered on that day",
-    "ru": "Без НДС, в Финляндии. В Германии 6,49 €, в Сингапуре 7,99 €. Часть тарифов в тот день нельзя было заказать"
+    "en": "With IPv4, without VAT, in Finland. In Germany €6.49, in Singapore €7.99. The plans of the line Cost-Optimized were marked “not available” on that day",
+    "ru": "С IPv4, без НДС, в Финляндии. В Германии 6,49 €, в Сингапуре 7,99 €. Тарифы линейки Cost-Optimized в тот день были отмечены «not available»"
    },
    "places": {
     "en": "Germany, Finland, Singapore; the USA costs more",
@@ -218,8 +223,8 @@
     "ru": "По часам"
    },
    "login": {
-    "en": "`root`",
-    "ru": "`root`"
+    "en": "`root`. The console on the site asks for a password: **Rescue → Reset Root Password** gives one",
+    "ru": "`root`. Консоль на сайте спросит пароль: его даёт **Rescue → Reset Root Password**"
    },
    "sources": [
     "https://www.hetzner.com/cloud/regular-performance/",
@@ -227,7 +232,8 @@
     "https://docs.hetzner.com/accounts-panel/accounts/payment-faq/",
     "https://docs.hetzner.com/general/security-and-identify/fraud-prevention-faq/",
     "https://docs.hetzner.com/cloud/billing/faq/",
-    "https://docs.hetzner.com/cloud/servers/getting-started/connecting-to-the-server/"
+    "https://docs.hetzner.com/cloud/servers/getting-started/connecting-to-the-server/",
+    "https://docs.hetzner.com/cloud/servers/faq/"
    ]
   },
   {
@@ -245,6 +251,7 @@
    "price": 6,
    "currency": "USD",
    "hourly": null,
+   "term_months": 1,
    "price_note": {
     "en": "On the site for the USA; a tax may be added",
     "ru": "На сайте для США; может добавиться налог"
@@ -274,8 +281,8 @@
   {
    "name": "Kamatera",
    "country": {
-    "en": "Israel",
-    "ru": "Израиль"
+    "en": "USA and Israel",
+    "ru": "США и Израиль"
    },
    "plan": "Basic 1 GB",
    "memory_mb": 1024,
@@ -286,6 +293,7 @@
    "price": 4,
    "currency": "USD",
    "hourly": null,
+   "term_months": 1,
    "price_note": null,
    "places": {
     "en": "USA, Canada, 7 countries of Europe, Israel, Hong Kong, Japan, Singapore, Australia",
@@ -300,8 +308,8 @@
     "ru": "Карта с проверкой банка (3-D Secure). Без неё предоплата 10 $"
    },
    "try": {
-    "en": "30 days free for one server; a card is needed. After that the current month is not paid back",
-    "ru": "30 дней бесплатно за один сервер, но нужна карта. Потом за текущий месяц не возвращают"
+    "en": "30 days free for one server, up to 1 TB of traffic; a card is needed. Delete the server before that, or payment starts by itself. The current month is not paid back",
+    "ru": "30 дней бесплатно за один сервер, до 1 ТБ трафика; нужна карта. Удалите сервер раньше, иначе оплата начнётся сама. За текущий месяц не возвращают"
    },
    "login": null,
    "sources": [
@@ -327,6 +335,7 @@
    "price": 3.5,
    "currency": "USD",
    "hourly": 0.00486,
+   "term_months": 1,
    "price_note": null,
    "places": {
     "en": "Canada (Toronto)",
@@ -368,12 +377,13 @@
     "en": "no limit, in Asia 500 GB",
     "ru": "без предела, в Азии 500 ГБ"
    },
-   "price": 3.81,
+   "price": 4.49,
    "currency": "EUR",
    "hourly": null,
+   "term_months": 1,
    "price_note": {
-    "en": "“From”, without VAT, on the site for Ireland. The page does not say for which term",
-    "ru": "«От», без НДС, на сайте для Ирландии. На какой срок, страница не говорит"
+    "en": "When you pay month by month, without VAT, for Ireland. The €3.81 on the page is the price for those who promise 12 months (link 6 is the public price list). On that day this plan was out of stock",
+    "ru": "При оплате по месяцам, без НДС, для Ирландии. 3,81 € на странице — цена для тех, кто обязуется на 12 месяцев (ссылка 6 — открытый список цен). В тот день этого тарифа не было в наличии"
    },
    "places": {
     "en": "Europe, USA, India, Singapore, Australia",
@@ -400,7 +410,8 @@
     "https://us.ovhcloud.com/vps/",
     "https://docs.ovhcloud.com/en/guides/account-and-service-management/managing-billing-payments-and-services/manage-payment-methods",
     "https://docs.ovhcloud.com/en/guides/account-and-service-management/managing-billing-payments-and-services/ovh-orders",
-    "https://docs.ovhcloud.com/en/guides/bare-metal-cloud/virtual-private-servers/starting-with-a-vps"
+    "https://docs.ovhcloud.com/en/guides/bare-metal-cloud/virtual-private-servers/starting-with-a-vps",
+    "https://api.ovh.com/1.0/order/catalog/public/vps?ovhSubsidiary=IE"
    ]
   },
   {
@@ -418,6 +429,7 @@
    "price": 5,
    "currency": "USD",
    "hourly": 0.007,
+   "term_months": 1,
    "price_note": {
     "en": "512 MB with IPv4 costs $3.50, only near New York. The plan for $2.50 has no IPv4. The numbers come from the public list of plans (link 2): the page with prices did not open for us",
     "ru": "512 МБ с IPv4 стоят 3,50 $, только рядом с Нью-Йорком. Тариф за 2,50 $ без IPv4. Цифры из открытого списка тарифов (ссылка 2): страница цен нам не открылась"
@@ -466,6 +478,7 @@
    "price": 2.15,
    "currency": "EUR",
    "hourly": null,
+   "term_months": 1,
    "price_note": null,
    "places": {
     "en": "Denmark",
@@ -484,51 +497,18 @@
     "ru": "Самый короткий срок — месяц. Деньги не возвращают"
    },
    "login": {
-    "en": "`admin`; turn on “Passwordless Sudo” for it in the panel",
-    "ru": "`admin`; включите для него «Passwordless Sudo» в панели"
+    "en": "on an empty server you make the user yourself in the panel (**Shell Users**): give it the key and turn on **Passwordless Sudo**. `admin` is only on images with a web server, and those do not fit",
+    "ru": "на пустом сервере пользователя создаёте вы сами в панели (**Shell Users**): дайте ему ключ и включите **Passwordless Sudo**. `admin` есть только в образах с веб-сервером, а они не подходят"
    },
    "sources": [
     "https://webdock.io/en/pricing",
     "https://webdock.io/en/docs/webdock-control-panel/shell-users-and-sudo/working-default-admin-sudo-user",
-    "https://webdock.io/en/docs/webdock-control-panel/getting-started/managing-shell-users"
+    "https://webdock.io/en/docs/webdock-control-panel/getting-started/managing-shell-users",
+    "https://webdock.io/en/docs/webdock-control-panel/shell-users-and-sudo/how-to-get-shell-access"
    ]
   }
  ],
  "proxies": [
-  {
-   "name": "Bright Data",
-   "datacentre": {
-    "en": "10 shared for $14 a month",
-    "ru": "10 общих за 14 $ в месяц"
-   },
-   "home": {
-    "en": "$8 per GB; $4 with a discount on that day",
-    "ru": "8 $ за ГБ; в тот день со скидкой 4 $"
-   },
-   "home_gb": 8,
-   "mobile": {
-    "en": "$8 per GB; $4 with a discount on that day",
-    "ru": "8 $ за ГБ; в тот день со скидкой 4 $"
-   },
-   "pay": {
-    "en": "Cards, PayPal, Google Pay, Apple Pay, Alipay. No cryptocurrency",
-    "ru": "Карты, PayPal, Google Pay, Apple Pay, Alipay. Криптовалюту не берут"
-   },
-   "asks": {
-    "en": "For home and mobile ones: who you are, sometimes a video call",
-    "ru": "Для домашних и мобильных: кто вы, иногда видеозвонок"
-   },
-   "try": {
-    "en": "Pay by the gigabyte, without a monthly fee",
-    "ru": "Можно платить за гигабайты без абонентской платы"
-   },
-   "sources": [
-    "https://brightdata.com/pricing/proxy-network/residential-proxies",
-    "https://brightdata.com/pricing/proxy-network/datacenter-proxies",
-    "https://brightdata.com/pricing/proxy-network/mobile-proxies",
-    "https://docs.brightdata.com/general/account/billing-and-pricing/faqs"
-   ]
-  },
   {
    "name": "DataImpulse",
    "datacentre": {
@@ -553,8 +533,8 @@
     "ru": "Документ, если платите криптовалютой"
    },
    "try": {
-    "en": "First order from $5. The seller promises a refund in 7 days for it",
-    "ru": "Первый заказ от 5 $. За него продавец обещает возврат в течение 7 дней"
+    "en": "First order $5, every next one from $50. The seller promises a refund in 7 days for the first; cryptocurrency is not sent back",
+    "ru": "Первый заказ 5 $, каждый следующий от 50 $. За первый продавец обещает возврат в течение 7 дней; криптовалюту обратно не отправляют"
    },
    "sources": [
     "https://dataimpulse.com/",
@@ -573,7 +553,10 @@
     "ru": "4 $ за ГБ"
    },
    "home_gb": 4,
-   "mobile": null,
+   "mobile": {
+    "en": "$8 per GB; $4 with a discount on that day",
+    "ru": "8 $ за ГБ; в тот день со скидкой 4 $"
+   },
    "pay": {
     "en": "Cards, PayPal, Google Pay, Apple Pay, Alipay, cryptocurrency (not for every kind)",
     "ru": "Карты, PayPal, Google Pay, Apple Pay, Alipay, криптовалюта (не для всех видов)"
@@ -588,7 +571,8 @@
    },
    "sources": [
     "https://decodo.com/proxies/residential-proxies/pricing",
-    "https://decodo.com/proxies/datacenter-proxies/pricing"
+    "https://decodo.com/proxies/datacenter-proxies/pricing",
+    "https://decodo.com/proxies/mobile/pricing"
    ]
   },
   {
@@ -637,14 +621,17 @@
     "ru": "5 $ за ГБ"
    },
    "home_gb": 5,
-   "mobile": null,
+   "mobile": {
+    "en": "$7.50 per GB",
+    "ru": "7,50 $ за ГБ"
+   },
    "pay": {
     "en": "Cards, PayPal, Google Pay, Apple Pay. No cryptocurrency",
     "ru": "Карты, PayPal, Google Pay, Apple Pay. Криптовалюту не берут"
    },
    "asks": {
-    "en": "For home ones: a check of the customer",
-    "ru": "Для домашних: проверка клиента"
+    "en": "Everybody fills in a form: name of the company, contacts, what for. The seller writes that it refuses at least a quarter",
+    "ru": "Каждый заполняет анкету: название компании, контакты, для чего. Продавец пишет, что отказывает не меньше чем четверти"
    },
    "try": {
     "en": "Smallest plan $15 a month, no refunds. A free trial only on request",
@@ -654,7 +641,9 @@
     "https://oxylabs.io/pricing/residential-proxy-pool",
     "https://oxylabs.io/pricing/datacenter-proxies",
     "https://oxylabs.io/products/residential-proxy-pool",
-    "https://developers.oxylabs.io/help-center/billing-and-payments/what-forms-of-payment-do-you-accept"
+    "https://developers.oxylabs.io/help-center/billing-and-payments/what-forms-of-payment-do-you-accept",
+    "https://oxylabs.io/products/mobile-proxies/pricing",
+    "https://oxylabs.io/kyc-and-safety"
    ]
   },
   {

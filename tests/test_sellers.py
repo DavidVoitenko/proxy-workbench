@@ -35,6 +35,7 @@ class Sellers(unittest.TestCase):
         for row in FACTS['servers']:
             with self.subTest(seller=row['name']):
                 self.assertLessEqual(row['price'], 7)
+                self.assertEqual(row['term_months'], 1, 'the price for people who promise a year is not the price of a month')
                 self.assertGreaterEqual(row['memory_mb'], 512)
                 self.assertTrue(row['hourly'] is None or row['hourly'] * 24 * 28 <= row['price'] * 1.2)
         self.assertGreaterEqual(len({row['country']['en'] for row in FACTS['servers']}), 5)
@@ -77,6 +78,11 @@ class Sellers(unittest.TestCase):
             hint = re.search(r"'workspace\.unblock\.buy\.hint': \"(.*)\"", page)[1]
             for text in (hint, path.read_text(encoding='utf-8').split('\n## ')[0]):
                 self.assertEqual(re.search(r'(\d+)\s*(?:–|to)\s*(\d+)', text).groups(), (low, high), text)
+        for lang, path in TOOL['GUIDES'].items():
+            text = path.read_text(encoding='utf-8')
+            for word in dict(ru=('чистая Ubuntu', 'сверх предела', 'узнавать вас по нему', 'Обновляйте систему', 'Продавец видит'),
+                             en=('plain Ubuntu', 'above the limit', 'recognize you by it', 'Update the system', 'The seller sees'))[lang]:
+                self.assertIn(word, text)                               # What costs money or safety stays in the guide.
         homes = [row['home_gb'] for row in FACTS['proxies'] if row['home_gb']]
         for path in TOOL['GUIDES'].values():
             self.assertIn(f'{math.floor(min(homes))}–{math.ceil(max(homes))}', path.read_text(encoding='utf-8'))

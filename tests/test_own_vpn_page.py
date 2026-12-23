@@ -77,6 +77,11 @@ class OwnVpn(Browser):
         message = self.page.locator('#ob-own-message')
         expect(message).to_contain_text('ubuntu, debian or admin instead of root')
         expect(message).to_be_in_viewport()
+        # The port is taken on the server, not on this computer.
+        self.stub.replies['server.preview'] = dict(ok=False, code='port_busy', reason='tcp/443')
+        self.page.locator('#ob-own-form button[type=submit]').click()
+        expect(message).to_contain_text('Another program on the server already holds a port')
+        expect(message).not_to_contain_text('this computer')
         del self.stub.replies['server.preview']
         plain = self.stub.job
         self.stub.job = lambda action, done, result=None, code=None: plain(action, done, dict(
