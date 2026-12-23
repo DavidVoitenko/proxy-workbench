@@ -275,7 +275,8 @@ help.report: "**2 minutes.** [Tell whether it works in your network](@works_form
 help.word: "**5 minutes.** [Correct a clumsy phrase](@wording) in your language."
 help.list: "**5 minutes.** [Send a list](@list_form) of free proxies or servers that you have found or keep yourself."
 help.share: "**Without a GitHub account.** Send the [link to the website](@site) to somebody who needs it. Votes and answers on GitHub need an account, the app does not."
-contributing.star: "Did the app help you? Put a star on the main page of the project: that way other people find it too."
+contributing.star: "Did the app help you? Give it a star, that way other people find it too. The button opens the main page of the project, and the star is at the top there. Everybody can see who gave one."
+contributing.noaccount: "No GitHub account? Send somebody the [link to the website](@site)."
 contributing.text: "**An hour or more.** Take a [good first issue](@issues): each one names the files, the steps and how to check the result. How to begin is in [CONTRIBUTING.md](@contributing). Questions and talk: [Discussions](@discussions), in any language."
 contributing.thanks: "Thanks to everyone who has helped:"
 

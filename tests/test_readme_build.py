@@ -55,6 +55,11 @@ class ReadmeBuild(unittest.TestCase):
                 self.assertEqual((text.count(texts['contributing.star']), text.count(BUILD['STAR'])), (1, 1))
                 last_function = max(rest.index(texts[f'can.{name}']) for name, places in COMMON['can'].items() if places != 'later')
                 self.assertLess(last_function, rest.index(BUILD['STAR']))
+                # A way for somebody without an account stands right below, and nobody is sent into a file of 10 000 lines.
+                self.assertRegex(rest[rest.index(BUILD['STAR']):], rf'^[^\n]+\n\n[^\n]+\]\({re.escape(BUILD["WEBSITE"])}\)')
+                self.assertNotIn('/edit/main/', text)
+        for code, words in (('en', 'Everybody can see who gave one'), ('ru', 'Все видят, кто её поставил')):
+            self.assertIn(words, TEXTS[code]['contributing.star'])
         for path, drawing in BUILD['buttons'](TEXTS).items():
             self.assertTrue(ElementTree.fromstring(drawing).tag.endswith('svg'), path)
 

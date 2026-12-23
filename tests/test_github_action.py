@@ -106,7 +106,7 @@ class CheckList(unittest.TestCase):
                 (good, dict(PROTOCOL='ftp'), 'protocol must be one of'), (good, dict(LIST='missing.txt'), 'cannot be read'),
                 (good, dict(LIST=' '), 'names no file'), ('nothing\n', {}, 'no addresses'),
                 (good, dict(WORKERS='900'), 'workers must be a number from 1 to 128'), (good, dict(ALLOW_PRIVATE='maybe'), 'allow-private'),
-                (good, dict(URL='ftp://example.com/'), '::error::'), (good, dict(ALLOW_PRIVATE='false'), '::error::')):
+                (good, dict(URL='ftp://example.com/'), '::error::'), (good, dict(ALLOW_PRIVATE='false'), 'set allow-private to true')):
             with self.subTest(settings=settings, text=text):
                 done = self.run_script(text, **settings)
                 self.assertNotEqual(done.returncode, 0)

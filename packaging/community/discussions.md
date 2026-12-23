@@ -46,7 +46,7 @@ Proxy Workbench is now a free VPN as well. Press one button on the computer or t
 
 **What we know too little about:** networks with real blocking. If you can write about it without danger, [four choices](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml) help everybody in your country. What you post is public.
 
-Seventeen people have sent changes for this version. Thank you!
+Everybody who has sent changes for this version is named at the end of the release text. Thank you!
 
 ---
 
@@ -57,7 +57,7 @@ Seventeen people have sent changes for this version. Thank you!
 
 **О чём мы знаем слишком мало:** о сетях с настоящими блокировками. Если вам не опасно об этом писать, [четыре ответа на выбор](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml) помогут всем в вашей стране. Ответ видно всем.
 
-Изменения для этой версии прислали семнадцать человек. Спасибо!
+Все, кто прислал изменения для этой версии, названы в конце текста выпуска. Спасибо!
 
 ## q-a: How to get an answer quickly / Как быстро получить ответ
 Three things help most:

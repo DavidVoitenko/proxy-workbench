@@ -126,9 +126,11 @@ Linux · `sha256sum 'FILE'`
 | Обновляться без вас | ✓ | ✓ |
 | API, MCP, n8n и Docker | ✓ |  |
 
-Программа вам помогла? Поставьте звезду на главной странице проекта: так её найдут и другие.
+Программа вам помогла? Поставьте ей звезду, так её найдут и другие. Кнопка открывает главную страницу проекта, звезда там вверху. Все видят, кто её поставил.
 
 <a href="https://github.com/DavidVoitenko/proxy-workbench"><img src="docs/assets/readme/star.svg" alt="Star" height="44"></a>
+
+Нет аккаунта GitHub? Отправьте кому-нибудь [ссылку на сайт](https://davidvoitenko.github.io/proxy-workbench/).
 
 ### VPN на компьютере
 
@@ -329,6 +331,7 @@ Python 3.11 и новее, локальный веб-интерфейс и от�
 <a href="https://github.com/wilsonccccc"><img src="https://avatars.githubusercontent.com/u/6146503?s=96&amp;v=4" alt="wilsonccccc" title="wilsonccccc" width="48" height="48"></a>
 <a href="https://github.com/dantebo3010"><img src="https://avatars.githubusercontent.com/u/307646199?s=96&amp;v=4" alt="dantebo3010" title="dantebo3010" width="48" height="48"></a>
 <a href="https://github.com/ds0008"><img src="https://avatars.githubusercontent.com/u/174370393?s=96&amp;v=4" alt="ds0008" title="ds0008" width="48" height="48"></a>
+<a href="https://github.com/Pushkar-33"><img src="https://avatars.githubusercontent.com/u/311401442?s=96&amp;v=4" alt="Pushkar-33" title="Pushkar-33" width="48" height="48"></a>
 
 ## Лицензия
 

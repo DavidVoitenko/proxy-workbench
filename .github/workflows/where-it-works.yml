@@ -22,13 +22,14 @@ jobs:
   receive:
     if: >-
       github.event_name == 'issues' &&
-      (startsWith(github.event.issue.title, 'Network report') || startsWith(github.event.issue.title, 'Field report: '))
+      (contains(github.event.issue.labels.*.name, 'network report') ||
+      startsWith(github.event.issue.title, 'Network report') || startsWith(github.event.issue.title, 'Field report: '))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       issues: write
     steps:
-      # The text of the report is not touched here. No comment either: the form has said that the page closes.
+      # The form brings its label along, so a changed title does not matter. The text of the report is not touched here. No comment either: the form has said that the page closes.
       - name: Put the label on it and close it
         env:
           GH_TOKEN: ${{ github.token }}
@@ -45,6 +46,7 @@ jobs:
     permissions:
       contents: write
       issues: read
+      pull-requests: read
     concurrency:
       group: where-it-works
     steps:

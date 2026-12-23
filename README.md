@@ -126,9 +126,11 @@ The app is free in every case. Begin with one button. If you want one steady add
 | Update itself | ✓ | ✓ |
 | API, MCP, n8n and Docker | ✓ |  |
 
-Did the app help you? Put a star on the main page of the project: that way other people find it too.
+Did the app help you? Give it a star, that way other people find it too. The button opens the main page of the project, and the star is at the top there. Everybody can see who gave one.
 
 <a href="https://github.com/DavidVoitenko/proxy-workbench"><img src="docs/assets/readme/star.svg" alt="Star" height="44"></a>
+
+No GitHub account? Send somebody the [link to the website](https://davidvoitenko.github.io/proxy-workbench/).
 
 ### VPN on your computer
 
@@ -329,6 +331,7 @@ Thanks to everyone who has helped:
 <a href="https://github.com/wilsonccccc"><img src="https://avatars.githubusercontent.com/u/6146503?s=96&amp;v=4" alt="wilsonccccc" title="wilsonccccc" width="48" height="48"></a>
 <a href="https://github.com/dantebo3010"><img src="https://avatars.githubusercontent.com/u/307646199?s=96&amp;v=4" alt="dantebo3010" title="dantebo3010" width="48" height="48"></a>
 <a href="https://github.com/ds0008"><img src="https://avatars.githubusercontent.com/u/174370393?s=96&amp;v=4" alt="ds0008" title="ds0008" width="48" height="48"></a>
+<a href="https://github.com/Pushkar-33"><img src="https://avatars.githubusercontent.com/u/311401442?s=96&amp;v=4" alt="Pushkar-33" title="Pushkar-33" width="48" height="48"></a>
 
 ## License
 

@@ -3,8 +3,9 @@
     python packaging/community/thanks.py release v4.0.0     two or three lines for the text of the release
     python packaging/community/thanks.py people --write     packaging/readme/people.json for the pictures in the README
 
-The names come from the commits between two releases: the author, and everybody in a line "Co-authored-by". Programs
-and the owner of the project are left out. Somebody who helped without a commit is added to people.json by hand and
+The names come from the commits between two releases: the author, everybody in a line "Co-authored-by", and whoever
+opened the pull request that was merged. GitHub knows an author only by the address in the commit, and not everybody
+has the address of the account there. Programs and the owner of the project are left out. Somebody who helped without a commit is added to people.json by hand and
 stays there. Somebody who does not want to be shown is put under "hidden" there and is named nowhere.
 Needs `gh` and a token that may read the repository, nothing more.
 """
@@ -30,7 +31,12 @@ def person(login):
     return bool(login) and login.lower() not in PROGRAMS and not login.lower().endswith(('[bot]', '-bot'))
 
 
-def names(commits, hidden=()):
+def merged():
+    """{the commit of the merge: the account that opened the pull request}"""
+    return {row['merge_commit_sha']: row['user'] for row in pages('pulls?state=closed&per_page=100') if row['merged_at'] and row['user']}
+
+
+def names(commits, hidden=(), pulls=None):
     """The logins behind the commits, everybody once, in the order in which they appear."""
     found = {}
     for commit in commits:
@@ -39,6 +45,9 @@ def names(commits, hidden=()):
             found.setdefault((author.get('login') or '').lower(), author.get('login'))
         for login in SIGNED.findall(commit['commit']['message']):
             found.setdefault(login.lower(), login)
+        sender = (pulls or {}).get(commit.get('sha')) or {}
+        if sender.get('type') != 'Bot':
+            found.setdefault((sender.get('login') or '').lower(), sender.get('login'))
     away = {login.lower() for login in hidden}
     return [login for low, login in found.items() if person(login) and low not in away]
 
@@ -76,8 +85,9 @@ def release(tag, commit, hidden):
         return ''
     commits = [row for page in range(1, 21)
                for row in json.loads(gh(f'repos/{OWNER}/{NAME}/compare/{last["tag_name"]}...{commit}?per_page=100&page={page}'))['commits']]
-    people = names(commits, hidden)
-    known = {login.lower() for login in names(pages(f'commits?sha={last["tag_name"]}&per_page=100'))} if people else set()
+    pulls = merged()
+    people = names(commits, hidden, pulls)
+    known = {login.lower() for login in names(pages(f'commits?sha={last["tag_name"]}&per_page=100'), (), pulls)} if people else set()
     return text(people, [login for login in people if login.lower() not in known])
 
 
@@ -85,8 +95,8 @@ def refreshed(book, contributors):
     """people.json with the new names at the end. Nobody is taken out: a name written by hand stays."""
     away = {login.lower() for login in book['hidden']}
     there = {row['id'] for row in book['people']}
-    new = [dict(login=row['login'], id=row['id']) for row in contributors
-           if row.get('type') != 'Bot' and person(row.get('login')) and row['id'] not in there]
+    new = {row['id']: dict(login=row['login'], id=row['id']) for row in contributors
+           if row.get('type') != 'Bot' and person(row.get('login')) and row['id'] not in there}.values()
     return dict(hidden=book['hidden'], people=[row for row in [*book['people'], *new] if row['login'].lower() not in away])
 
 
@@ -108,7 +118,7 @@ def main(argv=None):
     if args.what == 'release':
         print(release(args.tag, args.commit or args.tag, book['hidden']), end='')
         return 0
-    result = written(refreshed(book, pages('contributors?per_page=100')))
+    result = written(refreshed(book, [*pages('contributors?per_page=100'), *merged().values()]))
     if args.write:
         PEOPLE.write_text(result, encoding='utf-8', newline='\n')
     else:

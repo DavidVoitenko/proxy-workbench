@@ -282,7 +282,7 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, fac
               [[t(f'can.{name}'), *('✓' if place in places.split() else '' for place in ('computer', 'phone'))]
                for name, places in common['can'].items() if places != 'later']),
         # Asked once, after everything it can do and never before.
-        f'{t("contributing.star")}\n\n<a href="{REPOSITORY}"><img src="{STAR}" alt="Star" height="44"></a>',
+        f'{t("contributing.star")}\n\n<a href="{REPOSITORY}"><img src="{STAR}" alt="Star" height="44"></a>\n\n{t("contributing.noaccount")}',
         *(block for part in FEATURES for block in (f'### {t(f"{part}.title")}', *items(part), *shown.get(part, []))),
         '<a id="where-it-works"></a>', f'## {t("works.title")}', *where(),
         f'## {t("guides.title")}', t('guides.text'),

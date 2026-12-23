@@ -86,6 +86,8 @@ def check(lines, folder, protocol):
     if done.returncode not in (0, 1) or result['state'] == 'error':
         # A wrong setting. The program names it, and it never repeats an address in such a line.
         words = result.get('error') or (done.stderr.strip().splitlines() or ['The check did not start'])[-1]
+        if words == 'NO_VALID_ADDRESSES':
+            words = 'No address of the list may be checked. For a proxy on the runner itself set allow-private to true.'
         raise SystemExit(f'::error::{words[:300]}')
     return result
 
