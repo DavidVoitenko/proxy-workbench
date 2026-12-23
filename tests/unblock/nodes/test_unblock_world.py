@@ -556,9 +556,10 @@ class Packed(unittest.TestCase):
         self.assertFalse([node.name for node in nodes if public_nodes.plain(node)])
         kinds = [self.script.kind(node) for node in nodes]
         self.assertLessEqual({'reality', 'web', 'tls', 'udp'}, set(kinds))
-        self.assertLessEqual({'reality', 'web', 'tls', 'udp'}, {self.script.kind(node) for node in seed.nodes()[-40:]})
         self.assertGreater(len({self.script._near(node) for node in nodes}), len(nodes) / 2)
         limited = sum('limited' in row for row in body['nodes'])
+        # The kinds take turns while each has servers left, so the first tries meet all of them.
+        self.assertLessEqual({'reality', 'web', 'tls', 'udp'}, {self.script.kind(node) for node in nodes[limited:limited + 40]})
         self.assertTrue(limited and all('limited' in row for row in body['nodes'][:limited]))
         for item in body['lists']:
             self.assertEqual((item['license'], item['copyright']), ('MIT', self.script.LISTS[item['id']]))
