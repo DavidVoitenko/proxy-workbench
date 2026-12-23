@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="card_share">Condividi il risultato</string>
+    <string name="card_shows_vpn">L’immagine mostra che usi una VPN</string>
+    <string name="card_shows_proxies">L’immagine mostra che usi proxy</string>
+    <string name="card_safe_vpn">Chiunque veda l’immagine saprà che usi una VPN. Mostrala solo dove è sicuro per te.</string>
+    <string name="card_safe_proxies">Chiunque veda l’immagine saprà che usi proxy. Mostrala solo dove è sicuro per te.</string>
+    <string name="card_square">Quadrata</string>
+    <string name="card_wide">Orizzontale</string>
+    <string name="card_country">Mostra il paese del server</string>
+    <string name="card_save">Salva nella galleria</string>
+    <string name="card_saved">Salvata nella galleria, nella cartella “Workbench VPN”.</string>
+    <string name="card_copy">Copia l’immagine</string>
+    <string name="card_copy_text">Copia il testo</string>
+    <string name="card_words">Testo per il messaggio</string>
+    <string name="card_note">L’immagine è stata creata sul tuo telefono e non è stata inviata da nessuna parte. Non mostra il tuo indirizzo, provider o città.</string>
+    <string name="card_failed">Non è stato possibile creare l’immagine. Libera un po’ di memoria sul telefono e riprova.</string>
+    <string name="card_clean">Indirizzo pulito</string>
+    <string name="card_hidden">Nessuna perdita</string>
+    <string name="card_free">Gratis</string>
+    <string name="card_countries">Paesi: %1$s</string>
+    <string name="card_working">Proxy funzionanti</string>
+    <string name="card_seconds">in %1$s s</string>
+    <string name="card_minutes">in %1$s min</string>
+    <string name="card_found">Proxy funzionanti trovati: %1$s</string>
+    <string name="card_what">VPN e proxy gratuiti</string>
+    <string name="card_open">Codice open source su GitHub</string>
+    <string name="card_mine">La mia VPN adesso: %1$s</string>
+    <string name="card_about">Proxy Workbench: VPN e proxy gratuiti open source</string>
+</resources>
