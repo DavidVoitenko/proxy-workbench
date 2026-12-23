@@ -70,6 +70,8 @@ jobs:
     env:
       SDK: /usr/local/lib/android/sdk
       SERIAL: emulator-5554
+      # avdmanager and the emulator look in different places otherwise.
+      ANDROID_AVD_HOME: /tmp/avd
     steps:
       - name: Check out source
         uses: actions/checkout@v7
@@ -96,6 +98,7 @@ jobs:
           set -eu
           tools="$SDK/cmdline-tools/latest/bin"
           # The machines of GitHub have accepted the only licence of these images. For another one this step stops.
+          mkdir -p "$ANDROID_AVD_HOME"
           "$tools/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null
           echo no | "$tools/avdmanager" create avd --name walk --package "$IMAGE" --device "$DEVICE"
           echo "$SDK/platform-tools" >> "$GITHUB_PATH"
@@ -120,6 +123,7 @@ jobs:
         run: python3 -I -B native/android-vpn/tests/device/remote.py packages/workbench-vpn-x86_64-test.apk "$SERIAL" ${OPTIONS:+"$OPTIONS"}
       - name: What Android said
         if: failure()
+        timeout-minutes: 3
         run: |
           tail -40 emulator.log || true
-          adb -s "$SERIAL" logcat -d | grep -E 'proxyworkbench|libowned|AndroidRuntime|DEBUG' | tail -200 || true
+          timeout 60 adb -s "$SERIAL" logcat -d | grep -E 'proxyworkbench|libowned|AndroidRuntime|DEBUG' | tail -200 || true
