@@ -76,7 +76,10 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n phone -d pixel_6 -k "$IMAGE" < /dev/null
           sed -i -E '/^(hw.lcd.(width|height|density|depth)|skin.name|skin.path|showDeviceFrame) *=/d' "$ANDROID_AVD_HOME/phone.avd/config.ini"
           printf 'hw.lcd.width=%s\nhw.lcd.height=%s\nhw.lcd.density=%s\nhw.lcd.depth=32\n' ${{ matrix.width }} ${{ matrix.height }} ${{ matrix.density }} >> "$ANDROID_AVD_HOME/phone.avd/config.ini"
-          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot \
+          # Three walks ended with the emulator itself, without a word in Android or in the kernel. Its code tells why: 134 is an
+          # assertion of its own, 139 a broken memory access, 137 somebody else.
+          ulimit -c 0
+          nohup sh -c '"$0" "$@"; echo "THE EMULATOR HAS ENDED with code $?"' "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu swiftshader_indirect -dns-server 8.8.8.8,1.1.1.1 -camera-back emulated -memory 3072 -cores 4 > "$OUT_DIR/emulator.log" 2>&1 &
           timeout 240 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell \
             'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' || { tail -40 "$OUT_DIR/emulator.log"; exit 1; }
@@ -104,7 +107,8 @@ jobs:
         if: always()
         run: |
           pgrep -af qemu-system | cut -c1-120 || echo 'no emulator is left'
-          sudo dmesg | grep -iE 'out of memory|oom-kill|killed process|segfault' | tail -5 || true
+          sudo dmesg | grep -iE 'out of memory|oom-kill|killed process|segfault|trap|general protection' | tail -5 || true
+          tail -15 "$OUT_DIR/emulator.log"
       - name: Keep the pictures and the logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
