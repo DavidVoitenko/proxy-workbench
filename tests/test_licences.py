@@ -157,7 +157,7 @@ class Page(unittest.TestCase):
             path = Path(folder) / licences.NAME
             path.write_text(text, encoding='utf-8')
             with mock.patch.object(licences, 'notices_file', return_value=path):
-                for language, title in (('en', 'Licences'), ('ru', 'Лицензии')):
+                for language, title in (('en', 'Licenses'), ('ru', 'Лицензии')):
                     for width, height in ((1280, 860), (390, 800)):
                         with self.subTest(language=language, width=width):
                             self.page.set_viewport_size(dict(width=width, height=height))

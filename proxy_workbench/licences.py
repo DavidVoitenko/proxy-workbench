@@ -184,7 +184,7 @@ def text():
         f'{PRODUCT_NAME} {PRODUCT_VERSION}\n{PROJECT}/tree/v{PRODUCT_VERSION}\n\n{own_text()}',
         f"{component['name']} {component['version']}, the network component\n\nA separate program of other authors under the GNU General "
         f"Public License, version 3. {PRODUCT_NAME} only starts it.\nThe source code: {component['source']}\n"
-        f"The licence: https://github.com/MetaCubeX/mihomo/blob/v{component['version']}/LICENSE\n"
+        f"The license: https://github.com/MetaCubeX/mihomo/blob/v{component['version']}/LICENSE\n"
         'A download for Windows, macOS or Linux has the text as mihomo-LICENSE.txt.',
     ]
     if path:
@@ -192,6 +192,6 @@ def text():
     else:
         blocks += ['Lists of other people in this package\n\n' + list_texts(),
                    'Libraries\n\nThis copy brings no libraries of others. They were installed beside it, and each of them has its '
-                   'licence in its own folder (`*.dist-info`).']
+                   'license in its own folder (`*.dist-info`).']
     blocks.append(facts_text())
     return f'\n\n{line}\n\n'.join(block.strip() for block in blocks) + '\n'

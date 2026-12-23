@@ -1275,7 +1275,7 @@ Leave the repository field empty for the project’s GitHub page, or [choose a G
 
 ### May I use the program at work, copy it or change it?
 
-Yes, free of charge. The program is under the MIT License, the Android app under the GPL-3.0. **How it works → Licences** shows whose parts are inside your copy. [What each licence allows](licences.md)
+Yes, free of charge. The program is under the MIT License, the Android app under the GPL-3.0. **How it works → Licenses** shows whose parts are inside your copy. [What each license allows](licences.md)
 
 ### Which changes are available in my version?
 

@@ -3,7 +3,7 @@ Mihomo 1.19.35: the parts of other authors inside this program
 Mihomo is a separate program under the GNU General Public License, version 3, by MetaCubeX and contributors.
 Its source code: https://github.com/MetaCubeX/mihomo/tree/v1.19.35
 
-Name | Version | Licence | Source
+Name | Version | License | Source
 github.com/ajg/form | v1.7.1 | BSD-3-Clause | https://github.com/ajg/form
 github.com/andybalholm/brotli | v1.1.1 | MIT | https://github.com/andybalholm/brotli
 github.com/bahlo/generic-list-go | v0.2.0 | BSD-3-Clause | https://github.com/bahlo/generic-list-go
@@ -137,7 +137,7 @@ golang.org/x/time | v0.10.0 | BSD-3-Clause | https://pkg.go.dev/golang.org/x/tim
 
 Remarks
 
-github.com/rasky/go-lzo: The author took over the licence of the original LZO by Markus F.X.J. Oberhumer, which is the GPL version 2 or any later version: https://www.oberhumer.com/opensource/lzo/
+github.com/rasky/go-lzo: The author took over the license of the original LZO by Markus F.X.J. Oberhumer, which is the GPL version 2 or any later version: https://www.oberhumer.com/opensource/lzo/
 
 Go: The run-time and the standard library.
 

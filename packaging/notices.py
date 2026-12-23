@@ -1,4 +1,4 @@
-"""Write THIRD_PARTY_NOTICES.txt of a package from what is really inside, and stop when a part has no known licence.
+"""Write THIRD_PARTY_NOTICES.txt of a package from what is really inside, and stop when a part has no known license.
 
     python packaging/notices.py python [--out FILE]                         the libraries of this Python, for a look
     python packaging/notices.py android --binary libowned.so --out FILE     the libraries inside the engine of the phone
@@ -77,6 +77,7 @@ SYSTEM = [
     (r'libbz2\b', 'bzip2', 'bzip2-1.0.6', 'https://sourceware.org/bzip2/', 'bzip2'),
     (r'(?:libz|zlib1?)\b', 'zlib', 'Zlib', 'https://github.com/madler/zlib', 'zlib'),
     (r'libexpat\b', 'Expat', 'MIT', 'https://github.com/libexpat/libexpat', 'expat'),
+    (r'libb2\b', 'libb2', 'CC0-1.0', 'https://github.com/BLAKE2/libb2', 'libb2'),
     (r'libuuid\b', 'libuuid', 'BSD-3-Clause', 'https://github.com/util-linux/util-linux', 'libuuid'),
     (r'lib(?:ncurses|tinfo|panel|form|menu)w?\b', 'ncurses', 'X11-distribute-modifications-variant',
      'https://invisible-island.net/ncurses/', 'ncurses'),
@@ -102,7 +103,7 @@ PYTHON = {
     'certifi': dict(note='The file cacert.pem is unchanged. The source is at the address above.'),
     'cffi': dict(inside=['libffi']),
     'cryptography': dict(sbom=True, files=['rust-crates'], inside=['OpenSSL']),
-    'pillow': dict(note='Its licence also has the texts of the picture libraries that are compiled into it.'),
+    'pillow': dict(note='Its license also has the texts of the picture libraries that are compiled into it.'),
     'tzdata': dict(licence='Apache-2.0', note='The time zone database itself is in the public domain.'),
     'jaraco-classes': dict(licence='MIT'),
     'socksio': dict(licence='MIT'),
@@ -110,11 +111,12 @@ PYTHON = {
 #: Go libraries.
 GO = {
     'github.com/rasky/go-lzo': dict(licence='GPL-2.0-or-later', note=(
-        'The author took over the licence of the original LZO by Markus F.X.J. Oberhumer, which is the GPL version 2 or any later '
+        'The author took over the license of the original LZO by Markus F.X.J. Oberhumer, which is the GPL version 2 or any later '
         'version: https://www.oberhumer.com/opensource/lzo/')),
 }
 #: Folders of a Go library that are not compiled into another program. Their logos and tests have conditions of their own.
 _ASIDE = {'assets', 'build', 'cmd', 'docs', 'example', 'examples', 'test', 'testdata', 'tests'}
+_INSTALLED = re.compile(r'[\\/](?:site|dist)-packages[\\/]')
 _LICENCE_FILE = re.compile(r'(?:un)?licen[cs]e|copying|copyright|notice|patents', re.I)
 _PROSE = {'', '.txt', '.md', '.rst', '.gpl', '.apache', '.bsd', '.mit', '.html', '.lesser', '.lgpl'}
 
@@ -193,13 +195,13 @@ def fits(expression, allowed):
 
 
 def check(parts, kind):
-    wrong = [f'{part.name} {part.version}: {part.licence or "no known licence"}' for part in parts
+    wrong = [f'{part.name} {part.version}: {part.licence or "no known license"}' for part in parts
              if not part.licence or not fits(part.licence, ALLOWED[kind])]
-    wrong += [f'{part.name} {part.version}: the text of the licence is missing' for part in parts
+    wrong += [f'{part.name} {part.version}: the text of the license is missing' for part in parts
               if not part.texts and 'Microsoft' not in part.licence]
     if wrong:
         raise LicenceError('These parts may not go into this package yet:\n  ' + '\n  '.join(sorted(wrong))
-                           + '\nRead their licences and see the head of packaging/notices.py.')
+                           + '\nRead their licenses and see the head of packaging/notices.py.')
 
 
 def _text(name):
@@ -253,13 +255,17 @@ def _origin(path):
 
 # ---- Python ----------------------------------------------------------------------------------------------------------
 
+def _real(path):
+    return os.path.normcase(os.path.realpath(path))
+
+
 def _distributions():
     """Every installed file -> its package."""
     from importlib import metadata
     owners = {}
     for found in metadata.distributions():
         for file in found.files or ():
-            owners[os.path.realpath(found.locate_file(file))] = found
+            owners[_real(found.locate_file(file))] = found
     return owners
 
 
@@ -303,7 +309,7 @@ def _components(found):
             if part['name'] == 'openssl' and not licence:
                 licence = 'Apache-2.0'
             if not fits(licence, ALLOWED['desktop']):
-                raise LicenceError(f"{found.metadata['Name']} contains {part['name']}: {licence or 'no known licence'}")
+                raise LicenceError(f"{found.metadata['Name']} contains {part['name']}: {licence or 'no known license'}")
             rows.append(f"{part['name']} {part.get('version', '')} ({licence})")
     return 'Compiled into it: ' + ', '.join(sorted(rows)) + '.' if rows else ''
 
@@ -319,8 +325,8 @@ def _interpreter():
 def python_parts(entries, *, own=(ROOT,), strict=True):
     """Parts behind (name in the package, file, kind) of PyInstaller. A file that belongs to nobody stops the build."""
     owners = _distributions()
-    own = [os.path.realpath(path) for path in own]
-    library = {os.path.realpath(path) for path in (sysconfig.get_path('stdlib'), sysconfig.get_path('platstdlib'), sys.base_prefix)}
+    own = [_real(path) for path in own]
+    library = {_real(path) for path in (sysconfig.get_path('stdlib'), sysconfig.get_path('platstdlib'), sys.base_prefix)}
     packages, system, unknown = {}, {}, []
 
     def below(path, folders):
@@ -329,8 +335,7 @@ def python_parts(entries, *, own=(ROOT,), strict=True):
     for name, source, *_ in entries:
         if not source or source == '-':
             continue
-        path = os.path.realpath(source)
-        base = os.path.basename(path)
+        path, base = _real(source), os.path.basename(os.path.realpath(source))
         extension = '.cpython-' in base or base.endswith(('.py', '.pyc', '.pyd', '.pyi')) or '.abi3.' in base
         native = not extension and re.search(r'\.(?:so|dylib|dll)(?:\.|$)|^Python$', base, re.I)
         library_part = _system(base) if native else None
@@ -344,14 +349,14 @@ def python_parts(entries, *, own=(ROOT,), strict=True):
         elif library_part is not None:
             if library_part[1]:
                 system[library_part[1]] = _origin(path)
-        elif not native and (below(path, library) or base == 'base_library.zip'):
-            pass
-        elif below(path, own):
+        elif base == 'base_library.zip' or not native and below(path, library) and not _INSTALLED.search(path):
+            pass                                                # The library of Python itself.
+        elif below(path, own) and not _INSTALLED.search(path):
             pass
         else:
             unknown.append(f'{name} <- {source}')
     if unknown and strict:
-        raise LicenceError('Nobody owns these files of the package, so their licence is unknown:\n  ' + '\n  '.join(sorted(unknown)))
+        raise LicenceError('Nobody owns these files of the package, so their license is unknown:\n  ' + '\n  '.join(sorted(unknown)))
     parts = [_interpreter(), *(_package(found) for found in packages.values())]
     for name in packages:
         for inside in PYTHON.get(re.sub(r'[-_.]+', '-', name).lower(), {}).get('inside', ()):
@@ -432,7 +437,7 @@ def render(title, lead, parts):
         for text in part.texts:
             text = '\n'.join(line.rstrip() for line in text.replace('\f', '\n').strip('\n').splitlines())
             texts.setdefault(' '.join(text.split()), (text, []))[1].append(f'{part.name} {part.version}'.strip())
-    lines = [title, '', lead, '', 'Name | Version | Licence | Source']
+    lines = [title, '', lead, '', 'Name | Version | License | Source']
     lines += [' | '.join((part.name, part.version or '-', part.licence, part.source or '-')) for part in parts]
     if notes := [part for part in parts if part.note]:
         lines += ['', 'Remarks', *(f'\n{part.name}: {part.note}' for part in notes)]
@@ -461,7 +466,7 @@ def desktop(parts, system):
     parts = [*parts, *_lists()]
     check(parts, 'desktop')
     return render(f'Proxy Workbench {PRODUCT_VERSION} for {system}: the parts of other authors', (
-        'Proxy Workbench itself is under the MIT License. These parts are unchanged and keep their own licences.\n'
+        'Proxy Workbench itself is under the MIT License. These parts are unchanged and keep their own licenses.\n'
         'The network component Mihomo is a separate program under the GPL-3.0. What it contains stands at the end.'), parts) \
         + '\n' + _core_text()
 

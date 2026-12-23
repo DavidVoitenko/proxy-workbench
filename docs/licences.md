@@ -1,4 +1,4 @@
-# Licences
+# Licenses
 
 [Русский](licences.ru.md) · [Parts of other authors](../THIRD_PARTY_NOTICES.md)
 
@@ -10,7 +10,7 @@ This page explains what that means in practice. It is not legal advice.
 
 | | Program for Windows, macOS and Linux, Python package, container | Android app |
 | --- | --- | --- |
-| Licence | [MIT](../LICENSE) | [GPL-3.0](../native/android-vpn/LICENSE) |
+| License | [MIT](../LICENSE) | [GPL-3.0](../native/android-vpn/LICENSE) |
 | Use it free of charge, at work too | Yes | Yes |
 | Give a copy to somebody | Yes | Yes. Tell him where the source code is |
 | Change it and keep the changes to yourself | Yes | Yes |
@@ -20,18 +20,18 @@ This page explains what that means in practice. It is not legal advice.
 
 The names and signs of services in the app, such as YouTube or ChatGPT, belong to their owners. They only say which site is meant.
 
-## Where to read the licences
+## Where to read the licenses
 
-- **Computer:** **How it works → Licences**. The page lists the parts of others in your very copy, and **All texts on one page** opens the full texts. The address `/licences.txt` of the running app has them too.
-- **Android:** **More → Help → Licences**. A tap on a part shows its text.
+- **Computer:** **How it works → Licenses**. The page lists the parts of others in your very copy, and **All texts on one page** opens the full texts. The address `/licences.txt` of the running app has them too.
+- **Android:** **More → Help → Licenses**. A tap on a part shows its text.
 - **Linux AppImage:** also in the folder `usr/share/licenses/proxy-workbench` inside the image.
-- **Python package, container, source folder:** the libraries lie beside the program, and each keeps its licence in its `*.dist-info` folder. The container is made on the official Python image with Debian, whose programs keep theirs in `/usr/share/doc`.
+- **Python package, container, source folder:** the libraries lie beside the program, and each keeps its license in its `*.dist-info` folder. The container is made on the official Python image with Debian, whose programs keep theirs in `/usr/share/doc`.
 
 ## Whose work is inside
 
 The list of a package is written while it is built, from the files that are really in it. This is an overview:
 
-| Part | Where | Licence |
+| Part | Where | License |
 | --- | --- | --- |
 | Python and its libraries | Programs for Windows and macOS, AppImage | PSF-2.0, MIT, BSD, Apache-2.0, MPL-2.0 (certificates of `certifi`) |
 | OpenSSL, SQLite, zlib and other small libraries | The same | Apache-2.0, public domain, zlib and similar |
@@ -46,7 +46,7 @@ The list of a package is written while it is built, from the files that are real
 
 **Not inside:** the content of the open lists of proxies and servers. The catalogue holds only their addresses, the app downloads them itself, and their content belongs to their authors. The country database comes from [DB-IP](https://db-ip.com) under CC BY 4.0, and only when you download it.
 
-The pictures were made with an image generator for this project. As far as they can be protected by copyright at all, they are under the licence of the program they belong to.
+The pictures were made with an image generator for this project. As far as they can be protected by copyright at all, they are under the license of the program they belong to.
 
 ## Source code of the parts under the GPL
 
@@ -84,16 +84,16 @@ libfuse is in the runtime of the AppImage. [The project of the runtime](https://
 
 ## For contributors
 
-**What you send is under the licence of the folder that you change.** You keep your copyright and sign nothing.
+**What you send is under the license of the folder that you change.** You keep your copyright and sign nothing.
 
-| Folder | Licence |
+| Folder | License |
 | --- | --- |
 | `native/android-vpn` | GPL-3.0-only |
 | Everything else | MIT |
 
 - Do not copy code from `native/android-vpn` into other folders. The other direction is fine.
-- Code of somebody else needs a licence that fits, its author and its address in the pull request.
-- A new library needs no list by hand. `packaging/notices.py` finds it in the finished package and takes its licence from it. Without a known licence, or with one that does not fit, the build stops and names the library. Read its licence first, then add it at the head of that file.
-- GPL and AGPL libraries do not fit into the program for a computer. The Android app can take GPL-3.0, never licences that forbid commercial use.
+- Code of somebody else needs a license that fits, its author and its address in the pull request.
+- A new library needs no list by hand. `packaging/notices.py` finds it in the finished package and takes its license from it. Without a known license, or with one that does not fit, the build stops and names the library. Read its license first, then add it at the head of that file.
+- GPL and AGPL libraries do not fit into the program for a computer. The Android app can take GPL-3.0, never licenses that forbid commercial use.
 
 After a new version of Mihomo, run `python packaging/notices.py core` with its archives. It writes `packaging/licences/mihomo.txt`, and the builds refuse a list of another version.
