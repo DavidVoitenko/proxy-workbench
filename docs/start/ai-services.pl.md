@@ -48,3 +48,5 @@ Usługa AI może wyświetlić swoją stronę, a mimo to odmówić dostępu z Two
 - **Działało, ale przestało.** Usługa zablokowała adres. Naciśnij ponownie **Znajdź sposób i połącz**.
 - **Często się to zdarza.** Te usługi blokują wiele darmowych adresów. [Własne proxy](own-proxy.pl.md) działa stabilniej, a jego adres się nie zmienia.
 - **Wolisz terminal.** Jeśli masz pakiet Pythona, `proxy-workbench unblock check` sprawdza połączenie z tego miejsca, a `proxy-workbench unblock up --auto --for chatgpt --system-proxy` szuka rozwiązania i łączy przeglądarkę. Dla wszystkich usług wpisz `ai`. W instalatorze Windows polecenie to `proxy-workbench-cli`.
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -54,3 +54,5 @@ order: 1
 - **Tor。** 从 [torproject.org](https://www.torproject.org/) 安装 Tor Browser。点击 **所有方式与设置**，再点击 **适合有经验的用户** 和 **Tor**。点击 **开启**，回到首页再点击 **连接**。Tor 速度较慢，网络服务商可能看得出您在使用 Tor，但看不到您访问的网站。
 - **Cloudflare WARP。** 点击 **所有方式与设置**，再点击 **适合有经验的用户** 和 **Cloudflare WARP**。勾选 **我接受 Cloudflare 的条款**，然后点击 **获取密钥**。
 - **更多。** [连接自己的服务器](i-have-a-key.zh-CN.md)或[分享您的网络](help-relatives.zh-CN.md)。
+
+没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。

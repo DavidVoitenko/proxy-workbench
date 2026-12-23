@@ -35,3 +35,5 @@ Proxy, server, impostazioni e risultati sono in una cartella. Copiala e riprendi
 - **La cartella non c’è.** Usi la versione portatile per Windows? I suoi dati sono nella cartella `data`, accanto al programma: copia quella. Oppure avevi scelto un altro percorso: l’app lo mostra in **Come funziona**.
 - **Sul nuovo computer l’app è vuota.** La cartella è nel posto sbagliato oppure è dentro un’altra cartella con lo stesso nome. Chiudi l’app, confronta il percorso con la tabella e riprova.
 - **L’app chiede di nuovo le credenziali.** Quelle salvate dal sistema restano sul vecchio computer. Inseriscile di nuovo.
+
+Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

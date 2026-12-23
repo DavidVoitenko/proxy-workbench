@@ -46,3 +46,5 @@ Kupione proxy: sprzedawca przysłał adres, port, login i hasło. Nie musisz prz
 - **Aplikacja pyta o rodzaj proxy.** Znajdź w wiadomości od sprzedawcy oznaczenie HTTP, HTTPS albo SOCKS5 i wybierz je.
 - **SOCKS4.** VPN nie obsługuje tego starszego rodzaju. Poproś sprzedawcę o SOCKS5.
 - **Strona odrzuca ten adres.** Wiele osób używa tego samego proxy. Poproś o inny adres.
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

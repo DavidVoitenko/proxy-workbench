@@ -35,3 +35,5 @@ Sus proxies, servidores, ajustes y resultados están en una carpeta. Cópiela y 
 - **No encuentra la carpeta.** ¿Usa la versión portátil para Windows? Sus datos están en la carpeta `data`, junto al programa: copie esa carpeta. O quizá eligió otra ubicación: la aplicación se la muestra en **Cómo funciona**.
 - **La aplicación está vacía en el ordenador nuevo.** La carpeta está en un lugar equivocado o dentro de otra carpeta con el mismo nombre. Cierre la aplicación, compruebe la tabla y vuelva a intentarlo.
 - **La aplicación vuelve a pedirle que inicie sesión.** Los datos de acceso que guarda el propio sistema se quedan en el ordenador antiguo. Vuelva a escribirlos.
+
+¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

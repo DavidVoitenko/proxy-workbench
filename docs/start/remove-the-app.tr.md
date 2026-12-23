@@ -36,3 +36,5 @@ Uygulama sizin için bir sunucu kurdu mu? 4. adımdan önce [burada anlatıldı�
 
 - **İnternet yok.** Uygulamayı yeniden yükleyip açın ve [ayarları geri yüklemesini](it-does-not-work.tr.md#internet-tamamen-kesildi) sağlayın. Sonra uygulamayı yeniden silin.
 - **Telegram bağlanmıyor.** Proxy hâlâ etkin: 3. adımı uygulayın.
+
+Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

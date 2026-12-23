@@ -44,3 +44,5 @@ Bu proxy'leri yabancılar işletir. Sahibi adresinizi ve hangi siteleri açtığ
 - **Yavaş.** Ücretsiz proxy'lerde bu olağandır. **Daha fazla ücretsiz proxy bul** düğmesine basın.
 - **Çalışıyordu, sonra durdu.** Ücretsiz proxy'ler aylarca değil, saatlerce çalışır. Yeniden arayın.
 - **Proxy adreslerinin kendisi gerekiyor.** [Çalışan ücretsiz proxy bulun](find-free-proxies.tr.md) sayfasına bakın.
+
+Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

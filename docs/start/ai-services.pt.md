@@ -48,3 +48,5 @@ Um serviço de IA pode mostrar a página e ainda assim não aceitar o seu país 
 - **Funcionou e parou.** O serviço bloqueou o endereço. Pressione **Encontrar uma forma e conectar** de novo.
 - **Acontece com frequência.** Esses serviços bloqueiam muitos endereços gratuitos. [Seu próprio proxy](own-proxy.pt.md) costuma ser mais estável e mantém o mesmo endereço.
 - **Você prefere usar o terminal.** Com o pacote Python, `proxy-workbench unblock check` verifica o acesso daqui e `proxy-workbench unblock up --auto --for chatgpt --system-proxy` encontra um caminho e conecta o navegador. Para todos os serviços, escreva `ai`. No instalador do Windows, o comando é `proxy-workbench-cli`.
+
+Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

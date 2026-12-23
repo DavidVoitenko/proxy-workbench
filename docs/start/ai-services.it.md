@@ -48,3 +48,5 @@ Un servizio di IA può mostrare la sua pagina e poi rifiutare il tuo paese o il 
 - **Funzionava, poi ha smesso.** Il servizio ha bloccato l’indirizzo. Premi di nuovo **Trova un modo e connetti**.
 - **Succede spesso.** Questi servizi bloccano molti indirizzi gratuiti. [Un tuo proxy](own-proxy.it.md) è più stabile e mantiene lo stesso indirizzo.
 - **Preferisci il terminale.** Con il pacchetto Python, `proxy-workbench unblock check` verifica da qui, mentre `proxy-workbench unblock up --auto --for chatgpt --system-proxy` trova una soluzione e connette il browser. Per tutti i servizi, scrivi `ai`. Con l’installer per Windows, il comando è `proxy-workbench-cli`.
+
+Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

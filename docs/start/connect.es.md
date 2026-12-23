@@ -54,3 +54,5 @@ Esta VPN gratuita es para su ordenador. Pulse un botón y la aplicación buscar�
 - **Tor.** Instale Tor Browser desde [torproject.org](https://www.torproject.org/). Pulse **Todas las opciones y ajustes**, después **Para usuarios con experiencia** y **Tor**. Pulse **Activar**, vuelva a la primera página y pulse **Conectar**. Tor es lento, y su proveedor puede ver que lo usa, pero no qué sitios abre.
 - **Cloudflare WARP.** Pulse **Todas las opciones y ajustes**, después **Para usuarios con experiencia** y **Cloudflare WARP**. Marque **Acepto las condiciones de Cloudflare** y pulse **Obtener una clave**.
 - **Más.** [Conecte su propio servidor](i-have-a-key.es.md) o [comparta su conexión a internet](help-relatives.es.md).
+
+¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

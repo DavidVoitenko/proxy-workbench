@@ -54,3 +54,5 @@ Bu, bilgisayarınız için ücretsiz bir VPN'dir. Tek bir düğmeye basarsınız
 - **Tor.** Tor Browser'ı [torproject.org](https://www.torproject.org/) adresinden indirin. **Tüm yöntemler ve ayarlar**, ardından **Deneyimli kullanıcılar için** ve **Tor** düğmelerine basın. **Aç** düğmesine basın, ilk sayfaya dönüp **Bağlan** düğmesine basın. Tor yavaştır. İnternet sağlayıcınız Tor kullandığınızı görebilir ama hangi siteleri açtığınızı göremez.
 - **Cloudflare WARP.** **Tüm yöntemler ve ayarlar**, ardından **Deneyimli kullanıcılar için** ve **Cloudflare WARP** düğmelerine basın. **Cloudflare koşullarını kabul ediyorum** kutusunu işaretleyip **Anahtar al** düğmesine basın.
 - **Daha fazlası.** [Kendi sunucunuzu bağlayın](i-have-a-key.tr.md) veya [internetinizi paylaşın](help-relatives.tr.md).
+
+Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

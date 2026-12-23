@@ -36,3 +36,5 @@ order: 13
 
 - **Se ha quedado sin internet.** Vuelva a instalar la aplicación, ábrala y deje que [devuelva los ajustes](it-does-not-work.es.md#se-ha-quedado-sin-internet-del-todo). Después, vuelva a borrarla.
 - **Telegram no se conecta.** El proxy sigue activado: haga el paso 3.
+
+¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

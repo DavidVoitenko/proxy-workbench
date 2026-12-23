@@ -35,3 +35,5 @@ Vos proxys, serveurs, réglages et résultats sont dans un seul dossier. Copiez-
 - **Ce dossier n’existe pas.** Vous utilisez la version portable pour Windows ? Ses données sont dans le dossier `data`, à côté du programme : copiez celui-ci. Ou vous aviez choisi un autre emplacement : l’application l’indique sous **Fonctionnement**.
 - **L’application est vide sur le nouvel ordinateur.** Le dossier n’est pas au bon endroit, ou il se trouve dans un autre dossier du même nom. Quittez l’application, vérifiez avec le tableau et recommencez.
 - **L’application vous redemande vos identifiants.** Ceux que le système conserve lui-même restent sur l’ancien ordinateur. Saisissez-les à nouveau.
+
+Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

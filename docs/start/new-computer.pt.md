@@ -35,3 +35,5 @@ Seus proxies, servidores, ajustes e resultados ficam numa pasta. Copie-a para co
 - **A pasta não existe.** Você usa a versão portátil do Windows? Os dados ficam na pasta `data`, ao lado do programa: copie essa pasta. Ou escolheu outro local antes? O aplicativo mostra onde em **Como funciona**.
 - **O aplicativo está vazio no computador novo.** A pasta está no lugar errado ou dentro de outra pasta com o mesmo nome. Feche o aplicativo, confira a tabela e tente de novo.
 - **O aplicativo pede seu login novamente.** Os logins guardados pelo próprio sistema continuam no computador antigo. Digite-os mais uma vez.
+
+Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -54,3 +54,5 @@ To darmowy VPN na komputer. Naciśnij jeden przycisk, a aplikacja sama poszuka d
 - **Tor.** Zainstaluj Tor Browser z [torproject.org](https://www.torproject.org/). Naciśnij **Wszystkie sposoby i ustawienia**, potem **Dla zaawansowanych** i **Tor**. Naciśnij **Włącz**, wróć na pierwszą stronę i naciśnij **Połącz**. Tor działa wolno. Dostawca internetu może widzieć, że z niego korzystasz, ale nie zobaczy, jakie strony otwierasz.
 - **Cloudflare WARP.** Naciśnij **Wszystkie sposoby i ustawienia**, potem **Dla zaawansowanych** i **Cloudflare WARP**. Zaznacz **Akceptuję warunki Cloudflare** i naciśnij **Pobierz klucz**.
 - **Więcej.** [Podłącz własny serwer](i-have-a-key.pl.md) lub [udostępnij swój internet](help-relatives.pl.md).
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

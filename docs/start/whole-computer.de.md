@@ -50,3 +50,5 @@ Aktivieren Sie am selben Ort **Offline bleiben, wenn die Verbindung abbricht** u
 - **Ein anderes VPN ist eingeschaltet.** Schalten Sie es zuerst aus.
 - **Unter Linux wird der Schalter nicht angezeigt.** Die Desktopumgebung braucht `pkexec`. Installieren Sie das Paket `polkit` (auf manchen Systemen `pkexec`) und starten Sie die App erneut.
 - **Eine Webseite lässt sich nicht öffnen.** Fügen Sie sie zu **Alle außer** hinzu.
+
+Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

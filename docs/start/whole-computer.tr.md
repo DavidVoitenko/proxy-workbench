@@ -50,3 +50,5 @@ Aynı yerde **Bağlantı koparsa internete çıkma** seçeneğini işaretleyip *
 - **Başka bir VPN açık.** Önce onu kapatın.
 - **Linux anahtarı göstermiyor.** Masaüstü ortamında `pkexec` gerekir. `polkit` paketini (bazı sistemlerde `pkexec`) yükleyip uygulamayı yeniden başlatın.
 - **Bir site açılmıyor.** Siteyi **Şunlar dışında hepsi** listesine ekleyin.
+
+Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

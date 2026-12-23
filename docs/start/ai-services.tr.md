@@ -48,3 +48,5 @@ Bir yapay zekâ hizmeti sayfasını gösterebilir ama ülkenize veya adresinize 
 - **Çalışıyordu, sonra durdu.** Hizmet adresi engellemiştir. Yeniden **Bir yol bul ve bağlan** düğmesine basın.
 - **Sık sık oluyor.** Bu hizmetler birçok ücretsiz adresi engeller. [Kendi proxy'niz](own-proxy.tr.md) daha istikrarlıdır ve adresi değişmez.
 - **Terminal kullanmak sizin için daha kolaysa.** Python paketiyle `proxy-workbench unblock check` bulunduğunuz yerden kontrol eder. `proxy-workbench unblock up --auto --for chatgpt --system-proxy` ise bir yol bulup tarayıcıyı bağlar. Tüm hizmetler için `ai` yazın. Windows yükleyicisinde komut `proxy-workbench-cli` olur.
+
+Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

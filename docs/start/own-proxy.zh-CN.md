@@ -46,3 +46,5 @@ order: 4
 - **应用询问代理类型。** 在卖家发来的信息中找 HTTP、HTTPS 或 SOCKS5，然后选择对应类型。
 - **SOCKS4。** VPN 不能使用这种较旧的类型。请向卖家索要 SOCKS5。
 - **网站拒绝这个地址。** 许多人可能共用同一个代理。请向卖家换一个地址。
+
+没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。

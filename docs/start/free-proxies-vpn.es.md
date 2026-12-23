@@ -44,3 +44,5 @@ Estos proxies los usan desconocidos. Sus dueños pueden ver su dirección y qué
 - **Va lento.** Es normal en los proxies gratuitos. Pulse **Buscar más proxies gratuitos**.
 - **Funcionaba, pero ha dejado de funcionar.** Los proxies gratuitos duran horas, no meses. Vuelva a buscarlos.
 - **Necesita las direcciones.** Consulte [Buscar proxies gratuitos que funcionen](find-free-proxies.es.md).
+
+¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

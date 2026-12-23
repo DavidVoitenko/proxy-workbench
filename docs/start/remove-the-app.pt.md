@@ -36,3 +36,5 @@ O aplicativo configurou um servidor para você? Antes da etapa 4, pressione **Re
 
 - **A internet parou.** Instale o aplicativo de novo, abra-o e deixe-o [restaurar os ajustes](it-does-not-work.pt.md#a-internet-sumiu-por-completo). Depois, apague-o mais uma vez.
 - **O Telegram não conecta.** O proxy dele continua ativado: faça a etapa 3.
+
+Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

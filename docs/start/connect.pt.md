@@ -54,3 +54,5 @@ Esta é uma VPN gratuita para computador. Toque em um botão e o aplicativo proc
 - **Tor.** Instale o Tor Browser em [torproject.org](https://www.torproject.org/). Pressione **Todos os métodos e ajustes**, depois **Para quem entende do assunto** e **Tor**. Pressione **Ativar**, volte à primeira página e pressione **Conectar**. O Tor é lento, e seu provedor pode ver que você o usa, mas não quais sites acessa.
 - **Cloudflare WARP.** Pressione **Todos os métodos e ajustes**, depois **Para quem entende do assunto** e **Cloudflare WARP**. Marque **Aceito os termos da Cloudflare** e pressione **Obter uma chave**.
 - **Mais opções.** [Conecte seu próprio servidor](i-have-a-key.pt.md) ou [compartilhe sua internet](help-relatives.pt.md).
+
+Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

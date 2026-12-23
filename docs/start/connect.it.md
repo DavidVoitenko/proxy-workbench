@@ -55,3 +55,5 @@ order: 1
 - **Tor.** Installa Tor Browser da [torproject.org](https://www.torproject.org/). Premi **Tutti i metodi e le impostazioni**, poi **Per chi se ne intende** e **Tor**. Premi **Attiva**, torna alla prima pagina e premi **Connetti**. Tor è lento e il provider può vedere che lo usi, ma non quali siti apri.
 - **Cloudflare WARP.** Premi **Tutti i metodi e le impostazioni**, poi **Per chi se ne intende** e **Cloudflare WARP**. Seleziona **Accetto le condizioni di Cloudflare** e premi **Ottieni una chiave**.
 - **Altro.** [Collega il tuo server](i-have-a-key.it.md) o [condividi la tua connessione](help-relatives.it.md).
+
+Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

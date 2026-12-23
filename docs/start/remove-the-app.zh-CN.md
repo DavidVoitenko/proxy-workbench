@@ -36,3 +36,5 @@ order: 13
 
 - **无法上网了。** 重新安装并启动应用，让它[恢复电脑原来的设置](it-does-not-work.zh-CN.md#完全上不了网)，然后再删除一次。
 - **Telegram 连不上。** 它的代理还开着，请按第 3 步操作。
+
+没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。

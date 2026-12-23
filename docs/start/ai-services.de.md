@@ -48,3 +48,5 @@ Ein KI-Dienst kann seine Seite anzeigen und trotzdem Ihr Land oder Ihre Adresse 
 - **Es ging erst und dann nicht mehr.** Der Dienst hat die Adresse gesperrt. Klicken Sie noch einmal auf **Weg finden und verbinden**.
 - **Das passiert oft.** Diese Dienste sperren viele kostenlose Adressen. [Ein eigener Proxy](own-proxy.de.md) ist zuverlässiger, und seine Adresse bleibt gleich.
 - **Sie arbeiten lieber im Terminal.** Mit dem Python-Paket prüft `proxy-workbench unblock check` die Verbindung von hier. `proxy-workbench unblock up --auto --for chatgpt --system-proxy` sucht einen Weg und verbindet den Browser. Für alle Dienste geben Sie `ai` ein. Mit dem Windows-Installer lautet der Befehl `proxy-workbench-cli`.
+
+Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -44,3 +44,5 @@ Ces proxys sont gérés par des inconnus. Leur propriétaire voit votre adresse 
 - **C’est lent.** C’est courant avec les proxys gratuits. Appuyez sur **Chercher d’autres proxys gratuits**.
 - **Ça a marché, puis ça s’est arrêté.** Les proxys gratuits durent quelques heures, pas des mois. Relancez la recherche.
 - **Vous avez besoin des adresses elles-mêmes.** Consultez [Trouver des proxys gratuits qui fonctionnent](find-free-proxies.fr.md).
+
+Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

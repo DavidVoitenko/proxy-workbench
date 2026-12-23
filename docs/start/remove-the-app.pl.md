@@ -36,3 +36,5 @@ Aplikacja skonfigurowała dla Ciebie serwer? Przed krokiem 4 naciśnij **Usuń z
 
 - **Nie ma internetu.** Zainstaluj aplikację ponownie, uruchom ją i pozwól jej [przywrócić ustawienia](it-does-not-work.pl.md#internet-całkiem-zniknął). Potem usuń ją jeszcze raz.
 - **Telegram się nie łączy.** Jego proxy nadal jest włączone: wykonaj krok 3.
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

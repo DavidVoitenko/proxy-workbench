@@ -50,3 +50,5 @@ Nella stessa pagina seleziona **Resta offline se la connessione cade** e premi *
 - **È attiva un’altra VPN.** Spegnila prima.
 - **Linux non mostra l’interruttore.** Il desktop ha bisogno di `pkexec`. Installa il pacchetto `polkit` (su alcuni sistemi `pkexec`) e riavvia l’app.
 - **Un sito non si apre.** Aggiungilo a **Tutti tranne**.
+
+Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

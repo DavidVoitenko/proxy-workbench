@@ -35,3 +35,5 @@ Proxy, serwery, ustawienia i wyniki są w jednym folderze. Skopiuj go, a aplikac
 - **Nie ma takiego folderu.** Korzystasz z przenośnej wersji na Windows? Jej dane są w folderze `data` obok programu — skopiuj właśnie ten folder. A może kiedyś wybrano inne miejsce? Aplikacja pokazuje je w sekcji **Jak to działa**.
 - **Aplikacja na nowym komputerze jest pusta.** Folder jest w złym miejscu albo znajduje się w innym folderze o tej samej nazwie. Zamknij aplikację, sprawdź tabelę i spróbuj ponownie.
 - **Aplikacja znowu prosi o login.** Loginy zapisywane przez sam system zostają na starym komputerze. Wpisz je ponownie.
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -50,3 +50,5 @@ En el mismo lugar, marque **No salir a internet si se corta la conexión** y pul
 - **Hay otra VPN activada.** Desactívela primero.
 - **En Linux no aparece el interruptor.** El escritorio necesita `pkexec`. Instale el paquete `polkit` (en algunos sistemas, `pkexec`) y vuelva a abrir la aplicación.
 - **Un sitio no se abre.** Añádalo a **Todos excepto**.
+
+¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

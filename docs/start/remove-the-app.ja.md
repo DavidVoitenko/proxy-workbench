@@ -36,3 +36,5 @@ Proxy Workbench を使わなくなりましたか？まずパソコンの設定�
 
 - **インターネットにつながらなくなった。** アプリをもう一度インストールして起動し、[設定を元に戻す](it-does-not-work.ja.md#インターネットがまったく使えなくなったとき)を実行します。そのあと、もう一度削除してください。
 - **Telegram がつながらない。** Telegram のプロキシがまだ有効です。手順 3 を行ってください。
+
+うまくいきませんでしたか。AI に尋ねるか、[プロジェクトのサポート](https://github.com/DavidVoitenko/proxy-workbench/discussions)に書いてください。

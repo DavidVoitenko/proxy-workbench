@@ -54,3 +54,5 @@ order: 1
 - **Tor。** [torproject.org](https://www.torproject.org/)から Tor Browser をインストールします。**すべての方法と設定**、**上級者向け**、**Tor**の順に押します。**オンにする**を押し、最初のページに戻って**接続**を押します。Tor は遅く、プロバイダーには利用がわかりますが、開いたサイトまではわかりません。
 - **Cloudflare WARP。** **すべての方法と設定**、**上級者向け**、**Cloudflare WARP**の順に押します。**Cloudflare の利用規約に同意します**にチェックを入れ、**キーを取得**を押します。
 - **その他。** [自分のサーバーを接続](i-have-a-key.ja.md)するか、[インターネットを共有](help-relatives.ja.md)してください。
+
+うまくいきませんでしたか。AI に尋ねるか、[プロジェクトのサポート](https://github.com/DavidVoitenko/proxy-workbench/discussions)に書いてください。

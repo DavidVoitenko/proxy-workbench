@@ -46,3 +46,5 @@ Bir proxy satın aldınız: satıcı size adres, bağlantı noktası, kullanıc�
 - **Uygulama proxy türünü soruyor.** Satıcının mesajında HTTP, HTTPS veya SOCKS5 olup olmadığına bakıp doğru türü seçin.
 - **SOCKS4.** Bu eski tür VPN ile kullanılamaz. Satıcıdan SOCKS5 isteyin.
 - **Site adresi kabul etmiyor.** Aynı proxy'yi çok kişi kullanıyor olabilir. Satıcıdan başka bir adres isteyin.
+
+Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

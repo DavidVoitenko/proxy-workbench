@@ -36,3 +36,5 @@ Hat die App einen Server für Sie eingerichtet? Klicken Sie vor Schritt 4 auf **
 
 - **Das Internet ist weg.** Installieren Sie die App erneut, starten Sie sie und lassen Sie sie [die Einstellungen zurückgeben](it-does-not-work.de.md#das-internet-ist-ganz-weg). Löschen Sie sie danach noch einmal.
 - **Telegram verbindet sich nicht.** Der Proxy ist noch eingeschaltet. Wiederholen Sie Schritt 3.
+
+Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

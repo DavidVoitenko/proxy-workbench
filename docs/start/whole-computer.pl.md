@@ -50,3 +50,5 @@ W tym samym miejscu zaznacz **Nie wychodź do internetu, gdy połączenie znikni
 - **Jest włączony inny VPN.** Najpierw go wyłącz.
 - **Linux nie pokazuje przełącznika.** Środowisko graficzne potrzebuje programu `pkexec`. Zainstaluj pakiet `polkit` (w niektórych systemach `pkexec`) i ponownie uruchom aplikację.
 - **Strona nie chce się otworzyć.** Dodaj ją do listy **Wszystkie oprócz**.
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

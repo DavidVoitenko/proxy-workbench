@@ -48,3 +48,5 @@ AI 服务可能打开了页面，却仍然拒绝您所在的地区或当前地�
 - **刚才可以，现在不行了。** 服务屏蔽了这个地址。再次点击 **寻找方式并连接**。
 - **经常发生这种情况。** 这些服务会屏蔽许多免费地址。[自己的代理](own-proxy.zh-CN.md)更稳定，地址也不会变。
 - **您习惯使用终端。** 使用 Python 软件包时，`proxy-workbench unblock check` 会从此处检测；`proxy-workbench unblock up --auto --for chatgpt --system-proxy` 会查找线路并连接浏览器。检测所有服务时，输入 `ai`。使用 Windows 安装程序时，命令是 `proxy-workbench-cli`。
+
+没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。

@@ -50,3 +50,5 @@ Au même endroit, cochez **Rester hors ligne si la connexion est perdue** et app
 - **Un autre VPN est actif.** Désactivez-le d’abord.
 - **Sous Linux, l’interrupteur n’apparaît pas.** Le bureau a besoin de `pkexec`. Installez le paquet `polkit` (ou `pkexec` sur certains systèmes), puis relancez l’application.
 - **Un site refuse de s’ouvrir.** Ajoutez-le à la liste **Tous sauf**.
+
+Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

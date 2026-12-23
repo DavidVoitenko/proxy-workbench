@@ -44,3 +44,5 @@ Questi proxy sono gestiti da sconosciuti. Il proprietario vede il tuo indirizzo 
 - **È lento.** Con i proxy gratuiti è normale. Premi **Cerca altri proxy gratuiti**.
 - **Funzionava, poi ha smesso.** I proxy gratuiti durano ore, non mesi. Cercane altri.
 - **Ti servono gli indirizzi dei proxy.** Leggi [Trova proxy gratuiti che funzionano](find-free-proxies.it.md).
+
+Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

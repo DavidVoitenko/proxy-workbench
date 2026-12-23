@@ -36,3 +36,5 @@ L’application a configuré un serveur pour vous ? Avant l’étape 4, appuyez 
 
 - **Internet ne fonctionne plus.** Réinstallez l’application, lancez-la et laissez-la [rétablir les réglages](it-does-not-work.fr.md#internet-ne-marche-plus-du-tout). Puis supprimez-la à nouveau.
 - **Telegram ne se connecte pas.** Son proxy est encore activé : faites l’étape 3.
+
+Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

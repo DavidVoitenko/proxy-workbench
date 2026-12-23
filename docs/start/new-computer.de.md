@@ -35,3 +35,5 @@ Ihre Proxys, Server, Einstellungen und Ergebnisse liegen in einem Ordner. Kopier
 - **Der Ordner ist nicht da.** Nutzen Sie die portable Version für Windows? Ihre Daten liegen im Ordner `data` neben dem Programm. Kopieren Sie diesen Ordner. Oder haben Sie einmal einen anderen Speicherort gewählt? Die App zeigt ihn unter **Anleitung** an.
 - **Die App ist auf dem neuen Computer leer.** Der Ordner liegt am falschen Ort oder in einem weiteren Ordner mit demselben Namen. Beenden Sie die App, gleichen Sie den Speicherort mit der Tabelle ab und versuchen Sie es noch einmal.
 - **Die App fragt erneut nach einer Anmeldung.** Anmeldedaten, die das System selbst speichert, bleiben auf dem alten Computer. Geben Sie sie noch einmal ein.
+
+Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

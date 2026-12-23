@@ -46,3 +46,5 @@ Vous avez acheté un proxy : le vendeur vous a envoyé une adresse, un port, un 
 - **L’application demande le type de proxy.** Cherchez HTTP, HTTPS ou SOCKS5 dans le message du vendeur et choisissez le même type.
 - **SOCKS4.** Ce type ancien ne fonctionne pas avec le VPN. Demandez au vendeur une adresse SOCKS5.
 - **Un site refuse cette adresse.** Beaucoup de personnes utilisent le même proxy. Demandez une autre adresse.
+
+Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

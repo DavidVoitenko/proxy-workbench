@@ -35,3 +35,5 @@ Proxy'leriniz, sunucularınız, ayarlarınız ve sonuçlarınız tek klasörde. 
 - **Böyle bir klasör yok.** Windows'un taşınabilir sürümünü mü kullanıyorsunuz? Verileriniz programın yanındaki `data` klasöründe; onu kopyalayın. Ya da daha önce başka bir konum seçmiş olabilirsiniz: uygulama bu konumu **Nasıl çalışır** bölümünde gösterir.
 - **Yeni bilgisayardaki uygulama boş.** Klasör yanlış yerde veya aynı adlı başka bir klasörün içinde. Uygulamadan çıkın, tabloya göre konumu kontrol edip yeniden deneyin.
 - **Uygulama yeniden giriş yapmanızı istiyor.** Sistemin sakladığı giriş bilgileri eski bilgisayarda kalır. Bilgileri yeniden girin.
+
+Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

@@ -46,3 +46,5 @@ Sie haben einen Proxy gekauft: Der Anbieter hat Ihnen Adresse, Port, Benutzernam
 - **Die App fragt nach dem Proxy-Typ.** Suchen Sie in der Nachricht des Anbieters nach HTTP, HTTPS oder SOCKS5 und wählen Sie den passenden Typ.
 - **SOCKS4.** Diesen veralteten Typ kann das VPN nicht nutzen. Fragen Sie den Anbieter nach SOCKS5.
 - **Eine Webseite lehnt die Adresse ab.** Viele Menschen nutzen denselben Proxy. Fragen Sie nach einer anderen Adresse.
+
+Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).
