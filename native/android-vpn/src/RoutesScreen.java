@@ -28,6 +28,7 @@ final class RoutesScreen extends Screen {
         if (Model.alwaysHide(app) && !TunnelService.lockdown()) p.row(page, "power", Parts.AZURE, t("routes_lock"), t("routes_lock_hint"), "", () -> app.open(new AutoScreen()));
 
         LinearLayout more = p.details(page, !state.sites.isEmpty() || !state.direct.isEmpty());
+        p.note(more, Lang.join(t("routes_home"), TunnelService.lockdown() ? t("routes_home_locked") : ""));
         p.section(more, t("routes_sites"));
         p.note(more, t("routes_sites_hint"));
         Parts.Field sites = p.new Field(more, "globe", t("routes_sites_list"), "example.com", true);

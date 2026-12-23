@@ -29,4 +29,5 @@
     <string name="review_over">En una lista caben hasta %1$s servidores. No se han añadido: %2$s.</string>
     <string name="review_add_alive">Añadir los que funcionan: %1$s</string>
     <string name="review_add_all">Añadir todos: %1$s</string>
+    <string name="home_unproven">País sin confirmar</string>
 </resources>

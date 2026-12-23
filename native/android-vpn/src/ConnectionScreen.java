@@ -95,6 +95,7 @@ final class ConnectionScreen extends Screen {
         String calls = on && !runs ? Calls.text(now.calls, AutoRun.callsMissed()) : null;
         if (calls != null) p.hint(page, "call", calls, now.calls < 0 || now.calls > Calls.LAG_MS ? Parts.AMBER : Parts.GREEN);
         if (on && now.cut) p.hint(page, "help", Face.word("cut"), Parts.AMBER);
+        if (on && LocalPage.hotspot()) p.hint(page, "wifi", t("home_hotspot"), Parts.AMBER); // Android sends those devices past every VPN app
         if (runs) p.second(page, t("check_stop"), () -> {
             if (SystemClock.uptimeMillis() - began < 700) return; // the second tap of a quick finger, on the place of the button before
             Checkup.stop();

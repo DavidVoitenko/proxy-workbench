@@ -63,8 +63,8 @@ page says so. When a connection stops working, the button turns
 amber, **Weak connection**, and the app reconnects or takes another way.
 
 **You have bought a proxy.** The app needs none: it finds free servers by itself. If you have one, open
-**More → My own proxy** and paste the line from the seller as it is, for example `203.0.113.7:8000:user:pass`.
-**Check and connect** tests it first. A proxy that answers is saved and used at once. If it does not answer, the page
+**More → My own server or proxy** and paste the line from the seller as it is, for example `203.0.113.7:8000:user:pass`.
+A link or a file of your own server goes into the same place: **Open a file** reads it. **Check and connect** tests it first. A proxy that answers is saved and used at once. If it does not answer, the page
 says so and waits for you. A proxy does not encrypt: your provider still sees which sites you open, and the app tells
 you that.
 
@@ -141,7 +141,7 @@ megabytes. On mobile data they are read again after three days. Without a networ
 | Connected | A page came through. Below it you see the server or **No server**, its speed, and whether sites see your address |
 | Finding a way | The app tries one way after another and names the present one |
 | Weak connection | A connection that worked is being brought back. There is nothing to do |
-| Couldn’t connect | One sentence says why: no network, a network without internet, only approved sites, silent keys or a network that blocks every way. **Try again** starts a new search. If the VPN is still on, **Turn off the VPN** ends it. Until then it may keep the internet closed, so that sites do not see your address, and the page says so. Below are the other ways, such as another network or **My own proxy** |
+| Couldn’t connect | One sentence says why: no network, a network without internet, only approved sites, silent keys or a network that blocks every way. **Try again** starts a new search. If the VPN is still on, **Turn off the VPN** ends it. Until then it may keep the internet closed, so that sites do not see your address, and the page says so. Below are the other ways, such as another network or **My own server or proxy** |
 
 If Android did not show its permission window at all, another VPN is probably set as always-on:
 tap **Open the settings** and turn that off.
@@ -293,6 +293,9 @@ server, so connect first. Free proxies often stop within hours. Then search agai
 
 ### Your own network
 
+**Hotspot.** Android sends the devices that use this phone as a hotspot past every VPN app. The main page says so while you
+share your internet. The cast button does not help either: the TV loads the video itself. Mirror the whole screen instead.
+
 **TV, printer and router.** Devices of your own network stay reachable directly while the
 VPN is on.
 
@@ -324,8 +327,10 @@ code that starts with `pwb-entry://task/`. Open it on a phone in that network, o
 
 ### Share the app
 
-**More → Share the app** shows a code at once. A phone camera that reads it opens the download
-page, so that phone needs internet. Without internet there are two other ways:
+**More → Share the app** shows a code at once. A phone camera that reads it opens the project on GitHub, where the newest
+version for every system is, so that phone needs internet. **Send the link** hands the same address with a short text to any app.
+
+**GitHub does not open?** is the second way, for a phone without internet or where GitHub is closed:
 
 * **Send as a file** hands the installed APK to Bluetooth, Quick Share or a messenger.
 * **Share over Wi-Fi** opens a page for a phone in your Wi-Fi or hotspot. It
@@ -343,7 +348,10 @@ the developers of this app signed it.
 ### Tell what works, and update
 
 * **More → For experienced people → Share what works here** makes a short text without addresses,
-  names or keys. You see every letter of it first, and nothing is sent by itself.
+  names or keys. You see every letter of it first, and nothing is sent by itself. While you are connected, the text is
+  ready at once: choose the operator and tap **Show the text**. **Open the form on GitHub** takes it to the browser, and you send
+  it there yourself. **Share** gives it to any other app and needs no account. For a country or a server that the text has
+  no name for there is a **Short form on GitHub** with a few choices.
 * The app updates by itself. Once a day, and when you open it, it asks `github.com` for a newer version: through
   your server while you are connected, otherwise directly. On Wi-Fi without a data limit it downloads the file at once,
   on mobile data only when you tap **Download** in **More → For experienced people → Update**.
@@ -357,6 +365,23 @@ the developers of this app signed it.
   it came from. If the project site is blocked, enter another address under **More details**: a GitLab project
   or an https folder with `updates.json` and the APK. Such an address needs no list, but the signature always counts.
 * **Update automatically** on the same page turns all of this off. Then only the button looks for a new version.
+
+### The project on GitHub
+
+The app comes from an open project, and **More → About the project** has all of its doors. Everything in the app works without
+GitHub, and nothing is given in return for taking part.
+
+* **Without an account:** tell a friend, look at the new versions and at the source code.
+* **With a GitHub account:** give a star, tell the project what works here, suggest an idea or vote for one, improve a phrase of a
+  translation, send a list of open proxies or servers, or report a problem.
+
+GitHub opens only in your browser, after your tap. The app itself never signs in, posts, votes or gives a star. **What you do on GitHub is
+visible to everybody, next to your account name.** If that is dangerous where you live, just tell a friend.
+
+The main page asks for a star once: below everything else, after your third connection that has held for a minute, and not on the
+first day. Any answer ends it for good, **Not now** too, and so does a connection in which you have seen it and left it. If the app came
+to you as a file from somebody, one line in the first connection says that new versions and the source code are on GitHub.
+Android tells a file from a download only since version 13. Before it, the line can also appear after a download.
 
 ### What the app can see and keep
 
@@ -376,7 +401,8 @@ system log. After you copy a link, it stays in the clipboard until you copy
 something else.
 
 If the app closes because of an error, its next start says so. **Show what happened**
-opens a short text without sites, servers or addresses, and **Copy** takes it. The
+opens a short text without sites, servers or addresses, and **Copy** takes it. **Report on GitHub** opens the form for
+errors in the browser with that text in it: add what you did, read it and send it yourself. Everybody can see it there. The
 same text stays on the page **Help** for 14 days. The app never sends it.
 
 The app fits a small screen, the largest font, both themes and a turned
@@ -390,7 +416,7 @@ phone, and every control has a name for TalkBack.
    Ниже видно сервер, его скорость и то, видят ли сайты ваш адрес.
 
 Купили прокси? Приложению он не нужен, бесплатные серверы оно находит само. Если прокси есть, откройте
-**Ещё → Свой прокси**, вставьте строку от продавца как есть и нажмите **Проверить и подключить**. Прокси, который
+**Ещё → Свой сервер или прокси**, вставьте строку от продавца как есть и нажмите **Проверить и подключить**. Прокси, который
 отвечает, сохранится и сразу подключится. Прокси не шифрует: провайдер по-прежнему видит, какие сайты вы открываете.
 Туда же вставляются ссылки `vless://…`, `ss://…` и целые списки, а кнопка сканера читает код или файл.
 
@@ -489,12 +515,23 @@ phone, and every control has a name for TalkBack.
   собственный адрес. Службам, которые оценивают адреса, оно его не передаёт.
 * **Меня попросили проверить** — откройте присланную ссылку, выключите Wi-Fi и VPN, нажмите
   **Проверить** и отправьте ответ обратно.
-* **Поделиться приложением** — покажите код, отправьте приложение файлом или раздайте по Wi-Fi.
-  Код открывает страницу загрузки, поэтому на том телефоне нужен интернет. Свои серверы добавляются
-  кнопкой **Изменить**, пароль к ним назовите лично.
+* **Поделиться приложением** — покажите код или нажмите **Отправить ссылку**. Откроется страница проекта на GitHub, там
+  всегда новая версия, поэтому на том телефоне нужен интернет. **GitHub не открывается?** — отправьте приложение
+  файлом или раздайте по Wi-Fi. Свои серверы добавляются кнопкой **Изменить**, пароль к ним назовите лично.
 * **Мне передали файл** — откройте `.pwopen` или `.pwb`.
 * **Рассказать, что здесь работает** — текст без адресов и имён, сначала
-  прочитайте его сами.
+  прочитайте его сами. Если вы подключены, он готов сразу: выберите оператора и нажмите **Показать текст**. На GitHub
+  его отправляете вы сами, а **Поделиться** передаёт его в любое другое приложение без аккаунта.
+* **О проекте** — звезда, идеи и голоса, перевод, списки, сообщение об ошибке. Всё открывается в браузере, само
+  приложение ничего не публикует и не ставит. Всё, что вы делаете на GitHub, видно всем рядом с именем аккаунта. Если там, где
+  вы живёте, это опасно, просто расскажите другу: приложение полностью работает и без GitHub.
+* Главная страница попросит звезду один раз: в самом низу, после третьего подключения, которое продержалось минуту, и не в
+  первый день. Любой ответ, и **Не сейчас** тоже, убирает просьбу навсегда. Если вы её увидели и ничего не нажали, она тоже
+  больше не появится. Если приложение вам передали файлом, при первом
+  подключении одна строка скажет, что новые версии и исходный код — на GitHub. До Android 13 она может появиться и
+  после обычной загрузки.
+* **Приложение закрылось с ошибкой** — при следующем запуске посмотрите текст, скопируйте его или нажмите **Сообщить на
+  GitHub**. Откроется форма с этим текстом, отправляете её вы сами.
 * **Обновление** — приложение обновляется само: раз в день и при запуске спрашивает о новой версии, по Wi-Fi скачивает её сразу.
   На Android 10 и 11 установку всегда подтверждаете вы. Подпись файла должна совпасть с подписью установленного
   приложения. Выключается на той же странице.

@@ -43,7 +43,9 @@ final class KeyScreen extends Screen {
         p.row(actions, "share", Parts.GREEN, t("share"), () -> app.open(new GiveScreen(key)));
         p.row(actions, "trash", Parts.RED, t("delete"), () -> KeysScreen.delete(app, node, app::onBackPressed));
         LinearLayout more = p.details(page, false);
-        p.note(more, t("key_use_hint"));
+        boolean stranger = state.strangers.contains(key);
+        p.note(more, t(stranger ? "key_use_stranger" : "key_use_hint"));
+        if (stranger && Flag.code(node.name) != null && Known.finds().of(key) == null) p.note(more, t("key_claimed"));
         if (node.unverified()) p.note(more, t("key_unverified"));
         p.note(more, node.detail());
         p.calm();

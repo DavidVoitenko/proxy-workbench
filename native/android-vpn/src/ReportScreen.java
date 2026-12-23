@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn;
 
-import android.content.Intent;
-import android.net.Uri;
 import android.widget.LinearLayout;
 import java.util.ArrayList;
 import java.util.List;
@@ -14,11 +12,19 @@ final class ReportScreen extends Screen {
 
     @Override String title() { return t("menu_report"); }
 
-    private static List<FieldReport.Attempt> attempts() {
+    private List<FieldReport.Attempt> attempts() {
         List<FieldReport.Attempt> tries = new ArrayList<>();
         if (TestScreen.keys != null) tries.addAll(FieldReport.collect(TestScreen.tested, TestScreen.keys));
         if (TestScreen.sites != null) tries.addAll(FieldReport.collectSites(TestScreen.sites));
+        if (TunnelService.openSession() && TunnelService.health.state == Health.State.CONNECTED) tries.addAll(now(app.state(), TunnelService.lastKey(), TunnelService.health.ms));
         return tries;
+    }
+
+    /** The server in use, through which sites open: somebody who is connected needs no test before a report. */
+    private static List<FieldReport.Attempt> now(OpenNodes saved, String key, int ms) {
+        for (int i = 0; i < saved.nodes.size(); i++)
+            if (saved.nodes.get(i).key.equals(key)) return FieldReport.collect(saved, new OpenNodes.Report("{\"now\":" + i + ",\"rows\":[[" + i + "," + ms + "]]}"));
+        return new ArrayList<>();
     }
 
     @Override void build() {
@@ -29,6 +35,7 @@ final class ReportScreen extends Screen {
             p.lead(page, t("report_hint"), true);
             p.main(page, t("bypass_test"), () -> app.open(new TestScreen(true, true)));
             if (!app.state().nodes.isEmpty()) p.second(page, t("keys_test"), () -> app.open(new TestScreen(false, true)));
+            form(p);
             p.calm();
             return;
         }
@@ -50,6 +57,7 @@ final class ReportScreen extends Screen {
             country = value;
         });
         if (country == null) {
+            form(p);
             p.calm();
             return;
         }
@@ -62,6 +70,12 @@ final class ReportScreen extends Screen {
         }
         p.main(page, t("report_show"), this::compose);
         p.calm();
+    }
+
+    /** For a country or a way that the text has no name for: the same answers as choices on GitHub, with nothing filled in. */
+    private void form(Parts p) {
+        p.row(page, "link", Parts.AZURE, t("report_form"), t("report_form_hint"), "", () -> Invite.open(app, Project.WORKS));
+        p.note(page, t("project_public")).setPadding(p.dp(8), p.dp(10), p.dp(8), 0);
     }
 
     private interface Namer { String name(String value); }
@@ -107,19 +121,18 @@ final class ReportScreen extends Screen {
         words.setTextIsSelectable(false);
         if (region != null) p.note(page, t("report_narrow"));
         if (FieldReport.nothingWorked(text)) p.hint(page, "help", t("report_nothing"), Parts.AMBER);
-        p.main(page, t("share"), () -> app.shareText(text));
-        p.second(page, t("copy"), () -> app.copy(text));
-        LinearLayout more = p.details(page, false);
-        p.note(more, t("report_github"));
-        p.row(more, "link", Parts.PURPLE, t("report_open"), () -> {
+        p.hint(page, "people", t("report_github"), Parts.AMBER); // before the button, because the address itself already tells GitHub
+        p.main(page, t("report_open"), () -> {
             String link;
             try { link = FieldReport.github(text); }
             catch (OpenNodes.Failure failure) {
                 app.say(Problem.text(failure.code), Ui.BAD);
                 return;
             }
-            app.launch(new Intent(Intent.ACTION_VIEW, Uri.parse(link)), -1, "error_generic");
+            Invite.open(app, link);
         });
+        p.second(page, t("share"), () -> app.shareText(text));
+        p.quiet(page, t("copy"), () -> app.copy(text));
     }
 
     @Override boolean back() {

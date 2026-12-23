@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="home_free">Free server</string>
+    <string name="home_bank">Bank without the VPN</string>
+    <string name="home_hotspot">You share your internet. Those devices go past the VPN.</string>
+    <string name="home_partly">Your address is not hidden in every app</string>
+    <string name="key_claimed">Country taken from the server’s name</string>
+    <string name="key_use_stranger">If it stops answering, the app takes another server.</string>
+    <string name="why_cast">The cast button does not help: the TV loads the video itself, past the VPN. Mirror the whole phone screen instead.</string>
+    <string name="routes_home">Printers, TVs and other devices at home still work with the VPN on.</string>
+    <string name="routes_home_locked">Searching for such devices may fail now, because Android blocks connections without the VPN.</string>
+</resources>

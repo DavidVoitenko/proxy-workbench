@@ -78,6 +78,18 @@ final class LocalPage implements Closeable {
     }
 
     /** Addresses where a neighbour can reach this phone, a hotspot first. Mobile data and VPN are left out. */
+    /** Whether other devices use the internet of this phone. "wlan1" is a second Wi-Fi on some phones, so it proves nothing. */
+    static boolean hotspot() {
+        try {
+            for (NetworkInterface card : Collections.list(NetworkInterface.getNetworkInterfaces()))
+                if (shares(card.getName()) && card.isUp())
+                    for (InetAddress address : Collections.list(card.getInetAddresses())) if (address instanceof Inet4Address && address.isSiteLocalAddress()) return true;
+        } catch (IOException unavailable) { /* nothing is claimed */ }
+        return false;
+    }
+
+    static boolean shares(String card) { return card.toLowerCase(Locale.ROOT).matches("(?:ap|swlan|softap|rndis|bt-pan).*"); }
+
     static List<InetAddress> places() {
         List<InetAddress> hotspots = new ArrayList<>(), others = new ArrayList<>();
         try {
@@ -86,7 +98,7 @@ final class LocalPage implements Closeable {
                 if (!card.isUp() || card.isLoopback() || card.isPointToPoint() || name.matches("(?:tun|rmnet|ccmni|wwan|pdp|ppp|dummy).*")) continue;
                 for (InetAddress address : Collections.list(card.getInetAddresses()))
                     if (address instanceof Inet4Address && address.isSiteLocalAddress())
-                        (name.matches("(?:ap|swlan|softap|wlan1|rndis|bt-pan).*") ? hotspots : others).add(address);
+                        (shares(name) || name.startsWith("wlan1") ? hotspots : others).add(address);
             }
         } catch (IOException unavailable) { /* No place to offer. */ }
         hotspots.addAll(others);
@@ -211,6 +223,7 @@ final class LocalPage implements Closeable {
                 .append("</p><a href=\"").append(item.name).append("\">").append(Lang.t(app ? "page_app_button" : "page_keys_button"))
                 .append(" · ").append(Lang.size(item.size)).append("</a>");
         }
+        text.append("<p>").append(Lang.t("project_source")).append(": ").append(Updates.PROJECT.substring("https://".length())).append("</p>"); // to type later, here is no internet
         return text.append("</html>").toString();
     }
 

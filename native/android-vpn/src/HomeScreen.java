@@ -178,7 +178,7 @@ final class HomeScreen extends Screen {
         String code = on ? now.country : Model.country(app);
         String key = (pool ? TunnelService.status() : "") + now.state + ":" + code + ":" + now.step + ":" + now.reason + ":" + now.help + ":" +
             (now.exit == null ? null : now.exit.hidden) + ":" + Model.apart(app) + ":" + Model.past(app) + ":" + TunnelService.apart() + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
-            Countries.Speed.of(now.ms) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + offer() + ":" + now.service;
+            Countries.Speed.of(now.ms) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + offer() + ":" + now.service + ":" + unproven();
         if (!key.equals(content)) {
             content = key;
             if (mark != null) mark.active(false);
@@ -202,6 +202,7 @@ final class HomeScreen extends Screen {
             else {
                 country(code,Face.word("country"),null,code == null ? Face.word("fastest") : Countries.name(code));
             }
+            Invite.below(app,ui,foot,now);
             if (animate) ui.enter(foot,0,false);
             if (changed && active && body.isLaidOut()) app.place(0);
         }
@@ -238,10 +239,10 @@ final class HomeScreen extends Screen {
 
     private void connected(String code,boolean weak) {
         String name = now.service == AutoWay.Way.TOR ? t("help_tor") : code != null ? Countries.name(code) : now.serverless ? t("without_server") :
-            now.server != null ? Lang.quoted(Flag.plain(now.server)) : Face.word("country");
+            now.server != null ? Lang.quoted(Flag.plain(now.server)) : now.others ? t("home_free") : Face.word("country");
         // Tor, WARP and a page without a server belong to nobody of whom the person has to know.
         Kind kind = weak || now.serverless || now.service != null || now.server == null && !now.others ? null : now.others ? Kind.FREE : Kind.OWN;
-        country(code,name,kind,weak ? t("home_weak_more") : Countries.Speed.of(now.ms).word());
+        country(code,name,kind,weak ? t("home_weak_more") : unproven() ? t("home_unproven") : Countries.Speed.of(now.ms).word());
         if (weak) {
             steps();
             return;
@@ -256,6 +257,11 @@ final class HomeScreen extends Screen {
             for (Trouble.Help help : now.help)
                 ui.button(foot,help.text(),Ui.SECONDARY,() -> Model.take(app,help));
         }
+    }
+
+    /** A stranger's server has had time to show where it stands, and has not. */
+    private boolean unproven() {
+        return now.others && now.country == null && now.since > 0 && android.os.SystemClock.elapsedRealtime() - now.since > 8_000;
     }
 
     /** The AI services that the person has chosen: all of them work, or the first one that does not and why. */
@@ -306,10 +312,11 @@ final class HomeScreen extends Screen {
     private void exit(String code) {
         boolean all = Model.everything(app) && Model.apart(app)==0 && TunnelService.apart()==0 && !now.serverless;
         boolean hidden = now.hidden && all;
+        boolean partly = now.hidden && !all && Model.everything(app); // only because some apps were left out
         boolean but = Model.past(app); // the person has sent some sites past the server
         String who = now.service == AutoWay.Way.WARP && all ? t("warp_address") : hidden ? code == null ? t(but ? "address_hidden_but" : "address_hidden")
                 : but ? t("exit_but",Countries.name(code)) : Face.word("exit",Countries.name(code))
-            : all && (now.exit == null || now.exit.hidden == null) ? Face.word("unknown") : t("address_visible");
+            : all && (now.exit == null || now.exit.hidden == null) ? Face.word("unknown") : t(partly ? "home_partly" : "address_visible");
         TextView line = ui.type(foot,who,compact ? 15 : 16,500);
         LinearLayout.LayoutParams middle = new LinearLayout.LayoutParams(-2,-2);
         middle.gravity = Gravity.CENTER_HORIZONTAL;
@@ -320,6 +327,7 @@ final class HomeScreen extends Screen {
         line.setCompoundDrawablesRelative(ui.icon(hidden ? "shield" : "globe",28,ui.emerald()),null,null,null);
         line.setTooltipText(now.serverless ? t("bypass_hint") : Lang.join(Face.word(Model.everything(app) ? "route_all" : "route_blocked"),
             now.server == null ? "" : t("route_server",Lang.quoted(now.server))));
+        if (partly) ui.touch(line,() -> app.open(new AppsScreen()));
         Ui.hug(line);
     }
 

@@ -29,4 +29,5 @@
     <string name="review_over">Danh sách chứa tối đa %1$s máy chủ. Chưa thêm: %2$s.</string>
     <string name="review_add_alive">Thêm máy chủ hoạt động: %1$s</string>
     <string name="review_add_all">Thêm tất cả: %1$s</string>
+    <string name="home_unproven">Chưa xác minh được quốc gia</string>
 </resources>

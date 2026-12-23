@@ -35,6 +35,7 @@ final class MoreScreen extends Screen {
 
         LinearLayout rest = p.group(page);
         slim(p, p.row(rest, "help", Parts.AZURE, t("support_title"), () -> app.open(new SupportScreen())));
+        slim(p, p.row(rest, "star", Parts.AMBER, t("project_title"), () -> app.open(new ProjectScreen())));
         slim(p, p.row(rest, "code", Parts.BLUE, t("expert_title"), () -> app.open(new ExpertScreen())));
     }
 
@@ -74,7 +75,7 @@ final class MoreScreen extends Screen {
         ImageView phones = p.art(card, "share", p.narrow() ? 104 : 142);
         LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(stack ? -1 : p.dp(p.narrow() ? 116 : 142), p.dp(p.narrow() ? 104 : 142));
         phones.setLayoutParams(place);
-        p.press(card, 26, () -> app.open(new GiveScreen(null)));
+        p.press(card, 26, () -> app.open(new LinkScreen()));
         LinearLayout.LayoutParams wide = Ui.wide(p.dp(4));
         wide.bottomMargin = p.dp(8);
         page.addView(card, wide);
@@ -95,6 +96,8 @@ final class MoreScreen extends Screen {
             case "MustScreen": return new MustScreen();
             case "WhyScreen": return new WhyScreen();
             case "GiveScreen": return new GiveScreen(null);
+            case "LinkScreen": return new LinkScreen();
+            case "ProjectScreen": return new ProjectScreen();
             case "ReportScreen": return new ReportScreen();
             case "UpdateScreen": return new UpdateScreen();
             case "ReceiveScreen": return new ReceiveScreen(null);
