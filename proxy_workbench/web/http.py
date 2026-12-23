@@ -31,14 +31,14 @@ def _finish_refusal(connection):
     """Send FIN before discarding bytes still in Winsock's receive queue."""
     try:
         connection.shutdown(socket.SHUT_WR)
-        deadline = time.monotonic() + 0.2
-        budget = 256 * 1024
+        deadline = time.monotonic() + 1.5
+        budget = 4 * 1024 * 1024
         while budget:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 return
             connection.settimeout(remaining)
-            block = connection.recv(min(budget, 16384))
+            block = connection.recv(min(budget, 65536))
             if not block:
                 return
             budget -= len(block)
