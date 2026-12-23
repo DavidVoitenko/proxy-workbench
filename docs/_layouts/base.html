@@ -30,11 +30,10 @@
   {%- capture alternates -%}
     {%- for item in site.languages -%}
       {%- capture there -%}|{{ stem }}.{{ item.code }}.{%- endcapture -%}
-      {%- capture plain_md -%}|{{ stem }}.md|{%- endcapture -%}
       {%- capture plain_html -%}|{{ stem }}.html|{%- endcapture -%}
       {%- assign target = "" -%}
       {%- if paths contains there -%}{%- capture target -%}/{{ stem }}.{{ item.code }}.html{%- endcapture -%}
-      {%- elsif item.code == "en" -%}{%- if paths contains plain_md or paths contains plain_html -%}{%- capture target -%}/{{ stem }}.html{%- endcapture -%}{%- endif -%}
+      {%- elsif item.code == "en" -%}{%- if paths contains plain_html -%}{%- capture target -%}/{{ stem }}.html{%- endcapture -%}{%- endif -%}
       {%- endif -%}
       {%- unless target == "" -%}{{ item.code }} {{ target | absolute_url | replace: "/index.html", "/" }}|{%- endunless -%}
     {%- endfor -%}

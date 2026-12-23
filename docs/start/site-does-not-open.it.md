@@ -17,7 +17,7 @@ Scrivi l’indirizzo. L’app scopre cosa impedisce di aprirlo e ti propone un p
 
 ## Cosa fare
 
-1. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download). Su un telefono Android apri [Workbench VPN](phone-android.it.md), tocca **Altro**, poi **Aiuto** e **Un sito non si apre?**. Scrivi il sito e tocca **Verifica**: l’app ti dice cosa fare.
+1. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download). Su un telefono Android apri [Workbench VPN](phone-android.it.md), tocca **Altro**, poi **Aiuto** e **Un sito non si apre?**. Scrivi il sito e tocca **Verifica**: l’app ti dice cosa fare.
 2. Premi **Un sito non si apre?**
 3. Scrivi il sito, per esempio `example.org`. Per un’app di messaggistica, scrivi il suo sito web: `whatsapp.com`, `signal.org` o `discord.com`. Telegram ha [un pulsante tutto suo](telegram.it.md).
 4. Premi **Scopri**. Dopo poco vedrai il motivo, spiegato in parole semplici, per esempio **La tua rete blocca questo sito**.

@@ -21,7 +21,7 @@ order: 20
 
 ## 手順
 
-1. Proxy Workbench を開き、左側の**チェック**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)し、[安全に開く方法](../download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
+1. Proxy Workbench を開き、左側の**チェック**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)し、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
 2. プロキシで開きたいサイトのアドレスを入力します。空欄のままでもかまいません。確認を許可されたサイトだけを調べてください。
 3. Telegram や YouTube に使いますか？ **その他の設定**を開き、**プロキシの用途**で選びます。
 4. **検索**を押します。下の行に「検出数 7 / 20」のように表示されます。検索は最長 3 分です。

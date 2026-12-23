@@ -36,7 +36,7 @@ order: 10
 ## На комп’ютері
 
 1. На телефоні вимкніть Wi-Fi та VPN, а потім увімкніть точку доступу (на iPhone — **Власна точка доступу**). Підключіть до неї комп’ютер: тепер він використовує мобільний інтернет.
-2. Відкрийте Proxy Workbench і ліворуч виберіть **Інтернет**. Ще не маєте застосунку? [Завантажте його](https://davidvoitenko.github.io/proxy-workbench/download.uk.html) і [відкрийте безпечно](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Відкрийте Proxy Workbench і ліворуч виберіть **Інтернет**. Ще не маєте застосунку? [Завантажте його](https://davidvoitenko.github.io/proxy-workbench/download.uk.html) і [відкрийте безпечно](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. Натисніть **Сайт не відкривається?**
 4. Натисніть **Перевірити, чи не працюють тут лише дозволені сайти** й прочитайте відповідь.
    - **«У цій мережі немає списку дозволених сайтів».** Досить [однієї кнопки](connect.uk.md).

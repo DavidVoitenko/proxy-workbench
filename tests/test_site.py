@@ -21,6 +21,9 @@ from proxy_workbench.workspace_yaml import loads_yaml
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / 'docs'
 TEXTS = DOCS / '_data' / 'site'
+#: The folders of docs/ are for GitHub. On the site a page keeps its address without a folder, only start/ is one.
+SOURCES = {(f'start/{path.name}' if path.parent.name == 'start' else path.name): path
+           for path in DOCS.rglob('*') if path.suffix in ('.md', '.html') and path.parent.name not in ('readme', 'contributing', '_layouts', '_includes')}
 PAGES = {'index': 'home', 'open': 'open', 'proxies': 'proxies', 'features': 'features',
          'download': 'download', 'guides': 'guides', 'try': 'try'}
 # Fields that name a page, a section or a picture. They are the same in every language.
@@ -67,7 +70,7 @@ def load_text(text):
 
 def target_exists(path, lang):
     names = [f'{path}.{lang}.md', f'{path}.{lang}.html', f'{path}.en.md', f'{path}.md', f'{path}.html']
-    return any((DOCS / name).is_file() for name in names)
+    return any(name in SOURCES for name in names)
 
 
 class SiteSources(unittest.TestCase):
@@ -93,10 +96,10 @@ class SiteSources(unittest.TestCase):
             for page, key in PAGES.items():
                 name = f'{page}.html' if code == 'en' else f'{page}.{code}.html'
                 if name == 'guides.html':       # The English list opens the older guides.md.
-                    self.assertTrue((DOCS / 'guides.md').is_file())
+                    self.assertTrue((DOCS / 'pages/guides.md').is_file())
                     continue
                 with self.subTest(page=name):
-                    fields = front_matter(DOCS / name)
+                    fields = front_matter(SOURCES[name])
                     self.assertEqual((fields['lang'], fields['key']), (code, key))
                     self.assertTrue((DOCS / '_layouts' / f'{fields["layout"]}.html').is_file())
 
@@ -132,7 +135,7 @@ class SiteSources(unittest.TestCase):
 
     def test_links_out_of_the_docs_lead_to_github(self):
         layout = (DOCS / '_layouts/doc.html').read_text(encoding='utf-8')
-        self.assertIn('''{%- assign body = content | replace: 'href="../../', outside | replace: 'href="../', outside -%}''', layout)
+        self.assertIn('''{%- assign body = content | replace: 'href="../../', root | replace: 'href="../', docs | replace: ''', layout)
         self.assertEqual(re.findall(r'\{\{ content', layout), [])
 
     def test_named_pages_exist(self):
@@ -147,7 +150,7 @@ class SiteSources(unittest.TestCase):
 
     def test_the_copy_before_an_update_is_the_complete_one(self):
         download = self.languages['en']['download']
-        self.assertEqual(f"docs/{download['update_path']}.md#{download['update_anchor']}",
+        self.assertEqual(f"docs/program/{download['update_path']}.md#{download['update_anchor']}",
                          load(ROOT / 'packaging' / 'readme' / 'common.yml')['links']['backup']['default'])
 
     def test_version_and_sources_come_from_the_product(self):
@@ -161,7 +164,7 @@ class SiteSources(unittest.TestCase):
 
     def test_nothing_is_loaded_from_another_site(self):
         # demo.html and demo.css have their own check in test_offline_demo.py.
-        files = [*(path for path in DOCS.glob('*.html') if path.name != 'demo.html'), *(DOCS / '_layouts').glob('*.html'), *(DOCS / '_includes').glob('*.html'),
+        files = [*(path for path in [*DOCS.glob('*.html'), *DOCS.glob('pages/*.html')] if path.name != 'demo.html'), *(DOCS / '_layouts').glob('*.html'), *(DOCS / '_includes').glob('*.html'),
                  DOCS / 'site.css', DOCS / 'roadmap.css']
         for path in files:
             with self.subTest(path=path.name):

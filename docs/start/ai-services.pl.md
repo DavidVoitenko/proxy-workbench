@@ -17,7 +17,7 @@ Usługa AI może wyświetlić swoją stronę, a mimo to odmówić dostępu z Two
 
 ## Na komputerze
 
-1. Otwórz Proxy Workbench i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Otwórz Proxy Workbench i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Naciśnij **Wszystkie sposoby i ustawienia**, a potem **Dla usług AI: ChatGPT, Claude, Gemini**.
 3. Wybierz potrzebne usługi. ChatGPT, Claude i Gemini są już wybrane: naciśnij nazwę, aby je odznaczyć. Im więcej usług wybierzesz, tym trudniej znaleźć jeden adres dla wszystkich.
 4. Naciśnij **Sprawdź stąd**. Jeśli wszędzie jest napis **działa**, problem nie dotyczy sieci i nic więcej nie musisz robić.

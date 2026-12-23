@@ -17,7 +17,7 @@ Tiene una lista de proxies y quiere saber cuáles abren el sitio que necesita.
 
 ## Qué hacer
 
-1. Abra Proxy Workbench y elija **Fuentes** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Abra Proxy Workbench y elija **Fuentes** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Desactive **Todas las listas públicas**. Así la aplicación no añadirá nada de las listas públicas.
 3. Abra **Más ajustes**. En **Añade tu propia lista**, pegue sus proxies, uno por línea. Tienen este aspecto: `203.0.113.5:8080` o `socks5://203.0.113.5:1080`. También puede pulsar **↑ Elegir archivo TXT**.
 4. Elija **Prueba** a la izquierda.
@@ -29,9 +29,9 @@ Tiene una lista de proxies y quiere saber cuáles abren el sitio que necesita.
 
 ## Si no ha funcionado
 
-- **Sus proxies tienen un usuario y una contraseña.** Esta lista no los admite. Use [Mi propio proxy](own-proxy.es.md) para conectarse a través de ellos o [Mis proxies](../personal.md) para comprobar muchos.
+- **Sus proxies tienen un usuario y una contraseña.** Esta lista no los admite. Use [Mi propio proxy](own-proxy.es.md) para conectarse a través de ellos o [Mis proxies](../proxies/personal.md) para comprobar muchos.
 - **La aplicación se detuvo en 20.** En la página **Prueba**, abra **Más ajustes** y escriba en **Detener tras encontrar** cuántos proxies tiene su lista.
 - **No se encontró ninguno.** Elija **Proxies** a la izquierda, abra **Más ajustes** y elija **Fallida** para ver los motivos. Si las líneas no indican el protocolo, abra **Más ajustes** en **Fuentes** y marque **Probar HTTP, SOCKS4 y SOCKS5 en las direcciones sin protocolo**.
 - **Hay direcciones que no son suyas.** La aplicación recuerda lo que recopiló antes.
-- **No se comprobaron todos a tiempo.** Esta comprobación rápida se detiene al cabo de tres minutos. Para una lista larga, use el formulario completo en **Más ajustes**, en la página **Prueba**. [El manual](../manual.en.md#check) lo explica.
+- **No se comprobaron todos a tiempo.** Esta comprobación rápida se detiene al cabo de tres minutos. Para una lista larga, use el formulario completo en **Más ajustes**, en la página **Prueba**. [El manual](../program/manual.en.md#check) lo explica.
 - **Los nombres de la izquierda son distintos.** Está activado el **Modo avanzado**. Púlselo arriba para volver a la vista sencilla que se explica en esta página.

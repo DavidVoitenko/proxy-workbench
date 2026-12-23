@@ -17,7 +17,7 @@ Proxy, serwery, ustawienia i wyniki są w jednym folderze. Skopiuj go, a aplikac
 
 1. Zamknij aplikację na starym komputerze: na Macu z menu obok zegara, a w Windows wybierz **Quit Proxy Workbench** w menu Start. Zamknięcie jej strony nie wystarczy.
 2. Otwórz folder z tabeli poniżej i przejdź poziom wyżej. Skopiuj cały folder `proxy-workbench` na pendrive.
-3. Na nowym komputerze [pobierz aplikację](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [przygotuj ją do użycia](../download-warnings.md#if-your-system-warns-about-a-download), ale jeszcze jej nie uruchamiaj.
+3. Na nowym komputerze [pobierz aplikację](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [przygotuj ją do użycia](../program/download-warnings.md#if-your-system-warns-about-a-download), ale jeszcze jej nie uruchamiaj.
 4. Umieść folder `proxy-workbench` we wskazanym miejscu.
 5. Uruchom aplikację. Proxy i ustawienia już tam będą. Naciśnij **Połącz**.
 6. Usuń kopię z pendrive'a.

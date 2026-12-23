@@ -19,7 +19,7 @@ Für erfahrene Nutzer. Bei Ihnen öffnen sich Webseiten frei, bei einer Person a
 
 ## So geht es
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Klicken Sie auf **Alle Wege und Einstellungen**, dann auf **Für Fortgeschrittene** und **Eigenes Internet teilen**.
 3. Sehen Sie sich die drei Werte an: 2000 MB pro Tag, 30 Tage, eine Person. Sie können sie so lassen.
 4. Klicken Sie auf **Anzeigen, was sich ändert**. Die App zeigt, welche Ports sie auf diesem Computer öffnet.

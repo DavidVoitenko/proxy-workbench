@@ -36,7 +36,7 @@ Nosso aplicativo [Workbench VPN](phone-android.pt.md) verifica a rede do própri
 ## No computador
 
 1. No celular, desligue o Wi-Fi e qualquer VPN e ative o roteador Wi-Fi (no iPhone, **Acesso Pessoal**). Conecte o computador a ele: assim, o computador usa a internet móvel.
-2. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. Pressione **Um site não abre?**
 4. Pressione **Verificar se aqui só abrem sites permitidos** e leia a resposta.
    - **“Esta rede não tem uma lista de sites permitidos.”** [Um botão](connect.pt.md) basta.

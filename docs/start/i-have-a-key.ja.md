@@ -20,7 +20,7 @@ order: 30
 ## 手順
 
 1. 先頭から末尾まで、リンク全体をコピーします。
-2. Proxy Workbenchを開き、左側の**ネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)して、[安全に開く方法](../download-warnings.md#if-your-system-warns-about-a-download)（英語）を確認してください。
+2. Proxy Workbenchを開き、左側の**ネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)して、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)（英語）を確認してください。
 3. **自分のプロキシを使う**を押します。サーバーのリンクも入力できます。
 4. リンクを貼り付けます。アプリが読み取った内容を知らせます。
 5. **確認して接続**を押します。初回は、不足しているアプリの一部（約20 MB）もダウンロードします。

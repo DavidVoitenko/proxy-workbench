@@ -18,7 +18,7 @@ Vous avez acheté un proxy : le vendeur vous a envoyé une adresse, un port, un 
 ## Sur un ordinateur
 
 1. Copiez tout ce que le vendeur vous a envoyé.
-2. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la en toute sécurité](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la en toute sécurité](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. Appuyez sur **J’ai déjà un proxy** et collez le message.
 4. Appuyez sur **Vérifier et se connecter**. L’application reconnaît le type de proxy, vérifie que vos sites s’ouvrent et se connecte.
 5. Quand le message **Vous êtes connecté** apparaît, regardez le pays. L’application vous prévient s’il ne correspond pas à celui promis par le vendeur.

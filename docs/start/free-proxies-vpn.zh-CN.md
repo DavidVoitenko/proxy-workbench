@@ -17,7 +17,7 @@ order: 8
 
 ## 操作步骤
 
-1. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有安装应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，再[按说明安全地打开它](../download-warnings.md#if-your-system-warns-about-a-download)。
+1. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有安装应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，再[按说明安全地打开它](../program/download-warnings.md#if-your-system-warns-about-a-download)。
 2. 点击 **所有方式与设置**，再点击 **免费方式：无需服务器、Telegram**。
 3. 打开 **免费代理：查找、检查并连接**。
 4. 输入要打开的网站，也可以留空。

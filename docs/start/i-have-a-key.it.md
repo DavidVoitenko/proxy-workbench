@@ -20,7 +20,7 @@ Un server ti dà un link che inizia con `vless://`, `vmess://`, `ss://`, `trojan
 ## Cosa fare
 
 1. Copia tutta la riga, dalla prima lettera all’ultima.
-2. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. Premi **Ho un proxy personale**. Il campo che si apre accetta anche i link di un server.
 4. Incolla la riga. L’app ti dice che cosa ha riconosciuto.
 5. Premi **Verifica e connetti**. La prima volta l’app scarica anche una parte mancante, circa 20 MB.

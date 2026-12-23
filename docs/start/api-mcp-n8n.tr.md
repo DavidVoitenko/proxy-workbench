@@ -32,9 +32,9 @@ Bu sayfa, betik (script) yazan veya otomasyon kuranlar içindir. Betiğiniz, ken
 
 ## Daha fazlası gerektiğinde
 
-- **Bir programdan kontrol başlatmak ve sonuçları okumak.** Üstte **Gelişmiş mod** düğmesini açın, **Anahtarlar** bölümüne girin ve **İlk anahtarı ver** düğmesine tıklayın. Gizli anahtar yalnızca bir kez gösterilir. Sonra [API kılavuzunu](../api.md) izleyin.
-- **Yapay zekâ ajanı.** Yerel bir MCP sunucusu, ona kaç proxy'nin çalıştığını ve kontrolün nasıl gittiğini bildirir. Siz daha fazlasına izin verene kadar yalnızca okur. [MCP kılavuzu](../mcp-status.md)
-- **n8n.** Kendi n8n sunucunuza `n8n-nodes-proxy-workbench` topluluk düğümünü kurun. [n8n kılavuzu](../n8n.md)
+- **Bir programdan kontrol başlatmak ve sonuçları okumak.** Üstte **Gelişmiş mod** düğmesini açın, **Anahtarlar** bölümüne girin ve **İlk anahtarı ver** düğmesine tıklayın. Gizli anahtar yalnızca bir kez gösterilir. Sonra [API kılavuzunu](../automation/api.md) izleyin.
+- **Yapay zekâ ajanı.** Yerel bir MCP sunucusu, ona kaç proxy'nin çalıştığını ve kontrolün nasıl gittiğini bildirir. Siz daha fazlasına izin verene kadar yalnızca okur. [MCP kılavuzu](../automation/mcp-status.md)
+- **n8n.** Kendi n8n sunucunuza `n8n-nodes-proxy-workbench` topluluk düğümünü kurun. [n8n kılavuzu](../automation/n8n.md)
 
 ## İşe yaramadıysa
 
@@ -42,4 +42,4 @@ Bu sayfa, betik (script) yazan veya otomasyon kuranlar içindir. Betiğiniz, ken
 - **Tarayıcıda proxy yerine hata görünüyor.** Şu anda SOCKS5 proxy olmayabilir. Adresteki `socks5` sözcüğünü `all` yapın veya yeniden arama yapın.
 - **Tarayıcı adresi açamıyor.** Proxy Workbench aynı bilgisayarda çalışıyor olmalı. Bağlantı noktasını (port) uygulamadakiyle karşılaştırın.
 - **API 403 yanıtı veriyor.** Anahtarın gereken yetkisi yok. Bu yetkiye sahip başka bir anahtar oluşturun.
-- **Docker kullanıyorsunuz.** Bir kapsayıcının içinde `127.0.0.1`, kapsayıcının kendisidir. [Docker kılavuzuna](../docker.md) bakın.
+- **Docker kullanıyorsunuz.** Bir kapsayıcının içinde `127.0.0.1`, kapsayıcının kendisidir. [Docker kılavuzuna](../automation/docker.md) bakın.

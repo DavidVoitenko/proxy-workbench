@@ -19,7 +19,7 @@ Per chi se ne intende. Vivi dove i siti si aprono liberamente, ma una persona a 
 
 ## Cosa fare
 
-1. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Premi **Tutti i metodi e le impostazioni**, poi **Per chi se ne intende** e **Condividi la mia connessione**.
 3. Controlla i tre valori: 2000 MB al giorno, 30 giorni, una persona. Puoi lasciarli così.
 4. Premi **Guarda cosa cambierà**. L’app indica quali porte aprirà su questo computer.

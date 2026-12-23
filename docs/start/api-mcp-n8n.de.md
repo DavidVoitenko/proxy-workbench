@@ -32,14 +32,14 @@ Diese Seite ist für alle, die Skripte schreiben oder Abläufe automatisieren. I
 
 ## Wenn Sie mehr brauchen
 
-- **Prüfungen aus einem Programm starten und Ergebnisse lesen.** Schalten Sie oben **Erweiterter Modus** ein, öffnen Sie **Schlüssel** und klicken Sie auf **Ersten Schlüssel ausstellen**. Der geheime Schlüssel wird nur einmal angezeigt. Danach hilft Ihnen die [API-Anleitung](../api.md) (auf Englisch).
-- **Ein KI-Agent.** Ein lokaler MCP-Server sagt ihm, wie viele Proxys funktionieren und wie weit eine Prüfung ist. Er darf nur lesen, bis Sie ihm mehr erlauben. [MCP-Anleitung](../mcp-status.md) (auf Englisch)
-- **n8n.** Installieren Sie auf Ihrem eigenen n8n-Server den Community-Node `n8n-nodes-proxy-workbench`. [n8n-Anleitung](../n8n.md) (auf Englisch)
+- **Prüfungen aus einem Programm starten und Ergebnisse lesen.** Schalten Sie oben **Erweiterter Modus** ein, öffnen Sie **Schlüssel** und klicken Sie auf **Ersten Schlüssel ausstellen**. Der geheime Schlüssel wird nur einmal angezeigt. Danach hilft Ihnen die [API-Anleitung](../automation/api.md) (auf Englisch).
+- **Ein KI-Agent.** Ein lokaler MCP-Server sagt ihm, wie viele Proxys funktionieren und wie weit eine Prüfung ist. Er darf nur lesen, bis Sie ihm mehr erlauben. [MCP-Anleitung](../automation/mcp-status.md) (auf Englisch)
+- **n8n.** Installieren Sie auf Ihrem eigenen n8n-Server den Community-Node `n8n-nodes-proxy-workbench`. [n8n-Anleitung](../automation/n8n.md) (auf Englisch)
 
 ## Wenn es nicht geklappt hat
 
 - **Der Browser zeigt einen Fehler statt eines Proxys.** Vielleicht gibt es gerade keinen SOCKS5-Proxy. Ersetzen Sie in der Adresse `socks5` durch `all` oder suchen Sie noch einmal.
 - **Der Browser kann die Adresse nicht öffnen.** Proxy Workbench muss auf demselben Computer laufen. Vergleichen Sie den Port mit dem in der App.
 - **Die API antwortet mit 403.** Dem Schlüssel fehlt das nötige Recht. Stellen Sie einen anderen mit diesem Recht aus.
-- **Sie verwenden Docker.** In einem Container steht `127.0.0.1` für den Container selbst. Lesen Sie die [Docker-Anleitung](../docker.md) (auf Englisch).
+- **Sie verwenden Docker.** In einem Container steht `127.0.0.1` für den Container selbst. Lesen Sie die [Docker-Anleitung](../automation/docker.md) (auf Englisch).
 - **Die Namen links sind anders.** Die Option **Erweiterter Modus** ist eingeschaltet. Klicken Sie oben darauf, um zur einfachen Ansicht zurückzukehren, die auf dieser Seite beschrieben wird.

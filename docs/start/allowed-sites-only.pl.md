@@ -36,7 +36,7 @@ Nasza aplikacja [Workbench VPN](phone-android.pl.md) sprawdza sieć bezpośredni
 ## Na komputerze
 
 1. W telefonie wyłącz Wi-Fi i każdy VPN, a potem włącz hotspot (na iPhonie **Hotspot osobisty**). Połącz z nim komputer: będzie teraz korzystać z internetu komórkowego.
-2. Otwórz Proxy Workbench i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Otwórz Proxy Workbench i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. Naciśnij **Strona się nie otwiera?**
 4. Naciśnij **Sprawdź, czy otwierają się tu tylko dozwolone strony** i przeczytaj odpowiedź.
    - **„Ta sieć nie ma listy dozwolonych stron”.** Wystarczy [jedno naciśnięcie](connect.pl.md).

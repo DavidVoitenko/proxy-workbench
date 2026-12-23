@@ -20,7 +20,7 @@ Ein Server gibt Ihnen einen Link, der mit `vless://`, `vmess://`, `ss://`, `troj
 ## So geht es
 
 1. Kopieren Sie die ganze Zeile, vom ersten bis zum letzten Zeichen.
-2. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. Drücken Sie **Ich habe einen eigenen Proxy**. Das Eingabefeld nimmt auch Serverlinks an.
 4. Fügen Sie die Zeile ein. Die App teilt Ihnen mit, was sie erkannt hat.
 5. Drücken Sie **Prüfen und verbinden**. Beim ersten Mal lädt die App außerdem einen fehlenden eigenen Bestandteil herunter. Er ist etwa 20 MB groß.

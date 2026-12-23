@@ -19,7 +19,7 @@ order: 11
 
 ## 同じ部屋にいる場合：Wi-Fi で渡す
 
-1. Proxy Workbench を開き、左側の**ネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)し、[安全に開く方法](../download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
+1. Proxy Workbench を開き、左側の**ネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)し、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
 2. **すべての方法と設定**、**アプリを共有**の順に押します。
 3. **アプリを付ける**で、相手の端末のシステムを選びます。
 4. **Wi-Fi で共有**を押します。コードと番号が表示されます。
@@ -32,11 +32,11 @@ Android スマホからなら、**その他**、**アプリを共有**、**Wi-Fi
 
 ## USB メモリーで渡す
 
-1. [ダウンロードページ](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)から相手のパソコン用のアプリをダウンロードします。[チェックサムを確認](../download-warnings.md#step-2-compare-the-checksum)し、ファイルを USB メモリーにコピーします。
+1. [ダウンロードページ](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)から相手のパソコン用のアプリをダウンロードします。[チェックサムを確認](../program/download-warnings.md#step-2-compare-the-checksum)し、ファイルを USB メモリーにコピーします。
 2. アプリの同じ画面で、**渡すサーバー**からサーバーを選びます。
 3. **ファイルを作る**を押します。名前が `.pwopen` で終わるファイルと、パスワードが表示されます。
 4. ファイルを USB メモリーにコピーします。パスワードは紙に書き、USB メモリーとは別に保管します。
-5. 相手のパソコンに 2 つのファイルをコピーし、[アプリを安全に開きます](../download-warnings.md#step-3-open-the-file)。
+5. 相手のパソコンに 2 つのファイルをコピーし、[アプリを安全に開きます](../program/download-warnings.md#step-3-open-the-file)。
 6. アプリの同じ画面で**ファイルを受け取りました**を押し、ファイルを選んでパスワードを入力します。
 7. **ファイルを確認**、**サーバーを追加してファイルを保存**の順に押し、最後に**接続**を押します。
 

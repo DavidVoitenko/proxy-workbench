@@ -6,13 +6,12 @@ Leaves `url` (empty when there is no such page yet) and `url_foreign`.
 {%- assign url_foreign = false -%}
 {%- capture own -%}|{{ include.path }}.{{ lang }}.{%- endcapture -%}
 {%- capture english -%}|{{ include.path }}.en.{%- endcapture -%}
-{%- capture plain_md -%}|{{ include.path }}.md|{%- endcapture -%}
 {%- capture plain_html -%}|{{ include.path }}.html|{%- endcapture -%}
 {%- if paths contains own -%}
   {%- capture url -%}/{{ include.path }}.{{ lang }}.html{%- endcapture -%}
 {%- elsif paths contains english -%}
   {%- capture url -%}/{{ include.path }}.en.html{%- endcapture -%}
-{%- elsif paths contains plain_md or paths contains plain_html -%}
+{%- elsif paths contains plain_html -%}
   {%- capture url -%}/{{ include.path }}.html{%- endcapture -%}
 {%- endif -%}
 {%- unless url == "" or lang == "en" or paths contains own -%}{%- assign url_foreign = true -%}{%- endunless -%}

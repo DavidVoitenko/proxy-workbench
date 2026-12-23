@@ -2,7 +2,7 @@
 #   docker compose up -d            with the published image, also on the page of a home server
 #   docker compose up -d --build    with an image built from this checkout
 # This container gives proxies. A VPN for your devices is in compose.vpn.yml.
-# See docs/docker.md for configuration, existing volumes and offline checks.
+# See docs/automation/docker.md for configuration, existing volumes and offline checks.
 #
 # PW_BIND is the address of this computer that the ports use. By default only this computer reaches them. With its
 # address in your home network other devices do too. The passwords then cross that network unencrypted: never use

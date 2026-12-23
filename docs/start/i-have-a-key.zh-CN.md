@@ -20,7 +20,7 @@ order: 30
 ## 操作步骤
 
 1. 从第一个字符到最后一个字符，复制整行内容。
-2. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../download-warnings.md#if-your-system-warns-about-a-download)。
+2. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../program/download-warnings.md#if-your-system-warns-about-a-download)。
 3. 点击 **我有自己的代理**。打开的输入框也可以填写服务器链接。
 4. 粘贴链接。应用会告诉您它识别出了什么。
 5. 点击 **检查并连接**。第一次使用时，应用还会下载一个缺少的组件，大约 20 MB。

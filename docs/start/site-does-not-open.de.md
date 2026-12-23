@@ -17,7 +17,7 @@ Geben Sie die Adresse ein. Die App findet heraus, was den Zugang verhindert, und
 
 ## So geht es
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download). Auf einem Android-Handy öffnen Sie [Workbench VPN](phone-android.de.md), tippen auf **Mehr**, dann auf **Hilfe** und **Eine Seite öffnet sich nicht?**. Geben Sie die Webseite ein und tippen Sie auf **Prüfen**. Die App sagt Ihnen, was Sie tun können.
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download). Auf einem Android-Handy öffnen Sie [Workbench VPN](phone-android.de.md), tippen auf **Mehr**, dann auf **Hilfe** und **Eine Seite öffnet sich nicht?**. Geben Sie die Webseite ein und tippen Sie auf **Prüfen**. Die App sagt Ihnen, was Sie tun können.
 2. Drücken Sie **Eine Seite öffnet sich nicht?**
 3. Geben Sie die Webseite ein, zum Beispiel `example.org`. Bei einem Messenger geben Sie dessen Webseite ein: `whatsapp.com`, `signal.org` oder `discord.com`. Für Telegram gibt es [eine eigene Taste](telegram.de.md).
 4. Drücken Sie **Herausfinden**. Nach kurzer Zeit wird der Grund in einfachen Worten angezeigt, zum Beispiel **Ihr Netz sperrt diese Webseite**.

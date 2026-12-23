@@ -8,7 +8,7 @@ Obrigado por ajudar. São bem-vindos relatos de erros, novas fontes públicas de
 
 - **Relate um erro:** abra uma [issue](https://github.com/DavidVoitenko/proxy-workbench/issues) com o seu sistema operacional, a versão do aplicativo e o que você esperava que acontecesse. As informações de diagnóstico em **Como funciona** ajudam bastante.
 - **Sugira uma fonte:** adicione-a à [issue #6](https://github.com/DavidVoitenko/proxy-workbench/issues/6) com o URL e o formato que ela oferece.
-- **Melhore uma tradução.** Siga o [guia de tradução de uma página](../translating.md). Execute `python packaging/locale_coverage.py --summary` para ver quais dos 12 arquivos de idioma da interface precisam de ajuda.
+- **Melhore uma tradução.** Siga o [guia de tradução de uma página](../development/translating.md). Execute `python packaging/locale_coverage.py --summary` para ver quais dos 12 arquivos de idioma da interface precisam de ajuda.
 - **Escolha uma tarefa:** procure issues com os rótulos [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) ou [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted), ou escolha algo do [roteiro](https://github.com/DavidVoitenko/proxy-workbench/issues/17).
 
 ## Seu primeiro pull request
@@ -27,7 +27,7 @@ Se você mantém um fork, confira quem vai receber os patrocínios antes de ativ
 
 ## Manter o guia atualizado
 
-Uma mudança no que as pessoas podem fazer no aplicativo precisa da documentação correspondente no mesmo pull request. Atualize juntos o [manual em inglês](../manual.en.md) e o [manual em russo](../manual.ru.md) se a ação da pessoa usuária mudar. Mantenha os mesmos identificadores de seção nos dois idiomas para que a troca de idioma preserve o ponto da leitura. Para uma função nova, adicione um link ao guia específico no [índice da documentação](../README.md). Identifique as funções que precisam de uma cópia do código para desenvolvimento. Mantenha as instruções de instalação nos dois READMEs de acordo com as versões realmente lançadas.
+Uma mudança no que as pessoas podem fazer no aplicativo precisa da documentação correspondente no mesmo pull request. Atualize juntos o [manual em inglês](../program/manual.en.md) e o [manual em russo](../program/manual.ru.md) se a ação da pessoa usuária mudar. Mantenha os mesmos identificadores de seção nos dois idiomas para que a troca de idioma preserve o ponto da leitura. Para uma função nova, adicione um link ao guia específico no [índice da documentação](../README.md). Identifique as funções que precisam de uma cópia do código para desenvolvimento. Mantenha as instruções de instalação nos dois READMEs de acordo com as versões realmente lançadas.
 
 ## Manter os módulos focados
 
@@ -37,7 +37,7 @@ Separe um módulo grande de acordo com as responsabilidades. Mantenha os imports
 
 ## Configuração do ambiente de desenvolvimento
 
-Use Python 3.11 ou mais recente e Git. O [guia da API](../api.md) explica como criar tarefas, acompanhar o andamento, consultar resultados e repetir tentativas.
+Use Python 3.11 ou mais recente e Git. O [guia da API](../automation/api.md) explica como criar tarefas, acompanhar o andamento, consultar resultados e repetir tentativas.
 
 ```sh
 git clone https://github.com/DavidVoitenko/proxy-workbench.git

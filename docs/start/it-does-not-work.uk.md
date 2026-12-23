@@ -53,6 +53,6 @@ order: 30
 
 ## Якщо не вдалося
 
-- **Система не дозволяє відкрити програму.** Дивіться, [як відкрити її безпечно](../download-warnings.md#if-your-system-warns-about-a-download).
+- **Система не дозволяє відкрити програму.** Дивіться, [як відкрити її безпечно](../program/download-warnings.md#if-your-system-warns-about-a-download).
 - **Замало проксі.** Дивіться [Знайти робочі безкоштовні проксі](find-free-proxies.uk.md).
 - **Програма на телефоні не працює.** Дивіться [Android](phone-android.uk.md#якщо-не-вдалося) або [iPhone](phone-iphone.uk.md#якщо-не-вдалося).

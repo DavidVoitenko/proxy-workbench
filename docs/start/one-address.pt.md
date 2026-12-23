@@ -19,7 +19,7 @@ Primeiro, [encontre proxies gratuitos](find-free-proxies.pt.md) ou [verifique su
 
 ## O que fazer
 
-1. Abra o Proxy Workbench e escolha **Gateway** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download). No alto, aparece **Ligado** e, logo abaixo, um endereço, geralmente `127.0.0.1:8899`.
+1. Abra o Proxy Workbench e escolha **Gateway** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download). No alto, aparece **Ligado** e, logo abaixo, um endereço, geralmente `127.0.0.1:8899`.
 2. Aparece **Desligado**? Ligue a chave ao lado.
 3. Pressione **Copiar** ao lado do endereço.
 4. Abra as configurações de proxy do seu programa e escolha o tipo **SOCKS5** ou **HTTP**.
@@ -34,10 +34,10 @@ Deixe o Proxy Workbench aberto enquanto usa o programa. Você pode fechar a pág
 
 ## Quando precisar de mais
 
-- **Outro endereço quando houver erros, a cada poucos minutos ou quando você pedir.** Veja [Trocar a saída automaticamente](../exit-rotation.md).
-- **Manter o mesmo endereço por algum tempo.** Coloque o nome de uma sessão no usuário. Veja [o manual](../manual.en.md#gateway).
-- **Uma porta para cada país ou tarefa.** Veja [Portas de grupo](../group-ports.md).
-- **Usar proxies seus ou pagos também.** Adicione-os em [Meus proxies](../personal.md) e ative-os [nas mesmas configurações](../exit-rotation.md).
+- **Outro endereço quando houver erros, a cada poucos minutos ou quando você pedir.** Veja [Trocar a saída automaticamente](../gateway/exit-rotation.md).
+- **Manter o mesmo endereço por algum tempo.** Coloque o nome de uma sessão no usuário. Veja [o manual](../program/manual.en.md#gateway).
+- **Uma porta para cada país ou tarefa.** Veja [Portas de grupo](../gateway/group-ports.md).
+- **Usar proxies seus ou pagos também.** Adicione-os em [Meus proxies](../proxies/personal.md) e ative-os [nas mesmas configurações](../gateway/exit-rotation.md).
 
 ## Se não funcionou
 
@@ -45,5 +45,5 @@ Deixe o Proxy Workbench aberto enquanto usa o programa. Você pode fechar a pág
 - **Os nomes à esquerda estão diferentes.** O **Modo avançado** está ativado. Pressione-o no alto para voltar à visão simples descrita nesta página.
 - **O programa não consegue se conectar.** Compare o endereço e a porta com os que aparecem no aplicativo. Tente o outro tipo, HTTP ou SOCKS5.
 - **Alguns sites abrem, outros não.** Um proxy que abre um site pode ser bloqueado por outro. Verifique os proxies com o site de que precisa.
-- **Seu programa é um script.** Veja exemplos prontos para [várias linguagens](../clients-other-languages.md) ou [conecte-o à API](api-mcp-n8n.pt.md).
+- **Seu programa é um script.** Veja exemplos prontos para [várias linguagens](../automation/clients-other-languages.md) ou [conecte-o à API](api-mcp-n8n.pt.md).
 - **Você quer voltar ao normal.** Desative o proxy nas configurações do programa.

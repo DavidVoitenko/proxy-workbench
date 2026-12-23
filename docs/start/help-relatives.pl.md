@@ -19,7 +19,7 @@ Dla zaawansowanych. U Ciebie strony otwierają się bez ograniczeń, ale ktoś b
 
 ## Co zrobić
 
-1. Otwórz Proxy Workbench i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Otwórz Proxy Workbench i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Naciśnij **Wszystkie sposoby i ustawienia**, potem **Dla zaawansowanych** i **Udostępnij swój internet**.
 3. Sprawdź trzy wartości: 2000 MB dziennie, 30 dni, jedna osoba. Możesz zostawić te ustawienia.
 4. Naciśnij **Zobacz, co się zmieni**. Aplikacja pokaże, które porty otworzy na tym komputerze.

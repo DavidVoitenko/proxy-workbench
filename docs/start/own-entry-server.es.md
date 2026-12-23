@@ -21,7 +21,7 @@ Necesita [su propio servidor en el extranjero](own-server.es.md) y dinero para u
 
 ## Qué hacer
 
-Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../download-warnings.md#if-your-system-warns-about-a-download). Pulse **¿No se abre un sitio?** y después **Aquí solo se abren algunos sitios**. La aplicación le guiará por siete pasos.
+Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download). Pulse **¿No se abre un sitio?** y después **Aquí solo se abren algunos sitios**. La aplicación le guiará por siete pasos.
 
 1. **Compruebe la red.** Desactive cualquier VPN y conecte el ordenador al [punto de acceso de su teléfono](allowed-sites-only.es.md#en-un-ordenador). Pulse **Comprobar desde este ordenador**.
 2. **Un servidor en el extranjero.** Elija su servidor en el extranjero y pulse **Continuar**.

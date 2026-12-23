@@ -21,7 +21,7 @@ Encontrar e copiar proxies funciona no computador. Em um celular Android, [o bot
 
 ## O que fazer
 
-1. Abra o Proxy Workbench e escolha **Teste** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Abra o Proxy Workbench e escolha **Teste** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Digite o site que os proxies precisam abrir ou deixe o campo vazio. Verifique apenas sites que você tem permissão para verificar.
 3. Precisa deles para Telegram ou YouTube? Abra **Mais definições** e escolha essa opção em **Para que precisa do proxy?**.
 4. Pressione **Procurar**. A linha abaixo mostra a contagem, por exemplo **Encontrados 7 / 20**. A busca pode levar até três minutos.

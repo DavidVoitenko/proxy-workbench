@@ -17,7 +17,7 @@ order: 9
 
 ## 手順
 
-1. Proxy Workbenchを開き、左側の**ネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)して、[安全に開く方法](../download-warnings.md#if-your-system-warns-about-a-download)を確認してください。Androidスマホでは[Workbench VPN](phone-android.ja.md)を開き、**その他**、**ヘルプ**、**サイトが開かない場合**の順にタップします。サイトを入力して**チェック**をタップすると、アプリが対処法を案内します。
+1. Proxy Workbenchを開き、左側の**ネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)して、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。Androidスマホでは[Workbench VPN](phone-android.ja.md)を開き、**その他**、**ヘルプ**、**サイトが開かない場合**の順にタップします。サイトを入力して**チェック**をタップすると、アプリが対処法を案内します。
 2. **サイトが開かない場合**を押します。
 3. サイトのアドレス（例：`example.org`）を入力します。メッセージアプリの場合は、公式サイトのアドレス（`whatsapp.com`、`signal.org`、`discord.com`）を入力します。Telegramには[専用ボタン](telegram.ja.md)があります。
 4. **調べる**を押します。少し待つと、**ネットワークがこのサイトを遮断しています**のように、わかりやすい言葉で理由が表示されます。

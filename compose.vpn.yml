@@ -1,5 +1,5 @@
 # A VPN for the devices of your home, on a home server or any computer with Docker.
-# One key goes in, one address with a password comes out. See docs/docker.md.
+# One key goes in, one address with a password comes out. See docs/automation/docker.md.
 #
 # Put the values into a file .env beside this one, between single quotes, or into the fields of your home server:
 #   PROXY_WORKBENCH_VPN_PASSWORD   a password for your devices, 12 characters or more

@@ -40,7 +40,7 @@ inputs:
     description: Write the proxies that answered to this file, one per line.
     default: ''
   badge-file:
-    description: Write the numbers for a badge to this JSON file. See docs/github-action.md.
+    description: Write the numbers for a badge to this JSON file. See docs/automation/github-action.md.
     default: ''
 
 outputs:

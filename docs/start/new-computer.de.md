@@ -17,7 +17,7 @@ Ihre Proxys, Server, Einstellungen und Ergebnisse liegen in einem Ordner. Kopier
 
 1. Beenden Sie die App auf dem alten Computer: auf dem Mac über das Menü neben der Uhr, unter Windows mit **Quit Proxy Workbench** im Startmenü. Das Fenster zu schließen reicht nicht.
 2. Öffnen Sie den Ordner aus der Tabelle unten und gehen Sie eine Ebene nach oben. Kopieren Sie den ganzen Ordner `proxy-workbench` auf einen USB-Stick.
-3. [Laden Sie die App](https://davidvoitenko.github.io/proxy-workbench/download.de.html) auf den neuen Computer herunter und [machen Sie sie startklar](../download-warnings.md#if-your-system-warns-about-a-download). Starten Sie sie aber noch nicht.
+3. [Laden Sie die App](https://davidvoitenko.github.io/proxy-workbench/download.de.html) auf den neuen Computer herunter und [machen Sie sie startklar](../program/download-warnings.md#if-your-system-warns-about-a-download). Starten Sie sie aber noch nicht.
 4. Legen Sie den Ordner `proxy-workbench` an der Stelle aus der Tabelle ab.
 5. Starten Sie die App. Ihre Proxys und Einstellungen sind da. Klicken Sie auf **Verbinden**.
 6. Löschen Sie die Kopie auf dem USB-Stick.

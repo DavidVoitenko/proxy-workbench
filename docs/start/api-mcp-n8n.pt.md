@@ -32,14 +32,14 @@ Primeiro [encontre proxies gratuitos](find-free-proxies.pt.md) ou [verifique a s
 
 ## Quando você precisar de mais
 
-- **Iniciar verificações e ler resultados em um programa.** Ative o **Modo avançado** no alto, abra **Chaves** e clique em **Emitir a primeira chave**. O segredo é mostrado uma única vez. Depois siga o [guia da API](../api.md) (em inglês).
-- **Um agente de IA.** Um servidor MCP local informa a ele quantos proxies funcionam e como anda uma verificação. Ele só lê, até você permitir mais. [Guia do MCP](../mcp-status.md) (em inglês)
-- **n8n.** No seu próprio servidor n8n, instale o node da comunidade `n8n-nodes-proxy-workbench`. [Guia do n8n](../n8n.md) (em inglês)
+- **Iniciar verificações e ler resultados em um programa.** Ative o **Modo avançado** no alto, abra **Chaves** e clique em **Emitir a primeira chave**. O segredo é mostrado uma única vez. Depois siga o [guia da API](../automation/api.md) (em inglês).
+- **Um agente de IA.** Um servidor MCP local informa a ele quantos proxies funcionam e como anda uma verificação. Ele só lê, até você permitir mais. [Guia do MCP](../automation/mcp-status.md) (em inglês)
+- **n8n.** No seu próprio servidor n8n, instale o node da comunidade `n8n-nodes-proxy-workbench`. [Guia do n8n](../automation/n8n.md) (em inglês)
 
 ## Se não deu certo
 
 - **O navegador mostra um erro no lugar de um proxy.** Talvez não haja nenhum proxy SOCKS5 no momento. Troque `socks5` por `all` no endereço ou busque de novo.
 - **O navegador não abre o endereço.** O Proxy Workbench precisa estar aberto no mesmo computador. Compare a porta com a que aparece no aplicativo.
 - **A API responde 403.** A chave não tem a permissão necessária. Emita outra com essa permissão.
-- **Você usa Docker.** Dentro de um contêiner, `127.0.0.1` é o próprio contêiner. Veja o [guia do Docker](../docker.md) (em inglês).
+- **Você usa Docker.** Dentro de um contêiner, `127.0.0.1` é o próprio contêiner. Veja o [guia do Docker](../automation/docker.md) (em inglês).
 - **Os nomes à esquerda são diferentes.** O **Modo avançado** está ativado. Pressione-o no alto para voltar à visualização simples descrita nesta página.

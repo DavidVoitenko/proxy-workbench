@@ -17,7 +17,7 @@ order: 6
 
 ## На комп’ютері
 
-1. Відкрийте Proxy Workbench і ліворуч виберіть **Інтернет**. Ще не маєте застосунку? [Завантажте його](https://davidvoitenko.github.io/proxy-workbench/download.uk.html) і [відкрийте безпечно](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Відкрийте Proxy Workbench і ліворуч виберіть **Інтернет**. Ще не маєте застосунку? [Завантажте його](https://davidvoitenko.github.io/proxy-workbench/download.uk.html) і [відкрийте безпечно](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Натисніть **Усі способи й налаштування**, потім **Безкоштовні способи: без сервера, через Telegram** і **Telegram**.
 3. Натисніть **Увімкнути для Telegram**. На кнопці з’явиться напис **Відкрити в Telegram**.
 4. Натисніть **Відкрити в Telegram**. Якщо браузер запитає, чи відкрити Telegram, погодьтеся.

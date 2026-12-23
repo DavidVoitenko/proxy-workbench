@@ -53,6 +53,6 @@ Jeder kann den Bericht lesen. Veröffentlichen Sie daher niemals Ihre Links, Pas
 
 ## Wenn es nicht funktioniert
 
-- **Das System lässt Sie die App nicht öffnen.** Lesen Sie, [wie Sie sie sicher öffnen](../download-warnings.md#if-your-system-warns-about-a-download).
+- **Das System lässt Sie die App nicht öffnen.** Lesen Sie, [wie Sie sie sicher öffnen](../program/download-warnings.md#if-your-system-warns-about-a-download).
 - **Es gibt zu wenige Proxys.** Siehe [Funktionierende kostenlose Proxys finden](find-free-proxies.de.md).
 - **Die App auf dem Handy funktioniert nicht.** Siehe [Android](phone-android.de.md#wenn-es-nicht-funktioniert) oder [iPhone](phone-iphone.de.md#wenn-es-nicht-funktioniert).

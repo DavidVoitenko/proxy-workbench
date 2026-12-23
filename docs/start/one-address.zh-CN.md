@@ -19,7 +19,7 @@ order: 22
 
 ## 操作步骤
 
-1. 打开 Proxy Workbench，在左侧选择 **网关**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../download-warnings.md#if-your-system-warns-about-a-download)。页面顶部会显示 **已开启**，下方是一个地址，通常是 `127.0.0.1:8899`。
+1. 打开 Proxy Workbench，在左侧选择 **网关**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../program/download-warnings.md#if-your-system-warns-about-a-download)。页面顶部会显示 **已开启**，下方是一个地址，通常是 `127.0.0.1:8899`。
 2. 如果显示 **已关闭**，请打开旁边的开关。
 3. 点击地址旁边的 **复制**。
 4. 打开您所用程序的代理设置，选择 **SOCKS5** 或 **HTTP**。
@@ -34,16 +34,16 @@ order: 22
 
 ## 需要更多功能时
 
-- **遇到错误时、每隔几分钟，或您想换时立即更换地址。** 请看[自动更换出口](../exit-rotation.md)。
-- **暂时固定使用同一个地址。** 在用户名中填写会话名称。请看[使用手册](../manual.en.md#gateway)。
-- **每个国家或用途使用不同端口。** 请看[分组端口](../group-ports.md)。
-- **也要使用自己的代理和付费代理。** 将它们添加到[我的代理](../personal.md)，并在[相同设置中](../exit-rotation.md)启用。
+- **遇到错误时、每隔几分钟，或您想换时立即更换地址。** 请看[自动更换出口](../gateway/exit-rotation.md)。
+- **暂时固定使用同一个地址。** 在用户名中填写会话名称。请看[使用手册](../program/manual.en.md#gateway)。
+- **每个国家或用途使用不同端口。** 请看[分组端口](../gateway/group-ports.md)。
+- **也要使用自己的代理和付费代理。** 将它们添加到[我的代理](../proxies/personal.md)，并在[相同设置中](../gateway/exit-rotation.md)启用。
 
 ## 如果还是不行
 
 - **“代理池中的代理”显示 0。** 您可以在 **更多设置** 下看到这个数字。当前没有可用代理，请重新搜索或检查。
 - **程序完全无法连接。** 对照应用中的地址和端口检查设置。也可以改试 HTTP 或 SOCKS5。
 - **有些网站能打开，有些不行。** 一个代理能打开某网站，不代表其他网站也接受它。请针对您需要的网站检查代理。
-- **您使用的是脚本。** 请看[多种语言的现成示例](../clients-other-languages.md)，或[连接 API](api-mcp-n8n.zh-CN.md)。
+- **您使用的是脚本。** 请看[多种语言的现成示例](../automation/clients-other-languages.md)，或[连接 API](api-mcp-n8n.zh-CN.md)。
 - **左侧名称不一样。** 这是因为开启了 **高级模式**。点击页面顶部的按钮，即可回到本页介绍的简洁视图。
 - **想恢复原来的设置。** 在程序设置中关闭代理。

@@ -1292,7 +1292,7 @@ class BrowserExtensionPackagingTests(unittest.TestCase):
             self.assertIn('Browser extension checks completed', proc.stdout)
 
     def test_owner_documentation_present_and_clean(self):
-        doc_path = ROOT / 'docs' / 'browser-extension.md'
+        doc_path = ROOT / 'docs' / 'automation/browser-extension.md'
         self.assertTrue(doc_path.is_file())
         text = doc_path.read_text(encoding='utf-8')
         self.assertIn('127.0.0.1', text)

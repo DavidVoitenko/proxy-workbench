@@ -147,13 +147,19 @@ def translated(path, code):
     return own + mark + anchor if name.endswith('.md') and '://' not in name and (ROOT / own).is_file() else path
 
 
+def page_address(name):
+    """The address of docs/<folder>/<name>.md on the website. Only docs/start/ is a folder there too, see docs/_config.yml."""
+    folder, _, page = name[5:-3].rpartition('/')
+    return ('start/' if folder == 'start' else '') + page + '.html'
+
+
 @lru_cache
 def on_the_website(path):
     """GitHub draws the head of a page of the website as a table above its text. Such a page is read on the website."""
     name, mark, anchor = path.partition('#')
     file = ROOT / name
     if name.startswith('docs/') and name.endswith('.md') and file.is_file() and file.read_text(encoding='utf-8').startswith('---'):
-        return WEBSITE + name[5:-3] + '.html' + mark + anchor
+        return WEBSITE + page_address(name) + mark + anchor
     return path
 
 
@@ -189,7 +195,7 @@ def site_address(path, code):
     if '://' in name:
         return path
     if name.startswith('docs/') and name.endswith('.md'):
-        return name[5:-3] + '.html' + mark + anchor
+        return page_address(name) + mark + anchor
     return f'{REPOSITORY}/blob/main/{path}'
 
 

@@ -17,11 +17,13 @@ Some sites open only for visitors from certain countries. Choose one, and the ap
 
 ## On a computer
 
-1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Press **Country**. Already connected? Press the card with the name of the country.
 3. Type the country in your language or in English. Its two letters are enough too.
 4. Press it. The app checks servers there, which takes up to a minute. Your present connection stays on until then.
 5. When you see **You are connected**, open the site.
+
+<img src="../assets/screenshots/open/countries.webp" alt="The list of countries with the speed of each one" width="440">
 
 ## On an Android phone
 

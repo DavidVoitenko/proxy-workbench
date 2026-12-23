@@ -17,7 +17,7 @@ Au départ, le VPN protège le navigateur et la plupart des programmes. Certains
 
 ## Tout l’ordinateur
 
-1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la en toute sécurité](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la en toute sécurité](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Appuyez sur **Se connecter** et attendez le message **Vous êtes connecté**.
 3. Activez **Tout l’ordinateur**. Vous voyez **Activé, sans serveur** et l’interrupteur n’apparaît pas ? L’application a ouvert les sites sans serveur : il n’y a donc pas de VPN à étendre. Appuyez sur **Se connecter par un serveur**. Vous pouvez aussi appuyer sur **Toutes les méthodes et réglages**, puis sur **Choisir les sites passant par la connexion**, cocher **Toujours masquer mon adresse**, appuyer sur **Enregistrer** et vous reconnecter.
 4. Le système demande votre autorisation. Sur Mac ou Linux, saisissez votre mot de passe ; sous Windows, appuyez sur **Oui**. Cette fenêtre appartient au système : l’application ne voit pas votre mot de passe.

@@ -17,7 +17,7 @@ AI サービスのページが表示されても、国や接続元のアドレ�
 
 ## パソコンで
 
-1. Proxy Workbench を開き、左側の**ネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)し、[安全に開く方法](../download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
+1. Proxy Workbench を開き、左側の**ネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)し、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
 2. **すべての方法と設定**を押し、続けて**AI サービス用：ChatGPT、Claude、Gemini**を選びます。
 3. 使いたいサービスを選びます。ChatGPT、Claude、Gemini は最初から選ばれています。外すにはそのサービスを押してください。選ぶ数が多いほど、すべてに使えるアドレスを見つけにくくなります。
 4. **ここから確認**を押します。すべてに**使えます**と表示されたら、ネットワークに問題はなく、ほかにすることはありません。

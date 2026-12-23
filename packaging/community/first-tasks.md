@@ -27,7 +27,7 @@ labels: documentation, help wanted, phone
 
 Many phones stop apps in the background to save power, and then the VPN ends by itself. The place of that setting is different for each brand, and we have no page about it.
 
-**File:** a new page `docs/phone-battery-samsung.md`, linked from `docs/personal-vpn-android.md`.
+**File:** a new page `docs/phone-battery-samsung.md`, linked from `docs/phone/personal-vpn-android.md`.
 
 **Steps**
 1. On your own phone with One UI, find where an app is allowed to run in the background and where "sleeping apps" are listed.
@@ -56,10 +56,10 @@ labels: documentation, examples
 
 The app gives programs one address, `127.0.0.1:8899`, with a working proxy behind it. People who test APIs want to use it in Postman and Insomnia, and we have no word about them.
 
-**File:** `docs/dev-clients.md`, a new section `## Postman and Insomnia` before `## Limits`.
+**File:** `docs/gateway/dev-clients.md`, a new section `## Postman and Insomnia` before `## Limits`.
 
 **Steps**
-1. Start the address with a password, as [Rotating proxy gateway](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/guide.md#-rotating-proxy-gateway) describes.
+1. Start the address with a password, as [Rotating proxy gateway](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/program/guide.md#-rotating-proxy-gateway) describes.
 2. For each program write the path to the proxy settings, what goes into which field, and how to switch it off again. The user name is `workbench`.
 3. Send a request to `https://example.org/` with the right and with a wrong password and write what the program shows in both cases.
 
@@ -96,12 +96,12 @@ Please do not publish it to the AUR: that is a separate step with the maintainer
 
 **Check:** `makepkg -f` and `namcap PKGBUILD` in a clean container, then the app starts. Paste the output.
 
-## Translate docs/corporate-ca.md into English (it is written in Russian)
+## Translate docs/gateway/corporate-ca.md into English (it is written in Russian)
 labels: documentation, help wanted, translation
 
 The page explains how to trust the certificate of a company without weakening anything else. It has about 1700 words and exists only in Russian.
 
-**File:** `docs/corporate-ca.md`. Rename the present text to `docs/corporate-ca.ru.md` and write the English one in its place.
+**File:** `docs/gateway/corporate-ca.md`. Rename the present text to `docs/corporate-ca.ru.md` and write the English one in its place.
 
 **Steps**
 1. Translate the text. Leave commands, names of files and codes of errors as they are.
@@ -115,7 +115,7 @@ labels: documentation, help wanted, phone
 
 These phones stop apps in the background unless they may start by themselves and have no battery limits. Then the VPN ends by itself. The two settings are in different places, and we have no page about it.
 
-**File:** a new page `docs/phone-battery-xiaomi.md`, linked from `docs/personal-vpn-android.md`.
+**File:** a new page `docs/phone-battery-xiaomi.md`, linked from `docs/phone/personal-vpn-android.md`.
 
 **Steps**
 1. On your own phone, find "Autostart" and the battery setting of one app.
@@ -130,10 +130,10 @@ labels: documentation, examples
 
 Extensions and AI helpers inside an editor do not always follow the proxy of the system. The app gives them one address, `127.0.0.1:8899`, and we do not say where to put it.
 
-**File:** `docs/dev-clients.md`, a new section `## VS Code and JetBrains editors` before `## Limits`.
+**File:** `docs/gateway/dev-clients.md`, a new section `## VS Code and JetBrains editors` before `## Limits`.
 
 **Steps**
-1. Start the address, as [Rotating proxy gateway](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/guide.md#-rotating-proxy-gateway) describes.
+1. Start the address, as [Rotating proxy gateway](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/program/guide.md#-rotating-proxy-gateway) describes.
 2. VS Code: name the setting, the value and what the setting for system certificates does. JetBrains: write the path in the settings and use its own button that tests the connection.
 3. Say how to keep the password out of a settings file that is synchronised or committed.
 4. Say how to undo it.
@@ -157,9 +157,9 @@ The app can write a short report: which ways out worked with which provider. It 
 ## Show how to check a list of proxies in GitLab CI
 labels: documentation, examples
 
-For GitHub there is a ready action, see `docs/github-action.md`. In GitLab the same check is a few lines of a job, and nobody has written them down.
+For GitHub there is a ready action, see `docs/automation/github-action.md`. In GitLab the same check is a few lines of a job, and nobody has written them down.
 
-**File:** `docs/github-action.md` and `docs/github-action.ru.md`, a new section "GitLab CI" at the end. English is enough, we add the Russian text if you do not write it.
+**File:** `docs/automation/github-action.md` and `docs/automation/github-action.ru.md`, a new section "GitLab CI" at the end. English is enough, we add the Russian text if you do not write it.
 
 **Steps**
 1. Write a job with a Python image that installs the released wheel and runs `proxy-workbench test --input proxies.txt --url https://example.org/ --json`.
@@ -229,7 +229,7 @@ labels: documentation, help wanted, phone
 
 Every brand has its own way of stopping apps in the background, and then the VPN ends by itself. **One brand per person:** comment with the one you have in your hand.
 
-**File:** a new page `docs/phone-battery-<brand>.md`, linked from `docs/personal-vpn-android.md`.
+**File:** a new page `docs/phone-battery-<brand>.md`, linked from `docs/phone/personal-vpn-android.md`.
 
 **Steps**
 1. On your own phone, find where an app is allowed to run in the background and to start by itself.
@@ -244,7 +244,7 @@ labels: documentation, examples
 
 We have a page for Playwright, and an open task for Selenium. Cypress reads its proxy from the environment, and that has two traps: the variables must be set before it starts, and local addresses must be left out.
 
-**File:** a new page `docs/cypress-proxy.md`, linked from `docs/clients-other-languages.md`.
+**File:** a new page `docs/cypress-proxy.md`, linked from `docs/automation/clients-other-languages.md`.
 
 **Steps**
 1. Write a test that visits `https://example.org/` and looks for the heading.
@@ -258,10 +258,10 @@ labels: documentation, examples
 
 People who run the app on a home server want to know when no proxy works any more. Uptime Kuma can ask a site through a proxy and send a message to a phone.
 
-**File:** a new page `docs/uptime-kuma.md`, linked from `docs/home-assistant.md`.
+**File:** a new page `docs/uptime-kuma.md`, linked from `docs/automation/home-assistant.md`.
 
 **Steps**
-1. Start the address on a server with a password, see `docs/docker.md`.
+1. Start the address on a server with a password, see `docs/automation/docker.md`.
 2. In Uptime Kuma add a proxy and a monitor that opens `https://example.org/` through it. Write each field.
 3. Stop the app, wait for the alarm, start it again, and write how long both took.
 4. Say plainly that this checks one site through one address, and nothing more.
@@ -287,7 +287,7 @@ labels: examples, github_actions
 
 The action can also test a proxy of your own that runs inside the workflow. An example with a server that everybody knows would make that clear.
 
-**File:** a new file `examples/github-action/squid.yml`, and a link to it in `docs/github-action.md`.
+**File:** a new file `examples/github-action/squid.yml`, and a link to it in `docs/automation/github-action.md`.
 
 **Steps**
 1. Start Squid as a service container with the smallest configuration that lets the runner in.
@@ -339,12 +339,12 @@ The pictures of the guides are made by a script, but the guide about a new serve
 
 **Check:** both files are below 300 KB, and `python -m unittest tests.test_site` passes.
 
-## Translate docs/corporate-chain.md into English (it is written in Russian)
+## Translate docs/gateway/corporate-chain.md into English (it is written in Russian)
 labels: documentation, help wanted, translation
 
 The page explains how the app works behind the proxy of a company. It has about 1900 words and exists only in Russian.
 
-**File:** `docs/corporate-chain.md`. Rename the present text to `docs/corporate-chain.ru.md` and write the English one in its place.
+**File:** `docs/gateway/corporate-chain.md`. Rename the present text to `docs/corporate-chain.ru.md` and write the English one in its place.
 
 **Steps**
 1. Translate the text. Leave commands, names of files and codes of errors as they are.
@@ -353,12 +353,12 @@ The page explains how the app works behind the proxy of a company. It has about 
 
 **Check:** `python -m unittest tests.test_feature_map`.
 
-## Translate docs/gallery-bundle.md into English (it is written in Russian)
+## Translate docs/proxies/gallery-bundle.md into English (it is written in Russian)
 labels: documentation, help wanted, translation
 
 The page explains how to hand over a set of checks as one file. It has about 2000 words, and most of them are Russian.
 
-**File:** `docs/gallery-bundle.md`. Rename the present text to `docs/gallery-bundle.ru.md` and write the English one in its place.
+**File:** `docs/proxies/gallery-bundle.md`. Rename the present text to `docs/gallery-bundle.ru.md` and write the English one in its place.
 
 **Steps**
 1. Translate the text. Leave commands, names of files and codes of errors as they are.

@@ -19,7 +19,7 @@ First [find free proxies](find-free-proxies.md) or [check your own list](check-m
 
 ## What to do
 
-1. Open Proxy Workbench and choose **Gateway** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download). At the top you see **On**, and below it an address, usually `127.0.0.1:8899`.
+1. Open Proxy Workbench and choose **Gateway** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download). At the top you see **On**, and below it an address, usually `127.0.0.1:8899`.
 2. It says **Off**? Turn on the switch next to it.
 3. Press **Copy** next to the address.
 4. Open the proxy settings of your program and choose the type **SOCKS5** or **HTTP**.
@@ -34,16 +34,16 @@ Keep Proxy Workbench running while your program works. You may close its page in
 
 ## When you need more
 
-- **Another address on errors, every few minutes or at once when you ask.** See [Change the exit automatically](../exit-rotation.md).
-- **The same address for a while.** Put a session name into the login. See [the manual](../manual.en.md#gateway).
-- **One port for each country or task.** See [Group ports](../group-ports.md).
-- **Your own and paid proxies too.** Add them in [My proxies](../personal.md) and switch them on [in the same settings](../exit-rotation.md).
+- **Another address on errors, every few minutes or at once when you ask.** See [Change the exit automatically](../gateway/exit-rotation.md).
+- **The same address for a while.** Put a session name into the login. See [the manual](../program/manual.en.md#gateway).
+- **One port for each country or task.** See [Group ports](../gateway/group-ports.md).
+- **Your own and paid proxies too.** Add them in [My proxies](../proxies/personal.md) and switch them on [in the same settings](../gateway/exit-rotation.md).
 
 ## If it did not work
 
 - **“Proxies in pool” shows 0.** You see it under **More settings**. No proxy works at the moment: search or check again.
 - **The program cannot connect at all.** Compare the address and the port with those in the app. Try the other type, HTTP or SOCKS5.
 - **Some sites open and others do not.** A proxy that opens one site may be blocked by another. Check the proxies against the site you need.
-- **Your program is a script.** See ready examples for [several languages](../clients-other-languages.md) or [connect it to the API](api-mcp-n8n.md).
+- **Your program is a script.** See ready examples for [several languages](../automation/clients-other-languages.md) or [connect it to the API](api-mcp-n8n.md).
 - **The names on the left are different.** **Advanced mode** is on. Press it at the top to go back to the simple view that this page describes.
 - **You want to go back.** Turn the proxy off in the settings of your program.

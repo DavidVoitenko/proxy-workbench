@@ -42,7 +42,7 @@ layout: base
 
   <div class="site-wrap" id="workflow">
     {%- for job in jobs %}
-    {%- if job == "open" %}{% assign shot = "open/tools" %}{% assign anchor = "vpn" %}{% else %}{% assign shot = "open/quick-start-found" %}{% assign anchor = "proxies" %}{% endif %}
+    {%- if job == "open" %}{% assign shot = "open/connect" %}{% assign anchor = "vpn" %}{% else %}{% assign shot = "open/quick-start-found" %}{% assign anchor = "proxies" %}{% endif %}
     <section class="road is-{{ job }}" id="{{ anchor }}" aria-labelledby="road-{{ job }}">
       <div>
         <p class="kicker">{{ t.jobs[job] }}</p>

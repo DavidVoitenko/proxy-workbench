@@ -32,14 +32,14 @@ Prima [trova dei proxy gratuiti](find-free-proxies.it.md) o [verifica il tuo ele
 
 ## Quando ti serve di più
 
-- **Avviare verifiche e leggere i risultati da un programma.** Attiva **Modalità avanzata** in alto, apri **Chiavi** e premi **Emetti la prima chiave**. Il segreto viene mostrato una volta sola. Poi segui la [guida all’API](../api.md) (in inglese).
-- **Un agente IA.** Un server MCP locale gli dice quanti proxy funzionano e a che punto è una verifica. Può solo leggere, finché non gli permetti altro. [Guida a MCP](../mcp-status.md) (in inglese)
-- **n8n.** Sul tuo server n8n installa il nodo della community `n8n-nodes-proxy-workbench`. [Guida a n8n](../n8n.md) (in inglese)
+- **Avviare verifiche e leggere i risultati da un programma.** Attiva **Modalità avanzata** in alto, apri **Chiavi** e premi **Emetti la prima chiave**. Il segreto viene mostrato una volta sola. Poi segui la [guida all’API](../automation/api.md) (in inglese).
+- **Un agente IA.** Un server MCP locale gli dice quanti proxy funzionano e a che punto è una verifica. Può solo leggere, finché non gli permetti altro. [Guida a MCP](../automation/mcp-status.md) (in inglese)
+- **n8n.** Sul tuo server n8n installa il nodo della community `n8n-nodes-proxy-workbench`. [Guida a n8n](../automation/n8n.md) (in inglese)
 
 ## Se non ha funzionato
 
 - **Il browser mostra un errore invece di un proxy.** Forse in questo momento non c’è nessun proxy SOCKS5. Nell’indirizzo sostituisci `socks5` con `all`, oppure ripeti la ricerca.
 - **Il browser non riesce ad aprire l’indirizzo.** Proxy Workbench deve essere in funzione sullo stesso computer. Confronta la porta con quella che vedi nell’app.
 - **L’API risponde 403.** La chiave non ha il permesso necessario. Emettine un’altra con quel permesso.
-- **Usi Docker.** Dentro un container, `127.0.0.1` è il container stesso. Leggi la [guida a Docker](../docker.md) (in inglese).
+- **Usi Docker.** Dentro un container, `127.0.0.1` è il container stesso. Leggi la [guida a Docker](../automation/docker.md) (in inglese).
 - **I nomi a sinistra sono diversi.** È attiva la **Modalità avanzata**. Premi il pulsante in alto per tornare alla vista semplice descritta in questa pagina.

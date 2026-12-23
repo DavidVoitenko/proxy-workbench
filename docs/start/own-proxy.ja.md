@@ -18,7 +18,7 @@ order: 4
 ## パソコンで
 
 1. 販売元から届いた内容をすべてコピーします。
-2. Proxy Workbenchを開き、左側の**ネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)して、[安全に開く方法](../download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
+2. Proxy Workbenchを開き、左側の**ネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)して、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
 3. **自分のプロキシを使う**を押し、内容を貼り付けます。
 4. **確認して接続**を押します。アプリがプロキシの種類を判別し、サイトが開くか確認してから接続します。
 5. **接続しました**と表示されたら、国を確認します。販売元が伝えた国と違う場合は、アプリに表示されます。

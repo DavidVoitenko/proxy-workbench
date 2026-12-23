@@ -17,7 +17,7 @@ El botón **Conectar** ya prueba proxies gratuitos si no encuentra una opción m
 
 ## Qué hacer
 
-1. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Pulse **Todas las opciones y ajustes** y después **Opciones gratis: sin servidor, Telegram**.
 3. Abra **Proxies gratuitos: buscar, comprobar y conectar**.
 4. Escriba el sitio que necesita o deje el campo vacío.

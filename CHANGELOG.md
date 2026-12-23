@@ -41,7 +41,7 @@ The format follows Keep a Changelog and semantic versioning.
 - После перезагрузки подключение может вернуться само: отметьте **Подключаться при включении компьютера**. На Mac состояние видно в меню у часов, в Windows такой значок сначала нужно включить.
 - Недостающая часть скачивается и в плохой сети: обрыв не начинает всё сначала.
 - Программа в покое почти не нагружает компьютер и открывается даже с повреждённой базой или заполненным диском.
-- **Проверка списков в GitHub Actions.** Действие проверяет список прокси или ваш прокси-сервер прямо в репозитории и делает значок с настоящими числами. [Как это сделать](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/github-action.ru.md).
+- **Проверка списков в GitHub Actions.** Действие проверяет список прокси или ваш прокси-сервер прямо в репозитории и делает значок с настоящими числами. [Как это сделать](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/automation/github-action.ru.md).
 
 **Честно.** Бесплатные серверы и прокси принадлежат незнакомым людям: не вводите через них пароли и не открывайте банк. С бесплатным прокси или без сервера ваш интернет-провайдер по-прежнему видит, какие сайты вы открываете. Программа для компьютера проверена на настоящих серверах, в сети Tor и на Windows, macOS и Linux, но не в сети с настоящими блокировками. Приложение для Android проверено в эмуляторе на Android 10 и 14 и подключилось на одном настоящем телефоне. В сетях с настоящими блокировками его ещё никто не проверял. [Расскажите](https://github.com/DavidVoitenko/proxy-workbench/discussions), как работает у вас.
 
@@ -78,7 +78,7 @@ Open the app and press **Connect**. It looks for a free server by itself. On the
 - After a restart the connection can come back by itself: tick **Connect when the computer starts**. On a Mac its state is in the menu next to the clock, on Windows you turn this icon on first.
 - The missing component downloads in a bad network too: a break does not start it all over.
 - An idle app hardly uses the processor, and it opens even with a damaged database or a full disk.
-- **Checks of lists in GitHub Actions.** An action tests a list of proxies, or your own proxy server, right in a repository and makes a badge with real numbers. [How to do it](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/github-action.md).
+- **Checks of lists in GitHub Actions.** An action tests a list of proxies, or your own proxy server, right in a repository and makes a badge with real numbers. [How to do it](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/automation/github-action.md).
 
 **Honestly.** Free servers and proxies belong to strangers: do not enter passwords through them and do not open your bank. With a free proxy or without a server, your internet provider still sees which sites you open. The app for the computer was tested with real servers, in the Tor network and on Windows, macOS and Linux, but not in a network with real blocking. The Android app was tested in an emulator with Android 10 and 14 and connected on one real phone. Nobody has tried it yet in a network with real blocking. [Tell us](https://github.com/DavidVoitenko/proxy-workbench/discussions) how it works for you.
 
@@ -86,9 +86,9 @@ Open the app and press **Connect**. It looks for a free server by itself. On the
 
 ### Details / Подробности
 
-- **Программа обновляется сама.** Раз в сутки она узнаёт на GitHub о новой версии, скачивает её, сверяет с контрольной суммой и ставит, когда вы выходите из программы или нажимаете **Обновить сейчас**. Подключение после этого возвращается. Если новая версия не запустилась, возвращается старая. На Mac последний шаг за вами, для pip, pipx и Docker показывается команда. Выключается за шестерёнкой. [Как это работает](docs/auto-update.ru.md).
+- **Программа обновляется сама.** Раз в сутки она узнаёт на GitHub о новой версии, скачивает её, сверяет с контрольной суммой и ставит, когда вы выходите из программы или нажимаете **Обновить сейчас**. Подключение после этого возвращается. Если новая версия не запустилась, возвращается старая. На Mac последний шаг за вами, для pip, pipx и Docker показывается команда. Выключается за шестерёнкой. [Как это работает](docs/program/auto-update.ru.md).
 - **Тёмная тема основная.** Новая установка тёмная при любых настройках системы, без белой вспышки при открытии. Тёмные и страницы для телефона, и приложение для Android. Если вы выбирали светлую тему, она останется.
-- **Новый простой вид.** Один вопрос при первом запуске, одна главная кнопка на каждой странице, крупный шрифт и картинки в тёмной и светлой теме. Найденные прокси стоят строками: флаг, скорость, кнопка копирования. Остальное на шаг дальше в **Ещё настройки**, расширенный режим показывает всё сразу. [Первая проверка](docs/manual.ru.md#check).
+- **Новый простой вид.** Один вопрос при первом запуске, одна главная кнопка на каждой странице, крупный шрифт и картинки в тёмной и светлой теме. Найденные прокси стоят строками: флаг, скорость, кнопка копирования. Остальное на шаг дальше в **Ещё настройки**, расширенный режим показывает всё сразу. [Первая проверка](docs/program/manual.ru.md#check).
 - **Инструменты под «Ещё настройки» и расширенный режим выглядят как простые страницы:** те же карточки, крупный шрифт и переключатели, группы с понятными названиями. На телефоне страницы не прокручиваются вбок. Флаги стран нарисованы и видны и в Windows.
 - **Исправлено на страницах:** поиск без совпадений больше не убирает поле поиска, язык меняется и в узком окне, шлюз без рабочих прокси не называет себя готовым и считает только текущие соединения, выключатель всех публичных списков сохраняется.
 - **Исправлено:** если папка данных лежит внутри папки-ссылки, приложение теперь видит прямую проверку сервиса, сделанную в терминале.
@@ -109,9 +109,9 @@ Open the app and press **Connect**. It looks for a free server by itself. On the
 - **Первое подключение удаётся в большем числе сетей.** Компонент скачивается и из копии на SourceForge, а на случай, когда ни один список не скачать, вместе с программой приходят открытые серверы: они включаются только с вашего согласия, а полная загрузка свежих списков занимает их место. Списки, которые обрываются или идут медленно, используются в той части, что дошла. После безуспешного поиска программа сама ищет снова в следующей сети и говорит, если сеть сначала просит войти.
 
 - **The Android app finds a way also where the usual places are closed.** The button is the same. Some servers come with the app, lists arrive from several addresses at once, servers of every kind are tested in turn, and one through which no page loads gives way to another. The app recognises networks where only approved sites open in any country, tells about the sign-in page of a hotel, and starts again by itself in another network. Nobody has tried this yet in a real network with such limits.
-- **The app updates itself.** Once a day it asks GitHub for a new version, downloads it, compares its checksum and installs it when you quit the app or press **Update now**. Your connection comes back afterwards. If the new version does not start, the old one returns. On a Mac the last step is yours, for pip, pipx and Docker you see the command. Turn it off behind the gear. [How it works](docs/auto-update.md).
+- **The app updates itself.** Once a day it asks GitHub for a new version, downloads it, compares its checksum and installs it when you quit the app or press **Update now**. Your connection comes back afterwards. If the new version does not start, the old one returns. On a Mac the last step is yours, for pip, pipx and Docker you see the command. Turn it off behind the gear. [How it works](docs/program/auto-update.md).
 - **The dark theme is the main one.** A new installation is dark whatever the system prefers, without a white flash at the start. The pages for phones and the Android app are dark too. If you had chosen the light theme, it stays.
-- **A new, simple face.** One question at the first start, one main button on every page, large type and pictures in a dark and a light theme. Found proxies stand in rows with flag, speed and a copy button. Everything else is one step away under **More settings**; the advanced mode shows all of it at once. [First check](docs/manual.en.md#check).
+- **A new, simple face.** One question at the first start, one main button on every page, large type and pictures in a dark and a light theme. Found proxies stand in rows with flag, speed and a copy button. Everything else is one step away under **More settings**; the advanced mode shows all of it at once. [First check](docs/program/manual.en.md#check).
 - **The tools under “More settings” and the advanced mode look like the simple pages:** the same cards, large type and switches, groups with plain names. On a phone no page scrolls sideways. The flags of countries are drawn, so Windows shows them too.
 - **Fixed on the pages:** a search without a match no longer removes the search field, the language changes in a narrow window too, a gateway without a working proxy does not call itself ready and counts only the connections of this moment, and the switch of all public lists is saved.
 - **Fixed:** when the data folder lies inside a linked folder, the app now sees a direct service check made in the terminal.
@@ -318,17 +318,17 @@ Large TXT imports resume using less memory. When a private HTTPS request fails, 
 
 ### Personal checks, subscriptions and release files
 
-- [Read the last HTTPS stage](docs/personal-nodes.md#read-the-check-stage) after an interruption. Import private Xray and V2Ray Shadowsocks JSON lists.
-- [Check an approved subscription](docs/ssh-port.md#verify-the-subscription-before-sending-it-to-the-server) locally before SSH. With `--require-all-nodes` the session closes without a handoff if either service check fails.
-- Read [shared results](docs/api-results-performance.md#polling-for-addresses-shared-by-private-jobs) faster on repeated API requests. Compare provider costs by service, save a printable anonymized report and inspect subsequent checks of a replacement separately from its receipt.
-- [Fetch installers for multiple computers](docs/update-mirrors.md#fetch-for-several-computers-in-one-pass) together. Compare published asset IDs and SHA-256 digests with `verify-release inventory`.
+- [Read the last HTTPS stage](docs/proxies/personal-nodes.md#read-the-check-stage) after an interruption. Import private Xray and V2Ray Shadowsocks JSON lists.
+- [Check an approved subscription](docs/gateway/ssh-port.md#verify-the-subscription-before-sending-it-to-the-server) locally before SSH. With `--require-all-nodes` the session closes without a handoff if either service check fails.
+- Read [shared results](docs/development/api-results-performance.md#polling-for-addresses-shared-by-private-jobs) faster on repeated API requests. Compare provider costs by service, save a printable anonymized report and inspect subsequent checks of a replacement separately from its receipt.
+- [Fetch installers for multiple computers](docs/program/update-mirrors.md#fetch-for-several-computers-in-one-pass) together. Compare published asset IDs and SHA-256 digests with `verify-release inventory`.
 
 ### Личные проверки, подписки и файлы выпуска
 
-- После прерывания доступен [этап проверки HTTPS](docs/personal-nodes.md#read-the-check-stage). Поддержан импорт личных списков Shadowsocks из JSON Xray и V2Ray.
-- Перед SSH можно [проверить согласованную подписку](docs/ssh-port.md#verify-the-subscription-before-sending-it-to-the-server) локально. С `--require-all-nodes` сбой любого из двух путей прерывает сеанс до выдачи профиля.
-- Ускорены повторные запросы [общих результатов API](docs/api-results-performance.md#polling-for-addresses-shared-by-private-jobs). Доступны расчёт стоимости по сервисам, печатный отчёт без адресов и результаты проверок после замены отдельно от исходной квитанции.
-- [Установщики для нескольких машин](docs/update-mirrors.md#fetch-for-several-computers-in-one-pass) можно скачать за один запуск. Команда `verify-release inventory` сверяет ID опубликованных файлов и SHA-256.
+- После прерывания доступен [этап проверки HTTPS](docs/proxies/personal-nodes.md#read-the-check-stage). Поддержан импорт личных списков Shadowsocks из JSON Xray и V2Ray.
+- Перед SSH можно [проверить согласованную подписку](docs/gateway/ssh-port.md#verify-the-subscription-before-sending-it-to-the-server) локально. С `--require-all-nodes` сбой любого из двух путей прерывает сеанс до выдачи профиля.
+- Ускорены повторные запросы [общих результатов API](docs/development/api-results-performance.md#polling-for-addresses-shared-by-private-jobs). Доступны расчёт стоимости по сервисам, печатный отчёт без адресов и результаты проверок после замены отдельно от исходной квитанции.
+- [Установщики для нескольких машин](docs/program/update-mirrors.md#fetch-for-several-computers-in-one-pass) можно скачать за один запуск. Команда `verify-release inventory` сверяет ID опубликованных файлов и SHA-256.
 
 ### Shared search results, provider trials and portable recovery
 
@@ -977,7 +977,7 @@ These changes are local and have not been built or tested.
 - Skip already queued members before sorting on resume. Reduce repeated work in job parsing, result filtering and response redaction.
 - Stop new private checks on target overload or cancellation during lookup. Distinguish a refused CONNECT from an unavailable service. Report integrity outcomes for control files in the terminal.
 - Import private JSON arrays and wrapped lists. Show provider retry deadlines, measured exit quality and warnings when an export drops the SOCKS5h scheme.
-- Add a [signed local fetch route](docs/owner-fetch.md) for one configured HTTPS page and one active group. Include signed Scrapy and Playwright helpers.
+- Add a [signed local fetch route](docs/proxies/owner-fetch.md) for one configured HTTPS page and one active group. Include signed Scrapy and Playwright helpers.
 - Add protected retention for archived observations, country thresholds over MCP, matched DNS comparison rounds, delivery queue diagnostics and printable check comparisons.
 - Check authenticated SOCKS5h in the isolated Linux guest. Verify wheel resources and portable source archives and support the relocated data path.
 
@@ -1291,7 +1291,7 @@ These changes are local and have not been built or tested.
 
 ### Added
 
-- A one-command installation guide, a [contribution guide](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CONTRIBUTING.md), and [API examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md) for running checks and reading results as they arrive.
+- A one-command installation guide, a [contribution guide](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CONTRIBUTING.md), and [API examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/automation/api.md) for running checks and reading results as they arrive.
 
 - Start checks while configured lists are loading with `run --check-as-collected`. Use `--want` and `--cancel-on-goal` to stop after the requested matches. Direct checks support `--passed-only`.
 - Confirm passing HTTP results with `--confirm-passed`, adjust per-target response timeouts with `--adaptive-timeout`, and prefer lists with fresh exclusive matches using `--prioritize-sources`.

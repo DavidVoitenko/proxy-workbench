@@ -2,7 +2,7 @@
 Values every page needs: `lang`, the texts `t`, the texts `f` that the README has too,
 the list of page paths and the address of this page in other languages.
 {%- endcomment -%}
-{%- assign stem = page.path | remove: ".md" | remove: ".html" -%}
+{%- assign stem = page.url | remove_first: "/" | remove: ".html" -%}{%- if stem == "" -%}{%- assign stem = "index" -%}{%- endif -%}
 {%- assign tail = stem | split: "." | last -%}
 {%- assign lang = page.lang -%}
 {%- for item in site.languages -%}
@@ -22,10 +22,10 @@ the list of page paths and the address of this page in other languages.
 {%- assign front = site.data.front -%}
 {%- assign f = front.texts[lang] -%}
 {%- unless f -%}{%- assign f = front.texts.en -%}{%- endunless -%}
-{%- assign paths = site.pages | map: "path" | join: "|" | prepend: "|" | append: "|" -%}
+{%- assign paths = site.pages | map: "url" | join: "|" | prepend: "|" | append: "|" | replace: "|/", "|" | replace: "||", "|index.html|" -%}
 {%- assign shots = site.static_files | map: "path" | join: "|" | prepend: "|" | append: "|" -%}
 {%- assign key = page.key -%}
-{%- if page.path == "guides.md" -%}{%- assign key = "guides" -%}{%- endif -%}
+{%- if page.url == "/guides.html" -%}{%- assign key = "guides" -%}{%- endif -%}
 {%- assign repo = site.repo_url -%}
 {%- assign version = site.release.version -%}
 {%- assign files = repo | append: "/releases/download/v" | append: version | append: "/" -%}

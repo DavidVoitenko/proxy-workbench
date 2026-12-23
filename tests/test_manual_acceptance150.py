@@ -16,8 +16,8 @@ class UserGuides(unittest.TestCase):
     def test_bilingual_navigation_and_local_destinations(self):
         for lang in ('en', 'ru'):
             readme = ROOT / ('README.md' if lang == 'en' else 'docs/readme/README.ru.md')
-            guide = ROOT / 'docs' / f'manual.{lang}.md'
-            self.assertIn(f'(docs/{guide.name})', readme.read_text(encoding='utf-8'))
+            guide = ROOT / 'docs' / 'program' / f'manual.{lang}.md'
+            self.assertIn(f'/{guide.stem}.html)', readme.read_text(encoding='utf-8'))
             source = guide.read_text(encoding='utf-8')
             anchors = re.findall(r'<a id="([^"]+)"></a>', source)
             self.assertEqual(anchors, ['install', 'open', 'check', 'gateway', 'api', 'export', 'faq', 'help'])
@@ -37,7 +37,7 @@ class UserGuides(unittest.TestCase):
                         continue
                     name, _, anchor = unquote(url).partition('#')
                     target = base / name if name else page
-                    self.assertTrue(target.is_file(), (page.name, url))
+                    self.assertTrue(target.exists(), (page.name, url))
                     if anchor:
                         body = target.read_text(encoding='utf-8')
                         ids = re.findall(r'<a (?:id|name)="([^"]+)"', body)

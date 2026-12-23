@@ -19,7 +19,7 @@ order: 11
 
 ## 在同一个房间：通过 Wi-Fi
 
-1. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../download-warnings.md#if-your-system-warns-about-a-download)。
+1. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../program/download-warnings.md#if-your-system-warns-about-a-download)。
 2. 点击 **所有方式与设置**，然后点击 **分享应用**。
 3. 在 **附带适用于以下系统的应用** 中选择对方设备的系统。
 4. 点击 **通过 Wi-Fi 分享**。屏幕上会显示一个验证码和一个数字。
@@ -32,11 +32,11 @@ order: 11
 
 ## 用 U 盘传递
 
-1. 从[下载页面](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)下载适用于另一台电脑的应用。[核对校验和](../download-warnings.md#step-2-compare-the-checksum)，然后把文件复制到 U 盘。
+1. 从[下载页面](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)下载适用于另一台电脑的应用。[核对校验和](../program/download-warnings.md#step-2-compare-the-checksum)，然后把文件复制到 U 盘。
 2. 在应用的同一页面中，在 **传递哪些服务器** 中选择服务器。
 3. 点击 **生成文件**。应用会生成一个扩展名为 `.pwopen` 的文件，并显示密码。
 4. 把文件复制到 U 盘。将密码写在纸上，分开保管。
-5. 在另一台电脑上从 U 盘复制这两个文件，并[安全地打开应用](../download-warnings.md#step-3-open-the-file)。
+5. 在另一台电脑上从 U 盘复制这两个文件，并[安全地打开应用](../program/download-warnings.md#step-3-open-the-file)。
 6. 在应用的同一页面中点击 **我收到了一个文件**，选择文件并输入密码。
 7. 点击 **检查文件**，再点击 **添加服务器并保存文件**。然后点击 **连接**。
 

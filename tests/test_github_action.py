@@ -130,7 +130,7 @@ class Description(unittest.TestCase):
     def test_the_guides_name_every_input_and_the_examples_only_real_ones(self):
         inputs = set(re.findall(r'^  ([a-z-]+):$', ACTION[ACTION.index('inputs:'):ACTION.index('outputs:')], re.MULTILINE))
         for page in ('github-action.md', 'github-action.ru.md'):
-            text = (ROOT / 'docs' / page).read_text(encoding='utf-8')
+            text = (ROOT / 'docs' / 'automation' / page).read_text(encoding='utf-8')
             self.assertEqual(set(re.findall(r'^\| `([a-z-]+)` \|', text, re.MULTILINE)), inputs, page)
         for path in EXAMPLES.glob('*.yml'):
             block = re.search(r'uses: DavidVoitenko/proxy-workbench@\S+\n +with:\n((?: {10}.+\n?)+)', path.read_text(encoding='utf-8'))

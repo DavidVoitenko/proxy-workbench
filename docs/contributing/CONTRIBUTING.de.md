@@ -8,7 +8,7 @@ Vielen Dank für Ihre Hilfe. Fehlermeldungen, neue öffentliche Proxy-Quellen, �
 
 - **Einen Fehler melden:** Eröffnen Sie ein [Issue](https://github.com/DavidVoitenko/proxy-workbench/issues) mit Ihrem Betriebssystem, der App-Version und einer Beschreibung dessen, was Sie erwartet haben. Die Diagnose unter **So funktioniert es** hilft sehr.
 - **Eine Quelle vorschlagen:** Fügen Sie sie mit der URL und dem Format der bereitgestellten Liste zu [Issue Nr. 6](https://github.com/DavidVoitenko/proxy-workbench/issues/6) hinzu.
-- **Eine Übersetzung verbessern.** Folgen Sie der [kurzen Übersetzungsanleitung](../translating.md). Mit `python packaging/locale_coverage.py --summary` sehen Sie, bei welchen der 12 Wörterbücher der Benutzeroberfläche Hilfe gebraucht wird.
+- **Eine Übersetzung verbessern.** Folgen Sie der [kurzen Übersetzungsanleitung](../development/translating.md). Mit `python packaging/locale_coverage.py --summary` sehen Sie, bei welchen der 12 Wörterbücher der Benutzeroberfläche Hilfe gebraucht wird.
 - **Eine Aufgabe übernehmen:** Suchen Sie nach Issues mit den Markierungen [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) oder [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted) oder nach einem Eintrag in der [Roadmap](https://github.com/DavidVoitenko/proxy-workbench/issues/17).
 
 ## Ihr erster Pull Request
@@ -27,7 +27,7 @@ Wenn Sie einen Fork pflegen, prüfen Sie den Empfänger, bevor Sie Sponsoring ak
 
 ## Anleitung aktuell halten
 
-Eine Änderung am Verhalten, das Nutzer sehen, braucht die passende Dokumentation im selben Pull Request. Aktualisieren Sie gemeinsam das [englische Handbuch](../manual.en.md) und das [russische Handbuch](../manual.ru.md), wenn sich die Schritte für Nutzer ändern. Verwenden Sie in beiden Sprachen dieselben Abschnittskennungen, damit beim Sprachwechsel die richtige Stelle erhalten bleibt. Verlinken Sie neue Funktionen im [Dokumentationsverzeichnis](../README.md) mit ihrer ausführlichen Anleitung. Kennzeichnen Sie Funktionen, für die ein Checkout zur Entwicklung nötig ist. Installationsanleitungen in beiden READMEs müssen zu tatsächlich veröffentlichten Versionen passen.
+Eine Änderung am Verhalten, das Nutzer sehen, braucht die passende Dokumentation im selben Pull Request. Aktualisieren Sie gemeinsam das [englische Handbuch](../program/manual.en.md) und das [russische Handbuch](../program/manual.ru.md), wenn sich die Schritte für Nutzer ändern. Verwenden Sie in beiden Sprachen dieselben Abschnittskennungen, damit beim Sprachwechsel die richtige Stelle erhalten bleibt. Verlinken Sie neue Funktionen im [Dokumentationsverzeichnis](../README.md) mit ihrer ausführlichen Anleitung. Kennzeichnen Sie Funktionen, für die ein Checkout zur Entwicklung nötig ist. Installationsanleitungen in beiden READMEs müssen zu tatsächlich veröffentlichten Versionen passen.
 
 ## Module übersichtlich halten
 
@@ -37,7 +37,7 @@ Teilen Sie große Module nach Zuständigkeit auf. Öffentliche Imports müssen w
 
 ## Entwicklungsumgebung einrichten
 
-Verwenden Sie Python 3.11 oder neuer und Git. Der [API-Leitfaden](../api.md) beschreibt das Einreichen von Aufgaben, den Fortschritt, Ergebnisse und erneute Versuche.
+Verwenden Sie Python 3.11 oder neuer und Git. Der [API-Leitfaden](../automation/api.md) beschreibt das Einreichen von Aufgaben, den Fortschritt, Ergebnisse und erneute Versuche.
 
 ```sh
 git clone https://github.com/DavidVoitenko/proxy-workbench.git

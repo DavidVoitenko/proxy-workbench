@@ -20,7 +20,7 @@ Um servidor fornece um link que começa com `vless://`, `vmess://`, `ss://`, `tr
 ## O que fazer
 
 1. Copie a linha inteira, da primeira letra até a última.
-2. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. Pressione **Tenho meu próprio proxy**. O campo que aparece também aceita links de servidores.
 4. Cole a linha. O aplicativo informa o que reconheceu.
 5. Pressione **Verificar e conectar**. Na primeira vez, o aplicativo também baixa uma parte que falta, com cerca de 20 MB.

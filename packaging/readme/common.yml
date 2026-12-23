@@ -103,35 +103,33 @@ links:
     zh-CN: "https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=zh-CN"
   repo:
     default: "https://github.com/DavidVoitenko/proxy-workbench"
-  lab:
-    default: "https://github.com/DavidVoitenko/proxy-workbench/blob/main/packaging/closed_networks/README.md"
   map_vpn:
     default: "https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel"
   sums:
     default: "https://github.com/DavidVoitenko/proxy-workbench/releases/download/v{version}/SHA256SUMS"
   warnings:
-    default: "docs/download-warnings.md#if-your-system-warns-about-a-download"
-    ru: docs/download-warnings.md
+    default: "docs/program/download-warnings.md#if-your-system-warns-about-a-download"
+    ru: docs/program/download-warnings.md
   backup:
-    default: "docs/storage.md#move-to-another-computer"
+    default: "docs/program/storage.md#move-to-another-computer"
   manual:
-    default: docs/manual.en.md
-    ru: docs/manual.ru.md
+    default: docs/program/manual.en.md
+    ru: docs/program/manual.ru.md
   manual_open:
-    default: "docs/manual.en.md#open"
-    ru: "docs/manual.ru.md#open"
+    default: "docs/program/manual.en.md#open"
+    ru: "docs/program/manual.ru.md#open"
   install:
-    default: "docs/manual.en.md#install"
-    ru: "docs/manual.ru.md#install"
+    default: "docs/program/manual.en.md#install"
+    ru: "docs/program/manual.ru.md#install"
   check:
-    default: "docs/manual.en.md#check"
-    ru: "docs/manual.ru.md#check"
+    default: "docs/program/manual.en.md#check"
+    ru: "docs/program/manual.ru.md#check"
   gateway:
-    default: "docs/manual.en.md#gateway"
-    ru: "docs/manual.ru.md#gateway"
+    default: "docs/program/manual.en.md#gateway"
+    ru: "docs/program/manual.ru.md#gateway"
   export:
-    default: "docs/manual.en.md#export"
-    ru: "docs/manual.ru.md#export"
+    default: "docs/program/manual.en.md#export"
+    ru: "docs/program/manual.ru.md#export"
   start_choose:
     default: docs/start/choose.md
   start_connect:
@@ -175,13 +173,13 @@ links:
   start_tv:
     default: docs/start/tv-console-router.md
   ownproxies:
-    default: docs/own-proxies.md
+    default: docs/proxies/own-proxies.md
   tools:
-    default: docs/all-tools.md
+    default: docs/program/all-tools.md
   internet:
-    default: docs/internet-connection.md
+    default: docs/vpn/internet-connection.md
   linux:
-    default: docs/linux-server.md
+    default: docs/vpn/linux-server.md
   start_country:
     default: docs/start/choose-country.md
   start_check:
@@ -210,54 +208,54 @@ links:
   privacy:
     default: docs/privacy.md
   api:
-    default: docs/api.md
+    default: docs/automation/api.md
   mcp:
-    default: docs/mcp-status.md
+    default: docs/automation/mcp-status.md
   n8n:
-    default: docs/n8n.md
+    default: docs/automation/n8n.md
   docker:
-    default: docs/docker.md
+    default: docs/automation/docker.md
   action:
-    default: docs/github-action.md
+    default: docs/automation/github-action.md
   cli:
-    default: docs/guide.md
+    default: docs/program/guide.md
   extension:
-    default: docs/browser-extension.md
+    default: docs/automation/browser-extension.md
   homeassistant:
-    default: docs/home-assistant.md
+    default: docs/automation/home-assistant.md
   grafana:
-    default: docs/group-metrics.md
+    default: docs/gateway/group-metrics.md
   crawlee:
-    default: docs/crawlee.md
+    default: docs/automation/crawlee.md
   update:
-    default: docs/auto-update.md
+    default: docs/program/auto-update.md
   results:
-    default: docs/speed-test.md
+    default: docs/proxies/speed-test.md
   schedule:
-    default: docs/schedule-cli.md
+    default: docs/automation/schedule-cli.md
   providers:
-    default: docs/provider-adapters.md
+    default: docs/proxies/provider-adapters.md
   rotation:
-    default: docs/exit-rotation.md
+    default: docs/gateway/exit-rotation.md
   groups:
-    default: docs/group-ports.md
+    default: docs/gateway/group-ports.md
   antidetect:
-    default: docs/antidetect.md
+    default: docs/gateway/antidetect.md
   ipv6:
-    default: docs/ipv6-prefix.md
+    default: docs/gateway/ipv6-prefix.md
   plans:
-    default: "docs/next.md#en"
-    ru: "docs/next.md#ru"
-    uk: docs/next.uk.md
-    de: docs/next.de.md
-    es: docs/next.es.md
-    fr: docs/next.fr.md
-    it: docs/next.it.md
-    pl: docs/next.pl.md
-    pt: docs/next.pt.md
-    tr: docs/next.tr.md
-    ja: docs/next.ja.md
-    zh-CN: docs/next.zh-CN.md
+    default: "docs/development/next.md#en"
+    ru: "docs/development/next.md#ru"
+    uk: docs/development/next.uk.md
+    de: docs/development/next.de.md
+    es: docs/development/next.es.md
+    fr: docs/development/next.fr.md
+    it: docs/development/next.it.md
+    pl: docs/development/next.pl.md
+    pt: docs/development/next.pt.md
+    tr: docs/development/next.tr.md
+    ja: docs/development/next.ja.md
+    zh-CN: docs/development/next.zh-CN.md
   changelog:
     default: CHANGELOG.md
   contributing:
@@ -291,7 +289,7 @@ links:
     default: "https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=list.yml"
   ideas:
     default: "https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas?discussions_q=category%3AIdeas+sort%3Atop"
-  # The form for one phrase. It leads on to docs/translating.md, for whoever wants to change the file: a dictionary
+  # The form for one phrase. It leads on to docs/development/translating.md, for whoever wants to change the file: a dictionary
   # has almost ten thousand lines, too much for the first page that a reader opens.
   wording:
     default: "https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=translation.yml"

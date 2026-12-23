@@ -19,7 +19,7 @@ Prima [trova proxy gratuiti](find-free-proxies.it.md) o [verifica il tuo elenco]
 
 ## Cosa fare
 
-1. Apri Proxy Workbench e a sinistra scegli **Gateway**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download). In alto vedi **Attivo** e sotto un indirizzo, di solito `127.0.0.1:8899`.
+1. Apri Proxy Workbench e a sinistra scegli **Gateway**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download). In alto vedi **Attivo** e sotto un indirizzo, di solito `127.0.0.1:8899`.
 2. Vedi **Spento**? Accendi l’interruttore accanto.
 3. Premi **Copia** accanto all’indirizzo.
 4. Apri le impostazioni proxy del programma e scegli **SOCKS5** o **HTTP**.
@@ -34,16 +34,16 @@ Lascia Proxy Workbench in funzione mentre usi il programma. Puoi chiudere la pag
 
 ## Quando ti serve di più
 
-- **Un altro indirizzo quando c’è un errore, ogni pochi minuti o appena lo chiedi.** Vedi [Cambia automaticamente l’uscita](../exit-rotation.md).
-- **Lo stesso indirizzo per un po’.** Inserisci un nome di sessione nel campo del nome utente. Vedi [il manuale](../manual.en.md#gateway) (in inglese).
-- **Una porta per ogni paese o attività.** Vedi [Porte per gruppi](../group-ports.md) (in inglese).
-- **Aggiungere anche proxy tuoi o a pagamento.** Aggiungili in [I miei proxy](../personal.md) e attivali [nelle stesse impostazioni](../exit-rotation.md).
+- **Un altro indirizzo quando c’è un errore, ogni pochi minuti o appena lo chiedi.** Vedi [Cambia automaticamente l’uscita](../gateway/exit-rotation.md).
+- **Lo stesso indirizzo per un po’.** Inserisci un nome di sessione nel campo del nome utente. Vedi [il manuale](../program/manual.en.md#gateway) (in inglese).
+- **Una porta per ogni paese o attività.** Vedi [Porte per gruppi](../gateway/group-ports.md) (in inglese).
+- **Aggiungere anche proxy tuoi o a pagamento.** Aggiungili in [I miei proxy](../proxies/personal.md) e attivali [nelle stesse impostazioni](../gateway/exit-rotation.md).
 
 ## Se non ha funzionato
 
 - **«Proxy nel pool» indica 0.** Lo trovi in **Altre impostazioni**. Al momento non funziona nessun proxy: ripeti la ricerca o la verifica.
 - **Il programma non riesce proprio a connettersi.** Confronta l’indirizzo e la porta con quelli mostrati nell’app. Prova l’altro tipo, HTTP o SOCKS5.
 - **Alcuni siti si aprono e altri no.** Un proxy che apre un sito potrebbe essere bloccato da un altro. Verifica i proxy sul sito che ti serve.
-- **Il tuo programma è uno script.** Vedi gli esempi pronti per [diversi linguaggi](../clients-other-languages.md) (in inglese) o [collegalo all’API](api-mcp-n8n.it.md).
+- **Il tuo programma è uno script.** Vedi gli esempi pronti per [diversi linguaggi](../automation/clients-other-languages.md) (in inglese) o [collegalo all’API](api-mcp-n8n.it.md).
 - **I nomi a sinistra sono diversi.** È attiva la **Modalità avanzata**. Premila in alto per tornare alla vista semplice descritta qui.
 - **Vuoi tornare alla situazione di prima.** Disattiva il proxy nelle impostazioni del programma.

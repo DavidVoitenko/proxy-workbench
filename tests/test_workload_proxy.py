@@ -521,7 +521,7 @@ class WorkloadProxyTests(unittest.TestCase):
         )
         self.assertEqual((EXAMPLES / 'compose.proxy-override.yaml').read_text(encoding='utf-8'), expected_override)
 
-        for path in [ROOT / 'proxy_workbench' / 'workload_proxy.py', ROOT / 'docs' / 'workload-proxy.md', *EXAMPLES.glob('*.yaml')]:
+        for path in [ROOT / 'proxy_workbench' / 'workload_proxy.py', ROOT / 'docs' / 'gateway/workload-proxy.md', *EXAMPLES.glob('*.yaml')]:
             text = path.read_text(encoding='utf-8')
             self.assertNotIn('/Users/', text, f'Personal path leaked into {path}')
             self.assertNotIn('/home/', text, f'Personal path leaked into {path}')

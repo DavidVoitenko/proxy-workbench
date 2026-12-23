@@ -17,12 +17,11 @@ This is a free VPN for your computer. You press one button, and the app looks fo
 
 ## What to do
 
-1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download). You see a large round button.
-2. Press **Connect**. The first time, the app asks about free servers.
-3. Press **Got it, connect**. You prefer to go without them? Press **Only without other people’s servers**: the app then has fewer ways to try.
-4. Wait, usually less than a minute. You see **Looking for a server** and the steps of the search. The first time, the app also downloads Mihomo, the open-source program that carries the VPN, about 20 MB.
-5. When you see **You are connected** or **On, without a server**, open the site that did not open before.
-6. Finished? Press **Disconnect**.
+1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. Press **Connect**. The first time, the app asks about free servers: press **Got it, connect**, or **Only without other people’s servers** to go without them.
+3. Wait, usually less than a minute. The first time, the app also downloads Mihomo, the open-source program that carries the VPN, about 20 MB.
+4. When you see **You are connected** or **On, without a server**, open the site that did not open before.
+5. Finished? Press **Disconnect**.
 
 ![The app is connected: the large round button, the country and the speed](../assets/screenshots/open/connected.webp)
 

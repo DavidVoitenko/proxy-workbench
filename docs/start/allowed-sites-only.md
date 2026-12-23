@@ -15,7 +15,7 @@ Some networks open only sites from an approved list, for example banks, governme
 
 **Nobody can promise a way out of such a network, and neither can this app.** It depends on the operator and the region and can change within a day.
 
-In our laboratory, not in a real network, the phone got out of such a network in about 12 seconds, as long as its reserve held a living server at an approved address. When everything but a few sites is closed for you, nobody gets out. [How we test this](https://github.com/DavidVoitenko/proxy-workbench/blob/main/packaging/closed_networks/README.md)
+In our laboratory, not in a real network, the phone got out of such a network in about 12 seconds, as long as its reserve held a living server at an approved address. When everything but a few sites is closed for you, nobody gets out.
 
 **The button you need: Check whether only allowed sites open here**
 
@@ -38,7 +38,7 @@ Our app [Workbench VPN](phone-android.md) checks the network of the phone itself
 ## On a computer
 
 1. On the phone, turn off Wi-Fi and any VPN, then turn on the hotspot (on an iPhone, **Personal Hotspot**). Connect the computer to it: now it uses the mobile internet.
-2. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. Press **A site does not open?**
 4. Press **Check whether only allowed sites open here** and read the answer.
    - **“This network has no allowed list.”** [One button](connect.md) is enough.

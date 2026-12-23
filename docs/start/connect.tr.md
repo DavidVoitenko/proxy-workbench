@@ -17,7 +17,7 @@ Bu, bilgisayarınız için ücretsiz bir VPN'dir. Tek bir düğmeye basarsınız
 
 ## Ne yapmalısınız
 
-1. Proxy Workbench'i açın ve soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download). Büyük, yuvarlak bir düğme göreceksiniz.
+1. Proxy Workbench'i açın ve soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download). Büyük, yuvarlak bir düğme göreceksiniz.
 2. **Bağlan** düğmesine basın. İlk seferinde uygulama ücretsiz sunucuları kullanıp kullanmayacağınızı sorar.
 3. **Anladım, bağlan** düğmesine basın. Bu sunucuları kullanmak istemiyorsanız **Yalnızca başkalarının sunucuları olmadan** seçeneğine basın. Böylece uygulamanın deneyebileceği yollar azalır.
 4. Bekleyin; genellikle bir dakikadan kısa sürer. **Sunucu aranıyor** yazısını ve arama adımlarını görürsünüz. İlk seferinde uygulama eksik bir parçasını da indirir; yaklaşık 20 MB'tır.

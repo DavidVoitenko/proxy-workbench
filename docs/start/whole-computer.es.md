@@ -17,7 +17,7 @@ Al principio, la VPN funciona en el navegador y en la mayoría de los programas.
 
 ## Todo el ordenador
 
-1. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Pulse **Conectar** y espere a que aparezca **Estás conectado**.
 3. Active **Todo el ordenador**. ¿Ve **Activado, sin servidor** y no aparece el interruptor? La aplicación ha abierto los sitios sin servidor y no hay una VPN que ampliar. Pulse **Conectar a través de un servidor**. También puede pulsar **Todas las opciones y ajustes**, luego **Elegir qué sitios pasan por la conexión**, marcar **Ocultar siempre mi dirección**, pulsar **Guardar** y volver a conectarse.
 4. El sistema le pedirá permiso. Escriba su contraseña en Mac o Linux, o pulse **Sí** en Windows. La ventana es del sistema; la aplicación no ve su contraseña.

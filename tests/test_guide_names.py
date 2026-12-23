@@ -91,7 +91,7 @@ class GuideNames(unittest.TestCase):
         guides = [path for path in (DOCS / 'start').glob('*.md') if path.name.partition('.')[2] == ('md' if code == 'en' else f'{code}.md')]
         self.assertGreater(len(guides), 20)
         yield from ((path.name, path.read_text(encoding='utf-8')) for path in guides)
-        manual = (DOCS / f'manual.{code}.md').read_text(encoding='utf-8')
+        manual = (DOCS / f'program/manual.{code}.md').read_text(encoding='utf-8')
         yield 'manual', manual[manual.index('<a id="open"></a>'):manual.index('<a id="check"></a>')]
         readme = loads_yaml((ROOT / 'packaging' / 'readme' / f'{code}.yml').read_bytes())
         yield 'README', '\n'.join(text for key, text in readme.items() if '.step' in key)

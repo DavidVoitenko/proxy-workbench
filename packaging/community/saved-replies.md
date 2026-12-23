@@ -41,6 +41,6 @@ This is in version X.Y.Z: [download](https://github.com/DavidVoitenko/proxy-work
 
 ## No, and why
 
-Thank you for the idea. We will not do it, because … You can still build it on the [local API](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md), and we are glad to link to it.
+Thank you for the idea. We will not do it, because … You can still build it on the [local API](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/automation/api.md), and we are glad to link to it.
 
-Спасибо за идею. Мы не будем этого делать, потому что … Но вы можете сделать это сами через [локальный API](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md), а мы с радостью дадим ссылку.
+Спасибо за идею. Мы не будем этого делать, потому что … Но вы можете сделать это сами через [локальный API](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/automation/api.md), а мы с радостью дадим ссылку.

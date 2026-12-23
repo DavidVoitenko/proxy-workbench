@@ -6,8 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        One phrase is enough. Do you want to change the file yourself? [This page shows how](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/translating.md), and your name joins the list of helpers.
-        Хватит одной фразы. Хотите поправить файл сами? [Здесь написано как](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/translating.md), и ваше имя появится среди помощников.
+        One phrase is enough. Do you want to change the file yourself? [This page shows how](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/translating.md), and your name joins the list of helpers.
+        Хватит одной фразы. Хотите поправить файл сами? [Здесь написано как](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/translating.md), и ваше имя появится среди помощников.
   - type: dropdown
     id: language
     attributes:

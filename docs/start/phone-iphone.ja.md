@@ -13,7 +13,7 @@ order: 3
 
 iPhone用の独自アプリはありません。パソコンで準備し、iPhoneでコードを1つ読み取ります。パソコンとスマホは同じWi-Fiに接続してください。
 
-**まずパソコンで：** Proxy Workbenchを開き、**ネット**、**スマホを接続**、**iPhone**の順に押します。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)して、[安全に開く方法](../download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
+**まずパソコンで：** Proxy Workbenchを開き、**ネット**、**スマホを接続**、**iPhone**の順に押します。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)して、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
 
 | | 必要なもの | 外出先でも使える |
 | --- | --- | --- |

@@ -8,7 +8,7 @@ Merci de contribuer. Les signalements de bogues, les nouvelles sources publiques
 
 - **Signaler un bogue :** ouvrez une [issue](https://github.com/DavidVoitenko/proxy-workbench/issues) en indiquant votre système, la version de l’application et ce que vous pensiez voir. Les informations de diagnostic dans **Comment ça marche** sont très utiles.
 - **Proposer une source :** ajoutez-la à [l’issue nº 6](https://github.com/DavidVoitenko/proxy-workbench/issues/6), avec son URL et le format fourni.
-- **Améliorer une traduction.** Suivez le [guide de traduction d’une page](../translating.md). Lancez `python packaging/locale_coverage.py --summary` pour voir quels dictionnaires de l’interface, parmi les 12, ont besoin d’aide.
+- **Améliorer une traduction.** Suivez le [guide de traduction d’une page](../development/translating.md). Lancez `python packaging/locale_coverage.py --summary` pour voir quels dictionnaires de l’interface, parmi les 12, ont besoin d’aide.
 - **Prendre une tâche :** cherchez les issues avec le label [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) ou [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted), ou choisissez un élément de la [feuille de route](https://github.com/DavidVoitenko/proxy-workbench/issues/17).
 
 ## Votre première pull request
@@ -27,7 +27,7 @@ Si vous gérez un fork, vérifiez le bénéficiaire avant d’activer les sponso
 
 ## Garder le guide à jour
 
-Toute modification visible par l’utilisateur doit être accompagnée de la documentation correspondante dans la même pull request. Si l’action demandée à l’utilisateur change, mettez à jour ensemble [le manuel anglais](../manual.en.md) et [le manuel russe](../manual.ru.md). Gardez les mêmes identifiants de section dans les deux langues pour que le changement de langue conserve la position de lecture. Pour toute nouvelle fonction, ajoutez un lien vers son guide dans [l’index de la documentation](../README.md). Indiquez les fonctions qui nécessitent une copie du dépôt pour le développement. Dans les deux fichiers README, les instructions d’installation doivent correspondre aux versions réellement publiées.
+Toute modification visible par l’utilisateur doit être accompagnée de la documentation correspondante dans la même pull request. Si l’action demandée à l’utilisateur change, mettez à jour ensemble [le manuel anglais](../program/manual.en.md) et [le manuel russe](../program/manual.ru.md). Gardez les mêmes identifiants de section dans les deux langues pour que le changement de langue conserve la position de lecture. Pour toute nouvelle fonction, ajoutez un lien vers son guide dans [l’index de la documentation](../README.md). Indiquez les fonctions qui nécessitent une copie du dépôt pour le développement. Dans les deux fichiers README, les instructions d’installation doivent correspondre aux versions réellement publiées.
 
 ## Garder les modules ciblés
 
@@ -39,7 +39,7 @@ Séparez un grand module selon les responsabilités. Gardez les imports publics 
 
 ## Configuration pour le développement
 
-Utilisez Python 3.11 ou une version plus récente, ainsi que Git. Le [guide de l’API](../api.md) explique comment soumettre des tâches, suivre leur progression, récupérer les résultats et relancer les essais.
+Utilisez Python 3.11 ou une version plus récente, ainsi que Git. Le [guide de l’API](../automation/api.md) explique comment soumettre des tâches, suivre leur progression, récupérer les résultats et relancer les essais.
 
 ```sh
 git clone https://github.com/DavidVoitenko/proxy-workbench.git

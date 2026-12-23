@@ -17,7 +17,7 @@ order: 9
 
 ## 操作步骤
 
-1. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有安装应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，再[按说明安全地打开它](../download-warnings.md#if-your-system-warns-about-a-download)。如果使用 Android 手机，请打开 [Workbench VPN](phone-android.zh-CN.md)，点按 **更多**，再点按 **帮助** 和 **网站打不开？**。输入网站并点按 **检测**，应用会告诉您该怎么做。
+1. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有安装应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，再[按说明安全地打开它](../program/download-warnings.md#if-your-system-warns-about-a-download)。如果使用 Android 手机，请打开 [Workbench VPN](phone-android.zh-CN.md)，点按 **更多**，再点按 **帮助** 和 **网站打不开？**。输入网站并点按 **检测**，应用会告诉您该怎么做。
 2. 点击 **网站打不开？**。
 3. 输入网站地址，例如 `example.org`。如果是聊天应用，请输入它的网址：`whatsapp.com`、`signal.org` 或 `discord.com`。Telegram 有[自己的按钮](telegram.zh-CN.md)。
 4. 点击 **查找原因**。稍等片刻，应用会用简单的话说明原因，例如 **您的网络屏蔽了此网站**。

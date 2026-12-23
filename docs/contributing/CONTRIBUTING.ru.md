@@ -16,7 +16,7 @@
 **Если времени больше**
 
 - **Сообщить об ошибке.** Заполните [форму](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=bug_report.yml): система, версия программы и что вы ожидали увидеть.
-- **Улучшить перевод.** Следуйте [инструкции по переводу](../translating.md).
+- **Улучшить перевод.** Следуйте [инструкции по переводу](../development/translating.md).
 - **Задать вопрос.** Пишите в [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions).
 - **Взять задачу** с меткой [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) или [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted).
 
@@ -47,7 +47,7 @@ python -m proxy_workbench --version
 ## Правила для pull request
 
 - Одно изменение на один pull request, с новыми или обновлёнными тестами.
-- Если меняется то, что видит пользователь, обновите [руководство на русском](../manual.ru.md) и [на английском](../manual.en.md) вместе.
+- Если меняется то, что видит пользователь, обновите [руководство на русском](../program/manual.ru.md) и [на английском](../program/manual.en.md) вместе.
 - Добавьте строку в раздел **Unreleased** в [CHANGELOG.md](../../CHANGELOG.md).
 
 Подробности о сборке интерфейса, проверках и API — в [английской версии](../../CONTRIBUTING.md).

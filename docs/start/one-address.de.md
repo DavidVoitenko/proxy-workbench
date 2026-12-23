@@ -19,7 +19,7 @@ Sie müssen Proxys nicht von Hand wechseln. Tragen Sie Adresse, Benutzername und
 
 ## So geht es
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Gateway**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download). Oben sehen Sie **Eingeschaltet** und eine Adresse, meistens `127.0.0.1:8899`.
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Gateway**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download). Oben sehen Sie **Eingeschaltet** und eine Adresse, meistens `127.0.0.1:8899`.
 2. Dort steht **Ausgeschaltet**? Schalten Sie den Schalter daneben ein.
 3. Klicken Sie neben der Adresse auf **Kopieren**.
 4. Öffnen Sie die Proxy-Einstellungen Ihres Programms und wählen Sie **SOCKS5** oder **HTTP**.
@@ -34,10 +34,10 @@ Lassen Sie Proxy Workbench laufen, solange Ihr Programm arbeitet. Die Seite im B
 
 ## Wenn Sie mehr brauchen
 
-- **Bei Fehlern, alle paar Minuten oder auf Wunsch sofort eine andere Adresse.** Siehe [Ausgang automatisch wechseln](../exit-rotation.md).
-- **Eine Adresse, die eine Weile gleich bleibt.** Geben Sie einen Sitzungsnamen als Benutzernamen ein. Siehe das [Handbuch](../manual.en.md#gateway) (auf Englisch).
-- **Einen Port pro Land oder Aufgabe.** Siehe [Gruppenports](../group-ports.md) (auf Englisch).
-- **Auch eigene und kostenpflichtige Proxys.** Fügen Sie sie unter [Meine Proxys](../personal.md) hinzu und schalten Sie sie [in denselben Einstellungen](../exit-rotation.md) ein.
+- **Bei Fehlern, alle paar Minuten oder auf Wunsch sofort eine andere Adresse.** Siehe [Ausgang automatisch wechseln](../gateway/exit-rotation.md).
+- **Eine Adresse, die eine Weile gleich bleibt.** Geben Sie einen Sitzungsnamen als Benutzernamen ein. Siehe das [Handbuch](../program/manual.en.md#gateway) (auf Englisch).
+- **Einen Port pro Land oder Aufgabe.** Siehe [Gruppenports](../gateway/group-ports.md) (auf Englisch).
+- **Auch eigene und kostenpflichtige Proxys.** Fügen Sie sie unter [Meine Proxys](../proxies/personal.md) hinzu und schalten Sie sie [in denselben Einstellungen](../gateway/exit-rotation.md) ein.
 
 ## Wenn es nicht geklappt hat
 
@@ -45,5 +45,5 @@ Lassen Sie Proxy Workbench laufen, solange Ihr Programm arbeitet. Die Seite im B
 - **Bei „Proxys im Pool“ steht 0.** Das sehen Sie unter **Weitere Einstellungen**. Im Moment funktioniert kein Proxy. Suchen oder prüfen Sie noch einmal.
 - **Das Programm kann sich gar nicht verbinden.** Vergleichen Sie Adresse und Port mit den Angaben in der App. Versuchen Sie den anderen Typ, HTTP oder SOCKS5.
 - **Manche Webseiten öffnen sich, andere nicht.** Ein Proxy, der eine Website öffnet, kann bei einer anderen gesperrt sein. Prüfen Sie die Proxys mit der Website, die Sie brauchen.
-- **Ihr Programm ist ein Skript.** Sie finden fertige Beispiele für [mehrere Programmiersprachen](../clients-other-languages.md) (auf Englisch) oder können es [mit der API verbinden](api-mcp-n8n.de.md).
+- **Ihr Programm ist ein Skript.** Sie finden fertige Beispiele für [mehrere Programmiersprachen](../automation/clients-other-languages.md) (auf Englisch) oder können es [mit der API verbinden](api-mcp-n8n.de.md).
 - **Sie möchten alles rückgängig machen.** Schalten Sie den Proxy in den Einstellungen Ihres Programms aus.

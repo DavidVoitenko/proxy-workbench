@@ -19,7 +19,7 @@ Para quem entende do assunto. Você mora onde os sites abrem sem restrições, m
 
 ## O que fazer
 
-1. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Pressione **Todos os métodos e ajustes**, depois **Para quem entende do assunto** e **Compartilhar minha internet**.
 3. Confira os três números: 2000 MB por dia, 30 dias e uma pessoa. Você pode deixar assim.
 4. Pressione **Ver o que vai mudar**. O aplicativo mostra quais portas serão abertas neste computador.

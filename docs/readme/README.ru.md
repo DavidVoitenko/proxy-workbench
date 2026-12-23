@@ -62,9 +62,9 @@ Windows, macOS, Linux и Android. iPhone подключается через к�
 
 | Чем | Кто видит ваши сайты | Для чего |
 | --- | --- | --- |
-| **Бесплатный, чужой**<br><sub>Бесплатно</sub> | Владелец, чужой | Сайты и видео<br>**Никогда:** пароли и банк |
-| **Ваш прокси**<br><sub>Цена продавца</sub> | Продавец и ваш провайдер | На каждый день<br>**Никогда:** пароли без HTTPS |
-| **Ваш сервер**<br><sub>Аренда сервера</sub> | Только хостинг | Всё, даже банк<br>**Никогда:** давать ссылку чужим |
+| **Бесплатный, чужой**<br><sub>Бесплатно</sub> | Владелец, чужой | Сайты и видео<br>**Нельзя:** пароли и банк |
+| **Ваш прокси**<br><sub>Цена продавца</sub> | Продавец и оператор связи | На каждый день<br>**Нельзя:** пароли без HTTPS |
+| **Ваш сервер**<br><sub>Аренда сервера</sub> | Только хостинг | Всё, даже банк<br>**Нельзя:** давать ссылку чужим |
 
 Адрес скрыт не всегда. Если на экране **Включено, без сервера**, сайты видят ваш настоящий. [Всегда скрывать мой адрес](https://davidvoitenko.github.io/proxy-workbench/start/connect.ru.html) это исключает.
 
@@ -86,7 +86,7 @@ Windows, macOS, Linux и Android. iPhone подключается через к�
 
 - Файлы собирает GitHub из этого кода и подписывает запись об этом: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
 - Больше 18 000 автоматических тестов идут на Windows, macOS и Linux. [Посмотреть запуски](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
-- В нашей лаборатории, а не в настоящей сети, телефон выбрался за тремя видами фильтров примерно за 2 секунды, а там, где открыты только разрешённые сайты, примерно за 12, если в запасе был живой сервер с разрешённым адресом. Если вам закрыли всё, кроме нескольких сайтов, не выберется никто. [Как устроена лаборатория](https://github.com/DavidVoitenko/proxy-workbench/blob/main/packaging/closed_networks/README.md)
+- В нашей лаборатории, а не в настоящей сети, телефон выбрался за тремя видами фильтров примерно за 2 секунды, а там, где открыты только разрешённые сайты, примерно за 12, если в запасе был живой сервер с разрешённым адресом. Если вам закрыли всё, кроме нескольких сайтов, не выберется никто.
 - Внешней проверки безопасности ещё не было. [Что проверено](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
 - Нашли уязвимость? Сообщите о ней [закрыто](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), а не в открытом issue.
 
@@ -111,7 +111,7 @@ Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
 macOS · `shasum -a 256 'FILE'`<br>
 Linux · `sha256sum 'FILE'`
 
-[Что делать, если система предупредила, по шагам](../download-warnings.md). Какой у вас Mac? Чип или процессор указан в меню Apple, пункт **Об этом Mac**. Обновляете программу? Сначала [сохраните копию данных](../storage.md#move-to-another-computer)<sup>EN</sup>: закройте программу и сами скопируйте всю папку данных. Во встроенную копию не входят ссылки на VPN, свои серверы и сохранённые прокси.
+[Что делать, если система предупредила, по шагам](../program/download-warnings.md). Какой у вас Mac? Чип или процессор указан в меню Apple, пункт **Об этом Mac**. Обновляете программу? Сначала [сохраните копию данных](../program/storage.md#move-to-another-computer)<sup>EN</sup>: закройте программу и сами скопируйте всю папку данных. Во встроенную копию не входят ссылки на VPN, свои серверы и сохранённые прокси.
 
 </details>
 
@@ -127,7 +127,7 @@ Linux · `sha256sum 'FILE'`
 
 [Все файлы](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) · [Исходный код](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz)
 
-Помогла? Со звездой на [странице проекта](https://github.com/DavidVoitenko/proxy-workbench) программу легче найти другим. Кто её поставил, видят все.
+Программа помогла? Со звездой на [странице проекта](https://github.com/DavidVoitenko/proxy-workbench) её легче найти другим. Кто поставил, видят все.
 
 <a href="https://github.com/DavidVoitenko/proxy-workbench"><img src="../assets/buttons/star.svg" height="44" alt="Star"></a>
 
@@ -168,7 +168,7 @@ Linux · `sha256sum 'FILE'`
 
 - [Одна кнопка](https://davidvoitenko.github.io/proxy-workbench/start/connect.ru.html). Программа сама ищет способ: без сервера, через бесплатные серверы или через проверенные бесплатные прокси.
 - [Страна](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ru.html). Самая быстрая или любая из бесплатных списков: программа поищет там сервер и проверит, что сайты действительно видят эту страну.
-- [Исключить страны](../internet-connection.ru.md), в которых вы не хотите оказаться, например свою.
+- [Исключить страны](../vpn/internet-connection.ru.md), в которых вы не хотите оказаться, например свою.
 - [Скорость и чистота адреса](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.ru.html). Одна кнопка покажет скорость, каким сайты видят адрес и не идёт ли что-то мимо VPN.
 - [Свой прокси](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.ru.html). Вставьте строку от продавца и нажмите **Проверить и подключить**.
 - [Сервер перестал отвечать](https://davidvoitenko.github.io/proxy-workbench/start/connect.ru.html)? Программа перейдёт на следующий рабочий. Если вы разрешили бесплатные серверы, это может быть один из них.
@@ -176,10 +176,10 @@ Linux · `sha256sum 'FILE'`
 - [Приставка, телевизор или роутер](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.ru.html). Компьютер даёт PlayStation, Switch или телевизору адрес, а роутеру файл. На настоящих устройствах ещё не пробовали.
 - [Какие сайты](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.ru.html). Все, только из вашего списка или все, кроме них, например кроме банка.
 - [Программы без VPN](https://davidvoitenko.github.io/proxy-workbench/start/one-program.ru.html). Выберите файл самой программы: Snap, Flatpak и AppImage так не работают. На Mac с macOS 27 укажите вместо программ сайты.
-- [Блокировка рекламы и слежки](../internet-connection.ru.md). Сначала выключена. Реклама внутри видео может остаться.
+- [Блокировка рекламы и слежки](../vpn/internet-connection.ru.md). Сначала выключена. Реклама внутри видео может остаться.
 - [Всегда скрывать мой адрес](https://davidvoitenko.github.io/proxy-workbench/start/connect.ru.html). Программа пропустит способы без сервера. Если **Весь компьютер** выключен, звонки в браузере и некоторые программы могут идти мимо VPN.
 - [Не выходить в сеть без VPN](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.ru.html). Сначала выключено. Если связь оборвалась, сайты в браузере ждут её возвращения. Для всех программ включите ещё и **Весь компьютер**.
-- [Сообщение, если подключение пропало](../internet-connection.ru.md), даже когда страница закрыта.
+- [Сообщение, если подключение пропало](../vpn/internet-connection.ru.md), даже когда страница закрыта.
 - [Подключение после перезагрузки](https://davidvoitenko.github.io/proxy-workbench/start/connect.ru.html) вернётся само, если отметить **Подключаться при включении компьютера**. Если включён **Весь компьютер**, нажмите **Подключить** сами: система каждый раз спрашивает разрешение.
 - [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.ru.html). Переписка возвращается без сервера и без новых учётных записей.
 - [Почему сайт не открывается](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.ru.html). Впишите адрес и получите причину простыми словами и кнопку, которая может помочь.
@@ -259,8 +259,8 @@ Linux · `sha256sum 'FILE'`
 <summary><b>Удобство и конфиденциальность</b> · <b>7</b></summary>
 
 - 12 языков на компьютере, 18 на телефоне, тёмная и светлая тема.
-- [Все инструменты на одной странице](../all-tools.ru.md), с поиском по тому, что вы хотите сделать.
-- [Программа обновляется сама](../auto-update.ru.md) с GitHub и сначала проверяет файл. На Mac последний шаг за вами, а Android может попросить подтверждения. Это можно выключить.
+- [Все инструменты на одной странице](../program/all-tools.ru.md), с поиском по тому, что вы хотите сделать.
+- [Программа обновляется сама](../program/auto-update.ru.md) с GitHub и сначала проверяет файл. На Mac последний шаг за вами, а Android может попросить подтверждения. Это можно выключить.
 - Без учётной записи и без сбора статистики.
 - [Ссылки и результаты остаются на вашем компьютере](../privacy.ru.md), в одной папке вместе с настройками.
 - [Переезд на другой компьютер](https://davidvoitenko.github.io/proxy-workbench/start/new-computer.ru.html). Один файл с паролем переносит серверы, настройки и списки.
@@ -304,12 +304,12 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><b>Проверка прокси подробно</b> · <b>7</b></summary>
 
-- [Много своих прокси](../own-proxies.ru.md). Вставьте весь список от продавца. Адрес может меняться каждые несколько минут, а у каждого профиля браузера может быть свой.
+- [Много своих прокси](../proxies/own-proxies.ru.md). Вставьте весь список от продавца. Адрес может меняться каждые несколько минут, а у каждого профиля браузера может быть свой.
 - [Анонимность](https://davidvoitenko.github.io/proxy-workbench/manual.ru.html#check). В **расширенном режиме** видно, передаёт ли прокси сайту ваш собственный адрес.
 - [Поддельные сертификаты](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.ru.html). Прокси, пойманный на подмене сертификата проверенного сайта, отбрасывается.
 - [История](https://davidvoitenko.github.io/proxy-workbench/manual.ru.html#check). Прошлые проверки сохраняются, и видно, какие прокси живут долго.
-- [Расписание](../schedule-cli.md)<sup>EN</sup>. Программа повторяет проверку в заданное время, в том числе на домашнем сервере.
-- [Платные прокси](../provider-adapters.md)<sup>EN</sup>. Загрузите список от провайдера и сравните провайдеров на своих сайтах.
+- [Расписание](../automation/schedule-cli.md)<sup>EN</sup>. Программа повторяет проверку в заданное время, в том числе на домашнем сервере.
+- [Платные прокси](../proxies/provider-adapters.md)<sup>EN</sup>. Загрузите список от провайдера и сравните провайдеров на своих сайтах.
 - [Бережно к домашнему роутеру](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ru.html). Если роутер отклоняет новые подключения, поиск замедляется и пробует ещё раз.
 
 </details>
@@ -318,11 +318,11 @@ Linux · `sha256sum 'FILE'`
 <summary><b>Один адрес для ваших программ</b> · <b>7</b></summary>
 
 - [Один адрес](https://davidvoitenko.github.io/proxy-workbench/start/one-address.ru.html) `127.0.0.1:8899` с логином и паролем принимает HTTP и SOCKS5 и сам ставит рабочий прокси на каждое подключение.
-- [Смена без вас](../exit-rotation.ru.md), когда связь оборвалась или прошло несколько минут, если её включить. Когда отказал сайт с https://, нажмите **Сменить сейчас** или попросите об этом из скрипта.
-- [Свои и платные прокси](../exit-rotation.ru.md) тоже участвуют, для платных есть предел на день.
-- [Мобильные прокси](../exit-rotation.ru.md). Программа вызывает ссылку провайдера и ждёт новый адрес.
+- [Смена без вас](../gateway/exit-rotation.ru.md), когда связь оборвалась или прошло несколько минут, если её включить. Когда отказал сайт с https://, нажмите **Сменить сейчас** или попросите об этом из скрипта.
+- [Свои и платные прокси](../gateway/exit-rotation.ru.md) тоже участвуют, для платных есть предел на день.
+- [Мобильные прокси](../gateway/exit-rotation.ru.md). Программа вызывает ссылку провайдера и ждёт новый адрес.
 - [Один и тот же адрес](https://davidvoitenko.github.io/proxy-workbench/manual.ru.html#gateway). Имя сеанса в логине держит за вами один прокси столько, сколько вы зададите.
-- [Группы](../group-ports.md)<sup>EN</sup>. Один порт для одной страны, другой порт для другой задачи.
+- [Группы](../gateway/group-ports.md)<sup>EN</sup>. Один порт для одной страны, другой порт для другой задачи.
 - [Домашняя сеть](https://davidvoitenko.github.io/proxy-workbench/manual.ru.html#gateway). Другие устройства подключаются к адресу по паролю.
 
 </details>
@@ -331,23 +331,23 @@ Linux · `sha256sum 'FILE'`
 <summary><b>Экспорт</b> · <b>4</b></summary>
 
 - [Файлы](https://davidvoitenko.github.io/proxy-workbench/manual.ru.html#export). TXT, CSV, JSON, список для proxychains, файл PAC или свой шаблон строки.
-- [Антидетект-браузеры](../antidetect.ru.md). AdsPower, Dolphin Anty, GoLogin, Multilogin, Octo Browser, Undetectable, Incogniton, MoreLogin и Kameleo.
+- [Антидетект-браузеры](../gateway/antidetect.ru.md). AdsPower, Dolphin Anty, GoLogin, Multilogin, Octo Browser, Undetectable, Incogniton, MoreLogin и Kameleo.
 - [Clash и sing-box](https://davidvoitenko.github.io/proxy-workbench/manual.ru.html#export). Готовые профили для этих программ.
-- [Свой диапазон IPv6](../ipv6-prefix.ru.md). Один арендованный сервер становится прокси с новым адресом на каждое подключение.
+- [Свой диапазон IPv6](../gateway/ipv6-prefix.ru.md). Один арендованный сервер становится прокси с новым адресом на каждое подключение.
 
 </details>
 
 <details>
 <summary><b>Автоматизация</b> · <b>8</b></summary>
 
-- [API](../api.md)<sup>EN</sup>. Запуск проверок и чтение результатов по локальному HTTP.
-- [MCP](../mcp-status.md)<sup>EN</sup>. Локальный сервер для ИИ-агентов. Он только читает, пока вы не разрешите большее.
-- [n8n](../n8n.md)<sup>EN</sup>. Узлы сообщества `n8n-nodes-proxy-workbench`.
-- [GitHub Action](../github-action.ru.md). Проверяет в репозитории список прокси или ваш прокси-сервер и делает значок с настоящими числами.
-- [Docker](../docker.ru.md). Проверки, API и шлюз на сервере или NAS.
-- [Сервер с Linux без экрана](../linux-server.ru.md). VPN для всего сервера через SSH и запуск вместе с системой.
-- [Расширение для браузера](../browser-extension.md)<sup>EN</sup> для Chrome и Firefox. Есть готовые файлы и для [Home Assistant](../home-assistant.ru.md), [Grafana](../group-metrics.md)<sup>EN</sup> и [Crawlee](../crawlee.md)<sup>EN</sup>.
-- [Командная строка](../guide.ru.md). Почти всё работает и в терминале: `proxy-workbench --help` с пакетом Python, `proxy-workbench-cli --help` после установщика Windows.
+- [API](../automation/api.md)<sup>EN</sup>. Запуск проверок и чтение результатов по локальному HTTP.
+- [MCP](../automation/mcp-status.md)<sup>EN</sup>. Локальный сервер для ИИ-агентов. Он только читает, пока вы не разрешите большее.
+- [n8n](../automation/n8n.md)<sup>EN</sup>. Узлы сообщества `n8n-nodes-proxy-workbench`.
+- [GitHub Action](../automation/github-action.ru.md). Проверяет в репозитории список прокси или ваш прокси-сервер и делает значок с настоящими числами.
+- [Docker](../automation/docker.ru.md). Проверки, API и шлюз на сервере или NAS.
+- [Сервер с Linux без экрана](../vpn/linux-server.ru.md). VPN для всего сервера через SSH и запуск вместе с системой.
+- [Расширение для браузера](../automation/browser-extension.md)<sup>EN</sup> для Chrome и Firefox. Есть готовые файлы и для [Home Assistant](../automation/home-assistant.ru.md), [Grafana](../gateway/group-metrics.md)<sup>EN</sup> и [Crawlee](../automation/crawlee.md)<sup>EN</sup>.
+- [Командная строка](../program/guide.ru.md). Почти всё работает и в терминале: `proxy-workbench --help` с пакетом Python, `proxy-workbench-cli --help` после установщика Windows.
 
 </details>
 
@@ -463,7 +463,7 @@ flowchart LR
   A["Android app<br>native/android-vpn/"] --> I
 ```
 
-Python 3.11 и новее, локальный веб-интерфейс и отдельное приложение для Android. [Как устроен и проверяется код](../contributing/CONTRIBUTING.ru.md) · [API](../api.md)<sup>EN</sup> · [MCP](../mcp-status.md)<sup>EN</sup> · [Планы](../next.md#ru) · [История версий](../../CHANGELOG.md)
+Python 3.11 и новее, локальный веб-интерфейс и отдельное приложение для Android. [Как устроен и проверяется код](../contributing/CONTRIBUTING.ru.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [Планы](../development/next.md#ru) · [История версий](../../CHANGELOG.md)
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 

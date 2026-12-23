@@ -17,7 +17,7 @@ Vous avez une liste de proxys et voulez savoir lesquels ouvrent le site dont vou
 
 ## Que faire
 
-1. Ouvrez Proxy Workbench et choisissez **Sources** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Ouvrez Proxy Workbench et choisissez **Sources** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Désactivez **Toutes les listes publiques**. L’application n’ajoutera alors rien depuis les listes publiques.
 3. Ouvrez **Plus de réglages**. Sous **Ajouter votre propre liste**, collez vos proxys, un par ligne. Ils ressemblent à `203.0.113.5:8080` ou `socks5://203.0.113.5:1080`. Vous pouvez aussi cliquer sur **↑ Choisir un fichier TXT**.
 4. Choisissez **Test** à gauche.
@@ -29,9 +29,9 @@ Vous avez une liste de proxys et voulez savoir lesquels ouvrent le site dont vou
 
 ## Si ça n’a pas marché
 
-- **Vos proxys demandent un identifiant et un mot de passe.** Cette liste ne les accepte pas. Utilisez [Mon propre proxy](own-proxy.fr.md) pour vous connecter par leur intermédiaire, ou [Mes proxys](../personal.md) pour en vérifier plusieurs.
+- **Vos proxys demandent un identifiant et un mot de passe.** Cette liste ne les accepte pas. Utilisez [Mon propre proxy](own-proxy.fr.md) pour vous connecter par leur intermédiaire, ou [Mes proxys](../proxies/personal.md) pour en vérifier plusieurs.
 - **L’application s’est arrêtée à 20.** Sur la page **Test**, ouvrez **Plus de réglages** et saisissez dans **Arrêter après avoir trouvé** le nombre de proxys de votre liste.
 - **Aucun proxy n’a été trouvé.** Choisissez **Proxys** à gauche, ouvrez **Plus de réglages** et choisissez **Échoué** pour voir les raisons. Si les lignes n’indiquent pas de protocole, ouvrez **Plus de réglages** dans **Sources** et cochez **Essayer HTTP, SOCKS4 et SOCKS5 pour les adresses sans protocole**.
 - **Il y a des adresses qui ne sont pas les vôtres.** L’application garde en mémoire les adresses trouvées auparavant.
-- **Tout n’a pas été vérifié à temps.** Cette vérification rapide s’arrête au bout de trois minutes. Pour une longue liste, utilisez le formulaire complet sous **Plus de réglages** sur la page **Test**. Le [manuel](../manual.en.md#check) l’explique (en anglais).
+- **Tout n’a pas été vérifié à temps.** Cette vérification rapide s’arrête au bout de trois minutes. Pour une longue liste, utilisez le formulaire complet sous **Plus de réglages** sur la page **Test**. Le [manuel](../program/manual.en.md#check) l’explique (en anglais).
 - **Les noms à gauche sont différents.** Le **Mode avancé** est activé. Cliquez dessus en haut pour revenir à la vue simple décrite ici.

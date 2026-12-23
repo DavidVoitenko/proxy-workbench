@@ -21,7 +21,7 @@ order: 32
 
 ## Ne yapmalısınız
 
-Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download). **Bir site açılmıyor mu?** düğmesine, ardından **Burada yalnızca bazı siteler açılıyor** düğmesine basın. Uygulama sizi yedi adımda yönlendirir.
+Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download). **Bir site açılmıyor mu?** düğmesine, ardından **Burada yalnızca bazı siteler açılıyor** düğmesine basın. Uygulama sizi yedi adımda yönlendirir.
 
 1. **Ağı denetleyin.** VPN varsa kapatın ve bilgisayarı [telefonunuzun erişim noktasına](allowed-sites-only.tr.md#bilgisayarda) bağlayın. **Bu bilgisayardan denetle** düğmesine basın.
 2. **Yurt dışında bir sunucu.** Yurt dışındaki sunucunuzu seçip **Devam et** düğmesine basın.

@@ -20,7 +20,7 @@ order: 30
 ## Що робити
 
 1. Скопіюйте весь рядок, від першої літери до останньої.
-2. Відкрийте Proxy Workbench і ліворуч оберіть **Інтернет**. Ще не маєте програми? [Завантажте її](https://davidvoitenko.github.io/proxy-workbench/download.uk.html) і [відкрийте безпечно](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Відкрийте Proxy Workbench і ліворуч оберіть **Інтернет**. Ще не маєте програми? [Завантажте її](https://davidvoitenko.github.io/proxy-workbench/download.uk.html) і [відкрийте безпечно](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. Натисніть **Маю власний проксі**. У полі, що відкриється, можна вставити й посилання на сервер.
 4. Вставте рядок. Програма повідомить, що розпізнала.
 5. Натисніть **Перевірити й підключитися**. Під час першого запуску програма завантажить відсутню частину, приблизно 20 MB.

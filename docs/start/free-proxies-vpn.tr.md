@@ -17,7 +17,7 @@ order: 8
 
 ## Ne yapmalısınız
 
-1. Proxy Workbench'i açın ve soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Proxy Workbench'i açın ve soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. **Tüm yöntemler ve ayarlar**, ardından **Ücretsiz yollar: sunucusuz, Telegram** seçeneğine basın.
 3. **Ücretsiz proxy’ler: bul, denetle ve bağlan** bölümünü açın.
 4. İstediğiniz siteyi yazın veya alanı boş bırakın.

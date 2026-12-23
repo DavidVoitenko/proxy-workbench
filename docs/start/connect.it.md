@@ -17,7 +17,7 @@ order: 1
 
 ## Cosa fare
 
-1. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Premi **Connetti**. La prima volta l’app ti chiede dei server gratuiti.
 3. Premi **Capito, connetti**. Preferisci non usarli? Premi **Solo senza server altrui**: così l’app ha meno possibilità da provare.
 4. Aspetta, di solito meno di un minuto. Vedrai **Ricerca del server** e i passaggi della ricerca. La prima volta l’app scarica anche una parte mancante, circa 20 MB.

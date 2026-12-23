@@ -13,7 +13,7 @@ order: 3
 
 We have no iPhone app of our own. Your computer prepares everything, and the iPhone scans one code. The computer and the phone must be in the same Wi-Fi.
 
-**First on the computer:** open Proxy Workbench, choose **Internet**, press **Connect a phone**, then **iPhone**. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
+**First on the computer:** open Proxy Workbench, choose **Internet**, press **Connect a phone**, then **iPhone**. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | What you need | Works away from home |
 | --- | --- | --- |

@@ -17,7 +17,7 @@ Ein KI-Dienst kann seine Seite anzeigen und trotzdem Ihr Land oder Ihre Adresse 
 
 ## Am Computer
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Klicken Sie auf **Alle Wege und Einstellungen** und dann auf **Für KI-Dienste: ChatGPT, Claude, Gemini**.
 3. Wählen Sie die gewünschten Dienste aus. ChatGPT, Claude und Gemini sind bereits ausgewählt. Klicken Sie auf einen Dienst, um ihn abzuwählen. Je mehr Dienste Sie auswählen, desto schwieriger ist es, eine Adresse für alle zu finden.
 4. Klicken Sie auf **Von hier prüfen**. Steht überall **funktioniert**, liegt es nicht am Netz und Sie müssen nichts weiter tun.

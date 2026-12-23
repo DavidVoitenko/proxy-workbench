@@ -19,7 +19,7 @@ The other person cannot open the download page. Give them the app and working se
 
 ## You are in one room: over Wi-Fi
 
-1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Press **All ways and settings**, then **Share the app**.
 3. In **Add the app for**, choose the system of the other device.
 4. Press **Share over Wi-Fi**. You see a code and a number.
@@ -32,11 +32,11 @@ From an Android phone it is shorter: tap **More**, then **Share the app** and **
 
 ## You carry it on a USB stick
 
-1. Download the app for the other computer from the [download page](https://davidvoitenko.github.io/proxy-workbench/download.html). [Compare its checksum](../download-warnings.md#step-2-compare-the-checksum) and copy the file to the stick.
+1. Download the app for the other computer from the [download page](https://davidvoitenko.github.io/proxy-workbench/download.html). [Compare its checksum](../program/download-warnings.md#step-2-compare-the-checksum) and copy the file to the stick.
 2. In the same place of the app, choose the servers in **Which servers to give**.
 3. Press **Make a file**. You see a file whose name ends with `.pwopen`, and a password.
 4. Copy that file to the stick. Write the password on paper and keep it apart.
-5. On the other computer, copy both files from the stick and [open the app safely](../download-warnings.md#step-3-open-the-file).
+5. On the other computer, copy both files from the stick and [open the app safely](../program/download-warnings.md#step-3-open-the-file).
 6. In the same place of the app, press **I was given a file**, choose the file and type the password.
 7. Press **Check the file**, then **Add the servers and save the files**. Now press **Connect**.
 

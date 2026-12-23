@@ -17,7 +17,7 @@ Przycisk **Połącz** już próbuje darmowych proxy, gdy nie znajdzie nic lepsze
 
 ## Co zrobić
 
-1. Otwórz Proxy Workbench i po lewej wybierz **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Otwórz Proxy Workbench i po lewej wybierz **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Naciśnij **Wszystkie sposoby i ustawienia**, a potem **Bezpłatne sposoby: bez serwera, przez Telegram**.
 3. Otwórz **Bezpłatne proxy: znajdź, sprawdź i połącz**.
 4. Wpisz adres potrzebnej strony albo zostaw pole puste.

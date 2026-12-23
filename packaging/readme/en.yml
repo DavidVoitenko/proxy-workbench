@@ -346,7 +346,7 @@ privacy.others: "[What the app contacts and what it stores](@privacy)"
 verify.title: "How to check us"
 verify.origin: "GitHub builds the files from this code and signs a record of it: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`."
 verify.tests: "More than {tests} automated tests run on Windows, macOS and Linux. [See the runs](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)"
-verify.lab: "In our laboratory, not in a real network, the phone got out through three kinds of filters in about 2 seconds, and in about 12 where only approved sites open, as long as its reserve held a live server at an approved address. When everything but a few sites is closed for you, nobody gets out. [How the laboratory works](@lab)"
+verify.lab: "In our laboratory, not in a real network, the phone got out through three kinds of filters in about 2 seconds, and in about 12 where only approved sites open, as long as its reserve held a live server at an approved address. When everything but a few sites is closed for you, nobody gets out."
 verify.done: "Nobody from outside has audited the app. [What was tested (in Russian)](@map_vpn)"
 verify.report: "Found a weakness? Tell us [privately](@security), not in a public issue."
 

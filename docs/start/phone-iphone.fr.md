@@ -13,7 +13,7 @@ order: 3
 
 Nous n’avons pas d’application pour iPhone. Votre ordinateur prépare tout, puis l’iPhone lit un code. L’ordinateur et le téléphone doivent être sur le même Wi-Fi.
 
-**D’abord, sur l’ordinateur :** ouvrez Proxy Workbench, choisissez **Internet**, appuyez sur **Connecter un téléphone**, puis sur **iPhone**. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la en toute sécurité](../download-warnings.md#if-your-system-warns-about-a-download).
+**D’abord, sur l’ordinateur :** ouvrez Proxy Workbench, choisissez **Internet**, appuyez sur **Connecter un téléphone**, puis sur **iPhone**. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la en toute sécurité](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | Ce qu’il vous faut | Fonctionne hors de chez vous |
 | --- | --- | --- |

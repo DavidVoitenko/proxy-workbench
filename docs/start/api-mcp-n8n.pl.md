@@ -32,14 +32,14 @@ Najpierw [znajdź darmowe proxy](find-free-proxies.pl.md) albo [sprawdź własn�
 
 ## Gdy potrzebujesz więcej
 
-- **Uruchamianie sprawdzania i odczytywanie wyników z programu.** Włącz u góry **Tryb zaawansowany**, otwórz **Klucze API** i kliknij **Wystaw pierwszy klucz**. Sekret jest pokazywany tylko raz. Dalej postępuj według [opisu API](../api.md) (po angielsku).
-- **Agent AI.** Lokalny serwer MCP mówi mu, ile proxy działa i jak przebiega sprawdzanie. Tylko odczytuje dane, dopóki nie zezwolisz na więcej. [Instrukcja MCP](../mcp-status.md) (po angielsku)
-- **n8n.** Na własnym serwerze n8n zainstaluj węzeł społeczności `n8n-nodes-proxy-workbench`. [Instrukcja n8n](../n8n.md) (po angielsku)
+- **Uruchamianie sprawdzania i odczytywanie wyników z programu.** Włącz u góry **Tryb zaawansowany**, otwórz **Klucze API** i kliknij **Wystaw pierwszy klucz**. Sekret jest pokazywany tylko raz. Dalej postępuj według [opisu API](../automation/api.md) (po angielsku).
+- **Agent AI.** Lokalny serwer MCP mówi mu, ile proxy działa i jak przebiega sprawdzanie. Tylko odczytuje dane, dopóki nie zezwolisz na więcej. [Instrukcja MCP](../automation/mcp-status.md) (po angielsku)
+- **n8n.** Na własnym serwerze n8n zainstaluj węzeł społeczności `n8n-nodes-proxy-workbench`. [Instrukcja n8n](../automation/n8n.md) (po angielsku)
 
 ## Jeśli się nie udało
 
 - **Przeglądarka pokazuje błąd zamiast proxy.** Być może nie ma teraz żadnego proxy SOCKS5. Zmień w adresie `socks5` na `all` albo wyszukaj ponownie.
 - **Przeglądarka nie może otworzyć adresu.** Proxy Workbench musi działać na tym samym komputerze. Porównaj port z tym w aplikacji.
 - **API odpowiada 403.** Klucz nie ma potrzebnego uprawnienia. Wystaw inny, z tym uprawnieniem.
-- **Używasz Dockera.** Wewnątrz kontenera `127.0.0.1` oznacza sam kontener. Zobacz [instrukcję dla Dockera](../docker.md) (po angielsku).
+- **Używasz Dockera.** Wewnątrz kontenera `127.0.0.1` oznacza sam kontener. Zobacz [instrukcję dla Dockera](../automation/docker.md) (po angielsku).
 - **Nazwy po lewej są inne.** Jest włączony **Tryb zaawansowany**. Naciśnij go u góry, aby wrócić do prostego widoku opisanego na tej stronie.

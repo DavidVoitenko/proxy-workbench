@@ -17,7 +17,7 @@ Zu Beginn schützt das VPN den Browser und die meisten Programme. Manche Program
 
 ## Ganzer Computer
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Drücken Sie **Verbinden** und warten Sie, bis **Sie sind verbunden** angezeigt wird.
 3. Schalten Sie **Ganzer Computer** ein. Sehen Sie **Eingeschaltet, ohne Server** und keinen solchen Schalter? Die App hat die Webseiten ohne Server geöffnet, deshalb gibt es kein VPN, das erweitert werden könnte. Klicken Sie auf **Über einen Server verbinden**. Oder klicken Sie auf **Alle Wege und Einstellungen**, dann auf **Wählen, welche Seiten über die Verbindung gehen**, aktivieren Sie **Meine Adresse immer verbergen**, klicken Sie auf **Speichern** und verbinden Sie sich erneut.
 4. Das System fragt nach Ihrer Zustimmung. Geben Sie auf einem Mac oder unter Linux Ihr Passwort ein. Unter Windows drücken Sie **Ja**. Das Fenster gehört zum System; die App sieht Ihr Passwort nicht.

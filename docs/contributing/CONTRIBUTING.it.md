@@ -8,7 +8,7 @@ Grazie per il tuo aiuto. Sono benvenute segnalazioni di bug, nuove fonti pubblic
 
 - **Segnala un bug:** apri una [issue](https://github.com/DavidVoitenko/proxy-workbench/issues) indicando il sistema operativo, la versione dell’app e cosa ti aspettavi. Le informazioni diagnostiche in **How it works** sono molto utili.
 - **Proponi una fonte:** aggiungila alla [issue #6](https://github.com/DavidVoitenko/proxy-workbench/issues/6) con l’URL e il formato dei dati.
-- **Migliora una traduzione.** Segui la [guida rapida alla traduzione](../translating.md). Esegui `python packaging/locale_coverage.py --summary` per vedere quali dei 12 dizionari dell’interfaccia hanno bisogno di aiuto.
+- **Migliora una traduzione.** Segui la [guida rapida alla traduzione](../development/translating.md). Esegui `python packaging/locale_coverage.py --summary` per vedere quali dei 12 dizionari dell’interfaccia hanno bisogno di aiuto.
 - **Scegli un’attività:** cerca le issue con l’etichetta [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) o [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted), oppure un’attività nella [roadmap](https://github.com/DavidVoitenko/proxy-workbench/issues/17).
 
 ## La tua prima pull request
@@ -27,7 +27,7 @@ Se mantieni un fork, controlla chi riceverà le sponsorizzazioni prima di attiva
 
 ## Tenere aggiornata la guida
 
-Una modifica visibile a chi usa l’app deve includere la relativa documentazione nella stessa pull request. Se cambia un’azione dell’utente, aggiorna insieme [il manuale in inglese](../manual.en.md) e [quello in russo](../manual.ru.md). Mantieni gli stessi identificatori di sezione nelle due lingue, così il cambio di lingua lascia il lettore nello stesso punto. Per una nuova funzione, aggiungi un link alla guida specifica nell’[indice della documentazione](../README.md). Indica le funzioni che richiedono una copia del repository per lo sviluppo. In entrambi i README, le istruzioni di installazione devono corrispondere alle versioni effettivamente pubblicate.
+Una modifica visibile a chi usa l’app deve includere la relativa documentazione nella stessa pull request. Se cambia un’azione dell’utente, aggiorna insieme [il manuale in inglese](../program/manual.en.md) e [quello in russo](../program/manual.ru.md). Mantieni gli stessi identificatori di sezione nelle due lingue, così il cambio di lingua lascia il lettore nello stesso punto. Per una nuova funzione, aggiungi un link alla guida specifica nell’[indice della documentazione](../README.md). Indica le funzioni che richiedono una copia del repository per lo sviluppo. In entrambi i README, le istruzioni di installazione devono corrispondere alle versioni effettivamente pubblicate.
 
 ## Mantenere i moduli focalizzati
 
@@ -37,7 +37,7 @@ Dividi i moduli grandi in base alle responsabilità. Mantieni funzionanti gli im
 
 ## Configurare l’ambiente di sviluppo
 
-Usa Python 3.11 o una versione più recente e Git. La [guida API](../api.md) descrive l’invio delle attività, l’avanzamento, i risultati e i nuovi tentativi.
+Usa Python 3.11 o una versione più recente e Git. La [guida API](../automation/api.md) descrive l’invio delle attività, l’avanzamento, i risultati e i nuovi tentativi.
 
 ```sh
 git clone https://github.com/DavidVoitenko/proxy-workbench.git

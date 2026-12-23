@@ -21,7 +21,7 @@ Das Finden und Kopieren von Proxys funktioniert am Computer. Auf einem Android-H
 
 ## So geht es
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Prüfen**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Prüfen**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Geben Sie die Webseite ein, die die Proxys öffnen sollen, oder lassen Sie das Feld leer. Prüfen Sie nur Webseiten, die Sie prüfen dürfen.
 3. Brauchen Sie die Proxys für Telegram oder YouTube? Öffnen Sie **Weitere Einstellungen** und wählen Sie das unter **Wofür brauchen Sie den Proxy?** aus.
 4. Klicken Sie auf **Suchen**. Die Zeile darunter zählt mit: **Gefunden 7 / 20**. Die Suche dauert bis zu drei Minuten.

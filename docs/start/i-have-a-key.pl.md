@@ -20,7 +20,7 @@ Serwer daje Ci link zaczynający się od `vless://`, `vmess://`, `ss://`, `troja
 ## Co zrobić
 
 1. Skopiuj cały wiersz, od pierwszego do ostatniego znaku.
-2. Otwórz Proxy Workbench i po lewej wybierz **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Otwórz Proxy Workbench i po lewej wybierz **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. Naciśnij **Mam własne proxy**. Otworzy się pole, w którym można wkleić również link do serwera.
 4. Wklej link. Aplikacja pokaże, co rozpoznała.
 5. Naciśnij **Sprawdź i połącz**. Za pierwszym razem aplikacja pobierze też brakujący własny składnik, około 20 MB.

@@ -1,4 +1,4 @@
-"""Portable FAT32 acceptance. See docs/portable.md for the two-guest setup."""
+"""Portable FAT32 acceptance. See docs/program/portable.md for the two-guest setup."""
 import errno
 import hashlib
 import json

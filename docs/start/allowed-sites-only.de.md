@@ -36,7 +36,7 @@ Unsere App [Workbench VPN](phone-android.de.md) prüft das Netz direkt auf dem H
 ## Am Computer
 
 1. Schalten Sie am Handy das WLAN und jedes VPN aus. Schalten Sie dann den Hotspot ein (beim iPhone heißt er **Persönlicher Hotspot**). Verbinden Sie den Computer damit. Er nutzt jetzt das mobile Internet.
-2. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. Klicken Sie auf **Eine Seite öffnet sich nicht?**
 4. Klicken Sie auf **Prüfen, ob hier nur erlaubte Webseiten laden** und lesen Sie die Antwort.
    - **„Dieses Netz hat keine Liste erlaubter Seiten.“** Eine [Verbindung mit einem Knopf](connect.de.md) genügt.

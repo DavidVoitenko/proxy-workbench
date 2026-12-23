@@ -18,7 +18,7 @@ Bir proxy satın aldınız: satıcı size adres, bağlantı noktası, kullanıc�
 ## Bilgisayarda
 
 1. Satıcının gönderdiği her şeyi kopyalayın.
-2. Proxy Workbench'i açın ve soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Proxy Workbench'i açın ve soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. **Kendi proxy’m var** düğmesine basıp bilgileri yapıştırın.
 4. **Denetle ve bağlan** düğmesine basın. Uygulama proxy türünü bulur, sitelerin açıldığını denetler ve bağlanır.
 5. **Bağlandınız** yazısını görünce ülkeye bakın. Satıcının söylediği ülke değilse uygulama size bildirir.

@@ -21,7 +21,7 @@ Proxy bulup kopyalama bilgisayarda yapılır. Android telefonda [düğme](phone-
 
 ## Ne yapmalısınız
 
-1. Proxy Workbench'i açıp soldan **Test** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Proxy Workbench'i açıp soldan **Test** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Proxy'lerin açması gereken sitenin adresini yazın veya alanı boş bırakın. Yalnızca kontrol etme izniniz olan siteleri kontrol edin.
 3. Telegram veya YouTube için mi gerekiyor? **Diğer ayarlar** bölümünü açıp **Proxy ne için gerekli?** alanından seçin.
 4. **Bul** düğmesine basın. Alttaki satır `Bulundu 7 / 20` gibi sayar. Arama üç dakikaya kadar sürebilir.

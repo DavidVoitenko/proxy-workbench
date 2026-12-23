@@ -17,7 +17,7 @@ order: 6
 
 ## パソコンで
 
-1. Proxy Workbench を開き、左側の**ネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)し、[安全に開く方法](../download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
+1. Proxy Workbench を開き、左側の**ネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)し、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
 2. **すべての方法と設定**、**無料で使う：サーバー不要、Telegram**、**Telegram**の順に押します。
 3. **Telegram 用にオンにする**を押します。ボタンが**Telegram で開く**に変わります。
 4. **Telegram で開く**を押します。ブラウザーから Telegram を開くか聞かれたら、許可します。

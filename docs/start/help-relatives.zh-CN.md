@@ -19,7 +19,7 @@ order: 33
 
 ## 操作步骤
 
-1. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../download-warnings.md#if-your-system-warns-about-a-download)。
+1. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../program/download-warnings.md#if-your-system-warns-about-a-download)。
 2. 点击 **所有方式与设置**，再点击 **适合有经验的用户** 和 **分享我的网络**。
 3. 查看三个数字：每天 2000 MB、30 天、1 人。您可以保持原样。
 4. 点击 **查看将要更改的内容**。应用会显示这台电脑将开放哪些端口。

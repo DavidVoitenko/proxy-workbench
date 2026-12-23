@@ -21,7 +21,7 @@ order: 20
 
 ## 操作步骤
 
-1. 打开 Proxy Workbench，在左侧选择 **检测**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../download-warnings.md#if-your-system-warns-about-a-download)。
+1. 打开 Proxy Workbench，在左侧选择 **检测**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../program/download-warnings.md#if-your-system-warns-about-a-download)。
 2. 输入代理需要打开的网站，也可以留空。只检测您获准检测的网站。
 3. 要用于 Telegram 或 YouTube？打开 **更多设置**，在 **代理用途** 中选择对应用途。
 4. 点击 **查找**。下方会显示计数，例如 **已找到 7 / 20**。搜索最多需要三分钟。

@@ -32,14 +32,14 @@ Commencez par [trouver des proxys gratuits](find-free-proxies.fr.md) ou par [vé
 
 ## Si vous avez besoin de plus
 
-- **Lancer des vérifications et lire les résultats depuis un programme.** Activez **Mode avancé** en haut, ouvrez **Clés** et cliquez sur **Émettre la première clé**. Le secret n’est affiché qu’une seule fois. Suivez ensuite le [guide de l’API](../api.md) (en anglais).
-- **Un agent IA.** Un serveur MCP local lui indique combien de proxys fonctionnent et où en est une vérification. Il ne fait que lire, tant que vous n’autorisez pas davantage. [Guide MCP](../mcp-status.md) (en anglais)
-- **n8n.** Sur votre propre serveur n8n, installez le nœud communautaire `n8n-nodes-proxy-workbench`. [Guide n8n](../n8n.md) (en anglais)
+- **Lancer des vérifications et lire les résultats depuis un programme.** Activez **Mode avancé** en haut, ouvrez **Clés** et cliquez sur **Émettre la première clé**. Le secret n’est affiché qu’une seule fois. Suivez ensuite le [guide de l’API](../automation/api.md) (en anglais).
+- **Un agent IA.** Un serveur MCP local lui indique combien de proxys fonctionnent et où en est une vérification. Il ne fait que lire, tant que vous n’autorisez pas davantage. [Guide MCP](../automation/mcp-status.md) (en anglais)
+- **n8n.** Sur votre propre serveur n8n, installez le nœud communautaire `n8n-nodes-proxy-workbench`. [Guide n8n](../automation/n8n.md) (en anglais)
 
 ## Si ça n’a pas marché
 
 - **Le navigateur affiche une erreur au lieu d’un proxy.** Il n’y a peut-être aucun proxy SOCKS5 en ce moment. Remplacez `socks5` par `all` dans l’adresse, ou relancez une recherche.
 - **Le navigateur n’arrive pas à ouvrir l’adresse.** Proxy Workbench doit être ouvert sur le même ordinateur. Comparez le port avec celui qu’affiche l’application.
 - **L’API répond 403.** La clé n’a pas le droit nécessaire. Créez-en une autre avec ce droit.
-- **Vous utilisez Docker.** Dans un conteneur, `127.0.0.1` désigne le conteneur lui-même. Lisez le [guide Docker](../docker.md) (en anglais).
+- **Vous utilisez Docker.** Dans un conteneur, `127.0.0.1` désigne le conteneur lui-même. Lisez le [guide Docker](../automation/docker.md) (en anglais).
 - **Les noms à gauche sont différents.** Le **Mode avancé** est activé. Cliquez dessus en haut pour revenir à la vue simple décrite ici.

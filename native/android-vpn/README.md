@@ -4,7 +4,7 @@ Standalone GPL-3.0-only source project, package `org.proxyworkbench.vpn`.
 The app is for **arm64-v8a devices running Android 10 (API 29) or later** and
 speaks 18 languages, the 12 of the desktop app among them. It needs no desktop process, account
 or local proxy port. What a person does with it is described in
-[Workbench VPN for Android](../../docs/personal-vpn-android.md). It has three
+[Workbench VPN for Android](../../docs/phone/personal-vpn-android.md). It has three
 independent parts:
 
 * [**Open internet**](#open-internet-mode) is the main page. It opens blocked sites and works
@@ -21,7 +21,7 @@ test APK (`./build.sh --test-only`), and signed release packaging for
 stable `v3.3.3+` tags (requires the owner's keystore matching
 `release/certificate.sha256`; an arbitrary key is rejected; CI accepts
 only a real tag push by the repository owner; see
-[Android APK signing and verification](../../docs/signing.md#sign-and-verify-the-android-apk)).
+[Android APK signing and verification](../../docs/development/signing.md#sign-and-verify-the-android-apk)).
 
 ## Open internet mode
 
@@ -594,9 +594,9 @@ Russian where that is understood more often. `resources.arsc` holds all of it.
    `release/certificate.sha256`; an arbitrary key is rejected). Never import
    real credentials into a disposable test build.
 3. **Export and check from Desktop (or CLI).** Use
-   [Desktop export](../../docs/personal-vpn-android.md#quick-start-transfer-and-run-on-android-10-arm64)
+   [Desktop export](../../docs/phone/personal-vpn-android.md#quick-start-transfer-and-run-on-android-10-arm64)
    with **Encrypt the Android pool (pool.pwb)** or
-   [`node-port --android-pool … --encrypt-android-pool`](../../docs/personal-vpn-android.md#export-an-encrypted-pool).
+   [`node-port --android-pool … --encrypt-android-pool`](../../docs/phone/personal-vpn-android.md#export-an-encrypted-pool).
    Plaintext `pool.txt` is accepted only for compatibility.
 4. **Transfer privately.** Copy only `pool.pwb` to the phone over a private
    local channel and keep the transfer passphrase separate. After import,
@@ -701,7 +701,7 @@ keys of its links with those that the desktop computes.
 
 `build.sh` runs all these tests.
 
-For the [CLI transfer](../../docs/personal-vpn-android.md#export-an-encrypted-pool)
+For the [CLI transfer](../../docs/phone/personal-vpn-android.md#export-an-encrypted-pool)
 test, run `python3 -m unittest tests.test_androidpool160` from the repository
 root as a regular macOS or Linux user with Workbench dependencies and
 `JAVA_HOME` set to JDK 21. The test passes a real CLI file to the JVM reader
@@ -778,7 +778,7 @@ Outputs are `workbench-vpn-VERSION-android-arm64.apk` and `.apk.sha256`
 `android:testOnly` or `android:debuggable`). For CI (real tag push by the
 repository owner only), `apksigner` verification against
 `release/certificate.sha256`, attestation and `keytool` validity checks,
-see [docs/signing.md](../../docs/signing.md#sign-and-verify-the-android-apk).
+see [docs/development/signing.md](../../docs/development/signing.md#sign-and-verify-the-android-apk).
 
 ### Reproducible Android acceptance (B28)
 
@@ -865,10 +865,10 @@ No labels, percent escapes, other settings or arbitrary profiles.
 After importing (see [Quick start](#private-pool-quick-start)):
 
 * While disconnected, select a row and use **Move to the top** or
-  **Remove the server** to [edit the encrypted list](../../docs/personal-vpn-android.md#edit-the-saved-pool).
+  **Remove the server** to [edit the encrypted list](../../docs/phone/personal-vpn-android.md#edit-the-saved-pool).
   Confirm the new order with **Save**. Saving clears session choices
   and selects the first row without starting any traffic.
-* Use [**Check the pool without VPN**](../../docs/personal-vpn-android.md#check-the-pool-before-connecting)
+* Use [**Check the pool without VPN**](../../docs/phone/personal-vpn-android.md#check-the-pool-before-connecting)
   to test saved servers without starting the VPN. Set the mobile-only
   option first if required. **Check all** runs one foreground DNS
   pass, with at most two checks in parallel. Compare elapsed times, tap a
@@ -878,12 +878,12 @@ After importing (see [Quick start](#private-pool-quick-start)):
   backup servers (all listed servers are eligible, starting with the
   selected entry; disconnect first to change this permission). Select
   **Mobile data only…** for a [pause on all Wi-Fi](#mobile-only-session),
-  and optionally [choose specific apps](../../docs/personal-vpn-android.md#choose-apps-for-one-session).
+  and optionally [choose specific apps](../../docs/phone/personal-vpn-android.md#choose-apps-for-one-session).
   Allow notifications to see status and the stop action. The service routes
   covered IPv4 and IPv6 traffic via the selected server and excludes its
   own UID so the core can reach it. Devices or policies may have
   additional system exemptions. Use only a server you trust with this traffic.
-* To [switch without disconnecting](../../docs/personal-vpn-android.md#switch-servers-without-disconnecting)
+* To [switch without disconnecting](../../docs/phone/personal-vpn-android.md#switch-servers-without-disconnecting)
   choose another row, tap **Switch server** and confirm **Switch to No. …**.
   To retry the same row tap **Reconnect and check** and **Retry No. …**.
   Both actions require an eligible network and make a single attempt.
@@ -1004,7 +1004,7 @@ network again around each socket bind.
 
 ## Mobile proxy over USB
 
-Follow the [phone and ADB steps](../../docs/personal-vpn-android.md#mobile-proxy-over-usb)
+Follow the [phone and ADB steps](../../docs/phone/personal-vpn-android.md#mobile-proxy-over-usb)
 for **Mobile proxy over USB**. This is a separate, manually confirmed
 mode on the page **For experienced people**. Keep the panel visible, VPN disconnected and your
 own validated cellular connection as the default. No pool is required.
@@ -1022,7 +1022,7 @@ uses its maximum. The panel reports both directions and the shared
 remaining TLS byte allowance. Writes reserve bytes before forwarding.
 
 After loss, the panel releases the listener, sockets and callback. A
-[fresh review](../../docs/personal-vpn-android.md#after-a-mobile-interruption)
+[fresh review](../../docs/phone/personal-vpn-android.md#after-a-mobile-interruption)
 keeps the same destination. Lowering either limit also keeps the counters
 and the original deadline through all interruptions and reviews. With both
 limits at their maximum you have up to five minutes to authorize another
@@ -1030,7 +1030,7 @@ full session. Every new session requires manual confirmation, a fresh
 password and new Android network checks. No prior approval, callback or
 open connection transfers.
 
-Use the [paired command-line check](../../docs/personal-vpn-android.md#verify-a-forward-from-the-computer)
+Use the [paired command-line check](../../docs/phone/personal-vpn-android.md#verify-a-forward-from-the-computer)
 to verify the forwarded session and make one request without sending
 the password to a listener. The phone and computer exchange fresh
 challenges bound to the target. Standard HTTP clients still use Basic

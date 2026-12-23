@@ -86,7 +86,7 @@ Kein Konto, keine Nutzungsanalyse und keine automatischen Absturzberichte. Ihre 
 
 - GitHub builds the files from this code and signs a record of it: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
 - More than 18 000 automated tests run on Windows, macOS and Linux. [See the runs](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
-- In our laboratory, not in a real network, the phone got out through three kinds of filters in about 2 seconds, and in about 12 where only approved sites open, as long as its reserve held a live server at an approved address. When everything but a few sites is closed for you, nobody gets out. [How the laboratory works](https://github.com/DavidVoitenko/proxy-workbench/blob/main/packaging/closed_networks/README.md)
+- In our laboratory, not in a real network, the phone got out through three kinds of filters in about 2 seconds, and in about 12 where only approved sites open, as long as its reserve held a live server at an approved address. When everything but a few sites is closed for you, nobody gets out.
 - Nobody from outside has audited the app. [What was tested (in Russian)](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
 - Found a weakness? Tell us [privately](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), not in a public issue.
 
@@ -111,7 +111,7 @@ Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
 macOS · `shasum -a 256 'FILE'`<br>
 Linux · `sha256sum 'FILE'`
 
-[Was Sie bei einer Systemwarnung Schritt für Schritt tun können](../download-warnings.md#if-your-system-warns-about-a-download)<sup>EN</sup>. Welchen Mac haben Sie? **Über diesen Mac** im Apple-Menü zeigt den Chip oder Prozessor an. Aktualisieren Sie die App? [Speichern Sie zuerst eine Kopie Ihrer Daten](../storage.md#move-to-another-computer)<sup>EN</sup>: Beenden Sie die App und kopieren Sie den gesamten Datenordner selbst. Die eingebaute Kopie enthält Ihre VPN-Links, eigenen Server und gespeicherten Proxys nicht.
+[Was Sie bei einer Systemwarnung Schritt für Schritt tun können](../program/download-warnings.md#if-your-system-warns-about-a-download)<sup>EN</sup>. Welchen Mac haben Sie? **Über diesen Mac** im Apple-Menü zeigt den Chip oder Prozessor an. Aktualisieren Sie die App? [Speichern Sie zuerst eine Kopie Ihrer Daten](../program/storage.md#move-to-another-computer)<sup>EN</sup>: Beenden Sie die App und kopieren Sie den gesamten Datenordner selbst. Die eingebaute Kopie enthält Ihre VPN-Links, eigenen Server und gespeicherten Proxys nicht.
 
 </details>
 
@@ -168,7 +168,7 @@ The same and more, each function with its guide:
 
 - [Ein Knopf](https://davidvoitenko.github.io/proxy-workbench/start/connect.de.html). Die App sucht selbst einen Weg: ohne Server, über kostenlose Server oder geprüfte kostenlose Proxys.
 - [Country](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.html)<sup>EN</sup>. The fastest one, or any country of the free lists: the app looks for a server there and checks that sites really see that country.
-- [Leave out countries](../internet-connection.md)<sup>EN</sup> where you do not want to be, for example your own.
+- [Leave out countries](../vpn/internet-connection.md)<sup>EN</sup> where you do not want to be, for example your own.
 - [Speed and a clean address](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup>. One button shows the speed, how sites see the address and whether anything goes past the VPN.
 - [Ihr eigener Proxy](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.de.html). Fügen Sie die Zeile des Anbieters ein und klicken Sie auf **Prüfen und verbinden**.
 - [Wenn ein Server ausfällt](https://davidvoitenko.github.io/proxy-workbench/start/connect.de.html), wechselt die App zum nächsten funktionierenden. Wenn Sie kostenlose Server erlaubt haben, kann es einer davon sein.
@@ -176,10 +176,10 @@ The same and more, each function with its guide:
 - [A console, a TV or a router](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>. The computer gives a PlayStation, a Switch or a TV an address, and a router a file. Not yet tried on real devices.
 - [Welche Webseiten](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.de.html). Alle, nur die auf Ihrer Liste oder alle außer denen auf Ihrer Liste, zum Beispiel Ihrer Bank.
 - [Programs without the VPN](https://davidvoitenko.github.io/proxy-workbench/start/one-program.html)<sup>EN</sup>. Choose the file of the program itself: Snap, Flatpak and AppImage do not work this way. On a Mac with macOS 27 list the sites instead.
-- [Block ads and trackers](../internet-connection.md)<sup>EN</sup>. Off at first. Ads inside videos may stay.
+- [Block ads and trackers](../vpn/internet-connection.md)<sup>EN</sup>. Off at first. Ads inside videos may stay.
 - [Meine Adresse immer verbergen](https://davidvoitenko.github.io/proxy-workbench/start/connect.de.html). Die App überspringt dann Wege ohne Server. Ohne **Ganzer Computer** können Anrufe im Browser und manche Programme weiterhin am VPN vorbeigehen.
 - [Offline bleiben, wenn die Verbindung abbricht](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.de.html). Anfangs ist die Funktion aus. Webseiten im Browser warten dann auf das VPN, statt daran vorbei zu öffnen. Für alle Programme schalten Sie zusätzlich **Ganzer Computer** ein.
-- [A message when the connection is lost](../internet-connection.md)<sup>EN</sup>, also while the page is closed.
+- [A message when the connection is lost](../vpn/internet-connection.md)<sup>EN</sup>, also while the page is closed.
 - [Nach einem Neustart wieder verbinden](https://davidvoitenko.github.io/proxy-workbench/start/connect.de.html), wenn Sie **Beim Start des Computers verbinden** auswählen. Ist **Ganzer Computer** eingeschaltet, klicken Sie selbst auf **Verbinden**: Das System fragt jedes Mal nach Ihrer Erlaubnis.
 - [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.de.html). Nachrichten kommen ohne Server und ohne Konto irgendwo wieder an.
 - [Warum sich eine Website nicht öffnet](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.de.html). Geben Sie die Adresse ein. Die App erklärt den wahrscheinlichen Grund und zeigt einen passenden Knopf.
@@ -259,8 +259,8 @@ Niemand kann versprechen, dass es einen Weg aus so einem Netz gibt. Das hängt v
 <summary><b>Komfort und Datenschutz</b> · <b>7</b></summary>
 
 - 12 Sprachen, ein dunkles und ein helles Design.
-- [All tools on one page](../all-tools.md)<sup>EN</sup>, with a search for what you want to do.
-- [Die App aktualisiert sich selbst](../auto-update.md)<sup>EN</sup> von GitHub und prüft die Datei zuerst. Auf dem Mac ist der letzte Schritt Ihre Sache, und Android fragt vielleicht nach einer Bestätigung. Sie können das ausschalten.
+- [All tools on one page](../program/all-tools.md)<sup>EN</sup>, with a search for what you want to do.
+- [Die App aktualisiert sich selbst](../program/auto-update.md)<sup>EN</sup> von GitHub und prüft die Datei zuerst. Auf dem Mac ist der letzte Schritt Ihre Sache, und Android fragt vielleicht nach einer Bestätigung. Sie können das ausschalten.
 - Kein Konto und keine Nutzungsstatistik.
 - [Ihre Links und Ergebnisse bleiben auf Ihrem Computer](../privacy.md)<sup>EN</sup>, zusammen mit den Einstellungen in einem Ordner.
 - [Auf einen anderen Computer umziehen](https://davidvoitenko.github.io/proxy-workbench/start/new-computer.de.html). Beenden Sie die App und kopieren Sie den gesamten Datenordner selbst. Die eingebaute Kopie enthält Ihre VPN-Links, eigenen Server und gespeicherten Proxys nicht.
@@ -304,12 +304,12 @@ You do not need this to begin.
 <details>
 <summary><b>Checks of proxies in detail</b> · <b>7</b></summary>
 
-- [Many proxies of your own](../own-proxies.md)<sup>EN</sup>. Paste the whole list from the seller. The address can change every few minutes, and each browser profile can have one of its own.
+- [Many proxies of your own](../proxies/own-proxies.md)<sup>EN</sup>. Paste the whole list from the seller. The address can change every few minutes, and each browser profile can have one of its own.
 - [Anonymität](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. Prüfen Sie, ob ein Proxy Ihre eigene Adresse an die Website weitergibt.
 - [Gefälschte Zertifikate](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.de.html). Ein Proxy, bei dem der Austausch des Zertifikats einer geprüften Website erkannt wird, wird aussortiert.
 - [Verlauf](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. Frühere Prüfungen bleiben gespeichert. So sehen Sie, welche Proxys länger halten.
-- [Zeitpläne](../schedule-cli.md)<sup>EN</sup>. Die App prüft zu den von Ihnen festgelegten Zeiten erneut, auch auf einem Heimserver.
-- [Bezahlte Konten](../provider-adapters.md)<sup>EN</sup>. Laden Sie Ihre Liste vom Anbieter und vergleichen Sie Anbieter anhand Ihrer eigenen Webseiten.
+- [Zeitpläne](../automation/schedule-cli.md)<sup>EN</sup>. Die App prüft zu den von Ihnen festgelegten Zeiten erneut, auch auf einem Heimserver.
+- [Bezahlte Konten](../proxies/provider-adapters.md)<sup>EN</sup>. Laden Sie Ihre Liste vom Anbieter und vergleichen Sie Anbieter anhand Ihrer eigenen Webseiten.
 - [Einfach mit Ihrem Router zu Hause](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.de.html). Wenn der Router neue Verbindungen ablehnt, sucht die App langsamer und versucht es erneut.
 
 </details>
@@ -318,11 +318,11 @@ You do not need this to begin.
 <summary><b>Eine Adresse für Ihre Programme</b> · <b>7</b></summary>
 
 - [Eine Adresse](https://davidvoitenko.github.io/proxy-workbench/start/one-address.de.html), `127.0.0.1:8899` mit Benutzername und Passwort nimmt HTTP und SOCKS5 an und leitet jede Verbindung über einen funktionierenden Proxy.
-- [Automatisch wechseln](../exit-rotation.md)<sup>EN</sup>, wenn eine Verbindung fehlschlägt oder alle paar Minuten, sobald Sie es einschalten. Lehnt eine https://-Website ab, klicken Sie auf **Jetzt wechseln** oder lassen Sie Ihr Skript den Wechsel anfordern.
-- [Eigene und bezahlte Proxys](../exit-rotation.md)<sup>EN</sup> sind ebenfalls dabei. Für bezahlte gilt ein Tageslimit.
-- [Mobile Proxys](../exit-rotation.md)<sup>EN</sup>. Die App ruft den Link des Anbieters auf und wartet auf die neue Adresse.
+- [Automatisch wechseln](../gateway/exit-rotation.md)<sup>EN</sup>, wenn eine Verbindung fehlschlägt oder alle paar Minuten, sobald Sie es einschalten. Lehnt eine https://-Website ab, klicken Sie auf **Jetzt wechseln** oder lassen Sie Ihr Skript den Wechsel anfordern.
+- [Eigene und bezahlte Proxys](../gateway/exit-rotation.md)<sup>EN</sup> sind ebenfalls dabei. Für bezahlte gilt ein Tageslimit.
+- [Mobile Proxys](../gateway/exit-rotation.md)<sup>EN</sup>. Die App ruft den Link des Anbieters auf und wartet auf die neue Adresse.
 - [Eine Adresse beibehalten](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#gateway)<sup>EN</sup>. Ein Sitzungsname im Login hält den Proxy so lange fest, wie Sie es einstellen.
-- [Gruppen](../group-ports.md)<sup>EN</sup>. Ein Port für ein Land, ein anderer für eine andere Aufgabe.
+- [Gruppen](../gateway/group-ports.md)<sup>EN</sup>. Ein Port für ein Land, ein anderer für eine andere Aufgabe.
 - [Ihr Heimnetz](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#gateway)<sup>EN</sup>. Andere Geräte können die Adresse mit einem Passwort nutzen.
 
 </details>
@@ -331,23 +331,23 @@ You do not need this to begin.
 <summary><b>Export</b> · <b>4</b></summary>
 
 - [Dateien](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#export)<sup>EN</sup>. TXT, CSV, JSON, eine Liste für proxychains, eine PAC-Datei oder Ihr eigenes Format.
-- [Antidetect-Browser](../antidetect.md)<sup>EN</sup>. AdsPower, Dolphin Anty, GoLogin, Multilogin, Octo Browser, Undetectable, Incogniton, MoreLogin und Kameleo.
+- [Antidetect-Browser](../gateway/antidetect.md)<sup>EN</sup>. AdsPower, Dolphin Anty, GoLogin, Multilogin, Octo Browser, Undetectable, Incogniton, MoreLogin und Kameleo.
 - [Clash und sing-box](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#export)<sup>EN</sup>. Fertige Profile für diese Programme.
-- [Ihr eigener IPv6-Bereich](../ipv6-prefix.md)<sup>EN</sup>. Aus einem gemieteten Server wird ein Proxy mit neuer Adresse für jede Verbindung.
+- [Ihr eigener IPv6-Bereich](../gateway/ipv6-prefix.md)<sup>EN</sup>. Aus einem gemieteten Server wird ein Proxy mit neuer Adresse für jede Verbindung.
 
 </details>
 
 <details>
 <summary><b>Automatisierung</b> · <b>8</b></summary>
 
-- [API](../api.md)<sup>EN</sup>. Prüfungen starten und Ergebnisse über lokales HTTP abrufen.
-- [MCP](../mcp-status.md)<sup>EN</sup>. Ein lokaler Server für KI-Agenten. Er liest nur, bis Sie mehr erlauben.
-- [n8n](../n8n.md)<sup>EN</sup>. Community-Nodes `n8n-nodes-proxy-workbench`.
-- [GitHub Action](../github-action.md)<sup>EN</sup>. Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.
-- [Docker](../docker.md)<sup>EN</sup>. Prüfungen, API und Gateway auf einem Server oder NAS.
-- [A Linux server without a screen](../linux-server.md)<sup>EN</sup>. A VPN for the whole server over SSH, and a start together with the system.
-- [Browser-Erweiterung](../browser-extension.md)<sup>EN</sup> für Chrome und Firefox. Fertige Dateien gibt es auch für [Home Assistant](../home-assistant.md)<sup>EN</sup>, [Grafana](../group-metrics.md)<sup>EN</sup> und [Crawlee](../crawlee.md)<sup>EN</sup>.
-- [Kommandozeile](../guide.md)<sup>EN</sup>. Fast alles geht auch im Terminal: mit dem Python-Paket `proxy-workbench --help`, mit dem Windows-Installationsprogramm `proxy-workbench-cli --help`.
+- [API](../automation/api.md)<sup>EN</sup>. Prüfungen starten und Ergebnisse über lokales HTTP abrufen.
+- [MCP](../automation/mcp-status.md)<sup>EN</sup>. Ein lokaler Server für KI-Agenten. Er liest nur, bis Sie mehr erlauben.
+- [n8n](../automation/n8n.md)<sup>EN</sup>. Community-Nodes `n8n-nodes-proxy-workbench`.
+- [GitHub Action](../automation/github-action.md)<sup>EN</sup>. Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.
+- [Docker](../automation/docker.md)<sup>EN</sup>. Prüfungen, API und Gateway auf einem Server oder NAS.
+- [A Linux server without a screen](../vpn/linux-server.md)<sup>EN</sup>. A VPN for the whole server over SSH, and a start together with the system.
+- [Browser-Erweiterung](../automation/browser-extension.md)<sup>EN</sup> für Chrome und Firefox. Fertige Dateien gibt es auch für [Home Assistant](../automation/home-assistant.md)<sup>EN</sup>, [Grafana](../gateway/group-metrics.md)<sup>EN</sup> und [Crawlee](../automation/crawlee.md)<sup>EN</sup>.
+- [Kommandozeile](../program/guide.md)<sup>EN</sup>. Fast alles geht auch im Terminal: mit dem Python-Paket `proxy-workbench --help`, mit dem Windows-Installationsprogramm `proxy-workbench-cli --help`.
 
 </details>
 
@@ -463,7 +463,7 @@ flowchart LR
   A["Android app<br>native/android-vpn/"] --> I
 ```
 
-Python 3.11 und neuer, eine lokale Weboberfläche und eine native Android-App. [Wie der Code aufgebaut ist und getestet wird](../contributing/CONTRIBUTING.de.md) · [API](../api.md)<sup>EN</sup> · [MCP](../mcp-status.md)<sup>EN</sup> · [Pläne](../next.de.md) · [Änderungen](../../CHANGELOG.md)
+Python 3.11 und neuer, eine lokale Weboberfläche und eine native Android-App. [Wie der Code aufgebaut ist und getestet wird](../contributing/CONTRIBUTING.de.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [Pläne](../development/next.de.md) · [Änderungen](../../CHANGELOG.md)
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 

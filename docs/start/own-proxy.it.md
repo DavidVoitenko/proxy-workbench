@@ -18,7 +18,7 @@ Hai comprato un proxy: il venditore ti ha mandato un indirizzo, una porta, un no
 ## Su un computer
 
 1. Copia tutto quello che ti ha mandato il venditore.
-2. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. Premi **Ho un proxy personale** e incolla il testo.
 4. Premi **Verifica e connetti**. L’app riconosce il tipo di proxy, controlla se apre i siti e si connette.
 5. Quando vedi **Sei connesso**, controlla il paese. L’app ti avvisa se non è quello promesso dal venditore.

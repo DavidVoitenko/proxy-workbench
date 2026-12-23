@@ -2,12 +2,13 @@
 layout: base
 ---
 {%- include setup.html -%}
-{%- comment -%} A link out of docs/, such as ../SECURITY.md, works on GitHub. The site has no such file, so it leads there. {%- endcomment -%}
-{%- capture outside -%}href="{{ repo }}/blob/main/{%- endcapture -%}
-{%- assign body = content | replace: 'href="../../', outside | replace: 'href="../', outside -%}
-{%- capture translated -%}{{ outside }}docs/{%- endcapture -%}
-{%- capture readme -%}{{ translated }}readme/{%- endcapture -%}{%- capture contributing -%}{{ translated }}contributing/{%- endcapture -%}
-{%- assign body = body | replace: 'href="readme/', readme | replace: 'href="contributing/', contributing -%}
+{%- comment -%}
+A link to a file that the site does not have, such as ../../SECURITY.md or ../readme/README.ru.md, works on GitHub, so it leads there.
+Links between pages are already addresses of the site here. Pictures stand one folder higher than the page on GitHub, not on the site.
+{%- endcomment -%}
+{%- capture root -%}href="{{ repo }}/blob/main/{%- endcapture -%}{%- capture docs -%}{{ root }}docs/{%- endcapture -%}
+{%- capture assets -%}src="{{ '/assets/' | relative_url }}{%- endcapture -%}
+{%- assign body = content | replace: 'href="../../', root | replace: 'href="../', docs | replace: 'src="../assets/', assets -%}
 {%- if key == "guides" -%}
 <main>
   {% include guides-index.html %}

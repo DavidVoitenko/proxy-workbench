@@ -25,7 +25,7 @@ Esta guía es para usuarios con experiencia. Alquile un servidor pequeño en otr
 
 ## Después, deje que la aplicación lo configure
 
-1. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Pulse **Todas las opciones y ajustes**, después **Para usuarios con experiencia** y **Configure su propio servidor**.
 3. Pegue la dirección del servidor nuevo en **Dirección del servidor**. En **Archivo de clave SSH en este ordenador**, escriba `~/.ssh/id_ed25519`.
 4. En **Sitio de camuflaje**, escriba la dirección de un sitio extranjero importante que se abra donde usted está. Las personas ajenas verán ese sitio en lugar de su servidor.

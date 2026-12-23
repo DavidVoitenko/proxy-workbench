@@ -406,7 +406,7 @@ jobs:
       stage: setup
       artifact: ${{ needs.windows-setup.outputs.artifact }}
 
-  # Register this exact job on PyPI (docs/python-package.md): project
+  # Register this exact job on PyPI (docs/development/python-package.md): project
   # proxy-workbench, this repository, workflow release.yml, environment pypi.
   # Without !cancelled() GitHub skips it whenever an optional signing job
   # earlier in the chain was skipped, which is every unsigned release.
@@ -589,7 +589,7 @@ jobs:
             dist/*.sha256
 
   # No credentials means an unsigned build. Any signing configuration requires
-  # a complete identity and an App Store Connect API key (docs/signing.md).
+  # a complete identity and an App Store Connect API key (docs/development/signing.md).
   macos-desktop:
     needs: source-archive
     runs-on: ${{ matrix.os }}

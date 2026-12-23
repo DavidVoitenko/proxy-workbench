@@ -17,7 +17,7 @@ Type the address. The app finds out what gets in the way and offers one button t
 
 ## What to do
 
-1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download). On an Android phone, open [Workbench VPN](phone-android.md), tap **More**, then **Help** and **A site does not open?** Type the site and tap **Check**: the app says what to do.
+1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download). On an Android phone, open [Workbench VPN](phone-android.md), tap **More**, then **Help** and **A site does not open?** Type the site and tap **Check**: the app says what to do.
 2. Press **A site does not open?**
 3. Type the site, for example `example.org`. For a messenger, type its website: `whatsapp.com`, `signal.org` or `discord.com`. Telegram has [its own button](telegram.md).
 4. Press **Find out**. After a short wait you see the reason in plain words, for example **Your network blocks this site**.

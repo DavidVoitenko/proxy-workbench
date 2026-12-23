@@ -53,7 +53,7 @@ class DownloadGuidance(unittest.TestCase):
                 self.assertLess(len(buttons) - buttons.rindex('/proxy-workbench/releases'), 700)
                 self.assertNotIn('\n## ', buttons)
                 self.check_guidance(rest, [lang])
-        guide = (ROOT / 'docs' / 'download-warnings.md').read_text(encoding='utf-8')
+        guide = (ROOT / 'docs' / 'program/download-warnings.md').read_text(encoding='utf-8')
         for command in (WINDOWS, MAC):
             self.assertEqual(guide.count(command), 2)
         self.assertIn('# If your system warns about a download', guide)

@@ -19,13 +19,11 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 
 ## What to do
 
-1. On the phone, open the [download page](https://davidvoitenko.github.io/proxy-workbench/download.html) and tap the Android file. Its name ends with `.apk`. Take it only from there, never from a chat.
-2. Open the downloaded file. Android asks whether your browser may install apps. Allow it and tap **Install**.
-3. Open **Workbench VPN** and tap **Get started**, then **Connect**.
-4. The app asks about free servers. Tap **Got it, connect**, or **Skip shared servers**.
-5. Android warns that the app can monitor your traffic. It says so about every VPN app, because all traffic goes through it. The owner of a free server can see which sites you open. If that is fine for you, agree.
-6. When you see **Connected**, open the site that did not open before.
-7. Take the permission from step 2 back: in the phone settings, search for “unknown apps”, choose your browser and turn it off.
+1. On the phone, open the [download page](https://davidvoitenko.github.io/proxy-workbench/download.html) and tap the Android file, `.apk`. Take it only from there, never from a chat.
+2. Open the file. Android asks whether your browser may install apps. Allow it and tap **Install**.
+3. Open **Workbench VPN**, tap **Get started**, then **Connect** and **Got it, connect**. To go without free servers, tap **Skip shared servers**.
+4. Android warns that the app can monitor your traffic. It says so about every VPN app, because all traffic goes through it. The owner of a free server can see which sites you open. If that is fine for you, agree.
+5. When you see **Connected**, open the site that did not open before.
 
 <img src="../assets/screenshots/open/android-on.webp" alt="Workbench VPN on a phone: Connected, the country and the speed" width="260">
 
@@ -46,6 +44,8 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 - **Get new versions.** The app updates itself. Sometimes Android asks you to confirm. Everything about it is under **More → Update**.
 - **Free proxies for another app.** Tap **More**, then **Free proxies**. [More about it](find-free-proxies.md#on-an-android-phone)
 - **Your language.** The app speaks 18 languages and follows the phone. **More → Language** changes only the app.
+
+**After the installation.** Take the permission from step 2 back: in the phone settings, search for “unknown apps”, choose your browser and turn it off.
 
 **What the app may do.** Camera: only to scan a code, and Android asks first. Install apps: only its own updates. It does not ask for contacts, location, files or messages.
 

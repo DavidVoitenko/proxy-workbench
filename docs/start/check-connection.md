@@ -17,9 +17,11 @@ You are connected and want to know whether the server is any good? One button an
 
 ## On a computer
 
-1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download). Press **Connect**.
+1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download). Press **Connect**.
 2. Press **Speed and cleanliness**. Three cards fill one after the other, usually within half a minute.
 3. A card is bad? Press **Another server** in it. The app moves to the next one and checks again.
+
+<img src="../assets/screenshots/open/speed-check.webp" alt="Three cards: speed, clean address, leaks" width="440">
 
 ## On an Android phone
 

@@ -8,7 +8,7 @@ Yardımınız için teşekkürler. Hata bildirimleri, yeni herkese açık proxy 
 
 - **Hata bildirin:** İşletim sisteminizi, uygulama sürümünü ve ne olmasını beklediğinizi yazarak bir [issue](https://github.com/DavidVoitenko/proxy-workbench/issues) açın. **Nasıl çalışır** bölümündeki tanılama bilgileri çok yardımcı olur.
 - **Kaynak önerin:** URL’yi ve sunduğu biçimi ekleyerek [issue #6](https://github.com/DavidVoitenko/proxy-workbench/issues/6) altına yazın.
-- **Çeviriyi iyileştirin.** [Tek sayfalık çeviri kılavuzunu](../translating.md) izleyin. Yardım gereken 12 arayüz sözlüğünü görmek için `python packaging/locale_coverage.py --summary` komutunu çalıştırın.
+- **Çeviriyi iyileştirin.** [Tek sayfalık çeviri kılavuzunu](../development/translating.md) izleyin. Yardım gereken 12 arayüz sözlüğünü görmek için `python packaging/locale_coverage.py --summary` komutunu çalıştırın.
 - **Bir görev alın:** [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) veya [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted) etiketli issue’lara ya da [yol haritasındaki](https://github.com/DavidVoitenko/proxy-workbench/issues/17) maddelere bakın.
 
 ## İlk pull request'iniz
@@ -26,7 +26,7 @@ Bu çalışma kopyasında yapılandırılmış tek finansman platformu [GitHub S
 
 ## Kılavuzu güncel tutun
 
-Kullanıcının gördüğü davranış değiştiğinde aynı pull request içinde ilgili belgeleri de güncelleyin. Kullanıcının yaptığı işlem değişiyorsa [İngilizce kılavuzu](../manual.en.md) ve [Rusça kılavuzu](../manual.ru.md) birlikte güncelleyin. Dil değiştirildiğinde okurun aynı yerde kalması için bölümlerin kimliklerini diller arasında aynı tutun. Yeni özellikler için ilgili kılavuza [belge dizininden](../README.md) bağlantı verin. Geliştirme deposu gerektiren özellikleri belirtin. Her iki README’deki kurulum yönergeleri gerçek sürümlerle uyumlu olmalı.
+Kullanıcının gördüğü davranış değiştiğinde aynı pull request içinde ilgili belgeleri de güncelleyin. Kullanıcının yaptığı işlem değişiyorsa [İngilizce kılavuzu](../program/manual.en.md) ve [Rusça kılavuzu](../program/manual.ru.md) birlikte güncelleyin. Dil değiştirildiğinde okurun aynı yerde kalması için bölümlerin kimliklerini diller arasında aynı tutun. Yeni özellikler için ilgili kılavuza [belge dizininden](../README.md) bağlantı verin. Geliştirme deposu gerektiren özellikleri belirtin. Her iki README’deki kurulum yönergeleri gerçek sürümlerle uyumlu olmalı.
 
 ## Modülleri amacına uygun tutun
 
@@ -36,7 +36,7 @@ Büyük modülleri sorumluluklarına göre ayırın. Herkese açık içe aktarma
 
 ## Geliştirme ortamının kurulumu
 
-Python 3.11 veya üzeri ve Git kullanın. [API kılavuzu](../api.md), görev gönderme, ilerleme, sonuçlar ve yeniden denemeleri açıklar.
+Python 3.11 veya üzeri ve Git kullanın. [API kılavuzu](../automation/api.md), görev gönderme, ilerleme, sonuçlar ve yeniden denemeleri açıklar.
 
 ```sh
 git clone https://github.com/DavidVoitenko/proxy-workbench.git

@@ -21,7 +21,7 @@ Znajdowanie i kopiowanie proxy działa na komputerze. Na telefonie z Androidem [
 
 ## Co zrobić
 
-1. Otwórz Proxy Workbench i wybierz po lewej **Test**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Otwórz Proxy Workbench i wybierz po lewej **Test**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Wpisz stronę, którą proxy mają otwierać, albo zostaw pole puste. Sprawdzaj tylko strony, które możesz sprawdzać.
 3. Potrzebujesz proxy do Telegrama lub YouTube? Otwórz **Więcej ustawień** i wybierz to w polu **Do czego potrzebujesz proxy?**
 4. Naciśnij **Szukaj**. Wiersz poniżej pokazuje liczbę znalezionych proxy, na przykład **Znaleziono 7 / 20**. Wyszukiwanie trwa do trzech minut.

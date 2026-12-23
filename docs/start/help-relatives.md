@@ -19,7 +19,7 @@ For experienced people. You live where sites open freely, and somebody close to 
 
 ## What to do
 
-1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Press **All ways and settings**, then **For experienced people** and **Share my internet**.
 3. Look at the three numbers: 2000 MB per day, 30 days, one person. You can leave them as they are.
 4. Press **See what will change**. The app shows which ports it will open on this computer.

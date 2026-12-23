@@ -21,7 +21,7 @@ Na razie aplikacja zna dozwolone strony tylko w jednym kraju i ta metoda ich wym
 
 ## Co zrobić
 
-Otwórz Proxy Workbench i po lewej wybierz **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [otwórz ją bezpiecznie](../download-warnings.md#if-your-system-warns-about-a-download). Naciśnij **Strona się nie otwiera?**, a potem **Otwierają się tu tylko niektóre strony**. Aplikacja przeprowadzi Cię przez siedem kroków.
+Otwórz Proxy Workbench i po lewej wybierz **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [otwórz ją bezpiecznie](../program/download-warnings.md#if-your-system-warns-about-a-download). Naciśnij **Strona się nie otwiera?**, a potem **Otwierają się tu tylko niektóre strony**. Aplikacja przeprowadzi Cię przez siedem kroków.
 
 1. **Sprawdź sieć.** Wyłącz wszystkie VPN-y i połącz komputer z [hotspotem telefonu](allowed-sites-only.pl.md#na-komputerze). Naciśnij **Sprawdź z tego komputera**.
 2. **Serwer za granicą.** Wybierz swój serwer za granicą i naciśnij **Dalej**.

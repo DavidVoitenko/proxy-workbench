@@ -36,7 +36,7 @@ Nuestra aplicación [Workbench VPN](phone-android.es.md) comprueba la red del pr
 ## En un ordenador
 
 1. En el teléfono, apague el Wi-Fi y cualquier VPN. Después active el punto de acceso (en un iPhone, **Punto de acceso personal**). Conecte el ordenador a ese punto: ahora usa internet móvil.
-2. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. Pulse **¿No se abre un sitio?**
 4. Pulse **Comprobar si aquí solo se abren sitios permitidos** y lea el resultado.
    - **«Esta red no tiene una lista de sitios permitidos».** Basta con [un botón](connect.es.md).

@@ -86,7 +86,7 @@ Your address is not always hidden. If the screen says **On, without a server**, 
 
 - GitHub builds the files from this code and signs a record of it: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
 - More than 18 000 automated tests run on Windows, macOS and Linux. [See the runs](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
-- In our laboratory, not in a real network, the phone got out through three kinds of filters in about 2 seconds, and in about 12 where only approved sites open, as long as its reserve held a live server at an approved address. When everything but a few sites is closed for you, nobody gets out. [How the laboratory works](https://github.com/DavidVoitenko/proxy-workbench/blob/main/packaging/closed_networks/README.md)
+- In our laboratory, not in a real network, the phone got out through three kinds of filters in about 2 seconds, and in about 12 where only approved sites open, as long as its reserve held a live server at an approved address. When everything but a few sites is closed for you, nobody gets out.
 - Nobody from outside has audited the app. [What was tested (in Russian)](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
 - Found a weakness? Tell us [privately](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), not in a public issue.
 
@@ -111,7 +111,7 @@ Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
 macOS · `shasum -a 256 'FILE'`<br>
 Linux · `sha256sum 'FILE'`
 
-[系统发出警告时该怎么做：分步说明](../download-warnings.md#if-your-system-warns-about-a-download)<sup>EN</sup>. 您用的是哪款 Mac？点击 Apple 菜单中的 <b>关于本机</b>，就能看到芯片或处理器型号。 准备更新？请先[备份数据](../storage.md#move-to-another-computer)<sup>EN</sup>：退出应用，然后自行复制整个数据文件夹。内置备份不会保存您的 VPN 链接、自有服务器和已保存的代理。
+[系统发出警告时该怎么做：分步说明](../program/download-warnings.md#if-your-system-warns-about-a-download)<sup>EN</sup>. 您用的是哪款 Mac？点击 Apple 菜单中的 <b>关于本机</b>，就能看到芯片或处理器型号。 准备更新？请先[备份数据](../program/storage.md#move-to-another-computer)<sup>EN</sup>：退出应用，然后自行复制整个数据文件夹。内置备份不会保存您的 VPN 链接、自有服务器和已保存的代理。
 
 </details>
 
@@ -168,7 +168,7 @@ The same and more, each function with its guide:
 
 - [按一下按钮](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)。 应用会自动寻找可用方式：不经过服务器、通过免费服务器，或通过检测过的免费代理。
 - [Country](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.html)<sup>EN</sup>. The fastest one, or any country of the free lists: the app looks for a server there and checks that sites really see that country.
-- [Leave out countries](../internet-connection.md)<sup>EN</sup> where you do not want to be, for example your own.
+- [Leave out countries](../vpn/internet-connection.md)<sup>EN</sup> where you do not want to be, for example your own.
 - [Speed and a clean address](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup>. One button shows the speed, how sites see the address and whether anything goes past the VPN.
 - [自己的代理](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.zh-CN.html)。 粘贴卖家发来的那一行，再点击 <b>检查并连接</b>。
 - [服务器失效时](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)，应用会自动切换到下一个可用的服务器。
@@ -176,10 +176,10 @@ The same and more, each function with its guide:
 - [A console, a TV or a router](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>. The computer gives a PlayStation, a Switch or a TV an address, and a router a file. Not yet tried on real devices.
 - [哪些网站走 VPN](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.zh-CN.html)。 可以全部使用、只让列表中的网站使用，也可以让除列表外的网站使用，例如网银。
 - [Programs without the VPN](https://davidvoitenko.github.io/proxy-workbench/start/one-program.html)<sup>EN</sup>. Choose the file of the program itself: Snap, Flatpak and AppImage do not work this way. On a Mac with macOS 27 list the sites instead.
-- [Block ads and trackers](../internet-connection.md)<sup>EN</sup>. Off at first. Ads inside videos may stay.
+- [Block ads and trackers](../vpn/internet-connection.md)<sup>EN</sup>. Off at first. Ads inside videos may stay.
 - [始终隐藏我的地址](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)。 开启后，应用会跳过不经过服务器的方式。如果没有打开 <b>整台电脑</b>，浏览器里的通话和部分程序仍可能绕过 VPN。
 - [断线时保持离线](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.zh-CN.html)。 默认关闭。开启后，浏览器中的网站会等待 VPN 恢复，不会绕过 VPN 打开。要让所有程序都这样，请同时开启 <b>整台电脑</b>。
-- [A message when the connection is lost](../internet-connection.md)<sup>EN</sup>, also while the page is closed.
+- [A message when the connection is lost](../vpn/internet-connection.md)<sup>EN</sup>, also while the page is closed.
 - [重启后自动连接](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)：勾选 <b>电脑启动时自动连接</b>。如果开启了 <b>整台电脑</b>，请自行点击 <b>连接</b>；系统每次都会要求您授权。
 - [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.zh-CN.html)。 不用服务器，也不用注册其他账号，就能恢复消息连接。
 - [网站为什么打不开](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.zh-CN.html)。 输入网址，应用会用简单的话说明原因，并提供可能有用的按钮。
@@ -259,8 +259,8 @@ Android 应用已在 Android 10 和 14 模拟器中测试，也曾在一部真�
 <summary><b>使用体验与隐私</b> · <b>7</b></summary>
 
 - 支持 12 种语言，提供深色和浅色主题。
-- [All tools on one page](../all-tools.md)<sup>EN</sup>, with a search for what you want to do.
-- [应用会自动更新](../auto-update.md)<sup>EN</sup>，从 GitHub 下载后会先检查文件。Mac 上最后一步由您确认，Android 也可能要求确认。您可以关闭自动更新。
+- [All tools on one page](../program/all-tools.md)<sup>EN</sup>, with a search for what you want to do.
+- [应用会自动更新](../program/auto-update.md)<sup>EN</sup>，从 GitHub 下载后会先检查文件。Mac 上最后一步由您确认，Android 也可能要求确认。您可以关闭自动更新。
 - 不用注册账号，也不统计使用情况。
 - [链接和结果都保存在您的电脑上](../privacy.md)<sup>EN</sup>，与设置一起放在同一个文件夹中。
 - [换一台电脑继续使用](https://davidvoitenko.github.io/proxy-workbench/start/new-computer.zh-CN.html)。 退出应用，然后自行复制整个数据文件夹。内置备份不会保存您的 VPN 链接、自有服务器和已保存的代理。
@@ -304,12 +304,12 @@ You do not need this to begin.
 <details>
 <summary><b>Checks of proxies in detail</b> · <b>7</b></summary>
 
-- [Many proxies of your own](../own-proxies.md)<sup>EN</sup>. Paste the whole list from the seller. The address can change every few minutes, and each browser profile can have one of its own.
+- [Many proxies of your own](../proxies/own-proxies.md)<sup>EN</sup>. Paste the whole list from the seller. The address can change every few minutes, and each browser profile can have one of its own.
 - [地址是否被隐藏](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>。 检查代理会不会把您的地址传给网站。
 - [伪造证书](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.zh-CN.html)。 如果检测到代理替换了受检网站的证书，应用就会排除它。
 - [历史记录](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>。 保留之前的检查结果，方便了解哪些代理能用得久。
-- [定时检查](../schedule-cli.md)<sup>EN</sup>。 应用会按您设定的时间重新检查，也可以在家用服务器上运行。
-- [付费账号](../provider-adapters.md)<sup>EN</sup>。 从服务商导入代理列表，再用您指定的网站比较不同服务商。
+- [定时检查](../automation/schedule-cli.md)<sup>EN</sup>。 应用会按您设定的时间重新检查，也可以在家用服务器上运行。
+- [付费账号](../proxies/provider-adapters.md)<sup>EN</sup>。 从服务商导入代理列表，再用您指定的网站比较不同服务商。
 - [在家用路由器上也能运行](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.zh-CN.html)。 如果路由器限制新连接，搜索会放慢并自动重试。
 
 </details>
@@ -318,11 +318,11 @@ You do not need this to begin.
 <summary><b>给程序使用的单一地址</b> · <b>7</b></summary>
 
 - [单一地址](https://davidvoitenko.github.io/proxy-workbench/start/one-address.zh-CN.html)，`127.0.0.1:8899`，带用户名和密码，支持 HTTP 和 SOCKS5，并为每个连接分配一个可用代理。
-- [自动切换](../exit-rotation.md)<sup>EN</sup>：开启后，在连接失败或每隔几分钟时切换。https:// 网站拒绝连接时，点击 <b>立即更换</b>，也可以让脚本发出切换请求。
-- [自己的代理和付费代理](../exit-rotation.md)<sup>EN</sup>也会参与切换；付费代理每天有使用上限。
-- [移动代理](../exit-rotation.md)<sup>EN</sup>。 应用会访问服务商提供的链接，并等待新地址生效。
+- [自动切换](../gateway/exit-rotation.md)<sup>EN</sup>：开启后，在连接失败或每隔几分钟时切换。https:// 网站拒绝连接时，点击 <b>立即更换</b>，也可以让脚本发出切换请求。
+- [自己的代理和付费代理](../gateway/exit-rotation.md)<sup>EN</sup>也会参与切换；付费代理每天有使用上限。
+- [移动代理](../gateway/exit-rotation.md)<sup>EN</sup>。 应用会访问服务商提供的链接，并等待新地址生效。
 - [保持同一个地址](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#gateway)<sup>EN</sup>。 在登录信息中填写会话名称，就能按设定时间使用同一个代理。
-- [分组](../group-ports.md)<sup>EN</sup>。 一个端口用于一个国家/地区，另一个端口用于其他用途。
+- [分组](../gateway/group-ports.md)<sup>EN</sup>。 一个端口用于一个国家/地区，另一个端口用于其他用途。
 - [家庭网络](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#gateway)<sup>EN</sup>。 其他设备输入密码后，也能使用这个地址。
 
 </details>
@@ -331,23 +331,23 @@ You do not need this to begin.
 <summary><b>导出</b> · <b>4</b></summary>
 
 - [文件](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#export)<sup>EN</sup>。 支持 TXT、CSV、JSON、proxychains 列表、PAC 文件，也可以使用自定义格式。
-- [指纹浏览器](../antidetect.md)<sup>EN</sup>。 支持 AdsPower、Dolphin Anty、GoLogin、Multilogin、Octo Browser、Undetectable、Incogniton、MoreLogin 和 Kameleo。
+- [指纹浏览器](../gateway/antidetect.md)<sup>EN</sup>。 支持 AdsPower、Dolphin Anty、GoLogin、Multilogin、Octo Browser、Undetectable、Incogniton、MoreLogin 和 Kameleo。
 - [Clash 和 sing-box](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#export)<sup>EN</sup>。 可直接导入这些客户端的配置文件。
-- [自己的 IPv6 地址段](../ipv6-prefix.md)<sup>EN</sup>。 租一台服务器，就能让每个连接使用不同地址的代理。
+- [自己的 IPv6 地址段](../gateway/ipv6-prefix.md)<sup>EN</sup>。 租一台服务器，就能让每个连接使用不同地址的代理。
 
 </details>
 
 <details>
 <summary><b>自动化</b> · <b>8</b></summary>
 
-- [API](../api.md)<sup>EN</sup>。 通过本地 HTTP 启动检查并读取结果。
-- [MCP](../mcp-status.md)<sup>EN</sup>。 为 AI 代理提供本地服务。默认只读，您可以允许更多操作。
-- [n8n](../n8n.md)<sup>EN</sup>。 社区节点 `n8n-nodes-proxy-workbench`。
-- [GitHub Action](../github-action.md)<sup>EN</sup>. Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.
-- [Docker](../docker.md)<sup>EN</sup>。 在服务器或 NAS 上运行检查、API 和网关。
-- [A Linux server without a screen](../linux-server.md)<sup>EN</sup>. A VPN for the whole server over SSH, and a start together with the system.
-- 适用于 Chrome 和 Firefox 的[浏览器扩展](../browser-extension.md)<sup>EN</sup>。也提供 [Home Assistant](../home-assistant.md)<sup>EN</sup>、[Grafana](../group-metrics.md)<sup>EN</sup> 和 [Crawlee](../crawlee.md)<sup>EN</sup> 的现成文件。
-- [命令行](../guide.md)<sup>EN</sup>。 几乎所有功能都能在终端中使用：安装 Python 包后运行 `proxy-workbench --help`；使用 Windows 安装程序时运行 `proxy-workbench-cli --help`。
+- [API](../automation/api.md)<sup>EN</sup>。 通过本地 HTTP 启动检查并读取结果。
+- [MCP](../automation/mcp-status.md)<sup>EN</sup>。 为 AI 代理提供本地服务。默认只读，您可以允许更多操作。
+- [n8n](../automation/n8n.md)<sup>EN</sup>。 社区节点 `n8n-nodes-proxy-workbench`。
+- [GitHub Action](../automation/github-action.md)<sup>EN</sup>. Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.
+- [Docker](../automation/docker.md)<sup>EN</sup>。 在服务器或 NAS 上运行检查、API 和网关。
+- [A Linux server without a screen](../vpn/linux-server.md)<sup>EN</sup>. A VPN for the whole server over SSH, and a start together with the system.
+- 适用于 Chrome 和 Firefox 的[浏览器扩展](../automation/browser-extension.md)<sup>EN</sup>。也提供 [Home Assistant](../automation/home-assistant.md)<sup>EN</sup>、[Grafana](../gateway/group-metrics.md)<sup>EN</sup> 和 [Crawlee](../automation/crawlee.md)<sup>EN</sup> 的现成文件。
+- [命令行](../program/guide.md)<sup>EN</sup>。 几乎所有功能都能在终端中使用：安装 Python 包后运行 `proxy-workbench --help`；使用 Windows 安装程序时运行 `proxy-workbench-cli --help`。
 
 </details>
 
@@ -463,7 +463,7 @@ flowchart LR
   A["Android app<br>native/android-vpn/"] --> I
 ```
 
-Python 3.11 及更高版本、本地网页界面和原生 Android 应用。[了解代码结构和测试方法](../contributing/CONTRIBUTING.zh-CN.md) · [API](../api.md)<sup>EN</sup> · [MCP](../mcp-status.md)<sup>EN</sup> · [计划](../next.zh-CN.md) · [更新记录](../../CHANGELOG.md)
+Python 3.11 及更高版本、本地网页界面和原生 Android 应用。[了解代码结构和测试方法](../contributing/CONTRIBUTING.zh-CN.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [计划](../development/next.zh-CN.md) · [更新记录](../../CHANGELOG.md)
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 

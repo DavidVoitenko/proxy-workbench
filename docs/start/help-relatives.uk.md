@@ -19,7 +19,7 @@ order: 33
 
 ## Що робити
 
-1. Відкрийте Proxy Workbench і ліворуч виберіть **Інтернет**. Ще не маєте застосунку? [Завантажте його](https://davidvoitenko.github.io/proxy-workbench/download.uk.html) і [відкрийте безпечно](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Відкрийте Proxy Workbench і ліворуч виберіть **Інтернет**. Ще не маєте застосунку? [Завантажте його](https://davidvoitenko.github.io/proxy-workbench/download.uk.html) і [відкрийте безпечно](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Натисніть **Усі способи й налаштування**, потім **Для досвідчених** і **Поділитися своїм інтернетом**.
 3. Перевірте три значення: 2000 МБ на день, 30 днів, одна людина. Їх можна залишити без змін.
 4. Натисніть **Подивитися, що зміниться**. Застосунок покаже, які порти відкриє на цьому комп’ютері.

@@ -36,7 +36,7 @@ Notre application [Workbench VPN](phone-android.fr.md) vérifie le réseau du t�
 ## Sur un ordinateur
 
 1. Sur le téléphone, désactivez le Wi-Fi et tout VPN, puis activez le point d’accès (sur un iPhone, **Partage de connexion**). Connectez l’ordinateur au téléphone : il utilise maintenant l’internet mobile.
-2. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. Cliquez sur **Un site ne s’ouvre pas ?**
 4. Cliquez sur **Vérifier si seuls les sites autorisés s’ouvrent ici** et lisez le résultat.
    - **« Ce réseau n’a pas de liste de sites autorisés. »** [Un seul bouton](connect.fr.md) suffit.

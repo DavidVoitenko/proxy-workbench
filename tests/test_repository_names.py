@@ -23,7 +23,7 @@ class RepositoryNames(unittest.TestCase):
         self.files = [name for name in listed.decode('utf-8').split('\0') if name]
 
     def test_every_name_can_be_checked_out_on_windows(self):
-        self.assertTrue(unusable('" $0}') and unusable('docs/aux.md') and not unusable('docs/index.zh-CN.html'))
+        self.assertTrue(unusable('" $0}') and unusable('docs/aux.md') and not unusable('docs/pages/index.zh-CN.html'))
         self.assertEqual([name for name in self.files if unusable(name)], [])
         folded = {}
         for name in self.files:

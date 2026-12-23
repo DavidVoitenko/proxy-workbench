@@ -8,7 +8,7 @@ Integration interface (no other module is changed):
         python -m proxy_workbench.exit_audit --log exit-log.json --terms exit-terms.json
             [--since UNIX] [--until UNIX] [--output report.json] [--share share.json]
 
-Input schemas are 'exit-log/1' and 'exit-terms/1' (see docs/exit-audit.md).
+Input schemas are 'exit-log/1' and 'exit-terms/1' (see docs/gateway/exit-audit.md).
 Errors raise ``provider_audit.Invalid`` with fixed codes; the CLI prints
 ``{"error": code}`` on stderr and returns 2, like ``provider_audit``.
 

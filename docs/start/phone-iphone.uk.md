@@ -13,7 +13,7 @@ order: 3
 
 У нас немає власної програми для iPhone. Усе підготує комп’ютер, а iPhone відсканує код. Комп’ютер і телефон мають бути в одній мережі Wi-Fi.
 
-**Спочатку на комп’ютері:** відкрийте Proxy Workbench, оберіть **Інтернет**, натисніть **Підключити телефон**, потім **iPhone**. Ще не маєте програми? [Завантажте її](https://davidvoitenko.github.io/proxy-workbench/download.uk.html) і [відкрийте безпечно](../download-warnings.md#if-your-system-warns-about-a-download).
+**Спочатку на комп’ютері:** відкрийте Proxy Workbench, оберіть **Інтернет**, натисніть **Підключити телефон**, потім **iPhone**. Ще не маєте програми? [Завантажте її](https://davidvoitenko.github.io/proxy-workbench/download.uk.html) і [відкрийте безпечно](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | Що потрібно | Працює не вдома |
 | --- | --- | --- |

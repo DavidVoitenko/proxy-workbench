@@ -21,7 +21,7 @@ A console or a TV cannot always install a VPN. Your computer or your router can 
 
 ## PlayStation, Nintendo Switch, a TV with a proxy setting
 
-1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download). Press **Connect**.
+1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download). Press **Connect**.
 2. Press **Phone and other devices**, then **TV and console** and **Console, or a TV with a proxy setting**.
 3. Press **Show the address and the port**.
 4. On the console, open the network settings, choose your home network, turn on the proxy server and type this address and port. Leave the name and the password empty.

@@ -19,7 +19,7 @@ Proxy'leri elle değiştirmeniz gerekmez. Programınıza adresi, kullanıcı ad�
 
 ## Ne yapmalısınız
 
-1. Proxy Workbench'i açıp soldan **Geçit** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download). En üstte **Açık** yazısını, hemen altında da genellikle `127.0.0.1:8899` olan adresi görürsünüz.
+1. Proxy Workbench'i açıp soldan **Geçit** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download). En üstte **Açık** yazısını, hemen altında da genellikle `127.0.0.1:8899` olan adresi görürsünüz.
 2. **Kapalı** mı yazıyor? Yanındaki anahtarı açın.
 3. Adresin yanındaki **Kopyala** düğmesine basın.
 4. Programınızın proxy ayarlarını açıp tür olarak **SOCKS5** veya **HTTP** seçin.
@@ -34,16 +34,16 @@ Programınız çalışırken Proxy Workbench'i de açık tutun. Uygulama sayfas�
 
 ## Daha fazlası gerektiğinde
 
-- **Hata olduğunda, birkaç dakikada bir veya siz istediğiniz anda başka adres.** [Çıkışı otomatik değiştirme](../exit-rotation.md) sayfasına bakın.
-- **Bir süre aynı adresi kullanma.** Oturum adını kullanıcı adı alanına yazın. [Kılavuzu](../manual.en.md#gateway) okuyun.
-- **Her ülke veya görev için ayrı bağlantı noktası.** [Bağlantı noktalarını gruplama](../group-ports.md) sayfasına bakın.
-- **Kendi proxy'lerinizi ve ücretli proxy'leri de kullanma.** Bunları [Proxy'lerim](../personal.md) sayfasından ekleyin, ardından [aynı ayarlardan](../exit-rotation.md) etkinleştirin.
+- **Hata olduğunda, birkaç dakikada bir veya siz istediğiniz anda başka adres.** [Çıkışı otomatik değiştirme](../gateway/exit-rotation.md) sayfasına bakın.
+- **Bir süre aynı adresi kullanma.** Oturum adını kullanıcı adı alanına yazın. [Kılavuzu](../program/manual.en.md#gateway) okuyun.
+- **Her ülke veya görev için ayrı bağlantı noktası.** [Bağlantı noktalarını gruplama](../gateway/group-ports.md) sayfasına bakın.
+- **Kendi proxy'lerinizi ve ücretli proxy'leri de kullanma.** Bunları [Proxy'lerim](../proxies/personal.md) sayfasından ekleyin, ardından [aynı ayarlardan](../gateway/exit-rotation.md) etkinleştirin.
 
 ## İşe yaramadıysa
 
 - **“Proxy havuzunda” 0 gösteriyor.** Bu bilgiyi **Diğer ayarlar** altında görürsünüz. Şu anda çalışan proxy yok; yeniden arayın veya kontrol edin.
 - **Program hiç bağlanamıyor.** Adres ve bağlantı noktasını uygulamadakilerle karşılaştırın. HTTP ve SOCKS5 türlerinden diğerini deneyin.
 - **Bazı siteler açılıyor, bazıları açılmıyor.** Bir siteyi açan proxy başka bir site tarafından engellenebilir. Proxy'leri ihtiyacınız olan siteye göre kontrol edin.
-- **Programınız bir betik.** [Birden çok dil için hazır örneklere](../clients-other-languages.md) veya [API bağlantısına](api-mcp-n8n.tr.md) bakın.
+- **Programınız bir betik.** [Birden çok dil için hazır örneklere](../automation/clients-other-languages.md) veya [API bağlantısına](api-mcp-n8n.tr.md) bakın.
 - **Önceki ayara dönmek istiyorsunuz.** Programınızın ayarlarından proxy'yi kapatın.
 - **Soldaki bölüm adları farklı.** **Gelişmiş mod** açıktır. Bu sayfanın anlattığı basit görünüme dönmek için üstteki düğmeye basın.

@@ -17,9 +17,11 @@ order: 15
 
 ## На компьютере
 
-1. Откройте Proxy Workbench и слева выберите **Интернет**. Программы ещё нет? [Скачайте её](https://davidvoitenko.github.io/proxy-workbench/download.ru.html) и [откройте безопасно](../download-warnings.md). Нажмите **Подключить**.
+1. Откройте Proxy Workbench и слева выберите **Интернет**. Программы ещё нет? [Скачайте её](https://davidvoitenko.github.io/proxy-workbench/download.ru.html) и [откройте безопасно](../program/download-warnings.md). Нажмите **Подключить**.
 2. Нажмите **Скорость и чистота**. Три карточки заполнятся одна за другой, обычно за полминуты.
 3. В карточке плохой результат? Нажмите в ней **Другой сервер**. Программа перейдёт на следующий и проверит снова.
+
+<img src="../assets/screenshots/open/speed-check.ru.webp" alt="Три карточки: скорость, чистота адреса, утечки" width="440">
 
 ## На телефоне Android
 

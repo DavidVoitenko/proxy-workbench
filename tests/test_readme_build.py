@@ -48,14 +48,14 @@ class ReadmeBuild(unittest.TestCase):
                 self.assertIn(f'<b>{own}</b>', first)
                 self.assertEqual(len(re.findall(r'href="(?:docs/readme/)?README[^"]*\.md"', first)), len(TEXTS) - 1)
                 # Languages, the three free things, the application itself, the files, and how to check a file.
-                marks = ['README.md' if code != 'en' else 'README.ru.md', '# Proxy Workbench', words['intro.vpn'], words['intro.proxies'], words['intro.check'], 'readme/connected',
+                marks = ['# Proxy Workbench', words['intro.vpn'], words['intro.proxies'].partition('{')[0], words['intro.check'], 'readme/connected',
                          'readme/quick-start-found', 'buttons/android.svg', 'buttons/windows.svg', 'buttons/iphone.svg', '(#check-the-file)']
                 marks = [re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', mark) if code in BUILD['NO_SPACES'] and mark in TEXTS[code].values() else mark for mark in marks]
                 self.assertEqual([first.index(mark) for mark in marks], sorted(first.index(mark) for mark in marks))
                 for file in re.findall(r'releases/download/v[^/]+/([^"]+)"><img', first):
                     self.assertIn(file, asset_names('v' + PRODUCT_VERSION))
                 # Why it is free, the VPN, the proxies, all files, who sees what, is it safe.
-                parts = ['> **', *(f'<a id="{name}"></a>' for name in ('free-vpn', 'free-proxies', 'know', 'download', 'everything', 'experts', 'guides', 'where-it-works', 'help', 'license'))]
+                parts = ['\n> ', *(f'<a id="{name}"></a>' for name in ('free-vpn', 'free-proxies', 'know', 'download', 'everything', 'experts', 'guides', 'where-it-works', 'help', 'license'))]
                 self.assertEqual([text.index(part) for part in parts], sorted(text.index(part) for part in parts))
                 for anchor in re.findall(r'\]\(#([a-z-]+)\)|href="#([a-z-]+)"', text):
                     self.assertIn(f'<a id="{anchor[0] or anchor[1]}"></a>', text)
@@ -165,7 +165,7 @@ class ReadmeBuild(unittest.TestCase):
             for name in re.findall(r'\]\((docs/[^)#]+\.md)', text):
                 self.assertFalse((ROOT / name).read_text(encoding='utf-8').startswith('---'), name)
             for name in re.findall(r'https://davidvoitenko\.github\.io/proxy-workbench/([^)#"]+)\.html', text):
-                self.assertTrue(any((ROOT / 'docs' / f'{name}.{end}').is_file() for end in ('md', 'html')), f'{code} {name}')
+                self.assertTrue(list((ROOT / 'docs').rglob(f'{name.removeprefix("start/")}.md')) + list((ROOT / 'docs').rglob(f'{name}.html')), f'{code} {name}')
 
     def test_a_link_to_an_english_page_says_so(self):
         for code in TEXTS:

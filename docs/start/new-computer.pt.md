@@ -17,7 +17,7 @@ Seus proxies, servidores, ajustes e resultados ficam numa pasta. Copie-a para co
 
 1. No computador antigo, feche o aplicativo: no Mac, pelo menu ao lado do relógio; no Windows, escolha **Quit Proxy Workbench** no menu Iniciar. Fechar a janela não basta.
 2. Abra a pasta indicada na tabela abaixo e suba um nível. Copie a pasta inteira `proxy-workbench` para um pendrive.
-3. No computador novo, [baixe o aplicativo](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [prepare-o](../download-warnings.md#if-your-system-warns-about-a-download), mas ainda não o abra.
+3. No computador novo, [baixe o aplicativo](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [prepare-o](../program/download-warnings.md#if-your-system-warns-about-a-download), mas ainda não o abra.
 4. Coloque a pasta `proxy-workbench` no local indicado na tabela.
 5. Abra o aplicativo. Seus proxies e ajustes estarão lá. Pressione **Conectar**.
 6. Apague a cópia do pendrive.

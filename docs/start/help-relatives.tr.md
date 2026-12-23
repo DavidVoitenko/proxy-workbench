@@ -19,7 +19,7 @@ Deneyimli kullanıcılar için. Siz sitelerin serbestçe açıldığı bir yerde
 
 ## Ne yapmalısınız
 
-1. Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. **Tüm yöntemler ve ayarlar**, ardından **Deneyimli kullanıcılar için** ve **İnternetinizi paylaşın** düğmelerine basın.
 3. Üç sayıya bakın: günde 2000 MB, 30 gün, bir kişi. İsterseniz olduğu gibi bırakın.
 4. **Neyin değişeceğini gör** düğmesine basın. Uygulama bu bilgisayarda hangi bağlantı noktalarını açacağını gösterir.

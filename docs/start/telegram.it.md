@@ -17,7 +17,7 @@ Sul computer non ti serve un server. L’app fa passare Telegram dall’indirizz
 
 ## Su un computer
 
-1. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Premi **Tutti i metodi e le impostazioni**, poi **Gratis: senza server o con Telegram** e **Telegram**.
 3. Premi **Attiva per Telegram**. Il pulsante diventa **Apri in Telegram**.
 4. Premi **Apri in Telegram**. Se il browser ti chiede se aprire Telegram, conferma.

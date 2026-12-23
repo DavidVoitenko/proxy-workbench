@@ -1,4 +1,4 @@
-"""Public CLI and opt-in upstream manual imports. See docs/router-profile.md for source pins."""
+"""Public CLI and opt-in upstream manual imports. See docs/gateway/router-profile.md for source pins."""
 import hashlib
 import json
 import os

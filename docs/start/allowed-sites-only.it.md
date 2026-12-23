@@ -36,7 +36,7 @@ La nostra app [Workbench VPN](phone-android.it.md) controlla la rete del telefon
 ## Su un computer
 
 1. Sul telefono spegni il Wi-Fi e qualsiasi VPN, poi attiva l’hotspot (su iPhone, **Hotspot personale**). Collega il computer: ora usa la rete mobile.
-2. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. Premi **Un sito non si apre?**
 4. Premi **Verifica se qui si aprono solo i siti consentiti** e leggi la risposta.
    - **«Questa rete non ha un elenco di siti consentiti».** Basta [un pulsante](connect.it.md).

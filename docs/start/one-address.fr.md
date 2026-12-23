@@ -19,7 +19,7 @@ Commencez par [trouver des proxys gratuits](find-free-proxies.fr.md) ou [vérifi
 
 ## Que faire
 
-1. Ouvrez Proxy Workbench et choisissez **Passerelle** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../download-warnings.md#if-your-system-warns-about-a-download). En haut, vous voyez **Activée** et, dessous, une adresse, généralement `127.0.0.1:8899`.
+1. Ouvrez Proxy Workbench et choisissez **Passerelle** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download). En haut, vous voyez **Activée** et, dessous, une adresse, généralement `127.0.0.1:8899`.
 2. Vous voyez **Désactivée** ? Activez l’interrupteur à côté.
 3. Cliquez sur **Copier** à côté de l’adresse.
 4. Ouvrez les réglages de proxy de votre programme et choisissez **SOCKS5** ou **HTTP**.
@@ -34,16 +34,16 @@ Laissez Proxy Workbench ouvert pendant que votre programme fonctionne. Vous pouv
 
 ## Pour aller plus loin
 
-- **Changer d’adresse en cas d’erreur, toutes les quelques minutes ou à la demande.** Consultez [Changer automatiquement de sortie](../exit-rotation.md).
-- **Garder la même adresse un moment.** Ajoutez un nom de session à l’identifiant. Consultez le [manuel](../manual.en.md#gateway).
-- **Un port pour chaque pays ou tâche.** Consultez [Ports de groupe](../group-ports.md).
-- **Ajouter vos proxys, y compris payants.** Ajoutez-les dans [Mes proxys](../personal.md), puis activez-les [dans ces mêmes réglages](../exit-rotation.md).
+- **Changer d’adresse en cas d’erreur, toutes les quelques minutes ou à la demande.** Consultez [Changer automatiquement de sortie](../gateway/exit-rotation.md).
+- **Garder la même adresse un moment.** Ajoutez un nom de session à l’identifiant. Consultez le [manuel](../program/manual.en.md#gateway).
+- **Un port pour chaque pays ou tâche.** Consultez [Ports de groupe](../gateway/group-ports.md).
+- **Ajouter vos proxys, y compris payants.** Ajoutez-les dans [Mes proxys](../proxies/personal.md), puis activez-les [dans ces mêmes réglages](../gateway/exit-rotation.md).
 
 ## Si ça n’a pas marché
 
 - **« Proxys dans le pool » affiche 0.** Cette indication se trouve sous **Plus de réglages**. Aucun proxy ne fonctionne pour le moment : relancez une recherche ou une vérification.
 - **Le programme n’arrive pas du tout à se connecter.** Comparez l’adresse et le port avec ceux de l’application. Essayez l’autre type, HTTP ou SOCKS5.
 - **Certains sites s’ouvrent, d’autres non.** Un proxy qui ouvre un site peut être bloqué par un autre. Vérifiez les proxys sur le site dont vous avez besoin.
-- **Votre programme est un script.** Consultez les exemples prêts à l’emploi pour [plusieurs langages](../clients-other-languages.md) (en anglais) ou [connectez-le à l’API](api-mcp-n8n.fr.md).
+- **Votre programme est un script.** Consultez les exemples prêts à l’emploi pour [plusieurs langages](../automation/clients-other-languages.md) (en anglais) ou [connectez-le à l’API](api-mcp-n8n.fr.md).
 - **Les noms à gauche sont différents.** Le **Mode avancé** est activé. Cliquez dessus en haut pour revenir à la vue simple décrite sur cette page.
 - **Vous voulez revenir en arrière.** Désactivez le proxy dans les réglages de votre programme.

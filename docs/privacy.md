@@ -12,176 +12,176 @@
 
 **Proxy Workbench sends no usage analytics or automatic crash reports to the project.** You do not need a project account. Network checks still contact other people’s servers. Their operators may keep logs.
 
-[Comparing stored DNS and HTTPS](target-health.md) sends the two selected files to the local Desktop process for an in-memory comparison. This action makes no external requests. [Offline HAR replay](owner-fetch.md) reads a verified response without contacting the service or a proxy. The in-memory transport accepts only `replay.invalid` and never resolves this name. The output can still contain private content. Keep the file in a private directory. In Desktop the selected HAR and its pins go to the local process. The browser controls the download name, permissions and conflict handling.
+[Comparing stored DNS and HTTPS](vpn/target-health.md) sends the two selected files to the local Desktop process for an in-memory comparison. This action makes no external requests. [Offline HAR replay](proxies/owner-fetch.md) reads a verified response without contacting the service or a proxy. The in-memory transport accepts only `replay.invalid` and never resolves this name. The output can still contain private content. Keep the file in a private directory. In Desktop the selected HAR and its pins go to the local process. The browser controls the download name, permissions and conflict handling.
 
-The separate [macOS Personal VPN app](personal-vpn-macos.md) asks macOS to store the server name and EAP username. With your consent, the app passes the password to Apple’s VPN framework when you connect. If you allow one retry, it also keeps the password in memory and may use it once after waking or reconnecting, possibly on a different network. Cancel the retry to release it. The service and resolver can observe the connection. Closing the window does not disconnect. Disconnect and remove the saved configuration separately. Signing and Gatekeeper checks can contact Apple.
+The separate [macOS Personal VPN app](vpn/personal-vpn-macos.md) asks macOS to store the server name and EAP username. With your consent, the app passes the password to Apple’s VPN framework when you connect. If you allow one retry, it also keeps the password in memory and may use it once after waking or reconnecting, possibly on a different network. Cancel the retry to release it. The service and resolver can observe the connection. Closing the window does not disconnect. Disconnect and remove the saved configuration separately. Signing and Gatekeeper checks can contact Apple.
 
-[Source suggestions](source-proposal.md) use GitHub by default. If you enter another repository, opening a filled form sends the reviewed title, public list URL and counters to that host in the URL, which may remain in history. Workbench never sends the final submission. The repository field is cleared when you close the draft.
+[Source suggestions](development/source-proposal.md) use GitHub by default. If you enter another repository, opening a filled form sends the reviewed title, public list URL and counters to that host in the URL, which may remain in history. Workbench never sends the final submission. The repository field is cleared when you close the draft.
 
-With an approved [jsDelivr mirror](asset-catalog.md), `cdn.jsdelivr.net` receives your address and the repository, commit and object paths. Approve signed data, core files and [Desktop installers](update-mirrors.md) separately. Resumed requests may include the number of bytes already downloaded.
+With an approved [jsDelivr mirror](development/asset-catalog.md), `cdn.jsdelivr.net` receives your address and the repository, commit and object paths. Approve signed data, core files and [Desktop installers](program/update-mirrors.md) separately. Resumed requests may include the number of bytes already downloaded.
 
-When you opt in to [resuming Webshare checks](provider-allowlist.md), a private local file records the count, timestamps, settings and fingerprints of the destination and provider list. Protect it like the plan itself. The key and your approval do not carry over to the next run.
+When you opt in to [resuming Webshare checks](proxies/provider-allowlist.md), a private local file records the count, timestamps, settings and fingerprints of the destination and provider list. Protect it like the plan itself. The key and your approval do not carry over to the next run.
 
-The [offline release verifier](signing.md) reads `https://slsa.dev/provenance/v1` as a type identifier in the attestation. It makes no request to `slsa.dev`.
+The [offline release verifier](development/signing.md) reads `https://slsa.dev/provenance/v1` as a type identifier in the attestation. It makes no request to `slsa.dev`.
 
-[Scheduled private GitHub export](export-events.md) is optional. Its local preview and workflow generator send nothing. A separately installed job sends selected, checked HTTP and SOCKS5 addresses, ports and measurement times to `api.github.com` with the job token. Anyone with repository read access can copy them. Expiration and revocation stop new uploads. History and copies remain. Never put `approval.json`, the selection file or Workbench data in the repository.
+[Scheduled private GitHub export](automation/export-events.md) is optional. Its local preview and workflow generator send nothing. A separately installed job sends selected, checked HTTP and SOCKS5 addresses, ports and measurement times to `api.github.com` with the job token. Anyone with repository read access can copy them. Expiration and revocation stop new uploads. History and copies remain. Never put `approval.json`, the selection file or Workbench data in the repository.
 
-In [Android app selection](personal-vpn-android.md), the names you
+In [Android app selection](phone/personal-vpn-android.md), the names you
 enter stay in memory for one session. Workbench resolves only these
 installed packages. Other applications continue to use ordinary networking.
 
-[Local API staging](api.md) stores canonical credential-free addresses under
+[Local API staging](automation/api.md) stores canonical credential-free addresses under
 `run-inputs/` for resuming and reusing a list. A preview is read-only.
 Treat this directory as private. It is not automatically cleaned up.
 
-[Importing your Telegram HTML](telegram-profile.md) sends the selected
+[Importing your Telegram HTML](gateway/telegram-profile.md) sends the selected
 document to your local Desktop process for validation. No embedded script
 is executed. Treat the HTML and any downloaded MTProto JSON as secrets.
 
-[Oxylabs Enterprise](oxylabs.md) sends API login credentials over HTTPS
+[Oxylabs Enterprise](proxies/oxylabs.md) sends API login credentials over HTTPS
 to `api.oxylabs.io`. Workbench retrieves the account’s list index and
 the specified list by UUID. Separate HTTP proxy credentials are imported
 only after approval. During a proxy check or use, those credentials can
 travel unencrypted to the proxy. Use a network you trust. Disconnecting
 the list leaves its existing entries available as manual proxies.
 
-When [resuming a provider list](provider-adapters.md), the encrypted
+When [resuming a provider list](proxies/provider-adapters.md), the encrypted
 file can contain downloaded account data, a URL digest and the server's
 validator. Only the same provider request can reuse that progress.
-A [mixed Telegram export](telegram-profile.md) contains readable logins,
+A [mixed Telegram export](gateway/telegram-profile.md) contains readable logins,
 passwords and MTProto secrets. Keep the HTML and source files private.
-[Comparing recorded exchanges](owner-fetch.md) reads the approved bodies
+[Comparing recorded exchanges](proxies/owner-fetch.md) reads the approved bodies
 and headers in the local session without sending another request.
 
-When you [check a route through a personal HTTPS proxy](personal.md),
+When you [check a route through a personal HTTPS proxy](proxies/personal.md),
 the first proxy sees your address and the second proxy's IP. The second
 sees the first proxy's address and the destination. Independent checks
 and schedules keep their own routes. A local gateway password is shown
-once. [Saved Mac VPN connections](personal-vpn-macos.md) include names,
+once. [Saved Mac VPN connections](vpn/personal-vpn-macos.md) include names,
 server addresses and login names on this Mac. Passwords are excluded.
 
-A [recorded exchange](owner-fetch.md) contains the approved test response,
+A [recorded exchange](proxies/owner-fetch.md) contains the approved test response,
 selected headers and a tunnel identifier. Keep the file private even after
-redaction. [Signed invitation guides](device-invite.md) are read locally.
+redaction. [Signed invitation guides](phone/device-invite.md) are read locally.
 Opening an installation link contacts its destination. In the
-[Android cellular-only mode](personal-vpn-android.md) the app does not
+[Android cellular-only mode](phone/personal-vpn-android.md) the app does not
 identify Wi-Fi by name. An optional pool check before connection sends
 one DNS query through each server to the selected resolver. It uses
 the current network and can incur mobile data charges. A [mixed pool
-export](personal-nodes.md) saves plaintext credentials for the selected
+export](proxies/personal-nodes.md) saves plaintext credentials for the selected
 servers without the original destination restrictions.
 
-[Combined update preparation](asset-catalog.md) reads the local plans.
+[Combined update preparation](development/asset-catalog.md) reads the local plans.
 Only an approved download contacts mirrors. They see your IP, object paths
-and any requested byte ranges. [Comparing client versions](vpn-subscription.md)
+and any requested byte ranges. [Comparing client versions](vpn/vpn-subscription.md)
 sends the server policy and declared versions to the local Desktop session.
-[Repeating a verified GET](owner-fetch.md) sends a fresh signed request
+[Repeating a verified GET](proxies/owner-fetch.md) sends a fresh signed request
 through the approved second group. The service can associate both requests.
 
-A [mixed Scrapoxy group](migration-from-scrapoxy.md) sends the selected
+A [mixed Scrapoxy group](automation/migration-from-scrapoxy.md) sends the selected
 local files to the owner's Desktop session. An upstream without a login
 still sees the destination and any unencrypted traffic. Local passwords
-are required and stay on the computer. [Client requirement files](vpn-subscription.md)
+are required and stay on the computer. [Client requirement files](vpn/vpn-subscription.md)
 include grant IDs and expiry times. Keep the files private. An optional
-[Android USB check](personal-vpn-android.md) uses the local ADB server.
+[Android USB check](phone/personal-vpn-android.md) uses the local ADB server.
 A forward may remain if the USB connection or device identity changes.
 
-[Private setup links](telegram-profile.md)
+[Private setup links](gateway/telegram-profile.md)
 can use `tg://proxy` or `https://t.me/proxy`. The local importer reads
 these strings as data. It never opens the links or contacts `t.me`.
 Keep the input file private because it contains unencrypted secrets.
 
-A [saved wait for matches](watch-jobs.md)
+A [saved wait for matches](automation/watch-jobs.md)
 stores keyed authentication codes, a journal position, deadlines and
 remaining limits. It contains no addresses or API key. Resuming contacts
 the local API again and can print private addresses to the terminal.
 
-For a [signed read of your page](owner-fetch.md),
+For a [signed read of your page](proxies/owner-fetch.md),
 an approved second group may handle the GET if TCP to the first port
 failed before CONNECT. It requires separate consent and disjoint proxy
 lists. Both listeners receive a local readiness check. The page sees
 the successful connection and can report its source IP if you opt in.
 
-An [MTProto export](telegram-profile.md) puts the selected server secrets
+An [MTProto export](gateway/telegram-profile.md) puts the selected server secrets
 into unencrypted links and QR codes. The normal export makes no network requests. With
 `--check-mtproto --confirm --confirm-network`, Workbench resolves the
 selected hostnames and contacts each approved proxy directly. The proxy
 sees the client IP and may forward the initial handshake to Telegram.
 No Telegram account, phone number or chat data is used.
-A [local port from a pinned subscription](personal-nodes.md) requires two
+A [local port from a pinned subscription](proxies/personal-nodes.md) requires two
 separately approved direct downloads. The publisher sees both requests.
 The list is not saved by this mode. The temporary application password is
 separate from the server credentials.
 
-[Telegram export](telegram-profile.md) can write usernames and passwords from your encrypted file into unencrypted HTML, links and QR codes. The [personal node TUN file](personal-nodes.md) can also contain secrets. Choose a private download location, avoid shared screenshots and delete copies when finished.
+[Telegram export](gateway/telegram-profile.md) can write usernames and passwords from your encrypted file into unencrypted HTML, links and QR codes. The [personal node TUN file](proxies/personal-nodes.md) can also contain secrets. Choose a private download location, avoid shared screenshots and delete copies when finished.
 
-The [home gateway files](vpn-linux-tun.md)
+The [home gateway files](development/vpn-linux-tun.md)
 include the LAN address, approved IP and MAC addresses and exit details.
-Keep them private. [WebRTC samples](vpn-leaks.md)
+Keep them private. [WebRTC samples](vpn/vpn-leaks.md)
 can identify a network. Protect the file and remove it when finished.
-A [direct PAC rule](corporate-pac.md) can expose your own
+A [direct PAC rule](gateway/corporate-pac.md) can expose your own
 address to the destination and the name to your resolver. Review each
 exception before enabling it.
 
-[MCP private search](mcp-status.md) lets a local agent request checks of
-the configured collection under approved rules and limits. [Crawlee](crawlee.md)
+[MCP private search](automation/mcp-status.md) lets a local agent request checks of
+the configured collection under approved rules and limits. [Crawlee](automation/crawlee.md)
 uses the selected personal port. The target and proxy can record these
 requests. Review the permitted names, credentials and traffic budget.
 
-The [Windows tunnel service](vpn-windows-service.md) uses a separately
+The [Windows tunnel service](development/vpn-windows-service.md) uses a separately
 installed private profile for all users. Protect the original and the
 administrator's copy. Disconnection can allow direct traffic. The
-[peer-family endpoint](personal-history.md) reads the TCP peer address
-and returns only its IP family. A [delivery session file](owner-fetch.md)
+[peer-family endpoint](proxies/personal-history.md) reads the TCP peer address
+and returns only its IP family. A [delivery session file](proxies/owner-fetch.md)
 contains a private key for reading the latest result. Keep it out of logs
-and backups. [Browser Use](mcp-status.md) receives the approved destination
+and backups. [Browser Use](automation/mcp-status.md) receives the approved destination
 and local port. The Desktop token stays in the parent process.
 
-When you [show private nodes in Results](personal-nodes.md), the current
+When you [show private nodes in Results](proxies/personal-nodes.md), the current
 Desktop session retains row outcomes and a binding to the local file.
 The public selection and export exclude these rows. Clear the results
-after use. Optional [Linux tunnel recovery](vpn-linux-tun.md) may reconnect
-using another network. [Saved DNS comparisons](target-health.md) stay
-local. The [Playwright MCP check](mcp-status.md) starts a separate local
+after use. Optional [Linux tunnel recovery](development/vpn-linux-tun.md) may reconnect
+using another network. [Saved DNS comparisons](vpn/target-health.md) stay
+local. The [Playwright MCP check](automation/mcp-status.md) starts a separate local
 client, which receives the approved browser address and destination.
 Desktop session credentials remain with Workbench.
 
-[Personal TLS node links](personal-nodes.md) and exported profiles contain
+[Personal TLS node links](proxies/personal-nodes.md) and exported profiles contain
 credentials. The optional subscription download sends one direct request
 to your approved host. Protect both the URL file and downloaded snapshot.
 The node and target can log the checks. The panel reports row numbers,
-protocols and results. The [saved SSH list](ssh-port.md) stores profile
-bindings and check metadata locally. A [Windows Kerberos port](corporate-pac.md)
+protocols and results. The [saved SSH list](gateway/ssh-port.md) stores profile
+bindings and check metadata locally. A [Windows Kerberos port](gateway/corporate-pac.md)
 can identify your signed-in account to the approved corporate proxy.
 `proxy.corp.example` is a placeholder for the server approved by your
 organization. Check its exact name and service principal before signing in.
-A [direct control](target-health.md) reveals your direct IP. This includes
+A [direct control](vpn/target-health.md) reveals your direct IP. This includes
 an optional recovery check with `--confirm-recovery`. The status check
 sends one GET to your approved service. The URL can remain in shell history. A
-[diagnostic HAR](owner-fetch.md) can retain the explicitly approved
+[diagnostic HAR](proxies/owner-fetch.md) can retain the explicitly approved
 test JSON and selected headers. Treat exported files as private.
 
-The optional [exit family comparison](personal-history.md) reads the IP
+The optional [exit family comparison](proxies/personal-history.md) reads the IP
 from your own HTTPS service in the two existing responses. It keeps the IP
 family and a run-specific local route tag. It does not store the returned
-IP or body in the pair history. [Comparing saved jobs](target-health.md)
-does not issue new requests. A [Playwright export check](mcp-status.md)
+IP or body in the pair history. [Comparing saved jobs](vpn/target-health.md)
+does not issue new requests. A [Playwright export check](automation/mcp-status.md)
 uses real Chrome and contacts the explicitly approved page through a
 metered personal port. Never share the session input or export.
 
-When [running a local API server](change-monitor.md) with `--compose-server`,
+When [running a local API server](automation/change-monitor.md) with `--compose-server`,
 Docker processes the complete approved HTML. It receives no Workbench access
 token or provider credentials. The isolated project has no external network
 or published ports. Preparing the images separately can contact the listed
 registries. Keep your Docker host private and remove a stranded project after
 an abnormal exit.
 
-The [monitor setup](change-monitor.md) checks your approved pages and
+The [monitor setup](automation/change-monitor.md) checks your approved pages and
 saves their URLs locally. It rejects `changedetection.io` share imports.
 Keep the datastore private. After you unpause a watch, its own scheduler
-contacts the site. [Comparing two groups](owner-fetch.md) sends two
+contacts the site. [Comparing two groups](proxies/owner-fetch.md) sends two
 separately approved requests that may use different exits. HAR files
-exclude response bodies. A [Mihomo startup file](vpn-subscription.md)
+exclude response bodies. A [Mihomo startup file](vpn/vpn-subscription.md)
 contains a secret link. Its provider requests updates directly from
 the configured private HTTPS listener. Revocation does not erase the
 downloaded file or the client cache.
@@ -200,19 +200,19 @@ The recent error list stays in the current tab for up to 15 minutes.
 
 ## Local files and optional features
 
-The [IPv6 site and echo checkpoint](personal-history.md) contains local
+The [IPv6 site and echo checkpoint](proxies/personal-history.md) contains local
 measurement progress and input fingerprints. Protect it like the source
-list. The optional [failure HAR](owner-fetch.md) records the response stage
-and retry timing. The [update receipt](update-preflight.md) includes
+list. The optional [failure HAR](proxies/owner-fetch.md) records the response stage
+and retry timing. The [update receipt](development/update-preflight.md) includes
 salted fingerprints of profile revisions and private collection IDs
 along with collection counts. These are local records.
 
-The optional [direct body measurement](target-health.md) resolves the first
+The optional [direct body measurement](vpn/target-health.md) resolves the first
 service and `example.com`, opens TCP to `1.1.1.1:443` and sends a direct HTTPS
 GET to the approved service. The URL may remain in your shell history.
 Workbench retains the count, limit and read state without the body.
 
-With `route_headers:true` and a receipt, the [signed fetch](owner-fetch.md)
+With `route_headers:true` and a receipt, the [signed fetch](proxies/owner-fetch.md)
 can return the proxy address and, with separate permission, the IP seen
 by your service in the local HTTP response headers. Keep HTTP logs and
 traces private. The receipt can retain the proxy address in memory for
@@ -229,7 +229,7 @@ an explicit refusal report can pause the proxy for that service for
 15 minutes. Desktop checks a keyed digest of the pair held in memory. The ordinary signed service pause also applies.
 
 With `PROXY_WORKBENCH_FETCH_UPSTREAM=1`, a caller authorized to look up a
-[private delivery](owner-fetch.md) with the session and delivery ID can also
+[private delivery](proxies/owner-fetch.md) with the session and delivery ID can also
 request the proxy protocol, host, port and ID for up to 120 seconds.
 Share the session only with callers you trust with this information.
 Credentials and the proxy address stay out of the HAR. The optional `owner-har --include-upstream` lookup prints the address to the terminal.
@@ -241,7 +241,7 @@ local results only. Confirming one selected exit sends that one measured
 IP to `proxycheck.io` directly. Both services can see your network address
 and may log requests. No API key, account details, proxy URLs or browser
 history are sent. There is no background polling. Do not confirm either
-action if this disclosure is unsuitable. The [one-hour pause](connection-review.md)
+action if this disclosure is unsuitable. The [one-hour pause](vpn/connection-review.md)
 applies to public gateways and group ports sharing this data folder, including
 after an app restart. `.exit-pauses` holds two private copies of salted IP hashes and timestamps.
 The next pause write removes expired entries. Treat these hashes as sensitive.
@@ -269,13 +269,13 @@ private WireGuard panel shares the chosen path and destination with the
 local Desktop process. The temporary password is shown only in the opening
 tab and disappears on reload.
 
-On Linux the optional [USB modem port](trusted-networks.md) sends
+On Linux the optional [USB modem port](gateway/trusted-networks.md) sends
 authenticated client traffic to one approved HTTPS service over the selected
 mobile link. The carrier can see the server address and TLS hostname. The
 service sees the public exit used by that carrier. Use a private input pipe
 and a different temporary password for each port. Keep TLS verification on.
 
-The separate [temporary SSH server](ssh-port.md) command transfers a
+The separate [temporary SSH server](gateway/ssh-port.md) command transfers a
 pinned Linux archive, temporary credentials and one approved service
 destination to the owner's server. It starts a foreground process and
 opens two encrypted inputs and an HTTPS subscription listener there.
@@ -283,7 +283,7 @@ The local CLI verifies the subscription directly and can check both
 nodes with additional consent. Treat the client files and QR code as
 credentials. Copies may survive the end of the session.
 
-[Exit trust](vpn-policy.md) and [HAR journal review](owner-fetch.md)
+[Exit trust](vpn/vpn-policy.md) and [HAR journal review](proxies/owner-fetch.md)
 read selected files in the local Desktop process. Neither sends probes
 or publishes files. The `api.example.test` placeholder is never queried.
 Use your own data. For a phone port check, the
@@ -313,25 +313,25 @@ The optional signed GET feedback mode keeps up to 32 receipt hashes for two minu
 
 An explicit Webshare replacement preview contacts the selected plan through the connected account. The provider receives the selected address and a dry-run request. No replacement is submitted. The ordinary local review stays offline.
 
-Maintainers can opt into release report lookups (`docs/download-warnings.md`).
+Maintainers can opt into release report lookups (`docs/program/download-warnings.md`).
 This sends package SHA-256 digests and an API key to `www.virustotal.com`.
 The site sees the caller's IP address. The offline mode reads local JSON
 only. Neither mode uploads binaries.
 
-The [verified fixture journal](owner-fetch.md) can retain up to 32 copies
+The [verified fixture journal](proxies/owner-fetch.md) can retain up to 32 copies
 of a known test JSON response and its approved headers in Desktop memory.
 This needs the separate `PROXY_WORKBENCH_FETCH_HAR_MONITOR_FIXTURE=1`
 setting and the exact test digest. Use synthetic test data only. Other
 authorized clients of that group can export the journal. A saved HAR
 remains on disk after the application closes.
 
-The optional [USB proxy on Android](personal-vpn-android.md) uses one
+The optional [USB proxy on Android](phone/personal-vpn-android.md) uses one
 authorized service and mobile data. ADB debugging grants access to the
 trusted computer. Remove its specific port forward after the session.
 Stop the proxy on the phone too. Disconnecting USB alone need not stop it.
 
 With `PROXY_WORKBENCH_FETCH_HAR_MONITOR=1` and HAR enabled, an
-[explicit Desktop journal](owner-fetch.md)
+[explicit Desktop journal](proxies/owner-fetch.md)
 retains up to 100 diagnostic entries in memory for the approved scope.
 Each append requires consent. Clients authorized for that group can
 export or clear the same history. Timestamps, outcome, duration, size
@@ -339,7 +339,7 @@ and an opaque scope tag may identify activity. No bodies, addresses or
 credentials are stored in it. Closing Desktop clears the journal, not
 exported files. Keep exports private.
 
-A [multi-job snapshot](watch-jobs.md) can
+A [multi-job snapshot](automation/watch-jobs.md) can
 return several lists of private addresses at once. Protect the output
 and keep it out of shared terminal or automation logs.
 
@@ -440,9 +440,9 @@ The ordinary saved evidence remains available without the model.
 
 ### Local gateway cache and diagnostics
 
-The optional [HTTP asset cache](http-asset-cache.md) applies to one confirmed private connection and the HTTP origins you specify. Other local clients able to use that listener can receive the same public files. Offline replay stops new upstream connections on this listener. It keeps eligible responses in memory only until expiry, eviction or shutdown. Closing the listener clears the cache. The addresses `static.example.invalid` and `assets.example.invalid` are input examples. Workbench does not contact them automatically. The recovery test uses `fixture.invalid` as a label on a fixed loopback test server.
+The optional [HTTP asset cache](proxies/http-asset-cache.md) applies to one confirmed private connection and the HTTP origins you specify. Other local clients able to use that listener can receive the same public files. Offline replay stops new upstream connections on this listener. It keeps eligible responses in memory only until expiry, eviction or shutdown. Closing the listener clears the cache. The addresses `static.example.invalid` and `assets.example.invalid` are input examples. Workbench does not contact them automatically. The recovery test uses `fixture.invalid` as a label on a fixed loopback test server.
 
-[Dashboard widgets](dashboard-widgets.md) can read a chosen metrics port on this machine. A generated README example contains `img.shields.io` inside a code block. Workbench never contacts that service. Publishing a working image link can cause readers to send requests to that service. Review any public endpoint before sharing. [Exit region estimates](exit-regions.md) use packaged reference data.
+[Dashboard widgets](automation/dashboard-widgets.md) can read a chosen metrics port on this machine. A generated README example contains `img.shields.io` inside a code block. Workbench never contacts that service. Publishing a working image link can cause readers to send requests to that service. Review any public endpoint before sharing. [Exit region estimates](gateway/exit-regions.md) use packaged reference data.
 
 ### Browser checks, reports and workspace files
 
@@ -450,14 +450,14 @@ The optional [HTTP asset cache](http-asset-cache.md) applies to one confirmed pr
 local port you explicitly select. Run it only on an HTTPS page you own. The
 page and any allowed same-origin resources can see those requests. Do not
 put sensitive information in command arguments. The readiness check can
-also run page JavaScript. Review the [limitations](browser-check.md).
+also run page JavaScript. Review the [limitations](proxies/browser-check.md).
 
 The optional evidence self-check uses `synth.invalid` as a synthetic label.
 No DNS request or connection is made by this diagnostic. The [encrypted
-workspace](workspace-transfer.md) can contain collection membership, view
+workspace](program/workspace-transfer.md) can contain collection membership, view
 labels, settings and the entire sealed personal vault. The vault keeps its
 own password. After an interruption, a short-lived description of the old
-[subscription](vpn-wake.md) remains in memory for review. The previous
+[subscription](vpn/vpn-wake.md) remains in memory for review. The previous
 link is revoked. No replacement is issued automatically.
 
 ## What connects and how to opt out
@@ -465,17 +465,17 @@ link is revoked. No replacement is issued automatically.
 | Action | Destination and controls |
 | --- | --- |
 | Direct installation check | Only `doctor --check-internet` requests `https://www.google.com/generate_204` directly. DNS can see the host, and `www.google.com` sees the connection IP. No account data, cookies or reports are sent. Omit the flag for offline use. The separate device route check reads local routes only after confirmation and makes no network requests. |
-| [Don’t connect through…](internet-connection.md) | Only while countries are on this list: after connecting the app asks `1.1.1.1` in which country it sees the server, and once in each network directly which address it sees. The app keeps the country of the server and no address. |
-| [Block ads and trackers](internet-connection.md) | Only after you turn the switch on: `adguardteam.github.io` (GitHub Pages) gives the public list of names, again once in 7 days while you are connected and through the connection when there is one. Without a connection GitHub sees your address. Nothing about you or your sites is sent. |
-| [Updates](auto-update.md) | Shortly after a start, if the last question is more than an hour old, and then once a day the app asks `api.github.com` for the newest release. If that fails, it asks `github.com`. After a failed attempt it asks again an hour later. For a new version the installed app downloads `SHA256SUMS` and the file for your system from `github.com`, which leads to `release-assets.githubusercontent.com` or `objects.githubusercontent.com`. GitHub sees your IP address, or that of your connection while it is on, the name of the app and the file. No version, identifier or data of yours is sent. The app does not go around a connection that is broken at the moment. Turn it off with **Auto-update** behind the gear or `PROXY_WORKBENCH_UPDATES=off`. The source folder does not ask by itself. In Docker only `serve` asks, once a day, and writes to its log. |
+| [Don’t connect through…](vpn/internet-connection.md) | Only while countries are on this list: after connecting the app asks `1.1.1.1` in which country it sees the server, and once in each network directly which address it sees. The app keeps the country of the server and no address. |
+| [Block ads and trackers](vpn/internet-connection.md) | Only after you turn the switch on: `adguardteam.github.io` (GitHub Pages) gives the public list of names, again once in 7 days while you are connected and through the connection when there is one. Without a connection GitHub sees your address. Nothing about you or your sites is sent. |
+| [Updates](program/auto-update.md) | Shortly after a start, if the last question is more than an hour old, and then once a day the app asks `api.github.com` for the newest release. If that fails, it asks `github.com`. After a failed attempt it asks again an hour later. For a new version the installed app downloads `SHA256SUMS` and the file for your system from `github.com`, which leads to `release-assets.githubusercontent.com` or `objects.githubusercontent.com`. GitHub sees your IP address, or that of your connection while it is on, the name of the app and the file. No version, identifier or data of yours is sent. The app does not go around a connection that is broken at the moment. Turn it off with **Auto-update** behind the gear or `PROXY_WORKBENCH_UPDATES=off`. The source folder does not ask by itself. In Docker only `serve` asks, once a day, and writes to its log. |
 | Links to GitHub | Following release links and opening the issue form use `github.com` in your browser. The issue preview stays on this device. |
-| [Browser launcher](launch-local.md) | The launcher checks one local port before starting a supported browser with a separate temporary profile. The browser may make background requests or ignore its proxy flag. |
+| [Browser launcher](gateway/launch-local.md) | The launcher checks one local port before starting a supported browser with a separate temporary profile. The browser may make background requests or ignore its proxy flag. |
 | Developer tools | `dev-clients` uses `workbench.invalid` only to query Git’s local proxy configuration. It does not resolve that example name. With an explicit `check --url`, curl, Git or npm can contact your selected destination via the local gateway. Use a URL without credentials. |
 | Private router subscription | `router-profile --serve-https` opens a temporary HTTPS listener at your selected private address. One specified router IP with the link may read a password-free personal profile, including endpoint addresses and any exported rules. Keep `subscription.txt` private. Stop the foreground command or revoke refresh to stop delivery. Downloaded copies remain on the router. |
 | IPRoyal Residential | On preview or refresh, the API token goes to `resi-api.iproyal.com` over HTTPS. Returned sub-user credentials are stored after approval. Subsequent HTTP or SOCKS5 connections to `geo.iproyal.com` can expose the proxy credentials on the network. No top-ups or account changes are made at the provider. |
 | IPRoyal Datacenter | The optional adapter reads the selected private file in `private-imports`. The source contains plaintext credentials even with an encrypted destination. Disabling scheduled refresh stops automatic reads. Disconnecting leaves the export and imported entries in place. No dashboard request is made. |
 | Compose converters | With `change-monitor --compose-worker`, Workbench uses the local Docker socket and sends the checked HTML to the approved image. The worker runs with networking and container logging disabled. The host Docker daemon is trusted. Stop the foreground command to stop the check. |
-| Decodo Residential | Preview, manual refresh and optional scheduled refresh send the API key only to `api.decodo.com` for the active account list. A second request to that host checks the public gateway without the key or cookies. The encrypted file can store a byte offset, size, ETag, numeric IDs, keyed username digests and selected usage for a [resumable read](provider-adapters.md). The next request can include the offset and ETag. Selection uses the username locally. The proxy password stays local during sync. Only a separate proxy connection sends proxy credentials to `gate.decodo.com` over TLS. The private index records the last reported usage and limit. Disconnect to stop refreshes and remove the API credential. Previously imported proxy credentials remain until you delete the personal entry. |
+| Decodo Residential | Preview, manual refresh and optional scheduled refresh send the API key only to `api.decodo.com` for the active account list. A second request to that host checks the public gateway without the key or cookies. The encrypted file can store a byte offset, size, ETag, numeric IDs, keyed username digests and selected usage for a [resumable read](proxies/provider-adapters.md). The next request can include the offset and ETag. Selection uses the username locally. The proxy password stays local during sync. Only a separate proxy connection sends proxy credentials to `gate.decodo.com` over TLS. The private index records the last reported usage and limit. Disconnect to stop refreshes and remove the API credential. Previously imported proxy credentials remain until you delete the personal entry. |
 | Proxy-Seller | The optional active-list request sends your API key as part of the HTTPS path to `proxy-seller.com`. This server may log the key. Workbench disables redirects and system proxies for the request. The key goes into the selected store only after confirmation. Turn off hourly sync or disconnect under **Sources**. A saved JSON import makes no provider request. |
 | Webshare IP authorization | `provider-allowlist --watch-ip` sends authenticated read requests to `proxy.webshare.io` to check your plan, IP authorizations and current external IP. Stop the process to stop polling. A private draft can contain IP addresses and the plan ID. Only a separate `--apply` with confirmation can change an authorization. |
 | Private HTTPS check | A five-minute link uses your explicitly configured HTTPS listener. The receiving browser contacts that server when it loads the page. Confirming sends a one-time ticket and challenge to that same server. It sees the connection IP. The owner sees status and elapsed time. The check stores no IP address or device ID. |
@@ -484,7 +484,7 @@ link is revoked. No replacement is issued automatically.
 | Proxy-Cheap | Preview, manual refresh and optional hourly sync read your active list from `api.proxy-cheap.com` using the API key and secret. Disconnect the account in **Sources** to stop sync. Importing an existing Proxy-Cheap or Proxy-Seller JSON file does not use a provider API. Keep the original file private. |
 | Collect, preview a remote list or refresh a feed | List hosts see your IP and request. Select feeds in **Sources**. For local inputs, disable downloads or use `--no-sources`. This still permits proxy checks against saved addresses. |
 | Check a proxy or use the gateway | The app connects to the proxy. The destination receives the request through it, including the path and configured headers. Choose your targets before starting. The default URL is `https://example.com/`. The gateway forwards requests from connected clients. Use `--no-gateway` to leave it off. |
-| [Exit sampling](exit-audit.md) | Only `exit-sample --confirm-owner` contacts your own HTTPS echo every 20 seconds via one local port. The service sees the exit address. Both reports contain times, countries and run-local numbers for changed exits. They omit IP addresses and the echo URL. |
+| [Exit sampling](gateway/exit-audit.md) | Only `exit-sample --confirm-owner` contacts your own HTTPS echo every 20 seconds via one local port. The service sees the exit address. Both reports contain times, countries and run-local numbers for changed exits. They omit IP addresses and the echo URL. |
 | Optional anonymity, DNSBL and speed checks | A judge such as `azenv.net` sees a direct request from your IP and requests through proxies. DNSBL sends reversed proxy IPs to your resolver for selected zones such as `zen.spamhaus.org` and `bl.spamcop.net`. Speed tests can use `speed.cloudflare.com`. Clear the judge and speed URLs and turn DNSBL off. Check presets before starting. |
 | Direct diagnostics | Only run `diagnose control` if you want to resolve `example.com`, open a TCP connection to `1.1.1.1` on port 443 (`1.1.1.1:443`) and probe any supplied targets directly. |
 | Manual downloads | Source updates use `raw.githubusercontent.com` or your `PROXY_WORKBENCH_SOURCES_URL`. Country and network databases come from `download.db-ip.com`. Lookups then run locally. Skip these updates to avoid the downloads. |
@@ -505,13 +505,13 @@ The signing test uses `agent.example.test` and `service.example.test` as fiction
 
 Placeholders and CLI examples use `example.org`. Substitute your own target before running an example. The gallery demo names `api.qa.example.invalid`, `cdn.qa.example.invalid`, `docs.qa.example.invalid` and `status.qa.example.invalid` are fictional. Viewing the gallery starts no checks.
 
-[Web Bot Auth](web-bot-auth.md) is optional. Its signed requests expose a
+[Web Bot Auth](automation/web-bot-auth.md) is optional. Its signed requests expose a
 stable public key identifier and directory URL to the destination. The
 private key stays local. Do not share private PEM files or live signatures.
 
 ## What stays on the device
 
-The optional [purchase timeline](purchase-history.md) gives exact check times and status codes. Review the file before sharing it. Country comparisons store only labels and the outcome of the comparison. The exit IP is omitted.
+The optional [purchase timeline](proxies/purchase-history.md) gives exact check times and status codes. Review the file before sharing it. Country comparisons store only labels and the outcome of the comparison. The exit IP is omitted.
 
 The offline reference test uses `fixture.invalid` only as a label inside an in-memory HTTP transport. Neither DNS nor a remote service receives a request. The private history export can reveal patterns of activity through counts, month and observation order even though it omits addresses, URLs and credentials. Keep the directory private.
 
@@ -525,17 +525,17 @@ private page even after removing query strings. Keep the report private.
 The renewal reminder reads only local expiration and check records. Displayed
 counts are cleared when you leave Sources.
 
-**[Regional redirect review](redirect-report.md).** A saved HAR can contain cookies, passwords, authorization headers and response bodies. When you compare files, the browser sends their full text to the authenticated Workbench process on this computer. The comparison runs in memory and does not replay requests. Domain filters apply after the transfer. Remove sensitive data from a copy before selecting it. The JSON omits recorded URLs and headers but keeps your region labels. Editing inputs removes the previous download button. Clearing the panel leaves original files and downloaded copies on disk.
+**[Regional redirect review](proxies/redirect-report.md).** A saved HAR can contain cookies, passwords, authorization headers and response bodies. When you compare files, the browser sends their full text to the authenticated Workbench process on this computer. The comparison runs in memory and does not replay requests. Domain filters apply after the transfer. Remove sensitive data from a copy before selecting it. The JSON omits recorded URLs and headers but keeps your region labels. Editing inputs removes the previous download button. Clearing the panel leaves original files and downloaded copies on disk.
 
-**[Test my providers](provider-trial-ui.md).** Previewing the plan sends no site requests. Confirming it sends HTTPS requests through your selected personal proxies and records observations in private history. Providers may charge for traffic. The preview covers response bodies only. It excludes requests, headers and transport overhead. Trial traffic is recorded separately and does not reduce the gateway budget. Closing the panel leaves checks running. If the screen times out, check **Last comparison** before starting again. Use **Stop check** to stop the run.
+**[Test my providers](proxies/provider-trial-ui.md).** Previewing the plan sends no site requests. Confirming it sends HTTPS requests through your selected personal proxies and records observations in private history. Providers may charge for traffic. The preview covers response bodies only. It excludes requests, headers and transport overhead. Trial traffic is recorded separately and does not reduce the gateway budget. Closing the panel leaves checks running. If the screen times out, check **Last comparison** before starting again. Use **Stop check** to stop the run.
 
-The optional [exit profile](provider-trial-ui.md) uses the single HTTPS
+The optional [exit profile](proxies/provider-trial-ui.md) uses the single HTTPS
 echo already requested by the trial. A per-trial comparison key is discarded
 at completion. Only aggregate counts go into the trial report. The anonymous
 HTML omits the provider names, site and time window. Prices and other
 aggregates can still be identifying.
 
-[Network summaries](network-overlap.md) use saved checks without contacting providers. Reports can reveal provider labels, autonomous system numbers and activity counts. Review them before sharing.
+[Network summaries](vpn/network-overlap.md) use saved checks without contacting providers. Reports can reveal provider labels, autonomous system numbers and activity counts. Review them before sharing.
 
 Active group ports on `127.0.0.1` accept requests from other programs on this device. Stop them after use. The optional MCP process exposes aggregate counters to its client. The export-events command only delivers a summary with `--send` to an explicitly configured loopback webhook. The client or webhook can forward information elsewhere. Review its settings before enabling it.
 
@@ -552,7 +552,7 @@ desktop view requests these details. The view clears when hidden. The
 private gateway also records session totals and a digest of a valid
 provider label in the selected store. These totals exclude destinations,
 paths and passwords. The invoice amount stays in the browser unless
-you save a report. See [retention and coverage](provider-usage.md).
+you save a report. See [retention and coverage](proxies/provider-usage.md).
 
 The optional private gateway accepts connections from any program on this computer without a password. It binds to a temporary port on `127.0.0.1` for one selected login. Closing a tab leaves it running. Use **Stop private gateway** or quit the app. A browser session belongs to one tab. Other programs on the same computer can imitate a browser, so only run Workbench on a trusted device.
 
@@ -564,7 +564,7 @@ Find the data folder with `proxy-workbench --print-paths`. The main database (`p
 
 Template definitions are stored in `export-templates.json`. The optional pool monitor keeps its last state in `pool-alerts.json` and coordinates access using `pool-alerts.lock`. Only an explicitly configured local handler receives alerts. The optional n8n nodes read aggregate counters from loopback. Separate permissions can submit checks and expose selected private addresses in the workflow history. Review storage and access before enabling them.
 
-By default the optional `vpn --download` installer contacts `github.com` and one approved release host, `release-assets.githubusercontent.com` or `objects.githubusercontent.com`. If you explicitly select mirrors with `--mirror`, your chosen bucket and archive path can be sent to `storage.googleapis.com` (GCS) or `s3.amazonaws.com` (S3). Use a local archive to stay offline. The VPN setup preview does not enable a host tunnel. The isolated Linux lab changes guest networking only. A separate experimental system proxy can change host HTTP and HTTPS settings after confirmation. Issuing a same-machine subscription starts a local listener on `127.0.0.1` only after confirmation. The URL grants access to the profile, including passwords when explicitly selected. Keep it private. Revoking a grant cannot erase files already downloaded. See [local subscriptions](vpn-subscription.md).
+By default the optional `vpn --download` installer contacts `github.com` and one approved release host, `release-assets.githubusercontent.com` or `objects.githubusercontent.com`. If you explicitly select mirrors with `--mirror`, your chosen bucket and archive path can be sent to `storage.googleapis.com` (GCS) or `s3.amazonaws.com` (S3). Use a local archive to stay offline. The VPN setup preview does not enable a host tunnel. The isolated Linux lab changes guest networking only. A separate experimental system proxy can change host HTTP and HTTPS settings after confirmation. Issuing a same-machine subscription starts a local listener on `127.0.0.1` only after confirmation. The URL grants access to the profile, including passwords when explicitly selected. Keep it private. Revoking a grant cannot erase files already downloaded. See [local subscriptions](vpn/vpn-subscription.md).
 
 
 A phone check link is separate from a profile invitation. Do not share either publicly. The link can remain in your clipboard or messaging history. The HTTPS check expires automatically and is invalidated on a reported network change. Clear the clipboard after use.

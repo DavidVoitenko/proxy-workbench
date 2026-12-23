@@ -17,7 +17,7 @@ order: 1
 
 ## 手順
 
-1. Proxy Workbenchを開き、左側の**ネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)して、[安全に開く方法](../download-warnings.md#if-your-system-warns-about-a-download)（英語）を確認してください。大きな丸いボタンが表示されます。
+1. Proxy Workbenchを開き、左側の**ネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)して、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)（英語）を確認してください。大きな丸いボタンが表示されます。
 2. **接続**を押します。初回は無料サーバーについて確認されます。
 3. **わかりました、接続**を押します。無料サーバーを使わない場合は、**他人のサーバーは使わない**を押してください。試せる方法が少なくなります。
 4. しばらく待ちます。通常は1分以内です。**サーバーを検索中**と検索の進み具合が表示されます。初回は、不足しているアプリの一部（約20 MB）もダウンロードします。

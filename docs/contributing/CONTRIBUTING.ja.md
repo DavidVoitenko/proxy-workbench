@@ -8,7 +8,7 @@
 
 - **不具合を報告する：** [issue](https://github.com/DavidVoitenko/proxy-workbench/issues) を作成し、OS、アプリのバージョン、期待していた動作を書いてください。**動作のしくみ**にある診断情報も役立ちます。
 - **プロキシ一覧を提案する：** URL と提供される形式を添えて、[issue #6](https://github.com/DavidVoitenko/proxy-workbench/issues/6) に追加してください。
-- **翻訳を改善する：** [1 ページの翻訳ガイド](../translating.md)に沿ってください。`python packaging/locale_coverage.py --summary` を実行すると、12 個の UI 翻訳のうち手助けが必要なものを確認できます。
+- **翻訳を改善する：** [1 ページの翻訳ガイド](../development/translating.md)に沿ってください。`python packaging/locale_coverage.py --summary` を実行すると、12 個の UI 翻訳のうち手助けが必要なものを確認できます。
 - **作業に参加する：** [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) または [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted) のラベルが付いた issue、または[ロードマップ](https://github.com/DavidVoitenko/proxy-workbench/issues/17)から選んでください。
 
 ## 初めてのプルリクエスト
@@ -26,7 +26,7 @@
 
 ## ガイドを最新に保つ
 
-ユーザーに見える動作を変更した場合は、同じプルリクエストで対応するドキュメントも更新します。ユーザーの操作が変わる場合は、[英語のマニュアル](../manual.en.md)と[ロシア語のマニュアル](../manual.ru.md)を一緒に更新してください。言語を切り替えても同じ場所を読めるように、両方でセクション ID をそろえます。新機能の個別ガイドは[ドキュメント一覧](../README.md)に追加します。開発用チェックアウトが必要な機能には、そのことを明記してください。インストール手順は、両方の README で実際のリリースに合わせます。
+ユーザーに見える動作を変更した場合は、同じプルリクエストで対応するドキュメントも更新します。ユーザーの操作が変わる場合は、[英語のマニュアル](../program/manual.en.md)と[ロシア語のマニュアル](../program/manual.ru.md)を一緒に更新してください。言語を切り替えても同じ場所を読めるように、両方でセクション ID をそろえます。新機能の個別ガイドは[ドキュメント一覧](../README.md)に追加します。開発用チェックアウトが必要な機能には、そのことを明記してください。インストール手順は、両方の README で実際のリリースに合わせます。
 
 ## モジュールの役割を保つ
 
@@ -36,7 +36,7 @@
 
 ## 開発環境の準備
 
-Python 3.11 以降と Git が必要です。[API ガイド](../api.md)では、ジョブの送信、進捗、結果、再試行について説明しています。
+Python 3.11 以降と Git が必要です。[API ガイド](../automation/api.md)では、ジョブの送信、進捗、結果、再試行について説明しています。
 
 ```sh
 git clone https://github.com/DavidVoitenko/proxy-workbench.git

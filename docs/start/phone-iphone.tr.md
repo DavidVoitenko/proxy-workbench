@@ -13,7 +13,7 @@ order: 3
 
 Kendi iPhone uygulamamız yok. Her şeyi bilgisayarınız hazırlar, iPhone da bir kodu tarar. Bilgisayar ve telefon aynı Wi-Fi ağına bağlı olmalı.
 
-**Önce bilgisayarda:** Proxy Workbench'i açın, **İnternet** bölümünü seçin, **Telefon bağla**, ardından **iPhone** seçeneğine basın. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
+**Önce bilgisayarda:** Proxy Workbench'i açın, **İnternet** bölümünü seçin, **Telefon bağla**, ardından **iPhone** seçeneğine basın. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | Gerekenler | Ev dışındayken çalışır mı? |
 | --- | --- | --- |

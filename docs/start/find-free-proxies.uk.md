@@ -21,7 +21,7 @@ order: 20
 
 ## Що робити
 
-1. Відкрийте Proxy Workbench і ліворуч виберіть **Перевірка**. Ще не маєте застосунку? [Завантажте його](https://davidvoitenko.github.io/proxy-workbench/download.uk.html) і [відкрийте безпечно](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Відкрийте Proxy Workbench і ліворуч виберіть **Перевірка**. Ще не маєте застосунку? [Завантажте його](https://davidvoitenko.github.io/proxy-workbench/download.uk.html) і [відкрийте безпечно](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Введіть сайт, який мають відкривати проксі, або залиште поле порожнім. Перевіряйте лише сайти, які вам дозволено перевіряти.
 3. Потрібні проксі для Telegram або YouTube? Відкрийте **Ще налаштування** й виберіть це в полі **Для чого потрібен проксі?**
 4. Натисніть **Знайти**. Рядок нижче показує перебіг: **Знайдено 7 / 20**. Пошук триває до трьох хвилин.

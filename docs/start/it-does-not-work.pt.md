@@ -53,6 +53,6 @@ Qualquer pessoa pode ler sua mensagem. Nunca publique seus links, senhas nem end
 
 ## Se não funcionar
 
-- **O sistema não deixa abrir o aplicativo.** Veja [como abri-lo com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
+- **O sistema não deixa abrir o aplicativo.** Veja [como abri-lo com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
 - **Há poucos proxies.** Veja [encontrar proxies gratuitos que funcionam](find-free-proxies.pt.md).
 - **O aplicativo no celular não funciona.** Veja [Android](phone-android.pt.md#se-não-funcionar) ou [iPhone](phone-iphone.pt.md#se-não-funcionar).

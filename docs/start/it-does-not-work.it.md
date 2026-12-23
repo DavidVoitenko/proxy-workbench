@@ -53,6 +53,6 @@ Chiunque può leggerlo: non pubblicare mai i tuoi link, le password o gli indiri
 
 ## Se non ha funzionato
 
-- **Il sistema non ti lascia aprire l’app.** Leggi [come aprirla in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
+- **Il sistema non ti lascia aprire l’app.** Leggi [come aprirla in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
 - **Ci sono troppo pochi proxy.** Leggi [Trova proxy gratuiti che funzionano](find-free-proxies.it.md).
 - **L’app sul telefono non funziona.** Leggi [Android](phone-android.it.md#se-non-ha-funzionato) o [iPhone](phone-iphone.it.md#se-non-ha-funzionato).

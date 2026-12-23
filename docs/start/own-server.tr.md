@@ -25,7 +25,7 @@ Deneyimli kullanıcılar içindir. Başka bir ülkede küçük bir sunucu kirala
 
 ## Sonra uygulamanın sunucuyu ayarlamasına izin verin
 
-1. Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. **Tüm yöntemler ve ayarlar** düğmesine, ardından **Deneyimli kullanıcılar için** ve **Kendi sunucunuzu kurun** seçeneklerine basın.
 3. Yeni sunucunun adresini **Sunucu adresi** alanına yapıştırın. **Bu bilgisayardaki SSH anahtar dosyası** alanına `~/.ssh/id_ed25519` yazın.
 4. **Örtü sitesi** alanına bulunduğunuz yerde açılan büyük bir yabancı sitenin adresini yazın. Dışarıdan bakanlar sunucunuz yerine o siteyi görür.

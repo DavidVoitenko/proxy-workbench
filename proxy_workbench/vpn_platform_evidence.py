@@ -1,7 +1,7 @@
 """Offline QA of the owner's original VPN test snapshots per OS and scenario.
 
 The owner supplies one local JSON document with the original measurements of
-their own test runs embedded inline (see docs/vpn-platform-evidence.md). The
+their own test runs embedded inline (see docs/development/vpn-platform-evidence.md). The
 module checks the strict format, binds every run to the app revision, core
 version, OS, phase and collection time, sets aside replaced, stale, synthetic
 and failed runs and reports which baseline test conditions of the
@@ -474,7 +474,7 @@ class _Parser(argparse.ArgumentParser):
 def _parser():
     parser = _Parser(prog='python -m proxy_workbench.vpn_platform_evidence', allow_abbrev=False,
                      description='Offline review of original VPN test snapshots per OS. '
-                                 'See docs/vpn-platform-evidence.md.')
+                                 'See docs/development/vpn-platform-evidence.md.')
     parser.add_argument('--file', required=True, metavar='PATH', help='local .json evidence document')
     parser.add_argument('--json', action='store_true', help='print the JSON report')
     parser.add_argument('--max-age-days', type=int, default=DEFAULT_MAX_AGE_DAYS, metavar='N',

@@ -8,7 +8,7 @@
 
 - **报告问题：**提交一个 [issue](https://github.com/DavidVoitenko/proxy-workbench/issues)，写明您的操作系统、应用版本以及预期结果。**工作原理**中的诊断信息会很有帮助。
 - **推荐来源：**在 [issue #6](https://github.com/DavidVoitenko/proxy-workbench/issues/6) 中提供网址和该来源提供的数据格式。
-- **改进翻译：**按照[单页翻译指南](../translating.md)操作。运行 `python packaging/locale_coverage.py --summary`，查看 12 个界面语言文件中哪些需要帮助。
+- **改进翻译：**按照[单页翻译指南](../development/translating.md)操作。运行 `python packaging/locale_coverage.py --summary`，查看 12 个界面语言文件中哪些需要帮助。
 - **认领任务：**查看带有 [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) 或 [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted) 标签的问题，也可以查看[路线图](https://github.com/DavidVoitenko/proxy-workbench/issues/17)。
 
 ## 您的第一个 pull request
@@ -26,7 +26,7 @@
 
 ## 保持指南更新
 
-如果用户可见的行为发生变化，同一个 pull request 中也要更新相应文档。用户操作有变化时，请同时更新[英文手册](../manual.en.md)和[俄文手册](../manual.ru.md)。两个版本的章节标识要保持一致，这样切换语言时读者仍能留在原来的位置。新增功能时，请在[文档索引](../README.md)中链接到对应指南。标明需要开发环境副本的功能。两个 README 中的安装说明要与实际发布版本一致。
+如果用户可见的行为发生变化，同一个 pull request 中也要更新相应文档。用户操作有变化时，请同时更新[英文手册](../program/manual.en.md)和[俄文手册](../program/manual.ru.md)。两个版本的章节标识要保持一致，这样切换语言时读者仍能留在原来的位置。新增功能时，请在[文档索引](../README.md)中链接到对应指南。标明需要开发环境副本的功能。两个 README 中的安装说明要与实际发布版本一致。
 
 ## 保持模块专注
 
@@ -36,7 +36,7 @@
 
 ## 开发环境设置
 
-请使用 Python 3.11 或更新版本，并安装 Git。[API 指南](../api.md)介绍了如何提交任务、查看进度和结果，以及如何重试。
+请使用 Python 3.11 或更新版本，并安装 Git。[API 指南](../automation/api.md)介绍了如何提交任务、查看进度和结果，以及如何重试。
 
 ```sh
 git clone https://github.com/DavidVoitenko/proxy-workbench.git

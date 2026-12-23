@@ -17,7 +17,7 @@ order: 5
 
 ## На комп’ютері
 
-1. Відкрийте Proxy Workbench і ліворуч виберіть **Інтернет**. Ще не маєте застосунку? [Завантажте його](https://davidvoitenko.github.io/proxy-workbench/download.uk.html) і [відкрийте безпечно](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Відкрийте Proxy Workbench і ліворуч виберіть **Інтернет**. Ще не маєте застосунку? [Завантажте його](https://davidvoitenko.github.io/proxy-workbench/download.uk.html) і [відкрийте безпечно](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Натисніть **Усі способи й налаштування**, потім **Для ШІ-сервісів: ChatGPT, Claude, Gemini**.
 3. Виберіть потрібні сервіси. ChatGPT, Claude і Gemini вже вибрані: натисніть на сервіс, щоб прибрати його. Що більше сервісів виберете, то важче знайти одну адресу для всіх.
 4. Натисніть **Перевірити звідси**. Якщо всюди написано **працює**, проблема не в мережі, і більше нічого робити не треба.

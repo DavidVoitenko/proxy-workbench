@@ -13,7 +13,7 @@ order: 3
 
 Wir haben keine eigene iPhone-App. Ihr Computer bereitet alles vor, und das iPhone scannt einen Code. Computer und Handy müssen mit demselben WLAN verbunden sein.
 
-**Zuerst am Computer:** Öffnen Sie Proxy Workbench, wählen Sie **Internet**, drücken Sie **Handy verbinden** und dann **iPhone**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
+**Zuerst am Computer:** Öffnen Sie Proxy Workbench, wählen Sie **Internet**, drücken Sie **Handy verbinden** und dann **iPhone**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | Was Sie brauchen | Unterwegs nutzbar |
 | --- | --- | --- |

@@ -36,7 +36,7 @@ order: 10
 ## 在电脑上
 
 1. 在手机上关闭 Wi-Fi 和其他 VPN，再开启热点（iPhone 上叫 **个人热点**）。将电脑连接到手机热点，让电脑使用移动网络。
-2. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../download-warnings.md#if-your-system-warns-about-a-download)。
+2. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../program/download-warnings.md#if-your-system-warns-about-a-download)。
 3. 点击 **网站打不开？**
 4. 点击 **检查此处是否只能打开获准的网站**，查看检测结果。
    - **“此网络没有获准网站名单”。** [点一个按钮](connect.zh-CN.md)即可。

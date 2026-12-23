@@ -53,7 +53,7 @@ class QuotedFields(unittest.TestCase):
             self.assertTrue(resolved.auth == expected, 'credentials changed')
 
     def test_examples_from_the_import_guide(self):
-        guide = Path(__file__).resolve().parents[1] / 'docs' / 'personal-import.md'
+        guide = Path(__file__).resolve().parents[1] / 'docs' / 'proxies/personal-import.md'
         section = guide.read_text(encoding='utf-8').split('### Quoted logins and passwords', 1)[1]
         batch, ambiguous = [part.partition('\n```')[0] for part in section.split('```text\n')[1:3]]
         preview = self.request('preview', text=batch)

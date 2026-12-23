@@ -17,7 +17,7 @@ Bir yapay zekâ hizmeti sayfasını gösterebilir ama ülkenize veya adresinize 
 
 ## Bilgisayarda
 
-1. Proxy Workbench'i açın ve soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Proxy Workbench'i açın ve soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. **Tüm yöntemler ve ayarlar**, ardından **Yapay zekâ servisleri için: ChatGPT, Claude, Gemini** seçeneğine basın.
 3. İhtiyacınız olan hizmetleri seçin. ChatGPT, Claude ve Gemini zaten seçilidir; seçimi kaldırmak için üzerlerine basın. Ne kadar çok hizmet seçerseniz hepsi için tek bir adres bulmak o kadar zorlaşır.
 4. **Buradan denetle** düğmesine basın. Her yerde **çalışıyor** yazıyorsa sorun ağda değildir; başka bir şey yapmanız gerekmez.

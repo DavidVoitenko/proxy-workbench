@@ -17,7 +17,7 @@ Sus proxies, servidores, ajustes y resultados están en una carpeta. Cópiela y 
 
 1. En el ordenador antiguo, cierre la aplicación: en Mac, desde el menú junto al reloj; en Windows, con **Salir de Proxy Workbench** en el menú Inicio. Cerrar su página no basta.
 2. Abra la carpeta de la tabla y suba un nivel. Copie toda la carpeta `proxy-workbench` en una memoria USB.
-3. En el ordenador nuevo, [descargue la aplicación](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [prepárela](../download-warnings.md#if-your-system-warns-about-a-download), pero no la abra todavía.
+3. En el ordenador nuevo, [descargue la aplicación](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [prepárela](../program/download-warnings.md#if-your-system-warns-about-a-download), pero no la abra todavía.
 4. Ponga la carpeta `proxy-workbench` en el lugar indicado en la tabla.
 5. Abra la aplicación. Allí estarán sus proxies y ajustes. Pulse **Conectar**.
 6. Borre la copia de la memoria USB.

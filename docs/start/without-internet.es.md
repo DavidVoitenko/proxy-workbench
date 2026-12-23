@@ -19,7 +19,7 @@ La otra persona no puede abrir la página de descarga. Llévele la aplicación y
 
 ## Están en la misma habitación: por Wi-Fi
 
-1. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Pulse **Todas las opciones y ajustes** y después **Comparta la aplicación**.
 3. En **Añadir la aplicación para**, elija el sistema del otro dispositivo.
 4. Pulse **Compartir por Wi-Fi**. Aparecerán un código y un número.
@@ -32,11 +32,11 @@ Desde un teléfono Android es más sencillo: pulse **Más**, luego **Comparta la
 
 ## Llévela en una memoria USB
 
-1. Descargue la aplicación para el otro ordenador desde la [página de descarga](https://davidvoitenko.github.io/proxy-workbench/download.es.html). [Compare su suma de comprobación](../download-warnings.md#step-2-compare-the-checksum) (en inglés) y copie el archivo en la memoria.
+1. Descargue la aplicación para el otro ordenador desde la [página de descarga](https://davidvoitenko.github.io/proxy-workbench/download.es.html). [Compare su suma de comprobación](../program/download-warnings.md#step-2-compare-the-checksum) (en inglés) y copie el archivo en la memoria.
 2. En la misma sección de la aplicación, elija los servidores en **Qué servidores dar**.
 3. Pulse **Crear un archivo**. Aparecerá un archivo cuyo nombre termina en `.pwopen` y una contraseña.
 4. Copie el archivo en la memoria USB. Apunte la contraseña en un papel y guárdelo por separado.
-5. En el otro ordenador, copie los dos archivos de la memoria y [abra la aplicación de forma segura](../download-warnings.md#step-3-open-the-file) (en inglés).
+5. En el otro ordenador, copie los dos archivos de la memoria y [abra la aplicación de forma segura](../program/download-warnings.md#step-3-open-the-file) (en inglés).
 6. En la misma sección de la aplicación, pulse **Me han dado un archivo**, elija el archivo y escriba la contraseña.
 7. Pulse **Comprobar el archivo** y después **Añadir los servidores y guardar los archivos**. Ahora pulse **Conectar**.
 

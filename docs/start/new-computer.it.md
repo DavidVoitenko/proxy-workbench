@@ -17,7 +17,7 @@ Proxy, server, impostazioni e risultati sono in una cartella. Copiala e riprendi
 
 1. Sul vecchio computer chiudi l’app: su Mac dal menu accanto all’orologio, su Windows scegli **Quit Proxy Workbench** nel menu Start. Chiudere la pagina non basta.
 2. Apri la cartella indicata nella tabella qui sotto e sali di un livello. Copia tutta la cartella `proxy-workbench` su una chiavetta USB.
-3. Sul nuovo computer [scarica l’app](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [preparala](../download-warnings.md#if-your-system-warns-about-a-download), ma non avviarla ancora.
+3. Sul nuovo computer [scarica l’app](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [preparala](../program/download-warnings.md#if-your-system-warns-about-a-download), ma non avviarla ancora.
 4. Metti la cartella `proxy-workbench` nel percorso indicato nella tabella.
 5. Avvia l’app. Troverai i proxy e le impostazioni. Premi **Connetti**.
 6. Elimina la copia dalla chiavetta.

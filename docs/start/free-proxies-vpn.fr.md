@@ -17,7 +17,7 @@ Le bouton **Se connecter** essaie déjà des proxys gratuits si aucune meilleure
 
 ## Que faire
 
-1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la en toute sécurité](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la en toute sécurité](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Appuyez sur **Toutes les méthodes et réglages**, puis sur **Solutions gratuites : sans serveur, Telegram**.
 3. Ouvrez **Proxys gratuits : trouver, vérifier et se connecter**.
 4. Saisissez le site voulu, ou laissez le champ vide.

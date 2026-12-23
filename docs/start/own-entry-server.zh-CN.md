@@ -21,7 +21,7 @@ order: 32
 
 ## 操作步骤
 
-打开 Proxy Workbench，在左侧选择 **互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../download-warnings.md#if-your-system-warns-about-a-download)。点击 **网站打不开？**，然后点击 **这里只能打开部分网站**。应用会引导您完成七个步骤。
+打开 Proxy Workbench，在左侧选择 **互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../program/download-warnings.md#if-your-system-warns-about-a-download)。点击 **网站打不开？**，然后点击 **这里只能打开部分网站**。应用会引导您完成七个步骤。
 
 1. **检查网络。** 关闭 VPN，并让电脑连接到[手机热点](allowed-sites-only.zh-CN.md#在电脑上)。点击 **用这台电脑检查**。
 2. **境外服务器。** 选择您的境外服务器，然后点击 **继续**。

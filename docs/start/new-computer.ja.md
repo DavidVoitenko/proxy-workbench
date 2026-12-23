@@ -17,7 +17,7 @@ order: 12
 
 1. 古いパソコンでアプリを終了します。Mac では時計の横のメニューから、Windows ではスタートメニューの **Proxy Workbench を終了**から終了します。画面を閉じるだけでは終了しません。
 2. 下の表にあるフォルダーを開き、ひとつ上の階層に移動します。`proxy-workbench` フォルダー全体を USB メモリーにコピーします。
-3. 新しいパソコンで[アプリをダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)し、[使えるように準備](../download-warnings.md#if-your-system-warns-about-a-download)します。まだ起動しないでください。
+3. 新しいパソコンで[アプリをダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)し、[使えるように準備](../program/download-warnings.md#if-your-system-warns-about-a-download)します。まだ起動しないでください。
 4. 表にある場所へ `proxy-workbench` フォルダーを置きます。
 5. アプリを起動します。プロキシと設定が引き継がれています。**接続**を押します。
 6. USB メモリーのコピーを削除します。

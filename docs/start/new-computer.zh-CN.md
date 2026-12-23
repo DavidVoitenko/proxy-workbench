@@ -17,7 +17,7 @@ order: 12
 
 1. 在旧电脑上退出应用：Mac 用户点击时钟旁菜单中的退出选项；Windows 用户在“开始”菜单中选择 **退出 Proxy Workbench**。只关闭应用窗口还不够。
 2. 打开下表中的文件夹，再返回上一级。把整个 `proxy-workbench` 文件夹复制到 U 盘。
-3. 在新电脑上[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[按说明做好准备](../download-warnings.md#if-your-system-warns-about-a-download)，但先不要启动。
+3. 在新电脑上[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[按说明做好准备](../program/download-warnings.md#if-your-system-warns-about-a-download)，但先不要启动。
 4. 把 `proxy-workbench` 文件夹放到表格所列的位置。
 5. 启动应用。您的代理和设置都在。点击 **连接**。
 6. 删除 U 盘里的副本。

@@ -21,7 +21,7 @@ Il vous faut [votre propre serveur à l’étranger](own-server.fr.md) et de quo
 
 ## Que faire
 
-Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../download-warnings.md#if-your-system-warns-about-a-download). Cliquez sur **Un site ne s’ouvre pas ?**, puis sur **Seuls quelques sites s’ouvrent ici**. L’application vous guide en sept étapes.
+Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download). Cliquez sur **Un site ne s’ouvre pas ?**, puis sur **Seuls quelques sites s’ouvrent ici**. L’application vous guide en sept étapes.
 
 1. **Vérifier le réseau.** Désactivez tout VPN et connectez l’ordinateur au [point d’accès de votre téléphone](allowed-sites-only.fr.md#sur-un-ordinateur). Cliquez sur **Vérifier depuis cet ordinateur**.
 2. **Un serveur à l’étranger.** Choisissez votre serveur à l’étranger et cliquez sur **Continuer**.

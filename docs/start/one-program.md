@@ -15,7 +15,7 @@ A game or a bank program refuses to work with the VPN? Let it go online directly
 
 ## One program without the VPN, on a computer
 
-1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Press **All ways and settings**, then **Choose which sites go through the connection**.
 3. Under **Programs without the VPN**, press **Choose a program** and choose its file. It is saved at once.
 4. The program starts another one, such as a game from a launcher? Add that one too.

@@ -17,7 +17,7 @@ order: 12
 
 1. На старому комп’ютері закрийте застосунок: на Mac — у меню біля годинника, у Windows — виберіть **Вийти з Proxy Workbench** у меню «Пуск». Просто закрити його вікно недостатньо.
 2. Відкрийте папку з таблиці нижче й перейдіть на рівень вище. Скопіюйте всю папку `proxy-workbench` на USB-накопичувач.
-3. На новому комп’ютері [завантажте застосунок](https://davidvoitenko.github.io/proxy-workbench/download.uk.html) і [підготуйте його до роботи](../download-warnings.md#if-your-system-warns-about-a-download), але поки не запускайте.
+3. На новому комп’ютері [завантажте застосунок](https://davidvoitenko.github.io/proxy-workbench/download.uk.html) і [підготуйте його до роботи](../program/download-warnings.md#if-your-system-warns-about-a-download), але поки не запускайте.
 4. Перемістіть папку `proxy-workbench` у місце, вказане в таблиці.
 5. Запустіть застосунок. Ваші проксі й налаштування вже будуть там. Натисніть **Підключити**.
 6. Видаліть копію з USB-накопичувача.

@@ -19,7 +19,7 @@ Para usuarios con experiencia. Usted vive donde los sitios se abren libremente, 
 
 ## Qué hacer
 
-1. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Pulse **Todas las opciones y ajustes**, después **Para usuarios con experiencia** y **Comparta su conexión a internet**.
 3. Mire las tres cifras: 2000 MB al día, 30 días, una persona. Puede dejarlas como están.
 4. Pulse **Ver qué va a cambiar**. La aplicación muestra qué puertos abrirá en este ordenador.

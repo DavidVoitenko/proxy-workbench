@@ -121,7 +121,7 @@ def main(argv=None):
             print(exc, file=sys.stderr)
             return 1
         except OSError:
-            print('Cannot write the data volume. Check UID/GID access in docs/docker.md.', file=sys.stderr)
+            print('Cannot write the data volume. Check UID/GID access in docs/automation/docker.md.', file=sys.stderr)
             return 1
         return 0
     try:

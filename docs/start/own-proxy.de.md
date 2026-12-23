@@ -18,7 +18,7 @@ Sie haben einen Proxy gekauft: Der Anbieter hat Ihnen Adresse, Port, Benutzernam
 ## Am Computer
 
 1. Kopieren Sie alles, was Ihnen der Anbieter geschickt hat.
-2. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download).
+2. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. Drücken Sie **Ich habe einen eigenen Proxy** und fügen Sie die Angaben ein.
 4. Drücken Sie **Prüfen und verbinden**. Die App erkennt den Proxy-Typ, prüft, ob sich Webseiten damit öffnen lassen, und verbindet Sie.
 5. Sobald **Sie sind verbunden** angezeigt wird, sehen Sie sich das Land an. Die App weist Sie darauf hin, wenn es nicht dem versprochenen Land entspricht.

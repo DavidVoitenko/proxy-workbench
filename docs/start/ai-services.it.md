@@ -17,7 +17,7 @@ Un servizio di IA può mostrare la sua pagina e poi rifiutare il tuo paese o il 
 
 ## Su un computer
 
-1. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Premi **Tutti i metodi e le impostazioni**, poi **Per i servizi di IA: ChatGPT, Claude, Gemini**.
 3. Scegli i servizi che ti servono. ChatGPT, Claude e Gemini sono già selezionati: premi uno per escluderlo. Più servizi scegli, più è difficile trovare un indirizzo che vada bene per tutti.
 4. Premi **Controlla da qui**. Se per tutti compare **funziona**, il problema non è la rete e non devi fare altro.

@@ -21,7 +21,7 @@ You need [your own server abroad](own-server.md) and money for a second server i
 
 ## What to do
 
-Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download). Press **A site does not open?**, then **Only a few sites open here**. The app leads you through seven steps.
+Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download). Press **A site does not open?**, then **Only a few sites open here**. The app leads you through seven steps.
 
 1. **Check the network.** Turn off any VPN and connect the computer to the [hotspot of your phone](allowed-sites-only.md#on-a-computer). Press **Check from this computer**.
 2. **A server abroad.** Choose your server abroad and press **Continue**.

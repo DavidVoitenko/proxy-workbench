@@ -86,7 +86,7 @@ Your address is not always hidden. If the screen says **On, without a server**, 
 
 - GitHub builds the files from this code and signs a record of it: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
 - More than 18 000 automated tests run on Windows, macOS and Linux. [See the runs](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
-- In our laboratory, not in a real network, the phone got out through three kinds of filters in about 2 seconds, and in about 12 where only approved sites open, as long as its reserve held a live server at an approved address. When everything but a few sites is closed for you, nobody gets out. [How the laboratory works](https://github.com/DavidVoitenko/proxy-workbench/blob/main/packaging/closed_networks/README.md)
+- In our laboratory, not in a real network, the phone got out through three kinds of filters in about 2 seconds, and in about 12 where only approved sites open, as long as its reserve held a live server at an approved address. When everything but a few sites is closed for you, nobody gets out.
 - Nobody from outside has audited the app. [What was tested (in Russian)](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
 - Found a weakness? Tell us [privately](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), not in a public issue.
 
@@ -111,7 +111,7 @@ Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
 macOS · `shasum -a 256 'FILE'`<br>
 Linux · `sha256sum 'FILE'`
 
-[システムの警告に対処してファイルを開く手順](../download-warnings.md#if-your-system-warns-about-a-download)<sup>EN</sup>. お使いの Mac の種類は？Apple メニューの <b>この Mac について</b>にチップまたはプロセッサ名が表示されます。 更新する前に、[データのコピーを保存](../storage.md#move-to-another-computer)<sup>EN</sup>してください。アプリを終了し、データフォルダー全体を手動でコピーします。内蔵のコピー機能では、VPN のリンク、自分のサーバー、保存したプロキシはコピーされません。
+[システムの警告に対処してファイルを開く手順](../program/download-warnings.md#if-your-system-warns-about-a-download)<sup>EN</sup>. お使いの Mac の種類は？Apple メニューの <b>この Mac について</b>にチップまたはプロセッサ名が表示されます。 更新する前に、[データのコピーを保存](../program/storage.md#move-to-another-computer)<sup>EN</sup>してください。アプリを終了し、データフォルダー全体を手動でコピーします。内蔵のコピー機能では、VPN のリンク、自分のサーバー、保存したプロキシはコピーされません。
 
 </details>
 
@@ -168,7 +168,7 @@ The same and more, each function with its guide:
 
 - [ボタンひとつ](https://davidvoitenko.github.io/proxy-workbench/start/connect.ja.html)。 アプリが使える方法を探します。サーバーを使わない方法、無料サーバー、チェック済みの無料プロキシを試します。
 - [Country](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.html)<sup>EN</sup>. The fastest one, or any country of the free lists: the app looks for a server there and checks that sites really see that country.
-- [Leave out countries](../internet-connection.md)<sup>EN</sup> where you do not want to be, for example your own.
+- [Leave out countries](../vpn/internet-connection.md)<sup>EN</sup> where you do not want to be, for example your own.
 - [Speed and a clean address](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup>. One button shows the speed, how sites see the address and whether anything goes past the VPN.
 - [自分のプロキシ](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.ja.html)。 販売元から届いた情報を貼り付け、<b>確認して接続</b>を押します。
 - [サーバーが使えなくなったら](https://davidvoitenko.github.io/proxy-workbench/start/connect.ja.html)、 次に使えるサーバーへ切り替えます。無料サーバーを許可していれば、そのひとつに切り替わることもあります。
@@ -176,10 +176,10 @@ The same and more, each function with its guide:
 - [A console, a TV or a router](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>. The computer gives a PlayStation, a Switch or a TV an address, and a router a file. Not yet tried on real devices.
 - [接続するサイト](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.ja.html)。 すべて、一覧にあるサイトだけ、または銀行など一覧にあるサイト以外のすべてを選べます。
 - [Programs without the VPN](https://davidvoitenko.github.io/proxy-workbench/start/one-program.html)<sup>EN</sup>. Choose the file of the program itself: Snap, Flatpak and AppImage do not work this way. On a Mac with macOS 27 list the sites instead.
-- [Block ads and trackers](../internet-connection.md)<sup>EN</sup>. Off at first. Ads inside videos may stay.
+- [Block ads and trackers](../vpn/internet-connection.md)<sup>EN</sup>. Off at first. Ads inside videos may stay.
 - [アドレスを常に隠す](https://davidvoitenko.github.io/proxy-workbench/start/connect.ja.html)。 サーバーを使わない方法はスキップします。<b>パソコン全体</b>がオフの場合、ブラウザー内の通話や一部のプログラムは VPN を通らないことがあります。
 - [接続が切れたら通信を止める](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.ja.html)。 初期設定ではオフです。ブラウザーのサイトは VPN 経由になるまで待ちます。すべてのプログラムで有効にするには、<b>パソコン全体</b>もオンにしてください。
-- [A message when the connection is lost](../internet-connection.md)<sup>EN</sup>, also while the page is closed.
+- [A message when the connection is lost](../vpn/internet-connection.md)<sup>EN</sup>, also while the page is closed.
 - [再起動後に再接続](https://davidvoitenko.github.io/proxy-workbench/start/connect.ja.html)するには、<b>パソコン起動時に自動接続</b>にチェックを入れます。<b>パソコン全体</b>がオンの場合は、毎回システムの許可が必要なため、<b>接続</b>を押してください。
 - [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.ja.html)。 サーバーもアカウント登録も使わずに、メッセージを受け取れます。
 - [サイトが開かない理由](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.ja.html)。 アドレスを入力すると、原因をわかりやすく表示し、役立つ可能性のあるボタンを案内します。
@@ -259,8 +259,8 @@ Android アプリは Android 10 と 14 のエミュレーターでテストし�
 <summary><b>使いやすさとプライバシー</b> · <b>7</b></summary>
 
 - 12 言語に対応。ダークテーマとライトテーマを選べます。
-- [All tools on one page](../all-tools.md)<sup>EN</sup>, with a search for what you want to do.
-- [アプリは自動で更新](../auto-update.md)<sup>EN</sup>し、ファイルも事前に確認します。Mac では最後の操作が必要で、Android では確認を求められることがあります。この機能はオフにもできます。
+- [All tools on one page](../program/all-tools.md)<sup>EN</sup>, with a search for what you want to do.
+- [アプリは自動で更新](../program/auto-update.md)<sup>EN</sup>し、ファイルも事前に確認します。Mac では最後の操作が必要で、Android では確認を求められることがあります。この機能はオフにもできます。
 - アカウント不要。利用状況の統計も集めません。
 - [リンクと結果はパソコンに保存](../privacy.md)<sup>EN</sup>され、設定と同じフォルダーにまとまっています。
 - [別のパソコンへ移す](https://davidvoitenko.github.io/proxy-workbench/start/new-computer.ja.html)。 アプリを終了し、データフォルダー全体を手動でコピーします。内蔵のコピー機能では、VPN のリンク、自分のサーバー、保存したプロキシはコピーされません。
@@ -304,12 +304,12 @@ You do not need this to begin.
 <details>
 <summary><b>Checks of proxies in detail</b> · <b>7</b></summary>
 
-- [Many proxies of your own](../own-proxies.md)<sup>EN</sup>. Paste the whole list from the seller. The address can change every few minutes, and each browser profile can have one of its own.
+- [Many proxies of your own](../proxies/own-proxies.md)<sup>EN</sup>. Paste the whole list from the seller. The address can change every few minutes, and each browser profile can have one of its own.
 - [自分のアドレスが伝わるか](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>。 プロキシ経由でアクセスしたとき、サイトに自分のアドレスが伝わるか確認できます。
 - [偽の証明書](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.ja.html)。 チェックしたサイトの証明書を差し替えたことが検出されたプロキシは除外します。
 - [履歴](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>。 前のチェック結果が残るので、長く使えるプロキシがわかります。
-- [スケジュール](../schedule-cli.md)<sup>EN</sup>。 自宅のサーバーでも、設定した時刻に再チェックできます。
-- [有料アカウント](../provider-adapters.md)<sup>EN</sup>。 提供者からリストを読み込み、自分のサイトで提供者を比べられます。
+- [スケジュール](../automation/schedule-cli.md)<sup>EN</sup>。 自宅のサーバーでも、設定した時刻に再チェックできます。
+- [有料アカウント](../proxies/provider-adapters.md)<sup>EN</sup>。 提供者からリストを読み込み、自分のサイトで提供者を比べられます。
 - [家庭用ルーターでも使いやすく](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ja.html)。 ルーターが新しい接続を受け付けない場合、検索を遅くして再試行します。
 
 </details>
@@ -318,11 +318,11 @@ You do not need this to begin.
 <summary><b>プログラム用のひとつのアドレス</b> · <b>7</b></summary>
 
 - [ひとつのアドレス](https://davidvoitenko.github.io/proxy-workbench/start/one-address.ja.html)、 `127.0.0.1:8899` はログイン名とパスワードを設定して使います。HTTP と SOCKS5 を受け付け、接続ごとに使えるプロキシへつなぎます。
-- [自動で切り替え](../exit-rotation.md)<sup>EN</sup>は、オンにすると接続失敗時や数分ごとに切り替わります。https:// のサイトで拒否された場合は、<b>今すぐ切り替える</b>を押すか、スクリプトから切り替えを指示できます。
-- [自分のプロキシや有料プロキシ](../exit-rotation.md)<sup>EN</sup>も使えます。有料のものには 1 日の上限を設定できます。
-- [モバイルプロキシ](../exit-rotation.md)<sup>EN</sup>。 アプリが提供者のリンクを開き、新しいアドレスを待ちます。
+- [自動で切り替え](../gateway/exit-rotation.md)<sup>EN</sup>は、オンにすると接続失敗時や数分ごとに切り替わります。https:// のサイトで拒否された場合は、<b>今すぐ切り替える</b>を押すか、スクリプトから切り替えを指示できます。
+- [自分のプロキシや有料プロキシ](../gateway/exit-rotation.md)<sup>EN</sup>も使えます。有料のものには 1 日の上限を設定できます。
+- [モバイルプロキシ](../gateway/exit-rotation.md)<sup>EN</sup>。 アプリが提供者のリンクを開き、新しいアドレスを待ちます。
 - [同じアドレスを保つ](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#gateway)<sup>EN</sup>。 ログイン名にセッション名を設定すると、指定した時間は同じプロキシを使います。
-- [グループ](../group-ports.md)<sup>EN</sup>。 国ごと、用途ごとにポートを分けられます。
+- [グループ](../gateway/group-ports.md)<sup>EN</sup>。 国ごと、用途ごとにポートを分けられます。
 - [自宅のネットワーク](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#gateway)<sup>EN</sup>。 パスワードを設定すれば、ほかの端末からもこのアドレスを使えます。
 
 </details>
@@ -331,23 +331,23 @@ You do not need this to begin.
 <summary><b>書き出し</b> · <b>4</b></summary>
 
 - [ファイル](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#export)<sup>EN</sup>。 TXT、CSV、JSON、proxychains 用リスト、PAC ファイル、自分の形式に対応しています。
-- [アンチ検出ブラウザー](../antidetect.md)<sup>EN</sup>。 AdsPower、Dolphin Anty、GoLogin、Multilogin、Octo Browser、Undetectable、Incogniton、MoreLogin、Kameleo に対応しています。
+- [アンチ検出ブラウザー](../gateway/antidetect.md)<sup>EN</sup>。 AdsPower、Dolphin Anty、GoLogin、Multilogin、Octo Browser、Undetectable、Incogniton、MoreLogin、Kameleo に対応しています。
 - [Clash と sing-box](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#export)<sup>EN</sup>。 これらのクライアント用に設定済みのプロファイルを作れます。
-- [自分の IPv6 範囲](../ipv6-prefix.md)<sup>EN</sup>。 借りたサーバーひとつを、接続ごとに新しいアドレスを使うプロキシにできます。
+- [自分の IPv6 範囲](../gateway/ipv6-prefix.md)<sup>EN</sup>。 借りたサーバーひとつを、接続ごとに新しいアドレスを使うプロキシにできます。
 
 </details>
 
 <details>
 <summary><b>自動化</b> · <b>8</b></summary>
 
-- [API](../api.md)<sup>EN</sup>。 ローカル HTTP 経由でチェックを開始し、結果を取得できます。
-- [MCP](../mcp-status.md)<sup>EN</sup>。 AI エージェント向けのローカルサーバーです。許可するまでは読み取り専用です。
-- [n8n](../n8n.md)<sup>EN</sup>。 コミュニティノード `n8n-nodes-proxy-workbench` を使えます。
-- [GitHub Action](../github-action.md)<sup>EN</sup>. Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.
-- [Docker](../docker.md)<sup>EN</sup>。 サーバーや NAS でチェック、API、ゲートウェイを動かせます。
-- [A Linux server without a screen](../linux-server.md)<sup>EN</sup>. A VPN for the whole server over SSH, and a start together with the system.
-- Chrome と Firefox 用の[ブラウザー拡張機能](../browser-extension.md)<sup>EN</sup>もあります。[Home Assistant](../home-assistant.md)<sup>EN</sup>、[Grafana](../group-metrics.md)<sup>EN</sup>、[Crawlee](../crawlee.md)<sup>EN</sup>用のファイルも用意しています。
-- [コマンドライン](../guide.md)<sup>EN</sup>。 ほとんどの機能を端末からも使えます。Python パッケージでは `proxy-workbench --help`、Windows インストーラー版では `proxy-workbench-cli --help` を実行します。
+- [API](../automation/api.md)<sup>EN</sup>。 ローカル HTTP 経由でチェックを開始し、結果を取得できます。
+- [MCP](../automation/mcp-status.md)<sup>EN</sup>。 AI エージェント向けのローカルサーバーです。許可するまでは読み取り専用です。
+- [n8n](../automation/n8n.md)<sup>EN</sup>。 コミュニティノード `n8n-nodes-proxy-workbench` を使えます。
+- [GitHub Action](../automation/github-action.md)<sup>EN</sup>. Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.
+- [Docker](../automation/docker.md)<sup>EN</sup>。 サーバーや NAS でチェック、API、ゲートウェイを動かせます。
+- [A Linux server without a screen](../vpn/linux-server.md)<sup>EN</sup>. A VPN for the whole server over SSH, and a start together with the system.
+- Chrome と Firefox 用の[ブラウザー拡張機能](../automation/browser-extension.md)<sup>EN</sup>もあります。[Home Assistant](../automation/home-assistant.md)<sup>EN</sup>、[Grafana](../gateway/group-metrics.md)<sup>EN</sup>、[Crawlee](../automation/crawlee.md)<sup>EN</sup>用のファイルも用意しています。
+- [コマンドライン](../program/guide.md)<sup>EN</sup>。 ほとんどの機能を端末からも使えます。Python パッケージでは `proxy-workbench --help`、Windows インストーラー版では `proxy-workbench-cli --help` を実行します。
 
 </details>
 
@@ -463,7 +463,7 @@ flowchart LR
   A["Android app<br>native/android-vpn/"] --> I
 ```
 
-Python 3.11 以降、ローカルのウェブ画面、Android ネイティブアプリを使っています。[コードの構成とテスト方法](../contributing/CONTRIBUTING.ja.md) · [API](../api.md)<sup>EN</sup> · [MCP](../mcp-status.md)<sup>EN</sup> · [開発計画](../next.ja.md) · [変更履歴](../../CHANGELOG.md)
+Python 3.11 以降、ローカルのウェブ画面、Android ネイティブアプリを使っています。[コードの構成とテスト方法](../contributing/CONTRIBUTING.ja.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [開発計画](../development/next.ja.md) · [変更履歴](../../CHANGELOG.md)
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 

@@ -8,5 +8,5 @@ contact_links:
     url: https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new
     about: Report vulnerabilities privately, not in a public issue. Сообщайте об уязвимостях закрыто.
   - name: User guide / Руководство
-    url: https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/manual.en.md#faq
+    url: https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/program/manual.en.md#faq
     about: Answers to common questions. Ответы на частые вопросы.

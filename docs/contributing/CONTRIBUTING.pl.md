@@ -8,7 +8,7 @@ Dziękujemy za pomoc. Zgłoszenia błędów, nowe publiczne źródła proxy, tł
 
 - **Zgłoś błąd:** otwórz [issue](https://github.com/DavidVoitenko/proxy-workbench/issues) i podaj system, wersję aplikacji oraz to, co według Ciebie powinno się stać. Informacje diagnostyczne w sekcji **Jak to działa** bardzo pomagają.
 - **Zaproponuj źródło:** dodaj je do [issue #6](https://github.com/DavidVoitenko/proxy-workbench/issues/6), podając URL i format udostępnianej listy.
-- **Popraw tłumaczenie.** Skorzystaj z [krótkiej instrukcji tłumaczenia](../translating.md). Uruchom `python packaging/locale_coverage.py --summary`, aby zobaczyć, którym z 12 słowników interfejsu przyda się pomoc.
+- **Popraw tłumaczenie.** Skorzystaj z [krótkiej instrukcji tłumaczenia](../development/translating.md). Uruchom `python packaging/locale_coverage.py --summary`, aby zobaczyć, którym z 12 słowników interfejsu przyda się pomoc.
 - **Podejmij się zadania:** poszukaj zgłoszeń oznaczonych [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) lub [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted), albo zadania na [liście planów](https://github.com/DavidVoitenko/proxy-workbench/issues/17).
 
 ## Twój pierwszy pull request
@@ -27,7 +27,7 @@ Jeśli utrzymujesz fork, przed włączeniem sponsorowania sprawdź odbiorcę. Wo
 
 ## Dbaj o aktualność instrukcji
 
-Zmiana widocznego dla użytkownika działania wymaga uzupełnienia dokumentacji w tym samym pull requeście. Jeśli zmienia się sposób działania użytkownika, zaktualizuj razem [podręcznik po angielsku](../manual.en.md) i [podręcznik po rosyjsku](../manual.ru.md). W obu językach zachowaj te same identyfikatory sekcji, aby przełączenie języka nie zmieniało miejsca w tekście. Nową funkcję dodaj do [indeksu dokumentacji](../README.md), linkując do konkretnej instrukcji. Oznacz funkcje wymagające checkoutu do pracy nad kodem. Instrukcje instalacji w obu plikach README muszą odpowiadać rzeczywistym wydaniom.
+Zmiana widocznego dla użytkownika działania wymaga uzupełnienia dokumentacji w tym samym pull requeście. Jeśli zmienia się sposób działania użytkownika, zaktualizuj razem [podręcznik po angielsku](../program/manual.en.md) i [podręcznik po rosyjsku](../program/manual.ru.md). W obu językach zachowaj te same identyfikatory sekcji, aby przełączenie języka nie zmieniało miejsca w tekście. Nową funkcję dodaj do [indeksu dokumentacji](../README.md), linkując do konkretnej instrukcji. Oznacz funkcje wymagające checkoutu do pracy nad kodem. Instrukcje instalacji w obu plikach README muszą odpowiadać rzeczywistym wydaniom.
 
 ## Utrzymuj moduły w ryzach
 
@@ -37,7 +37,7 @@ Duży moduł podziel według odpowiedzialności. Zachowaj działanie publicznych
 
 ## Konfiguracja do pracy
 
-Używaj Pythona 3.11 lub nowszego oraz Git. [Instrukcja API](../api.md) opisuje wysyłanie zadań, postęp, wyniki i ponawianie prób.
+Używaj Pythona 3.11 lub nowszego oraz Git. [Instrukcja API](../automation/api.md) opisuje wysyłanie zadań, postęp, wyniki i ponawianie prób.
 
 ```sh
 git clone https://github.com/DavidVoitenko/proxy-workbench.git

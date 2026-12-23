@@ -8,7 +8,7 @@ Gracias por ayudar. Agradecemos los informes de errores, nuevas fuentes pública
 
 - **Informar de un error:** abra un [issue](https://github.com/DavidVoitenko/proxy-workbench/issues) e indique su sistema operativo, la versión de la aplicación y qué esperaba que ocurriera. Los diagnósticos de **Cómo funciona** ayudan mucho.
 - **Proponer una fuente:** añádala al [issue #6](https://github.com/DavidVoitenko/proxy-workbench/issues/6) con la URL y el formato que ofrece.
-- **Mejorar una traducción.** Siga la [guía de traducción de una página](../translating.md). Ejecute `python packaging/locale_coverage.py --summary` para ver a cuáles de los 12 diccionarios de la interfaz les vendría bien su ayuda.
+- **Mejorar una traducción.** Siga la [guía de traducción de una página](../development/translating.md). Ejecute `python packaging/locale_coverage.py --summary` para ver a cuáles de los 12 diccionarios de la interfaz les vendría bien su ayuda.
 - **Elegir una tarea:** busque issues con las etiquetas [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) o [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted), o una tarea de la [hoja de ruta](https://github.com/DavidVoitenko/proxy-workbench/issues/17).
 
 ## Su primera solicitud de cambios
@@ -27,7 +27,7 @@ Si mantiene un fork, revise quién recibirá los fondos antes de activar los pat
 
 ## Mantener la guía al día
 
-Todo cambio visible para las personas usuarias debe incluir la documentación correspondiente en la misma solicitud de cambios. Si cambia una acción de la persona usuaria, actualice a la vez [el manual en inglés](../manual.en.md) y [el manual en ruso](../manual.ru.md).
+Todo cambio visible para las personas usuarias debe incluir la documentación correspondiente en la misma solicitud de cambios. Si cambia una acción de la persona usuaria, actualice a la vez [el manual en inglés](../program/manual.en.md) y [el manual en ruso](../program/manual.ru.md).
 Mantenga los mismos identificadores de sección en ambos idiomas para que, al cambiar de idioma, el lector conserve el mismo punto. Si añade una función, enlace la guía concreta desde el [índice de documentación](../README.md). Indique qué funciones necesitan una copia del repositorio para desarrollarse. Mantenga las instrucciones de instalación de ambos README en consonancia con las versiones publicadas.
 
 ## Mantener los módulos centrados
@@ -39,7 +39,7 @@ Divida los módulos grandes según su responsabilidad. Mantenga las importacione
 
 ## Preparar el entorno de desarrollo
 
-Use Python 3.11 o posterior y Git. La [guía de la API](../api.md) explica cómo enviar tareas, consultar su progreso y resultados, y volver a intentarlo.
+Use Python 3.11 o posterior y Git. La [guía de la API](../automation/api.md) explica cómo enviar tareas, consultar su progreso y resultados, y volver a intentarlo.
 
 ```sh
 git clone https://github.com/DavidVoitenko/proxy-workbench.git

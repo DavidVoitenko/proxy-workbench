@@ -16,7 +16,7 @@ Thanks for helping. Bug reports, new public proxy sources, translations, documen
 **With more time**
 
 - **Report a bug:** use the [form](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=bug_report.yml) and name your system, the version and what you expected to happen. The diagnostics in **How it works** help a lot.
-- **Improve a translation.** Follow the [one-page translation guide](docs/translating.md). Run `python packaging/locale_coverage.py --summary` to see which of the 12 UI dictionaries need help.
+- **Improve a translation.** Follow the [one-page translation guide](docs/development/translating.md). Run `python packaging/locale_coverage.py --summary` to see which of the 12 UI dictionaries need help.
 - **Take a task** with the label [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) or [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted), or an item on the [roadmap](https://github.com/DavidVoitenko/proxy-workbench/issues/17).
 
 Everybody whose change is merged is named in the text of the next version and shown on the front page. If you do not want that, say so in the pull request. Please read [how we treat each other](.github/CODE_OF_CONDUCT.md).
@@ -52,8 +52,8 @@ README. A report with the label `invalid` is left out. The text of a release nam
 ## Keep the guide current
 
 A change to user-visible behavior includes the matching documentation in
-the same pull request. Update [the English manual](docs/manual.en.md) and
-[the Russian manual](docs/manual.ru.md) together if the user action changes.
+the same pull request. Update [the English manual](docs/program/manual.en.md) and
+[the Russian manual](docs/program/manual.ru.md) together if the user action changes.
 Keep the same section identifiers in both languages so language switching
 preserves the reader’s place. Add a link to the specific guide in
 [the documentation index](docs/README.md) for a new feature. Label features
@@ -76,7 +76,7 @@ changes separately so reviewers can compare the two versions.
 
 ## Development setup
 
-Use Python 3.11 or newer and Git. The [API guide](docs/api.md) covers job submission, progress, results and retries.
+Use Python 3.11 or newer and Git. The [API guide](docs/automation/api.md) covers job submission, progress, results and retries.
 
 ```sh
 git clone https://github.com/DavidVoitenko/proxy-workbench.git

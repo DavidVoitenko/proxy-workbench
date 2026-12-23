@@ -19,7 +19,7 @@ Pour les utilisateurs avertis. Vous vivez là où les sites s’ouvrent libremen
 
 ## Que faire
 
-1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Cliquez sur **Toutes les méthodes et réglages**, puis sur **Pour les utilisateurs avertis** et **Partager ma connexion**.
 3. Regardez les trois valeurs : 2000 MB par jour, 30 jours, une personne. Vous pouvez les laisser telles quelles.
 4. Cliquez sur **Voir ce qui va changer**. L’application indique les ports qu’elle ouvrira sur cet ordinateur.

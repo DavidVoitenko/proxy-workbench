@@ -17,7 +17,7 @@ order: 1
 
 ## 操作步骤
 
-1. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有安装应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，再[按说明安全地打开它](../download-warnings.md#if-your-system-warns-about-a-download)。页面上会出现一个大圆按钮。
+1. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有安装应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，再[按说明安全地打开它](../program/download-warnings.md#if-your-system-warns-about-a-download)。页面上会出现一个大圆按钮。
 2. 点击 **连接**。第一次使用时，应用会询问您是否使用免费服务器。
 3. 点击 **明白，连接**。不想使用别人的服务器？点击 **仅不使用他人的服务器**，这样应用能尝试的方法会少一些。
 4. 等一会儿，通常不到一分钟。页面会显示 **正在寻找服务器** 和搜索进度。第一次使用时，应用还会下载一个缺少的组件，大约 20 MB。

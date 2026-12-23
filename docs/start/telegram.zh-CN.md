@@ -17,7 +17,7 @@ order: 6
 
 ## 在电脑上
 
-1. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../download-warnings.md#if-your-system-warns-about-a-download)。
+1. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../program/download-warnings.md#if-your-system-warns-about-a-download)。
 2. 点击 **所有方式与设置**，然后点击 **免费方式：无需服务器、Telegram** 和 **Telegram**。
 3. 点击 **为 Telegram 开启**。按钮文字会变成 **在 Telegram 中打开**。
 4. 点击 **在 Telegram 中打开**。如果浏览器询问是否打开 Telegram，请同意。

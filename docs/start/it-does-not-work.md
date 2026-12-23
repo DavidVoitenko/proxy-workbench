@@ -53,6 +53,6 @@ Everyone can read it, so never post your links, passwords or server addresses.
 
 ## If it did not work
 
-- **The system does not let you open the app.** See [how to open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
+- **The system does not let you open the app.** See [how to open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
 - **Too few proxies.** See [Find free proxies that work](find-free-proxies.md).
 - **The app on the phone does not work.** See [Android](phone-android.md#if-it-did-not-work) or [iPhone](phone-iphone.md#if-it-did-not-work).

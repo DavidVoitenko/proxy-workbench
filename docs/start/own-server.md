@@ -25,7 +25,7 @@ For experienced people. You rent a small server in another country, and the app 
 
 ## Then let the app set it up
 
-1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Press **All ways and settings**, then **For experienced people** and **Set up my own server**.
 3. Paste the address of the new server into **Server address**. In **SSH key file on this computer**, type `~/.ssh/id_ed25519`.
 4. In **Cover site**, type a large foreign site that opens where you are. Outsiders will see it instead of your server.

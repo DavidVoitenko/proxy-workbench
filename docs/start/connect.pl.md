@@ -17,7 +17,7 @@ To darmowy VPN na komputer. Naciśnij jeden przycisk, a aplikacja sama poszuka d
 
 ## Co zrobić
 
-1. Otwórz Proxy Workbench i po lewej wybierz **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download). Zobaczysz duży okrągły przycisk.
+1. Otwórz Proxy Workbench i po lewej wybierz **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download). Zobaczysz duży okrągły przycisk.
 2. Naciśnij **Połącz**. Za pierwszym razem aplikacja zapyta o bezpłatne serwery.
 3. Naciśnij **Rozumiem, połącz**. Wolisz z nich nie korzystać? Naciśnij **Tylko bez cudzych serwerów**. Aplikacja będzie wtedy miała mniej sposobów do wypróbowania.
 4. Poczekaj, zwykle krócej niż minutę. Zobaczysz komunikat **Szukamy serwera** i kolejne etapy wyszukiwania. Za pierwszym razem aplikacja pobierze też brakujący własny składnik, około 20 MB.

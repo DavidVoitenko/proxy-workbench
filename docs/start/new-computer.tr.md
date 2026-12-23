@@ -17,7 +17,7 @@ Proxy'leriniz, sunucularınız, ayarlarınız ve sonuçlarınız tek klasörde. 
 
 1. Eski bilgisayarda uygulamadan çıkın: Mac'te saatin yanındaki menüden, Windows'ta Başlat menüsündeki **Quit Proxy Workbench** seçeneğiyle. Pencereyi kapatmak yetmez.
 2. Aşağıdaki tabloda belirtilen klasörü açıp bir üst klasöre çıkın. `proxy-workbench` klasörünün tamamını bir USB belleğe kopyalayın.
-3. Yeni bilgisayarda [uygulamayı indirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [kullanıma hazır hâle getirin](../download-warnings.md#if-your-system-warns-about-a-download), ama henüz açmayın.
+3. Yeni bilgisayarda [uygulamayı indirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [kullanıma hazır hâle getirin](../program/download-warnings.md#if-your-system-warns-about-a-download), ama henüz açmayın.
 4. `proxy-workbench` klasörünü tablodaki konuma yerleştirin.
 5. Uygulamayı açın. Proxy'leriniz ve ayarlarınız hazır. **Bağlan** düğmesine basın.
 6. USB bellekteki kopyayı silin.

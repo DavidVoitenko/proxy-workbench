@@ -17,7 +17,7 @@ No computador, você não precisa de servidor. O aplicativo direciona o Telegram
 
 ## No computador
 
-1. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../download-warnings.md#if-your-system-warns-about-a-download).
+1. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Pressione **Todos os métodos e ajustes**, depois **Formas grátis: sem servidor, Telegram** e **Telegram**.
 3. Pressione **Ativar para o Telegram**. O botão muda para **Abrir no Telegram**.
 4. Pressione **Abrir no Telegram**. Se o navegador perguntar se pode abrir o Telegram, permita.

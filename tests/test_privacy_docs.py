@@ -228,7 +228,7 @@ socket.create_connection(('tcp.privacy-test.invalid', 443))
             path, mime = gui.UI_ASSETS['/' + page]
             self.assertEqual(mime, 'text/plain')
             self.assertEqual(path.resolve(), (ROOT / 'docs' / page).resolve())
-            self.assertIn(f'](docs/{page})', (ROOT / readme).read_text(encoding='utf-8'))
+            self.assertIn('](docs/privacy.md)' if readme == 'README.md' else '](../privacy.ru.md)', (ROOT / readme).read_text(encoding='utf-8'))
             body = path.read_text(encoding='utf-8')
             for name in (personal.PRIVATE_DB, 'proxies.sqlite3', '--no-sources', 'diagnose control',
                          'PROXY_WORKBENCH_SOURCES_URL', '--no-gateway', 'clear-data --yes',

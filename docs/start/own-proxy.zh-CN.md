@@ -18,7 +18,7 @@ order: 4
 ## 在电脑上
 
 1. 复制卖家发来的全部内容。
-2. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有安装应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，再[按说明安全地打开它](../download-warnings.md#if-your-system-warns-about-a-download)。
+2. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有安装应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，再[按说明安全地打开它](../program/download-warnings.md#if-your-system-warns-about-a-download)。
 3. 点击 **我有自己的代理**，然后粘贴内容。
 4. 点击 **检查并连接**。应用会识别代理类型，检查能否通过它打开网站，然后尝试连接。
 5. 看到 **您已连接** 后，查看显示的国家。如果和卖家承诺的不一样，应用会告诉您。

@@ -480,7 +480,7 @@ class WorkflowTemplateAndDocsTests(ReviewCase):
         for marker in ('examples/gallery/<id>.json', 'packaging/check_gallery.py', 'Ручная модерация', 'Gallery review'):
             self.assertIn(marker, tpl)
 
-        docs = (ROOT / 'docs' / 'profile-gallery.md').read_text(encoding='utf-8')
+        docs = (ROOT / 'docs' / 'proxies/profile-gallery.md').read_text(encoding='utf-8')
         for marker in (
             'packaging/check_gallery.py',
             'pull_request_target',
