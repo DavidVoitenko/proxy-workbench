@@ -54,8 +54,9 @@ def main(build, work, *tests):
     for name in ('public_sources.json', 'whitelist_data.json'):
         shutil.copyfile(SOURCE.parents[1] / 'proxy_workbench/unblock' / name, job / 'assets' / name)
     shutil.copyfile(SOURCE.parents[1] / 'proxy_workbench/data/service_sets.json', job / 'assets/service_sets.json')
-    for name in ('seed_servers.json', 'proxy_lists.json'):      # build.sh has made them
-        shutil.copyfile(build / name, job / 'assets' / name)
+    shutil.copyfile(build / 'proxy_lists.json', job / 'assets/proxy_lists.json')      # build.sh has made it
+    # The scenarios count servers, so the packed ones, which change with every release, stay out.
+    (job / 'assets/seed_servers.json').write_text('{"schema":1,"open":[],"limited":{}}')
 
     def run(*command):
         subprocess.run(list(map(str, command)), check=True, cwd=job, env=dict(os.environ, TMPDIR=str(tmp)))
