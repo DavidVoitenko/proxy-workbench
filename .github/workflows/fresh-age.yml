@@ -1,0 +1,30 @@
+name: How long free servers live
+on:
+  push:
+    branches: [ci/fresh-age]
+permissions:
+  contents: read
+jobs:
+  age:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - name: Install dependencies and build the engine
+        run: |
+          set -eu
+          python -m pip install --requirement requirements.txt
+          (cd native/android-vpn/engine && CGO_ENABLED=0 go build -mod=readonly -trimpath \
+            -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -o "$RUNNER_TEMP/engine" .)
+      - run: |
+          echo "AGE list of 2026-12-23T12:26Z, now $(date -u +%H:%MZ)"
+          python age.py "$RUNNER_TEMP/engine"
