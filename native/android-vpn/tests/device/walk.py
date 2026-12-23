@@ -1,0 +1,700 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""Uses the test build on an emulator as a person does, and looks after every step whether it still runs."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import select
+import shutil
+import subprocess
+import tempfile
+import time
+import xml.etree.ElementTree as ET
+
+RES = Path(__file__).resolve().parents[2] / 'res'
+APP = 'org.proxyworkbench.vpn.test'
+MAIN = APP + '/org.proxyworkbench.vpn.MainActivity'
+BAD = re.compile(r'FATAL EXCEPTION|Fatal signal|am_crash|am_anr|ANR in ')
+
+
+def texts():
+    """Every text of the app by its name, in the two languages of the walk, and the way to the languages in all."""
+    known = {}
+    folders = ['values', 'values-ru', *sorted(folder.name for folder in RES.glob('values-??') if folder.name != 'values-ru')]
+    for folder in folders:
+        for file in sorted((RES / folder).glob('*.xml')):
+            for item in ET.parse(file).getroot().iter('string'):
+                if folder not in folders[:2] and item.get('name') not in ('language', 'face_countries'):
+                    continue
+                raw = ''.join(item.itertext()).strip().strip('"')
+                raw = raw.replace("\\'", "'").replace('\\"', '"').replace('\\n', '\n').replace('\\@', '@')
+                known.setdefault(item.get('name'), []).append(raw)
+    return known
+
+
+TEXTS = texts()
+
+
+class Node:
+    def __init__(self, item, parent):
+        self.parent = parent
+        self.text = item.get('text') or ''
+        self.desc = item.get('content-desc') or ''
+        self.kind = (item.get('class') or '').rsplit('.', 1)[-1]
+        self.package = item.get('package') or ''
+        self.click = item.get('clickable') == 'true'
+        self.scroll = item.get('scrollable') == 'true'
+        self.on = item.get('enabled') == 'true'
+        self.box = tuple(map(int, re.findall(r'-?\d+', item.get('bounds') or '[0,0][0,0]')))
+        self.children = [Node(child, self) for child in item.findall('node')]
+
+    def all(self):
+        yield self
+        for child in self.children:
+            yield from child.all()
+
+    @property
+    def name(self):
+        own = self.desc or self.text
+        return own or ' '.join(filter(None, (child.name for child in self.children)))
+
+    @property
+    def middle(self):
+        a, b, c, d = self.box
+        return (a + c) // 2, (b + d) // 2
+
+
+class Gone(Exception):
+    """The emulator itself has ended: what follows would say nothing about the app."""
+
+
+class Walk:
+    def __init__(self, apk, out, adb, api, eyes):
+        self.apk, self.out, self.tool, self.api, self.jar = apk, out, adb, api, eyes
+        self.eyes = None
+        self.screen = None
+        self.steps = []
+        self.crashes = []
+        self.began = time.time()
+        self.where = ''
+        self.gone = False
+        out.mkdir(parents=True, exist_ok=True)
+        self.temp = Path(tempfile.mkdtemp(dir=out.parent))
+        self.log = out / 'logcat.txt'
+        self.adb('root')
+        time.sleep(3)
+        self.adb('wait-for-device')
+        self.adb('push', eyes, '/data/local/tmp/eyes.jar')
+        self.adb('logcat', '-c')
+        self.stream = subprocess.Popen([adb, 'logcat', '-b', 'main,system,crash,events', '-v', 'threadtime'],
+                                       stdout=self.log.open('wb'), stderr=subprocess.DEVNULL)
+        self.read = 0
+
+    # ---- The device ----
+
+    def adb(self, *args, timeout=60):
+        try:
+            done = subprocess.run([self.tool, *map(str, args)], capture_output=True, timeout=timeout)
+            return (done.stdout + done.stderr).decode('utf-8', 'replace')
+        except subprocess.TimeoutExpired as late:
+            return (late.stdout or b'').decode('utf-8', 'replace') + '\nTIMEOUT'
+
+    def sh(self, command, timeout=60):
+        return self.adb('shell', command, timeout=timeout)
+
+    def ask(self, line, seconds=12):
+        """One line to Eyes.java and its answer. It is started again when it has ended."""
+        if self.eyes is None or self.eyes.poll() is not None:
+            self.eyes = subprocess.Popen([self.tool, 'shell', 'CLASSPATH=/data/local/tmp/eyes.jar exec app_process /system/bin Eyes'],
+                                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            if 'ready' not in self.hear(25):
+                self.shut()
+                return ''
+        try:
+            self.eyes.stdin.write(line.encode() + b'\n')
+            self.eyes.stdin.flush()
+        except OSError:
+            self.shut()
+            return ''
+        answer = self.hear(seconds)
+        if not answer:
+            self.shut()
+        return answer
+
+    def hear(self, seconds):
+        data, end = b'', time.time() + seconds
+        while not data.endswith(b'\n') and time.time() < end:
+            if select.select([self.eyes.stdout], [], [], .5)[0]:
+                part = os.read(self.eyes.stdout.fileno(), 1 << 20)
+                if not part:
+                    print('    eyes:', data.decode('utf-8', 'replace')[-600:], flush=True)
+                    return ''
+                data += part
+        return data.decode('utf-8', 'replace')
+
+    def shut(self):
+        if self.eyes:
+            self.eyes.kill()
+            self.eyes.wait()
+        self.eyes = None
+
+    def dump(self):
+        """The window as a list of nodes, or None when there is none to read."""
+        for _ in range(4):
+            raw = self.ask('look')
+            start = raw.find('<hierarchy>')
+            if start >= 0:
+                try:
+                    root = ET.fromstring(raw[start:raw.rindex('>') + 1])
+                except (ET.ParseError, ValueError) as broken:
+                    print('    not readable:', broken, flush=True)
+                    continue
+                nodes = [node for item in root.findall('node') for node in Node(item, None).all()]
+                if nodes:
+                    return nodes
+            elif raw:
+                print('    eyes:', raw[:300].strip(), flush=True)
+            time.sleep(.4)
+        return None
+
+    def picture(self, name):
+        """The pages forbid screenshots, so the picture comes from the screen of the emulator itself."""
+        self.adb('emu', 'screenrecord', 'screenshot', self.temp, timeout=20)
+        for _ in range(10):
+            files = sorted(self.temp.glob('*.png'))
+            if files:
+                break
+            time.sleep(.2)
+        else:
+            return ''
+        time.sleep(.15)
+        target = self.out / (name + '.png')
+        shutil.move(files[-1], target)
+        for old in files[:-1]:
+            old.unlink()
+        return target.name
+
+    # ---- What a step did ----
+
+    def news(self):
+        with self.log.open('rb') as file:
+            file.seek(self.read)
+            data = file.read()
+        end = data.rfind(b'\n') + 1
+        self.read += end
+        return data[:end].decode('utf-8', 'replace').splitlines()
+
+    def step(self, name, picture=True, read=True, wait=.9):
+        time.sleep(wait)
+        if 'here' not in self.sh('echo here'):
+            raise Gone(name)
+        lines = self.news()
+        found = [line for line in lines if BAD.search(line)]
+        ours = [line for line in found if APP in line or 'FATAL EXCEPTION' in line or 'Fatal signal' in line]
+        if ours:
+            time.sleep(1.2)
+            lines += self.news()
+        number = len(self.steps) + 1
+        slug = f'{number:03d}-' + re.sub(r'[^\w-]+', '-', name.lower()).strip('-')[:60]
+        record = {'step': number, 'name': name, 'at': round(time.time() - self.began, 1),
+                  'alive': bool(re.fullmatch(r'[\d ]+', self.sh(f'pidof {APP}').strip())), 'crash': False}
+        if ours:
+            about = [line for line in lines if re.search(r'AndroidRuntime|am_crash|am_anr|ANR in|DEBUG  |Fatal signal|libc  ', line)]
+            key = next((line.split('AndroidRuntime: ', 1)[1] for line in about
+                        if 'AndroidRuntime: ' in line and re.search(r'(Exception|Error|Throwable)\b', line)
+                        and 'FATAL' not in line), ours[0][-160:])
+            if any(APP in line for line in about):
+                record['crash'] = True
+                self.crashes.append({'step': number, 'name': name, 'key': key, 'log': about[:90]})
+                (self.out / (slug + '.crash.txt')).write_text('\n'.join(lines), encoding='utf-8')
+                print(f'\n==== CRASH API {self.api}, step {number}: {name}\n' + '\n'.join(about[:70]) + '\n====', flush=True)
+        if picture:
+            record['picture'] = self.picture(slug)
+        nodes = self.dump() if read else None
+        if nodes is not None:
+            record['texts'] = [node.name for node in nodes if (node.text or node.desc)
+                               and node.package != 'com.android.systemui']
+            record['package'] = next((node.package for node in nodes if node.package != 'com.android.systemui'), '')
+        self.steps.append(record)
+        print(f"{number:3} {record['at']:6} {'CRASH' if record['crash'] else 'ok' if record['alive'] else 'GONE'} {name}"
+              + (' | ' + ' / '.join(record.get('texts', []))[:150].replace('\n', ' ')), flush=True)
+        self.save()
+        if record['crash'] or not record['alive']:
+            self.sh('input keyevent 3')  # the next taps must not land in another app
+            self.fresh()
+        return nodes
+
+    def save(self):
+        (self.out / 'steps.json').write_text(json.dumps(
+            {'api': self.api, 'steps': self.steps, 'crashes': self.crashes}, ensure_ascii=False, indent=1), encoding='utf-8')
+
+    # ---- The hands ----
+
+    def tap(self, x, y):
+        if 'done' not in self.ask(f'tap {x} {y}'):
+            self.sh(f'input tap {x} {y}')
+
+    def back(self):
+        self.sh('input keyevent 4')
+
+    def swipe(self, up=True):
+        width, height = self.size()
+        low, high = height * 7 // 10, height // 4
+        self.sh(f'input swipe {width // 2} {low if up else high} {width // 2} {high if up else low} 250')
+
+    def find(self, nodes, *names):
+        """Something with one of these texts that can be pressed."""
+        wanted = [text for name in names for text in TEXTS.get(name, [name])]
+        for exact in (True, False):
+            for node in nodes or []:
+                for own in (node.text, node.desc):
+                    if own and any(own == text if exact else own.startswith(text) for text in wanted):
+                        target = node
+                        while target and not target.click:
+                            target = target.parent
+                        return target or node
+        return None
+
+    def press(self, *names, nodes=None, scroll=True):
+        """Taps on a text. Looks further down the page when it is not in sight."""
+        nodes = nodes or self.dump()
+        for turn in range(5 if scroll else 1):
+            node = self.find(nodes, *names)
+            if node:
+                self.tap(*node.middle)
+                return True
+            if turn < 4 and scroll:
+                self.swipe()
+                time.sleep(.5)
+                nodes = self.dump()
+        print('    not found:', names, flush=True)
+        return False
+
+    def start(self):
+        self.sh(f'am start -W -n {MAIN}', timeout=40)
+
+    def fresh(self):
+        self.sh(f'am force-stop {APP}')
+        self.start()
+        time.sleep(1)
+
+    def tab(self, index):
+        width, height = self.size()
+        self.tap(width * (2 * index + 1) // 6, height - self.bar)
+
+    def size(self):
+        if not self.screen:
+            values = re.findall(r'(\d+)x(\d+)', self.sh('wm size'))
+            self.screen = tuple(map(int, values[-1])) if values else (1080, 2400)
+        return self.screen
+
+    bar = 190  # from the lower edge to the middle of the tabs; learned from the first page that shows them
+
+    def learn(self, nodes):
+        tab = self.find(nodes, 'face_countries')
+        if tab:
+            self.bar = self.size()[1] - tab.middle[1]
+
+    # ---- The scenes ----
+
+    def install(self):
+        print(self.adb('install', '-t', '-r', self.apk, timeout=240).strip(), flush=True)
+        self.sh('settings put global hide_error_dialogs 1')
+        self.sh('settings put system accelerometer_rotation 0')
+        self.sh(f'appops set {APP} ACTIVATE_VPN allow')
+        self.sh(f'pm grant {APP} android.permission.POST_NOTIFICATIONS')
+
+    #: The rows of the page "More", and those of the two pages behind it that have rows of their own.
+    MORE = ('share_title', 'check_title', 'site_title', 'proxies_title', 'ai_title', 'more_apps', 'help_own_server', 'closed_title', 'auto_title', 'look_title', 'support_title',
+            'project_title', 'expert_title')
+    INSIDE = [('expert_title', name) for name in ('guard_two_title', 'help_warp', 'help_tor', 'menu_sites', 'must_title', 'own_all', 'help_ask_friend', 'pool_title',
+                                                 'safe_now', 'bypass_test', 'menu_report', 'menu_update')] \
+        + [('support_title', name) for name in ('risk_title', 'receive_title', 'entry_title', 'licences_title')]
+
+    def pages(self):
+        """Each page once, the first thing that a person does."""
+        self.start()
+        nodes = self.step('welcome')
+        self.press('face_start', nodes=nodes)
+        nodes = self.step('home')
+        self.learn(nodes)
+        self.tab(1)
+        nodes = self.step('countries')
+        self.tab(2)
+        self.step('more')
+        for name in self.MORE:
+            self.page(name)
+        for path in self.INSIDE:
+            self.page(*path)
+        self.tab(0)
+        self.step('home again')
+
+    def page(self, *path, suffix=''):
+        self.tab(2)
+        time.sleep(.6)
+        name = path[-1]
+        for row in path:
+            if not self.press(row):
+                self.step(name + suffix + ' has no row')
+                self.fresh()
+                return
+            time.sleep(.6)
+        self.step(name + suffix, wait=1.3)
+        self.swipe()
+        self.step(name + suffix + ', lower', wait=.6)
+        for _ in path:
+            self.back()
+            time.sleep(.4)
+        nodes = self.step(name + suffix + ', back', picture=False)
+        if not self.find(nodes, 'face_countries'):
+            self.fresh()
+
+    SKIP = {'face_home', 'face_countries', 'more', 'back', 'language'}
+
+    def crawl(self, seconds):
+        """Presses everything on every page behind "More", two pages deep."""
+        end = time.time() + seconds
+        seen = set()
+        queue = [[name] for name in self.MORE if name != 'look_title'] + [list(path) for path in self.INSIDE]
+        skip = {text for name in self.SKIP for text in TEXTS.get(name, [])}
+        while queue and time.time() < end:
+            path = queue.pop(0)
+            nodes = self.go(path)
+            if nodes is None:
+                continue
+            title = ' '.join([n.text for n in nodes if n.text and n.package != 'com.android.systemui'][:2])
+            names = []
+            for turn in range(3):
+                for node in nodes or []:
+                    label = node.name.strip()
+                    if node.click and node.on and label and node.package.startswith(APP) and label not in skip and label not in names:
+                        names.append(label)
+                self.swipe()
+                time.sleep(.5)
+                nodes = self.dump()
+            for label in names[:14]:
+                if time.time() > end:
+                    break
+                if (title, label) in seen:
+                    continue
+                seen.add((title, label))
+                nodes = self.go(path)
+                if nodes is None or not self.press(label, nodes=nodes):
+                    continue
+                before = ' '.join(n.text for n in nodes)[:200]
+                after = self.step('tap ' + ' > '.join([*path, label])[:90], wait=1.2)
+                now = ' '.join(n.text for n in after or [])[:200]
+                if after and now != before and len(path) < 3 and any(n.package == APP for n in after):
+                    queue.append([*path, label])
+
+    def go(self, path):
+        """The page behind a row of texts, from a clean start of the page stack."""
+        for attempt in range(2):
+            self.start()
+            time.sleep(.4)
+            nodes = None
+            for _ in range(5):
+                nodes = self.dump()
+                if self.find(nodes, 'face_countries'):
+                    break
+                self.back()
+                time.sleep(.5)
+                self.start()
+            else:
+                self.fresh()
+                nodes = self.dump()
+            first = path[0]
+            self.tab(0 if first.startswith('@') else 2)
+            time.sleep(.6)
+            for name in path:
+                if not self.press(name.lstrip('@')):
+                    break
+                time.sleep(.9)
+            else:
+                return self.dump()
+            self.fresh()
+        return None
+
+    def connect(self):
+        """A real connection through the public servers, after consent."""
+        self.fresh()
+        self.tab(0)
+        nodes = self.step('before the connection')
+        width, height = self.size()
+        # The round button has a name of its own.
+        if not self.press('connect', nodes=nodes, scroll=False):
+            self.tap(width // 2, height * 42 // 100)
+        nodes = self.step('the question about free servers')
+        if self.find(nodes, 'face_way_fast'):
+            self.press('face_way_fast', nodes=nodes)
+            nodes = self.step('agreed')
+            if self.find(nodes, 'face_off') and not self.press('connect', nodes=nodes, scroll=False):
+                self.tap(width // 2, height * 42 // 100)
+        for turn in range(16):
+            nodes = self.step(f'connecting {turn}', picture=turn % 3 == 0, wait=6)
+            if nodes and self.find(nodes, 'health_connected', 'face_home_stopped'):
+                break
+        self.step('result of the connection')
+        return self.tunnel()
+
+    def tunnel(self):
+        on = 'tun' in self.sh('ip -o addr show | grep tun')
+        print('    tunnel:', on, flush=True)
+        return on
+
+    def countries(self):
+        """Countries while connected: slowly, twice, quickly."""
+        for turn in range(3):
+            self.tab(1)
+            nodes = self.step(f'countries, connected {turn}')
+            rows = [n for n in nodes or [] if n.click and n.package == APP and n.box[1] > self.size()[1] // 5 and n.box[3] < self.size()[1] - self.bar - 60]
+            if len(rows) > turn + 1:
+                self.tap(*rows[turn + 1].middle)
+                self.step(f'country {turn} chosen: {rows[turn + 1].name}'[:80], wait=1)
+                self.step(f'country {turn} later', wait=9)
+        self.tab(1)
+        time.sleep(.7)
+        nodes = self.dump()
+        rows = [n for n in nodes or [] if n.click and n.package == APP and n.box[1] > self.size()[1] // 5]
+        for node in rows[1:5]:
+            x, y = node.middle
+            self.tap(x, y)
+            self.tap(x, y)
+            self.tab(1)
+        self.step('countries chosen quickly', wait=2)
+        self.tab(1)
+        time.sleep(.6)
+        for _ in range(3):
+            self.swipe()
+        self.step('countries, the end of the list')
+        self.tab(0)
+        self.step('home after the quick taps', wait=12)
+
+    def fresh_pages(self):
+        """The countries with their orders, the page of one, a server of it, and how all this works."""
+        self.tab(1)
+        nodes = self.step('list of countries')
+        for name in ('face_order_name', 'face_order_many', 'face_order_region'):
+            if self.press(name, nodes=nodes, scroll=False):
+                nodes = self.step('order ' + name)
+        self.press('face_order_speed', nodes=nodes, scroll=False)
+        for turn, place in enumerate(('Германия', 'Нидерланды', 'США', 'Украина')):
+            self.tab(1)
+            time.sleep(.8)
+            if not self.press(place):
+                self.step('no row ' + place)
+                self.fresh()
+                continue
+            for later in range(5):
+                nodes = self.step(f'{place} {later}', wait=2 if later == 0 else 7)
+            about = next((n for n in nodes or [] if n.click and n.desc.startswith('Подробнее')), None)
+            if about:
+                self.tap(*about.middle)
+                self.step(f'{place}: a server')
+                self.back()
+                time.sleep(.6)
+            self.swipe()
+            self.step(f'{place}, lower')
+            self.fresh()
+        self.tab(1)
+        time.sleep(.8)
+        if self.press('face_how_title'):
+            self.step('how it works')
+            self.swipe()
+            self.step('how it works, lower')
+        self.fresh()
+        self.tab(0)
+        self.step('home after the countries', wait=6)
+
+    def proxies(self):
+        for name, line in (('dead', '203.0.113.7:8000:user:pass'), ('nonsense', 'hello:::world//%%'),
+                           ('no-password', '198.51.100.4:3128'), ('link', 'vless://11111111-2222-3333-4444-555555555555@203.0.113.9:443?security=tls#Test')):
+            self.go(['help_own_server'])
+            nodes = self.dump()
+            field = next((n for n in nodes or [] if n.kind == 'EditText'), None)
+            if not field:
+                self.swipe()
+                field = next((n for n in self.dump() or [] if n.kind == 'EditText'), None)
+            if not field:
+                self.step(f'own proxy {name}: no field')
+                continue
+            self.tap(*field.middle)
+            time.sleep(.8)
+            self.sh("input text '" + line.replace('%', '%%') + "'")
+            self.step(f'own proxy {name}: typed', wait=2.5)  # Android 10 types slowly
+            if 'mInputShown=true' in self.sh('dumpsys input_method | grep mInputShown'):
+                self.back()  # puts the keyboard away, as a person does to see the button
+                time.sleep(.8)
+            if not self.press('own_check'):
+                continue
+            self.step(f'own proxy {name}: pressed', wait=1.5)
+            nodes = self.step(f'own proxy {name}: answer', wait=9)
+            if self.press('review_add', nodes=nodes, scroll=False):
+                self.step(f'own proxy {name}: added', wait=6)
+
+    def looks(self):
+        """The other theme, and languages with long words, with other signs and from right to left."""
+        for theme in ('theme_light', 'language_phone', 'theme_dark'):
+            self.go(['look_title'])
+            if not self.press(theme):
+                continue
+            self.step(theme, wait=1.5)
+            for mode in ('no', 'yes') if theme == 'language_phone' else ('no',):
+                self.sh(f'cmd uimode night {mode}')
+                for page in (0, 1, 2):
+                    self.fresh() if page == 0 else None
+                    self.tab(page)
+                    self.step(f'{theme}, phone at night: {mode}, tab {page}', wait=1.6)
+            if theme == 'theme_light':
+                for path in [(name,) for name in self.MORE] + self.INSIDE:
+                    self.page(*path, suffix=', light')
+        self.sh('cmd uimode night no')
+        self.go(['look_title'])
+        for word in ('English', 'Deutsch', '中文', 'العربية', 'Русский'):
+            if not self.press(word):
+                continue
+            self.step('language ' + word, wait=1.8)
+            self.back()  # the page of the languages has no tabs
+            time.sleep(.8)
+            for page in (0, 1, 2):  # the tabs of Arabic run the other way
+                self.tab(page)
+                self.step(f'language {word}, tab {page}', wait=1.2)
+            self.tab(0 if word == 'العربية' else 2)
+            time.sleep(1)
+            nodes = self.dump()
+            if not self.press('look_title', nodes=nodes):
+                self.fresh()
+                self.go(['look_title'])
+            time.sleep(1)
+        self.fresh()
+
+    def life(self):
+        """What the phone does around the app."""
+        for page in (0, 1, 2):
+            self.fresh() if page == 0 else None
+            self.tab(page)
+            time.sleep(.5)
+            self.sh('settings put system user_rotation 1')
+            self.step(f'turned, tab {page}', wait=2)
+            self.sh('settings put system user_rotation 0')
+            self.step(f'turned back, tab {page}', wait=1.5)
+        for scale in ('1.3', '1.0'):
+            self.sh(f'settings put system font_scale {scale}')
+            for page in (0, 2):
+                self.tab(page)
+                self.step(f'font {scale}, tab {page}', wait=1.8)
+        for path in (['more_apps'], ['expert_title', 'menu_sites'], ['help_own_server'], ['support_title']):
+            name = path[-1]
+            self.go(path)
+            self.sh('settings put system user_rotation 1')
+            self.step(f'{name}, turned', wait=1.8)
+            self.sh('settings put system user_rotation 0')
+            time.sleep(1)
+            self.sh('input keyevent 3')
+            time.sleep(1)
+            self.sh(f'am kill {APP}')
+            self.start()
+            self.step(f'{name}, back after Android ended the app', wait=1.5)
+        self.tab(0)
+        self.sh('input keyevent 223')
+        time.sleep(3)
+        self.sh('input keyevent 224; wm dismiss-keyguard')
+        self.step('screen off and on', wait=2)
+        self.sh('input keyevent 3')
+        for level in ('BACKGROUND', 'MODERATE', 'COMPLETE'):
+            self.sh(f'am send-trim-memory {APP} {level}')
+        self.start()
+        self.step('little memory in the background')
+        self.sh(f'am send-trim-memory {APP} RUNNING_CRITICAL')
+        self.step('little memory in front')
+        self.sh('svc wifi disable; svc data disable')
+        self.step('no network', wait=6)
+        self.tab(1)
+        self.step('no network, countries')
+        self.page('expert_title', 'menu_update', suffix=' without a network')
+        self.sh('svc wifi enable; svc data enable')
+        self.tab(0)
+        self.step('the network is back', wait=10)
+
+    def outside(self):
+        """Links and texts from other apps, good and broken."""
+        for name, args in (
+                ('key', "-a android.intent.action.VIEW -d 'vless://11111111-2222-3333-4444-555555555555@203.0.113.9:443?security=tls#Test'"),
+                ('broken key', "-a android.intent.action.VIEW -d 'vmess://%%%'"),
+                ('entry task', "-a android.intent.action.VIEW -d 'pwb-entry:broken'"),
+                ('shared text', "-a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'hello'"),
+                ('shared nothing', '-a android.intent.action.SEND -t text/plain')):
+            self.sh(f'am start -W -n {MAIN} {args}', timeout=30)
+            self.step('from outside: ' + name, wait=1.5)
+            self.back()
+            time.sleep(1.5)
+
+    def monkey(self, seeds, events):
+        for seed in seeds:
+            self.fresh()
+            self.tap(self.size()[0] // 2, self.size()[1] // 8)  # Android 10 may give the window its focus only now
+            self.shut()  # the app then runs without a reader of the screen, as for most people
+            out = self.sh(f'monkey -p {APP} -s {seed} --throttle 40 --pct-syskeys 0 --pct-nav 0 --pct-majornav 0 --pct-appswitch 2 '
+                          f'--pct-anyevent 0 '
+                          f'--ignore-crashes --ignore-timeouts --ignore-security-exceptions {events}', timeout=300)
+            (self.out / f'monkey-{seed}.txt').write_text(out, encoding='utf-8')
+            self.sh('settings put system user_rotation 0')
+            self.step(f'monkey, seed {seed}', wait=2)
+
+    def scene(self, name, action, *args):
+        self.where = name
+        print(f'\n---- {name}, {time.time() - self.began:.0f} s', flush=True)
+        try:
+            return action(*args)
+        except Gone as gone:
+            print(f'\n==== THE DEVICE IS GONE at "{gone}", the walk ends unfinished', flush=True)
+            self.gone = True
+            self.steps.append({'step': len(self.steps) + 1, 'name': name, 'walk': 'the device is gone'})
+        except Exception as broken:  # the next scene still says something
+            print('    the walk itself failed:', repr(broken), flush=True)
+            self.steps.append({'step': len(self.steps) + 1, 'name': name, 'walk': repr(broken)})
+
+    def finish(self):
+        self.shut()
+        self.stream.terminate()
+        self.save()
+        for name, command in (('exit-info', f'dumpsys activity exit-info {APP}'), ('meminfo', f'dumpsys meminfo {APP}'),
+                              ('package', f'dumpsys package {APP}')):
+            (self.out / (name + '.txt')).write_text(self.sh(command), encoding='utf-8')
+        shutil.rmtree(self.temp, ignore_errors=True)
+        kinds = {}
+        for crash in self.crashes:
+            kinds.setdefault(crash['key'], []).append(f"{crash['step']} {crash['name']}")
+        print(f'\nAPI {self.api}: {len(self.steps)} steps, {len(self.crashes)} crashes of {len(kinds)} kinds')
+        for key, where in kinds.items():
+            print(' *', key, '\n     ', '; '.join(where[:12]))
+        return 1 if self.crashes or self.gone else 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('apk', type=Path)
+    parser.add_argument('out', type=Path)
+    parser.add_argument('--adb', default='adb')
+    parser.add_argument('--eyes', required=True, help='Eyes.java as a jar with classes.dex')
+    parser.add_argument('--api', default='')
+    parser.add_argument('--crawl', type=int, default=600, help='seconds for pressing everything')
+    parser.add_argument('--events', type=int, default=2500, help='random events for every seed')
+    parser.add_argument('--scenes', default='', help='only these, with commas between them')
+    args = parser.parse_args()
+    walk = Walk(args.apk, args.out.resolve(), args.adb, args.api, args.eyes)
+    scenes = {'install': (walk.install,), 'pages': (walk.pages,), 'connect': (walk.connect,), 'countries': (walk.countries,), 'news': (walk.fresh_pages,),
+              'looks': (walk.looks,),
+              'proxies': (walk.proxies,), 'everything': (walk.crawl, args.crawl), 'life': (walk.life,),
+              'outside': (walk.outside,), 'monkey': (walk.monkey, (11, 42, 2026), args.events)}
+    for name in args.scenes.split(',') if args.scenes else scenes:
+        if not walk.gone:
+            walk.scene(name, *scenes[name])
+    raise SystemExit(walk.finish())
+
+
+if __name__ == '__main__':
+    main()
