@@ -402,7 +402,10 @@
 
   /** The loaded rows in the order and with the filters of the person. */
   function arrange(rows) {
+    const had = shown.length > 0;
     shown = rows.map(row => String(row.proxy)).filter(can);
+    // The list may come after the answer about the checks. Then the bar above it has to appear now.
+    if (had !== shown.length > 0) queueMicrotask(drawBar);
     let result = rows.filter(row => (!order.clean || isClean(of(row.proxy))) && (!order.fast || isFast(of(row.proxy))));
     if (order.first) result = [...result].sort((a, b) => (Number(of(b.proxy)?.mbps) || 0) - (Number(of(a.proxy)?.mbps) || 0));
     return result;

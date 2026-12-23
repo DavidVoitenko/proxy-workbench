@@ -285,6 +285,21 @@ class LineCheck(unittest.TestCase):
         expect(cards).to_have_count(2)
         self.assertEqual(self.stub.refused, [])
 
+    def test_the_bar_appears_also_when_the_list_comes_last(self):
+        from playwright.sync_api import expect
+        self.proxies()
+        self.stub.replies['check.known'] = dict(ok=True, rows={}, fast=5.0)
+        self.show('results')
+        bar = self.page.locator('#shell-check')
+        expect(bar).to_be_visible()
+        # First without a list, as on a slow computer, then with one. Nothing else draws the page in between.
+        self.assertTrue(self.page.evaluate('''async () => {
+            const bar = document.getElementById('shell-check'), next = () => new Promise(done => setTimeout(done));
+            pwbCheck.arrange([]); await next();
+            const away = bar.hidden;
+            pwbCheck.arrange([{proxy: 'http://192.0.2.1:80'}]); await next();
+            return away && !bar.hidden; }'''))
+
     def test_a_check_of_proxies_that_failed_is_said(self):
         from playwright.sync_api import expect
         self.proxies()

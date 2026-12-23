@@ -3655,7 +3655,7 @@
     // One number at a time: nothing can be tried before the missing part of the application is here.
     const loading = !packedCore() && (auto().installing || (auto().running && !view.core?.installed));
     const items = [{id: 'network', status: network, label: label('step.network')},
-      {id: 'servers', status: loading && serving === 'active' ? 'waiting' : serving, label: label(trying?.stage ? 'shield.step.' + trying.stage : far || 'step.servers'), statusText: counted && !loading ? count : '', progress: counted && !loading ? counted.done / counted.total : null},
+      {id: 'servers', status: loading && serving === 'active' ? 'waiting' : serving, label: label(['first', 'second'].includes(trying?.stage) ? 'shield.step.' + trying.stage : far || 'step.servers'), statusText: counted && !loading ? count : '', progress: counted && !loading ? counted.done / counted.total : null},
       {id: 'open', status: chosen ? 'active' : 'waiting', label: label('step.open')}];
     if (loading) {
       const job = jobs().findLast(item => ['auto.start', 'core.install'].includes(item.action) && item.state === 'running' && Number(item.total) > 0);
