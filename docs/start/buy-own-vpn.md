@@ -50,7 +50,7 @@ You do not need control panels, backups, licences or a second address.
 - **Do you want to hide your country?** Take a server in another one.
 - **Laws differ.** Check what is allowed where you live and where the server stands. You answer for what is done through your server.
 
-Some sites recognize addresses of data centres and refuse them, even if the server is yours alone. So take a server for an hour or a month first and open the sites you need.
+Some sites, sometimes a bank too, recognize addresses of data centres and refuse them, even if the server is yours alone. So take a server for an hour or a month first and open the sites you need.
 
 ## How to pay and what they ask
 
