@@ -1,7 +1,7 @@
 """Static assets for one recipient-approved HTTPS round trip."""
 from __future__ import annotations
 
-from . import vpn_invite_page
+from . import project_sign, vpn_invite_page
 
 
 # One explanation for the main and spare ports, sent as plain text.
@@ -16,7 +16,7 @@ def page(ports=(), connect='', *, order=()) -> bytes:
     through any of these ports. Without it only proofs leave the serving port.
     """
     # Derived solely from listeners already owned by this Workbench.
-    return (_PAGE.replace('data-ports=""', f'data-ports="{",".join(map(str, ports))}"')
+    return (project_sign.sign(_PAGE).replace('data-ports=""', f'data-ports="{",".join(map(str, ports))}"')
             .replace('data-order=""', f'data-order="{",".join(map(str, order))}"')
             .replace("connect-src 'self'", "connect-src 'self'" + connect).encode('utf-8'))
 

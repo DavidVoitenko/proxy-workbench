@@ -45,8 +45,9 @@ class Client:
     """The service of the data folder, here or in the process that already owns it."""
 
     def __init__(self, args, *, control=False):
-        from .. import paths
+        from .. import paths, project_sign
         self.data = (args.data or paths.default_data()).expanduser().resolve()
+        project_sign.use(self.data)
         self.json = getattr(args, 'json', False)
         self.service = Service(self.data, control=control)
 

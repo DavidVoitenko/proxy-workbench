@@ -29,6 +29,7 @@ import time
 from urllib.parse import urlsplit
 
 from . import share, share_page
+from .. import project_sign
 from .model import UnblockError
 from .profile import LOCAL_NAMES
 
@@ -480,7 +481,8 @@ class WifiProxy(_Port):
                 '': ('text/html; charset=utf-8', _PAGE), 'pac': ('application/x-ns-proxy-autoconfig', self.pac()),
                 'json': ('application/json', json.dumps(dict(
                     pac=f'{self.address}/{code}.pac', check=f'http://{self._check}/', seconds=self.view()['seconds'],
-                    telegram=f'tg://socks?server={self.host}&port={self.port}')).encode())}[suffix]
+                    telegram=f'tg://socks?server={self.host}&port={self.port}',
+                    sign=project_sign.card())).encode())}[suffix]
         else:
             raise _Refused(404)
         writer.write(_answer(status, body if method == 'GET' else b'', mime, (
@@ -691,7 +693,7 @@ function show(data) {
   }, 'main');
   at('steps').replaceChildren(step(say.w_copy_step, copied, address), step(say.w_set), step(say.w_check_step, check));
   at('notes').replaceChildren(element('p', say.w_direct), element('p', say.w_limits), link(say.w_telegram, data.telegram),
-    element('p', say.w_telegram_note), element('p', say.w_end));
+    element('p', say.w_telegram_note), element('p', say.w_end), ...(data.sign ? [sign(data.sign)] : []));
 }
 
 async function receive() {

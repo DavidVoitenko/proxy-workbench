@@ -47,6 +47,8 @@ PROXIES = {
                            '--chain has an id that is not in the list. See the ids: unblock list'),
     'chain_too_short': ('Для --chain нужны хотя бы два id через запятую.', '--chain needs at least two ids with a comma between them.'),
     'chain_repeats': ('Один сервер стоит в --chain дважды.', 'One server is in --chain twice.'),
+    'server_in_chain': ('Этот сервер нужен для двойной защиты. Сначала выберите другой сервер.',
+                        'Double protection uses this server. Choose another server first.'),
     'chain_local_not_first': ('Сервер на этом компьютере может быть только первым.', 'A server on this computer can only be the first.'),
     'chain_needs_udp': ('Этому ключу нужен UDP, а сервер перед ним его не передаёт. Поставьте ключ первым.',
                         'This key needs UDP, and the server before it does not carry it. Put the key first.'),
@@ -84,8 +86,11 @@ TEXT = {
                             'The proxy settings of the computer did not change. Set the address in your programs.'),
     'system_proxy_changed': ('Кто-то изменил настройки прокси компьютера. Они оставлены как есть.',
                              'Somebody changed the proxy settings of the computer. They are left as they are.'),
-    'tor_missing': ('Tor не найден. Установите Tor Browser с torproject.org.',
-                    'Tor was not found. Install Tor Browser from torproject.org.'),
+    'tor_not_allowed': ('Нужно ваше согласие: up --auto --tor', 'It needs your yes: up --auto --tor'),
+    'warp_not_allowed': ('Нужно ваше согласие: up --auto --accept-warp-terms', 'It needs your yes: up --auto --accept-warp-terms'),
+    'warp_no_endpoint': ('Ни один адрес WARP не ответил.', 'No address of WARP has answered.'),
+    'tor_missing': ('Tor не найден. Скачать: unblock tor --install',
+                    'Tor was not found. Download it: unblock tor --install'),
     'tor_failed': ('Tor не запустился.', 'Tor did not start.'),
     'terms_required': ('Прочитайте условия Cloudflare и повторите с --accept-terms:\n'
                        'https://www.cloudflare.com/application/terms/',
@@ -109,6 +114,7 @@ TEXT = {
                           'No working server was found outside the countries you chose to avoid. Change that list.'),
     'nothing_worked': ('Ни один способ не сработал.', 'No way worked.'),
     'address_visible': ('сайты видели бы ваш адрес', 'sites would see your address'),
+    'address_unknown': ('не проверено, какой адрес видят сайты', 'not checked which address sites see'),
     'already_open': ('сайты открываются и так', 'the sites open as they are'), 'not_needed': ('здесь не нужно', 'not needed here'),
     'reserve_empty': ('резерв пуст', 'the reserve is empty'),
     'whitelist_only': ('открываются только разрешённые сайты', 'only approved sites open'),
@@ -217,6 +223,11 @@ TEXT = {
                                  'This way was left out.'),
     'device_needs_server': ('Без сервера нельзя вести весь компьютер. Этот способ пропущен.',
                             'The entire computer needs a server. This way was left out.'),
+    'server_forged': ('Сервер подменял сайты. Мы ушли с него.', 'A server forged sites. We left it.'),
+    'own_server_forges': ('Ваш сервер или его сеть подменяет сайты. Не вводите пароли.',
+                          'Your own server or its network forges sites. Enter no passwords.'),
+    'own_silent': ('Ваш сервер не отвечает. Чужой сервер без вашего ответа не включится.',
+                   'Your own server does not answer. A stranger’s server takes over only after your answer.'),
     'address_open': ('Скрывающего способа больше нет, поэтому включён обход без сервера. Сайты снова видят ваш настоящий адрес.',
                      'No way that hides you works any more, so the way without a server is on. '
                      'Sites see your real address again.'),
@@ -228,6 +239,11 @@ TEXT = {
                       'поиск продолжится сам.',
                       'This network wants a sign-in or a payment first. Open any site in the browser and do that: '
                       'the search goes on by itself.'),
+    'clock_wrong': ('Дата или время на этом компьютере неверны. Поэтому сайты и серверы не отвечают. Исправьте их и повторите.',
+                    'The date or the time on this computer is wrong. That is why sites and servers do not answer. '
+                    'Correct it and try again.'),
+    'no_calls_server': ('Ни один из рабочих серверов не пропускает игры и звонки. Сервер остался прежним.',
+                        'None of the working servers lets games and calls through. The server stays the same.'),
     'names_only': ('Сеть отвечает, но не пропускает ни один сайт. Возможно, здесь открываются только разрешённые. '
                    'Подключитесь к другой сети, и поиск начнётся сам. Или возьмите ключ у того, у кого всё работает.',
                    'The network answers, but lets no site through. Perhaps only approved sites open here. '
@@ -321,7 +337,7 @@ ADVICE = {
     'use_node': ('подключиться через сервер: proxy-workbench unblock up', 'connect through a server: proxy-workbench unblock up'),
     'use_tcp_node': ('ключ, который работает по TCP', 'a key that works over TCP'),
     'use_reality': ('ключ с Reality', 'a key with Reality'), 'cdn_front': ('ключ за CDN', 'a key behind a CDN'),
-    'chain': ('два сервера подряд: up --chain ID,ID', 'two servers in a row: up --chain ID,ID'),
+    'chain': ('Двойная защита — up --chain ID,ID', 'Double protection — up --chain ID,ID'),
     'dns_tunnel': ('туннель через DNS', 'a tunnel through DNS'), 'turn_relay': ('сервер TURN', 'a TURN server'),
     'change_exit_ip': ('другой адрес выхода', 'another exit address'),
     'wait_retry_after': ('подождать и повторить', 'wait and try again'),

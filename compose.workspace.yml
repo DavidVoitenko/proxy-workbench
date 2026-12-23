@@ -1,3 +1,4 @@
+# Proxy Workbench: free VPN and free proxies, open source. https://github.com/DavidVoitenko/proxy-workbench
 # Opt-in deployment from a reviewed declaration. No running service by default.
 x-local: &local
   build: .

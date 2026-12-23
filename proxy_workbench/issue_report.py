@@ -1,12 +1,14 @@
 """Small local issue drafts. Untrusted diagnostic text never enters the response."""
 from __future__ import annotations
 
+import platform
 import re
 import sqlite3
 import sys
+from urllib.parse import quote, urlencode
 
 from . import diagnostics, source_catalog
-from .branding import PRODUCT_NAME, PRODUCT_VERSION
+from .branding import PRODUCT_NAME, PRODUCT_VERSION, PROJECT_URL
 
 
 _SCOPES = ('published', 'local', 'none', 'ambiguous', 'broken')
@@ -60,6 +62,50 @@ def preview(app):
         diagnostic = []
     lines.extend(diagnostic or ['Diagnostics unavailable'])
     return {'summary': '\n'.join(lines)}
+
+
+#: The place on the page where it did not work. Of these the title of the form is made.
+_AREAS = {'main': 'Connection', 'search': 'Search for proxies', 'general': 'General', **{name: name for name in (
+    'ai', 'cloud', 'countries', 'desync', 'devices', 'dns', 'entry', 'entry-help', 'gateway', 'handoff', 'help', 'import',
+    'invite', 'ip', 'jobs', 'keys', 'mine-proxy', 'mobile', 'modem', 'must', 'own', 'phone', 'private', 'proxies', 'psiphon',
+    'public', 'receive', 'report', 'request', 'reserve', 'results', 'routes', 'settings', 'tg', 'tor', 'tunnel', 'tunnel-plan', 'turn',
+    'volunteer', 'warp', 'why')}}
+_LISTS = ('import', 'jobs', 'results', 'search')        # Here the counts of the last search say something.
+_CODE = re.compile(r'[A-Za-z][A-Za-z0-9_]{0,63}')
+#: One of the forms in .github/ISSUE_TEMPLATE. Its fields are filled by their `id`.
+FORM = 'bug_report.yml'
+
+
+def _system():
+    """The system in the words of the form."""
+    arm = platform.machine().lower() in ('arm64', 'aarch64')
+    return {'darwin': 'macOS Apple Silicon' if arm else 'macOS Intel', 'win32': 'Windows ARM64' if arm else 'Windows x64',
+            'linux': 'Linux'}.get(sys.platform, 'Other / Другое')
+
+
+def problem(app, area, codes):
+    """The text for one failure and the address of the GitHub form with the same text filled in.
+
+    Everything comes from closed lists: the version, the system, the place on the page and codes of errors. The page
+    shows the text first. Opening the address hands it to GitHub, and only the person sends the form.
+    """
+    if (not isinstance(area, str) or not isinstance(codes, list) or len(codes) > 6
+            or not all(isinstance(code, str) and _CODE.fullmatch(code) for code in codes)):
+        raise ValueError
+    place = _AREAS.get(area, 'Page')
+    system = _system()
+    lines = [f'{PRODUCT_NAME} {PRODUCT_VERSION}', f'System: {system}', f'Python: {platform.python_version()}',
+             f'Place: {place}', *([f'Code: {", ".join(codes)}'] if codes else [])]
+    if area in _LISTS:
+        try:
+            lines += _diagnostic_lines(app)
+        except (sqlite3.Error, OSError, RuntimeError, ValueError, TypeError, KeyError, AttributeError, OverflowError):
+            pass
+    text = '\n'.join(lines)
+    fields = dict(template=FORM, version=PRODUCT_VERSION, system=system, logs=text)
+    if codes:
+        fields['title'] = f'{place}: {codes[0]}'
+    return dict(text=text, url=f'{PROJECT_URL}/issues/new?{urlencode(fields, quote_via=quote)}')
 
 
 def _proposal_key(url):

@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from proxy_workbench import change_monitor as monitor, personal_gateway
+from proxy_workbench import change_monitor as monitor, personal_gateway, project_sign
 
 
 class Response(io.BytesIO):
@@ -112,5 +112,6 @@ class MonitorTests(unittest.TestCase):
                       'LISTEN_HOST: "127.0.0.1"', 'target: /datastore/proxies.json',
                       'DISABLE_VERSION_CHECK: "true"', '- -P\n      - "true"'):
             self.assertIn(value, text)
+        settings = text.replace(f'# {project_sign.LINE}\n', '', 1)     # The only address is in a comment.
         for value in ('0.0.0.0', 'ports:', 'http://', 'https://', 'ALLOW_IANA_RESTRICTED_ADDRESSES'):
-            self.assertNotIn(value, text)
+            self.assertNotIn(value, settings)

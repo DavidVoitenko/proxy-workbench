@@ -423,7 +423,7 @@ class EveryFormatIsValidTests(Temp):
 
     def test_the_static_txt_says_it_cannot_revoke_itself(self):
         text = self.read('snapshot.txt')
-        self.assertIn('# Proxy Workbench snapshot.', text)
+        self.assertIn('# Proxy snapshot.', text)
         self.assertIn(f'# generation: {self.artifact.generation}', text)
         self.assertIn('cannot revoke itself', text)
         for line in text.splitlines():

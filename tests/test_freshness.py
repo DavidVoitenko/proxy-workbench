@@ -192,7 +192,7 @@ class ExportFormatTests(unittest.TestCase):
                          ['11.0.0.1:8080', '11.0.0.3:443', '11.0.0.4:1080'])
         chains = (out / 'proxychains.txt').read_text(encoding='utf-8').splitlines()
         self.assertTrue(chains[0].startswith('#'))
-        self.assertEqual(sorted(chains[1:]), ['http 11.0.0.1 8080', 'socks5 11.0.0.4 1080'])
+        self.assertEqual(sorted(line for line in chains if not line.startswith('#')), ['http 11.0.0.1 8080', 'socks5 11.0.0.4 1080'])
         self.assertEqual(report['source_quality'], {'aaa': {'checked': 2, 'passed': 1}, 'bbb': {'checked': 1, 'passed': 1},
                                                     'unknown': {'checked': 1, 'passed': 1}})
         ranked = json.loads(p.export_file(out, 'ranked.json').read_text(encoding='utf-8'))

@@ -242,7 +242,7 @@
     }).observe(root.closest('details') || root.parentElement);
   }
   // Only the desktop application has the service that keeps the clock.
-  if (document.querySelector('.nav[data-tab=unblock]')) {
+  if (document.querySelector('.nav[data-tab=unblock]:not([data-unavailable])')) {
     for (const [id, title] of [['own-watch', true], ['ob-watch-body', false]]) {
       const root = document.getElementById(id);
       if (root) watchCard(root, title);

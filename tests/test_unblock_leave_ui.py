@@ -66,6 +66,8 @@ class LeaveTests(unittest.TestCase):
         expect(self.page.locator('#ob-panel-title')).to_have_text('Move to another computer')
         self.page.keyboard.press('Escape')
         self.page.locator('#ob-ways .ob-promo').click()
+        self.page.locator('#gh-closed summary').click()         # A link comes first, the file for who has no internet second.
+        self.page.locator('#gh-handoff').click()
         expect(self.page.locator('#ob-handoff-form')).to_be_visible()
 
     def test_whose_computer_is_asked_before_settings_are_taken(self):
@@ -127,6 +129,23 @@ class LeaveTests(unittest.TestCase):
         area.locator('#ob-undo-data').scroll_into_view_if_needed()
         self.shot('undo-3')
         self.assertNotIn('undo.erase', self.stub.actions())
+
+    def test_a_press_during_the_first_look_is_heard_at_once(self):
+        """The look takes seven seconds on a real Windows. The button was on, and a press on it was lost without a word."""
+        from playwright.sync_api import expect
+        self.stub.steps = 3
+        self.stub.replies.update({
+            'undo.look': lambda body: self.stub.job('undo.look', lambda: None, {key: value for key, value in LOOK.items() if key != 'ok'}),
+            'undo.step': lambda body: dict(ok=True, step=body['step'], state='done', was=True, code=None)})
+        area = self.show('undo')
+        button = area.locator('#ob-undo-run')
+        expect(button).to_be_enabled()
+        button.click()
+        expect(area.locator('#ob-undo-end')).to_have_text('Putting the settings back…', timeout=600)
+        self.assertNotIn('undo.step', self.stub.actions())
+        expect(area.locator('.ob-is-done')).to_have_count(4, timeout=20000)
+        self.assertEqual([call['step'] for call in self.stub.calls if call['action'] == 'undo.step'], list(STEPS))
+        expect(area.locator('#ob-undo-end')).to_have_text('The computer is set up as before.', timeout=20000)
 
     def test_the_settings_of_developer_tools_are_a_step_only_for_who_has_them(self):
         from playwright.sync_api import expect
@@ -199,6 +218,8 @@ class LeaveTests(unittest.TestCase):
         self.home()
         self.page.locator('#ob-home-ways').click()
         self.page.locator('#ob-ways .ob-promo').click()
+        self.page.locator('#gh-closed summary').click()         # A link comes first, the file for who has no internet second.
+        self.page.locator('#gh-handoff').click()
         note = self.page.locator('#ob-handoff-stays')
         expect(note).to_contain_text('until you change the password on the server itself')
         self.shot('handoff')

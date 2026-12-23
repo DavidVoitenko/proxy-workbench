@@ -168,6 +168,9 @@ def main(argv=None):
     if argv == ['--system-dns-guard']:
         from .system_dns_apply import main as dns_main
         return dns_main(['_guard'])
+    # Windows gives a pipe or a file an old code page, and a report with a Russian word would end the command there.
+    from .i18n import utf8_output
+    utf8_output()
     if argv[:1] == ['asset-catalog']:
         from . import asset_catalog
         return asset_catalog.main(argv[1:])

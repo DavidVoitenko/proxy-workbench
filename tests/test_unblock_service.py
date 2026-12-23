@@ -31,7 +31,7 @@ import unittest
 from unittest import mock
 
 from proxy_workbench import pace, system_proxy
-from proxy_workbench.unblock import controller, runtime, seed, server, service, service_jobs
+from proxy_workbench.unblock import controller, runtime, seed, server, service, service_auto, service_guard, service_jobs, service_truth
 from proxy_workbench.unblock.model import UnblockError
 
 
@@ -73,12 +73,13 @@ class Adapter:
 
 class Session:
     """What `Connection` uses of `runtime.Session`. Nodes answer when their name is in `alive`."""
-    alive, gate, answer = set(), None, 'auth'
+    alive, gate, answer, held = set(), None, 'auth', False
 
     def __init__(self, kill_switch, on_event):
         self.kill_switch, self.on_event, self.port, self._instance = kill_switch, on_event, 41234, 'one'
         self.nodes, self.phase, self.chosen, self.now, self.system, self.log = (), 'off', None, None, None, []
         self._op, self.open_port, self.failure, self.code = threading.RLock(), True, 'timeout', None
+        self.waits = lambda: False
 
     def start(self, nodes, options):
         self.phase, self.nodes, self.options = 'starting', tuple(nodes), options
@@ -144,7 +145,7 @@ class Session:
                     traffic=dict(up_total=3, down_total=4))
 
     def serving(self):
-        return self.phase == 'on' or self.kill_switch and self.phase != 'off'
+        return self.phase == 'on' or (self.kill_switch or self.held or self.waits()) and self.phase != 'off'
 
     def credentials(self):
         return None
@@ -168,7 +169,28 @@ class Case(unittest.TestCase):
         self.sessions = []
         self.packed = []                        # The public servers that came inside the package.
         self.enterContext(mock.patch.object(seed, 'nodes', lambda limited=False: list(self.packed)))
+        self.truths = SimpleNamespace(passes=True, clock=False, other_vpn=False, address=None, asked=[])
+
+        async def clock(*args, **options):
+            self.truths.asked.append('clock')
+            return self.truths.clock
+
+        async def address(proxy=None):
+            return self.truths.address
+
+        def datagrams(port, *args, **options):
+            self.truths.asked.append('datagrams')
+            found = self.truths.passes
+            return found(self.sessions[-1].now) if callable(found) else found
+        for name, value in dict(clock_wrong=clock, datagrams=datagrams,
+                                _other_vpn=lambda: self.truths.other_vpn,
+                                _notice=lambda kind, language=None: self.truths.asked.append(kind)).items():
+            self.enterContext(mock.patch.object(service_truth, name, value))
+        self.enterContext(mock.patch.object(service_auto, 'exit_address', address))
         Session.alive, Session.gate, Session.answer = {'One', 'Two'}, None, 'auth'
+        quiet = mock.patch.object(service_guard, 'FIRST', 1000.0)       # Its own tests look at the connection.
+        quiet.start()
+        self.addCleanup(quiet.stop)
         self.service = self.make()
         self.addCleanup(lambda: self.service.close())           # Also one that a test has made after it.
 
@@ -187,10 +209,12 @@ class Case(unittest.TestCase):
         found = service.Service(self.data, manager=self.manager(), **options)
         found.tick, found.patience = .02, .2
         found.core = lambda: dict(installed=True, version='v1', download_bytes=5)
+        found.guard.known = ()              # Nothing here asks a real site.
         found.tor_available = lambda: False
 
         def session(settings):
             self.sessions.append(Session(settings['kill_switch'], found._session_event))
+            self.sessions[-1].waits = lambda: found.auto.waits
             return self.sessions[-1]
         found.session = session
         return found
@@ -375,7 +399,7 @@ class RequestTests(Case):
         self.ok('add', text=link('One'))
         self.service.store.add_subscription('https://sub.example.org/very-secret-token')
         state = self.ok('state')
-        self.assertEqual(state.keys() - {'recovery', 'restoring', 'returning', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'reserve', 'many'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
+        self.assertEqual(state.keys() - {'recovery', 'restoring', 'returning', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'guard', 'reserve', 'many', 'truth'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
                                                                        'jobs', 'events', 'options'})
         self.assertLessEqual({'running', 'phase', 'mode', 'strategy', 'current', 'port', 'system_proxy',
                               'kill_switch', 'up', 'down', 'since'}, state['session'].keys())
@@ -401,6 +425,31 @@ class RequestTests(Case):
         self.assertEqual(self.ok('remove', ids=[one])['removed'], 1)
         self.assertEqual(self.service.private.get('names'), {})
         self.assertEqual(self.act('remove', ids=['0' * 16]), dict(ok=False, code='unknown_node', reason='unknown_id'))
+
+    def test_removal_of_a_chosen_server_requires_confirmation_for_the_whole_request(self):
+        self.ok('add', text='\n'.join([link('One'), link('Two', 444), link('Three', 445)]))
+        pair = [self.ident('One'), self.ident('Two')]
+        self.ok('save_options', chain=pair)
+        other = self.ident('Three')
+        for ids in ([pair[0]], [other, pair[1]], [self.service.find(pair[0]).key]):
+            self.assertEqual(self.act('remove', ids=ids), dict(ok=False, code='server_in_chain'))
+        self.assertEqual(self.act('remove', ids=pair, confirmed=False)['code'], 'server_in_chain')
+        self.assertEqual(self.act('remove', ids=pair, confirmed=1)['code'], 'invalid_request')
+        self.assertEqual(len(self.ok('state')['nodes']), 3)
+        self.assertEqual(self.ok('remove', ids=[other])['removed'], 1)
+        self.assertEqual(self.ok('remove', ids=[pair[1]], confirmed=True)['removed'], 1)
+        self.assertEqual(self.ok('state')['options']['chain'], pair)
+
+    def test_removing_a_subscription_checks_which_servers_would_disappear(self):
+        async def fetch(url):
+            return link('Two', 444).encode()
+        self.ok('add', text=link('One'))
+        with mock.patch.object(self.service, 'fetch', return_value=fetch):
+            self.job('subscribe', url='https://sub.example.org/list')
+        subscription = self.ok('state')['subscriptions'][0]['id']
+        self.ok('save_options', chain=[self.ident('One'), self.ident('Two')])
+        self.assertEqual(self.act('remove', subscription=subscription)['code'], 'server_in_chain')
+        self.assertEqual(self.ok('remove', subscription=subscription, confirmed=True)['removed'], 1)
 
     def test_a_long_list_does_not_ask_the_system_for_each_node(self):
         self.ok('add', text='\n'.join(f'trojan://pw@n{number}.example:443#{number}' for number in range(300)))
@@ -555,6 +604,20 @@ class RequestTests(Case):
 
 
 class ConnectionTests(Case):
+    def test_missing_servers_do_not_turn_double_protection_into_a_single_connection(self):
+        self.ok('add', text='\n'.join([link('One'), link('Two', 444)]))
+        pair = [self.ident('One'), self.ident('Two')]
+        self.ok('save_options', chain=pair, auto=True)
+        for ident in reversed(pair):
+            self.service.store.remove(ident)  # A list changed outside the page.
+            self.assertEqual(self.ok('state')['options']['chain'], pair)
+            self.assertEqual(self.act('start')['code'], 'chain_unknown_node')
+            self.assertEqual(self.act('start', mode='blocked', use_desync=True, domains=['news.example'])['code'],
+                             'chain_unknown_node')
+            self.assertEqual(self.sessions, [])
+            self.assertFalse(self.view()['running'])
+            self.assertEqual(self.ok('state')['options']['chain'], pair)
+
     def test_one_key_is_enough(self):
         self.assertEqual(self.act('start')['code'], 'no_nodes')
         found = self.connect()
@@ -1149,15 +1212,28 @@ class ReturnTests(Case):
         until(self.connected)
         self.assertFalse(self.again())
 
-    def test_a_terminal_and_a_card_that_asks_for_a_password_do_not(self):
+    def test_after_a_card_that_asks_for_a_password_the_browser_is_protected_and_that_is_said(self):
+        self.connect(device=True)
+        until(lambda: self.view()['device'])
+        for _ in range(2):                      # Also after the next restart: the note is kept.
+            self.assertTrue(self.again())
+            until(self.connected)
+            until(lambda: self.ok('state')['truth']['partly'])
+            self.assertEqual((self.view()['device'], self.view()['system_proxy']), (False, True))
+            self.assertTrue(self.ok('state')['options']['device'], 'the choice of the person stays')
+            self.assertIn('noticePartly', self.truths.asked)
+            self.assertIn('only_browser', self.codes())
+        self.ok('start', device=True)           # The switch on the main page asks for the password.
+        until(lambda: self.view()['device'])
+        until(lambda: not self.ok('state')['truth']['partly'])
+
+    def test_a_terminal_does_not(self):
         self.connect()
         self.again()
         self.service.application = None
         self.assertFalse(self.service.waiting())
         self.service.application = SimpleNamespace()
         self.assertTrue(self.service.waiting())
-        self.service.private.set(options=dict(device=True))
-        self.assertFalse(self.service.waiting())
 
     def test_not_when_it_was_no_longer_connected(self):
         self.connect()
@@ -1463,8 +1539,8 @@ class ToolTests(Case):
         from proxy_workbench.unblock import tor
         from proxy_workbench.unblock.model import Node
         gate, client = threading.Event(), mock.Mock()
-        client.wait_ready.side_effect = lambda: gate.wait(5)
-        client.state.return_value = dict(status='bootstrapping', progress=45, reason=None, warnings=[], version='0.4')
+        client.state.side_effect = lambda: dict(status='ready' if gate.is_set() else 'bootstrapping', progress=45,
+                                                reason=None, warnings=[], version='0.4')
         client.to_node.return_value = Node.build(dict(type='socks5', server='127.0.0.1', port=9), 'Tor')
         with mock.patch.object(tor, 'find', return_value=[]):
             self.assertEqual(self.act('tor.start')['code'], 'tor_missing')
@@ -1551,6 +1627,31 @@ class ToolTests(Case):
             self.assertEqual(self.job('server.remove')['result']['state'], 'removed')
         self.assertFalse(self.ok('state')['nodes'][0]['enabled'])
         self.assertEqual(self.job('server.status')['code'], 'plan_not_found')
+
+    def test_a_server_gets_a_cover_when_the_person_names_none(self):
+        from proxy_workbench.unblock import server_install
+        key = 'ssh-ed25519 ' + base64.b64encode(b'\0\0\0\x0bssh-ed25519\0\0\0 ' + bytes(32)).decode()
+        fields = dict(host='192.0.2.7', user='root', identity='/tmp/key', host_key=key)
+        review = SimpleNamespace(changes=(), warnings=(), confirm='digest', host_fingerprint='SHA256:x')
+        answers = {'ubuntu.com': ('redirect',), 'www.sony.com': ()}
+
+        async def check(name):
+            return SimpleNamespace(host=name, ok=answers.get(name) == (), problems=answers.get(name, ('unreachable',)), warnings=())
+        install = mock.AsyncMock(return_value=dict(state='installed', warnings=[], outside=dict(ok=False, code='no_answer')))
+        with mock.patch.object(server, 'check_cover', check), \
+                mock.patch.object(server_install, 'preview', mock.AsyncMock(return_value=review)) as preview, \
+                mock.patch.object(server_install, 'install', install):
+            shown = self.ok('server.preview', **fields)
+            self.assertEqual(shown['cover'], 'www.sony.com')
+            row = self.job('server.install', confirm=shown['confirm'])['result']
+            plan = preview.call_args.args[1]
+            self.assertEqual((row['outside']['code'], row['ports']), ('no_answer', ['443/tcp', f'{plan.hysteria_port}/udp']))
+            answers['www.sony.com'], answers['www.lg.com'] = ('tls13',), ()
+            for cover in ({}, dict(cover=''), dict(cover='WWW.sony.com')):      # The keys that were given out stay.
+                self.assertEqual(self.ok('server.preview', **fields, **cover)['cover'], 'www.sony.com')
+                self.assertEqual(preview.call_args.args[1], plan)
+            answers.clear()
+            self.assertEqual(self.act('server.preview', **dict(fields, host='192.0.2.8'))['code'], 'cover_unsuitable')
 
     def test_share_keeps_its_shape_when_the_client_takes_nothing(self):
         self.ok('add', text=link('One'))

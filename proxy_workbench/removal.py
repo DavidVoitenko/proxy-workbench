@@ -38,7 +38,7 @@ self-update.json update-publisher.pub region-publisher.pub signed-gallery .signe
 history-archive group-plan-backups group-ports.json invite-guides pace.bin pace.json vpn-grants vpn-policy vpn-reach
 vpn-device-usage ssh-profiles.json mcp-robots.json mcp-robots.blocked
 outage-pause.json trusted-networks.json network-snapshot.json pool-alerts.lock tailnet-exit.json migration-receipt.json
-orphan-weekly-v1.json orphan-weekly.lock .android-usb.once .pwb-node
+orphan-weekly-v1.json orphan-weekly.lock .android-usb.once .pwb-node project-sign.json
 '''.split()))
 _FAMILIES = re.compile(r'\.?(?:gui|desktop|personal|proxies\.sqlite3|grants\.sqlite3|device_usage\.sqlite3)(?:[-.].*)?|'
                        r'export-(?:events|inbox)\.(?:lock|sqlite3(?:-wal|-shm|-journal)?)|'
@@ -167,10 +167,10 @@ def older(layout):
 def _delete(path):
     for attempt in range(6):
         with suppress(OSError):
-            if path.is_symlink() or path.is_file():
-                path.unlink()
-            else:
+            if path.is_dir() and not path.is_symlink():
                 shutil.rmtree(path, ignore_errors=attempt < 5)
+            else:                               # Also the socket that a crash has left behind.
+                path.unlink()
         if not os.path.lexists(path):
             return True
         time.sleep(.2)                          # An antivirus on Windows holds a new file for a moment.

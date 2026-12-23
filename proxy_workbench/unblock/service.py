@@ -17,9 +17,12 @@ import atexit
 from collections import deque
 from contextlib import suppress
 from dataclasses import replace
+import hashlib
+import hmac
 import json
 import os
 from pathlib import Path
+import secrets
 import socket
 import threading
 import time
@@ -35,6 +38,7 @@ from .service_jobs import ACTIONS, Confirmations, Jobs, Loop, blocking, code_of,
 from .service_many import Many
 from .service_notices import Notices
 from . import service_rules
+from .service_truth import Truth
 
 
 _TOOLS = dict(desync=dict(running=False, port=None, strategy=None), telegram=dict(running=False, port=None),
@@ -120,7 +124,7 @@ class Service:
         self.private, self.marks = Private(self.folder / 'service.json'), Private(self.folder / 'running.json')
         self.loop, self.confirm = Loop(), Confirmations()
         self.jobs = Jobs(self.loop)
-        self.connection = Connection(self)
+        self.connection, self.truth = Connection(self), Truth(self)
         self.tools, self.edges, self.finding = {}, {}, None
         self.picked, self.rotator, self.wizard, self.dns_switch = None, None, None, None
         self._tries, self._uploads, self.dns_recovery = deque(maxlen=500), None, False
@@ -129,8 +133,9 @@ class Service:
         self.coming = False             # A connection that was on is about to come back for the first time.
         self._cloud_environment = None
         self.application = None         # the proxy part of the desktop application, see `service_proxies`
-        self._sites = self._found = self._approved = self._auto = self._reserve = self._lists = None
+        self._sites = self._found = self._approved = self._auto = self._reserve = self._lists = self._passing = self._guard = None
         self.many = Many(self)          # an address by the clock, a check by the clock, a port for each profile
+        self.warp = None                # the WARP node that the search tries or uses, see `service_ways`
         self.essential = set()          # tasks that must end by themselves, such as a modem that comes back
         self._life, self._lock, self._server = threading.RLock(), None, None
         self._want_control, self._closed, self._watching = control, False, False
@@ -139,6 +144,8 @@ class Service:
         self._giving = asyncio.Lock()
         self.notices, self.names, self.exit = Notices(self), service_rules.Names(self.folder), service_rules.Exit()
         self.language = lambda: i18n.LANG   # The desktop application knows which one the page speaks.
+        #: One download of Tor and one registration at WARP at a time, whether a search needs it or a quiet hour.
+        self.fetching, self.registering = asyncio.Lock(), asyncio.Lock()
 
     # Life
 
@@ -176,6 +183,8 @@ class Service:
             self.loop.submit(come_back(self))
             self.loop.submit(self._look_at_dns())
             self.loop.submit(self.reserve.keep())
+            from . import service_ways
+            self.loop.submit(service_ways.keep(self))
         self.many.opened()
         return self
 
@@ -231,14 +240,15 @@ class Service:
             self.coming = False
 
     def _left_connected(self):
-        """Whether the application ended while connected. A VPN card needs the person: the system asks for a password."""
-        return self.application is not None and bool(self.private.get('resume')) and not self.options()['device']
+        """Whether the application ended while connected."""
+        return self.application is not None and bool(self.private.get('resume'))
 
     async def _come_back(self):
         """Connect again after a restart of the application or of the computer, as the person left it.
 
         After a login the network appears a little later than the application, so a few attempts follow.
-        Any command of the person ends them.
+        Any command of the person ends them. A VPN card for the whole computer needs the person, because the system
+        asks for a password. Until then at least the browser is protected, and `truth` says that it is no more.
         """
         connection, self.returning = self.connection, self.private.get('resume')
         try:
@@ -251,11 +261,14 @@ class Service:
                 if (connection.session is not None or connection.starting or self.auto.active
                         or not self._left_connected()):
                     return
-                reply = await blocking(self.act, self.returning)
+                partly = self.options()['device']
+                reply = await blocking(self.act, {**self.returning, **(
+                    dict(remember=False, device=False, system_proxy=True) if partly else {})})
                 self.coming = False         # From here on the connection itself says what it does.
                 job = self.jobs.get(reply['job']) if 'job' in reply else None
                 while connection.starting or job is not None and job.state == 'running':
                     await asyncio.sleep(.2)
+                self.truth.came_back(partly)
                 if job is not None and job.state == 'cancelled' and not self._closed:
                     self.private.set(resume=None)       # By the person, not by the end of the application.
                 if not reply['ok'] or connection.session is not None or connection.code not in (
@@ -349,6 +362,7 @@ class Service:
             await self.auto.leave()
         with suppress(Exception):
             await self.connection.stop()
+        await self.guard.close()
         with suppress(Exception):
             await self.many.close()
         await asyncio.gather(*(self.drop(name) for name in list(self.tools)), return_exceptions=True)
@@ -442,6 +456,24 @@ class Service:
             self._network = time.monotonic(), name
         return name
 
+    def place(self, more=''):
+        """The current network as a salted hash. What opens under limits and without them is remembered apart."""
+        salt = self.private.get('auto_salt')
+        if not salt:
+            salt = secrets.token_hex(16)
+            with suppress(UnblockError):
+                self.private.set(auto_salt=salt)
+        name = self.network() + more + (' limited' if self.auto.limits else '')
+        return hmac.new(salt.encode(), name.encode(), hashlib.sha256).hexdigest()[:32]
+
+    @property
+    def passing(self):
+        with self._life:
+            if self._passing is None:
+                from .passing import Passing
+                self._passing = Passing(self)
+            return self._passing
+
     def entries(self):
         """Saved nodes under the names the person gave them. Read again only after a change."""
         try:
@@ -478,6 +510,14 @@ class Service:
             return self._auto
 
     @property
+    def guard(self):
+        with self._life:
+            if self._guard is None:
+                from .service_guard import Guard
+                self._guard = Guard(self)
+            return self._guard
+
+    @property
     def reserve(self):
         with self._life:
             if self._reserve is None:
@@ -502,12 +542,14 @@ class Service:
         """Enabled nodes for a session. `ordered` keeps the person's order, otherwise the best come first.
 
         `only` is one group: `found`, `own` or `public` of the store, `keys` for everything of the person,
-        `reserve`, or `tor` for the running Tor. `country` is the choice of a search or a connection that is not
+        `reserve`, `tor` for the running Tor or `warp` for the WARP of the search. `country` is the choice of a search or a connection that is not
         saved, "" for every country. By default it is the saved one.
         """
         from . import service_countries
         if only == 'reserve':
             return service_countries.only(self, self.reserve.nodes(packed=True), country) if public else []
+        if only == 'warp':
+            return [self.warp] if self.warp is not None else []
         if only == 'tor':
             return [tool.node for name, tool in list(self.tools.items()) if name == 'tor' and tool.node]
         entries = [entry for entry, _ in self.entries() if entry.enabled and (
@@ -516,7 +558,7 @@ class Service:
             entries.sort(key=lambda entry: 1 if entry.check is None else 0 if entry.check['ok'] else 2)
         else:                               # Strangers are the reserve, whenever somebody added a key of his own.
             entries.sort(key=lambda entry: entry.node.source != 'personal')
-        nodes = [entry.node for entry in entries] + [
+        nodes = [entry.node for entry in entries if not self.guard.bad(entry.node)] + [
             tool.node for name, tool in list(self.tools.items())
             if tool.node and (only is None or only == 'keys' and name != 'tor')]
         if not public:
@@ -530,7 +572,7 @@ class Service:
         """One node by its public id, whether it is saved or belongs to a running tool."""
         tools = [tool.node for tool in list(self.tools.values()) if tool.node]
         reserve = self.reserve.nodes(packed=True) if self.connection.settings.get('only') == 'reserve' else ()
-        for node in (*(entry.node for entry, _ in self.entries()), *tools, *reserve):
+        for node in (*(entry.node for entry, _ in self.entries()), *tools, *reserve, *filter(None, [self.warp])):
             if node.key[:16] == ident:
                 return node
         raise UnblockError('unknown_node')
@@ -589,7 +631,8 @@ class Service:
 
         A network that blocks the host by its name gets one more try through the bypass without a server. For a list,
         whose time is short, it begins beside a silent first one. A subscription is never asked for twice at once.
-        `partial` is for lists: it takes what came of one that was cut. `strict`: never past a connection that is on.
+        `partial` is for lists: it takes what came of one that was cut. `strict`: never past a connection that is on. That
+        is also so while the address has to stay hidden, or nothing may go past the connection: the next renewal tries again.
         """
         from . import desync, public_nodes
         view = self.connection.view()
@@ -630,7 +673,9 @@ class Service:
             try:
                 return await through(url)
             except UnblockError:
-                if strict:
+                # A server can refuse on purpose, and the site of the list would then see who asks.
+                if strict or self.connection.session is not None and (
+                        self.connection.settings['hide_address'] or self.connection.settings['kill_switch']):
                     raise
                 return await direct(url)
         return fetch
@@ -640,9 +685,11 @@ class Service:
     def session(self, settings):
         from .runtime import Session
         listen = settings.get('listen') or {}       # Other devices use the port, with a password.
-        return Session(self.data, port=listen.get('port') or self.private.get('port', 0),
-                       password=listen.get('password'), kill_switch=settings['kill_switch'],
-                       on_event=self._session_event, timing=self._timing)
+        session = Session(self.data, port=listen.get('port') or self.private.get('port', 0),
+                          password=listen.get('password'), kill_switch=settings['kill_switch'],
+                          on_event=self._session_event, timing=self._timing)
+        session.waits = lambda: self.auto.waits
+        return session
 
     def _session_event(self, row):
         if row['event'] == 'probe_failed':
@@ -670,6 +717,7 @@ class Service:
             from .service_network import entry_follow
             await entry_follow(self)
         else:
+            self.guard.over()
             self._keep_way(None)
             await self.drop('entry')
 
@@ -681,24 +729,35 @@ class Service:
             return
         if settings is None:
             way = self.returning
-        elif settings.get('once'):
-            way = None
+        elif settings.get('once'):          # Only the browser after a restart: the next one asks for the same again.
+            way = self.returning or (self.private.get('resume') if self.truth.partly else None)
         elif settings.get('ladder'):
             way = dict(action='auto.start') if self.options()['auto'] else None
         elif settings.get('without_server'):
             way = dict(action='start', without_server=True)
         else:
             way = dict(action='start', only=settings.get('only'))
+        if way is not None and settings is not None and not settings.get('without_server'):
+            # A return is no press: strangers' servers do not replace a silent own one then without a question.
+            current = self.connection.view()['current']
+            if (current['source'] == 'personal' if current else (self.private.get('resume') or {}).get('loyal')):
+                way['loyal'] = True
         with suppress(UnblockError):
             self.private.set(resume=way)
 
     def strategy(self):
-        """The way of sending that worked last, or the lightest one."""
+        """The way of sending that worked last in this network, else the last one anywhere, or the lightest one."""
         from .desync import DEFAULTS, Strategy
-        saved = self.private.get('desync')
-        with suppress(UnblockError):
-            return Strategy.from_dict(saved) if saved else DEFAULTS[0]
+        for saved in (self.passing.known('form'), self.private.get('desync')):
+            if saved:
+                with suppress(UnblockError):
+                    return Strategy.from_dict(saved)
         return DEFAULTS[0]
+
+    def keep_strategy(self, strategy):
+        form = strategy.to_dict()
+        self.private.set(desync=form)
+        self.passing.note(form=form)
 
     async def hold(self, name, tool):
         """Register a running tool. An earlier one of the same name is closed first."""
@@ -740,8 +799,10 @@ class Service:
                 self._yield()
                 self.sites.tick()
                 self.auto.tick()
+                self.guard.tick()
                 await self.notices.tick()
                 await service_rules.follow(self)
+                await self.truth.tick()
                 await self.proxies.tick()
                 await self.many.tick()
                 if time.monotonic() >= due:
@@ -776,10 +837,12 @@ class Service:
         self._events.append(dict(at=int(time.time()), code=code, name=name,
                                  **{key: value for key, value in more.items() if value}))
 
-    def options(self):
-        saved = self.private.get('options', {})
-        return {name: saved.get(name, value) if type(saved.get(name, value)) is type(value) else value
-                for name, value in OPTIONS.items()}
+    def options(self, changes=None):
+        """The saved choices of the person, with `changes` for one connection."""
+        saved = {**self.private.get('options', {}), **(changes or {})}
+        saved.update(self.guard.completed(saved))
+        return {**(changes or {}), **{name: saved.get(name, value) if type(saved.get(name, value)) is type(value) else value
+                                      for name, value in OPTIONS.items()}}
 
     def save_options(self, changes):
         """Remember what the person chose, and only that: a default must stay a default."""
@@ -793,7 +856,7 @@ class Service:
         if 'avoid_countries' in changes:
             changes = dict(changes, avoid_countries=service_rules.clean_countries(changes['avoid_countries']))
         changes = service_rules.one_wish(self.options(), changes)
-        self.connection.options({**self.options(), **changes})      # Refuses what the core would refuse later.
+        self.connection.options(self.options(changes))      # Refuses what the core would refuse later.
         self.private.set(options={**self.private.get('options', {}), **changes})
 
     def core(self):
@@ -828,10 +891,18 @@ class Service:
         return sorted({*self._cloud_environment, *self.private.get('cloud_keys', {})})
 
     def tor_available(self):
-        from . import tor
+        """Whether a Tor can be started here: the one of the person or our own component."""
+        from . import tor, tor_bundle
         if time.monotonic() >= self._tor[0]:
-            self._tor = time.monotonic() + 30, bool(tor.find())
+            self._tor = time.monotonic() + 30, bool(tor_bundle.installed(self.data) or tor.find())
         return self._tor[1]
+
+    @staticmethod
+    def _tor_size():
+        from . import tor_bundle
+        with suppress(Exception):               # An unknown computer has no such component.
+            return tor_bundle.pin().archive_size
+        return 0
 
     def rows(self):
         from . import service_countries
@@ -871,7 +942,7 @@ class Service:
         # Read before the connection. The list of thousands of servers between them takes long enough for it to begin.
         restoring, returning = self.restoring or self.coming, self.returning is not None
         tools = {name: dict(values) for name, values in _TOOLS.items()}
-        tools['tor']['available'] = self.tor_available()
+        tools['tor'].update(available=self.tor_available(), download_bytes=0 if self.tor_available() else self._tor_size())
         tools['proxies'] = self.proxies.view()
         for name, tool in list(self.tools.items()):
             tools[name] = {**tools.get(name, {}), 'running': True, **tool.view(),
@@ -884,7 +955,7 @@ class Service:
                     tools=tools, jobs=self.jobs.rows(), events=list(self._events),
                     options=self.options(), capabilities=self.capabilities(),
                     without_server=self.private.get('without_server'),
-                    auto=self.auto.view(), reserve=self.reserve.view(), many=self.many.view(),
+                    auto=self.auto.view(), guard=self.guard.view(), reserve=self.reserve.view(), many=self.many.view(), truth=self.truth.view(),
                     saved=dict(address_link=self.private.get('mobile') is not None, cloud=self.cloud_keys(),
                                programs=_kept(self.private.get('programs', {})), rules=service_rules.view(self)),
                     # The start does it alone in a few seconds. Until then there is nothing to report or to press.

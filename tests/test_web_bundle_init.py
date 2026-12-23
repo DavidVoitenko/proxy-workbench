@@ -204,6 +204,8 @@ class BundleInitialisationTests(unittest.TestCase):
         # Rows, dialogs and cards are built at runtime, so an id the script also
         # emits as markup is legitimately absent from index.html.
         built_at_runtime = set(re.findall(r'id="([a-zA-Z0-9_-]+)"', self.source))
+        # So is one that the script gives to an element of its own: `place.id = 'name'`.
+        built_at_runtime.update(re.findall(r"\.id = '([a-zA-Z0-9_-]+)'", self.source))
         # `$(preferred) || $(older)` is a deliberate fallback, not a demand for
         # an element that does not exist.
         fallback_only = set()

@@ -22,7 +22,7 @@ import sys
 import time
 from urllib.parse import quote, unquote, urlencode
 
-from . import core, exportsvc, personal, route_policy, telegram_probe, vpn_sensitive
+from . import core, exportsvc, personal, project_sign, route_policy, telegram_probe, vpn_sensitive
 from .backup_guard import contains_credential
 from .corporate_bundle import local_path, publish_private_file
 from .secrets import Endpoint
@@ -200,8 +200,10 @@ def _page(results):
     return _render([_socks_section(item) for item in results], [], bool(results[0].credentials))
 
 
-def _render(socks, mt, authenticated):
-    """One canonical template for export and offline verification of the entire document."""
+def _render(socks, mt, authenticated, *, sign=None):
+    """One canonical template for export and offline verification of the entire document.
+
+    `sign` is the line of the project that a saved page has. It depends on the computer that made the page."""
     grouped = bool(socks and mt)
     sections = '<h2>SOCKS5</h2>\n' if grouped else ''
     sections += ''.join(_link_section(i, *row, grouped=grouped) for i, row in enumerate(socks, 1))
@@ -216,10 +218,11 @@ def _render(socks, mt, authenticated):
         protocol = 'SOCKS5'
         warning = 'usernames and passwords' if authenticated else ''
         untested = 'Telegram connectivity or calls'
-    return _document(protocol, sections, len(socks) + len(mt), warning, untested)
+    return _document(protocol, sections, len(socks) + len(mt), warning, untested,
+                     project_sign.footer('en', link=False) if sign is None else sign)
 
 
-def _document(protocol, sections, count, credentials, untested):
+def _document(protocol, sections, count, credentials, untested, sign):
     script, digest = qr_script('telegram-batch' if count > 1 else 'telegram')
     warning = (f'<p><strong>Links and QR codes contain plaintext {credentials}.</strong> '
                'Only use a trusted scanner on your own device.</p>' if credentials else '')
@@ -233,7 +236,7 @@ def _document(protocol, sections, count, credentials, untested):
 {warning}<p>Keep this file private. Scan one code or open its link on your device.</p>
 <p>Workbench did not test {untested}. Links have no automatic expiry.
 Recheck the address before using an old link.</p>
-{sections}</main><script>{script}</script></body></html>
+{sections}{sign}</main><script>{script}</script></body></html>
 """.encode('utf-8')
 
 
@@ -1367,6 +1370,7 @@ def _parser() -> argparse.ArgumentParser:
 def main(argv=None):
     try:
         args = _parser().parse_args(argv)
+        project_sign.use((args.data or [None])[0])
         mt, _ = _mtproto_input(args)
         socks = args.file or args.data
         if args.refresh_page:

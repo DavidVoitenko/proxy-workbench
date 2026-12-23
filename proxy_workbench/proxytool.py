@@ -163,6 +163,7 @@ from . import tls
 from . import formats as formats
 from .i18n import tr, utf8_output
 from . import paths
+from . import project_sign
 from .pipeline import (
     AdaptiveConcurrency as AdaptiveConcurrency, MeasurementDeferred as MeasurementDeferred,
     PipelineControl as PipelineControl,
@@ -730,6 +731,9 @@ def _dispatch(p, args, resources=None):
     if args.command == 'test':
         return test_proxies(args)
     os.umask(0o077)
+    project_sign.use(args.data)
+    if args.command in ('serve', 'gateway') or args.command == 'run' and args.watch:
+        project_sign.banner()
     if args.command == 'schedule' and args.items[:1] == ['preview']:
         # A proposed schedule never opens or locks the workspace.
         return management_command(args)
@@ -1330,6 +1334,9 @@ def _dispatch(p, args, resources=None):
                     update_progress(last_report)
             if current_published and last_report:
                 cli_export.print_export_summary(last_report, args.command)
+                if (not code and last_report['exported'] and args.command in ('run', 'scan')
+                        and not args.progress_file and not args.json):
+                    project_sign.thank(args.data)
         finally:
             phase = 'stopped' if code == 130 else 'error' if code else 'complete'
             if code == 1 and last_scan_state and (last_scan_state.get('target_status') or

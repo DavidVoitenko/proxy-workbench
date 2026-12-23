@@ -12,6 +12,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from proxy_workbench import core, exportsvc as es
+from proxy_workbench.branding import PROJECT_URL
 
 NOW = 1_700_000_000.0
 CANARY = 'canary-secret-must-not-be-published-2f8a1c'
@@ -115,7 +116,7 @@ class CredentialsTests(unittest.TestCase):
                                      options=es.ExportOptions(published_at=NOW), now=NOW)
         text = self.everything()
         self.assertNotIn(CANARY, text)
-        self.assertNotIn('workbench', text)
+        self.assertNotIn('workbench', text.replace(PROJECT_URL, ''))
         rows = json.loads((artifact.directory / 'ranked.json').read_text(encoding='utf-8'))
         self.assertEqual(rows[0]['proxy'], 'http://203.0.113.20:8080')
         self.assertEqual(rows[0]['access_id'], 'acc-7')

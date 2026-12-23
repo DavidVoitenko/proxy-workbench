@@ -124,7 +124,8 @@ class WindowsTrayAcceptance(unittest.TestCase):
         runtime.path = sys.path.copy()
         runtime.platform = 'win32'
         runtime.executable = str(Path('/py').absolute())
-        modules = {'pystray': module, 'pystray._util': SimpleNamespace(win32=WIN)}
+        # The worker replaces the registry for its whole process. Here the next tests need the real one again.
+        modules = {'pystray': module, 'pystray._util': SimpleNamespace(win32=WIN), 'winreg': VERIFY['MemoryRun']()}
         with offline_network() as attempts, patch.object(desktop, 'sys', runtime), \
                 patch.object(desktop, '__file__', str(Path('/desktop.py').absolute())), \
                 patch.object(desktop.PlatformObserver, 'start'), patch.object(desktop, 'network_fingerprint', return_value=()), \
