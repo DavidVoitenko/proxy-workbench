@@ -400,10 +400,15 @@ func (r openRequest) config(fd int, nodes []map[string]any) (*config.Config, err
 		proxies = append(proxies, map[string]any{"name": gateOut, "type": "reject"}) // its place is taken below
 	}
 	if len(nodes) > 0 {
-		groups = append(groups, map[string]any{"name": autoGroup, "type": "url-test", "proxies": names, "url": testURL,
-			// pilot makes its own requests, and these run only after refused connections.
-			"interval": 3600, "tolerance": 80, "lazy": true, "timeout": int(nodeTimeout / time.Millisecond),
-			"max-failed-times": 2})
+		if r.isSealed() {
+			// The ways share one key. A check of the core would greet Cloudflare through all of them at once, see oneByOne.
+			groups = append(groups, map[string]any{"name": autoGroup, "type": "select", "proxies": names})
+		} else {
+			groups = append(groups, map[string]any{"name": autoGroup, "type": "url-test", "proxies": names, "url": testURL,
+				// pilot makes its own requests, and these run only after refused connections.
+				"interval": 3600, "tolerance": 80, "lazy": true, "timeout": int(nodeTimeout / time.Millisecond),
+				"max-failed-times": 2})
+		}
 		if r.Everything {
 			through = "#" + autoGroup
 		}
