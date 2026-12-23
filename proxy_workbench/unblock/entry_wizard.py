@@ -204,14 +204,22 @@ async def run_task(text, *, connect=None, vpn=None, link='unknown'):
                                 control=[item.result() for item in control], target=target.result() if target else []))
 
 
-def new_identity(folder):
-    """A separate SSH key for the entry, made once: its path and the public line for the provider."""
+def add_key(line):
+    """The command for the console of a server that already exists. A public key is no secret.
+
+    The line before may have no end, and a key glued to it would break both.
+    """
+    return f"umask 077; mkdir -p ~/.ssh; printf '\\n%s\\n' '{line}' >> ~/.ssh/authorized_keys"
+
+
+def new_identity(folder, name='entry-ssh'):
+    """A separate SSH key for one server, made once: its path and the public line for the provider."""
     from cryptography.hazmat.primitives import serialization as form
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     from ..vpn_exits import VpnError
 
-    path, flags = Path(folder).resolve() / 'entry-ssh', os.O_WRONLY | os.O_CREAT | os.O_EXCL
-    temporary = path.with_name(f'.entry-ssh-{secrets.token_hex(6)}')
+    path, flags = Path(folder).resolve() / name, os.O_WRONLY | os.O_CREAT | os.O_EXCL
+    temporary = path.with_name(f'.{name}-{secrets.token_hex(6)}')
     try:
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         if path.exists():
@@ -857,7 +865,7 @@ class Wizard:
         data = dict(address=f.address, name=plan.entry.cover if plan else None, warnings=warnings, ssh_key=line,
                     user=login['access']['user'], port=login['access']['port'], fingerprint=login['fingerprint'],
                     # For a provider that gives only a password: both are typed into its console.
-                    key_command=f"umask 077; mkdir -p ~/.ssh; echo '{line}' >> ~/.ssh/authorized_keys",
+                    key_command=add_key(line),
                     fingerprint_command='ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub')
         if not login['accepted']:
             same = _button('it_is_the_same', 'review', fingerprint=login['fingerprint'])

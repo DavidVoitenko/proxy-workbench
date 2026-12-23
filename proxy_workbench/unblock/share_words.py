@@ -32,9 +32,8 @@ _TEXTS = dict(
         'Not yet. Check the address in the Wi-Fi settings and try again.',
         'Calls, games, mail and some messengers go past the computer. On mobile data this setting does nothing.',
         'Connect Telegram', 'Telegram needs its own setting. If it asks about the local network, tap Allow.',
-        'This ends after about two hours, or when the computer loses its connection. The iPhone does not tell '
-        'you: it then goes online directly, and sites see your own address. Show a new code on the computer '
-        'to go on.',
+        'This works while the computer is on and connected. After that the iPhone goes online directly without '
+        'telling you, and sites see your own address.',
         'When you are done, choose Off in the same place. Otherwise sites open very slowly or not at all while the '
         'computer is off.'),
     ru=('Введите код с компьютера', 'Получить', 'Секунду…', 'Получено.',
@@ -62,9 +61,8 @@ _TEXTS = dict(
         'Пока нет. Проверьте адрес в настройках Wi-Fi и попробуйте снова.',
         'Звонки, игры, почта и часть мессенджеров идут мимо компьютера. В мобильной сети эта настройка не действует.',
         'Подключить Telegram', 'Telegram нужна своя настройка. Если он спросит о локальной сети, нажмите «Разрешить».',
-        'Это закончится примерно через два часа или когда компьютер потеряет подключение. iPhone об этом не '
-        'скажет: он перейдёт на обычный интернет, и сайты увидят ваш адрес. Чтобы продолжить, покажите на '
-        'компьютере новый код.',
+        'Это работает, пока компьютер включён и подключён. Потом iPhone без предупреждения перейдёт на обычный '
+        'интернет, и сайты увидят ваш адрес.',
         'Когда закончите, выберите там же «Выкл.». Иначе при выключенном компьютере сайты будут открываться очень '
         'медленно или не откроются.'),
     uk=('Введіть код із комп’ютера', 'Отримати', 'Секунду…', 'Отримано.',
@@ -90,9 +88,8 @@ _TEXTS = dict(
         'Поки ні. Перевірте адресу в параметрах Wi-Fi і спробуйте знову.',
         'Дзвінки, ігри, пошта та частина месенджерів ідуть повз комп’ютер. У мобільній мережі це не діє.',
         'Підключити Telegram', 'Telegram потребує власного налаштування. Якщо він запитає про локальну мережу, дозвольте.',
-        'Це закінчиться приблизно за дві години або коли комп’ютер втратить підключення. iPhone про це не '
-        'скаже: він перейде на звичайний інтернет, і сайти побачать вашу адресу. Щоб продовжити, покажіть на '
-        'комп’ютері новий код.',
+        'Це закінчиться, коли комп’ютер втратить підключення. iPhone про це не скаже: він перейде на звичайний '
+        'інтернет, і сайти побачать вашу адресу. Щоб продовжити, покажіть на комп’ютері новий код.',
         'Коли закінчите, вимкніть проксі там само. Інакше з вимкненим комп’ютером сайти відкриватимуться дуже '
         'повільно або не відкриються.'),
     de=('Code vom Computer eingeben', 'Empfangen', 'Einen Moment…', 'Empfangen.',
@@ -124,9 +121,9 @@ _TEXTS = dict(
         'Anrufe, Spiele, E-Mail und manche Messenger gehen am Computer vorbei. Im Mobilfunk wirkt die Einstellung nicht.',
         'Telegram verbinden', 'Telegram braucht eine eigene Einstellung. Fragt es nach dem lokalen Netzwerk, tippen Sie auf '
         '„Erlauben“.',
-        'Das endet nach etwa zwei Stunden oder wenn der Computer seine Verbindung verliert. Das iPhone sagt '
-        'es Ihnen nicht: Es geht dann direkt ins Internet, und Websites sehen Ihre eigene Adresse. Zeigen Sie '
-        'auf dem Computer einen neuen Code, um weiterzumachen.',
+        'Das endet, wenn der Computer seine Verbindung verliert. Das iPhone sagt es Ihnen nicht: Es geht dann direkt '
+        'ins Internet, und Websites sehen Ihre eigene Adresse. Zeigen Sie auf dem Computer einen neuen Code, um '
+        'weiterzumachen.',
         'Wenn Sie fertig sind, wählen Sie dort „Aus“. Sonst öffnen Websites bei ausgeschaltetem Computer sehr langsam '
         'oder gar nicht.'),
     es=('Escriba el código del ordenador', 'Recibir', 'Un momento…', 'Recibido.',
@@ -153,9 +150,8 @@ _TEXTS = dict(
         'Todavía no. Revise la dirección en los ajustes de Wi-Fi e inténtelo otra vez.',
         'Las llamadas, los juegos, el correo y algunos mensajeros no pasan por el ordenador. Con datos móviles no actúa.',
         'Conectar Telegram', 'Telegram necesita su propio ajuste. Si pregunta por la red local, toque Permitir.',
-        'Esto termina a las dos horas, más o menos, o cuando el ordenador pierde la conexión. El iPhone no '
-        'avisa: sale a internet directamente y los sitios ven su propia dirección. Para seguir, muestre un '
-        'código nuevo en el ordenador.',
+        'Esto termina cuando el ordenador pierde la conexión. El iPhone no avisa: sale a internet directamente y los '
+        'sitios ven su propia dirección. Para seguir, muestre un código nuevo en el ordenador.',
         'Al terminar, elija allí mismo «No». Si no, con el ordenador apagado los sitios se abrirán muy despacio o no '
         'se abrirán.'),
     fr=('Entrez le code affiché sur l’ordinateur', 'Recevoir', 'Un instant…', 'Reçu.',
@@ -187,9 +183,8 @@ _TEXTS = dict(
         'données '
         'mobiles.',
         'Connecter Telegram', 'Telegram a besoin de son propre réglage. S’il demande le réseau local, touchez Autoriser.',
-        'Cela s’arrête après environ deux heures, ou quand l’ordinateur perd sa connexion. L’iPhone ne le dit '
-        'pas : il passe alors directement par internet, et les sites voient votre adresse. Pour continuer, '
-        'affichez un nouveau code sur l’ordinateur.',
+        'Cela s’arrête quand l’ordinateur perd sa connexion. L’iPhone ne le dit pas : il passe alors directement par '
+        'internet, et les sites voient votre adresse. Pour continuer, affichez un nouveau code sur l’ordinateur.',
         'À la fin, choisissez Désactivé au même endroit. Sinon, ordinateur éteint, les sites s’ouvrent très lentement '
         'ou pas du tout.'),
     it=('Inserisca il codice del computer', 'Ricevi', 'Un momento…', 'Ricevuto.',
@@ -217,9 +212,8 @@ _TEXTS = dict(
         'Non ancora. Controlli l’indirizzo nelle impostazioni Wi-Fi e riprovi.',
         'Chiamate, giochi, posta e alcune chat non passano dal computer. Con i dati mobili non ha effetto.',
         'Collega Telegram', 'Telegram ha bisogno di una sua impostazione. Se chiede della rete locale, tocchi Consenti.',
-        'Finisce dopo circa due ore, o quando il computer perde la connessione. L’iPhone non lo dice: va in '
-        'internet direttamente e i siti vedono il suo indirizzo. Per continuare, mostri un nuovo codice sul '
-        'computer.',
+        'Finisce quando il computer perde la connessione. L’iPhone non lo dice: va in internet direttamente e i siti '
+        'vedono il suo indirizzo. Per continuare, mostri un nuovo codice sul computer.',
         'Alla fine scelga No nello stesso posto. Altrimenti, a computer spento, i siti si aprono molto lentamente o '
         'per niente.'),
     pt=('Digite o código do computador', 'Receber', 'Um momento…', 'Recebido.',
@@ -247,9 +241,8 @@ _TEXTS = dict(
         'Ainda não. Veja o endereço nos ajustes de Wi-Fi e tente de novo.',
         'Ligações, jogos, e-mail e alguns mensageiros não passam pelo computador. Nos dados móveis isto não vale.',
         'Conectar o Telegram', 'O Telegram precisa do próprio ajuste. Se ele perguntar sobre a rede local, toque em Permitir.',
-        'Isto termina após cerca de duas horas, ou quando o computador perde a conexão. O iPhone não avisa: '
-        'passa a acessar a internet diretamente, e os sites veem o seu endereço. Para continuar, mostre um '
-        'novo código no computador.',
+        'Isto termina quando o computador perde a conexão. O iPhone não avisa: passa a acessar a internet '
+        'diretamente, e os sites veem o seu endereço. Para continuar, mostre um novo código no computador.',
         'No fim, escolha Desativado no mesmo lugar. Senão, com o computador desligado, os sites abrem muito devagar '
         'ou não abrem.'),
     pl=('Wpisz kod z komputera', 'Odbierz', 'Chwila…', 'Odebrano.',
@@ -276,9 +269,8 @@ _TEXTS = dict(
         'Jeszcze nie. Sprawdź adres w ustawieniach Wi-Fi i spróbuj ponownie.',
         'Rozmowy, gry, poczta i część komunikatorów omijają komputer. W sieci komórkowej to nie działa.',
         'Połącz Telegram', 'Telegram potrzebuje własnego ustawienia. Jeśli zapyta o sieć lokalną, zezwól.',
-        'To kończy się po około dwóch godzinach albo gdy komputer straci połączenie. iPhone o tym nie powie: '
-        'łączy się wtedy z internetem bezpośrednio, a strony widzą Twój adres. Aby kontynuować, pokaż na '
-        'komputerze nowy kod.',
+        'To kończy się, gdy komputer straci połączenie. iPhone o tym nie powie: łączy się wtedy z internetem '
+        'bezpośrednio, a strony widzą Twój adres. Aby kontynuować, pokaż na komputerze nowy kod.',
         'Na koniec wyłącz proxy w tym samym miejscu. Inaczej przy wyłączonym komputerze strony otwierają się bardzo '
         'wolno albo wcale.'),
     tr=('Bilgisayardaki kodu girin', 'Al', 'Bir saniye…', 'Alındı.',
@@ -307,9 +299,8 @@ _TEXTS = dict(
         'Aramalar, oyunlar, e-posta ve bazı mesajlaşma uygulamaları bilgisayardan geçmez. Mobil veride bu ayar '
         'etkisizdir.',
         'Telegram’ı bağla', 'Telegram’ın kendi ayarı gerekir. Yerel ağı sorarsa İzin Ver’e dokunun.',
-        'Bu, yaklaşık iki saat sonra veya bilgisayar bağlantısını kaybedince biter. iPhone bunu söylemez: '
-        'doğrudan internete çıkar ve siteler kendi adresinizi görür. Devam etmek için bilgisayarda yeni bir '
-        'kod gösterin.',
+        'Bu, bilgisayar bağlantısını kaybedince biter. iPhone bunu söylemez: doğrudan internete çıkar ve siteler '
+        'kendi adresinizi görür. Devam etmek için bilgisayarda yeni bir kod gösterin.',
         'Bitince aynı yerde Kapalı’yı seçin. Yoksa bilgisayar kapalıyken siteler çok yavaş açılır ya da hiç açılmaz.'),
     ja=('コンピューターに表示されたコードを入力', '受け取る', 'お待ちください…', '受け取りました。',
         '時間切れです。コンピューターで新しいコードを作成してください。', 'コードが違います。もう一度お試しください。',
@@ -332,8 +323,8 @@ _TEXTS = dict(
         'まだです。Wi-Fi 設定のアドレスを確認して、もう一度お試しください。',
         '通話、ゲーム、メール、一部のメッセージアプリは経由しません。モバイル通信では効きません。',
         'Telegram を接続', 'Telegram には専用の設定が必要です。ローカルネットワークについて聞かれたら「許可」をタップします。',
-        'これは約 2 時間後、またはコンピューターの接続が切れたときに終わります。iPhone は知らせません。その後は直接インターネットにつながり、サイトにあなたのアドレスが見えます。続けるには、'
-        'コンピューターで新しいコードを表示します。',
+        'これはコンピューターの接続が切れたときに終わります。iPhone は知らせません。その後は直接インターネットにつ'
+        'ながり、サイトにあなたのアドレスが見えます。続けるには、コンピューターで新しいコードを表示します。',
         '終わったら同じ場所で「オフ」を選びます。そのままだと、コンピューターがオフのときにサイトがとても遅くなるか、開きません。'),
     zh=('输入电脑上显示的代码', '接收', '请稍候…', '已收到。', '时间已到。请在电脑上创建新的代码。', '代码不对，请再试一次。',
         '错误次数太多。请在电脑上创建新的页面。', '这个代码已被其他设备或标签页使用。请在电脑上创建新的代码。',
@@ -350,7 +341,15 @@ _TEXTS = dict(
         '回到这里检查。', '检查', '可以用了。Safari 和大多数应用会通过电脑上网。', '还不行。请检查 Wi-Fi 设置中的地址，然后再试。',
         '通话、游戏、邮件和部分聊天应用不经过电脑。使用移动数据时此设置无效。',
         '连接 Telegram', 'Telegram 需要单独设置。如果它询问本地网络，请点“允许”。',
-        '大约两小时后，或者电脑断开连接时，就会结束。iPhone 不会提示：它会直接上网，网站会看到您自己的地址。要继续使用，请在电脑上显示新的二维码。',
+        '电脑断开连接时就会结束。iPhone '
+        '不会提示：它会直接上网，网站会看到您自己的地址。要继续使用，请在电脑上显示新的二维码。',
         '用完后，在同一位置选择“关闭”。否则电脑关机时，网站会打开得很慢或打不开。'),
 )
-WORDS = {language: dict(zip(_KEYS, texts, strict=True)) for language, texts in _TEXTS.items()}
+#: Lines that came later. Until somebody has translated one, the phone shows it in English.
+_LATER = dict(
+    w_allow=dict(en='Now look at the computer and press “Yes, allow”. This page then goes on by itself.',
+                 ru='Теперь посмотрите на компьютер и нажмите «Да, разрешить». Эта страница откроется дальше сама.'),
+)
+WORDS = {language: {**dict(zip(_KEYS, texts, strict=True)),
+                    **{key: words[language] for key, words in _LATER.items() if language in words}}
+         for language, texts in _TEXTS.items()}

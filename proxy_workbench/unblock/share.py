@@ -188,7 +188,15 @@ _CLIENTS = (
             ('desktop', 'https://www.wireguard.com/install/')),
            'conf', frozenset({'wireguard'}),
            'https://git.zx2c4.com/wireguard-apple/tree/Sources/Shared/Model/TunnelConfiguration%2BWgQuickConfig.swift'),
+    # For the whole home. OpenClash puts its own ports, DNS and way into the core over those of the file (its
+    # `yml_change.sh`), and a router with nothing but WireGuard knows neither AmneziaWG nor the reserved bytes.
+    Client('router-openclash', 'OpenClash', (('router', 'https://github.com/vernesong/OpenClash/releases/latest'),),
+           'clash', _ALL, 'https://github.com/vernesong/OpenClash/blob/master/luci-app-openclash/root/usr/share'
+           '/openclash/yml_change.sh', qr=False),
+    Client('router-wireguard', 'WireGuard', (('router', 'https://www.wireguard.com/install/'),), 'conf',
+           frozenset({'wireguard'}), 'https://openwrt.org/docs/guide-user/services/vpn/wireguard/client', qr=False),
 )
+ROUTERS = tuple(item.id for item in _CLIENTS if item.systems == ('router',))
 CLIENTS = {client.id: client for client in _CLIENTS}
 
 

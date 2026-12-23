@@ -76,6 +76,18 @@ public final class ReserveTest {
         expect(restored.at == 1000 && restored.approved.equals(reserve.approved) && restored.list.strangers.size() == 7);
         same(order(restored.fill(servers("3.3.3.3", "2.2.2.2"), open, 9000)), "2.2.2.2 3.3.3.3"); // it still knows which one has worked
 
+        // Strict networks close other ports and all datagrams, so those servers wait behind the others of their rank.
+        List<OpenNodes.Node> ports = new ArrayList<>();
+        for (String link : new String[]{"hysteria2://x@6.0.0.1:443?sni=a.example", "trojan://x@6.0.0.2:8443", "trojan://x@6.0.0.3:443", "trojan://x@5.0.0.9:8443", "trojan://x@5.0.0.8:443"})
+            ports.addAll(OpenNodes.parse(link).nodes);
+        same(order(Reserve.EMPTY.fill(ports, open, 1)), "5.0.0.8 5.0.0.9 6.0.0.3 6.0.0.1 6.0.0.2");
+        // Servers that have answered in a search take the places of those that nobody has seen alive for long.
+        String[] old = new String[Reserve.SIZE];
+        for (int i = 0; i < old.length; i++) old[i] = "1.0.1." + i;
+        reserve = Reserve.EMPTY.fill(servers(old), open, 1).mark(servers("1.0.1.99").get(0).key).alive(servers("7.7.7.7", "1.0.1.50"), open, 5000);
+        expect(order(reserve).startsWith("1.0.1.99 7.7.7.7 1.0.1.50 1.0.1.0 ") && reserve.list.nodes.size() == Reserve.SIZE && reserve.at == 1);
+        expect(reserve.alive(new ArrayList<>(), open, 1) == reserve);
+
         String[] many = new String[150];
         for (int i = 0; i < many.length; i++) many[i] = (i < 140 ? "1.0.0." : "5.0.0.") + i;
         reserve = Reserve.EMPTY.fill(servers(many), open, 1);

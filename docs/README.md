@@ -22,16 +22,22 @@ Native clients, optional dependencies and system services have separate installa
 | Задача · Task | Руководства · Guides |
 | --- | --- |
 | Free proxy how-tos | [Python](python-requests-rotating-proxy.md) · [Scrapy](scrapy-rotating-proxies.md) · [Playwright](playwright-rotating-proxy.md) · [n8n](n8n-rotating-proxy.md) · [Android](free-proxies-android-clash.md) · [All](guides.md) |
+| Все инструменты · All tools | [Страница «Инструменты»](all-tools.ru.md) · [The Tools page](all-tools.md) |
 | Обновления · Updates | [Как это работает](auto-update.ru.md) · [Automatic updates](auto-update.md) |
 | О проекте · About the project | [Звезда, ссылка другу, сообщения](about-page.ru.md) · [Star, share, report](about-page.md) |
+| Другой компьютер, удаление · Another computer, removal | [Перенести или удалить](uninstall.ru.md) · [Move or remove](uninstall.md) |
+| Интернет на компьютере · Internet on a computer | [Настройки подключения](internet-connection.ru.md) · [Connection settings](internet-connection.md) |
 | Первый запуск · First check | [Русский](manual.ru.md#check) · [English](manual.en.md#check) |
-| Свои списки · Private lists | [Импорт](personal.ru.md) · [My proxies](personal.md) |
+| Свои списки · Private lists | [Импорт](personal.ru.md) · [My proxies](personal.md) · [Много своих прокси](own-proxies.ru.md) · [Many own proxies](own-proxies.md) |
+| Скорость и чистота · Speed and cleanliness | [Проверить подключение и прокси](speed-and-cleanliness.ru.md) · [Check a connection and proxies](speed-and-cleanliness.md) |
 | Шлюз · Gateway | [Настройка](manual.ru.md#gateway) · [Смена выхода](exit-rotation.ru.md) · [Change the exit](exit-rotation.md) · [Group ports](group-ports.md) |
+| Страна для бесплатного VPN · A country for the free VPN | [Выбрать страну](vpn-countries.ru.md) · [Choose a country](vpn-countries.md) |
 | Нейросети · AI services | [Открыть ChatGPT и другие](start/ai-services.ru.md) · [Open ChatGPT and others](start/ai-services.md) |
+| Телевизор, приставка, роутер · TV, console, router | [Другие устройства](other-devices.ru.md) · [Other devices](other-devices.md) |
 | VPN и устройства · VPN and devices | [Подключение](vpn-preview.ru.md) · [Device profiles](vpn-devices.md) · [Android Workbench VPN](personal-vpn-android.md) |
 | Провайдеры · Providers | [Accounts](provider-adapters.md) · [Compare costs](provider-trial-ui.md) |
 | Экспорт · Export | [Выгрузка](manual.ru.md#export) · [Антидетект-браузеры](antidetect.ru.md) · [Antidetect browsers](antidetect.md) · [Templates](export-templates.md) |
-| Автоматизация · Automation | [API](api.md) · [Docker](docker.md) · [Python](clients.md) · [aiohttp](clients-other-languages.md) |
+| Автоматизация · Automation | [API](api.md) · [Docker](docker.ru.md) · [Docker in English](docker.md) · [Сервер без экрана](linux-server.ru.md) · [Linux server](linux-server.md) · [Python](clients.md) · [aiohttp](clients-other-languages.md) |
 | Восстановление · Recovery | [База данных](storage.md) · [Backups](workspace-transfer.md) |
 
 <details markdown="1">
@@ -41,6 +47,7 @@ Native clients, optional dependencies and system services have separate installa
 | --- | --- |
 | Edit Desktop sources | [Rebuild the four main scripts, HTML and CSS](../frontend/README.md) · [Карта исходников](code-layout.ru.md#где-редактировать-интерфейс) |
 | Find the implementation | [CLI, API and Desktop modules](code-layout.ru.md) · [Regional update sources](region-presets.md#automatic-remote-updates) |
+| See where free servers come from | [Lists, countries and how to add one](server-lists.md) · [Списки бесплатных серверов](server-lists.ru.md) |
 | Stop an active session | [Desktop and GUI shutdown on macOS and Linux](guide.md#stop-a-running-desktop-on-macos-and-linux) |
 | Check active device versions | [Recognize a local executable or official client archive](vpn-subscription.md#compare-core-versions-for-all-active-subscriptions-offline) |
 | Resume reviewing existing Webshare jobs | [Find unfinished requests from the last selection](provider-replacement.md#resume-an-interrupted-desktop-check) |
@@ -213,6 +220,7 @@ Native clients, optional dependencies and system services have separate installa
 | Connect after checking | [Mixed node sources](personal-nodes.md#mix-files-and-subscriptions-in-desktop) · [Open one SSH profile](ssh-port.md#open-one-port-from-a-finished-group) |
 | Share a private setup | [Print signed instructions](device-invite.md#signed-install-guides) · [Repeat a phone check](vpn-share-tls.md#repeat-on-one-link-and-save-a-local-report) · [Server and client checks](ci-checks.md#матрица-сервера-и-клиентов) |
 | Check certificates and IPv6 | [Verified HTTPS measurements](proxybroker.md#require-verified-service-certificates) · [Certificate errors](error-messages.md) · [Desktop IPv6 verification](personal-history.md#check-a-site-and-a-separate-ipv6-echo) |
+| Find free proxies on a phone | [Search, check, copy or connect](personal-vpn-android.md#find-free-proxies) |
 | Use your private Android pool | [Encrypted pool from Desktop or CLI](personal-vpn-android.md#export-from-workbench) · [Build and test](../native/android-vpn/README.md#build-and-test) · [Disposable test APK](../native/android-vpn/README.md#build-a-disposable-test-apk) |
 | Recover a connection | [Mac app routes](app-routes.md#запуск-из-командной-строки-на-mac) · [Webshare request history](provider-replacement.md#recover-a-standalone-request-in-desktop) · [Linux address changes](vpn-linux-tun.md#address-changes-without-a-new-activation) |
 | Check several owned services | [One personal node](personal-nodes.md#check-several-services-on-the-same-node) · [IPv6 site and echo](personal-history.md#check-a-site-and-a-separate-ipv6-echo) · [Transfer diagnosis](target-health.md#interpret-failed-transfers) |

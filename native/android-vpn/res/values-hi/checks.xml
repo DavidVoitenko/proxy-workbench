@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="shows_address">साइटों को आपका असली पता दिखेगा। फिर भी जाँचें?</string>
+    <string name="site_server_opens">इस सर्वर से खुलती है</string>
+    <string name="site_server_refuses">यह साइट इस सर्वर का पता स्वीकार नहीं करती</string>
+    <string name="site_find">इस साइट को खोलने वाला सर्वर ढूँढें</string>
+    <string name="site_direct">बिना सर्वर जाँचें</string>
+    <string name="site_direct_opens">बिना सर्वर भी खुलती है</string>
+    <string name="trouble_site_silent">यह साइट किसी भी आज़माए गए सर्वर से नहीं खुली। घर के पते वाला अपना प्रॉक्सी अक्सर मदद करता है।</string>
+    <string name="note_closed">कोई सर्वर जवाब नहीं दे रहा, इंटरनेट बंद है</string>
+    <string name="note_closed_more">ऐप खोजता रहेगा। बिना सर्वर के साइटों को आपका पता दिखेगा।</string>
+    <string name="note_closed_search">ऐप खोजता रहेगा।</string>
+    <string name="note_open">बिना सर्वर खोलें</string>
+    <string name="sign_in_past">सिर्फ़ यह पेज VPN से बाहर जाता है</string>
+    <string name="trouble_clock">इस फ़ोन की तारीख या समय गलत है, इसलिए साइटें नहीं खुलतीं।</string>
+    <string name="help_date">तारीख की सेटिंग खोलें</string>
+    <string name="health_clock">इस फ़ोन की तारीख गलत है</string>
+    <string name="auto_step_block">आपका पता हर पल छिपा रहे, इसके लिए “VPN के बिना कनेक्शन ब्लॉक करें” भी चालू करें</string>
+    <string name="auto_block_hint">जिन ऐप्स को आपने VPN से बाहर रखा है, उनमें तब इंटरनेट नहीं चलेगा। इसे बंद करने के लिए वही जगह खोलें।</string>
+    <string name="auto_is_on">“Always-on VPN” चालू है</string>
+    <string name="auto_is_locked">“Always-on VPN” चालू है और VPN से बाहर कुछ नहीं जाता</string>
+    <string name="auto_silent">सूचनाएँ बंद हैं</string>
+    <string name="auto_silent_hint">VPN बंद होने पर आपको पता नहीं चलेगा</string>
+    <string name="auto_battery">क्या VPN अपने आप बंद हो जाता है?</string>
+    <string name="auto_battery_hint">ऐप को बैटरी की पाबंदी के बिना चलने दें</string>
+    <string name="routes_lock">ऐप बंद होने पर भी</string>
+    <string name="routes_lock_hint">यह सिर्फ़ Android कर सकता है</string>
+    <string name="review_over">सूची में ज़्यादा से ज़्यादा %1$s सर्वर हो सकते हैं। नहीं जोड़े गए: %2$s।</string>
+    <string name="review_add_alive">काम करने वाले जोड़ें: %1$s</string>
+    <string name="review_add_all">सभी जोड़ें: %1$s</string>
+</resources>

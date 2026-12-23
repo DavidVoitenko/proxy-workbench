@@ -77,12 +77,15 @@ function toolSearchScore(entry, terms) {
   };
   if (!terms.every(matches)) return 0;
   if (heading === terms.join(' ')) return 4;
-  if (terms.every(term => heading.includes(term))) return 3;
-  return entry.overview ? 2 : 1;
+  // A whole word is worth more than its beginning, and that more than letters inside another word.
+  const words = labels.split(/[^\p{L}\p{N}]+/u);
+  const near = terms.every(term => words.includes(term)) ? .6 : terms.every(term => words.some(word => word.startsWith(term))) ? .3 : 0;
+  if (terms.every(term => heading.includes(term))) return 3 + near;
+  return (entry.overview ? 2 : 1) + near;
 }
 
 function findToolDestinations() {
-  const entries = [];
+  const entries = toolTiles();
   const guide = $('start-guide');
   if (document.documentElement.dataset.shellLayout === 'simple') {
     for (const target of guide.querySelectorAll('a, [data-guide]:not([data-guide="hide"])')) {
@@ -134,6 +137,12 @@ function setupToolFinder() {
       opener.focus({preventScroll: true});
       return entry.open();
     }
+    if (entry.name) {
+      returnFocus = null;
+      dialog.close();
+      openTool(entry);
+      return;
+    }
     if (entry.guide) {
       returnFocus = null;
       dialog.close();
@@ -157,11 +166,7 @@ function setupToolFinder() {
   }
 
   function renderMatches() {
-    const terms = toolSearchText(query.value).match(/[\p{L}\p{N}]+/gu) || [];
-    const matches = terms.length
-      ? entries.map(entry => ({entry, score: toolSearchScore(entry, terms)}))
-        .filter(match => match.score).sort((a, b) => b.score - a.score).map(match => match.entry)
-      : entries.filter(entry => entry.overview);
+    const matches = query.value.trim() ? matchTools(entries, query.value).entries : entries.filter(entry => entry.overview);
     results.replaceChildren(...matches.map(entry => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -345,7 +350,25 @@ const COUNTRIES_LIST = [
   {code: 'NZ', nameEn: 'New Zealand', nameRu: 'Новая Зеландия', popular: false, region: 'other'}
 ];
 
+// Every other country, so that none has to be typed as two letters. The browser knows their names in each language.
+const ENGLISH_NAMES = new Intl.DisplayNames(['en'], {type: 'region'}), RUSSIAN_NAMES = new Intl.DisplayNames(['ru'], {type: 'region'});
+for (const code of ('AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY BZ CA CD CF CG CH CI CK CL CM CN CO CR CU CV CW CY CZ ' +
+  'DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IQ IR IS IT JE JM JO JP ' +
+  'KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ ' +
+  'OM PA PE PF PG PH PK PL PM PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TL TM TN TO TR TT TV TW TZ ' +
+  'UA UG US UY UZ VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW').split(' ')) {
+  if (!COUNTRIES_LIST.some(c => c.code === code)) COUNTRIES_LIST.push({code, nameEn: ENGLISH_NAMES.of(code), nameRu: RUSSIAN_NAMES.of(code), popular: false, region: 'other'});
+}
+
 const COUNTRIES_BY_CODE = new Map(COUNTRIES_LIST.map(c => [c.code, c]));
+
+/** The words by which a country is found: its name on this page, the English and the Russian one, and the code. */
+const countryWords = c => [getCountryName(c.code), c.nameEn, c.nameRu, c.code].map(name => name.toLowerCase());
+function findCountry(query) {
+  const q = query.trim().toLowerCase();
+  return COUNTRIES_LIST.find(c => countryWords(c).includes(q)) || COUNTRIES_LIST.find(c => countryWords(c).some(name => name.startsWith(q))) ||
+    COUNTRIES_LIST.find(c => countryWords(c).some(name => name.includes(q)));
+}
 
 function getCountryName(code) {
   const upper = String(code || '').toUpperCase();

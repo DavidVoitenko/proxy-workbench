@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.proxyworkbench.vpn;
+
+import android.graphics.drawable.Drawable;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import java.util.List;
+
+/** AI services such as ChatGPT: which ones the person needs, a server with which they work, and what each one says now. */
+final class ServicesScreen extends Screen {
+    private String drawn;       // what the page shows, to draw it again only after a change
+    private boolean asked;
+
+    @Override String title() { return t("ai_title"); }
+
+    @Override void build() {
+        Parts p = new Parts(this);
+        p.head(title(), false, true);
+        List<Services.Row> rows = Model.services(app);
+        drawn = state(rows);
+        boolean through = Model.servicesThroughServer(app), asking = Model.askingServices();
+        p.lead(page, t("ai_few"), false);
+        Parts.Flow chips = p.chips(page);
+        int needed = 0, works = 0;
+        for (Services.Row row : rows) {
+            if (row.needed) needed++;
+            if (row.needed && row.answer == Services.Answer.WORKS) works++;
+            Drawable tick = row.needed ? p.line("check", 24, p.tints()[Parts.GREEN][2]) : null;
+            p.chip(chips, tick, row.name, row.needed, () -> {
+                Model.need(app, row.id, !row.needed);
+                redrawHere();
+            });
+        }
+        if (needed > 0 && works == needed && through) {
+            p.hint(page, "check", t("ai_ready"), Parts.GREEN);
+        } else {
+            Button seek = p.main(page, t(TunnelService.active >= 0 ? "ai_move" : "ai_seek"), this::seek);
+            if (needed == 0) {
+                seek.setEnabled(false);
+                p.style(seek, Ui.PRIMARY);
+            }
+        }
+        p.note(page, t("ai_free"));
+
+        p.section(page, t(through ? "ai_through" : "ai_from"));
+        LinearLayout list = p.group(page);
+        for (Services.Row row : rows) answer(p, list, row, asking);
+        Button again = p.quiet(page, t(asking ? "ai_asking" : "again"), () -> {
+            Model.askServices(app);
+            redrawHere();
+        });
+        again.setEnabled(!asking);
+
+        LinearLayout more = p.details(page, false);
+        p.note(more, t("ai_means"));
+        p.note(more, t("ai_account"));
+
+        // Not by itself where the question would show an address that the person always hides.
+        if (!asked && !asking && !Model.servicesWouldShow(app)) page.post(() -> { if (app.top() == this) Model.askServices(app); });
+        asked = true;
+    }
+
+    private static void answer(Parts p, LinearLayout list, Services.Row row, boolean asking) {
+        LinearLayout line = p.bare(list, null);
+        line.setMinimumHeight(p.dp(60));
+        Services.Answer said = row.answer;
+        boolean works = said == Services.Answer.WORKS, open = said == null || said == Services.Answer.SILENT, human = said == Services.Answer.HUMAN;
+        p.tile(line, works ? "check" : open ? "clock" : human ? "help" : "close", works ? Parts.GREEN : open ? Parts.BLUE : human ? Parts.AMBER : Parts.RED, 38);
+        p.text(line, row.name, said != null ? said.text() : asking ? "\u2026" : "");
+    }
+
+    private void seek() {
+        if (!app.readable()) return;
+        if (app.idle() && !Model.asked(app)) { // the only question of the first connection comes first, and its answer connects with the ticks
+            app.open(new FirstScreen());
+            return;
+        }
+        Model.seekServices(app);
+        app.home("", Ui.IDLE); // the search and its end are there
+    }
+
+    private String state(List<Services.Row> rows) {
+        StringBuilder text = new StringBuilder().append(Model.servicesThroughServer(app)).append(Model.askingServices()).append(TunnelService.active >= 0);
+        for (Services.Row row : rows) text.append(row.id).append(row.needed).append(row.answer);
+        return text.toString();
+    }
+
+    @Override void refresh() {
+        if (drawn != null && !drawn.equals(state(Model.services(app)))) page.post(this::redrawHere);
+    }
+}

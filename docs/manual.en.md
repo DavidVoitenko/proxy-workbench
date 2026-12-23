@@ -44,6 +44,10 @@ proxy-workbench
 
 If the executable is missing after installation, run `pipx ensurepath`, then open a new terminal. In an existing source checkout use `Start.bat`, `Start.command` or `./run.sh`.
 
+**A new computer, or no longer needed?** One sealed file takes your servers, subscriptions and settings along. Another page puts the computer back as it was, with a tick after each checked step. [Move to another computer or remove the app](uninstall.md).
+
+**Close the page after connecting.** If the connection is lost, the computer shows a message and says whether sites can see your address. [Settings of the Internet connection](internet-connection.md). The same page tells how to [let some programs go online without the VPN](internet-connection.md#let-some-programs-go-online-without-the-vpn), [block ads and trackers](internet-connection.md#block-ads-and-trackers) and [leave out some countries](internet-connection.md#leave-out-some-countries).
+
 **Updates install themselves.** The installed app asks GitHub for a new version once a day, downloads and checks it, and installs it when you quit. **Update now** under **How it works → Updates** does it at once, and your connection comes back. On a Mac you drag the new app to **Applications** yourself. With pip or pipx you see the command. [How updates work and how to turn them off](auto-update.md).
 
 <details markdown="1">
@@ -81,7 +85,7 @@ To verify one file from a complete proof, use `verify-release check vVERSION --f
 
 Before installing Windows TUN, [check the local kit and host](vpn-windows-service.md#offline-preflight) with `Test-WindowsTunnel.ps1` in ordinary 64-bit PowerShell. Stop on a blocked or incomplete result. This step does not install or start the service.
 
-[Workbench VPN for Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) runs on ARM64 devices with Android 10 or later. [Import an encrypted pool](personal-vpn-android.md) from Desktop and connect to your own Trojan/TLS servers. We tested on virtual Android 13. Physical phones and cellular service still need testing.
+[Workbench VPN for Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) runs on ARM64 devices with Android 10 or later. [Import an encrypted pool](personal-vpn-android.md) from Desktop and connect to your own Trojan/TLS servers. While connected, [**Check the connection**More → Free proxies** [finds working HTTP and SOCKS5 proxies](personal-vpn-android.md#check-speed-address-and-leaks) shows the speed, how sites see the address and whether anything goes past the VPN. We tested on virtual Android 13. Physical phones and cellular service still need testing. To connect through a certain country, open **Countries** and [tap any country of the list](personal-vpn-android.md#choose-a-country): the app checks its servers and connects only when sites really see that country.
 
 To [download for another computer](update-mirrors.md#fetch-for-another-computer), use `--fetch-target` with a separate cache. This does not start installation. [Check what Hiddify Core imports](device-bundle.md#check-a-hiddify-core-import) before distributing a profile.
 
@@ -221,10 +225,12 @@ If the [first launch after an update](update-preflight.md#first-launch-after-an-
 
 In versions newer than 4.0.0 the desktop app opens in a simple view. At the first start it asks what you want: **Open blocked sites** or **Find proxies**.
 
-- **Open blocked sites** is one button that looks for a way through your network. If there is none, leave the app open and join another network: it searches again by itself. When a network wants a sign-in or a payment first, the app says so. [Who sees your address meanwhile](privacy.md#open-internet).
-- **Check** has one field for the site, which is optional, and one button, **Find**. While it works, the button becomes **Stop** and the card counts the working proxies.
+- **Open blocked sites** is one button that looks for a way through your network. If there is none, leave the app open and join another network: it searches again by itself. When a network wants a sign-in or a payment first, the app says so. [Who sees your address meanwhile](privacy.md#open-internet). The country is chosen below the button. It shows every country of the free lists, and a server is checked in the very one you choose. [How to choose a country](vpn-countries.md).
+- **Check** has a field for the site and a country, both optional, and one button, **Find**. While it works, the button becomes **Stop** and the card counts the working proxies.
 - **Proxies** lists what was found. The button at the end of a row copies the address. Click the row for the country, speed, whether it hides your address, the sites it works for and the time of the last check.
+- **Speed and cleanliness** is a button on the page **Internet**, and **Check speed and cleanliness** stands above the list of proxies. The app measures the speed, looks the address up in black lists and checks whether you can be seen. [How to read the answer](speed-and-cleanliness.md).
 - **Gateway** has one switch and one address for your apps. **Sources** switches lists on and off by group.
+- **Tools** shows everything the app can do, by what you want: check, connect, find, automate. Type a word or press a tile, and it [leads to the right place and back](all-tools.md).
 - Everything else is one step away under **More settings**, on a proxy under **More details**, and in **Find a tool**. **Advanced mode** at the top shows all controls at once. On a phone it is **Settings → Interface** behind the gear.
 
 The tools stand in groups with a name. In **Proxies** these are **Find in the list**, **Filters**, **Save or use the list** and **Reports and comparisons**. In **Gateway**: **Connect an app**, **Change of address and ports**, **What goes through the gateway** and **For administrators and developers**. In **Sources**: **Lists of addresses**, **Your proxies and providers**, **Catalogue of public lists** and **Databases and further tools**.
@@ -556,7 +562,9 @@ Open **Gateway**, start the local listener and copy its displayed address. Enter
 
 Test your own page from that application. If a browser cannot connect, check that the gateway has at least one current match and is still running. Restore the browser's previous proxy setting when you stop the listener. Route sensitive traffic only through trusted endpoints.
 
-Under **Rotating Gateway → Change the exit automatically** the gateway can [move to another proxy](exit-rotation.md) when a site refuses or the connection breaks. It is off by default. With HTTPS it cannot see the page, so press **Change now** when a site shows a refusal. In the CLI add `--auto-change` to `gateway`.
+Under **Rotating Gateway → Change the exit automatically** the gateway can [move to another proxy](exit-rotation.md) when a site refuses or the connection breaks. While you have working proxies of your own and have not saved another choice, it uses only them, each new connection through the next one. Without own proxies the change is off by default. With HTTPS it cannot see the page, so press **Change now** when a site shows a refusal. In the CLI add `--auto-change` to `gateway`.
+
+With [many proxies of your own](own-proxies.md) the app can change the address of the connection every few minutes, give each browser profile a fixed address that never falls back to another one, and check your proxies by the clock with a message on the screen. The first two are under **Internet → All ways and settings**, the check is also under **Pools and schedules**. All three work while the app is running.
 
 If you rent a Linux server with its own IPv6 prefix, [prepare a personal proxy with many addresses](ipv6-prefix.md) under **Sources → Own proxy with many IPv6 addresses** or with `ipv6-prefix`. Workbench only saves the files. To test an application that you own, [connect Burp Suite, ZAP or mitmproxy](appsec-tools.md) with `appsec-tools`.
 
@@ -1249,7 +1257,13 @@ Choose a local DB-IP Country Lite CSV or its gzip file in the country database s
 
 ### Can I run this on a NAS without a desktop?
 
-Yes. The [Docker guide](docker.md) covers the source checkout. Set different private credentials for the API and gateway and retain the data volume. For an existing export you can start only `api` and `gateway`. On an empty volume there are no results to serve yet. [Issue 4](https://github.com/DavidVoitenko/proxy-workbench/issues/4)
+Yes. For a VPN address that the devices of your home can use, take [compose.vpn.yml](docker.md#a-vpn-for-your-home): a password, your key and the address of the NAS. For checked proxies take [compose.yml](docker.md#checked-proxies-for-programs). Set different private credentials for the API and gateway and retain the data volume. For an existing export you can start only `api` and `gateway`. On an empty volume there are no results to serve yet. [Issue 4](https://github.com/DavidVoitenko/proxy-workbench/issues/4)
+
+For a Linux server that you reach over SSH, see [a server without a screen](linux-server.md): the kill switch keeps your SSH session, and `proxy-workbench unblock service` prints a systemd unit.
+
+### How do I connect a TV, a console, several iPhones or a router?
+
+Open **Internet → Phone and other devices** and choose the device. A console takes the address and the port from the page, and you let it in with one press. Each iPhone gets a code of its own. For a router the app saves a ready file with your own server. [Step by step, and what does not work](other-devices.md)
 
 ### How do I suggest a source?
 

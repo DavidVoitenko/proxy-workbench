@@ -11,6 +11,7 @@ import socket
 import sys
 import time
 
+from .branding import PRODUCT_VERSION
 
 MAX_BODY = 32 * 1024 * 1024
 
@@ -196,6 +197,10 @@ class BrowserSessionMixin:
         if self.path == '/' and instance:
             self.send_response(200)
             self.send_header('X-Workbench-Instance', instance)
+            word = getattr(getattr(self.app, 'version_notice', None), 'word', lambda: None)()
+            if word:                            # The old program waits for exactly this, see self_update.py.
+                self.send_header('X-Workbench-Version', PRODUCT_VERSION)
+                self.send_header('X-Workbench-Update', word)
         else:
             self.send_response(404)
         self.send_header('Cache-Control', 'no-store')

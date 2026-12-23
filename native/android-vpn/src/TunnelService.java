@@ -32,6 +32,7 @@ public final class TunnelService extends VpnService {
     static final String STOP = "vpn.stop";
     /** The button of a notice: connect with the saved choice, without the window of the app. */
     static final String AGAIN = "vpn.again";
+    static final String BARE = "vpn.bare";
     private static final String IDLE = "note_off";
     // Inside the core's own range. Every DNS request to it is answered by the core.
     private static final String CORE_DNS = "198.18.0.2";
@@ -108,6 +109,14 @@ public final class TunnelService extends VpnService {
         else if (live.session != null) live.session.look();
     }
 
+    /** A question of the page that checks the connection. False when no core can answer it. */
+    static boolean examine(int id, String kind, java.util.function.Consumer<String> answer) {
+        return live != null && live.nodes != null && live.session != null && live.session.examine(id, kind, answer);
+    }
+
+    /** The session that runs has no server at all. */
+    static boolean alone() { return live != null && live.nodes != null && (live.nodes.mode == OpenNodes.Mode.ALONE || live.nodes.nodes.isEmpty()); }
+
     static void enqueue(Context context, VpnRequest request) {
         if (starting() || active >= 0) throw new IllegalStateException();
         Intent command = new Intent(context, TunnelService.class).setAction(CONNECT)
@@ -159,32 +168,58 @@ public final class TunnelService extends VpnService {
     }
 
     /**
-     * No server works any more, and the connection goes on without one. That happens by itself and mostly in a pocket,
-     * so the page alone would not do.
+     * No server works any more, and the connection goes on without one. That happens by itself while the page is open, and
+     * the page alone is easily overlooked.
      */
     static void visible(Context context) { visible(context, "note_visible_more"); }
 
     /** The core has moved to a server that shares the address of this phone, such as one at home. */
     static void home(Context context) { visible(context, "note_visible_home"); }
 
-    /** Whether Android would show that notice. A person who has refused notifications learns nothing from it. */
+    /** Whether Android would show these notices. A person who has refused notifications learns nothing from them. */
     static boolean tells(Context context) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
-        NotificationChannel channel = manager.getNotificationChannel(SEEN);
-        return manager.areNotificationsEnabled() && (channel == null || channel.getImportance() != NotificationManager.IMPORTANCE_NONE);
+        for (String name : new String[]{SEEN, LOST}) {
+            NotificationChannel channel = manager.getNotificationChannel(name);
+            if (channel != null && channel.getImportance() == NotificationManager.IMPORTANCE_NONE) return false;
+        }
+        return manager.areNotificationsEnabled();
     }
+
+    /** What the settings of Android say about this app. Only a running session may ask, so without one both are false. */
+    static boolean alwaysOn() { return live != null && live.always(); }
+    static boolean lockdown() { return live != null && live.locked(); }
 
     private static void visible(Context context, String why) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         manager.createNotificationChannel(new NotificationChannel(SEEN, Lang.t("note_visible"), NotificationManager.IMPORTANCE_HIGH));
-        PendingIntent stop = PendingIntent.getService(context, 0, new Intent(context, TunnelService.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE);
         manager.notify(3, new Notification.Builder(context, SEEN).setSmallIcon(icon(context)).setAutoCancel(true)
             .setContentTitle(Lang.t("note_visible")).setContentText(Lang.t(why))
             .setStyle(new Notification.BigTextStyle().bigText(Lang.t(why))).setContentIntent(screen(context))
-            .addAction(new Notification.Action.Builder(null, Lang.t("disconnect"), stop).build()).build());
+            .addAction(action(context, "disconnect", STOP)).build());
     }
 
-    /** A server hides the address again, or nothing runs, so visible() is no longer true. */
+    /**
+     * No server answers, and nobody looks at the page. The traffic stays closed until the person decides. `open`: a way without
+     * a server may be offered. A search in vain comes again and again, so only the first notice makes a sound.
+     */
+    static void closed(Context context, boolean open) {
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        manager.createNotificationChannel(new NotificationChannel(LOST, Lang.t("health_stopped"), NotificationManager.IMPORTANCE_HIGH));
+        String more = Lang.t(open ? "note_closed_more" : "note_closed_search");
+        Notification.Builder notice = new Notification.Builder(context, LOST).setSmallIcon(icon(context)).setAutoCancel(true).setOnlyAlertOnce(true)
+            .setContentTitle(Lang.t("note_closed")).setContentText(more).setStyle(new Notification.BigTextStyle().bigText(more))
+            .setContentIntent(screen(context));
+        if (open) notice.addAction(action(context, "note_open", BARE));
+        manager.notify(3, notice.addAction(action(context, "disconnect", STOP)).build());
+    }
+
+    private static Notification.Action action(Context context, String words, String name) {
+        return new Notification.Action.Builder(null, Lang.t(words), PendingIntent.getService(context, 0,
+            new Intent(context, TunnelService.class).setAction(name), PendingIntent.FLAG_IMMUTABLE)).build();
+    }
+
+    /** A server hides the address again, or nothing runs, so visible() and closed() are no longer true. */
     static void hidden(Context context) { context.getSystemService(NotificationManager.class).cancel(3); }
 
     // What the service needs to know after Android has ended the process: "on" while a session runs, and "last",
@@ -194,17 +229,17 @@ public final class TunnelService extends VpnService {
     private static String kind(OpenNodes nodes) { return nodes == null ? "pool" : nodes.mode == OpenNodes.Mode.ALONE ? "alone" : "key"; }
 
     /**
-     * After a restart of the phone or an update of the app, and only when a session was on. An update ends it without the person,
-     * often at night, so the same choice starts again: Android allows that to an app that was just replaced. After a restart,
-     * for the private pool, or when it is not allowed, a notice tells once that the VPN is off.
+     * After a restart of the phone or an update of the app, and only when a session was on. Nobody has ended it, so the same
+     * choice starts again: Android allows that in both cases to an app in the background. For the private pool, or when a
+     * phone does not allow it, a notice tells once that the VPN is off.
      */
-    static void restarted(Context context, boolean updated) {
+    static void restarted(Context context) {
         SharedPreferences memory = memory(context);
         if (!memory.getBoolean("on", false) || active >= 0 || live != null || starting()) return; // always-on VPN was faster
         memory.edit().putBoolean("on", false).apply();
         Locales.load(context);
         boolean open = !"pool".equals(memory.getString("last", null)); // the pool needs a review for every start
-        if (updated && open && !"vpn".equals(Look.link(context))) {
+        if (open && !"vpn".equals(Look.link(context))) {
             try {
                 context.startForegroundService(new Intent(context, TunnelService.class).setAction(AGAIN));
                 return;
@@ -214,14 +249,12 @@ public final class TunnelService extends VpnService {
     }
 
     private Notification notification(String message) {
-        PendingIntent stop = PendingIntent.getService(this, 0,
-            new Intent(this, TunnelService.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(this, CHANNEL)
             .setSmallIcon(icon(this))
             .setOngoing(true).setOnlyAlertOnce(true).setContentTitle("Workbench VPN")
             .setContentText(message).setStyle(new Notification.BigTextStyle().bigText(message))
             .setContentIntent(screen(this))
-            .addAction(new Notification.Action.Builder(null, Lang.t("disconnect"), stop).build()).build();
+            .addAction(action(this, "disconnect", STOP)).build();
     }
 
     private void enterForeground(String message) {
@@ -268,6 +301,10 @@ public final class TunnelService extends VpnService {
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent == null ? null : intent.getAction();
+        if (BARE.equals(action) && connection != null) {
+            AutoRun.bare();
+            return kept();
+        }
         // Android itself starts an always-on VPN with the name of its interface.
         boolean saved = intent == null || SERVICE_INTERFACE.equals(action) || AGAIN.equals(action);
         if (saved && (connection != null || starting())) return kept(); // it runs already, whatever the mode
@@ -325,6 +362,7 @@ public final class TunnelService extends VpnService {
             }
             live = connection = next;
             getSystemService(NotificationManager.class).cancel(2);
+            hidden(this); // of a session before this one
             memory(this).edit().putBoolean("on", true).putString("last", kind(next.nodes)).apply();
             usesBackup = useBackup;
             usesCellularOnly = next.cellularOnly;
@@ -482,6 +520,9 @@ public final class TunnelService extends VpnService {
             networks.registerDefaultNetworkCallback(defaults, main);
         }
 
+        boolean always() { return isAlwaysOn(); }
+        boolean locked() { return isLockdownEnabled(); }
+
         @Override void checkApps() throws Exception { request.checkApps(apps); }
 
         void close() {
@@ -521,7 +562,10 @@ public final class TunnelService extends VpnService {
                 if (health.state == Health.State.CONNECTED) Known.measured(lastKey = nodes.nodes.get(report.now).key, health.ms);
             }
             publish(index, words);
-            if (nodes != null) ReserveKeeper.consider(TunnelService.this);
+            if (nodes != null) {
+                ReserveKeeper.consider(TunnelService.this);
+                if (health.good()) Known.consider(TunnelService.this, nodes);
+            }
             getSystemService(NotificationManager.class).notify(1, notification(TunnelService.status()));
         }
 

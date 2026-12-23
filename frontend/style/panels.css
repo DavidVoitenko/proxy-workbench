@@ -1,0 +1,38 @@
+/* ==========================================================================
+   The inside of the panels of the Internet page. Every part of the page that
+   opens a panel gets its look from here: one kind of button, one kind of
+   field, type from 14.5 px. The large buttons (.ob-go, .ob-quiet) and the
+   rows (.ob-line, .ob-choice-card) have their own look in unblock.css.
+   ========================================================================== */
+@layer tools {
+  #ob-panel .button {
+    display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 9px !important; min-height: 50px !important; height: auto !important; max-height: none !important; padding: 11px 22px !important;
+    border: 1px solid var(--pw-border) !important; border-radius: 16px !important; background: var(--pw-accent-soft) !important; color: var(--ink) !important; box-shadow: none !important;
+    font: 600 16px/1.3 var(--font) !important; letter-spacing: normal !important; text-transform: none !important; text-align: center; white-space: normal !important;
+  }
+  #ob-panel .button:hover:not(:disabled) { border-color: var(--pw-accent) !important; }
+  #ob-panel .button.primary { border-color: transparent !important; background: var(--shell-fill) !important; color: var(--shell-fill-ink) !important; box-shadow: var(--shell-lift) !important; font-weight: 700 !important; }
+  #ob-panel .button.danger { border-color: rgb(248 113 113 / 42%) !important; background: rgb(248 113 113 / 12%) !important; }
+  #ob-panel .button.compact { min-height: 44px !important; padding: 8px 16px !important; border-radius: 13px !important; font-size: 15px !important; }
+  #ob-panel .button:disabled { opacity: .5 !important; box-shadow: none !important; cursor: default; }
+  #ob-panel .button:is([hidden], .hidden) { display: none !important; }
+
+  #ob-panel :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="search"]), select) {
+    min-height: 50px !important; height: auto !important; padding: 10px 15px !important; border: 1px solid var(--shell-edge-strong) !important; border-radius: 14px !important; background-color: var(--bg-input) !important; color: var(--ink) !important; box-shadow: none !important;
+    font: 500 16px/1.4 var(--font) !important; letter-spacing: normal !important;
+  }
+  #ob-panel select:not(#_) { appearance: none !important; -webkit-appearance: none !important; padding-right: 42px !important; text-overflow: ellipsis; background-image: var(--shell-chevron) !important; background-repeat: no-repeat !important; background-position: right 13px center !important; background-size: 20px !important; }
+  #ob-panel textarea { font-size: 16px !important; line-height: 1.5 !important; border-radius: 16px !important; }
+  #ob-panel :is(input, select, textarea):is([hidden]) { display: none !important; }
+  #ob-panel :is(input, select, textarea):focus-visible { border-color: var(--shell-accent) !important; box-shadow: 0 0 0 3px var(--teal-pale) !important; outline: none; }
+  #ob-panel input:is([type="radio"], [type="checkbox"]) { flex: none; width: 22px !important; height: 22px !important; min-height: 0 !important; margin: 1px 0 0 !important; accent-color: var(--shell-accent-strong); cursor: pointer; }
+
+  #ob-panel :is(label, legend, dt, dd, li, td, th) { font-size: 15.5px !important; line-height: 1.45 !important; letter-spacing: normal !important; text-transform: none !important; }
+  #ob-panel :is(label, .ob-choices) b { font-size: 16px !important; line-height: 1.4 !important; }
+  #ob-panel :is(label, .ob-choices) small, #ob-panel .hint { font-size: 14.5px !important; line-height: 1.5 !important; }
+  #ob-panel legend { padding: 0; font-weight: 650 !important; }
+  #ob-panel .badge { min-height: 0 !important; height: auto !important; padding: 4px 11px !important; border-radius: 99px !important; font: 600 13px/1.35 var(--font) !important; letter-spacing: normal !important; text-transform: none !important; }
+  #ob-panel :is(code, .mono) { font-size: 14.5px !important; overflow-wrap: anywhere; }
+  #ob-panel details:not(.ob-group, .ob-section, .ob-fold) > summary { font: 600 16px/1.4 var(--font) !important; }
+  @media (width < 768px) { #ob-panel :is(.ob-actions, .button-row) > .button:not(.compact) { flex: 1 1 100%; } }
+}

@@ -118,7 +118,7 @@
       'unsupported_encryption unsupported_flow unsupported_key_file unsupported_obfs unsupported_pin unsupported_protocol ' +
       'unsupported_security unsupported_tls unsupported_version nothing_supported not_eligible cdn_not_eligible ' +
       'local_key_file local_only key_passphrase_required no_import_form insecure_tls_removed unsupported_reserved',
-    tooMany: 'too_many_files too_many_guests too_many_nodes too_large too_many too_many_subscriptions too_many_domains',
+    tooMany: 'too_many_files too_many_guests too_many_nodes too_many_ports too_large too_many too_many_subscriptions too_many_domains',
     subscription: 'subscription_failed subscription_empty subscription_changed invalid_subscription empty_subscription ' +
       'subscription_inactive fetch_failed source_failed source_timeout source_empty source_invalid',
     insecure: 'https_required insecure_url invalid_url not_encrypted',
@@ -151,7 +151,7 @@
     system: 'system_proxy_failed system_proxy_unavailable system_proxy_changed system_proxy_needs_open_port system_proxy_unsupported ' +
       'authorization_denied recovery_pending write_failed read_failed switch_failed restore_failed settings_changed',
     pac: 'pac_in_use', warp: 'warp_rejected', keysPlain: 'keys_not_encrypted',
-    port: 'port_busy port_unavailable port_in_use port_conflict listener_failed listener_unverified address_in_use',
+    browserMissing: 'browser_missing', port: 'port_busy port_unavailable port_in_use port_conflict listener_failed listener_unverified address_in_use',
     storage: 'storage_failed storage_unavailable store_failed store_locked store_busy file_unwritable wizard_file_damaged ' +
       'wizard_file_newer identity_unavailable ssh_storage telegram_storage_failed private_storage_unavailable unsafe_storage',
     vpnOn: 'vpn_is_on', badAddress: 'address_required public_address_required invalid_price invalid_provider invalid_user',
@@ -164,7 +164,8 @@
     proxyOtherKind: 'proxy_other_kind', proxyCertificate: 'proxy_certificate', socks4: 'socks4_unsupported', brackets: 'ipv6_brackets', intercepted: 'tls_intercepted',
     deviceLost: 'device_lost device_failed tun_failed', deviceTimeout: 'device_timeout', deviceBusy: 'device_busy',
     devicePkexec: 'pkexec_missing', deviceUnavailable: 'device_unavailable device_folder_unavailable device_without_geoip kill_switch_unavailable',
-    localHelper: 'local_helper_needs_bypass', wifiNone: 'no_home_network', notRunning: 'not_running',
+    wayIn: 'remote_login_lost remote_login_tunnel remote_port_unknown', localHelper: 'local_helper_needs_bypass', wifiNone: 'no_home_network', notRunning: 'not_running',
+    manyDevices: 'too_many_devices', deviceGone: 'unknown_device',
     telegramProxy: 'telegram_proxy_link telegram_proxy', nothingWorked: 'nothing_worked', otherVpn: 'other_vpn', noReserve: 'reserve_empty', entryNeeded: 'entry_needed', otherApp: 'unsupported_by_client', noProxies: 'no_free_proxies nothing_usable no_sources check_failed', proxySilent: 'proxy_silent', unclearProxy: 'ambiguous_proxy', manySites: 'too_many_sites', ownProxies: 'own_proxies_unavailable vault_locked',
     badFile: 'bundle_damaged bundle_altered file_altered altered file_changed file_unreadable folder_missing keys_damaged invalid_file ' +
       'empty_file invalid_manifest no_chunks chunks_missing chunk_damaged different_series',
@@ -202,7 +203,7 @@
       'address_lost_after_switch old_address_gone address_attached plan_outdated',
     hours: 'both_hours', limits: 'invalid_settings',
     reload: 'session_required', slow: 'core_timeout', noDialog: 'file_dialog_unavailable',
-    lost: 'job_lost job_missing', cancelled: 'cancelled'
+    lost: 'job_lost job_missing', cancelled: 'cancelled', avoided: 'countries_avoided'
   };
   // What the reader settles alone, or what the network and the site decide. A report about it would help nobody.
   const theirs = new Set(('badKey tooMany insecure noKeys diskFull busy expired wrongStep consent terms carrierNat sudo python serverSystem serverCpu ' +
@@ -223,7 +224,7 @@
     connected: 'connected started', stopped: 'stopped disconnected', switched: 'switched selected',
     failed: 'node_failed node_rejected', network: 'network_changed online woke', restarted: 'core_restarted reloaded port_changed',
     restored: 'system_proxy_restored', offline: 'offline', siteStopped: 'site_stopped_opening', fewProxies: 'proxies_running_low', searching: 'looking_for_another_way',
-    recovered: 'keys_recovered', helper: 'local_helper_needs_bypass', deviceLost: 'device_lost', addressOpen: 'address_open'
+    recovered: 'keys_recovered', helper: 'local_helper_needs_bypass', deviceLost: 'device_lost', addressOpen: 'address_open', wayIn: 'way_in_open'
   }).flatMap(([key, codes]) => codes.split(' ').map(code => [code, 'ev.' + key])));
   const codeText = value => typeof value === 'string' && /^[\w.:-]{1,64}$/.test(value) ? value : '';
 
@@ -268,7 +269,9 @@
   const areaErrors = {
     dns: (key, code) => ['err.busy', 'err.systemBusy'].includes(key) ? 'err.dnsOn' :
       ['err.system', 'err.pac', undefined].includes(key) || code === 'storage_error' ? 'err.dnsSystem' : '',
-    'entry-help': key => key === 'err.badAnswer' ? 'err.notTask' : ''
+    'entry-help': key => key === 'err.badAnswer' ? 'err.notTask' : '',
+    programs: (key, code) => ({invalid_app: 'programs.wrong', app_only_starts: 'programs.starter', too_many_entries: 'programs.tooMany'}[code] || ''),
+    ads: () => adsAsked ? 'ads.failed' : ''
   };
   function report(area, error) {
     const code = error?.code;
@@ -292,6 +295,7 @@
       'err.noKeys': [['addKey', openAdd], ['free.title', () => openSection('free')]],
       'err.noneWork': [...(view && 'auto' in view ? [[withSize('auto.run'), openAuto]] : []), ['why.title', () => openSection('why')]],
       'err.nothingWorked': [['addKey', openAdd]], 'err.entryNeeded': [['entry.title', () => openSection('entry')]],
+      'err.avoided': [['avoid.change', () => openSection('avoid')]],
       'err.consent': [['pub.title', () => openSection('free', 'public-agree')]]
     }[key] || [];
     notice(area, {key, tone: 'bad', code: [code, error.reason].filter(Boolean).join(' · '), buttons});
@@ -3251,7 +3255,7 @@
     el('more').append(el('invite'), el('tor'), el('help'), el('volunteer'));
     el('ways').querySelector('[data-ob-open="keys"]').append(el('key-count'));
     deviceSubText = createStateText(el('device-sub'), {initial: label('home.deviceOff'), distance: 5});
-    el('hero').querySelector('h2').after(el('public-mark'));
+    el('since').append(el('public-mark'));       // How long and through whose server, in one line.
     connTimer = createTimer(el('timer'), {initialSeconds: 0, autoStart: false});
 
     // Keep references and form state intact. Navigation rows replace only the
@@ -3282,13 +3286,14 @@
     for (const trigger of page.querySelectorAll('[data-ob-open]')) {
       if (trigger.dataset.obOpen && trigger.dataset.obOpen !== 'ways') trigger.setAttribute('aria-haspopup', 'dialog');
     }
-    for (const id of ['countries', 'ai']) el(id).hidden = false;
+    for (const id of ['countries', 'ai', 'check', 'move', 'undo']) el(id).hidden = false;
     page.querySelectorAll('.ob-tiles button').forEach(createTile);
     stateText = createStateText(el('headline'));
     if (pendingSection) {
-      const {id, focus} = pendingSection;
+      const {id, focus, ways} = pendingSection;
       pendingSection = null;
-      openSection(id, focus);
+      if (ways) goTo('', true);
+      else openSection(id, focus);
     } else restorePlace();
   }
 
@@ -3307,6 +3312,10 @@
     }
     displayPlace(id, ways, focus);
   }
+  /** Whoever wants to open a file sees only that form of the page "Give the app", under its own title. */
+  let opening = 'receive.title';
+  const receiving = () => el('handoff').hasAttribute('data-ob-receiving');
+  const titleOf = id => id === 'handoff' && receiving() ? label(opening) : sheets.get(id).title();
   function restorePlace() {
     if (!homeReady || currentTab !== 'unblock') return;
     if (consent.open) closeConsent();
@@ -3324,6 +3333,7 @@
     const previous = sheet, switched = inWays !== ways;
     if (previous && previous !== id && previous !== 'connection') el(previous).open = false;
     if (previous === 'phone' && previous !== id) leavePhone();
+    if (previous === 'avoid' && previous !== id) leaveAvoid();
     if (previous === 'handoff' && previous !== id) forgetHandoff();
     inWays = ways;
     sheet = id;
@@ -3335,7 +3345,8 @@
       if (!panel.open) returnTo = page.contains(document.activeElement) ? document.activeElement : null;
       if (id !== 'connection') el(id).open = true;
       el('connection').hidden = id !== 'connection';
-      write(el('panel-title'), sheets.get(id).title());
+      if (id === 'handoff') el('handoff').toggleAttribute('data-ob-receiving', focus === 'receive-file');
+      write(el('panel-title'), titleOf(id));
       el('back').hidden = !history.state?.obParent && (!sheets.get(id).parent || (!ways && id === 'phone'));
       if (!panel.open) panel.showModal();
       panel.scrollTop = 0;
@@ -3353,6 +3364,7 @@
       if (previous && returnTo?.isConnected && returnTo.checkVisibility()) returnTo.focus({preventScroll: true});
       else if (switched || previous) (ways ? el('ways-title') : el('connect')).focus({preventScroll: true});
     }
+    if (id === 'avoid') renderAvoid();
     placeMainMessage();
     if (id === 'why' && !focus) el('host').focus({preventScroll: true});
     syncLens();
@@ -3380,6 +3392,7 @@
   }
   function closeConsent() {
     hiding = false;
+    nextCountry = null;
     consent.hidden = true;
     consent.close();
     render();
@@ -3425,7 +3438,12 @@
     const {tab, target} = event.detail;
     if (tab !== 'unblock') return;
     const section = target.closest('.ob-section, .ob-group, .ob-fold, #ob-more-keys, #ob-connection');
-    if (!section) return;
+    // A switch that stands on the page of all ways itself, without a panel of its own.
+    if (!section && !el('ways').contains(target)) return;
+    if (!section) return queueMicrotask(() => {
+      if (homeReady) goTo('', true);
+      else if (!view) pendingSection = {ways: true};
+    });
     queueMicrotask(() => {
       if (homeReady) {
         const fold = target.closest('details');
@@ -3603,13 +3621,15 @@
 
   /** The network itself is in the way, and what to do about it is known. */
   const networkWants = () => auto().code === 'nothing_worked' && {sign_in_first: 'home.signIn', names_only: 'home.namesOnly'}[session().reason] || '';
+  /** Servers were not even tried, because the person leaves out their countries. */
+  const leftOut = () => auto().code === 'nothing_worked' && session().reason === 'countries_avoided';
 
   function updateHome(phase, title, busy, on, stranger, current, nowText, full) {
     const offline = isOfflineNow() || (!on && auto().code === 'nothing_worked' && session().reason === 'offline');
     const reconnecting = !failed && !offline && phase === 'reconnecting' && !busy && !auto().running;
     const news = notices.get('main'), bad = !on && !reconnecting && (news?.tone === 'bad' || (auto().code && auto().code !== 'cancelled'));
     const problem = failed || offline || phase === 'blocked' || view?.recovery || view?.dns_recovery || bad;
-    const searching = !failed && !reconnecting && !offline && (busy || view?.restoring === true || ['starting', 'checking'].includes(phase) || (auto().running && !on));
+    const searching = !failed && !reconnecting && !offline && (busy || view?.restoring === true && !view.recovery || ['starting', 'checking'].includes(phase) || (auto().running && !on));
     lensMode = searching ? 'searching' : reconnecting ? 'reconnecting' : problem ? 'trouble' : on ? 'connected' : 'off';
     if (el('hero').dataset.lens !== lensMode) el('hero').dataset.lens = lensMode;
     page.dataset.lens = lensMode;
@@ -3633,16 +3653,20 @@
     const available = !el('whole').hidden || !el('all-sites').hidden || !el('more-proxies').hidden;
     const code = countryOf(current), name = !current ? '' : code ? countryName(code) : stranger ? label('home.freeServer') : quoted(routeName(current));
     const nothingClosed = title === 'bypass' && list(auto().steps).some(item => item.state === 'chosen' && item.code === 'already_open');
+    const looked = auto().country?.country === wantedCountry() ? auto().country : null;
     let text = '';
     if (offline && !on) text = label('home.offlineHint');
     else if (reconnecting) text = nowText || label('note.reconnecting');
-    else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? news?.key === 'recoverOurs' ? '' : label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? networkWants() ? label(networkWants()) : strangersOff() ? label('home.strangersOff') : wantedCountry() ? label('home.troubleCountry', {country: countryName(wantedCountry())}) : label('home.troubleWhy') : message ? '' : full;
-    else if (searching) text = [label('home.momentHint'), auto().running && !flow && nowText].filter(Boolean).join(' ');
+    else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? news?.key === 'recoverOurs' ? '' : label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? networkWants() ? label(networkWants()) : strangersOff() ? label('home.strangersOff') : wantedCountry() ? [label('home.troubleCountry', {country: countryName(wantedCountry())}), looked && looked.known > looked.left && label('countries.tried', {done: amount(looked.known - looked.left), known: amount(looked.known)})].filter(Boolean).join(' ') : label('home.troubleWhy') : message ? '' : full;
+    else if (searching) text = [searchCountry() ? label('countries.looking', {country: countryName(searchCountry())}) : label('home.momentHint'), auto().keeps && label('countries.keeps'), auto().running && !flow && nowText].filter(Boolean).join(' ');
+    // The page was opened anew in the middle of a search beside the connection.
+    else if (on && auto().keeps) text = [searchCountry() && label('countries.looking', {country: countryName(searchCountry())}), label('countries.keeps')].filter(Boolean).join(' ');
     else if (on && nothingClosed) text = label('auto.open');
     else if (on && title === 'bypass') text = session().code ? full : bypassText();
     else if (on && title === 'connected' && session().mode !== 'except' && !fewProxies() && !session().code) text = '';
     else if (on) text = full;
     else text = label('home.helloHint');
+    if (pictured && leftOut() && !strangersOff()) text = label('home.troubleAvoided');
     write(el('note'), text);
     page.toggleAttribute('data-ob-told', pictured && Boolean(text));
     placeMainMessage();
@@ -3653,6 +3677,16 @@
     const limitedHere = auto().network === 'limited' || auto().code === 'entry_needed';
     el('help-few').hidden = !limitedHere;
     el('help-fastest').hidden = limitedHere || !wantedCountry();
+    const failedThere = pictured && !limitedHere && !strangersOff() && wantedCountry() && auto().code === 'nothing_worked' ? wantedCountry() : '';
+    if (failedThere) offerCountries(failedThere);
+    else worksFor = '';
+    // Two are enough here, the whole list is one press away.
+    const works = failedThere ? list(places?.countries).filter(item => item.working && item.country !== failedThere).slice(0, 2) : [];
+    const offered = JSON.stringify([lang, works.map(item => [item.country, item.latency_ms])]);
+    if (el('help-countries').dataset.signature !== offered) {
+      el('help-countries').dataset.signature = offered;
+      el('help-countries').replaceChildren(...works.map(item => placeRow({code: item.country, title: countryName(item.country), small: label('countries.works', {speed: speedWord(item.latency_ms)}), ms: item.latency_ms, run: () => chooseCountry(item.country, item.own > 0)})));
+    }
     el('help-network').hidden = limitedHere || Boolean(wantedCountry());
 
     // Where the connection comes out, and how fast it is, in words.
@@ -3665,6 +3699,8 @@
       el('place').title = [speed(current.latency_ms), nameOf(current)].filter(Boolean).join(' · ');
     }
     renderFlow(on);
+    el('check-open').hidden = !window.pwbCheck || !on || searching || reconnecting || problem;
+    write(el('check-last'), window.pwbCheck?.summary(lineBridge) || '');
     const seen = on ? addressHidden() : null;
     el('shield').hidden = seen === null;
     el('shield').classList.toggle('ob-open', seen === false);
@@ -3677,6 +3713,9 @@
     el('tile-ai').hidden = !swap;
     el('home-ai').hidden = swap || !sheets.has('ai');
     write(el('country-title'), label(on && current ? 'home.changeCountry' : 'home.country'));
+
+    el('help-avoid').hidden = limitedHere || !leftOut();
+    if (leftOut()) el('help-network').hidden = true;        // The list of the person comes first.
 
     if (connTimer) {
       const since = Number(session().since) || 0;
@@ -3700,7 +3739,7 @@
     write(el('connect-size'), download ? label('plusDownload', {size: download}) : '');
     write(el('find-size'), downloadSize() ? label('plusDownload', {size: downloadSize()}) : '');
     el('again').hidden = !pictured;
-    write(el('again'), unrestored ? label('recoverRun') : strangersOff() ? label('home.allowFree') : label('home.again') + (pictured && downloadSize() ? ' · ' + label('plusDownload', {size: downloadSize()}) : ''));
+    write(el('again'), unrestored ? label('recoverRun') : strangersOff() ? label('home.allowFree') : label(looked?.more && auto().code === 'nothing_worked' ? 'countries.searchMore' : 'home.again') + (pictured && downloadSize() ? ' · ' + label('plusDownload', {size: downloadSize()}) : ''));
     const devOk = on && (view?.capabilities?.device === true || session().device === true) && !bypassing() && !busy;
     el('device-row').hidden = !devOk;
     if (devOk) {
@@ -3730,6 +3769,8 @@
       calm: el('tip').hidden && !news && !busy && !sheet && !inWays}}));
     syncLens();
   }
+  /** The country of the search that runs. While connected it is not the saved choice yet. */
+  const searchCountry = () => auto().running && auto().country?.country || (nextCountry ?? wantedCountry());
   /** The country that the person has chosen, or nothing for the fastest one. */
   const wantedCountry = () => /^[A-Z]{2}$/.test(options().country || '') ? options().country : '';
 
@@ -3816,8 +3857,8 @@
       renderDesktopBits(session().phase === 'connected');
     }
   }
-  const active = () => running() || view?.restoring || view?.recovery || view?.dns_recovery || view?.auto?.running || working.size > 0 || waiters.size > 0 || jobs().some(job => job.state === 'running') ||
-    ['desync', 'telegram', 'tor', 'sharing'].some(name => tools()[name]?.running);
+  const active = () => running() || view?.restoring || view?.returning || view?.recovery || view?.dns_recovery || view?.auto?.running || working.size > 0 || waiters.size > 0 || jobs().some(job => job.state === 'running') ||
+    ['desync', 'telegram', 'tor', 'sharing', 'wifi'].some(name => tools()[name]?.running);
 
   async function read() {
     for (;;) {
@@ -3966,6 +4007,7 @@
     if (typeof saved.device === 'boolean') result.device = saved.device;
     if (typeof saved.hide_address === 'boolean') result.hide_address = saved.hide_address;
     if (typeof saved.country === 'string') result.country = saved.country;
+    if (typeof saved.tell_lost === 'boolean') result.tell_lost = saved.tell_lost;
     if (result.chain.length < 2 || result.chain.some(id => !nodes().some(item => item.id === id))) result.chain = [];
     return result;
   }
@@ -4320,11 +4362,20 @@
     render();
     showState();
     try {
-      await task('auto.start', {allow_public: strangers, ...(hiding && {hide_address: true})});
-      if (mine.stopped) await act('stop');
+      const country = nextCountry;
+      nextCountry = null;
+      await task('auto.start', {allow_public: strangers, ...(hiding && {hide_address: true}), ...(country !== null && {country})});
+      if (mine.stopped && country === null) await act('stop');
     } catch (error) {
       if (error.code !== 'cancelled' && !view?.core?.installed) el('core-file').hidden = false;
-      if (!mine.replaced) report('main', error);
+      if (mine.replaced) return;
+      // The connection from before is still on: that is the first thing to know.
+      const tried = auto().country?.country;
+      if ((error.code === 'nothing_worked' || tried && error.code === 'sites_not_open') && session().phase === 'connected') {
+        notice('main', {key: tried && tried !== wantedCountry() ? 'countries.stayed' : 'countries.noOther', values: () => tried ? {country: countryName(tried)} : {}, tone: 'bad',
+          buttons: [...(auto().country?.more ? [['countries.searchMore', () => { nextCountry = tried; return findWay(true); }]] : []), ['home.changeCountry', () => openSection('countries')]]});
+        el('main-message').scrollIntoView({block: 'center', behavior: 'instant'});     // On a small window it is below the edge.
+      } else report('main', error);
     } finally { mine.end(); }
   }
   /** The way to the other end, in the words of its buttons. */
@@ -4564,12 +4615,32 @@
 
   // ---- Countries --------------------------------------------------------------
 
-  let places = null;
+  let places = null, servers = null, readingLists = false;
   async function loadCountries() {
     if (working.has('countries')) return;
     await work('countries', async () => { places = await task('countries'); });
     renderCountries();
+    loadServers();
+    // The numbers come from the public lists. They are read again only when the last reading is old.
+    if (!places?.due || readingLists) return;
+    readingLists = true;
+    renderCountries();
+    // Without the lists the page still has every country, so a failure here is no news.
+    // A search may run meanwhile. Its button has to cancel the search and not this reading.
+    await act('countries.read').then(reply => reply.job ? follow(reply.job) : reply).then(reply => { places = reply; }, () => {});
+    readingLists = false;
+    renderCountries();
   }
+  /** The servers of the country that is on now or chosen, with what was measured. */
+  async function loadServers() {
+    const country = wantedCountry() || (session().phase === 'connected' ? countryOf(session().current) : '');
+    servers = country ? await task('countries.servers', {country}).catch(() => null) : null;
+    renderCountries();
+  }
+  const englishNames = new Intl.DisplayNames(['en'], {type: 'region'}), plainText = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase(lang).trim();
+  /** By the name on this page, by the English one or by the two letters. */
+  const countryFits = (typed, code) => !typed || plainText(countryName(code)).includes(typed) || plainText(englishNames.of(code)).includes(typed) || code.toLowerCase() === typed;
+  const amount = number => new Intl.NumberFormat(lang).format(number);
   /** Bars of a signal say the same as the word beside them. */
   function speedBars(ms) {
     const level = !Number.isFinite(ms) ? 0 : ms <= 120 ? 4 : ms <= 200 ? 3 : ms <= 320 ? 2 : 1, svg = elSvg('svg', {viewBox: '0 0 30 22', class: 'ob-bars', 'aria-hidden': 'true'});
@@ -4588,8 +4659,25 @@
     line.addEventListener('click', run);
     return line;
   }
+  /** One checked server. The star is a button of its own beside the row, so that neither hides the other. */
+  function serverRow(item, number) {
+    const box = node('div', 'ob-server'), star = node('button', 'ob-star'), current = session().current?.id === item.id;
+    const speedy = item.ok ? item.checked ? [speedWord(item.latency_ms), speed(item.latency_ms)].filter(Boolean).join(' · ') : label('countries.unproven', {speed: speedWord(item.latency_ms)}) : label(item.ok === null ? 'countries.new' : 'countries.silent');
+    const line = placeRow({code: servers.country, title: item.own && item.name ? named(item.name) : label('countries.server', {number}), small: speedy, ms: item.ok ? item.latency_ms : NaN, chosen: current,
+      run: () => current ? goTo('', false, true) : work('countries', async () => { goTo('', false, true); await useKey(item.id); })});
+    star.type = 'button';
+    star.title = label('countries.star');
+    star.setAttribute('aria-label', label('countries.star') + ': ' + label('countries.server', {number}));
+    star.setAttribute('aria-pressed', String(item.star));
+    const mark = elSvg('svg', {viewBox: '0 0 24 24', 'aria-hidden': 'true'});
+    mark.append(elSvg('path', {d: 'm12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z'}));
+    star.append(mark);
+    star.addEventListener('click', () => work('countries', async () => { await act('countries.star', {id: item.id, on: !item.star}); }).then(loadServers));
+    box.append(line, star);
+    return box;
+  }
   function renderCountries() {
-    const wanted = wantedCountry(), typed = el('country-find').value.trim().toLocaleLowerCase(lang), fits = title => !typed || title.toLocaleLowerCase(lang).includes(typed);
+    const wanted = wantedCountry(), typed = plainText(el('country-find').value), fits = title => !typed || plainText(title).includes(typed);
     const busy = working.has('main') || Boolean(flow);
     el('country-fastest').setAttribute('aria-pressed', String(!wanted));
     const groups = [], own = ownKeys();
@@ -4600,16 +4688,28 @@
       return box;
     };
     // Servers of the person come first and are named as the person knows them.
-    block('countries.own', own.filter(item => fits(nameOf(item)) || (countryOf(item) && fits(countryName(countryOf(item))))).slice(0, 30).map(item => ({code: countryOf(item), title: nameOf(item),
+    block('countries.own', own.filter(item => fits(nameOf(item)) || (countryOf(item) && countryFits(typed, countryOf(item)))).slice(0, 30).map(item => ({code: countryOf(item), title: nameOf(item),
       small: item.last?.ok ? speedWord(item.last.latency_ms) : label(item.last ? 'countries.silent' : 'countries.new'), ms: item.last?.ok ? item.last.latency_ms : NaN,
       chosen: options().strategy === 'manual' && view.session.selected === item.id, run: () => work('countries', async () => { goTo('', false, true); await useKey(item.id); })})));
-    const rows = list(places?.countries).map(item => ({...item, title: countryName(item.country)})).filter(item => fits(item.title));
-    block(own.length ? 'countries.title' : '', rows.map(item => ({code: item.country, title: item.title, ms: item.working ? item.latency_ms : NaN, chosen: wanted === item.country,
-      small: item.working ? speedWord(item.latency_ms) : label('countries.new'), run: () => chooseCountry(item.country, item.own > 0)})));
-    const usual = list(places?.usual).map(code => ({code, title: countryName(code)})).filter(item => fits(item.title)).sort((a, b) => a.title.localeCompare(b.title, lang));
-    block(rows.length || own.length ? 'countries.more' : '', usual.map(item => ({code: item.code, title: item.title, ms: NaN, chosen: wanted === item.code, small: label('countries.search'), run: () => chooseCountry(item.code, false)})));
-    if (places && !groups.length) groups.push(node('p', 'hint', label('countries.none')));
-    const signature = JSON.stringify([lang, typed, wanted, busy, places, own.map(item => [item.id, item.last, item.name]), view?.session?.selected, options().strategy]);
+    if (servers?.servers?.length && !typed) {
+      const box = node('div', 'ob-lines'), foot = node('div', 'ob-actions'), here = session().phase === 'connected' && countryOf(session().current) === servers.country;
+      box.append(...servers.servers.slice(0, 5).map((item, at) => serverRow(item, at + 1)));
+      if (here && session().current?.source === 'public') foot.append(button('home.tryAnother', otherServer));
+      groups.push(node('h3', '', label('countries.servers', {country: countryName(servers.country)})), box, foot);
+    }
+    const rows = list(places?.countries).map(item => ({...item, title: countryName(item.country)})).filter(item => countryFits(typed, item.country));
+    // An own server that nobody has looked at yet does not make its country a checked one.
+    const checked = rows.filter(item => item.working), others = rows.filter(item => !item.working);
+    block('countries.checked', checked.map(item => ({code: item.country, title: item.title, ms: item.latency_ms, chosen: wanted === item.country,
+      small: label('countries.working', {speed: speedWord(item.latency_ms), working: amount(item.working)}), run: () => chooseCountry(item.country, item.own > 0)})));
+    // All others by name: nobody looks for his country by the number of its servers.
+    const rest = [...others.map(item => ({code: item.country, title: item.title, own: item.own > 0, small: label('countries.unchecked', {count: amount(item.count)})})),
+      ...list(places?.usual).filter(code => countryFits(typed, code)).map(code => ({code, title: countryName(code), small: label('countries.search')}))].sort((a, b) => a.title.localeCompare(b.title, lang));
+    block(checked.length || own.length ? 'countries.more' : 'countries.all', rest.map(item => ({...item, ms: NaN, chosen: wanted === item.code, run: () => chooseCountry(item.code, item.own === true)})));
+    if (places && !checked.length && !rest.length && !groups.length) groups.push(node('p', 'hint', label('countries.none')));
+    write(el('country-hint'), readingLists ? label('countries.reading') : places && !options().allow_public ? label('countries.ask') : '');
+    if (places?.unnamed && !typed) groups.push(node('p', 'hint ob-nameless', label('countries.nameless', {count: amount(places.unnamed)})));
+    const signature = JSON.stringify([lang, typed, wanted, busy, places, servers, own.map(item => [item.id, item.last, item.name]), view?.session?.selected, session().current?.id, session().phase, options().strategy]);
     if (el('country-lists').dataset.signature === signature) return;
     el('country-lists').dataset.signature = signature;
     el('country-lists').replaceChildren(...groups);
@@ -4617,13 +4717,42 @@
   /** The choice is the connection as well: nobody opens this page to press another button afterwards. */
   async function chooseCountry(code, own) {
     let saved = false;
+    // A connection that works stays as it is until a server there is proven, so its choice is not changed before that.
+    const stays = !own && findsWay() && session().phase === 'connected' && !bypassing();
     await work('countries', async () => {
-      await act('save_options', {...options(), country: code, strategy: 'auto', chain: []});
+      await act('save_options', {...options(), ...(!stays && {country: code}), strategy: 'auto', chain: []});
+      // The fastest one is not the server that was picked by hand before.
+      if (!code && !stays && session().selected) await act('select', {id: 'auto'});
       saved = true;
     });
     if (!saved) return;
     goTo('', false, true);
+    nextCountry = stays ? code : null;
     return startAnew(() => own || !findsWay() && !code ? connect({}, true) : openAuto(Boolean(code)));
+  }
+  let nextCountry = null;             // Chosen while connected, and not yet proven.
+  /** Another checked server of the same country at once. When there is none, a search for one begins. */
+  async function otherServer() {
+    let more = false;
+    if (sheet) goTo('', false, true);
+    await work('main', async () => {
+      try {
+        await task('countries.other');
+        notice('main', {key: 'countries.changed', tone: 'good'});
+      } catch (error) {
+        if (error.code !== 'no_other_server') throw error;
+        more = true;
+      }
+    });
+    if (more) await findWay(true);
+  }
+  /** Countries where a server works now, for a person who has just heard that another one has none. */
+  let worksFor = '';
+  async function offerCountries(wanted) {
+    if (worksFor === wanted) return;
+    worksFor = wanted;
+    places = await task('countries').catch(() => places);
+    render();
   }
 
   // ---- AI services ------------------------------------------------------------
@@ -4722,6 +4851,7 @@
     }
     el('chain').hidden = nodes().length < 2;
     el('hide-box').hidden = !('hide_address' in saved);
+    el('tell-box').hidden = !('tell_lost' in saved);
     el('reach-device').hidden = !('device' in saved) || view?.capabilities?.device === false;
     el('reach-best').hidden = view?.capabilities?.device !== true;
     // The way without a password is on, and this computer can do more.
@@ -4732,6 +4862,7 @@
     el('direct').value = saved.direct_domains.join('\n');
     el('routes-form').elements['ob-reach'].value = saved.device ? 'device' : saved.system_proxy ? 'system' : 'apps';
     el('kill').checked = saved.kill_switch;
+    el('tell').checked = saved.tell_lost === true;
     el('strangers').checked = saved.allow_public;
     el('hide').checked = saved.hide_address === true;
     el('use-desync').checked = saved.use_desync;
@@ -4760,12 +4891,108 @@
     return work('routes', async () => {
       const reach = el('routes-form').elements['ob-reach'].value;
       await apply({mode: mode(), ...sites, system_proxy: reach !== 'apps', ...('device' in options() && {device: reach === 'device'}), kill_switch: el('kill').checked, allow_public: el('strangers').checked,
-        ...('hide_address' in options() && {hide_address: el('hide').checked}),
+        ...('hide_address' in options() && {hide_address: el('hide').checked}), ...('tell_lost' in options() && {tell_lost: el('tell').checked}),
         use_desync: el('use-desync').checked, strategy: el('strategy').value,
         chain: pair[0] && pair[1] && pair[0] !== pair[1] ? pair : []});
       routesDirty = false;
       notice('routes', {key: 'saved', tone: 'good'});
     });
+  }
+
+  // ---- What does not follow the connection: some programs, and ads ----------------
+
+  const rules = () => view?.saved?.rules;
+  const waits = {system: 'programs.system', hide: 'programs.hide', chain: 'programs.chain', shield: 'programs.shield'};
+  function renderRules() {
+    const now = rules(), listed = list(now?.programs), why = waits[now?.waits];
+    el('programs').hidden = el('ads').hidden = !now;
+    if (!now) return;
+    el('programs-more').hidden = !listed.length || Boolean(why);
+    el('programs-add').hidden = now.waits === 'system';
+    el('programs-linux').hidden = now.waits === 'system' || !String(view?.core?.platform || '').startsWith('linux');
+    el('programs-wait').hidden = !why || !listed.length && now.waits !== 'system';
+    el('programs-hint').hidden = !el('programs-wait').hidden;     // They do not go directly while the list waits.
+    write(el('programs-wait'), why ? label(why) : '');
+    const busy = loadingAds(), on = working.has('ads') ? adsAsked : busy || view.options?.block_ads === true;
+    for (const item of [el('ads'), el('ads-switch')]) item.setAttribute('aria-checked', String(on));
+    el('ads').setAttribute('aria-busy', String(busy));
+    write(el('ads-hint'), label(busy && on ? 'ads.loading' : 'ads.hint'));
+    const signature = JSON.stringify([lang, listed]), box = el('programs-list');
+    if (box.dataset.signature === signature) return;
+    box.dataset.signature = signature;
+    box.hidden = !listed.length;
+    box.replaceChildren(...listed.map(item => {
+      const row = node('li'), name = node('b', '', item.name), path = node('small', '', item.path);
+      const remove = button('programs.remove', () => savePrograms(listed.filter(other => other !== item)), 'button light compact');
+      name.dir = 'auto';
+      path.dir = 'ltr';
+      remove.setAttribute('aria-label', label('programs.removeOne', {name: quoted(item.name)}));
+      if (!item.found) name.append(badge('warn', label('programs.gone')));
+      row.append(name, remove, path);
+      return row;
+    }));
+  }
+  const savePrograms = rows => work('programs', async () => {
+    await act('save_options', {direct_apps: rows.map(item => item.path)});
+    notice('programs', {key: 'saved', tone: 'good'});
+  });
+  const addProgram = () => work('programs', async () => {
+    const {path} = await task('programs.choose', {program: 'direct'});
+    if (!path) return;
+    await act('save_options', {direct_apps: [...list(rules()?.programs).map(item => item.path), path]});
+    notice('programs', {key: 'saved', tone: 'good'});
+  });
+  let adsAsked = false;
+  // A page that was opened again finds the download of the last one still running.
+  const loadingAds = () => working.has('ads') || jobs().some(job => job.action === 'ads.block' && job.state === 'running');
+  function switchAds() {
+    if (loadingAds()) return;
+    adsAsked = view?.options?.block_ads !== true;
+    return work('ads', () => task('ads.block', {enabled: adsAsked}));
+  }
+
+  // ---- Countries that the automatic choice leaves out ------------------------------
+
+  let avoiding = null;                    // What is marked in the open window. It is saved on the way out.
+  const avoided = () => list(view?.options?.avoid_countries);
+  function renderAvoid() {
+    el('avoid').hidden = el('avoid-open').hidden = !(view?.options && 'avoid_countries' in view.options);
+    el('avoid-count').hidden = !avoided().length;
+    write(el('avoid-count'), String(avoided().length));
+    if (sheet !== 'avoid') return;
+    avoiding ??= new Set(avoided());
+    const typed = el('avoid-find').value.trim().toLocaleLowerCase(lang), box = el('avoid-list');
+    const signature = JSON.stringify([lang, typed, [...avoiding]]);
+    if (box.dataset.signature === signature) return;
+    box.dataset.signature = signature;
+    const codes = [...new Set([...COUNTRIES_LIST.map(item => item.code), ...list(places?.countries).map(item => item.country), ...avoiding])];
+    const rows = codes.map(code => ({code, title: countryName(code)})).filter(item => !typed || item.title.toLocaleLowerCase(lang).includes(typed));
+    // The marked ones of the last time stand on top. A row must not jump away under the finger.
+    rows.sort((a, b) => avoided().includes(b.code) - avoided().includes(a.code) || a.title.localeCompare(b.title, lang));
+    const focused = document.activeElement?.closest('#ob-avoid-list button')?.dataset.code;
+    box.replaceChildren(...rows.map(({code, title}) => {
+      const row = node('button', 'ob-line'), flag = node('span', 'ob-flag'), text = node('span', 'ob-line-text');
+      row.type = 'button';
+      row.dataset.code = code;
+      putFlag(flag, code);
+      text.append(node('b', '', title));
+      row.append(flag, text, ...(avoiding.has(code) ? [node('i', 'ob-check')] : []));
+      row.setAttribute('aria-pressed', String(avoiding.has(code)));
+      row.addEventListener('click', () => {
+        if (!avoiding.delete(code)) avoiding.add(code);
+        renderAvoid();
+      });
+      return row;
+    }));
+    if (focused) [...box.children].find(row => row.dataset.code === focused)?.focus({preventScroll: true});
+    el('avoid-none').hidden = rows.length > 0;
+  }
+  function leaveAvoid() {
+    const now = [...avoiding || []].sort();
+    const same = !avoiding || JSON.stringify(now) === JSON.stringify([...avoided()].sort());
+    avoiding = null;
+    el('avoid-find').value = '';
+    if (!same) work('countries', () => act('save_options', {avoid_countries: now}));
   }
 
   // ---- My keys ----------------------------------------------------------------
@@ -5201,11 +5428,12 @@
     el('mine-rows').replaceChildren(new Option(label('mine.all', {count: ownRows.length}), ''), ...ownRows.map(row => new Option(row.proxy, row.id)));
   }
   function useOwnProxies() {
-    const chosen = el('mine-rows').value, ids = (chosen ? [chosen] : ownRows.slice(0, 200).map(row => row.id)).map(String);
+    const chosen = el('mine-rows').value, ids = (chosen ? [chosen] : ownRows.map(row => row.id)).map(String);
     return work('mine-proxy', async () => {
       if (!await needComponent([withSize('mine.use'), useOwnProxies])) return;
       const found = await task('proxies.use', {consent: true, source: 'own', ids});
       if (!found.working) throw fault('no_working_node');
+      notice('mine-proxy', {key: 'proxy.checked', values: {good: found.working, count: found.tested}, tone: 'good'});
       if (await connect({mode: 'all', strategy: 'auto', only: 'own'}, true)) showState();
     });
   }
@@ -5347,6 +5575,36 @@
     });
   }
 
+  /** What the check of speed and cleanliness (line-check.js) needs from this page. `next` tells whether to check again. */
+  const lineBridge = {
+    state: () => ({on: session().phase === 'connected', id: session().current?.id || '', hides: options().hide_address === true, canDevice: view?.capabilities?.device === true && !bypassing()}),
+    async next() {
+      const next = nextAddress();
+      if (!next) return goTo('countries', inWays);
+      let changed = false;
+      await work('ip', async () => {
+        if (session().current?.id) visited.push(session().current.id);
+        await act('select', {id: next.id});
+        visited.push(next.id);
+        changed = true;
+      });
+      const there = () => session().phase === 'connected' && session().current?.id === next.id;
+      for (let look = 0; changed && !there() && look < 30; look++) {
+        await new Promise(resolve => setTimeout(resolve, 500));
+        await refresh();
+      }
+      return changed && there();
+    },
+    connect() {
+      goTo('', inWays, true);
+      el('connect').click();
+    },
+    whole() {
+      goTo('', inWays, true);
+      el('device-switch').click();
+    },
+  };
+
   // ---- Phone ------------------------------------------------------------------
 
   function hideCode() {
@@ -5386,15 +5644,27 @@
     road = platform;
     notice('phone');
     el('phone-other').open = false;
+    homeDevices.leave();
     if (platform === 'android') openAndroid();
     else if (iosWay) forgetIos();
     renderPhoneRoad();
   }
+  const homeDevices = window.homeDevices({el, label, node, button, write, quoted, fault, saveFile, refresh, takeRoad, ownApp, forgetIos, nameOf, ownKeys,
+    work: run => work('phone', run), notice: content => notice('phone', content), act, inThisNetwork, render: () => render(), busy: () => working.has('phone'),
+    wifi: () => tools().wifi, road: () => road, iosWay: () => iosWay, connected: () => session().phase === 'connected', connectFirst,
+    goodKeys: keys => { const good = keys.filter(item => item.last?.ok); return (good.length ? good : keys).map(item => item.id); }});
+  function connectFirst(key) {
+    notice('phone', {key, buttons: [['connect', () => { goTo('', false, true); mainButton(); }]]});
+  }
+  let codeFresh = false;                // whether the state has already known the code on the screen as unused
   function renderPhoneRoad() {
-    for (const [name, id] of [['android', 'phone-os-android'], ['ios', 'phone-os-ios']]) el(id).setAttribute('aria-pressed', String(road === name));
+    for (const name of ['android', 'ios', 'tv', 'router']) {
+      el('phone-os-' + name).setAttribute('aria-pressed', String(road === name));
+      el('road-' + name).hidden = road !== name;
+    }
+    el('phone-other').hidden = road === 'tv' || road === 'router';
+    homeDevices.render();
     el('phone-os').classList.toggle('ob-chosen', Boolean(road));
-    el('road-android').hidden = road !== 'android';
-    el('road-ios').hidden = road !== 'ios';
     for (let step = 1; step <= 3; step++) {
       el('android-' + step).classList.toggle('ob-current', step === androidStep);
       el('android-' + step).classList.toggle('ob-passed', step < androidStep);
@@ -5404,8 +5674,14 @@
     el('road-ios').classList.toggle('ob-picked', Boolean(iosWay));
     el('ios-step').hidden = el('ios-other').hidden = !iosWay;
     const {feed, wifi} = tools(), shown = iosWay === 'wifi' ? wifi : iosWay === 'free' ? feed : null;
-    el('ios-stop').hidden = !shown?.running;
-    write(el('ios-state'), iosWay === 'wifi' && wifi ? label('phone.w.' + (['waiting', 'opened', 'working', 'expired', 'lost'].includes(wifi.state) ? wifi.state : 'closed'), {time: span(Math.max(60, wifi.seconds || 60))}) + (wifi.running ? ' ' + label('phone.iDirect') : '') :
+    // Turning off the connection of this computer concerns every device, so that button stands under their list.
+    el('ios-stop').hidden = !shown?.running || shown === wifi;
+    // A code that nobody opened in time leads nowhere, so it goes, and the button makes the next one.
+    if (wifi?.invited) codeFresh = true;
+    const over = iosWay === 'wifi' && codeFresh && wifi?.running && wifi.state === 'waiting' && wifi.invited === false;
+    if (over) { el('ios-code').replaceChildren(); el('ios-code').hidden = true; }
+    el('ios-more').hidden = iosWay !== 'wifi' || !wifi?.running || !over && !['opened', 'working'].includes(wifi.state);
+    write(el('ios-state'), iosWay === 'wifi' && wifi ? (wifi.running ? label(wifi.state === 'paused' ? homeDevices.pause() : over ? 'devices.w.over' : 'devices.w.' + (['opened', 'working'].includes(wifi.state) ? wifi.state : 'waiting')) + ' ' + label('devices.direct') : label('phone.w.closed')) :
       iosWay === 'free' && feed?.running ? label(feed.asked ? 'phone.feedTaken' : 'phone.feed') : '');
     write(el('ios-find'), downloadSize() ? label('phone.find') + ' · ' + label('plusDownload', {size: downloadSize()}) : label('phone.find'));
     el('ios-find').disabled = working.has('phone');
@@ -5455,6 +5731,7 @@
   function leavePhone() {
     hideCode();
     forgetIos();
+    homeDevices.leave();
     for (const id of ['android-code', 'android-get']) el(id).replaceChildren();
     road = '';
     renderPhoneRoad();
@@ -5508,10 +5785,11 @@
     });
   }
   function iosWifi(accepted = false) {
-    if (session().phase !== 'connected') return notice('phone', {key: 'phone.wifiFirst', buttons: [['connect', () => { goTo('', false, true); mainButton(); }]]});
+    if (session().phase !== 'connected') return connectFirst('phone.wifiFirst');
     return work('phone', async () => {
       const page = await inThisNetwork('share.wifi', accepted ? {accept_public: true} : {}, () => iosWifi(true));
       if (!page) return;
+      codeFresh = false;
       showCodeIn('ios-code', page.qr_svg, label('phone.pageAlt'));
       el('ios-code').hidden = false;
       write(el('ios-how'), label('phone.iWifi'));
@@ -6013,6 +6291,14 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     el('handoff-public-agree').checked = false;
     el('handoff-public-run').disabled = true;
   }
+  /** What the pages "Move to another computer" and "Remove everything" (leave.js) need from this one. */
+  const leaveBridge = {act, task, work, notice, label, node, button, size, saveFile, copy,
+    why: code => errorKeys.has(code) ? label(errorKeys.get(code)) : '',
+    receive: () => openFile('move.open')};
+  function openFile(title = 'receive.title') {
+    opening = title;
+    openSection('receive', 'receive-file');
+  }
   /** Fetch the chosen installers. Files that were already checked stay in place for the next time. */
   async function installers() {
     const paths = [];
@@ -6129,6 +6415,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
       }
       el('receive-password').value = '';
       const fileList = list(found.files), hasWarnings = list(found.warnings).length > 0;
+      if (found.moving && !found.expired) return askMine(found.moving);
       if (!fileList.length && !found.expired && !hasWarnings) {
         const kept = await task('handoff.open', {upload, ...(password && {password}), keep: true});
         received = null;
@@ -6156,6 +6443,29 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
       parts.push(save);
       el('receive-result').replaceChildren(...parts);
       el('receive-result').hidden = false;
+    });
+  }
+  /** A file with settings is from another computer. Only the person knows whose it is. */
+  function askMine(inside) {
+    const row = node('div', 'ob-actions');
+    row.append(button('receive.mineYes', () => keepMoved(true), 'button primary'), button('receive.mineNo', () => keepMoved(false)));
+    el('receive-result').replaceChildren(node('h3', '', label('receive.mineTitle')), node('p', '', label('receive.mineText', inside)),
+      node('p', 'hint', label('receive.mineRisk')), row);
+    el('receive-result').hidden = false;
+    row.firstChild.focus({preventScroll: true});
+    el('receive-result').scrollIntoView({block: 'nearest', behavior: 'instant'});
+  }
+  function keepMoved(mine) {
+    return work('receive', async () => {
+      const {upload, password} = received;
+      const kept = await task('handoff.open', {upload, ...(password && {password}), keep: true, ...(mine && {mine: true})}), moved = kept.moved;
+      received = null;
+      el('receive-result').hidden = true;
+      el('receive-file').value = '';
+      const more = [moved?.proxies_in_list > 0 && ['receive.movedList', {count: moved.proxies_in_list}], list(moved?.kept).length && ['receive.movedKept'],
+        moved?.rented && ['receive.movedKey']].filter(Boolean);
+      notice('receive', {key: moved ? 'receive.moved' : 'keysReady', values: moved || {count: kept.added || 0}, tone: 'good',
+        ...(more.length && {lines: () => more.map(([key, values]) => node('li', '', label(key, values)))}), buttons: nodes().length ? [connectButton()] : []});
     });
   }
   function keepReceived(unverified) {
@@ -6564,6 +6874,8 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     renderHero();
     renderJobs();
     renderRoutes();
+    renderRules();
+    renderAvoid();
     renderKeys();
     renderTools();
     renderPrograms();
@@ -6575,19 +6887,25 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     el('main-actions').hidden = [...el('main-actions').children].every(item => item.hidden);
     if (sheet === 'countries') renderCountries();
     if (sheet === 'ai') renderAi();
+    if (sheet === 'check') window.pwbCheck?.draw();
     if (sheet === 'more-keys') renderOwn();
+    homeDevices.renderTile();
     if (opened('phone')) {
       fillPhone();
       renderPhoneRoad();
     }
-    if (opened('handoff')) fillHandoff();
+    if (opened('handoff')) {
+      fillHandoff();
+      el('handoff-stays').hidden = !givenKeys().length;     // Said at that moment: a server that was given cannot be taken back.
+    }
     renderPageState();
     renderDns();
     const current = session().current;
     write(el('ip-now'), bypassing() ? label('ip.own') : running() && current ? label('ip.now', {name: quoted(routeName(current))}) : '');
     renderLog();
+    window.renderOwnProxies?.({view, nodes: nodes(), act: task, work, copy, needComponent});
     for (const name of ['main', 'routes', 'keys', 'why', 'desync', 'tg', 'invite', 'tor', 'warp', 'public', 'own', 'phone', 'help', 'ip', 'entry', 'entry-help', 'dns',
-      'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy', 'reserve']) {
+      'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy', 'reserve', 'move', 'undo', 'ports']) {
       el(name + '-message').parentElement.toggleAttribute('data-ob-busy', working.has(name));
     }
   }
@@ -6632,7 +6950,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('mine-use', useOwnProxies);
   submit('mine-form', () => work('mine-proxy', () => submitKeys('mine-text', 'mine-proxy')));
   click('no-key', () => openSection('free'));
-  for (const id of ['have-file', 'invite-file']) click(id, () => openSection('receive', 'receive-file'));
+  for (const id of ['have-file', 'invite-file', 'own-open', 'own-file']) click(id, () => openFile());
   click('connect', mainButton);
   click('find-agree', () => findWay(true));
   click('find-private', () => findWay(false));
@@ -6657,13 +6975,12 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     render();
     el('connect').focus({preventScroll: true});
   });
-  click('phone-os-android', () => takeRoad('android'));
-  click('phone-os-ios', () => takeRoad('ios'));
+  for (const name of ['android', 'ios', 'tv', 'router']) click('phone-os-' + name, () => takeRoad(name));
+  click('ios-more', () => iosWifi());
   click('android-next', () => goAndroid(2));
   click('android-done', () => goAndroid(3));
   for (const step of [1, 2, 3]) el('android-' + step).querySelector('h3').addEventListener('click', () => goAndroid(step));
   for (const way of ['key', 'free', 'wifi']) click('ios-' + way, () => openIos(way));
-  click('own-open', () => openSection('receive', 'receive-file'));
   click('country-fastest', () => chooseCountry('', false));
   el('country-find').addEventListener('input', renderCountries);
   // The browser keeps Escape for a search field. With words in it Escape clears them, without words it closes the panel.
@@ -6683,7 +7000,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     renderPhoneRoad();
   });
   click('ios-stop', () => work('phone', async () => {
-    await act(iosWay === 'wifi' ? 'share.wifi_stop' : 'share.updates_stop');
+    await act('share.updates_stop');
     forgetIos();
   }));
   window.addEventListener('online', () => { if (view) render(); });
@@ -6698,7 +7015,6 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('hide-address', hideAddress);
   click('own-key', openAdd);
   click('own-proxy', () => openSection('mine-proxy', 'mine-text'));
-  click('own-file', () => openSection('receive', 'receive-file'));
   click('reserve-run', () => work('reserve', () => task('reserve.refresh')));
   click('recover-run', () => recover());
   click('recover-keep', () => recover(true));
@@ -6715,6 +7031,10 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('lost-add', openAdd);
   click('lost-why', () => openSection('why', 'host'));
   submit('routes-form', saveRoutes);
+  click('programs-add', addProgram);
+  click('ads', switchAds);
+  click('avoid-done', () => history.state?.obParent ? history.back() : closePanel());
+  el('avoid-find').addEventListener('input', renderAvoid);
   el('routes-form').addEventListener('input', () => {
     routesDirty = true;
     notice('routes');
@@ -6851,6 +7171,17 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   });
   submit('own-form', previewOwn);
   el('own-form').addEventListener('input', forgetOwn);
+  click('server-key', () => work('own', async () => {
+    const made = await act('server.create_key');
+    forgetOwn();
+    el('own-identity').value = made.path;
+    el('server-key-line').textContent = made.public;
+    el('server-key-command').textContent = made.command;
+    el('server-key-lines').hidden = false;
+    el('server-key-copy').focus();
+  }));
+  click('server-key-copy', () => copy('own', el('server-key-line').textContent));
+  click('server-command-copy', () => copy('own', el('server-key-command').textContent));
   click('own-install', () => work('own', async () => {
     const result = await task('server.install', {confirm: ownConfirm});
     forgetOwn();
@@ -6933,6 +7264,11 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   el('handoff-public-agree').addEventListener('change', () => { el('handoff-public-run').disabled = !el('handoff-public-agree').checked; });
   click('handoff-public-run', () => giveWifi(true));
   submit('receive-form', checkReceived);
+  el('handoff-key').addEventListener('change', () => { el('handoff-stays').hidden = !givenKeys().length; });
+  for (const choice of page.querySelectorAll('[data-ob-days]')) choice.addEventListener('click', () => {
+    el('help-days').value = choice.dataset.obDays;
+    forgetHelp();
+  });
   submit('report-form', previewReport);
   el('report-form').addEventListener('change', event => {
     forgetReport();
@@ -6957,7 +7293,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
       await findProgram('psiphon-program', 'psiphon');
       await findProgram('psiphon-config', 'psiphon_config');
     },
-    tunnel: () => findProgram('tunnel-program', 'tunnel'), volunteer: () => findProgram('volunteer-program', 'volunteer'), 'phone-other': loadClients, countries: loadCountries, ai: loadAi, entry: loadEntry, report: loadReport, dns: () => dns || working.has('dns') || work('dns', readDns)};
+    tunnel: () => findProgram('tunnel-program', 'tunnel'), volunteer: () => findProgram('volunteer-program', 'volunteer'), 'phone-other': loadClients, countries: loadCountries, ai: loadAi, check: () => window.pwbCheck?.open(lineBridge), entry: loadEntry, report: loadReport, dns: () => dns || working.has('dns') || work('dns', readDns), move: () => window.pwbLeave?.move(leaveBridge), undo: () => window.pwbLeave?.undo(leaveBridge)};
   for (const row of page.querySelectorAll('details.ob-group, details.ob-section, details.ob-fold, #ob-phone-other')) {
     row.addEventListener('toggle', () => {
       if (!opened('phone')) hideCode();
@@ -7000,7 +7336,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     forgetHandoff();
     closeDnsReview();
     render();
-    if (sheet) write(el('panel-title'), sheets.get(sheet).title());
+    if (sheet) write(el('panel-title'), titleOf(sheet));
     if (sheet === 'more-keys') loadOwnProxies();
     updatePasteBadge();
     if (opened('phone-other')) loadClients();
