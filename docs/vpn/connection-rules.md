@@ -78,7 +78,7 @@ These choices apply to [servers you add](../start/i-have-a-key.md). The automati
 2. Press **All ways and settings**.
 3. Press **Choose which sites go through the connection**.
 4. Expand **More settings**.
-5. Under **Double protection**, choose the **First server**.
+5. Under **Double protection with two servers you choose**, choose the **First server**.
 6. Choose a different server under **Second server (sites see it)**.
 7. Press **Save**.
 
@@ -98,7 +98,7 @@ The chain lasts for this session. To use it in programs that follow the system p
 
 - **Add at least one site.** Enter a site under **Only sites from my list** or choose **Everything**.
 - **Leave at most 8 sites.** Keep only the sites that must open for you to connect.
-- **Choose the second server**. Pick two different servers. If **Double protection** is missing, [add a second server](../start/i-have-a-key.md).
+- **Choose the second server**. Pick two different servers. If **Double protection with two servers you choose** is missing, [add a second server](../start/i-have-a-key.md).
 - **These two servers do not work together. Choose another pair.** Replace one of the servers and press **Save**.
 
 Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

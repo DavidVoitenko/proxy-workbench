@@ -95,7 +95,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "Sie brauchen es auf dem Handy"
-        text: "Für Android gibt es eine eigene App mit derselben Schaltfläche. Für iPhone gibt es drei Möglichkeiten: mit kostenlosen Servern, ohne App über dasselbe WLAN und mit eigenem Proxy. Diese Möglichkeiten wurden ohne ein echtes iPhone getestet."
+        text: "Für Android gibt es eine eigene App mit derselben Schaltfläche. Für iPhone gibt es drei Möglichkeiten: mit kostenlosen Servern, ohne App über dasselbe WLAN und mit eigenem Proxy."
         path: start/phone-android
         also: start/phone-iphone
       - id: free-proxies
@@ -246,9 +246,9 @@ features:
   search: "Funktionen durchsuchen"
   found: "Gefundene Funktionen:"
   none: "Nichts gefunden."
-  map_heading: "Was getestet wurde und wo"
-  map_text: "Die Funktionsübersicht zeigt geplante und fertige Funktionen und wo jede davon getestet wurde. Bisher umfasst sie den Proxy-Teil und die früheren Arbeiten am VPN. Sie ist auf Russisch."
-  map: "Funktionsübersicht öffnen"
+  map_heading: "Every single function"
+  map_text: "The full list, taken from the code of the program, one line for each, with its guide."
+  map: "Open the full list"
 
 download:
   title: "Proxy Workbench für Windows, Mac, Linux und Android herunterladen"
@@ -281,7 +281,7 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "Eine eigene App, Workbench VPN, mit derselben Schaltfläche. Für Android 10 oder neuer mit ARM64, also für die meisten Telefone. Die Android-App wurde mit Android 10 und 14 im Emulator getestet und hat sich auf einem echten Telefon verbunden. In einem Netz mit echten Sperren hat sie noch niemand ausprobiert. Die Datei ist mit dem Schlüssel dieses Projekts signiert."
+    text: "Eine eigene App, Workbench VPN, mit derselben Schaltfläche. Für Android 10 oder neuer mit ARM64, also für die meisten Telefone. Die Datei ist mit dem Schlüssel dieses Projekts signiert."
     permission: "Android fragt, ob der Browser Apps installieren darf. Erlauben Sie es und nehmen Sie die Erlaubnis danach wieder zurück."
     apk: "APK"
     sum: "SHA-256"

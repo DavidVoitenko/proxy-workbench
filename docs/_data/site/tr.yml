@@ -94,7 +94,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "Telefonda kullanmak istiyorsunuz"
-        text: "Android’de aynı düğmeye sahip ayrı bir uygulama var. iPhone için üç yol bulunuyor: ücretsiz sunucularla, aynı Wi-Fi üzerinden uygulama olmadan ve kendi proxy’nizle. Gerçek bir iPhone’da denenmediler."
+        text: "Android’de aynı düğmeye sahip ayrı bir uygulama var. iPhone için üç yol bulunuyor: ücretsiz sunucularla, aynı Wi-Fi üzerinden uygulama olmadan ve kendi proxy’nizle."
         path: start/phone-android
         also: start/phone-iphone
       - id: free-proxies
@@ -245,9 +245,9 @@ features:
   search: "Özelliklerde arayın"
   found: "Bulunan özellik:"
   none: "Eşleşen bir şey yok."
-  map_heading: "Ne, nerede test edildi"
-  map_text: "Özellik haritası, planlanan ve tamamlanan özellikleri ve her birinin nerede test edildiğini gösterir. Şimdilik proxy bölümünü ve önceki VPN çalışmalarını kapsar. Rusçadır."
-  map: "Özellik haritasını açın"
+  map_heading: "Every single function"
+  map_text: "The full list, taken from the code of the program, one line for each, with its guide."
+  map: "Open the full list"
 
 download:
   title: "Windows, Mac, Linux ve Android için Proxy Workbench indirin"
@@ -280,7 +280,7 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "Aynı düğmeye sahip ayrı bir uygulama: Workbench VPN. Çoğu telefonun kullandığı ARM64 işlemcili Android 10 ve üzeri içindir. Android uygulaması Android 10 ve 14 yüklü emülatörlerde denendi ve gerçek bir telefonda bağlantı kurdu. Gerçek engellemelerin olduğu bir ağda henüz denenmedi. Dosya bu projenin anahtarıyla imzalanmıştır."
+    text: "Aynı düğmeye sahip ayrı bir uygulama: Workbench VPN. Çoğu telefonun kullandığı ARM64 işlemcili Android 10 ve üzeri içindir. Dosya bu projenin anahtarıyla imzalanmıştır."
     permission: "Android, tarayıcının uygulama yüklemesine izin verip vermediğinizi sorar. İzin verin, kurulumdan sonra bu izni geri alın."
     apk: "APK"
     sum: "SHA-256"

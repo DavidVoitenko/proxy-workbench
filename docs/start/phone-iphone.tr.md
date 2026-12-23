@@ -69,6 +69,6 @@ Bundan sonra telefon bilgisayar olmadan çalışır. Kod proxy'nize erişim veri
 - **Kendi proxy'niz uyumlu değil.** Bilgisayar nedenini söyler. **Başka bir uygulama seç** düğmesine basın.
 - **Bilgisayarınız yok.** İlk ve üçüncü yöntem için yakındaki birinin bilgisayarı yeterlidir; telefonun bilgisayara yalnızca bir kez ihtiyacı olur.
 
-Bu uygulamaları başkaları yapar; bu proje onları denetlemez. Üç yolu da gerçek iPhone olmadan denedik.
+Bu uygulamaları başkaları yapar; bu proje onları denetlemez.
 
 Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

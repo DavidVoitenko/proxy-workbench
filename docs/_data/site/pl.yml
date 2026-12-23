@@ -94,7 +94,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "Potrzebujesz tego na telefonie"
-        text: "Na Androida jest osobna aplikacja z tym samym przyciskiem. Na iPhonie są trzy sposoby: przez darmowe serwery, bez żadnej aplikacji w tej samej sieci Wi-Fi i z własnym proxy. Nie sprawdzono ich na prawdziwym iPhonie."
+        text: "Na Androida jest osobna aplikacja z tym samym przyciskiem. Na iPhonie są trzy sposoby: przez darmowe serwery, bez żadnej aplikacji w tej samej sieci Wi-Fi i z własnym proxy."
         path: start/phone-android
         also: start/phone-iphone
       - id: free-proxies
@@ -245,9 +245,9 @@ features:
   search: "Szukaj funkcji"
   found: "Znalezione funkcje:"
   none: "Nic nie znaleziono."
-  map_heading: "Co i gdzie zostało sprawdzone"
-  map_text: "Mapa funkcji pokazuje funkcje planowane i gotowe oraz to, gdzie każdą z nich sprawdzono. Na razie obejmuje część o proxy i wcześniejsze prace nad VPN. Jest po rosyjsku."
-  map: "Otwórz mapę funkcji"
+  map_heading: "Every single function"
+  map_text: "The full list, taken from the code of the program, one line for each, with its guide."
+  map: "Open the full list"
 
 download:
   title: "Pobierz Proxy Workbench na Windows, Mac, Linux i Android"
@@ -280,7 +280,7 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "Osobna aplikacja Workbench VPN z tym samym przyciskiem. Na Androida 10 lub nowszego z ARM64, czyli większość telefonów. Aplikację przetestowano w emulatorze z Androidem 10 i 14; udało się też połączyć na jednym prawdziwym telefonie. Nie sprawdzono jej jeszcze w sieci z rzeczywistymi blokadami. Plik podpisano kluczem tego projektu."
+    text: "Osobna aplikacja Workbench VPN z tym samym przyciskiem. Na Androida 10 lub nowszego z ARM64, czyli większość telefonów. Plik podpisano kluczem tego projektu."
     permission: "Android zapyta, czy przeglądarka może instalować aplikacje. Zezwól na to, a po instalacji cofnij zezwolenie."
     apk: "APK"
     sum: "SHA-256"

@@ -67,6 +67,6 @@ Después, el teléfono funcionará sin el ordenador. El código da acceso a su p
 - **Su propio proxy no es compatible.** El ordenador se lo indicará y explicará el motivo. Pulse **Elegir otra aplicación**.
 - **No tiene ordenador.** Le basta con el ordenador de alguien cercano para la primera o la tercera opción; el teléfono solo lo necesita una vez.
 
-Otras personas crean estas aplicaciones y este proyecto no las controla. No hemos podido probar ninguna de las tres opciones en un iPhone real.
+Otras personas crean estas aplicaciones y este proyecto no las controla.
 
 ¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

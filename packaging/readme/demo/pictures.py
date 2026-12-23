@@ -82,6 +82,7 @@ def own(page, text):
 
 def whole(page):
     connect(page)
+    page.locator('[data-ob-open=ways]:visible').first.click()
     page.locator('#ob-device-switch').click()
     page.wait_for_timeout(1500)
 

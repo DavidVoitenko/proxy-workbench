@@ -94,7 +94,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "スマホで使いたい"
-        text: "Android には同じボタンの専用アプリがあります。iPhone では、無料サーバーを使う方法、同じ Wi-Fi でアプリを使わない方法、自分のプロキシを使う方法の 3 つがあります。実機の iPhone では試していません。"
+        text: "Android には同じボタンの専用アプリがあります。iPhone では、無料サーバーを使う方法、同じ Wi-Fi でアプリを使わない方法、自分のプロキシを使う方法の 3 つがあります。"
         path: start/phone-android
         also: start/phone-iphone
       - id: free-proxies
@@ -245,9 +245,9 @@ features:
   search: "機能を検索"
   found: "見つかった機能："
   none: "当てはまる機能はありません。"
-  map_heading: "何を、どこでテストしたか"
-  map_text: "機能マップには、計画中の機能と完成した機能、それぞれをどこでテストしたかが載っています。今のところ、プロキシの部分と、これまでの VPN 関連の開発が対象です。ロシア語で書かれています。"
-  map: "機能マップを開く"
+  map_heading: "Every single function"
+  map_text: "The full list, taken from the code of the program, one line for each, with its guide."
+  map: "Open the full list"
 
 download:
   title: "Proxy Workbench をダウンロード：Windows、Mac、Linux、Android"
@@ -280,7 +280,7 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "同じボタンで使える専用アプリ Workbench VPN です。ほとんどのスマートフォンにあたる、ARM64 搭載の Android 10 以降に対応しています。Android 10 と 14 のエミュレーターでテストし、実機 1 台で接続しました。実際にブロックがあるネットワークではまだ試していません。ファイルにはこのプロジェクトの鍵で署名されています。"
+    text: "同じボタンで使える専用アプリ Workbench VPN です。ほとんどのスマートフォンにあたる、ARM64 搭載の Android 10 以降に対応しています。ファイルにはこのプロジェクトの鍵で署名されています。"
     permission: "ブラウザーからのアプリのインストールを許可するかどうか、Android が聞いてきます。許可して、インストールが終わったら、その許可を取り消してください。"
     apk: "APK"
     sum: "SHA-256"

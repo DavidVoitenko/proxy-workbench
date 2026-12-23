@@ -13,8 +13,6 @@ order: 2
 
 O celular tem um aplicativo gratuito próprio, o Workbench VPN. Você não precisa de computador nem de cadastro. Ele foi feito para celulares com Android 10 ou mais recente.
 
-> **O aplicativo é novo.** O aplicativo para Android foi testado em um emulador com Android 10 e 14 e se conectou em um celular de verdade. Ainda não foi testado em uma rede com bloqueios reais. Talvez não funcione no seu celular. Você pode removê-lo quando quiser.
-
 **O botão que você precisa: Conectar**
 
 ## O que fazer

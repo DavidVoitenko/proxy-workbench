@@ -13,8 +13,6 @@ order: 2
 
 Für das Handy gibt es eine eigene kostenlose App: Workbench VPN. Sie brauchen weder Computer noch Konto. Die App ist für Android 10 oder neuer gedacht.
 
-> **Die App ist neu.** Wir haben die Android-App in einem Emulator mit Android 10 und 14 getestet und auf einem echten Handy verbunden. In einem Netz mit echten Sperren hat sie noch niemand ausprobiert. Deshalb funktioniert sie möglicherweise nicht auf Ihrem Gerät. Sie können sie jederzeit löschen.
-
 **Die Taste, die Sie brauchen: Verbinden**
 
 ## So geht es

@@ -96,7 +96,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "Vous en avez besoin sur un téléphone"
-        text: "Android a sa propre application avec le même bouton. Sur iPhone, trois solutions : avec des serveurs gratuits, sans application sur le même Wi-Fi ou avec votre propre proxy. Elles ont été testées sans iPhone réel."
+        text: "Android a sa propre application avec le même bouton. Sur iPhone, trois solutions : avec des serveurs gratuits, sans application sur le même Wi-Fi ou avec votre propre proxy."
         path: start/phone-android
         also: start/phone-iphone
       - id: free-proxies
@@ -247,9 +247,9 @@ features:
   search: "Chercher une fonction"
   found: "Fonctions trouvées :"
   none: "Aucun résultat."
-  map_heading: "Ce qui a été testé, et où"
-  map_text: "La carte des fonctions présente celles qui sont prévues et celles qui sont prêtes, et indique où chacune a été testée. Pour l’instant, elle couvre la partie proxys et les travaux antérieurs sur le VPN. Elle est en russe."
-  map: "Ouvrir la carte des fonctions"
+  map_heading: "Every single function"
+  map_text: "The full list, taken from the code of the program, one line for each, with its guide."
+  map: "Open the full list"
 
 download:
   title: "Télécharger Proxy Workbench pour Windows, Mac, Linux et Android"
@@ -282,7 +282,7 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "Une application distincte, Workbench VPN, avec le même bouton. Pour Android 10 ou plus récent sur ARM64, donc la plupart des téléphones. Elle a été testée dans un émulateur sous Android 10 et 14 et s’est connectée sur un vrai téléphone. Elle n’a pas encore été essayée dans un réseau soumis à de vrais blocages. Le fichier est signé avec la clé de ce projet."
+    text: "Une application distincte, Workbench VPN, avec le même bouton. Pour Android 10 ou plus récent sur ARM64, donc la plupart des téléphones. Le fichier est signé avec la clé de ce projet."
     permission: "Android demande si le navigateur peut installer des applications. Acceptez, puis retirez cette autorisation une fois l’installation terminée."
     apk: "APK"
     sum: "SHA-256"

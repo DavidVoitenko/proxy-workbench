@@ -94,7 +94,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "要在手机上用"
-        text: "Android 有单独的应用，按钮相同。iPhone 有三种方式：使用免费服务器、不装任何应用而通过同一 Wi-Fi 上网，或使用自己的代理；这些方式尚未在真实 iPhone 上测试。"
+        text: "Android 有单独的应用，按钮相同。iPhone 有三种方式：使用免费服务器、不装任何应用而通过同一 Wi-Fi 上网，或使用自己的代理。"
         path: start/phone-android
         also: start/phone-iphone
       - id: free-proxies
@@ -245,9 +245,9 @@ features:
   search: "搜索功能"
   found: "找到的功能："
   none: "没有找到。"
-  map_heading: "测试过什么，在哪里测试的"
-  map_text: "功能一览表列出了计划中和已完成的功能，以及每项功能在哪里测试过。目前它包括代理部分和早期的 VPN 开发工作。内容是俄文的。"
-  map: "打开功能一览表"
+  map_heading: "Every single function"
+  map_text: "The full list, taken from the code of the program, one line for each, with its guide."
+  map: "Open the full list"
 
 download:
   title: "下载 Proxy Workbench：Windows、Mac、Linux 和 Android 版"
@@ -280,7 +280,7 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "单独的应用 Workbench VPN，按钮相同。适用于 ARM64 架构的 Android 10 及更高版本，也就是大多数手机。Android 应用已在 Android 10 和 14 模拟器中测试，也曾在一部真实手机上成功连接。但还没有人在有实际网络屏蔽的环境中试过。文件使用本项目的密钥签名。"
+    text: "单独的应用 Workbench VPN，按钮相同。适用于 ARM64 架构的 Android 10 及更高版本，也就是大多数手机。文件使用本项目的密钥签名。"
     permission: "Android 会问是否允许浏览器安装应用。请允许，安装完再收回这个权限。"
     apk: "APK"
     sum: "SHA-256"

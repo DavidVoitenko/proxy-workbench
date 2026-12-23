@@ -95,7 +95,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "Lo necesita en un teléfono"
-        text: "Android tiene una aplicación propia con el mismo botón. Para iPhone hay tres opciones: con servidores gratuitos, sin ninguna aplicación a través del mismo Wi-Fi y con su propio proxy. Se han probado sin un iPhone real."
+        text: "Android tiene una aplicación propia con el mismo botón. Para iPhone hay tres opciones: con servidores gratuitos, sin ninguna aplicación a través del mismo Wi-Fi y con su propio proxy."
         path: start/phone-android
         also: start/phone-iphone
       - id: free-proxies
@@ -246,9 +246,9 @@ features:
   search: "Buscar una función"
   found: "Funciones encontradas:"
   none: "No se ha encontrado nada."
-  map_heading: "Qué se ha probado y dónde"
-  map_text: "El mapa de funciones reúne las funciones previstas y las terminadas, y dice dónde se probó cada una. Por ahora abarca la parte de los proxies y el trabajo anterior con VPN. Está en ruso."
-  map: "Abrir el mapa de funciones"
+  map_heading: "Every single function"
+  map_text: "The full list, taken from the code of the program, one line for each, with its guide."
+  map: "Open the full list"
 
 download:
   title: "Descargar Proxy Workbench para Windows, Mac, Linux y Android"
@@ -281,7 +281,7 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "Una aplicación independiente, Workbench VPN, con el mismo botón. Para Android 10 o posterior con ARM64, es decir, la mayoría de los teléfonos. Se probó en un emulador con Android 10 y 14 y se conectó en un teléfono real. Todavía no se ha probado en una red con bloqueos reales. El archivo está firmado con la clave de este proyecto."
+    text: "Una aplicación independiente, Workbench VPN, con el mismo botón. Para Android 10 o posterior con ARM64, es decir, la mayoría de los teléfonos. El archivo está firmado con la clave de este proyecto."
     permission: "Android pregunta si el navegador puede instalar aplicaciones. Permítalo y, después de instalar, retire el permiso."
     apk: "APK"
     sum: "SHA-256"

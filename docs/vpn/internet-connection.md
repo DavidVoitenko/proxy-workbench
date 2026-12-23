@@ -57,7 +57,7 @@ For your own lists and the personal gateway there is a separate [tool for domain
 
 ## Double protection
 
-Open **Choose which sites go through the connection** → **More settings** → **Double protection**. Choose two different servers and press **Save**. Sites see the address of the second server. To turn off double protection, choose **Do not use** in both lists and save.
+Open **Choose which sites go through the connection** → **More settings** → **Double protection with two servers you choose**. Choose two different servers and press **Save**. Sites see the address of the second server. To turn off double protection, choose **Do not use** in both lists and save.
 
 The app asks before switching to a country or deleting a server used for double protection. Choosing a country turns off double protection. Deleting a server leaves the pair saved. If either server is missing, the app stops when you try to connect. Press **Choose another server**, choose a replacement and save.
 

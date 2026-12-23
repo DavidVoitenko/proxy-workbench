@@ -95,7 +95,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "Você precisa disso no celular"
-        text: "O Android tem um aplicativo próprio com o mesmo botão. No iPhone, há três formas: com servidores grátis, sem aplicativo usando o mesmo Wi-Fi e com seu próprio proxy. Elas foram testadas sem um iPhone de verdade."
+        text: "O Android tem um aplicativo próprio com o mesmo botão. No iPhone, há três formas: com servidores grátis, sem aplicativo usando o mesmo Wi-Fi e com seu próprio proxy."
         path: start/phone-android
         also: start/phone-iphone
       - id: free-proxies
@@ -246,9 +246,9 @@ features:
   search: "Buscar uma função"
   found: "Funções encontradas:"
   none: "Nada encontrado."
-  map_heading: "O que foi testado, e onde"
-  map_text: "O mapa de funções mostra as funções planejadas e as prontas e onde cada uma foi testada. Por enquanto, ele inclui a parte dos proxies e o trabalho anterior com VPN. Está em russo."
-  map: "Abrir o mapa de funções"
+  map_heading: "Every single function"
+  map_text: "The full list, taken from the code of the program, one line for each, with its guide."
+  map: "Open the full list"
 
 download:
   title: "Baixar o Proxy Workbench para Windows, Mac, Linux e Android"
@@ -281,7 +281,7 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "Um aplicativo separado, Workbench VPN, com o mesmo botão. Para Android 10 ou mais recente com ARM64, que inclui a maioria dos celulares. O aplicativo Android foi testado em um emulador com Android 10 e 14 e conectou em um celular de verdade. Ainda não foi testado em uma rede com bloqueios reais. O arquivo é assinado com a chave deste projeto."
+    text: "Um aplicativo separado, Workbench VPN, com o mesmo botão. Para Android 10 ou mais recente com ARM64, que inclui a maioria dos celulares. O arquivo é assinado com a chave deste projeto."
     permission: "O Android pergunta se o navegador pode instalar aplicativos. Permita e, depois, retire essa permissão."
     apk: "APK"
     sum: "SHA-256"

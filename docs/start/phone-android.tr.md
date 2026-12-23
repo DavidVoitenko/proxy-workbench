@@ -13,8 +13,6 @@ order: 2
 
 Telefonlar için ücretsiz Workbench VPN uygulaması var. Bilgisayar veya hesap gerekmez. Android 10 ve sonraki sürümler içindir.
 
-> **Uygulama yeni.** Android uygulaması Android 10 ve 14 yüklü bir emülatörde denendi ve gerçek bir telefonda bağlandı. Gerçek engellemelerin olduğu bir ağda henüz denenmedi. Sizin telefonunuzda çalışmayabilir. İstediğiniz zaman silebilirsiniz.
-
 **Size gereken düğme: Bağlan**
 
 ## Ne yapmalısınız

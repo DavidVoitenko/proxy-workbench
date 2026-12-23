@@ -67,6 +67,6 @@ Danach funktioniert das Handy ohne Computer. Über den Code kann man auf Ihren P
 - **Ihr eigener Proxy passt nicht.** Der Computer nennt den Grund. Drücken Sie **Andere App wählen**.
 - **Sie haben keinen Computer.** Für den ersten und dritten Weg genügt der Computer einer Person in Ihrer Nähe. Das Handy braucht ihn nur einmal.
 
-Diese Apps stammen von anderen Anbietern; dieses Projekt ist nicht für sie verantwortlich. Wir haben alle drei Möglichkeiten ohne echtes iPhone geprüft.
+Diese Apps stammen von anderen Anbietern; dieses Projekt ist nicht für sie verantwortlich.
 
 Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

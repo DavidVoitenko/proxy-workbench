@@ -7,7 +7,7 @@
   "en": "Find a server pair in different countries",
   "what_ru": "Программа ищет два сервера без видимых признаков общего владельца и проверяет путь через оба.",
   "what_en": "The app looks for two servers with no apparent common owner and tests the route through both.",
-  "where": "Интернет → строка со щитом → Двойная → Подключить",
+  "where": "Интернет → Все способы и настройки → Защита: обычная, двойная или через Tor → Двойная → Подключить",
   "guide": "docs/double-protection.ru.md",
   "guide_ok": true
  },
@@ -19,7 +19,7 @@
   "en": "Choose entry and exit countries",
   "what_ru": "Можно задать страну первого сервера и страну, которую увидят сайты.",
   "what_en": "Set the first server's country and the country that websites see.",
-  "where": "Интернет → строка со щитом → Двойная → Настроить пару → Страна первого сервера и Страна, которую видят сайты",
+  "where": "Интернет → Все способы и настройки → Защита: обычная, двойная или через Tor → Двойная → Настроить пару → Страна первого сервера и Страна, которую видят сайты",
   "guide": "docs/double-protection.ru.md",
   "guide_ok": true
  },
@@ -31,7 +31,7 @@
   "en": "Choose where your own server sits in the pair",
   "what_ru": "Свой сервер можно поставить первым или сделать выходным.",
   "what_en": "Use your own server as the first hop or the exit.",
-  "where": "Интернет → строка со щитом → Двойная → Настроить пару → Ваш сервер в паре",
+  "where": "Интернет → Все способы и настройки → Защита: обычная, двойная или через Tor → Двойная → Настроить пару → Ваш сервер в паре",
   "guide": "docs/double-protection.ru.md",
   "guide_ok": true
  },
@@ -43,7 +43,7 @@
   "en": "Switch to another server pair",
   "what_ru": "Программа возьмёт проверенную пару из запаса или поищет новую.",
   "what_en": "The app takes a tested backup pair or searches for a new one.",
-  "where": "Интернет → строка со щитом → Двойная → Другая пара",
+  "where": "Интернет → Все способы и настройки → Защита: обычная, двойная или через Tor → Двойная → Другая пара",
   "guide": "docs/double-protection.ru.md",
   "guide_ok": true
  },
@@ -55,7 +55,7 @@
   "en": "Maintain double protection after a failure",
   "what_ru": "При сбое программа ищет замену паре без самостоятельного перехода на один сервер.",
   "what_en": "If a pair fails, the app seeks a replacement without dropping to a single server on its own.",
-  "where": "Интернет → строка со щитом → Двойная",
+  "where": "Интернет → Все способы и настройки → Защита: обычная, двойная или через Tor → Двойная",
   "guide": "docs/double-protection.ru.md",
   "guide_ok": true
  },
@@ -67,7 +67,7 @@
   "en": "Require Tor for the connection",
   "what_ru": "Если Tor останавливается, соединение остаётся закрытым до его возвращения.",
   "what_en": "If Tor stops, the connection stays closed until Tor returns.",
-  "where": "Интернет → строка со щитом → Через Tor",
+  "where": "Интернет → Все способы и настройки → Защита: обычная, двойная или через Tor → Через Tor",
   "guide": "docs/double-protection.ru.md",
   "guide_ok": true
  },
@@ -1723,7 +1723,7 @@
   "en": "Connect the browser alongside another VPN",
   "what_ru": "Когда система уже использует VPN, можно ограничиться настройкой прокси для браузера.",
   "what_en": "When a VPN is already active, use browser proxy settings instead of a second system tunnel.",
-  "where": "Интернет → Весь компьютер → Подключить только браузер",
+  "where": "Интернет → Все способы и настройки → Весь компьютер → Подключить только браузер",
   "guide": "docs/vpn/connection-control.md",
   "guide_ok": true
  },

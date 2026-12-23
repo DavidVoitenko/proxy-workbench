@@ -47,7 +47,8 @@
     tools: {desync: {running: false, port: null, strategy: null}, telegram: {running: false, port: null}, sharing: {running: false, guests: 0, used: 0},
       tor: {available: false, running: false, progress: 0}},
     options: {mode: 'all', strategy: 'auto', domains: [], direct_domains: [], chain: [], system_proxy: true, kill_switch: false, allow_public: false,
-      use_desync: false, must_open: [], device: false, hide_address: false}
+      use_desync: false, must_open: [], device: false, hide_address: false, shield: 'one', entry_country: '', own_place: ''},
+    shield: null
   };
   const session = view.session, options = view.options, finish = new Map();
   let serial = 0, search = null, moved = 0;
@@ -63,7 +64,7 @@
   function connect(node, way) {
     const same = session.phase === 'connected' && session.current?.id === node.id;
     Object.assign(session, {running: true, phase: 'connected', port: 17890, ...(!same && {since: now(), up: 0, down: 0}), way, sites: 'connection', address_hidden: true,
-      current: {id: node.id, name: node.name, country: node.country, latency_ms: node.last.latency_ms, source: node.source}});
+      current: {id: node.id, name: node.name, country: node.country, country_checked: node.country_checked === true, latency_ms: node.last.latency_ms, source: node.source}});
     moved = now();
     view.events = [...view.events, {at: now(), code: 'connected', name: node.name}];
   }
@@ -78,11 +79,21 @@
     const id = 'free-' + found.country;
     if (!view.nodes.some(item => item.id === id)) {
       view.nodes.push({id, name: found.country, kind: 'vless', server: '192.0.2.30', port: 443, transport: 'tcp', security: 'tls', sni: 'www.example.org',
-        source: 'public', subscription: null, enabled: true, country: found.country, group: null, last: passed(found.latency_ms)});
+        source: 'public', subscription: null, enabled: true, country: found.country, country_checked: true, group: null, last: passed(found.latency_ms)});
     }
     return view.nodes.find(item => item.id === id);
   }
   const own = () => view.nodes.filter(item => item.source === 'personal' && item.enabled);
+
+  /** The protection: what was chosen, and what is on now. Two servers never stand in the same country. */
+  function shield() {
+    const on = session.phase === 'connected' && session.current, exit = on && session.current.country;
+    const now = !on ? null : options.shield === 'two' ? 'two' : 'one';
+    const entry = options.entry_country && options.entry_country !== exit ? options.entry_country : PLACES.find(item => item.country !== exit && item.country !== 'DE').country;
+    return {level: options.shield, now, pair: now === 'two' ? {id: 'pair', latency_ms: session.current.latency_ms, met: false,
+      entry: {country: entry, own: false, name: null}, exit: {country: exit, own: false, name: null}} : null, proving: false, walled: false,
+      spare: now === 'two' ? 3 : 0, stage: null, done: 0, total: 0, entry_country: options.entry_country, own_place: options.own_place, own: own().length, tor: false};
+  }
 
   /** Three stages in about five seconds: the network, the servers with a count, the sites. */
   function look() {
@@ -168,7 +179,9 @@
   }
 
   const known = {
-    state: () => { tick(); return copy(view); },
+    state: () => { tick(); view.shield = shield(); return copy(view); },
+    'shield.places': () => ({ok: true, places: PLACES.map(item => ({country: item.country, behind: item.working}))}),
+    'shield.other': () => ({ok: true}),
     add: body => add(body.text),
     'auto.start': body => {
       Object.assign(options, {allow_public: Boolean(body.allow_public), auto: true}, body.must_open && {must_open: body.must_open}, 'country' in body && {country: body.country});

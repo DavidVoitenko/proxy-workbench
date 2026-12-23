@@ -67,6 +67,6 @@ Da quel momento il telefono funziona senza il computer. Il codice dà accesso al
 - **Il tuo proxy non è compatibile.** Il computer te lo dice e spiega il motivo. Premi **Scegli un’altra app**.
 - **Non hai un computer.** Per il primo e il terzo metodo basta il computer di qualcuno vicino a te: serve solo una volta.
 
-Queste app sono create da altre persone e il progetto non può controllarle. Abbiamo provato tutti e tre i metodi senza un iPhone vero.
+Queste app sono create da altre persone e il progetto non può controllarle.
 
 Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

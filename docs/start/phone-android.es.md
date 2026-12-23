@@ -13,8 +13,6 @@ order: 2
 
 El teléfono tiene su propia aplicación gratuita, Workbench VPN. No necesita ordenador ni cuenta. Está pensada para teléfonos con Android 10 o posterior.
 
-> **La aplicación es nueva.** La aplicación para Android se probó en un emulador con Android 10 y 14 y se conectó en un teléfono real. Nadie la ha probado aún en una red con bloqueos reales. Puede que no funcione en el suyo. Puede borrarla cuando quiera.
-
 **El botón que necesita: Conectar**
 
 ## Qué hacer

@@ -94,7 +94,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "Ti serve sul telefono"
-        text: "Android ha la sua app con lo stesso pulsante. Su iPhone ci sono tre modi: con server gratuiti, senza app sulla stessa rete Wi-Fi o con un proxy tuo; sono stati provati senza un iPhone vero."
+        text: "Android ha la sua app con lo stesso pulsante. Su iPhone ci sono tre modi: con server gratuiti, senza app sulla stessa rete Wi-Fi o con un proxy tuo."
         path: start/phone-android
         also: start/phone-iphone
       - id: free-proxies
@@ -245,9 +245,9 @@ features:
   search: "Cerca tra le funzioni"
   found: "Funzioni trovate:"
   none: "Nessun risultato."
-  map_heading: "Cosa è stato provato, e dove"
-  map_text: "La mappa elenca le funzioni previste e quelle già pronte, e dice dove è stata provata ognuna. Per ora comprende la parte sui proxy e il lavoro precedente sulla VPN. È in russo."
-  map: "Apri la mappa delle funzioni"
+  map_heading: "Every single function"
+  map_text: "The full list, taken from the code of the program, one line for each, with its guide."
+  map: "Open the full list"
 
 download:
   title: "Scarica Proxy Workbench per Windows, Mac, Linux e Android"
@@ -280,7 +280,7 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "Un’app separata, Workbench VPN, con lo stesso pulsante. Per Android 10 o successivo su ARM64, cioè la maggior parte dei telefoni. L’app è stata provata in un emulatore con Android 10 e 14 e si è connessa su un telefono vero. Non è ancora stata provata su una rete con blocchi reali. Il file è firmato con la chiave di questo progetto."
+    text: "Un’app separata, Workbench VPN, con lo stesso pulsante. Per Android 10 o successivo su ARM64, cioè la maggior parte dei telefoni. Il file è firmato con la chiave di questo progetto."
     permission: "Android ti chiede se il browser può installare app. Dai il permesso e, dopo l’installazione, toglilo di nuovo."
     apk: "APK"
     sum: "SHA-256"

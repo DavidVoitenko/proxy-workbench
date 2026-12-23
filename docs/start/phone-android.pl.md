@@ -13,8 +13,6 @@ order: 2
 
 Na telefonie możesz używać darmowej aplikacji Workbench VPN. Nie potrzebujesz komputera ani konta. Aplikacja jest przeznaczona na telefony z Androidem 10 lub nowszym.
 
-> **Aplikacja jest nowa.** Testowaliśmy ją na emulatorze z Androidem 10 i 14, a także połączyła się na jednym prawdziwym telefonie. Nikt nie sprawdzał jej jeszcze w sieci z prawdziwymi blokadami. Może u Ciebie nie działać. W każdej chwili możesz ją usunąć.
-
 **Potrzebny przycisk: Połącz**
 
 ## Co zrobić
