@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn.screens;
 
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.drawable.Drawable;
+import android.net.ConnectivityManager;
+import android.net.Network;
 import android.net.Uri;
 import android.os.SystemClock;
 import android.text.Editable;
@@ -36,6 +39,7 @@ public final class WhyScreen extends Screen {
         {"x", "X", "x.com"}, {"chatgpt", "ChatGPT", "chatgpt.com"}};
     // The last answer about approved sites. It helps to choose public lists and to fill the report.
     private static SiteCheck.Allowed network;
+    private static Network measuredOn;
     private static long asked;
 
     private String typed = "", problem = "", busy;
@@ -168,7 +172,7 @@ public final class WhyScreen extends Screen {
                 answered();
                 busy = null;
                 site = result;
-                if (result.allowed != null) remember(result.allowed);
+                if (result.allowed != null) remember(app, result.allowed);
                 redraw();
             }
             @Override public void failed(String code) { broken(code); }
@@ -186,7 +190,7 @@ public final class WhyScreen extends Screen {
                 answered();
                 busy = null;
                 allowed = result;
-                remember(result);
+                remember(app, result);
                 redraw();
             }
             @Override public void failed(String code) { broken(code); }
@@ -195,9 +199,48 @@ public final class WhyScreen extends Screen {
         redraw();
     }
 
-    private static void remember(SiteCheck.Allowed result) {
+    private static void remember(Context context, SiteCheck.Allowed result) {
         network = result;
+        ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
+        measuredOn = networks == null ? null : networks.getActiveNetwork();
         asked = SystemClock.elapsedRealtime();
+    }
+
+    private static boolean sameNetwork(Context context) {
+        if (network == null || SystemClock.elapsedRealtime() - asked > 30 * 60_000L || measuredOn == null) return false;
+        ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
+        return networks != null && measuredOn.equals(networks.getActiveNetwork());
+    }
+
+    /** Measured state for the currently active network only, or null while unknown or stale. */
+    static Boolean active(Context context) {
+        return !sameNetwork(context) || network.clock ? null : network.active;
+    }
+
+    static SiteCheck.Allowed lastAllowed(Context context) {
+        return sameNetwork(context) ? network : null;
+    }
+
+    /** Reuses the same direct-probe confirmation and Look.allowed call for ClosedNetScreen. */
+    static void checkAllowed(org.proxyworkbench.vpn.MainActivity app, Screen owner, Runnable started, Look.Answer<SiteCheck.Allowed> answer) {
+        Runnable run = () -> {
+            started.run();
+            owner.ask(Look.allowed(app, new Look.Answer<SiteCheck.Allowed>() {
+                @Override public void done(SiteCheck.Allowed result) {
+                    owner.answered();
+                    remember(app, result);
+                    answer.done(result);
+                }
+                @Override public void failed(String code) {
+                    owner.answered();
+                    answer.failed(code);
+                }
+            }));
+        };
+        OpenNodes state = app.state();
+        boolean hidden = Shield.unseen(app) || TunnelService.openSession() && state.mode != OpenNodes.Mode.ALONE;
+        if (hidden) app.confirm(Lang.t("site_direct_ask"), Lang.t("check"), run);
+        else run.run();
     }
 
     private void broken(String code) {

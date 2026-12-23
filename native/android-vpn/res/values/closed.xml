@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="closed_title">Closed networks</string>
+    <string name="closed_lead">In some networks and at some times only approved sites open. Nothing can be downloaded then, so servers have to be on the phone beforehand.</string>
+    <string name="closed_net_ordinary">Ordinary network</string>
+    <string name="closed_net_approved">Only approved sites open here</string>
+    <string name="closed_net_offline">No internet</string>
+    <string name="closed_net_unknown">Not checked in this network yet</string>
+    <string name="closed_short_approved">Approved sites only</string>
+    <string name="closed_short_offline">No internet</string>
+    <string name="closed_short_ordinary_ready">Ordinary, reserve ready</string>
+    <string name="closed_short_ordinary_empty">Ordinary, no reserve</string>
+    <string name="closed_short_ready">Reserve ready</string>
+    <string name="closed_short_empty">No reserve yet</string>
+    <string name="closed_short_preparing">Preparing reserve</string>
+    <string name="closed_net_section">This network</string>
+    <string name="closed_check_now">Check now</string>
+    <string name="closed_reserve_section">Server reserve</string>
+    <string name="closed_reserve_ready">Reserve ready: %1$s</string>
+    <string name="closed_reserve_ready_at">Reserve ready: %1$s, %2$s</string>
+    <string name="closed_reserve_empty">No reserve yet</string>
+    <string name="closed_servers_one">%1$s server</string>
+    <string name="closed_servers_few">%1$s servers</string>
+    <string name="closed_servers_many">%1$s servers</string>
+    <string name="closed_updated_today">updated today at %1$s</string>
+    <string name="closed_updated_yesterday">updated yesterday at %1$s</string>
+    <string name="closed_updated_on">updated %1$s</string>
+    <string name="closed_reserve_honest">A reserve raises the chance of connecting, but promises nothing.</string>
+    <string name="closed_mobile_data">On mobile data, this takes less than 1 MB.</string>
+    <string name="closed_get_ready">Get ready</string>
+    <string name="closed_progress_lists">Loading server lists…</string>
+    <string name="closed_progress_starting">Checking servers…</string>
+    <string name="closed_progress_testing">Checking servers: %1$s of %2$s</string>
+    <string name="closed_two_servers">Not available while two servers in a row are turned on.</string>
+    <string name="closed_prepare_empty">Could not load server lists in this network. Try in an ordinary network.</string>
+    <string name="closed_prepare_none">None of the checked servers answered right now. Try later or in another network.</string>
+    <string name="closed_help_section">What else helps</string>
+    <string name="closed_help_entry">Own server for closed networks</string>
+    <string name="closed_help_entry_hint">Check your network for a personal server</string>
+    <string name="closed_help_give">Pass the app on without internet</string>
+    <string name="closed_help_give_hint">Send as a file or share over Wi-Fi</string>
+</resources>

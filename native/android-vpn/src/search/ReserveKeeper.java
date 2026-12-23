@@ -34,13 +34,88 @@ public final class ReserveKeeper {
     private static final int SMALL = 60; // servers to test on mobile data, less than a megabyte
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final Object FILE = new Object();
+    /** Snapshot of the reserve file and any running collection. */
+    public static final class Status {
+        public final int count;
+        public final long at;
+        public final boolean running;
+        public final boolean testing;
+        public final int done;
+        public final int total;
+
+        Status(int count, long at, boolean running, boolean testing, int done, int total) {
+            this.count = count;
+            this.at = at;
+            this.running = running;
+            this.testing = testing;
+            this.done = done;
+            this.total = total;
+        }
+    }
+
+    public static volatile Runnable changed;
     // On the main thread.
     private static long next;
     private static Object turn;             // of the collection that runs
     private static Look.Download download;
     private static CoreSession test;
+    private static boolean testing, manual;
+    private static int done, total;
+    private static String outcome;
 
     private ReserveKeeper() { }
+
+    private static void notifyChanged() {
+        Runnable listener = changed;
+        if (listener == null) return;
+        if (Looper.myLooper() == Looper.getMainLooper()) listener.run();
+        else MAIN.post(listener);
+    }
+
+    /** Public bridge to AutoRun.limited() for screens that show the network state. */
+    public static boolean limited(Context context) { return AutoRun.limited(context); }
+
+    /** Reads only the cached count and date plus live progress state on the main thread. */
+    public static Status status(Context context) {
+        SharedPreferences prefs = memory(context);
+        return new Status(prefs.getInt("count", 0), prefs.getLong("at", 0), turn != null, testing, done, total);
+    }
+
+    /** Returns and clears the last outcome of a manual prepare() run, if any. */
+    public static String takeOutcome() {
+        String value = outcome;
+        outcome = null;
+        return value;
+    }
+
+    public static void cancel() { stop(); }
+
+    /**
+     * Starts a manual collection using the same flow as consider(). Returns null if started
+     * (or already running), or a string/Problem code explaining why it could not start.
+     */
+    public static String prepare(Context context) {
+        if (turn != null) {
+            manual = true;
+            notifyChanged();
+            return null;
+        }
+        if (Shield.doubled(context)) return "closed_two_servers";
+        if (AutoRun.view().running()) return "error_busy";
+        if (!AutoRun.strangers(context)) return "error_generic";
+        String link = Look.link(context);
+        if (link == null) return "no_network";
+        if ("vpn".equals(link)) return "vpn_is_on";
+        ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
+        Network network = networks.getActiveNetwork();
+        if (!CoreSession.current(networks, network, false)) return "no_network";
+        NetworkCapabilities caps = networks.getNetworkCapabilities(network);
+        boolean small = caps != null && !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED);
+        outcome = null;
+        manual = true;
+        collect(context.getApplicationContext(), network, small);
+        return null;
+    }
 
     // The file is sealed and slow to open, so the main thread only reads its size and date.
     private static SharedPreferences memory(Context context) { return context.getSharedPreferences("reserve", Context.MODE_PRIVATE); }
@@ -57,6 +132,7 @@ public final class ReserveKeeper {
             try { OpenStore.save(context, after); }
             catch (Exception full) { return; }
             memory(context).edit().putInt("count", after.list.nodes.size()).putLong("at", after.at).apply();
+            MAIN.post(ReserveKeeper::notifyChanged);
         }
     }
 
@@ -143,15 +219,25 @@ public final class ReserveKeeper {
 
     /** A search needs the network for itself, and the consent may be withdrawn. */
     static void stop() {
+        boolean had = turn != null || download != null || test != null || testing || done != 0 || total != 0;
         turn = null;
+        testing = false;
+        done = 0;
+        total = 0;
+        manual = false;
         if (download != null) download.cancel();
         if (test != null) test.cancel();
         download = null;
         test = null;
+        if (had) notifyChanged();
     }
 
     private static void collect(Context context, Network network, boolean small) {
         Object mine = turn = new Object();
+        testing = false;
+        done = 0;
+        total = 0;
+        notifyChanged();
         later(() -> {
             OpenNodes found = OpenNodes.EMPTY;
             try {
@@ -181,21 +267,50 @@ public final class ReserveKeeper {
             MAIN.post(() -> {
                 if (turn != mine) return;
                 download = null;
-                if (list.nodes.isEmpty()) turn = null;
-                else test(context, network, list, mine);
+                if (list.nodes.isEmpty()) {
+                    boolean wasManual = manual;
+                    stop();
+                    if (wasManual) {
+                        outcome = "closed_prepare_empty";
+                        notifyChanged();
+                    }
+                } else test(context, network, list, mine);
             });
         });
     }
 
     private static void test(Context context, Network network, OpenNodes list, Object mine) {
         OpenNodes.Report[] last = {null};
-        test = new CoreSession(context, list, null, network, SystemClock.elapsedRealtime() + TEST_MS, report -> last[0] = report, null, result -> {
+        testing = true;
+        done = 0;
+        total = list.nodes.size();
+        notifyChanged();
+        test = new CoreSession(context, list, null, network, SystemClock.elapsedRealtime() + TEST_MS, report -> {
+            last[0] = report;
+            if (turn == mine && report != null && report.delays.size() != done) {
+                done = report.delays.size();
+                notifyChanged();
+            }
+        }, null, result -> {
             if (turn != mine) return;
+            boolean wasManual = manual;
             stop();
-            if (last[0] == null) return;
+            if (last[0] == null) {
+                if (wasManual) {
+                    outcome = "closed_prepare_none";
+                    notifyChanged();
+                }
+                return;
+            }
             // Also when all of them are silent: another test within the day would only cost data and battery.
             memory(context).edit().putLong("collected", System.currentTimeMillis() / 1000).apply();
-            if (result != Pool.Check.PASSED) return;
+            if (result != Pool.Check.PASSED) {
+                if (wasManual) {
+                    outcome = "closed_prepare_none";
+                    notifyChanged();
+                }
+                return;
+            }
             List<Map.Entry<Integer, Integer>> rows = new ArrayList<>(last[0].delays.entrySet());
             rows.removeIf(row -> row.getValue() <= 0 || row.getKey() < 0 || row.getKey() >= list.nodes.size());
             rows.sort(Map.Entry.comparingByValue());
@@ -203,6 +318,10 @@ public final class ReserveKeeper {
             for (Map.Entry<Integer, Integer> row : rows) {
                 alive.add(list.nodes.get(row.getKey()));
                 Known.measured(list.nodes.get(row.getKey()).key, row.getValue());
+            }
+            if (alive.isEmpty() && wasManual) {
+                outcome = "closed_prepare_none";
+                notifyChanged();
             }
             later(() -> {
                 try {

@@ -26,6 +26,8 @@ import org.proxyworkbench.vpn.screens.settings.ShieldScreen;
 import org.proxyworkbench.vpn.screens.settings.TorScreen;
 import org.proxyworkbench.vpn.screens.settings.UpdateScreen;
 import org.proxyworkbench.vpn.screens.settings.WarpScreen;
+import org.proxyworkbench.vpn.search.NetState;
+import org.proxyworkbench.vpn.search.ReserveKeeper;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Model;
 import org.proxyworkbench.vpn.ui.Parts;
@@ -49,6 +51,10 @@ public final class MoreScreen extends Screen {
         LinearLayout way = group(p, "more_connection");
         int own = Model.ownServers(app);
         slim(p, p.row(way, "server", Parts.BLUE, t("help_own_server"), "", own > 0 ? Lang.number(own) : "", () -> app.open(new AddScreen())));
+        NetState.Kind net = ClosedNetScreen.networkState(app);
+        ReserveKeeper.Status reserve = ReserveKeeper.status(app);
+        slim(p, p.row(way, "wifi", net == NetState.Kind.APPROVED_ONLY ? Parts.AMBER : Parts.AZURE, t("closed_title"),
+            NetState.moreSummary(net, reserve.count, reserve.running), "", () -> app.open(new ClosedNetScreen())));
         slim(p, p.row(way, "swap", Parts.GREEN, t("proxies_title"), () -> app.open(new ProxiesScreen())));
         slim(p, p.row(way, "spark", Parts.PURPLE, t("ai_title"), () -> app.open(new ServicesScreen())));
         slim(p, p.row(way, "apps", Parts.PINK, t("more_apps"), () -> app.open(new AppsScreen())));
@@ -139,6 +145,7 @@ public final class MoreScreen extends Screen {
             case "LicencesScreen": return new LicencesScreen();
             case "ExpertScreen": return new ExpertScreen();
             case "ConnectionScreen": return new ConnectionScreen();
+            case "ClosedNetScreen": return new ClosedNetScreen();
             case "PoolScreen": return new PoolScreen();
             case "ProxiesScreen": return new ProxiesScreen();
             case "TorScreen": return new TorScreen();
