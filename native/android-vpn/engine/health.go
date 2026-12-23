@@ -253,6 +253,7 @@ type pilot struct {
 	proof   time.Time    // the last proof that the way is whole
 	pause   time.Duration
 	busy    bool      // apps exchange bytes just now
+	stuck   bool      // a connection stands still where filters stop foreign servers
 	vain    time.Time // when a silence turned out to be none
 	now     report
 	checked time.Time
@@ -694,6 +695,7 @@ func (p *pilot) stalled() bool {
 		clear(p.seen)
 	}
 	seen, up, down, now := p.seen, int64(0), int64(0), time.Now()
+	p.stuck = false
 	through := autoGroup
 	if p.group == nil {
 		through = openDirect
@@ -708,8 +710,12 @@ func (p *pilot) stalled() bool {
 			if f.down > before.down && f.down >= whole64 {
 				p.short, p.carried = p.short[:0], now // this way carries more than the first kilobytes
 			}
-			if !f.told && f.short() && now.Sub(f.moved) >= 3*glanceBusy {
-				f.told, p.short = true, append(p.short, now)
+			if !f.told && f.short() {
+				if now.Sub(f.moved) >= 3*glanceBusy {
+					f.told, p.short = true, append(p.short, now)
+				} else {
+					p.stuck = true // the next looks will tell
+				}
 			}
 			seen[c.ID()] = f
 			up, down = up+f.up-before.up, down+f.down-before.down
@@ -970,15 +976,25 @@ func (p *pilot) wait() (asked bool) {
 	step := glance
 	if asleep.Load() {
 		step = glanceAsleep
-	} else if p.busy || p.quiet > 0 || len(p.short) > 0 {
+	} else if p.busy || p.quiet > 0 || p.stuck || len(p.short) > 0 {
 		step = min(glance, glanceBusy)
 	}
+	began := time.Now()
 	timer := time.NewTimer(step)
 	defer timer.Stop()
+	select { // whoever has come since the last look has been counted there
+	case <-stirred:
+	default:
+	}
 	for {
 		select {
 		case <-nudge:
 			return true
+		case <-stirred: // apps begin after a rest, so the next look is due soon
+			if step > glanceBusy && !asleep.Load() {
+				step = glanceBusy
+				timer.Reset(max(0, step-time.Since(began)))
+			}
 		case <-screenWake:
 			return false
 		case <-hung:

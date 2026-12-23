@@ -144,7 +144,7 @@ The classes of `native/android-vpn/src/` are in packages below `org.proxyworkben
 
 | Folder | What is in it |
 | --- | --- |
-| `src/` | The parts that the manifest names. Android remembers them by name, so they never move |
+| `src/` | The parts that the manifest names, and what they keep. Android remembers them by name, so they never move |
 | `src/screens/` | Pages: one class for each |
 | `src/screens/keys/` | Pages about servers and keys: add, look, give, receive |
 | `src/screens/settings/` | Pages with choices that stay |

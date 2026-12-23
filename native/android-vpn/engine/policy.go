@@ -517,6 +517,7 @@ type relay struct {
 var (
 	hanging atomic.Int32
 	hung    = make(chan struct{}, 1)
+	stirred = make(chan struct{}, 1) // an app has opened a connection
 	greets  = 1800 * time.Millisecond
 )
 
@@ -537,6 +538,10 @@ func (r relay) DialContext(ctx context.Context, m *C.Metadata) (C.Conn, error) {
 	conn, err := r.follow(ctx, target)
 	if late.Stop(); err == nil {
 		hanging.Store(0)
+		select {
+		case stirred <- struct{}{}:
+		default:
+		}
 	}
 	if errors.Is(err, errVeiled) { // a refusal of ours says nothing about the node
 		return nil, err
