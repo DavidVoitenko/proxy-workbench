@@ -338,11 +338,12 @@ class NetworkTests(Case):
             row = self.job('tor.bridges', country='RU')
         self.assertEqual(row['result'], dict(count=1, transports=['obfs4']))
         self.assertEqual(front.call_args.args, ('/lyrebird', '0' * 64))
-        self.assertEqual(recommend.call_args.args[1:], ('RU', ('obfs4', 'meek_lite', 'vanilla')))
+        self.assertEqual(recommend.call_args.args[1:], ('RU',))     # What this Tor cannot use is left out at its start.
         self.assertNotIn('192.0.2.1', json.dumps(self.ok('state')))
         # Tor gets only bridges that answer a knock, and this address belongs to nobody.
         with mock.patch.object(tor, 'find', return_value=['/tor']), mock.patch.object(tor_way.socket, 'create_connection'), \
                 mock.patch.object(tor, 'connect', return_value=installation), \
+                mock.patch.dict(tor_way.Climb.__init__.__kwdefaults__, knock=lambda bridges: bridges), \
                 mock.patch.object(tor, 'Tor', side_effect=UnblockError('tor_failed')) as made:
             self.ok('tor.start', bridges='saved', approve=True)
             base.until(lambda: 'tor_failed' in self.codes())

@@ -10,9 +10,17 @@ final class Exit {
     final String address;       // that address
     final Boolean hidden;       // it is not the address of this phone. Null until that is known, some seconds later
 
-    Exit(String country, String address, Boolean hidden) {
+    /** No proof, and no page may call the address hidden because of it: see distant() in engine/health.go. */
+    final boolean apart;
+    final boolean settled;      // nothing more will be known about it
+
+    Exit(String country, String address, Boolean hidden) { this(country, address, hidden, false, hidden != null); }
+
+    Exit(String country, String address, Boolean hidden, boolean apart, boolean settled) {
         this.country = country;
         this.address = address;
         this.hidden = hidden;
+        this.apart = apart;
+        this.settled = settled;
     }
 }

@@ -29,4 +29,5 @@
     <string name="review_over">Daftar dapat memuat hingga %1$s server. Tidak ditambahkan: %2$s.</string>
     <string name="review_add_alive">Tambahkan yang berfungsi: %1$s</string>
     <string name="review_add_all">Tambahkan semua: %1$s</string>
+    <string name="home_unproven">Negara belum dikonfirmasi</string>
 </resources>

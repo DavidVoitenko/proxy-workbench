@@ -21,6 +21,8 @@ ALLOWED = {
     ('MainActivity.onCreate', 'android/view/Window.setDecorFitsSystemWindows'),
     ('Ui.secret', 'android/widget/TextView.setImportantForContentCapture'),
     ('AutoUpdate.give', 'android/content/pm/PackageInstaller$SessionParams.setRequireUserAction'),
+    ('QuickTile.offer', 'android/app/StatusBarManager.requestAddTileService'),
+    ('QuickTile.open', 'android/service/quicksettings/TileService.startActivityAndCollapse'),
     ('Theme.apply', 'android/app/Activity.getSplashScreen'),
     ('Theme.apply', 'android/window/SplashScreen.setSplashScreenTheme'),
     ('Crash$Ended.look', 'android/app/ActivityManager.getHistoricalProcessExitReasons'),
@@ -28,6 +30,9 @@ ALLOWED = {
     ('Crash$Ended.look', 'android/app/ApplicationExitInfo.getStatus'),
     ('Crash$Ended.look', 'android/app/ApplicationExitInfo.getTimestamp'),
     ('Crash$Ended.look', 'android/app/ApplicationExitInfo.getTraceInputStream'),
+    ('Invite$Source.handed', 'android/content/pm/PackageManager.getInstallSourceInfo'),
+    ('Invite$Source.handed', 'android/content/pm/InstallSourceInfo.getInstallingPackageName'),
+    ('Invite$Source.handed', 'android/content/pm/InstallSourceInfo.getPackageSource'),
 }
 MOVED = 'ExternalSyntheticApiModelOutline'
 

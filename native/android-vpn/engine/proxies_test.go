@@ -103,7 +103,7 @@ const (
 	nobody    = 80 // and every other port that is not named here
 	webProxy  = 101
 	once      = 102 // works for one page and not for the second
-	refusing  = 103
+	declining = 103
 	forging   = 104 // answers with a certificate of its own
 	sockProxy = 201
 )
@@ -153,7 +153,7 @@ func (c *crowd) serve(conn net.Conn, host string, port int) {
 				return
 			}
 		}
-		if port == refusing {
+		if port == declining {
 			io.WriteString(conn, "HTTP/1.1 403 Forbidden\r\n\r\n")
 			return
 		}

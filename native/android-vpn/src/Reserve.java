@@ -63,7 +63,9 @@ final class Reserve {
         return keys;
     }
 
-    private static OpenNodes list(Collection<OpenNodes.Node> nodes) {
+    private static OpenNodes list(Collection<OpenNodes.Node> found) {
+        List<OpenNodes.Node> nodes = new ArrayList<>(found);
+        nodes.removeIf(node -> !node.closed()); // an earlier version has kept some that the network can read along
         if (nodes.isEmpty()) return OpenNodes.EMPTY;
         List<Object> rows = new ArrayList<>();
         for (OpenNodes.Node node : nodes) rows.add(node.outbound());

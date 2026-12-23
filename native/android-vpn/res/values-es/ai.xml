@@ -3,7 +3,7 @@
 <resources>
     <string name="ai_title">Para servicios de IA</string>
     <string name="ai_few">Elige solo lo que necesitas: cuantos más sean, más difícil es hallar un servidor para todos.</string>
-    <string name="ai_from">Desde tu dirección</string>
+    <string name="ai_from">Desde su dirección</string>
     <string name="ai_through">A través de la conexión</string>
     <string name="ai_seek">Buscar un servidor y conectar</string>
     <string name="ai_move">Buscarles un servidor</string>

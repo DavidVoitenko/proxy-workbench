@@ -178,7 +178,7 @@ final class Checkup {
         known.remove("kind");
         if (part == Stage.LEAKS) {
             known.put("everything", Model.everything(app));
-            known.put("apart", (long) TunnelService.apart());
+            known.put(TunnelService.onlyApps() ? "inside" : "apart", (long) TunnelService.apart());
             if (bare()) known.put("own", true); // the address is no secret, so seeing it is no leak
             Boolean routes = routes(app);
             if (routes != null) known.put("routes", routes);

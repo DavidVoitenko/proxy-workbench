@@ -5,7 +5,7 @@
     <string name="risk_lead">A stranger’s server is fine for sites and videos. Do not use it for passwords, your bank, work or documents.</string>
     <string name="risk_who">Who sees which sites you open</string>
     <string name="risk_free">Free server</string>
-    <string name="risk_free_sees">Its owner, a stranger. The owner also sees your address.</string>
+    <string name="risk_free_sees">Its owner, a stranger, who also sees your address. Your provider too when the server does not encrypt. The app itself finds only servers that encrypt, but one from a chat may not.</string>
     <string name="risk_free_good">Sites and videos without signing in</string>
     <string name="risk_free_never">Passwords, your bank, work, documents, torrents</string>
     <string name="risk_proxy">Free proxy</string>
@@ -30,8 +30,12 @@
     <string name="risk_protects">What protects you</string>
     <string name="risk_lock">Encryption of sites: https://</string>
     <string name="risk_lock_text">With it the owner of the server sees the name of the site, but not what you read and type. A page that the browser marks “Not secure” can be read and changed. If the browser warns about the certificate, close the page.</string>
+    <string name="risk_two">Two servers</string>
+    <string name="risk_two_text">The first sees your address but not the sites, the second sees the sites but not your address. It is slower. It does not help if both belong to one person.</string>
+    <string name="risk_plain">Pages without encryption</string>
+    <string name="risk_plain_text">Through a stranger’s server the app opens the https:// version of such a page or stops it, because the owner could read and change it. You can allow these pages on the page “What is protected now” until you disconnect.</string>
     <string name="risk_forged">Certificate checks</string>
-    <string name="risk_forged_text">Before connecting, the app opens a real site through the server and checks its certificate. A server that swaps it is not used.</string>
+    <string name="risk_forged_text">Before connecting, the app opens a real site through the server and checks its certificate. While you use a stranger’s server, it checks six well-known sites again every 5 to 10 minutes and leaves a server that shows false certificates.</string>
     <string name="risk_limits">What the app cannot do</string>
     <string name="risk_limits_owner">Tell who runs a free server and what they record. A check shows that the server works, not that you can trust it.</string>
     <string name="risk_limits_sites">Check every site. A server may forge one that was not checked, and then only the browser warns you.</string>

@@ -168,7 +168,7 @@ final class CountriesScreen extends Screen {
 
     /** Only own servers are used, so most countries are missing here. */
     private void allow() {
-        app.confirm(t("way_risk"),t("allow_public"),() -> {
+        app.consent(t("way_risk"),t("allow_public"),() -> {
             AutoRun.strangers(app,true);
             Model.openCountries(app);
             refresh();

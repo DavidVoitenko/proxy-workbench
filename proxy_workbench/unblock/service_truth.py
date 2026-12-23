@@ -300,7 +300,7 @@ class Truth:
                      for node in self._service.usable(False, country=''))
         try:
             return await clock_wrong(SKEW if strict else 3600)
-        except (OSError, ValueError):
+        except Exception:       # It only explains another error. Without that one a start would never end.
             return False
 
     async def talking(self):

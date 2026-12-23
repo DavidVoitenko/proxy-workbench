@@ -38,7 +38,7 @@ class ExplanationBuildTests(unittest.TestCase):
         branding.write_text('PRODUCT_VERSION = "1.0"', encoding='utf-8')
         spec = ROOT / 'packaging' / 'proxy-workbench-macos.spec'
         steps = {name: Mock() for name in ('Analysis', 'PYZ', 'EXE', 'COLLECT', 'BUNDLE')}
-        steps['Analysis'].return_value.datas = []
+        steps['Analysis'].return_value.datas, steps['Analysis'].return_value.binaries = [], []
         listed = [('proxy_workbench/THIRD_PARTY_NOTICES.txt', 'list', 'DATA')]
 
         def compile_swift(command, *, check, timeout):

@@ -183,13 +183,32 @@ final class OpenStore {
         };
     }
 
+    /** A sealed text of a way that needs one: the registration of WARP, or the person's bridges of Tor. Null without it. */
+    synchronized static String secret(Context context, String name) {
+        try {
+            byte[] data = sealed(context, name);
+            return data == null ? null : open(data);
+        } catch (Exception unreadable) {
+            return null;
+        }
+    }
+
+    /** `text` is ASCII. Null deletes the file. */
+    synchronized static void secret(Context context, String name, String text) throws Exception {
+        if (text != null) write(context, name, text);
+        else file(context, name).delete();
+    }
+
     synchronized static void clear(Context context) throws Exception {
         keys().deleteEntry(ALIAS);
         bodies(context, -1);
         ReserveKeeper.cleared(context);
         Known.cleared(context);
+        Tor.cleared(context);
+        Warp.cleared(context);
+        Where.cleared(context);
         Checkup.cleared(context);
-        for (String name : new String[]{NODES, RESERVE, LIST, FOUND, ATLAS}) {
+        for (String name : new String[]{NODES, RESERVE, LIST, FOUND, ATLAS, "warp-v1", "tor-v1"}) {
             file(context, name).delete();
             if (file(context, name).getBaseFile().exists()) throw new IllegalStateException();
         }

@@ -121,8 +121,10 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None):
     def system(row):
         return t(row['system']) + (f'. {t(row["soon"])}' if soon and 'soon' in row else '')
 
-    rows = [f'| {system(row)} | {" · ".join(map(cell, row["files"]))} |' for row in common['downloads']
-            if numbers(version) >= numbers(row.get('since', '0'))]
+    def out(item):
+        return numbers(version) >= numbers(item.get('since', '0'))
+
+    rows = [f'| {system(row)} | {" · ".join(map(cell, filter(out, row["files"])))} |' for row in common['downloads'] if out(row)]
     mark = f' ({t("open.soon.mark")})' if soon else ''
     languages = ' · '.join(f'**{item["name"]}**' if item['code'] == code
                            else f'[{item["name"]}]({readme_name(item["code"])})' for item in common['languages'])

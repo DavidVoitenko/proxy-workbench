@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from proxy_workbench import __main__ as cli, vpn_windows_status as status
+from proxy_workbench import vpn_policy  # noqa: F401  The command loads it, and that has to happen on the real system.
 
 
 _PRIVATE = 'private-link.example'

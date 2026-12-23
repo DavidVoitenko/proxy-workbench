@@ -31,6 +31,7 @@ type line struct {
 	net.Listener
 	mode  atomic.Int32
 	count atomic.Int32
+	most  atomic.Int64 // bytes of a connection before halfWay stops it
 }
 
 const (
@@ -46,6 +47,7 @@ func newLine(t *testing.T, target string) *line {
 		t.Fatal(err)
 	}
 	road := &line{Listener: l}
+	road.most.Store(16 << 10)
 	t.Cleanup(func() { l.Close() })
 	go func() {
 		for {
@@ -80,7 +82,7 @@ func (l *line) carry(near net.Conn, target string) {
 			if err != nil {
 				return
 			}
-			if total.Add(int64(n)); l.mode.Load() == mute || l.mode.Load() == halfWay && total.Load() > 16<<10 {
+			if total.Add(int64(n)); l.mode.Load() == mute || l.mode.Load() == halfWay && total.Load() > l.most.Load() {
 				continue // the bytes are lost, nobody is told
 			}
 			if _, err = to.Write(block[:n]); err != nil {
@@ -378,6 +380,18 @@ func TestSessionExaminesItself(t *testing.T) {
 			t.Fatal("the speed of another way")
 		}
 		s.stop()
+	}
+}
+
+func TestExitFromEarlierUseOfSameServerIsIgnored(t *testing.T) {
+	p := pilot{chosen: 1, asked: 1, round: 3}
+	p.hear(located{at: 1, round: 1, exit: &exit{Address: "203.0.113.1"}})
+	if p.exit != nil {
+		t.Fatal("an old exit appeared after two switches")
+	}
+	p.hear(located{at: 1, round: 3, exit: &exit{Address: "203.0.113.2"}})
+	if p.exit == nil || p.exit.Address != "203.0.113.2" {
+		t.Fatal("the current exit was ignored")
 	}
 }
 

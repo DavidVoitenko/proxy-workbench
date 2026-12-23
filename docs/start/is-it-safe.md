@@ -35,8 +35,8 @@ Why not torrents: everybody who shares the same file sees the address of the ser
 
 - **Encryption of sites: `https://`.** With it the owner of the server sees the name of the site, but not what you read and type. A page that the browser marks “Not secure” can be read and changed. If the browser warns about the certificate, close the page.
 - **Certificate checks.** Before connecting, the app opens a real site through the server and checks its certificate. A server that swaps it is not used.
-- **Pages without encryption.** On the computer the app does not let ordinary `http://` pages through the free servers and proxies that it finds: the owner could read and change them. Through a key that you add yourself they do open.
-- **Two servers.** On the computer the connection can go through two servers in a row. The first sees your address but not the sites, the second sees the sites but not your address. It is slower. It does not help if both belong to one person or if the second is a proxy without encryption.
+- **Pages without encryption.** The app does not let ordinary `http://` pages through the free servers and proxies that it finds: the owner could read and change them. On the phone you can allow them until you disconnect: **More → For experienced people → What is protected now**. Through a key that you add yourself they do open.
+- **Two servers.** The connection can go through two servers in a row. The first sees your address but not the sites, the second sees the sites but not your address. It is slower. It does not help if both belong to one person or if the second is a proxy without encryption.
 
 ## What the app cannot do
 
