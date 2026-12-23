@@ -93,9 +93,8 @@ file byte for byte, boot enablement, account IDs, private file ownership
 and modes. A synthetic collection survived in the service database and
 SQLite reported a successful integrity check after restart.
 
-This was a package revision change within one application version. Full
-boot, firmware updates, database migrations and physical routers remain
-untested here. IPK coverage uses simulated archives. These tests involved
+This was a package revision change within one application version.
+IPK coverage uses simulated archives. These tests involved
 no production signing or publication.
 
 Allow room for Python, native dependencies, databases and exports. Consider

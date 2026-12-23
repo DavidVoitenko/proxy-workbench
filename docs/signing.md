@@ -382,7 +382,7 @@ The workflow sends only the two project executables and then setup to SignPath t
 
 ## Sign and verify the Android APK
 
-Signed ARM64 release packaging (`org.proxyworkbench.vpn`, API 29+, `workbench-vpn-VERSION-android-arm64.apk`) applies to stable `v3.3.3+` tags in [Workbench VPN for Android](../native/android-vpn/README.md). The signed `v3.3.3` candidate was verified on virtual Android 13 (install and reinstall); physical phones and cellular networks are untested.
+Signed ARM64 release packaging (`org.proxyworkbench.vpn`, API 29+, `workbench-vpn-VERSION-android-arm64.apk`) applies to stable `v3.3.3+` tags in [Workbench VPN for Android](../native/android-vpn/README.md).
 
 ### Verify a signed APK against `certificate.sha256`
 

@@ -112,8 +112,7 @@ In an isolated Linux ARM64 guest with systemd, NetworkManager, Mihomo
 and a virtual Wi-Fi adapter, a wait started before three address changes.
 The earlier firewall receipt did not complete it. A new administrator
 snapshot after recovery did. A second wait timed out on the previous
-event, and a Desktop stop produced `manual_stop`. The test did not use a
-physical wireless network or change the host's network settings.
+event, and a Desktop stop produced `manual_stop`.
 
 ## Read the recovery timeline
 

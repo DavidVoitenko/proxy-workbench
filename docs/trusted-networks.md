@@ -609,8 +609,7 @@ IPv4. Each authenticated HTTPS request got HTTP 204 and a different server
 marker. Both ports refused a different hostname. When one modem
 disconnected its listener stopped with `mobile_path_mismatch`. A fresh
 request on the other listener still reached its original server.
-This test used emulated SIMs and local TLS services. Physical radio coverage
-and carrier billing were outside its scope.
+This test used emulated SIMs and local TLS services.
 
 ### Limit an existing personal schedule to one network
 

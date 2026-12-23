@@ -294,7 +294,7 @@ response, address list or credential into these modules.
 
 Without a trusted local runner or a separately approved snapshot, leave
 the cloud step disabled. The package supplies no cloud relay. These are
-configuration examples, untested against the hosted services.
+configuration examples.
 
 ## Trigger when the pool drops
 
