@@ -324,7 +324,7 @@ class NetworkTests(Case):
             self.assertEqual(connect.call_count, 2)
 
     def test_bridges_come_through_the_front_when_the_address_is_blocked(self):
-        from proxy_workbench.unblock import tor, tor_bridges
+        from proxy_workbench.unblock import tor, tor_bridges, tor_way
         installation = mock.Mock(transports=('obfs4', 'meek_lite'))
         installation.plugin.return_value = SimpleNamespace(path='/lyrebird', sha256='0' * 64)
         installation.to_dict.return_value = dict(path='/nowhere')
@@ -338,10 +338,11 @@ class NetworkTests(Case):
             row = self.job('tor.bridges', country='RU')
         self.assertEqual(row['result'], dict(count=1, transports=['obfs4']))
         self.assertEqual(front.call_args.args, ('/lyrebird', '0' * 64))
-        self.assertEqual(recommend.call_args.args[1:], ('RU', ('obfs4', 'meek_lite', 'vanilla')))
+        self.assertEqual(recommend.call_args.args[1:], ('RU',))     # What this Tor cannot use is left out at its start.
         self.assertNotIn('192.0.2.1', json.dumps(self.ok('state')))
         with mock.patch.object(tor, 'find', return_value=['/tor']), \
                 mock.patch.object(tor, 'connect', return_value=installation), \
+                mock.patch.dict(tor_way.Climb.__init__.__kwdefaults__, knock=lambda bridges: bridges), \
                 mock.patch.object(tor, 'Tor', side_effect=UnblockError('tor_failed')) as made:
             self.ok('tor.start', bridges='saved', approve=True)
             base.until(lambda: 'tor_failed' in self.codes())
