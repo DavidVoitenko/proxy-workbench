@@ -64,8 +64,8 @@ Auf einem Android-Handy: **Mehr → Kostenlose Proxys → Proxys finden**.
 
 | Sie nutzen | Wer sieht, welche Websites Sie öffnen | Geeignet für |
 | --- | --- | --- |
-| **Kostenlos, von jemand anderem**<br><sub>Kostenlos</sub> | Die Person, der der Server gehört | Websites und Videos ohne Anmeldung<br>**Nie:** Passwörter und Bankgeschäfte |
-| **Ihr Proxy**<br><sub>Der Preis des Anbieters</sub> | Der Anbieter und Ihr Internetanbieter | Den Alltag<br>**Nie:** Passwörter ohne HTTPS |
+| **Kostenlos, von jemand anderem**<br><sub>Kostenlos</sub> | Die Person, der der Server gehört | Websites und Videos ohne Anmeldung<br>**Nie:** Passwörter und Bank&shy;geschäfte |
+| **Ihr Proxy**<br><sub>Der Preis des Anbieters</sub> | Der Anbieter und Ihr Internet&shy;anbieter | Den Alltag<br>**Nie:** Passwörter ohne HTTPS |
 | **Ihr Server**<br><sub>Die Miete für einen Server</sub> | Nur der Hosting-Anbieter | E-Mail und Konten im Alltag<br>**Nie:** Den Link an Fremde weitergeben |
 
 Ihre Adresse ist nicht immer verborgen. Wenn auf dem Bildschirm **Eingeschaltet, ohne Server** steht, sehen Websites Ihre echte Adresse. [Meine Adresse immer verbergen](https://davidvoitenko.github.io/proxy-workbench/start/connect.de.html) schließt das aus. [Wer was sieht, ausführlich](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.de.html)
@@ -370,7 +370,7 @@ Die Adressen sind dieselben; solche Listen liest die App ebenfalls. Anders ist d
 |  | Eine fertige Liste | Die App |
 | --- | --- | --- |
 | **Wann** | Wann die Datei erstellt wurde: vor Minuten, Stunden oder Tagen | Jetzt, nachdem Sie auf **Suchen** geklickt haben |
-| **Von wo aus** | Der Computer der Person, die sie zusammengestellt hat | Ihr Computer und Ihr Netzwerk |
+| **Von wo aus** | Der Computer der Person, die sie zusammen&shy;gestellt hat | Ihr Computer und Ihr Netzwerk |
 | **Wofür** | Eine Website Ihrer Wahl, falls vorhanden | Die eingegebene Website |
 | **Einer fällt aus** | Ihr Skript meldet einen Fehler | Das Gateway nimmt den nächsten |
 

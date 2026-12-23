@@ -62,11 +62,11 @@ Android telefonda: **Daha fazla → Ücretsiz proxy’ler → Proxy bul**.
 
 ## Güvenli mi?
 
-| Kullandığınız | Sitelerinizi kim görür? | Ne için |
+| Kullandı&shy;ğınız | Sitelerinizi kim görür? | Ne için |
 | --- | --- | --- |
-| **Ücretsiz, başkasının**<br><sub>Ücretsiz</sub> | Sahibi, tanımadığınız biri | Oturum açmadan siteler ve videolar<br>**Asla:** parolalar ve banka |
-| **Proxy’niz**<br><sub>Satıcının ücreti</sub> | Satıcı ve internet sağlayıcınız | Her gün<br>**Asla:** HTTPS olmadan parolalar |
-| **Sunucunuz**<br><sub>Sunucu kirası</sub> | Yalnızca sunucu barındırma şirketi | E-posta ve hesaplar, her gün<br>**Asla:** bağlantısını yabancılarla paylaşmak |
+| **Ücretsiz, başkasının**<br><sub>Ücretsiz</sub> | Sahibi, tanıma&shy;dığınız biri | Oturum açmadan siteler ve videolar<br>**Asla:** parolalar ve banka |
+| **Proxy’niz**<br><sub>Satıcının ücreti</sub> | Satıcı ve internet sağlayı&shy;cınız | Her gün<br>**Asla:** HTTPS olmadan parolalar |
+| **Sunucunuz**<br><sub>Sunucu kirası</sub> | Yalnızca sunucu barındırma şirketi | E-posta ve hesaplar, her gün<br>**Asla:** bağlantı&shy;sını yabancı&shy;larla paylaşmak |
 
 Adresiniz her zaman gizlenmez. Ekranda **Açık, sunucusuz** yazıyorsa siteler gerçek adresinizi görür. [Adresimi her zaman gizle](https://davidvoitenko.github.io/proxy-workbench/start/connect.tr.html) bunu önler. [Kim neyi görür, tüm ayrıntılar](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.tr.html)
 
@@ -318,7 +318,7 @@ Başlamak için bunlara ihtiyacınız yok.
 - [Anonimlik](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. **Gelişmiş modda** proxy’nin adresinizi siteye iletip iletmediğini görün.
 - [Sahte sertifikalar](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.tr.html). Kontrol edilen sitenin sertifikasını değiştirdiği anlaşılan proxy devre dışı bırakılır.
 - [Geçmiş](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. Önceki kontroller saklanır; hangi proxy’lerin dayandığını görebilirsiniz.
-- [Zamanlama](../automation/schedule-cli.md)<sup>EN</sup>. Uygulama, ev sunucusunda da belirlediğiniz saatlerde yeniden kontrol eder.
+- [Zamanlama](../automation/schedule-cli.md)<sup>EN</sup>. Uygu&shy;lama, ev sunucusunda da belirlediğiniz saatlerde yeniden kontrol eder.
 - [Ücretli hesaplar](../proxies/provider-adapters.md)<sup>EN</sup>. Sağlayıcınızın listesini yükleyin, sağlayıcıları kendi sitelerinizde karşılaştırın.
 - [Ev yönlendiricinizde kolay kullanım](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.tr.html). Yönlendirici yeni bağlantıları reddederse arama yavaşlayıp yeniden dener.
 
@@ -367,14 +367,14 @@ Başlamak için bunlara ihtiyacınız yok.
 
 Adresler aynı; uygulama bu listeleri de okur. Fark, kontrolün nasıl yapıldığıdır.
 
-|  | Hazır liste | Uygulama |
+|  | Hazır liste | Uygu&shy;lama |
 | --- | --- | --- |
-| **Ne zaman** | Dosyanın hazırlandığı zaman: dakikalar, saatler veya günler önce | Şimdi, **Bul**’a bastıktan sonra |
-| **Nereden** | Listeyi hazırlayan kişinin bilgisayarından | Sizin bilgisayarınızdan ve ağınızdan |
-| **Neye göre** | Varsa listeyi hazırlayan kişinin seçtiği siteye göre | Sizin yazdığınız siteye göre |
-| **Biri çalışmazsa** | Betik hata verir | Ağ geçidi sıradakini dener |
+| **Ne zaman** | Dosya&shy;nın hazır&shy;landığı zaman: daki&shy;kalar, saatler veya günler önce | Şimdi, **Bul**’a bastıktan sonra |
+| **Nereden** | Listeyi hazır&shy;layan kişinin bilgi&shy;saya&shy;rından | Sizin bilgisayarınızdan ve ağınızdan |
+| **Neye göre** | Varsa listeyi hazır&shy;layan kişinin seçtiği siteye göre | Sizin yazdığınız siteye göre |
+| **Biri çalış&shy;mazsa** | Betik hata verir | Ağ geçidi sıradakini dener |
 
-Ücretsiz proxy’lerin çoğu dakikalar içinde çalışmaz olur. Gerektiğinde değil, hemen öncesinde arayın.
+Ücretsiz proxy’lerin çoğu daki&shy;kalar içinde çalışmaz olur. Gerektiğinde değil, hemen öncesinde arayın.
 
 **Her proxy hakkında öğrenecekleriniz**
 

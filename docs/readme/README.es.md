@@ -66,7 +66,7 @@ En un teléfono Android: **Más → Proxies gratuitos → Buscar proxies**.
 | --- | --- | --- |
 | **Gratis, de otra persona**<br><sub>Gratis</sub> | Su propietario, una persona desconocida | Sitios y vídeos sin iniciar sesión<br>**Nunca:** contraseñas y datos bancarios |
 | **Su proxy**<br><sub>El precio que cobra quien lo vende</sub> | Quien lo vende y su proveedor de internet | Para el día a día<br>**Nunca:** contraseñas sin HTTPS |
-| **Su servidor**<br><sub>El alquiler de un servidor</sub> | Solo la empresa de alojamiento | Correo y cuentas, todos los días<br>**Nunca:** compartir su enlace con desconocidos |
+| **Su servidor**<br><sub>El alquiler de un servidor</sub> | Solo la empresa de alojamiento | Correo y cuentas, todos los días<br>**Nunca:** compartir su enlace con desco&shy;nocidos |
 
 Su dirección no siempre queda oculta. Si la pantalla dice **Activado, sin servidor**, los sitios ven su dirección real. [Ocultar siempre mi dirección](https://davidvoitenko.github.io/proxy-workbench/start/connect.es.html) evita que ocurra. [Quién ve qué, con todos los detalles](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.es.html)
 

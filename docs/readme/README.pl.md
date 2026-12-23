@@ -62,11 +62,11 @@ Na telefonie z Androidem: **Więcej** → **Bezpłatne proxy** → **Znaleźć p
 
 ## Czy to bezpieczne?
 
-| Korzystasz z | Kto widzi odwiedzane strony | Do czego |
+| Korzystasz z | Kto widzi odwie&shy;dzane strony | Do czego |
 | --- | --- | --- |
-| **Darmowych, cudzych**<br><sub>Za darmo</sub> | Jego właściciel, obca osoba | Strony i filmy bez logowania<br>**Nigdy:** hasła i bank |
-| **Własnego proxy**<br><sub>Cena sprzedawcy</sub> | Sprzedawca i Twój dostawca internetu | Na co dzień<br>**Nigdy:** hasła bez HTTPS |
-| **Własnego serwera**<br><sub>Wynajem serwera</sub> | Tylko firma hostingowa | Poczta i konta na co dzień<br>**Nigdy:** udostępnianie linku nieznajomym |
+| **Darmo&shy;wych, cudzych**<br><sub>Za darmo</sub> | Jego właściciel, obca osoba | Strony i filmy bez logowania<br>**Nigdy:** hasła i bank |
+| **Własnego proxy**<br><sub>Cena sprze&shy;dawcy</sub> | Sprze&shy;dawca i Twój dostawca internetu | Na co dzień<br>**Nigdy:** hasła bez HTTPS |
+| **Własnego serwera**<br><sub>Wynajem serwera</sub> | Tylko firma hostin&shy;gowa | Poczta i konta na co dzień<br>**Nigdy:** udostępnia&shy;nie linku niezna&shy;jomym |
 
 Twój adres nie zawsze jest ukryty. Jeśli widzisz **Włączone, bez serwera**, strony widzą Twój prawdziwy adres. Opcja [Zawsze ukrywaj mój adres](https://davidvoitenko.github.io/proxy-workbench/start/connect.pl.html) temu zapobiega. [Kto co widzi — pełne wyjaśnienie](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.pl.html)
 
@@ -314,7 +314,7 @@ Nie musisz tego robić na początek.
 <details>
 <summary><b>Szczegóły sprawdzania proxy</b> · <b>7</b></summary>
 
-- [Wiele własnych proxy](../proxies/own-proxies.md)<sup>EN</sup>. Wklej całą listę od sprzedawcy. Adres może zmieniać się co kilka minut, a każdy profil przeglądarki może mieć własny.
+- [Wiele własnych proxy](../proxies/own-proxies.md)<sup>EN</sup>. Wklej całą listę od sprze&shy;dawcy. Adres może zmieniać się co kilka minut, a każdy profil przeglądarki może mieć własny.
 - [Anonimowość](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. Wybierz **Tryb zaawansowany**, aby sprawdzić, czy proxy przekazuje stronie Twój adres.
 - [Podrobione certyfikaty](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.pl.html). Aplikacja pomija proxy, które zostanie przyłapane na podmianie certyfikatu sprawdzanej strony.
 - [Historia](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. Wcześniejsze wyniki zostają, więc sprawdzisz, które proxy działają najdłużej.
@@ -370,7 +370,7 @@ Adresy są te same, aplikacja też czyta takie listy. Różni się sposób spraw
 |  | Gotowa lista | Aplikacja |
 | --- | --- | --- |
 | **Kiedy** | Gdy utworzono plik: minuty, godziny lub dni temu | Teraz, po naciśnięciu **Szukaj** |
-| **Gdzie** | Na komputerze autora | Na Twoim komputerze i w Twojej sieci |
+| **Gdzie** | Na kompu&shy;terze autora | Na Twoim kompu&shy;terze i w Twojej sieci |
 | **Czego** | Wybranej przez autora strony, jeśli ją wskazał | Strony, którą wpiszesz |
 | **Gdy przestanie działać** | Twój skrypt zgłosi błąd | Bramka przełączy się na następne |
 

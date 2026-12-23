@@ -64,9 +64,9 @@ No Android: **Mais** → **Proxies grátis** → **Buscar proxies**.
 
 | Você usa | Quem vê os sites que você acessa | Para quê |
 | --- | --- | --- |
-| **Grátis, de outra pessoa**<br><sub>Grátis</sub> | Quem mantém o servidor, uma pessoa desconhecida | Sites e vídeos sem entrar em contas<br>**Nunca:** senhas e banco |
+| **Grátis, de outra pessoa**<br><sub>Grátis</sub> | Quem mantém o servidor, uma pessoa desconhe&shy;cida | Sites e vídeos sem entrar em contas<br>**Nunca:** senhas e banco |
 | **Seu proxy**<br><sub>O preço do vendedor</sub> | O vendedor e seu provedor de internet | Uso diário<br>**Nunca:** senhas sem HTTPS |
-| **Seu servidor**<br><sub>O aluguel de um servidor</sub> | Só a empresa de hospedagem | E-mail e contas, todos os dias<br>**Nunca:** compartilhar o link com desconhecidos |
+| **Seu servidor**<br><sub>O aluguel de um servidor</sub> | Só a empresa de hospe&shy;dagem | E-mail e contas, todos os dias<br>**Nunca:** compartilhar o link com desconhe&shy;cidos |
 
 Seu endereço nem sempre fica oculto. Se a tela mostrar **Ativado, sem servidor**, os sites veem seu endereço real. [Sempre ocultar meu endereço](https://davidvoitenko.github.io/proxy-workbench/start/connect.pt.html) evita isso. [Quem vê o quê, em detalhes](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.pt.html)
 
