@@ -25416,7 +25416,7 @@ function setupStartChoice() {
     boxes.forEach(fill);
     name();
   });
-  show($('ob-safe-body'));
+  if ($('ob-safe-body')) show($('ob-safe-body'));
   // The page with what is protected now, where this version has it.
   const now = $('ob-guard');
   if (now) {
