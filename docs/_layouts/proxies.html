@@ -32,8 +32,8 @@ layout: base
     <h2 id="uses-title">{{ p.uses.heading }}</h2>
     <ul class="rows">
       {%- for item in p.uses.items %}
-      {%- include link.html path=item.path %}
-      <li>{% if url == "" %}<b>{{ item.title }}</b>{% else %}<a href="{{ url }}">{{ item.title }}</a>{% endif %}<span>{% include text.html s=item.text %}</span></li>
+      {%- include link.html path=item.path %}{% assign item_prefix = item.path | slice: 0, 6 %}
+      <li>{% if url == "" %}<b>{{ item.title }}</b>{% else %}<a href="{{ url }}">{{ item.title }}</a>{% if url_foreign and item_prefix == "start/" %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}{% endif %}<span>{% include text.html s=item.text %}</span></li>
       {%- endfor %}
     </ul>
   </section>

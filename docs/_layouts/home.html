@@ -36,8 +36,15 @@ layout: base
       </ul>
     </div>
     <p class="site-wrap why">{% include line.html key="intro.free" %}</p>
-    {%- capture own %}.{{ lang }}{% endcapture %}{% if lang == "en" %}{% assign own = "" %}{% endif %}
-    <picture class="hero-art"><source media="(prefers-color-scheme: light)" srcset="{{ '/assets/screenshots/readme/connected-light' | append: own | append: '.webp' | relative_url }}"><img src="{{ '/assets/screenshots/readme/connected-dark' | append: own | append: '.webp' | relative_url }}" alt="{{ f["open.alt"] | escape }}" width="1560" height="1002" fetchpriority="high"></picture>
+    {%- assign hero_light = "/assets/screenshots/readme/connected-light.webp" -%}
+    {%- assign hero_dark = "/assets/screenshots/readme/connected-dark.webp" -%}
+    {%- unless lang == "en" -%}
+      {%- capture own_light -%}|/assets/screenshots/readme/connected-light.{{ lang }}.webp|{%- endcapture -%}
+      {%- capture own_dark -%}|/assets/screenshots/readme/connected-dark.{{ lang }}.webp|{%- endcapture -%}
+      {%- if shots contains own_light -%}{%- assign hero_light = own_light | remove: "|" -%}{%- endif -%}
+      {%- if shots contains own_dark -%}{%- assign hero_dark = own_dark | remove: "|" -%}{%- endif -%}
+    {%- endunless -%}
+    <picture class="hero-art"><source media="(prefers-color-scheme: light)" srcset="{{ hero_light | relative_url }}"><img src="{{ hero_dark | relative_url }}" alt="{{ f["open.alt"] | escape }}" width="1560" height="1002" fetchpriority="high"></picture>
   </section>
 
   <div class="site-wrap" id="workflow">
@@ -94,8 +101,8 @@ layout: base
       <details class="card fold"{% if forloop.first %} data-first{% endif %} open>
         <summary><h4>{{ f[title] }}</h4> <span class="count">{{ part.lines.size }}</span></summary>
         <ul>
-          {%- for key in part.lines %}{% assign name = names[key] %}
-          <li>{% if name[1] == "" %}{{ name[0] }}{% else %}<a href="{{ name[1] }}">{{ name[0] }}</a>{% endif %}</li>
+          {%- for key in part.lines %}{% assign name = names[key] %}{% assign is_en_start = false %}{% if lang != "en" %}{% assign name_prefix = name[1] | slice: 0, 6 %}{% if name_prefix == "start/" %}{% capture own_end %}.{{ lang }}.html{% endcapture %}{% unless name[1] contains own_end %}{% assign is_en_start = true %}{% endunless %}{% endif %}{% endif %}
+          <li>{% if name[1] == "" %}{{ name[0] }}{% else %}<a href="{{ name[1] }}">{{ name[0] }}</a>{% if is_en_start %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}{% endif %}</li>
           {%- endfor %}
         </ul>
       </details>
@@ -139,6 +146,7 @@ layout: base
       <summary><h2>{{ f["guides.title"] }}</h2></summary>
       <p>{% include line.html key="guides.text" %}</p>
       <ul class="plain">{% for name in wishes %}{% capture key %}guides.{{ name }}{% endcapture %}<li>{% include line.html key=key %}</li>{% endfor %}</ul>
+      {% if lang != "en" and f["guides.open"] contains "<sup>EN</sup>" %}<p class="small">{{ f["guides.english"] }}</p>{% endif %}
     </details>
     <div>
       <details class="fold" id="workspace" open>

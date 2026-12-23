@@ -125,6 +125,7 @@
   width: 100%;
   overflow: hidden;
   border-radius: 14px;
+  direction: ltr;
 }
 
 #world-map {
@@ -132,6 +133,7 @@
   width: 100%;
   height: auto;
   aspect-ratio: 1000 / 480;
+  direction: ltr;
 }
 
 .map-dot-land {
@@ -169,6 +171,11 @@
   pointer-events: none;
 }
 
+[dir="rtl"] .map-tip {
+  direction: rtl;
+  text-align: start;
+}
+
 .map-dot-core {
   fill: var(--tone);
 }
@@ -188,6 +195,11 @@
   font-size: .875rem;
   line-height: 1.4;
   pointer-events: none;
+}
+
+[dir="rtl"] .map-tip {
+  direction: rtl;
+  text-align: start;
 }
 
 .map-tip strong {
@@ -264,7 +276,7 @@
 
 .live-table th.num,
 .live-table td.num {
-  text-align: right;
+  text-align: end;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -280,6 +292,8 @@
   font-family: var(--pw-mono);
   font-size: .8125rem;
   font-weight: 500;
+  direction: ltr;
+  unicode-bidi: isolate;
 }
 
 .live-bar-wrap {
@@ -365,7 +379,7 @@
 #history-sr-table {
   position: fixed;
   top: 0;
-  left: 0;
+  inset-inline-start: 0;
   width: 1px;
   height: 1px;
   max-width: 1px;
@@ -377,6 +391,11 @@
   padding: 0;
   margin: 0;
   pointer-events: none;
+}
+
+[dir="rtl"] .map-tip {
+  direction: rtl;
+  text-align: start;
 }
 
 .live-history-range {
@@ -442,6 +461,7 @@
   width: 100%;
   height: auto;
   overflow: visible;
+  direction: ltr;
 }
 
 .chart-grid {
@@ -509,7 +529,7 @@
   }
   .live-table th.num,
   .live-table td.num {
-    text-align: left;
+    text-align: start;
   }
   .live-bar-wrap {
     justify-content: flex-start;

@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<sub><a href="../../README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <b>日本語</b> · <a href="README.zh-CN.md">简体中文</a></sub>
+<sub><a href="../../README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <b>日本語</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.fa.md">فارسی</a> · <a href="README.ar.md">العربية</a> · <a href="README.hi.md">हिन्दी</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.ko.md">한국어</a></sub>
 
 <img src="../assets/icon.png" alt="" width="88">
 
@@ -71,9 +71,9 @@ Android スマホでは <b>その他 → 無料プロキシ → プロキシを�
 
 | 使うもの | 開いたサイトを見られる人 | 向いている用途 |
 | --- | --- | --- |
-| **他の人の無料サーバー**<br><sub>無料</sub> | サーバーの運営者（見知らぬ人） | ログインせずにサイトや動画を見る<br>**使わない用途:** パスワードや銀行 |
-| **自分のプロキシ**<br><sub>販売元の料金</sub> | 販売元とプロバイダー | 毎日の利用<br>**使わない用途:** HTTPS でないサイトでのパスワード |
-| **自分のサーバー**<br><sub>サーバーのレンタル料</sub> | ホスティング会社のみ | メールやアカウントを含む日常利用<br>**使わない用途:** リンクを知らない人に渡す |
+| <b>他の人の無料サーバー</b><br><sub>無料</sub> | サーバーの運営者（見知らぬ人） | ログインせずにサイトや動画を見る<br><b>使わない用途:</b> パスワードや銀行 |
+| <b>自分のプロキシ</b><br><sub>販売元の料金</sub> | 販売元とプロバイダー | 毎日の利用<br><b>使わない用途:</b> HTTPS でないサイトでのパスワード |
+| <b>自分のサーバー</b><br><sub>サーバーのレンタル料</sub> | ホスティング会社のみ | メールやアカウントを含む日常利用<br><b>使わない用途:</b> リンクを知らない人に渡す |
 
 アドレスは常に隠れるとは限りません。<b>オン（サーバーなし）</b>と表示された場合、サイトには本当のアドレスが見えます。[常にアドレスを隠す](https://davidvoitenko.github.io/proxy-workbench/start/connect.ja.html)を有効にすれば防げます。[誰に何が見えるか、詳しく](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.ja.html)
 
@@ -377,14 +377,14 @@ Linux · `sha256sum 'FILE'`
 
 |  | 既成のリスト | アプリ |
 | --- | --- | --- |
-| **いつ** | リスト作成から数分、数時間、数日後 | <b>検索</b>を押した直後 |
-| **どこから** | リストを作った人のパソコン | あなたのパソコンとネットワーク |
-| **何に対して** | 作成者が選んだサイト（指定があれば） | あなたが入力したサイト |
-| **使えなくなったら** | スクリプトでエラーになる | ゲートウェイが次に切り替える |
+| <b>いつ</b> | リスト作成から数分、数時間、数日後 | <b>検索</b>を押した直後 |
+| <b>どこから</b> | リストを作った人のパソコン | あなたのパソコンとネットワーク |
+| <b>何に対して</b> | 作成者が選んだサイト（指定があれば） | あなたが入力したサイト |
+| <b>使えなくなったら</b> | スクリプトでエラーになる | ゲートウェイが次に切り替える |
 
 無料プロキシの多くは数分で使えなくなります。必要なときに検索してください。
 
-**プロキシごとにわかること**
+<b>プロキシごとにわかること</b>
 
 - <b>検索のたびに：</b> 指定サイトを開けるか、応答速度、失敗した場合はその理由。
 - <b>もうひとつのボタン、</b> <b>速度と安全性を確認：</b> 速度（Mbit/s）とブラックリスト掲載の有無。

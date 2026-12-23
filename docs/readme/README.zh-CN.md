@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<sub><a href="../../README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.ja.md">日本語</a> · <b>简体中文</b></sub>
+<sub><a href="../../README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.ja.md">日本語</a> · <b>简体中文</b> · <a href="README.fa.md">فارسی</a> · <a href="README.ar.md">العربية</a> · <a href="README.hi.md">हिन्दी</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.ko.md">한국어</a></sub>
 
 <img src="../assets/icon.png" alt="" width="88">
 
@@ -71,9 +71,9 @@ VPN：按一下按钮，应用就会寻找可用服务器，并在网站能通�
 
 | 您使用的是 | 谁能看到您访问的网站 | 适合做什么 |
 | --- | --- | --- |
-| **免费，使用别人的服务器**<br><sub>免费</sub> | 服务器的所有者，也就是陌生人 | 不登录也能浏览网站和看视频<br>**从不:** 密码和网银 |
-| **您的代理**<br><sub>卖家定价</sub> | 卖家和您的网络服务提供商 | 日常使用<br>**从不:** 未使用 HTTPS 时输入密码 |
-| **您的服务器**<br><sub>租用服务器的费用</sub> | 只有主机服务商 | 收发邮件、使用账号和日常工作<br>**从不:** 把它的链接给陌生人 |
+| <b>免费，使用别人的服务器</b><br><sub>免费</sub> | 服务器的所有者，也就是陌生人 | 不登录也能浏览网站和看视频<br><b>从不:</b> 密码和网银 |
+| <b>您的代理</b><br><sub>卖家定价</sub> | 卖家和您的网络服务提供商 | 日常使用<br><b>从不:</b> 未使用 HTTPS 时输入密码 |
+| <b>您的服务器</b><br><sub>租用服务器的费用</sub> | 只有主机服务商 | 收发邮件、使用账号和日常工作<br><b>从不:</b> 把它的链接给陌生人 |
 
 您的地址并不总是隐藏的。如果屏幕显示 <b>已开启，不经过服务器</b>，网站就能看到您的真实地址。[始终隐藏我的地址](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html) 会排除这种连接方式。[完整了解谁能看到什么](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.zh-CN.html)
 
@@ -377,14 +377,14 @@ Linux · `sha256sum 'FILE'`
 
 |  | 现成的列表 | 应用 |
 | --- | --- | --- |
-| **什么时候** | 列表文件的制作时间：几分钟前、几小时前或几天前 | 现在，按下 <b>查找</b> 后 |
-| **连接位置** | 列表作者的电脑 | 您的电脑和网络 |
-| **会检查什么** | 由您选择的网站（如果有） | 您输入的网站 |
-| **有一个已经失效** | 您的脚本会报错 | 网关会接着尝试下一个 |
+| <b>什么时候</b> | 列表文件的制作时间：几分钟前、几小时前或几天前 | 现在，按下 <b>查找</b> 后 |
+| <b>连接位置</b> | 列表作者的电脑 | 您的电脑和网络 |
+| <b>会检查什么</b> | 由您选择的网站（如果有） | 您输入的网站 |
+| <b>有一个已经失效</b> | 您的脚本会报错 | 网关会接着尝试下一个 |
 
 很多免费代理几分钟内就会失效。需要时再搜索。
 
-**每个代理的检查结果**
+<b>每个代理的检查结果</b>
 
 - <b>每次搜索都会检查：</b>能否打开您的网站、响应速度；如果失败，也会说明原因。
 - <b>再按一个按钮，</b> <b>检查速度和纯净度</b>：查看速度（Mbit/s），以及该地址是否出现在黑名单中。
