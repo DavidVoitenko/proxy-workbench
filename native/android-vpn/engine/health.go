@@ -17,6 +17,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/metacubex/mihomo/adapter"
@@ -251,13 +252,23 @@ type pilot struct {
 	proofs  chan finding
 	leave   bool                  // the node in use is closed since a moment ago
 	plain   [3]int32              // as the parent knows it
+	carrier atomic.Int32          // node exposed to shared local devices, -1 when unavailable
 	test    func(sample bool) int // one request through the node in use
+}
+
+func (p *pilot) syncCarrier() {
+	if p.group != nil && p.running && p.chosen >= 0 {
+		p.carrier.Store(int32(p.chosen))
+	} else {
+		p.carrier.Store(-1)
+	}
 }
 
 func (r openRequest) pilot(conn io.Writer, cfg *config.Config, rows []tested, view func(int, []tested) report) *pilot {
 	p := &pilot{request: r, conn: conn, members: map[int]C.Proxy{}, view: view, rows: rows, chosen: -1, cut: map[int]bool{},
 		traffic: map[string][2]int64{}, now: report{Now: -1}, asked: -1, exits: make(chan located, 16),
 		called: -1, rings: make(chan rung, 16), proved: -1, proofs: make(chan finding, 1)}
+	p.carrier.Store(-1)
 	for name, proxy := range cfg.Proxies {
 		if at := position(name); at >= 0 {
 			p.members[at] = proxy
@@ -314,6 +325,7 @@ func (p *pilot) use(at int) {
 		})
 	}
 	p.chosen = at
+	p.syncCarrier()
 }
 
 // ranked lists the nodes that answered, those with whole connections first and then by delay.
@@ -343,6 +355,7 @@ func (p *pilot) check() bool {
 		if len(p.members) == 1 && time.Since(p.checked) > nodeTimeout*9/10 {
 			// The only node was silent for the whole limit, so the same question again would only take as long.
 			p.rows, p.chosen = []tested{{at: p.chosen}}, -1
+			p.syncCarrier()
 			return false
 		}
 	}
@@ -356,12 +369,14 @@ func (p *pilot) check() bool {
 		p.search()
 	}
 	p.chosen = -1
+	p.syncCarrier()
 	return false
 }
 
 // search tells the parent that no node is in use while the next step takes some seconds. The parent
 // ends a start that is silent for half a minute, and a network that answers nothing needs that long.
 func (p *pilot) search() {
+	p.carrier.Store(-1)
 	p.asked, p.exit = -1, nil
 	p.now = p.view(-1, p.rows)
 	p.send()
@@ -373,6 +388,7 @@ func (p *pilot) report(real int) {
 	}
 	p.now = p.view(p.chosen, p.rows)
 	p.now.Real, p.now.Cut = real, p.cut[p.chosen]
+	p.syncCarrier()
 	p.locate()
 }
 
@@ -530,6 +546,12 @@ func (p *pilot) fly(names *ordered) {
 	p.names = names
 	ctx, done := context.WithCancel(context.Background())
 	defer done()
+	hub := newBesideHub(p.conn, p.group != nil, func() int { return int(p.carrier.Load()) })
+	activeBeside.Store(hub)
+	defer func() {
+		activeBeside.CompareAndSwap(hub, nil)
+		hub.stop("ended")
+	}()
 	go p.request.examine(ctx, p.conn)
 	pause, beat := retry, time.Now()
 	if p.group == nil {
@@ -567,6 +589,7 @@ func (p *pilot) fly(names *ordered) {
 			return
 		}
 		p.running = true
+		p.syncCarrier()
 		p.sample()
 		if !p.send() {
 			return
@@ -578,6 +601,7 @@ func (p *pilot) fly(names *ordered) {
 		}
 	}
 	p.running = true
+	p.syncCarrier()
 	for {
 		p.watch()
 		asked := p.wait()
@@ -644,6 +668,7 @@ func (p *pilot) fly(names *ordered) {
 
 func (p *pilot) lost(names *ordered) {
 	p.chosen = -1
+	p.syncCarrier()
 	p.search()
 	if p.now.Why = p.doubt; p.doubt == "" {
 		p.now.Why = p.request.why(names, "keys")

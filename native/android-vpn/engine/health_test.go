@@ -122,7 +122,7 @@ func start(t *testing.T, r openRequest) *session {
 			if _, err := io.ReadFull(near, tag[:]); err != nil {
 				return
 			}
-			if tag[0] != 'S' && tag[0] != 'Q' {
+			if tag[0] != 'S' && tag[0] != 'Q' && tag[0] != 'L' {
 				s.events <- tag[0]
 				continue
 			}
@@ -134,6 +134,12 @@ func start(t *testing.T, r openRequest) *session {
 				var answer map[string]any
 				json.Unmarshal(body, &answer)
 				s.events <- answer
+				continue
+			}
+			if tag[0] == 'L' {
+				var event besideEvent
+				json.Unmarshal(body, &event)
+				s.events <- event
 				continue
 			}
 			var found report
