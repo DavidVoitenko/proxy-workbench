@@ -1,3 +1,0 @@
-{%- comment -%}One line of text from _data/site: fills in the numbers and renders **bold** and `code`.{%- endcomment -%}
-{%- assign line = include.s | replace: "{version}", site.release.version | replace: "{sources}", site.release.sources -%}
-{{- line | markdownify | remove: "<p>" | remove: "</p>" | strip -}}

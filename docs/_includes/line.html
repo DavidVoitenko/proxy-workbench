@@ -1,2 +1,0 @@
-{%- comment -%}One text of docs/_data/front.json as HTML without a paragraph around it.{%- endcomment -%}
-{{- f[include.key] | markdownify | remove: "<p>" | remove: "</p>" | strip -}}
