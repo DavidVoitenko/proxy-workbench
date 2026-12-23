@@ -83,7 +83,8 @@ summary:hover .title { color: var(--mint) }
 summary::after { content: ''; width: 8px; height: 8px; border-right: 1.6px solid var(--muted); border-bottom: 1.6px solid var(--muted); transform: rotate(45deg); margin-bottom: 4px }
 details[open] summary::after { transform: rotate(225deg); margin: 5px 0 0 }
 .title { display: block; font-size: 17px; font-weight: 620; line-height: 1.33; overflow-wrap: anywhere }
-.meta { display: block; font-size: 11px; letter-spacing: .045em; color: var(--muted); margin-bottom: 4px }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 11px; letter-spacing: .045em; color: var(--muted); margin-bottom: 4px }
+.next { font-size: 11px; letter-spacing: 0; text-transform: none; font-weight: 600; padding: 2px 8px; border-radius: 999px; display: inline-block; color: var(--mint); background: color-mix(in srgb, var(--mint) 14%, var(--raised)); border: 1px solid color-mix(in srgb, var(--mint) 35%, transparent) }
 .detail { padding: 2px 20px 21px; overflow-wrap: anywhere }
 .detail p { color: #d2e0e7; max-width: 75ch }
 h3 { font-size: 15px; margin: 16px 0 4px; color: var(--tone) }
@@ -137,7 +138,6 @@ footer a { white-space: nowrap }
 
 @media (max-width: 660px) {
   #lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible }
-  #lists button:first-child { grid-column: span 2 }
   #lists button { padding: 9px; font-size: 13px }
   .result-head { flex-wrap: wrap }
 }

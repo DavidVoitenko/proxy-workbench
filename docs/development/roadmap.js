@@ -1,10 +1,11 @@
 'use strict';
 
 const sources = {
-  core: ['Основной список', 'roadmap.ru.md'],
-  extra: ['Дополнения', 'roadmap-2.ru.md'],
-  vpn: ['VPN и дополнения', 'vpn-roadmap.ru.md'],
-  tunnel: ['Только VPN', 'vpn-roadmap.ru.md'],
+  mob: ['Телефон', 'development/phone-roadmap.ru.md'],
+  core: ['Основной список', 'development/roadmap.ru.md'],
+  extra: ['Дополнения', 'development/roadmap-2.ru.md'],
+  vpn: ['VPN и дополнения', 'development/vpn-roadmap.ru.md'],
+  tunnel: ['Только VPN', 'development/vpn-roadmap.ru.md'],
 };
 const topics = {
   proxy: 'Личные прокси', check: 'Проверка и отчёты', gateway: 'Шлюз и маршруты',
@@ -13,7 +14,7 @@ const topics = {
 };
 const states = {
   verified: ['Проверено', 'Действие выполнено от начала до конца в указанной среде. Ограничения стенда указаны в описании.'],
-  review: ['Ждёт проверки', 'Функция реализована. Для полной проверки ещё нужны подходящее устройство, система или внешний сервис.'],
+  review: ['Сделано', 'Функция реализована. Для полной проверки ещё нужны подходящее устройство, система или внешний сервис.'],
   partial: ['Начато', 'Часть функции работает. В каждом пункте указано, что ещё нужно доработать.'],
   open: ['Не начато', 'Реализация пока не началась. Дата выпуска не назначена.'],
   deferred: ['Отложено', 'Для этих предложений нужен отдельный этап или внешние ресурсы. Сроков пока нет.'],
@@ -26,7 +27,7 @@ const source = item => item.id.split('-')[0];
 const matchesList = (item,key) => key === 'tunnel' ? item.id.startsWith('vpn-v') : source(item) === key;
 const terms = value => value.toLocaleLowerCase('ru').replaceAll('ё', 'е').trim();
 const searchIndex = new Map(roadmapItems.map(item => [
-  item.id, terms([item.number, item.title, item.now, item.todo, topics[item.topic], item.guide].join(' ')),
+  item.id, terms([item.number, item.title, item.now, item.todo, topics[item.topic], item.guide, item.next ? 'новое в следующей версии' : ''].join(' ')),
 ]));
 function node(tag, text, cls) {
   const element = document.createElement(tag);
@@ -113,13 +114,14 @@ function row(item) {
   el.id = item.id;
   const summary = node('summary');
   const label = node('span');
-  label.append(node('span', topics[item.topic] + '  ·  ' + item.number, 'meta'),
-               node('span', item.title, 'title'));
+  const meta = node('span', topics[item.topic] + '  ·  ' + item.number, 'meta');
+  if (item.next) meta.append(node('span', 'новое в следующей версии', 'next'));
+  label.append(meta, node('span', item.title, 'title'));
   summary.append(label, tag(item.status));
   const body = node('div', '', 'detail');
   body.append(node('p', item.now));
   if (item.todo) {
-    const subhead = item.status === 'review' ? 'Что осталось проверить' : 'Что осталось сделать';
+    const subhead = item.status === 'review' ? item.id.startsWith('mob-') ? 'Как помочь' : 'Что осталось проверить' : 'Что осталось сделать';
     body.append(node('h3', subhead), node('p', item.todo));
   }
   const refs = node('div', '', 'references');
