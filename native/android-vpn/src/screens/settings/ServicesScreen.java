@@ -9,6 +9,7 @@ import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.check.Services;
 import org.proxyworkbench.vpn.screens.FirstScreen;
 import org.proxyworkbench.vpn.screens.Screen;
+import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Model;
 import org.proxyworkbench.vpn.ui.Parts;
 import org.proxyworkbench.vpn.ui.StepMark;
@@ -91,7 +92,7 @@ public final class ServicesScreen extends Screen {
             int tint = works ? Parts.GREEN : silent || human ? Parts.AMBER : said == null ? Parts.BLUE : Parts.RED;
             p.tile(line, icon, tint, tileDp);
         }
-        String detail = said != null ? said.text() : asking ? "\u2026" : "";
+        String detail = said != null ? said.text() : asking ? "\u2026" : Lang.t("check_not_yet");
         LinearLayout text = p.text(line, row.name, detail.isEmpty() ? " " : detail);
         if (detail.isEmpty()) text.getChildAt(1).setVisibility(android.view.View.INVISIBLE);
         if (tap != null) p.arrow(line);
