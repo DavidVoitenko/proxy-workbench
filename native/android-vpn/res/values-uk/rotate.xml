@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="rotate_title">Автоматично змінювати адресу</string>
+    <string name="rotate_lead">Під час підключення застосунок шукає поруч інший сервер і перемикається, лише коли той працює.</string>
+    <string name="rotate_off">Вимкнено</string>
+    <string name="rotate_every">Кожні %1$s хв</string>
+    <string name="rotate_next">Нова адреса за %1$s хв</string>
+    <string name="rotate_note">Зберігає вибрану країну, сервіси, сайти й подвійний захист. Якщо сервера не знайдено, підключення не перерветься, повторимо пошук за 5 хв.</string>
+    <string name="rotate_waits_tv">Призупинено, поки VPN роздається на телевізор, щоб він не втратив підключення.</string>
+    <string name="rotate_waits_own">Не змінює власний сервер, який ви вибрали самі.</string>
+    <string name="rotate_waits_pause">Зупинено, поки VPN призупинено.</string>
+</resources>
