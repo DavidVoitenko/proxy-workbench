@@ -31,7 +31,7 @@ Open **Tell a friend → GitHub does not open? → Give it without internet**. T
 
 After the third connection that opened sites, and not before the second day, a small card appears under the state: "Did it help? Star it on GitHub: that is how others find it". Whoever only looks for proxies sees it after the second search that found some.
 
-It comes once. After **Not now**, after the star, or when you have simply seen it, it never returns. It does not appear after a failure or while something is being searched.
+It comes once and says that everybody can see a star next to your GitHub name. After **Not now**, after the star, or when it has simply stood before your eyes for a few seconds, it never returns. It does not appear after a failure or while something is being searched.
 
 For this the app keeps a few numbers in `project-sign.json` in its data folder: how many connections and searches helped, how many days it was used up to the second one, and the version. After the invitation the numbers are deleted. Nothing of this file leaves the computer.
 
@@ -47,7 +47,7 @@ When something fails, a quiet link **Report a problem** stands under the message
 
 **Open the form on GitHub** opens a form with these fields filled in. Add what you did, read it and send it yourself. **Copy the text** is for everybody without an account and for the time when GitHub does not open. [More about reports](issue-report.md).
 
-The link is missing where a report would help nobody: a wrong key, a wrong password or no internet.
+The link is missing where a report would help nobody: a wrong key, a wrong password, no internet or a site that does not answer.
 
 ## After an update
 

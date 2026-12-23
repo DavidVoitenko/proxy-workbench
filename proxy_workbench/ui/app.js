@@ -37099,13 +37099,15 @@ if ($('gh-problem')) {
     else $('phase')?.closest('.card, section')?.after(found);
     return found;
   }
+  // The network or the site has stopped it, and the page says so. A report about that would help nobody.
+  const theirs = ['LOCAL_NETWORK_UNAVAILABLE', 'NETWORK_UNCERTAIN', 'TARGET_UNAVAILABLE', 'RATE_LIMITED'];
   // A search has helped when it is over and its list of working proxies is not empty.
   document.addEventListener('pwb:state', () => {
     const {job, running, progress} = state, list = state.export || {}, ended = !running && Boolean(job?.id) && job.action !== 'collect';
     const good = ended && job.exit_code === 0 && list.published && !list.stale && list.available > 0 &&
       Boolean(progress?.generation) && progress.generation === list.generation;
     if (good) worked('search', job.id);
-    const failed = ended && ![0, 130, null, undefined].includes(job.exit_code) ? job.id : null;
+    const failed = ended && ![0, 130, null, undefined].includes(job.exit_code) && !theirs.includes(progress?.stop_reason) ? job.id : null;
     if (failure?.id !== failed) {
       failure?.link.remove();
       failure = failed && {id: failed, link: problemLink('search', 'search_failed', progress?.stop_reason)};

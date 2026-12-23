@@ -46,9 +46,9 @@ class ProjectPages(unittest.TestCase):
         answer['export'] = dict(answer.get('export') or {}, published=True, stale=False, available=4, generation='g')
         for key, value in changes.items():
             answer[key].update(value)
+        self.page.goto('about:blank')           # First, so that no request of the old page is still on its way.
         self.page.unroute(STATE)
         self.page.route(STATE, lambda route: route.fulfill(json=answer) if 'stream' not in route.request.url else route.abort())
-        self.page.goto('about:blank')
         self.page.goto(self.url + '#scan')
 
     def test_the_invitation_comes_after_real_help_and_one_answer_ends_it(self):
@@ -149,6 +149,17 @@ class ProjectPages(unittest.TestCase):
         link.click()
         expect(self.page.locator('#gh-problem-text')).to_contain_text('Code: search_failed, E_DATA_WRITE')
         expect(self.page.locator('#gh-invite')).to_be_hidden()
+
+    def test_a_search_without_internet_is_no_problem_of_the_program(self):
+        from playwright.sync_api import expect
+        self.remember(helped=dict(search=1, connection=0, days=2, day='2026-01-01'))
+        for reason in ('LOCAL_NETWORK_UNAVAILABLE', 'TARGET_UNAVAILABLE'):
+            with self.subTest(reason):
+                self.searched(reason, job=dict(exit_code=1), progress=dict(phase='done', stop_reason=reason), export=dict(available=0))
+                self.until("state?.job?.id === '%s'" % reason)
+                self.page.wait_for_timeout(500)
+                expect(self.page.locator('.gh-found .gh-problem-link')).to_have_count(0)
+                expect(self.page.locator('#gh-invite')).to_be_hidden()
 
     def test_six_doors_lead_to_github_or_to_the_forms_of_the_page(self):
         from playwright.sync_api import expect
