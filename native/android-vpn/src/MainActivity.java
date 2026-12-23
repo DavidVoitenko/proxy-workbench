@@ -455,7 +455,7 @@ public final class MainActivity extends Activity {
         window.setOnDismissListener(d -> { if (preview == window) preview = null; });
         window.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         window.show();
-        for (int which : new int[]{AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE}) {
+        for (int which : new int[]{AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL}) {
             Button button = window.getButton(which);
             if (button != null) button.setFilterTouchesWhenObscured(true);
         }
@@ -490,22 +490,20 @@ public final class MainActivity extends Activity {
 
     /** The same before something that strangers can see. Whoever wants to know more reads the page about it, and nothing is agreed. */
     public void consent(String question, String yes, Runnable action) {
-        confirm(question, yes, action);
-        if (preview == null) return;
-        AlertDialog window = preview;
-        TextView words = window.findViewById(android.R.id.message);
-        if (words == null) return;
-        String link = Lang.t("risk_title");
-        android.text.SpannableString text = new android.text.SpannableString(question + "\n\n" + link);
-        text.setSpan(new android.text.style.ClickableSpan() {
-            @Override public void onClick(View view) {
-                if (preview != window) return;
-                dismissPreview();
-                open(new RiskScreen());
-            }
-        }, text.length() - link.length(), text.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        words.setText(text);
-        words.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
+        AlertDialog window = window(new AlertDialog.Builder(this).setMessage(question)
+            .setNegativeButton(Lang.t("cancel"), null)
+            .setNeutralButton(Lang.t("risk_title"), null)
+            .setPositiveButton(yes, null));
+        window.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+            if (preview != window) return;
+            dismissPreview();
+            open(new RiskScreen());
+        });
+        window.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            if (preview != window) return;
+            dismissPreview();
+            action.run();
+        });
     }
 
     // ---- Saved keys ----

@@ -124,6 +124,8 @@ public final class ReportScreen extends Screen {
         LinearLayout card = p.card(page);
         android.widget.TextView words = p.words(card, "", 14, 400, ui.text());
         words.setTypeface(android.graphics.Typeface.MONOSPACE);
+        words.setTextDirection(android.view.View.TEXT_DIRECTION_LTR);
+        words.setTextAlignment(android.view.View.TEXT_ALIGNMENT_VIEW_START);
         words.setText(text.trim());
         words.setTextIsSelectable(false);
         if (region != null) p.note(page, t("report_narrow"));

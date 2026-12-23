@@ -75,6 +75,8 @@ public final class HealthScreen extends Screen {
         LinearLayout box = p.card(more);
         TextView raw = p.words(box, "", 13, 400, ui.text());
         raw.setTypeface(Typeface.MONOSPACE);
+        raw.setTextDirection(android.view.View.TEXT_DIRECTION_LTR);
+        raw.setTextAlignment(android.view.View.TEXT_ALIGNMENT_VIEW_START);
         raw.setText(report.plainText.trim());
     }
 

@@ -167,7 +167,7 @@ public final class StepTrack extends LinearLayout {
 
     private void writeCount(int done, int total, AutoWay.Way way) {
         boolean tor = way == AutoWay.Way.TOR;
-        Ui.put(count, tor ? Lang.t("home_tor", done + "%") : Face.word("progress", done, total));
+        Ui.put(count, tor ? Lang.t("home_tor", "\u2066" + Lang.number(done) + "%\u2069") : Face.word("progress", done, total));
         boolean reserve = way == AutoWay.Way.RESERVE;
         count.setContentDescription(tor ? null : Lang.t(reserve ? "home_reserve_progress" : "home_progress", done, total));
     }

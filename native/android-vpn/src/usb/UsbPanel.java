@@ -142,6 +142,8 @@ public final class UsbPanel {
         label.setLabelFor(id);
         field.setSingleLine(true);
         field.setInputType(type);
+        field.setTextDirection(View.TEXT_DIRECTION_LTR);
+        field.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         field.setImeOptions(imeAction);
         field.setMinHeight(dp(48));
         field.setSaveEnabled(false);
@@ -155,13 +157,15 @@ public final class UsbPanel {
         error.setText(message);
         error.setVisibility(View.VISIBLE);
         if (wasVisible && error.isLaidOut()) {
-            scroll.smoothScrollTo(0, error.getBottom());
+            if (Ui.motion()) scroll.smoothScrollTo(0, error.getBottom());
+            else scroll.scrollTo(0, error.getBottom());
         } else {
             error.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
                 @Override public void onLayoutChange(View v, int left, int top, int right, int bottom,
                         int oldLeft, int oldTop, int oldRight, int oldBottom) {
                     error.removeOnLayoutChangeListener(this);
-                    scroll.smoothScrollTo(0, bottom);
+                    if (Ui.motion()) scroll.smoothScrollTo(0, bottom);
+                    else scroll.scrollTo(0, bottom);
                 }
             });
         }
@@ -352,6 +356,8 @@ public final class UsbPanel {
             });
             status.setSaveEnabled(false);
             status.setTypeface(Typeface.MONOSPACE);
+            status.setTextDirection(View.TEXT_DIRECTION_LTR);
+            status.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
             update(session);
         } catch (RuntimeException unavailable) {
             finish(Lang.t("usb_not_started"));

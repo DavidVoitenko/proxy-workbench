@@ -111,6 +111,8 @@ public final class ShareVpnScreen extends Screen {
         p.words(text, label, 15, 500, ui.muted());
         TextView big = p.words(text, value, p.narrow() ? 22 : 26, 700, ui.text());
         big.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        big.setTextDirection(View.TEXT_DIRECTION_LTR);
+        big.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         big.setFontFeatureSettings("tnum");
         big.setPadding(0, p.dp(2), 0, p.dp(2));
         big.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
@@ -152,6 +154,8 @@ public final class ShareVpnScreen extends Screen {
             row.addView(words, place);
             TextView ip = p.words(words, addr, 18, 600, ui.text());
             ip.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            ip.setTextDirection(View.TEXT_DIRECTION_LTR);
+            ip.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
             ip.setFontFeatureSettings("tnum");
             Button drop = p.quiet(row, t("beside_disconnect"), () -> TunnelService.revokeBeside(addr));
             drop.setTextColor(ui.tone(Ui.BAD));
