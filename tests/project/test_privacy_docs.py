@@ -109,6 +109,8 @@ def file_destinations(path):
             yield from zones.split(r'\n')
     # The namespace of SVG is a name, wherever it stands. Nothing contacts it.
     text = re.sub(r"""["']http://www\.w3\.org/2000/svg["']""", '', text)
+    # The text of the AGPL names its publisher. Nobody contacts that address.
+    text = text.replace('Free Software Foundation, Inc. <https://fsf.org/>', '')
     yield from destinations(text)
 
 

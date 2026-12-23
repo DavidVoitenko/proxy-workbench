@@ -45,7 +45,7 @@ Take a photo of this part now: without the internet you cannot open it.
 
 ## Is everything all right
 
-In the phone app, open **More**, then **Help**, and tap the first row **Is everything all right**. The same row also appears after a failed connection under **Other ways**.
+In the Android app, open **More**, then **Help**, and tap the first row **Is everything all right**. The same row also appears after a failed connection under **Other ways**.
 
 1. Tap **Check**.
 2. In order, the app checks the internet, the clock, the type of network, another VPN, VPN permission, server lists, the reserve, engine startup, the current connection, battery rules, notifications, free space, a newer version and the last crash.

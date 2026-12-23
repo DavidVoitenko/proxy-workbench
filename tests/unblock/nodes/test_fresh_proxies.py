@@ -239,7 +239,7 @@ class BrokenInputAndEngine(unittest.TestCase):
         measured, asked, opened = fresh_proxies.run_proxy_engine(
             Path('/fake/engine'), candidates, batch_size=2, budget=60, runner=runner, clock=lambda: clock_val[0]
         )
-        self.assertEqual(calls, [(['/fake/engine', '--proxies'], 2)])
+        self.assertEqual(calls, [([str(Path('/fake/engine')), '--proxies'], 2)])
         self.assertEqual((asked, opened, len(measured)), (2, 1, 1))
 
         answers = [
