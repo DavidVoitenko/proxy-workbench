@@ -584,3 +584,25 @@ func TestBesideAndPilotDoNotCorruptFrames(t *testing.T) {
 		t.Fatalf("expected 100 frames, got %d", count)
 	}
 }
+
+func TestBesideRejectsSelfPeer(t *testing.T) {
+	swap(t, &besideAllowLoopback, false)
+	ln, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	hub, _ := makeTestHub(t, true, func() int { return 0 })
+	hub.mu.Lock()
+	hub.listener = ln
+	hub.host = "192.168.1.5"
+	hub.allowed["192.168.1.42"] = true
+	hub.mu.Unlock()
+
+	hub.allow("192.168.1.5")
+	if hub.isAllowed("192.168.1.5") {
+		t.Fatal("allow() accepted the phone's own IP")
+	}
+	if !hub.isAllowed("192.168.1.42") {
+		t.Fatal("allow() dropped a legitimate peer")
+	}
+}

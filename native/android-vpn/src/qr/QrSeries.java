@@ -25,6 +25,7 @@ import org.proxyworkbench.vpn.servers.OpenNodes;
  */
 public final class QrSeries {
     public static final int MAX = 16 << 10, SIZE = 240; // the size of one part is read from a screen without trouble
+    private static final int MAX_PARTS = 200, MAX_RAW = MAX + 64;
     private static final Pattern CODE = Pattern.compile("(PWQ1/([0-9a-f]{16})/([1-9][0-9]{0,2})/([1-9][0-9]{0,2})/)([0-9a-f]{8})/([A-Za-z0-9_-]+)");
 
     /** What a scanned code changed. */
@@ -33,6 +34,7 @@ public final class QrSeries {
     private final TreeMap<Integer, byte[]> parts = new TreeMap<>();
     private String ident;
     private int total;
+    private int received;
 
     private static OpenNodes.Failure bad(String code) { return new OpenNodes.Failure(code); }
 
@@ -62,13 +64,15 @@ public final class QrSeries {
             return Seen.DAMAGED;
         }
         int number = Integer.parseInt(code.group(3)), count = Integer.parseInt(code.group(4));
-        if (number > count) return Seen.DAMAGED;
+        if (number > count || count > MAX_PARTS || part.length == 0 || part.length > MAX_RAW) return Seen.DAMAGED;
         if (ident != null && (!ident.equals(code.group(2)) || total != count)) return Seen.OTHER_SERIES;
         byte[] known = parts.get(number);
         if (known != null) return Arrays.equals(known, part) ? Seen.AGAIN : Seen.OTHER_SERIES;
+        if (received + part.length > MAX_RAW) return Seen.DAMAGED;
         ident = code.group(2);
         total = count;
         parts.put(number, part);
+        received += part.length;
         return Seen.NEW;
     }
 
@@ -77,8 +81,10 @@ public final class QrSeries {
         if (!complete()) throw bad("chunks_missing");
         ByteArrayOutputStream body = new ByteArrayOutputStream();
         for (byte[] part : parts.values()) body.write(part, 0, part.length);
-        byte[] raw = body.toByteArray(), data = Arrays.copyOfRange(raw, Math.min(1, raw.length), raw.length);
-        if (raw.length > 0 && raw[0] == 'z') data = inflate(data);
+        byte[] raw = body.toByteArray();
+        if (raw.length == 0 || (raw[0] != 'r' && raw[0] != 'z')) throw bad("chunk_damaged");
+        byte[] data = Arrays.copyOfRange(raw, 1, raw.length);
+        if (raw[0] == 'z') data = inflate(data);
         if (data.length == 0 || data.length > MAX || !name(data).equals(ident)) throw bad("chunk_damaged");
         return data;
     }

@@ -187,6 +187,7 @@ public final class Beside {
     public synchronized String allowCommand(String address) {
         if (!isPrivateIpv4(address) || phase != Phase.ON) return null;
         String clean = address.trim();
+        if (clean.equals(host)) return null;
         if (!allowed.contains(clean) && allowed.size() >= MAX_ALLOWED) return null;
         asking.remove(clean);
         allowed.add(clean);
@@ -226,6 +227,14 @@ public final class Beside {
         resumeHost = "";
         resumePort = 0;
         resumeAllowed.clear();
+    }
+
+    public synchronized boolean hasPendingResume() { return !resumeHost.isEmpty(); }
+
+    public synchronized boolean dropSuspendedIfUnavailable(List<String> currentAddresses) {
+        if (resumeHost.isEmpty() || stillAvailable(resumeHost, currentAddresses)) return false;
+        clearResumeLocked();
+        return true;
     }
 
     /** Saves the current listener so it can be restored after a server switch restarts the core. */
@@ -316,7 +325,7 @@ public final class Beside {
             Object addrObj = doc.get("address");
             if (!(addrObj instanceof String)) return false;
             String addr = ((String) addrObj).trim();
-            if (!isPrivateIpv4(addr) || allowed.contains(addr) || asking.contains(addr)) return false;
+            if (!isPrivateIpv4(addr) || addr.equals(host) || allowed.contains(addr) || asking.contains(addr)) return false;
             if (asking.size() >= MAX_ASKING) return false;
             asking.add(addr);
             return true;

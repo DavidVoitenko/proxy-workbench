@@ -79,7 +79,8 @@ type curtained struct {
 }
 
 func (w curtained) ServeMsg(ctx context.Context, m *dns.Msg) (*dns.Msg, error) {
-	local := len(m.Question) == 1 && slices.Contains([]uint16{dns.TypeA, dns.TypeAAAA, dns.TypeSVCB, dns.TypeHTTPS}, m.Question[0].Qtype)
+	local := len(m.Question) == 1 && !atHome(m.Question[0].Name) &&
+		slices.Contains([]uint16{dns.TypeA, dns.TypeAAAA, dns.TypeSVCB, dns.TypeHTTPS}, m.Question[0].Qtype)
 	if !local && !veiled.Load().lifted(w.group.current()) {
 		return nil, errVeiled
 	}

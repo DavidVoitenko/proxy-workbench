@@ -19,11 +19,13 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import java.io.File;
-import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.LongConsumer;
@@ -48,6 +50,7 @@ import org.proxyworkbench.vpn.state.Locales;
  */
 public final class AutoUpdate {
     public static final String OPEN = "org.proxyworkbench.vpn.UPDATE";
+    private static final String NOTICE_TOKEN = "notice_token";
     private static final int DAILY = 1, NIGHT = 2, NOTE = 4;
     private static final long HOUR_MS = 60 * 60_000L, DAY_MS = 24 * HOUR_MS, FIRST_MS = 5_000, AGAIN_MS = 20_000;
     private static final Object WAITS = new Object();
@@ -156,11 +159,13 @@ public final class AutoUpdate {
 
     /** After an update, or when a file is of no use. */
     public static void clean(Context context) {
-        memory(context).edit().remove("version").remove("ready").remove("since").remove("noted").apply();
-        context.getSystemService(JobScheduler.class).cancel(NIGHT);
-        context.getSystemService(NotificationManager.class).cancel(NOTE);
-        File[] files = new File(context.getNoBackupFilesDir(), "update").listFiles();
-        if (files != null) for (File file : files) file.delete();
+        synchronized (AutoUpdate.class) {
+            memory(context).edit().remove("version").remove("ready").remove("ready_sha256").remove("since").remove("noted").apply();
+            context.getSystemService(JobScheduler.class).cancel(NIGHT);
+            context.getSystemService(NotificationManager.class).cancel(NOTE);
+            File[] files = new File(context.getNoBackupFilesDir(), "update").listFiles();
+            if (files != null) for (File file : files) file.delete();
+        }
     }
 
     // ---- The network. Never on the main thread ----
@@ -216,7 +221,9 @@ public final class AutoUpdate {
             if (failure.code.equals("unverified")) memory(context).edit().putString("refused", found.version).apply();
             throw failure;
         }
-        memory(context).edit().putString("ready", found.version).putLong("since", System.currentTimeMillis()).remove("refused").apply();
+        String sum = Updates.sha256(target);
+        memory(context).edit().putString("ready", found.version).putString("ready_sha256", sum)
+            .putLong("since", System.currentTimeMillis()).remove("refused").apply();
     }
 
     private static void look(Context window, Runnable end) {
@@ -292,20 +299,35 @@ public final class AutoUpdate {
         }, "update").start();
     }
 
-    /** Checks the file once more and gives it to Android, which compares the certificate again. Not on the main thread. */
-    public static void install(Context context) throws IOException {
-        String version = ready(context);
-        if (version == null) throw new OpenNodes.Failure("update_gone");
-        File file = file(context, version);
-        ApkFiles files = new ApkFiles(context);
-        if (Updates.judge(files.own(), files.inspect(file)) != Updates.Verdict.NEWER) {
+    private static String verifyReady(Context context, String version, File file) throws IOException {
+        String expected = memory(context).getString("ready_sha256", null);
+        String digest = Updates.sha256(file);
+        if (expected == null || expected.isEmpty()
+                || !MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8), digest.getBytes(StandardCharsets.UTF_8))) {
             clean(context);
             throw new OpenNodes.Failure("unverified");
         }
-        give(context, file);
+        ApkFiles files = new ApkFiles(context);
+        Updates.Apk apk = files.inspect(file);
+        if (Updates.judge(files.own(), apk) != Updates.Verdict.NEWER || apk.code != Updates.code(version)) {
+            clean(context);
+            throw new OpenNodes.Failure("unverified");
+        }
+        return digest;
     }
 
-    private static void give(Context context, File file) throws IOException {
+    /** Checks the file once more and gives it to Android, which compares the certificate again. Not on the main thread. */
+    public static void install(Context context) throws IOException {
+        synchronized (AutoUpdate.class) {
+            String version = ready(context);
+            if (version == null) throw new OpenNodes.Failure("update_gone");
+            File file = file(context, version);
+            String digest = verifyReady(context, version, file);
+            give(context, file, digest);
+        }
+    }
+
+    private static void give(Context context, File file, String expectedSha256) throws IOException {
         PackageInstaller installer = context.getPackageManager().getPackageInstaller();
         for (PackageInstaller.SessionInfo old : installer.getMySessions()) installer.abandonSession(old.getSessionId());
         PackageInstaller.SessionParams wish = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
@@ -314,10 +336,13 @@ public final class AutoUpdate {
         if (Build.VERSION.SDK_INT >= 31) wish.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
         int id = installer.createSession(wish);
         try (PackageInstaller.Session session = installer.openSession(id)) {
-            try (InputStream input = new FileInputStream(file); OutputStream output = session.openWrite("app", 0, file.length())) {
-                byte[] block = new byte[64 << 10];
-                for (int n; (n = input.read(block)) > 0; ) output.write(block, 0, n);
+            try (OutputStream output = session.openWrite("app", 0, file.length())) {
+                Updates.copyVerified(file, output, expectedSha256);
                 session.fsync(output);
+            } catch (IOException | RuntimeException failed) {
+                session.abandon();
+                if (failed instanceof OpenNodes.Failure) clean(context);
+                throw failed;
             }
             // Android writes its answer into this intent, so it must be able to.
             int change = Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0;
@@ -346,14 +371,40 @@ public final class AutoUpdate {
 
     /** The file for the installer of Android, which reads it from ShareFiles. For phones that refuse the way above. */
     public static File copy(Context context) throws IOException {
-        String version = ready(context);
-        if (version == null) throw new OpenNodes.Failure("update_gone");
-        File copy = ShareFiles.create(context, Updates.fileName(version));
-        java.nio.file.Files.copy(file(context, version).toPath(), copy.toPath());
-        return copy;
+        synchronized (AutoUpdate.class) {
+            String version = ready(context);
+            if (version == null) throw new OpenNodes.Failure("update_gone");
+            File source = file(context, version);
+            String digest = verifyReady(context, version, source);
+            File copy = ShareFiles.create(context, Updates.fileName(version));
+            try (OutputStream out = new FileOutputStream(copy)) {
+                Updates.copyVerified(source, out, digest);
+            } catch (IOException | RuntimeException failed) {
+                copy.delete();
+                if (failed instanceof OpenNodes.Failure) clean(context);
+                throw failed;
+            }
+            return copy;
+        }
     }
 
     // ---- The notice ----
+
+    private static String freshToken() {
+        byte[] bytes = new byte[16];
+        new SecureRandom().nextBytes(bytes);
+        StringBuilder out = new StringBuilder(32);
+        for (byte b : bytes) out.append(String.format(java.util.Locale.ROOT, "%02x", b));
+        return out.toString();
+    }
+
+    public static boolean fromNotice(Context context, Intent intent) {
+        if (intent == null) return false;
+        String expected = memory(context).getString(NOTICE_TOKEN, null);
+        String got = intent.getStringExtra(NOTICE_TOKEN);
+        return expected != null && !expected.isEmpty() && got != null
+            && MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8), got.getBytes(StandardCharsets.UTF_8));
+    }
 
     private static void ask(Context context) {
         String version = ready(context);
@@ -363,13 +414,14 @@ public final class AutoUpdate {
     /** Once for every version. */
     private static void note(Context context, String title, String text, String what) {
         if (what.equals(memory(context).getString("noted", null))) return;
+        String token = freshToken();
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         manager.createNotificationChannel(new NotificationChannel("update", Lang.t("menu_update"), NotificationManager.IMPORTANCE_DEFAULT));
         manager.notify(NOTE, new Notification.Builder(context, "update")
             .setSmallIcon(TunnelService.icon(context)).setAutoCancel(true)
             .setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
-            .setContentIntent(PendingIntent.getActivity(context, 2, new Intent(context, MainActivity.class).setAction(OPEN),
+            .setContentIntent(PendingIntent.getActivity(context, 2, new Intent(context, MainActivity.class).setAction(OPEN).putExtra(NOTICE_TOKEN, token),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());
-        memory(context).edit().putString("noted", what).apply();
+        memory(context).edit().putString("noted", what).putString(NOTICE_TOKEN, token).apply();
     }
 }
