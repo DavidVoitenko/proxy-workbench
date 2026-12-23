@@ -1,0 +1,49 @@
+---
+layout: guide
+lang: en
+title: "Xbox through a VPN: hotspot, cable or router"
+description: "An Xbox has no proxy setting. Working ways: a Windows hotspot, a cable from a computer, or a router."
+entrance: open
+order: 18.3
+---
+
+# Xbox through a VPN: hotspot, cable or router
+
+[Русский](xbox.ru.md)
+
+Xbox Series X|S and Xbox One have no proxy setting in their network menu. You cannot enter an address and port from a phone or computer. Use a Windows computer with the VPN for the whole computer, or a router.
+
+**The button you need: Entire computer**
+
+## Mobile hotspot on a Windows computer
+
+1. Open Proxy Workbench on Windows and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download). Press **Connect**.
+2. Open **All ways and settings** and turn on **Entire computer**. Press **Yes** when Windows asks for permission, and wait for **All browsers and apps**. See [choose what goes through the VPN](whole-computer.md).
+3. In Windows open Settings → Network & internet → Mobile hotspot. Choose the internet connection to share, pick Wi-Fi, note the network name and password, and turn Mobile hotspot on.
+4. On Xbox press the Xbox button, open Profile & system → Settings → General → Network settings, and connect to that Windows Wi-Fi network.
+
+On some Windows versions, Mobile hotspot shares the physical Wi-Fi or Ethernet adapter directly instead of the VPN tunnel. If Xbox still shows your regular address or region, use the Ethernet cable method or a router below.
+
+## Ethernet cable from a Windows computer
+
+1. Connect the Xbox to the Windows computer with an Ethernet cable. Keep **Entire computer** turned on in Proxy Workbench.
+2. On Windows press Win+R, type `ncpa.cpl` and press Enter. Open Properties of the active VPN network adapter, go to the Sharing tab, allow other network users to connect through this computer's internet connection, and choose the Ethernet adapter connected to the Xbox.
+3. On Xbox open Profile & system → Settings → General → Network settings → Advanced settings. Keep IP settings and DNS settings on Automatic.
+
+## A router
+
+This is the most reliable way for Xbox, and the computer can stay off. You need [your own server](i-have-a-key.md). In Proxy Workbench open **Phone and other devices** → **Router** and save a file for WireGuard or OpenClash. See [a TV, a console or a router](tv-console-router.md) and [router setup](../phone/other-devices.md#router).
+
+## What goes through and how to switch back
+
+- When the Windows tunnel or router carries Xbox traffic, the store, video apps and downloads go through the VPN.
+- Online play and party chat use UDP. On free servers UDP can be slow or give strict NAT. For online play over UDP, a router with your own server is the most reliable choice.
+- An Xbox has no proxy setting to switch off. When you finish, turn off Mobile hotspot or internet connection sharing on Windows and reconnect Xbox to your regular home Wi-Fi or router.
+
+## If it did not work
+
+- **Xbox still sees your regular address.** Windows Mobile hotspot may have bypassed the VPN adapter. Use Ethernet cable sharing from the VPN adapter or a router.
+- **Online play or voice chat fails.** This is often UDP or NAT on a free server. Try another server or your own server on a router.
+- **No internet after unplugging the cable.** Reconnect Xbox to your home Wi-Fi and check that IP settings and DNS settings are set to Automatic.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

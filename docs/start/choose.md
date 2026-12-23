@@ -25,7 +25,7 @@ Pick the line that sounds like you. Every page has a few short steps.
 - **Telegram:** [bring the messages back](telegram.md).
 - **For every program, or only for some sites:** [choose what goes through the VPN](whole-computer.md).
 - **Only one program, or every program but one:** [one program through the VPN](one-program.md).
-- **A TV, a console or the whole home:** [bring the VPN there](tv-console-router.md).
+- **A TV, a console or the whole home:** [bring the VPN there](tv-console-router.md) ([PlayStation](playstation.md), [Nintendo Switch](nintendo-switch.md), [Xbox](xbox.md), [Android TV and other TVs](android-tv.md)).
 - **A certain country:** [choose a country](choose-country.md).
 - **Is this server any good?** [Check the speed and the address](check-connection.md).
 
