@@ -27,6 +27,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.io.IOException;
+import org.proxyworkbench.vpn.MainActivity;
 import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.session.CoreSession;
 import org.proxyworkbench.vpn.state.Lang;
@@ -99,6 +100,7 @@ public final class UsbPanel {
         dialog = window;
         try {
             window.show();
+            if (activity instanceof MainActivity) ((MainActivity) activity).shown(window);
         } catch (WindowManager.BadTokenException detached) {
             if (dialog == window) dialog = null;
             return false;

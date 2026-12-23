@@ -225,6 +225,7 @@ public final class AppLock {
     }
 
     private void showCover(MainActivity app, ViewGroup root, Ui ui) {
+        app.closeWindows();
         if (cover != null) {
             root.bringChildToFront(cover);
             return;

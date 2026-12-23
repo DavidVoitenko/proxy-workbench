@@ -136,6 +136,14 @@ class QuietManifestAndDrawables(unittest.TestCase):
 
 
 class QuietPurityAndWiring(unittest.TestCase):
+    def test_no_question_stays_above_the_locked_page(self):
+        lock = (PHONE / 'src/AppLock.java').read_text('utf-8')
+        self.assertLess(lock.index('app.closeWindows();'), lock.index('if (cover != null) {'))
+        for file in sorted((PHONE / 'src').rglob('*.java')):
+            text = file.read_text('utf-8')
+            with self.subTest(file=file.name):
+                self.assertEqual(text.count('.create();'), len(re.findall(r'(?<!void )\bshown\(window\);', text)))
+
     def test_every_notice_is_neutral_in_disguise(self):
         """Whoever adds a notice has to think of the person whose phone somebody else looks at."""
         for file in sorted((PHONE / 'src').rglob('*.java')):
