@@ -39,7 +39,7 @@ import org.proxyworkbench.vpn.ui.Ui;
 public final class ShieldScreen extends Screen {
     private String shown;
 
-    @Override public String title() { return t("guard_two_title"); }
+    @Override public String title() { return t("seal_page"); }
 
     @Override public void build() {
         Parts p = new Parts(this);
@@ -257,8 +257,8 @@ public final class ShieldScreen extends Screen {
         TextView sign = ui.type(pane, "", ui.compact() ? 15 : 16, 400);
         sign.setText((isSealed ? Kind.SEALED : Kind.TWO).before(ui.dark, ""));
         sign.setGravity(Gravity.CENTER);
-        pane.setContentDescription(Lang.join(Lang.t("guard_two_title") + ":", text));
-        pane.setTooltipText(Lang.t("guard_two_title"));
+        pane.setContentDescription(Lang.join(Lang.t("seal_page") + ":", text));
+        pane.setTooltipText(Lang.t("seal_page"));
         return true;
     }
 

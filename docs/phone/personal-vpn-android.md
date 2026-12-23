@@ -100,7 +100,7 @@ Choose **Only the chosen ones** to send up to 50 selected apps through the VPN a
 ### Double protection: two servers in a row
 
 One server hides you from the sites, but its owner sees which sites you open, and free servers belong to strangers.
-**More → For experienced people → Double protection** lets you choose:
+**More → Protection** lets you choose:
 
 | Level | What it means |
 | --- | --- |
@@ -675,7 +675,7 @@ phone, and every control has a name for TalkBack.
 ### Двойная защита
 
 Один сервер скрывает вас от сайтов, но его владелец видит, какие сайты вы открываете, а бесплатные серверы держат
-незнакомые люди. Выбор — на странице **Ещё → Для опытных → Двойная защита**:
+незнакомые люди. Выбор — на странице **Ещё → Защита**:
 
 * **Обычная** — один сервер. Сайты видят сервер, а не вас. Владелец сервера видит адреса сайтов, которые вы открываете.
 * **Двойная** — два сервера в двух странах. Первый знает вас, но не сайты. Второй — наоборот. Работает медленнее.

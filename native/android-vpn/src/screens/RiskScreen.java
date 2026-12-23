@@ -5,6 +5,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import org.proxyworkbench.vpn.screens.keys.AddScreen;
 import org.proxyworkbench.vpn.screens.settings.AppsScreen;
+import org.proxyworkbench.vpn.screens.settings.ShieldScreen;
 import org.proxyworkbench.vpn.ui.Parts;
 import org.proxyworkbench.vpn.ui.Ui;
 
@@ -31,6 +32,7 @@ public final class RiskScreen extends Screen {
         p.second(page, t("help_own_server"), () -> app.open(new AddScreen()));
 
         p.section(page, t("risk_protects"));
+        p.row(p.group(page), "guard", Parts.GREEN, t("seal_risk"), t("seal_risk_hint"), "", () -> app.open(new ShieldScreen()));
         shield("lock", t("risk_lock"), t("risk_lock_text"));
         shield("close", t("risk_plain"), t("risk_plain_text"));
         shield("double", t("risk_two"), t("risk_two_text"));

@@ -192,38 +192,6 @@ public final class ServiceBadgeView extends View {
             callDrawable.setBounds(Math.round(rect.left) + pad, Math.round(rect.top) + pad,
                 Math.round(rect.right) - pad, Math.round(rect.bottom) - pad);
             callDrawable.draw(c);
-        } else if (sign.mark == ServiceFace.Mark.DIAMOND) {
-            float d = w * .28f;
-            float inner = d * .30f;
-            markPath.rewind();
-            markPath.moveTo(cx, cy - d);
-            markPath.quadTo(cx + inner * .4f, cy - inner * .4f, cx + d, cy);
-            markPath.quadTo(cx + inner * .4f, cy + inner * .4f, cx, cy + d);
-            markPath.quadTo(cx - inner * .4f, cy + inner * .4f, cx - d, cy);
-            markPath.quadTo(cx - inner * .4f, cy - inner * .4f, cx, cy - d);
-            markPath.close();
-            fillPaint.setColor(sign.fgColor);
-            c.drawPath(markPath, fillPaint);
-        } else if (sign.mark == ServiceFace.Mark.PLANE) {
-            markPath.rewind();
-            markPath.moveTo(cx + w * .26f, cy - h * .20f);
-            markPath.lineTo(cx - w * .28f, cy + h * .02f);
-            markPath.lineTo(cx - w * .04f, cy + h * .09f);
-            markPath.lineTo(cx + w * .09f, cy + h * .26f);
-            markPath.close();
-            fillPaint.setColor(sign.fgColor);
-            c.drawPath(markPath, fillPaint);
-            strokePaint.setColor(ui.dark ? sign.fillDark : sign.fillLight);
-            strokePaint.setStrokeWidth(Math.max(1f, w * .05f));
-            c.drawLine(cx - w * .04f, cy + h * .09f, cx + w * .17f, cy - h * .10f, strokePaint);
-        } else if (sign.mark == ServiceFace.Mark.NOTE) {
-            float sw = Math.max(1.4f, w * .09f);
-            strokePaint.setStrokeWidth(sw);
-            // Offset cyan & white echo for crisp original note mark
-            strokePaint.setColor(0xFF25F4EE);
-            drawNote(c, cx - w * .03f, cy - h * .02f, w, h, strokePaint, fillPaint);
-            strokePaint.setColor(sign.fgColor);
-            drawNote(c, cx + w * .01f, cy + h * .01f, w, h, strokePaint, fillPaint);
         } else {
             String glyph = sign.glyph;
             float size = glyph.length() <= 1 ? w * .54f : w * .40f;
@@ -234,15 +202,6 @@ public final class ServiceBadgeView extends View {
         }
     }
 
-    private static void drawNote(Canvas c, float cx, float cy, float w, float h, Paint strokePaint, Paint fillPaint) {
-        float stemX = cx + w * .06f;
-        float topY = cy - h * .22f;
-        float botY = cy + h * .14f;
-        c.drawLine(stemX, topY, stemX, botY, strokePaint);
-        c.drawLine(stemX, topY, stemX + w * .15f, topY + h * .07f, strokePaint);
-        fillPaint.setColor(strokePaint.getColor());
-        c.drawCircle(stemX - w * .10f, botY, w * .105f, fillPaint);
-    }
 
     static void drawBadge(
             Canvas c, Ui ui, ServiceFace.Badge badge, float cx, float cy, float r, float spinAngle,

@@ -32,4 +32,8 @@
     <string name="seal_guard_line_hint">ترافیک از Cloudflare WARP می‌گذرد، بنابراین سرور اول نمی‌تواند صفحه‌ها را بخواند یا تغییر دهد.</string>
     <string name="seal_checked_only">فقط با هویت تأییدشده</string>
     <string name="seal_checked_only_hint">سرورهای کمتر</string>
+    <string name="seal_page">حفاظت</string>
+    <string name="seal_page_hint">چه کسی می‌بیند کدام سایت‌ها را باز می‌کنید</string>
+    <string name="seal_risk">پنهان‌کردن سایت‌ها از گردانندهٔ سرور</string>
+    <string name="seal_risk_hint">حفاظت «مهروموم‌شده» از مسیر Cloudflare پشت سرور می‌گذرد</string>
 </resources>

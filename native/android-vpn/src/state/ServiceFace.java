@@ -5,15 +5,15 @@ import java.util.List;
 import java.util.Locale;
 import org.proxyworkbench.vpn.check.Services;
 
-/** Pure mapping from service IDs/hosts to original signs, badges, and summaries. No Android imports. */
+/** Which sign, badge and summary a service has. No Android imports. */
 public final class ServiceFace {
     public enum Badge { OPENED, SLOW, CLOSED, CHECKING, NOT_CHECKED }
 
-    public enum Mark { DRAWABLE, LETTER, SPARK, NOTE, PLANE, DIAMOND, CALL }
+    public enum Mark { DRAWABLE, LETTER, CALL }
 
     public static final class Sign {
         public final String id;          // canonical key or null for unknown sites
-        public final String drawable;    // nullable; only existing site_* drawables
+        public final String drawable;    // nullable; one of the site_* drawables, see packaging/icon/services.py
         public final String glyph;       // short monogram for LETTER/fallback
         public final int fillDark;
         public final int fillLight;
@@ -51,47 +51,47 @@ public final class ServiceFace {
                     return new Sign("chatgpt", "site_chatgpt", "AI", 0xFF10A37F, 0xFF10A37F, 0xFFFFFFFF, Mark.DRAWABLE);
                 case "tiktok":
                 case "tiktok.com":
-                    return new Sign("tiktok", null, "T", 0xFF171C24, 0xFF1D2430, 0xFFFFFFFF, Mark.NOTE);
+                    return new Sign("tiktok", "site_tiktok", "T", 0xFF171C24, 0xFF1D2430, 0xFFFFFFFF, Mark.DRAWABLE);
                 case "facebook":
                 case "facebook.com":
                 case "fb.com":
-                    return new Sign("facebook", null, "f", 0xFF1877F2, 0xFF1465CC, 0xFFFFFFFF, Mark.LETTER);
+                    return new Sign("facebook", "site_facebook", "f", 0xFF1877F2, 0xFF1465CC, 0xFFFFFFFF, Mark.DRAWABLE);
                 case "telegram":
                 case "telegram.org":
                 case "t.me":
-                    return new Sign("telegram", null, "Tg", 0xFF1F96D1, 0xFF1279AD, 0xFFFFFFFF, Mark.PLANE);
+                    return new Sign("telegram", "site_telegram", "Tg", 0xFF1F96D1, 0xFF1279AD, 0xFFFFFFFF, Mark.DRAWABLE);
                 case "whatsapp":
                 case "whatsapp.com":
                 case "wa.me":
-                    return new Sign("whatsapp", null, "W", 0xFF1D9E52, 0xFF137D3E, 0xFFFFFFFF, Mark.LETTER);
+                    return new Sign("whatsapp", "site_whatsapp", "W", 0xFF1D9E52, 0xFF137D3E, 0xFFFFFFFF, Mark.DRAWABLE);
                 case "discord":
                 case "discord.com":
                 case "discord.gg":
-                    return new Sign("discord", null, "D", 0xFF5865F2, 0xFF4752C4, 0xFFFFFFFF, Mark.LETTER);
+                    return new Sign("discord", "site_discord", "D", 0xFF5865F2, 0xFF4752C4, 0xFFFFFFFF, Mark.DRAWABLE);
                 case "claude":
                 case "claude.ai":
-                    return new Sign("claude", null, "C", 0xFFC45E37, 0xFFA84925, 0xFFFFFFFF, Mark.LETTER);
+                    return new Sign("claude", "site_claude", "C", 0xFFC45E37, 0xFFA84925, 0xFFFFFFFF, Mark.DRAWABLE);
                 case "gemini":
                 case "gemini.google.com":
-                    return new Sign("gemini", null, "G", 0xFF3B6CF5, 0xFF2855CC, 0xFFFFFFFF, Mark.DIAMOND);
+                    return new Sign("gemini", "site_gemini", "G", 0xFF3B6CF5, 0xFF2855CC, 0xFFFFFFFF, Mark.DRAWABLE);
                 case "copilot":
                 case "copilot.microsoft.com":
-                    return new Sign("copilot", null, "Co", 0xFF2563EB, 0xFF1D4ED8, 0xFFFFFFFF, Mark.LETTER);
+                    return new Sign("copilot", "site_copilot", "Co", 0xFF2563EB, 0xFF1D4ED8, 0xFFFFFFFF, Mark.DRAWABLE);
                 case "grok":
                 case "grok.com":
-                    return new Sign("grok", null, "Gr", 0xFF2B3645, 0xFF1F2937, 0xFFFFFFFF, Mark.LETTER);
+                    return new Sign("grok", "site_grok", "Gr", 0xFF2B3645, 0xFF1F2937, 0xFFFFFFFF, Mark.DRAWABLE);
                 case "perplexity":
                 case "perplexity.ai":
-                    return new Sign("perplexity", null, "P", 0xFF1B7F8E, 0xFF146673, 0xFFFFFFFF, Mark.LETTER);
+                    return new Sign("perplexity", "site_perplexity", "P", 0xFF1B7F8E, 0xFF146673, 0xFFFFFFFF, Mark.DRAWABLE);
                 case "deepseek":
                 case "deepseek.com":
-                    return new Sign("deepseek", null, "DS", 0xFF4355E8, 0xFF3343C4, 0xFFFFFFFF, Mark.LETTER);
+                    return new Sign("deepseek", "site_deepseek", "DS", 0xFF4355E8, 0xFF3343C4, 0xFFFFFFFF, Mark.DRAWABLE);
                 case "midjourney":
                 case "midjourney.com":
-                    return new Sign("midjourney", null, "M", 0xFF6D42C7, 0xFF5832A6, 0xFFFFFFFF, Mark.LETTER);
+                    return new Sign("midjourney", "site_midjourney", "M", 0xFF6D42C7, 0xFF5832A6, 0xFFFFFFFF, Mark.DRAWABLE);
                 case "mistral":
                 case "mistral.ai":
-                    return new Sign("mistral", null, "Mi", 0xFFC95D12, 0xFFA3470A, 0xFFFFFFFF, Mark.LETTER);
+                    return new Sign("mistral", "site_mistral", "Mi", 0xFFC95D12, 0xFFA3470A, 0xFFFFFFFF, Mark.DRAWABLE);
                 case "games":
                 case "calls":
                     return new Sign("games", null, "G", 0xFF0E7490, 0xFF0B5C73, 0xFFFFFFFF, Mark.CALL);

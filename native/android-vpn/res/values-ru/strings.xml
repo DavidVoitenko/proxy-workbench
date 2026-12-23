@@ -737,7 +737,6 @@
     <string name="guard_one_hint">Один сервер. Сайты видят сервер, а не вас. Владелец сервера видит адреса сайтов, которые вы открываете.</string>
     <string name="guard_two">Двойная</string>
     <string name="guard_two_hint">Два сервера в двух странах. Первый знает вас, но не сайты. Второй — наоборот. Работает медленнее.</string>
-    <string name="guard_two_title">Двойная защита</string>
     <string name="guard_route">%1$s → %2$s</string>
     <string name="guard_line_lowered">Сейчас только один сервер</string>
     <string name="guard_lowered_hint">Пара серверов не нашлась, и сейчас работает один. Его владелец видит, какие сайты вы открываете.</string>

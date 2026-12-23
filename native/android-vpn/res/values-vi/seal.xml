@@ -32,4 +32,8 @@
     <string name="seal_guard_line_hint">Lưu lượng đi qua Cloudflare WARP nên máy chủ đầu tiên không thể đọc hoặc sửa nội dung trang.</string>
     <string name="seal_checked_only">Chỉ dùng máy chủ đã xác minh</string>
     <string name="seal_checked_only_hint">Ít máy chủ hơn</string>
+    <string name="seal_page">Bảo vệ</string>
+    <string name="seal_page_hint">Ai thấy bạn truy cập những trang web nào</string>
+    <string name="seal_risk">Ẩn các trang web khỏi chủ máy chủ</string>
+    <string name="seal_risk_hint">Chế độ bảo vệ “Kín” kết nối qua Cloudflare ở phía sau máy chủ.</string>
 </resources>

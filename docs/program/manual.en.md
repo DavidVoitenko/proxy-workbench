@@ -1350,7 +1350,7 @@ On the **Internet** page choose **All ways and settings → Protection: usual, s
 
 Under **What is protected now** and on the connection details page, the app shows whether the way to the server is encrypted and its identity is checked, or encrypted without a checked identity. Automatic choice prefers checked servers even when an unchecked one is up to 300 ms faster. Turn on **Only with a checked identity** in protection settings to skip unchecked servers (fewer servers may be available).
 
-The Android app has the same choices: **Sealed** and **Double** under **More → For experienced people**, and **Only with a checked identity** beside them.
+The Android app has the same choices under **More → Protection**.
 
 ### How do I suggest a source?
 

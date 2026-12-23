@@ -737,7 +737,6 @@
     <string name="guard_one_hint">Bitta server. Saytlar sizni emas, serverni ko‘radi. Server egasi siz ochadigan saytlarning manzillarini ko‘radi.</string>
     <string name="guard_two">Ikki karra</string>
     <string name="guard_two_hint">Ikki mamlakatda ikkita server. Birinchisi sizni biladi, ammo saytlarni bilmaydi. Ikkinchisi esa aksincha. Sekinroq.</string>
-    <string name="guard_two_title">Ikki karra himoya</string>
     <string name="guard_route">%1$s → %2$s</string>
     <string name="guard_line_lowered">Hozircha bitta server</string>
     <string name="guard_lowered_hint">Ikkita server topilmadi, shu sababli bu ulanish bitta server orqali o‘tadi. Uning egasi qaysi saytlarni ochishingizni ko‘radi.</string>

@@ -32,4 +32,8 @@
     <string name="seal_guard_line_hint">Trafik Cloudflare WARP üzerinden geçer, bu yüzden ilk sunucu sayfaları okuyamaz veya değiştiremez.</string>
     <string name="seal_checked_only">Yalnızca kimliği doğrulanmış sunucular</string>
     <string name="seal_checked_only_hint">Daha az sunucu</string>
+    <string name="seal_page">Koruma</string>
+    <string name="seal_page_hint">Açtığınız siteleri kim görebilir</string>
+    <string name="seal_risk">Açtığınız siteleri sunucu sahibinden gizleyin</string>
+    <string name="seal_risk_hint">“Mühürlü” koruma, sunucunun arkasındaki Cloudflare ağı üzerinden geçer.</string>
 </resources>

@@ -32,4 +32,8 @@
     <string name="seal_guard_line_hint">Трафик Cloudflare WARP арқылы өтеді, сондықтан бірінші сервер беттерді оқи да, өзгерте де алмайды.</string>
     <string name="seal_checked_only">Тек тексерілген сервер</string>
     <string name="seal_checked_only_hint">Сервер саны азаяды</string>
+    <string name="seal_page">Қорғаныс</string>
+    <string name="seal_page_hint">Қандай сайттарды ашатыныңызды кім көреді</string>
+    <string name="seal_risk">Сайттарды сервер иесінен жасыру</string>
+    <string name="seal_risk_hint">«Жабық» қорғаныс сервердің артындағы Cloudflare желісі арқылы бағытталады</string>
 </resources>

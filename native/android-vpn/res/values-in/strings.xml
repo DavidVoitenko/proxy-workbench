@@ -737,7 +737,6 @@
     <string name="guard_one_hint">Satu server. Situs melihat server, bukan Anda. Pemilik server melihat alamat situs yang Anda buka.</string>
     <string name="guard_two">Ganda</string>
     <string name="guard_two_hint">Dua server di dua negara. Server pertama mengetahui identitas Anda, tetapi tidak mengetahui situsnya. Server kedua sebaliknya. Koneksi lebih lambat.</string>
-    <string name="guard_two_title">Perlindungan ganda</string>
     <string name="guard_route">%1$s → %2$s</string>
     <string name="guard_line_lowered">Untuk saat ini hanya satu server</string>
     <string name="guard_lowered_hint">Tidak ditemukan dua server, jadi koneksi ini menggunakan satu server. Pemiliknya bisa melihat situs yang Anda buka.</string>

@@ -16,5 +16,4 @@
     <string name="hint_report">Eyni şəbəkədəki başqalarına kömək edir</string>
     <string name="hint_update">Yeni versiyalar avtomatik və ya əl ilə</string>
     <string name="hint_safe">Bu bağlantıda ölçülənlər</string>
-    <string name="hint_two">Ardıcıl iki server, amma daha yavaş</string>
 </resources>

@@ -29,6 +29,7 @@ import org.proxyworkbench.vpn.screens.settings.UpdateScreen;
 import org.proxyworkbench.vpn.screens.settings.WarpScreen;
 import org.proxyworkbench.vpn.search.NetState;
 import org.proxyworkbench.vpn.search.ReserveKeeper;
+import org.proxyworkbench.vpn.search.Shield;
 import org.proxyworkbench.vpn.session.Beside;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Model;
@@ -57,6 +58,9 @@ public final class MoreScreen extends Screen {
         p.row(use, "apps", Parts.PINK, t("more_apps"), () -> app.open(new AppsScreen()));
 
         LinearLayout way = group(p, "more_connection");
+        Shield.Level level = Shield.level(app);
+        p.row(way, "guard", Parts.GREEN, t("seal_page"), t("seal_page_hint"),
+            t(level == Shield.Level.SEALED ? "seal_name" : level == Shield.Level.TWO ? "guard_two" : "guard_one"), () -> app.open(new ShieldScreen()));
         int own = Model.ownServers(app);
         p.row(way, "server", Parts.BLUE, t("help_own_server"), "", own > 0 ? Lang.number(own) : "", () -> app.open(new AddScreen()));
         NetState.Kind net = ClosedNetScreen.networkState(app);

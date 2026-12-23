@@ -32,4 +32,8 @@
     <string name="seal_guard_line_hint">O tráfego passa pelo Cloudflare WARP, então o primeiro servidor não pode ler nem alterar as páginas.</string>
     <string name="seal_checked_only">Só com identidade verificada</string>
     <string name="seal_checked_only_hint">Menos servidores</string>
+    <string name="seal_page">Proteção</string>
+    <string name="seal_page_hint">Quem vê os sites que você acessa</string>
+    <string name="seal_risk">Oculte os sites do dono do servidor</string>
+    <string name="seal_risk_hint">A proteção “Selada” passa pela Cloudflare por trás do servidor</string>
 </resources>

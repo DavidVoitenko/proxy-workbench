@@ -32,4 +32,8 @@
     <string name="seal_guard_line_hint">流量通过 Cloudflare WARP 传输，因此第一台服务器无法读取或更改网页。</string>
     <string name="seal_checked_only">仅使用身份已验证的服务器</string>
     <string name="seal_checked_only_hint">可用服务器较少</string>
+    <string name="seal_page">保护</string>
+    <string name="seal_page_hint">谁能看到您访问了哪些网站</string>
+    <string name="seal_risk">向服务器所有者隐藏您访问的网站</string>
+    <string name="seal_risk_hint">“封闭”保护会经由服务器后方的 Cloudflare 转发。</string>
 </resources>

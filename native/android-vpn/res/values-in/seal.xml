@@ -32,4 +32,8 @@
     <string name="seal_guard_line_hint">Lalu lintas melewati Cloudflare WARP, sehingga server pertama tidak dapat membaca atau mengubah halaman.</string>
     <string name="seal_checked_only">Hanya dengan identitas terverifikasi</string>
     <string name="seal_checked_only_hint">Server lebih sedikit</string>
+    <string name="seal_page">Perlindungan</string>
+    <string name="seal_page_hint">Siapa yang bisa melihat situs yang Anda buka</string>
+    <string name="seal_risk">Sembunyikan situs dari pemilik server</string>
+    <string name="seal_risk_hint">Perlindungan “Tertutup” melewati Cloudflare di belakang server</string>
 </resources>

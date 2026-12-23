@@ -32,4 +32,8 @@
     <string name="seal_guard_line_hint">အသွားအလာသည် Cloudflare WARP မှတစ်ဆင့် သွားသဖြင့် ပထမဆာဗာက စာမျက်နှာများကို ဖတ်ခြင်း သို့မဟုတ် ပြင်ဆင်ခြင်း မပြုနိုင်ပါ။</string>
     <string name="seal_checked_only">အထောက်အထား စစ်ဆေးထားသည့် ဆာဗာများဖြင့်သာ</string>
     <string name="seal_checked_only_hint">ဆာဗာ အရေအတွက် နည်းမည်</string>
+    <string name="seal_page">ကာကွယ်မှု</string>
+    <string name="seal_page_hint">သင်ဖွင့်သော ဝဘ်ဆိုက်များကို မည်သူမြင်နိုင်သနည်း</string>
+    <string name="seal_risk">ဝဘ်ဆိုက်များကို ဆာဗာပိုင်ရှင်ထံမှ ဖျောက်ထားရန်</string>
+    <string name="seal_risk_hint">“အလုံပိတ်” ကာကွယ်မှုသည် ဆာဗာနောက်ရှိ Cloudflare ကွန်ရက်မှတစ်ဆင့် လမ်းကြောင်းပေးသည်</string>
 </resources>

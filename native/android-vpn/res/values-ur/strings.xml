@@ -737,7 +737,6 @@
     <string name="guard_one_hint">ایک سرور۔ ویب سائٹس آپ کو نہیں، سرور کو دیکھتی ہیں۔ سرور کا مالک ان ویب سائٹس کے پتے دیکھتا ہے جو آپ کھولتے ہیں۔</string>
     <string name="guard_two">دوہری</string>
     <string name="guard_two_hint">دو ملکوں میں دو سرور۔ پہلا آپ کو جانتا ہے، ویب سائٹس کو نہیں۔ دوسرا اس کے برعکس۔ رفتار کم ہے۔</string>
-    <string name="guard_two_title">دوہری حفاظت</string>
     <string name="guard_route">%1$s → %2$s</string>
     <string name="guard_line_lowered">ابھی صرف ایک سرور</string>
     <string name="guard_lowered_hint">دو سرور نہیں ملے، اس لیے یہ کنکشن ایک سرور سے چل رہا ہے۔ اس کا مالک دیکھتا ہے کہ آپ کون سی ویب سائٹس کھولتے ہیں۔</string>

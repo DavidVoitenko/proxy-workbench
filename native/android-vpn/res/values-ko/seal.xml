@@ -32,4 +32,8 @@
     <string name="seal_guard_line_hint">트래픽이 Cloudflare WARP를 거치므로 첫 번째 서버는 페이지를 읽거나 바꿀 수 없어요.</string>
     <string name="seal_checked_only">신원을 확인한 서버만</string>
     <string name="seal_checked_only_hint">사용 가능한 서버가 적어요</string>
+    <string name="seal_page">보호</string>
+    <string name="seal_page_hint">내가 여는 사이트를 누가 볼 수 있는지</string>
+    <string name="seal_risk">서버 운영자에게 사이트를 숨겨요</string>
+    <string name="seal_risk_hint">‘봉인’ 보호는 서버 뒤에 있는 Cloudflare를 거쳐요</string>
 </resources>

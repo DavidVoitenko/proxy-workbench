@@ -147,7 +147,6 @@ public final class PolishTest {
     }
 
     private static void serviceFace() throws Exception {
-        String[] existingDrawables = {"site_youtube", "site_instagram", "site_x", "site_chatgpt"};
         String[] usualAndAi = {
             "youtube.com", "instagram.com", "tiktok.com", "facebook.com", "x.com",
             "web.telegram.org", "web.whatsapp.com", "discord.com",
@@ -157,9 +156,8 @@ public final class PolishTest {
         for (String id : usualAndAi) {
             ServiceFace.Sign sign = ServiceFace.Sign.of(id);
             expect(sign.id != null, "known sign for " + id);
-            if (sign.drawable != null) {
-                expect(Arrays.asList(existingDrawables).contains(sign.drawable), "only existing drawables: " + sign.drawable);
-            }
+            // Everybody knows these services by their signs. A letter stands only for a site that the app does not know.
+            expect(id.equals("games") || sign.drawable != null && new java.io.File("res/drawable/" + sign.drawable + ".xml").isFile(), "a sign of its own: " + id);
         }
         ServiceFace.Sign unknown = ServiceFace.Sign.of("https://www.example.org/test");
         expect(unknown.id == null && "E".equals(unknown.glyph), "unknown fallback monogram");

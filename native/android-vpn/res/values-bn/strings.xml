@@ -737,7 +737,6 @@
     <string name="guard_one_hint">একটি সার্ভার। সাইটগুলো আপনাকে নয়, সার্ভারকে দেখে। সার্ভারের মালিক আপনি কোন সাইট খোলেন তার ঠিকানা দেখেন।</string>
     <string name="guard_two">দ্বৈত</string>
     <string name="guard_two_hint">দুই দেশের দুটি সার্ভার। প্রথমটি আপনাকে চেনে, কিন্তু সাইটগুলো জানে না। দ্বিতীয়টি এর উল্টো। গতি কম।</string>
-    <string name="guard_two_title">দ্বৈত সুরক্ষা</string>
     <string name="guard_route">%1$s → %2$s</string>
     <string name="guard_line_lowered">এখন একটি সার্ভার</string>
     <string name="guard_lowered_hint">দুটি সার্ভার পাওয়া যায়নি, তাই এই সংযোগ একটি সার্ভার দিয়ে চলছে। এর মালিক আপনি কোন সাইট খোলেন তা দেখতে পারেন।</string>

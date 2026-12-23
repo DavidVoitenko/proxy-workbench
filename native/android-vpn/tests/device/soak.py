@@ -21,13 +21,13 @@ BAD = re.compile(r'FATAL EXCEPTION|Fatal signal|am_crash|am_anr|ANR in ')
 
 MORE = (
     'share_title', 'check_title', 'opens_title', 'site_title', 'games_title',
-    'beside_title', 'proxies_title', 'ai_title', 'more_apps', 'help_own_server',
+    'beside_title', 'proxies_title', 'seal_page', 'ai_title', 'more_apps', 'help_own_server',
     'closed_title', 'auto_title', 'look_title', 'support_title', 'project_title',
     'expert_title',
 )
 INSIDE = (
     [('expert_title', name) for name in (
-        'guard_two_title', 'help_warp', 'help_tor', 'menu_sites', 'must_title',
+        'help_warp', 'help_tor', 'menu_sites', 'must_title',
         'own_all', 'help_ask_friend', 'pool_title', 'safe_now', 'bypass_test',
         'menu_report', 'menu_update',
     )]
@@ -109,6 +109,8 @@ def judge(samples, max_heap_growth=0.20):
     if not samples:
         return False, ['no meminfo samples recorded']
     reasons = []
+    # The first quarter is not a baseline: the lists are read then, pages and the core are loaded for the first time.
+    samples = samples[len(samples) // 4:]
     window = max(1, min(3, len(samples) // 3))
 
     activities = [int(s.get('activities', 0)) for s in samples]

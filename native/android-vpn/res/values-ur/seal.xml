@@ -32,4 +32,8 @@
     <string name="seal_guard_line_hint">ڈیٹا Cloudflare WARP سے گزرتا ہے، اس لیے پہلا سرور صفحات پڑھ یا بدل نہیں سکتا۔</string>
     <string name="seal_checked_only">صرف تصدیق شدہ شناخت کے ساتھ</string>
     <string name="seal_checked_only_hint">سرور کم ہوں گے</string>
+    <string name="seal_page">تحفظ</string>
+    <string name="seal_page_hint">کون دیکھ سکتا ہے کہ آپ کون سی ویب سائٹس کھولتے ہیں</string>
+    <string name="seal_risk">ویب سائٹس سرور کے مالک سے چھپائیں</string>
+    <string name="seal_risk_hint">“مہر بند” حفاظت سرور کے پیچھے Cloudflare کے ذریعے گزرتی ہے۔</string>
 </resources>

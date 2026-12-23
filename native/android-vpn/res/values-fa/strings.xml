@@ -737,7 +737,6 @@
     <string name="guard_one_hint">یک سرور. سایت‌ها سرور را می‌بینند، نه شما را. صاحب سرور آدرس سایت‌هایی را که باز می‌کنید می‌بیند.</string>
     <string name="guard_two">دوگانه</string>
     <string name="guard_two_hint">دو سرور در دو کشور. اولی شما را می‌شناسد، اما سایت‌ها را نه. دومی برعکس است. کندتر.</string>
-    <string name="guard_two_title">محافظت دوگانه</string>
     <string name="guard_route">%1$s ← %2$s</string>
     <string name="guard_line_lowered">فعلاً فقط یک سرور</string>
     <string name="guard_lowered_hint">دو سرور پیدا نشد، پس این اتصال از یک سرور می‌گذرد. صاحبش می‌بیند چه سایت‌هایی را باز می‌کنید.</string>

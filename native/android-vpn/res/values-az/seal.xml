@@ -32,4 +32,8 @@
     <string name="seal_guard_line_hint">Trafik Cloudflare WARP-dən keçir, buna görə birinci server səhifələri oxuya və ya dəyişə bilmir.</string>
     <string name="seal_checked_only">Yalnız kimliyi yoxlanmış serverlə</string>
     <string name="seal_checked_only_hint">Serverlərin sayı azdır</string>
+    <string name="seal_page">Qoruma</string>
+    <string name="seal_page_hint">Hansı saytları açdığınızı kim görür</string>
+    <string name="seal_risk">Saytları server sahibindən gizlətmək</string>
+    <string name="seal_risk_hint">“Qapalı” qoruma serverin arxasındakı Cloudflare şəbəkəsi üzərindən yönləndirilir</string>
 </resources>

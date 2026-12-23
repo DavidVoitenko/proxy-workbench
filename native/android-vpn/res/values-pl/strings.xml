@@ -737,7 +737,6 @@
     <string name="guard_one_hint">Jeden serwer. Strony widzą serwer, a nie Ciebie. Właściciel serwera widzi adresy otwieranych przez Ciebie stron.</string>
     <string name="guard_two">Double</string>
     <string name="guard_two_hint">Dwa serwery w dwóch krajach. Pierwszy zna Ciebie, ale nie strony. W przypadku drugiego jest odwrotnie. Wolniej.</string>
-    <string name="guard_two_title">Podwójna ochrona</string>
     <string name="guard_route">%1$s → %2$s</string>
     <string name="guard_line_lowered">Na razie tylko jeden serwer</string>
     <string name="guard_lowered_hint">Nie znaleziono dwóch serwerów, więc to połączenie obsługuje jeden. Jego właściciel widzi, jakie strony otwierasz.</string>
