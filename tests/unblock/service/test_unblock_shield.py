@@ -449,7 +449,10 @@ class LevelTests(Levels):
             self.ok('cancel', job=ident)
             wait.set()
             until(lambda: not self.ok('state')['auto']['running'])
-        self.assertEqual((self.shield()['level'], self.shield()['now'], self.view()['sites']), ('two', None, 'closed'))
+        # One answer for all three: the search goes on by itself, and a pair may be found between two questions.
+        state = self.ok('state')
+        self.assertIn((state['shield']['level'], state['shield']['now'], state['session']['sites']),
+                      (('two', None, 'closed'), ('two', 'two', 'connection')))
         self.assertEqual(self.start(system_proxy=True)['result'], dict(way='double'))
 
     def taken_out(self, second, first):

@@ -88,8 +88,11 @@ class Addon(unittest.TestCase):
         # The atomic write follows both the background read and the event response.
         deadline = time.monotonic() + 5
         while time.monotonic() < deadline:
-            if self.state.exists():
+            try:
                 record = json.loads(self.state.read_text())
+            except (FileNotFoundError, PermissionError):  # Windows locks the file while it is being replaced.
+                record = None
+            if record:
                 if (record['sent'] == state
                         and all(record['metrics'].get(k) == v for k, v in metrics.items())):
                     return record
