@@ -1276,7 +1276,7 @@ async def collect(db, urls, inputs, timeout=60, on_progress=None, denylist=None,
                     # source, and the report says which one answered.
                     candidates = [page_url]
                     if page == 1 and plan.fallbacks:
-                        candidates.append(plan.fallbacks[0])
+                        candidates.extend(plan.fallbacks)
                     # One baseline per page, shared by retries and the optional mirror.
                     checkpoint = attempt_checkpoint()
                     for mirror, candidate in enumerate(candidates):
