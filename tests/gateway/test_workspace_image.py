@@ -38,6 +38,14 @@ def context_filter():
 
 
 class WorkspaceImage(unittest.TestCase):
+    def test_every_copied_file_reaches_the_builder(self):
+        admitted = context_filter()
+        for line in (ROOT / 'Dockerfile').read_text().splitlines():
+            if line.startswith('COPY ') and '--from' not in line:
+                for pattern in line.split()[1:-1]:
+                    found = [path for path in ROOT.glob(pattern.rstrip('/')) if path.is_dir() or admitted(path)]
+                    self.assertTrue(found, pattern)
+
     def test_bundled_gallery_and_new_workspace_without_source_checkout(self):
         guard = self.enterContext(offline_network())
         self.addCleanup(self.assertEqual, guard, [])

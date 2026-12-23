@@ -70,7 +70,7 @@ class LabelTests(unittest.TestCase):
             self.assertTrue(fields.named(control) or control.get('id') in fields.labels or
                             (label is not None and fields.named(label)), control)
         # These controls receive their names together with the dynamic count or action.
-        dynamic = {'jobs-review-paused', 'fresh-file-save', 'compare-selected', 'view-submit'}
+        dynamic = {'jobs-review-paused', 'fresh-file-save', 'compare-selected', 'view-submit', 'ob-level'}
         for button in fields.buttons:
             if button.get('id') not in dynamic:
                 name = fields.named(button)
