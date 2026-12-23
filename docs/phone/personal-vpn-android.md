@@ -7,9 +7,10 @@ and works with your own proxy or server too, also with your
 The app has no account and no advertising, sends no statistics and works
 without a computer. [Коротко по-русски](#коротко-по-русски).
 
-The app speaks the language of the phone: English, Russian, German, Spanish,
+The app speaks the language of the phone (24 languages): English, Russian, German, Spanish,
 French, Italian, Japanese, Polish, Portuguese, Turkish, Ukrainian, Chinese,
-Arabic, Persian, Hindi, Indonesian, Korean or Vietnamese.
+Arabic, Persian, Hindi, Indonesian, Korean, Vietnamese, Azerbaijani, Bengali,
+Kazakh, Burmese, Urdu and Uzbek.
 **More → Language and theme** changes it for this app alone. The app is dark on every phone. The same page also has
 **Light** and **As on the phone**.
 
@@ -105,6 +106,7 @@ One server hides you from the sites, but its owner sees which sites you open, an
 | Level | What it means |
 | --- | --- |
 | **Standard** | One server. Sites see the server, not you. The owner of the server sees the addresses of the sites that you open |
+| **Sealed** | A server and Cloudflare WARP behind it. The server owner does not see your sites, and Cloudflare does not see your address. Slower |
 | **Double** | Two servers in two countries. The first one knows you, but not the sites. The second one knows the sites, but not you. Slower |
 
 The choice holds until you change it. If you change it while you are connected, the app finds the new way first and then
@@ -666,7 +668,7 @@ phone, and every control has a name for TalkBack.
 только шесть сайтов, названных выше. Сервер, который их не трогает, может подменить любой другой, и приложение этого не заметит.
 Тогда предупредит браузер, и пропускать такое предупреждение нельзя.
 
-По умолчанию все сайты идут через сервер и видят его адрес. В **Ещё → Какие сайты через VPN** можно выбрать
+По умолчанию все сайты идут через сервер и видят его адрес. В **Ещё → Для опытных → Какие сайты через VPN** можно выбрать
 **Только заблокированные**: остальные откроются напрямую и увидят ваш адрес. Банки и государственные приложения,
 которые не работают с VPN, выключите в **Ещё → Какие приложения через VPN**, их может быть до 50.
 Выберите **Только выбранные**, чтобы направить через VPN до 50 приложений, а остальные напрямую. Если VPN уже работает, нажмите

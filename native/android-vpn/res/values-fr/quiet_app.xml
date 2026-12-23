@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discreet_title">Une application qui passe inaperçue</string>
+    <string name="discreet_lead">Changez son nom et son icône sur l’écran d’accueil, verrouillez ses pages avec le verrouillage du téléphone ou effacez toutes les données enregistrées.</string>
+    <string name="discreet_icon_section">Icône et nom sur l’écran d’accueil</string>
+    <string name="discreet_app_default">Workbench VPN</string>
+    <string name="discreet_app_calc">Calculatrice</string>
+    <string name="discreet_app_notes">Notes</string>
+    <string name="discreet_app_weather">Météo</string>
+    <string name="discreet_app_clock">Horloge</string>
+    <string name="discreet_limits_note">Android conserve certains éléments : le vrai nom dans les réglages Android, l’icône VPN dans la barre d’état pendant la connexion et la notification exigée par le système.</string>
+    <string name="discreet_tile_widget_note">Avec une autre icône, la notification reste neutre et masquée sur l’écran de verrouillage. Le bouton des réglages rapides et celui de l’écran d’accueil restent aussi neutres, ou vous pouvez les retirer de l’écran.</string>
+    <string name="discreet_switch_failed">Impossible de changer l’icône sur l’écran d’accueil pour le moment.</string>
+    <string name="discreet_lock_section">Verrouillage de l’application</string>
+    <string name="discreet_lock_title">Demander le verrouillage du téléphone à l’ouverture</string>
+    <string name="discreet_lock_hint">Empreinte, visage, PIN ou schéma</string>
+    <string name="discreet_lock_short">Verrouillée</string>
+    <string name="discreet_no_screen_lock">Définissez d’abord un PIN, un schéma ou un mot de passe dans les réglages Android.</string>
+    <string name="discreet_lock_enable_ask">Confirmer l’activation du verrouillage de l’application</string>
+    <string name="discreet_lock_disable_ask">Confirmer la désactivation du verrouillage de l’application</string>
+    <string name="discreet_delay_section">Redemander après avoir quitté l’application</string>
+    <string name="discreet_delay_now">Tout de suite</string>
+    <string name="discreet_delay_1m">Après 1 minute</string>
+    <string name="discreet_delay_5m">Après 5 minutes</string>
+    <string name="discreet_lock_note">La connexion, le bouton des réglages rapides et les boutons de notification restent actifs lorsque l’application est verrouillée. Ses pages n’apparaissent jamais dans la liste des applications récentes.</string>
+    <string name="discreet_locked_title">Verrouillée</string>
+    <string name="discreet_locked_hint">Confirmez avec le verrouillage de votre téléphone pour continuer.</string>
+    <string name="discreet_unlock">Déverrouiller</string>
+    <string name="discreet_erase_section">Effacer les données</string>
+    <string name="discreet_erase_hint">Supprimez de ce téléphone toutes les connexions, tous les réglages, listes et journaux enregistrés, puis fermez l’application comme après son installation.</string>
+    <string name="discreet_erase_button">Tout effacer</string>
+    <string name="discreet_erase_ask">Supprimer de ce téléphone toutes les connexions, tous les réglages, listes et journaux enregistrés, puis fermer l’application ? Cette action est irréversible.</string>
+    <string name="discreet_erase_yes">Effacer</string>
+    <string name="discreet_channel">Service en arrière-plan</string>
+    <string name="discreet_note_on">Actif</string>
+    <string name="discreet_note_wait">En cours</string>
+    <string name="discreet_note_check">Vérifier l’état</string>
+    <string name="discreet_note_off">Arrêté</string>
+    <string name="discreet_state_off">Désactivé</string>
+    <string name="discreet_state_on">Activé</string>
+    <string name="discreet_state_paused">En pause</string>
+    <string name="discreet_act_start">Démarrer</string>
+    <string name="discreet_act_stop">Arrêter</string>
+    <string name="discreet_act_next">Changer</string>
+    <string name="discreet_update_title">Mise à jour disponible</string>
+    <string name="discreet_update_note">Ouvrez l’application pour consulter la mise à jour.</string>
+</resources>

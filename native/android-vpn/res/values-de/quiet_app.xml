@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discreet_title">Eine unauffällige App</string>
+    <string name="discreet_lead">Ändern Sie Name und Symbol auf dem Startbildschirm, sperren Sie Seiten mit der Gerätesperre oder löschen Sie alle gespeicherten Daten.</string>
+    <string name="discreet_icon_section">Symbol und Name auf dem Startbildschirm</string>
+    <string name="discreet_app_default">Workbench VPN</string>
+    <string name="discreet_app_calc">Rechner</string>
+    <string name="discreet_app_notes">Notizen</string>
+    <string name="discreet_app_weather">Wetter</string>
+    <string name="discreet_app_clock">Uhr</string>
+    <string name="discreet_limits_note">Android lässt einige Angaben unverändert: den echten Namen in den Android-Einstellungen, das VPN-Symbol in der Statusleiste während der Verbindung und den erforderlichen Android-Hinweis.</string>
+    <string name="discreet_tile_widget_note">Mit einem anderen Symbol ist der Hinweis neutral und auf dem Sperrbildschirm verborgen. Auch die Schaltfläche in den Schnelleinstellungen und das Startbildschirm-Widget bleiben neutral. Sie können beide auch vom Bildschirm entfernen.</string>
+    <string name="discreet_switch_failed">Das Symbol auf dem Startbildschirm konnte gerade nicht geändert werden.</string>
+    <string name="discreet_lock_section">App-Sperre</string>
+    <string name="discreet_lock_title">Zum Öffnen Gerätesperre abfragen</string>
+    <string name="discreet_lock_hint">Fingerabdruck, Gesicht, PIN oder Muster verwenden</string>
+    <string name="discreet_lock_short">Gesperrt</string>
+    <string name="discreet_no_screen_lock">Richten Sie zuerst in den Android-Einstellungen eine PIN, ein Muster oder ein Passwort ein.</string>
+    <string name="discreet_lock_enable_ask">Bestätigen Sie, um die App-Sperre einzuschalten</string>
+    <string name="discreet_lock_disable_ask">Bestätigen Sie, um die App-Sperre auszuschalten</string>
+    <string name="discreet_delay_section">Nach dem Verlassen der App erneut abfragen</string>
+    <string name="discreet_delay_now">Sofort</string>
+    <string name="discreet_delay_1m">Nach 1 Minute</string>
+    <string name="discreet_delay_5m">Nach 5 Minuten</string>
+    <string name="discreet_lock_note">Die Verbindung, die Schaltfläche in den Schnelleinstellungen und die Hinweisschaltflächen funktionieren auch bei gesperrter App. Seiten erscheinen nie in der Liste der zuletzt verwendeten Apps.</string>
+    <string name="discreet_locked_title">Gesperrt</string>
+    <string name="discreet_locked_hint">Bestätigen Sie mit der Gerätesperre, um fortzufahren.</string>
+    <string name="discreet_unlock">Entsperren</string>
+    <string name="discreet_erase_section">Daten löschen</string>
+    <string name="discreet_erase_hint">Alle gespeicherten Verbindungen, Einstellungen, Listen und Protokolle von diesem Handy löschen und die App schließen, wie direkt nach der Installation.</string>
+    <string name="discreet_erase_button">Alles löschen</string>
+    <string name="discreet_erase_ask">Alle gespeicherten Verbindungen, Einstellungen, Listen und Protokolle von diesem Handy löschen und die App schließen? Das lässt sich nicht rückgängig machen.</string>
+    <string name="discreet_erase_yes">Löschen</string>
+    <string name="discreet_channel">Hintergrunddienst</string>
+    <string name="discreet_note_on">Aktiv</string>
+    <string name="discreet_note_wait">Wird ausgeführt</string>
+    <string name="discreet_note_check">Status prüfen</string>
+    <string name="discreet_note_off">Angehalten</string>
+    <string name="discreet_state_off">Aus</string>
+    <string name="discreet_state_on">An</string>
+    <string name="discreet_state_paused">Pausiert</string>
+    <string name="discreet_act_start">Starten</string>
+    <string name="discreet_act_stop">Anhalten</string>
+    <string name="discreet_act_next">Wechseln</string>
+    <string name="discreet_update_title">Update verfügbar</string>
+    <string name="discreet_update_note">Öffnen Sie die App, um das Update anzusehen.</string>
+</resources>

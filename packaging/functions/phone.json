@@ -1735,7 +1735,7 @@
   "en": "Share VPN with a TV, console or tablet",
   "what_ru": "Открывает локальный прокси по Wi-Fi или точке доступа телефона с ручным одобрением каждого устройства на один сеанс.",
   "what_en": "Opens a local proxy over Wi-Fi or phone hotspot with manual approval for each device for one session.",
-  "where": "Ещё → Раздать VPN на телевизор",
+  "where": "Ещё → Раздать VPN",
   "guide": "docs/start/tv-console-router.md",
   "guide_ok": true
  },

@@ -58,6 +58,7 @@ public final class ServicesScreen extends Screen {
             if (needed == 0) {
                 seek.setEnabled(false);
                 p.style(seek, Ui.PRIMARY);
+                p.note(page, t("polish_ai_pick_first"));
             }
         }
         p.note(page, t("ai_free"));
@@ -86,6 +87,7 @@ public final class ServicesScreen extends Screen {
         if (p.large()) {
             p.section(parent, title);
             TextView count = p.words(parent, summary, 14, 600, ui.muted());
+            count.setFontFeatureSettings("tnum");
             count.setPadding(0, p.dp(2), 0, p.dp(4));
             count.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
             count.setVisibility(summary.isEmpty() ? View.GONE : View.VISIBLE);
@@ -100,6 +102,7 @@ public final class ServicesScreen extends Screen {
         heading.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         heading.setLayoutParams(Ui.share());
         TextView count = p.words(header, summary, 14, 600, ui.muted());
+        count.setFontFeatureSettings("tnum");
         count.setGravity(Gravity.END);
         count.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
         count.setPaddingRelative(p.dp(12), 0, 0, 0);

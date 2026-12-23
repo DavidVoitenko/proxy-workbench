@@ -56,6 +56,9 @@ def shown(code):
     for file in folder.glob('*.xml'):
         found |= {'phone.' + item.get('name'): re.sub(r'\\(.)', r'\1', ''.join(item.itertext()))
                   for item in ElementTree.parse(file).iter('string')}
+    # The page that the phone shows to a television or a computer beside it.
+    words = json.loads((ROOT / 'native/android-vpn/engine/beside_words.json').read_text(encoding='utf-8'))[code]
+    found |= {f'phone.page.{key}': text for key, text in words.items()}
     return {key: plain(text) for key, text in found.items()}
 
 

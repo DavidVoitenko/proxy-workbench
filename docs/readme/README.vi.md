@@ -215,21 +215,27 @@ Có các tính năng này và hơn thế nữa, mỗi tính năng đều có hư
 </details>
 
 <details>
-<summary><b>Android</b> · <b>16</b></summary>
+<summary><b>Android</b> · <b>22</b></summary>
 
 - [Cùng một nút trên điện thoại](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html). Ứng dụng riêng, không cần máy tính hay tài khoản, có 18 ngôn ngữ.
 - [Quốc gia](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.vi.html). Chọn quốc gia nhanh nhất hoặc bất kỳ quốc gia nào trong danh sách miễn phí.
 - [Kiểm tra kết nối](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup>. Tốc độ, độ sạch của địa chỉ và rò rỉ.
+- [What opens](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html). Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.
 - [Dịch vụ AI](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html)<sup>EN</sup>. Ứng dụng tìm máy chủ được ChatGPT, Claude, Gemini và các dịch vụ khác chấp nhận.
 - [Proxy miễn phí](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>. Tối đa 30 proxy đang hoạt động, có thể xem theo quốc gia. Sao chép hoặc kết nối qua một proxy.
 - [Ứng dụng nào dùng VPN](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html). Cho tất cả ứng dụng trừ những ứng dụng bạn chọn, chẳng hạn ngân hàng, hoặc chỉ cho các ứng dụng được chọn.
 - [Proxy riêng](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html). Dán dòng người bán gửi hoặc quét mã.
+- [Sealed protection](../vpn/double-protection.md)<sup>EN</sup>. A server with Cloudflare WARP behind it: the server owner does not see your sites, and Cloudflare does not see your address.
 - [Bảo vệ hai lớp](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html). Hai máy chủ ở hai quốc gia: máy chủ thứ nhất biết bạn nhưng không biết các trang web, máy chủ thứ hai thì ngược lại.
 - [Bảo vệ khỏi máy chủ của người lạ](../vpn/strangers-servers.md)<sup>EN</sup>. Khi bạn kết nối, ứng dụng liên tục kiểm tra chứng chỉ của các trang web quen thuộc và ngắt kết nối khỏi máy chủ giả mạo chứng chỉ.
 - [Trang web không mở được?](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html) Điện thoại tự tìm nguyên nhân.
+- [Is everything all right](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.vi.html). One tap checks the phone, network and app, shows what to fix first and copies a private report.
+- [Closed networks](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.vi.html). Sees when only approved sites open and keeps a reserve of up to 100 servers for that day.
 - [Trang web bắt buộc phải mở](../phone/phone-extras.md)<sup>EN</sup>. Chỉ định tối đa bốn trang web. Ứng dụng chỉ chọn máy chủ mở được tất cả.
 - [Chặn quảng cáo và công cụ theo dõi](../phone/phone-extras.md)<sup>EN</sup>. Danh sách có sẵn trong ứng dụng. Quảng cáo trong video có thể vẫn còn.
 - [Cuộc gọi và trò chơi](../phone/phone-extras.md)<sup>EN</sup>. Sau khi kết nối, ứng dụng cho biết chúng có hoạt động qua máy chủ này không.
+- [Pause and quick controls](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html). Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.
+- [New address by the clock](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html). Switches to another working server every 10, 30 or 60 minutes without dropping the connection.
 - [Nút trong cài đặt nhanh](../phone/phone-extras.md)<sup>EN</sup>. Chạm một lần để bật hoặc tắt VPN.
 - [Android TV và Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. Cùng ứng dụng đó, dùng điều khiển từ xa.
 - [Chia sẻ với người quen](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>. Có thể chuyển ứng dụng từ điện thoại này sang điện thoại khác ngay cả khi không có Internet.

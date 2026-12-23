@@ -34,9 +34,18 @@ public final class PublicLists {
             addresses.add(Json.string(row, "url"));
             addresses.addAll(Json.strings(row, "mirrors"));
             // The same delivery network under its other names, which stand at other companies.
-            String common = "https://cdn.jsdelivr.net/";
-            for (String address : new ArrayList<>(addresses)) if (address.startsWith(common))
-                for (String host : new String[]{"fastly", "gcore"}) addresses.add("https://" + host + ".jsdelivr.net/" + address.substring(common.length()));
+            String common = "https://cdn.jsdelivr.net/", githubRaw = "https://raw.githubusercontent.com/";
+            for (String address : new ArrayList<>(addresses)) {
+                if (address.startsWith(common)) {
+                    for (String host : new String[]{"fastly", "gcore", "testingcf"}) {
+                        String mirror = "https://" + host + ".jsdelivr.net/" + address.substring(common.length());
+                        if (addresses.size() < 16 && !addresses.contains(mirror)) addresses.add(mirror);
+                    }
+                } else if (address.startsWith(githubRaw)) {
+                    String mirror = "https://cdn.statically.io/gh/" + address.substring(githubRaw.length());
+                    if (addresses.size() < 16 && !addresses.contains(mirror)) addresses.add(mirror);
+                }
+            }
         }
 
         List<String> addresses() { return Collections.unmodifiableList(addresses); }

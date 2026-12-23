@@ -20,6 +20,7 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"os"
 	"slices"
 	"sort"
 	"strconv"
@@ -33,13 +34,20 @@ import (
 )
 
 const (
-	besideDefaultPort   = 8899
-	besideMaxAsking     = 16
-	besideMaxPerDevice  = 32
-	besideMaxConns      = 128
-	besideMaxHeader     = 32 << 10
-	besideHeaderDefault = 10 * time.Second
-	besideAskCooldown   = 15 * time.Second
+	besideDefaultPort       = 8899
+	besideMaxAsking         = 16
+	besideMaxPerDevice      = 32
+	besideMaxConns          = 128
+	besideMaxUnknownPerDev  = 4
+	besideMaxUnknownConns   = 16
+	besideMaxHeader         = 32 << 10
+	besideMaxApkSize        = 200 << 20
+	besideMaxSetupPageBytes = 30 << 10
+	besideHeaderDefault     = 10 * time.Second
+	besideStreamTimeout     = 5 * time.Minute
+	besideAskCooldown       = 15 * time.Second
+	besidePwbName           = "phone-vpn.pwb"
+	besideReleasesURL       = "https://github.com/DavidVoitenko/proxy-workbench/releases/latest"
 )
 
 // Variables only for loopback tests.
@@ -64,6 +72,8 @@ type besideCommand struct {
 	Port    int      `json:"port,omitempty"`
 	Address string   `json:"address,omitempty"`
 	Allowed []string `json:"allowed,omitempty"`
+	ApkPath string   `json:"apk_path,omitempty"`
+	ApkName string   `json:"apk_name,omitempty"`
 }
 
 type besideEvent struct {
@@ -229,25 +239,32 @@ type besideHub struct {
 	hasGroup bool
 	carrier  func() int
 
-	mu        sync.Mutex
-	listener  net.Listener
-	host      string
-	port      int
-	allowed   map[string]bool
-	asked     map[string]time.Time
-	conns     map[net.Conn]string
-	perDevice map[string]int
+	mu               sync.Mutex
+	listener         net.Listener
+	host             string
+	port             int
+	apkPath          string
+	apkName          string
+	apkSize          int64
+	allowed          map[string]bool
+	asked            map[string]time.Time
+	conns            map[net.Conn]string
+	perDevice        map[string]int
+	unknownConns     map[net.Conn]string
+	unknownPerDevice map[string]int
 }
 
 func newBesideHub(out io.Writer, hasGroup bool, carrier func() int) *besideHub {
 	return &besideHub{
-		out:       out,
-		hasGroup:  hasGroup,
-		carrier:   carrier,
-		allowed:   map[string]bool{},
-		asked:     map[string]time.Time{},
-		conns:     map[net.Conn]string{},
-		perDevice: map[string]int{},
+		out:              out,
+		hasGroup:         hasGroup,
+		carrier:          carrier,
+		allowed:          map[string]bool{},
+		asked:            map[string]time.Time{},
+		conns:            map[net.Conn]string{},
+		perDevice:        map[string]int{},
+		unknownConns:     map[net.Conn]string{},
+		unknownPerDevice: map[string]int{},
 	}
 }
 
@@ -343,10 +360,23 @@ func (h *besideHub) start(cmd besideCommand) {
 	}
 	port := ln.Addr().(*net.TCPAddr).Port
 
+	var apkPath, apkName string
+	var apkSize int64
+	if validBesideApkName(cmd.ApkName) && cmd.ApkPath != "" {
+		if info, err := os.Stat(cmd.ApkPath); err == nil && info.Mode().IsRegular() && info.Size() > 0 && info.Size() <= besideMaxApkSize {
+			apkPath = cmd.ApkPath
+			apkName = cmd.ApkName
+			apkSize = info.Size()
+		}
+	}
+
 	h.mu.Lock()
 	h.listener = ln
 	h.host = ip.String()
 	h.port = port
+	h.apkPath = apkPath
+	h.apkName = apkName
+	h.apkSize = apkSize
 	clear(h.allowed)
 	clear(h.asked)
 	for _, raw := range cmd.Allowed {
@@ -367,6 +397,9 @@ func (h *besideHub) stop(code string) {
 	h.listener = nil
 	h.host = ""
 	h.port = 0
+	h.apkPath = ""
+	h.apkName = ""
+	h.apkSize = 0
 	clear(h.allowed)
 	clear(h.asked)
 	toClose := make([]net.Conn, 0, len(h.conns))
@@ -375,6 +408,8 @@ func (h *besideHub) stop(code string) {
 	}
 	clear(h.conns)
 	clear(h.perDevice)
+	clear(h.unknownConns)
+	clear(h.unknownPerDevice)
 	h.mu.Unlock()
 
 	if ln != nil {
@@ -418,13 +453,28 @@ func (h *besideHub) revoke(raw string) {
 		if peer == addr {
 			toClose = append(toClose, conn)
 			delete(h.conns, conn)
+			delete(h.unknownConns, conn)
 		}
 	}
 	delete(h.perDevice, addr)
+	delete(h.unknownPerDevice, addr)
 	h.mu.Unlock()
 
 	for _, conn := range toClose {
 		_ = conn.Close()
+	}
+}
+
+func (h *besideHub) askUnknown(peer string) {
+	h.mu.Lock()
+	if h.listener == nil || h.allowed[peer] {
+		h.mu.Unlock()
+		return
+	}
+	shouldAsk := h.recordUnknownLocked(peer, time.Now())
+	h.mu.Unlock()
+	if shouldAsk {
+		h.emit(besideEvent{Kind: "ask", Address: peer})
 	}
 }
 
@@ -462,22 +512,23 @@ func (h *besideHub) acceptLoop(ln net.Listener) {
 			_ = conn.Close()
 			continue
 		}
-		if !h.allowed[peer] {
-			shouldAsk := h.recordUnknownLocked(peer, time.Now())
+		isAllowed := h.allowed[peer]
+		if len(h.conns) >= besideMaxConns || h.perDevice[peer] >= besideMaxPerDevice {
 			h.mu.Unlock()
 			_ = conn.Close()
-			if shouldAsk {
-				h.emit(besideEvent{Kind: "ask", Address: peer})
-			}
 			continue
 		}
-		if len(h.conns) >= besideMaxConns || h.perDevice[peer] >= besideMaxPerDevice {
+		if !isAllowed && (len(h.unknownConns) >= besideMaxUnknownConns || h.unknownPerDevice[peer] >= besideMaxUnknownPerDev) {
 			h.mu.Unlock()
 			_ = conn.Close()
 			continue
 		}
 		h.conns[conn] = peer
 		h.perDevice[peer]++
+		if !isAllowed {
+			h.unknownConns[conn] = peer
+			h.unknownPerDevice[peer]++
+		}
 		h.mu.Unlock()
 
 		go h.serveConn(conn, peerIP, peerPort)
@@ -492,6 +543,14 @@ func (h *besideHub) release(conn net.Conn, peer string) {
 			delete(h.perDevice, peer)
 		} else {
 			h.perDevice[peer] = count
+		}
+	}
+	if _, unk := h.unknownConns[conn]; unk {
+		delete(h.unknownConns, conn)
+		if count := h.unknownPerDevice[peer] - 1; count <= 0 {
+			delete(h.unknownPerDevice, peer)
+		} else {
+			h.unknownPerDevice[peer] = count
 		}
 	}
 	h.mu.Unlock()
@@ -546,10 +605,32 @@ func (h *besideHub) serveConn(conn net.Conn, peerIP netip.Addr, peerPort uint16)
 		return
 	}
 	if first[0] == 0x05 {
+		if !h.isAllowed(peer) {
+			h.askUnknown(peer)
+			return
+		}
 		h.serveSocks5(conn, lr, br, peerIP, peerPort)
-	} else {
-		h.serveHTTP(conn, lr, br, peerIP, peerPort)
+		return
 	}
+
+	req, err := http.ReadRequest(br)
+	if err != nil {
+		if h.isAllowed(peer) {
+			httpError(conn, "400 Bad Request")
+		}
+		return
+	}
+
+	if req.Method != http.MethodConnect && req.URL != nil && req.URL.Scheme == "" && req.URL.Host == "" {
+		h.serveLocal(conn, req, peer)
+		return
+	}
+
+	if !h.isAllowed(peer) {
+		h.askUnknown(peer)
+		return
+	}
+	h.serveHTTPReq(conn, lr, br, req, peerIP, peerPort)
 }
 
 func socks5Reply(conn net.Conn, code byte) {
@@ -670,12 +751,7 @@ func httpError(conn net.Conn, status string) {
 	_, _ = io.WriteString(conn, "HTTP/1.1 "+status+"\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
 }
 
-func (h *besideHub) serveHTTP(conn net.Conn, lr *limitedReader, br *bufio.Reader, peerIP netip.Addr, peerPort uint16) {
-	req, err := http.ReadRequest(br)
-	if err != nil {
-		httpError(conn, "400 Bad Request")
-		return
-	}
+func (h *besideHub) serveHTTPReq(conn net.Conn, lr *limitedReader, br *bufio.Reader, req *http.Request, peerIP netip.Addr, peerPort uint16) {
 	if req.Method == http.MethodConnect {
 		rawHost, port, ok := splitBesideHostPort(req.Host, 0)
 		if !ok {
@@ -787,4 +863,146 @@ func (h *besideHub) serveHTTP(conn net.Conn, lr *limitedReader, br *bufio.Reader
 		SrcPort: peerPort,
 	}
 	tunnel.Tunnel.HandleTCPConn(&bufferedConn{Conn: conn, r: io.MultiReader(bytes.NewReader(head.Bytes()), br)}, meta)
+}
+
+func validBesideApkName(name string) bool {
+	if len(name) < 5 || len(name) > 104 || !strings.HasSuffix(name, ".apk") || strings.Contains(name, "..") {
+		return false
+	}
+	for i := 0; i < len(name); i++ {
+		c := name[i]
+		ok := (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-'
+		if !ok {
+			return false
+		}
+	}
+	return true
+}
+
+func (h *besideHub) serveLocal(conn net.Conn, req *http.Request, peer string) {
+	h.mu.Lock()
+	host, port := h.host, h.port
+	apkPath, apkName, apkSize := h.apkPath, h.apkName, h.apkSize
+	isAllowed := h.allowed[peer]
+	h.mu.Unlock()
+
+	if host == "" || port <= 0 {
+		return
+	}
+	expectedHost := net.JoinHostPort(host, strconv.Itoa(port))
+	headOnly := req.Method == http.MethodHead
+	if (!headOnly && req.Method != http.MethodGet) || !strings.EqualFold(strings.TrimSpace(req.Host), expectedHost) {
+		if isAllowed {
+			httpError(conn, "400 Bad Request")
+		}
+		return
+	}
+
+	path := req.URL.Path
+	query := req.URL.Query()
+	lang := besideLang(query.Get("lang"), req.Header.Get("Accept-Language"))
+
+	switch {
+	case path == "/" || path == "/index.html":
+		body := besidePageHTML(host, port, apkName, apkSize, req.Header.Get("User-Agent"), lang, query.Get("device"))
+		writeLocal(conn, "200 OK", "text/html; charset=utf-8", body,
+			"Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'\r\n", headOnly)
+	case path == "/proxy.pac":
+		body := []byte(besidePacBody(host, port))
+		writeLocal(conn, "200 OK", "application/x-ns-proxy-autoconfig; charset=utf-8", body, "", headOnly)
+	case path == "/"+besidePwbName:
+		body := besidePwbBody(host, port, lang)
+		writeLocal(conn, "200 OK", "application/octet-stream", body,
+			"Content-Disposition: attachment; filename=\""+besidePwbName+"\"\r\n", headOnly)
+	case apkName != "" && path == "/"+apkName:
+		serveLocalApk(conn, req, apkPath, apkName, apkSize, headOnly)
+	default:
+		writeLocal(conn, "404 Not Found", "text/plain; charset=utf-8", nil, "", headOnly)
+	}
+}
+
+func writeLocal(conn net.Conn, status, contentType string, body []byte, extra string, headOnly bool) {
+	var hdr strings.Builder
+	hdr.WriteString("HTTP/1.1 ")
+	hdr.WriteString(status)
+	hdr.WriteString("\r\nContent-Type: ")
+	hdr.WriteString(contentType)
+	hdr.WriteString("\r\nContent-Length: ")
+	hdr.WriteString(strconv.Itoa(len(body)))
+	hdr.WriteString("\r\n")
+	hdr.WriteString(extra)
+	hdr.WriteString("Cache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n")
+	_, _ = io.WriteString(conn, hdr.String())
+	if !headOnly && len(body) > 0 {
+		_, _ = conn.Write(body)
+	}
+}
+
+func serveLocalApk(conn net.Conn, req *http.Request, apkPath, apkName string, apkSize int64, headOnly bool) {
+	file, err := os.Open(apkPath)
+	if err != nil {
+		writeLocal(conn, "404 Not Found", "text/plain; charset=utf-8", nil, "", headOnly)
+		return
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil || !info.Mode().IsRegular() || info.Size() <= 0 {
+		writeLocal(conn, "404 Not Found", "text/plain; charset=utf-8", nil, "", headOnly)
+		return
+	}
+	size := info.Size()
+	if apkSize > 0 && size != apkSize {
+		writeLocal(conn, "404 Not Found", "text/plain; charset=utf-8", nil, "", headOnly)
+		return
+	}
+	var start, end int64
+	end = size - 1
+	status := "200 OK"
+	rangeHdr := ""
+	if r := strings.TrimSpace(req.Header.Get("Range")); strings.HasPrefix(strings.ToLower(r), "bytes=") {
+		spec := strings.TrimSpace(r[6:])
+		if !strings.Contains(spec, ",") {
+			if fromStr, toStr, ok := strings.Cut(spec, "-"); ok && fromStr != "" {
+				from, ferr := strconv.ParseInt(fromStr, 10, 64)
+				if ferr == nil && from >= 0 && from < size {
+					to := size - 1
+					if toStr != "" {
+						if parsed, terr := strconv.ParseInt(toStr, 10, 64); terr == nil && parsed >= from && parsed < size {
+							to = parsed
+						} else if terr != nil || parsed < from {
+							to = -1
+						}
+					}
+					if to >= from {
+						start, end = from, to
+						if start > 0 || end < size-1 {
+							status = "206 Partial Content"
+							rangeHdr = "Content-Range: bytes " + strconv.FormatInt(start, 10) + "-" + strconv.FormatInt(end, 10) + "/" + strconv.FormatInt(size, 10) + "\r\n"
+						}
+					}
+				}
+			}
+		}
+	}
+	length := end - start + 1
+	var hdr strings.Builder
+	hdr.WriteString("HTTP/1.1 ")
+	hdr.WriteString(status)
+	hdr.WriteString("\r\nContent-Type: application/vnd.android.package-archive\r\nContent-Length: ")
+	hdr.WriteString(strconv.FormatInt(length, 10))
+	hdr.WriteString("\r\nAccept-Ranges: bytes\r\n")
+	hdr.WriteString(rangeHdr)
+	hdr.WriteString("Content-Disposition: attachment; filename=\"")
+	hdr.WriteString(apkName)
+	hdr.WriteString("\"\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n")
+	_ = conn.SetDeadline(time.Now().Add(besideStreamTimeout))
+	if _, err := io.WriteString(conn, hdr.String()); err != nil || headOnly {
+		return
+	}
+	if start > 0 {
+		if _, err := file.Seek(start, io.SeekStart); err != nil {
+			return
+		}
+	}
+	_, _ = io.CopyN(conn, file, length)
 }

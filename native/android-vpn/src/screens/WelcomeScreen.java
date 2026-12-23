@@ -64,6 +64,28 @@ public final class WelcomeScreen extends Screen {
         start.setTextSize(18);
         start.setMinHeight(ui.dp(small ? 54 : 56));
         Glass.apply(ui,start,Glass.BUTTON,Ui.RADIUS_BUTTON);
+        Button already = new Button(app);
+        already.setText(Ui.tidy(t("move_already")));
+        already.setAllCaps(false);
+        already.setTextSize(16);
+        already.setTextColor(ui.ink());
+        already.setTypeface(android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, 500, false));
+        already.setGravity(Gravity.CENTER);
+        already.setMinHeight(ui.dp(48));
+        already.setMinimumHeight(ui.dp(48));
+        already.setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8));
+        already.setBackground(null);
+        already.setForeground(new android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(ui.dark ? 0x2636F1B0 : 0x18059669), null, ui.box(android.graphics.Color.WHITE, 0, Ui.RADIUS_BUTTON)));
+        already.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED);
+        already.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
+        already.setFilterTouchesWhenObscured(true);
+        already.setFocusable(true);
+        already.setOnClickListener(v -> {
+            Ui.haptic(v, false);
+            app.open(new MoveScreen(true));
+        });
+        col.addView(already, Ui.wide(ui.dp(4)));
     }
 
     private LinearLayout line(LinearLayout col,String icon,String key) {

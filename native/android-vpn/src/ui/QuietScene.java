@@ -3,8 +3,8 @@ package org.proxyworkbench.vpn.ui;
 
 import android.content.res.Configuration;
 import android.graphics.Canvas;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.RadialGradient;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.view.View;
@@ -13,14 +13,12 @@ import org.proxyworkbench.vpn.state.Polish;
 /** Quiet static decorative scene for empty lower halves of short pages. Silent for TalkBack, zero cost at rest. */
 public final class QuietScene extends View {
     private final Ui ui;
-    private final Drawable sky;
     private final Drawable art;
-    private final Paint wash = new Paint();
-    private LinearGradient topFade;
-    private LinearGradient sideFade;
+    private final Paint wash = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private RadialGradient halo;
+    private float haloX, haloY, haloR;
     private boolean suppressed;
     private boolean ready;
-    private int skyAlpha;
     private int artAlpha;
 
     public QuietScene(Ui ui, String artName) {
@@ -29,11 +27,7 @@ public final class QuietScene extends View {
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         setFocusable(false);
         setClickable(false);
-        skyAlpha = ui.dark ? 62 : 52;
-        artAlpha = ui.dark ? 68 : 56;
-        String skyName = ui.dark ? "night" : "aurora";
-        int skyId = getResources().getIdentifier(skyName, "drawable", ui.activity.getPackageName());
-        sky = skyId != 0 ? ui.activity.getDrawable(skyId).mutate() : null;
+        artAlpha = ui.dark ? 78 : 64;
         int artId = getResources().getIdentifier("art_" + artName, "drawable", ui.activity.getPackageName());
         art = artId != 0 ? ui.activity.getDrawable(artId).mutate() : null;
     }
@@ -63,14 +57,6 @@ public final class QuietScene extends View {
             ready = false;
             return;
         }
-        if (sky != null) {
-            int sw = sky.getIntrinsicWidth(), sh = sky.getIntrinsicHeight();
-            float ratio = sh > 0 ? sw / (float) sh : 1.0f;
-            int drawW = Math.max(w, ui.dp(420));
-            int drawH = Math.round(drawW / ratio);
-            int top = Math.max(ui.dp(16), h - Math.min(h, ui.dp(220)));
-            sky.setBounds((w - drawW) / 2, top, (w + drawW) / 2, top + drawH);
-        }
         if (art != null) {
             int maxSide = Math.min(ui.dp(136), Math.round(h * 0.54f));
             int aw = art.getIntrinsicWidth(), ah = art.getIntrinsicHeight();
@@ -83,41 +69,27 @@ public final class QuietScene extends View {
             int top = Math.max(ui.dp(32), bottom - drawH);
             int left = (w - drawW) / 2;
             art.setBounds(left, top, left + drawW, top + drawH);
+            haloX = w * 0.5f;
+            haloY = top + drawH * 0.5f;
+            haloR = Math.max(1f, Math.min(w * 0.45f, drawH * 0.9f));
+            int center = ui.dark ? 0x1E2FD3AE : 0x1A059669;
+            halo = new RadialGradient(haloX, haloY, haloR,
+                new int[]{center, 0x00000000}, null, Shader.TileMode.CLAMP);
+        } else {
+            halo = null;
         }
-        int bg = ui.background();
-        int clear = bg & 0x00FFFFFF;
-        int veil = (ui.dark ? 0x66000000 : 0x73000000) | clear;
-        topFade = new LinearGradient(0, 0, 0, h,
-            new int[]{bg, clear, clear, veil},
-            new float[]{0f, 0.34f, 0.78f, 1f}, Shader.TileMode.CLAMP);
-        float edge = Math.min(0.22f, ui.dp(48) / (float) w);
-        sideFade = new LinearGradient(0, 0, w, 0,
-            new int[]{bg, clear, clear, bg},
-            new float[]{0f, edge, 1f - edge, 1f}, Shader.TileMode.CLAMP);
-        ready = (sky != null || art != null);
+        ready = art != null;
     }
 
     @Override protected void onDraw(Canvas canvas) {
         if (!ready || suppressed || getHeight() <= 0 || getWidth() <= 0) return;
-        int w = getWidth(), h = getHeight();
-        canvas.save();
-        canvas.clipRect(0, 0, w, h);
-        if (sky != null) {
-            sky.setAlpha(skyAlpha);
-            sky.draw(canvas);
+        if (halo != null) {
+            wash.setShader(halo);
+            canvas.drawCircle(haloX, haloY, haloR, wash);
         }
         if (art != null) {
             art.setAlpha(artAlpha);
             art.draw(canvas);
         }
-        if (topFade != null) {
-            wash.setShader(topFade);
-            canvas.drawRect(0, 0, w, h, wash);
-        }
-        if (sideFade != null) {
-            wash.setShader(sideFade);
-            canvas.drawRect(0, 0, w, h, wash);
-        }
-        canvas.restore();
     }
 }

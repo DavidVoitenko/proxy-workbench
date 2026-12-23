@@ -9,17 +9,22 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
+	"net/http"
 	"net/netip"
 	"net/url"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/metacubex/mihomo/adapter/outbound"
 	"github.com/metacubex/mihomo/component/resolver"
+	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/log"
 )
 
@@ -53,7 +58,17 @@ func init() {
 }
 
 // seedLoopback is true only in tests, whose servers stand on this very computer.
-var seedLoopback = false
+var (
+	seedLoopback              = false
+	seedSpeedBytes      int64 = 512_000
+	seedSpeedWait             = 4 * time.Second
+	seedSpeedEarly            = 1500 * time.Millisecond
+	seedSpeedEnough     int64 = 64 << 10
+	seedSpeedMin        int64 = 32 << 10
+	seedSpeedLanes            = 32
+	seedSpeedBudget           = 4 * time.Minute
+	seedSpeedPerCountry       = 400
+)
 
 func badSeedIP(value any) bool {
 	raw, ok := value.(string)
@@ -133,10 +148,191 @@ type placedResult struct {
 	At      int    `json:"at"`
 	Delay   int    `json:"delay"`
 	Country string `json:"country,omitempty"`
+	Kbps    int    `json:"kbps,omitempty"`
 }
 
-// placedNodes reads a list of nodes and writes the position, milliseconds and exit country
-// of those that have opened a page. Country is empty when sites did not report one or WARP was on.
+func validSeedCountry(code string) bool {
+	if len(code) != 2 || code[0] < 'A' || code[0] > 'Z' || code[1] < 'A' || code[1] > 'Z' {
+		return false
+	}
+	switch code {
+	case "XX", "T1", "AP", "EU", "UN", "ZZ":
+		return false
+	}
+	return true
+}
+
+func seedSpeedLimit(remaining time.Duration) time.Duration {
+	if remaining <= 0 {
+		return 0
+	}
+	budget := seedSpeedBudget
+	if raw := strings.TrimSpace(os.Getenv("SEEDTOOL_SPEED_BUDGET")); raw != "" {
+		if secs, err := strconv.Atoi(raw); err == nil && secs >= 0 {
+			budget = time.Duration(secs) * time.Second
+		}
+	}
+	if budget <= 0 {
+		return 0
+	}
+	return min(budget, remaining)
+}
+
+func seedSpeedOrder(found []placedResult, perCountry int) []int {
+	if perCountry <= 0 {
+		return nil
+	}
+	byCountry := map[string][]int{}
+	for i := range found {
+		if !validSeedCountry(found[i].Country) {
+			continue
+		}
+		byCountry[found[i].Country] = append(byCountry[found[i].Country], i)
+	}
+	if len(byCountry) == 0 {
+		return nil
+	}
+	codes := make([]string, 0, len(byCountry))
+	maxLen := 0
+	for code, idxs := range byCountry {
+		slices.SortFunc(idxs, func(a, b int) int {
+			if found[a].Delay != found[b].Delay {
+				return found[a].Delay - found[b].Delay
+			}
+			return found[a].At - found[b].At
+		})
+		if len(idxs) > perCountry {
+			idxs = idxs[:perCountry]
+		}
+		byCountry[code] = idxs
+		codes = append(codes, code)
+		if len(idxs) > maxLen {
+			maxLen = len(idxs)
+		}
+	}
+	slices.Sort(codes)
+	ordered := make([]int, 0, len(found))
+	for turn := range maxLen {
+		for _, code := range codes {
+			idxs := byCountry[code]
+			if turn < len(idxs) {
+				ordered = append(ordered, idxs[turn])
+			}
+		}
+	}
+	return ordered
+}
+
+// measureSeedSpeed runs at most one small download per server through the given dialer.
+// It stops early after enough bytes arrive or after seedSpeedWait, and rejects short broken bursts.
+func measureSeedSpeed(ctx context.Context, dial dialing) int {
+	if ctx.Err() != nil || seedSpeedBytes <= 0 || seedSpeedWait <= 0 {
+		return 0
+	}
+	reqCtx, cancel := context.WithTimeout(ctx, seedSpeedWait)
+	defer cancel()
+	client := siteClient(dial, seedSpeedWait)
+	defer client.CloseIdleConnections()
+	for _, source := range speedSources {
+		if reqCtx.Err() != nil {
+			return 0
+		}
+		address := source.Down
+		if !source.Range {
+			address = fmt.Sprintf(source.Down, seedSpeedBytes)
+		}
+		req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, address, nil)
+		if err != nil {
+			continue
+		}
+		req.Header.Set("User-Agent", "WorkbenchVPN")
+		if source.Range {
+			req.Header.Set("Range", fmt.Sprintf("bytes=0-%d", max(seedSpeedBytes, 1)-1))
+		}
+		reply, err := client.Do(req)
+		if err != nil {
+			continue
+		}
+		if reply.StatusCode != http.StatusOK && reply.StatusCode != http.StatusPartialContent {
+			reply.Body.Close()
+			continue
+		}
+		began := time.Now()
+		body := io.LimitReader(reply.Body, seedSpeedBytes)
+		buf := make([]byte, 32<<10)
+		var got int64
+		var readErr error
+		for got < seedSpeedBytes {
+			n, err := body.Read(buf)
+			got += int64(n)
+			if err != nil {
+				readErr = err
+				break
+			}
+			if got >= seedSpeedEnough && time.Since(began) >= seedSpeedEarly {
+				break
+			}
+			if reqCtx.Err() != nil {
+				readErr = reqCtx.Err()
+				break
+			}
+		}
+		took := time.Since(began)
+		reply.Body.Close()
+		if got < seedSpeedMin {
+			return 0
+		}
+		if got < seedSpeedBytes && readErr != nil &&
+			!errors.Is(readErr, io.EOF) &&
+			!errors.Is(readErr, context.DeadlineExceeded) &&
+			!errors.Is(readErr, context.Canceled) &&
+			took < 500*time.Millisecond {
+			return 0
+		}
+		return kilobits(got, took)
+	}
+	return 0
+}
+
+func measurePlacedSpeeds(ctx context.Context, budget time.Duration, proxies map[int]C.Proxy, found []placedResult) {
+	if budget <= 0 || len(found) == 0 {
+		return
+	}
+	order := seedSpeedOrder(found, seedSpeedPerCountry)
+	if len(order) == 0 {
+		return
+	}
+	speedCtx, cancel := context.WithTimeout(ctx, budget)
+	defer cancel()
+	jobs := make(chan int, len(order))
+	for _, idx := range order {
+		jobs <- idx
+	}
+	close(jobs)
+	workers := min(max(1, seedSpeedLanes), len(order))
+	var group sync.WaitGroup
+	for range workers {
+		group.Go(func() {
+			for idx := range jobs {
+				if speedCtx.Err() != nil {
+					return
+				}
+				proxy := proxies[found[idx].At]
+				if proxy == nil {
+					continue
+				}
+				if kbps := measureSeedSpeed(speedCtx, via(proxy)); kbps > 0 {
+					found[idx].Kbps = kbps
+				}
+			}
+		})
+	}
+	group.Wait()
+}
+
+// placedNodes reads a list of nodes and writes the position, milliseconds, exit country,
+// and optional download speed (kbps) of those that have opened a page.
+// Country is empty when sites did not report one or WARP was on.
 func placedNodes(from io.Reader, to io.Writer, limit time.Duration) error {
 	var r openRequest
 	if err := json.NewDecoder(from).Decode(&r.Nodes); err != nil {
@@ -147,7 +343,8 @@ func placedNodes(from io.Reader, to io.Writer, limit time.Duration) error {
 	r.install()
 	_, proxies, _ := r.prepare(-1)
 	country := places(proxies)
-	ctx, cancel := context.WithTimeout(context.Background(), limit)
+	deadline := time.Now().Add(limit)
+	ctx, cancel := context.WithDeadline(context.Background(), deadline)
 	defer cancel()
 	found := []placedResult{}
 	for _, row := range surveyed(ctx, pace{48, 96, nodeTimeout}, proxies, func(int) string { return testURL }, 0, func([]tested) {}) {
@@ -155,6 +352,7 @@ func placedNodes(from io.Reader, to io.Writer, limit time.Duration) error {
 			found = append(found, placedResult{At: row.at, Delay: row.delay, Country: country(row.at)})
 		}
 	}
+	measurePlacedSpeeds(ctx, seedSpeedLimit(time.Until(deadline)), proxies, found)
 	return json.NewEncoder(to).Encode(found)
 }
 

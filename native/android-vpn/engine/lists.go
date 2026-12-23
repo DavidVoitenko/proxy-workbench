@@ -80,6 +80,7 @@ type loaded struct {
 	etag        string
 	modified    string
 	notModified bool
+	path        string // of our own list at a mirror, which has to prove itself
 }
 
 func (l *loaded) size() int {
@@ -91,6 +92,13 @@ func (l *loaded) size() int {
 func (l *loaded) snapshot() (body []byte, whole bool, etag string, modified string, notModified bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if l.path != "" && !l.notModified {
+		sure, ours := proved(l.path, l.body)
+		if !ours {
+			return nil, false, "", "", false
+		}
+		return slices.Clone(sure), l.whole, l.etag, l.modified, false
+	}
 	return slices.Clone(l.body), l.whole, l.etag, l.modified, l.notModified
 }
 
@@ -242,7 +250,7 @@ func (t *gatherTask) raceMeta(ctx context.Context, hosts *hosts, addresses []str
 	addresses = ready
 	copies, ended := []*loaded{}, make(chan *loaded, 2*len(addresses))
 	begin := func(address string, dial func() dialing, own bool) {
-		copied := &loaded{}
+		copied := &loaded{path: signedPath(address)}
 		copies = append(copies, copied)
 		go func() {
 			if way := dial(); way != nil {

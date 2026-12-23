@@ -630,6 +630,43 @@ def _usable(raw, allow_plain):
     return nodes, skipped
 
 
+def _expanded_mirrors(urls):
+    """Expand GitHub raw and jsDelivr URLs with independent CDN mirrors without mutating Source."""
+    result = []
+    common, github_raw = 'https://cdn.jsdelivr.net/', 'https://raw.githubusercontent.com/'
+    for url in urls:
+        if url not in result:
+            result.append(url)
+    for url in list(result):
+        if url.startswith(common):
+            suffix = url[len(common):]
+            for host in ('fastly', 'gcore', 'testingcf'):
+                candidate = f'https://{host}.jsdelivr.net/{suffix}'
+                if candidate not in result:
+                    result.append(candidate)
+        elif url.startswith(github_raw):
+            candidate = f'https://cdn.statically.io/gh/{url[len(github_raw):]}'
+            if candidate not in result:
+                result.append(candidate)
+    return tuple(result)
+
+
+def _ours(url, raw):
+    """A list of this project from a mirror counts only with our signature. See signed_list.py."""
+    from . import signed_list
+
+    path = signed_list.path_of(url)
+    if path is None:
+        return raw
+    sure = signed_list.proved(path, raw)
+    if sure is None:
+        raise UnblockError('source_invalid')
+    if getattr(raw, 'cut', False):
+        sure = type(raw)(sure)
+        sure.cut = True
+    return sure
+
+
 async def _collect_one(fetch, source, allow_plain, silent):
     """Ask the addresses of one list, the next one when nothing has come for a few seconds. The first whole answer wins.
 
@@ -641,7 +678,7 @@ async def _collect_one(fetch, source, allow_plain, silent):
         detail = None
         try:
             async with asyncio.timeout(FETCH_TIMEOUT + NEXT_MIRROR + 1):      # It may try a second way itself.
-                raw = await download(fetch, url)
+                raw = _ours(url, await download(fetch, url))
             ear.at = math.inf       # It is here. A slow computer that still reads it must not load it once more.
             nodes, skipped = await asyncio.to_thread(_usable, raw, allow_plain)
             cut = getattr(raw, 'cut', False)
@@ -657,7 +694,8 @@ async def _collect_one(fetch, source, allow_plain, silent):
         return [], Report(source.id, 'failed', code, 0, {}), detail
 
     best, running = ([], Report(source.id, 'failed', 'source_failed', 0, {})), {}
-    left = [(number, url, httpx.URL(url).host) for number, url in enumerate((source.url, *source.mirrors))]
+    left = [(number, url, httpx.URL(url).host)
+            for number, url in enumerate(_expanded_mirrors((source.url, *source.mirrors)))]
     try:
         while left or running:
             if left:

@@ -49,7 +49,9 @@ WITH_SERVERS = ('own', 'public', 'without_server', 'warp', 'proxies', 'reserve',
 _LONG = ('warp', 'proxies', 'tor')
 #: Seconds for the servers that worked here before. A slow computer needs half of that to start its test.
 KNOWN = 9.0
-PATIENCE, PAUSE = 10.0, (60.0, 180.0, 600.0)
+PATIENCE, PAUSE = 10.0, (60.0, 180.0, 600.0, 600.0, 900.0, 1800.0)
+#: Lightweight probes on the same network after an outage or shutdown.
+SHUTDOWN_RETRY = (120.0, 300.0, 600.0, 900.0)
 #: How long a look at the network may serve a search: the limits begin from one minute to the next.
 LOOK_FRESH = 60.0
 #: Seconds between looks whether the limits have ended, before the second look that has to agree, and after a
@@ -57,7 +59,7 @@ LOOK_FRESH = 60.0
 LOOK_AGAIN, TWICE, NO_RETURN = 120.0, 15.0, 900.0
 #: After a search in vain: for how long another network starts the next one by itself, how long the new one has to
 #: stay, and how often to ask whether somebody has signed in meanwhile.
-HOPE, SETTLED, SIGNED_IN = 1800.0, 3.0, 10.0
+HOPE, SETTLED, SIGNED_IN = 5400.0, 3.0, 10.0
 #: Programs ask through the bypass and not one byte comes back for this long: look at the sites now.
 SILENCE = 8.0
 #: Seconds after a change of the server when its country is asked, until there is an answer.
@@ -1253,14 +1255,15 @@ class Auto(Double, Steps, FarWays):
         await asyncio.shield(obeying)           # Whoever cancels us ends the connection, and that waits for it.
 
     def _expect(self):
-        """This press was in vain. `_hope` goes on from here when the network changes, half an hour long in all."""
+        """This press was in vain. `_hope` goes on from here when the network changes or recovers, ninety minutes in all."""
         if self.code in _NO_WAY:
             now = time.monotonic()
             self._until = self._until or time.time() + HOPE     # The other clock stands still while a laptop sleeps.
-            self._vain = SimpleNamespace(place=self._service.network(), new=None, ask=now + SIGNED_IN)
+            self._vain = SimpleNamespace(place=self._service.network(), new=None, ask=now + SIGNED_IN,
+                                         probe=now + SHUTDOWN_RETRY[0], probes=0)
 
     def _hope(self, now):
-        """The last press found no way. Another network, or a sign-in in this one, is worth the same search again."""
+        """The last press found no way. Another network, a sign-in, or an outage ending is worth the same search again."""
         vain, place = self._vain, self._service.network()
         if self._cause == 'clock_wrong' and not 0 < self._until - time.time() <= HOPE:
             self._until, vain.ask = time.time() + HOPE, now     # The person has set it.
@@ -1271,11 +1274,33 @@ class Auto(Double, Steps, FarWays):
             if self._cause in _WAITS and now >= vain.ask and (self._task is None or self._task.done()):
                 vain.ask = now + SIGNED_IN
                 self._spawn(self._signed_in)
+            elif self._cause not in _WAITS and now >= vain.probe and (self._task is None or self._task.done()):
+                vain.probes += 1
+                vain.probe = now + SHUTDOWN_RETRY[min(vain.probes, len(SHUTDOWN_RETRY) - 1)]
+                self._spawn(self._check_back)
         elif vain.new is None or vain.new[0] != place:
             vain.new = place, now + SETTLED     # An address can change twice while a network comes up.
         elif now >= vain.new[1]:
             self._again_with_core()
             self._resume()
+
+    async def _check_back(self):
+        """Lightweight check on the same network after an outage or shutdown."""
+        from ..diagnosis import diagnose
+        network = self._service.sites.direct()
+        if self._vain is None or await diagnose.portal(network):
+            return
+        if self.network == 'limited':
+            found = await diagnose.whitelist(network)
+            if found.active is not False:
+                return
+        elif not await diagnose.names_answer(network):
+            return
+        if self._vain is not None and not self.running:
+            self._service.finding, self.running = None, True
+            self._service.sites.clear()
+            self._again_with_core()
+            await self._search()
 
     def _again_with_core(self):
         if not self._service.core()['installed']:

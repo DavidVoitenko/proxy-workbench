@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discreet_title">不显眼的应用</string>
+    <string name="discreet_lead">更改主屏幕上的名称和图标，用手机锁屏保护页面，或清除所有已保存的数据。</string>
+    <string name="discreet_icon_section">主屏幕图标和名称</string>
+    <string name="discreet_app_default">Workbench VPN</string>
+    <string name="discreet_app_calc">计算器</string>
+    <string name="discreet_app_notes">便签</string>
+    <string name="discreet_app_weather">天气</string>
+    <string name="discreet_app_clock">时钟</string>
+    <string name="discreet_limits_note">Android 会保留部分原样：Android 设置中的真实名称、连接时状态栏中的 VPN 图标，以及系统要求显示的通知。</string>
+    <string name="discreet_tile_widget_note">更换图标后，通知会显示为中性内容，并在锁屏上隐藏。快捷设置按钮和主屏幕按钮也会显示为中性内容，您也可以将它们从屏幕上移除。</string>
+    <string name="discreet_switch_failed">现在无法更改主屏幕图标。</string>
+    <string name="discreet_lock_section">应用锁</string>
+    <string name="discreet_lock_title">打开时要求验证手机锁屏</string>
+    <string name="discreet_lock_hint">使用指纹、人脸、PIN 或图案</string>
+    <string name="discreet_lock_short">已锁定</string>
+    <string name="discreet_no_screen_lock">请先在 Android 设置中设置 PIN、图案或密码。</string>
+    <string name="discreet_lock_enable_ask">确认开启应用锁</string>
+    <string name="discreet_lock_disable_ask">确认关闭应用锁</string>
+    <string name="discreet_delay_section">离开应用后再次询问</string>
+    <string name="discreet_delay_now">立即</string>
+    <string name="discreet_delay_1m">1 分钟后</string>
+    <string name="discreet_delay_5m">5 分钟后</string>
+    <string name="discreet_lock_note">锁定时，连接、快捷设置按钮和通知按钮仍可使用。页面不会显示在最近使用的应用列表中。</string>
+    <string name="discreet_locked_title">已锁定</string>
+    <string name="discreet_locked_hint">请通过手机锁屏验证后继续。</string>
+    <string name="discreet_unlock">解锁</string>
+    <string name="discreet_erase_section">清除数据</string>
+    <string name="discreet_erase_hint">从这部手机删除所有已保存的连接、设置、列表和报告，然后关闭应用，使其恢复到刚安装时的状态。</string>
+    <string name="discreet_erase_button">全部清除</string>
+    <string name="discreet_erase_ask">从这部手机删除所有已保存的连接、设置、列表和报告，然后关闭应用？此操作无法撤销。</string>
+    <string name="discreet_erase_yes">清除</string>
+    <string name="discreet_channel">后台服务</string>
+    <string name="discreet_note_on">运行中</string>
+    <string name="discreet_note_wait">处理中</string>
+    <string name="discreet_note_check">查看状态</string>
+    <string name="discreet_note_off">已停止</string>
+    <string name="discreet_state_off">关闭</string>
+    <string name="discreet_state_on">开启</string>
+    <string name="discreet_state_paused">已暂停</string>
+    <string name="discreet_act_start">启动</string>
+    <string name="discreet_act_stop">停止</string>
+    <string name="discreet_act_next">切换</string>
+    <string name="discreet_update_title">有可用更新</string>
+    <string name="discreet_update_note">打开应用查看更新。</string>
+</resources>

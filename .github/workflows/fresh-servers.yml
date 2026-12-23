@@ -64,13 +64,13 @@ jobs:
             fi
           )
           if [ -s "$PREV/fresh.txt" ]; then
-            env -u GH_TOKEN python packaging/fresh_history.py --engine "$RUNNER_TEMP/engine" --prev-dir "$PREV" --out-dir "$RUNNER_TEMP/fresh" --sample 300 --budget 90 || true
+            SEEDTOOL_SPEED_BUDGET=0 env -u GH_TOKEN python packaging/fresh_history.py --engine "$RUNNER_TEMP/engine" --prev-dir "$PREV" --out-dir "$RUNNER_TEMP/fresh" --sample 300 --budget 90 || true
           fi
       - name: Collect and check public servers
         id: servers
         run: |
           set +e
-          python packaging/fresh_servers.py --engine "$RUNNER_TEMP/engine" --out-dir "$RUNNER_TEMP/fresh" --budget 660 --least 100
+          python packaging/fresh_servers.py --engine "$RUNNER_TEMP/engine" --prev-dir "$RUNNER_TEMP/prev-survival" --out-dir "$RUNNER_TEMP/fresh" --budget 660 --least 100
           rc=$?
           set -e
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
@@ -160,6 +160,14 @@ jobs:
           test -s "$OUT/history.json"
           test -s "$OUT/README.md"
           test -s "$OUT/servers/badge.svg"
+      - name: Sign branch manifest
+        if: steps.check.outputs.publish == 'true'
+        env:
+          LIST_SIGNING_KEY: ${{ secrets.LIST_SIGNING_KEY }}
+        run: |
+          set -eu
+          python packaging/fresh_sign.py sign --dir "$RUNNER_TEMP/publish"
+          test -s "$RUNNER_TEMP/publish/manifest.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: steps.check.outputs.publish == 'true'
         with:
@@ -194,7 +202,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git config credential.helper '!f() { echo "username=x-access-token"; echo "password=$GH_TOKEN"; }; f'
-          for f in fresh.txt proxies.txt fresh.json proxies.json history.json README.md servers proxies; do
+          for f in fresh.txt proxies.txt fresh.json proxies.json history.json life.json manifest.txt manifest.sig README.md servers proxies; do
             if [ -e "$f" ]; then git add "$f"; fi
           done
           git commit -m "Update fresh public servers"

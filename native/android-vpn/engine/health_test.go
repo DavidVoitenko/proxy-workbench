@@ -110,6 +110,11 @@ type session struct {
 func start(t *testing.T, r openRequest) *session {
 	swap(t, &glance, 100*time.Millisecond)
 	swap(t, &retry, 200*time.Millisecond)
+	return startCalm(t, r)
+}
+
+// startCalm is start with the times that people have on their phones.
+func startCalm(t *testing.T, r openRequest) *session {
 	swap(t, &approvedSites, map[string][]string{"RU": {"127.0.0.1"}})
 	swap(t, &controlSites, []string{"127.0.0.1"})
 	t.Chdir(t.TempDir())

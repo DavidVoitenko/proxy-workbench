@@ -282,8 +282,9 @@ var (
 	traceURL  = "https://1.1.1.1/cdn-cgi/trace"      // the same service as on the desktop. secureDNS asks this host anyway
 	traceTwin = "https://www.iana.org/cdn-cgi/trace" // the same page, where networks close the first one. The desktop asks both as well
 	secureDNS = []string{"https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query", "https://9.9.9.9/dns-query"}
-	twinDNS   = []string{"https://1.0.0.1/dns-query", "https://8.8.4.4/dns-query", "https://149.112.112.112/dns-query"}
-	siteURLs  = []string{"https://www.youtube.com/", "https://discord.com/", "https://www.instagram.com/"}
+	twinDNS   = []string{"https://1.0.0.1/dns-query", "https://8.8.4.4/dns-query", "https://149.112.112.112/dns-query",
+		"https://94.140.14.140/dns-query", "https://94.140.14.141/dns-query"}
+	siteURLs = []string{"https://www.youtube.com/", "https://discord.com/", "https://www.instagram.com/"}
 	// The kernel joins writes that follow each other too closely.
 	segmentTime = 5 * time.Millisecond
 	answerTime  = 4 * time.Second // no reply to the first flight
@@ -511,19 +512,34 @@ type relay struct {
 	failed *atomic.Int32
 }
 
+// hanging counts the connections of apps that wait longer than greets for a greeting of the server, since one was greeted.
+// The second one wakes the pilot through hung.
+var (
+	hanging atomic.Int32
+	hung    = make(chan struct{}, 1)
+	greets  = 1800 * time.Millisecond
+)
+
 func (r relay) DialContext(ctx context.Context, m *C.Metadata) (C.Conn, error) {
 	target, err := named(m)
 	if err != nil {
 		return nil, err
 	}
-	v := veiled.Load()
-	if !v.passes(r.current(), target) {
-		return nil, errVeiled
+	// A server that has fallen silent leaves new connections without an answer to their greeting. No byte is counted then.
+	late := time.AfterFunc(greets, func() {
+		if hanging.Add(1) >= 2 {
+			select {
+			case hung <- struct{}{}:
+			default:
+			}
+		}
+	})
+	conn, err := r.follow(ctx, target)
+	if late.Stop(); err == nil {
+		hanging.Store(0)
 	}
-	conn, err := ward.Load().dial(ctx, r, target)
-	if err == nil && v != nil && !v.through(conn.Chains(), target) {
-		conn.Close()
-		return nil, errVeiled
+	if errors.Is(err, errVeiled) { // a refusal of ours says nothing about the node
+		return nil, err
 	}
 	if err == nil {
 		r.failed.Store(0)
@@ -531,6 +547,52 @@ func (r relay) DialContext(ctx context.Context, m *C.Metadata) (C.Conn, error) {
 		r.failed.Add(1)
 	}
 	return conn, err
+}
+
+// follow opens a connection, and when the pilot changes the server in the meantime it begins again there. The app that has
+// asked for the connection only waits a little longer.
+func (r relay) follow(ctx context.Context, target *C.Metadata) (conn C.Conn, err error) {
+	for range 3 {
+		turn := changed.Load()
+		attempt, cancel := context.WithCancel(ctx)
+		stop := func() bool { return false }
+		if turn != nil {
+			stop = context.AfterFunc(turn.Context, cancel)
+		}
+		v := veiled.Load()
+		if !v.passes(r.current(), target) { // asked again for every server, so that no change of it opens a gap
+			stop()
+			cancel()
+			return nil, errVeiled
+		}
+		conn, err = ward.Load().dial(attempt, r, target)
+		if err == nil && v != nil && !v.through(conn.Chains(), target) {
+			conn.Close()
+			conn, err = nil, errVeiled
+		}
+		stop()
+		cancel()
+		if err == nil || ctx.Err() != nil || turn == nil || turn.Err() == nil {
+			break
+		}
+	}
+	return
+}
+
+// turn lasts as long as one server is in use.
+type turn struct {
+	context.Context
+	end context.CancelFunc
+}
+
+var changed atomic.Pointer[turn]
+
+// another tells the connections that are still being opened that another server is in use now.
+func another() {
+	ctx, end := context.WithCancel(context.Background())
+	if old := changed.Swap(&turn{ctx, end}); old != nil {
+		old.end()
+	}
 }
 
 func (r relay) ListenPacketContext(ctx context.Context, m *C.Metadata) (C.PacketConn, error) {

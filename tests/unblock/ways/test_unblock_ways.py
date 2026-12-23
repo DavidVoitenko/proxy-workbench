@@ -74,8 +74,24 @@ class Memory(unittest.TestCase):
             self.assertEqual(passing.kind(server(shape, 1)), shape)
         hidden = server('ss', 1).replace(plugin='obfs', plugin_opts={'mode': 'tls', 'host': 'a.example'})
         self.assertEqual(passing.kind(hidden), 'tls')
+        ss2022 = server('ss', 2).replace(cipher='2022-blake3-aes-128-gcm', password='A' * 22 + '==')
+        self.assertEqual(passing.kind(ss2022), 'ss2022')
+        self.assertGreater(passing.KINDS['ss2022'], passing.KINDS['ss'])
         amnezia = server('wireguard', 1).replace(amnezia_wg_option={'jc': 4, 'jmin': 40, 'jmax': 70})
         self.assertEqual(passing.kind(amnezia), 'amnezia')
+
+    def test_first_wave_keeps_diverse_kinds_when_history_favours_one(self):
+        ss2022 = [server('ss', 500 + n).replace(cipher='2022-blake3-aes-128-gcm', password='A' * 22 + '==')
+                  for n in range(10)]
+        nodes = [server('web', n) for n in range(80)]
+        for offset, shape in ((100, 'reality'), (200, 'quic'), (300, 'tls')):
+            nodes += [server(shape, offset + n) for n in range(10)]
+        nodes += ss2022
+        self.memory.learn([result(node, passing.kind(node) == 'web') for node in nodes[:60]])
+        kinds = [passing.kind(node) for node in self.memory.first(nodes)]
+        self.assertEqual(len(kinds), passing.FIRST)
+        for name in ('reality', 'quic', 'tls', 'web', 'ss2022'):
+            self.assertGreaterEqual(kinds.count(name), 3, f'{name} starved in first wave: {kinds}')
 
     def test_the_first_look_has_a_few_of_every_kind(self):
         # The list has three hundred servers without a disguise first, as many lists do.

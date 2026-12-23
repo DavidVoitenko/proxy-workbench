@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import org.proxyworkbench.vpn.DiscreetStore;
 import org.proxyworkbench.vpn.MainActivity;
 import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.search.AutoRun;
@@ -211,8 +212,11 @@ public final class Safety {
     /** Nobody may be looking at the page when it happens. */
     private static void tell(Context context, int id, String title, String text) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
-        manager.createNotificationChannel(new NotificationChannel(FILE, Lang.t("safe_title"), NotificationManager.IMPORTANCE_DEFAULT));
+        boolean quiet = DiscreetStore.disguised(context);
+        if (quiet) { title = DiscreetStore.appLabel(context); text = Lang.t("discreet_note_check"); }
+        manager.createNotificationChannel(new NotificationChannel(FILE, Lang.t(quiet ? "discreet_channel" : "safe_title"), NotificationManager.IMPORTANCE_DEFAULT));
         manager.notify(id, new Notification.Builder(context, FILE).setSmallIcon(TunnelService.icon(context)).setAutoCancel(true)
+            .setVisibility(quiet ? Notification.VISIBILITY_SECRET : Notification.VISIBILITY_PRIVATE)
             .setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
             .setContentIntent(PendingIntent.getActivity(context, 0, new Intent(context, MainActivity.class), PendingIntent.FLAG_IMMUTABLE)).build());
     }

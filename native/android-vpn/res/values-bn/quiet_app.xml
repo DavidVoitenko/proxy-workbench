@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discreet_title">চোখে পড়ে না এমন অ্যাপ</string>
+    <string name="discreet_lead">হোম স্ক্রিনে নাম ও চিহ্ন বদলান, ফোনের তালা দিয়ে পাতা বন্ধ রাখুন, অথবা সংরক্ষিত সব তথ্য মুছে দিন।</string>
+    <string name="discreet_icon_section">হোম স্ক্রিনের চিহ্ন ও নাম</string>
+    <string name="discreet_app_default">Workbench VPN</string>
+    <string name="discreet_app_calc">ক্যালকুলেটর</string>
+    <string name="discreet_app_notes">নোট</string>
+    <string name="discreet_app_weather">আবহাওয়া</string>
+    <string name="discreet_app_clock">ঘড়ি</string>
+    <string name="discreet_limits_note">Android-এর কিছু জিনিস বদলায় না: Android সেটিংসে আসল নাম, সংযুক্ত থাকলে উপরের বারে VPN চিহ্ন, আর Android-এর দরকারি সিস্টেম বিজ্ঞপ্তি।</string>
+    <string name="discreet_tile_widget_note">অন্য চিহ্ন বাছলে বিজ্ঞপ্তি সাধারণ দেখায় এবং তালাবদ্ধ পর্দায় লুকানো থাকে। দ্রুত সেটিংসের বোতাম ও হোম স্ক্রিনের বোতামও সাধারণ থাকে, চাইলে সেগুলো সরিয়ে দিতে পারেন।</string>
+    <string name="discreet_switch_failed">এখন হোম স্ক্রিনের চিহ্ন বদলানো যায়নি।</string>
+    <string name="discreet_lock_section">অ্যাপের তালা</string>
+    <string name="discreet_lock_title">খুলতে ফোনের তালা চাইবে</string>
+    <string name="discreet_lock_hint">আঙুলের ছাপ, মুখ, PIN বা নকশা ব্যবহার করুন</string>
+    <string name="discreet_lock_short">তালাবদ্ধ</string>
+    <string name="discreet_no_screen_lock">আগে Android সেটিংসে PIN, নকশা বা পাসওয়ার্ড দিন।</string>
+    <string name="discreet_lock_enable_ask">অ্যাপের তালা চালু করতে নিশ্চিত করুন</string>
+    <string name="discreet_lock_disable_ask">অ্যাপের তালা বন্ধ করতে নিশ্চিত করুন</string>
+    <string name="discreet_delay_section">অ্যাপ ছাড়ার পর আবার চাইবে</string>
+    <string name="discreet_delay_now">এখনই</string>
+    <string name="discreet_delay_1m">১ মিনিট পর</string>
+    <string name="discreet_delay_5m">৫ মিনিট পর</string>
+    <string name="discreet_lock_note">তালাবদ্ধ থাকলেও সংযোগ, দ্রুত সেটিংসের বোতাম ও বিজ্ঞপ্তির বোতাম কাজ করবে। সাম্প্রতিক অ্যাপের তালিকায় পাতা কখনো দেখাবে না।</string>
+    <string name="discreet_locked_title">তালাবদ্ধ</string>
+    <string name="discreet_locked_hint">চালিয়ে যেতে ফোনের তালা খুলুন।</string>
+    <string name="discreet_unlock">তালা খুলুন</string>
+    <string name="discreet_erase_section">তথ্য মুছুন</string>
+    <string name="discreet_erase_hint">এই ফোনের সংরক্ষিত সংযোগ, সেটিংস, তালিকা ও প্রতিবেদন মুছে দিয়ে ইনস্টল করার পরের অবস্থায় অ্যাপটি বন্ধ করুন।</string>
+    <string name="discreet_erase_button">সব মুছুন</string>
+    <string name="discreet_erase_ask">এই ফোনের সংরক্ষিত সংযোগ, সেটিংস, তালিকা ও প্রতিবেদন মুছে দিয়ে অ্যাপটি বন্ধ করবেন? এটি আর ফেরানো যাবে না।</string>
+    <string name="discreet_erase_yes">মুছুন</string>
+    <string name="discreet_channel">পেছনের কাজ</string>
+    <string name="discreet_note_on">চালু</string>
+    <string name="discreet_note_wait">কাজ চলছে</string>
+    <string name="discreet_note_check">অবস্থা দেখুন</string>
+    <string name="discreet_note_off">বন্ধ</string>
+    <string name="discreet_state_off">বন্ধ</string>
+    <string name="discreet_state_on">চালু</string>
+    <string name="discreet_state_paused">থামানো</string>
+    <string name="discreet_act_start">শুরু</string>
+    <string name="discreet_act_stop">থামান</string>
+    <string name="discreet_act_next">বদলান</string>
+    <string name="discreet_update_title">নতুন সংস্করণ এসেছে</string>
+    <string name="discreet_update_note">আপডেটটি দেখতে অ্যাপ খুলুন।</string>
+</resources>

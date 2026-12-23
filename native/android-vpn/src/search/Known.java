@@ -253,6 +253,29 @@ public final class Known {
 
     public static int bans(Context context) { return banned(context).size(); }
 
+    public static List<String> bannedIds(Context context) { return banned(context); }
+
+    /** Replaces starred entries and banned ids atomically after a phone move. Not on the main thread. */
+    public static void applyMove(Context context, Finds nextFinds, List<String> nextBanned) throws Exception {
+        List<String> copy = new ArrayList<>();
+        if (nextBanned != null) for (String id : nextBanned) {
+            if (id != null && !id.isEmpty() && !copy.contains(id) && copy.size() < MOST_BANNED) copy.add(id);
+        }
+        SharedPreferences.Editor edit = memory(context).edit();
+        if (copy.isEmpty()) edit.remove(BANNED);
+        else edit.putString(BANNED, String.join(" ", copy));
+        synchronized (Known.class) {
+            bannedCache = copy;
+            edit.commit();
+        }
+        synchronized (FILES) {
+            OpenStore.save(context, nextFinds);
+            finds = nextFinds;
+            stored = nextFinds;
+        }
+        bump();
+    }
+
     /** All of them may serve again. */
     public static void pardon(Context context) {
         synchronized (Known.class) { bannedCache = new ArrayList<>(); }

@@ -397,11 +397,11 @@ public final class Ui {
         }
         StateListAnimator states = new StateListAnimator();
         for (boolean down : new boolean[]{true, false}) {
-            float value = down ? .97f : 1;
+            float value = down ? .965f : 1;
             ObjectAnimator move = ObjectAnimator.ofPropertyValuesHolder(target,
                 PropertyValuesHolder.ofFloat(View.SCALE_X, value), PropertyValuesHolder.ofFloat(View.SCALE_Y, value));
             move.setInterpolator(EASE);
-            move.setDuration(down ? 100 : 190);
+            move.setDuration(down ? 70 : 165);
             states.addState(down ? new int[]{android.R.attr.state_pressed} : new int[0], move);
         }
         target.setStateListAnimator(states);
@@ -444,8 +444,9 @@ public final class Ui {
         name.setTextSize((compact() ? 21 : 24) / Math.max(1, activity.getResources().getConfiguration().fontScale / 1.3f));
         name.setSingleLine(true);
         name.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        name.setPaddingRelative(dp(10), 0, 0, 0);
-        name.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.setMarginStart(dp(10));
+        name.setLayoutParams(lp);
     }
 
     public ImageView tile(LinearLayout row, String icon, int size, boolean gold) {
@@ -511,6 +512,15 @@ public final class Ui {
         else view.setTranslationY(dp(6));
         view.animate().alpha(1).translationX(0).translationY(0).setInterpolator(EASE)
             .setDuration(190).setStartDelay(delay).start();
+    }
+
+    /** Softly brings in a view without flashing blank. */
+    public void enterSoft(View view, int delay) {
+        if (!motion()) return;
+        view.setAlpha(.35f);
+        view.setTranslationY(dp(5));
+        view.animate().alpha(1).translationY(0).setInterpolator(EASE)
+            .setDuration(180).setStartDelay(delay).start();
     }
 
     public boolean rtl() { return activity.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL; }

@@ -184,7 +184,7 @@ The same and more, each function with its guide:
 - [Your own proxy](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html). Paste the line from the seller and press **Check and connect**.
 - [When a server dies](https://davidvoitenko.github.io/proxy-workbench/start/connect.html), the app moves to the next one that works. If you have allowed free servers, it can be one of them.
 - [The whole computer or the browser](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html). One switch takes every program along. Without it the VPN serves the browser and most programs.
-- [A console, a TV or a router](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html). The phone or the computer gives a PlayStation, a Switch or a TV an address. The computer writes a file for a router.
+- [A console, a TV or a router](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html). The phone or computer helps PlayStation, Switch, Apple TV, Samsung, LG or Xbox; the computer writes a router file.
 - [Which sites](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html). Everything, only the sites on your list, or everything except them, such as your bank.
 - [Programs without the VPN](https://davidvoitenko.github.io/proxy-workbench/start/one-program.html). Choose the file of the program itself: Snap, Flatpak and AppImage do not work this way. On a Mac with macOS 27 list the sites instead.
 - [Block ads and trackers](docs/vpn/internet-connection.md). Off at first. Ads inside videos may stay.
@@ -215,21 +215,27 @@ The same and more, each function with its guide:
 </details>
 
 <details>
-<summary><b>Android</b> · <b>16</b></summary>
+<summary><b>Android</b> · <b>22</b></summary>
 
 - [The same button on the phone](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.html). An app of our own, without a computer or an account, in 24 languages.
-- [Countries](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.html). The fastest one or any country of the free lists.
+- [Countries](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.html). Fastest or any country, with sorting and up to 20 working servers per country.
 - [Check the connection](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html). Speed, a clean address and leaks.
+- [What opens](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.html). Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.
 - [AI services](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html). The app looks for a server that ChatGPT, Claude, Gemini and others accept.
 - [Free proxies](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html). Up to 30 that work now, by country. Copy them or connect through one.
 - [Which apps use the VPN](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.html). All except the chosen ones, such as the bank, or only the chosen ones.
 - [Your own proxy](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.html). Paste the line from the seller or scan a code.
+- [Sealed protection](docs/vpn/double-protection.md). A server with Cloudflare WARP behind it: the server owner does not see your sites, and Cloudflare does not see your address.
 - [Double protection](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.html). Two servers in two countries: the first knows you and not the sites, the second the other way round.
 - [Protection from strangers’ servers](docs/vpn/strangers-servers.md). While you are connected the app goes on checking the certificates of well-known sites and drops a server that forges them.
 - [A site does not open?](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.html) The phone finds the reason by itself.
+- [Is everything all right](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.html). One tap checks the phone, network and app, shows what to fix first and copies a private report.
+- [Closed networks](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.html). Sees when only approved sites open and keeps a reserve of up to 100 servers for that day.
 - [Sites that must open](docs/phone/phone-extras.md). Name up to four, and the app takes only a server that opens them all.
 - [Block ads and trackers](docs/phone/phone-extras.md). The list comes with the app. Ads inside videos may stay.
-- [Calls and games](docs/phone/phone-extras.md). After connecting, the app says whether they get through this server.
+- [Games and calls](docs/phone/phone-extras.md). Checks server response time for calls and games, finds a faster server and routes only a chosen game.
+- [Pause and quick controls](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.html). Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.
+- [New address by the clock](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.html). Switches to another working server every 10, 30 or 60 minutes without dropping the connection.
 - [A button in the quick settings](docs/phone/phone-extras.md). One tap turns the VPN on and off.
 - [Android TV and Google TV](docs/phone/other-devices.md#android-tv). The same app, with the remote.
 - [Share with someone close](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html). The app goes from phone to phone even without internet.
@@ -257,7 +263,7 @@ The same and more, each function with its guide:
 <summary><b>Networks where only approved sites open</b> · <b>2</b></summary>
 
 - [A check](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.html). Find out whether your network is one of them. So far the app knows the approved sites of three countries. The guide shows how to test by hand.
-- [Reserve](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.html). While the network is still open, the app saves up to 200 live servers for the day when nothing can be downloaded.
+- [Reserve](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.html). While the network is still open, the app saves live servers (up to 200 on computer, 100 on phone) for later.
 
 Nobody can promise a way out of such a network. It depends on the operator and the region and changes from day to day.
 

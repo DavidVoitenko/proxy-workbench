@@ -11,37 +11,45 @@ order: 18.2
 
 [Русский](nintendo-switch.ru.md)
 
-You cannot install a VPN app on Nintendo Switch or Switch 2, but the network settings include a manual proxy. Use an Android phone or a computer on the same network.
+You cannot install a VPN app on Nintendo Switch or Switch 2, but the network settings include a manual proxy. A proxy is an address of your phone or computer that sends the console's web traffic through the VPN.
 
-**The button you need: Share the VPN with a TV** (Android)
+**What you need:** a Nintendo Switch or Switch 2, and an Android phone or computer on the same home Wi-Fi or phone hotspot (or wired to the same router). A guest Wi-Fi separates devices and will not work.
+
+**The button you need: Share the VPN** (Android)
 
 ## From an Android phone
 
 1. Connect **Workbench VPN** on the phone through a server. Direct bypass mode cannot share. How to install the app: [Android](phone-android.md).
-2. Open **More → Share the VPN with a TV** and tap **Turn on sharing**. The screen shows an address and a port.
+2. Open **More → Share the VPN** and tap **Turn on sharing**. Keep this page open: the **Address** and **Port** stand right below the steps (the port is usually `8899`).
 3. Connect the Switch or Switch 2 to the same Wi-Fi, to the phone hotspot, or with a LAN cable to the same router.
-4. Open the proxy settings: HOME Menu → System Settings → Internet → Internet Settings. Select your saved network, choose Change Settings, and set Proxy Settings to On. If a label differs slightly between Switch and Switch 2 system updates, open the saved network settings and look for Proxy.
-5. Enter the phone address into Server and the port into Port. Keep Auto-Authentication set to Off. Select Save, then **OK**.
-6. Connect to the network or start the connection test. The phone asks whether the device is yours: tap **Yes, allow**. Run the test on the console again.
+4. Open the proxy settings: HOME Menu → System Settings → Internet → Internet Settings. Under Registered Networks select your saved network, choose Change Settings, scroll to Proxy Settings, and switch it to On. If a label differs slightly between Switch and Switch 2 system updates, open the saved network settings and look for Proxy.
+5. Enter the phone address into Server and the port into Port. Keep Auto-Authentication set to Off (leave login and password empty). Select Save, then **OK**.
+6. Connect to the network or start Test Connection. The phone asks whether the device is yours: tap **Yes, allow**. Run Test Connection on the console again.
+
+**How to see that it works:** Test Connection succeeds, the console address appears under **Allowed devices** on the phone, and Nintendo eShop or video opens in the VPN country.
 
 ## From a computer
 
 1. Open Proxy Workbench on the computer and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download). Press **Connect**.
-2. Press **Phone and other devices**, then **TV and console**, **Console, or a TV with a proxy setting**, and **Show the address and the port**.
-3. Enter that address and port on the Switch or Switch 2 under Proxy Settings and save.
-4. Run the connection test on the console. Press **Yes, allow** on the computer, then repeat the test.
+2. Press **Phone and other devices**, then **TV and console**, **Console, or a TV with a proxy setting**, and **Show the address and the port**. The **Address** and **Port** appear on that page (usually port `8888`, `8080` or `3128`). On a public Wi-Fi without a password, the app asks first because strangers share that network.
+3. Enter that address and port on the Switch or Switch 2 under Proxy Settings, keep Auto-Authentication Off, and select Save, then **OK**.
+4. Run Test Connection on the console. Press **Yes, allow** on the computer, then repeat Test Connection.
+
+**How to see that it works:** the computer shows **It works through this computer.** next to the console address, and Test Connection passes.
 
 ## What goes through and how to switch back
 
-- Nintendo eShop, updates, downloads and video go through the VPN.
-- Online play mostly uses UDP and goes past a proxy. For that you need a router with [your own server](i-have-a-key.md). See [a TV, a console or a router](tv-console-router.md).
-- Approval on the phone lasts only for the current session. If the VPN or Wi-Fi drops, sharing stops automatically.
-- When sharing stops or the computer is off, the console has no internet. Set Proxy Settings back to Off and save.
+- Nintendo eShop, updates, downloads and video go through the VPN (TCP only).
+- Online play mostly uses UDP and goes past a proxy. For online play you need a router with [your own server](i-have-a-key.md). See [a TV, a console or a router](tv-console-router.md).
+- On the Android phone, approval lasts only for this session. If the VPN or Wi-Fi drops, sharing stops automatically. Tap **Disconnect** beside the device or **Turn off sharing** to end it.
+- On the computer, access stays saved on the same home network after a restart (up to 8 devices at once). Use **Remove** beside the device or **Turn off for all** to end it.
+- When sharing stops or the computer is off, the console has no internet. Set Proxy Settings back to Off and select Save.
 
 ## If it did not work
 
-- **The phone or computer does not ask.** The console must be on the same home network. A guest network keeps devices apart. Allow incoming connections if the computer asks about them.
-- **It worked and stopped.** The router may have given the phone or computer a new address, or phone sharing stopped. Check the address and enter it again.
-- **eShop opens, online play does not.** Game traffic over UDP goes past a proxy. Online play needs a router.
+- **The phone or computer does not ask.** The console must be on the same home network, not on guest Wi-Fi. Allow incoming connections if the computer firewall asks about them.
+- **It worked and stopped.** The router may have given the phone or computer a new address, or phone sharing stopped. Check the screen again and enter the current address and port.
+- **eShop opens, online play does not.** Game traffic over UDP goes past a proxy. Online play needs a router with your own server.
+- **No internet after turning sharing off.** Set Proxy Settings back to Off on the Switch or Switch 2 and save.
 
 Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

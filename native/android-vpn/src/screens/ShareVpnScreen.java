@@ -56,6 +56,7 @@ public final class ShareVpnScreen extends Screen {
             p.busy(page, t("beside_starting"), TunnelService::stopBeside);
         } else if (snap.phase == Beside.Phase.ON) {
             showAsking(p, snap);
+            showCode(p, snap);
             showEndpoint(p, snap);
             showSteps(p);
             showAllowed(p, snap);
@@ -75,11 +76,13 @@ public final class ShareVpnScreen extends Screen {
             p.main(card, t("beside_turn_on"), () -> TunnelService.startBeside(chosen));
         }
 
-        // Honest limitations, visible in every state.
+        // Honest limitations, summary visible first and full details expandable.
         p.section(page, t("beside_honest_title"));
         LinearLayout honest = p.card(page);
-        p.note(honest, t("beside_honest_text"));
-        p.note(honest, t("beside_honest_off"));
+        p.note(honest, t("polish_beside_short"));
+        LinearLayout more = p.details(honest, false);
+        p.note(more, t("beside_honest_text"));
+        p.note(more, t("beside_honest_off"));
 
         drawn = state(canShare, pool, busy, idle, alone, addresses, snap);
     }
@@ -93,6 +96,11 @@ public final class ShareVpnScreen extends Screen {
             else p.second(card, t("beside_allow"), () -> TunnelService.allowBeside(addr));
             p.quiet(card, t("beside_deny"), () -> TunnelService.denyBeside(addr));
         }
+    }
+
+    private void showCode(Parts p, Beside.Snapshot snap) {
+        String url = Beside.setupUrl(snap);
+        if (!url.isEmpty()) p.code(page, url, t("beside_qr_desc"), t("beside_qr_hint"), false);
     }
 
     private void showEndpoint(Parts p, Beside.Snapshot snap) {
@@ -185,4 +193,6 @@ public final class ShareVpnScreen extends Screen {
         TunnelService.checkBeside();
         refresh();
     }
+
+    @Override public void turned() { redraw(); }
 }

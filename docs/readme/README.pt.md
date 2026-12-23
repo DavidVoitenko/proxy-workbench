@@ -215,21 +215,27 @@ As mesmas funções e outras, cada uma com seu guia:
 </details>
 
 <details>
-<summary><b>Android</b> · <b>16</b></summary>
+<summary><b>Android</b> · <b>22</b></summary>
 
 - [O mesmo botão no celular](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.pt.html). Um aplicativo nosso, sem computador nem cadastro.
 - [Países](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.pt.html). O mais rápido ou qualquer país das listas grátis.
 - [Verificar a conexão](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.pt.html). Velocidade, segurança do endereço e vazamentos.
+- [What opens](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.pt.html). Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.
 - [Serviços de IA](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.pt.html). O aplicativo procura um servidor aceito por ChatGPT, Claude, Gemini e outros.
 - [Proxies grátis](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.pt.html). Até 30 que funcionam agora, por país. Copie-os ou conecte por um deles.
 - [Quais aplicativos usam a VPN](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.pt.html). Deixe o banco e outros de fora.
 - [Seu próprio proxy](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.pt.html). Cole a linha enviada pelo vendedor ou leia um código.
+- [Sealed protection](../vpn/double-protection.md)<sup>EN</sup>. A server with Cloudflare WARP behind it: the server owner does not see your sites, and Cloudflare does not see your address.
 - [Proteção dupla](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.pt.html). Dois servidores em países diferentes: o primeiro sabe quem você é, mas não os sites; o segundo, o contrário.
 - [Proteção contra servidores desconhecidos](../vpn/strangers-servers.md)<sup>EN</sup>. Enquanto você está conectado, o aplicativo confere os certificados de sites conhecidos e descarta servidores que os falsificam.
 - [Um site não abre?](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.pt.html) O celular procura o motivo sozinho.
+- [Is everything all right](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.pt.html). One tap checks the phone, network and app, shows what to fix first and copies a private report.
+- [Closed networks](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.pt.html). Sees when only approved sites open and keeps a reserve of up to 100 servers for that day.
 - [Sites que precisam abrir](../phone/phone-extras.md)<sup>EN</sup>. Informe até quatro; o aplicativo usa apenas servidores que abrem todos eles.
 - [Bloquear anúncios e rastreadores](../phone/phone-extras.md)<sup>EN</sup>. A lista já vem com o aplicativo. Anúncios dentro de vídeos podem continuar aparecendo.
 - [Chamadas e jogos](../phone/phone-extras.md)<sup>EN</sup>. Depois de conectar, o aplicativo informa se funcionam por esse servidor.
+- [Pause and quick controls](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.pt.html). Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.
+- [New address by the clock](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.pt.html). Switches to another working server every 10, 30 or 60 minutes without dropping the connection.
 - [Botão nos ajustes rápidos](../phone/phone-extras.md)<sup>EN</sup>. Um toque liga ou desliga a VPN.
 - [Android TV e Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. O mesmo aplicativo, com o controle remoto.
 - [Compartilhar com alguém próximo](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.pt.html). O aplicativo passa de um celular para outro até sem internet.

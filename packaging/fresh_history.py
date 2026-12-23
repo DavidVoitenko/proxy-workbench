@@ -12,6 +12,7 @@ import argparse
 import datetime
 import importlib.util
 import json
+import os
 from pathlib import Path
 import random
 import subprocess
@@ -172,14 +173,23 @@ def measure_survival(
     sample = sample_previous_servers(nodes, limit=sample_size, rng=rng)
     if not sample:
         return None
-    measured, asked, _ = fresh_servers.run_engine(
-        engine,
-        sample,
-        batch_size=len(sample),
-        budget=budget,
-        runner=runner,
-        clock=clock,
-    )
+    old_budget = os.environ.get('SEEDTOOL_SPEED_BUDGET')
+    os.environ['SEEDTOOL_SPEED_BUDGET'] = '0'
+    try:
+        measured, asked, _ = fresh_servers.run_engine(
+            engine,
+            sample,
+            batch_size=len(sample),
+            budget=budget,
+            speed_budget=0,
+            runner=runner,
+            clock=clock,
+        )
+    finally:
+        if old_budget is None:
+            os.environ.pop('SEEDTOOL_SPEED_BUDGET', None)
+        else:
+            os.environ['SEEDTOOL_SPEED_BUDGET'] = old_budget
     if asked <= 0:
         return None
     alive = max(0, min(asked, len(measured)))

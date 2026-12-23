@@ -151,7 +151,8 @@ class Dns(unittest.TestCase):
 
     def test_known_substitute_is_recognized_when_encrypted_dns_is_blocked(self):
         github = {('140.82.121.3', 443, 'github.com'): Visit('ok', 'ok')}
-        for addresses in (('10.10.34.35',), ('d0::11', '10.10.34.34')):
+        for addresses in (('10.10.34.35',), ('d0::11', '10.10.34.34'),
+                          ('0.0.0.0',), ('::',), ('127.0.0.1',), ('::1',), ('127.0.0.2',)):
             fake = Fake(github, system=DNS('ok', addresses), doh=DNS('timeout'), names=Isolation.NAMES)
             report = fake.diagnose()
             self.assertEqual(verdict(report), ('dns_poisoned', 'medium', ()))

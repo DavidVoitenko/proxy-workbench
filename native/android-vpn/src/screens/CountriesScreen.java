@@ -39,6 +39,7 @@ import org.proxyworkbench.vpn.ui.Ui;
 public final class CountriesScreen extends Screen {
     /** Rows of the first frame, and of every frame behind it: a hundred at once would hold the page for too long. */
     private static final int AT_ONCE = 7, LATER = 6;
+    private static boolean staggeredOnce;
     private Parts p;
     private LinearLayout rows, sorts;
     private TextView status;
@@ -101,6 +102,10 @@ public final class CountriesScreen extends Screen {
         status.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         sorts = ui.column(page);
+        sorts.setClipChildren(false);
+        sorts.setClipToPadding(false);
+        page.setClipChildren(false);
+        page.setClipToPadding(false);
         sorts();
         if (rows != null) {
             rows.removeCallbacks(rest);
@@ -190,6 +195,9 @@ public final class CountriesScreen extends Screen {
                 TextView readingText = ui.note(rows, Face.word("reading"));
                 readingText.setGravity(Gravity.CENTER);
                 readingText.setPadding(0, ui.dp(12), 0, 0);
+                TextView nextNote = ui.note(rows, Lang.t("polish_loading_next"));
+                nextNote.setGravity(Gravity.CENTER);
+                nextNote.setPadding(0, ui.dp(4), 0, 0);
                 ui.space(rows, 24, 2f);
                 return;
             }
@@ -212,8 +220,8 @@ public final class CountriesScreen extends Screen {
             ui.space(rows, 16, 2f);
             return;
         }
-        option(null,Face.word("fastest"),null,"",selected==null,false);
         String filter = query.trim().toLowerCase(Locale.ROOT);
+        if (filter.isEmpty()) option(null,Face.word("fastest"),null,"",selected==null,false);
         for (OpenNodes.Node node : saved.nodes) {
             if (saved.strangers.contains(node.key)) continue;
             String code = Known.place(app,node);
@@ -240,7 +248,7 @@ public final class CountriesScreen extends Screen {
             row.setContentDescription(Lang.join(label, pace.isEmpty() ? place : place + " · " + pace));
         }
         List<Countries.Country> found = Polish.orderCountries(Countries.filter(list,query), inUse);
-        if (found.isEmpty() && !filter.isEmpty() && rows.getChildCount()==1) {
+        if (found.isEmpty() && !filter.isEmpty() && rows.getChildCount()==0) {
             String known = Countries.known(query);
             ui.note(rows,known == null ? Face.word("nothing") : Face.word("none_there",Countries.name(known))).setGravity(Gravity.CENTER);
         }
@@ -251,6 +259,7 @@ public final class CountriesScreen extends Screen {
         else if (prevY>0) app.place(prevY);
         kept = 0;
         appeared = true;
+        staggeredOnce = true;
     }
 
     /** One line below the name: how many servers have worked there on this phone, and how many the lists promise. The bars beside it show the speed. */
@@ -275,17 +284,21 @@ public final class CountriesScreen extends Screen {
 
     private void sorts() {
         sorts.removeAllViews();
-        // One line that is moved sideways: on a small phone several lines of orders would leave no place for the countries.
+        // One line that is moved sideways: edge-to-edge scrolling without clipping seams beside chips.
+        int edge = ui.edge();
         android.widget.HorizontalScrollView line = new android.widget.HorizontalScrollView(app);
         line.setHorizontalScrollBarEnabled(false);
-        line.setHorizontalFadingEdgeEnabled(true);
-        line.setFadingEdgeLength(ui.dp(24));
-        line.setClipChildren(false);
+        line.setHorizontalFadingEdgeEnabled(false);
+        line.setClipChildren(true);
         line.setClipToPadding(false);
-        line.setPadding(0,ui.dp(4),0,ui.dp(4));
-        sorts.addView(line,Ui.wide(0));
+        line.setPadding(edge,ui.dp(6),edge,ui.dp(6));
+        LinearLayout.LayoutParams lp = Ui.wide(0);
+        lp.leftMargin = -edge;
+        lp.rightMargin = -edge;
+        sorts.addView(line,lp);
         LinearLayout inside = new LinearLayout(app);
         inside.setClipChildren(false);
+        inside.setClipToPadding(false);
         line.addView(inside,new android.widget.FrameLayout.LayoutParams(-2,-2));
         Parts.Flow flow = p.chips(inside);
         flow.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));
@@ -349,7 +362,8 @@ public final class CountriesScreen extends Screen {
 
     private void option(Countries.Country item, boolean connected) {
         String sub = connected ? Lang.t("health_connected") : detail(item);
-        option(item.code,item.name(),item.checked() ? item.speed() : null,sub,item.chosen || connected,connected);
+        boolean highlight = item.chosen || (connected && Model.country(app) != null);
+        option(item.code,item.name(),item.checked() ? item.speed() : null,sub,highlight,connected);
     }
 
     private void option(String code,String name,Countries.Speed speed,String detail,boolean selected,boolean connected) {
@@ -365,7 +379,7 @@ public final class CountriesScreen extends Screen {
         });
         boolean newlyFound = code != null && appeared && !seenCodes.contains(code);
         if (code != null) seenCodes.add(code);
-        if (!appeared && rows.getChildCount()<=8) ui.enter(row,(rows.getChildCount()-1)*25,false);
+        if (!staggeredOnce && !appeared && rows.getChildCount()<=6) ui.enter(row,(rows.getChildCount()-1)*18,false);
         else if (newlyFound && Ui.motion()) {
             row.setAlpha(0f);
             row.animate().alpha(1f).setDuration(180).setInterpolator(Ui.EASE).start();
@@ -379,7 +393,7 @@ public final class CountriesScreen extends Screen {
         ui.type(text,name,auto && !small ? 20 : 18,auto ? 700 : 600);
         String line = ui.large() && speed != null && speed != Countries.Speed.UNKNOWN
             ? (detail.isEmpty() ? speed.word() : detail + " · " + speed.word()) : detail;
-        if (!line.isEmpty()) ui.type(text,line,15,400).setTextColor(selected ? ui.text() : ui.muted());
+        if (!line.isEmpty()) ui.type(text,line,15,400).setTextColor(selected ? ui.text() : connected ? ui.good() : ui.muted());
         row.setContentDescription(auto ? Lang.join(name,detail)
             : speed != null ? Lang.join(name + ".",connected ? Lang.t("health_connected") + "." : "",speed.word() + ".",detail)
             : Lang.join(name + ".",detail + ".",Face.word("unchecked")));

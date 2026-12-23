@@ -57,8 +57,8 @@ class BesideTexts(unittest.TestCase):
                     self.assertEqual(sorted(ph), sorted(en_ph))
 
     def test_exact_required_words(self):
-        self.assertEqual(self.ru['beside_title'], 'Раздать VPN на телевизор')
-        self.assertEqual(self.en['beside_title'], 'Share the VPN with a TV')
+        self.assertEqual(self.ru['beside_title'], 'Раздать VPN')
+        self.assertEqual(self.en['beside_title'], 'Share the VPN')
         self.assertEqual(self.ru['beside_ask_device'], 'Новое устройство %1$s. Это ваше?')
         self.assertEqual(self.en['beside_ask_device'], 'New device %1$s. Is it yours?')
         self.assertEqual(self.ru['beside_allow'], 'Да, разрешить')
@@ -162,8 +162,8 @@ class BesideWiring(unittest.TestCase):
         ru = (ROOT / 'docs/start/tv-console-router.ru.md').read_text(encoding='utf-8')
         self.assertIn('## From an Android phone', en)
         self.assertIn('## С телефона Android', ru)
-        self.assertIn('Share the VPN with a TV', en)
-        self.assertIn('Раздать VPN на телевизор', ru)
+        self.assertIn('Share the VPN', en)
+        self.assertIn('Раздать VPN', ru)
 
     def test_beside_watches_hotspot_drop_and_share_screen_handles_pool_or_failed(self):
         service = (PHONE / 'src/TunnelService.java').read_text(encoding='utf-8')

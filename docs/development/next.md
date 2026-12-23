@@ -10,6 +10,11 @@ The goal: **one button that opens the internet on every device at home.** Next i
 
 | What | Why | What will be there |
 | --- | --- | --- |
+| **An app that does not stand out** | Safety where a VPN is not welcome | Another icon and another name of the app, a lock with a fingerprint. |
+| **The VPN turns on in a strange Wi-Fi** | Nothing to remember in a hotel or a café | On by itself in unknown networks, off at home, if you wish. |
+| **Two connections at once** | A call goes on when a server dies | The second server is kept ready, and the change takes no time. |
+| **Move to a new phone** | Nothing is set up twice | Your own servers, stars and settings in one protected code. |
+| **What do you need it for** | No thinking about servers | Video, calls, games or AI: the app chooses the server by the task. |
 | **Browser extension in the stores** | For computers where nothing can be installed | Chrome, Firefox and Edge: one button and a list of sites, installed from the browser stores. |
 | **Router** | Set up once, and the whole home works | A package for OpenWrt routers with the same button, then other routers. |
 | **Our own app for iPhone and Apple TV** | No need to look for other apps | Needs a paid Apple developer account first. |
@@ -40,6 +45,11 @@ The complete list of functions and their state is in the [interactive map](https
 
 | Что | Зачем | Что появится |
 | --- | --- | --- |
+| **Незаметное приложение** | Безопаснее там, где VPN не рады | Другой значок и другое название, вход по отпечатку. |
+| **VPN сам включается в чужом Wi-Fi** | Не вспоминать о нём в гостинице или кафе | Включается сам в незнакомых сетях, а дома выключается, если вы так хотите. |
+| **Два подключения сразу** | Звонок не прервётся, когда сервер пропадёт | Второй сервер держится наготове, и переход незаметен. |
+| **Переезд на новый телефон** | Ничего не настраивать дважды | Свои серверы, звёздочки и настройки в одном защищённом коде. |
+| **Выбор по задаче** | Не думать о серверах | Видео, звонки, игры или ИИ: приложение само подберёт сервер. |
 | **Расширение для браузера в магазинах** | Для компьютеров, на которые ничего нельзя поставить | Chrome, Firefox и Edge: одна кнопка и список сайтов, установка из магазинов браузеров. |
 | **Роутер** | Настроил один раз, и работает весь дом | Пакет для роутеров OpenWrt с той же кнопкой, затем другие роутеры. |
 | **Своё приложение для iPhone и Apple TV** | Чтобы не искать чужие приложения | Сначала нужна платная учётная запись разработчика Apple. |

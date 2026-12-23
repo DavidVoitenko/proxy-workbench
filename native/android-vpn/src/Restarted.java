@@ -11,10 +11,12 @@ public final class Restarted extends BroadcastReceiver {
     @Override public void onReceive(Context context, Intent intent) {
         String action = intent.getAction();
         boolean updated = Intent.ACTION_MY_PACKAGE_REPLACED.equals(action);
+        if (updated || Intent.ACTION_BOOT_COMPLETED.equals(action)) DiscreetStore.reconcile(context);
         if (updated) {
             AutoUpdate.clean(context);
             AutoUpdate.plan(context);
         }
         if (updated || Intent.ACTION_BOOT_COMPLETED.equals(action)) TunnelService.restarted(context);
+        if (updated || Intent.ACTION_BOOT_COMPLETED.equals(action)) AutoNetWatch.sync(context, true);
     }
 }

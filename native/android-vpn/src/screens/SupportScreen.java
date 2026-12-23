@@ -19,6 +19,7 @@ final class SupportScreen extends Screen {
         if (!Crash.text(app).isEmpty()) p.row(list, "report", Parts.RED, t("crash_title"), t("crash_show"), "", () -> Crash.show(app));
         p.row(list, "lock", Parts.AMBER, t("risk_title"), () -> app.open(new RiskScreen()));
         p.row(list, "inbox", Parts.BLUE, t("receive_title"), () -> app.open(new ReceiveScreen(null)));
+        p.row(list, "swap", Parts.GREEN, t("move_title"), () -> app.open(new MoveScreen()));
         p.row(list, "phone", Parts.AZURE, t("entry_title"), () -> app.open(new EntryScreen(null)));
         p.row(list, "file", Parts.GREEN, t("licences_title"), () -> app.open(new LicencesScreen()));
         android.widget.TextView about = p.note(page, "Workbench VPN " + app.version() + "\n" + t("license"));

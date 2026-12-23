@@ -84,7 +84,8 @@ def inspect(apk, aapt, tag, kind='arm64'):
     badging = subprocess.check_output([aapt, 'dump', 'badging', apk], text=True)
     tree = subprocess.check_output([aapt, 'dump', 'xmltree', apk, '--file', 'AndroidManifest.xml'], text=True)
     if (f"package: name='{PACKAGE}' versionCode='{code}' versionName='{name}'" not in badging or
-            f"launchable-activity: name='{PACKAGE}.MainActivity'" not in badging or
+            not re.search(r'android:name(?:\([^)]*\))?="\.DiscreetDefault"', tree) or
+            not re.search(rf'android:targetActivity(?:\([^)]*\))?="{re.escape(PACKAGE)}\.MainActivity"', tree) or
             f"native-code: '{ABIS[kind]}'\n" not in badging + '\n' or "minSdkVersion:'29'" not in badging or
             "targetSdkVersion:'35'" not in badging or 'android:testOnly' in tree or
             'android:debuggable' in tree or 'android.permission.BIND_VPN_SERVICE' not in tree):

@@ -1,17 +1,17 @@
 ---
 layout: guide
 lang: en
-title: "Android TV, Google TV, TV boxes, Samsung and LG"
-description: "How to install the app on Android TV, Google TV and Fire TV, and what to do on TVs without Android."
+title: "Android TV, Google TV, TV boxes, Apple TV, Samsung and LG"
+description: "Install the app on Android TV, Google TV and Fire TV, and see what works on Apple TV, Samsung and LG."
 entrance: open
 order: 18.4
 ---
 
-# Android TV, Google TV, TV boxes, Samsung and LG
+# Android TV, Google TV, TV boxes, Apple TV, Samsung and LG
 
 [Русский](android-tv.ru.md)
 
-On Android TV, Google TV, TV boxes and Fire TV (where APK files can be installed), the app installs directly on the TV. For TVs without Android, use a proxy setting where available, an HDMI cable, or a router.
+On Android TV, Google TV, TV boxes and Fire TV (where APK files can be installed), the app installs directly on the TV. For TVs without Android and Apple TV, use a router, whole-screen mirroring, an HDMI cable, or a proxy setting where available.
 
 **The button you need: Connect**
 
@@ -29,8 +29,8 @@ You need Android 10 or newer. Take `android-arm64.apk`. If the TV refuses it, ta
 
 Menu labels differ slightly across system versions.
 
-- On Android TV and Google TV open Settings → Apps → Security & restrictions (or Special app access → Install unknown apps) and allow your browser, Downloader or file manager. If this item is hidden, open Settings → System → About, press OK 7 times on Android TV OS build, and check again.
-- On Fire TV open Settings → My Fire TV (or Device & Software) → About, press Select 7 times on the device name to unlock Developer Options, then turn on Install Unknown Apps (or Apps from Unknown Sources) for Downloader or your browser.
+- On Android TV and Google TV open Settings → System → About (on older Android TV: Settings → Device Preferences → About), highlight Android TV OS build (or Build), and press OK 7 times to unlock Developer options. Then open Settings → Apps → Security & restrictions (or Special app access → Install unknown apps) and allow your browser, Downloader or file manager.
+- On Fire TV open Settings → My Fire TV (or Device & Software) → About, press Select 7 times on the device name to unlock Developer Options, press Back, open Developer Options, and turn on Install Unknown Apps (or Apps from Unknown Sources) for Downloader or your browser.
 
 1. Install the APK and open **Workbench VPN** from the TV app list.
 2. A bright outline marks the focused item. The big **Connect** button is focused first: press **OK**.
@@ -40,19 +40,22 @@ Menu labels differ slightly across system versions.
 
 When the app runs directly on the TV, the store, video, downloads and apps go through the VPN. Apps turned off in **More → Which apps use the VPN** go directly. Online games over UDP work when the chosen server passes UDP.
 
+If you do not want to install the app, Android TV and Google TV also have a manual proxy under Settings → Network & Internet → your Wi-Fi network → Proxy settings → Manual. Share from a phone or computer as described in [a TV, a console or a router](tv-console-router.md), though installing the app directly is better.
+
 ## TVs without Android: Samsung, LG and others
 
 Most home Samsung (Tizen) and LG (webOS) TVs have no proxy setting in their network menu: only IP and DNS are available. A manual proxy appears only on some older or commercial models.
 
-- **If the TV has a proxy setting.** Share the VPN from an Android phone (**More → Share the VPN with a TV**) or from a computer (**Phone and other devices → TV and console**). Enter the address and port in the TV proxy menu, leave login and password empty, and tap **Yes, allow**. Through a proxy, the store, video and downloads go through the VPN; online play over UDP and apps that ignore the TV proxy go past it. When sharing stops, turn the proxy off on the TV so it has internet again.
-- **HDMI cable.** Connect a computer running Proxy Workbench to the TV with an HDMI cable and open the video on the computer. The cast button inside a video player does not help because the TV loads the video itself, past the VPN. Mirror the whole screen instead (some paid services forbid mirroring).
+- **Apple TV (tvOS).** Consumer Apple TV models have no manual proxy menu under Wi-Fi or Network settings (proxies on tvOS are set only with MDM or Apple Configurator configuration profiles). Use a router with [your own server](i-have-a-key.md), AirPlay whole-screen mirroring from a computer or phone connected to VPN, or an HDMI cable from a computer.
+- **If a TV has a proxy setting.** Share the VPN from an Android phone (**More → Share the VPN**) or from a computer (**Phone and other devices → TV and console**). Enter the address and port in the TV proxy menu, leave login and password empty, and tap **Yes, allow**. Through a proxy, the store, video and downloads go through the VPN (TCP only); online play over UDP and apps that ignore the TV proxy go past it. When sharing stops, turn the proxy off on the TV so it has internet again.
+- **HDMI cable or whole-screen mirror.** Connect a computer running Proxy Workbench to the TV with an HDMI cable and open the video on the computer. The cast or AirPlay button inside a video player does not help because the TV loads the video itself, past the VPN. Mirror the whole screen instead (some paid services forbid mirroring).
 - **A router.** A router with WireGuard or OpenClash and [your own server](i-have-a-key.md) works with the computer turned off. See [a TV, a console or a router](tv-console-router.md).
 
 ## If it did not work
 
 - **The APK does not install.** Try `android-armv7.apk` and check that the device runs Android 10 or newer.
 - **The box does not show the Android VPN permission prompt.** Some TV boxes remove that dialog, and the app reports it. Use an HDMI cable or a router instead.
-- **Samsung or LG has no proxy menu.** That is normal on consumer Tizen and webOS models. Use an HDMI cable or a router.
+- **Samsung, LG or Apple TV has no proxy menu.** That is normal on consumer Tizen, webOS and tvOS models. Use a router, whole-screen mirroring or an HDMI cable.
 - **The TV lost internet after sharing stopped.** Turn off the manual proxy in the TV network settings.
 
 Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

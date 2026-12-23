@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="autonet_title">В чужом Wi-Fi включать VPN</string>
+    <string name="autonet_row_hint">Сам подключается вне домашних сетей</string>
+    <string name="autonet_lead">В любом Wi-Fi, который вы не назвали домом, VPN подключается сам с последним выбором страны, защиты и сайтов.</string>
+    <string name="autonet_on">Вкл</string>
+    <string name="autonet_off">Выкл</string>
+    <string name="autonet_wifi_hint">Включается в сетях Wi-Fi, которые не отмечены как дом</string>
+    <string name="autonet_mobile">Включать в мобильных сетях</string>
+    <string name="autonet_mobile_hint">Подключается сам при переходе на мобильную связь</string>
+    <string name="autonet_now_section">Текущая сеть</string>
+    <string name="autonet_now_strange">Сейчас: чужая сеть</string>
+    <string name="autonet_now_home">Сейчас: домашняя сеть</string>
+    <string name="autonet_now_mobile">Сейчас: мобильная сеть</string>
+    <string name="autonet_now_portal">Сейчас: Wi-Fi ждёт входа</string>
+    <string name="autonet_now_vpn">Сейчас: включён другой VPN</string>
+    <string name="autonet_now_other">Сейчас: другая сеть</string>
+    <string name="autonet_now_none">Сейчас: нет Wi-Fi</string>
+    <string name="autonet_mark_home">Это дома</string>
+    <string name="autonet_forget_this">Забыть эту сеть</string>
+    <string name="autonet_router_note">Сети узнаются по адресам роутера, без доступа к месту и без названий Wi-Fi. Кафе с такими же настройками роутера может показаться домом. Если нужны все сети без исключений, включите постоянный VPN ниже. Если смените роутер, нажмите «Это дома» ещё раз.</string>
+    <string name="autonet_home_section">В домашней сети</string>
+    <string name="autonet_home_nothing">Ничего не делать</string>
+    <string name="autonet_home_turn_off">Выключать, если включился сам</string>
+    <string name="autonet_home_note">VPN, включённый вручную, не выключается. VPN, выключенный вручную, не включится снова, пока сеть не сменится.</string>
+    <string name="autonet_homes_section">Запомненные домашние сети</string>
+    <string name="autonet_homes_empty">Пока не сохранено ни одной домашней сети.</string>
+    <string name="autonet_home_item">Домашняя сеть %1$s</string>
+    <string name="autonet_home_added">Добавлена %1$s</string>
+    <string name="autonet_home_added_now">Добавлена %1$s · сейчас</string>
+    <string name="autonet_forget_item">Забыть: %1$s</string>
+    <string name="autonet_bg_section">Пока приложение закрыто</string>
+    <string name="autonet_always_on_active">В Android включена «Постоянная VPN», поэтому система держит VPN во всех сетях.</string>
+    <string name="autonet_always_on">Постоянная VPN в Android</string>
+    <string name="autonet_always_on_hint">Надёжнее, если VPN нужен вообще во всех сетях</string>
+    <string name="autonet_battery">Разрешить без ограничений батареи</string>
+    <string name="autonet_battery_hint">Помогает запускать VPN в фоне на Android 12 и новее</string>
+    <string name="autonet_silent">Разрешить уведомления</string>
+    <string name="autonet_silent_hint">Нужны для кнопки подключения, если Android не даст запуститься в фоне</string>
+    <string name="autonet_bg_note">Если Android запретит запуск в фоне, появится уведомление с одной кнопкой подключения. Wi-Fi со страницей входа ждёт, пока вы войдёте.</string>
+    <string name="autonet_channel">Автоподключение в сетях</string>
+    <string name="autonet_note_title_wifi">Чужая сеть Wi-Fi</string>
+    <string name="autonet_note_title_mobile">Мобильная сеть</string>
+    <string name="autonet_note_blocked">Android не дал включить VPN в фоне. Нажмите «Подключить».</string>
+    <string name="autonet_note_open">Нажмите «Подключить», чтобы включить VPN в этой сети.</string>
+</resources>

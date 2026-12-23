@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discreet_title">An app that does not stand out</string>
+    <string name="discreet_lead">Change the name and sign on the home screen, hide pages behind the phone lock, or erase all saved data.</string>
+    <string name="discreet_icon_section">Home screen sign and name</string>
+    <string name="discreet_app_default">Workbench VPN</string>
+    <string name="discreet_app_calc">Calculator</string>
+    <string name="discreet_app_notes">Notes</string>
+    <string name="discreet_app_weather">Weather</string>
+    <string name="discreet_app_clock">Clock</string>
+    <string name="discreet_limits_note">Android keeps some things unchanged: the real name in Android settings, the VPN sign in the status bar while connected, and the system notice Android requires.</string>
+    <string name="discreet_tile_widget_note">With another sign, the notice is neutral and hidden on the lock screen. The quick settings button and the home screen button also stay neutral, or you can remove them from your screen.</string>
+    <string name="discreet_switch_failed">Could not change the sign on the home screen right now.</string>
+    <string name="discreet_lock_section">App lock</string>
+    <string name="discreet_lock_title">Ask for the phone lock to open</string>
+    <string name="discreet_lock_hint">Use fingerprint, face, PIN or pattern</string>
+    <string name="discreet_lock_short">Locked</string>
+    <string name="discreet_no_screen_lock">Set a PIN, pattern or password in Android settings first.</string>
+    <string name="discreet_lock_enable_ask">Confirm to turn on the app lock</string>
+    <string name="discreet_lock_disable_ask">Confirm to turn off the app lock</string>
+    <string name="discreet_delay_section">Ask again after leaving the app</string>
+    <string name="discreet_delay_now">At once</string>
+    <string name="discreet_delay_1m">After 1 minute</string>
+    <string name="discreet_delay_5m">After 5 minutes</string>
+    <string name="discreet_lock_note">The connection, the quick settings button and the notice buttons keep working while locked. Pages never show in the list of recent apps.</string>
+    <string name="discreet_locked_title">Locked</string>
+    <string name="discreet_locked_hint">Confirm with your phone lock to continue.</string>
+    <string name="discreet_unlock">Unlock</string>
+    <string name="discreet_erase_section">Erase data</string>
+    <string name="discreet_erase_hint">Delete all saved connections, settings, lists and reports from this phone, then close the app as after installation.</string>
+    <string name="discreet_erase_button">Erase everything</string>
+    <string name="discreet_erase_ask">Delete all saved connections, settings, lists and reports from this phone and close the app? This cannot be undone.</string>
+    <string name="discreet_erase_yes">Erase</string>
+    <string name="discreet_channel">Background service</string>
+    <string name="discreet_note_on">Active</string>
+    <string name="discreet_note_wait">Working</string>
+    <string name="discreet_note_check">Check status</string>
+    <string name="discreet_note_off">Stopped</string>
+    <string name="discreet_state_off">Off</string>
+    <string name="discreet_state_on">On</string>
+    <string name="discreet_state_paused">Paused</string>
+    <string name="discreet_act_start">Start</string>
+    <string name="discreet_act_stop">Stop</string>
+    <string name="discreet_act_next">Switch</string>
+    <string name="discreet_update_title">Update available</string>
+    <string name="discreet_update_note">Open the app to review the update.</string>
+</resources>

@@ -170,6 +170,35 @@ class Mirrors(Lists):
         self.assertLess(early[0][0], .3)
         self.assertEqual((servers(result.nodes), result.complete), (['a.example', 'b.example'], False))
 
+    def test_expanded_mirrors_include_independent_cdns_without_mutating_source(self):
+        raw_url = 'https://raw.githubusercontent.com/org/repo/main/list.txt'
+        jsd_url = 'https://cdn.jsdelivr.net/gh/org/repo@main/list.txt'
+        src = public_nodes.Source('ex', raw_url, 'links', 'https://github.com/org/repo', '2026-12-23',
+                                  mirrors=(jsd_url,))
+        before = src.mirrors
+        expanded = public_nodes._expanded_mirrors((src.url, *src.mirrors))
+        self.assertEqual(src.mirrors, before)
+        self.assertEqual(len(expanded), len(set(expanded)))
+        for expected in (
+            'https://fastly.jsdelivr.net/gh/org/repo@main/list.txt',
+            'https://gcore.jsdelivr.net/gh/org/repo@main/list.txt',
+            'https://testingcf.jsdelivr.net/gh/org/repo@main/list.txt',
+            'https://cdn.statically.io/gh/org/repo/main/list.txt',
+        ):
+            self.assertIn(expected, expanded)
+
+        asked = []
+
+        async def fetch(url):
+            asked.append(url)
+            if url.startswith('https://cdn.statically.io/gh/'):
+                return lines('statically.example')
+            raise UnblockError('source_timeout')
+
+        result = asyncio.run(public_nodes.collect(fetch, consent=True, sources=(src,)))
+        self.assertEqual((servers(result.nodes), result.complete), (['statically.example'], True))
+        self.assertIn('https://cdn.statically.io/gh/org/repo/main/list.txt', asked)
+
 
 class Bypass(Case):
     """The download of a list where the network drops the name of its host without a word."""
@@ -278,6 +307,49 @@ class Names(Resolvers):
         self.assertEqual(len(set(addresses)), len(addresses))
         self.assertGreaterEqual(sum(':' in item for item in addresses), 2)
         self.assertEqual(desync.Proxy()._resolver._system, 'closed')
+        # Independent unfiltered operators sit early enough to join inside the first closed window.
+        self.assertIn('94.140.14.140', addresses[:5])
+        self.assertIn('185.222.222.222', addresses[:5])
+        self.assertLess(4 * desync._STAGGER, desync._CLOSED)
+
+    async def test_fourth_resolver_answers_when_first_three_fail_without_system_dns(self):
+        async def silent(reader, _):
+            await reader.read()
+        dead = DnsServer('127.0.0.1', kind='dot', port=await self.listen(silent))
+        fourth = await self.doh()
+        asked = []
+
+        async def system(name, *_, **__):
+            asked.append(name)
+            return [(2, 1, 6, '', ('93.184.216.34', 0))]
+
+        with mock.patch.object(asyncio.get_running_loop(), 'getaddrinfo', system), \
+                mock.patch.object(desync, '_STAGGER', .05), \
+                mock.patch.object(desync, '_CLOSED', 1.0):
+            resolver = self.resolver(dead, dead, dead, fourth, system='closed')
+            self.assertEqual(await resolver.resolve('example.org'), ('93.184.216.34',))
+            self.assertEqual(asked, [])
+
+    async def test_sinkhole_addresses_are_rejected_and_reset_deaf(self):
+        answers = ['d0::11']
+        hits = 0
+
+        async def system(name, *_, **__):
+            return [(10 if ':' in item else 2, 1, 6, '', (item, 0)) for item in answers]
+
+        async def silent(reader, _):
+            nonlocal hits
+            hits += 1
+            await reader.read()
+        dead = DnsServer('127.0.0.1', kind='dot', port=await self.listen(silent))
+        with mock.patch.object(asyncio.get_running_loop(), 'getaddrinfo', system), \
+                mock.patch.object(desync, '_CLOSED', .2):
+            resolver = self.resolver(dead, system='closed')
+            resolver._deaf = time.monotonic() + 60
+            with self.assertRaisesRegex(UnblockError, 'dns_failed'):
+                await resolver.resolve('example.org')
+            self.assertEqual(hits, 1)
+            self.assertEqual(resolver._public(('d0::11', '10.10.34.35', '93.184.216.34')), ('93.184.216.34',))
 
 
 for _name in dir(Resolvers):
@@ -535,6 +607,18 @@ class Again(Case):
         for reason in ('names_only', 'sign_in_first', 'offline'):
             from proxy_workbench.unblock.terminal.texts import TEXT
             self.assertEqual(len(TEXT[reason]), 2)
+
+    def test_same_network_recovers_after_an_outage_or_shutdown(self):
+        with mock.patch.object(service_auto, 'SHUTDOWN_RETRY', (.05, .1)):
+            row = self.start(allow_public=True)
+            self.assertEqual((row['code'], row['reason']), ('nothing_worked', 'offline'))
+            time.sleep(.2)
+            self.assertEqual(self.searches(), 1)
+            self.lists, self.active = [stranger('Public', 444)], False
+            self.opens.add('Public')
+            self.resolves = True
+            until(lambda: self.view()['way'] == 'public')
+            self.assertGreaterEqual(self.searches(), 2)
 
 
 class Packed(unittest.TestCase):
