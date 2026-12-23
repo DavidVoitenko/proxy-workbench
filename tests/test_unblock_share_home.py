@@ -251,7 +251,10 @@ class WifiTests(Case):
         await again.start(wait=True)
         self.addAsyncCleanup(again.close)
         self.assertEqual((False, 'paused'), (again.open, again.view()['state']))
-        await asyncio.sleep(1.3)
+        for _ in range(80):                     # Windows does not say at once that nobody has the port.
+            await asyncio.sleep(.1)
+            if again.open:
+                break
         self.assertEqual((True, port), (again.open, again.port))
         self.assertEqual(200, (await self.get(port, f'/{proxy.token}.pac'))[0])
 

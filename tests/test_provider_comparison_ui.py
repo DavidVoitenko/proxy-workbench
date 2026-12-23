@@ -18,7 +18,7 @@ const saveAsFallback = (blob, name) => downloads.push({blob, name});
 const fmt = n => n.toLocaleString(lang);
 class Element {
   constructor(tag) {
-    this.tag = tag; this.children = []; this.events = {}; this.value = ''; this.checked = false;
+    this.tag = tag; this.children = []; this.events = {}; this.dataset = {}; this.value = ''; this.checked = false;
   }
   append(...children) {
     if (this.tag === 'select' && !this.children.length && children.length) this.value = children[0].value;
