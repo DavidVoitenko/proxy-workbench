@@ -172,11 +172,11 @@ if ($('gh-problem')) {
   const card = $('gh-invite'), line = $('gh-updated');
   if (!card || !line) return;
   const HELPED = 60, SEEN = 4000;       // Seconds that a connection must hold, milliseconds until something counts as seen.
-  let due = '', wish = null, seenTimer, sent = '', failure = null;
+  let due = '', over = false, wish = null, seenTimer, sent = '', failure = null;
 
   const close = what => askProject('close', {what}).catch(() => {});
   function answer() {
-    due = '';
+    over = true;
     if (card.contains(document.activeElement)) {
       const title = $('page-' + currentTab)?.querySelector('h1');
       if (title) title.tabIndex = -1;
@@ -193,13 +193,13 @@ if ($('gh-problem')) {
   /** The card comes under the state that shows a success and goes with it. */
   function offer(kind, host, calm) {
     wish = [kind, host, calm];
-    if (!card.hidden || due !== kind || !calm || !host || document.hidden || !line.hidden) return;
+    if (over || !card.hidden || due !== kind || !calm || !host || document.hidden || !line.hidden) return;
     host.append(card);
     card.hidden = false;
     // Who left at once has not seen it. Afterwards it never returns, with or without an answer.
     seenTimer = setTimeout(() => {
       if (document.hidden || !card.checkVisibility()) return hide();
-      due = '';
+      over = true;
       close('invite');
     }, SEEN);
   }
@@ -211,7 +211,7 @@ if ($('gh-problem')) {
   }
 
   $('gh-invite-star').href = GITHUB_PROJECT;
-  $('gh-invite-star').addEventListener('click', answer);
+  for (const id of ['gh-invite-star', 'gh-star']) $(id).addEventListener('click', answer);     // Also from the page about the project.
   $('gh-invite-later').onclick = answer;
   $('gh-invite-tell').onclick = () => { answer(); aboutProject.open('share'); };
 
@@ -233,11 +233,11 @@ if ($('gh-problem')) {
   }
   // A search has helped when it is over and its list of working proxies is not empty.
   document.addEventListener('pwb:state', () => {
-    const {job, running, progress} = state, list = state.export || {}, over = !running && Boolean(job?.id) && job.action !== 'collect';
-    const good = over && job.exit_code === 0 && list.published && !list.stale && list.available > 0 &&
+    const {job, running, progress} = state, list = state.export || {}, ended = !running && Boolean(job?.id) && job.action !== 'collect';
+    const good = ended && job.exit_code === 0 && list.published && !list.stale && list.available > 0 &&
       Boolean(progress?.generation) && progress.generation === list.generation;
     if (good) worked('search', job.id);
-    const failed = over && ![0, 130, null, undefined].includes(job.exit_code) ? job.id : null;
+    const failed = ended && ![0, 130, null, undefined].includes(job.exit_code) ? job.id : null;
     if (failure?.id !== failed) {
       failure?.link.remove();
       failure = failed && {id: failed, link: problemLink('search', 'search_failed', progress?.stop_reason)};

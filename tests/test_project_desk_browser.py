@@ -88,6 +88,15 @@ class ProjectPages(unittest.TestCase):
         self.page.wait_for_timeout(1500)
         expect(card).to_be_hidden()
 
+    def test_who_has_pressed_the_star_on_the_page_is_not_invited_later(self):
+        self.connected(connection=0)
+        self.page.locator('#sidebar-about').click()
+        with self.page.expect_popup():
+            self.page.locator('#gh-star').click()
+        self.page.wait_for_timeout(500)
+        self.assertEqual(self.outside, [branding.PROJECT_URL])
+        self.assertIs(self.file()['thanked'], True)
+
     def test_it_never_comes_early_or_beside_a_failure(self):
         from playwright.sync_api import expect
         for name, before, session in (('the first connection', dict(connection=0), {}), ('the first day', dict(days=0), {}),

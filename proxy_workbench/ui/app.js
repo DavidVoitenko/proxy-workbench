@@ -5499,7 +5499,7 @@ const messages = {
     'workspace.github.copyText': "Copy the text",
     'workspace.github.qrAlt': "QR code with the link to GitHub",
     'workspace.github.closed': "GitHub does not open?",
-    'workspace.github.closedText': "Give the app itself: as a file on a USB stick or over Wi-Fi. Whoever receives it needs no internet.",
+    'workspace.github.closedText': "Give the app itself: as a file on a USB stick or over Wi-Fi. No internet is needed to receive it.",
     'workspace.github.closedRun': "Give it without internet",
     'workspace.github.shareHint': "A link to GitHub, a QR code or a file without internet",
     'workspace.github.linkFirst': "Does GitHub open there? A link is better: it always leads to the newest version",
@@ -5512,7 +5512,7 @@ const messages = {
     'workspace.github.thanks': "Thanks to {names}",
     'workspace.github.thanksAll': "Thanks to everybody who took part",
     'workspace.github.problemLead': "This is everything the app writes into the form on GitHub. There are no addresses, keys or sites in it.",
-    'workspace.github.problemNext': "The form opens in the browser. Add what you did, read it and send it yourself. Everybody will see it next to your account name.",
+    'workspace.github.problemNext': "The form opens in the browser, and GitHub receives this text at once. Add what you did, read it and send it yourself. Everybody will see it next to your account name.",
     'workspace.github.problemNone': "No account, or GitHub does not open? Copy the text and give it to the person who helps you with the app.",
     'workspace.issue.title': "Report a problem",
     'workspace.issue.editor': "Review and edit your report",
@@ -16008,7 +16008,7 @@ const messages = {
     'workspace.github.copyText': "Скопировать текст",
     'workspace.github.qrAlt': "QR-код со ссылкой на GitHub",
     'workspace.github.closed': "GitHub не открывается?",
-    'workspace.github.closedText': "Передайте саму программу: файлом на флешке или по Wi-Fi. Тому, кто её получает, интернет не нужен.",
+    'workspace.github.closedText': "Передайте саму программу: файлом на флешке или по Wi-Fi. Чтобы её получить, интернет не нужен.",
     'workspace.github.closedRun': "Передать без интернета",
     'workspace.github.shareHint': "Ссылка на GitHub, QR-код или файл без интернета",
     'workspace.github.linkFirst': "GitHub там открывается? Лучше дайте ссылку: по ней всегда новая версия",
@@ -16021,7 +16021,7 @@ const messages = {
     'workspace.github.thanks': "Спасибо: {names}",
     'workspace.github.thanksAll': "Спасибо всем, кто участвовал",
     'workspace.github.problemLead': "Вот всё, что программа впишет в форму на GitHub. Адресов, ключей и сайтов здесь нет.",
-    'workspace.github.problemNext': "Форма откроется в браузере. Допишите, что вы делали, прочитайте и отправьте сами. Её увидят все рядом с именем вашей учётной записи.",
+    'workspace.github.problemNext': "Форма откроется в браузере, и GitHub сразу получит этот текст. Допишите, что вы делали, прочитайте и отправьте сами. Её увидят все рядом с именем вашей учётной записи.",
     'workspace.github.problemNone': "Нет учётной записи или GitHub не открывается? Скопируйте текст и передайте тому, кто помогает вам с программой.",
     'workspace.issue.title': "Сообщить о проблеме",
     'workspace.issue.editor': "Проверьте и отредактируйте отчёт",
@@ -37024,11 +37024,11 @@ if ($('gh-problem')) {
   const card = $('gh-invite'), line = $('gh-updated');
   if (!card || !line) return;
   const HELPED = 60, SEEN = 4000;       // Seconds that a connection must hold, milliseconds until something counts as seen.
-  let due = '', wish = null, seenTimer, sent = '', failure = null;
+  let due = '', over = false, wish = null, seenTimer, sent = '', failure = null;
 
   const close = what => askProject('close', {what}).catch(() => {});
   function answer() {
-    due = '';
+    over = true;
     if (card.contains(document.activeElement)) {
       const title = $('page-' + currentTab)?.querySelector('h1');
       if (title) title.tabIndex = -1;
@@ -37045,13 +37045,13 @@ if ($('gh-problem')) {
   /** The card comes under the state that shows a success and goes with it. */
   function offer(kind, host, calm) {
     wish = [kind, host, calm];
-    if (!card.hidden || due !== kind || !calm || !host || document.hidden || !line.hidden) return;
+    if (over || !card.hidden || due !== kind || !calm || !host || document.hidden || !line.hidden) return;
     host.append(card);
     card.hidden = false;
     // Who left at once has not seen it. Afterwards it never returns, with or without an answer.
     seenTimer = setTimeout(() => {
       if (document.hidden || !card.checkVisibility()) return hide();
-      due = '';
+      over = true;
       close('invite');
     }, SEEN);
   }
@@ -37063,7 +37063,7 @@ if ($('gh-problem')) {
   }
 
   $('gh-invite-star').href = GITHUB_PROJECT;
-  $('gh-invite-star').addEventListener('click', answer);
+  for (const id of ['gh-invite-star', 'gh-star']) $(id).addEventListener('click', answer);     // Also from the page about the project.
   $('gh-invite-later').onclick = answer;
   $('gh-invite-tell').onclick = () => { answer(); aboutProject.open('share'); };
 
@@ -37085,11 +37085,11 @@ if ($('gh-problem')) {
   }
   // A search has helped when it is over and its list of working proxies is not empty.
   document.addEventListener('pwb:state', () => {
-    const {job, running, progress} = state, list = state.export || {}, over = !running && Boolean(job?.id) && job.action !== 'collect';
-    const good = over && job.exit_code === 0 && list.published && !list.stale && list.available > 0 &&
+    const {job, running, progress} = state, list = state.export || {}, ended = !running && Boolean(job?.id) && job.action !== 'collect';
+    const good = ended && job.exit_code === 0 && list.published && !list.stale && list.available > 0 &&
       Boolean(progress?.generation) && progress.generation === list.generation;
     if (good) worked('search', job.id);
-    const failed = over && ![0, 130, null, undefined].includes(job.exit_code) ? job.id : null;
+    const failed = ended && ![0, 130, null, undefined].includes(job.exit_code) ? job.id : null;
     if (failure?.id !== failed) {
       failure?.link.remove();
       failure = failed && {id: failed, link: problemLink('search', 'search_failed', progress?.stop_reason)};
