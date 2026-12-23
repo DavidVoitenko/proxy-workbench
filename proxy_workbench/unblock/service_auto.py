@@ -31,7 +31,7 @@ from types import SimpleNamespace
 
 from .blocked_sites import SITES
 from .model import UnblockError
-from .service_connection import REACHED, broken_promise
+from .service_connection import REACHED, broken_promise, is_warp
 from .service_countries import clean, of, only as in_country
 from .service_jobs import Reported, blocking, code_of, job, report
 from .service_rules import allowed, avoided, left_out
@@ -853,9 +853,12 @@ class Auto(Steps, FarWays):
             # An address of the other kind can belong to the same line.
             known = known and found is not None and (':' in found) == (':' in self._direct[1])
             hides = found != self._direct[1] if known else None
-            if hides is None and found is not None and view['current']['source'] == 'public':
-                with suppress(UnblockError):    # Sites see the address of the stranger's server itself.
-                    hides = self._service.find(ident).server == found or None
+            with suppress(UnblockError):
+                node = self._service.find(ident)
+                if is_warp(node):               # Cloudflare may tell its own sites who uses WARP, whatever one of them shows.
+                    hides = None
+                elif hides is None and found is not None and view['current']['source'] == 'public':
+                    hides = node.server == found or None        # Sites see the address of the stranger's server itself.
             self._exit = ident, hides
             self._country = getattr(found, 'country', None)
             self._service.guard.note('address', self._exit[1], ident)

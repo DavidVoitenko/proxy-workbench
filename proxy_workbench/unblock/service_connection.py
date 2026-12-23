@@ -44,6 +44,16 @@ _NEXT = ('no_working_node', 'sites_not_open', 'invalid_node')
 NOBODY = Node.build(dict(type='trojan', server='192.0.2.1', port=443, password='-'), '-')
 
 
+def is_warp(node):
+    from .warp import NETWORKS
+    with suppress(ValueError):
+        address = ipaddress.ip_address(node.server)
+        return node.kind == 'wireguard' and any(
+            address in ipaddress.ip_network(f'{four}/24') or address in ipaddress.ip_network(f'{six}/48')
+            for four, six in NETWORKS)
+    return node.server.endswith('.cloudflareclient.com')
+
+
 def everywhere(settings):
     """To hide the address everything has to go through the server: a site that is not listed would see it."""
     return {**settings, 'mode': 'all'} if settings['hide_address'] and settings['mode'] == 'blocked' else settings
@@ -839,7 +849,7 @@ class Connection:
             code=self.code or ('auth' if running and not on and self._why == 'auth' else None),
             reason=self.reason or (self._why or None if running and not on and str(self._why).startswith('proxy_') else None),
             way=way if on else None, sites=sites,
-            address_hidden=self._hidden(settings, way, current, tool) if on else None,
+            address_hidden=self._hidden(settings, way, current) if on else None,
             checks=self._service.sites.rows(), device=on and settings['device'],
             domains=list(settings['domains']), direct_domains=list(settings['direct_domains']),
             current=dict(id=current['id'], name=current['name'], latency_ms=current['delay'], tool=tool,
@@ -851,15 +861,13 @@ class Connection:
             since=int(row['started_at']) if running and row and row['started_at'] else None,
             stopping=self.stopping, selected=self._service.private.get('selected'))
 
-    def _hidden(self, settings, way, current, tool):
+    def _hidden(self, settings, way, current):
         """Whether sites see another address behind this connection: True, False, or None when it is not known."""
         if settings.get('without_server') or settings['mode'] == 'blocked':
             return False                            # All sites, or all that are not listed, are opened directly.
         if way is None or current is None:
             return None
-        if (measured := self._service.auto.hidden(current['id'])) is not None:
-            return measured
-        return True if tool == 'tor' else None      # Nobody has looked yet. A public address of the server proves nothing.
+        return self._service.auto.hidden(current['id'])     # Whatever nobody has measured is not said.
 
     def health(self):
         """The latest result of each node of the session, by id."""
