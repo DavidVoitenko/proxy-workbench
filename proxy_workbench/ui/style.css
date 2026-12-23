@@ -29297,6 +29297,9 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
 #pic-dialog .pic-more button { flex: 1 1 0; }
 #pic-dialog .pic-words { display: flex; flex-direction: column; gap: 7px; margin: 0; font-size: 15.5px; font-weight: 560; color: var(--ink-secondary); }
 #pic-text { width: 100%; min-height: 128px; padding: 13px 15px; border: 1px solid var(--shell-edge-strong); border-radius: 16px; resize: vertical; color: var(--ink); background: var(--bg-input); font: inherit; font-size: 16px; font-weight: 440; line-height: 1.45; overflow-wrap: anywhere; }
+/* The messages of the page stay behind a modal window. This one shows its own, at its lower edge, and nothing moves for them. */
+#pic-dialog #pic-toaster { position: sticky; bottom: 0; left: auto; flex: none; height: 0; max-width: 100%; margin: 0 auto; transform: none; }
+#pic-toaster .pw-toast { flex: none; }
 .pic-note { margin: 0; font-size: 14.5px; line-height: 1.45; color: var(--ink-secondary); }
 @media (width < 768px) {
   #pic-dialog[open] { width: 100% !important; max-width: 100% !important; max-height: 94dvh; margin: auto 0 0; padding: 16px 16px calc(18px + env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; border-inline: 0; border-bottom: 0; }
@@ -29316,6 +29319,8 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
 .pic-open small { font-size: 14.5px; font-weight: 450; line-height: 1.35; color: var(--ink-secondary); }
 #pic-found { width: 100%; min-height: 58px; margin: 14px 0 0; padding: 9px 22px 9px 18px; border: 1px solid var(--shell-edge-strong); border-radius: 20px; color: var(--ink); background: var(--shell-glass); font: inherit; font-size: 17px; font-weight: 620; line-height: 1.25; cursor: pointer; }
 #pic-found:hover { border-color: var(--shell-accent); }
+/* One wish at a time: while the page asks for help with the project (github.js), it does not offer the picture as well. */
+#page-scan:has(#gh-invite:not([hidden])) #pic-found { display: none !important; }
 #page-scan > #pic-found { align-self: flex-start; width: fit-content; margin: 0 0 14px; }
 
 /* ==========================================================================

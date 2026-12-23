@@ -262,7 +262,13 @@
 
   const el = id => $('pic-' + id), dialog = el('dialog'), canvas = el('picture');
   const actions = ['copy', 'save', 'send'].map(el), shapes = [...dialog.querySelectorAll('[data-shape]')];
-  let card = null, make = null, shape = 'square', file = null, turn = 0, ours = '';
+  let card = null, make = null, shape = 'square', file = null, turn = 0, ours = '', toaster = null;
+
+  /** What has happened, in this window: the messages of the page would stay behind it. */
+  function tell(message, bad = false) {
+    toaster ??= PWKit.createToaster(el('toaster'), {maxVisible: 1});
+    toaster.show({message, tone: bad ? 'trouble' : 'success', duration: bad ? 7000 : 3600});
+  }
 
   async function draw() {
     const mine = ++turn, shown = el('country').checked;
@@ -289,7 +295,7 @@
       el('send').hidden = !navigator.canShare?.({files: [file]});
       for (const button of actions) button.disabled = false;
     } catch {
-      if (mine === turn) toast(label('failed'), true);
+      if (mine === turn) tell(label('failed'), true);
     } finally {
       if (mine === turn) delete canvas.dataset.wait;
     }
@@ -329,20 +335,20 @@
   el('copy').addEventListener('click', async () => {
     try {
       await navigator.clipboard.write([new ClipboardItem({'image/png': file})]);
-      toast(label('copied'));
-    } catch { toast(label('copyFailed'), true); }
+      tell(label('copied'));
+    } catch { tell(label('copyFailed'), true); }
   });
   el('save').addEventListener('click', () => saveAsFallback(file, file.name));
   el('send').addEventListener('click', () => navigator.share({files: [file], text: el('text').value}).catch(error => {
-    if (error.name !== 'AbortError') toast(label('copyFailed'), true);
+    if (error.name !== 'AbortError') tell(label('copyFailed'), true);
   }));
   el('copy-text').addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(el('text').value);
-      toast(label('textCopied'));
+      tell(label('textCopied'));
     } catch {
       el('text').select();
-      toast(t('toast.copyFailed'), true);
+      tell(t('toast.copyFailed'), true);
     }
   });
   document.addEventListener('pwb:language', () => { if (dialog.open) translate(); });

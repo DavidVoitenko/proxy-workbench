@@ -7,7 +7,7 @@
   const list = value => Array.isArray(value) ? value : [];
   const still = window.matchMedia('(prefers-reduced-motion: reduce)');
   const number = value => new Intl.NumberFormat(lang, {maximumFractionDigits: value < 10 ? 1 : 0}).format(value);
-  const LOOK_MS = 350;
+  const LOOK_MS = 350, FRESH = 600;       // Milliseconds between two looks, seconds until a result is no news.
   const wait = time => new Promise(resolve => setTimeout(resolve, time));
 
   async function ask(action, fields = {}) {
@@ -214,12 +214,13 @@
 
   /**
    * A result that is worth a picture: of a connection that works well and hides the person. Nothing else gets there,
-   * and the country only when the address of the server was seen to be another one than that of the person.
+   * and the country only when the address of the server was seen to be another one than that of the person. The words
+   * beside the picture say "right now", so an old result is measured again first.
    */
   function shareable() {
     if (!window.pwbCard || !line || line.running || line.code || line.moved || starting || switching || seenFor !== place() || line.way !== 'server') return null;
     const {speed, address, leaks} = line;
-    if (speed.state !== 'done' || speed.good === 'slow' || ['leak', 'past'].includes(leaks.verdict)) return null;
+    if (Date.now() / 1000 - line.at > FRESH || speed.state !== 'done' || speed.good === 'slow' || ['leak', 'past'].includes(leaks.verdict)) return null;
     return {down: speed.down, least: speed.down_least, share: share(speed.down), delay: speed.delay_ms, free: page.state().free,
       clean: address.state === 'done' && address.verdict === 'clean', hidden: leaks.state === 'done' && leaks.verdict === 'ok',
       country: leaks.state === 'done' && leaks.rows?.address === 'ok' && address.state === 'done' ? address.country : null};
@@ -290,7 +291,7 @@
   function open(bridge) {
     page = bridge;
     if (line?.running) return look();
-    const old = !line || line.code || line.moved || seenFor !== place() || Date.now() / 1000 - line.at > 600;
+    const old = !line || line.code || line.moved || seenFor !== place() || Date.now() / 1000 - line.at > FRESH;
     // Who always hides the address is asked first: without a connection this check would show the real one.
     if (old && !exposes()) return start();
     if (old && !starting) {
@@ -311,7 +312,8 @@
     el('stop').addEventListener('click', stopLine);
     el('share').addEventListener('click', () => {
       const facts = shareable();
-      if (facts) pwbCard.open(() => pwbCard.line(facts));
+      if (!facts) return draw();
+      pwbCard.open(() => pwbCard.line(facts));
     });
     box.addEventListener('click', async event => {
       const act = event.target.closest('.ob-check-act')?.dataset.act;

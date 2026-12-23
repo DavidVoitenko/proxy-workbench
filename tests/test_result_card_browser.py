@@ -15,6 +15,11 @@ MODULES = '''([x, y, step, count]) => {
   const g = document.getElementById('pic-picture').getContext('2d');
   return Array.from({length: count}, (_, row) => Array.from({length: count}, (_, at) => g.getImageData(x + at * step + (step >> 1), y + row * step + (step >> 1), 1, 1).data[0] < 128));
 }'''
+# A message that a person can read: inside the screen, and the element on top at its middle.
+TOP = '''message => [...document.querySelectorAll('#pic-toaster .pw-toast')].some(item => {
+  const box = item.getBoundingClientRect();
+  return item.textContent.includes(message) && box.top >= 0 && box.bottom <= innerHeight && item.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+})'''
 # The left and the right edge of every word and pane, with the longest facts.
 EDGES = '''async shape => {
   const canvas = document.createElement('canvas'), g = canvas.getContext('2d'), seen = [], say = g.fillText.bind(g), pane = g.roundRect.bind(g);
@@ -45,6 +50,13 @@ class ResultCard(unittest.TestCase):
     def drawn(self):
         self.page.locator('#pic-picture:not([data-wait])').wait_for()
         self.page.locator('#pic-save:enabled').wait_for()
+
+    def told(self, message):
+        """The window says it, and nothing lies above the words: a message of the page would stay behind the window."""
+        from playwright.sync_api import expect
+        toast = self.page.locator('#pic-toaster .pw-toast', has_text=message)
+        expect(toast).to_be_visible()
+        self.page.wait_for_function(TOP, arg=message)
 
     def test_the_picture_after_a_check_is_seen_first_and_stays_here(self):
         from playwright.sync_api import expect
@@ -83,11 +95,11 @@ class ResultCard(unittest.TestCase):
             head = file.read(24)
         self.assertEqual((head[:8], struct.unpack('>II', head[16:])), (b'\x89PNG\r\n\x1a\n', (1200, 630)))
         window.get_by_role('button', name='Copy the picture').click()
-        expect(self.page.locator('#pw-toaster')).to_contain_text('The picture is copied')
+        self.told('The picture is copied')
         copied = self.page.evaluate('''async () => { const [item] = await navigator.clipboard.read(), map = await createImageBitmap(await item.getType('image/png')); return [map.width, map.height]; }''')
         self.assertEqual(copied, [1200, 630])
         window.get_by_role('button', name='Copy the text').click()
-        expect(self.page.locator('#pw-toaster')).to_contain_text('The text is copied')
+        self.told('The text is copied')
         self.assertEqual(self.page.evaluate('navigator.clipboard.readText()'), 'My own words')
         # Nothing but the sky is loaded for it. The page looks at its own state as always.
         self.assertEqual([call for call in sent if call != ('GET', 'art/aurora-dark.webp') and not call[1].startswith('api/state') and call != ('POST', 'api/unblock')], [])
@@ -102,7 +114,7 @@ class ResultCard(unittest.TestCase):
         leak = dict(line_check.LEAKS, verdict='leak', rows=dict(line_check.LEAKS['rows'], address='leak'))
         for name, parts in dict(leak=dict(leaks=leak), past=dict(leaks=dict(line_check.LEAKS, verdict='past')), nobody=dict(way='none'),
                                 sites=dict(way='sites'), slow=dict(speed=dict(line_check.SPEED, good='slow', down=.4)),
-                                silent=dict(speed=dict(state='failed'))).items():
+                                silent=dict(speed=dict(state='failed')), old=dict(at=int(time.time()) - 900)).items():
             with self.subTest(name=name):
                 self.checked(**parts)
                 expect(self.page.locator('#ob-check-share')).to_be_hidden()
@@ -139,7 +151,16 @@ class ResultCard(unittest.TestCase):
                 self.assertEqual(self.page.locator('#pic-text').input_value().split('\n')[0], 'Working proxies found: 50 in 6 seconds · countries: 3 · free')
                 self.assertLessEqual(self.page.evaluate('document.documentElement.scrollWidth'), width)
                 self.assertLessEqual(self.page.locator('#pic-dialog').evaluate('item => item.scrollWidth - item.clientWidth'), 0)
+                if width == 320:        # A browser without the right to copy: the window says so itself.
+                    self.page.evaluate("void (navigator.clipboard.write = () => Promise.reject(Error('NotAllowedError')))")
+                    self.page.locator('#pic-copy').click()
+                    self.told('Save the picture instead')
                 self.page.locator('#pic-close').click()
+        # The invitation to the project (github.js) comes to the same place, once. They do not ask together.
+        self.page.evaluate("document.getElementById('shell-feedback').after(Object.assign(document.createElement('div'), {id: 'gh-invite'}))")
+        expect(button).to_be_hidden()
+        self.page.evaluate("document.getElementById('gh-invite').hidden = true")
+        expect(button).to_be_visible()
         self.page.unroute('**/api/download/ranked.json')
         self.page.unroute(STATE)
         self.found(['', '', 'FR'])      # Mostly unknown: one named country would tell a wrong story.

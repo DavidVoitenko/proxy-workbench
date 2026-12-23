@@ -44,7 +44,7 @@ After a good check of the connection and after a search for proxies there is a b
 
 Everyone who sees the picture will know that you use a VPN or proxies. Show it only where that is safe for you.
 
-Your computer draws the picture and sends it nowhere. It has only measured numbers. Your address, provider, city and sites are not on it. The country is there only if the check saw that your address is hidden. With a leak, a slow line or no server there is no button.
+Your computer draws the picture and sends it nowhere. It has only measured numbers. Your address, provider, city and sites are not on it. The country is there only if the check saw that your address is hidden. With a leak, a slow line or no server there is no button. It stays for ten minutes after the check or the search, because the text says “right now”.
 
 ## What it does not promise
 
