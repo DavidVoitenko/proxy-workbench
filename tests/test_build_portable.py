@@ -51,7 +51,7 @@ COMPONENT = {CORE: b'the archive of other authors', 'mihomo-LICENSE.txt': b'GNU 
 
 def pack(target, folder):
     """What `pack_core.pack` leaves behind, without a download."""
-    folder.mkdir(parents=True)
+    folder.mkdir(parents=True, exist_ok=True)
     for name, content in COMPONENT.items():
         (folder / name).write_bytes(content)
 

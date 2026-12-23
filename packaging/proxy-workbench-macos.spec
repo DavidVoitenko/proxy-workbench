@@ -65,7 +65,7 @@ os.chmod(staged_local_explanation, 0o755)
 
 # One folder per processor, so that two builds never share it. An archive that is there already is only checked.
 core = root / 'build' / 'core' / arch
-pack_core.pack({'arm64': 'darwin-arm64', 'x86_64': 'darwin-amd64'}[arch], core)
+pack_core.pack('darwin-arm64' if arch == 'arm64' else 'darwin-amd64', core)
 
 analysis = Analysis(
     [str(root / 'packaging' / 'desktop_launcher.py')],
