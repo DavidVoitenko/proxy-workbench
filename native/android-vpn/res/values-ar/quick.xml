@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="quick_pause">إيقاف مؤقت</string>
+    <string name="quick_pause_hint">لبنك أو متجر لا يقبل VPN</string>
+    <string name="quick_pause_5">5 دقائق</string>
+    <string name="quick_pause_15">15 دقيقة</string>
+    <string name="quick_pause_60">ساعة واحدة</string>
+    <string name="quick_paused_until">متوقف مؤقتًا حتى %1$s</string>
+    <string name="quick_resume_now">شغّل الآن</string>
+    <string name="quick_pause_hide_ask">سترى المواقع عنوان هذا الهاتف أثناء الإيقاف المؤقت. هل توقف VPN مؤقتًا؟</string>
+    <string name="quick_off_hour">أوقفه بعد ساعة</string>
+    <string name="quick_off_at">سيتوقف عند %1$s</string>
+    <string name="quick_off_cancel">إلغاء الإيقاف التلقائي</string>
+    <string name="quick_widget_off">متوقف</string>
+    <string name="quick_widget_desc">شغّل Workbench VPN وأوقفه من الشاشة الرئيسية</string>
+    <string name="quick_widget_pin">أضف زرًا إلى الشاشة الرئيسية</string>
+    <string name="quick_widget_manual">اضغط مطولًا على مساحة فارغة في الشاشة الرئيسية، وافتح «الأدوات» وأضف Workbench VPN.</string>
+    <string name="quick_remove">إزالة</string>
+    <string name="quick_recent_hide_ask">إخفاء البلدان الأخيرة من الصفحة الرئيسية؟</string>
+    <string name="quick_recent_connect">اتصل بـ %1$s</string>
+</resources>
