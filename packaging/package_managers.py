@@ -44,7 +44,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from proxy_workbench import branding, desktop
 import verify_release
 from windows_kit_format import (CLI_EXE, GUI_EXE, PE_MACHINE_AMD64, PE_SUBSYSTEMS, PORTABLE_README,
-                                PRODUCT, SHA256_RE, VERSION_RE, pe_info)
+                                PRODUCT, SHA256_RE, VERSION_RE, core_files, pe_info)
 
 APP_NAME = 'Proxy Workbench'
 APP_BUNDLE = 'Proxy Workbench.app'
@@ -188,7 +188,7 @@ def load_verified(directory, manifest_name, *, version, platform, runner=None, f
 
 
 def inspect_portable_zip(path, expected):
-    """The portable zip holds exactly the verified GUI and CLI binaries and the note.
+    """The portable zip holds exactly the verified GUI and CLI binaries, the note and the network component.
 
     ``expected`` maps each executable name to the digest its standalone file
     verified with: a zip with a different binary inside is a different release.
@@ -198,9 +198,9 @@ def inspect_portable_zip(path, expected):
         with zipfile.ZipFile(path) as archive:
             items = archive.infolist()
             names = [item.filename for item in items]
-            if sorted(names) != sorted([GUI_EXE, CLI_EXE, PORTABLE_README]):
-                raise PackageManagerError(f'{Path(path).name} must contain exactly {GUI_EXE}, {CLI_EXE} '
-                                          f'and {PORTABLE_README} at its root, found {names}')
+            if sorted(names) != sorted([GUI_EXE, CLI_EXE, PORTABLE_README, *core_files(set(names))]):
+                raise PackageManagerError(f'{Path(path).name} must contain exactly {GUI_EXE}, {CLI_EXE}, '
+                                          f'{PORTABLE_README} and the network component at its root, found {names}')
             for item in items:
                 if item.flag_bits & 0x1 or item.is_dir() or stat.S_ISLNK(item.external_attr >> 16):
                     raise PackageManagerError(f'{item.filename} in the portable zip is not a plain file')
@@ -220,8 +220,8 @@ def inspect_portable_zip(path, expected):
                 if info != (PE_MACHINE_AMD64, wanted[item.filename]):
                     raise PackageManagerError(
                         f'{item.filename} inside the portable zip is not an x64 {wanted[item.filename]} program')
-    except (OSError, zipfile.BadZipFile, RuntimeError) as exc:
-        raise PackageManagerError(f'{Path(path).name} cannot be read as a zip: {exc}') from None
+    except (OSError, ValueError, zipfile.BadZipFile, RuntimeError) as exc:
+        raise PackageManagerError(f'{Path(path).name} cannot be used: {exc}') from None
 
 
 def windows_release(directory, version, *, runner=None, finder=None):

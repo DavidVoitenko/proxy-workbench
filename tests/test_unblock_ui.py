@@ -898,7 +898,7 @@ class Desktop(unittest.TestCase):
         expect(result).to_contain_text('maple-river-stone')
         self.assertRegex(self.last('handoff.download')['name'], r'^proxy-workbench-[0-9.]+-windows-x64-setup\.exe$')
         self.assertEqual(self.last('handoff.create')['ids'], ['n1', 'n2'])
-        self.assertEqual(self.last('handoff.create')['components'], ['windows-amd64'])
+        self.assertNotIn('components', self.last('handoff.create'))     # The installer has it inside.
         result.get_by_role('button', name='Show in folder').click()
         expect(result.get_by_role('button', name='Show in folder')).to_be_enabled()
         self.page.wait_for_timeout(300)
@@ -1011,7 +1011,7 @@ class Desktop(unittest.TestCase):
         own.locator('#ob-own-cover').fill('www.example.org')
         own.locator('#ob-own-identity').fill('/tmp/key')
         for code, reason, text in (
-                ('ssh_auth_failed', 'sudo_without_password_required', 'allow sudo without a password'), ('ssh_auth_failed', 'login_refused', 'Could not work'),
+                ('ssh_auth_failed', 'sudo_without_password_required', 'allow sudo without a password'), ('ssh_auth_failed', 'login_refused', 'did not let the app in'),
                 ('python_required', None, 'apt install python3'), ('debian_or_ubuntu_required', None, 'with Debian or Ubuntu'),
                 ('systemd_required', None, 'with Debian or Ubuntu'), ('amd64_or_arm64_required', None, 'processor'),
                 ('core_download_failed', None, 'The server could not download'), ('start_failed', None, 'did not start'),
@@ -1225,6 +1225,22 @@ class Desktop(unittest.TestCase):
         self.page.locator('#ob-all-sites').click()
         expect(self.page.locator('#ob-state')).to_have_text('Connected. You can open sites')
         expect(self.page.locator('#ob-all-sites')).to_be_hidden()
+
+    def test_a_packed_component_is_no_download_and_no_question(self):
+        from playwright.sync_api import expect
+        self.stub.state['core'].update(installed=False, version=None, download_bytes=0)
+        self.stub.state['nodes'] = [node(1, name='Mine', last=passed(20))]
+        self.open()
+        expect(self.page.locator('#ob-connect')).to_have_text('Connect')
+        self.section('keys').get_by_role('button', name='Use · Mine').click()
+        expect(self.page.locator('#ob-state')).to_have_text('Connected. You can open sites')
+        self.assertEqual([name for name in self.stub.actions() if name in ('core.install', 'start')], ['core.install', 'start'])
+        self.stub.state['core'].update(version='v1.19.35')
+        self.page.reload()
+        self.page.locator('#ob-facts summary').click()
+        expect(self.page.locator('#ob-facts')).to_contain_text('mihomo (GPL-3.0)')
+        expect(self.page.locator('#ob-core-source')).to_have_attribute(
+            'href', 'https://github.com/MetaCubeX/mihomo/tree/v1.19.35')
 
     def test_no_download_starts_without_its_size_on_the_button(self):
         from playwright.sync_api import expect
@@ -2327,7 +2343,7 @@ class Desktop(unittest.TestCase):
 
     def abroad(self, **auto):
         """Connected through a stranger's server in the Netherlands."""
-        self.stub.state['nodes'] = [node(1, name='x', source='public', last=passed(195), country='NL'), node(2, name='y', source='public', last=passed(204), country='NL')]
+        self.stub.state['nodes'] = [node(1, name='x', source='public', last=passed(195), country='NL', country_checked=True), node(2, name='y', source='public', last=passed(204), country='NL', country_checked=True)]
         self.stub.state['session'].update(running=True, phase='connected', way='public', current=dict(self.stub.state['nodes'][0], latency_ms=195), address_hidden=True)
         rows = [dict(country='NL', count=5, own=0, working=2, latency_ms=195), dict(country='JP', count=20, own=0, working=0, latency_ms=None)]
         self.stub.replies['countries'] = dict(ok=True, countries=rows, usual=['FR'], chosen='NL', unnamed=265, due=False)
@@ -2835,7 +2851,7 @@ class Desktop(unittest.TestCase):
 
     def test_the_moment_before_the_system_is_switched_is_no_refusal(self):
         from playwright.sync_api import expect
-        self.stub.state['nodes'] = [node(1, name='Mine', last=passed(84), country='NL')]
+        self.stub.state['nodes'] = [node(1, name='Mine', last=passed(84), country='NL', country_checked=True)]
         self.stub.connected()
         session, headline = self.stub.state['session'], self.page.locator('#ob-headline')
         for value in (None, False):             # On a real Windows both were seen, for two seconds.
@@ -2851,7 +2867,7 @@ class Desktop(unittest.TestCase):
 
     def test_connected_says_country_speed_and_traffic(self):
         from playwright.sync_api import expect
-        self.stub.state['nodes'] = [node(1, name='Mine', last=passed(84), country='NL')]
+        self.stub.state['nodes'] = [node(1, name='Mine', last=passed(84), country='NL', country_checked=True)]
         self.stub.connected()
         session = self.stub.state['session']
         session.update(way='key', mode='all', sites='connection', address_hidden=True, since=int(time.time()) - 75, up=1000, down=1000,

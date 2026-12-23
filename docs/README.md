@@ -28,6 +28,7 @@ Native clients, optional dependencies and system services have separate installa
 | О проекте · About the project | [Звезда, ссылка другу, сообщения](about-page.ru.md) · [Star, share, report](about-page.md) |
 | Другой компьютер, удаление · Another computer, removal | [Перенести или удалить](uninstall.ru.md) · [Move or remove](uninstall.md) |
 | Насколько это безопасно? · How safe is it? | [Кто что видит и чего не делать](start/is-it-safe.ru.md) · [Who sees what and what to avoid](start/is-it-safe.md) |
+| Лицензии · Licenses | [Что можно делать с программой и её кодом](licences.ru.md) · [What you may do with the program and its code](licences.md) |
 | Интернет на компьютере · Internet on a computer | [Настройки подключения](internet-connection.ru.md) · [Connection settings](internet-connection.md) |
 | Первый запуск · First check | [Русский](manual.ru.md#check) · [English](manual.en.md#check) |
 | Свои списки · Private lists | [Импорт](personal.ru.md) · [My proxies](personal.md) · [Много своих прокси](own-proxies.ru.md) · [Many own proxies](own-proxies.md) |
@@ -36,6 +37,7 @@ Native clients, optional dependencies and system services have separate installa
 | Шлюз · Gateway | [Настройка](manual.ru.md#gateway) · [Смена выхода](exit-rotation.ru.md) · [Change the exit](exit-rotation.md) · [Group ports](group-ports.md) |
 | Чужие серверы · Strangers’ servers | [Защита](strangers-servers.ru.md) · [Protection](strangers-servers.md) |
 | Страна для бесплатного VPN · A country for the free VPN | [Выбрать страну](vpn-countries.ru.md) · [Choose a country](vpn-countries.md) |
+| Свой VPN: что купить · A VPN of your own: what to buy | [Серверы, прокси, цены](start/buy-own-vpn.ru.md) · [Servers, proxies, prices](start/buy-own-vpn.md) |
 | Нейросети · AI services | [Открыть ChatGPT и другие](start/ai-services.ru.md) · [Open ChatGPT and others](start/ai-services.md) |
 | Телевизор, приставка, роутер · TV, console, router | [Другие устройства](other-devices.ru.md) · [Other devices](other-devices.md) |
 | VPN и устройства · VPN and devices | [Подключение](vpn-preview.ru.md) · [Device profiles](vpn-devices.md) · [Android Workbench VPN](personal-vpn-android.md) |

@@ -20,6 +20,7 @@ PACKAGING = Path(__file__).resolve().parents[1] / 'packaging'
 with patch.object(sys, 'path', [str(PACKAGING), *sys.path]):
     import build_windows as build
     import build_portable as kit
+    import notices
 
 AMD64, ARM64 = 0x8664, 0xAA64
 
@@ -87,8 +88,12 @@ class PayloadTests(unittest.TestCase):
         self.assertTrue({f'packaging/{name}.py' for name in recovery} <= staged)
         for role in ('gui', 'cli'):
             exe, analysis = Mock(), Mock()
-            runpy.run_path(str(PACKAGING / f'proxy-workbench-windows-{role}.spec'),
-                           init_globals=dict(SPECPATH=str(PACKAGING), Analysis=analysis, EXE=exe, PYZ=Mock()))
+            analysis.return_value.datas = []
+            listed = [('proxy_workbench/THIRD_PARTY_NOTICES.txt', 'list', 'DATA')]
+            with patch.object(notices, 'frozen', return_value=listed):
+                runpy.run_path(str(PACKAGING / f'proxy-workbench-windows-{role}.spec'),
+                               init_globals=dict(SPECPATH=str(PACKAGING), Analysis=analysis, EXE=exe, PYZ=Mock()))
+            self.assertEqual(analysis.return_value.datas, listed)
             self.assertIn([('X utf8', None, 'OPTION')], exe.call_args.args)
             self.assertIn((str(PACKAGING.parent / 'proxy_workbench/vpn-cores.json'), 'proxy_workbench'),
                           analysis.call_args.kwargs['datas'])
@@ -138,7 +143,18 @@ class PayloadTests(unittest.TestCase):
             self.encoding = 'utf-8'
             self.assertEqual(build.verify_portable_cli(self.cli),
                              dict(core_target=arch, desktop_mode=mode, unicode_paths=True))
-        self.arch = 'windows-amd64'
+        # With the packed component beside the program, the CLI has to take it. The Arm core is another one.
+        packed = self.folder / 'mihomo-LICENSE.txt'
+        packed.write_text('GPL')
+        self.downloads, self.spoiled = 0, False
+        for arch, asked in (('windows-arm64', 0), ('windows-amd64', 1)):
+            target.return_value = self.arch = arch
+            self.assertEqual(build.verify_portable_cli(self.cli, [packed])['core_target'], arch)
+            self.assertEqual(self.downloads, asked)
+        self.spoiled = True
+        with self.assertRaisesRegex(build.BuildError, 'failed vpn'):
+            build.verify_portable_cli(self.cli, [packed])
+        target.return_value = 'windows-arm64'
         with self.assertRaisesRegex(build.BuildError, 'windows-arm64'):
             build.verify_portable_cli(self.cli)
         self.encoding = 'cp1252'
@@ -171,6 +187,11 @@ class PayloadTests(unittest.TestCase):
             result = dict(frozen=True, layout=dict(mode='portable', data=str(data)), executable=str(program))
             return subprocess.CompletedProcess(command, 0, json.dumps(result, ensure_ascii=False).encode(
                 self.encoding, errors='replace'))
+        if command[1:] == ['vpn', '--data', str(data), '--download']:
+            self.downloads += 1
+            packed = (program.parent / 'mihomo-LICENSE.txt').is_file() and not self.spoiled
+            status = dict(ok=packed, code='ok' if packed else 'download_failed', platform=self.arch)
+            return subprocess.CompletedProcess(command, 0 if packed else 1, json.dumps(status).encode())
         self.assertEqual(command[1:], ['vpn', '--data', str(data), '--status'])
         status = dict(ok=False, code='not_installed', platform=self.arch)
         return subprocess.CompletedProcess(command, 1, json.dumps(status).encode())

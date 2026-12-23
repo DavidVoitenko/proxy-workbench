@@ -66,6 +66,8 @@ class LeaveTests(unittest.TestCase):
         expect(self.page.locator('#ob-panel-title')).to_have_text('Move to another computer')
         self.page.keyboard.press('Escape')
         self.page.locator('#ob-ways .ob-promo').click()
+        self.page.locator('#gh-closed summary').click()         # A link comes first, the file for who has no internet second.
+        self.page.locator('#gh-handoff').click()
         expect(self.page.locator('#ob-handoff-form')).to_be_visible()
 
     def test_whose_computer_is_asked_before_settings_are_taken(self):
@@ -216,6 +218,8 @@ class LeaveTests(unittest.TestCase):
         self.home()
         self.page.locator('#ob-home-ways').click()
         self.page.locator('#ob-ways .ob-promo').click()
+        self.page.locator('#gh-closed summary').click()         # A link comes first, the file for who has no internet second.
+        self.page.locator('#gh-handoff').click()
         note = self.page.locator('#ob-handoff-stays')
         expect(note).to_contain_text('until you change the password on the server itself')
         self.shot('handoff')

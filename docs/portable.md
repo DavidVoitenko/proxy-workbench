@@ -10,7 +10,7 @@ a privileged system helper still require their own setup.
 
 | Platform | Start | Carry together |
 | --- | --- | --- |
-| Windows | Extract the whole kit to a fresh folder and open `proxy-workbench-gui.exe` | Both EXEs, the marker, `data`, `cache` and `logs` |
+| Windows | Extract the whole kit to a fresh folder and open `proxy-workbench-gui.exe` | Both EXEs, the `mihomo-` files, the marker, `data`, `cache` and `logs` |
 | Linux | Make the image executable and open it | The image and `<exact image filename>.profile` beside it |
 
 For a signed Windows kit, use the [Windows upgrade](#upgrade-a-signed-windows-kit-and-keep-the-previous-copy)
@@ -958,10 +958,13 @@ proxy-workbench-<version>-windows-x64-portable-kit.zip
     ├── proxy-workbench-gui.exe
     ├── proxy-workbench-cli.exe
     ├── portable-README.txt
-    └── proxy-workbench-portable.json
+    ├── proxy-workbench-portable.json
+    ├── mihomo-windows-amd64-<version>.zip
+    ├── mihomo-LICENSE.txt
+    └── mihomo-SOURCE.txt
 ```
 
-The archive can contain only these four files. User data (`data/`, `*.sqlite3`, journals, preferences), keys, VPN profiles, installers and the optional [mihomo core](vpn-distribution.md) are never packed, even if they are in the build folder. The kit ships no `data/`, `cache/` or `logs/` folders. The program creates them at first start.
+The archive can contain only these seven files. The last three are the [network component](vpn-distribution.md#inside-the-desktop-downloads): the unmodified archive of its authors, its licence and the address of its source. With it the first connection needs no download. Kits up to 3.3.3 did not have it. User data (`data/`, `*.sqlite3`, journals, preferences), keys, VPN profiles and installers are never packed, even if they are in the build folder. The kit ships no `data/`, `cache/` or `logs/` folders. The program creates them at first start.
 
 `proxy-workbench-portable.json` sits next to both executables. `desktop.resolve_layout` looks for the marker in exactly that place, so both programs choose portable mode:
 
@@ -997,6 +1000,7 @@ The tool reads `proxy-workbench-<version>-windows-x64.manifest.json` from the bu
 
 - the manifest does not record a launched GUI, a windowed GUI and a console CLI, or the size and SHA-256 of both executables;
 - an executable is missing, is a link, has changed since the build verified it, is not an x64 PE of the recorded subsystem, or matches a pinned external core;
+- the `core` folder of the build does not hold exactly the pinned archive of the network component, its licence and its source note;
 - the build folder or output folder is a link;
 - the kit or its `.sha256` file already exists. Nothing is overwritten. Output paths that are symbolic links are not followed.
 
@@ -1008,7 +1012,7 @@ The archive is reproducible. Member order, timestamps and permissions are fixed,
 
 `verify` reads the archive without running or unpacking anything. It accepts an archive only when all of these are true:
 
-- it contains exactly the four files, inside one folder whose name matches the file name;
+- it contains exactly the files listed above, inside one folder whose name matches the file name. The three files of the network component come together, or not at all in a kit of 3.3.3 or older. The archive must have the pinned SHA-256 if it is the version that this tool knows;
 - no entry is a link, directory or encrypted entry, uses `..`, starts with `/`, contains `\` or a drive letter, or is a duplicate when case is ignored;
 - the marker is a marker that this product writes;
 - the executables are x64 programs of the right kind and, with `--manifest`, match the build.
@@ -1028,7 +1032,7 @@ python packaging/build_portable.py install proxy-workbench-3.2.0-windows-x64-por
 
 - `--sha256` is required. It is the trusted checksum from the release page, not one read from the download. The tool compares it with the archive before the archive is opened as a ZIP, and again after all checks.
 - `--into` is the program folder itself. The executables, the marker and `data\`, `cache\` and `logs\` sit directly in it. A fresh install needs a new folder with an existing parent, or an empty folder.
-- `--update` replaces only the program files of an existing portable folder. The folder may hold only the known files, the install receipt and the `data`, `cache` and `logs` folders. Anything else is refused: an unknown name, a link or junction, a foreign marker or receipt, a non-x64 program, or a file left by an interrupted install. Installing an older version over a newer receipt is also refused.
+- `--update` replaces only the program files of an existing portable folder. The network component of the old version goes away with them. The folder may hold only the known files, the install receipt and the `data`, `cache` and `logs` folders. Anything else is refused: an unknown name, a link or junction, a foreign marker or receipt, a non-x64 program, or a file left by an interrupted install. Installing an older version over a newer receipt is also refused.
 - The tool never opens `data`, `cache` or `logs`. An update keeps the existing marker byte for byte. If the user deleted the marker, the update does not restore it.
 - `--dry-run` runs every check and prints the plan. It writes nothing.
 - `--manifest` also compares both executables with a build manifest.
@@ -1037,8 +1041,8 @@ Two archive formats are accepted, chosen by file name and then checked strictly:
 
 | Archive | Contents | Marker after a fresh install |
 | --- | --- | --- |
-| `...-portable-kit.zip` (this kit) | the four files in one folder, checked as by `verify` | installed, so portable mode is on |
-| `...-portable.zip` (the older Scoop zip) | exactly the two programs and `portable-README.txt` at the root | none, so portable mode stays opt-in as before |
+| `...-portable-kit.zip` (this kit) | the files listed above in one folder, checked as by `verify` | installed, so portable mode is on |
+| `...-portable.zip` (the older Scoop zip) | exactly the two programs, `portable-README.txt` and the network component at the root | none, so portable mode stays opt-in as before |
 
 New files are written next to their final names with exclusive creates and are checked against the archive's member hashes. Only then are they renamed into place. The old files are kept under temporary names until the last file is placed. On failure, the installer tries to restore the previous files and remove any empty folder it created. It reports an incomplete rollback or leftover backup files as a failure. Each installed file is hashed again at the end. `proxy-workbench-install.json` records the version, the format, the archive's SHA-256 and each installed file's hash.
 
@@ -1072,7 +1076,7 @@ flag to bypass the check or combine programs from different versions.
 
 ### Signing and publishing
 
-The kit records the executables' signature state from the build manifest. It does not sign anything, and the ZIP itself is unsigned. The kit is not listed in the Windows build manifest. The Scoop contract in `packaging/package_managers.py` expects the existing `-portable.zip` to keep exactly two executables and the opt-in note, where portable mode is off by default. Publish the kit next to its `.sha256` file.
+The kit records the executables' signature state from the build manifest. It does not sign anything, and the ZIP itself is unsigned. The kit is not listed in the Windows build manifest. The Scoop contract in `packaging/package_managers.py` expects the existing `-portable.zip` to keep exactly two executables, the opt-in note and the network component, where portable mode is off by default. Publish the kit next to its `.sha256` file.
 
 ## N32 status
 

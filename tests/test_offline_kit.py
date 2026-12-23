@@ -160,6 +160,12 @@ class OfflineKit(unittest.TestCase):
             kit.create(self.kit, [])
         self.assertFalse(self.kit.exists())
 
+    def test_a_desktop_package_gives_its_own_archive(self):
+        asked = []
+        with patch.object(dist, 'packed', side_effect=lambda name: asked.append(name) or self.archives['linux-amd64']):
+            self.assertEqual(self.cli('create', '--kit', self.kit)['platforms'], ['linux-amd64'])
+        self.assertEqual(set(asked), {f'mihomo-linux-amd64-{VERSION}.gz'})
+
     def test_archive_whose_program_does_not_match_the_pin_is_refused(self):
         self.pins(binaries={'linux-arm64': b'other'}, **{target: pack(target) for target in kit.PLATFORMS})
         self.assertEqual(self.cli('create', '--kit', self.kit, self.archives['linux-arm64'])['code'],

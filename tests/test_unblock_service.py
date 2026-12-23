@@ -205,7 +205,7 @@ class Case(unittest.TestCase):
         quiet.start()
         self.addCleanup(quiet.stop)
         self.service = self.make()
-        self.addCleanup(self.service.close)
+        self.addCleanup(lambda: self.service.close())           # Also one that a test has made after it.
 
     @staticmethod
     def threads_end():
@@ -439,6 +439,31 @@ class RequestTests(Case):
         self.assertEqual(self.service.private.get('names'), {})
         self.assertEqual(self.act('remove', ids=['0' * 16]), dict(ok=False, code='unknown_node', reason='unknown_id'))
 
+    def test_removal_of_a_chosen_server_requires_confirmation_for_the_whole_request(self):
+        self.ok('add', text='\n'.join([link('One'), link('Two', 444), link('Three', 445)]))
+        pair = [self.ident('One'), self.ident('Two')]
+        self.ok('save_options', chain=pair)
+        other = self.ident('Three')
+        for ids in ([pair[0]], [other, pair[1]], [self.service.find(pair[0]).key]):
+            self.assertEqual(self.act('remove', ids=ids), dict(ok=False, code='server_in_chain'))
+        self.assertEqual(self.act('remove', ids=pair, confirmed=False)['code'], 'server_in_chain')
+        self.assertEqual(self.act('remove', ids=pair, confirmed=1)['code'], 'invalid_request')
+        self.assertEqual(len(self.ok('state')['nodes']), 3)
+        self.assertEqual(self.ok('remove', ids=[other])['removed'], 1)
+        self.assertEqual(self.ok('remove', ids=[pair[1]], confirmed=True)['removed'], 1)
+        self.assertEqual(self.ok('state')['options']['chain'], pair)
+
+    def test_removing_a_subscription_checks_which_servers_would_disappear(self):
+        async def fetch(url):
+            return link('Two', 444).encode()
+        self.ok('add', text=link('One'))
+        with mock.patch.object(self.service, 'fetch', return_value=fetch):
+            self.job('subscribe', url='https://sub.example.org/list')
+        subscription = self.ok('state')['subscriptions'][0]['id']
+        self.ok('save_options', chain=[self.ident('One'), self.ident('Two')])
+        self.assertEqual(self.act('remove', subscription=subscription)['code'], 'server_in_chain')
+        self.assertEqual(self.ok('remove', subscription=subscription, confirmed=True)['removed'], 1)
+
     def test_a_long_list_does_not_ask_the_system_for_each_node(self):
         self.ok('add', text='\n'.join(f'trojan://pw@n{number}.example:443#{number}' for number in range(300)))
         with mock.patch('proxy_workbench.local_network.route_addresses', return_value=('192.0.2.7',)) as asked:
@@ -592,6 +617,20 @@ class RequestTests(Case):
 
 
 class ConnectionTests(Case):
+    def test_missing_servers_do_not_turn_double_protection_into_a_single_connection(self):
+        self.ok('add', text='\n'.join([link('One'), link('Two', 444)]))
+        pair = [self.ident('One'), self.ident('Two')]
+        self.ok('save_options', chain=pair, auto=True)
+        for ident in reversed(pair):
+            self.service.store.remove(ident)  # A list changed outside the page.
+            self.assertEqual(self.ok('state')['options']['chain'], pair)
+            self.assertEqual(self.act('start')['code'], 'chain_unknown_node')
+            self.assertEqual(self.act('start', mode='blocked', use_desync=True, domains=['news.example'])['code'],
+                             'chain_unknown_node')
+            self.assertEqual(self.sessions, [])
+            self.assertFalse(self.view()['running'])
+            self.assertEqual(self.ok('state')['options']['chain'], pair)
+
     def test_one_key_is_enough(self):
         self.assertEqual(self.act('start')['code'], 'no_nodes')
         found = self.connect()
@@ -1087,6 +1126,21 @@ class OwnerTests(Case):
         self.service.close()
         self.assertFalse((self.data / 'unblock' / 'owner.json').exists())
         self.assertEqual(other.act({'action': 'state'})['session']['phase'], 'stopped')
+
+    @unittest.skipUnless(os.name == 'posix' and Path('/tmp').is_dir(), 'an AppImage runs on Linux')
+    def test_the_folder_of_a_portable_copy_holds_no_socket(self):
+        from proxy_workbench import desktop, desktop_control, portable_profile
+        self.service.close()
+        profile = desktop.Layout(self.data, self.data / 'cache', self.data / 'logs', 'portable', self.data, 'AppImage')
+        linux = functools.partial(desktop_control.ControlServer, platform='linux')
+        with mock.patch.object(desktop, '_portable_session', profile), mock.patch.object(desktop_control, 'ControlServer', linux):
+            self.service = self.make(control=True)
+            self.addCleanup(self.service.close)
+            self.connect('One')
+        portable_profile._inspect(self.data)            # What a second start looks at before anything else.
+        other = self.make()
+        self.addCleanup(other.close)
+        self.assertEqual(other.act({'action': 'state'})['session']['phase'], 'connected')
 
     def test_a_key_saved_by_another_process_reaches_the_session(self):
         self.connect('One')
@@ -1586,6 +1640,31 @@ class ToolTests(Case):
             self.assertEqual(self.job('server.remove')['result']['state'], 'removed')
         self.assertFalse(self.ok('state')['nodes'][0]['enabled'])
         self.assertEqual(self.job('server.status')['code'], 'plan_not_found')
+
+    def test_a_server_gets_a_cover_when_the_person_names_none(self):
+        from proxy_workbench.unblock import server_install
+        key = 'ssh-ed25519 ' + base64.b64encode(b'\0\0\0\x0bssh-ed25519\0\0\0 ' + bytes(32)).decode()
+        fields = dict(host='192.0.2.7', user='root', identity='/tmp/key', host_key=key)
+        review = SimpleNamespace(changes=(), warnings=(), confirm='digest', host_fingerprint='SHA256:x')
+        answers = {'ubuntu.com': ('redirect',), 'www.sony.com': ()}
+
+        async def check(name):
+            return SimpleNamespace(host=name, ok=answers.get(name) == (), problems=answers.get(name, ('unreachable',)), warnings=())
+        install = mock.AsyncMock(return_value=dict(state='installed', warnings=[], outside=dict(ok=False, code='no_answer')))
+        with mock.patch.object(server, 'check_cover', check), \
+                mock.patch.object(server_install, 'preview', mock.AsyncMock(return_value=review)) as preview, \
+                mock.patch.object(server_install, 'install', install):
+            shown = self.ok('server.preview', **fields)
+            self.assertEqual(shown['cover'], 'www.sony.com')
+            row = self.job('server.install', confirm=shown['confirm'])['result']
+            plan = preview.call_args.args[1]
+            self.assertEqual((row['outside']['code'], row['ports']), ('no_answer', ['443/tcp', f'{plan.hysteria_port}/udp']))
+            answers['www.sony.com'], answers['www.lg.com'] = ('tls13',), ()
+            for cover in ({}, dict(cover=''), dict(cover='WWW.sony.com')):      # The keys that were given out stay.
+                self.assertEqual(self.ok('server.preview', **fields, **cover)['cover'], 'www.sony.com')
+                self.assertEqual(preview.call_args.args[1], plan)
+            answers.clear()
+            self.assertEqual(self.act('server.preview', **dict(fields, host='192.0.2.8'))['code'], 'cover_unsuitable')
 
     def test_share_keeps_its_shape_when_the_client_takes_nothing(self):
         self.ok('add', text=link('One'))

@@ -151,6 +151,7 @@ class ServiceTests(Case):
     def test_the_service_tells_it_and_the_choice_is_saved(self):
         told = []
         self.service.application = SimpleNamespace(geo_cache=None)
+        self.service.network = lambda: 'home'   # Without any network another sentence is told, and the suite has none.
         self.enterContext(patch.object(service_notices.Notices, '_show', staticmethod(told.append)))
         self.enterContext(patch.object(service_notices, 'DIP', .05))
         self.enterContext(patch.object(service_notices, 'SETTLE', 0))

@@ -29,6 +29,8 @@ from .branding import PRODUCT_NAME, PROJECT_URL
 from .self_update_release import Problem
 
 GUI, CLI, NOTE = 'proxy-workbench-gui.exe', 'proxy-workbench-cli.exe', 'portable-README.txt'
+#: The network component beside the programs on Windows: the archive of its authors, its licence, its source.
+CORE = re.compile(r'mihomo-[A-Za-z0-9][A-Za-z0-9._-]{0,99}\.(?:zip|txt)')
 APP = PRODUCT_NAME + '.app'
 #: Where Windows lists the program. The number is the AppId of packaging/windows-installer.iss.
 UNINSTALL = r'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6C0B2F1E-6C3B-4E3E-9E2B-7C7B1D0E5A21}_is1'
@@ -188,6 +190,12 @@ def _folder(parent, name):
     return folder
 
 
+def _component(folder):
+    with suppress(OSError):
+        return sorted(path.name for path in folder.iterdir() if CORE.fullmatch(path.name) and path.is_file())
+    return []
+
+
 # -- the old program, after the new one has shown its page -----------------
 
 def _process(ident):
@@ -289,13 +297,14 @@ class Exchange:
                     return False
                 _exchange(self.stage / APP, target)
                 return True
-            names = [GUI, CLI, NOTE] if sys.platform == 'win32' else [target.name]
+            names = [GUI, CLI, NOTE, *_component(old)] if sys.platform == 'win32' else [target.name]
             found = [name for name in names if (old / name).is_file()]
             for name in found:
                 aside = self.stage / (name + '.new')
                 aside.unlink(missing_ok=True)
                 if sys.platform == 'win32':         # The running program can be renamed, not replaced.
-                    _patiently(os.rename, target.with_name(name), aside)
+                    with suppress(FileNotFoundError):
+                        _patiently(os.rename, target.with_name(name), aside)
                 _patiently(os.replace, old / name, target.with_name(name))
             return target.name in found
         except OSError:
@@ -322,10 +331,10 @@ class Exchange:
         _patiently(os.rename, new, target)
 
     def _portable(self, download):
-        names = (GUI, CLI, NOTE)
         with zipfile.ZipFile(download) as archive:
             entries = {item.filename: item for item in archive.infolist()}
-            if set(entries) != set(names) or len(archive.infolist()) != len(names) or any(
+            names = (GUI, CLI, NOTE, *(name for name in entries if CORE.fullmatch(name)))
+            if set(entries) != set(names) or len(archive.infolist()) != len(names) or len(names) > 6 or any(
                     item.file_size > 512 * 1024 ** 2 for item in entries.values()):
                 raise Problem('bad_release')
             for name in names:
@@ -335,13 +344,19 @@ class Exchange:
                     os.fsync(output.fileno())
         if not answers(self.stage / CLI, self.version):
             raise Problem('does_not_start')
+        folder = self.place.target.parent
         for name in names:
-            self._swap(self.stage / name, self.place.target.with_name(name))
+            self._swap(self.stage / name, folder / name)
+        for name in _component(folder):
+            if name not in names:               # The component of the old version has another name.
+                old = self.stage / OLD / name
+                _patiently(os.rename, folder / name, old)
+                self.done.append(lambda name=name, old=old: _patiently(os.rename, old, folder / name))
 
     def _setup(self, download):
         """The installer cannot overwrite a running program, so a copy takes its name for the time of the setup."""
         folder = self.place.target.parent
-        for name in (GUI, CLI):
+        for name in (GUI, CLI, *_component(folder)):    # The installer also takes the old component away.
             if (folder / name).is_file():
                 shutil.copy2(folder / name, self.stage / name)
                 self._swap(self.stage / name, folder / name)

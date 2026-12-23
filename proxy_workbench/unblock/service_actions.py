@@ -118,11 +118,21 @@ async def refresh(service, job, id):
                 removed=sum(row.removed for row in rows))
 
 
-@action('remove', ids=(list, None), subscription=(str, None))
-def remove(service, ids, subscription):
+@action('remove', ids=(list, None), subscription=(str, None), confirmed=(bool, False))
+def remove(service, ids, subscription, confirmed):
     if (ids is None) == (subscription is None):
         raise UnblockError('invalid_request')
-    count = service.store.remove(*([subscription] if ids is None else ids))
+    targets = [subscription] if ids is None else ids
+    chain = service.options()['chain']
+    if chain and not confirmed:
+        # The store accepts both full keys and public ids, and a subscription can take its servers with it.
+        chosen = {ident[:16] for ident in chain}
+        removing = set(targets)
+        if any(ident[:16] in chosen for ident in targets) or any(
+                row['id'] in chosen and not entry.manual and not entry.groups and entry.subscriptions
+                and removing.issuperset(entry.subscriptions) for entry, row in service.entries()):
+            raise UnblockError('server_in_chain')
+    count = service.store.remove(*targets)
     kept = {public['id'] for _, public in service.entries()}
     for name in ('names', 'promised', 'seen'):
         if values := service.private.get(name, {}):
@@ -244,7 +254,7 @@ def start(service, remember, without_server, only, loyal, answer_ports, listen, 
             service.save_options(changes)
         service.jobs.start('auto.start', lambda job: service.auto.work(job, asked), key='auto')
         return
-    if not without_server and changes.get('mode') == 'blocked' and changes.get('use_desync'):
+    if not without_server and not asked['chain'] and changes.get('mode') == 'blocked' and changes.get('use_desync'):
         without_server = not service.usable(True)       # The same wish in the words of the settings.
     if without_server:
         domains = changes.get('domains') or (service.private.get('without_server') or {}).get('domains', [])

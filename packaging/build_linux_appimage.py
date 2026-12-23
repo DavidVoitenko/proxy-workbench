@@ -18,6 +18,8 @@ import tempfile
 
 import build_linux_portable as source
 from linux_portable import check_dependencies
+import notices
+import pack_core
 import package_files
 from verify_portable_linux import verify_gnome
 
@@ -50,6 +52,7 @@ Categories=Network;
 Terminal=false
 '''.encode()
 MACHINES = {62: 'x86_64', 183: 'aarch64'}
+CORES = {'x86_64': 'linux-amd64', 'aarch64': 'linux-arm64'}
 
 
 def runtime_bytes(path, expected):
@@ -131,6 +134,7 @@ def frozen_appdir(path, stage, arch, *, gnome=False, publishers=None):
                '--workpath', str(stage / 'build'), '--distpath', str(binaries),
                '--hidden-import', 'keyring.backends.null',
                '--collect-data', 'tzdata',
+               *(part for name in package_files.UNUSED for part in ('--exclude-module', name)),
                # The source builder admits UI files through SOURCE, outside STATIC.
                '--add-data', f'{payload / "proxy_workbench/ui"}:proxy_workbench/ui']
     if gnome:
@@ -153,8 +157,16 @@ def frozen_appdir(path, stage, arch, *, gnome=False, publishers=None):
     if (header[:7] != b'\x7fELF\x02\x01\x01'
             or MACHINES.get(int.from_bytes(header[18:20], 'little')) != arch):
         raise ValueError('frozen Linux application does not match the AppImage runtime')
+    # The network component lies beside the program and not in it: a one-file
+    # program would unpack another 20 MB at each start.
+    pack_core.pack(CORES[arch], binaries)
     _metadata(path, payload, FROZEN_RUN)
     shutil.copyfile(payload / 'LICENSE', path / 'LICENSE')
+    # An unknown licence ends the build here. The GNOME trial takes more of the system, and nobody publishes it.
+    text = notices.appimage(stage / 'build', [payload, stage], strict=not gnome)
+    folder = path / 'usr/share/licenses/proxy-workbench'
+    folder.mkdir(parents=True)
+    (folder / notices.licences.NAME).write_text(text, encoding='utf-8')
     if gnome:
         # Execute only the just-built payload, never the supplied AppImage runtime.
         receipt = dict(receipt, flavor='gnome', gnome_probe=verify_gnome(path))

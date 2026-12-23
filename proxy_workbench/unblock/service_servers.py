@@ -114,30 +114,33 @@ async def server_host_key(service, job, host, ssh_port):
 
 
 @job('server.preview', wait=True, key='server', host=str, user=str, ssh_port=(int, 22), identity=str, host_key=str,
-      cover=str, domain=(str, None), hysteria=(bool, True))
+      cover=(str, None), domain=(str, None), hysteria=(bool, True))
 async def server_preview(service, job, host, user, ssh_port, identity, host_key, cover, domain, hysteria):
     from . import server, server_install
     saved = dict(host=host, user=user, port=ssh_port, identity=str(local_path(identity)), host_key=host_key,
                  domain=domain or None)
-    access, plan = _access(saved), None
+    access, plan, cover = _access(saved), None, (cover or '').lower() or None
     for name in ('server-next.json', 'server.json'):
         # The same questions must lead to the same keys, or every repeat would break the links given out.
         with suppress(UnblockError):
             known = server.load_plan(service.folder / name)
-            if (known.address, known.cover, known.domain, known.hysteria_port is not None) == (
-                    access.server, cover.lower(), domain or None, hysteria):
+            if (known.address, known.domain, known.hysteria_port is not None) == (
+                    access.server, domain or None, hysteria) and cover in (None, known.cover):
                 plan = known
                 break
     if plan is None:
-        checked = await server.check_cover(cover)
-        problems = [item for item in checked.problems if item not in ('unreachable', 'no_answer')]
-        if problems:
-            raise UnblockError('cover_unsuitable', ', '.join(problems))
+        if cover is None:
+            cover = await server.suggest_cover()
+        else:
+            checked = await server.check_cover(cover)
+            problems = [item for item in checked.problems if item not in ('unreachable', 'no_answer')]
+            if problems:
+                raise UnblockError('cover_unsuitable', ', '.join(problems))
         plan = server.create_plan(host, cover=cover, hysteria=hysteria, domain=domain or None)
     review = await server_install.preview(access, plan)
     job.answer = dict(confirm=service.confirm.issue('server', (saved, access, plan, review.confirm)))
     return dict(changes=[_change(row) for row in review.changes], details=[_detail(row) for row in review.changes],
-                warnings=list(review.warnings),
+                warnings=list(review.warnings), cover=plan.cover,
                 fingerprint=review.host_fingerprint)
 
 
@@ -157,7 +160,8 @@ async def server_install(service, job, confirm, archive):
     nodes = server.client_nodes(plan)
     await blocking(service.save_nodes, nodes)
     service.connection.renew()
-    return dict(nodes=len(nodes), state=result['state'], warnings=result['warnings'], outside=result.get('outside'))
+    return dict(nodes=len(nodes), state=result['state'], warnings=result['warnings'], outside=result.get('outside'),
+                ports=[f'{number}/{kind}' for kind, number in server.ports(plan)])
 
 
 @job('server.status', key='server')

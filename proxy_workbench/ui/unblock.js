@@ -180,7 +180,8 @@
     badSite: 'invalid_host invalid_domain invalid_target', noSite: 'dns_not_found nxdomain', keyAddress: 'dns',
     systemBusy: 'session_busy',
     disabled: 'disabled forbidden local_policy lan_enabled',
-    chain: 'chain_too_short chain_repeats chain_unknown_node chain_unsupported chain_local_not_first chain_needs_udp',
+    chain: 'chain_too_short chain_repeats chain_unsupported chain_local_not_first chain_needs_udp',
+    chainMissing: 'chain_unknown_node',
     timeout: 'timeout connect_timeout connection_timeout deadline no_answer warp_unreachable warp_no_endpoint',
     refused: 'refused unreachable reset connect_refused connect_failed connection_refused connection_reset connection_closed connection_failed',
     tls: 'tls tls_failed', auth: 'auth auth_failed',
@@ -212,7 +213,7 @@
   const theirs = new Set(('badKey tooMany insecure noKeys diskFull busy expired wrongStep consent terms carrierNat sudo python serverSystem serverCpu ' +
     'badAddress sameServer badAnswer notTask taskExpired notSame wrongPassword needPassword proxyLoginNeeded proxyLoginWrong proxyPaidOut proxyAddress vpnOn ' +
     'offline badSite noSite systemBusy disabled admin hours limits cancelled entryNeeded noReserve modemLogin cloudToken cloudLimit nothingToShare ' +
-    'nothingToReport wifiNone siteRefusesAll noFile badFile program otherVpn dnsOn').split(' ').map(name => 'err.' + name));
+    'nothingToReport wifiNone siteRefusesAll noFile badFile program otherVpn dnsOn chainMissing').split(' ').map(name => 'err.' + name));
   const errorKeys = new Map(Object.entries(groups).flatMap(([key, codes]) => codes.split(' ').map(code => [code, 'err.' + key])));
   // These have a better message elsewhere on the page.
   for (const [code, key] of [['whitelist_unclear', 'why.whitelistUnclear'], ['public_sources_unavailable', 'pub.none'], ['domains_required', 'routes.needSite'],
@@ -275,7 +276,8 @@
       ['err.system', 'err.pac', undefined].includes(key) || code === 'storage_error' ? 'err.dnsSystem' : '',
     'entry-help': key => key === 'err.badAnswer' ? 'err.notTask' : '',
     programs: (key, code) => ({invalid_app: 'programs.wrong', app_only_starts: 'programs.starter', too_many_entries: 'programs.tooMany'}[code] || ''),
-    ads: () => adsAsked ? 'ads.failed' : ''
+    ads: () => adsAsked ? 'ads.failed' : '',
+    own: (key, code, reason) => reason === 'login_refused' ? 'own.refused' : code === 'port_busy' ? 'own.portBusy' : ''
   };
   function report(area, error) {
     const code = error?.code;
@@ -298,10 +300,11 @@
     }
     // The shared API client already translated its own transport messages.
     if (!code && error?.message) return notice(area, {text: error.message, tone: 'bad'});
-    const own = areaErrors[area]?.(errorKeys.get(code), code), known = own || errorKey(error), tried = nodes().filter(item => item.enabled !== false && item.last);
+    const own = areaErrors[area]?.(errorKeys.get(code), code, error.reason), known = own || errorKey(error), tried = nodes().filter(item => item.enabled !== false && item.last);
     // Servers that answered and refused say something else than silence.
     const key = known === 'err.noneWork' && tried.length && tried.every(item => !item.last.ok && errorKeys.get(item.last.code) === 'err.auth') ? 'err.auth' : known;
     const buttons = {
+      'err.chainMissing': [['chain.replace', openChain]],
       'err.noKeys': [['addKey', openAdd], ['free.title', () => openSection('free')]],
       'err.noneWork': [...(view && 'auto' in view ? [[withSize('auto.run'), openAuto]] : []), ['why.title', () => openSection('why')]],
       'err.otherVpnOn': running() ? [] : [[withSize('home.withoutVpn'), () => connect({device: false, system_proxy: true}, true)]],
@@ -3338,7 +3341,7 @@
     for (const trigger of page.querySelectorAll('[data-ob-open]')) {
       if (trigger.dataset.obOpen && trigger.dataset.obOpen !== 'ways') trigger.setAttribute('aria-haspopup', 'dialog');
     }
-<<<<<<< HEAD
+<<<<<<< quality/desk-all
     for (const id of ['countries', 'ai', 'check', 'move', 'undo', 'torrents', 'safe']) el(id).hidden = false;
 =======
     for (const id of ['countries', 'ai', 'check', 'move', 'undo', 'guard']) el(id).hidden = false;
@@ -3654,9 +3657,9 @@
     const count = !counted ? '' : trying.stage === 'download' ? label('progress', {done: size(counted.done), total: size(counted.total)}) :
       trying.stage === 'connect' ? label('step.percent', {percent: counted.done}) : label('progress', counted);
     // One number at a time: nothing can be tried before the missing part of the application is here.
-    const loading = auto().installing || (auto().running && !view.core?.installed);
+    const loading = !packedCore() && (auto().installing || (auto().running && !view.core?.installed));
     const items = [{id: 'network', status: network, label: label('step.network')},
-<<<<<<< HEAD
+<<<<<<< quality/desk-all
       {id: 'servers', status: loading && serving === 'active' ? 'waiting' : serving, label: label(far || 'step.servers'), statusText: counted && !loading ? count : '', progress: counted && !loading ? counted.done / counted.total : null},
 =======
       {id: 'servers', status: loading && serving === 'active' ? 'waiting' : serving, label: label(trying?.stage ? 'shield.step.' + trying.stage : 'step.servers'), statusText: counted && !loading ? label('progress', counted) : '', progress: counted && !loading ? counted.done / counted.total : null},
@@ -3756,7 +3759,9 @@
     write(el('summary'), full || label('phase.' + title));
     const message = el('main-message').querySelector('p')?.textContent;
     const available = !el('whole').hidden || !el('all-sites').hidden || !el('more-proxies').hidden;
-    const code = countryOf(current), name = !current ? '' : code ? countryName(code) : stranger ? label('home.freeServer') : quoted(routeName(current));
+    const row = current && nodes().find(item => item.id === current.id);
+    const code = row?.country_checked === true ? countryOf(row) : '';
+    const name = !current ? '' : code ? countryName(code) : stranger ? label('home.freeServer') : quoted(routeName(current));
     const nothingClosed = title === 'bypass' && list(auto().steps).some(item => item.state === 'chosen' && item.code === 'already_open');
     const looked = auto().country?.country === wantedCountry() ? auto().country : null;
     let text = '';
@@ -3764,7 +3769,7 @@
     const exposed = truth().sealed === true && phase === 'blocked' && session().sites === 'direct' && Boolean(nowText);
     if (offline && !on) text = label('home.offlineHint');
     else if (reconnecting) text = nowText || label('note.reconnecting');
-<<<<<<< HEAD
+<<<<<<< quality/desk-all
     else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? news?.key === 'recoverOurs' ? '' : label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? networkWants() ? label(networkWants(), clockNow()) : sealed() ? sealedText() : exposed ? nowText : strangersOff() ? label('home.strangersOff') : wantedCountry() ? [label('home.troubleCountry', {country: countryName(wantedCountry())}), looked && looked.known > looked.left && label('countries.tried', {done: amount(looked.known - looked.left), known: amount(looked.known)})].filter(Boolean).join(' ') : label('home.troubleWhy') : networkWants() ? message ? '' : label(networkWants(), clockNow()) :
       sealed() ? sealedText() : exposed ? nowText : message ? '' : full;
     else if (searching) text = [searchCountry() ? label('countries.looking', {country: countryName(searchCountry())}) : label('home.momentHint'), auto().keeps && label('countries.keeps'), auto().running && (!flow || truth().sealed) && nowText].filter(Boolean).join(' ');
@@ -3777,7 +3782,7 @@
     else if (on && auto().keeps) text = [searchCountry() && label('countries.looking', {country: countryName(searchCountry())}), label('countries.keeps')].filter(Boolean).join(' ');
     else if (on && nothingClosed) text = label('auto.open');
     else if (on && title === 'bypass') text = session().code ? full : bypassText();
-<<<<<<< HEAD
+<<<<<<< quality/desk-all
     else if (on && truth().other_vpn && !session().device && session().mode === 'all' && !session().code) text = label(stranger ? 'home.workVpnFree' : 'home.workVpn');
     else if (on && title === 'connected' && session().mode !== 'except' && !fewProxies() && !session().code) text = '';
 =======
@@ -3785,7 +3790,8 @@
 >>>>>>> quality/desk-shield
     else if (on) text = full;
     else text = label('home.helloHint');
-    if (pictured && leftOut() && !strangersOff()) text = label('home.troubleAvoided');
+    if (pictured && news?.key === 'err.chainMissing') text = '';  // Keep the repair button with its message.
+    else if (pictured && leftOut() && !strangersOff()) text = label('home.troubleAvoided');
     write(el('note'), text);
     page.toggleAttribute('data-ob-told', pictured && Boolean(text));
     placeMainMessage();
@@ -3816,8 +3822,8 @@
       putFlag(el('flag'), code || '');
       el('flag').classList.toggle('ob-globe', !code);
       write(el('place-name'), name);
-      write(el('place-speed'), label(current.latency_ms <= 120 ? 'home.fastNow' : current.latency_ms <= 280 ? 'home.normalNow' : 'home.slowNow'));
-      el('place').title = [speed(current.latency_ms), nameOf(current)].filter(Boolean).join(' · ');
+      write(el('place-speed'), label(!code ? 'home.countryUnchecked' : current.latency_ms <= 120 ? 'home.fastNow' : current.latency_ms <= 280 ? 'home.normalNow' : 'home.slowNow'));
+      el('place').title = [speed(current.latency_ms), stranger ? label('home.freeServer') : nameOf(current)].filter(Boolean).join(' · ');
     }
     write(el('public-mark'), label(shield.routed ? 'shield.free' : 'home.freeServer'));
     renderFlow(on);
@@ -3838,7 +3844,7 @@
     renderCalls(on);
     renderTorrents();
     write(el('country-now'), wantedCountry() ? countryName(wantedCountry()) : label('home.fastest'));
-<<<<<<< HEAD
+<<<<<<< quality/desk-all
     // While connected the card above names the country. During a search another choice begins it anew.
     el('tile-country').hidden = on && Boolean(current);
 =======
@@ -3874,7 +3880,7 @@
     write(el('connect-word'), label(searching ? 'home.search' : on || reconnecting || running() ? 'disconnect' : 'connect'));
     write(el('connect-size'), download ? label('plusDownload', {size: download}) : '');
     write(el('find-size'), downloadSize() ? label('plusDownload', {size: downloadSize()}) : '');
-<<<<<<< HEAD
+<<<<<<< quality/desk-all
     el('again').hidden = !pictured;
     const clock = pictured && networkWants() === 'home.clock';
     el('again').dataset.clock = clock ? 'yes' : '';
@@ -4167,7 +4173,6 @@
     // Sent only when the person sets it: until then the service turns it on together with the whole computer.
     delete result.kill_switch;
     if (typeof saved.tell_lost === 'boolean') result.tell_lost = saved.tell_lost;
-    if (result.chain.length < 2 || result.chain.some(id => !nodes().some(item => item.id === id))) result.chain = [];
     return result;
   }
   // While connected, `start` replaces the settings of the running session.
@@ -4363,6 +4368,8 @@
   function allSites() {
     return work('main', () => apply({mode: 'all'}));
   }
+  /** The package brought the component along. Putting it in its place takes a moment and is no download. */
+  const packedCore = () => view?.core?.download_bytes === 0;
   const downloadSize = () => view && !view.core?.installed && !running() && view.core?.download_bytes ? size(view.core.download_bytes) : '';
   /** The size of a download stands on the very button that starts it. */
   const withSize = key => () => {
@@ -4375,7 +4382,7 @@
   // A list in which everything is as promised says nothing that "You are connected" does not say.
   const keepsNews = () => notices.get('main')?.key === 'addedPart' || Boolean(notices.get('main')?.lines) && !notices.get('main').plain;
   async function connect(changes = {}, sizeShown = false) {
-    if (view && !view.core?.installed && !sizeShown) {
+    if (view && !view.core?.installed && !sizeShown && !packedCore()) {
       // Pressed on a button that did not mention the download, so this is only a question.
       notice('main', {key: 'needCore', values: () => ({size: downloadSize() || '—'}), buttons: [connectButton(changes)]});
       if (homeReady) goTo('connection');
@@ -4398,6 +4405,7 @@
       // Without a key the listed sites go around the block by themselves. This is not saved as the mode:
       // a key that is added later must serve every site.
       const usable = enabledKeys(), next = {...options(), ...(withoutServer() && {mode: 'blocked', use_desync: true, domains: bareSites(), remember: false}), ...changes};
+      if (next.chain.some(id => !usable.some(item => item.id === id.slice(0, 16)))) throw fault('chain_unknown_node');
       if (!usable.length && !(next.use_desync && next.mode === 'blocked' && next.domains.length)) {
         report('main', fault('no_nodes'));
         if (!nodes().length) el('text').focus();
@@ -4460,12 +4468,13 @@
   const addressOpen = () => auto().address_open === true;
   /** Only a newer service can look for a way. A key of the person, or a list of sites from before, needs no search.
       Servers of strangers are no key: most of those from yesterday are gone, and the search begins with the last good one. */
-  const findsWay = () => Boolean(view && 'auto' in view) && !enabledKeys().some(item => item.source !== 'public') && !withoutServer();
-<<<<<<< HEAD
+<<<<<<< quality/desk-all
+  const findsWay = () => Boolean(view && 'auto' in view) && !options().chain.length && !enabledKeys().some(item => item.source !== 'public') && !withoutServer();
   const autoWays = {own: 'own', without_server: 'bare', public: 'public', warp: 'warp', proxies: 'proxies', reserve: 'reserve', tor: 'tor'};
   const autoReasons = {no_nodes: 'nokeys', sites_not_open: 'sites', address_visible: 'visible', address_unknown: 'unknown', kill_switch_needs_server: 'killSwitch', device_needs_server: 'device', not_needed: 'needless', whitelist_only: 'closed', tor_missing: 'absent', reserve_empty: 'none', tor_not_allowed: 'needsYes', warp_not_allowed: 'needsYes', quic_blocked: 'closed',
     warp_no_endpoint: 'silent', warp_unreachable: 'silent', warp_unavailable: 'silent', warp_rejected: 'refused', download_failed: 'silent',
 =======
+  const findsWay = () => Boolean(view && 'auto' in view) && !enabledKeys().some(item => item.source !== 'public') && !withoutServer();
   const autoWays = {own: 'own', without_server: 'bare', public: 'public', proxies: 'proxies', reserve: 'reserve', tor: 'tor', double: 'double'};
   const autoReasons = {no_nodes: 'nokeys', no_pair: 'none', no_first_server: 'silent', public_nodes_need_consent: 'consent', sites_not_open: 'sites', address_visible: 'visible', kill_switch_needs_server: 'killSwitch', device_needs_server: 'device', not_needed: 'needless', whitelist_only: 'closed', tor_missing: 'absent', reserve_empty: 'none',
 >>>>>>> quality/desk-shield
@@ -4480,7 +4489,7 @@
     return askStrangers();
   }
   /** The last search has failed without the servers of strangers, because the person did not want them. */
-<<<<<<< HEAD
+<<<<<<< quality/desk-all
   /** Ways of the last search that wait for a yes of the person: Tor and WARP. */
   const untried = () => list(auto().steps).filter(row => ['tor_not_allowed', 'warp_not_allowed'].includes(row.code)).map(row => row.way);
   /** Whoever has agreed to free servers in an older version was never asked about these two. */
@@ -4683,7 +4692,7 @@
     // The service knows what a site in the browser meets right now: our connection, a direct way or nothing.
     const now = live.sites || (live.system_proxy === true ? on ? 'connection' : 'closed' : live.system_proxy === false ? 'direct' : '');
     const appsOnly = on && now === 'direct' && address, direct = now === 'direct' && saved.system_proxy;
-    const loading = auto().running && !view.core?.installed || flow && jobs().some(job => job.action === 'core.install' && job.state === 'running');
+    const loading = !packedCore() && (auto().running && !view.core?.installed || flow && jobs().some(job => job.action === 'core.install' && job.state === 'running'));
     const looking = auto().running && !on;
     const title = loading ? 'download' : looking ? 'auto' : on ? bare ? 'bypass' : some ? 'limited' : appsOnly ? 'apps' : 'connected' : phase === 'blocked' && direct ? 'reconnecting' : phase;
     el('hero').dataset.phase = title === 'reconnecting' ? title : looking ? 'checking' : phase;
@@ -4756,6 +4765,8 @@
         ['kind', row?.kind], ['transport', row?.transport], ['security', protection(row)], ['sni', row?.sni],
         ['version', view.core?.version]]);
     }
+    // The page of the project without a version shows another program, so the link leads to the source of this very one.
+    if (/^[\w.-]+$/.test(view?.core?.version || '')) el('core-source').href = 'https://github.com/MetaCubeX/mihomo/tree/' + view.core.version;
     el('recover').hidden = view?.recovery !== true && view?.dns_recovery !== true;
     if (view?.core?.installed) el('core-file').hidden = true;
     // Only this very file fits, so a friend must see the whole name and where it lies.
@@ -4924,6 +4935,7 @@
   }
   /** The choice is the connection as well: nobody opens this page to press another button afterwards. */
   async function chooseCountry(code, own) {
+    if (options().chain.length && !window.confirm(label('chain.turnOff'))) return;
     let saved = false;
     // A connection that works stays as it is until a server there is proven, so its choice is not changed before that.
     const stays = !own && findsWay() && session().phase === 'connected' && !bypassing();
@@ -5056,15 +5068,30 @@
     el('kill').checked = hide || el('kill').dataset.own === 'yes';
     el('kill').disabled = hide;
   }
+  const chainFields = () => [el('chain-first'), el('chain-second')];
+  const missingServer = field => !field.value || field.selectedOptions[0]?.disabled;
+  function openChain() {
+    el('routes-more').open = true;
+    openSection('routes');
+    renderRoutes();
+    (chainFields().find(missingServer) || el('chain-first')).focus();
+  }
   function renderRoutes() {
     const saved = options();
     write(el('routes-now'), view ? label('routes.' + (['all', 'blocked', 'except'].includes(saved.mode) ? saved.mode : 'all')) : '');
     if (opened('routes')) {
-      const none = [['', label('chain.none')]];
-      fillKeys(el('chain-first'), none, routesDirty ? null : saved.chain[0] || '');
-      fillKeys(el('chain-second'), none, routesDirty ? null : saved.chain.at(-1) || '');
+      for (const [field, id] of [[el('chain-first'), saved.chain[0]], [el('chain-second'), saved.chain.at(-1)]]) {
+        const value = routesDirty ? field.value : id?.slice(0, 16) || '';
+        const first = [['', label('chain.none')]];
+        // A missing server must stay distinct from an explicit choice of "Do not use".
+        const missing = value && !nodes().some(item => item.id === value && item.enabled !== false);
+        if (missing) first.push([value, label('chain.unavailable')]);
+        fillKeys(field, first, value);
+        if (!routesDirty) field.value = value;
+        if (missing && field.value === value) field.selectedOptions[0].disabled = true;
+      }
     }
-    el('chain').hidden = nodes().length < 2;
+    el('chain').hidden = nodes().length < 2 && !saved.chain.length && !chainFields().some(field => field.value);
     el('hide-box').hidden = !('hide_address' in saved);
     el('tell-box').hidden = !('tell_lost' in saved);
     el('reach-device').hidden = !('device' in saved) || view?.capabilities?.device === false;
@@ -5087,8 +5114,6 @@
     showKill();
     el('use-desync').checked = saved.use_desync;
     el('strategy').value = saved.strategy;
-    el('chain-first').value = saved.chain[0] || '';
-    el('chain-second').value = saved.chain.at(-1) || '';
     showDomainFields();
   }
   function saveRoutes() {
@@ -5107,14 +5132,23 @@
       el('domains').focus();
       return notice('routes', {key: 'routes.needSite', tone: 'bad'});
     }
-    const pair = [el('chain-first').value, el('chain-second').value];
+    const fields = chainFields(), pair = fields.map(field => field.value);
+    if (pair.some(Boolean)) {
+      const missing = fields.find(missingServer);
+      if (missing || pair[0] === pair[1]) {
+        el('routes-more').open = true;
+        (missing || fields[1]).focus();
+        return notice('routes', {key: 'chain.chooseSecond', tone: 'bad'});
+      }
+    }
     return work('routes', async () => {
       const reach = el('routes-form').elements['ob-reach'].value;
       await apply({mode: mode(), ...sites, system_proxy: reach !== 'apps', ...('device' in options() && {device: reach === 'device'}), kill_switch: el('hide').checked ? options().kill_switch : el('kill').checked, allow_public: el('strangers').checked, ...('use_tor' in options() && {use_tor: el('use-tor').checked, use_warp: el('use-warp').checked}),
         ...('hide_address' in options() && {hide_address: el('hide').checked}), ...('tell_lost' in options() && {tell_lost: el('tell').checked}),
         use_desync: el('use-desync').checked, strategy: el('strategy').value,
-        chain: pair[0] && pair[1] && pair[0] !== pair[1] ? pair : []});
+        chain: pair[0] ? pair : []});
       routesDirty = false;
+      if (notices.get('main')?.key === 'err.chainMissing') notice('main');
       notice('routes', {key: 'saved', tone: 'good'});
     });
   }
@@ -5238,12 +5272,21 @@
   }
   function badge(kind, text) { return node('span', 'badge ' + kind, text); }
   const kindTone = {free: 'warn', own: 'pass', double: 'pass'};
-  function removeKeys(ids, question) {
-    if (!window.confirm(question)) return;
-    const next = rows.get(ids[0])?.root.nextElementSibling?.querySelector('button');
-    return work('keys', async () => {
-      await act('remove', {ids});
-      (next?.isConnected ? next : el('test-all')).focus({preventScroll: true});
+  function removeServers(area, fields, question) {
+    const paired = options().chain.some(id => fields.ids?.includes(id.slice(0, 16)));
+    const warning = label('chain.remove') + ' ' + question;
+    if (!window.confirm(paired ? warning : question)) return;
+    const next = rows.get(fields.ids?.[0])?.root.nextElementSibling?.querySelector('button');
+    return work(area, async () => {
+      try {
+        await act('remove', paired ? {...fields, confirmed: true} : fields);
+      } catch (error) {
+        // A subscription can take a server with it, or the choice changed in another window.
+        if (error.code !== 'server_in_chain' || paired) throw error;
+        if (!window.confirm(warning)) return;
+        await act('remove', {...fields, confirmed: true});
+      }
+      if (area === 'keys') (next?.isConnected ? next : el('test-all')).focus({preventScroll: true});
     });
   }
 
@@ -5277,7 +5320,7 @@
       el('phone-key').value = id();
     }, 'button light compact');
     const route = button('keys.route', () => findRoute(row), 'button light compact');
-    const remove = button('keys.remove', () => removeKeys([id()], label('keys.removeOne', {name: nameOf(row.item)})),
+    const remove = button('keys.remove', () => removeServers('keys', {ids: [id()]}, label('keys.removeOne', {name: nameOf(row.item)})),
       'button light compact');
     const form = node('form', 'ob-inline'), field = node('label'), input = node('input'), save = node('button', 'button light compact');
     const edit = button('keys.rename', () => {
@@ -5393,13 +5436,8 @@
       const again = button('', () => work('keys', () => task('refresh', {id: item.id}), 'refresh'), 'button light compact');
       again.textContent = t('common.refresh');
       again.setAttribute('aria-label', again.textContent + ' · ' + name.textContent);
-      const remove = button('keys.remove', () => {
-        if (!window.confirm(label('subs.remove', {host: item.host || ''}))) return;
-        work('keys', async () => {
-          await act('remove', {subscription: item.id});
-          el('test-all').focus({preventScroll: true});
-        });
-      }, 'button light compact');
+      const remove = button('keys.remove', () => removeServers('keys', {subscription: item.id},
+        label('subs.remove', {host: item.host || ''})), 'button light compact');
       remove.setAttribute('aria-label', remove.textContent + ' · ' + name.textContent);
       actions.append(again, remove);
       row.append(name, node('p', 'hint', text));
@@ -5471,10 +5509,7 @@
         return findRoute(row);
       }];
     },
-    chain: () => nodes().length < 2 ? null : ['a.chainOpen', () => {
-      el('routes-more').open = true;
-      openSection('routes', 'chain-first');
-    }],
+    chain: () => nodes().length < 2 && !options().chain.length ? null : ['a.chainOpen', openChain],
     dns_tunnel: () => enabledKeys().length ? ['last.title', () => openSection('tunnel')] : null,
     turn_relay: () => enabledKeys().length ? ['last.title', () => openSection('turn')] : null,
     change_exit_ip: () => enabledKeys().length ? ['ip.title', () => {
@@ -6158,24 +6193,54 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   }
   function previewOwn() {
     forgetOwn();
-    const domain = el('own-domain').value.trim();
+    const domain = el('own-domain').value.trim(), cover = el('own-cover').value.trim();
     return work('own', async () => {
       const host = el('own-host').value.trim(), port = Number(el('own-port').value);
       let key = el('own-host-key').value.trim(), fingerprint = '';
       if (!key) ({host_key: key, fingerprint} = await task('server.host_key', {host, ssh_port: port}));
       const reply = await task('server.preview', {host, user: el('own-user').value.trim(),
         ssh_port: port, identity: el('own-identity').value.trim(), host_key: key,
-        cover: siteName(el('own-cover').value) || el('own-cover').value.trim(), ...(domain && {domain: siteName(domain) || domain}),
+        ...(cover && {cover: siteName(cover) || cover}), ...(domain && {domain: siteName(domain) || domain}),
         hysteria: el('own-extra').checked});
       // A preview that outlived its request has lost the confirmation, which never enters the shared state.
       if (!reply.confirm) throw fault('timeout');
       ownConfirm = reply.confirm;
+      if (reply.cover) el('own-cover').value = reply.cover;       // The one the application chose, for the next time.
       fingerprint = reply.fingerprint || fingerprint;
       write(el('own-compare'), fingerprint ? label('own.compare', {fingerprint}) : '');
       el('own-changes').replaceChildren(...changeRows(reply.details || reply.changes));
       el('own-review').hidden = false;
       el('own-install').focus({preventScroll: true});
     });
+  }
+
+  // The way from nothing: what to buy, the key for the order, the address. The page of the server does the rest.
+  async function makeKey(line, command, lines, button) {
+    const made = await act('server.create_key');
+    forgetOwn();
+    el('own-identity').value = made.path;
+    el(line).textContent = made.public;
+    el(command).textContent = made.command;
+    el(lines).hidden = false;
+    el(button).focus();
+  }
+  function renderBuy() {
+    el('buy-guide').href = el('buy-sellers').href = `https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn${lang === 'ru' ? '.ru' : ''}.html`;
+  }
+  async function setUpBought() {
+    if (!el('own-identity').value.trim()) {
+      notice('buy', {key: 'buy.needKey', tone: 'bad'});
+      return el('buy-key').focus();
+    }
+    notice('buy');
+    for (const name of ['host', 'user']) el('own-' + name).value = el('buy-' + name).value.trim();
+    openSection('own');
+    // The form is filled in already. What happens now stands below it, outside a small window.
+    const look = id => el(id).scrollIntoView({block: 'nearest', behavior: 'instant'});
+    const asked = previewOwn();
+    look('own-message');
+    await asked;
+    look(ownConfirm ? 'own-review' : 'own-message');
   }
 
   // ---- Encrypted DNS: one switch, and nothing changes before the preview is confirmed ----
@@ -6549,9 +6614,8 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     return work('handoff', async () => {
       const files = await installers();
       if (!ids.length && !files.length && !givesReserve()) throw fault('nothing_to_share');
-      // With the component inside, the receiver connects for the first time without any download.
-      const components = [...el('handoff-apps').querySelectorAll('input:checked')].map(box => box.dataset.component).filter(Boolean);
-      const made = await task('handoff.create', {ids, files, ...(components.length && {components}), ...(givesReserve() && {reserve: true})});
+      // The installers bring the component along, so the receiver connects for the first time without any download.
+      const made = await task('handoff.create', {ids, files, ...(givesReserve() && {reserve: true})});
       const skippedCount = Array.isArray(made.skipped) ? made.skipped.length : Number(made.skipped) || 0;
       showHandoff(node('p', '', label('handoff.fileReady', {size: size(made.size)})), copyPath(made.path, true),
         ...(skippedCount > 0 ? [node('p', 'hint', label('handoff.skipped', {count: skippedCount}))] : []),
@@ -7117,6 +7181,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     if (sheet === 'guard') guard.render();
     if (sheet === 'check') window.pwbCheck?.draw();
     if (sheet === 'more-keys') renderOwn();
+    renderBuy();
     homeDevices.renderTile();
     if (opened('phone')) {
       fillPhone();
@@ -7132,11 +7197,12 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     write(el('ip-now'), bypassing() ? label('ip.own') : running() && current ? label('ip.now', {name: quoted(routeName(current))}) : '');
     renderLog();
     window.renderOwnProxies?.({view, nodes: nodes(), act: task, work, copy, needComponent});
-    for (const name of ['main', 'routes', 'keys', 'why', 'desync', 'tg', 'invite', 'tor', 'warp', 'public', 'own', 'phone', 'help', 'ip', 'entry', 'entry-help', 'dns',
-<<<<<<< HEAD
+<<<<<<< quality/desk-all
+    for (const name of ['main', 'routes', 'keys', 'why', 'desync', 'tg', 'invite', 'tor', 'warp', 'public', 'own', 'buy', 'phone', 'help', 'ip', 'entry', 'entry-help', 'dns',
       'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy', 'reserve', 'move', 'undo', 'ports']) {
       el(name + '-message').parentElement.toggleAttribute('data-ob-busy', turns.has(name));
 =======
+    for (const name of ['main', 'routes', 'keys', 'why', 'desync', 'tg', 'invite', 'tor', 'warp', 'public', 'own', 'phone', 'help', 'ip', 'entry', 'entry-help', 'dns',
       'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy', 'reserve', 'move', 'undo', 'ports', 'guard']) {
       el(name + '-message').parentElement.toggleAttribute('data-ob-busy', working.has(name));
 >>>>>>> quality/desk-shield
@@ -7191,7 +7257,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('help-more', () => askStrangers(options().allow_public, true));
   click('find-cancel', closeConsent);
   click('help-fastest', () => chooseCountry('', false));
-<<<<<<< HEAD
+<<<<<<< quality/desk-all
   // For this connection only: the settings of the person stay as they are.
   click('torrents-run', () => connect({device: true, system_proxy: true, kill_switch: true, hide_address: true, allow_public: false, mode: 'all',
     strategy: 'auto', chain: [], use_desync: false, country: '', remember: false}));
@@ -7312,7 +7378,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   }));
   click('remove-bad', () => {
     const ids = nodes().filter(item => item.last && !item.last.ok).map(item => item.id);
-    if (ids.length) removeKeys(ids, label('keys.removeMany', {count: ids.length}));
+    if (ids.length) removeServers('keys', {ids}, label('keys.removeMany', {count: ids.length}));
   });
   el('search').addEventListener('input', () => {
     limit = PORTION;
@@ -7389,7 +7455,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('public-run', () => collectPublic());
   click('public-remove', () => {
     const ids = nodes().filter(item => item.source === 'public').map(item => item.id);
-    if (ids.length && window.confirm(label('keys.removeMany', {count: ids.length}))) work('public', () => act('remove', {ids}));
+    if (ids.length) removeServers('public', {ids}, label('keys.removeMany', {count: ids.length}));
   });
   submit('phone-form', showCode);
   el('phone-app').addEventListener('change', () => {
@@ -7437,21 +7503,21 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   });
   submit('own-form', previewOwn);
   el('own-form').addEventListener('input', forgetOwn);
-  click('server-key', () => work('own', async () => {
-    const made = await act('server.create_key');
-    forgetOwn();
-    el('own-identity').value = made.path;
-    el('server-key-line').textContent = made.public;
-    el('server-key-command').textContent = made.command;
-    el('server-key-lines').hidden = false;
-    el('server-key-copy').focus();
-  }));
+  click('server-key', () => work('own', () => makeKey('server-key-line', 'server-key-command', 'server-key-lines', 'server-key-copy')));
+  click('buy-key', () => work('buy', () => makeKey('buy-line', 'buy-command', 'buy-lines', 'buy-copy')));
+  click('buy-copy', () => copy('buy', el('buy-line').textContent));
+  click('buy-command-copy', () => copy('buy', el('buy-command').textContent));
+  submit('buy-form', setUpBought);
   click('server-key-copy', () => copy('own', el('server-key-line').textContent));
   click('server-command-copy', () => copy('own', el('server-key-command').textContent));
+  click('own-compare-copy', () => copy('own', el('own-compare-command').textContent));
   click('own-install', () => work('own', async () => {
     const result = await task('server.install', {confirm: ownConfirm});
     forgetOwn();
-    notice('own', {key: 'keysReady', values: {count: result.nodes || 0}, tone: 'good', buttons: [connectButton()]});
+    // The firewall of the hosting company stands before the server, and only the person can open it.
+    const shut = result.outside?.ok === false && ['port_closed', 'no_answer'].includes(result.outside.code);
+    notice('own', {...(shut ? {key: 'own.shut', values: {ports: list(result.ports).join(', ')}} :
+      {key: 'keysReady', values: {count: result.nodes || 0}, tone: 'good'}), buttons: [connectButton(), ['own.phone', () => openSection('phone')]]});
   }));
   click('own-status', () => work('own', async () => {
     await task('server.status');

@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT / 'packaging'))
 import release_manifest
 import verify_release
 from proxy_workbench import desktop
+from tests.test_build_portable import pack
 from tests.test_package_files import SPECS, packed_by
 
 
@@ -407,6 +408,7 @@ class BuildScriptTests(unittest.TestCase):
         self.enterContext(mock.patch.object(build, 'build_executable', side_effect=[gui, cli]))
         self.enterContext(mock.patch.object(build, 'check_subsystems', return_value={}))
         self.enterContext(mock.patch.object(build, 'make_portable_zip', return_value=portable))
+        self.enterContext(mock.patch.object(build.pack_core, 'pack', side_effect=pack))
         self.enterContext(mock.patch.object(build, 'build_installer', return_value=(setup, None)))
         signed = desktop.SignatureInfo(True, kind='authenticode')
         sign = self.enterContext(mock.patch.object(build, 'sign', return_value=signed))

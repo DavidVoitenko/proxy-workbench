@@ -9,7 +9,7 @@ import sys
 import tempfile
 import tomllib
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 
 from proxy_workbench import ipv6_prefix
 
@@ -19,12 +19,14 @@ PACKAGE = ROOT / 'proxy_workbench'
 SPECS = ('proxy-workbench', 'proxy-workbench-macos', 'proxy-workbench-windows-gui', 'proxy-workbench-windows-cli')
 with patch.object(sys, 'path', [str(ROOT / 'packaging'), *sys.path]):
     import build_macos
+    import pack_core
     import package_files
 
 
 def analysis_of(spec):
     """What a spec, which is a Python script, hands to PyInstaller on any system."""
-    steps = {name: Mock() for name in ('Analysis', 'PYZ', 'EXE', 'COLLECT', 'BUNDLE')}
+    steps = {name: MagicMock() for name in ('Analysis', 'PYZ', 'EXE', 'COLLECT', 'BUNDLE')}
+    licences = Mock(frozen=Mock(return_value=[]))       # tests/test_licences.py is about its content.
 
     def compile_swift(command, **_):
         Path(command[command.index('-o') + 1]).touch()
@@ -42,8 +44,12 @@ def analysis_of(spec):
             place = ROOT / 'packaging'
         with patch.object(sys, 'path', sys.path.copy()), \
                 patch.object(build_macos.tray_helper, 'stage', return_value=(folder / 'tray', 'fixture')), \
+                patch.object(pack_core, 'pack'), \
+                patch.object(pack_core, 'packed_files', return_value=[Path('mihomo-LICENSE.txt')]), \
+                patch.dict(sys.modules, notices=licences), \
                 patch.object(subprocess, 'run', side_effect=compile_swift):
             runpy.run_path(str(ROOT / f'packaging/{spec}.spec'), init_globals=dict(steps, SPECPATH=str(place)))
+    licences.frozen.assert_called_once_with(steps['Analysis'].return_value)
     return steps['Analysis'].call_args.kwargs
 
 
@@ -95,6 +101,12 @@ class PackageFiles(unittest.TestCase):
                     with patch.object(ipv6_prefix.server, '__file__', str(source.with_suffix('.pyc'))):
                         self.assertEqual(ipv6_prefix._program(), source.read_text(encoding='utf-8'))
         self.assertIn('pystray._win32', analysis_of('proxy-workbench-windows-gui')['hiddenimports'])
+
+    def test_only_the_bundle_of_a_mac_holds_the_network_component_itself(self):
+        # A program in one file would unpack it at each start, so there it lies beside the program.
+        self.assertEqual([spec for spec in SPECS if 'proxy_workbench/core/mihomo-LICENSE.txt' in packed_by(spec)],
+                         ['proxy-workbench-macos'])
+        self.assertFalse([name for name in package_files.frozen_files() if 'mihomo' in name])
 
     def test_modules_used_as_text_are_listed(self):
         found = {name for path in PACKAGE.rglob('*.py')

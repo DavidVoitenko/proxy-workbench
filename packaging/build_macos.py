@@ -40,7 +40,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from proxy_workbench import desktop
 from release_manifest import ProvenanceError, build_manifest, write_manifest
-from verify_delivery import CheckError, child_environment, verify_service_catalog, wait_for_gui_page
+from verify_delivery import (CheckError, child_environment, verify_component, verify_service_catalog,
+                             wait_for_gui_page)
 import package_files
 import tray_helper
 
@@ -457,6 +458,7 @@ def verify_launch(bundle, *, timeout=120, want_tray=True):
             port, page = wait_for_gui_page(data / 'gui-address.json', process, timeout)
             address = f'http://127.0.0.1:{port}/'
             services = verify_service_catalog(address, page)
+            component = verify_component(address, page)
         except CheckError as exc:
             raise BuildError(str(exc) + _launch_error(stderr)) from exc
         tray = None
@@ -469,7 +471,8 @@ def verify_launch(bundle, *, timeout=120, want_tray=True):
         if process.poll() is not None:
             raise BuildError('the first instance exited during the second launch')
         return dict(address=address, data=str(data), page_bytes=len(page),
-                    bundle_unchanged=True, tray=tray, second_launch=second, service_catalog=services)
+                    bundle_unchanged=True, tray=tray, second_launch=second, service_catalog=services,
+                    component=component)
     finally:
         process.terminate()
         try:

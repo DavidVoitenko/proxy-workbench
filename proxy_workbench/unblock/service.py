@@ -217,8 +217,10 @@ class Service:
                 or self._left_connected() or self.many.wanted())
 
     def _listen(self):
+        from .. import desktop
         from ..desktop_control import ControlServer
-        layout = SimpleNamespace(data=self.folder, portable=False)
+        # A portable copy refuses to start again while a socket lies in its folder, also one that a crash left there.
+        layout = SimpleNamespace(data=self.folder, portable=desktop._portable_session is not None)
         self._server = ControlServer(layout, lambda request: self.act(request.get('payload')))
         address = self._server.start()
         if address:

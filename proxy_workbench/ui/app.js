@@ -65,6 +65,9 @@ const messages = {
     'alltools.phone.title': "Connect a phone",
     'alltools.phone.line': "Android and iPhone, by a code on the screen",
     'alltools.phone.words': "smartphone iphone android tablet qr",
+    'alltools.ownvpn.title': "A safe VPN of your own",
+    'alltools.ownvpn.line': "What to buy, where, and three steps after it",
+    'alltools.ownvpn.words': "buy rent hosting vps vds server price seller personal private paid",
     'alltools.devices.title': "TV and console",
     'alltools.devices.line': "Through this computer, or with our app on the TV",
     'alltools.devices.words': "television smart tv router playstation xbox switch tablet another computer laptop wi-fi local network",
@@ -5611,6 +5614,24 @@ const messages = {
     'workspace.vpn.format': "Device profile format",
     'workspace.vpn.links': "Personal proxy links",
     'workspace.vpn.use': "Uses mihomo (GPL-3.0) as a separate process. Proxy Workbench is independent of its authors.",
+    'workspace.licences.title': "Licenses",
+    'workspace.licences.hint': "What you may do with the app and whose work is inside",
+    'workspace.licences.open': "Show licenses",
+    'workspace.licences.own': "The app itself is under the MIT License. You may use, copy and change it free of charge, at work too. One condition: the text of the license stays with each copy.",
+    'workspace.licences.warranty': "There is no warranty: the app comes as it is, and its authors are not liable for damage.",
+    'workspace.licences.core': "Mihomo {version} keeps the connection. It is a separate program of other authors under the GPL-3.0.",
+    'workspace.licences.coreSource': "Its source code",
+    'workspace.licences.android': "The Android app is under the GPL-3.0 as a whole, because Mihomo is built into it.",
+    'workspace.licences.lists': "Open lists whose content is inside for the first start: {count}. Their authors and terms are in the full text. All other lists the app downloads itself, and they belong to their authors.",
+    'workspace.licences.parts': "Parts of other authors in this copy",
+    'workspace.licences.name': "Name",
+    'workspace.licences.version': "Version",
+    'workspace.licences.licence': "License",
+    'workspace.licences.none': "This copy has no libraries inside. They were installed beside it, and each keeps its license in its own folder.",
+    'workspace.licences.loading': "Reading the list…",
+    'workspace.licences.failed': "Could not read the list. The full text below may still open.",
+    'workspace.licences.all': "All texts on one page",
+    'workspace.licences.source': "Source code of this version",
     'workspace.comparison.saveJson': "Save report as JSON",
     'workspace.comparison.jsonConfirm': "This file includes provider names, site origins, profile IDs and rates for the local audit. Save it?",
     'workspace.provider.limits': "Provider limits",
@@ -9017,11 +9038,16 @@ const messages = {
     'workspace.unblock.strategy.fallback': "The first working one, in order",
     'workspace.unblock.strategy.balance': "Several at once",
     'workspace.unblock.strategy.manual': "I choose it myself",
-    'workspace.unblock.chain.title': "Two servers in a row",
+    'workspace.unblock.chain.title': "Double protection",
     'workspace.unblock.chain.hint': "The first one hides you from the second. Slower.",
     'workspace.unblock.chain.first': "First server",
     'workspace.unblock.chain.second': "Second server (sites see it)",
     'workspace.unblock.chain.none': "Do not use",
+    'workspace.unblock.chain.chooseSecond': "Choose the second server",
+    'workspace.unblock.chain.turnOff': "This turns off double protection. Continue?",
+    'workspace.unblock.chain.remove': "Double protection needs this server. You will need another server to connect.",
+    'workspace.unblock.chain.unavailable': "Server unavailable",
+    'workspace.unblock.chain.replace': "Choose another server",
     'workspace.unblock.keys.title': "My servers",
     'workspace.unblock.keys.empty': "No servers of your own yet.",
     'workspace.unblock.keys.search': "Find by name",
@@ -9080,7 +9106,7 @@ const messages = {
     'workspace.unblock.why.already': "The connection is already on. Reload the page of the site.",
     'workspace.unblock.a.through': "Open through the connection",
     'workspace.unblock.a.pick': "Choose a suitable server",
-    'workspace.unblock.a.chainOpen': "Set up two servers in a row",
+    'workspace.unblock.a.chainOpen': "Set up double protection",
     'workspace.unblock.a.encrypted_dns': "The app finds the real address of the site over a protected channel.",
     'workspace.unblock.a.desync': "Such sites often open without any server.",
     'workspace.unblock.a.use_node': "A server abroad takes you around the block.",
@@ -9148,6 +9174,39 @@ const messages = {
     'workspace.unblock.own.ok': "The server works.",
     'workspace.unblock.own.removeAsk': "Remove everything the app installed on the server? Keys to it will stop working.",
     'workspace.unblock.own.removed': "Removed from the server.",
+    'workspace.unblock.buy.title': "A safe VPN of your own",
+    'workspace.unblock.buy.hint': "You rent a small server, and the app turns it into a VPN for you alone. The rent is about 2 to 7 dollars or euros a month. The app itself is free.",
+    'workspace.unblock.buy.one': "1. Buy a server",
+    'workspace.unblock.buy.size': "The smallest VPS: 1 GB of memory is enough, 512 MB will do.",
+    'workspace.unblock.buy.system': "System: plain Ubuntu or Debian, without ready-made programs like WordPress.",
+    'workspace.unblock.buy.address': "One IPv4 address of its own. A plan with IPv6 only does not fit.",
+    'workspace.unblock.buy.place': "Country: close to you, and one where the sites you need open. To hide your country, choose another one.",
+    'workspace.unblock.buy.pay': "Pay by the hour or for one month, not for a year.",
+    'workspace.unblock.buy.guide': "Sellers, prices and how to pay",
+    'workspace.unblock.buy.key': "Create a key for the server",
+    'workspace.unblock.buy.free': "The list opens in the browser. We get no money for it and recommend nobody in particular.",
+    'workspace.unblock.buy.two': "2. Paste its address",
+    'workspace.unblock.buy.user': "Usually root. Some sellers use ubuntu, debian or admin: their letter about the server says it.",
+    'workspace.unblock.buy.three': "3. Set it up and connect",
+    'workspace.unblock.buy.then': "First you see everything that will change on the server. After “Set up the server” press “Connect”. Then show the code to your phone.",
+    'workspace.unblock.buy.run': "Set up",
+    'workspace.unblock.buy.needKey': "Create a key in step 1 first and put it on the server. Without it the app cannot get in.",
+    'workspace.unblock.buy.compare': "Compare: free, own, ready paid VPN",
+    'workspace.unblock.buy.c.free': "Free servers.",
+    'workspace.unblock.buy.c.freeText': "Nothing to pay or to set up. Strangers run them: the owner sees which sites you open, and a server can vanish any day. Good for reading, not for passwords and the bank.",
+    'workspace.unblock.buy.c.own': "Your own server.",
+    'workspace.unblock.buy.c.ownText': "Only you and those you give a key use it. The hosting company knows who pays and can see which addresses the server connects to. There is one address, only yours: sites can recognize you by it, and it can be blocked.",
+    'workspace.unblock.buy.c.paid': "A ready paid VPN.",
+    'workspace.unblock.buy.c.paidText': "Nothing to set up, many countries. You trust the word of the company about what it records. Many people share its addresses, so some sites recognize and refuse them.",
+    'workspace.unblock.buy.law': "Laws and rules differ from country to country. Check what is allowed where you are and where the server stands.",
+    'workspace.unblock.buy.none': "No server yet? What to buy and where",
+    'workspace.unblock.buy.nothing': "Nothing to paste? Make a VPN of your own",
+    'workspace.unblock.own.coverAuto': "Nothing comes to mind? Leave it empty: the app chooses one.",
+    'workspace.unblock.own.compareHow': "The panel does not show it? Run this in the console of the server:",
+    'workspace.unblock.own.refused': "The server did not let the app in. Check the user: some sellers use ubuntu, debian or admin instead of root. And check that the key from the app is on the server.",
+    'workspace.unblock.own.portBusy': "Another program on the server already holds a port the VPN needs, most often a web server. Install plain Ubuntu or Debian on the server again in the hosting panel (this erases it), then set it up once more.",
+    'workspace.unblock.own.shut': "The server is set up, but it does not answer from here. Open these ports in the firewall of the hosting panel, then press “Connect”: {ports}.",
+    'workspace.unblock.own.phone': "Show the code to a phone",
     'workspace.unblock.phone.title': "Connect a phone",
     'workspace.unblock.phone.app': "App on the phone",
     'workspace.unblock.phone.computer': "Computer",
@@ -9221,6 +9280,7 @@ const messages = {
     'workspace.unblock.err.auth': "The server did not accept the login. It may have expired. Ask for a new link.",
     'workspace.unblock.err.keyFailed': "The server does not work now. Check it later or take another one.",
     'workspace.unblock.err.chain': "These two servers do not work together. Choose another pair.",
+    'workspace.unblock.err.chainMissing': "Cannot connect. A server needed for double protection is unavailable.",
     'workspace.unblock.err.lost': "The app lost track of this action. Start it again.",
     'workspace.unblock.err.cancelled': "Cancelled.",
     'workspace.unblock.first.title': "What do you want?",
@@ -9477,8 +9537,8 @@ const messages = {
     'workspace.unblock.reveal': "Show in folder",
     'workspace.unblock.coreFile.run': "Take it from a file",
     'workspace.unblock.coreFile.field': "File with the component",
-    'workspace.unblock.coreFile.hint': "If the download is blocked, somebody with internet can send you the file. The archive of the component and a .pwopen file both fit.",
-    'workspace.unblock.err.notInFile': "There is no component for this computer in the file. Ask for the archive made for your system or for a .pwopen file with the app.",
+    'workspace.unblock.coreFile.hint': "If the download is blocked, somebody with internet can send you the file: the archive of the component.",
+    'workspace.unblock.err.notInFile': "There is no component for this computer in the file. Ask for the archive of the component made for your system.",
     'workspace.unblock.err.noFile': "Choose a file first.",
     'workspace.unblock.err.upload': "The file was not read to the end. Choose it again.",
     'workspace.unblock.err.diskFull': "There is not enough space on the disk. Free some and try again.",
@@ -9856,6 +9916,16 @@ const messages = {
     'shell.gatewayIsOn': "On",
     'shell.gatewayIsOff': "Off",
     'shell.moreDetails': "More details",
+    'workspace.unblock.buy.few': "Do only some sites open?",
+    'workspace.unblock.buy.own.text': "Nobody else uses it. Three steps, about ten minutes.",
+    'workspace.unblock.buy.own': "A server of your own, safer",
+    'workspace.unblock.buy.ready.paste': "I have the line: paste it",
+    'workspace.unblock.buy.ready.three': "Paste it here. The app checks it and connects.",
+    'workspace.unblock.buy.ready.two': "Copy the line that the seller shows: address, port, name and password.",
+    'workspace.unblock.buy.ready.one': "Choose a seller in the list and pay. SOCKS5 or HTTP, both fit.",
+    'workspace.unblock.buy.ready.text': "Simpler. The seller gives you one line and sees which sites you open.",
+    'workspace.unblock.buy.ready': "Buy a proxy and paste it",
+    'workspace.unblock.buy.ask': "How would you like to do it?",
     'workspace.unblock.kind.double': "Double",
     'workspace.unblock.kind.own': "Yours",
     'workspace.unblock.kind.free': "Free, a stranger’s",
@@ -10278,7 +10348,8 @@ const messages = {
     'workspace.unblock.home.troubleWhy': "There is internet, but this network has closed every server that was found.",
     'workspace.unblock.home.signIn': "This network wants a sign-in or a payment first. Open any site in the browser and do that: the search goes on by itself.",
     'workspace.unblock.home.namesOnly': "The network answers, but lets no site through. Perhaps only approved sites open here. Join another network, and the search starts by itself.",
-    'workspace.unblock.home.freeServer': "A free server",
+    'workspace.unblock.home.freeServer': "Free server",
+    'workspace.unblock.home.countryUnchecked': "Country not checked yet",
     'workspace.unblock.home.fastNow': "Fast connection",
     'workspace.unblock.home.normalNow': "Good connection",
     'workspace.unblock.home.slowNow': "Slow connection",
@@ -10859,6 +10930,9 @@ const messages = {
     'alltools.phone.title': "Подключить телефон",
     'alltools.phone.line': "Android и iPhone, по коду с экрана",
     'alltools.phone.words': "смартфон айфон андроид планшет qr",
+    'alltools.ownvpn.title': "Свой безопасный VPN",
+    'alltools.ownvpn.line': "Что купить, где и три шага после этого",
+    'alltools.ownvpn.words': "купить арендовать хостинг vps vds сервер цена продавец личный платный",
     'alltools.devices.title': "Телевизор и приставка",
     'alltools.devices.line': "Через этот компьютер или нашим приложением на телевизоре",
     'alltools.devices.words': "тв смарт smart tv роутер playstation xbox switch планшет другой компьютер ноутбук wi-fi локальная сеть",
@@ -16405,6 +16479,24 @@ const messages = {
     'workspace.vpn.format': "Формат профиля устройства",
     'workspace.vpn.links': "Ссылки на личные прокси",
     'workspace.vpn.use': "Работает на отдельном ядре mihomo (GPL-3.0). Proxy Workbench не связан с авторами ядра.",
+    'workspace.licences.title': "Лицензии",
+    'workspace.licences.hint': "Что можно делать с программой и чей труд внутри",
+    'workspace.licences.open': "Показать лицензии",
+    'workspace.licences.own': "Сама программа — под лицензией MIT. Её можно бесплатно использовать, копировать и менять, в том числе на работе. Условие одно: текст лицензии остаётся при каждой копии.",
+    'workspace.licences.warranty': "Гарантий нет: программа даётся как есть, за ущерб её авторы не отвечают.",
+    'workspace.licences.core': "Соединение держит Mihomo {version}. Это отдельная программа других авторов под лицензией GPL-3.0.",
+    'workspace.licences.coreSource': "Её исходный код",
+    'workspace.licences.android': "Приложение для Android целиком под GPL-3.0, потому что Mihomo встроен внутрь него.",
+    'workspace.licences.lists': "Открытых списков, взятых внутрь для первого запуска: {count}. Их авторы и условия — в полном тексте. Остальные списки программа скачивает сама, и они принадлежат своим авторам.",
+    'workspace.licences.parts': "Чужие части в этой копии",
+    'workspace.licences.name': "Название",
+    'workspace.licences.version': "Версия",
+    'workspace.licences.licence': "Лицензия",
+    'workspace.licences.none': "В этой копии нет чужих библиотек. Они установлены рядом, и лицензия каждой лежит в её папке.",
+    'workspace.licences.loading': "Читаем список…",
+    'workspace.licences.failed': "Не удалось прочитать список. Полный текст ниже может открыться и так.",
+    'workspace.licences.all': "Все тексты на одной странице",
+    'workspace.licences.source': "Исходный код этой версии",
     'workspace.comparison.saveJson': "Сохранить отчёт в JSON",
     'workspace.comparison.jsonConfirm': "Файл для локальной сверки содержит имена провайдеров, сайты, ID профилей и тарифы. Сохранить его?",
     'workspace.provider.limits': "Лимиты провайдеров",
@@ -19811,11 +19903,16 @@ const messages = {
     'workspace.unblock.strategy.fallback': "Первый рабочий по порядку",
     'workspace.unblock.strategy.balance': "Несколько сразу",
     'workspace.unblock.strategy.manual': "Выберу вручную",
-    'workspace.unblock.chain.title': "Два сервера подряд",
+    'workspace.unblock.chain.title': "Двойная защита",
     'workspace.unblock.chain.hint': "Первый скрывает вас от второго. Работает медленнее.",
     'workspace.unblock.chain.first': "Первый сервер",
     'workspace.unblock.chain.second': "Второй сервер (его видят сайты)",
     'workspace.unblock.chain.none': "Не использовать",
+    'workspace.unblock.chain.chooseSecond': "Выберите второй сервер",
+    'workspace.unblock.chain.turnOff': "Это выключит двойную защиту. Продолжить?",
+    'workspace.unblock.chain.remove': "Этот сервер нужен для двойной защиты. Для подключения придётся выбрать другой сервер.",
+    'workspace.unblock.chain.unavailable': "Сервер недоступен",
+    'workspace.unblock.chain.replace': "Выбрать другой сервер",
     'workspace.unblock.keys.title': "Мои серверы",
     'workspace.unblock.keys.empty': "Своих серверов пока нет.",
     'workspace.unblock.keys.search': "Найти по названию",
@@ -19874,7 +19971,7 @@ const messages = {
     'workspace.unblock.why.already': "Подключение уже работает. Обновите страницу сайта.",
     'workspace.unblock.a.through': "Открыть через подключение",
     'workspace.unblock.a.pick': "Выбрать подходящий сервер",
-    'workspace.unblock.a.chainOpen': "Настроить два сервера подряд",
+    'workspace.unblock.a.chainOpen': "Настроить двойную защиту",
     'workspace.unblock.a.encrypted_dns': "Приложение узнаёт настоящий адрес сайта по защищённому каналу.",
     'workspace.unblock.a.desync': "Такие сайты часто открываются без всякого сервера.",
     'workspace.unblock.a.use_node': "Сервер за границей проведёт вас в обход блокировки.",
@@ -19942,6 +20039,39 @@ const messages = {
     'workspace.unblock.own.ok': "Сервер работает.",
     'workspace.unblock.own.removeAsk': "Удалить с сервера всё, что установило приложение? Ключи к нему перестанут работать.",
     'workspace.unblock.own.removed': "С сервера удалено.",
+    'workspace.unblock.buy.title': "Свой безопасный VPN",
+    'workspace.unblock.buy.hint': "Вы арендуете маленький сервер, а приложение делает из него VPN только для вас. Аренда стоит примерно 2–7 долларов или евро в месяц. Само приложение бесплатное.",
+    'workspace.unblock.buy.one': "1. Купите сервер",
+    'workspace.unblock.buy.size': "Самый маленький VPS: 1 ГБ памяти достаточно, подойдёт и 512 МБ.",
+    'workspace.unblock.buy.system': "Система: чистая Ubuntu или Debian, без готовых программ вроде WordPress.",
+    'workspace.unblock.buy.address': "Свой адрес IPv4. Тариф только с IPv6 не подойдёт.",
+    'workspace.unblock.buy.place': "Страна: близкая к вам и та, где открываются нужные сайты. Чтобы скрыть свою страну, выберите другую.",
+    'workspace.unblock.buy.pay': "Платите по часам или за один месяц, не за год.",
+    'workspace.unblock.buy.guide': "Продавцы, цены и оплата",
+    'workspace.unblock.buy.key': "Создать ключ для сервера",
+    'workspace.unblock.buy.free': "Список откроется в браузере. Мы не получаем за это денег и не советуем кого-то одного.",
+    'workspace.unblock.buy.two': "2. Вставьте его адрес",
+    'workspace.unblock.buy.user': "Обычно root. У некоторых продавцов ubuntu, debian или admin: это написано в письме о сервере.",
+    'workspace.unblock.buy.three': "3. Настройте и подключитесь",
+    'workspace.unblock.buy.then': "Сначала вы увидите всё, что изменится на сервере. После «Настроить сервер» нажмите «Подключить». Потом покажите код телефону.",
+    'workspace.unblock.buy.run': "Настроить",
+    'workspace.unblock.buy.needKey': "Сначала создайте ключ в шаге 1 и добавьте его на сервер. Без него приложение туда не войдёт.",
+    'workspace.unblock.buy.compare': "Сравнить: бесплатный, свой, готовый платный",
+    'workspace.unblock.buy.c.free': "Бесплатные серверы.",
+    'workspace.unblock.buy.c.freeText': "Не нужно платить и настраивать. Их держат незнакомые люди: владелец видит, какие сайты вы открываете, а сервер может пропасть в любой день. Подходят, чтобы читать, но не для паролей и банка.",
+    'workspace.unblock.buy.c.own': "Свой сервер.",
+    'workspace.unblock.buy.c.ownText': "Им пользуетесь только вы и те, кому вы дали ключ. Хостинг знает, кто платит, и может видеть, с какими адресами соединяется сервер. Адрес один и только ваш: сайты могут узнавать вас по нему, и его могут заблокировать.",
+    'workspace.unblock.buy.c.paid': "Готовый платный VPN.",
+    'workspace.unblock.buy.c.paidText': "Ничего не нужно настраивать, много стран. О том, что компания записывает, вы знаете только с её слов. Её адресами пользуются многие, поэтому некоторые сайты узнают их и не пускают.",
+    'workspace.unblock.buy.law': "Законы и правила в разных странах разные. Проверьте, что разрешено там, где вы живёте и где стоит сервер.",
+    'workspace.unblock.buy.none': "Сервера ещё нет? Что купить и где",
+    'workspace.unblock.buy.nothing': "Нечего вставить? Сделайте свой VPN",
+    'workspace.unblock.own.coverAuto': "Не знаете, что вписать? Оставьте пустым: приложение выберет само.",
+    'workspace.unblock.own.compareHow': "Панель его не показывает? Выполните это в консоли сервера:",
+    'workspace.unblock.own.refused': "Сервер не впустил приложение. Проверьте пользователя: у некоторых продавцов вместо root ubuntu, debian или admin. И проверьте, что ключ из приложения добавлен на сервер.",
+    'workspace.unblock.own.portBusy': "На сервере уже занят порт, который нужен VPN: чаще всего веб-сервером. Переустановите в панели хостинга чистую Ubuntu или Debian (всё на сервере сотрётся) и настройте его ещё раз.",
+    'workspace.unblock.own.shut': "Сервер настроен, но отсюда не отвечает. Откройте эти порты в файрволе на сайте хостинга, потом нажмите «Подключить»: {ports}.",
+    'workspace.unblock.own.phone': "Показать код телефону",
     'workspace.unblock.phone.title': "Подключить телефон",
     'workspace.unblock.phone.app': "Приложение на телефоне",
     'workspace.unblock.phone.computer': "Компьютер",
@@ -20015,6 +20145,7 @@ const messages = {
     'workspace.unblock.err.auth': "Сервер не принял вход. Возможно, срок закончился. Попросите новую ссылку.",
     'workspace.unblock.err.keyFailed': "Сервер сейчас не работает. Проверьте его позже или возьмите другой.",
     'workspace.unblock.err.chain': "Эти два сервера не работают вместе. Выберите другую пару.",
+    'workspace.unblock.err.chainMissing': "Не удалось подключиться. Один из серверов для двойной защиты недоступен.",
     'workspace.unblock.err.lost': "Приложение потеряло это действие из виду. Запустите его ещё раз.",
     'workspace.unblock.err.cancelled': "Отменено.",
     'workspace.unblock.first.title': "Что вы хотите?",
@@ -20271,8 +20402,8 @@ const messages = {
     'workspace.unblock.reveal': "Показать в папке",
     'workspace.unblock.coreFile.run': "Взять из файла",
     'workspace.unblock.coreFile.field': "Файл с компонентом",
-    'workspace.unblock.coreFile.hint': "Если загрузка заблокирована, файл может прислать тот, у кого есть интернет. Подойдёт архив компонента или файл .pwopen.",
-    'workspace.unblock.err.notInFile': "В этом файле нет компонента для вашего компьютера. Попросите архив для вашей системы или файл .pwopen с приложением.",
+    'workspace.unblock.coreFile.hint': "Если загрузка заблокирована, файл может прислать тот, у кого есть интернет. Нужен архив компонента.",
+    'workspace.unblock.err.notInFile': "В этом файле нет компонента для вашего компьютера. Попросите архив компонента для вашей системы.",
     'workspace.unblock.err.noFile': "Сначала выберите файл.",
     'workspace.unblock.err.upload': "Файл не прочитался до конца. Выберите его ещё раз.",
     'workspace.unblock.err.diskFull': "На диске не хватает места. Освободите его и повторите.",
@@ -20650,6 +20781,16 @@ const messages = {
     'shell.gatewayIsOn': "Включён",
     'shell.gatewayIsOff': "Выключен",
     'shell.moreDetails': "Подробнее",
+    'workspace.unblock.buy.few': "Открываются только некоторые сайты?",
+    'workspace.unblock.buy.own.text': "Им пользуетесь только вы. Три шага, около десяти минут.",
+    'workspace.unblock.buy.own': "Свой сервер, безопаснее",
+    'workspace.unblock.buy.ready.paste': "Строка есть: вставить",
+    'workspace.unblock.buy.ready.three': "Вставьте её сюда. Приложение проверит её и подключится.",
+    'workspace.unblock.buy.ready.two': "Скопируйте строку от продавца: адрес, порт, имя и пароль.",
+    'workspace.unblock.buy.ready.one': "Выберите продавца в списке и оплатите. Подойдёт и SOCKS5, и HTTP.",
+    'workspace.unblock.buy.ready.text': "Проще. Продавец даёт одну строку и видит, какие сайты вы открываете.",
+    'workspace.unblock.buy.ready': "Купить прокси и вставить",
+    'workspace.unblock.buy.ask': "Как вам удобнее?",
     'workspace.unblock.kind.double': "Двойной",
     'workspace.unblock.kind.own': "Ваш",
     'workspace.unblock.kind.free': "Бесплатный, чужой",
@@ -21073,6 +21214,7 @@ const messages = {
     'workspace.unblock.home.signIn': "Эта сеть сначала просит войти или оплатить доступ. Откройте любой сайт в браузере и сделайте это: поиск продолжится сам.",
     'workspace.unblock.home.namesOnly': "Сеть отвечает, но не пропускает ни один сайт. Возможно, здесь открываются только разрешённые. Подключитесь к другой сети, и поиск начнётся сам.",
     'workspace.unblock.home.freeServer': "Бесплатный сервер",
+    'workspace.unblock.home.countryUnchecked': "Страна пока не проверена",
     'workspace.unblock.home.fastNow': "Быстрое соединение",
     'workspace.unblock.home.normalNow': "Хорошее соединение",
     'workspace.unblock.home.slowNow': "Медленное соединение",
@@ -26208,6 +26350,7 @@ const TOOL_TILES = {
   connect: {
     computer: ['play', 'green', '#ob-connect', 'state'],
     phone: ['phone', 'blue', '#ob-phone > summary'],
+    ownvpn: ['shield', 'green', '#ob-buy > summary'],
     devices: ['wifi', 'violet', '#ob-phone-os-tv'],
     sites: ['sliders', 'green', '#ob-routes > summary'],
     program: ['box', 'amber', '#ob-routes [name="ob-reach"][value="apps"]'],
@@ -33064,6 +33207,73 @@ function setupViewManager() {
   });
 }
 
+// The page "Licences": our own licence, the network component and the parts of others in this very copy. The list comes
+// from the package, where the build has written it. Nothing is asked from the network.
+(() => {
+  const dialog = $('licences');
+  if (!dialog) return;
+  const words = (key, values) => uiLabel('licences.' + key, values);
+  let facts = null, failed = false;
+
+  function render() {
+    if (!dialog.open) return;
+    $('licences-core').textContent = words('core', {version: facts?.core.version || ''}).replace(/ {2,}/g, ' ');
+    $('licences-core-source').hidden = $('licences-source').hidden = $('licences-lists').hidden = !facts;
+    $('licences-table').hidden = !facts?.parts?.length;
+    $('licences-state').textContent = failed ? words('failed') : !facts ? words('loading') : facts.parts ? '' : words('none');
+    $('licences-state').hidden = !$('licences-state').textContent;
+    if (!facts) return;
+    $('licences-core-source').href = facts.core.source;
+    $('licences-source').href = facts.source;
+    $('licences-lists').textContent = words('lists', {count: facts.lists.length});
+    $('licences-parts').replaceChildren(...(facts.parts || []).map(part => {
+      const row = document.createElement('tr');
+      const name = document.createElement(/^https:\/\//.test(part.source) ? 'a' : 'span');
+      name.textContent = part.name;
+      if (name.href !== undefined) Object.assign(name, {href: part.source, target: '_blank', rel: 'noopener noreferrer'});
+      row.append(...[name, part.version, part.licence].map(value => {
+        const cell = document.createElement('td');
+        cell.append(value);
+        return cell;
+      }));
+      return row;
+    }));
+  }
+  async function open() {
+    // Another dialog may have the button. It stays behind and is there again after this one.
+    if (!dialog.open) dialog.showModal();
+    failed = false;
+    render();
+    $('licences-title').focus({preventScroll: true});
+    if (!facts) {
+      try { facts = await api('/api/licences'); } catch { failed = true; }
+    }
+    render();
+  }
+
+  // The page about the project has a place for one more quiet line.
+  const about = document.querySelector('#gh-about [data-gh-view="home"]');
+  if (about) {
+    const line = document.createElement('button');
+    line.type = 'button';
+    line.className = 'gh-problem-link';
+    line.dataset.licences = '';
+    line.dataset.i18n = 'workspace.licences.title';
+    line.textContent = words('title');
+    about.append(line);
+  }
+  document.addEventListener('click', event => {
+    if (event.target.closest?.('[data-licences]')) open();
+  });
+  $('licences-close').onclick = () => dialog.close();
+  dialog.addEventListener('click', event => {
+    if (event.target !== dialog) return;
+    const box = dialog.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+  });
+  document.addEventListener('pwb:language', render);
+})();
+
 // ---------------------------------------------------------------------------
 // Connection path
 // ---------------------------------------------------------------------------
@@ -36848,7 +37058,7 @@ const TOOL_GROUPS = {
     ['tools.src.more', ['profile-gallery', 'geo-card', 'asset-review', 'personal-ca-panel', 'blocklist-panel']],
   ],
   help: [
-    ['tools.help.app', ['version-settings', 'desktop-card', 'diagnostics-card', 'issue-report']],
+    ['tools.help.app', ['version-settings', 'desktop-card', 'diagnostics-card', 'issue-report', 'licences-card']],
     ['tools.help.data', ['workspace-panel', 'archive-panel', 'retention-card', 'restore-card']],
     ['tools.help.how', ['client-examples', 'help-pipeline', 'help-features', 'help-faq', 'help-storage']],
   ],

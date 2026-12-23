@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'packaging'))
 
 import build_windows as build
 from proxy_workbench.branding import PRODUCT_VERSION
+from tests.test_build_portable import pack
 from tests.test_package_managers import pe_image
 import verify_release
 import windows_signing
@@ -44,6 +45,7 @@ class WindowsSigningTests(unittest.TestCase):
         self.enterContext(patch.object(build, 'require_windows'))
         self.enterContext(patch.object(build, 'build_executable', side_effect=[self.gui, self.cli]))
         self.enterContext(patch.object(build, 'build_installer', return_value=(self.setup, None)))
+        self.enterContext(patch.object(build.pack_core, 'pack', side_effect=pack))
         self.tool = self.home / 'sdk' / 'signtool.exe'
         self.enterContext(patch.object(windows_signing, 'tools', return_value=(self.home, self.tool)))
         self.enterContext(patch.object(subprocess, 'run', side_effect=self.fake_run))
