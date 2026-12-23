@@ -65,6 +65,7 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 
 ## For experienced people
 
+- **Change the address by itself.** In **More → For experienced people → Change the address by itself**, pick every 10, 30 or 60 minutes; the app looks for another server beside the connection and switches only when it works.
 - **Your own server.** The field in **More → My own server or proxy** takes its links too, such as `vless://…`. [Your own server](i-have-a-key.md)
 - **Your servers from the computer.** On the computer, press **All ways and settings**, then **Connect a phone, a TV, a console or a router**, choose **Android** and point the camera at the code: it brings the app. Press **The app is installed**. Scan the next code, with your servers, in the app itself: **More → My own server or proxy → Scan a QR code**.
 

@@ -51,6 +51,7 @@ import org.proxyworkbench.vpn.state.Crash;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Locales;
 import org.proxyworkbench.vpn.state.PauseTimer;
+import org.proxyworkbench.vpn.state.Rotate;
 import org.proxyworkbench.vpn.state.Trouble;
 
 public final class TunnelService extends VpnService {
@@ -86,6 +87,7 @@ public final class TunnelService extends VpnService {
     private static volatile Connection live;
     private static volatile TunnelService instance;
     private static final Beside beside = new Beside();
+    private static final Rotate rotate = new Rotate();
     /** The state in words of the present language. */
     public static String status() {
         if (active >= 0 && openSession()) {
@@ -159,9 +161,11 @@ public final class TunnelService extends VpnService {
 
     /** The person looks at the screen, so check the connection now instead of at the next interval. */
     static void look() {
-        if (live == null || live.nodes == null) return;
-        if (live.phase() == Recovery.Phase.FAILED) live.renew(); // no core runs until the next attempt
-        else if (live.session != null) live.session.look();
+        if (live != null && live.nodes != null) {
+            if (live.phase() == Recovery.Phase.FAILED) live.renew(); // no core runs until the next attempt
+            else if (live.session != null) live.session.look();
+        }
+        syncRotate();
     }
 
     /** A question of the page that checks the connection. False when no core can answer it. */
@@ -200,6 +204,8 @@ public final class TunnelService extends VpnService {
             notifyBesideChanged();
             return false;
         }
+        AutoRun.abortRotate();
+        syncRotate();
         notifyBesideChanged();
         return true;
     }
@@ -207,6 +213,7 @@ public final class TunnelService extends VpnService {
     public static void stopBeside() {
         String command = beside.stopCommand();
         if (live != null && live.session != null) live.session.beside(command, TunnelService::onBesideEvent);
+        syncRotate();
         notifyBesideChanged();
     }
 
@@ -230,11 +237,33 @@ public final class TunnelService extends VpnService {
     private static void resetBeside() {
         if (beside.snapshot().phase == Beside.Phase.OFF && beside.snapshot().error.isEmpty()) return;
         beside.reset("");
+        syncRotate();
         notifyBesideChanged();
     }
 
     private static void onBesideEvent(String raw) {
-        if (beside.onEvent(raw)) notifyBesideChanged();
+        if (beside.onEvent(raw)) {
+            syncRotate();
+            notifyBesideChanged();
+        }
+    }
+
+    public static int rotateMinutesLeft() {
+        return rotate.remainingMinutes(SystemClock.elapsedRealtime());
+    }
+
+    public static long rotateRemainingMs() {
+        return rotate.remainingMs(SystemClock.elapsedRealtime());
+    }
+
+    public static void rotateChanged(Context context) {
+        syncRotate();
+        if (changed != null) changed.run();
+    }
+
+    public static void syncRotate() {
+        TunnelService service = instance;
+        if (service != null) service.updateRotate();
     }
 
     private static void notifyBesideChanged() {
@@ -253,6 +282,7 @@ public final class TunnelService extends VpnService {
         queued = request;
     }
     private final Handler main = new Handler(Looper.getMainLooper());
+    private final Runnable rotateTick = this::onRotateTick;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private ParcelFileDescriptor tun;
     private Connection connection;
@@ -265,6 +295,43 @@ public final class TunnelService extends VpnService {
         instance = this;
         Crash.watch(this);
         Locales.load(this);
+    }
+
+    private void onRotateTick() {
+        updateRotate();
+    }
+
+    private void updateRotate() {
+        main.removeCallbacks(rotateTick);
+        long nowMs = SystemClock.elapsedRealtime();
+        boolean sessionOpen = connection != null && connection.request.open;
+        boolean connected = sessionOpen && health.state == Health.State.CONNECTED && !alone();
+        String serverKey = connected ? lastKey : null;
+        boolean paused = QuickStore.timer(this).paused(System.currentTimeMillis());
+        boolean userSearching = AutoRun.userSearching();
+        boolean sharing = beside.snapshot().phase != Beside.Phase.OFF;
+        boolean pinnedOwn = sessionOpen && connection.nodes != null && AutoRun.pinnedByHand(this, connection.nodes);
+        int minutes = RotateStore.minutes(this);
+        boolean due = rotate.sync(minutes, sessionOpen, connected, serverKey, paused, userSearching, sharing, pinnedOwn, nowMs);
+        if (due) {
+            rotate.startAttempt(nowMs);
+            if (!AutoRun.rotateBackground(getApplication(), this::onRotateOutcome)) {
+                rotate.onOutcome(Rotate.Outcome.CANCELLED, nowMs);
+            } else {
+                return;
+            }
+        }
+        if (rotate.counting()) {
+            long rem = rotate.remainingMs(nowMs);
+            long delay = Math.max(250L, Math.min(rem, 60_000L));
+            main.postDelayed(rotateTick, delay);
+        }
+    }
+
+    private void onRotateOutcome(Rotate.Outcome outcome) {
+        rotate.onOutcome(outcome, SystemClock.elapsedRealtime());
+        updateRotate();
+        if (changed != null) changed.run();
     }
 
     private void publish(int index, String... words) {
@@ -584,6 +651,7 @@ public final class TunnelService extends VpnService {
             usesBackup = useBackup;
             usesCellularOnly = next.cellularOnly;
             next.waiting();
+            updateRotate();
             if (resumed) main.post(() -> { if (live == next) AutoRun.resume(getApplication(), nodes); });
             main.postDelayed(() -> { if (live == next && next.phase() == Recovery.Phase.WAITING) next.waiting(); }, Health.FIRST_MS);
         } catch (Exception ex) {
@@ -596,6 +664,8 @@ public final class TunnelService extends VpnService {
         if (live == connection) live = null;
         if (connection != null) connection.close();
         connection = null;
+        main.removeCallbacks(rotateTick);
+        rotate.stop();
         if (tun != null) {
             try { tun.close(); } catch (IOException ignored) { }
             tun = null;
@@ -816,6 +886,7 @@ public final class TunnelService extends VpnService {
                 stopBeside();
             }
             Safety.state(TunnelService.this, health, isLockdownEnabled());
+            updateRotate();
             publish(index, words);
             if (nodes != null) {
                 ReserveKeeper.consider(TunnelService.this);
@@ -834,6 +905,7 @@ public final class TunnelService extends VpnService {
             worked = false;
             exit = null;
             health = Health.OFF; // the next words are about the new choice, not about a lost connection
+            updateRotate();
             renew();
             return true;
         }

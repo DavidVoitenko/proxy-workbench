@@ -73,6 +73,7 @@ public final class AutoWay {
     private boolean moving;
     private boolean detour; // the present way was chosen where only approved sites open
     private boolean quiet;  // looks for a better way than a detour, which carries the traffic meanwhile
+    private boolean rotating; // looks for another server beside the connection, which goes on meanwhile
     private int failures;
     private static final int HOPS = 3; // servers that stop after the first kilobytes, before one of them has to do
     private int hops;
@@ -139,7 +140,15 @@ public final class AutoWay {
 
     boolean moving() { return moving; }
     boolean detour() { return detour; }
-    boolean quiet() { return quiet; }
+    boolean quiet() { return quiet || rotating; }
+    boolean peeking() { return quiet; }
+    boolean rotating() { return rotating; }
+
+    /** Quietly looks for another server beside the running connection. Keeps the current one when none works. */
+    void rotate() {
+        rotating = true;
+        start(true);
+    }
 
     /**
      * The limits under which the present way was chosen are over. It goes on until an own server or a fresh public one has
@@ -168,7 +177,7 @@ public final class AutoWay {
     boolean giveUp() {
         if (!moving) return false;
         boolean still = detour;
-        moving = quiet = false;
+        moving = quiet = rotating = false;
         Way before = phone.back();
         if (before == null) return false;
         watch(before);
@@ -226,6 +235,10 @@ public final class AutoWay {
         if (quiet) {
             left.add(Way.OWN);
             left.add(Way.PUBLIC);
+        } else if (rotating) {
+            left.add(Way.OWN);
+            left.add(Way.PUBLIC);
+            left.add(Way.RESERVE);
         } else if (lost == null) {
             // What has worked before goes first, but not before a key that the person has just added, and the
             // reserve only where it is needed.
@@ -263,7 +276,7 @@ public final class AutoWay {
 
     private void cancelled() {
         current = chosen = null;
-        failed = held = moving = detour = quiet = false;
+        failed = held = moving = detour = quiet = rotating = false;
         download = Download.NONE;
         badSince = -1;
         marks.clear();
@@ -314,7 +327,7 @@ public final class AutoWay {
                 continue;
             }
             marks.put(current, Mark.TRYING);
-            limit = quiet || current == Way.WITHOUT_SERVER && phone.hides() ? 40_000 : current == Way.OWN ? 20_000 : current == Way.WITHOUT_SERVER ? 25_000
+            limit = quiet() || current == Way.WITHOUT_SERVER && phone.hides() ? 40_000 : current == Way.OWN ? 20_000 : current == Way.WITHOUT_SERVER ? 25_000
                 : current == Way.WARP ? 75_000 : current == Way.TOR ? 270_000 : 40_000;
             early = current == Way.TOR && left.stream().anyMatch(way -> !closed(way));
             if (early) limit = 90_000;
@@ -396,7 +409,7 @@ public final class AutoWay {
     public void finish(String code) {
         given = code;
         if (!code.equals("consent_required") && !code.equals("stopped") && giveUp()) return;
-        moving = quiet = false;
+        moving = quiet = rotating = false;
         Way session = held && !code.equals("consent_required") && !code.equals("stopped") ? phone.session() : null;
         if (session != null) {
             if (running()) marks.put(current, Mark.FAILED);
@@ -472,7 +485,7 @@ public final class AutoWay {
             left.clear();
             reason = "";
             held = true;
-            moving = quiet = false;
+            moving = quiet = rotating = false;
             detour = limited || roundabout(chosen);
             failures = 0;
         } else if (health.state == Health.State.ALLOWED_ONLY) {

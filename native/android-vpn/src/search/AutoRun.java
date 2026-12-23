@@ -34,12 +34,14 @@ import org.proxyworkbench.vpn.screens.WhyScreen;
 import org.proxyworkbench.vpn.servers.OpenNodes;
 import org.proxyworkbench.vpn.servers.OpenStore;
 import org.proxyworkbench.vpn.servers.Pool;
+import org.proxyworkbench.vpn.session.Beside;
 import org.proxyworkbench.vpn.session.CoreSession;
 import org.proxyworkbench.vpn.session.Exit;
 import org.proxyworkbench.vpn.session.Health;
 import org.proxyworkbench.vpn.state.Calls;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Progress;
+import org.proxyworkbench.vpn.state.Rotate;
 import org.proxyworkbench.vpn.state.Trouble;
 import org.proxyworkbench.vpn.ui.Ui;
 
@@ -88,6 +90,8 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     private long callsEnd;
     private static final long CALLS_MS = 7_000, CALLS_LIMIT_MS = 60_000; // for the answer of one server, and for the whole search
     private boolean gamesWished, games, gamesMissed; // a server with the lowest UDP answer time for games
+    private boolean autoRotating, rotateAborted;
+    private java.util.function.Consumer<Rotate.Outcome> rotateFinish;
     private String gamesOriginKey;
     private int gamesOriginUdp, gamesSampled;
     private long gamesEnd;
@@ -432,8 +436,75 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     /** The servers of the chosen country, or all of them without a choice. */
     private OpenNodes there(OpenNodes list) {
         String wanted = Shield.doubled(context) ? null : wanted(context, saved.state); // a pair has a first server elsewhere
-        return wanted == null && bare.isEmpty() && !Safety.any(context) ? list
+        return wanted == null && bare.isEmpty() && avoid == null && !Safety.any(context) ? list
             : list.only(node -> !bare.contains(node.key) && !node.key.equals(avoid) && !(list.strangers.contains(node.key) && Safety.bad(context, node)) && (wanted == null || wanted.equals(Known.place(context, node))));
+    }
+
+    private void finishRotate(Rotate.Outcome outcome) {
+        if (!autoRotating && rotateFinish == null) return;
+        java.util.function.Consumer<Rotate.Outcome> cb = rotateFinish;
+        autoRotating = false;
+        rotateAborted = false;
+        rotateFinish = null;
+        if (cb != null) cb.accept(outcome);
+    }
+
+    public static boolean userSearching() { return RUN.search.running() && !RUN.autoRotating; }
+
+    public static boolean rotating() { return RUN.autoRotating && RUN.search.running(); }
+
+    public static void abortRotate() {
+        if (!RUN.autoRotating) return;
+        RUN.rotateAborted = true;
+        if (!RUN.search.giveUp()) RUN.finishRotate(Rotate.Outcome.CANCELLED);
+        RUN.refresh();
+    }
+
+    /** Quietly looks for another server beside the running connection without opening the window. */
+    public static boolean rotateBackground(Application owner, java.util.function.Consumer<Rotate.Outcome> onDone) {
+        if (!TunnelService.openSession() || TunnelService.health.state != Health.State.CONNECTED
+                || TunnelService.alone() || TunnelService.starting()) return false;
+        if (RUN.search.running()) return false;
+        if (TunnelService.beside().phase != Beside.Phase.OFF) return false;
+        OpenStore store;
+        try { store = OpenStore.load(owner); }
+        catch (Exception unreadable) { return false; }
+        if (pinnedByHand(owner, store.state)) return false;
+        RUN.beginRotate(owner, store, onDone);
+        return true;
+    }
+
+    private void beginRotate(Application owner, OpenStore store, java.util.function.Consumer<Rotate.Outcome> onDone) {
+        if (TunnelService.health.pair) {
+            wear(store.state, TunnelService.lastKey());
+            tapped = avoid = null;
+        } else {
+            String last = TunnelService.lastKey();
+            avoid = store.state.mode == OpenNodes.Mode.PICKED ? store.state.picked : last;
+            if (avoid != null) wear(store.state, avoid);
+            tapped = null;
+        }
+        String before = country(owner);
+        boolean unwatched = !active();
+        Way currentWay = search.chosen();
+        prepare(owner, store);
+        originWay = currentWay != null ? currentWay : AutoWay.of(store.state);
+        pressed = kept = false;
+        if (ownsSession && unwatched) hid = covers(saved.state);
+        sought = false;
+        origin = saved.state;
+        previous = before;
+        previousPick = prefs(owner).getString("auto_pick", null);
+        present = TunnelService.health;
+        presentExit = TunnelService.exit;
+        hides(TunnelService.health);
+        shown(false);
+        remember("watch");
+        autoRotating = true;
+        rotateAborted = false;
+        rotateFinish = onDone;
+        search.rotate();
+        refresh();
     }
 
     /** Two other servers in the place of the pair in use, which goes on until they have opened a page. */
@@ -516,6 +587,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     }
 
     private void prepare(Application owner, OpenStore store) {
+        finishRotate(Rotate.Outcome.CANCELLED);
         if (context == null) {
             context = owner;
             context.registerActivityLifecycleCallbacks(this);
@@ -665,6 +737,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         RUN.window = new WeakReference<>(app);
         if (RUN.active()) RUN.adopt(app);
         if (!RUN.search.giveUp()) RUN.search.cancel();
+        RUN.finishRotate(Rotate.Outcome.CANCELLED);
         RUN.missed = RUN.vain = RUN.tapped = RUN.avoid = null;
         RUN.callsMissed = false; // nobody has waited for the end
         RUN.gamesMissed = false;
@@ -677,6 +750,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     public static void halt() {
         if (!RUN.active()) return;
         RUN.search.cancel();
+        RUN.finishRotate(Rotate.Outcome.CANCELLED);
         RUN.missed = null;
         RUN.kept = false;
         RUN.refresh();
@@ -934,6 +1008,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         if (search.running() && TunnelService.openSession()) ownsSession = true;
         Way before = search.current(), chosen = search.chosen();
         boolean quiet = search.quiet();
+        boolean peeking = search.peeking();
         if (app != null && (app.store == null || !MessageDigest.isEqual(saved.identity(), app.store.identity()))) {
             // A manual change owns the session now.
             ownsSession = false;
@@ -987,8 +1062,10 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             tapped = avoid = null; // later any of them may serve again
             cancelDownload(); // the candidates stay for the day when this server stops
             done = total = 0;
-            watchLimits(quiet ? NO_RETURN_MS : PEEK_MS);
+            finishRotate(Rotate.Outcome.SWITCHED);
+            watchLimits(peeking ? NO_RETURN_MS : PEEK_MS);
         }
+        if (autoRotating && !search.running()) finishRotate(Rotate.Outcome.CANCELLED);
         if (search.chosen() != null && TunnelService.health.good()) {
             hides(TunnelService.health);
             proven(TunnelService.health);
@@ -1146,6 +1223,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
 
     private void refresh() {
         schedule();
+        TunnelService.syncRotate();
         refreshing = true;
         try { if (TunnelService.changed != null) TunnelService.changed.run(); }
         finally { refreshing = false; }
@@ -1321,17 +1399,21 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             if (site == null) prefs(context).edit().putBoolean("services_rest", true).apply();
         }
         sought = false;
-        vain = hunted;
-        ended = search.given();
         kept = pressed && Shield.doubled(context) && Pairs.chosen(saved.state);
+        if (pressed) {
+            vain = hunted;
+            ended = search.given();
+        }
         applied = originWay == null ? AutoWay.of(origin) : originWay;
         origin = null;
         remember("watch");
         if (applied == Way.OWN) Safety.over();
+        finishRotate(!rotateAborted && TunnelService.health.good() ? Rotate.Outcome.NONE_FOUND : Rotate.Outcome.CANCELLED);
         return applied;
     }
 
     @Override public void stop() {
+        finishRotate(Rotate.Outcome.CANCELLED);
         Safety.over();
         clearWork();
         worn.clear();
@@ -1367,7 +1449,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             judge();
             apply(state.choose(OpenNodes.Mode.ALONE, null));
         } else if (way == Way.OWN && !Shield.doubled(context) && !games && pinnedByHand(context, state) && !bare.contains(state.picked)) apply(state);
-        else if (way == Way.OWN && !Shield.doubled(context) && state.strangers.isEmpty() && bare.isEmpty() && wish() == null && !search.quiet()) apply(Pairs.without(state).choose(OpenNodes.Mode.AUTO, null));
+        else if (way == Way.OWN && !Shield.doubled(context) && state.strangers.isEmpty() && bare.isEmpty() && avoid == null && wish() == null && !search.quiet()) apply(Pairs.without(state).choose(OpenNodes.Mode.AUTO, null));
         else if (way == Way.WARP) warping();
         else if (way == Way.TOR) tor(state.through(OpenNodes.TOR));
         else if (way == Way.PUBLIC) check(untried(ready()), true);
@@ -1459,6 +1541,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
 
     /** This choice of the person runs from now on. */
     private void taken(OpenNodes next) {
+        finishRotate(Rotate.Outcome.CANCELLED);
         clearWork();
         origin = null;
         games = gamesMissed = false;
@@ -1481,6 +1564,11 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     private void apply(OpenNodes choice) {
         MainActivity app = activity();
         if (adopted(app) || !search.running()) return; // the person has chosen meanwhile
+        if (search.rotating() && (TunnelService.beside().phase != Beside.Phase.OFF || pinnedByHand(context, saved.state))) {
+            rotateAborted = true;
+            search.giveUp();
+            return;
+        }
         if (app == null ? !TunnelService.openSession() : app.starting()) {
             pending = choice;
             pendingWay = search.current();
@@ -1561,7 +1649,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
                 if (downloading != task || run != search) return;
                 boolean some = there(old).nodes.stream().anyMatch(this::waits);
                 // A detour gives way to a fresh server only. An old list says that nothing can be downloaded yet.
-                if (some && (!run.quiet() || Known.fresh(context, 60 * 60_000L))) {
+                if (some && (!run.peeking() || Known.fresh(context, 60 * 60_000L))) {
                     downloading = null;
                     found(old);
                     if (!Known.fresh(context, 60 * 60_000L) && search == run && search.current() == Way.PUBLIC) download(false);
@@ -1655,7 +1743,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
                 boolean wait = hungry;
                 hungry = false;
                 if (first) {
-                    found(run.quiet() && !Known.fresh(context, 60 * 60_000L) ? OpenNodes.EMPTY : all);
+                    found(run.peeking() && !Known.fresh(context, 60 * 60_000L) ? OpenNodes.EMPTY : all);
                     return;
                 }
                 downloading = null;
