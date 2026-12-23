@@ -11,6 +11,7 @@ from contextlib import suppress
 from dataclasses import replace
 import secrets
 
+from . import pins
 from .controller import refused
 from .model import UnblockError
 
@@ -34,6 +35,8 @@ class Guests:
         changes it during the question ends the visit, and then the answers are missing.
         """
         ways = [tuple(way) for way in ways][:AT_ONCE]
+        good = {node.key for node in pins.look([node for way in ways for node in way])}
+        ways = [way for way in ways if all(node.key in good for node in way)]
         with self._op:
             self._running()
             core, builder = self._core, self._builder()
@@ -68,6 +71,7 @@ class Guests:
 
     def _put(self, core, nodes, options):
         """Another document for the running core. The route is the same before and after it."""
+        options = self._hosted(nodes, options)
         with self._lock:
             self._epoch += 1                        # What was asked meanwhile may belong to either document.
         config = self._config(core, nodes, options)

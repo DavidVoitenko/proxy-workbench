@@ -14,6 +14,7 @@ import subprocess
 import threading
 import time
 
+from . import pins
 from .local_ports import LOOPBACK, bind
 from .model import UnblockError
 from .service_jobs import action, blocking, job, report
@@ -36,6 +37,7 @@ def document(rows):
         'mixed-port': 0, 'allow-lan': False, 'bind-address': LOOPBACK, 'mode': 'rule', 'log-level': 'silent',
         'ipv6': True, 'find-process-mode': 'off', 'geo-auto-update': False, 'tun': {'enable': False},
         'profile': {'store-selected': False, 'store-fake-ip': False}, 'dns': {'enable': False},
+        'hosts': pins.table([node for _, node in rows if node]),
         'listeners': [{'name': f'p{number}', 'type': 'mixed', 'listen': LOOPBACK, 'port': number, 'udp': False}
                       for number, _ in rows],
         'proxies': [with_own_dns(node.outbound(name)) for name, node in named if node],
@@ -221,7 +223,11 @@ class Ports:
                             sock.close()
                     except UnblockError:
                         states[number] = 'busy'
+            good = {node.key for node in pins.look([node for _, node in rows if node])}
             usable = [(number, node) for number, node in rows if states[number] != 'busy']
+            for place, (number, node) in enumerate(usable):
+                if node and node.key not in good:       # Its name leads into this network or nowhere.
+                    states[number], usable[place] = 'invalid', (number, None)
             while True:
                 try:
                     self._core.controller.load(encode(document(usable)))

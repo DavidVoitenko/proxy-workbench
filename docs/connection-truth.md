@@ -22,6 +22,14 @@ With this tick no site opens in the browser without a working server: from the m
 another server is looked for, and after a search that found none. The page then says **The internet is closed**
 and goes on looking. **Disconnect: sites will see your address** opens the internet again.
 
+The tick counts at once, also for a connection that is running. Sites that are open without a server at that moment
+close, because they see your address. While the tick is set, nothing opens without a server. The same is true for **Double**
+and **Through Tor**.
+
+- A fault while nobody is looking, for example at night, does not open the internet. The page says what happened.
+- The mode **Everything except** waits: your exceptions go through the server as well. They stay in your list.
+- **Why does this site not open?** and similar checks go past the server. The app asks you first each time.
+
 What it cannot do:
 
 - It works while the app is running. For the first seconds after the computer starts, sites see your address.

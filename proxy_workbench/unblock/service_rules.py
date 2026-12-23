@@ -316,4 +316,7 @@ def view(service):
     """For the page. A path belongs to the person, and only this computer sees the page."""
     connection = service.connection
     options = _wishes(service, connection.settings if connection.session is not None else None)
-    return dict(programs=programs(options), waits=waits(options), names=len(service.names.rows()) if options['block_ads'] else 0)
+    # Exceptions among the sites wait as long as the address is to stay hidden, see `service_connection.everywhere`.
+    wait = options['mode'] == 'except' and (
+        'shield' if options.get('shield', 'one') != 'one' else 'hide' if options['hide_address'] else None) or None
+    return dict(programs=programs(options), waits=waits(options), sites_wait=wait, names=len(service.names.rows()) if options['block_ads'] else 0)

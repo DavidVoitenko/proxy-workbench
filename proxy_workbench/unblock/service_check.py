@@ -19,6 +19,7 @@ from weakref import WeakKeyDictionary
 from .. import line_check
 from .model import UnblockError
 from .service_jobs import action, job
+from .service_truth import ask_first
 from .service_tools import through
 
 PARTS = 'speed', 'address', 'leaks'
@@ -152,8 +153,8 @@ class _Look:
         return self._exit
 
 
-@job('check.line', key='check', browser=(list, None))
-async def check_line(service, job, browser):
+@job('check.line', key='check', browser=(list, None), agree=(bool, False))
+async def check_line(service, job, browser, agree):
     """Speed, cleanliness and leaks of the way that sites are opened now. The answers are in `check.now`.
 
     `browser` are the addresses that the browser of the page has told by WebRTC. Without it that row stays unknown.
@@ -161,6 +162,8 @@ async def check_line(service, job, browser):
     if browser is not None:
         browser = [ip for item in browser[:32] if (ip := line_check.public(item))]
     view, desk = service.connection.view(), _desk(service)
+    if view['phase'] == 'stopped':
+        ask_first(service, agree)               # Without a connection the asked services see the address of the person.
     look = _Look(service, view, browser, job.id)
     desk.line, now = look.now, look.now
     if view['phase'] not in ('connected', 'stopped'):

@@ -28,6 +28,7 @@ import re
 from typing import NamedTuple
 from urllib.parse import urlsplit
 
+from . import pins
 from .model import MAX_NAME, Node, UnblockError, host, port, unique
 
 
@@ -130,6 +131,7 @@ class Options:
     needed_domains: tuple = ()          # open although a pattern refuses them
     guests: tuple = ()                  # 'login>key>key': candidates beside the route, entry first, see `guests`
     proving: str = ''                   # The route is still being proved: only this login gets in, and no program
+    hosts: tuple = ()                   # 'name=address,address' of the nodes: the core looks up none of these itself
 
     def __post_init__(self):
         for item in fields(self):
@@ -526,6 +528,20 @@ def guests(nodes, options):
     return rows, rules
 
 
+def _hosts(nodes, options):
+    """The addresses of servers whose names were looked up before, see `pins`. Only for the nodes of this document."""
+    result, mine = {}, {name for node in nodes for name in pins.names(node)}
+    for row in options.hosts:
+        name, _, found = row.partition('=')
+        try:
+            addresses = [str(ipaddress.ip_address(item)) for item in found.split(',')]
+        except ValueError:
+            raise UnblockError('invalid_option', 'hosts') from None
+        if name in mine and all(ipaddress.ip_address(item).is_global for item in addresses):
+            result[name] = addresses
+    return result
+
+
 def _outbounds(route, options):
     result, own = [], _numeric(map(resolver, options.dns))
     for link in route.links:
@@ -807,7 +823,7 @@ def build(nodes, options, *, mixed_port, control_port=None, secret=None, passwor
         'ipv6': True,
         'find-process-mode': 'strict' if options.apps or options.direct_apps or options.local_apps else 'off',
         'geo-auto-update': False, 'profile': {'store-selected': False, 'store-fake-ip': False},
-        'hosts': {'+.localhost': LOOPBACK},
+        'hosts': {'+.localhost': LOOPBACK, **_hosts(nodes, options)},
         # Finds the site name when a program connects to an address it resolved itself.
         'sniffer': {'enable': options.mode != 'all' or bool(options.refused_domains), 'parse-pure-ip': True,
                     'force-dns-mapping': False, 'override-destination': False,

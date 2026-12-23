@@ -132,10 +132,11 @@ class Resolver:
     `system='closed'` is the first half of it: public names and public addresses only,
     and the network is asked only while no encrypted resolver answers. Whoever uses it checks
     the certificate of the site, so a false address leads nowhere.
+    Without `mixed` one private address among the answers makes all of them useless, see `pins`.
     """
 
-    def __init__(self, servers=DNS_SERVERS, *, system=False, timeout=5, context=None):
-        self._servers, self._system, self._timeout = tuple(servers), system, timeout
+    def __init__(self, servers=DNS_SERVERS, *, system=False, timeout=5, context=None, mixed=True):
+        self._servers, self._system, self._timeout, self._mixed = tuple(servers), system, timeout, mixed
         self._context, self._client, self._deaf = context, None, 0.0
         self._cache, self._pending = OrderedDict(), {}
 
@@ -227,7 +228,11 @@ class Resolver:
 
     async def _ask_network(self, name):
         """The resolver of the network, for a public name. Its answers inside this network are stubs."""
-        return tuple(item for item in await self._ask_system(name) if ipaddress.ip_address(item).is_global)
+        return self._public(await self._ask_system(name))
+
+    def _public(self, found):
+        public = tuple(item for item in found if ipaddress.ip_address(item).is_global)
+        return public if self._mixed or len(public) == len(tuple(found)) else ()
 
     async def _ask_system(self, name):
         try:
@@ -254,8 +259,9 @@ class Resolver:
             except (UnblockError, OSError, ValueError, httpx.HTTPError) as error:
                 errors.append(error)
                 continue
-            addresses += [item for item in found if ipaddress.ip_address(item).is_global]
+            addresses += found
             ttl = min(ttl, lowest)
+        addresses = self._public(addresses)
         if not addresses:
             raise errors[0] if errors else UnblockError('dns_not_found')
         return tuple(dict.fromkeys(addresses)), ttl

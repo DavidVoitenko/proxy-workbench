@@ -98,6 +98,9 @@ class _Look(controller._Scan):
             rows.append(controller.with_own_dns(node.outbound(user, via)))
         return rows + before                    # The core names a node that it refuses by its place in this list.
 
+    def _links(self, node):
+        return *self.via.get(node.key, ()), node
+
     def _run(self, core, nodes):
         password = secrets.token_urlsafe(24)
         named = self._load(core, nodes, password)

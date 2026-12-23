@@ -163,6 +163,8 @@ def quiet(node):
     For ECH without its keys the core asks a DNS server from here, and that one learns who wants to go where.
     """
     download = (node.options.get('xhttp-opts') or {}).get('download-settings') or {}
+    if node.source != 'personal' and literal(download.get('server') or node.server) is None:
+        return False
     return not any((ech or {}).get('enable') and not ech.get('config')
                    for ech in (node.options.get('ech-opts'), download.get('ech-opts')))
 
@@ -250,6 +252,10 @@ class _Look(controller._Scan):
                 row['dialer-proxy'] = firsts.setdefault(first.key, (f'first{len(firsts)}', first))[0]
         # Behind the others: the core names a node it refuses by its place in this list.
         return rows + [controller.with_own_dns(first.outbound(name)) for name, first in firsts.values()]
+
+    def _links(self, node):
+        first = self.via.get(node.key)          # The name of a second one is never looked up from here, see `quiet`.
+        return (node,) if first is None else (first,)
 
     def _run(self, core, nodes):
         password = secrets.token_urlsafe(24)

@@ -194,7 +194,8 @@ class Guard:
                 self.silent = *self.silent[:2], None
         if not connection.steady() or current is None or connection.door:
             return                              # Two servers are proved first, and until then nobody else gets in.
-        wish = tuple(connection.settings[name] for name in ('mode', 'hide_address', 'device'))
+        # In another network the same server may stand at home, and then sites see the address of the person.
+        wish = (self._service.network(), *(connection.settings[name] for name in ('mode', 'hide_address', 'device')))
         if (current['id'], wish) != (self._ident, self._wish):      # The same server can be asked for more than before.
             self._stop()
             self._ident, self._wish = current['id'], wish

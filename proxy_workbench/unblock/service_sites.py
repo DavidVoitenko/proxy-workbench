@@ -749,13 +749,19 @@ class Sites:
             await connection.replace()
 
 
-@job('sites.check', key='sites', sites=(list, [ai_services.ALL]))
-async def check(service, job, sites):
-    """Sites and AI services as this computer gets them now: through the connection while one runs, else directly."""
+@job('sites.check', key='sites', sites=(list, [ai_services.ALL]), agree=(bool, False))
+async def check(service, job, sites, agree):
+    """Sites and AI services as this computer gets them now: through the connection while one runs, else directly.
+
+    `agree`: see `service_truth.ask_first`.
+    """
     sites, view = clean(sites), service.connection.view()
     if not sites:
         raise UnblockError('invalid_request')
     through = service.connection.session is not None and bool(view['port'])
+    if not through:
+        from .service_truth import ask_first
+        ask_first(service, agree)
     network = service.sites.network(view['port']) if through else service.sites.direct()
     job.progress(0, len(sites))
     country, found = await asyncio.gather(

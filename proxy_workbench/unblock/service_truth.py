@@ -52,11 +52,21 @@ def sealed(settings):
     """The settings with everything that "always hide my address" promises. Two servers in a row and Tor promise it too.
 
     A choice of a country hides the address too, but it is no wish to stay offline, so `service_auto` calls this
-    with what the person has chosen. `Connection.hold` turns the wish into the lock of the session.
+    with what the person has chosen. `Connection.hold` turns the wish into the lock of the session. `weaker`: one
+    server goes on although more is chosen by now. It has to hide the address all the same.
     """
-    if settings.get('without_server') or not settings['hide_address'] and settings.get('shield', 'one') == 'one':
+    if settings.get('without_server') or not (
+            settings['hide_address'] or settings.get('shield', 'one') != 'one' or settings.get('weaker')):
         return settings
     return {**settings, 'hide_address': True, 'sealed': True}       # The kill switch stays what the person has chosen.
+
+
+def ask_first(service, agree):
+    """For a check that goes past the server. While the address is to stay hidden it needs a yes for this one time."""
+    connection = service.connection
+    running = connection.session is not None and bool(connection.settings.get('sealed'))
+    if agree is not True and (running or sealed(service.options()).get('sealed')):
+        raise UnblockError('shows_address')
 
 
 def keeps_closed(code, reason):
@@ -252,6 +262,8 @@ class Truth:
             return
         now, seen = time.monotonic(), (state['current']['id'], self._service.network())
         if seen != self._seen:
+            if self._seen is not None and seen[1] != self._seen[1]:     # The server may stand in this very network.
+                self._service.auto.unmeasured()
             self.forget()
             self._seen, self._since = seen, now
             self.calls = self._known(seen)

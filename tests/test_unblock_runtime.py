@@ -28,7 +28,7 @@ import unittest
 from unittest import mock
 
 from proxy_workbench import local_network, system_proxy
-from proxy_workbench.unblock import controller, runtime
+from proxy_workbench.unblock import controller, pins, runtime
 from proxy_workbench.unblock.model import Node, UnblockError
 
 
@@ -260,7 +260,7 @@ def _build(nodes, options, *, mixed_port, control_port, secret, password):
     if options.strategy != 'manual' and len(names) > 1:
         groups[0]['proxies'].insert(0, 'Auto')
         groups.append({'name': 'Auto', 'type': 'url-test', 'proxies': [*names, 'DIRECT']})
-    mode = 'rule' if options.mode == 'blocked' else options.mode
+    mode = 'rule' if options.mode in ('all', 'blocked', 'except') else options.mode
     return {'mixed-port': mixed_port, 'mode': mode, 'proxies': [node.outbound() for node in nodes],
             'proxy-groups': groups, 'external-controller': f'0.0.0.0:{control_port}', 'secret': secret,
             'allow-lan': True, 'authentication': ['workbench:' + password] if password else []}
@@ -1493,6 +1493,10 @@ class SessionTests(SessionCase):
 
 
 class SystemProxyTests(SessionCase):
+    def setUp(self):
+        super().setUp()                     # Nobody is asked where the name of the imitated server leads.
+        self.enterContext(mock.patch.dict(pins._known, {node('a').server: (float('inf'), ('8.8.8.8',))}))
+
     def manager(self):
         settings = Settings()
         folder = self.folder / 'system'

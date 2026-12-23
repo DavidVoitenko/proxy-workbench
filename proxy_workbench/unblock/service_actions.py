@@ -21,7 +21,7 @@ from . import (service_auto, service_check, service_countries, service_devices, 
                service_servers, service_shield, service_sites, service_truth, service_undo)
 from .model import MAX_NAME, UnblockError
 from .service_jobs import action, answer, blocking, job
-from .service_connection import KEPT, WITHOUT_SERVER, everywhere
+from .service_connection import KEPT, WITHOUT_SERVER, broken_promise, everywhere
 from .service_rules import clean_programs
 from .service_tools import Tool, agreed, given, stopper
 
@@ -248,14 +248,18 @@ def start(service, remember, without_server, only, loyal, answer_ports, listen, 
     if asked['shield'] != 'one' and (without_server or only):
         raise UnblockError('shield_on')
     strong = asked['shield'] != 'one' and not (asked['shield'] == 'two' and changes.get('chain'))
+    search = strong or asked['auto'] and not (
+        without_server or only or asked['chain'] or service.usable(False, country=asked['country']))
+    if not (search or asked['chain']) and changes.get('mode') == 'blocked' and changes.get('use_desync'):
+        without_server = without_server or not service.usable(True)     # The same wish in the words of the settings.
+    if without_server and (code := broken_promise(asked)):
+        raise UnblockError(code)                # Only the person can take a promise back. What runs now goes on.
     service.loop.run(service.auto.leave(closed=not without_server and bool(service_truth.sealed(asked).get('sealed'))))
-    if strong or asked['auto'] and not (without_server or only or asked['chain'] or service.usable(False, country=asked['country'])):
+    if search:
         if remember:
             service.save_options(changes)
         service.jobs.start('auto.start', lambda job: service.auto.work(job, asked), key='auto')
         return
-    if not without_server and not asked['chain'] and changes.get('mode') == 'blocked' and changes.get('use_desync'):
-        without_server = not service.usable(True)       # The same wish in the words of the settings.
     if without_server:
         domains = changes.get('domains') or (service.private.get('without_server') or {}).get('domains', [])
         service.connection.start({**service.options(changes), **WITHOUT_SERVER, 'domains': domains, **reached,
@@ -278,6 +282,8 @@ def save_options(service, **changes):
     names = now if auto.hoping else (*KEPT, 'allow_public', 'use_tor', 'use_warp') if auto.running else KEPT
     if wishes := {name: now[name] for name in names if now[name] != before[name]}:
         service.loop.submit(service.auto.change(**wishes))
+    if now['shield'] != before['shield'] and now['shield'] != 'one':
+        service.loop.submit(service.auto.raised())
     if any(now[name] != before[name] for name in ('avoid_countries', 'allow_public')):
         service.connection.look_again()         # Away from there, or back when nothing else has worked.
 
@@ -343,12 +349,17 @@ async def recover(service, job, keep):
 
 # Why a site does not open -----------------------------------------------------
 
-@job('diagnose', host=str, country=(str, None))
-async def diagnose(service, job, host, country):
-    """`country` is a two-letter code. Without it only the Russian list of approved sites is tried."""
+@job('diagnose', host=str, country=(str, None), agree=(bool, False))
+async def diagnose(service, job, host, country, agree):
+    """`country` is a two-letter code. Without it only the Russian list of approved sites is tried.
+
+    The site is asked past the server, so it sees the address of the person: see `service_truth.ask_first`.
+    """
     from . import diagnose as module
     from .service_sites import typed
-    report = await module.diagnose(typed(host), country=country)
+    host = typed(host)
+    service_truth.ask_first(service, agree)
+    report = await module.diagnose(host, country=country)
     service.found(report)
     server = service.private.get('server')
     advice = module.advise(report, has_nodes=bool(service.usable(True)), has_own_server=bool(server),
@@ -395,11 +406,12 @@ def _strategy(value):
     return Strategy.from_dict(value)
 
 
-@job('desync.find', host=str)
-async def desync_find(service, job, host):
+@job('desync.find', host=str, agree=(bool, False))
+async def desync_find(service, job, host, agree):
     from . import desync
     from .service_sites import typed
     host = typed(host)
+    service_truth.ask_first(service, agree)
     result = await desync.find(host)
     if result.strategy is not None:
         service.keep_strategy(result.strategy)
@@ -414,10 +426,11 @@ async def desync_find(service, job, host):
         for trial in result.trials])
 
 
-@action('desync.start', strategy=(str, None))
-def desync_start(service, strategy):
+@action('desync.start', strategy=(str, None), agree=(bool, False))
+def desync_start(service, strategy, agree):
     from . import desync
     chosen = _strategy(strategy) if strategy else service.strategy()
+    service_truth.ask_first(service, agree)     # Whatever uses this port goes past the server.
 
     async def run():
         running = service.tools.get('desync')
@@ -476,10 +489,11 @@ def _telegram_follow(service):
         service.loop.run(renew())
 
 
-@action('telegram.start')
-def telegram_start(service):
+@action('telegram.start', agree=(bool, False))
+def telegram_start(service, agree):
     """The reply holds the link with the proxy secret, because the person asked for it."""
     from . import telegram_ws
+    service_truth.ask_first(service, agree)     # Telegram sees the address of the person on this way.
 
     async def run():
         running = service.tools.get('telegram')

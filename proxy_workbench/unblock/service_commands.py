@@ -286,7 +286,7 @@ def checks(rows):
 def _check(args):
     """The sites as this computer gets them now. Changes nothing."""
     with Client(args) as client:
-        result = client.job('sites.check', sites=args.site)
+        result = client.job('sites.check', sites=args.site, agree=args.agree)
         where = f' ({result["country"]})' if result['country'] else ''
         lines = [tr('Через соединение', 'Through the connection') + where if result['through'] else
                  tr('Напрямую, без соединения', 'Directly, without a connection') + where, *checks(result['checks'])]

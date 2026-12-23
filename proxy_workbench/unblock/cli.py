@@ -90,6 +90,10 @@ def _parser():
     def command(name, ru, en, parent=commands):
         return parent.add_parser(name, parents=[shared], help=tr(ru, en), description=tr(ru, en))
 
+    def past(item):
+        item.add_argument('--agree', action='store_true', help=tr(
+            'можно мимо сервера, даже если выбрано скрывать адрес', 'may go past the server although the address is to stay hidden'))
+
     def group(name, ru, en):
         found = commands.add_parser(name, help=tr(ru, en), description=tr(ru, en))
         return found.add_subparsers(dest='what', required=True, parser_class=Parser, metavar='ACTION')
@@ -125,6 +129,7 @@ def _parser():
     item.add_argument('site', nargs='*', default=[ai_services.ALL], help=tr(
         'сайт или имя: chatgpt, claude, gemini… Без имён проверяются все нейросети',
         'a site or a name: chatgpt, claude, gemini… Without names, all AI services'))
+    past(item)
 
     item = command('diagnose', 'узнать, почему не открывается сайт', 'find out why a site does not open')
     item.add_argument('host', nargs='?', help=tr('адрес сайта', 'site address'))
@@ -132,12 +137,16 @@ def _parser():
                                                           'country whose approved sites to try'))
     item.add_argument('--whitelist', action='store_true',
                       help=tr('проверить, открываются ли только разрешённые сайты', 'check whether only approved sites open'))
+    past(item)
 
     sub = group('desync', 'открыть сайт без сервера', 'open a site without a server')
-    command('find', 'подобрать способ для сайта', 'find a way for a site', sub).add_argument('host')
+    item = command('find', 'подобрать способ для сайта', 'find a way for a site', sub)
+    item.add_argument('host')
+    past(item)
     item = command('run', 'держать локальный прокси до Ctrl+C', 'keep the local proxy until Ctrl+C', sub)
     item.add_argument('--strategy', help=tr('способ из desync find', 'a way from desync find'))
-    command('telegram', 'вернуть Telegram без сервера, до Ctrl+C', 'bring Telegram back without a server, until Ctrl+C')
+    past(item)
+    past(command('telegram', 'вернуть Telegram без сервера, до Ctrl+C', 'bring Telegram back without a server, until Ctrl+C'))
 
     sub = group('server', 'настроить свой сервер', 'set up a server of your own')
     command('key', 'создать ключ SSH для своего сервера', 'make an SSH key for your server', sub)
@@ -695,7 +704,7 @@ def _diagnose(args):
             result = client.job('whitelist.check', country=args.country)
             return client.show(result, say(FINDINGS, 'whitelist_only') if result['active'] else tr(
                 'Белого списка в этой сети нет.', 'This network has no approved list.'))
-        result = client.job('diagnose', host=args.host, country=args.country)
+        result = client.job('diagnose', host=args.host, country=args.country, agree=args.agree)
         lines = [say(FINDINGS, result['code'])]
         if result.get('redirect'):
             lines.insert(0, tr(f'Сайт ведёт на {result["redirect"]}, вывод о нём.',
@@ -707,19 +716,19 @@ def _diagnose(args):
 def _desync(args):
     if args.what == 'find':
         with Client(args) as client:
-            result = client.job('desync.find', host=args.host)
+            result = client.job('desync.find', host=args.host, agree=args.agree)
             text = {'direct': ('Сайт открывается и так.', 'The site opens as it is.'),
                     'found': (f'Способ найден: {result["strategy"]}. Включить: proxy-workbench unblock desync run',
                               f'Found a way: {result["strategy"]}. Turn it on: proxy-workbench unblock desync run')}
             client.show(result, tr(*text.get(result['code'], ('Ни один способ не помог. Нужен сервер.', 'No way worked. A server is needed.'))))
             return 0 if result['code'] in text else 1
-    return foreground(args, 'desync', lambda client: client.act('desync.start', strategy=args.strategy), lambda reply: tr(
+    return foreground(args, 'desync', lambda client: client.act('desync.start', strategy=args.strategy, agree=args.agree), lambda reply: tr(
         f'Прокси для программ: 127.0.0.1:{reply["port"]}. Остановить: Ctrl+C.',
         f'Proxy for programs: 127.0.0.1:{reply["port"]}. Stop: Ctrl+C.'))
 
 
 def _telegram(args):
-    return foreground(args, 'telegram', lambda client: client.act('telegram.start'), lambda reply: tr(
+    return foreground(args, 'telegram', lambda client: client.act('telegram.start', agree=args.agree), lambda reply: tr(
         f'Откройте ссылку на этом компьютере, пока программа работает:\n{reply["link"]}\nОстановить: Ctrl+C.',
         f'Open the link on this computer while the program is running:\n{reply["link"]}\nStop: Ctrl+C.'))
 

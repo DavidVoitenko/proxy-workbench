@@ -19,6 +19,7 @@ import time
 from .. import local_network
 from .controller import (LOOPBACK, TEST_URL, Barrier, Closer, Core, Cores, Result, Traffic, check, expected_status,
                          measure, rank, refused)
+from . import pins
 from .model import UnblockError, port as _port, unique
 from .profile import DIRECT as _DIRECT, LOOPBACK_NETWORKS, TUN_NETWORKS, captured, sealed as _sealed
 from .runtime_guests import Guests
@@ -152,7 +153,7 @@ class Session(Guests):
                 self._barrier = self._hold()
                 self._stack = ExitStack()
                 self._cores = self._stack.enter_context(self._make_cores())
-                pool = _pool(nodes)
+                pool = self._checked(_pool(nodes), options)
                 live = self._pick(pool, options)
                 self._device = self._question(options)      # The last step before the first change.
                 try:
@@ -202,7 +203,8 @@ class Session(Guests):
         self._running()
         options = self._accept(options if options is not None else self._options)
         pool = _pool(nodes)
-        self._consent(pool)
+        self._consent(pool)                 # Before anybody is asked where the name of a stranger leads.
+        pool = self._checked(pool, options)
         live = self._pick(pool, options)
         device = self._question(options) if self._device is None else None
         with self._op:
@@ -519,9 +521,24 @@ class Session(Guests):
             config.update({'allow-lan': False, 'bind-address': LOOPBACK})
         return _sealed(captured(config))
 
+    @staticmethod
+    def _checked(pool, options):
+        """Without the servers of strangers whose name leads into a private network or nowhere, see `pins`."""
+        good, chain = {node.key for node in pins.look(pool)}, _route(options)
+        lost = [node for node in pool if node.key not in good]
+        if chain and any(node.key in chain or node.key[:16] in chain for node in lost) or lost and not good:
+            raise UnblockError('no_working_node')
+        return tuple(node for node in pool if node.key in good)
+
+    @staticmethod
+    def _hosted(nodes, options):
+        """The options with the addresses of these names, also for the process of the administrator."""
+        return replace(options, hosts=tuple(f'{name}={",".join(found)}' for name, found in pins.table(nodes).items())
+                       ) if hasattr(options, 'hosts') else options
+
     def _load(self, core, nodes, options, *, port):
         """Load the configuration without the nodes that the core itself refuses."""
-        nodes, chain = tuple(nodes), _route(options)
+        nodes, chain, options = tuple(nodes), _route(options), self._hosted(nodes, options)
         if not chain:                       # A chain is complete or it is another route.
             nodes = tuple(node for node in nodes if node.key not in self._refused) or nodes
         bypass = getattr(options, 'desync_port', None) is not None and getattr(options, 'mode', None) == 'blocked'
@@ -665,6 +682,7 @@ class Session(Guests):
             raise
         with self._lock:
             before, past = self._node(self._current), {*getattr(self._options, 'direct_apps', ())}
+            some = getattr(self._options, 'mode', None) in ('blocked', 'except')
             keep = self._current if before is not None and named.get(self._current) == before else None
             keep = keep if keep in groups[OPEN].members else None       # Now it may be only a link of a chain.
             self._pool, self._live, self._options = pool, live, options
@@ -678,6 +696,8 @@ class Session(Guests):
             core.controller.select(OPEN, keep or REJECT)
         if past - {*getattr(options, 'direct_apps', ())}:
             core.controller.close_rule('direct-apps')   # Or a program would go on past the connection for hours.
+        if some and getattr(options, 'mode', None) == 'all':
+            core.controller.close_past(OPEN)            # The same for every page that went directly until now.
         # Who has left the list may have left it because nobody may use him any more.
         welcome = before is not None and (finish or before.key in {node.key for node in pool})
         self._leave(core, keep, welcome and self._state == 'on' and not self._failed)

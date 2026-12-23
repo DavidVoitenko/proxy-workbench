@@ -37,6 +37,7 @@ from urllib.parse import urlencode, urlsplit
 from .. import pace, vpn_core, vpn_distribution
 from ..vpn_exits import VpnError
 from .local_ports import LOOPBACK, Barrier, free_port as _free_port     # noqa: F401  (`Barrier` is used by `runtime`)
+from . import pins
 from .model import SECRETS, UnblockError, unique
 from .profile import with_own_dns
 
@@ -270,6 +271,7 @@ class Controller:
             told = row.get('metadata') if type(row) is dict else None
             if type(told) is dict and told.get('network') == 'udp' and str(told.get('destinationPort')) != '53':
                 found[row.get('id')] = row.get('upload') or 0, row.get('download') or 0
+        return found
 
     def routes(self):
         """Private: where each live connection leads and what carries it: (inner, host, port, first outbound).
@@ -299,6 +301,11 @@ class Controller:
     def close_rule(self, name):
         """Close what a rule set has sent past everything else."""
         self.close_rows([row.id for row in self.connections() if row.rule == name])
+
+    def close_past(self, group):
+        """Close what goes neither through `group` nor stays in this network: the direct way is no longer allowed."""
+        self.close_rows([row.id for row in self.connections() if group not in row.chain and not row.rule.startswith(
+            ('helpers-', 'loopback-', 'private-')) and not any(name.startswith('Guest-') for name in row.chain)])
 
     def others(self, group, keep):
         """What goes through `group` and not through `keep` now, for `close_rows`."""
@@ -810,6 +817,7 @@ class _Scan:
         self.parallel, self.dns, self.cancelled, self.on_result = parallel, dns, cancelled, on_result
         self.results, self.working = {}, 0
         self.spoken = {} if spoken is None else spoken      # Key -> a server that got a connection from here.
+        self._hosts = {}                    # The names of strangers' servers, see `pins`.
         self._lock = threading.Lock()
         self.ended = False
 
@@ -826,9 +834,27 @@ class _Scan:
         if self.on_result:
             self.on_result(result)
 
+    def _links(self, node):
+        """The servers that the core speaks to for this one."""
+        return (node,)
+
+    def _pinned(self, nodes):
+        """Without the servers of strangers whose name leads into a private network or nowhere."""
+        links = {node.key: tuple(self._links(node)) for node in nodes}
+        rows = [link for part in links.values() for link in part]
+        good = {node.key for node in pins.look(rows)}
+        self._hosts.update(pins.table(rows))
+        left = [node for node in nodes if all(link.key in good for link in links[node.key])]
+        if len(left) < len(nodes):
+            keys = {node.key for node in left}
+            for node in nodes:
+                if node.key not in keys:
+                    self.found(Result(node, code='dns'))
+        return left
+
     def run(self, nodes):
         try:
-            self.batch(nodes)
+            self.batch(self._pinned([node for node in nodes if node.key not in self.results]))
         except BaseException:
             self.ended = True           # The rest of a long list must not delay the error.
             raise
@@ -861,7 +887,7 @@ class _Scan:
         config = {
             'mixed-port': 0, 'allow-lan': False, 'bind-address': LOOPBACK, 'mode': 'rule', 'log-level': 'silent',
             'ipv6': True, 'find-process-mode': 'off', 'geo-auto-update': False, 'tun': {'enable': False},
-            'profile': {'store-selected': False}, 'dns': self.dns or {'enable': False},
+            'profile': {'store-selected': False}, 'dns': self.dns or {'enable': False}, 'hosts': dict(self._hosts),
             'authentication': [f'{user}:{password}' for user in users],
             'proxies': self._proxies(users, nodes),
             'rules': [*(f'IN-USER,{user},{user}' for user in users), 'MATCH,REJECT'],
