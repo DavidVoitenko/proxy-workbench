@@ -5,7 +5,7 @@
   const label = name => uiLabel('unblock.safe.' + name);
   const ways = [['free', 'globe', 'free.never'], ['proxy', 'link', 'free.never'], ['paid', 'key'], ['own', 'cpu'], ['none', 'wifi']];
   const boxes = new Set();
-  let dialog = null, told = false;
+  let dialog = null, place = null, told = false;
 
   function make(tag, cls = '', text = '') {
     const item = document.createElement(tag);
@@ -94,10 +94,10 @@
       head.append(title, close);
       dialog.append(head, body);
       document.body.append(dialog);
-      body.id = 'pw-safe-body';
+      place = body;
       name();
     }
-    show($('pw-safe-body'));      // Only now it is known whether the Internet page works here.
+    show(place);      // Only now it is known whether the Internet page works here.
     dialog.showModal();
     dialog.scrollTop = 0;
     dialog.querySelector('h2').focus({preventScroll: true});

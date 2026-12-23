@@ -25568,7 +25568,7 @@ function setupStartChoice() {
   const label = name => uiLabel('unblock.safe.' + name);
   const ways = [['free', 'globe', 'free.never'], ['proxy', 'link', 'free.never'], ['paid', 'key'], ['own', 'cpu'], ['none', 'wifi']];
   const boxes = new Set();
-  let dialog = null, told = false;
+  let dialog = null, place = null, told = false;
 
   function make(tag, cls = '', text = '') {
     const item = document.createElement(tag);
@@ -25657,10 +25657,10 @@ function setupStartChoice() {
       head.append(title, close);
       dialog.append(head, body);
       document.body.append(dialog);
-      body.id = 'pw-safe-body';
+      place = body;
       name();
     }
-    show($('pw-safe-body'));      // Only now it is known whether the Internet page works here.
+    show(place);      // Only now it is known whether the Internet page works here.
     dialog.showModal();
     dialog.scrollTop = 0;
     dialog.querySelector('h2').focus({preventScroll: true});
@@ -36961,16 +36961,8 @@ function setupDiagnosticsListeners() {
       if (box.isConnected) fill(box, [...(part === 'rows' ? [] : [now()]), ...(part === 'now' ? [] : rows())]);
       else boxes.delete(box);
     }
-    const hero = document.querySelector('#ob-hero .ob-hero-text');
-    if (!hero) return;
-    let place = $('ob-guard-ask');
-    if (!place) {
-      place = make('div');
-      place.id = 'ob-guard-ask';
-      place.setAttribute('role', 'status');
-      hero.querySelector('#ob-next').before(place);
-    }
-    const card = question();
+    if (!$('ob-guard-ask')) return;
+    const place = $('ob-guard-ask'), card = question();
     place.hidden = !card;
     $('ob-hero').toggleAttribute('data-guard-asks', asks());
     fill(place, card ? [card] : []);
