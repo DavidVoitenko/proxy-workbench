@@ -15,4 +15,5 @@
     <string name="hint_friend">یکی از نزدیکان اینترنتش را با شما به اشتراک می‌گذارد</string>
     <string name="hint_report">به دیگران در همان شبکه کمک می‌کند</string>
     <string name="hint_update">نسخه‌های جدید، خودکار یا دستی</string>
+    <string name="hint_safe">چیزی که در این اتصال اندازه‌گیری شده است</string>
 </resources>

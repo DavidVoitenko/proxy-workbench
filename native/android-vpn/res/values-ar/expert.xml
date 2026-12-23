@@ -15,4 +15,5 @@
     <string name="hint_friend">يشاركك شخص مقرّب اتصال الإنترنت لديه</string>
     <string name="hint_report">يساعد أشخاصًا آخرين على الشبكة نفسها</string>
     <string name="hint_update">تحديثات تلقائية أو يدوية</string>
+    <string name="hint_safe">ما تم قياسه على هذا الاتصال</string>
 </resources>

@@ -95,6 +95,7 @@ final class MoreScreen extends Screen {
             case "RoutesScreen": return new RoutesScreen();
             case "MustScreen": return new MustScreen();
             case "ShieldScreen": return new ShieldScreen();
+            case "SafetyScreen": return new SafetyScreen();
             case "WhyScreen": return new WhyScreen();
             case "GiveScreen": return new GiveScreen(null);
             case "LinkScreen": return new LinkScreen();

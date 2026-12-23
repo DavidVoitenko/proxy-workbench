@@ -15,4 +15,5 @@
     <string name="hint_friend">Orang terdekat membagikan koneksi internetnya kepada Anda</string>
     <string name="hint_report">Membantu orang lain di jaringan yang sama</string>
     <string name="hint_update">Versi baru, otomatis atau manual</string>
+    <string name="hint_safe">Yang diukur pada koneksi ini</string>
 </resources>

@@ -101,8 +101,8 @@ Choose **Only the chosen ones** to send up to 50 selected apps through the VPN a
 
 ### Double protection: two servers in a row
 
-One server hides you from the sites, but its owner sees which sites you open, and free servers belong to strangers. The
-quiet line **Protection** below the big button, or **More → Protection**, lets you choose:
+One server hides you from the sites, but its owner sees which sites you open, and free servers belong to strangers.
+**More → For experienced people → Double protection** lets you choose:
 
 | Level | What it means |
 | --- | --- |
@@ -145,15 +145,15 @@ before, the VPN is off after a search in vain, and the page says that sites see 
 you are connected without a server and no pair is found, that connection goes on, and the main page says **No double protection now**.
 
 **Your own server or proxy** can be part of a pair. The app can try two of your own servers before looking for free ones.
-If the connection to your server supports suitable encryption, it can be the second one. A switch under **More
-details** lets you use it first. In the second position your server sees the first server’s address. The first server learns where
+If the connection to your server supports suitable encryption, it can be the second one. A switch on the
+same page lets you use it first. In the second position your server sees the first server’s address. The first server learns where
 yours stands. During a search several first servers can learn it, because the app tries them in turn. A SOCKS5 or HTTP proxy
 without TLS does not hide which sites you open, and Hysteria2, TUIC and WireGuard do not pass through another server here, so
 these can only be the first one. A proxy with TLS can be the second one, but then calls and games that need UDP do not work.
 When you add a server while a pair works, that pair goes on until a new one with your server has opened a page. A check that
 you start yourself on the page of your servers contacts them directly.
 
-Under **More details** you also choose the country of the first server. The second one has the country of the main page.
+On the same page you also choose the country of the first server. The second one has the country of the main page.
 **Another pair** starts a new search. If it finds no replacement, the home screen tells you the previous pair is still in use.
 
 **What it does not do.** A site knows you when you sign in. Your provider still sees that you use a VPN. If one person or
@@ -201,7 +201,7 @@ megabytes. On mobile data they are read again after three days. Without a networ
 
 ### Protection from bad servers
 
-**More → For experienced people → Protection** has two parts about this. **What is protected now** shows only what was checked in the present
+**More → For experienced people → What is protected now** shows only what was checked in the present
 connection, each line with its time: which address sites see, whether known sites are genuine, whether pages without
 encryption are stopped, and which of YouTube, Discord and Instagram open. Without a check there is no tick.
 
@@ -626,7 +626,7 @@ phone, and every control has a name for TalkBack.
 
 По умолчанию все сайты идут через сервер и видят его адрес. В **Ещё → Для опытных → Какие сайты через VPN** можно выбрать
 
-**Ещё → Для опытных → Защита** показывает, что проверено в этом подключении и когда: какой адрес видят сайты, настоящие
+**Ещё → Для опытных → Что защищено сейчас** показывает, что проверено в этом подключении и когда: какой адрес видят сайты, настоящие
 ли известные сайты, останавливаются ли незащищённые страницы и открываются ли YouTube, Discord и Instagram. Нет проверки —
 нет и галочки. Остальное работает само и только на чужих серверах, ваш собственный сервер не затрагивается:
 
@@ -673,7 +673,7 @@ phone, and every control has a name for TalkBack.
 ### Двойная защита
 
 Один сервер скрывает вас от сайтов, но его владелец видит, какие сайты вы открываете, а бесплатные серверы держат
-незнакомые люди. Строка **Защита** под большой кнопкой или **Ещё → Защита** даёт выбрать:
+незнакомые люди. Выбор — на странице **Ещё → Для опытных → Двойная защита**:
 
 * **Обычная** — один сервер. Сайты видят сервер, а не вас. Владелец сервера видит адреса сайтов, которые вы открываете.
 * **Двойная** — два сервера в двух странах. Первый знает вас, но не сайты. Второй — наоборот. Работает медленнее.
@@ -716,7 +716,7 @@ Hysteria2, TUIC и WireGuard здесь не проходят через дру�
 продолжит работать, пока новая пара с вашим сервером не откроет страницу. Проверка, которую вы сами запускаете на странице
 своих серверов, обращается к ним напрямую.
 
-В **Подробнее** можно выбрать страну первого сервера, а на главной странице — второго. **Другая пара** запускает новый
+Там же можно выбрать страну первого сервера, а на главной странице — второго. **Другая пара** запускает новый
 поиск. Если замены нет, на главной странице появится сообщение, что работает прежняя пара.
 
 Чего это не даёт: сайт узнает вас, если вы войдёте в аккаунт. Провайдер видит, что вы пользуетесь VPN. Если оба сервера держит

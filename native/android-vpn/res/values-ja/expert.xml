@@ -15,4 +15,5 @@
     <string name="hint_friend">身近な人がインターネットを共有してくれます</string>
     <string name="hint_report">同じネットワークを使う人の役に立ちます</string>
     <string name="hint_update">新しいバージョンを自動または手動で入手</string>
+    <string name="hint_safe">この接続で確認した内容</string>
 </resources>

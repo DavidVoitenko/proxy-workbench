@@ -11,7 +11,7 @@ final class WarpScreen extends Screen {
     @Override void build() {
         Parts p = new Parts(this);
         p.head(title(), true, true);
-        p.emblem(page, "shield", Parts.AZURE);
+        p.emblem(page, "guard", Parts.AZURE);
         p.lead(page, t("warp_ask"), true);
         p.risk(page, t("warp_address"));
         if (!Warp.accepted(app)) {

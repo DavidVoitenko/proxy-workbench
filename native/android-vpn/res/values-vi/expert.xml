@@ -15,4 +15,5 @@
     <string name="hint_friend">Người quen chia sẻ mạng với bạn</string>
     <string name="hint_report">Giúp những người khác trong cùng mạng</string>
     <string name="hint_update">Phiên bản mới, tự động hoặc thủ công</string>
+    <string name="hint_safe">Các thông số đã đo trên kết nối này</string>
 </resources>
