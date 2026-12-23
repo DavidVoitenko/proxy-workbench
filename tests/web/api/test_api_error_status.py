@@ -6,7 +6,7 @@ status instead of crashing the error path.
 """
 import unittest
 
-from proxy_workbench.api_v1_errors import (
+from proxy_workbench.web.api.v1_errors import (
     CODE_STATUS,
     ERROR_DOMAIN_STATUS,
     MESSAGES,

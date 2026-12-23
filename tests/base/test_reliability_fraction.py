@@ -7,7 +7,7 @@ invalid value is None, so callers can tell "measured as dead" apart from
 import math
 import unittest
 
-from proxy_workbench.core import reliability_fraction
+from proxy_workbench.base.admission import reliability_fraction
 
 
 class ReliabilityFraction(unittest.TestCase):
