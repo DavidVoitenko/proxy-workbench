@@ -383,8 +383,10 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 		country = places(proxies)
 	}
 	udp := func(int) int { return 0 }
+	loss := func(int) int { return -1 }
 	if fd == checkOnly && r.Calls {
 		udp = callTimes(proxies)
+		loss = callLoss(proxies)
 	}
 	view := func(now int, rows []tested) report {
 		view := report{Now: now, Rows: slices.Clone(refused), Slow: crawling}
@@ -407,6 +409,9 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 			}
 			if ms := udp(row.at); ms != 0 && row.delay > 0 {
 				view.Udp = append(view.Udp, [2]int{row.at, ms})
+				if pct := loss(row.at); pct >= 0 {
+					view.Loss = append(view.Loss, [2]int{row.at, pct})
+				}
 			}
 		}
 		return view
@@ -493,7 +498,7 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 	slices.SortStableFunc(best, func(a, b tested) int {
 		return cmp.Or(worth(a)-worth(b), b.delay-a.delay) // of two that are worth the same, the slower one proves itself
 	})
-	var taskKbps, taskUdp, taskSpread map[int]int
+	var taskKbps, taskUdp, taskSpread, taskLoss map[int]int
 	taskMissed := false
 	var taskFit map[int]int
 	if keepForTask && len(best) > 0 {
@@ -501,13 +506,13 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 		for i, row := range best {
 			candidateIDs[i] = row.at
 		}
-		rankedIDs, kbpsMap, udpMap, spreadMap, matched := r.evaluateTask(context.Background(), keptProxies, candidateIDs, func(at int) bool {
+		rankedIDs, kbpsMap, udpMap, spreadMap, lossMap, matched := r.evaluateTask(context.Background(), keptProxies, candidateIDs, func(at int) bool {
 			return nodeUnverified(nodes[at])
 		})
-		taskKbps, taskUdp, taskSpread = kbpsMap, udpMap, spreadMap
+		taskKbps, taskUdp, taskSpread, taskLoss = kbpsMap, udpMap, spreadMap, lossMap
 		taskMissed = !matched
 		if taskKbps != nil || taskUdp != nil {
-			taskFit = r.ranks(rankedIDs, taskKbps, taskUdp, taskSpread)
+			taskFit = r.ranks(rankedIDs, taskKbps, taskUdp, taskSpread, taskLoss)
 		}
 		byAt := make(map[int]tested, len(best))
 		for _, row := range best {
@@ -564,6 +569,9 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 	}
 	if len(taskSpread) > 0 {
 		last.Spread = spreadList(taskSpread)
+	}
+	if len(taskLoss) > 0 {
+		last.Loss = lossList(taskLoss)
 	}
 	if taskMissed {
 		last.TaskMissed = true

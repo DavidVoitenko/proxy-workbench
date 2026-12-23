@@ -100,7 +100,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     private static final long UPGRADE_MS = 10_000L, UNCHECKED_WAIT_MS = 1_500L;
     private java.util.function.Consumer<Rotate.Outcome> rotateFinish;
     private String gamesOriginKey;
-    private int gamesOriginUdp, gamesSampled;
+    private int gamesOriginUdp, gamesOriginLoss = -1, gamesSampled;
     private long gamesEnd;
     private final Set<String> bare = new HashSet<>(); // servers of this search through which sites see the phone itself
     // The network that has been asked whether only approved sites open in it.
@@ -688,6 +688,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         gamesEnd = 0;
         gamesOriginKey = games ? TunnelService.lastKey() : null;
         gamesOriginUdp = games && TunnelService.health.state == Health.State.CONNECTED ? TunnelService.health.calls : 0;
+        gamesOriginLoss = games ? org.proxyworkbench.vpn.state.PacketLoss.known(gamesOriginKey) : -1;
         if (calls && TunnelService.lastKey() != null) { // the one that does not carry them
             addBounded(bare, TunnelService.lastKey(), MAX_TRACKED);
             wear(store.state, TunnelService.lastKey());
@@ -2292,6 +2293,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         long leftMs = forGames ? Math.max(0, gamesEnd - SystemClock.elapsedRealtime()) : 0;
         int priorSampled = gamesSampled;
         Map<Integer, Integer> measuredUdp = new java.util.LinkedHashMap<>();
+        Map<Integer, Integer> measuredLoss = new java.util.LinkedHashMap<>();
         Map<Integer, Task.Sample> taskSamples = new java.util.LinkedHashMap<>();
         long[] taskStartMs = {0L};
         boolean[] engineTaskMissed = {false};
@@ -2340,10 +2342,10 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             for (Map.Entry<Integer, Integer> entry : measuredUdp.entrySet()) {
                 int idx = entry.getKey();
                 if (idx >= 0 && idx < list.nodes.size()) {
-                    rows.add(new Calls.Measured(list.nodes.get(idx).key, entry.getValue()));
+                    rows.add(new Calls.Measured(list.nodes.get(idx).key, entry.getValue(), measuredLoss.getOrDefault(idx, -1)));
                 }
             }
-            String winner = Calls.pickBest(rows, gamesOriginKey, gamesOriginUdp);
+            String winner = Calls.pickBest(rows, gamesOriginKey, gamesOriginUdp, gamesOriginLoss);
             if (winner != null) {
                 for (int i = 0; i < list.nodes.size(); i++) {
                     if (winner.equals(list.nodes.get(i).key)) {
@@ -2405,7 +2407,11 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
                     if (!halfway) {
                         alive.add(candidate);
                         int udpMs = report.udp.getOrDefault(row.getKey(), 0);
-                        if (udpMs > 0) measuredUdp.put(row.getKey(), udpMs);
+                        if (udpMs > 0) {
+                            measuredUdp.put(row.getKey(), udpMs);
+                            int lossVal = report.loss.getOrDefault(row.getKey(), -1);
+                            if (lossVal >= 0) measuredLoss.put(row.getKey(), lossVal);
+                        }
                     }
                     continue;
                 }
@@ -2416,7 +2422,8 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
                         int kbpsVal = report.kbps.getOrDefault(row.getKey(), 0);
                         int udpVal = report.udp.getOrDefault(row.getKey(), 0);
                         int spreadVal = report.spread.getOrDefault(row.getKey(), -1);
-                        taskSamples.put(row.getKey(), new Task.Sample(row.getKey(), row.getValue(), kbpsVal, udpVal, spreadVal, Verify.checked(candidate)));
+                        int lossVal = report.loss.getOrDefault(row.getKey(), -1);
+                        taskSamples.put(row.getKey(), new Task.Sample(row.getKey(), row.getValue(), kbpsVal, udpVal, spreadVal, lossVal, Verify.checked(candidate)));
                     }
                     continue;
                 }

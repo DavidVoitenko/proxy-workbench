@@ -3952,9 +3952,22 @@
     const key = !on ? '' : looking ? 'calls.looking' : callsNone && found === 'blocked' ? 'calls.none' :
       found === 'blocked' ? whole ? 'calls.blocked' : view?.capabilities?.device ? 'calls.blockedOff' : '' : whole ? ['pass', 'checking'].includes(found) ? 'calls.' + found : '' : found === 'pass' && view?.capabilities?.device ? 'calls.passOff' : '';
     el('calls').hidden = !key;
-    write(el('calls-state'), key ? label(key) : '');
+    const loss = truth().calls_loss;
+    const hasLoss = (key === 'calls.pass' || key === 'calls.passOff') && loss && Number.isFinite(loss.loss_pct);
+    let text = key ? label(key) : '';
+    let poorLoss = false;
+    if (hasLoss) {
+      const pct = Math.max(0, Math.min(100, Math.round(loss.loss_pct)));
+      const level = pct <= 1 ? 'good' : pct <= 5 ? 'fair' : 'poor';
+      poorLoss = level === 'poor';
+      const extra = [];
+      if (Number.isFinite(loss.delay_ms) && loss.delay_ms > 0) extra.push(speed(loss.delay_ms));
+      extra.push(t('loss.line', {pct: new Intl.NumberFormat(lang).format(pct), word: t('loss.' + level)}));
+      text += ' · ' + extra.join(' · ');
+    }
+    write(el('calls-state'), text);
     // Who has chosen one constant server keeps it.
-    el('calls-other').hidden = !['calls.blocked', 'calls.blockedOff'].includes(key) || nodes().length < 2 || session().strategy === 'manual';
+    el('calls-other').hidden = !(['calls.blocked', 'calls.blockedOff'].includes(key) || (poorLoss && ['calls.pass', 'calls.passOff'].includes(key))) || nodes().length < 2 || session().strategy === 'manual';
   }
 
   function updateHome(phase, title, busy, on, stranger, current, nowText, full) {

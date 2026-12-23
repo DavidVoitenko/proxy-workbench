@@ -18,7 +18,8 @@ from weakref import WeakKeyDictionary
 
 from proxy_workbench.network import line_check
 from ..nodes.model import UnblockError
-from .jobs import action, job
+from . import loss as service_loss
+from .jobs import action, blocking, job
 from .truth import ask_first
 from .tools import through
 
@@ -181,6 +182,13 @@ async def check_line(service, job, browser, agree):
                     async with asyncio.timeout(40):
                         await work[name](look, way)
                     now[name]['state'] = 'done'
+                    if name == 'speed' and look.now['way'] == 'server':
+                        session = service.connection.session
+                        if session is not None and view.get('current') and service.truth._asks(service.connection.settings):
+                            with suppress(Exception):
+                                stats = await blocking(service_loss.probe_loss, session.port)
+                                if stats is not None:
+                                    service.truth.record_loss((view['current']['id'], service.network()), stats)
                 except (line_check.NoAnswer, TimeoutError, OSError, ValueError):
                     now[name]['state'] = 'failed'
                 except Exception as exc:        # The errors of httpx have no common base with those above.

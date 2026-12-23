@@ -21,6 +21,7 @@ import time
 
 from ..ways import stun
 from ..nodes.model import UnblockError
+from . import loss as service_loss
 from .jobs import action, blocking, job
 
 
@@ -189,18 +190,20 @@ class Truth:
 
     def __init__(self, service):
         self._service = service
-        self.calls, self.other_vpn, self.partly = None, False, False
+        self.calls, self.calls_loss, self.other_vpn, self.partly = None, None, False, False
         self._seen, self._since, self._task, self._rounds, self._tries = None, 0.0, None, [], [0.0]
-        self._passes, self._looked, self._quiet_since = {}, 0.0, None
+        self._passes, self._loss, self._looked, self._quiet_since = {}, {}, 0.0, None
 
     def view(self):
         connection = self._service.connection
         live = self._seen is not None
         hidden = live and self._service.auto.hidden(self._seen[0]) is not None
         age = time.monotonic() - self._since
+        asks = live and self._asks(connection.settings)
         return dict(
             calls={True: 'pass', False: 'blocked'}.get(self.calls, 'unknown' if not self._rounds else None)
-            if live and self._asks(connection.settings) else None,
+            if asks else None,
+            calls_loss=self._loss_view() if asks else None,
             address=None if not live or hidden else 'checking' if age < PATIENCE else 'unknown',
             other_vpn=live and self.other_vpn,
             partly=live and self.partly and self._service.options()['device'],
@@ -221,7 +224,7 @@ class Truth:
             self._service.loop.submit(blocking(_notice, 'noticePartly', language and language()))
 
     def forget(self):
-        self._seen, self.calls, self._rounds = None, None, []
+        self._seen, self.calls, self.calls_loss, self._rounds = None, None, None, []
         if self._task is not None:
             self._task.cancel()
             self._task = None
@@ -241,6 +244,7 @@ class Truth:
             self.forget()
             self._seen, self._since = seen, now
             self.calls = self._known(seen)
+            self.calls_loss = self._known_loss(seen) if self.calls is True else None
             self._rounds = [] if self.calls is not None or not self._asks(connection.settings) else [
                 now + pause for pause in ROUNDS]
             self._tries = [now + pause for pause in (0, 5, 20)]
@@ -291,9 +295,36 @@ class Truth:
     def _told(self, seen, found):
         if self._seen == seen:
             self.calls, self._rounds = found, []
+            if not found:
+                self.calls_loss = None
         self._passes[seen] = found, time.monotonic() + _KNOWN
         while len(self._passes) > 200:
             del self._passes[next(iter(self._passes))]
+
+    def _known_loss(self, seen):
+        found, end = self._loss.get(seen, (None, 0.0))
+        return found if time.monotonic() < end else None
+
+    def record_loss(self, seen, stats):
+        if type(stats) is not dict or not stats.get('ok'):
+            return
+        if self._seen == seen:
+            self.calls_loss = stats
+        self._loss[seen] = stats, time.monotonic() + _KNOWN
+        while len(self._loss) > 200:
+            del self._loss[next(iter(self._loss))]
+
+    def _loss_view(self):
+        if type(self.calls_loss) is not dict or not self.calls_loss.get('ok'):
+            return None
+        return dict(
+            loss_pct=self.calls_loss.get('loss_pct'),
+            delay_ms=self.calls_loss.get('delay_ms'),
+            spread_ms=self.calls_loss.get('spread_ms'),
+            level=self.calls_loss.get('level'),
+            sent=self.calls_loss.get('sent'),
+            got=self.calls_loss.get('got'),
+        )
 
     async def clock(self):
         """Whether the clock of this computer may be why nothing answers. Asked only after everything has failed."""
@@ -357,6 +388,7 @@ async def calls_server(service, job):
                 await use(None)
         if connection.session is not session and last[0] and service.private.get('selected') == last[0]:
             service.private.set(selected=pinned)    # Our last try is no choice of the person for the next connection.
+    best_fallback = None
     try:
         for index, ident in enumerate(nodes[:8]):
             job.progress(index, len(nodes[:8]))
@@ -366,11 +398,28 @@ async def calls_server(service, job):
                 if found is not None:
                     truth._told((ident, network), found)
                 if found:
-                    return dict(id=ident)
+                    stats = None
+                    with suppress(Exception):
+                        stats = await blocking(service_loss.probe_loss, session.port, probes=10, window=1.2)
+                    if stats is None or (type(stats) is dict and stats.get('ok') and stats.get('loss_pct', 100) <= service_loss.GOOD_MAX):
+                        if stats is not None:
+                            truth.record_loss((ident, network), stats)
+                        return dict(id=ident)
+                    if type(stats) is dict and stats.get('ok'):
+                        truth.record_loss((ident, network), stats)
+                        candidate = (service_loss.score(stats.get('delay_ms'), stats.get('loss_pct')), ident, stats)
+                        if best_fallback is None or candidate[0] < best_fallback[0]:
+                            best_fallback = candidate
     except asyncio.CancelledError:
         from .steps import _surely
         await _surely(back())
         raise
+    if best_fallback is not None:
+        _, best_id, best_stats = best_fallback
+        with suppress(UnblockError):
+            await use(best_id)
+            truth.record_loss((best_id, network), best_stats)
+            return dict(id=best_id)
     await back()
     raise UnblockError('no_calls_server')
 

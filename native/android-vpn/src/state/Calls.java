@@ -21,10 +21,16 @@ public final class Calls {
     public static final class Measured {
         public final String key;
         public final int udpMs;
+        public final int lossPct;
 
         public Measured(String key, int udpMs) {
+            this(key, udpMs, -1);
+        }
+
+        public Measured(String key, int udpMs, int lossPct) {
             this.key = key;
             this.udpMs = udpMs;
+            this.lossPct = lossPct;
         }
     }
 
@@ -59,35 +65,51 @@ public final class Calls {
     }
 
     /**
-     * Picks the server with the lowest positive UDP answer time.
-     * Servers without UDP (<= 0) never win. Ties keep the present server, and the present server
-     * stays when the gain is below GAIN_MS. Returns null when no switch should happen.
+     * Picks the server with the lowest positive UDP answer time, penalizing packet loss.
+     * Servers without UDP (<= 0) never win. Ties prefer fewer lost packets, then keep the
+     * present server, and the present server stays when the gain is below GAIN_MS.
      */
     public static String pickBest(List<Measured> candidates, String presentKey, int presentUdpMs) {
+        return pickBest(candidates, presentKey, presentUdpMs, -1);
+    }
+
+    public static String pickBest(List<Measured> candidates, String presentKey, int presentUdpMs, int presentLossPct) {
         if (candidates == null || candidates.isEmpty()) return null;
         int current = presentUdpMs;
-        if (current <= 0 && presentKey != null) {
+        int currentLoss = presentLossPct;
+        if (presentKey != null) {
             for (Measured row : candidates) {
                 if (row != null && presentKey.equals(row.key) && row.udpMs > 0) {
-                    current = row.udpMs;
+                    if (current <= 0) current = row.udpMs;
+                    if (currentLoss < 0 && row.lossPct >= 0) currentLoss = row.lossPct;
                     break;
                 }
             }
         }
         Measured best = null;
+        int bestScore = Integer.MAX_VALUE;
         for (Measured row : candidates) {
             if (row == null || row.key == null || row.udpMs <= 0) continue;
-            if (best == null) {
+            int score = row.udpMs + PacketLoss.penaltyMs(row.lossPct);
+            if (best == null || score < bestScore) {
                 best = row;
-            } else if (row.udpMs < best.udpMs) {
-                best = row;
-            } else if (row.udpMs == best.udpMs && presentKey != null && presentKey.equals(row.key) && !presentKey.equals(best.key)) {
-                best = row;
+                bestScore = score;
+            } else if (score == bestScore) {
+                int rowLoss = Math.max(0, row.lossPct);
+                int bestLoss = Math.max(0, best.lossPct);
+                if (rowLoss < bestLoss) {
+                    best = row;
+                } else if (rowLoss == bestLoss && presentKey != null && presentKey.equals(row.key) && !presentKey.equals(best.key)) {
+                    best = row;
+                }
             }
         }
         if (best == null) return null;
         if (presentKey != null && presentKey.equals(best.key)) return null;
-        if (current > 0 && current - best.udpMs < GAIN_MS) return null;
+        if (current > 0) {
+            int currentScore = current + PacketLoss.penaltyMs(currentLoss);
+            if (currentScore - bestScore < GAIN_MS) return null;
+        }
         return best.key;
     }
 
