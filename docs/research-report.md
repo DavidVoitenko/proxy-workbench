@@ -72,6 +72,8 @@ with `socks5`), saved outcome, rounded latency in milliseconds and request count
 The outcome follows the saved Boolean verdict, with the historical last-success
 marker used only when the verdict is absent. Missing or invalid numbers stay blank.
 
+The [history notebook](../examples/notebooks/history.ipynb) plots pass rates, latency and unknown outcomes with invented data. Keep any private exports and their chart outputs local.
+
 An `unknown` row retains just its sequence, result and a fixed reason.
 
 | Reason | Meaning |

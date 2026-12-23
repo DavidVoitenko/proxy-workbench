@@ -4,6 +4,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+- Added a notebook with invented history data showing pass rates, latency distributions and unknown outcomes.
+
 - Added English translations to run.sh error messages while preserving the existing Russian messages.
 - The Docker gateway applies sensitive-destination restrictions to its public pool without changing authentication or redacted statistics. Шлюз Docker ограничивает доступ к чувствительным сервисам через публичные прокси, сохраняя прежнюю авторизацию и скрытие адресов.
 - Merged "Keep private access current" links into a single row on docs/README.md.
