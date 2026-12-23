@@ -60,6 +60,7 @@ jobs:
     uses: ./.github/workflows/nightly.yml
     with:
       macos-tested: ${{ vars.PWB_MACOS_TESTED }}
+      skip-arm64: true
     permissions:
       contents: read
 

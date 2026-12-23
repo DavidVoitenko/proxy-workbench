@@ -7,11 +7,13 @@ import contextlib
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
 import sys
 import tempfile
+from textwrap import dedent
 import types
 import unittest
 
@@ -338,6 +340,128 @@ class WorkflowContract(unittest.TestCase):
         self.assertIn('git push --force', publish)
         for item in ('fresh.txt', 'proxies.txt', 'fresh.json', 'proxies.json', 'README.md', 'servers', 'proxies'):
             self.assertIn(item, publish)
+
+    @staticmethod
+    def _step_script(step_name: str) -> str:
+        pattern = rf'      - name: {re.escape(step_name)}\n(?:        (?!run:).*\n)*        run: \|\n((?:          .*\n|\n)+)'
+        match = re.search(pattern, WORKFLOW)
+        if not match:
+            raise AssertionError(f'Missing bash step: {step_name}')
+        return dedent(match.group(1))
+
+    @unittest.skipIf(os.name == 'nt', 'runs the workflow shell step')
+    def test_prepare_snapshot_fails_on_transient_git_error_and_allows_first_run(self):
+        script = self._step_script('Prepare branch snapshot')
+        cases = [
+            ('ls-remote transient error', {'LS_REMOTE_RC': '128', 'FETCH_RC': '0'}, False, False),
+            ('fetch transient error', {'LS_REMOTE_RC': '0', 'FETCH_RC': '128'}, False, False),
+            ('branch does not exist yet', {'LS_REMOTE_RC': '2', 'FETCH_RC': '0'}, True, False),
+            ('branch exists and preserves previous fresh.txt', {'LS_REMOTE_RC': '0', 'FETCH_RC': '0'}, True, True),
+        ]
+        for label, extra_env, should_pass, expect_prev in cases:
+            with self.subTest(case=label), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                fake_bin = root / 'bin'
+                runner_temp = root / 'runner'
+                fake_bin.mkdir()
+                (runner_temp / 'fresh').mkdir(parents=True)
+                (runner_temp / 'fresh' / 'proxies.txt').write_text('http://45.10.1.1:8080\n', encoding='utf-8')
+                (runner_temp / 'fresh' / 'proxies.json').write_text(json.dumps({
+                    'checked_at': '2026-12-23T12:00:00Z',
+                    'asked': 1, 'opened': 1, 'answered': 1, 'published': 1,
+                    'kinds': {'http': 1, 'socks5': 0}, 'countries': {'DE': 1},
+                }), encoding='utf-8')
+
+                fake_git = fake_bin / 'git'
+                fake_git.write_text(
+                    '#!/bin/sh\n'
+                    'cmd="$1"\n'
+                    'if [ "$cmd" = "init" ] || [ "$cmd" = "config" ]; then\n'
+                    '  exit 0\n'
+                    'fi\n'
+                    'if [ "$cmd" = "ls-remote" ]; then\n'
+                    '  exit "${LS_REMOTE_RC:-0}"\n'
+                    'fi\n'
+                    'if [ "$cmd" = "fetch" ]; then\n'
+                    '  exit "${FETCH_RC:-0}"\n'
+                    'fi\n'
+                    'if [ "$cmd" = "checkout" ]; then\n'
+                    '  printf "vless://u@198.51.100.1:443#%%F0%%9F%%87%%A9%%F0%%9F%%87%%AA%%20Germany%%2050%%20ms\\n" > fresh.txt\n'
+                    '  printf \'{"schema":1,"checked_at":"2026-12-23T11:00:00Z","published":1,"countries":{"DE":1}}\\n\' > fresh.json\n'
+                    '  exit 0\n'
+                    'fi\n'
+                    'exit 1\n',
+                    encoding='utf-8',
+                )
+                fake_git.chmod(0o755)
+                fake_python = fake_bin / 'python'
+                fake_python.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n', encoding='utf-8')
+                fake_python.chmod(0o755)
+
+                env = {
+                    **os.environ,
+                    **extra_env,
+                    'PATH': f'{fake_bin}:{os.environ.get("PATH", "")}',
+                    'RUNNER_TEMP': str(runner_temp),
+                    'GITHUB_REPOSITORY': 'DavidVoitenko/proxy-workbench',
+                    'GH_TOKEN': 'dummy',
+                }
+                proc = subprocess.run(['bash', '-c', script], cwd=ROOT, env=env, capture_output=True, text=True)
+                if should_pass:
+                    self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+                    out_dir = runner_temp / 'publish'
+                    self.assertTrue((out_dir / 'fresh.json').is_file())
+                    self.assertTrue((out_dir / 'README.md').is_file())
+                    self.assertTrue((out_dir / 'servers' / 'badge.svg').is_file())
+                    self.assertEqual((out_dir / 'fresh.txt').is_file(), expect_prev)
+                else:
+                    self.assertNotEqual(proc.returncode, 0, proc.stdout)
+
+    @unittest.skipIf(os.name == 'nt', 'runs the workflow shell step')
+    def test_hard_failure_turns_run_red_after_publishing_healthy_half(self):
+        head, publish = WORKFLOW.split('\n  publish:\n', 1)
+        collect = head.split('\n  collect:\n', 1)[1]
+        timeouts = [int(x) for x in re.findall(r'timeout-minutes:\s*(\d+)', WORKFLOW)]
+        self.assertGreaterEqual(timeouts[0] * 60, 660 + 540 + 240 + 240)
+        self.assertLessEqual(sum(timeouts), 35)
+        self.assertIn('hard_fail: ${{ steps.check.outputs.hard_fail }}', collect)
+        self.assertLess(publish.index('git push --force'), publish.index("needs.collect.outputs.hard_fail == 'true'"))
+        fail_block = publish.split("needs.collect.outputs.hard_fail == 'true'", 1)[1]
+        self.assertIn('exit 1', fail_block)
+
+        decide_script = self._step_script('Decide whether to publish')
+        expected = {
+            ('0', '0'): (0, 'true', 'false'),
+            ('0', '2'): (0, 'true', 'false'),
+            ('2', '0'): (0, 'true', 'false'),
+            ('2', '2'): (0, 'false', 'false'),
+            ('0', '1'): (0, 'true', 'true'),
+            ('1', '0'): (0, 'true', 'true'),
+            ('1', '2'): (1, 'false', 'true'),
+            ('2', '1'): (1, 'false', 'true'),
+            ('1', '1'): (1, 'false', 'true'),
+        }
+        for (srv_rc, prx_rc), (want_exit, want_pub, want_hard) in expected.items():
+            with self.subTest(srv_rc=srv_rc, prx_rc=prx_rc), tempfile.TemporaryDirectory() as tmp:
+                out_file = Path(tmp) / 'github_output'
+                out_file.write_text('', encoding='utf-8')
+                env = {
+                    **os.environ,
+                    'GITHUB_OUTPUT': str(out_file),
+                    'SRV_RC': srv_rc,
+                    'SRV_OK': 'true' if srv_rc == '0' else 'false',
+                    'PRX_RC': prx_rc,
+                    'PRX_OK': 'true' if prx_rc == '0' else 'false',
+                }
+                proc = subprocess.run(['bash', '-c', decide_script], env=env, capture_output=True, text=True)
+                self.assertEqual(proc.returncode, want_exit, proc.stderr + proc.stdout)
+                parsed = dict(
+                    line.split('=', 1)
+                    for line in out_file.read_text(encoding='utf-8').splitlines()
+                    if '=' in line
+                )
+                self.assertEqual(parsed.get('publish'), want_pub)
+                self.assertEqual(parsed.get('hard_fail'), want_hard)
 
 
 if __name__ == '__main__':

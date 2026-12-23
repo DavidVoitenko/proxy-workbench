@@ -23,11 +23,12 @@ jobs:
   collect:
     if: github.repository == 'DavidVoitenko/proxy-workbench'
     runs-on: ubuntu-latest
-    timeout-minutes: 22
+    timeout-minutes: 30
     permissions:
       contents: read
     outputs:
       publish: ${{ steps.check.outputs.publish }}
+      hard_fail: ${{ steps.check.outputs.hard_fail }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -81,13 +82,26 @@ jobs:
           fi
       - name: Decide whether to publish
         id: check
+        env:
+          SRV_OK: ${{ steps.servers.outputs.ok }}
+          SRV_RC: ${{ steps.servers.outputs.rc }}
+          PRX_OK: ${{ steps.proxies.outputs.ok }}
+          PRX_RC: ${{ steps.proxies.outputs.rc }}
         run: |
           set -eu
-          if [ "${{ steps.servers.outputs.ok }}" = "true" ] || [ "${{ steps.proxies.outputs.ok }}" = "true" ]; then
+          hard_fail=false
+          if [ "$SRV_RC" != "0" ] && [ "$SRV_RC" != "2" ]; then
+            hard_fail=true
+          fi
+          if [ "$PRX_RC" != "0" ] && [ "$PRX_RC" != "2" ]; then
+            hard_fail=true
+          fi
+          echo "hard_fail=$hard_fail" >> "$GITHUB_OUTPUT"
+          if [ "$SRV_OK" = "true" ] || [ "$PRX_OK" = "true" ]; then
             echo "publish=true" >> "$GITHUB_OUTPUT"
           else
             echo "publish=false" >> "$GITHUB_OUTPUT"
-            if [ "${{ steps.servers.outputs.rc }}" != "2" ] || [ "${{ steps.proxies.outputs.rc }}" != "2" ]; then
+            if [ "$hard_fail" = "true" ]; then
               exit 1
             fi
           fi
@@ -99,19 +113,28 @@ jobs:
           set -eu
           PREV="$RUNNER_TEMP/prev-servers"
           OUT="$RUNNER_TEMP/publish"
+          URL="https://github.com/${GITHUB_REPOSITORY}.git"
           rm -rf "$PREV" "$OUT"
           mkdir -p "$PREV" "$OUT"
-          if (
+          (
             cd "$PREV"
             git init -q
             git config credential.helper '!f() { echo "username=x-access-token"; echo "password=$GH_TOKEN"; }; f'
-            GIT_TERMINAL_PROMPT=0 git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" refs/heads/servers
-            git checkout -q FETCH_HEAD
-          ); then
-            echo "Loaded previous servers branch snapshot."
-          else
-            echo "No previous servers branch snapshot found."
-          fi
+            set +e
+            GIT_TERMINAL_PROMPT=0 git ls-remote --exit-code --heads "$URL" servers >/dev/null
+            rc=$?
+            set -e
+            if [ "$rc" -eq 0 ]; then
+              GIT_TERMINAL_PROMPT=0 git fetch -q --depth 1 "$URL" refs/heads/servers
+              git checkout -q FETCH_HEAD
+              echo "Loaded previous servers branch snapshot."
+            elif [ "$rc" -eq 2 ]; then
+              echo "No previous servers branch snapshot found."
+            else
+              echo "Failed to check whether branch servers exists (exit $rc)." >&2
+              exit "$rc"
+            fi
+          )
           python packaging/fresh_readme.py --new-dir "$RUNNER_TEMP/fresh" --prev-dir "$PREV" --out-dir "$OUT"
           test -s "$OUT/fresh.json"
           test -s "$OUT/README.md"
@@ -155,3 +178,8 @@ jobs:
           done
           git commit -m "Update fresh public servers"
           GIT_TERMINAL_PROMPT=0 git push --force "https://github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/servers
+      - name: Fail the run if one collector crashed
+        if: needs.collect.outputs.hard_fail == 'true'
+        run: |
+          echo "::error::Published the healthy list, but the other collector failed with a hard error."
+          exit 1
