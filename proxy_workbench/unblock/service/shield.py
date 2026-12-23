@@ -886,7 +886,7 @@ class Double:
                     continue                    # It has gone by itself meanwhile.
                 shield.send_away(pair.ident)
                 self._service.event(exc.code)
-                await connection.without(pair.second.node.key[:16], connection.settings, ())
+                await connection.without(pair.second.node.key[:16])
             else:
                 self.way, self._again, self._dead, self._failures = 'double', 0.0, 0.0, 0
                 self.code = connection.code = connection.reason = None
@@ -898,7 +898,7 @@ class Double:
         connection = self._service.connection
         for ident in pairs:
             if ident in (connection.settings.get('pairs') or ()):
-                await connection.without(ident.partition(':')[2], connection.settings, ())
+                await connection.without(ident.partition(':')[2])
         if not connection.settings.get('once') and not self._service.options()['allow_public']:
             self._consent = False
             self._base, self._settings = ({**settings, 'allow_public': False} for settings in (self._base, self._settings))

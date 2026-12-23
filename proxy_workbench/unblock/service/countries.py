@@ -376,6 +376,8 @@ async def other(service, job):
     it is another pair, and with Tor there is nothing to choose from.
     """
     connection = service.connection
+    while connection.session is not None and (connection.starting or connection._turn.locked()):
+        await asyncio.sleep(.05)                # The change before this one is still on its way.
     if not connection.steady():
         raise UnblockError('not_running')
     if connection.settings.get('pairs'):

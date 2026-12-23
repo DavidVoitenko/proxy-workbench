@@ -351,8 +351,9 @@ class Connection:
         """Whether a closed internet opens by itself as soon as a server works."""
         return not self._awaited or self.starting or self._service.auto.running or bool(self._service.auto._again)
 
-    async def without(self, ident, settings, nodes):
+    async def without(self, ident, settings=None, nodes=None):
         """Go on without a server that shows the address, with what ran before it. The connection never ends for it.
+        Without `settings` it goes on with what runs when its turn has come, which may be something newer.
 
         Ending it would take the protection away: "stay offline if the connection drops" and the system proxy. When
         nothing is left that answers, the session refuses, as after the death of the last server. Two servers in a row
@@ -363,6 +364,8 @@ class Connection:
                 return
             self.generation += 1                # A start that still waits has to look again.
             self.starting = False
+            if settings is None:
+                settings, nodes = self.settings, self._service.auto._running_nodes()
             nodes, shown = [node for node in nodes if node.key[:16] != ident], settings
             if settings.get('only') == 'double':        # Without this server its whole pair is of no use.
                 pairs = [pair for pair in settings.get('pairs') or () if ident not in pair.split(':')]
@@ -1033,9 +1036,10 @@ class Connection:
         if self.session is None:
             return
         self._owned()
-        state, entries = self.session.state(), await blocking(self._service.entries)
+        entries = await blocking(self._service.entries)
         if self.session is None or self._turn.locked():
             return
+        state = self.session.state()            # Read after the wait: the person may have chosen another server in it.
         if state['state'] == 'off' and not self.starting:
             return await self._ended(state.get('code'))
         alone = state['current'] if state['state'] == 'on' and not (self.settings.get('pairs') or self.settings['chain']) else None
@@ -1044,7 +1048,9 @@ class Connection:
             await blocking(self._service.shield.carried, alone['id'])
             if self.session is None or self._turn.locked():
                 return
-        if entries is not self._seen and not self._awaited and not self._service.auto.running:
+            state = self.session.state()
+        strangers = self.settings.get('only') == 'double' and not self._service.options()['allow_public']
+        if (strangers or entries is not self._seen) and not self._awaited and not self._service.auto.running:
             self._seen = entries                # A held session of the person goes on with a server that has come.
             nodes = self.candidates(self._asked if self.holding else self.settings)
             if self.settings.get('without_server') or self.settings.get('only') == 'double':

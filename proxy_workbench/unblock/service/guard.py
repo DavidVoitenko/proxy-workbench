@@ -181,8 +181,10 @@ class Guard:
         current = state['current'] if state['state'] == 'on' else None
         if current is not None:
             own = current['source'] == 'personal'
-            # "Always hide" would be no such thing if the browser went on by itself when the server dies.
-            self.holds = own and self._asks(connection)
+            # "Always hide" would be no such thing if the browser went on by itself when the server dies. In the middle of
+            # a change the session still names a server that is being left, and what holds then goes on holding.
+            if connection.steady():
+                self.holds = own and self._asks(connection)
             connection.look()
             if own and self.silent and self.silent[2] != 'sites':
                 self._back()

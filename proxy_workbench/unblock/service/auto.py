@@ -1035,7 +1035,7 @@ class Auto(Double, Steps, FarWays):
                 self._service.sites.drop([self._service.find(self._exit[0])], code or 'other_country')
             connection = self._service.connection
             if code:
-                await connection.without(self._exit[0], connection.settings, self._running_nodes())
+                await connection.without(self._exit[0])
             await self._search(self.way)
 
     # Memory of networks

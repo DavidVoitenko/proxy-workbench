@@ -737,6 +737,16 @@ class LevelTests(Levels):
         self.assertEqual(len(self.searches), 1)
         until(lambda: not self.service.auto._consent)
 
+    def test_a_change_of_pairs_that_comes_after_the_withdrawal_brings_no_stranger_back(self):
+        self.start(allow_public=True, shield='two')
+        connection = self.service.connection
+        before, first = connection.settings, self.pairs[0].second.node.key[:16]
+        self.assertEqual(len(before['pairs']), 2)
+        self.ok('save_options', allow_public=False)
+        until(lambda: self.view()['phase'] == 'blocked')
+        self.service.loop.run(connection.without(first, before, ()))    # It has waited for its turn with the old settings.
+        until(lambda: not connection.settings['pairs'] and self.view()['phase'] == 'blocked')
+
     def test_lists_and_subscription_updates_never_fall_back_to_direct_inside_a_pair(self):
         self.start(allow_public=True, shield='two')
         asked = []

@@ -96,6 +96,16 @@ class Device:
             time.sleep(1)
         sys.exit(f"Expected the focus on {wanted!r}, found {seen!r}")
 
+    def reach(self, key, wanted, presses=16):
+        """Press this arrow until a control whose name begins like this has the focus. Everything on the way can be reached."""
+        wanted, passed = shown(wanted), []
+        for _ in range(presses):
+            passed.append(self.focus())
+            if passed[-1] and passed[-1].startswith(wanted):
+                return
+            self.key(key)
+        sys.exit(f"{wanted!r} cannot be reached with {key}: {passed}")
+
     def visible(self, word):        # one of these
         return any(one in (node.get("text") or "") + (node.get("content-desc") or "") for node in self.nodes() for one in word)
 
@@ -137,9 +147,11 @@ def main():
         if device.focus().startswith(shown("Connect")):     # upright, the rows are below the button
             device.key(DOWN)
         device.wait("Country")
-        device.key(DOWN)
-        device.wait("A site does not open?")
-        print("The arrows lead to the rows")
+        device.reach(DOWN, "Home")
+        device.reach(RIGHT, "More")
+        device.key(OK)
+        device.reach(DOWN, "A site does not open?")
+        print("The arrows lead to every page and to the rows")
         device.key(OK)
         device.wait("Check")
         device.key(UP)                   # one of the known sites
