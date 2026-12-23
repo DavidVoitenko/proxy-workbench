@@ -24,7 +24,7 @@
     <string name="face_home_own">मेरे सर्वर</string>
     <string name="face_cut">यह नेटवर्क लंबे डाउनलोड बीच में रोक देता है।</string>
     <string name="face_find">देश ढूँढें</string>
-    <string name="face_empty">अभी कोई सर्वर नहीं</string>
+    <string name="face_empty">मुफ़्त सर्वर वाले देश यहाँ दिखेंगे</string>
     <string name="face_discover">सर्वर ढूँढें</string>
     <string name="face_nothing">कोई मिलता-जुलता देश नहीं</string>
     <string name="face_route_all">सभी साइटें सर्वर से खुलेंगी।</string>
@@ -50,7 +50,7 @@
     <string name="face_unstar">अब इसे पहले न आज़माएँ</string>
     <string name="face_updating">सूचियाँ अपडेट हो रही हैं, और देश जुड़ेंगे। अभी: %1$s</string>
     <string name="face_updated">सूचियाँ %1$s पर अपडेट हुईं · देश: %2$s</string>
-    <string name="face_counts">जाँचे गए %1$s · सूचियों में %2$s</string>
+    <string name="face_counts">काम कर रहे %1$s · सूचियों में %2$s</string>
     <string name="face_order_speed">सबसे तेज़ पहले</string>
     <string name="face_order_name">नाम के अनुसार</string>
     <string name="face_order_many">सबसे ज़्यादा सर्वर</string>

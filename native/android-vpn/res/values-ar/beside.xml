@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="beside_title">شارك اتصال VPN مع التلفاز</string>
+    <string name="beside_lead">استخدم VPN هذا الهاتف على تلفاز أو PlayStation أو Switch أو جهاز لوحي على شبكة Wi-Fi نفسها أو عبر نقطة اتصال الهاتف.</string>
+    <string name="beside_android_tv">Android TV أو جهاز تلفاز</string>
+    <string name="beside_android_tv_hint">الأفضل: ثبّت التطبيق على التلفاز مباشرةً</string>
+    <string name="beside_need_vpn">VPN غير متصل بعد. اتصل أولًا لمشاركته.</string>
+    <string name="beside_vpn_starting">جارٍ اتصال VPN. انتظر قليلًا.</string>
+    <string name="beside_need_server">تتطلب المشاركة خادمًا نشطًا. لا تعمل دون خادم.</string>
+    <string name="beside_no_wifi">شغّل Wi-Fi أو نقطة اتصال الهاتف لتصل الأجهزة القريبة إليه.</string>
+    <string name="beside_open_network">إعدادات الشبكة</string>
+    <string name="beside_ready_hint">لا تتصل إلا الأجهزة التي تسمح بها. تتوقف المشاركة تلقائيًا عند انقطاع VPN أو Wi-Fi.</string>
+    <string name="beside_turn_on">شغّل المشاركة</string>
+    <string name="beside_turn_off">أوقف المشاركة</string>
+    <string name="beside_starting">جارٍ بدء المشاركة…</string>
+    <string name="beside_address">العنوان</string>
+    <string name="beside_port">المنفذ</string>
+    <string name="beside_copy_hint">اضغط للنسخ</string>
+    <string name="beside_steps_title">على التلفاز أو جهاز الألعاب أو الجهاز اللوحي</string>
+    <string name="beside_step_one">افتح إعدادات الشبكة واتصل بشبكة Wi-Fi نفسها أو بنقطة الاتصال.</string>
+    <string name="beside_step_two">اضبط البروكسي يدويًا.</string>
+    <string name="beside_step_three">أدخل العنوان والمنفذ أعلاه. اترك اسم المستخدم وكلمة المرور فارغين.</string>
+    <string name="beside_ask_device">جهاز جديد %1$s. هل هو جهازك؟</string>
+    <string name="beside_allow">سماح</string>
+    <string name="beside_deny">لا</string>
+    <string name="beside_allowed_title">الأجهزة المسموح بها</string>
+    <string name="beside_allowed_empty">لا توجد أجهزة مسموح بها في هذه الجلسة بعد.</string>
+    <string name="beside_disconnect">قطع الاتصال</string>
+    <string name="beside_honest_title">ما يمر عبر VPN</string>
+    <string name="beside_honest_text">تمر المتاجر والفيديو والتنزيلات عبر هذا الهاتف. تمر الألعاب عبر الإنترنت والتطبيقات التي تتجاهل بروكسي الجهاز من دونه. يستمر السماح للأجهزة خلال هذه الجلسة فقط.</string>
+    <string name="beside_honest_off">عند إيقاف المشاركة، أوقف البروكسي على التلفاز أو الجهاز لتعود إليه خدمة الإنترنت.</string>
+    <string name="beside_note_on">المشاركة %1$s:%2$s</string>
+    <string name="beside_note_ask">جهاز جديد %1$s</string>
+    <string name="beside_short_off">مطفأ</string>
+    <string name="beside_short_starting">جارٍ البدء…</string>
+    <string name="beside_short_on">يعمل · %1$s</string>
+    <string name="beside_short_ask">جهاز جديد</string>
+    <string name="beside_err_no_server">اتصل عبر خادم أولًا.</string>
+    <string name="beside_err_no_wifi">لم يُعثر على عنوان محلي لـ Wi-Fi أو نقطة الاتصال.</string>
+    <string name="beside_err_port">تعذر فتح منفذ محلي. حاول مجددًا.</string>
+</resources>

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="beside_title">Chia sẻ VPN với TV</string>
+    <string name="beside_lead">Dùng VPN trên điện thoại cho TV, PlayStation, Switch hoặc máy tính bảng cùng Wi-Fi hoặc điểm phát sóng của điện thoại.</string>
+    <string name="beside_android_tv">Android TV hoặc đầu thu TV</string>
+    <string name="beside_android_tv_hint">Tốt hơn: cài ứng dụng này ngay trên TV</string>
+    <string name="beside_need_vpn">VPN chưa kết nối. Hãy kết nối trước khi chia sẻ.</string>
+    <string name="beside_vpn_starting">VPN vẫn đang kết nối. Hãy đợi một chút.</string>
+    <string name="beside_need_server">Cần có máy chủ đang hoạt động để chia sẻ. Không thể chia sẻ ở chế độ bỏ qua trực tiếp.</string>
+    <string name="beside_no_wifi">Bật Wi-Fi hoặc điểm phát sóng của điện thoại để thiết bị gần đó kết nối được với điện thoại.</string>
+    <string name="beside_open_network">Mở cài đặt mạng</string>
+    <string name="beside_ready_hint">Chỉ thiết bị bạn cho phép mới kết nối được. Tính năng tự tắt khi mất VPN hoặc Wi-Fi.</string>
+    <string name="beside_turn_on">Bật chia sẻ</string>
+    <string name="beside_turn_off">Tắt chia sẻ</string>
+    <string name="beside_starting">Đang bật chia sẻ…</string>
+    <string name="beside_address">Địa chỉ</string>
+    <string name="beside_port">Cổng</string>
+    <string name="beside_copy_hint">Chạm để sao chép</string>
+    <string name="beside_steps_title">Trên TV, máy chơi điện tử hoặc máy tính bảng</string>
+    <string name="beside_step_one">Mở cài đặt mạng và kết nối cùng Wi-Fi hoặc điểm phát sóng.</string>
+    <string name="beside_step_two">Chọn cấu hình proxy thủ công.</string>
+    <string name="beside_step_three">Nhập địa chỉ và cổng ở trên. Để trống tên đăng nhập và mật khẩu.</string>
+    <string name="beside_ask_device">Thiết bị mới %1$s. Có phải của bạn không?</string>
+    <string name="beside_allow">Cho phép</string>
+    <string name="beside_deny">Bỏ</string>
+    <string name="beside_allowed_title">Thiết bị được phép</string>
+    <string name="beside_allowed_empty">Chưa có thiết bị nào được phép trong phiên này.</string>
+    <string name="beside_disconnect">Ngắt kết nối</string>
+    <string name="beside_honest_title">Dữ liệu nào đi qua VPN</string>
+    <string name="beside_honest_text">Cửa hàng, video và nội dung tải xuống đi qua điện thoại này. Trò chơi trực tuyến và ứng dụng không dùng proxy của thiết bị sẽ đi thẳng, không qua VPN. Thiết bị chỉ được phép trong phiên này.</string>
+    <string name="beside_honest_off">Khi ngừng chia sẻ, hãy tắt proxy trên TV hoặc máy chơi game để thiết bị có mạng trở lại.</string>
+    <string name="beside_note_on">Đang chia sẻ %1$s:%2$s</string>
+    <string name="beside_note_ask">Thiết bị mới %1$s</string>
+    <string name="beside_short_off">Tắt</string>
+    <string name="beside_short_starting">Đang bật…</string>
+    <string name="beside_short_on">Bật · %1$s</string>
+    <string name="beside_short_ask">Thiết bị mới</string>
+    <string name="beside_err_no_server">Hãy kết nối qua máy chủ trước.</string>
+    <string name="beside_err_no_wifi">Không tìm thấy địa chỉ Wi-Fi hoặc điểm phát sóng nội bộ.</string>
+    <string name="beside_err_port">Không mở được cổng nội bộ. Hãy thử lại.</string>
+</resources>

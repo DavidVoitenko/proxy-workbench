@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="games_title">الألعاب والمكالمات</string>
+    <string name="games_off">غير متصل بعد.</string>
+    <string name="games_connecting">جارٍ الاتصال…</string>
+    <string name="games_no_server">متصل بلا خادم. تمر الألعاب مباشرةً.</string>
+    <string name="games_only_blocked">يمر عبر VPN الآن ما حُجب من مواقع فقط، لذا قد تمر الألعاب مباشرةً.</string>
+    <string name="games_measuring">جارٍ قياس استجابة الخادم…</string>
+    <string name="games_udp_good">مناسب للألعاب · %1$s مللي ثانية</string>
+    <string name="games_udp_calls">مناسب للمكالمات · %1$s مللي ثانية</string>
+    <string name="games_udp_slow">التأخير ملحوظ · %1$s مللي ثانية</string>
+    <string name="games_udp_none">قد لا تعمل المكالمات والألعاب هنا</string>
+    <string name="games_find">ابحث عن خادم للألعاب</string>
+    <string name="games_searching">جارٍ مقارنة زمن استجابة الخوادم…</string>
+    <string name="games_searching_count">تمت مقارنة %1$s من %2$s خادمًا…</string>
+    <string name="games_none_better">لم يُعثر على خادم أفضل</string>
+    <string name="games_two_servers">غير متاح عند تشغيل خادمين متتاليين.</string>
+    <string name="games_apps_section">اللعبة وحدها تستخدم VPN</string>
+    <string name="games_apps_changed">تغيّر اختيار التطبيقات: تستخدم التطبيقات المحددة وحدها VPN الآن.</string>
+    <string name="games_apps_restored">عاد اختيار التطبيقات السابق.</string>
+    <string name="games_apps_all_again">عادت كل التطبيقات لاستخدام VPN.</string>
+    <string name="games_no_installed">لم يُعثر على ألعاب في هذا الهاتف. يمكنك اختيار أي تطبيق أدناه.</string>
+    <string name="games_all_apps">كل التطبيقات</string>
+    <string name="games_honest_section">معلومة مفيدة</string>
+    <string name="games_honest_ping">نادراً ما يخفض VPN زمن الاستجابة. يفيد عندما تُحجب لعبة أو خوادمها.</string>
+    <string name="games_honest_own">تتغير الخوادم المجانية كثيرًا. الخادم الخاص أوثق للعب الطويل.</string>
+    <string name="games_own_hint">أوثق للعب الطويل</string>
+</resources>

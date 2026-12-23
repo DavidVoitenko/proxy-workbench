@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="games_title">ゲームと通話</string>
+    <string name="games_off">まだ接続されていません。</string>
+    <string name="games_connecting">接続中…</string>
+    <string name="games_no_server">サーバーなしで接続中です。ゲームは直接通信します。</string>
+    <string name="games_only_blocked">現在VPNを使うのはブロックされたサイトだけです。ゲームは直接通信する場合があります。</string>
+    <string name="games_measuring">サーバーの応答時間を測定中…</string>
+    <string name="games_udp_good">ゲームに最適 · %1$sミリ秒</string>
+    <string name="games_udp_calls">通話に十分 · %1$sミリ秒</string>
+    <string name="games_udp_slow">遅延を感じます · %1$sミリ秒</string>
+    <string name="games_udp_none">ここでは通話やゲームが動かない場合があります</string>
+    <string name="games_find">ゲーム向けサーバーを探す</string>
+    <string name="games_searching">応答時間でサーバーを比較中…</string>
+    <string name="games_searching_count">サーバーを比較中：%1$s / %2$s…</string>
+    <string name="games_none_better">より良いサーバーは見つかりませんでした</string>
+    <string name="games_two_servers">サーバーを2台連続でオンにしている間は利用できません。</string>
+    <string name="games_apps_section">ゲームだけVPNを使う</string>
+    <string name="games_apps_changed">アプリの選択が変わりました。チェックしたアプリだけがVPNを使います。</string>
+    <string name="games_apps_restored">前のアプリ選択に戻しました。</string>
+    <string name="games_apps_all_again">すべてのアプリが再びVPNを使います。</string>
+    <string name="games_no_installed">このスマホにゲームが見つかりません。下から好きなアプリを選べます。</string>
+    <string name="games_all_apps">すべてのアプリ</string>
+    <string name="games_honest_section">知っておくこと</string>
+    <string name="games_honest_ping">VPNで応答時間が短くなることはほとんどありません。ゲームやサーバーがブロックされているときに役立ちます。</string>
+    <string name="games_honest_own">無料サーバーは頻繁に変わります。長時間遊ぶなら、自分のサーバーのほうが安定します。</string>
+    <string name="games_own_hint">長時間のプレイに安定</string>
+</resources>

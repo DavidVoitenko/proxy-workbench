@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="beside_title">Compartir la VPN con un televisor</string>
+    <string name="beside_lead">Use la VPN de este teléfono en un televisor, PlayStation, Switch o tableta conectados al mismo Wi-Fi o a la zona Wi-Fi del teléfono.</string>
+    <string name="beside_android_tv">Android TV o decodificador</string>
+    <string name="beside_android_tv_hint">Mejor opción: instale esta app en el televisor</string>
+    <string name="beside_need_vpn">La VPN aún no está conectada. Conéctese para compartirla.</string>
+    <string name="beside_vpn_starting">La VPN aún se está conectando. Espere un momento.</string>
+    <string name="beside_need_server">Para compartirla hace falta un servidor activo. No se puede en modo directo.</string>
+    <string name="beside_no_wifi">Active el Wi-Fi o la zona Wi-Fi del teléfono para que los dispositivos cercanos puedan conectarse.</string>
+    <string name="beside_open_network">Abrir ajustes de red</string>
+    <string name="beside_ready_hint">Solo podrán conectarse los dispositivos que autorice. Se desactivará al perder la VPN o el Wi-Fi.</string>
+    <string name="beside_turn_on">Compartir</string>
+    <string name="beside_turn_off">Dejar de compartir</string>
+    <string name="beside_starting">Iniciando…</string>
+    <string name="beside_address">Dirección</string>
+    <string name="beside_port">Puerto</string>
+    <string name="beside_copy_hint">Toque para copiar</string>
+    <string name="beside_steps_title">En el televisor, consola o tableta</string>
+    <string name="beside_step_one">Abra los ajustes de red y conéctese al mismo Wi-Fi o punto de acceso.</string>
+    <string name="beside_step_two">Configure el proxy manualmente.</string>
+    <string name="beside_step_three">Introduzca la dirección y el puerto indicados arriba. Deje vacíos el usuario y la contraseña.</string>
+    <string name="beside_ask_device">Nuevo dispositivo %1$s. ¿Es suyo?</string>
+    <string name="beside_allow">Sí, permitir</string>
+    <string name="beside_deny">No</string>
+    <string name="beside_allowed_title">Dispositivos permitidos</string>
+    <string name="beside_allowed_empty">Aún no hay dispositivos permitidos en esta sesión.</string>
+    <string name="beside_disconnect">Desconectar</string>
+    <string name="beside_honest_title">Qué pasa por la VPN</string>
+    <string name="beside_honest_text">La tienda, los vídeos y las descargas pasan por este teléfono. Los juegos en línea y las aplicaciones que ignoran el proxy del dispositivo no. Los dispositivos solo se permiten durante esta sesión.</string>
+    <string name="beside_honest_off">Al dejar de compartir, desactive el proxy en el televisor o la consola para recuperar internet.</string>
+    <string name="beside_note_on">Compartiendo %1$s:%2$s</string>
+    <string name="beside_note_ask">Nuevo dispositivo %1$s</string>
+    <string name="beside_short_off">No</string>
+    <string name="beside_short_starting">Iniciando…</string>
+    <string name="beside_short_on">Sí · %1$s</string>
+    <string name="beside_short_ask">Nuevo</string>
+    <string name="beside_err_no_server">Conéctese primero a través de un servidor.</string>
+    <string name="beside_err_no_wifi">No se encontró una dirección de Wi-Fi local ni de zona Wi-Fi.</string>
+    <string name="beside_err_port">No se pudo abrir un puerto local. Vuelva a intentarlo.</string>
+</resources>

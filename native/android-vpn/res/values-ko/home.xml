@@ -24,7 +24,7 @@
     <string name="face_home_own">내 서버</string>
     <string name="face_cut">이 네트워크에서는 긴 다운로드가 끊겨요.</string>
     <string name="face_find">국가 찾기</string>
-    <string name="face_empty">서버가 아직 없어요</string>
+    <string name="face_empty">무료 서버가 있는 국가가 여기에 표시돼요</string>
     <string name="face_discover">서버 찾기</string>
     <string name="face_nothing">일치하는 국가가 없어요</string>
     <string name="face_route_all">모든 사이트가 서버를 통해 연결돼요.</string>
@@ -50,7 +50,7 @@
     <string name="face_unstar">이 서버부터 확인하지 않기</string>
     <string name="face_updating">목록을 업데이트 중이에요. 국가가 더 추가될 거예요. 현재: %1$s</string>
     <string name="face_updated">목록 업데이트: %1$s · 국가: %2$s</string>
-    <string name="face_counts">확인함 %1$s · 목록에 있음 %2$s</string>
+    <string name="face_counts">작동 중 %1$s · 목록에 있음 %2$s</string>
     <string name="face_order_speed">가장 빠른 순</string>
     <string name="face_order_name">이름순</string>
     <string name="face_order_many">서버 많은 순</string>

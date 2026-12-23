@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="beside_title">Bagikan VPN ke TV</string>
+    <string name="beside_lead">Gunakan VPN di ponsel ini pada TV, PlayStation, Switch, atau tablet yang terhubung ke Wi-Fi yang sama atau ke titik akses ponsel.</string>
+    <string name="beside_android_tv">Android TV atau perangkat TV</string>
+    <string name="beside_android_tv_hint">Lebih mudah: pasang aplikasi ini langsung di TV</string>
+    <string name="beside_need_vpn">VPN belum terhubung. Hubungkan dulu untuk membagikannya.</string>
+    <string name="beside_vpn_starting">VPN sedang menyambung. Tunggu sebentar.</string>
+    <string name="beside_need_server">Perlu server aktif untuk berbagi. Mode sambungan langsung tidak bisa berbagi.</string>
+    <string name="beside_no_wifi">Aktifkan Wi-Fi atau titik akses ponsel agar perangkat di sekitar bisa menjangkaunya.</string>
+    <string name="beside_open_network">Buka setelan jaringan</string>
+    <string name="beside_ready_hint">Hanya perangkat yang Anda izinkan yang bisa terhubung. Berbagi berhenti otomatis jika VPN atau Wi-Fi terputus.</string>
+    <string name="beside_turn_on">Bagikan</string>
+    <string name="beside_turn_off">Hentikan</string>
+    <string name="beside_starting">Memulai berbagi…</string>
+    <string name="beside_address">Alamat</string>
+    <string name="beside_port">Port</string>
+    <string name="beside_copy_hint">Ketuk untuk menyalin</string>
+    <string name="beside_steps_title">Di TV, konsol, atau tablet</string>
+    <string name="beside_step_one">Buka setelan jaringan, lalu sambungkan ke Wi-Fi atau titik akses yang sama.</string>
+    <string name="beside_step_two">Atur proxy secara manual.</string>
+    <string name="beside_step_three">Masukkan alamat dan port di atas. Kosongkan nama pengguna dan kata sandi.</string>
+    <string name="beside_ask_device">Perangkat baru %1$s. Apakah ini milik Anda?</string>
+    <string name="beside_allow">Izinkan</string>
+    <string name="beside_deny">Tolak</string>
+    <string name="beside_allowed_title">Perangkat yang diizinkan</string>
+    <string name="beside_allowed_empty">Belum ada perangkat yang diizinkan dalam sesi ini.</string>
+    <string name="beside_disconnect">Putuskan</string>
+    <string name="beside_honest_title">Yang melewati VPN</string>
+    <string name="beside_honest_text">Toko aplikasi, video, dan unduhan melewati ponsel ini. Permainan online dan aplikasi yang mengabaikan proxy perangkat melewatinya secara langsung. Izin perangkat hanya berlaku selama sesi ini.</string>
+    <string name="beside_honest_off">Setelah berbagi berhenti, matikan proxy di TV atau konsol agar internet bisa digunakan lagi.</string>
+    <string name="beside_note_on">Berbagi %1$s:%2$s</string>
+    <string name="beside_note_ask">Perangkat baru %1$s</string>
+    <string name="beside_short_off">Mati</string>
+    <string name="beside_short_starting">Mulai…</string>
+    <string name="beside_short_on">Aktif · %1$s</string>
+    <string name="beside_short_ask">Perangkat baru</string>
+    <string name="beside_err_no_server">Hubungkan melalui server dulu.</string>
+    <string name="beside_err_no_wifi">Alamat Wi-Fi lokal atau titik akses tidak ditemukan.</string>
+    <string name="beside_err_port">Port lokal tidak bisa dibuka. Coba lagi.</string>
+</resources>

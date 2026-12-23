@@ -9,6 +9,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import org.proxyworkbench.vpn.QuickTile;
 import org.proxyworkbench.vpn.TunnelService;
+import org.proxyworkbench.vpn.Widget;
 import org.proxyworkbench.vpn.screens.Screen;
 import org.proxyworkbench.vpn.ui.Parts;
 import org.proxyworkbench.vpn.ui.Ui;
@@ -55,7 +56,16 @@ public final class AutoScreen extends Screen {
             TextView hint = p.note(page, t("tile_hint"));
             hint.setGravity(Gravity.CENTER);
         }
+        widgetRow(p);
         p.calm();
+    }
+
+    private void widgetRow(Parts p) {
+        p.deed(p.group(page), "power", Parts.GREEN, t("quick_widget_pin"), this::pinWidget);
+    }
+
+    private void pinWidget() {
+        if (!Widget.offer(app)) app.say(t("quick_widget_manual"), Ui.WAIT);
     }
 
     /** Back from the settings of Android. */

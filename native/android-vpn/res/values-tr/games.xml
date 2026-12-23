@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="games_title">Oyunlar ve aramalar</string>
+    <string name="games_off">Henüz bağlanmadı.</string>
+    <string name="games_connecting">Bağlanıyor…</string>
+    <string name="games_no_server">Sunucuya bağlanmadan bağlandınız. Oyunlar doğrudan internete çıkar.</string>
+    <string name="games_only_blocked">Şu anda VPN\'den yalnızca engellenen siteler geçiyor; oyunlar doğrudan internete çıkabilir.</string>
+    <string name="games_measuring">Sunucu yanıt süresi ölçülüyor…</string>
+    <string name="games_udp_good">Oyunlar için iyi · %1$s ms</string>
+    <string name="games_udp_calls">Aramalar için uygun · %1$s ms</string>
+    <string name="games_udp_slow">Gecikme hissedilir · %1$s ms</string>
+    <string name="games_udp_none">Aramalar ve oyunlar burada çalışmayabilir</string>
+    <string name="games_find">Oyun sunucusu bul</string>
+    <string name="games_searching">Sunucular yanıt süresine göre karşılaştırılıyor…</string>
+    <string name="games_searching_count">%2$s sunucudan %1$s tanesi karşılaştırıldı…</string>
+    <string name="games_none_better">Daha iyi sunucu bulunamadı</string>
+    <string name="games_two_servers">Arka arkaya iki sunucu açıkken kullanılamaz.</string>
+    <string name="games_apps_section">VPN\'yi yalnızca oyun kullansın</string>
+    <string name="games_apps_changed">Uygulama seçimi değişti: artık VPN\'yi yalnızca işaretli uygulamalar kullanıyor.</string>
+    <string name="games_apps_restored">Önceki uygulama seçimi geri yüklendi.</string>
+    <string name="games_apps_all_again">Artık tüm uygulamalar VPN\'yi kullanıyor.</string>
+    <string name="games_no_installed">Bu telefonda oyun bulunamadı. Aşağıdan istediğiniz uygulamayı seçebilirsiniz.</string>
+    <string name="games_all_apps">Tüm uygulamalar</string>
+    <string name="games_honest_section">Bilmenizde fayda var</string>
+    <string name="games_honest_ping">VPN ping süresini nadiren düşürür. Oyun veya sunucuları engellendiğinde yardımcı olur.</string>
+    <string name="games_honest_own">Ücretsiz sunucular sık değişir. Uzun süre oyun oynayacaksanız kendi sunucunuz daha kararlıdır.</string>
+    <string name="games_own_hint">Uzun oyunlar için daha kararlı</string>
+</resources>

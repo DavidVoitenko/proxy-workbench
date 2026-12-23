@@ -24,7 +24,7 @@
     <string name="face_home_own">Server saya</string>
     <string name="face_cut">Jaringan ini memutus unduhan yang lama.</string>
     <string name="face_find">Cari negara</string>
-    <string name="face_empty">Belum ada server</string>
+    <string name="face_empty">Negara dengan server gratis akan muncul di sini</string>
     <string name="face_discover">Cari server</string>
     <string name="face_nothing">Tidak ada negara yang cocok</string>
     <string name="face_route_all">Semua situs menggunakan server.</string>
@@ -50,7 +50,7 @@
     <string name="face_unstar">Jangan coba ini lebih dulu</string>
     <string name="face_updating">Daftar sedang diperbarui, lebih banyak negara akan tersedia. Sekarang: %1$s</string>
     <string name="face_updated">Daftar diperbarui pukul %1$s · negara: %2$s</string>
-    <string name="face_counts">diperiksa %1$s · dalam daftar %2$s</string>
+    <string name="face_counts">berfungsi %1$s · dalam daftar %2$s</string>
     <string name="face_order_speed">Tercepat dulu</string>
     <string name="face_order_name">Nama</string>
     <string name="face_order_many">Server terbanyak</string>

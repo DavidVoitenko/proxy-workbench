@@ -24,7 +24,7 @@
     <string name="face_home_own">我的服务器</string>
     <string name="face_cut">此网络会中断耗时较长的下载。</string>
     <string name="face_find">查找国家</string>
-    <string name="face_empty">还没有服务器</string>
+    <string name="face_empty">有免费服务器的国家/地区会显示在这里</string>
     <string name="face_discover">查找服务器</string>
     <string name="face_nothing">未找到匹配的国家</string>
     <string name="face_route_all">所有网站都通过服务器访问。</string>
@@ -50,7 +50,7 @@
     <string name="face_unstar">不再优先尝试</string>
     <string name="face_updating">列表正在更新，之后会有更多国家/地区。当前：%1$s</string>
     <string name="face_updated">列表更新时间：%1$s · 国家/地区：%2$s</string>
-    <string name="face_counts">已检查 %1$s · 列表中有 %2$s</string>
+    <string name="face_counts">可用 %1$s · 列表中 %2$s</string>
     <string name="face_order_speed">按速度排序</string>
     <string name="face_order_name">按名称排序</string>
     <string name="face_order_many">服务器最多优先</string>

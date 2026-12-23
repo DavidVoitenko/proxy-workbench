@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="beside_title">与电视共享 VPN</string>
+    <string name="beside_lead">在同一 Wi-Fi 网络或手机热点下，让电视、PlayStation、Switch 或平板使用这部手机的 VPN。</string>
+    <string name="beside_android_tv">Android TV 或电视盒子</string>
+    <string name="beside_android_tv_hint">更方便：直接在电视上安装此应用</string>
+    <string name="beside_need_vpn">VPN 尚未连接。请先连接再共享。</string>
+    <string name="beside_vpn_starting">VPN 仍在连接，请稍等。</string>
+    <string name="beside_need_server">共享需要已连接的服务器。直连模式无法共享。</string>
+    <string name="beside_no_wifi">请开启 Wi-Fi 或手机热点，让附近设备连接这部手机。</string>
+    <string name="beside_open_network">打开网络设置</string>
+    <string name="beside_ready_hint">只有您允许的设备才能连接。VPN 或 Wi-Fi 断开时，共享会自动关闭。</string>
+    <string name="beside_turn_on">开启共享</string>
+    <string name="beside_turn_off">关闭共享</string>
+    <string name="beside_starting">正在启动共享…</string>
+    <string name="beside_address">地址</string>
+    <string name="beside_port">端口</string>
+    <string name="beside_copy_hint">点按复制</string>
+    <string name="beside_steps_title">在电视、游戏机或平板上</string>
+    <string name="beside_step_one">打开网络设置，连接到同一 Wi-Fi 或热点。</string>
+    <string name="beside_step_two">将代理设为手动。</string>
+    <string name="beside_step_three">输入上方显示的地址和端口。登录名和密码留空。</string>
+    <string name="beside_ask_device">新设备 %1$s。是您的设备吗？</string>
+    <string name="beside_allow">允许</string>
+    <string name="beside_deny">拒绝</string>
+    <string name="beside_allowed_title">已允许的设备</string>
+    <string name="beside_allowed_empty">此会话中还没有允许任何设备。</string>
+    <string name="beside_disconnect">断开</string>
+    <string name="beside_honest_title">哪些流量经过 VPN</string>
+    <string name="beside_honest_text">商店、视频和下载会经由这部手机。在线游戏和不使用设备代理的应用会绕过它。设备仅在此会话中获准连接。</string>
+    <string name="beside_honest_off">停止共享后，请关闭电视或游戏机上的代理，才能恢复联网。</string>
+    <string name="beside_note_on">共享中 %1$s:%2$s</string>
+    <string name="beside_note_ask">新设备 %1$s</string>
+    <string name="beside_short_off">关闭</string>
+    <string name="beside_short_starting">启动中…</string>
+    <string name="beside_short_on">开启 · %1$s</string>
+    <string name="beside_short_ask">新设备</string>
+    <string name="beside_err_no_server">请先连接服务器。</string>
+    <string name="beside_err_no_wifi">找不到本地 Wi-Fi 或热点地址。</string>
+    <string name="beside_err_port">无法打开本地端口，请重试。</string>
+</resources>

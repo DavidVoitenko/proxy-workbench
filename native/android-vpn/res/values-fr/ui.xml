@@ -10,4 +10,5 @@
     <string name="ui_size_gb">%1$s Go</string>
     <string name="ui_other_ways">Autres</string>
     <string name="ui_other_ways_hide">Cacher les autres</string>
+    <string name="ui_more_purpose">Choisir selon l’usage</string>
 </resources>
