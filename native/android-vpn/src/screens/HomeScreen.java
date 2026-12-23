@@ -25,6 +25,7 @@ import org.proxyworkbench.vpn.search.AutoRun;
 import org.proxyworkbench.vpn.search.AutoWay;
 import org.proxyworkbench.vpn.search.Countries;
 import org.proxyworkbench.vpn.search.Must;
+import org.proxyworkbench.vpn.search.NetState;
 import org.proxyworkbench.vpn.search.Shield;
 import org.proxyworkbench.vpn.search.Tor;
 import org.proxyworkbench.vpn.servers.Flag;
@@ -204,16 +205,18 @@ public final class HomeScreen extends Screen {
         } else heading.setVisibility(View.VISIBLE);
         lens.setVisibility(trouble || pool ? View.GONE : View.VISIBLE);
         if (landscape) control.setVisibility(trouble || pool ? View.GONE : View.VISIBLE);
+        NetState.Kind net = ClosedNetScreen.networkState(app);
         if (!trouble && !pool) {
             if (!search && animate && heading.getVisibility()==View.VISIBLE) ui.enter(heading,0,false);
             if (!search) heading.show(on ? t("health_connected") : weak ? Face.word("home_weak") : Face.word("off"),
                 weak ? ui.warn() : ui.text());
-            lens.show(now.state,now.fraction,landscape ? 230 : on || weak ? (low ? 150 : compact ? 176 : 219) : low ? 192 : compact ? 244 : 284);
+            int idleLow = net != NetState.Kind.UNKNOWN ? 176 : 192;
+            lens.show(now.state,now.fraction,landscape ? 230 : on || weak ? (low ? 150 : compact ? 176 : 219) : low ? idleLow : compact ? 244 : 284);
         }
         String code = on ? now.country : Model.country(app);
         String key = (pool ? TunnelService.status() : "") + Safety.notice() + now.state + ":" + code + ":" + now.step + now.proving + ":" + now.reason + ":" + now.help + ":" +
             (now.exit == null ? null : now.exit.address + now.exit.hidden) + ":" + Model.apart(app) + ":" + Model.past(app) + ":" + TunnelService.apart() + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
-            Countries.Speed.of(now.ms) + ":" + Shield.version(app) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + offer() + ":" + now.service + ":" + unproven();
+            Countries.Speed.of(now.ms) + ":" + Shield.version(app) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + offer() + ":" + now.service + ":" + unproven() + ":" + net;
         if (!key.equals(content)) {
             content = key;
             if (mark != null) mark.active(false);
@@ -238,6 +241,7 @@ public final class HomeScreen extends Screen {
                 country(code,Face.word("country"),Shield.level(app) == Shield.Level.TWO ? Kind.TWO : null,code == null ? Face.word("fastest") : Countries.name(code));
             }
             if (!pool && !trouble && !weak) ShieldScreen.line(app,ui,foot);
+            if (!pool && app.store != null && !trouble && !search && !weak && net != NetState.Kind.UNKNOWN) networkLine(net);
             Invite.below(app,ui,foot,now);
             if (animate) ui.enter(foot,0,false);
             if (changed && active && body.isLaidOut()) app.place(0);
@@ -296,6 +300,43 @@ public final class HomeScreen extends Screen {
         }
         String notice = Safety.notice();
         if (notice != null) Face.action(ui,ui.pane(foot,13,compact ? 68 : 76,() -> app.open(new SafetyScreen())),"lock",notice,true);
+    }
+
+    /** One quiet line below the country card when the app already knows this network. */
+    private void networkLine(NetState.Kind net) {
+        String words = NetState.homeLine(net);
+        if (words.isEmpty()) return;
+        boolean amber = net == NetState.Kind.APPROVED_ONLY;
+        int color = amber ? ui.warn() : ui.ink();
+        int before = foot.getChildCount();
+        TextView line = ui.type(foot,words,compact ? 15 : 16,500);
+        line.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        line.setTextColor(color);
+        line.setPadding(ui.dp(10),ui.dp(low ? 4 : 6),ui.dp(10),ui.dp(low ? 4 : 6));
+        line.setCompoundDrawablePadding(ui.dp(8));
+        android.graphics.drawable.Drawable sign = ui.line(amber ? "warned" : "wifi");
+        sign.setTint(color);
+        sign.setBounds(0,0,ui.dp(20),ui.dp(20));
+        line.setCompoundDrawablesRelative(sign,null,null,null);
+        LinearLayout.LayoutParams middle = new LinearLayout.LayoutParams(-2,-2);
+        middle.gravity = Gravity.CENTER_HORIZONTAL;
+        middle.topMargin = ui.dp(low ? 2 : 6);
+        line.setLayoutParams(middle);
+        ui.touch(line,() -> app.open(new ClosedNetScreen()));
+        line.setContentDescription(Lang.join(words + ".",t("closed_title")));
+        line.setTooltipText(t("closed_title"));
+        line.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(Button.class.getName());
+            }
+        });
+        Ui.hug(line);
+        foot.removeView(line);
+        // Directly below the country card, and below ShieldScreen.line() when that line is present.
+        int at = Math.min(before,1);
+        if (before > 1 && foot.getChildAt(1) instanceof TextView) at = 2;
+        foot.addView(line,at);
     }
 
     /** A stranger's server has had time to show where it stands, and has not. */
