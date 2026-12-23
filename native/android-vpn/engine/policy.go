@@ -525,10 +525,6 @@ func (r relay) DialContext(ctx context.Context, m *C.Metadata) (C.Conn, error) {
 	if err != nil {
 		return nil, err
 	}
-	v := veiled.Load()
-	if !v.passes(r.current(), target) {
-		return nil, errVeiled
-	}
 	// A server that has fallen silent leaves new connections without an answer to their greeting. No byte is counted then.
 	late := time.AfterFunc(greets, func() {
 		if hanging.Add(1) >= 2 {
@@ -542,9 +538,8 @@ func (r relay) DialContext(ctx context.Context, m *C.Metadata) (C.Conn, error) {
 	if late.Stop(); err == nil {
 		hanging.Store(0)
 	}
-	if err == nil && v != nil && !v.through(conn.Chains(), target) {
-		conn.Close()
-		return nil, errVeiled
+	if errors.Is(err, errVeiled) { // a refusal of ours says nothing about the node
+		return nil, err
 	}
 	if err == nil {
 		r.failed.Store(0)
@@ -564,7 +559,17 @@ func (r relay) follow(ctx context.Context, target *C.Metadata) (conn C.Conn, err
 		if turn != nil {
 			stop = context.AfterFunc(turn.Context, cancel)
 		}
+		v := veiled.Load()
+		if !v.passes(r.current(), target) { // asked again for every server, so that no change of it opens a gap
+			stop()
+			cancel()
+			return nil, errVeiled
+		}
 		conn, err = ward.Load().dial(attempt, r, target)
+		if err == nil && v != nil && !v.through(conn.Chains(), target) {
+			conn.Close()
+			conn, err = nil, errVeiled
+		}
 		stop()
 		cancel()
 		if err == nil || ctx.Err() != nil || turn == nil || turn.Err() == nil {

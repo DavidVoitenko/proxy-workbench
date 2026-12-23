@@ -54,6 +54,8 @@ type slow struct {
 	most    *atomic.Int32
 }
 
+func (slow) Type() C.AdapterType { return C.Direct }
+
 func (s slow) URLTest(ctx context.Context, _ string, _ utils.IntRanges[uint16]) (uint16, error) {
 	if now := s.running.Add(1); now > s.most.Load() {
 		s.most.Store(now)
@@ -129,6 +131,8 @@ func TestDeadNodesDoNotHoldUpTheRest(t *testing.T) {
 
 type broken struct{ C.Proxy }
 
+func (broken) Type() C.AdapterType { return C.Direct }
+
 func (broken) URLTest(context.Context, string, utils.IntRanges[uint16]) (uint16, error) {
 	panic("the core")
 }
@@ -168,6 +172,8 @@ type stubborn struct {
 	failures int
 	times    int
 }
+
+func (*stubborn) Type() C.AdapterType { return C.Direct }
 
 func (s *stubborn) URLTest(context.Context, string, utils.IntRanges[uint16]) (uint16, error) {
 	if s.times++; s.times <= s.failures {
@@ -727,6 +733,8 @@ func TestWholeCore(t *testing.T) {
 type dialFailProxy struct {
 	C.Proxy
 }
+
+func (dialFailProxy) Type() C.AdapterType { return C.Direct }
 
 func (dialFailProxy) URLTest(context.Context, string, utils.IntRanges[uint16]) (uint16, error) {
 	return 25, nil

@@ -37,11 +37,15 @@ class Service(unittest.TestCase):
         session = (PHONE / 'src/session/CoreSession.java').read_text('utf-8')
         self.assertIn('own && Where.trusts(context, node.key)', session)
         policy = (PHONE / 'engine/policy.go').read_text('utf-8')
-        for start in ('func (r relay) DialContext(', 'func (r relay) ListenPacketContext('):
+        for start in ('func (r relay) follow(', 'func (r relay) ListenPacketContext('):
             body = policy[policy.index(start):]
             body = body[:body.index('\n}\n')]
             self.assertLess(body.index('v.passes(r.current()'), body.index('ward.Load().'))
             self.assertIn('!v.through(conn.Chains()', body)
+        dial = policy[policy.index('func (r relay) DialContext('):]
+        dial = dial[:dial.index('\n}\n')]
+        self.assertIn('r.follow(ctx, target)', dial)
+        self.assertNotIn('ward.Load()', dial)  # no way past the check
         way = (PHONE / 'src/search/AutoWay.java').read_text('utf-8')
         self.assertIn('void hold() { held = true; }', way)
         run = (PHONE / 'src/search/AutoRun.java').read_text('utf-8')
