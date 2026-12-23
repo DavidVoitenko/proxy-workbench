@@ -764,7 +764,7 @@
     <string name="site_direct_ask">This check bypasses the VPN, so the site will see your address and your provider will know which site you’re checking.</string>
     <string name="guard_finding">Finding two servers</string>
     <string name="trouble_pair_kept">No other pair was found. You’re still using the previous pair.</string>
-    <string name="guard_two_own_limits">When the search includes your own server, the phone also contacts Cloudflare at 1.1.1.1 directly to compare addresses. Cloudflare can link your address to the servers’ addresses.</string>
+    <string name="guard_two_own_limits">When the search includes your own server, the phone also contacts Cloudflare (1.1.1.1 or www.iana.org) directly to compare addresses. Cloudflare can link your address to the servers’ addresses.</string>
     <string name="guard_all_sites">Double protection routes all sites through the VPN. To use it only for blocked sites, choose Standard protection first.</string>
     <string name="guard_route_unknown">Two servers are connected. Double protection is unconfirmed.</string>
     <string name="guard_only_two">Double protection works only with two servers. To connect this way, choose Standard protection first.</string>

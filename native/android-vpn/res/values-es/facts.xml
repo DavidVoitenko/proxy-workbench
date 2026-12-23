@@ -10,4 +10,6 @@
     <string name="why_cast">El botón de transmitir no sirve: el televisor carga el vídeo por su cuenta, fuera de la VPN. Duplica la pantalla completa del teléfono.</string>
     <string name="routes_home">Las impresoras, los televisores y otros dispositivos de casa siguen funcionando con la VPN activada.</string>
     <string name="routes_home_locked">Puede que ahora no encuentres esos dispositivos porque Android bloquea las conexiones fuera de la VPN.</string>
+    <string name="home_sees">Los sitios ven: %1$s</string>
+    <string name="safe_address_unknown">No se pudo comparar su dirección con la que ven los sitios, así que no se puede asegurar que esté oculta</string>
 </resources>

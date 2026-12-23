@@ -16,4 +16,5 @@
     <string name="hint_report">Membantu orang lain di jaringan yang sama</string>
     <string name="hint_update">Versi baru, otomatis atau manual</string>
     <string name="hint_safe">Yang diukur pada koneksi ini</string>
+    <string name="hint_two">Dua server berurutan, tetapi lebih lambat</string>
 </resources>

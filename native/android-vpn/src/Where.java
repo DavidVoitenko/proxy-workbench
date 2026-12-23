@@ -88,5 +88,26 @@ final class Where {
         if (after != before) memory(context).edit().putString("learned", all.put(id, after).save()).apply();
     }
 
+    /** The answer of the person about an own server of which nobody can tell in this network whether it hides the address. */
+    static void trust(Context context, String key) {
+        String sign = sign(context, key);
+        if (sign == null) return;
+        java.util.List<String> all = new java.util.ArrayList<>(java.util.Arrays.asList(memory(context).getString("trusted", "").split(" ")));
+        all.removeIf(old -> old.isEmpty() || old.equals(sign));
+        all.add(0, sign);
+        memory(context).edit().putString("trusted", String.join(" ", all.subList(0, Math.min(40, all.size())))).apply();
+    }
+
+    static boolean trusts(Context context, String key) {
+        String sign = sign(context, key);
+        return sign != null && java.util.Arrays.asList(memory(context).getString("trusted", "").split(" ")).contains(sign);
+    }
+
+    /** Names neither the network nor the server. */
+    private static String sign(Context context, String key) {
+        String here = id(context, true, false);
+        return here == null ? null : here + key.substring(0, 12);
+    }
+
     static void cleared(Context context) { memory(context).edit().clear().apply(); }
 }

@@ -54,12 +54,11 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     private final Set<String> dead = new HashSet<>();   // strangers' servers that have not answered in this search at all
     private String previous, previousPick, missed; // the country and the pin before a move, and the country of a move in vain
     private boolean doubt;          // a server was refused in this search, because the address always has to be hidden
-    private static volatile Set<String> shut = java.util.Collections.emptySet(); // such servers. The core lets nothing through them
+    private static final Set<String> WAITS = java.util.Collections.synchronizedSet(new HashSet<>()); // own servers in doubt about which the person has said "Wait"
     private boolean mute;           // two servers are wanted, and none of the person answers as one of them
     private boolean pressed, kept;  // the person has asked for this search, and it has left the pair of servers as it was
     private final Progress progress = new Progress();
-    private static final long EXIT_MS = 6_000, PROOF_MS = 8_000, // so long a chosen country and a hidden address wait for the proof
-        SURE_MS = 20_000; // and so long when nothing but a hidden address will do
+    private static final long EXIT_MS = 6_000, PROOF_MS = 8_000; // so long a chosen country and a hidden address wait for the proof
     private boolean told;           // a notice says that no server answers and the traffic is closed
     private boolean hid;            // sites see a server, or did until it was lost
     private String hider;           // key of the server that was proven to hide the address
@@ -371,7 +370,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             wear(store.state, TunnelService.lastKey());
         }
         mute = doubt = false;
-        shut = java.util.Collections.emptySet();
+        WAITS.clear();
         denied = false;
         hider = null;
         saved = store;
@@ -777,7 +776,10 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
                 search.returned();
                 applied = search.chosen();
             } else if (TunnelService.active >= 0 && (applied != null || TunnelService.health.state == Health.State.NO_NETWORK)) {
-                if (there(TunnelService.health)) search.health(TunnelService.health);
+                Health health = TunnelService.health;
+                if (TunnelService.proving()) search.patient(); // the comparison takes some seconds more
+                if (search.running() && applied != null && (health.state == Health.State.UNPROVEN || health.state == Health.State.VISIBLE)) refuse();
+                else if (there(health)) search.health(health);
             }
             else if (search.running() && TunnelService.active < 0 && Look.link(context) == null)
                 search.finish("no_network");
@@ -835,7 +837,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             return false;
         }
         String wanted = saved == null ? null : wanted(context, saved.state);
-        if (wanted == null && !hid && (saved == null || !saved.state.hide) || !search.running() || health.state != Health.State.CONNECTED) return true;
+        if (wanted == null && !hid || !search.running() || health.state != Health.State.CONNECTED) return true;
         Exit exit = TunnelService.exit;
         long passed = SystemClock.elapsedRealtime() - health.since;
         if (wanted != null) {
@@ -852,37 +854,59 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     }
 
     /**
-     * A server in the place of one that hid the address has to hide it too, and with "always hide my address" every one has to.
-     * One at home does not while the phone is there. What nobody has measured is not known, and that is not enough then, unless
-     * the address behind the server can hardly be that of the phone.
+     * A server in the place of one that hid the address has to hide it too. One at home does not while the phone is there. With
+     * "always hide my address" the core itself lets nothing through before that is known, see engine/hide.go and refuse().
      */
     private boolean hidden(Exit exit, long passed) {
-        boolean must = saved.state.hide;
-        if (!hid && !must || exit != null && Boolean.TRUE.equals(exit.hidden)) return true;
+        if (!hid || exit != null && Boolean.TRUE.equals(exit.hidden)) return true;
         boolean visible = exit != null && Boolean.FALSE.equals(exit.hidden);
         if (!visible) {
-            if (must) search.patient();
-            if ((exit == null || !exit.settled) && passed < (must ? SURE_MS : PROOF_MS)) return false;
+            if ((exit == null || !exit.settled) && passed < PROOF_MS) return false;
             // Nobody can tell, and nothing else works, or the person has chosen what sites see behind the first of two servers.
-            if (exit != null && exit.apart || !must && (!search.quiet() || TunnelService.health.pair)) return true;
+            if (saved.state.hide || exit != null && exit.apart || !search.quiet() || TunnelService.health.pair) return true;
         }
-        Set<String> refused = new HashSet<>(shut);
-        if (saved.state.picked != null) refused.add(saved.state.picked);
-        else for (OpenNodes.Node node : saved.state.nodes) if (node.name.equals(TunnelService.health.server)) refused.add(node.key);
-        wear(saved.state, saved.state.picked);
-        bare.addAll(refused);
-        denied = true;
-        if (must) { // it carries nothing from now on, also while the next one is being tested or when there is none
-            doubt = true;
-            shut = refused;
-            TunnelService.update(saved.state);
-        }
+        pass(java.util.Collections.emptySet());
         if (!search.quiet() || !search.giveUp()) use(search.current());
         return false;
     }
 
-    /** Keys of servers that must not carry anything, although they are in the saved list. Any thread. */
-    static Set<String> shut() { return shut; }
+    /** The core has closed itself: sites would see the phone behind this server, or nobody can tell. The next one gets its turn. */
+    private void refuse() {
+        doubt = true;
+        Set<String> all = new HashSet<>();
+        if (saved.state.picked == null) for (OpenNodes.Node node : saved.state.nodes) all.add(node.key); // it has tried every one of them
+        pass(all);
+        if (!search.quiet() || !search.giveUp()) use(search.current());
+    }
+
+    /** Not this server, and none of these. */
+    private void pass(Set<String> all) {
+        wear(saved.state, saved.state.picked);
+        bare.addAll(all);
+        if (saved.state.picked != null) bare.add(saved.state.picked);
+        else for (OpenNodes.Node node : saved.state.nodes) if (node.name.equals(TunnelService.health.server)) bare.add(node.key);
+        denied = true;
+    }
+
+    /** Servers of the person of which nobody could tell here whether they hide the address, and who has not been asked yet. */
+    static Set<String> question(Context context) {
+        Set<String> keys = new HashSet<>(TunnelService.doubted());
+        synchronized (WAITS) { keys.removeAll(WAITS); }
+        return keys;
+    }
+
+    /** "Connect": this server is used in this network although the addresses cannot be compared. A visible one still is not. */
+    static void trust(Context context) {
+        for (String key : TunnelService.doubted()) Where.trust(context, key);
+        try { if (TunnelService.openSession()) TunnelService.update(OpenStore.load(context).state); }
+        catch (Exception unreadable) { /* the page says what is wrong with the saved servers */ }
+    }
+
+    /** "Wait": everything stays closed, and the question does not come again before the next press. */
+    static void waits() {
+        WAITS.addAll(TunnelService.doubted());
+        RUN.refresh();
+    }
 
     /** No server, or none that the person can use: those that have answered and were refused say more than the silent ones. */
     private void none(String code) { search.fail(doubt ? AutoWay.UNPROVEN : code); }
@@ -1059,7 +1083,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         applied = search.chosen();
         // The network itself is at fault otherwise, and no answer of a person would open anything.
         if (asks() && Trouble.servers(search.reason()) && Trouble.of(search.reason()) != Trouble.Reason.UNPROVEN) Safety.silent(context, saved.state.everything); // one notice is enough
-        else if (hid && TunnelService.changed == null && Trouble.servers(search.reason()) && !Look.portal(context)) {
+        else if (hid && TunnelService.changed == null && Trouble.servers(search.reason()) && !search.reason().equals(AutoWay.UNPROVEN) && !Look.portal(context)) {
             told = true;
             TunnelService.closed(context, !saved.state.hide && wish() == null && !limited(context));
         }
@@ -1131,7 +1155,6 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         origin = null;
         hid = false;
         remember(null);
-        shut = java.util.Collections.emptySet();
         stopOnGrant = ownsSession && asking(activity());
         if (ownsSession && !stopOnGrant) disconnect();
         ownsSession = false;
@@ -1248,7 +1271,6 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
 
     /** This choice of the person runs from now on. */
     private void taken(OpenNodes next) {
-        shut = java.util.Collections.emptySet();
         clearWork();
         origin = null;
         shown(false);
@@ -1284,7 +1306,6 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             search.finish("consent_required");
             return;
         }
-        shut = java.util.Collections.emptySet(); // it gets its chance, and is asked for the proof again
         // The person may have edited both lists while this candidate was being tested.
         choice = choice.apps(saved.state.only, saved.state.outside, saved.state.inside);
         if (app == null ? !save(choice) : !app.save(choice)) {

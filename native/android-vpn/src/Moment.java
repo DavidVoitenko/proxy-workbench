@@ -48,6 +48,7 @@ class Moment {
         final List<Services.Row> services; // the ticked AI services with their answers, only in CONNECTED
 
         // FAILED. Also in CONNECTED after the choice of a country that does not answer: the previous connection goes on.
+        final boolean proving;          // SEARCHING, WEAK: a server answers, and everything waits until its address is compared
         final Trouble.Reason reason;
         final List<Trouble.Help> help;  // up to four buttons, the most useful first
 
@@ -60,6 +61,7 @@ class Moment {
             done = seeking ? facts.progress.done() : 0;
             total = seeking ? facts.progress.total() : 0;
             fraction = seeking ? facts.progress.fraction() : 0;
+            proving = seeking && facts.proving;
             since = on ? health.since : 0;
             exit = on ? facts.exit : null;
             country = !server ? null : exit != null && exit.country != null ? exit.country
@@ -95,6 +97,8 @@ class Moment {
         String missed;          // a country that was chosen in vain while another connection goes on, or null
         boolean kept;           // another pair of servers was looked for in vain, and the one before goes on
         boolean others;         // servers of other people are allowed
+        boolean proving;        // see Now.proving
+        boolean mine;           // a server of the person is in doubt, and the person has not been asked about it here
         boolean asks;           // but only after a question, because the person has a server, and so none of them was tried
         boolean readable = true; // the saved servers
         boolean starting;       // Android asks for its permission or starts the service
@@ -113,6 +117,7 @@ class Moment {
 
     private static Now failed(Facts facts, String code) {
         Trouble.Reason reason = Trouble.of(code);
+        if (reason == Trouble.Reason.UNPROVEN && facts.mine) return new Now(State.FAILED, facts, null, Trouble.Reason.UNPROVEN_OWN);
         if (!facts.asks && facts.doubled && facts.pool == null && (reason == Trouble.Reason.SERVERS_SILENT || reason == Trouble.Reason.COUNTRY_SILENT || reason == Trouble.Reason.BLOCKED
             || reason == Trouble.Reason.UNKNOWN || reason == Trouble.Reason.NO_PAIR)) reason = facts.nodes.hide ? Trouble.Reason.NO_PAIR_CLOSED : Trouble.Reason.NO_PAIR;
         return new Now(State.FAILED, facts, null, facts.asks ? reason.own() : reason);
@@ -135,7 +140,8 @@ class Moment {
         if (facts.starting || facts.on && (health.busy() || health.state == Health.State.OFF)) return new Now(State.SEARCHING, facts, null, null);
         // The country explains more than the last server of it that was tried.
         boolean wish = search.reason().equals("country_silent") || search.reason().equals(AutoWay.SERVICES) || search.reason().equals(AutoWay.SITE);
-        if (facts.on) return failed(facts, wish ? search.reason() : health.state.name().toLowerCase(Locale.ROOT));
+        boolean doubt = health.state == Health.State.UNPROVEN || health.state == Health.State.VISIBLE;
+        if (facts.on) return failed(facts, !doubt && (wish || search.reason().equals(AutoWay.UNPROVEN)) ? search.reason() : health.state.name().toLowerCase(Locale.ROOT));
         if (!facts.readable) return failed(facts, "unreadable");
         if (facts.refused) return failed(facts, "refused");
         // A search that has ended since then knows better why there is no connection now.

@@ -10,4 +10,6 @@
     <string name="why_cast">Tombol cast tidak membantu: TV mengunduh video sendiri, di luar VPN. Cerminkan seluruh layar ponsel saja.</string>
     <string name="routes_home">Printer, TV, dan perangkat lain di rumah tetap berfungsi saat VPN aktif.</string>
     <string name="routes_home_locked">Pencarian perangkat seperti itu mungkin gagal sekarang karena Android memblokir koneksi tanpa VPN.</string>
+    <string name="home_sees">Situs melihat: %1$s</string>
+    <string name="safe_address_unknown">Alamat Anda tidak dapat dibandingkan dengan alamat yang terlihat oleh situs, jadi belum dapat dipastikan bahwa alamat Anda tersembunyi</string>
 </resources>

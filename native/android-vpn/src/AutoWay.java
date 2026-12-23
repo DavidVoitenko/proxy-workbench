@@ -392,8 +392,9 @@ final class AutoWay {
         given = code;
         if (!code.equals("consent_required") && !code.equals("stopped") && giveUp()) return;
         moving = quiet = false;
-        Way session = held && !code.equals("consent_required") && !code.equals("stopped") ? phone.session() : null;
+        Way session = (held || code.equals(UNPROVEN)) && !code.equals("consent_required") && !code.equals("stopped") ? phone.session() : null;
         if (session != null) {
+            held = true; // a server that was refused never ends the VPN: without it everything would go out directly
             if (running()) marks.put(current, Mark.FAILED);
             left.clear();
             current = null;

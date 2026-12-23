@@ -10,4 +10,6 @@
     <string name="why_cast">Nút truyền nội dung không giúp được: TV tự tải video, không qua VPN. Hãy chiếu toàn bộ màn hình điện thoại.</string>
     <string name="routes_home">Máy in, TV và các thiết bị khác ở nhà vẫn hoạt động khi bật VPN.</string>
     <string name="routes_home_locked">Hiện có thể không tìm thấy các thiết bị này vì Android chặn kết nối khi không dùng VPN.</string>
+    <string name="home_sees">Trang web thấy: %1$s</string>
+    <string name="safe_address_unknown">Không thể đối chiếu địa chỉ của bạn với địa chỉ các trang web nhìn thấy, nên chưa thể chắc chắn địa chỉ đã được ẩn</string>
 </resources>

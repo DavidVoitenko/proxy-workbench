@@ -51,4 +51,8 @@
     <string name="risk_rules_licence">应用免费提供，不附带保证，具体以许可协议为准。本页内容不构成法律建议。</string>
     <string name="risk_copied">免费代理由陌生人运营：请勿通过它们输入密码。</string>
     <string name="risk_who_note">有人在聊天或频道里公开分享的服务器也是免费服务器：它由陌生人运营。</string>
+    <string name="risk_two">两台服务器</string>
+    <string name="risk_two_text">第一台能看到您的地址，但看不到您访问的网站；第二台能看到您访问的网站，但看不到您的地址。速度会较慢。如果两台服务器都由同一个人运营，这样做也没有帮助。</string>
+    <string name="risk_plain">未加密的网页</string>
+    <string name="risk_plain_text">通过陌生人的服务器，应用会打开此类网页的 https:// 版本，或阻止打开，因为服务器所有者可能会读取并篡改网页。断开连接前，您可以在“当前防护情况”页面允许打开此类网页。</string>
 </resources>

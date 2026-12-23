@@ -255,6 +255,12 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 		}
 		return
 	}
+	if len(r.Nodes) == 0 && r.Hide && fd != checkOnly { // the app never asks for that, and it would show the address
+		if (report{Now: -1, Why: "keys"}).send(conn) == nil {
+			_, _ = conn.Write([]byte{'!'})
+		}
+		return
+	}
 	if len(r.Nodes) == 0 {
 		if fd == checkOnly {
 			r.checkSites(conn)

@@ -10,4 +10,6 @@
     <string name="why_cast">Przycisk przesyłania nie pomoże: telewizor sam pobiera wideo z pominięciem VPN. Zamiast tego wyświetl cały ekran telefonu.</string>
     <string name="routes_home">Drukarki, telewizory i inne urządzenia w domu działają, gdy VPN jest włączony.</string>
     <string name="routes_home_locked">Wyszukiwanie takich urządzeń może teraz nie działać, bo Android blokuje połączenia bez VPN.</string>
+    <string name="home_sees">Strony widzą: %1$s</string>
+    <string name="safe_address_unknown">Nie udało się porównać Twojego adresu z adresem widocznym dla stron, więc nie ma pewności, że jest ukryty</string>
 </resources>

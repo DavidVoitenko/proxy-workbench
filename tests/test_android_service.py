@@ -30,6 +30,21 @@ class Service(unittest.TestCase):
         self.assertNotIn('nodes.nodes', heard)
         self.assertLess(heard.index('node == OpenNodes.TOR'), heard.index('condemn('))
 
+    def test_the_core_itself_keeps_the_address_hidden(self):
+        """Whoever starts a core, an always-on VPN or a page, it begins closed. No path of the app has to remember it."""
+        nodes = (PHONE / 'src/OpenNodes.java').read_text('utf-8')
+        self.assertIn('if (hide && !check) request.put("Hide", true);', nodes)
+        session = (PHONE / 'src/CoreSession.java').read_text('utf-8')
+        self.assertIn('own && Where.trusts(context, node.key)', session)
+        policy = (PHONE / 'engine/policy.go').read_text('utf-8')
+        for start in ('func (r relay) DialContext(', 'func (r relay) ListenPacketContext('):
+            body = policy[policy.index(start):]
+            body = body[:body.index('\n}\n')]
+            self.assertLess(body.index('v.passes(r.current()'), body.index('ward.Load().'))
+            self.assertIn('!v.through(conn.Chains()', body)
+        way = (PHONE / 'src/AutoWay.java').read_text('utf-8')
+        self.assertIn('(held || code.equals(UNPROVEN)) && !code.equals("consent_required")', way)
+
     def test_nobody_is_asked_for_a_star_where_it_could_harm(self):
         """The terminal, the page of the computer and the phone leave out the same places."""
         computer = PHONE.parents[1] / 'proxy_workbench/project_sign.py'
@@ -133,7 +148,7 @@ class Service(unittest.TestCase):
             self.assertIn(part, note)
         # While nobody looks at the page nothing opens by itself, not even after a trial. A notice asks.
         self.assertIn('return saved.state.hide || Shield.level(context) == Shield.Level.TWO || hid && TunnelService.changed == null;\n', run)
-        self.assertIn('if (hid && TunnelService.changed == null && Trouble.servers(search.reason()) && !Look.portal(context)) {', run)
+        self.assertIn('if (hid && TunnelService.changed == null && Trouble.servers(search.reason()) && !search.reason().equals(AutoWay.UNPROVEN) && !Look.portal(context)) {', run)
         asks = self.method('static void closed(Context context, boolean open)')
         self.assertIn('if (open) notice.addAction(action(context, "note_open", BARE));', asks)
         self.assertIn('action(context, "disconnect", STOP)', asks)

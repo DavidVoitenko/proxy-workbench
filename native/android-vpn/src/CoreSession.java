@@ -186,9 +186,18 @@ final class CoreSession implements Runnable {
 
     /** What only the phone knows: the place of tor, the first bytes that opened sites in this network the last time, or what the servers have to open. */
     private Map<String, Object> more() {
-        if (open.tor()) return Tor.task(context);
+        if (descriptor == null) return open.tor() ? Tor.task(context) : wanted;
+        Map<String, Object> more = new java.util.LinkedHashMap<>(open.tor() ? Tor.task(context) : wanted);
         int form = open.mode == OpenNodes.Mode.ALONE ? Where.learned(context, false, false).form : 0;
-        return form == 0 ? wanted : Collections.singletonMap("Form", (long) form);
+        if (form > 0) more.put("Form", (long) form);
+        List<Object> sure = new java.util.ArrayList<>();
+        if (open.hide && !open.tor()) for (int i = 0; i < open.nodes.size(); i++) {
+            OpenNodes.Node node = open.nodes.get(i);
+            boolean own = !open.strangers.contains(node.key) || Pairs.pair(node) && Pairs.ownLater(open, node);
+            if (own && Where.trusts(context, node.key)) sure.add((long) i);
+        }
+        if (!sure.isEmpty()) more.put("Sure", sure);
+        return more;
     }
 
     private byte[] request() throws Exception {

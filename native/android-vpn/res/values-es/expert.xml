@@ -16,4 +16,5 @@
     <string name="hint_report">Ayuda a otras personas en la misma red</string>
     <string name="hint_update">Versiones nuevas, automáticas o manuales</string>
     <string name="hint_safe">Qué se ha medido en esta conexión</string>
+    <string name="hint_two">Dos servidores seguidos, pero más lento</string>
 </resources>

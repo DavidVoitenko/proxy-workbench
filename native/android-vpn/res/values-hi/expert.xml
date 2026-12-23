@@ -16,4 +16,5 @@
     <string name="hint_report">इसी नेटवर्क के दूसरे लोगों की मदद करता है</string>
     <string name="hint_update">नए वर्ज़न, अपने आप या मैन्युअल रूप से</string>
     <string name="hint_safe">इस कनेक्शन पर क्या मापा गया</string>
+    <string name="hint_two">एक के बाद एक दो सर्वर, लेकिन रफ़्तार कम</string>
 </resources>

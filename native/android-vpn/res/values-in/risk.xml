@@ -51,4 +51,8 @@
     <string name="risk_rules_licence">Aplikasi ini gratis dan tanpa jaminan, sesuai lisensinya. Halaman ini bukan nasihat hukum.</string>
     <string name="risk_copied">Proxy gratis dikelola orang asing: jangan masukkan kata sandi melaluinya.</string>
     <string name="risk_who_note">Server yang dibagikan seseorang di chat atau kanal untuk digunakan semua orang juga gratis: server itu dikelola orang yang tidak Anda kenal.</string>
+    <string name="risk_two">Dua server</string>
+    <string name="risk_two_text">Server pertama melihat alamat Anda, tetapi tidak melihat situs yang Anda buka. Server kedua melihat situs yang Anda buka, tetapi tidak melihat alamat Anda. Koneksi lebih lambat. Cara ini tidak membantu jika kedua server dimiliki satu orang.</string>
+    <string name="risk_plain">Halaman tanpa enkripsi</string>
+    <string name="risk_plain_text">Melalui server milik orang lain, aplikasi membuka halaman seperti itu dalam versi https:// atau memblokirnya, karena pemilik server bisa membaca dan mengubahnya. Anda dapat mengizinkan halaman ini di halaman “Yang dilindungi saat ini” sampai Anda memutuskan koneksi.</string>
 </resources>

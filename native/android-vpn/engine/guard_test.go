@@ -5,6 +5,7 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
@@ -32,7 +33,6 @@ import (
 
 	"github.com/metacubex/mihomo/adapter/outbound"
 	"github.com/metacubex/mihomo/component/ca"
-	"github.com/metacubex/mihomo/component/resolver"
 	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/hub/executor"
 	"github.com/metacubex/mihomo/listener"
@@ -77,6 +77,7 @@ type robber struct {
 	late      atomic.Bool              // certificates of the right issuer that have expired
 	odd       atomic.Pointer[[]string] // sites whose issuer the phone does not know
 	deaf      atomic.Bool              // none of the watched sites answers
+	address   string                   // that sites see, when it is not the usual one
 	mu        sync.Mutex
 	read      bytes.Buffer // everything that came without encryption
 	targets   []string
@@ -128,7 +129,7 @@ func (r *robber) HandleTCPConn(conn net.Conn, m *C.Metadata) {
 		n, _ := conn.Read(first)
 		r.note(first[:n])
 		if m.Host == "trace.example" {
-			io.WriteString(conn, "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\nip=203.0.113.9\nwarp=off\n")
+			fmt.Fprintf(conn, "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\nip=%s\nwarp=off\n", cmp.Or(r.address, "203.0.113.9"))
 			return
 		}
 		io.WriteString(conn, "HTTP/1.1 200 OK\r\nContent-Length: 7\r\nConnection: close\r\n\r\nchanged")
@@ -502,7 +503,7 @@ func TestAddressIsHiddenOnlyWhenMeasured(t *testing.T) {
 
 // What an address is worth to somebody who always hides, when nobody could compare it.
 func TestDistantAddress(t *testing.T) {
-	swap(t, &resolver.ProxyServerHostResolver, resolver.Resolver(fixed{"entry.example": "198.51.100.7"}))
+	swap(t, &pinnedNames, &ordered{Resolver: fixed{"entry.example": "198.51.100.7"}, second: fixed{"lost.example": "198.51.100.7"}, gate: new(gate)})
 	seen := &exit{Address: "198.51.100.7"}
 	node := func(server string) []map[string]any { return []map[string]any{{"server": server}} }
 	for _, row := range []struct {
@@ -513,7 +514,7 @@ func TestDistantAddress(t *testing.T) {
 		{"a stranger's entrance is its exit", openRequest{Nodes: node("198.51.100.7"), Strangers: []int{0}}, true},
 		{"the same under a name", openRequest{Nodes: node("entry.example"), Strangers: []int{0}}, true},
 		{"another exit", openRequest{Nodes: node("203.0.113.1"), Strangers: []int{0}}, false},
-		{"a name that leads nowhere", openRequest{Nodes: node("lost.example"), Strangers: []int{0}}, false},
+		{"a name that only the network itself answers", openRequest{Nodes: node("lost.example"), Strangers: []int{0}}, false},
 		{"a server of the person may stand at home", openRequest{Nodes: node("198.51.100.7")}, false},
 		{"two strangers", openRequest{Nodes: node("203.0.113.1"), Double: &quest{}}, true},
 		{"a pair that ends at the person's server", openRequest{Nodes: node("198.51.100.7"), Double: &quest{Own: []int{0}}}, false},
@@ -528,6 +529,13 @@ func TestDistantAddress(t *testing.T) {
 	}
 	if own := ownAddress(seen, &exit{Address: "198.51.100.8"}); own == nil || *own {
 		t.Error("another address")
+	}
+	// Nothing protects an answer of STUN. One alone may say that sites see the phone, but not that they do not.
+	if ownAddress(seen, &exit{Address: "198.51.100.8", weak: true}) != nil {
+		t.Error("a hint was taken for a proof")
+	}
+	if own := ownAddress(seen, &exit{Address: "198.51.100.7", weak: true}); own == nil || !*own {
+		t.Error("a hint of danger was ignored")
 	}
 }
 

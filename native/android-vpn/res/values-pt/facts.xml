@@ -10,4 +10,6 @@
     <string name="why_cast">O botão de transmitir não ajuda: a TV carrega o vídeo por conta própria, fora da VPN. Espelhe a tela inteira do celular.</string>
     <string name="routes_home">Impressoras, TVs e outros aparelhos de casa continuam funcionando com a VPN ligada.</string>
     <string name="routes_home_locked">A busca por esses aparelhos pode falhar agora, porque o Android bloqueia conexões sem a VPN.</string>
+    <string name="home_sees">Os sites veem: %1$s</string>
+    <string name="safe_address_unknown">Não foi possível comparar seu endereço com o que os sites veem, então não dá para saber se ele está oculto</string>
 </resources>

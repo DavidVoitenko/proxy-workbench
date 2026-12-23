@@ -211,8 +211,8 @@ class Manifest(unittest.TestCase):
     def test_notifications_have_the_sign_of_the_app(self):
         source = (PHONE / 'src/TunnelService.java').read_text(encoding='utf-8')
         self.assertNotIn('android.R.drawable', source)
-        self.assertEqual(source.count('setSmallIcon(icon('), 4)     # it runs, it has ended, it shows the address, and it is closed
-        self.assertEqual(source.count('new Notification.Builder('), 4)
+        self.assertEqual(source.count('setSmallIcon(icon('), 5)     # it runs, it has ended, it shows the address, it is closed, and it is closed because of a server
+        self.assertEqual(source.count('new Notification.Builder('), 5)
         self.assertIn('.setSmallIcon(TunnelService.icon(context))', (PHONE / 'src/AutoUpdate.java').read_text(encoding='utf-8'))
         picture = (PHONE / 'res/drawable/ic_sign.xml').read_text(encoding='utf-8')
         self.assertEqual(set(re.findall(r'(?:fill|stroke)Color="([^"]+)"', picture)), {'#ffffffff'})

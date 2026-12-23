@@ -51,4 +51,8 @@
     <string name="risk_rules_licence">Aplikacja jest darmowa i nie ma gwarancji, zgodnie z jej licencją. Ta strona nie stanowi porady prawnej.</string>
     <string name="risk_copied">Darmowe proxy prowadzą obce osoby: nie wpisuj przez nie haseł.</string>
     <string name="risk_who_note">Serwer udostępniony wszystkim na czacie lub kanale też jest darmowy: prowadzi go nieznajoma osoba.</string>
+    <string name="risk_two">Dwa serwery</string>
+    <string name="risk_two_text">Pierwszy widzi Twój adres, ale nie widzi stron. Drugi widzi strony, ale nie widzi Twojego adresu. Działa to wolniej. Nie pomoże, jeśli oba serwery należą do jednej osoby.</string>
+    <string name="risk_plain">Strony bez szyfrowania</string>
+    <string name="risk_plain_text">Przez serwer obcej osoby aplikacja otwiera taką stronę w wersji https:// albo ją blokuje, ponieważ właściciel mógłby ją czytać i zmieniać. Możesz zezwolić na takie strony na stronie „Co jest teraz chronione” do chwili rozłączenia.</string>
 </resources>

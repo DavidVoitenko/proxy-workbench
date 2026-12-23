@@ -84,10 +84,6 @@ public final class ProofTest {
             byte[] same = warp.request(false, Collections.emptyList());
             expect(Proof.guarded(same, warp, Collections.emptySet(), false, "", 1, false, "a", "b") == same);
         }
-        // A server that was refused carries nothing, also one of the person.
-        byte[] frame = own.request(false, Collections.emptyList());
-        expect(Json.read(text(Proof.guarded(frame, own, Collections.emptySet(), Collections.singleton(own.nodes.get(0).key), false, "", 1, false, "a", "b"))).get("Bad").equals(list(0L)));
-
         OpenNodes.Report report = new OpenNodes.Report("{\"now\":1,\"rows\":null,\"real\":9,\"proof\":{\"at\":1,\"word\":\"genuine\",\"sites\":[2],\"opened\":[0,1],\"first\":true,\"closed\":true},\"plain\":[3,1,2]}");
         expect(report.proof.at == 1 && !report.proof.over() && report.proof.sites.equals(Arrays.asList(2)) && report.proof.opened.size() == 2 && report.proof.first
             && report.proof.closed && report.stopped == 3 && report.raised == 1 && report.pages == 2);

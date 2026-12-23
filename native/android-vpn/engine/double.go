@@ -720,7 +720,11 @@ func (r openRequest) seek(conn io.Writer) {
 		s.here <- nil // nobody but the person has a server where this phone is, and whoever is asked would know both ends
 	} else {
 		go func() {
-			s.here <- myself()
+			if here := myself("", false); len(here) > 0 {
+				s.here <- here[0]
+			} else {
+				s.here <- nil
+			}
 		}()
 	}
 	proxies, ready, asking := map[int]C.Proxy{}, make(chan *half, len(first)+1), new(atomic.Int32)

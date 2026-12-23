@@ -10,4 +10,6 @@
     <string name="why_cast">कास्ट करने का बटन काम नहीं आएगा: टीवी VPN से होकर नहीं, खुद वीडियो लोड करता है। इसके बजाय फ़ोन की पूरी स्क्रीन दिखाएँ।</string>
     <string name="routes_home">VPN चालू होने पर भी घर के प्रिंटर, टीवी और दूसरे डिवाइस काम करते हैं।</string>
     <string name="routes_home_locked">अभी ऐसे डिवाइस ढूँढना मुश्किल हो सकता है, क्योंकि Android VPN के बिना कनेक्शन रोकता है।</string>
+    <string name="home_sees">साइटों को दिखता है: %1$s</string>
+    <string name="safe_address_unknown">साइटों को दिखने वाले पते से आपके पते की तुलना नहीं हो सकी, इसलिए यह पक्का नहीं है कि आपका पता छिपा है</string>
 </resources>

@@ -112,6 +112,20 @@ public final class MomentTest {
         vain.start();
         if (vain.running()) vain.finish("no_key");
         expect(now(f -> { f.ended = true; f.search = vain; }).reason == Trouble.of(vain.reason()), "A search after that end has a reason of its own");
+        // "Always hide my address": the core has closed itself. The first line is about this server, whatever a search says.
+        for (String why : new String[]{"unproven", "visible"}) {
+            Health shut = Health.of(MINE.hide(true), Recovery.Phase.FAILED, new OpenNodes.Report("{\"now\":-1,\"rows\":null,\"why\":\"" + why + "\"}"), Health.OFF, 1);
+            expect(!shut.good() && !shut.ordinary, "Nothing is open " + why);
+            now = now(f -> { f.on = true; f.health = shut; f.nodes = MINE.hide(true); });
+            expect(now.state == State.FAILED && now.reason == (why.equals("visible") ? Reason.VISIBLE : Reason.UNPROVEN) && !now.help.contains(Help.TRUST) && !now.hidden, why);
+            now = now(f -> { f.on = f.mine = true; f.health = shut; f.nodes = MINE.hide(true); });
+            expect(now.reason == (why.equals("visible") ? Reason.VISIBLE : Reason.UNPROVEN_OWN), "Only what nobody knows is a question");
+        }
+        Health waits = Health.of(MINE.hide(true), Recovery.Phase.WORKS, new OpenNodes.Report("{\"now\":0,\"rows\":null,\"real\":30,\"proving\":true}"), Health.OFF, 1);
+        expect(waits.busy() && !waits.good(), "Not connected before the comparison");
+        now = now(f -> { f.on = f.proving = true; f.health = waits; f.nodes = MINE.hide(true); });
+        expect(now.state == State.SEARCHING && now.proving, "The page says what it waits for");
+
         AutoWay pairs = new AutoWay(new Phone());
         pairs.start();
         pairs.finish("no_pair");
@@ -194,7 +208,7 @@ public final class MomentTest {
         expect(Trouble.help(Reason.CLOCK, true, false, false).equals(Arrays.asList(Help.DATE, Help.RETRY)), "A wrong date");
         for (String server : new String[]{"no_key", "unclear", "allowed_only", "country_silent", "blocked"}) expect(Trouble.servers(server), server);
         for (String code : new String[]{"no_network", "network_changed", "no_internet", "allowed_only", "country_silent", AutoWay.SERVICES, AutoWay.SITE, "no_key", "subscription_unreachable",
-                "bypass_fails", "vpn_is_on", "refused", "stopped", "consent_required", "not_saved", "unreadable", "no_pair"})
+                "bypass_fails", "vpn_is_on", "refused", "stopped", "consent_required", "not_saved", "unreadable", "no_pair", "unproven", "visible"})
             expect(Trouble.of(code) != Reason.UNKNOWN, "No reason for " + code);
         for (Health.State state : new Health.State[]{Health.State.NO_NETWORK, Health.State.NO_INTERNET, Health.State.ALLOWED_ONLY, Health.State.NO_KEY, Health.State.BYPASS_FAILS})
             expect(Trouble.of(state.name().toLowerCase(java.util.Locale.ROOT)) != Reason.UNKNOWN, "No reason for " + state);

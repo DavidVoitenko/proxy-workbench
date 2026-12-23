@@ -51,6 +51,8 @@ final class Model extends Moment {
             && (Shield.doubled(app) || facts.search.mark(AutoWay.Way.PUBLIC) != AutoWay.Mark.FAILED); // of two servers: only the pairs with the own one were tried
         facts.others = others(app) && !facts.asks;
         facts.kept = AutoRun.kept() && health.pair;
+        facts.proving = TunnelService.proving();
+        facts.mine = !AutoRun.question(app).isEmpty();
         facts.doubled = Shield.doubled(app);
         facts.tor = Tor.here(app) && !Tor.on(app) && !facts.doubled; // each of these is one server
         facts.warp = !Warp.accepted(app) && !facts.doubled;
@@ -96,6 +98,11 @@ final class Model extends Moment {
                 if (app.idle()) connect(app);
                 break;
             case ONE_SERVER: Shield.lower(app); break;
+            case TRUST:
+                AutoRun.trust(app);
+                if (!TunnelService.openSession()) connect(app);
+                break;
+            case WAIT: AutoRun.waits(); break;
             case ANY_SERVER:
                 ServiceDesk.untick(app);
                 if (AutoRun.unmet() != null) AutoRun.need(app, "", false);

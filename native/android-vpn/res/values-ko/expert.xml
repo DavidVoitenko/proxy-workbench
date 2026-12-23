@@ -16,4 +16,5 @@
     <string name="hint_report">같은 네트워크를 쓰는 다른 사람에게 도움이 돼요</string>
     <string name="hint_update">새 버전을 자동 또는 수동으로 설치해요</string>
     <string name="hint_safe">이 연결에서 측정한 항목</string>
+    <string name="hint_two">서버 두 대를 연달아 사용하지만 속도가 느려요</string>
 </resources>

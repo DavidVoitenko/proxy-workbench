@@ -10,4 +10,6 @@
     <string name="why_cast">Yayın düğmesi işe yaramaz: TV videoyu VPN’i kullanmadan kendisi yükler. Bunun yerine telefon ekranının tamamını yansıtın.</string>
     <string name="routes_home">VPN açıkken de evdeki yazıcılar, TV’ler ve diğer cihazlar çalışır.</string>
     <string name="routes_home_locked">Android VPN dışındaki bağlantıları engellediği için bu cihazları bulmak artık mümkün olmayabilir.</string>
+    <string name="home_sees">Sitelerin gördüğü: %1$s</string>
+    <string name="safe_address_unknown">Adresiniz sitelerin gördüğü adresle karşılaştırılamadı; bu yüzden gizli olduğundan emin olunamıyor.</string>
 </resources>

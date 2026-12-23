@@ -16,4 +16,5 @@
     <string name="hint_report">Giúp những người khác trong cùng mạng</string>
     <string name="hint_update">Phiên bản mới, tự động hoặc thủ công</string>
     <string name="hint_safe">Các thông số đã đo trên kết nối này</string>
+    <string name="hint_two">Hai máy chủ nối tiếp nhau, nhưng chậm hơn</string>
 </resources>

@@ -176,7 +176,7 @@ final class HomeScreen extends Screen {
             lens.show(now.state,now.fraction,landscape ? 230 : on || weak ? (low ? 150 : compact ? 176 : 219) : low ? 192 : compact ? 244 : 284);
         }
         String code = on ? now.country : Model.country(app);
-        String key = (pool ? TunnelService.status() : "") + Safety.notice() + now.state + ":" + code + ":" + now.step + ":" + now.reason + ":" + now.help + ":" +
+        String key = (pool ? TunnelService.status() : "") + Safety.notice() + now.state + ":" + code + ":" + now.step + now.proving + ":" + now.reason + ":" + now.help + ":" +
             (now.exit == null ? null : now.exit.address + now.exit.hidden) + ":" + Model.apart(app) + ":" + Model.past(app) + ":" + TunnelService.apart() + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
             Countries.Speed.of(now.ms) + ":" + Shield.version(app) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + offer() + ":" + now.service + ":" + unproven();
         if (!key.equals(content)) {
@@ -390,7 +390,7 @@ final class HomeScreen extends Screen {
             int side = ui.dp(compact ? 24 : 28);
             row.addView(indicator,new LinearLayout.LayoutParams(side,side));
             LinearLayout text = Face.words(ui,row);
-            TextView word = ui.type(text,Moment.Step.values()[i].text(),compact ? 16 : 17,600);
+            TextView word = ui.type(text,i == current && now.proving ? t("home_proving") : Moment.Step.values()[i].text(),compact ? 16 : 17,600);
             if (i>current) word.setTextColor(ui.muted());
             if (i==current) {
                 word.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);

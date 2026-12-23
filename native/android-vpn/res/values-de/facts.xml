@@ -10,4 +10,6 @@
     <string name="why_cast">Die Übertragungstaste hilft nicht: Der Fernseher lädt das Video selbst, am VPN vorbei. Übertragen Sie stattdessen den ganzen Handybildschirm.</string>
     <string name="routes_home">Drucker, Fernseher und andere Geräte zu Hause funktionieren auch mit eingeschaltetem VPN.</string>
     <string name="routes_home_locked">Die Suche nach solchen Geräten kann jetzt fehlschlagen, weil Android Verbindungen ohne VPN blockiert.</string>
+    <string name="home_sees">Websites sehen: %1$s</string>
+    <string name="safe_address_unknown">Ihre Adresse konnte nicht mit der Adresse verglichen werden, die Websites sehen. Daher lässt sich nicht sicher sagen, ob sie verborgen ist.</string>
 </resources>

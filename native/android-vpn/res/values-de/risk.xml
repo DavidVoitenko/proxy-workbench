@@ -51,4 +51,8 @@
     <string name="risk_rules_licence">Die App ist kostenlos und wird laut Lizenz ohne Gewährleistung bereitgestellt. Diese Seite ist keine Rechtsberatung.</string>
     <string name="risk_copied">Kostenlose Proxys werden von Fremden betrieben: Geben Sie darüber keine Passwörter ein.</string>
     <string name="risk_who_note">Auch ein Server, den jemand in einem Chat oder Kanal für alle veröffentlicht, ist kostenlos: Er wird von einer fremden Person betrieben.</string>
+    <string name="risk_two">Zwei Server</string>
+    <string name="risk_two_text">Der erste sieht Ihre Adresse, aber nicht die Websites. Der zweite sieht die Websites, aber nicht Ihre Adresse. Das ist langsamer. Es hilft nicht, wenn beide derselben Person gehören.</string>
+    <string name="risk_plain">Seiten ohne Verschlüsselung</string>
+    <string name="risk_plain_text">Über den Server eines Fremden öffnet die App solche Seiten über https:// oder blockiert sie, weil der Betreiber sie lesen und verändern könnte. Sie können solche Seiten auf der Seite „Was gerade geschützt wird“ bis zum Trennen der Verbindung erlauben.</string>
 </resources>

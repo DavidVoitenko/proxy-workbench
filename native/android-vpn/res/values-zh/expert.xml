@@ -16,4 +16,5 @@
     <string name="hint_report">帮助使用同一网络的其他人</string>
     <string name="hint_update">自动或手动获取新版本</string>
     <string name="hint_safe">此连接的检测结果</string>
+    <string name="hint_two">连续使用两台服务器，速度较慢</string>
 </resources>

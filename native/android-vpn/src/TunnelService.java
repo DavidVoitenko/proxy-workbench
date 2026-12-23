@@ -33,6 +33,7 @@ public final class TunnelService extends VpnService {
     /** The button of a notice: connect with the saved choice, without the window of the app. */
     static final String AGAIN = "vpn.again";
     static final String BARE = "vpn.bare";
+    static final String TRUST = "vpn.trust"; // the same for an own server in doubt, see AutoRun.trust()
     private static final String IDLE = "note_off";
     // Inside the core's own range. Every DNS request to it is answered by the core.
     private static final String CORE_DNS = "198.18.0.2";
@@ -96,6 +97,20 @@ public final class TunnelService extends VpnService {
     static boolean starting() { return queued != null; }
 
     static boolean onlyApps() { return live != null && live.request.open && live.request.split; }
+
+    /** A server answers, and nothing passes until its address is compared with that of the phone. */
+    static boolean proving() { return live != null && live.report != null && live.report.proving; }
+
+    /** Keys of the person's own servers of which the running core could not tell that. */
+    static java.util.Set<String> doubted() {
+        java.util.Set<String> keys = new java.util.HashSet<>();
+        if (live == null || live.nodes == null || live.report == null || health.state != Health.State.UNPROVEN) return keys;
+        for (int at : live.report.doubt) if (at >= 0 && at < live.nodes.nodes.size()) {
+            OpenNodes.Node node = live.nodes.nodes.get(at);
+            if (!live.nodes.strangers.contains(node.key) || Pairs.pair(node) && Pairs.ownLater(live.nodes, node)) keys.add(node.key);
+        }
+        return keys;
+    }
 
     /** Size of the active list. Zero means all apps, even if a different choice is saved for next time. */
     static int apart() { return live == null || !live.request.open ? 0 : live.request.count(); }
@@ -216,6 +231,17 @@ public final class TunnelService extends VpnService {
      * No server answers, and nobody looks at the page. The traffic stays closed until the person decides. `open`: a way without
      * a server may be offered. A search in vain comes again and again, so only the first notice makes a sound.
      */
+    /** With "always hide my address": everything is closed now because of this server. The page says the same while somebody looks. */
+    private static void refused(Context context, Health.State state, boolean own) {
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        manager.createNotificationChannel(new NotificationChannel(LOST, Lang.t("health_stopped"), NotificationManager.IMPORTANCE_HIGH));
+        String more = (state == Health.State.VISIBLE ? Trouble.Reason.VISIBLE : own ? Trouble.Reason.UNPROVEN_OWN : Trouble.Reason.UNPROVEN).text();
+        Notification.Builder notice = new Notification.Builder(context, LOST).setSmallIcon(icon(context)).setAutoCancel(true).setOnlyAlertOnce(true)
+            .setContentTitle(Lang.t("health_all_closed")).setContentText(more).setStyle(new Notification.BigTextStyle().bigText(more)).setContentIntent(screen(context));
+        if (own) notice.addAction(action(context, "help_trust", TRUST));
+        manager.notify(3, notice.addAction(action(context, "disconnect", STOP)).build());
+    }
+
     static void closed(Context context, boolean open) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         manager.createNotificationChannel(new NotificationChannel(LOST, Lang.t("health_stopped"), NotificationManager.IMPORTANCE_HIGH));
@@ -338,6 +364,10 @@ public final class TunnelService extends VpnService {
         String action = intent == null ? null : intent.getAction();
         if (BARE.equals(action) && connection != null) {
             AutoRun.bare();
+            return kept();
+        }
+        if (TRUST.equals(action) && connection != null) {
+            AutoRun.trust(this);
             return kept();
         }
         // Android itself starts an always-on VPN with the name of its interface.
@@ -613,7 +643,11 @@ public final class TunnelService extends VpnService {
         @Override void status(int index, String... words) {
             if (nodes != null) {
                 worked |= phase() == Phase.WORKS;
+                Health.State before = health.state;
                 health = Health.of(nodes, phase(), report, health, now());
+                boolean shut = health.state == Health.State.UNPROVEN || health.state == Health.State.VISIBLE;
+                if (shut && before != health.state && changed == null) refused(TunnelService.this, health.state, !doubted().isEmpty());
+                else if (health.good() && nodes.hide) hidden(TunnelService.this);
                 if (health.state == Health.State.CONNECTED) {
                     OpenNodes.Node current = nodes.used().get(report.now);
                     if (!current.key.equals(lastKey) && nodes.strangers.contains(current.key)) {

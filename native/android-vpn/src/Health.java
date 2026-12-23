@@ -23,6 +23,8 @@ final class Health {
         ALLOWED_ONLY,   // the network opens only approved sites
         NO_KEY,         // the internet works, but no key answers
         CLOCK,          // the date of the phone is wrong, so no certificate counts
+        UNPROVEN,       // the address always has to be hidden, and nobody can tell whether this key does it. Everything is closed
+        VISIBLE,        // the same, and sites would see the phone behind it
         UNCLEAR,        // something answers, and it proves nothing
         STOPPED         // Android or a changed app ended the session
     }
@@ -86,6 +88,7 @@ final class Health {
             state = !alone && (before.good() || before.state == State.SEARCHING) ? State.SEARCHING : State.STARTING;
         else if (report == null) state = works ? State.STARTING : State.UNCLEAR;
         else if (!report.why.isEmpty()) state = reason(report.why);
+        else if (report.proving) state = before.good() || before.state == State.SEARCHING ? State.SEARCHING : State.STARTING;
         else if (works && report.real > 0 && (alone || report.now >= 0 && report.now < nodes.used().size()))
             state = alone ? State.BYPASS : State.CONNECTED;
         else state = !works ? State.UNCLEAR
@@ -112,6 +115,8 @@ final class Health {
             case "keys": return State.NO_KEY;
             case "blocked": return State.BYPASS_FAILS;
             case "clock": return State.CLOCK;
+            case AutoWay.UNPROVEN: return State.UNPROVEN;
+            case "visible": return State.VISIBLE;
             default: return State.UNCLEAR;
         }
     }
@@ -126,6 +131,7 @@ final class Health {
             case BYPASS: return cut ? Lang.t("health_cut") : "";
             case NO_KEY: return Lang.join(Lang.t("health_no_key_more"), Lang.t(ordinary ? "health_ordinary_open" : "health_all_closed"));
             case ALLOWED_ONLY: return Lang.t("health_allowed_only_more");
+            case UNPROVEN: case VISIBLE: return Lang.t("health_all_closed");
             case BYPASS_FAILS: return Lang.t("health_bypass_fails_more");
             default: return "";
         }

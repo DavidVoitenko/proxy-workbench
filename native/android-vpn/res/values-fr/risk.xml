@@ -51,4 +51,8 @@
     <string name="risk_rules_licence">L’application est gratuite et fournie sans garantie, comme le précise sa licence. Cette page ne constitue pas un conseil juridique.</string>
     <string name="risk_copied">Les proxys gratuits sont gérés par des inconnus : n’y saisissez pas de mots de passe.</string>
     <string name="risk_who_note">Un serveur que quelqu’un partage avec tout le monde dans un chat ou un canal est lui aussi gratuit : il est géré par un inconnu.</string>
+    <string name="risk_two">Deux serveurs</string>
+    <string name="risk_two_text">Le premier voit votre adresse, mais pas les sites. Le second voit les sites, mais pas votre adresse. C’est plus lent. Cela ne sert à rien si les deux appartiennent à la même personne.</string>
+    <string name="risk_plain">Pages sans chiffrement</string>
+    <string name="risk_plain_text">Via le serveur d’un inconnu, l’application ouvre la version https:// de cette page ou la bloque, car son propriétaire pourrait la lire et la modifier. Vous pouvez autoriser ces pages dans « Ce qui est protégé actuellement » jusqu’à votre déconnexion.</string>
 </resources>

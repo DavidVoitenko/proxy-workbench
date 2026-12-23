@@ -12,5 +12,13 @@
     <string name="routes_home_locked">Searching for such devices may fail now, because Android blocks connections without the VPN.</string>
     <string name="home_sees">Sites see: %1$s</string>
     <string name="safe_address_unknown">Your address could not be compared with the one that sites see, so it is not certain that it is hidden</string>
-    <string name="trouble_unproven">A server answers, but it is not certain that it hides your address. “Always hide my address” is on, so the app does not use it.</string>
+    <string name="trouble_unproven">A server answers, but it is not certain that it hides your address. “Always hide my address” is on, so everything stays closed.</string>
+    <string name="home_proving">Checking that your address is hidden</string>
+    <string name="health_unproven">It is not certain that your address is hidden</string>
+    <string name="health_visible">This server shows sites your own address</string>
+    <string name="trouble_unproven_own">Could not compare the addresses. This is your server. Connect?</string>
+    <string name="trouble_visible">With this server sites would see your own address. “Always hide my address” is on, so everything stays closed.</string>
+    <string name="help_trust">Connect</string>
+    <string name="help_wait">Wait</string>
+    <string name="safe_address_pair">With two servers the addresses are not compared, so that nobody hears from both ends</string>
 </resources>

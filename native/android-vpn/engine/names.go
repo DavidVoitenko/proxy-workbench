@@ -157,16 +157,18 @@ func (o *ordered) LookupIP(ctx context.Context, host string) ([]netip.Addr, erro
 	return nil, err
 }
 
+// client asks these servers, through a node when one is named.
+func client(list []string, kind, through string) resolver.Resolver {
+	servers := make([]mdns.NameServer, len(list))
+	for i, address := range list {
+		servers[i] = mdns.NameServer{Net: kind, Addr: address, ProxyName: through}
+	}
+	return mdns.NewResolver(mdns.Config{Main: servers, IPv6: true}).Resolver
+}
+
 // resolvers differ in the fallback. The servers of the nodes can use only the
 // network's own DNS. Sites use the same encrypted servers through a node.
 func (r openRequest) resolvers() (names, sites *ordered) {
-	client := func(list []string, kind, through string) resolver.Resolver {
-		servers := make([]mdns.NameServer, len(list))
-		for i, address := range list {
-			servers[i] = mdns.NameServer{Net: kind, Addr: address, ProxyName: through}
-		}
-		return mdns.NewResolver(mdns.Config{Main: servers, IPv6: true}).Resolver
-	}
 	near, twin, far := r.services()
 	names = &ordered{Resolver: client(near, "https", ""), gate: new(gate)}
 	if len(twin) > 0 {

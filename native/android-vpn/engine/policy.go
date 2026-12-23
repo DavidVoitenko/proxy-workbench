@@ -208,6 +208,8 @@ type openRequest struct {
 	Double       *quest   // two servers in a row, see double.go. Of a session: nothing but pairs may carry it
 	// About servers of other people, see guard.go.
 	Strangers []int    // their positions
+	Hide      bool     // of a session: nothing of an app passes before sites are known to see another address, see hide.go
+	Sure      []int    // servers of the person that may be used in this network although nobody can compare the addresses
 	Aliases   [][]int  // groups of strangers at the same address
 	Bad       []int    // those that have shown false certificates. Nothing goes through them any more
 	Proven    []int    // watched sites whose certificate this phone has recognised lately
@@ -234,6 +236,9 @@ type report struct {
 	Why   string   `json:"why,omitempty"`   // offline, allowed_only, keys, blocked or unclear
 	Exit  *exit    `json:"exit,omitempty"`  // what sites see through the node in use
 	Calls int      `json:"calls,omitempty"` // whether datagrams come back through it: milliseconds, -1 when none does
+	// With openRequest.Hide: the way of the apps is still closed, because the address of `Now` is being compared.
+	Proving bool  `json:"proving,omitempty"`
+	Doubt   []int `json:"doubt,omitempty"` // and nodes that were given up because nobody could compare it
 	// Of a session through a stranger: a look at the certificates, once, and how many connections without encryption
 	// have been stopped here and sent to the encrypted page so far, and how many of the stopped ones were pages in a browser.
 	Proof *attested `json:"proof,omitempty"`
@@ -442,6 +447,9 @@ func (r openRequest) config(fd int, nodes []map[string]any) (*config.Config, err
 		direct.best = r.Form
 	}
 	ward.Store(r.sentry())
+	if veiled.Store(nil); r.Hide {
+		veiled.Store(&veil{good: map[int]bool{}})
+	}
 	if group := cfg.Proxies[autoGroup]; group != nil {
 		via := relay{group.Adapter(), new(atomic.Int32)}
 		cfg.Proxies[autoGroup] = adapter.NewProxy(via)
@@ -489,7 +497,15 @@ func (r relay) DialContext(ctx context.Context, m *C.Metadata) (C.Conn, error) {
 	if err != nil {
 		return nil, err
 	}
+	v := veiled.Load()
+	if !v.passes(r.current(), target) {
+		return nil, errVeiled
+	}
 	conn, err := ward.Load().dial(ctx, r, target)
+	if err == nil && v != nil && !v.through(conn.Chains(), target) {
+		conn.Close()
+		return nil, errVeiled
+	}
 	if err == nil {
 		r.failed.Store(0)
 	} else if !errors.Is(err, context.Canceled) { // an app that gave up says nothing about the node
@@ -499,7 +515,16 @@ func (r relay) DialContext(ctx context.Context, m *C.Metadata) (C.Conn, error) {
 }
 
 func (r relay) ListenPacketContext(ctx context.Context, m *C.Metadata) (C.PacketConn, error) {
-	return ward.Load().listen(ctx, r, m)
+	v := veiled.Load()
+	if !v.passes(r.current(), m) {
+		return nil, errVeiled
+	}
+	conn, err := ward.Load().listen(ctx, r, m)
+	if err == nil && v != nil && !v.through(conn.Chains(), m) {
+		conn.Close()
+		return nil, errVeiled
+	}
+	return conn, err
 }
 
 func (r relay) current() int {

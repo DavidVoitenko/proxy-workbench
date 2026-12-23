@@ -16,4 +16,5 @@
     <string name="hint_report">به دیگران در همان شبکه کمک می‌کند</string>
     <string name="hint_update">نسخه‌های جدید، خودکار یا دستی</string>
     <string name="hint_safe">چیزی که در این اتصال اندازه‌گیری شده است</string>
+    <string name="hint_two">دو سرور پشت سر هم، اما کندتر</string>
 </resources>

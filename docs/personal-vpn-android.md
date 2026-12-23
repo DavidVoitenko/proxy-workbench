@@ -86,9 +86,11 @@ The last server cannot be deleted while you are connected: sites would then see 
 **All sites use the server by default.** They see its address and stay closed while no server
 answers. In **More → For experienced people → Which sites use the VPN** you can choose **Only blocked ones**. The others then open
 directly and see your own address. **Always hide my address** goes further: without a working server no site opens
-at all, and a server that shows your own address is not used. Some networks close both pages that tell an address. Then nobody can
-compare, the main page says only which address sites see, and with this setting a server of your own is not used either. A free
-server is, when sites see exactly the address at which the phone reaches it. **More details** adds sites that always go through the server.
+at all, and nothing of an app passes before the app has compared your address with the one that sites see. Until then the page
+says **Checking that your address is hidden**, for some seconds. This holds for every start, also after a change of network. When
+sites would see your own address, everything stays closed and the page says why. Some networks close every way to learn your
+address. Then the app takes no server of a stranger, unless sites see exactly the address at which the phone reaches it. About a
+server of your own it asks you once: **Connect** holds for this server in this network, **Wait** leaves everything closed. **More details** adds sites that always go through the server.
 
 **ChatGPT, Claude and other AI services** let in only some countries and addresses. **More → For AI services** asks nine of them
 what they say to the address that sites see now: yours, or the one of your server. Mark those you need and tap **Find a server and
@@ -556,10 +558,12 @@ phone, and every control has a name for TalkBack.
 **Всегда скрывать мой адрес**, сначала подключитесь: поиск пойдёт только через ваш сервер. Бесплатные прокси часто
 перестают работать через несколько часов, тогда поищите снова.
 
-При включённом **Всегда скрывать мой адрес** не используется и сервер, который показывает сайтам ваш собственный адрес. Некоторые
-сети закрывают обе страницы, которые называют адрес. Тогда сравнить не с чем: на главной написано только, какой адрес видят сайты,
-и с этой настройкой ваш собственный сервер тоже не используется. Бесплатный используется, если сайты видят ровно тот адрес, по
-которому к нему подключается телефон.
+При включённом **Всегда скрывать мой адрес** ни одно приложение не выходит в сеть, пока ваш адрес не сравнён с тем, который видят
+сайты. Несколько секунд на странице написано **Проверяем, что адрес скрыт**. Так при каждом подключении и после смены сети. Если
+сайты увидели бы ваш собственный адрес, всё остаётся закрытым, и страница говорит почему. Некоторые сети закрывают все способы
+узнать ваш адрес. Тогда чужой сервер берётся, только если сайты видят ровно тот адрес, по которому к нему подключается телефон. О
+вашем собственном сервере приложение спросит один раз: **Подключиться** действует для этого сервера в этой сети, **Ждать**
+оставляет всё закрытым.
 
 Если связь пропала, кнопка становится янтарной, и приложение переподключается само. Если не
 вышло, экран одной фразой говорит почему и предлагает **Попробовать ещё раз**. Окно с

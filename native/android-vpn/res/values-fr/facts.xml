@@ -10,4 +10,6 @@
     <string name="why_cast">Le bouton de diffusion ne sert à rien : le téléviseur charge lui-même la vidéo, sans passer par le VPN. Dupliquez plutôt tout l’écran du téléphone.</string>
     <string name="routes_home">Les imprimantes, téléviseurs et autres appareils de la maison fonctionnent toujours avec le VPN.</string>
     <string name="routes_home_locked">La recherche de ces appareils peut échouer, car Android bloque les connexions sans VPN.</string>
+    <string name="home_sees">Les sites voient : %1$s</string>
+    <string name="safe_address_unknown">Impossible de comparer votre adresse à celle que voient les sites. Rien ne permet donc de confirmer qu’elle est masquée.</string>
 </resources>

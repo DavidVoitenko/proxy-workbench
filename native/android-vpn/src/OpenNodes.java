@@ -976,6 +976,7 @@ final class OpenNodes {
         for (int i = 0; mode == Mode.AUTO && i < nodes.size(); i++) if (strangers.contains(nodes.get(i).key)) spare.add((long) i);
         if (!spare.isEmpty()) request.put("Spare", spare);
         request.put("Everything", everything && !check && mode != Mode.ALONE);
+        if (hide && !check) request.put("Hide", true); // the core holds that promise itself, whoever has started it
         request.put("BlockQUIC", !quic);
         request.put("Domains", sites);
         if (!direct.isEmpty() && !hide) request.put("Direct", direct); // no site may see this phone while `hide` is on
@@ -1011,6 +1012,8 @@ final class OpenNodes {
         final Set<Integer> passed = new HashSet<>();         // of a check with services: all of them work through it
         final Map<Integer, String> places = new HashMap<>(); // of a check: the country that sites see behind a server
         final Proof proof;                                   // a look at the certificates, or null. Told once
+        final boolean proving;                               // with hide(): nothing passes yet, because the address is being compared
+        final List<Integer> doubt = new ArrayList<>();       // and of these servers nobody could tell
         final int stopped, raised;                           // connections without encryption: ended here, or sent to the encrypted page
         final int pages;                                     // of the stopped ones: a browser was opening them
         final List<Pairs.Found> couples;                     // of a search for two servers in a row, the best first
@@ -1035,6 +1038,8 @@ final class OpenNodes {
             for (Object position : Json.list(document, "denied")) denied.add(((Long) position).intValue());
             for (Object position : Json.list(document, "cuts")) cuts.add(((Long) position).intValue());
             slow = Json.flag(document, "slow");
+            proving = Json.flag(document, "proving");
+            for (Object position : Json.list(document, "doubt")) doubt.add(((Long) position).intValue());
             tor = document.get("tor") == null ? 0 : (int) Json.number(document, "tor");
             form = document.get("form") == null ? 0 : (int) Json.number(document, "form");
             for (Object position : Json.list(document, "passed")) passed.add(((Long) position).intValue());

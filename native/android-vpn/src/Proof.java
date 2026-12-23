@@ -81,22 +81,13 @@ final class Proof {
      * same one with other accounts. `notice` is the page in place of one without encryption.
      */
     static byte[] guarded(byte[] frame, OpenNodes open, Set<String> bad, boolean ask, String proven, long day, boolean plain, String... notice) {
-        return guarded(frame, open, bad, Collections.emptySet(), ask, proven, day, plain, notice);
-    }
-
-    /** `refused`: keys of servers, also of the person, that must not carry anything now. */
-    static byte[] guarded(byte[] frame, OpenNodes open, Set<String> bad, Set<String> refused, boolean ask, String proven, long day, boolean plain, String... notice) {
         // Of Tor and WARP the core has just one server at position 0, and the saved list says nothing about it. The last station of
         // Tor belongs to a stranger as well. WARP is a company that nobody has to watch, and it is no server of a list.
-        if (open.mode == OpenNodes.Mode.ALONE || open.warp() || !open.tor() && open.strangers.isEmpty() && refused.isEmpty()) return frame;
+        if (open.mode == OpenNodes.Mode.ALONE || open.warp() || !open.tor() && open.strangers.isEmpty()) return frame;
         List<Object> strangers = new ArrayList<>(), closed = new ArrayList<>(), known = new ArrayList<>();
         if (open.tor()) strangers.add(0L);
         Map<String, List<Long>> places = new LinkedHashMap<>();
         for (int i = 0; !open.tor() && i < open.nodes.size(); i++) {
-            if (refused.contains(open.nodes.get(i).key)) {
-                closed.add((long) i);
-                continue;
-            }
             if (!open.strangers.contains(open.nodes.get(i).key)) continue;
             OpenNodes.Node node = open.nodes.get(i);
             // The sites of a pair go through its second server. When that belongs to the person, no stranger can touch a page.
