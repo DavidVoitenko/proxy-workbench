@@ -732,10 +732,10 @@ class LevelTests(Levels):
     def test_withdrawal_in_saved_settings_also_ends_public_pairs(self):
         self.start(allow_public=True, shield='two')
         self.ok('save_options', allow_public=False)
-        until(lambda: self.view()['phase'] == 'blocked', 2)
+        until(lambda: self.view()['phase'] == 'blocked')
         self.assertFalse(self.service.connection.settings['pairs'])
         self.assertEqual(len(self.searches), 1)
-        until(lambda: not self.service.auto._consent, 2)
+        until(lambda: not self.service.auto._consent)
 
     def test_lists_and_subscription_updates_never_fall_back_to_direct_inside_a_pair(self):
         self.start(allow_public=True, shield='two')

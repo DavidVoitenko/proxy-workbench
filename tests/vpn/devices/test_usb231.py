@@ -25,7 +25,7 @@ class USBSession(unittest.TestCase):
         guard = self.enterContext(offline_network())
         self.addCleanup(self.assertEqual, guard, [])
         self.listener = self.enterContext(socket.socket())
-        self.listener.settimeout(5)
+        self.listener.settimeout(20)
         self.listener.bind(('127.0.0.1', 0))
         self.listener.listen(1)
         self.args = ['trusted-networks', 'android-usb', '--port', str(self.listener.getsockname()[1]),

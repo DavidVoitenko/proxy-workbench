@@ -167,7 +167,7 @@ class TruthTests(Case):
                 self.connect('One', device=True, **options)
                 self.assertEqual(self.see('sites', 'device'), ('connection', True))
                 self.sessions[-1].phase = 'restarting'
-                self.assertEqual(self.see('phase', 'sites'), ('reconnecting', sites))
+                until(lambda: self.see('phase', 'sites') == ('reconnecting', sites))    # The settings may still go back.
                 self.sessions[-1].phase = 'no_node'     # The core is there again and refuses everything.
                 self.assertEqual(self.see('sites'), ('closed',))
                 self.ok('stop')

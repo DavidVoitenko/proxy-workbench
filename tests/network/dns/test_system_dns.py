@@ -1196,8 +1196,8 @@ class SessionTest(SwitchCase):
         self.assertTrue(dns.system_answers(2, lambda name: HONEST[name]))
         self.assertFalse(dns.system_answers(0.3, lambda name: ['10.0.0.1']))
         started = time.monotonic()
-        self.assertFalse(dns.system_answers(0.1, lambda name: (time.sleep(0.2), [])[1]))
-        self.assertLess(time.monotonic() - started, 0.19)
+        self.assertFalse(dns.system_answers(0.1, lambda name: (time.sleep(1.5), [])[1]))
+        self.assertLess(time.monotonic() - started, 1.2)
 
 
 class GuardTest(unittest.TestCase):

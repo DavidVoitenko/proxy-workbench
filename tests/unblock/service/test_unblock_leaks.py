@@ -575,6 +575,20 @@ class RealSessionTests(SessionCase):
             time.sleep(.2)
             self.assertEqual(told.count(True), 1, 'once')
 
+    def test_a_wish_that_comes_while_the_document_is_loading(self):
+        session, rule = self.ruled('a', health=dict(a=1), mode='except')
+        config, resolver, modes = session._config, session._resolver, []
+
+        def late(*args):                                    # The core has the old document at this moment.
+            rule.may = rule.sites = False
+            return resolver(*args)
+        with mock.patch.object(session, '_config', lambda core, nodes, options: (
+                modes.append(options.mode), config(core, nodes, options))[1]):
+            with mock.patch.object(session, '_resolver', late):
+                session.change(test_url='http://other.test/')
+            self.assertEqual((modes[0], session._loaded.mode, session._locked), ('except', 'except', False))
+            self.wait(lambda: modes[-1] == 'all' and session._loaded.mode == 'all' and session._locked)
+
 
 class OpenPagesInUseTests(SessionCase):
     def test_only_the_change_to_everything_ends_them(self):

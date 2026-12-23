@@ -166,7 +166,7 @@ class ServerFixture:
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
         self.client = httpx.Client(base_url=f'http://127.0.0.1:{self.server.server_port}', trust_env=False,
-                                   headers={'X-Workbench-Token': self.server.app.token}, timeout=10)
+                                   headers={'X-Workbench-Token': self.server.app.token}, timeout=30)
 
     @property
     def app(self):

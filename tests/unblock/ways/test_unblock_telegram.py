@@ -780,7 +780,8 @@ class ProxyTest(unittest.IsolatedAsyncioTestCase):
         proxy._open, proxy.upstream = lookup, f'socks5://my-computer.example:{port}'
         before = proxy.state()['total']
         await self.ended((await self.client(proxy))[0])
-        self.assertEqual((self.log.count(('my-computer.example', port)), proxy.state()['active']), (1, 0))
+        await self.until(lambda: not proxy.state()['active'])
+        self.assertEqual(self.log.count(('my-computer.example', port)), 1)
         self.assertLessEqual(proxy.state()['total'] - before, 2)
         await proxy.close()
         # The port of the last start is remembered. It must not be taken from an upstream that is off now.

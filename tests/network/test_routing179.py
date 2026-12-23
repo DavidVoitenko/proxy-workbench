@@ -28,8 +28,11 @@ class ClientRoutes(unittest.TestCase):
         write_export(self.home, exits)
         self.server = web_support.ServerFixture(self.home)
         self.addCleanup(self.server.close)
-        self.groups = [self.post('save', name=name, port=free_port(), members=[proxy])['groups'][-1]
-                       for name, proxy in zip('AB', exits)]
+        first = second = free_port()
+        while second == first:                              # The system may offer the same one twice.
+            second = free_port()
+        self.groups = [self.post('save', name=name, port=port, members=[proxy])['groups'][-1]
+                       for name, port, proxy in zip('AB', (first, second), exits)]
         first, second = [group['id'] for group in self.groups]
         self.post('policy-set', id=second, policy=dict(schema=1, rules=[
             dict(match='second.example.test', action='allow')]))

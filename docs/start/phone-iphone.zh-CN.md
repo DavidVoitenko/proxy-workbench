@@ -13,7 +13,7 @@ order: 3
 
 我们没有自己的 iPhone 应用。电脑会准备好连接，iPhone 扫描一个二维码即可。电脑和手机必须连接同一个 Wi-Fi。
 
-**先在电脑上操作：**打开 Proxy Workbench，选择 **互联网**，点击 **所有方式与设置**，然后点击 **连接手机、电视、游戏机或路由器**，再选 **iPhone**。还没有安装应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，再[按说明安全地打开它](../program/download-warnings.md#if-your-system-warns-about-a-download)。
+**先在电脑上操作**：打开 Proxy Workbench，选择 **互联网**，点击 **所有方式与设置**，然后点击 **连接手机、电视、游戏机或路由器**，再选 **iPhone**。还没有安装应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，再[按说明安全地打开它](../program/download-warnings.md#if-your-system-warns-about-a-download)。
 
 | | 需要什么 | 离家后能用吗 |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ order: 3
 
 Safari 和大多数应用都能使用这种连接。电话、游戏、邮件和部分聊天应用会绕过电脑。Telegram 在同一页面上有单独的按钮。此方式只供一台手机使用，运行两小时后结束；如果电脑断网，约 90 秒后也会结束。iPhone 不会提示您，之后会直接联网，网站能看到您的真实地址。要继续使用，请显示新二维码并输入新地址。
 
-**用完后，**在同一个位置选择 **已关闭**。否则电脑关机后，网站会非常慢，或完全打不开。
+**用完后**，在同一个位置选择 **已关闭**。否则电脑关机后，网站会非常慢，或完全打不开。
 
 ## 3. 使用自己的代理
 
