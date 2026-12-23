@@ -43,7 +43,8 @@ The format follows Keep a Changelog and semantic versioning.
 - **Списки с подписью.** Если GitHub закрыт и список пришёл с зеркала, приложение и программа берут его только с нашей подписью. Первыми идут серверы, которые дольше живут и быстрее отвечают.
 - **Проверка сервера.** Видно, проверена ли подлинность сервера. Проверенные серверы выбираются чаще, можно брать только их.
 - **Много людей сразу.** У каждого телефона и компьютера свой порядок серверов, поэтому люди не толпятся на одном.
-- **Безопасность.** Приложение, программа, расширение и сборка проверены заново, найденные слабые места закрыты.
+- **Новый вид.** Светлая тема сделана заново: утреннее озеро, белая бумага, глубокий изумруд. Тёмная стала глубже и спокойнее. На компьютере, на телефоне, на сайте и в расширении.
+- **Безопасность.** Приложение, программа, расширение и сборка проверены заново, найденные слабые места закрыты. Регистрация WARP, сделанная через сервер, и удаляется только через сервер.
 - **24 языка везде:** в приложении, на сайте, на главной странице GitHub и в расширении. Новые: фарси, арабский, хинди, индонезийский, вьетнамский, корейский, урду, бенгальский, узбекский, казахский, азербайджанский и бирманский.
 - **[Живая страница](https://davidvoitenko.github.io/proxy-workbench/servers.ru.html)** с картой мира: какие серверы и прокси работают сейчас, в каких странах и как меняется список.
 - **[Расширение для браузера](docs/start/extension.ru.md)** для компьютера, где нельзя ставить программы.
@@ -89,7 +90,8 @@ The format follows Keep a Changelog and semantic versioning.
 - **Signed lists.** When GitHub is closed and a list comes from a mirror, the phone and the computer take it only with our signature. Servers that live longer and answer faster come first.
 - **The identity of a server.** You see whether it was checked. Checked servers are chosen more often, and you can use only them.
 - **Many people at once.** Each phone and computer has its own order of servers, so people do not crowd on one.
-- **Security.** The app, the program, the extension and the build were reviewed again, and the weak places that were found are closed.
+- **A new look.** The light theme is made anew: a lake in the morning, white paper, deep emerald. The dark one is deeper and calmer. On the computer, on the phone, on the website and in the extension.
+- **Security.** The app, the program, the extension and the build were reviewed again, and the weak places that were found are closed. A WARP registration that was made through a server is also deleted only through a server.
 - **24 languages everywhere:** in the app, on the site, on the front page of GitHub and in the extension. New: Persian, Arabic, Hindi, Indonesian, Vietnamese, Korean, Urdu, Bengali, Uzbek, Kazakh, Azerbaijani and Burmese.
 - **[The live page](https://davidvoitenko.github.io/proxy-workbench/servers.html)** with a map of the world: which servers and proxies work now, in which countries, and how the list changes.
 - **[The browser extension](docs/start/extension.md)** for a computer on which programs cannot be installed.

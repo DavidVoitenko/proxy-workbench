@@ -323,7 +323,7 @@ func TestPaceOfTheSearch(t *testing.T) {
 			wanted++
 		}
 	}
-	if end.Why != "enough" || wanted != 5 || len(found) <= 5 || len(found) != end.Total {
+	if end.Why != "enough" || wanted != 5 || len(found) != end.Total { // by chance the first five may all be from there
 		t.Error(end, wanted, len(found))
 	}
 }
