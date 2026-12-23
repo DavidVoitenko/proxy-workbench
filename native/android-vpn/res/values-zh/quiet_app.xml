@@ -8,6 +8,7 @@
     <string name="discreet_app_notes">便签</string>
     <string name="discreet_app_weather">天气</string>
     <string name="discreet_app_clock">时钟</string>
+    <string name="discreet_limits_short">安卓仍会在系统设置中显示真实名称，连接期间也会显示虚拟专用网络图标。</string>
     <string name="discreet_limits_note">Android 会保留部分原样：Android 设置中的真实名称、连接时状态栏中的 VPN 图标，以及系统要求显示的通知。</string>
     <string name="discreet_tile_widget_note">更换图标后，通知会显示为中性内容，并在锁屏上隐藏。快捷设置按钮和主屏幕按钮也会显示为中性内容，您也可以将它们从屏幕上移除。</string>
     <string name="discreet_switch_failed">现在无法更改主屏幕图标。</string>

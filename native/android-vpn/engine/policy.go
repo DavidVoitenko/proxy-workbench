@@ -246,6 +246,7 @@ type report struct {
 
 	Kbps       [][2]int `json:"kbps,omitempty"`        // of a check with Task=video: position, kbps
 	Spread     [][2]int `json:"spread,omitempty"`      // of a check with Task=calls/games: position, ms spread (max-min)
+	Loss       [][2]int `json:"loss,omitempty"`        // of a check with Calls or Task=calls/games: position, loss percent (0..100)
 	TaskMissed bool     `json:"task_missed,omitempty"` // true when no server fit the requested task and fallback was used
 	// Of a session. A started service proves nothing, so Real comes from a request that went
 	// the whole way through the rules, the names and the outbound of this core.

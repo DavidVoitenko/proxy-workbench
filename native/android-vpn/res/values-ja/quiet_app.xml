@@ -8,6 +8,7 @@
     <string name="discreet_app_notes">メモ</string>
     <string name="discreet_app_weather">天気</string>
     <string name="discreet_app_clock">時計</string>
+    <string name="discreet_limits_short">アンドロイドの設定には本来の名前が表示され、接続中は仮想プライベートネットワークのアイコンも表示されます。</string>
     <string name="discreet_limits_note">Androidの設定に表示される本来の名前、接続中にステータスバーに表示されるVPNアイコン、Androidが必要とするシステム通知は変わりません。</string>
     <string name="discreet_tile_widget_note">アイコンを変えると、通知は内容が分からない表示になり、ロック画面では非表示になります。クイック設定のボタンとホーム画面のボタンも同じ表示になり、画面から削除することもできます。</string>
     <string name="discreet_switch_failed">ホーム画面のアイコンを変更できませんでした。</string>

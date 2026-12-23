@@ -152,7 +152,11 @@ public final class Ui {
         if (spaces >= 2 && lastSp > start) {
             int lastLen = end - (lastSp + 1);
             int pairLen = end - (prevSp + 1);
-            if (lastLen > 0 && lastLen <= 11 && pairLen <= 21) {
+            // A text can come here twice. A last word that has its neighbour already gets no second one, or the whole line would
+            // hold together and break after its first word.
+            boolean paired = false;
+            for (int i = lastSp + 1; i < end; i++) paired |= buf[i] == '\u00A0';
+            if (!paired && lastLen > 0 && lastLen <= 6 && pairLen <= 16) {
                 buf[lastSp] = '\u00A0';
                 changed = true;
             }

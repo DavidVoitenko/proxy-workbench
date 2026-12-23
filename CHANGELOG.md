@@ -12,8 +12,9 @@ The format follows Keep a Changelog and semantic versioning.
 - **Все серверы страны.** До 20 найденных серверов с откликом и временем проверки. Можно перейти на любой, поставить звёздочку, отключить или найти ещё, не прерывая подключение.
 - **Что открывается.** Приложение проверит YouTube, Telegram, Instagram, ChatGPT и другие через текущий сервер, а для закрытого поищет подходящий.
 - **Закрытые сети.** Видно, открывает ли сеть только разрешённые сайты и готов ли запас серверов. Запас собирается одной кнопкой.
-- **Раздать VPN одним кодом.** Второй телефон, планшет, телевизор, приставка или компьютер открывает QR-код с экрана и видит шаги для себя на своём языке. Только те устройства, которые вы разрешили, и только через сервер. [Как подключить](docs/start/tv-console-router.ru.md)
-- **Игры и звонки.** Видно, как быстро отвечает сервер для игр. Одна кнопка сравнивает несколько серверов и берёт самый быстрый. Через VPN можно пустить только игру.
+- **Раздать VPN одним кодом.** Второй телефон, планшет, телевизор, приставка или компьютер открывает QR-код с экрана и видит шаги для себя на своём языке. На втором телефоне с приложением работают и звонки с играми. Только те устройства, которые вы разрешили, и только через сервер. [Как подключить](docs/start/tv-console-router.ru.md)
+- **Игры и звонки.** Видно, как быстро отвечает сервер и сколько пакетов теряется. Одна кнопка сравнивает несколько серверов и берёт самый быстрый. Через VPN можно пустить только игру.
+- **Выбор по задаче.** Видео, звонки, игры или нейросети: приложение проверит несколько серверов и возьмёт подходящий, не обрывая подключение.
 - **Пауза** на 5, 15 или 60 минут для банка или магазина: VPN включится сам. Ещё можно отключить его через час.
 - **Под рукой:** кнопка на главный экран телефона, «Другой сервер» и «Пауза» в уведомлении, последние страны на главной.
 - **Все страницы выстроены одинаково** и помещаются на маленьком экране.
@@ -30,6 +31,7 @@ The format follows Keep a Changelog and semantic versioning.
 **На компьютере**
 
 - **Страны** устроены так же, как на телефоне: порядок, страница страны, до 50 серверов, «Найти ещё» рядом с подключением.
+- **Замолчавший сервер больше не заметен.** Программа переходит на другой примерно за четыре секунды. Раньше уходило до полуминуты.
 - Под большой кнопкой написано, что программа делает сейчас. В покое картинка больше не нагружает процессор.
 - **«Всегда скрывать мой адрес»** строже: без подключения программа не скачивает списки сама, а сначала спрашивает.
 
@@ -42,7 +44,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **Проверка сервера.** Видно, проверена ли подлинность сервера. Проверенные серверы выбираются чаще, можно брать только их.
 - **Много людей сразу.** У каждого телефона и компьютера свой порядок серверов, поэтому люди не толпятся на одном.
 - **Безопасность.** Приложение, программа, расширение и сборка проверены заново, найденные слабые места закрыты.
-- **Больше языков.** В приложении теперь 24: добавились урду, бенгальский, узбекский, казахский, азербайджанский и бирманский. На сайте, на главной странице и в расширении 18: добавились фарси, арабский, хинди, индонезийский, вьетнамский и корейский.
+- **24 языка везде:** в приложении, на сайте, на главной странице GitHub и в расширении. Новые: фарси, арабский, хинди, индонезийский, вьетнамский, корейский, урду, бенгальский, узбекский, казахский, азербайджанский и бирманский.
 - **[Живая страница](https://davidvoitenko.github.io/proxy-workbench/servers.ru.html)** с картой мира: какие серверы и прокси работают сейчас, в каких странах и как меняется список.
 - **[Расширение для браузера](docs/start/extension.ru.md)** для компьютера, где нельзя ставить программы.
 - **Лицензия.** Программа для компьютера теперь под AGPL-3.0, приложение для Android остаётся под GPL-3.0. Для обычных людей ничего не меняется. Свою версию можно и продавать, если её код открыт под той же лицензией: [COPYRIGHT.md](COPYRIGHT.md#ru).
@@ -56,8 +58,9 @@ The format follows Keep a Changelog and semantic versioning.
 - **All servers of a country.** Up to 20 servers with their speed and the time of the check. Change to any of them, give it a star, switch it off, or find more without interrupting the connection.
 - **What opens.** The app checks YouTube, Telegram, Instagram, ChatGPT and others through the present server and looks for another one when something does not open.
 - **Closed networks.** You see whether the network opens only approved sites and whether the reserve of servers is ready. One button collects it.
-- **Share the VPN with one code.** Another phone, a tablet, a TV, a console or a computer opens the QR code from the screen and sees the steps for itself in its own language. Only devices that you allow, and only through the server. [How to connect](docs/start/tv-console-router.md)
-- **Games and calls.** You see how fast the server answers for games. One button compares several servers and takes the fastest. You can send only the game through the VPN.
+- **Share the VPN with one code.** Another phone, a tablet, a TV, a console or a computer opens the QR code from the screen and sees the steps for itself in its own language. A second phone with the app gets calls and games as well. Only devices that you allow, and only through the server. [How to connect](docs/start/tv-console-router.md)
+- **Games and calls.** You see how fast the server answers and how many packets are lost. One button compares several servers and takes the fastest. You can send only the game through the VPN.
+- **What for.** Video, calls, games or AI: the app checks several servers and takes the one that fits, without interrupting the connection.
 - **A pause** of 5, 15 or 60 minutes for a bank or a shop: the VPN comes back by itself. It can also turn off in an hour.
 - **Close at hand:** a button for the home screen of the phone, “Another server” and “Pause” in the notification, the countries used last on the main page.
 - **All pages are built the same way** and fit a small screen.
@@ -74,6 +77,7 @@ The format follows Keep a Changelog and semantic versioning.
 **On the computer**
 
 - **Countries** work as on the phone: orders, a page for each country, up to 50 servers, “Find more” beside the connection.
+- **A silent server hardly shows.** The program changes to another one after about four seconds. It took up to half a minute before.
 - A line below the big button says what the app is doing. At rest the picture no longer keeps the processor busy.
 - **“Always hide my address”** is stricter: without a connection the program no longer downloads lists by itself and asks first.
 
@@ -86,7 +90,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **The identity of a server.** You see whether it was checked. Checked servers are chosen more often, and you can use only them.
 - **Many people at once.** Each phone and computer has its own order of servers, so people do not crowd on one.
 - **Security.** The app, the program, the extension and the build were reviewed again, and the weak places that were found are closed.
-- **More languages.** The app now speaks 24: Urdu, Bengali, Uzbek, Kazakh, Azerbaijani and Burmese are new. The site, the front page and the extension speak 18: Persian, Arabic, Hindi, Indonesian, Vietnamese and Korean are new.
+- **24 languages everywhere:** in the app, on the site, on the front page of GitHub and in the extension. New: Persian, Arabic, Hindi, Indonesian, Vietnamese, Korean, Urdu, Bengali, Uzbek, Kazakh, Azerbaijani and Burmese.
 - **[The live page](https://davidvoitenko.github.io/proxy-workbench/servers.html)** with a map of the world: which servers and proxies work now, in which countries, and how the list changes.
 - **[The browser extension](docs/start/extension.md)** for a computer on which programs cannot be installed.
 - **Licence.** The computer program is now under AGPL-3.0, the Android app stays under GPL-3.0. Nothing changes for ordinary people. You may also sell your own version, as long as its source is open under the same license: [COPYRIGHT.md](COPYRIGHT.md).

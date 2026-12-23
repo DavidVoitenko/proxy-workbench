@@ -1,0 +1,226 @@
+{
+  "ext_name": {
+    "message": "Proxy Workbench"
+  },
+  "ext_description": {
+    "message": "ایک بٹن سے براؤزر کو آزمودہ مفت پراکسی، اپنی پراکسی یا مقامی Proxy Workbench گیٹ وے کے ذریعے کنیکٹ کریں۔"
+  },
+  "connect": {
+    "message": "کنیکٹ کریں"
+  },
+  "disconnect": {
+    "message": "منقطع کریں"
+  },
+  "searching_short": {
+    "message": "تلاش جاری ہے"
+  },
+  "status_off": {
+    "message": "کنیکٹ نہیں ہے"
+  },
+  "status_connected": {
+    "message": "کنیکٹ ہے"
+  },
+  "status_searching": {
+    "message": "$2 میں سے پراکسی $1 کی جانچ",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_searching_list": {
+    "message": "پراکسی کی فہرست پڑھی جا رہی ہے"
+  },
+  "status_failover": {
+    "message": "پراکسی رک گئی، اگلی کی جانچ ہو رہی ہے ($2 میں سے $1)",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_failed": {
+    "message": "کوئی چلتی پراکسی نہیں ملی۔ پراکسی بند ہے۔"
+  },
+  "err_list_unavailable": {
+    "message": "GitHub یا اس کے آئینوں سے پراکسی کی فہرست نہیں پڑھی جا سکی۔ پراکسی بند ہے۔"
+  },
+  "err_no_candidates": {
+    "message": "پراکسی کی فہرست خالی ہے۔ بعد میں دوبارہ کوشش کریں۔"
+  },
+  "err_no_country_candidates": {
+    "message": "اس ملک کے لیے ابھی فہرست میں کوئی پراکسی نہیں۔ سب سے تیز منتخب کریں۔"
+  },
+  "err_invalid_own_proxy": {
+    "message": "پراکسی کا درست سرور اور پورٹ درج کریں۔"
+  },
+  "err_invalid_gateway": {
+    "message": "مقامی گیٹ وے کا درست پتہ اور پورٹ درج کریں۔"
+  },
+  "err_proxy_stopped": {
+    "message": "پراکسی نے جواب دینا بند کر دیا، اسے بند کر دیا گیا ہے۔"
+  },
+  "err_consent_required": {
+    "message": "مفت پراکسی استعمال کرنے سے پہلے تنبیہ پڑھیں اور تصدیق کریں۔"
+  },
+  "warning_stranger": {
+    "message": "کسی اجنبی کی پراکسی: اس سے صرف HTTPS گزرتا ہے۔ پاس ورڈ درج نہ کریں اور بینک نہ کھولیں۔"
+  },
+  "country_label": {
+    "message": "ملک"
+  },
+  "country_auto": {
+    "message": "سب سے تیز"
+  },
+  "country_unverified_note": {
+    "message": "سادہ متنی فہرست میں ہر سطر کے ساتھ ملک نہیں لکھا۔ آزمودہ اندراجات میں تیز ترین کی جانچ ہو رہی ہے۔"
+  },
+  "source_label": {
+    "message": "پراکسی کا ذریعہ"
+  },
+  "source_free": {
+    "message": "آزمودہ مفت"
+  },
+  "source_own": {
+    "message": "میری پراکسی"
+  },
+  "source_gateway": {
+    "message": "گیٹ وے"
+  },
+  "mode_label": {
+    "message": "کون سی ویب سائٹس پراکسی سے گزریں"
+  },
+  "mode_all": {
+    "message": "تمام ویب سائٹس"
+  },
+  "mode_sites": {
+    "message": "صرف فہرست والی ویب سائٹس"
+  },
+  "sites_presets_label": {
+    "message": "فوری بٹن"
+  },
+  "sites_custom_label": {
+    "message": "آپ کی ویب سائٹس، ہر سطر میں ایک"
+  },
+  "sites_custom_placeholder": {
+    "message": "example.org"
+  },
+  "bypass_label": {
+    "message": "پراکسی سے باہر"
+  },
+  "bypass_hint": {
+    "message": "بینک اور مقامی پتے براہ راست کھلتے ہیں۔ لوکل ہوسٹ اور نجی رینج ہمیشہ براہ راست کھلتی ہیں۔"
+  },
+  "bypass_placeholder": {
+    "message": "bank.example"
+  },
+  "own_paste_label": {
+    "message": "پراکسی کی سطر چسپاں کریں، اختیاری"
+  },
+  "own_paste_placeholder": {
+    "message": "http://user:pass@host:8080"
+  },
+  "own_scheme": {
+    "message": "پروٹوکول"
+  },
+  "own_host": {
+    "message": "سرور"
+  },
+  "own_port": {
+    "message": "پورٹ"
+  },
+  "own_user": {
+    "message": "لاگ اِن، اختیاری"
+  },
+  "own_pass": {
+    "message": "پاس ورڈ، اختیاری"
+  },
+  "own_auth_perm": {
+    "message": "پراکسی لاگ اِن کی اجازت دیں"
+  },
+  "own_auth_granted": {
+    "message": "پراکسی لاگ اِن کی اجازت ہے۔"
+  },
+  "gateway_hint": {
+    "message": "اس کمپیوٹر پر چلتے Proxy Workbench کو استعمال کرتا ہے (طے شدہ پتہ 127.0.0.1:8899)۔"
+  },
+  "save": {
+    "message": "محفوظ کریں"
+  },
+  "saved": {
+    "message": "محفوظ ہو گیا"
+  },
+  "refresh_list": {
+    "message": "فہرست تازہ کریں"
+  },
+  "list_meta": {
+    "message": "فہرست میں پراکسی: $1",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "consent_title": {
+    "message": "مفت پراکسی استعمال کرنے سے پہلے"
+  },
+  "consent_body": {
+    "message": "یہ سرور اجنبی چلاتے ہیں۔ مالک دیکھ سکتا ہے کہ آپ کون سی ویب سائٹس کھولتے ہیں اور غیر محفوظ صفحات پڑھ سکتا ہے۔ ان کے ذریعے پاس ورڈ درج نہ کریں اور بینک نہ کھولیں۔"
+  },
+  "consent_https_note": {
+    "message": "یہ توسیع مفت پراکسی سے صرف HTTPS بھیجتی ہے۔ عام http:// صفحات روک دیے جاتے ہیں، انہیں کھلی حالت میں نہیں بھیجا جاتا۔"
+  },
+  "consent_accept": {
+    "message": "سمجھ گیا، کنیکٹ کریں"
+  },
+  "consent_cancel": {
+    "message": "منسوخ کریں"
+  },
+  "honest_browser_only": {
+    "message": "یہ صرف اس براؤزر کا پتہ بدلتا ہے، پورے کمپیوٹر کا نہیں۔ یہ سسٹم VPN نہیں ہے۔"
+  },
+  "honest_webrtc_on": {
+    "message": "کنیکٹ ہونے پر WebRTC کا غیر پراکسی UDP محدود رہتا ہے۔"
+  },
+  "honest_webrtc_off": {
+    "message": "اگر براؤزر یہ ترتیب بدلنے سے روکے تو WebRTC آپ کا اصلی پتہ دکھا سکتا ہے۔"
+  },
+  "honest_nothing_sent": {
+    "message": "کچھ بھی جمع یا کہیں بھیجا نہیں جاتا۔"
+  },
+  "theme_toggle_label": {
+    "message": "تھیم"
+  },
+  "theme_auto": {
+    "message": "خودکار"
+  },
+  "theme_dark": {
+    "message": "گہرا"
+  },
+  "theme_light": {
+    "message": "ہلکا"
+  },
+  "lang_toggle_label": {
+    "message": "زبان"
+  },
+  "latency_ms": {
+    "message": "$1 ملی سیکنڈ",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "details_toggle": {
+    "message": "ترتیبات"
+  },
+  "popup_title": {
+    "message": "Proxy Workbench"
+  }
+}

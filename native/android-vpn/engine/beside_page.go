@@ -187,18 +187,20 @@ func besidePacBody(host string, port int) string {
 		"}\n"
 }
 
-func besidePwbBody(host string, port int, lang string) []byte {
+func besidePwbBody(host string, port int, lang string, udp bool) []byte {
 	name := besideFill(besideText(lang, "pwb_name"), map[string]string{"address": host})
+	node := map[string]any{
+		"name":   name,
+		"type":   "socks5",
+		"server": host,
+		"port":   port,
+	}
+	if udp {
+		node["udp"] = true
+	}
 	doc := map[string]any{
 		"pwbpool": 2,
-		"nodes": []map[string]any{
-			{
-				"name":   name,
-				"type":   "socks5",
-				"server": host,
-				"port":   port,
-			},
-		},
+		"nodes":   []map[string]any{node},
 	}
 	body, err := json.Marshal(doc)
 	if err != nil {

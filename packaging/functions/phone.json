@@ -1906,5 +1906,17 @@
   "where": "Работает само при загрузке списков",
   "guide": "docs/vpn/server-lists.ru.md",
   "guide_ok": true
+ },
+ {
+  "id": "android-lost-packets",
+  "group": "Игры и звонки",
+  "level": "simple",
+  "ru": "Увидеть, сколько пакетов теряется",
+  "en": "See how many packets are lost",
+  "what_ru": "Короткая проверка через сервер показывает долю потерь одним словом: хорошо, терпимо или плохо.",
+  "what_en": "A short check through the server shows the share of lost packets in one word: good, fair or poor.",
+  "where": "Ещё → Игры и звонки",
+  "guide": "docs/start/phone-android.ru.md",
+  "guide_ok": true
  }
 ]

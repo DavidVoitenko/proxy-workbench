@@ -144,7 +144,7 @@ def _load_private_key(raw_value: str) -> Ed25519PrivateKey:
     if not text:
         raise ValueError('Empty signing key')
     if '-----BEGIN' in text:
-        key = serialization.load_pem_private_key(text.encode('utf-8'), password=None)
+        key = serialization.load_pem_private_key(text.encode('utf-8'), None)
         if not isinstance(key, Ed25519PrivateKey):
             raise ValueError('Signing key must be Ed25519')
         return key

@@ -15,3 +15,4 @@ proxy_workbench/ui/personal.js text eol=lf linguist-generated=true
 proxy_workbench/ui/providers.js text eol=lf linguist-generated=true
 proxy_workbench/ui/vpn-preview.js text eol=lf linguist-generated=true
 examples/gallery/*.json text eol=lf
+native/android-vpn/engine/testdata/signed_list.txt -text

@@ -8,6 +8,7 @@
     <string name="discreet_app_notes">Notizen</string>
     <string name="discreet_app_weather">Wetter</string>
     <string name="discreet_app_clock">Uhr</string>
+    <string name="discreet_limits_short">Android zeigt in den Einstellungen weiterhin den echten Namen und während der Verbindung das VPN-Symbol an.</string>
     <string name="discreet_limits_note">Android lässt einige Angaben unverändert: den echten Namen in den Android-Einstellungen, das VPN-Symbol in der Statusleiste während der Verbindung und den erforderlichen Android-Hinweis.</string>
     <string name="discreet_tile_widget_note">Mit einem anderen Symbol ist der Hinweis neutral und auf dem Sperrbildschirm verborgen. Auch die Schaltfläche in den Schnelleinstellungen und das Startbildschirm-Widget bleiben neutral. Sie können beide auch vom Bildschirm entfernen.</string>
     <string name="discreet_switch_failed">Das Symbol auf dem Startbildschirm konnte gerade nicht geändert werden.</string>

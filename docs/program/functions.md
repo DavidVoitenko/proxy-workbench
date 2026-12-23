@@ -4,7 +4,7 @@
 
 [Русский](functions.ru.md)
 
-1217 functions of version 4.1.0, taken from its code. First those for everybody, then those for experienced people.
+1219 functions of version 4.1.0, taken from its code. First those for everybody, then those for experienced people.
 
 - For everybody: [The VPN on the computer](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [The VPN on the computer](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -123,6 +123,7 @@
 - Connect for the first time without downloading Mihomo separately. Packaged Windows, Mac and Linux builds use the verified component included with the app.
 - [Resume the connection on app restart](../vpn/connection-control.md). If you closed the app with the system proxy connected, it tries to reconnect next time.
 - [Switch to a personal server when available](../vpn/connection-control.md). If a new key opens your required sites, the app can use it in place of a public server.
+- [Go on when a server falls silent](../vpn/connection-control.md). Notices the silence and changes to another server of the list in about four seconds.
 
 **Rules of the connection**
 
@@ -698,6 +699,7 @@
 **Games and calls**
 
 - [Set up games and calls over VPN](../start/phone-android.md). Shows UDP response time, finds a lower-delay server and lets only selected games use the VPN.
+- [See how many packets are lost](../start/phone-android.md). A short check through the server shows the share of lost packets in one word: good, fair or poor.
 
 **Devices at home**
 

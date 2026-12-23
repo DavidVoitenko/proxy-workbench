@@ -280,7 +280,7 @@ class EngineAndCli(unittest.TestCase):
         )
         # First batch advances clock to 40s (20s remaining < 30s), so second batch does not start.
         self.assertEqual(len(calls), 1)
-        self.assertEqual(calls[0][0], ['/fake/engine', '--placed'])
+        self.assertEqual(calls[0][0], [str(Path('/fake/engine')), '--placed'])
         self.assertEqual(calls[0][1], 2)
         self.assertEqual((asked, opened, len(measured)), (2, 2, 1))
         self.assertEqual(measured[0].country, 'DE')

@@ -8,6 +8,7 @@
     <string name="discreet_app_notes">메모</string>
     <string name="discreet_app_weather">날씨</string>
     <string name="discreet_app_clock">시계</string>
+    <string name="discreet_limits_short">안드로이드 설정에는 실제 이름이 계속 표시되고, 연결 중에는 가상 사설망 표시가 나타나요.</string>
     <string name="discreet_limits_note">Android에서 바꿀 수 없는 항목도 있어요. Android 설정에 표시되는 실제 이름, 연결 중 상태 표시줄의 VPN 아이콘, 시스템에서 요구하는 알림은 그대로예요.</string>
     <string name="discreet_tile_widget_note">아이콘을 바꾸면 알림이 중립적으로 표시되고 잠금 화면에서는 숨겨져요. 빠른 설정 버튼과 홈 화면 버튼도 중립적으로 표시되며 화면에서 삭제할 수도 있어요.</string>
     <string name="discreet_switch_failed">지금은 홈 화면 아이콘을 바꿀 수 없어요.</string>

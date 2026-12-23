@@ -79,6 +79,7 @@ type couple struct {
 	kbps       int
 	udpMs      int
 	spreadMs   int
+	lossPct    int
 }
 
 // half is one server that may take part.

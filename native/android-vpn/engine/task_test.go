@@ -88,7 +88,7 @@ func TestTaskVideoBoundedAndMetered(t *testing.T) {
 	swap(t, &speedSources, []speedSource{{Name: "task-test", Down: server.URL + "/?bytes=%d"}})
 	req := openRequest{Task: "video", TaskMetered: true}
 	direct := adapter.NewProxy(outbound.NewDirect())
-	ordered, kbpsMap, _, _, matched := req.evaluateTask(context.Background(), map[int]C.Proxy{0: direct}, []int{0}, nil)
+	ordered, kbpsMap, _, _, _, matched := req.evaluateTask(context.Background(), map[int]C.Proxy{0: direct}, []int{0}, nil)
 	if !matched || len(ordered) != 1 || ordered[0] != 0 || len(kbpsMap) != 0 || hits.Load() != 0 {
 		t.Fatalf("metered video downloaded unexpectedly: hits=%d matched=%v kbps=%v", hits.Load(), matched, kbpsMap)
 	}
@@ -113,15 +113,15 @@ func TestTaskUDPDelayAndSpread(t *testing.T) {
 		return success(q)
 	})
 
-	sd, ss := measureTaskUDP(context.Background(), direct, []string{steady})
-	jd, js := measureTaskUDP(context.Background(), direct, []string{jittery})
+	sd, ss, _ := measureTaskUDP(context.Background(), direct, []string{steady})
+	jd, js, _ := measureTaskUDP(context.Background(), direct, []string{jittery})
 	if sd <= 0 || jd <= 0 {
 		t.Fatalf("expected positive UDP delays, got steady=%d jittery=%d", sd, jd)
 	}
 	if ss >= js {
 		t.Fatalf("expected steady spread (%d) < jittery spread (%d)", ss, js)
 	}
-	if d, s := measureTaskUDP(context.Background(), connectionsOnly{direct}, []string{steady}); d != noCalls || s != -1 {
+	if d, s, _ := measureTaskUDP(context.Background(), connectionsOnly{direct}, []string{steady}); d != noCalls || s != -1 {
 		t.Fatalf("connections-only proxy should fail UDP: d=%d s=%d", d, s)
 	}
 }

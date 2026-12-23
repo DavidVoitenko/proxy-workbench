@@ -138,7 +138,14 @@ public final class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
         else root.setSystemUiVisibility(root.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
         setContentView(root);
-        getWindow().setBackgroundDrawable(null); // root paints the opaque backdrop; avoid a full-screen overdraw layer
+        // The root paints the whole ground itself, so the one of the window goes, but not before the first page stands there.
+        root.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+            @Override public boolean onPreDraw() {
+                root.getViewTreeObserver().removeOnPreDrawListener(this);
+                root.postDelayed(() -> { if (!isDestroyed()) getWindow().setBackgroundDrawable(null); }, 300);
+                return true;
+            }
+        });
         load();
         stack.add(new HomeScreen());
         ArrayList<String> pages = state == null ? null : state.getStringArrayList("pages");

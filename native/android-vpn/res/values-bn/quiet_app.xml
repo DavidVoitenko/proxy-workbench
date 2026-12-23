@@ -8,6 +8,7 @@
     <string name="discreet_app_notes">নোট</string>
     <string name="discreet_app_weather">আবহাওয়া</string>
     <string name="discreet_app_clock">ঘড়ি</string>
+    <string name="discreet_limits_short">অ্যান্ড্রয়েডের সেটিংসে আসল নামটি দেখা যায়, আর সংযুক্ত থাকলে ভিপিএনের চিহ্নও দেখা যায়।</string>
     <string name="discreet_limits_note">Android-এর কিছু জিনিস বদলায় না: Android সেটিংসে আসল নাম, সংযুক্ত থাকলে উপরের বারে VPN চিহ্ন, আর Android-এর দরকারি সিস্টেম বিজ্ঞপ্তি।</string>
     <string name="discreet_tile_widget_note">অন্য চিহ্ন বাছলে বিজ্ঞপ্তি সাধারণ দেখায় এবং তালাবদ্ধ পর্দায় লুকানো থাকে। দ্রুত সেটিংসের বোতাম ও হোম স্ক্রিনের বোতামও সাধারণ থাকে, চাইলে সেগুলো সরিয়ে দিতে পারেন।</string>
     <string name="discreet_switch_failed">এখন হোম স্ক্রিনের চিহ্ন বদলানো যায়নি।</string>

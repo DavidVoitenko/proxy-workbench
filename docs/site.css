@@ -436,3 +436,10 @@ main:not(.doc) p code, main:not(.doc) li code { overflow-wrap: anywhere; }
   .site-header, .site-footer, .contents, .crumb, .after, .site-skip { display: none; }
   .site { background: #fff; color: #000; }
 }
+
+/* Letters that stand higher or hang lower than Latin ones need more room between the lines. */
+:lang(hi), :lang(bn), :lang(my) { line-height: 1.75; }
+:lang(hi) :is(h1, h2, h3), :lang(bn) :is(h1, h2, h3), :lang(my) :is(h1, h2, h3) { line-height: 1.45; letter-spacing: 0; }
+:lang(ur) { line-height: 2.05; }
+:lang(ur) :is(h1, h2, h3) { line-height: 1.95; letter-spacing: 0; }
+:lang(ur) :is(.button, .site-star-btn, .site-nav a, .site-lang) { line-height: 1.8; }

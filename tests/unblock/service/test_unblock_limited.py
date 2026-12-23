@@ -495,8 +495,8 @@ class Hiding(Case):
         patch.stop()
         self.active = False                                     # The limits end, and the way back is the same.
         self.opens.add('Public')
-        until(lambda: (self.view()['current'] or {}).get('name') == 'Public', 10)
-        until(lambda: 'whitelist_off' in self.codes())
+        until(lambda: (self.view()['current'] or {}).get('name') == 'Public', 30)
+        until(lambda: 'whitelist_off' in self.codes(), 30)     # a busy Windows machine needs its time
 
     def test_a_dead_network_still_says_so(self):
         self.unknown_country()

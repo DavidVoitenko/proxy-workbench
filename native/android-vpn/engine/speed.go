@@ -65,6 +65,8 @@ func (r openRequest) examine(ctx context.Context, conn io.Writer) {
 				go func() { e.tell(conn, reputationFor(mine, throughCore(server), r.isSealed())) }()
 			case "leaks":
 				go func() { e.tell(conn, r.leaks(mine)) }()
+			case "loss":
+				go func() { e.tell(conn, r.examineLoss(mine)) }()
 			}
 		}
 	}

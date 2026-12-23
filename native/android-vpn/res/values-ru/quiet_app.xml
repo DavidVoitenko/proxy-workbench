@@ -8,6 +8,7 @@
     <string name="discreet_app_notes">Заметки</string>
     <string name="discreet_app_weather">Погода</string>
     <string name="discreet_app_clock">Часы</string>
+    <string name="discreet_limits_short">Android всё равно показывает настоящее имя в своих настройках, а при подключении значок VPN.</string>
     <string name="discreet_limits_note">Android оставляет часть вещей без изменений: настоящее имя в настройках Android, системный значок VPN в строке состояния при подключении и уведомление, которого требует система.</string>
     <string name="discreet_tile_widget_note">С другим значком уведомление выглядит нейтрально и скрыто на экране блокировки. Кнопка в шторке и виджет тоже нейтральны, их также можно убрать с экрана.</string>
     <string name="discreet_switch_failed">Сейчас не удалось сменить значок на главном экране.</string>

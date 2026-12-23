@@ -41,8 +41,10 @@ public final class QuietScreen extends Screen {
             row.addView(mark, mp);
             Parts.radio(row, chosen);
         }
-        p.hint(page, "help", t("discreet_limits_note"), Parts.AMBER);
-        p.note(page, t("discreet_tile_widget_note"));
+        p.note(page, t("discreet_limits_short"));
+        LinearLayout more = p.details(page, false);
+        p.note(more, t("discreet_limits_note"));
+        p.note(more, t("discreet_tile_widget_note"));
 
         p.section(page, t("discreet_lock_section"));
         boolean secure = AppLock.isDeviceSecure(app);

@@ -8,6 +8,7 @@
     <string name="discreet_app_notes">Notlar</string>
     <string name="discreet_app_weather">Hava Durumu</string>
     <string name="discreet_app_clock">Saat</string>
+    <string name="discreet_limits_short">Android, gerçek adı ayarlarında, VPN simgesini de bağlantı sırasında göstermeye devam eder.</string>
     <string name="discreet_limits_note">Android bazı şeyleri değiştirmez: Android ayarlarındaki gerçek ad, bağlıyken durum çubuğundaki VPN simgesi ve sistemin zorunlu tuttuğu bildirim.</string>
     <string name="discreet_tile_widget_note">Başka bir simge kullanıldığında bildirim sıradan görünür ve kilit ekranında gizlenir. Hızlı ayarlar düğmesi ile ana ekran düğmesi de sıradan görünür; isterseniz bunları ekranınızdan kaldırabilirsiniz.</string>
     <string name="discreet_switch_failed">Ana ekran simgesi şu anda değiştirilemedi.</string>

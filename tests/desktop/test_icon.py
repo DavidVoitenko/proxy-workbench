@@ -92,7 +92,9 @@ class Icon(unittest.TestCase):
 
     def test_the_phone_shows_the_logo_in_colour_and_the_notification_in_one(self):
         # A notification keeps only the outline of its icon, so the sphere would be a white disc there.
-        self.assertIn('getIdentifier("ic_sign"', text('native/android-vpn/src/TunnelService.java'))
+        service = text('native/android-vpn/src/TunnelService.java')
+        self.assertIn('DiscreetStore.disguised(context) ? "ic_discreet" : "ic_sign";', service)
+        self.assertRegex(service, r'getIdentifier\(name, "drawable"')
         self.assertIn('image("layers", 34, 0)', text('native/android-vpn/src/ui/Ui.java'))
 
     def test_the_menu_bar_draws_the_lines_of_the_sign_in_one_colour(self):

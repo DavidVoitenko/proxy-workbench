@@ -15,11 +15,9 @@ import (
 	"net"
 	"net/http"
 	"slices"
-	"strconv"
 	"sync"
 	"time"
 
-	"github.com/metacubex/mihomo/component/resolver"
 	C "github.com/metacubex/mihomo/constant"
 )
 
@@ -34,8 +32,10 @@ var (
 	taskUdpWait        = 1200 * time.Millisecond
 	taskCallsMaxMs     = 250
 	taskCallsMaxSpread = 80
+	taskCallsMaxLoss   = lossFairMax
 	taskGamesMaxMs     = 180
 	taskGamesMaxSpread = 60
+	taskGamesMaxLoss   = lossFairMax
 )
 
 func validTask(task string) bool {
@@ -111,46 +111,11 @@ func measureTaskVideo(ctx context.Context, dial dialing) int {
 	return 0
 }
 
-// measureTaskUDP sends up to taskUdpProbes small STUN Binding Requests through node
-// and returns median round-trip ms and spread (max-min ms), or (noCalls, -1) if none replies.
-func measureTaskUDP(ctx context.Context, node C.Proxy, servers []string) (delayMs, spreadMs int) {
-	if node == nil || !node.SupportUDP() || len(servers) == 0 || ctx.Err() != nil || taskUdpProbes <= 0 {
-		return noCalls, -1
-	}
-	for _, server := range servers {
-		if ctx.Err() != nil {
-			return noCalls, -1
-		}
-		host, text, err := net.SplitHostPort(server)
-		if err != nil {
-			continue
-		}
-		port, err := strconv.ParseUint(text, 10, 16)
-		if err != nil || port == 0 {
-			continue
-		}
-		resCtx, resCancel := context.WithTimeout(ctx, taskUdpWait)
-		address, err := resolver.ResolveIPv4(resCtx, host)
-		resCancel()
-		if err != nil {
-			continue
-		}
-		m := &C.Metadata{NetWork: C.UDP, Host: host, DstIP: address, DstPort: uint16(port)}
-		conn, err := node.ListenPacketContext(ctx, m)
-		if err != nil {
-			continue
-		}
-		samples := probeStunSamples(ctx, conn, m.UDPAddr(), taskUdpProbes, taskUdpWait)
-		conn.Close()
-		if len(samples) == 0 {
-			continue
-		}
-		slices.Sort(samples)
-		median := samples[len(samples)/2]
-		spread := samples[len(samples)-1] - samples[0]
-		return median, spread
-	}
-	return noCalls, -1
+// measureTaskUDP sends bounded STUN Binding Requests through node
+// and returns median round-trip ms, spread (max-min ms), and loss percent (0..100 or -1).
+func measureTaskUDP(ctx context.Context, node C.Proxy, servers []string) (delayMs, spreadMs, lossPct int) {
+	res := measureTaskUDPLoss(ctx, node, servers)
+	return res.DelayMs, res.SpreadMs, res.LossPct
 }
 
 func probeStunSamples(ctx context.Context, conn net.PacketConn, addr net.Addr, probes int, wait time.Duration) []int {
@@ -190,23 +155,23 @@ func probeStunSamples(ctx context.Context, conn net.PacketConn, addr net.Addr, p
 	return samples
 }
 
-func taskFits(task string, kbps, udpMs, spreadMs int) bool {
+func taskFits(task string, kbps, udpMs, spreadMs, lossPct int) bool {
 	switch task {
 	case "video":
 		return kbps >= taskVideoMinKbps
 	case "calls":
-		return udpMs > 0 && udpMs <= taskCallsMaxMs && spreadMs >= 0 && spreadMs <= taskCallsMaxSpread
+		return udpMs > 0 && udpMs <= taskCallsMaxMs && spreadMs >= 0 && spreadMs <= taskCallsMaxSpread && lossPct <= taskCallsMaxLoss
 	case "games":
-		return udpMs > 0 && udpMs <= taskGamesMaxMs && spreadMs >= 0 && spreadMs <= taskGamesMaxSpread
+		return udpMs > 0 && udpMs <= taskGamesMaxMs && spreadMs >= 0 && spreadMs <= taskGamesMaxSpread && lossPct <= taskGamesMaxLoss
 	}
 	return false
 }
 
 // evaluateTask measures the top taskCandidates nodes in parallel under taskBudget
 // and puts those that fit the task first. Never drops candidates; returns matched=false on fallback.
-func (r openRequest) evaluateTask(ctx context.Context, proxies map[int]C.Proxy, candidates []int, unverified func(int) bool) (ordered []int, kbps, udp, spread map[int]int, matched bool) {
+func (r openRequest) evaluateTask(ctx context.Context, proxies map[int]C.Proxy, candidates []int, unverified func(int) bool) (ordered []int, kbps, udp, spread, loss map[int]int, matched bool) {
 	if r.Task == "" || len(candidates) == 0 || (r.Task == "video" && r.TaskMetered) {
-		return candidates, nil, nil, nil, true
+		return candidates, nil, nil, nil, nil, true
 	}
 	sample := candidates[:min(len(candidates), taskCandidates)]
 	budgetCtx, cancel := context.WithTimeout(ctx, taskBudget)
@@ -215,6 +180,7 @@ func (r openRequest) evaluateTask(ctx context.Context, proxies map[int]C.Proxy, 
 	kbps = map[int]int{}
 	udp = map[int]int{}
 	spread = map[int]int{}
+	loss = map[int]int{}
 	var mu sync.Mutex
 	var group sync.WaitGroup
 	for _, at := range sample {
@@ -233,11 +199,14 @@ func (r openRequest) evaluateTask(ctx context.Context, proxies map[int]C.Proxy, 
 				}
 				return
 			}
-			d, s := measureTaskUDP(budgetCtx, proxy, stunServers)
+			d, s, l := measureTaskUDP(budgetCtx, proxy, stunServers)
 			mu.Lock()
 			udp[at] = d
 			if d > 0 {
 				spread[at] = s
+				if l >= 0 {
+					loss[at] = l
+				}
 			}
 			mu.Unlock()
 		})
@@ -246,14 +215,14 @@ func (r openRequest) evaluateTask(ctx context.Context, proxies map[int]C.Proxy, 
 
 	var fit, rest []int
 	for _, at := range candidates {
-		if taskFits(r.Task, kbps[at], udp[at], spread[at]) {
+		if taskFits(r.Task, kbps[at], udp[at], spread[at], loss[at]) {
 			fit = append(fit, at)
 		} else {
 			rest = append(rest, at)
 		}
 	}
 	if len(fit) == 0 {
-		return candidates, kbps, udp, spread, false
+		return candidates, kbps, udp, spread, loss, false
 	}
 	slices.SortStableFunc(fit, func(a, b int) int {
 		ua, ub := unverified != nil && unverified(a), unverified != nil && unverified(b)
@@ -281,8 +250,9 @@ func (r openRequest) evaluateTask(ctx context.Context, proxies map[int]C.Proxy, 
 			weight = 2
 		}
 		sa, sb := max(0, spread[a]), max(0, spread[b])
-		ra := udp[a] + weight*sa
-		rb := udp[b] + weight*sb
+		la, lb := max(0, loss[a]), max(0, loss[b])
+		ra := udp[a] + weight*sa + lossScorePenalty(loss[a])
+		rb := udp[b] + weight*sb + lossScorePenalty(loss[b])
 		if ua {
 			ra += 120
 		}
@@ -293,11 +263,11 @@ func (r openRequest) evaluateTask(ctx context.Context, proxies map[int]C.Proxy, 
 			return c
 		}
 		if r.Task == "calls" {
-			return cmp.Or(cmp.Compare(sa, sb), cmp.Compare(udp[a], udp[b]))
+			return cmp.Or(cmp.Compare(la, lb), cmp.Compare(sa, sb), cmp.Compare(udp[a], udp[b]))
 		}
-		return cmp.Or(cmp.Compare(udp[a], udp[b]), cmp.Compare(sa, sb))
+		return cmp.Or(cmp.Compare(la, lb), cmp.Compare(udp[a], udp[b]), cmp.Compare(sa, sb))
 	})
-	return append(fit, rest...), kbps, udp, spread, true
+	return append(fit, rest...), kbps, udp, spread, loss, true
 }
 
 // rankForTask puts the servers first that are known to fit the task. It asks nobody: when the server in use has died, a call
@@ -320,10 +290,10 @@ func (p *pilot) rankForTask(order []int) []int {
 }
 
 // ranks turns an evaluation into the places of the servers that fit, from 1.
-func (r openRequest) ranks(order []int, kbps, udp, spread map[int]int) map[int]int {
+func (r openRequest) ranks(order []int, kbps, udp, spread, loss map[int]int) map[int]int {
 	fit := map[int]int{}
 	for _, at := range order {
-		if taskFits(r.Task, kbps[at], udp[at], spread[at]) {
+		if taskFits(r.Task, kbps[at], udp[at], spread[at], loss[at]) {
 			fit[at] = len(fit) + 1
 		}
 	}
@@ -349,10 +319,10 @@ func (p *pilot) learnTask() {
 	p.learnt = time.Now()
 	members, order := maps.Clone(p.members), p.ranked()
 	go func() {
-		order, kbps, udp, spread, _ := p.request.evaluateTask(context.Background(), members, order, func(at int) bool {
+		order, kbps, udp, spread, loss, _ := p.request.evaluateTask(context.Background(), members, order, func(at int) bool {
 			return at >= 0 && at < len(p.request.Nodes) && nodeUnverified(p.request.Nodes[at])
 		})
-		p.fits <- p.request.ranks(order, kbps, udp, spread)
+		p.fits <- p.request.ranks(order, kbps, udp, spread, loss)
 	}()
 }
 
@@ -382,10 +352,13 @@ func (c *couple) measureTask(ctx context.Context, proxy C.Proxy, task string, me
 		c.kbps = measureTaskVideo(tCtx, via(proxy))
 		return
 	}
-	d, s := measureTaskUDP(tCtx, proxy, stunServers)
+	d, s, l := measureTaskUDP(tCtx, proxy, stunServers)
 	c.udpMs = d
 	if d > 0 {
 		c.spreadMs = s
+		if l >= 0 {
+			c.lossPct = l
+		}
 	}
 }
 
@@ -395,7 +368,7 @@ func chosenPairsForTask(found []couple, task string, metered bool) ([]couple, bo
 	}
 	var fit, rest []couple
 	for _, pair := range found {
-		if taskFits(task, pair.kbps, pair.udpMs, pair.spreadMs) {
+		if taskFits(task, pair.kbps, pair.udpMs, pair.spreadMs, pair.lossPct) {
 			fit = append(fit, pair)
 		} else {
 			rest = append(rest, pair)
@@ -422,8 +395,8 @@ func chosenPairsForTask(found []couple, task string, metered bool) ([]couple, bo
 		if task == "calls" {
 			weight = 2
 		}
-		ra := a.udpMs + weight*max(0, a.spreadMs)
-		rb := b.udpMs + weight*max(0, b.spreadMs)
+		ra := a.udpMs + weight*max(0, a.spreadMs) + lossScorePenalty(a.lossPct)
+		rb := b.udpMs + weight*max(0, b.spreadMs) + lossScorePenalty(b.lossPct)
 		if a.unverified {
 			ra += 120
 		}
@@ -433,7 +406,7 @@ func chosenPairsForTask(found []couple, task string, metered bool) ([]couple, bo
 		if c := cmp.Compare(ra, rb); c != 0 {
 			return c
 		}
-		return cmp.Or(cmp.Compare(a.udpMs, b.udpMs), cmp.Compare(a.spreadMs, b.spreadMs))
+		return cmp.Or(cmp.Compare(max(0, a.lossPct), max(0, b.lossPct)), cmp.Compare(a.udpMs, b.udpMs), cmp.Compare(a.spreadMs, b.spreadMs))
 	})
 	var list, later []couple
 	for _, pair := range fit {

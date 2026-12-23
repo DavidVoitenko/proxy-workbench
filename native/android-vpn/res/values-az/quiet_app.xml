@@ -8,6 +8,7 @@
     <string name="discreet_app_notes">Qeydlər</string>
     <string name="discreet_app_weather">Hava</string>
     <string name="discreet_app_clock">Saat</string>
+    <string name="discreet_limits_short">Android ayarlarında əsl adı yenə də göstərir, bağlantı qurulanda isə VPN işarəsi görünür.</string>
     <string name="discreet_limits_note">Android bəzi şeyləri dəyişməz saxlayır: Android ayarlarındakı əsl ad, qoşulma zamanı vəziyyət sətrində VPN nişanı və sistemin tələb etdiyi bildiriş.</string>
     <string name="discreet_tile_widget_note">Başqa nişanla bildiriş neytral görünür və kilid ekranında gizlənir. Sürətli ayarlar düyməsi və əsas ekran düyməsi də neytral qalır, istəsəniz onları ekrandan silə bilərsiniz.</string>
     <string name="discreet_switch_failed">Əsas ekran nişanını indi dəyişmək mümkün olmadı.</string>

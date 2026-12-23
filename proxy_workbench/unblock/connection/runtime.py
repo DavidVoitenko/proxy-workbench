@@ -42,6 +42,8 @@ class Timing:
     retry: float = 1.0              # The same request after a failure.
     timeout: float = 5.0
     failures: int = 3               # Failures in a row that condemn the current node.
+    hush: int = 2                   # Seconds without a byte from the servers, after some have come, before somebody asks.
+    hesitate: float = 1.0           # What a server in doubt gets to answer, or three times its usual delay.
     rescan: tuple = (5, 10, 20, 40, 60)
     restart: tuple = (.5, 1, 2, 4, 8, 15, 30)
     stable: float = 60.0            # A core that lived this long starts the pauses over.
@@ -160,6 +162,7 @@ class Session(Guests, Ruled):
         self._traffic, self._base, self._closer = Traffic(), Traffic(), None
         self._failed = self._restarts = self._crashes = self._scans = self._mute = 0
         self._next, self._signal, self._sweep_now, self._seek = 0.0, None, False, False
+        self._hurry, self._heard, self._vain, self._vains = False, 0.0, float('-inf'), 0       # See `_doubt`.
         self._leaving = []              # (time, core, connections) that may still end on a server we have left
         self._cut = False               # There is no network, while the port is held without a core.
         self._target = None             # What the main group was pointed at last: a server, or the automatic group.
@@ -719,6 +722,7 @@ class Session(Guests, Ruled):
             self._forget()
         self._closer = Closer()
         threading.Thread(target=self._meter, args=(core, self._closer), name='unblock-traffic', daemon=True).start()
+        threading.Thread(target=self._overhear, args=(core, self._closer), name='unblock-doubts', daemon=True).start()
 
     def _new_core(self, options):
         captures = getattr(options, 'tun', False)
@@ -862,10 +866,38 @@ class Session(Guests, Ruled):
         self._first.set()
 
     def _meter(self, core, closer):
+        quiet, busy = 0, False
         for row in core.controller.traffic(closer):
             with self._lock:
                 if core is self._core:
                     self._traffic = row
+            # Nothing comes back all of a sudden. Either everybody has what they wanted, or they all wait for a server that
+            # has fallen silent. One small question tells, and it is asked once for each silence, or again when bytes leave.
+            quiet = 0 if row.down else quiet + 1 if row.up or quiet or busy else 0
+            busy = bool(row.down)
+            if row.down:
+                self._heard, self._vains = time.monotonic(), 0
+            if quiet == self.timing.hush or quiet > self.timing.hush and row.up:
+                self._doubt(core)
+
+    def _overhear(self, core, closer):
+        """Connections that cannot be opened. The text names sites, so only its beginning and its end are looked at."""
+        failed = []
+        for text in core.controller.warnings(closer):
+            if not text.startswith(f'[TCP] dial {OPEN} '):
+                continue
+            now = time.monotonic()
+            failed = [at for at in failed if now - at < 5] + [now]
+            if (len(failed) > 1 or text.endswith(('timeout', 'deadline exceeded'))) and now - self._heard > 1:
+                self._doubt(core)
+
+    def _doubt(self, core):
+        """Ask at once instead of at the next usual time. A dead site looks like a dead server, so the questions become rare
+        while the server answers them."""
+        pause = min(10 * 2 ** min(max(self._vains - 1, 0), 5), 300)
+        if core is self._core and self._state == 'on' and not self._hurry and time.monotonic() - self._vain > pause:
+            self._hurry = True
+            self._kick.set()
 
     # -- supervision -------------------------------------------------------
 
@@ -992,6 +1024,8 @@ class Session(Guests, Ruled):
         if self._sweep_now or self._state != 'on' and time.monotonic() >= self._next:
             self._sweep_now = False
             return self._sweep()
+        if self._state == 'on' and self._hurry:
+            return self._race(core)
         if self._state == 'on' and time.monotonic() >= self._next:
             self._probe(core)
         return None
@@ -1253,6 +1287,51 @@ class Session(Guests, Ruled):
                 self._apply(self._pool, chosen, self._options)
                 self._remember(working)
                 self._sweep_now = again
+
+    def _race(self, core):
+        """Programs may be waiting for a silent server. It gets a short time to answer, then the others are asked, and the
+        first of them takes over. When nobody answers it is the network, and the usual probe goes on from here."""
+        self._hurry, epoch, name = False, self._epoch, self._current
+        node = self._node(name)
+        if node is None:
+            return
+        usual = self._health.get(node.key)
+        patience = min(max(3 * (usual.delay or 0) / 1000 if usual else 0, self.timing.hesitate), self.timing.timeout)
+        try:
+            delay = core.controller.delay(OPEN, self._url, patience, expected_status(self._url))
+        except UnblockError as exc:
+            if exc.code == 'controller_unavailable':
+                raise
+            delay = None
+        if delay is not None:
+            self._vain, self._vains = time.monotonic(), self._vains + 1
+            with self._op:
+                if not self._stop.is_set() and epoch == self._epoch:
+                    self._passed(core, delay)
+            return
+        others = {key: row for key, row in self._named.items() if key != name}
+        own = next((row for row in self._live if row.key == self._chosen), None)
+        if others and not (own and getattr(self._options, 'strategy', 'auto') == 'manual'):
+            rows, over, sealed = [Result(node, code='timeout')], threading.Event(), self._sealed_keys(self._named)
+            others = dict(sorted(others.items(), key=lambda item: not (
+                (health := self._health.get(item[1].key)) and health.ok)))
+
+            def found(row):
+                rows.append(row)
+                self._remember([row])
+                if row.ok and self.permitted(row.node, self._options) and not over.is_set():
+                    over.set()
+                    self._remember(rows[:1])
+                    self._event('node_failed', node)
+                    self._choose(rows, epoch, complete=True)
+                    self._vains = 0
+
+            self._test(core, others, found, lambda: self._stop.is_set() or epoch != self._epoch or over.is_set(),
+                       parallel=1 if sealed else 64)
+            if over.is_set():
+                return
+        self._vain, self._vains = time.monotonic(), self._vains + 1
+        self._next = min(self._next, time.monotonic())
 
     def _probe(self, core):
         """One control request on the way the traffic takes."""

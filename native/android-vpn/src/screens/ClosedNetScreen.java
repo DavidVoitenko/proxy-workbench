@@ -84,7 +84,9 @@ public final class ClosedNetScreen extends Screen {
             });
         } else {
             progressLine = null;
-            p.main(resCard, t("closed_get_ready"), this::prepare);
+            // Only a missing reserve asks for a press. A ready one renews itself.
+            if (status.count > 0) p.second(resCard, t("closed_get_ready"), this::prepare);
+            else p.main(resCard, t("closed_get_ready"), this::prepare);
         }
 
         p.section(page, t("closed_help_section"));

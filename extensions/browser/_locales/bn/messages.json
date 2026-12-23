@@ -1,0 +1,226 @@
+{
+  "ext_name": {
+    "message": "Proxy Workbench"
+  },
+  "ext_description": {
+    "message": "এক বোতামে যাচাই করা বিনামূল্যের প্রক্সি, নিজের প্রক্সি বা স্থানীয় Proxy Workbench গেটওয়ে দিয়ে ব্রাউজার সংযোগ করুন।"
+  },
+  "connect": {
+    "message": "সংযোগ করুন"
+  },
+  "disconnect": {
+    "message": "সংযোগ বিচ্ছিন্ন করুন"
+  },
+  "searching_short": {
+    "message": "খোঁজা হচ্ছে"
+  },
+  "status_off": {
+    "message": "সংযুক্ত নয়"
+  },
+  "status_connected": {
+    "message": "সংযুক্ত"
+  },
+  "status_searching": {
+    "message": "$2টির মধ্যে $1 নম্বর প্রক্সি পরীক্ষা হচ্ছে",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_searching_list": {
+    "message": "প্রক্সির তালিকা পড়া হচ্ছে..."
+  },
+  "status_failover": {
+    "message": "প্রক্সি বন্ধ হয়েছে, পরেরটি পরীক্ষা হচ্ছে ($2টির মধ্যে $1)",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_failed": {
+    "message": "কাজের প্রক্সি পাওয়া যায়নি। প্রক্সি বন্ধ করা হয়েছে।"
+  },
+  "err_list_unavailable": {
+    "message": "GitHub বা এর মিরর থেকে প্রক্সির তালিকা আনা যায়নি। প্রক্সি বন্ধ করা হয়েছে।"
+  },
+  "err_no_candidates": {
+    "message": "প্রক্সির তালিকা খালি। পরে আবার চেষ্টা করুন।"
+  },
+  "err_no_country_candidates": {
+    "message": "এখন এই দেশের জন্য তালিকায় কোনো প্রক্সি নেই। দ্রুততমটি বেছে নিন।"
+  },
+  "err_invalid_own_proxy": {
+    "message": "সঠিক প্রক্সি হোস্ট ও পোর্ট দিন।"
+  },
+  "err_invalid_gateway": {
+    "message": "সঠিক স্থানীয় গেটওয়ে হোস্ট ও পোর্ট দিন।"
+  },
+  "err_proxy_stopped": {
+    "message": "প্রক্সি সাড়া দেওয়া বন্ধ করেছে এবং বন্ধ করা হয়েছে।"
+  },
+  "err_consent_required": {
+    "message": "বিনামূল্যের প্রক্সি ব্যবহারের আগে সতর্কতা পড়ে নিশ্চিত করুন।"
+  },
+  "warning_stranger": {
+    "message": "অপরিচিতের প্রক্সি: শুধু HTTPS এর মাধ্যমে যায়। পাসওয়ার্ড দেবেন না বা ব্যাংক খুলবেন না।"
+  },
+  "country_label": {
+    "message": "দেশ"
+  },
+  "country_auto": {
+    "message": "দ্রুততম"
+  },
+  "country_unverified_note": {
+    "message": "সাধারণ লেখার তালিকায় প্রতি লাইনে দেশের চিহ্ন নেই। পরীক্ষা করা দ্রুততম প্রক্সিগুলো দেখা হচ্ছে।"
+  },
+  "source_label": {
+    "message": "প্রক্সির উৎস"
+  },
+  "source_free": {
+    "message": "যাচাই করা বিনামূল্যের"
+  },
+  "source_own": {
+    "message": "নিজের প্রক্সি"
+  },
+  "source_gateway": {
+    "message": "গেটওয়ে"
+  },
+  "mode_label": {
+    "message": "কোন সাইটগুলো প্রক্সি দিয়ে যাবে"
+  },
+  "mode_all": {
+    "message": "সব সাইট"
+  },
+  "mode_sites": {
+    "message": "শুধু তালিকার সাইট"
+  },
+  "sites_presets_label": {
+    "message": "দ্রুত বাছাই"
+  },
+  "sites_custom_label": {
+    "message": "আপনার সাইট (প্রতি লাইনে একটি ডোমেইন)"
+  },
+  "sites_custom_placeholder": {
+    "message": "example.org"
+  },
+  "bypass_label": {
+    "message": "প্রক্সি এড়িয়ে চলুন"
+  },
+  "bypass_hint": {
+    "message": "ব্যাংক ও স্থানীয় ঠিকানায় সরাসরি যায়। লোকালহোস্ট ও ব্যক্তিগত ঠিকানায় সব সময় সরাসরি যায়।"
+  },
+  "bypass_placeholder": {
+    "message": "bank.example"
+  },
+  "own_paste_label": {
+    "message": "প্রক্সির ঠিকানা পেস্ট করুন (ঐচ্ছিক)"
+  },
+  "own_paste_placeholder": {
+    "message": "http://user:pass@host:8080"
+  },
+  "own_scheme": {
+    "message": "প্রোটোকল"
+  },
+  "own_host": {
+    "message": "হোস্ট"
+  },
+  "own_port": {
+    "message": "পোর্ট"
+  },
+  "own_user": {
+    "message": "লগইন (ঐচ্ছিক)"
+  },
+  "own_pass": {
+    "message": "পাসওয়ার্ড (ঐচ্ছিক)"
+  },
+  "own_auth_perm": {
+    "message": "প্রক্সিতে লগইনের অনুমতি দিন"
+  },
+  "own_auth_granted": {
+    "message": "প্রক্সিতে লগইনের অনুমতি চালু আছে।"
+  },
+  "gateway_hint": {
+    "message": "এই কম্পিউটারে চালু Proxy Workbench ব্যবহার করে (পূর্বনির্ধারিত 127.0.0.1:8899)।"
+  },
+  "save": {
+    "message": "সংরক্ষণ করুন"
+  },
+  "saved": {
+    "message": "সংরক্ষণ করা হয়েছে"
+  },
+  "refresh_list": {
+    "message": "তালিকা হালনাগাদ করুন"
+  },
+  "list_meta": {
+    "message": "তালিকায় $1টি প্রক্সি",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "consent_title": {
+    "message": "বিনামূল্যের প্রক্সি ব্যবহারের আগে"
+  },
+  "consent_body": {
+    "message": "এই সার্ভারগুলো অপরিচিত ব্যক্তিরা চালান। মালিক দেখতে পারেন আপনি কোন সাইট খোলেন এবং সুরক্ষিত নয় এমন পৃষ্ঠা পড়তে পারেন। এগুলো দিয়ে পাসওয়ার্ড দেবেন না বা ব্যাংক খুলবেন না।"
+  },
+  "consent_https_note": {
+    "message": "এই এক্সটেনশন বিনামূল্যের প্রক্সি দিয়ে শুধু HTTPS পাঠায়। সাধারণ http:// পৃষ্ঠা খোলা অবস্থায় পাঠানোর বদলে আটকে দেওয়া হয়।"
+  },
+  "consent_accept": {
+    "message": "বুঝেছি, সংযোগ করুন"
+  },
+  "consent_cancel": {
+    "message": "বাতিল করুন"
+  },
+  "honest_browser_only": {
+    "message": "শুধু এই ব্রাউজারের ঠিকানা বদলায়, পুরো কম্পিউটারের নয়। এটি সিস্টেম VPN নয়।"
+  },
+  "honest_webrtc_on": {
+    "message": "সংযুক্ত থাকলে প্রক্সিবিহীন WebRTC UDP সীমিত থাকে।"
+  },
+  "honest_webrtc_off": {
+    "message": "ব্রাউজার এই সেটিং বদলাতে না দিলে WebRTC আপনার আসল ঠিকানা দেখাতে পারে।"
+  },
+  "honest_nothing_sent": {
+    "message": "কিছু সংগ্রহ করে কোথাও পাঠানো হয় না।"
+  },
+  "theme_toggle_label": {
+    "message": "থিম"
+  },
+  "theme_auto": {
+    "message": "স্বয়ংক্রিয়"
+  },
+  "theme_dark": {
+    "message": "গাঢ়"
+  },
+  "theme_light": {
+    "message": "হালকা"
+  },
+  "lang_toggle_label": {
+    "message": "ভাষা"
+  },
+  "latency_ms": {
+    "message": "$1 মি.সে.",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "details_toggle": {
+    "message": "সেটিংস"
+  },
+  "popup_title": {
+    "message": "Proxy Workbench"
+  }
+}

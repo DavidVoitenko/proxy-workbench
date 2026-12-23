@@ -8,6 +8,7 @@
     <string name="discreet_app_notes">Жазбалар</string>
     <string name="discreet_app_weather">Ауа райы</string>
     <string name="discreet_app_clock">Сағат</string>
+    <string name="discreet_limits_short">Android баптауларында нақты атау бәрібір көрсетіледі, ал қосылым кезінде VPN белгісі көрінеді.</string>
     <string name="discreet_limits_note">Android кейбірін өзгертпейді: Android баптауларындағы нақты атауды, қосылғанда күй жолағында көрінетін VPN белгішесін және жүйе талап ететін хабарландыруды.</string>
     <string name="discreet_tile_widget_note">Басқа белгіше қойылса, хабарландыру бейтарап көрініп, құлыптау экранында жасырын тұрады. Жылдам баптаулардағы және басты экрандағы түймелер де бейтарап болады, оларды экраннан алып тастауға да болады.</string>
     <string name="discreet_switch_failed">Басты экрандағы белгішені қазір өзгерту мүмкін болмады.</string>

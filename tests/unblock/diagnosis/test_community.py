@@ -1,6 +1,7 @@
 """The page of the project on GitHub: reports of networks, first tasks, opening posts, thanks and settings."""
 from datetime import datetime, timedelta, timezone
 import json
+import os
 from pathlib import Path
 import re
 from runpy import run_path
@@ -213,6 +214,7 @@ class Page(unittest.TestCase):
             for command in text.split('run: |')[1:]:
                 self.assertNotIn('${{', command.split('\n      - ')[0].split('\n  count:')[0])
 
+    @unittest.skipIf(os.name == 'nt', 'the workflow runs on Linux, and Windows starts no script without an ending')
     def test_welcome_runs_on_schedule_and_comments_only_once_for_first_time_people(self):
         import os
         import subprocess

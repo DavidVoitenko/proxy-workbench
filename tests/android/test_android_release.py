@@ -218,9 +218,14 @@ class InspectAndSignTests(unittest.TestCase):
         self.assertFalse([name for name in release.PAYLOAD if name.startswith('res/values')])
         self.assertIn(ART, release.PAYLOAD)
         self.assertIn('res/drawable-night-nodpi-v8/art_server.webp', release.PAYLOAD)
-        self.assertEqual({re.sub(r'-v[48]/', '/', name) for name in release.PAYLOAD if name.startswith('res/')},
+        self.assertEqual({re.sub(r'-v[48]/', '/', name) for name in release.PAYLOAD if name.startswith('res/') and '/$' not in name},
                          {f'res/{path.relative_to(SOURCE).as_posix()}' for path in SOURCE.rglob('*.*')
                           if not path.parent.name.startswith('values') and not path.name.startswith('.')})
+        # aapt2 makes a file of its own of every gradient inside a picture.
+        inside = sum(path.read_text('utf-8').count('<aapt:attr ') for path in SOURCE.rglob('*.xml') if not path.parent.name.startswith('values'))
+        self.assertGreater(inside, 0)
+        self.assertEqual(sum('/$' in name for name in release.PAYLOAD), inside)
+        self.assertIn('res/drawable/$site_instagram__0.xml', release.PAYLOAD)
         self.assertEqual({path.suffix for path in release.PICTURES.values()}, {'.xml', '.webp'})
 
     def test_illustrations_are_known_small_and_say_nothing_about_their_making(self):

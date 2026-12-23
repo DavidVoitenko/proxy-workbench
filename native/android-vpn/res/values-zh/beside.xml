@@ -30,7 +30,7 @@
     <string name="beside_allowed_empty">此会话中还没有允许任何设备。</string>
     <string name="beside_disconnect">断开</string>
     <string name="beside_honest_title">哪些流量经过 VPN</string>
-    <string name="beside_honest_text">浏览器、视频和下载会通过这部手机。大多数在线游戏和忽略代理的应用不会经过这部手机。设备仅在本次会话中获准连接。</string>
+    <string name="beside_honest_text">通过代理，浏览器、视频和下载内容会经由这部手机传输；大多数在线游戏以及忽略代理的应用则会绕过这部手机。如果服务器支持，另一部装有此应用的手机也可以使用通话和游戏。设备仅在本次会话期间获准连接。</string>
     <string name="beside_honest_off">停止共享后，请关闭另一台设备上的代理，以恢复联网。</string>
     <string name="beside_note_on">共享中 %1$s:%2$s</string>
     <string name="beside_note_ask">新设备 %1$s</string>

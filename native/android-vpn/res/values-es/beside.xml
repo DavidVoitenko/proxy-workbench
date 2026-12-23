@@ -30,7 +30,7 @@
     <string name="beside_allowed_empty">Aún no hay dispositivos permitidos en esta sesión.</string>
     <string name="beside_disconnect">Desconectar</string>
     <string name="beside_honest_title">Qué pasa por la VPN</string>
-    <string name="beside_honest_text">Los navegadores, los vídeos y las descargas pasan por este teléfono. La mayoría de los juegos en línea y las aplicaciones que ignoran un proxy no pasan por él. Los dispositivos solo tienen permiso durante esta sesión.</string>
+    <string name="beside_honest_text">A través de un proxy, los navegadores, los vídeos y las descargas pasan por este teléfono. La mayoría de los juegos en línea y las aplicaciones que ignoran el proxy no pasan por él. En otro teléfono con esta aplicación también funcionan las llamadas y los juegos si el servidor los admite. Los dispositivos solo tienen permiso durante esta sesión.</string>
     <string name="beside_honest_off">Al dejar de compartir, desactiva el proxy en el otro dispositivo para que vuelva a tener internet.</string>
     <string name="beside_note_on">Compartiendo %1$s:%2$s</string>
     <string name="beside_note_ask">Nuevo dispositivo %1$s</string>

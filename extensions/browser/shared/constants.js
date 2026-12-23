@@ -72,9 +72,10 @@
   const SUPPORTED_LANGS = Object.freeze([
     'en', 'ru', 'uk', 'pl', 'de', 'fr', 'es', 'pt_BR', 'it',
     'tr', 'ja', 'zh_CN', 'fa', 'ar', 'hi', 'id', 'vi', 'ko',
+    'ur', 'bn', 'uz', 'kk', 'az', 'my',
   ]);
 
-  const RTL_LANGS = Object.freeze(['fa', 'ar']);
+  const RTL_LANGS = Object.freeze(['fa', 'ar', 'ur']);
 
   const LANG_OPTIONS = Object.freeze([
     Object.freeze({ code: 'en', label: 'English', shortLabel: 'EN' }),
@@ -95,6 +96,12 @@
     Object.freeze({ code: 'id', label: 'Bahasa Indonesia', shortLabel: 'ID' }),
     Object.freeze({ code: 'vi', label: 'Tiếng Việt', shortLabel: 'VI' }),
     Object.freeze({ code: 'ko', label: '한국어', shortLabel: 'KO' }),
+    Object.freeze({ code: 'ur', label: 'اردو', shortLabel: 'UR' }),
+    Object.freeze({ code: 'bn', label: 'বাংলা', shortLabel: 'BN' }),
+    Object.freeze({ code: 'uz', label: 'Oʻzbekcha', shortLabel: 'UZ' }),
+    Object.freeze({ code: 'kk', label: 'Қазақша', shortLabel: 'KK' }),
+    Object.freeze({ code: 'az', label: 'Azərbaycanca', shortLabel: 'AZ' }),
+    Object.freeze({ code: 'my', label: 'မြန်မာ', shortLabel: 'MY' }),
   ]);
 
   const SUPPORTED_LANG_SET = new Set(SUPPORTED_LANGS);

@@ -8,6 +8,7 @@
     <string name="discreet_app_notes">نوٹس</string>
     <string name="discreet_app_weather">موسم</string>
     <string name="discreet_app_clock">گھڑی</string>
+    <string name="discreet_limits_short">اینڈرائیڈ اپنی ترتیبات میں اصل نام پھر بھی دکھاتا ہے، اور کنکشن کے دوران وی پی این کا نشان بھی۔</string>
     <string name="discreet_limits_note">Android میں کچھ چیزیں نہیں بدل سکتیں: Android کی ترتیبات میں اصل نام، کنیکٹ ہونے پر اسٹیٹس بار میں VPN کا آئیکن، اور نظام کی لازمی اطلاع۔</string>
     <string name="discreet_tile_widget_note">دوسرے آئیکن کے ساتھ اطلاع عام سی دکھتی ہے اور لاک اسکرین پر چھپا رہتا ہے۔ فوری ترتیبات اور ہوم اسکرین کے بٹن بھی عام رہتے ہیں؛ چاہیں تو انہیں اسکرین سے ہٹا دیں۔</string>
     <string name="discreet_switch_failed">ابھی ہوم اسکرین کا آئیکن نہیں بدل سکا۔</string>

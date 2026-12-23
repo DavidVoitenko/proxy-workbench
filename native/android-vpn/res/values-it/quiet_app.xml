@@ -8,6 +8,7 @@
     <string name="discreet_app_notes">Note</string>
     <string name="discreet_app_weather">Meteo</string>
     <string name="discreet_app_clock">Orologio</string>
+    <string name="discreet_limits_short">Android mostra comunque il nome reale nelle impostazioni e l’icona VPN quando sei connesso.</string>
     <string name="discreet_limits_note">Android lascia inalterati alcuni elementi: il nome reale nelle impostazioni Android, l’icona VPN nella barra di stato quando è connessa e la notifica di sistema richiesta da Android.</string>
     <string name="discreet_tile_widget_note">Con un’altra icona, la notifica è neutra e nascosta nella schermata di blocco. Anche il pulsante nelle impostazioni rapide e quello nella schermata Home restano neutri, oppure puoi rimuoverli dallo schermo.</string>
     <string name="discreet_switch_failed">Impossibile cambiare l’icona nella schermata Home in questo momento.</string>

@@ -6,7 +6,8 @@
     <color name="night">#080c12</color>
     <color name="paper">#f3faf6</color>
     <style name="App" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/night</item>
+        <item name="android:windowBackground">@drawable/first</item>
+        <item name="android:windowSplashScreenBackground">@color/night</item>
         <item name="android:colorAccent">#34d399</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
@@ -15,7 +16,7 @@
         <item name="android:windowLightNavigationBar">false</item>
     </style>
     <style name="Light" parent="@android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:windowBackground">@drawable/first_light</item>
         <item name="android:colorAccent">#059669</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>

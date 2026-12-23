@@ -8,6 +8,7 @@
     <string name="discreet_app_notes">Notes</string>
     <string name="discreet_app_weather">Weather</string>
     <string name="discreet_app_clock">Clock</string>
+    <string name="discreet_limits_short">Android still shows the real name in its settings, and the VPN sign while you are connected.</string>
     <string name="discreet_limits_note">Android keeps some things unchanged: the real name in Android settings, the VPN sign in the status bar while connected, and the system notice Android requires.</string>
     <string name="discreet_tile_widget_note">With another sign, the notice is neutral and hidden on the lock screen. The quick settings button and the home screen button also stay neutral, or you can remove them from your screen.</string>
     <string name="discreet_switch_failed">Could not change the sign on the home screen right now.</string>

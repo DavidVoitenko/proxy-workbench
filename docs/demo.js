@@ -7914,6 +7914,10 @@ const messages = {
     'workspace.unblock.calls.blocked': "Games and calls: they do not get through",
     'workspace.unblock.calls.passOff': "Games and calls: they work once you turn on “Entire computer”",
     'workspace.unblock.calls.pass': "Games and calls: they work",
+    'loss.good': "good",
+    'loss.fair': "fair",
+    'loss.poor': "poor",
+    'loss.line': "Lost packets: {pct}% · {word}",
     'workspace.unblock.home.devicePartly': "After the restart only the browser is protected. The system will ask for a password",
     'workspace.unblock.home.devicePast': "Calls in the browser and some programs still go past it. The system will ask for a password",
     'workspace.unblock.home.addressUnknown': "Could not find out whether sites see your address",
@@ -12822,6 +12826,10 @@ const messages = {
     'workspace.unblock.calls.blocked': "Игры и звонки: не проходят",
     'workspace.unblock.calls.passOff': "Игры и звонки: пройдут, если включить «Весь компьютер»",
     'workspace.unblock.calls.pass': "Игры и звонки: проходят",
+    'loss.good': "хорошо",
+    'loss.fair': "терпимо",
+    'loss.poor': "плохо",
+    'loss.line': "Потери пакетов: {pct}% · {word}",
     'workspace.unblock.home.devicePartly': "После включения компьютера защищён только браузер. Система спросит пароль",
     'workspace.unblock.home.devicePast': "Звонки в браузере и часть программ идут мимо. Система спросит пароль",
     'workspace.unblock.home.addressUnknown': "Не удалось узнать, видят ли сайты ваш адрес",
@@ -18358,7 +18366,8 @@ function drawToolReturn(panel) {
 
 // What the bar told to press goes away with its panel.
 document.addEventListener('close', event => {
-  if (!event.target.contains($('tool-return'))) return;
+  // Whoever is quick closes the panel before the bar has moved into it.
+  if (!event.target.contains($('tool-return')) && !event.target.contains(toolVisit?.find() || null)) return;
   if (toolVisit) toolVisit.hint = '';
   drawToolReturn();
 }, true);
@@ -37882,9 +37891,22 @@ if ($('gh-problem')) {
     const key = !on ? '' : looking ? 'calls.looking' : callsNone && found === 'blocked' ? 'calls.none' :
       found === 'blocked' ? whole ? 'calls.blocked' : view?.capabilities?.device ? 'calls.blockedOff' : '' : whole ? ['pass', 'checking'].includes(found) ? 'calls.' + found : '' : found === 'pass' && view?.capabilities?.device ? 'calls.passOff' : '';
     el('calls').hidden = !key;
-    write(el('calls-state'), key ? label(key) : '');
+    const loss = truth().calls_loss;
+    const hasLoss = (key === 'calls.pass' || key === 'calls.passOff') && loss && Number.isFinite(loss.loss_pct);
+    let text = key ? label(key) : '';
+    let poorLoss = false;
+    if (hasLoss) {
+      const pct = Math.max(0, Math.min(100, Math.round(loss.loss_pct)));
+      const level = pct <= 1 ? 'good' : pct <= 5 ? 'fair' : 'poor';
+      poorLoss = level === 'poor';
+      const extra = [];
+      if (Number.isFinite(loss.delay_ms) && loss.delay_ms > 0) extra.push(speed(loss.delay_ms));
+      extra.push(t('loss.line', {pct: new Intl.NumberFormat(lang).format(pct), word: t('loss.' + level)}));
+      text += ' · ' + extra.join(' · ');
+    }
+    write(el('calls-state'), text);
     // Who has chosen one constant server keeps it.
-    el('calls-other').hidden = !['calls.blocked', 'calls.blockedOff'].includes(key) || nodes().length < 2 || session().strategy === 'manual';
+    el('calls-other').hidden = !(['calls.blocked', 'calls.blockedOff'].includes(key) || (poorLoss && ['calls.pass', 'calls.passOff'].includes(key))) || nodes().length < 2 || session().strategy === 'manual';
   }
 
   function updateHome(phase, title, busy, on, stranger, current, nowText, full) {

@@ -1084,6 +1084,7 @@ public final class OpenNodes {
         public final Map<Integer, Integer> udp;                     // of a check with Calls or Task: UDP answer ms (-1 when none)
         public final Map<Integer, Integer> kbps;                    // of a check with Task=video: measured kbps
         public final Map<Integer, Integer> spread;                  // of a check with Task=calls/games: UDP spread ms
+        public final Map<Integer, Integer> loss;                    // of a check with Calls or Task=calls/games: loss percent (0..100)
         public final boolean taskMissed;                            // no candidate fit the requested task; fallback used
         public final Proof proof;                                   // a look at the certificates, or null. Told once
         public final boolean proving;                               // with hide(): nothing passes yet, because the address is being compared
@@ -1110,6 +1111,7 @@ public final class OpenNodes {
             udp = pairs(document, "udp");
             kbps = pairs(document, "kbps");
             spread = pairs(document, "spread");
+            loss = pairs(document, "loss");
             taskMissed = Json.flag(document, "task_missed");
             sites = pairs(document, "sites");
             forms = pairs(document, "forms");

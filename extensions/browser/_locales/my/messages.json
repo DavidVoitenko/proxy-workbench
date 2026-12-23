@@ -1,0 +1,226 @@
+{
+  "ext_name": {
+    "message": "Proxy Workbench"
+  },
+  "ext_description": {
+    "message": "စစ်ဆေးထားသော အခမဲ့ပရောက်စီ၊ ကိုယ်ပိုင်ပရောက်စီ သို့မဟုတ် Proxy Workbench စက်တွင်းဂိတ်ဝေးဖြင့် ဘရောက်ဇာကို တစ်ချက်နှိပ်၍ ချိတ်ဆက်ပါ။"
+  },
+  "connect": {
+    "message": "ချိတ်ဆက်ရန်"
+  },
+  "disconnect": {
+    "message": "ချိတ်ဆက်မှုဖြုတ်ရန်"
+  },
+  "searching_short": {
+    "message": "ရှာနေသည်"
+  },
+  "status_off": {
+    "message": "မချိတ်ဆက်ထားပါ"
+  },
+  "status_connected": {
+    "message": "ချိတ်ဆက်ထားသည်"
+  },
+  "status_searching": {
+    "message": "ပရောက်စီ $1 / $2 ကို စစ်နေသည်",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_searching_list": {
+    "message": "ပရောက်စီစာရင်းကို ဖတ်နေသည်…"
+  },
+  "status_failover": {
+    "message": "ပရောက်စီရပ်သွားသည်၊ နောက်တစ်ခုကို စစ်နေသည် ($1 / $2)",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_failed": {
+    "message": "အလုပ်လုပ်သော ပရောက်စီ မတွေ့ပါ။ ပရောက်စီကို ပိတ်ထားသည်။"
+  },
+  "err_list_unavailable": {
+    "message": "GitHub သို့မဟုတ် ၎င်း၏မှန်များမှ ပရောက်စီစာရင်းကို မရယူနိုင်ပါ။ ပရောက်စီကို ပိတ်ထားသည်။"
+  },
+  "err_no_candidates": {
+    "message": "ပရောက်စီစာရင်း ဗလာဖြစ်နေသည်။ နောက်မှ ထပ်စမ်းပါ။"
+  },
+  "err_no_country_candidates": {
+    "message": "ယခု ဤနိုင်ငံအတွက် ပရောက်စီစာရင်း မရှိပါ။ အမြန်ဆုံးကို ရွေးပါ။"
+  },
+  "err_invalid_own_proxy": {
+    "message": "မှန်ကန်သော ပရောက်စီဆာဗာလိပ်စာနှင့် ပို့တ်ကို ထည့်ပါ။"
+  },
+  "err_invalid_gateway": {
+    "message": "မှန်ကန်သော စက်တွင်းဂိတ်ဝေးဆာဗာလိပ်စာနှင့် ပို့တ်ကို ထည့်ပါ။"
+  },
+  "err_proxy_stopped": {
+    "message": "ပရောက်စီက တုံ့ပြန်မှုရပ်သွားပြီး ပိတ်လိုက်သည်။"
+  },
+  "err_consent_required": {
+    "message": "အခမဲ့ပရောက်စီများ မသုံးမီ သတိပေးချက်ကို ဖတ်ပြီး အတည်ပြုပါ။"
+  },
+  "warning_stranger": {
+    "message": "မသိသူ၏ ပရောက်စီဖြစ်သည်။ HTTPS သာ ဖြတ်သန်းသည်။ စကားဝှက်မထည့်ပါနှင့်၊ ဘဏ်ကို မဖွင့်ပါနှင့်။"
+  },
+  "country_label": {
+    "message": "နိုင်ငံ"
+  },
+  "country_auto": {
+    "message": "အမြန်ဆုံး"
+  },
+  "country_unverified_note": {
+    "message": "စာသားစာရင်းရှိ စာကြောင်းတစ်ခုချင်းစီတွင် နိုင်ငံအမှတ်အသား မပါပါ။ စစ်ဆေးပြီးသော အမြန်ဆုံးများကို စစ်နေသည်။"
+  },
+  "source_label": {
+    "message": "ပရောက်စီရင်းမြစ်"
+  },
+  "source_free": {
+    "message": "စစ်ဆေးထားသော အခမဲ့ပရောက်စီများ"
+  },
+  "source_own": {
+    "message": "ကိုယ်ပိုင်ပရောက်စီ"
+  },
+  "source_gateway": {
+    "message": "ဂိတ်ဝေး"
+  },
+  "mode_label": {
+    "message": "ဘယ်ဝဘ်ဆိုက်များကို ပရောက်စီမှတစ်ဆင့် သွားမလဲ"
+  },
+  "mode_all": {
+    "message": "ဝဘ်ဆိုက်အားလုံး"
+  },
+  "mode_sites": {
+    "message": "စာရင်းပါ ဝဘ်ဆိုက်များသာ"
+  },
+  "sites_presets_label": {
+    "message": "အမြန်ခလုတ်များ"
+  },
+  "sites_custom_label": {
+    "message": "သင့်ဝဘ်ဆိုက်များ (တစ်ကြောင်းလျှင် ဒိုမိန်းတစ်ခု)"
+  },
+  "sites_custom_placeholder": {
+    "message": "example.org"
+  },
+  "bypass_label": {
+    "message": "ပရောက်စီကို ကျော်ရန်"
+  },
+  "bypass_hint": {
+    "message": "ဘဏ်များနှင့် စက်တွင်းလိပ်စာများကို တိုက်ရိုက်သွားသည်။ localhost နှင့် ကိုယ်ပိုင်အကွာအဝေးလိပ်စာများကို အမြဲတိုက်ရိုက်သွားသည်။"
+  },
+  "bypass_placeholder": {
+    "message": "bank.example"
+  },
+  "own_paste_label": {
+    "message": "ပရောက်စီစာကြောင်းကို ကူးထည့်ပါ (မဖြစ်မနေမဟုတ်)"
+  },
+  "own_paste_placeholder": {
+    "message": "http://user:pass@host:8080"
+  },
+  "own_scheme": {
+    "message": "ပရိုတိုကော"
+  },
+  "own_host": {
+    "message": "ဆာဗာလိပ်စာ"
+  },
+  "own_port": {
+    "message": "ပို့တ်"
+  },
+  "own_user": {
+    "message": "အကောင့်အမည် (မဖြစ်မနေမဟုတ်)"
+  },
+  "own_pass": {
+    "message": "စကားဝှက် (မဖြစ်မနေမဟုတ်)"
+  },
+  "own_auth_perm": {
+    "message": "ပရောက်စီသို့ ဝင်ခွင့်ပြုရန်"
+  },
+  "own_auth_granted": {
+    "message": "ပရောက်စီသို့ ဝင်ခွင့်ပြုထားသည်။"
+  },
+  "gateway_hint": {
+    "message": "ဤကွန်ပျူတာတွင် လုပ်ဆောင်နေသော Proxy Workbench ကို သုံးသည် (မူလ 127.0.0.1:8899)။"
+  },
+  "save": {
+    "message": "သိမ်းရန်"
+  },
+  "saved": {
+    "message": "သိမ်းပြီးပါပြီ။"
+  },
+  "refresh_list": {
+    "message": "စာရင်းကို ပြန်ဖတ်ရန်"
+  },
+  "list_meta": {
+    "message": "စာရင်းတွင် ပရောက်စီ $1 ခု",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "consent_title": {
+    "message": "အခမဲ့ပရောက်စီများ မသုံးမီ"
+  },
+  "consent_body": {
+    "message": "ဤဆာဗာများကို မသိသူများက လုပ်ဆောင်သည်။ ပိုင်ရှင်က သင်ဖွင့်သော ဝဘ်ဆိုက်များကို မြင်နိုင်ပြီး ကာကွယ်မထားသော စာမျက်နှာများကို ဖတ်နိုင်သည်။ ၎င်းတို့မှတစ်ဆင့် စကားဝှက်မထည့်ပါနှင့်၊ ဘဏ်ကို မဖွင့်ပါနှင့်။"
+  },
+  "consent_https_note": {
+    "message": "ဤတိုးချဲ့ကိရိယာသည် အခမဲ့ပရောက်စီမှတစ်ဆင့် HTTPS ကိုသာ ပို့သည်။ ရိုးရိုး http:// စာမျက်နှာများကို အချက်အလက်ဖွင့်လှစ်စွာ မပို့ဘဲ ရပ်တန့်သည်။"
+  },
+  "consent_accept": {
+    "message": "သိပါပြီ၊ ချိတ်ဆက်ရန်"
+  },
+  "consent_cancel": {
+    "message": "ပယ်ဖျက်ရန်"
+  },
+  "honest_browser_only": {
+    "message": "ဤဘရောက်ဇာတစ်ခုတည်းကိုသာ ပြောင်းသည်၊ ကွန်ပျူတာတစ်ခုလုံးကို မပြောင်းပါ။ စနစ်တစ်ခုလုံးသုံး VPN မဟုတ်ပါ။"
+  },
+  "honest_webrtc_on": {
+    "message": "ချိတ်ဆက်ထားစဉ် ပရောက်စီမသုံးသော WebRTC UDP ကို ကန့်သတ်ထားသည်။"
+  },
+  "honest_webrtc_off": {
+    "message": "ဘရောက်ဇာက ဤဆက်တင်ကို ပိတ်ထားလျှင် WebRTC က သင့်လိပ်စာအစစ်ကို ပြနိုင်သည်။"
+  },
+  "honest_nothing_sent": {
+    "message": "ဘာကိုမှ စုဆောင်းခြင်း သို့မဟုတ် တစ်နေရာရာသို့ ပို့ခြင်း မရှိပါ။"
+  },
+  "theme_toggle_label": {
+    "message": "အပြင်အဆင်"
+  },
+  "theme_auto": {
+    "message": "အလိုအလျောက်"
+  },
+  "theme_dark": {
+    "message": "အမှောင်"
+  },
+  "theme_light": {
+    "message": "အလင်း"
+  },
+  "lang_toggle_label": {
+    "message": "ဘာသာစကား"
+  },
+  "latency_ms": {
+    "message": "$1 မီလီစက္ကန့်",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "details_toggle": {
+    "message": "ဆက်တင်များ"
+  },
+  "popup_title": {
+    "message": "Proxy Workbench"
+  }
+}

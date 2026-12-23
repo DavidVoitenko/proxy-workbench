@@ -33,6 +33,7 @@ FILE_MODE = 0o100644
 EXPECTED_LOCALES = (
     'en', 'ru', 'uk', 'pl', 'de', 'fr', 'es', 'pt_BR', 'it',
     'tr', 'ja', 'zh_CN', 'fa', 'ar', 'hi', 'id', 'vi', 'ko',
+    'ur', 'bn', 'uz', 'kk', 'az', 'my',
 )
 MAX_LOCALE_BYTES = 65536
 MAX_EXT_NAME_CHARS = 75

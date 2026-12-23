@@ -8,6 +8,7 @@
     <string name="discreet_app_notes">नोट्स</string>
     <string name="discreet_app_weather">मौसम</string>
     <string name="discreet_app_clock">घड़ी</string>
+    <string name="discreet_limits_short">एंड्रॉइड अपनी सेटिंग में असली नाम फिर भी दिखाता है, और कनेक्ट रहने पर वीपीएन का चिह्न भी।</string>
     <string name="discreet_limits_note">Android कुछ चीज़ें नहीं बदलता: Android सेटिंग में असली नाम, कनेक्ट रहने पर स्थिति पट्टी में VPN का निशान और सिस्टम का ज़रूरी संदेश।</string>
     <string name="discreet_tile_widget_note">दूसरा आइकन रखने पर सूचना सामान्य दिखती है और लॉक स्क्रीन पर छिपी रहती है। क्विक सेटिंग्स और मुख्य स्क्रीन के बटन भी सामान्य दिखते हैं; चाहें तो इन्हें स्क्रीन से हटा दें।</string>
     <string name="discreet_switch_failed">अभी मुख्य स्क्रीन का आइकन नहीं बदला जा सका।</string>

@@ -8,6 +8,7 @@
     <string name="discreet_app_notes">Notas</string>
     <string name="discreet_app_weather">Clima</string>
     <string name="discreet_app_clock">Relógio</string>
+    <string name="discreet_limits_short">O Android ainda mostra o nome real nas configurações e o ícone da VPN enquanto a conexão estiver ativa.</string>
     <string name="discreet_limits_note">O Android mantém alguns itens iguais: o nome real nas configurações do Android, o ícone VPN na barra de status durante a conexão e a notificação exigida pelo sistema.</string>
     <string name="discreet_tile_widget_note">Com outro ícone, a notificação é neutra e fica oculta na tela de bloqueio. O botão nas configurações rápidas e o botão na tela inicial também ficam neutros, ou você pode removê-los da tela.</string>
     <string name="discreet_switch_failed">Não foi possível mudar o ícone na tela inicial agora.</string>

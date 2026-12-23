@@ -8,6 +8,7 @@
     <string name="discreet_app_notes">မှတ်စုများ</string>
     <string name="discreet_app_weather">ရာသီဥတု</string>
     <string name="discreet_app_clock">နာရီ</string>
+    <string name="discreet_limits_short">Android သည် ၎င်း၏ဆက်တင်များတွင် အမည်အမှန်ကို ဆက်လက်ပြသပြီး ချိတ်ဆက်ထားစဉ် VPN အိုင်ကွန်ကိုလည်း ပြသသည်။</string>
     <string name="discreet_limits_note">Android တွင် မပြောင်းလဲနိုင်သည့်အရာများ ရှိသည်။ Android ဆက်တင်ရှိ အမည်အမှန်၊ ချိတ်ဆက်ထားချိန် အခြေအနေပြဘားရှိ VPN အိုင်ကွန်နှင့် စနစ်က လိုအပ်သော အသိပေးချက်တို့ ဖြစ်သည်။</string>
     <string name="discreet_tile_widget_note">အိုင်ကွန်ပြောင်းထားလျှင် အသိပေးချက်သည် ရိုးရိုးပုံစံဖြစ်ပြီး လော့ခ်မျက်နှာပြင်တွင် မပေါ်ပါ။ အမြန်ဆက်တင်ခလုတ်နှင့် ပင်မမျက်နှာပြင်ခလုတ်လည်း ရိုးရိုးပုံစံဖြစ်မည်၊ သို့မဟုတ် မျက်နှာပြင်မှ ဖယ်ရှားနိုင်သည်။</string>
     <string name="discreet_switch_failed">ပင်မမျက်နှာပြင်ရှိ အိုင်ကွန်ကို ယခု မပြောင်းနိုင်ပါ။</string>

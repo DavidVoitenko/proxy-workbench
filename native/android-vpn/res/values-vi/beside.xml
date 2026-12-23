@@ -30,7 +30,7 @@
     <string name="beside_allowed_empty">Chưa có thiết bị nào được phép trong phiên này.</string>
     <string name="beside_disconnect">Ngắt kết nối</string>
     <string name="beside_honest_title">Dữ liệu nào đi qua VPN</string>
-    <string name="beside_honest_text">Trình duyệt, video và nội dung tải xuống đi qua điện thoại này. Hầu hết trò chơi trực tuyến và ứng dụng bỏ qua máy chủ trung gian sẽ kết nối thẳng. Thiết bị chỉ được phép trong phiên này.</string>
+    <string name="beside_honest_text">Qua proxy, trình duyệt, video và nội dung tải xuống đi qua điện thoại này, còn hầu hết trò chơi trực tuyến và ứng dụng bỏ qua proxy thì không. Một điện thoại khác có ứng dụng này cũng nhận được cuộc gọi và trò chơi nếu máy chủ hỗ trợ. Quyền cho phép chỉ có hiệu lực trong phiên này.</string>
     <string name="beside_honest_off">Khi ngừng chia sẻ, hãy tắt máy chủ trung gian trên thiết bị kia để thiết bị có mạng trở lại.</string>
     <string name="beside_note_on">Đang chia sẻ %1$s:%2$s</string>
     <string name="beside_note_ask">Thiết bị mới %1$s</string>

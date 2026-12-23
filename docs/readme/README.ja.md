@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<sub><a href="../../README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <b>日本語</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.fa.md">فارسی</a> · <a href="README.ar.md">العربية</a> · <a href="README.hi.md">हिन्दी</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.ko.md">한국어</a></sub>
+<sub><a href="../../README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <b>日本語</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.fa.md">فارسی</a> · <a href="README.ar.md">العربية</a> · <a href="README.hi.md">हिन्दी</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.ko.md">한국어</a> · <a href="README.ur.md">اردو</a> · <a href="README.bn.md">বাংলা</a> · <a href="README.uz.md">Oʻzbekcha</a> · <a href="README.kk.md">Қазақша</a> · <a href="README.az.md">Azərbaycanca</a> · <a href="README.my.md">မြန်မာ</a></sub>
 
 <img src="../assets/icon.png" alt="" width="88">
 
@@ -49,7 +49,7 @@ Windows、macOS、Linux、Android に対応。iPhone はパソコン経由で接
 
 [接続方法を順番に見る](https://davidvoitenko.github.io/proxy-workbench/start/connect.ja.html)
 
-<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html"><img src="../assets/screenshots/readme/android-on.webp" alt="スマホの Workbench VPN：接続中、国、速度" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html"><img src="../assets/screenshots/readme/android-countries.webp" alt="Workbench VPN の国の画面：国ごとの応答速度を棒グラフで表示" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html"><img src="../assets/screenshots/readme/android-own-proxy.webp" alt="Workbench VPN の自分のプロキシ画面：「確認して接続」ボタン" width="31%"></a><br><sub>Android スマホでも同じボタン</sub></p>
+<p align="center"><a href="../start/phone-android.ja.md"><img src="../assets/screenshots/readme/android-on.webp" alt="スマホの Workbench VPN：接続中、国、速度" width="31%"></a> <a href="../start/phone-android.ja.md"><img src="../assets/screenshots/readme/android-countries.webp" alt="Workbench VPN の国の画面：国ごとの応答速度を棒グラフで表示" width="31%"></a> <a href="../start/phone-android.ja.md"><img src="../assets/screenshots/readme/android-own-proxy.webp" alt="Workbench VPN の自分のプロキシ画面：「確認して接続」ボタン" width="31%"></a><br><sub>Android スマホでも同じボタン</sub></p>
 
 <a id="free-proxies"></a>
 
@@ -123,7 +123,7 @@ Linux · `sha256sum 'FILE'`
 
 | システム | ダウンロード |
 | --- | --- |
-| <b>Android</b> 10 以降（ARM64、ほとんどのスマホ） | [Workbench VPN をダウンロード（APK）](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [インストール方法を順番に見る](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html) · [テレビ、古いスマホ、Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
+| <b>Android</b> 10 以降（ARM64、ほとんどのスマホ） | [Workbench VPN をダウンロード（APK）](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [インストール方法を順番に見る](../start/phone-android.ja.md) · [テレビ、古いスマホ、Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
 | <b>iPhone</b> | [パソコンも必要です：3 つの接続方法を順番に見る](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.ja.html) |
 | <b>Windows</b>（x64、ほとんどのパソコン） | [インストーラー](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [インストール不要の ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
 | <b>Mac</b>、Apple チップ（M1 以降） | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
@@ -217,30 +217,30 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><b>Android</b> · <b>27</b></summary>
 
-- [スマホでも同じボタン](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html)。 パソコンもアカウントも不要の専用アプリで、24 言語に対応しています。
+- [スマホでも同じボタン](../start/phone-android.ja.md)。 パソコンもアカウントも不要の専用アプリで、24 言語に対応しています。
 - [国](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ja.html)。 最速の国や好きな国を選べます。並べ替えもでき、国ごとに動作中のサーバーを最大20台表示します。
 - [接続を確認](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.ja.html)。 速度、安全なアドレス、漏れを確認します。
-- [開けるサイト](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html)。 YouTube、Telegram、Instagram、AIサービスなどを確認し、開けなかったサイトに接続できるサーバーを探します。
+- [開けるサイト](../start/phone-android.ja.md)。 YouTube、Telegram、Instagram、AIサービスなどを確認し、開けなかったサイトに接続できるサーバーを探します。
 - [AI サービス](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.ja.html)。 ChatGPT、Claude、Gemini などが使えるサーバーを探します。
 - [無料プロキシ](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ja.html)。 今使えるものを国別に最大 30 個表示。コピーするか、ひとつ経由して接続します。
-- [VPN を使うアプリ](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html)。 銀行など選んだアプリ以外すべて、または選んだアプリだけを対象にします。
-- [自分のプロキシ](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html)。 販売元から届いた情報を貼り付けるか、コードを読み取ります。
+- [VPN を使うアプリ](../start/phone-android.ja.md)。 銀行など選んだアプリ以外すべて、または選んだアプリだけを対象にします。
+- [自分のプロキシ](../start/phone-android.ja.md)。 販売元から届いた情報を貼り付けるか、コードを読み取ります。
 - [二重の保護](../vpn/double-protection.md)<sup>EN</sup>。 サーバーの先に Cloudflare WARP を経由します。サーバーの運営者には閲覧したサイトがわからず、Cloudflare にはあなたのアドレスがわかりません。
-- [二重の保護](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html)。 2 か国のサーバーを経由します。最初はあなたを知り、閲覧先は知りません。次はその逆です。
+- [二重の保護](../start/phone-android.ja.md)。 2 か国のサーバーを経由します。最初はあなたを知り、閲覧先は知りません。次はその逆です。
 - [見知らぬサーバーから保護](../vpn/strangers-servers.md)<sup>EN</sup>。 接続中に有名サイトの証明書を確認し、偽装するサーバーを除外します。
-- [サイトが開かないとき](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html) は、スマホが理由を調べます。
+- [サイトが開かないとき](../start/phone-android.ja.md) は、スマホが理由を調べます。
 - [問題がないか確認](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.ja.html)。 1回タップするだけでスマホ、ネットワーク、アプリを確認し、最初に直すところを表示します。個人情報を含まないレポートもコピーできます。
 - [制限のあるネットワーク](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ja.html)。 許可されたサイトだけが開く状態を検知し、その日に使えるサーバーを最大100台まで予備として保存します。
 - [必ず開くサイト](../phone/phone-extras.md)<sup>EN</sup>。 最大 4 つ指定すると、すべて開けるサーバーだけを使います。
 - [広告と追跡をブロック](../phone/phone-extras.md)<sup>EN</sup>。 リストはアプリに付属します。動画内の広告は残ることがあります。
 - [ゲームと通話](../phone/phone-extras.md)<sup>EN</sup>。 通話やゲーム向けにサーバーの応答速度を確認して、より速いサーバーを探します。選んだゲームだけを VPN 経由にできます。
-- [目的に合わせて選ぶ](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html)。 動画、通話、ゲーム、AIに合わせて複数のサーバーを確認し、用途に合うものを選びます。
+- [目的に合わせて選ぶ](../start/phone-android.ja.md)。 動画、通話、ゲーム、AIに合わせて複数のサーバーを確認し、用途に合うものを選びます。
 - [VPNをほかの端末で使う](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.ja.html)。 テレビ、ゲーム機、パソコン、別のスマホで画面のQRコードを読み取ると、その端末向けの手順が表示されます。
-- [一時停止とクイック操作](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html)。 5分、15分、60分の一時停止や、1時間後の自動切断ができます。通知のボタンやホーム画面のウィジェットも使えます。
-- [定期的にアドレスを変更](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html)。 接続を切らずに、10分、30分、60分ごとに別の動作中サーバーへ切り替えます。
-- [知らない Wi-Fi で自動接続](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html)。 必要に応じて、知らないネットワークでは VPN を自動でオンにし、自宅ではオフにできます。
-- [目立たないアプリ](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html)。 アイコンと名前を変更でき、スマホの指紋認証または画面ロックのコードで保護できます。「すべて消去」も使えます。
-- [別のスマホに移行](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html)。 自分のサーバー、お気に入り、設定をひとつのコードで移行できます。
+- [一時停止とクイック操作](../start/phone-android.ja.md)。 5分、15分、60分の一時停止や、1時間後の自動切断ができます。通知のボタンやホーム画面のウィジェットも使えます。
+- [定期的にアドレスを変更](../start/phone-android.ja.md)。 接続を切らずに、10分、30分、60分ごとに別の動作中サーバーへ切り替えます。
+- [知らない Wi-Fi で自動接続](../start/phone-android.ja.md)。 必要に応じて、知らないネットワークでは VPN を自動でオンにし、自宅ではオフにできます。
+- [目立たないアプリ](../start/phone-android.ja.md)。 アイコンと名前を変更でき、スマホの指紋認証または画面ロックのコードで保護できます。「すべて消去」も使えます。
+- [別のスマホに移行](../start/phone-android.ja.md)。 自分のサーバー、お気に入り、設定をひとつのコードで移行できます。
 - [クイック設定のボタン](../phone/phone-extras.md)<sup>EN</sup>。 1 回タップして VPN をオン・オフします。
 - [Android TV と Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>。 リモコンで同じアプリを使えます。
 - [身近な人に渡す](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.ja.html)。 インターネットがなくても、スマホからスマホへアプリを渡せます。
@@ -429,7 +429,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 EN と表示されたページは英語です。
 
-- <b>サイトを開く：</b> [パソコン](https://davidvoitenko.github.io/proxy-workbench/start/connect.ja.html) · [Android](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html) · [iPhone](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.ja.html) · [国を選ぶ](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ja.html) · [自分のプロキシ](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.ja.html) · [AI サービス](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.ja.html) · [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.ja.html) · [パソコン全体](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.ja.html) · [ひとつのプログラム](https://davidvoitenko.github.io/proxy-workbench/start/one-program.ja.html) · [テレビ、ゲーム機、ルーター](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.ja.html) · [PlayStation](https://davidvoitenko.github.io/proxy-workbench/start/playstation.ja.html) · [Nintendo Switch](https://davidvoitenko.github.io/proxy-workbench/start/nintendo-switch.ja.html) · [Xbox](https://davidvoitenko.github.io/proxy-workbench/start/xbox.ja.html) · [Android TV](https://davidvoitenko.github.io/proxy-workbench/start/android-tv.ja.html)
+- <b>サイトを開く：</b> [パソコン](https://davidvoitenko.github.io/proxy-workbench/start/connect.ja.html) · [Android](../start/phone-android.ja.md) · [iPhone](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.ja.html) · [国を選ぶ](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ja.html) · [自分のプロキシ](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.ja.html) · [AI サービス](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.ja.html) · [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.ja.html) · [パソコン全体](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.ja.html) · [ひとつのプログラム](https://davidvoitenko.github.io/proxy-workbench/start/one-program.ja.html) · [テレビ、ゲーム機、ルーター](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.ja.html) · [PlayStation](https://davidvoitenko.github.io/proxy-workbench/start/playstation.ja.html) · [Nintendo Switch](https://davidvoitenko.github.io/proxy-workbench/start/nintendo-switch.ja.html) · [Xbox](https://davidvoitenko.github.io/proxy-workbench/start/xbox.ja.html) · [Android TV](https://davidvoitenko.github.io/proxy-workbench/start/android-tv.ja.html)
 - <b>プロキシ：</b> [無料のものを探す](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ja.html) · [プロキシ経由で接続](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.ja.html) · [リストをチェック](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.ja.html) · [プログラム用のひとつのアドレス](https://davidvoitenko.github.io/proxy-workbench/start/one-address.ja.html) · [スクリプト、AI エージェント、n8n](https://davidvoitenko.github.io/proxy-workbench/start/api-mcp-n8n.ja.html)
 - <b>アプリを人に渡す：</b> [インターネットなしで](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.ja.html)
 - <b>困ったとき：</b> [動かない](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.ja.html) · [サイトが開かない](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.ja.html) · [このサーバーは使える？](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.ja.html) · [一部のサイトしか開かない](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ja.html) · [新しいパソコンへ移す](https://davidvoitenko.github.io/proxy-workbench/start/new-computer.ja.html) · [アプリを削除](https://davidvoitenko.github.io/proxy-workbench/start/remove-the-app.ja.html)

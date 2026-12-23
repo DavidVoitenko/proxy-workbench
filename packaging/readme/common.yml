@@ -41,6 +41,19 @@ languages:
     name: Tiếng Việt
   - code: ko
     name: 한국어
+  - code: ur
+    name: اردو
+    dir: rtl
+  - code: bn
+    name: বাংলা
+  - code: uz
+    name: Oʻzbekcha
+  - code: kk
+    name: Қазақша
+  - code: az
+    name: Azərbaycanca
+  - code: my
+    name: မြန်မာ
 
 # Made by packaging/icon/build.py.
 icon: docs/assets/icon.png

@@ -8,6 +8,7 @@
     <string name="discreet_app_notes">Ghi chú</string>
     <string name="discreet_app_weather">Thời tiết</string>
     <string name="discreet_app_clock">Đồng hồ</string>
+    <string name="discreet_limits_short">Android vẫn hiển thị tên ứng dụng thật trong phần cài đặt và biểu tượng VPN khi bạn đang kết nối.</string>
     <string name="discreet_limits_note">Android vẫn giữ nguyên một số mục: tên thật trong cài đặt Android, biểu tượng VPN trên thanh trạng thái khi kết nối và thông báo hệ thống bắt buộc.</string>
     <string name="discreet_tile_widget_note">Khi dùng biểu tượng khác, thông báo trông trung tính và bị ẩn trên màn hình khóa. Nút cài đặt nhanh và nút trên màn hình chính cũng trung tính; bạn có thể xóa chúng khỏi màn hình.</string>
     <string name="discreet_switch_failed">Hiện không thể đổi biểu tượng trên màn hình chính.</string>

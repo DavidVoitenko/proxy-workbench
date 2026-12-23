@@ -340,6 +340,8 @@ func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, test func(map
 	kbpsMap := map[int]int{}
 	udpMap := map[int]int{}
 	spreadMap := map[int]int{}
+	lossMap := map[int]int{}
+	lossLookup := callLoss(proxies)
 	tell := func() {
 		now := view(-1, rows)
 		now.Passed, now.Asked = passed, asked
@@ -351,6 +353,9 @@ func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, test func(map
 		}
 		if len(spreadMap) > 0 {
 			now.Spread = spreadList(spreadMap)
+		}
+		if len(lossMap) > 0 {
+			now.Loss = lossList(lossMap)
 		}
 		_ = now.send(conn)
 	}
@@ -407,6 +412,9 @@ func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, test func(map
 				if score <= 0 {
 					continue
 				}
+				if l := lossLookup(row.at); l > 0 {
+					score += lossScorePenalty(l)
+				}
 			}
 			if best.at < 0 || score < rank {
 				best, rank = row, score
@@ -442,12 +450,12 @@ func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, test func(map
 					}
 					mu.Unlock()
 				}
-				var mKbps, mUdp, mSpread int
+				var mKbps, mUdp, mSpread, mLoss int
 				if measureNow {
 					if r.Task == "video" {
 						mKbps = measureTaskVideo(taskCtx, dial)
 					} else {
-						mUdp, mSpread = measureTaskUDP(taskCtx, proxies[at], stunServers)
+						mUdp, mSpread, mLoss = measureTaskUDP(taskCtx, proxies[at], stunServers)
 					}
 				}
 				mu.Lock()
@@ -460,6 +468,9 @@ func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, test func(map
 							udpMap[at] = mUdp
 							if mUdp > 0 {
 								spreadMap[at] = mSpread
+								if mLoss >= 0 {
+									lossMap[at] = mLoss
+								}
 							}
 						}
 					}

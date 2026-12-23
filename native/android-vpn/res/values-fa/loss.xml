@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="loss_good">خوب</string>
+    <string name="loss_fair">متوسط</string>
+    <string name="loss_poor">ضعیف</string>
+    <string name="loss_line">بسته‌های ازدست‌رفته: %1$s · %2$s</string>
+    <string name="loss_measuring">در حال بررسی بسته‌های ازدست‌رفته…</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="loss_good">ভালো</string>
+    <string name="loss_fair">মোটামুটি</string>
+    <string name="loss_poor">খারাপ</string>
+    <string name="loss_line">প্যাকেট হারানো: %1$s · %2$s</string>
+    <string name="loss_measuring">প্যাকেট হারানো পরীক্ষা করা হচ্ছে…</string>
+</resources>

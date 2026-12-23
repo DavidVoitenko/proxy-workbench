@@ -31,6 +31,7 @@ import org.proxyworkbench.vpn.session.VpnRequest;
 import org.proxyworkbench.vpn.state.Calls;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Model;
+import org.proxyworkbench.vpn.state.PacketLoss;
 import org.proxyworkbench.vpn.state.Problem;
 import org.proxyworkbench.vpn.state.ServiceFace;
 import org.proxyworkbench.vpn.ui.Parts;
@@ -40,6 +41,7 @@ import org.proxyworkbench.vpn.ui.Ui;
 /** Shows UDP answer time for calls and games, finds a lower-latency server, and lets games alone use the VPN. */
 public final class GamesScreen extends Screen {
     private static final int PORTION = 20;
+    private static int lossSeq = 10_000;
 
     private static final class GameApp {
         final String name;
@@ -56,6 +58,10 @@ public final class GamesScreen extends Screen {
     private String appsNote, drawn, appsSignature;
     private TextView progressLine;
     private int shown, limit = PORTION;
+    private int lossReqId;
+    private String lossServer;
+    private boolean lossMeasuring;
+    private PacketLoss.Result lossResult;
 
     @Override public String title() { return t("games_title"); }
 
@@ -72,6 +78,7 @@ public final class GamesScreen extends Screen {
 
         LinearLayout stateCard = p.card(page);
         if (!connected) {
+            clearLoss();
             progressLine = null;
             if (TunnelService.active >= 0 && !TunnelService.openSession()) {
                 p.hint(stateCard, "warned", t("disconnect_first"), Parts.AMBER);
@@ -83,10 +90,13 @@ public final class GamesScreen extends Screen {
             }
         } else {
             if (now.serverless) {
+                clearLoss();
                 serviceStatus(p, stateCard, t("games_no_server"), ServiceFace.Badge.SLOW, ui.warn());
             } else if (!app.state().everything) {
+                clearLoss();
                 serviceStatus(p, stateCard, t("games_only_blocked"), ServiceFace.Badge.SLOW, ui.warn());
             } else if (now.calls == 0) {
+                clearLoss();
                 serviceStatus(p, stateCard, t("games_measuring"), ServiceFace.Badge.CHECKING, ui.muted());
             } else {
                 Calls.Level level = Calls.level(now.calls);
@@ -94,6 +104,12 @@ public final class GamesScreen extends Screen {
                 int color = badge == ServiceFace.Badge.OPENED ? ui.good()
                     : badge == ServiceFace.Badge.SLOW ? ui.warn() : ui.tone(Ui.BAD);
                 serviceStatus(p, stateCard, Calls.verdict(now.calls), badge, color);
+                if (now.calls > 0) {
+                    ensureLossChecked(finding, otherSearch);
+                    showLossLine(p, stateCard);
+                } else {
+                    clearLoss();
+                }
             }
             if (!finding && Model.gamesMissed()) {
                 p.hint(stateCard, "help", t("games_none_better"), Parts.AMBER);
@@ -307,10 +323,63 @@ public final class GamesScreen extends Screen {
         return state.only + ":" + state.outside + ":" + state.inside;
     }
 
+    private void clearLoss() {
+        if (lossMeasuring) {
+            TunnelService.examine(lossReqId, "stop", ignored -> { });
+        }
+        lossMeasuring = false;
+        lossServer = null;
+        lossResult = null;
+    }
+
+    private void ensureLossChecked(boolean finding, boolean otherSearch) {
+        if (finding || otherSearch) return;
+        String currentKey = TunnelService.lastKey();
+        if (currentKey == null || currentKey.equals(lossServer)) return;
+        lossServer = currentKey;
+        lossResult = null;
+        lossMeasuring = true;
+        int reqId = ++lossSeq;
+        lossReqId = reqId;
+        boolean started = TunnelService.examine(reqId, "loss", text -> {
+            if (lossReqId != reqId || !currentKey.equals(lossServer)) return;
+            lossMeasuring = false;
+            lossResult = PacketLoss.Result.parse(text);
+            if (lossResult != null && lossResult.lossPct >= 0) {
+                PacketLoss.remember(currentKey, lossResult.lossPct);
+            }
+            redrawHere();
+        });
+        if (!started) {
+            lossMeasuring = false;
+        }
+    }
+
+    private void showLossLine(Parts p, LinearLayout card) {
+        String text = null;
+        int color = ui.muted();
+        if (lossMeasuring) {
+            text = t("loss_measuring");
+        } else if (lossResult != null && lossResult.lossPct >= 0) {
+            PacketLoss.Level level = PacketLoss.level(lossResult.lossPct);
+            text = PacketLoss.line(lossResult.lossPct);
+            if (level == PacketLoss.Level.GOOD) color = ui.good();
+            else if (level == PacketLoss.Level.FAIR) color = ui.warn();
+            else if (level == PacketLoss.Level.POOR) color = ui.tone(Ui.BAD);
+        }
+        if (text == null) return;
+        TextView line = p.words(card, text, 14, 500, color);
+        line.setPadding(0, p.dp(8), 0, 0);
+        line.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        line.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        card.addView(line, Ui.wide(0));
+    }
+
     private String snapshot(Model.Now now, boolean connected, boolean finding, boolean otherSearch) {
         return now.state + ":" + connected + ":" + finding + ":" + otherSearch + ":" + now.serverless + ":"
             + app.state().everything + ":" + now.calls + ":" + Model.gamesMissed() + ":" + locked + ":"
-            + needsReconnect + ":" + appState(app.state());
+            + needsReconnect + ":" + lossServer + ":" + lossMeasuring + ":"
+            + (lossResult == null ? -1 : lossResult.lossPct) + ":" + appState(app.state());
     }
 
     private boolean available(String name) {
@@ -369,9 +438,20 @@ public final class GamesScreen extends Screen {
         boolean nowLocked = TunnelService.lockdown();
         String next = now.state + ":" + connected + ":" + finding + ":" + otherSearch + ":" + now.serverless + ":"
             + app.state().everything + ":" + now.calls + ":" + Model.gamesMissed() + ":" + nowLocked + ":"
-            + needsReconnect + ":" + appState(app.state());
+            + needsReconnect + ":" + lossServer + ":" + lossMeasuring + ":"
+            + (lossResult == null ? -1 : lossResult.lossPct) + ":" + appState(app.state());
         if (!next.equals(drawn)) redrawHere();
         else if (progressLine != null && finding) Ui.put(progressLine, progressText());
+    }
+
+    @Override public void leave() {
+        clearLoss();
+        super.leave();
+    }
+
+    @Override public void paused() {
+        clearLoss();
+        super.paused();
     }
 
     @Override public boolean awake() {

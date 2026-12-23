@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="loss_good">buena</string>
+    <string name="loss_fair">regular</string>
+    <string name="loss_poor">mala</string>
+    <string name="loss_line">Paquetes perdidos: %1$s · %2$s</string>
+    <string name="loss_measuring">Comprobando los paquetes perdidos…</string>
+</resources>

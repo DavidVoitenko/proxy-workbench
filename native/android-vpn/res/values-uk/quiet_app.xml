@@ -8,6 +8,7 @@
     <string name="discreet_app_notes">Нотатки</string>
     <string name="discreet_app_weather">Погода</string>
     <string name="discreet_app_clock">Годинник</string>
+    <string name="discreet_limits_short">Android усе одно показує справжню назву застосунку в налаштуваннях, а під час підключення видно значок VPN.</string>
     <string name="discreet_limits_note">Android не дає змінити деякі речі: справжню назву в налаштуваннях Android, значок VPN у рядку стану під час підключення та системне сповіщення, обов’язкове для Android.</string>
     <string name="discreet_tile_widget_note">З іншим значком сповіщення нейтральне й приховане на заблокованому екрані. Кнопка швидких налаштувань і кнопка на головному екрані теж мають нейтральний вигляд, або їх можна прибрати з екрана.</string>
     <string name="discreet_switch_failed">Не вдалося зараз змінити значок на головному екрані.</string>

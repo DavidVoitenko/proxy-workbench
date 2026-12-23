@@ -64,7 +64,7 @@ BUTTONS = {'android': 'workbench-vpn-{version}-android-arm64.apk', 'iphone': '@s
            'mac': '#download', 'linux': 'proxy-workbench-{version}-linux-x86_64.AppImage'}
 BUTTON_ORDER = ('android', 'windows', 'mac', 'linux', 'iphone')
 #: GitHub does not close ** between a sign and a letter of these languages, so their bold words are written as HTML.
-NO_SPACES = ('ja', 'zh-CN', 'fa', 'ar', 'hi', 'ko')
+NO_SPACES = ('ja', 'zh-CN', 'fa', 'ar', 'hi', 'ko', 'ur', 'bn', 'my')
 SCRIPT = """```sh
 # {one}
 curl 'http://127.0.0.1:8765/random?protocol=socks5&format=txt'
@@ -186,6 +186,17 @@ def reader(code, own, english, common, version=PRODUCT_VERSION, mark_prefix='doc
     return link, t
 
 
+def soft(code, row):
+    """Soft hyphens between the syllables of long words in a table. The words of these languages grow at their end, and three
+    columns do not fit the page of a phone otherwise. Nobody sees a hyphen where the line has room."""
+    if code not in ('uz', 'kk', 'az'):
+        return row
+    vowels = 'aeiouöüıəаәеёиоөуұүыіэюя'
+    cut = re.compile(rf'(?<=[^\W\d_]{{3}})(?=[^\W\d_{vowels}][ʻʼ‘’]?[{vowels}][^\W\d_])', re.I)
+    outside = re.compile(r'\]\([^)]*\)|<[^>]*>|`[^`]*`|[^\W\d_][\w‘’ʻʼ]{8,}')
+    return outside.sub(lambda found: found[0] if found[0][0] in ']<`' else cut.sub('\u00ad', found[0]), row)
+
+
 def lines(part, english):
     """The keys of a part of the page in the order of en.yml, without its title and its closing note."""
     return [key for key in english if key.startswith(part + '.') and key not in (f'{part}.title', f'{part}.note', 'help.public')]
@@ -304,7 +315,7 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
 
     def table(head, rows, marks=False):
         line = ['---', *[':---:' if marks else '---'] * (len(head) - 1)]
-        return '\n'.join('| ' + ' | '.join(row) + ' |' for row in (head, line, *rows))
+        return '\n'.join(soft(code, '| ' + ' | '.join(row) + ' |') for row in (head, line, *rows))
 
     community = {name: json.loads((HERE / name).read_text(encoding='utf-8')) for name in (WORKS, PEOPLE)} if community is None else community
 

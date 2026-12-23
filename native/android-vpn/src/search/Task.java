@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.proxyworkbench.vpn.servers.OpenNodes;
+import org.proxyworkbench.vpn.state.PacketLoss;
 
 /**
  * Pure task definitions, title mark parsing, candidate ordering, and final choice rules.
@@ -206,14 +207,20 @@ public final class Task {
         public final int kbps;
         public final int udpMs;
         public final int spreadMs;
+        public final int lossPct;
         public final boolean verified;
 
         public Sample(int index, int tcpMs, int kbps, int udpMs, int spreadMs, boolean verified) {
+            this(index, tcpMs, kbps, udpMs, spreadMs, -1, verified);
+        }
+
+        public Sample(int index, int tcpMs, int kbps, int udpMs, int spreadMs, int lossPct, boolean verified) {
             this.index = index;
             this.tcpMs = tcpMs;
             this.kbps = kbps;
             this.udpMs = udpMs;
             this.spreadMs = spreadMs;
+            this.lossPct = lossPct;
             this.verified = verified;
         }
     }
@@ -331,10 +338,12 @@ public final class Task {
             } else if (task == Kind.CALLS) {
                 if (s.udpMs <= 0 || s.udpMs > CALLS_MAX_DELAY_MS) continue;
                 if (s.spreadMs > CALLS_MAX_SPREAD_MS) continue;
+                if (s.lossPct > PacketLoss.FAIR_MAX_PCT) continue;
                 if (best == null || betterUdp(s, best, 2)) best = s;
             } else if (task == Kind.GAMES) {
                 if (s.udpMs <= 0 || s.udpMs > GAMES_MAX_DELAY_MS) continue;
                 if (s.spreadMs > GAMES_MAX_SPREAD_MS) continue;
+                if (s.lossPct > PacketLoss.FAIR_MAX_PCT) continue;
                 if (best == null || betterUdp(s, best, 1)) best = s;
             }
         }
@@ -362,9 +371,12 @@ public final class Task {
     private static boolean betterUdp(Sample a, Sample b, int spreadWeight) {
         int sa = Math.max(0, a.spreadMs);
         int sb = Math.max(0, b.spreadMs);
-        int ra = a.udpMs + spreadWeight * sa + (a.verified ? 0 : UNVERIFIED_UDP_PENALTY_MS);
-        int rb = b.udpMs + spreadWeight * sb + (b.verified ? 0 : UNVERIFIED_UDP_PENALTY_MS);
+        int la = Math.max(0, a.lossPct);
+        int lb = Math.max(0, b.lossPct);
+        int ra = a.udpMs + spreadWeight * sa + PacketLoss.penaltyMs(a.lossPct) + (a.verified ? 0 : UNVERIFIED_UDP_PENALTY_MS);
+        int rb = b.udpMs + spreadWeight * sb + PacketLoss.penaltyMs(b.lossPct) + (b.verified ? 0 : UNVERIFIED_UDP_PENALTY_MS);
         if (ra != rb) return ra < rb;
+        if (la != lb) return la < lb;
         if (spreadWeight == 2) {
             if (sa != sb) return sa < sb;
             if (a.udpMs != b.udpMs) return a.udpMs < b.udpMs;

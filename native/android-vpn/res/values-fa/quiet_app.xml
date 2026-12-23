@@ -8,6 +8,7 @@
     <string name="discreet_app_notes">یادداشت‌ها</string>
     <string name="discreet_app_weather">آب‌وهوا</string>
     <string name="discreet_app_clock">ساعت</string>
+    <string name="discreet_limits_short">اندروید همچنان نام واقعی را در تنظیماتش نشان می‌دهد و هنگام اتصال، نماد وی‌پی‌ان را.</string>
     <string name="discreet_limits_note">Android بعضی چیزها را تغییر نمی‌دهد: نام واقعی در تنظیمات Android، نماد VPN در نوار وضعیت هنگام اتصال و اعلان الزامی سیستم.</string>
     <string name="discreet_tile_widget_note">با نماد دیگری، اعلان خنثی است و در صفحهٔ قفل پنهان می‌ماند. دکمهٔ تنظیمات سریع و دکمهٔ صفحهٔ اصلی هم خنثی می‌مانند؛ می‌توانید آن‌ها را از صفحه بردارید.</string>
     <string name="discreet_switch_failed">فعلاً نمی‌توان نماد صفحهٔ اصلی را عوض کرد.</string>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="loss_good">yaxshi</string>
+    <string name="loss_fair">o‘rtacha</string>
+    <string name="loss_poor">yomon</string>
+    <string name="loss_line">Yo‘qolgan paketlar: %1$s · %2$s</string>
+    <string name="loss_measuring">Yo‘qolgan paketlar tekshirilmoqda…</string>
+</resources>
