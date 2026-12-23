@@ -455,7 +455,7 @@ class Walk:
 
     def countries(self):
         """Countries while connected: slowly, twice, quickly."""
-        sorts = {word for name in ('face_order_fast', 'face_order_name', 'face_order_count', 'face_order_region') for word in TEXTS.get(name, ())}
+        sorts = {word for name in ('face_order_speed', 'face_order_name', 'face_order_many', 'face_order_region') for word in TEXTS.get(name, ())}
         for turn in range(3):
             self.tab(1)
             nodes = self.step(f'countries, connected {turn}')
