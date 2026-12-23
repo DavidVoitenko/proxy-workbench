@@ -501,7 +501,9 @@ class Auto(Double, Steps, FarWays):
                     reason = 'countries_avoided'
             again = self._changed and not signing
             strangers = not self._consent and any(node.source != 'personal' for node in self._running_nodes())
-            if code is not None and (not had or strangers or connection.holding) and not (again and connection.closes()):
+            # A session without any server waits for another one. Without a yes to strangers there is none to wait for.
+            nothing = connection.holding or not self._consent and connection.session is not None and connection._empty
+            if code is not None and (not had or strangers or nothing) and not (again and connection.closes()):
                 await connection.give_up()      # Nothing of a failed attempt stays on, and no stranger without a yes.
             if not again:
                 break
@@ -724,7 +726,7 @@ class Auto(Double, Steps, FarWays):
 
     async def _try(self, way):
         """One step up to a connection. A stranger's server can die right after its test: then take the next ones."""
-        begun, waited = time.monotonic(), self._waited
+        begun, waited, asked = time.monotonic(), self._waited, None
         while True:
             extra = await self._step(way)
             try:
@@ -745,8 +747,9 @@ class Auto(Double, Steps, FarWays):
                     continue
                 if not extra.get('only') or time.monotonic() - begun - self._waited + waited > self._budget(way):
                     raise
-                if exc.code in _ONE and exc.detail is None and not self._service.exits.untold:
-                    raise                               # Everybody was asked before he was taken, and nobody is left.
+                if exc.code in _ONE and exc.detail is None:     # Nobody of this round was taken at all.
+                    if asked == (asked := self._service.exits.asked):
+                        raise                           # And nobody new was asked in it, so the next one ends the same.
                 nodes = self._usable(True, only=extra['only'])
                 if exc.code in _ONE:                    # Only this one, the others may be well.
                     nodes = [node for node in nodes if node.key[:16] == exc.detail]

@@ -126,6 +126,7 @@ class Exits:
         self._service = service
         self._seen = {}                         # (network, way) -> (time, address)
         self._mute = None                       # (network, time) when the own address was not to be had
+        self.asked = 0                          # Answers so far. A search sees by it whether there was anybody new.
         self._elsewhere = False                 # Another network, so what was said about the servers in use is old.
         self._epoch, self._proving = 0, None    # Another network can have the same name. The question about servers in use.
         self.untold = 0                         # Servers of a long list that nobody has asked yet.
@@ -150,6 +151,7 @@ class Exits:
         """Sites have seen this address behind the way, or nothing."""
         if asked is not None and asked != self.here():
             return
+        self.asked += 1
         self._seen[self.here(), self._name(way)] = time.monotonic(), seen
         while len(self._seen) > 2000:
             del self._seen[next(iter(self._seen))]
