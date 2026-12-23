@@ -41,8 +41,8 @@ TEXTS = texts()
 class Node:
     def __init__(self, item, parent):
         self.parent = parent
-        self.text = item.get('text') or ''
-        self.desc = item.get('content-desc') or ''
+        self.text = (item.get('text') or '').replace('\u00a0', ' ')
+        self.desc = (item.get('content-desc') or '').replace('\u00a0', ' ')
         self.kind = (item.get('class') or '').rsplit('.', 1)[-1]
         self.package = item.get('package') or ''
         self.click = item.get('clickable') == 'true'
