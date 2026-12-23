@@ -25,7 +25,7 @@ order: 0
 - **Telegram:** [вернуть переписку](telegram.ru.md).
 - **Для всех программ или только для некоторых сайтов:** [выбрать, что идёт через VPN](whole-computer.ru.md).
 - **Только одна программа или все, кроме одной:** [одна программа через VPN](one-program.ru.md).
-- **Телевизор, приставка или весь дом:** [VPN для них](tv-console-router.ru.md).
+- **Телевизор, приставка или весь дом:** [VPN для них](tv-console-router.ru.md) ([PlayStation](playstation.ru.md), [Nintendo Switch](nintendo-switch.ru.md), [Xbox](xbox.ru.md), [Android TV и другие телевизоры](android-tv.ru.md)).
 - **Нужна определённая страна:** [выбрать страну](choose-country.ru.md).
 - **Хороший ли это сервер?** [Проверить скорость и чистоту](check-connection.ru.md).
 

@@ -11,13 +11,16 @@ order: 18
 
 [Русский](tv-console-router.ru.md)
 
-A console or a TV cannot always install a VPN. Your computer or your router can help. Find your device.
+A console or a TV cannot always install a VPN. Your computer, your Android phone or your router can help. Find your device.
 
 | Device | What helps | Does the computer have to stay on? |
 | --- | --- | --- |
-| PlayStation, Nintendo Switch, a TV with a proxy setting | An address from your computer | Yes |
-| Xbox, other TVs | A cable from the computer, or a router | Yes, or a router |
+| [PlayStation (PS5, PS4)](playstation.md), [Nintendo Switch and Switch 2](nintendo-switch.md), a TV with a proxy setting | An address from an Android phone or computer | Yes (or a phone) |
+| [Android TV, Google TV, boxes, Fire TV](android-tv.md) | Our app right on the TV | No |
+| [Xbox](xbox.md), [TVs without Android (Samsung, LG)](android-tv.md#tvs-without-android-samsung-lg-and-others) | A Windows hotspot, a cable from the computer, or a router | Yes, or a router |
 | Everything at home | A router and your own server | No |
+
+Short guides by device: [PlayStation](playstation.md) · [Nintendo Switch](nintendo-switch.md) · [Xbox](xbox.md) · [Android TV, Samsung and LG](android-tv.md).
 
 ## PlayStation, Nintendo Switch, a TV with a proxy setting
 
