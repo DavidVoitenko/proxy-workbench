@@ -232,6 +232,8 @@ first ones usually come within ten seconds.
 * Tap a proxy to copy its address or a link, to share it, to check it again or to **connect through it**. That opens the same
   check as for [your own proxy](#open-blocked-sites): only a proxy that passes it is saved and used. In the list of your
   servers its name says **Somebody else’s server**. **Copy all** takes the whole list, one link on a line.
+* With three or more working ones, [**Share the result**](#share-the-result) makes a picture of the search: how many work, in how
+  many countries and how long it took. No address of a proxy is on it. Others will learn from it that you use proxies.
 
 Strangers run these proxies. They see which sites you open and can read unprotected pages, so never enter passwords
 through them. The app asks once before the first search. While you are connected through a server, the search goes through
@@ -347,6 +349,8 @@ phone, and every control has a name for TalkBack.
 Нажмите на прокси, чтобы скопировать, отправить, проверить ещё раз или подключиться через него. Среди ваших серверов он
 называется **Сервер другого человека**. **Скопировать все** берёт весь список. Поиск останавливается на 30 найденных, через
 четыре минуты или когда вы уходите со страницы, **Найти ещё** продолжает его.
+Если работают хотя бы три, **Поделиться результатом** сделает картинку поиска: сколько прокси, из скольких стран и за какое
+время. Адресов прокси на ней нет, но другие поймут, что вы ими пользуетесь.
 Страну и тип можно выбрать сверху. Эти прокси держат незнакомые люди, поэтому не вводите через них пароли. Если вы
 подключены через сервер, поиск идёт через него. Без сервера списки и сами прокси увидят ваш адрес, и приложение скажет об
 этом до первого поиска. Если включено
