@@ -60,6 +60,8 @@ const messages = {
 
 // @include saved-views.js
 
+// @include licences.js
+
 // @include gateway-and-workspace.js
 
 // @include source-catalog.js

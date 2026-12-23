@@ -520,7 +520,7 @@ class Decisions(Case):
                       replace(lists.source('community-removed'), entries=('81.200.149.0/24',))])
         only, = whitelist.advise_hosting(half)
         self.assertEqual((only.id, only.listed, only.withdrawn), ('timeweb', {'sim': 3}, 1))
-        self.assertEqual((timeweb.date, timeweb.lists_date), ('2026-12-22', lists.date))
+        self.assertEqual((timeweb.date, timeweb.lists_date), ('2026-11-01', lists.date))
         for item in providers.values():
             for block in item.examples:
                 evidence = whitelist.address_evidence

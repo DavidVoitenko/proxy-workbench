@@ -121,6 +121,11 @@ mkdir "$out/levels"
 javac -cp "$OUT_DIR/r8.jar" -d "$out/levels" tests/levels/Levels.java
 java -cp "$OUT_DIR/r8.jar:$out/levels" Levels "$out/android.jar" "$out/classes.jar" "$out/levels"
 python3 -I -B tests/levels/check.py "$out/classes" "$out/levels/classes.dex"
+# The licences of every library in the finished engine. One that is unknown, or does not go together with the GPL-3.0, ends the build.
+tor=
+if [ -f "$out/licenses-tor.txt" ]; then tor="--tor=$out/licenses-tor.txt"; fi
+python3 -I -B ../../packaging/notices.py android --binary "$out/libowned.so" --seeds "$seeds" ${tor:+"$tor"} --out "$out/THIRD_PARTY_NOTICES.txt"
+java -cp "$out/jvm" org.proxyworkbench.vpn.LicencesTest "$out/THIRD_PARTY_NOTICES.txt"
 apk="$out/workbench-vpn-arm64-unsigned.apk"
 manifest=AndroidManifest.xml
 if [ "$mode" = test ]; then
@@ -154,7 +159,7 @@ with zipfile.ZipFile(apk, "a", compression=zipfile.ZIP_DEFLATED) as z:
     # The files of the computer, unchanged: the phone and it cannot differ.
     for name in ("unblock/public_sources.json", "unblock/whitelist_data.json", "data/service_sets.json"):
         z.write("../../proxy_workbench/" + name, "assets/" + name.partition("/")[2])
-    for name in ("seed_servers.json", "proxy_lists.json"):
+    for name in ("seed_servers.json", "proxy_lists.json", "THIRD_PARTY_NOTICES.txt"):
         z.write(apk.parent / name, "assets/" + name)
 with zipfile.ZipFile(apk) as z:
     if z.testzip() is not None or not z.read("classes.dex").startswith(b"dex\n"):

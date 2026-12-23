@@ -156,6 +156,11 @@ Network component:
   program downloads the component for that processor instead.
   If an antivirus removes the component, the program offers it again.
 
+Licenses:
+  Proxy Workbench: MIT License. Copyright (c) 2026 Proxy Workbench contributors
+  The text and the parts of other authors are in the program: open it, then
+  How it works, then Licenses.
+
 Not included: no data, profiles, keys or settings of anyone.
 Check the download with its .sha256 file before the first start.
 '''.replace('\n', '\r\n')

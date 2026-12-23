@@ -44,11 +44,14 @@ class GnomeImageTests(unittest.TestCase):
               patch.object(builder, 'check_dependencies'), patch.object(builder, '_metadata'),
               patch.object(builder.pack_core, 'pack') as component,
               patch.object(builder, 'check_gnome_build') as preflight,
+              patch.object(builder.notices, 'appimage', return_value='notices') as notices,
               patch.object(builder.subprocess, 'run', side_effect=freeze) as run,
               patch.object(builder, 'verify_gnome', side_effect=ValueError('missing typelib')) as probe):
             normal = builder.frozen_appdir(self.base / 'default', self.base, 'x86_64')
             component.assert_called_once_with('linux-amd64', self.base / 'default/usr/bin')
             self.assertNotIn('flavor', normal)
+            self.assertTrue(notices.call_args.kwargs['strict'])     # Only the trial build may have parts that nobody knows.
+            self.assertEqual((self.base / 'default/usr/share/licenses/proxy-workbench/THIRD_PARTY_NOTICES.txt').read_text(), 'notices')
             self.assertNotIn('gi.repository.Gio', run.call_args.args[0])
             probe.assert_not_called()
             preflight.assert_not_called()
