@@ -102,6 +102,9 @@ links:
     zh-CN: "https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=zh-CN"
   repo:
     default: "https://github.com/DavidVoitenko/proxy-workbench"
+  live_servers:
+    default: "https://davidvoitenko.github.io/proxy-workbench/servers.html"
+    ru: "https://davidvoitenko.github.io/proxy-workbench/servers.ru.html"
   sums:
     default: "https://github.com/DavidVoitenko/proxy-workbench/releases/download/v{version}/SHA256SUMS"
   warnings:

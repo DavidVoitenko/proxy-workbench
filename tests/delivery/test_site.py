@@ -236,6 +236,32 @@ class SiteSources(unittest.TestCase):
         for name in ('home', 'features'):
             self.assertIn('front.parts', (DOCS / f'_layouts/{name}.html').read_text(encoding='utf-8'), name)
 
+    def test_live_servers_page_and_texts(self):
+        data = load(DOCS / '_data' / 'servers.yml')
+        self.assertEqual(set(data), {'en', 'ru'})
+        self.assertEqual(shape(data['en']), shape(data['ru']))
+        for code, own in data.items():
+            with self.subTest(code=code):
+                self.assertIn('Proxy Workbench', own['title'])
+                self.assertLessEqual(len(own['title']), 85)
+                self.assertTrue(20 <= len(own['description']) <= 175, len(own['description']))
+                for trail, value in texts(own):
+                    self.assertTrue(isinstance(value, str) and value.strip(), trail)
+                    self.assertNotIn('!', value, trail)
+                    self.assertNotIn('—', value, trail)
+        for name, expected_lang in (('servers.html', 'en'), ('servers.ru.html', 'ru')):
+            fields = front_matter(DOCS / 'pages' / name)
+            self.assertEqual((fields['layout'], fields['lang'], fields['key']), ('servers', expected_lang, 'servers'))
+            self.assertEqual(fields['styles'], ['servers.css'])
+            self.assertEqual(fields['scripts'], ['servers.js'])
+        for rel in ('_layouts/servers.html', 'servers.css', 'servers.js'):
+            self.assertTrue((DOCS / rel).is_file(), rel)
+        self.assertNotRegex((DOCS / 'servers.css').read_text(encoding='utf-8'), OUTSIDE)
+        self.assertIn('path="servers"', (DOCS / '_includes' / 'header.html').read_text(encoding='utf-8'))
+        readme_index = (DOCS / 'README.md').read_text(encoding='utf-8')
+        self.assertIn('servers.html', readme_index)
+        self.assertIn('servers.ru.html', readme_index)
+
 
 class Page(HTMLParser):
     def __init__(self, text):

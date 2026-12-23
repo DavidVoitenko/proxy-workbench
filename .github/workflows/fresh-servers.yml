@@ -91,11 +91,36 @@ jobs:
               exit 1
             fi
           fi
+      - name: Prepare branch snapshot
+        if: steps.check.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          PREV="$RUNNER_TEMP/prev-servers"
+          OUT="$RUNNER_TEMP/publish"
+          rm -rf "$PREV" "$OUT"
+          mkdir -p "$PREV" "$OUT"
+          if (
+            cd "$PREV"
+            git init -q
+            git config credential.helper '!f() { echo "username=x-access-token"; echo "password=$GH_TOKEN"; }; f'
+            GIT_TERMINAL_PROMPT=0 git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" refs/heads/servers
+            git checkout -q FETCH_HEAD
+          ); then
+            echo "Loaded previous servers branch snapshot."
+          else
+            echo "No previous servers branch snapshot found."
+          fi
+          python packaging/fresh_readme.py --new-dir "$RUNNER_TEMP/fresh" --prev-dir "$PREV" --out-dir "$OUT"
+          test -s "$OUT/fresh.json"
+          test -s "$OUT/README.md"
+          test -s "$OUT/servers/badge.svg"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: steps.check.outputs.publish == 'true'
         with:
           name: fresh-servers
-          path: ${{ runner.temp }}/fresh
+          path: ${{ runner.temp }}/publish
           retention-days: 1
           if-no-files-found: error
           overwrite: true
@@ -111,88 +136,22 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
           name: fresh-servers
-          path: ${{ runner.temp }}/fresh
+          path: ${{ runner.temp }}/publish-servers
       - name: Replace the orphan servers branch with a single commit
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          PREV="$RUNNER_TEMP/prev-servers"
           WORK="$RUNNER_TEMP/publish-servers"
-          rm -rf "$PREV" "$WORK"
-          mkdir -p "$PREV" "$WORK"
-          if (
-            cd "$PREV"
-            git init -q
-            git config credential.helper '!f() { echo "username=x-access-token"; echo "password=$GH_TOKEN"; }; f'
-            GIT_TERMINAL_PROMPT=0 git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" refs/heads/servers
-            git checkout -q FETCH_HEAD
-          ); then
-            echo "Loaded previous servers branch snapshot."
-          else
-            echo "No previous servers branch snapshot found."
-          fi
-          python3 - "$RUNNER_TEMP/fresh" "$PREV" "$WORK" <<'PY'
-          import json
-          from pathlib import Path
-          import sys
-
-          new_dir, prev_dir, out_dir = map(Path, sys.argv[1:4])
-
-          def read_json_dict(path):
-              try:
-                  data = json.loads(path.read_text(encoding='utf-8'))
-              except (OSError, UnicodeError, ValueError):
-                  return None
-              return data if isinstance(data, dict) else None
-
-          def read_text(path):
-              try:
-                  text = path.read_text(encoding='utf-8')
-              except (OSError, UnicodeError):
-                  return None
-              return text if text.strip() else None
-
-          prev_json = read_json_dict(prev_dir / 'fresh.json')
-          new_srv_txt, new_srv_json = read_text(new_dir / 'fresh.txt'), read_json_dict(new_dir / 'fresh.json')
-          new_prx_txt, new_prx_json = read_text(new_dir / 'proxies.txt'), read_json_dict(new_dir / 'proxies.json')
-          prev_srv_txt, prev_prx_txt = read_text(prev_dir / 'fresh.txt'), read_text(prev_dir / 'proxies.txt')
-
-          summary = {}
-          if new_srv_txt is not None and new_srv_json is not None:
-              summary = {k: v for k, v in new_srv_json.items() if k != 'proxies'}
-              (out_dir / 'fresh.txt').write_text(new_srv_txt, encoding='utf-8', newline='\n')
-          elif prev_srv_txt is not None:
-              if prev_json is not None:
-                  summary = {k: v for k, v in prev_json.items() if k != 'proxies'}
-              (out_dir / 'fresh.txt').write_text(prev_srv_txt, encoding='utf-8', newline='\n')
-
-          if new_prx_txt is not None and new_prx_json is not None:
-              summary['proxies'] = new_prx_json
-              (out_dir / 'proxies.txt').write_text(new_prx_txt, encoding='utf-8', newline='\n')
-          elif prev_prx_txt is not None:
-              if prev_json is not None and isinstance(prev_json.get('proxies'), dict):
-                  summary['proxies'] = prev_json['proxies']
-              (out_dir / 'proxies.txt').write_text(prev_prx_txt, encoding='utf-8', newline='\n')
-
-          if not summary or (not (out_dir / 'fresh.txt').is_file() and not (out_dir / 'proxies.txt').is_file()):
-              raise SystemExit('Nothing to publish')
-          summary.setdefault('schema', 1)
-          (out_dir / 'fresh.json').write_text(json.dumps(summary, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
-          PY
           test -s "$WORK/fresh.json"
-          cat <<'EOF' > "$WORK/README.md"
-          # Fresh public servers — Proxy Workbench
-          Updated every 3 hours by GitHub Actions: `fresh.txt` (verified VPN servers), `proxies.txt` (verified HTTP and SOCKS5 proxies), and `fresh.json` (counts).
-          These are third-party public servers and proxies; a check from GitHub does not prove they are reachable or trustworthy on your own network.
-          EOF
+          test -s "$WORK/README.md"
           cd "$WORK"
           git init -b servers
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git config credential.helper '!f() { echo "username=x-access-token"; echo "password=$GH_TOKEN"; }; f'
-          for f in fresh.txt proxies.txt fresh.json README.md; do
-            if [ -s "$f" ]; then git add "$f"; fi
+          for f in fresh.txt proxies.txt fresh.json proxies.json README.md servers proxies; do
+            if [ -e "$f" ]; then git add "$f"; fi
           done
           git commit -m "Update fresh public servers"
           GIT_TERMINAL_PROMPT=0 git push --force "https://github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/servers

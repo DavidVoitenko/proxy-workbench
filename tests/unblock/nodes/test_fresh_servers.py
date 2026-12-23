@@ -327,6 +327,7 @@ class WorkflowContract(unittest.TestCase):
         self.assertIn('persist-credentials: false', collect)
         self.assertIn('::notice::', collect)
         self.assertIn('uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5', collect)
+        self.assertIn('packaging/fresh_readme.py', collect)
         self.assertIn('uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9', collect)
 
         self.assertIn('needs: collect', publish)
@@ -335,9 +336,8 @@ class WorkflowContract(unittest.TestCase):
         self.assertIn('uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333', publish)
         self.assertIn('git init -b servers', publish)
         self.assertIn('git push --force', publish)
-        readme = re.search(r"cat <<'EOF' > \"\$WORK/README\.md\"\n(.*?)\n\s*EOF", publish, re.S)
-        self.assertIsNotNone(readme)
-        self.assertEqual(len(readme.group(1).splitlines()), 3)
+        for item in ('fresh.txt', 'proxies.txt', 'fresh.json', 'proxies.json', 'README.md', 'servers', 'proxies'):
+            self.assertIn(item, publish)
 
 
 if __name__ == '__main__':

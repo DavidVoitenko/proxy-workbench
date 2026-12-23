@@ -30,6 +30,8 @@ On a computer, Proxy Workbench reads `fresh.txt` first as a regular list of stra
 
 The same run also checks HTTP and SOCKS5 proxies from `proxy_workbench/source-catalog.json` (public addresses without logins), keeping up to 30 per country and 1,000 in total in `proxies.txt` with counts under `proxies` in `fresh.json`. Both the computer and the Android app read `proxies.txt` first under the same consent, warnings and local checks, and fall back to the other lists if it is missing.
 
+The workflow also publishes per-country files (`servers/DE.txt` and others), separate proxy files (`proxies/http.txt` and `proxies/socks5.txt`), SVG status badges (`servers/badge.svg`, `servers/countries.svg`, `servers/checked.svg`), and a generated `README.md` on the `servers` branch. You can browse the numbers, world map and searchable country list on the [live servers page](https://davidvoitenko.github.io/proxy-workbench/servers.html).
+
 ## How many servers there are
 
 **In titles**: different servers whose title names the country, before and after the new lists. **Seen there**: servers through which a page opened and came out in that country, from one home connection at one moment. Free servers change every hour.
