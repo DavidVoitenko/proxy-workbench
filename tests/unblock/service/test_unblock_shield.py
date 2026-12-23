@@ -871,7 +871,8 @@ class LevelTests(Levels):
             self.opens |= {'Second', 'Fourth'}
             self.sessions[0].settle()
             until(lambda: self.shield()['now'] == 'two')
-            self.assertEqual((self.ok('state')['auto']['code'], len(self.searches)), (None, count))
+            until(lambda: self.ok('state')['auto']['code'] is None)
+            self.assertEqual(len(self.searches), count)
             self.assertFalse(self.shield()['walled'])
 
     def test_a_whole_computer_can_close_during_preparation_of_a_search(self):

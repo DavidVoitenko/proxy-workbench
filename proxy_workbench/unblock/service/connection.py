@@ -104,6 +104,7 @@ class Connection:
         self._shut = ()                             # Two servers in a row that were closed by the protection.
         self.extras, self._ask_again = None, 0.0    # What the running session got from `service_rules`.
         self.holding = False                        # The session has no server yet and keeps everything closed.
+        self.tried = frozenset()                    # The ids that the last start gave to a session that is closed by now.
         self._asked, self._later = {}, 0.0          # What the person wants as soon as there is a server for it.
 
     # What a person asked for, checked before anything starts
@@ -465,7 +466,7 @@ class Connection:
     def _led(self):
         """Whether the programs of this computer are sent to us, or the person does not want that."""
         return self._refused or self.captured() or self.wants_system and self._system is not None and (
-            time.monotonic() < self._retry or self._system.status()['state'] in ('active', 'starting', 'stopping'))
+            self._system.status()['state'] in ('active', 'starting', 'stopping'))
 
     async def _stay(self, settings):
         """The connection is over, and the rule does not give the direct way back: a session that lets nothing through."""
@@ -501,6 +502,8 @@ class Connection:
         there for a first attempt in vain would also close the search for the next server.
         """
         now = {**settings, 'device': card, 'chain': [], 'use_desync': False, 'mode': 'all', 'strategy': 'auto'}
+        if not self._empty:
+            self.tried = frozenset(row['id'] for row in self.session.state()['nodes'])
         self._left, self.settings, self.holding, self._asked = None, now, True, dict(settings)
         self._later = time.monotonic() + AGAIN
         await self._reload([CLOSED], self.options(now, None, [CLOSED]))
@@ -605,6 +608,7 @@ class Connection:
                 if (asks := len(steps) > 1 and (settings.get('loyal') if first else self._owned())
                         and not self._service.guard.may()):
                     steps = steps[:1]           # Strangers do not replace an own server in silence.
+                self.tried = frozenset()
                 for nodes, now in steps:
                     last = now is steps[-1][1]
                     self._spare = now is not settings

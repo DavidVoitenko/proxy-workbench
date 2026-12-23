@@ -70,7 +70,7 @@ KNOWN = (
     'key Home; country NL; live again; card gone; cancel; !stay on; key gone',
     'local proxy; !press; hotspot; !file; !hide on; shows home; crash', 'bare; by hand; stop; !hide on; level two; !hide on',
     'yes to strangers; stop; hide on; card; says nothing; shows home; !other; country NL; network',
-    'key Home; once hide; dies; time', 'hide on; pressed over', 'stay on; pressed over; lists full', 'key Good; once stay; dies; key gone', 'key Good; key Home; hide on; chain')
+    'key Home; once hide; dies; time', 'hide on; pressed over', 'yes to strangers; stay on; !card; hide on; lists empty; hide off', 'stay on; pressed over; lists full', 'key Good; once stay; dies; key gone', 'key Good; key Home; hide on; chain')
 
 
 class World(shield.Levels):
@@ -120,7 +120,14 @@ class World(shield.Levels):
         self.enterContext(mock.patch.object(service_connection.Connection, 'tick', ticked))
 
         def settled(session):
-            settle(session)
+            # The sessions of the other tests take the first node that answers. A chain works as a whole, and sites see
+            # its last link.
+            chain = [item[:16] for item in getattr(session.options, 'chain', ())]
+            session.nodes = tuple(sorted(session.nodes, key=lambda node: node.key[:16] not in chain[-1:]))
+            if chain and session.nodes and not session.alive.issuperset(node.name for node in session.nodes):
+                session.phase, session.now, session.code = 'no_node', None, None
+            else:
+                settle(session)
             world.look('a session has chosen')
         self.enterContext(mock.patch.object(base.Session, 'settle', settled))
         exchange = self.adapter.compare_exchange

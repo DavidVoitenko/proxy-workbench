@@ -533,8 +533,8 @@ class Auto(Double, Steps, FarWays):
             self._failures += 1
             if code == 'device_refused':
                 self._again = 0.0               # Another window for the password has to be the answer to a press.
-            if asks:
-                self._service.guard.helps(why[code])    # After the next try has its time: the answer brings it forward.
+            if asks and self._service.guard.helps(why[code]):   # After the next try has its time: the answer brings it forward.
+                self._again = time.monotonic()  # And it has come already, while the question was being asked.
         else:
             self._expect()
 
@@ -757,7 +757,7 @@ class Auto(Double, Steps, FarWays):
                 connection = self._service.connection
                 if connection.captured() and exc.code not in _ONE:
                     # Beside a VPN for the whole computer nothing is tested first. What has failed in it is known now.
-                    tried = {row['id'] for row in connection.session.state()['nodes']}
+                    tried = connection.tried | {row['id'] for row in connection.session.state()['nodes']}
                     for node in nodes:
                         if node.key[:16] in tried:
                             self._service.sites.keep(node, {})

@@ -67,6 +67,14 @@ class WithoutServerTests(Bare):
         self.refused('address_visible', without_server=True, domains=['blocked.test'])
         self.assertEqual((self.view()['phase'], self.view()['way'], len(self.sessions)), ('connected', 'key', sessions))
 
+    def test_a_wish_in_the_seconds_after_the_settings_went_back(self):
+        self.connect('One', system_proxy=True)
+        until(lambda: self.adapter.fields)
+        self.sessions[0].phase = 'no_node'                  # The server has died, and nothing is promised: sites open directly.
+        until(lambda: not self.adapter.fields)
+        self.ok('save_options', hide_address=True)
+        until(lambda: self.adapter.fields, 2)               # The pause between two attempts is no reason to stay open.
+
     def test_a_card_and_a_level_need_a_server_too(self):
         for wish, code in ((dict(device=True, kill_switch=False), 'device_needs_server'), (dict(shield='two'), 'shield_on')):
             with self.subTest(code):

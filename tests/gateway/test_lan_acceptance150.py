@@ -173,7 +173,7 @@ class LanAcceptance(unittest.TestCase):
         toggle.click()
         expect(picker).to_be_visible()
         events.submit(move, MOVED, WIFI).result(timeout=8)
-        expect(page.locator('#connect-card')).to_contain_text('after a network change.')
+        expect(page.locator('#page-gateway')).to_contain_text('after a network change.')      # Below the switch it is about.
         expect(picker).to_have_count(0)
         expect(toggle).to_be_enabled()
         self.assertFalse(self.app.gateway.lan)

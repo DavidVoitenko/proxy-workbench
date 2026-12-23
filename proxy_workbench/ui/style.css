@@ -12606,6 +12606,8 @@ select:focus {
 dialog[open] {
   animation: pw-scaleIn 0.24s var(--ease-spring, cubic-bezier(0.16,1,0.3,1)) both;
 }
+/* A window that is too low for its content scrolls. Its head keeps its height, or the text would run into it. */
+dialog[open] > :is(.card-title, .dialog-heading) { flex: none; }
 
 dialog::backdrop {
   animation: pw-backdropIn 0.22s ease-out forwards;

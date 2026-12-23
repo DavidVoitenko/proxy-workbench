@@ -37305,8 +37305,8 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   function layout() {
     const mode = desiredMode();
     if (mode === activeMode && (places.size || mode === 'advanced')) return;
+    if (mode === 'narrow' || activeMode === 'narrow') closeLangMenu();      // It moves only there. Elsewhere it may be open by now.
     activeMode = mode;
-    closeLangMenu();
     for (const dialog of [menu, filters]) if (dialog?.open) dialog.close();
     restoreAll();
 

@@ -130,6 +130,8 @@ for (const [file, code] of [
         page.on('pageerror', lambda error: failures.append(str(error)))
         page.on('download', lambda download: failures.append('download'))
         page.goto(base + '#help')
+        if not page.get_by_role('button', name='Check downloads offline').is_visible():     # One fold deeper now.
+            page.locator('summary', has_text='Signed catalog and file check').first.click()
         page.get_by_role('button', name='Check downloads offline').click()
         panel = page.locator('#download-check')
         expect(panel).to_contain_text('build attestation')

@@ -26,7 +26,8 @@ from proxy_workbench.unblock.connection import plain_gate, runtime
 from proxy_workbench.unblock.nodes import profile, public_nodes
 from proxy_workbench.unblock.servers import server
 from proxy_workbench.unblock.service import (
-    service, auto as service_auto, files as service_files, guard as service_guard, sites as service_sites,
+    service, auto as service_auto, connection as service_connection, files as service_files, guard as service_guard,
+    jobs as service_jobs, sites as service_sites,
 )
 from proxy_workbench.unblock.nodes.links import parse_link
 from proxy_workbench.unblock.nodes.model import Node, UnblockError
@@ -724,6 +725,18 @@ class ReturnTests(auto.Case):
 class ReturnBySearchTests(ReturnTests):
     def begin(self, **options):
         self.start(allow_public=True, system_proxy=True, **options)
+
+    def test_an_answer_in_the_moment_of_the_question_is_heard(self):
+        wait, seen = service_connection.Connection.wait, threading.Event()
+
+        async def answered(connection, settings):
+            await wait(connection, settings)
+            await service_jobs.blocking(seen.wait, 9)
+            await service_jobs.blocking(self.ok, 'guard.answer', connect=True)
+        with mock.patch.object(service_connection.Connection, 'wait', answered):
+            self.restart(must_open=['needed.test'])         # The question is on the page, and somebody is quick.
+            seen.set()
+            until(lambda: self.view()['way'] == 'public')
 
     def test_a_press_goes_on_to_strangers_as_before(self):
         self.restart()
