@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'packaging'))
 
 import build_macos as build
+import pack_core
 from proxy_workbench import desktop, local_explanation
 
 
@@ -43,11 +44,17 @@ class ExplanationBuildTests(unittest.TestCase):
             output = Path(command[command.index('-o') + 1])
             output.touch()
 
+        core = self.home / 'build' / 'core' / 'x86_64'
+        archive = core / 'mihomo-darwin-amd64-v1.0.0.gz'
         with patch.object(sys, 'path', sys.path.copy()), \
                 patch.object(build.tray_helper, 'stage', return_value=(self.tray, 'fixture')), \
+                patch.object(pack_core, 'pack') as pack, \
+                patch.object(pack_core, 'packed_files', return_value=[archive]), \
                 patch.dict(os.environ, PROXY_WORKBENCH_BUILD_ARCH='x86_64'), \
                 patch.object(subprocess, 'run', side_effect=compile_swift) as compiler:
             runpy.run_path(str(spec), init_globals=dict(steps, SPECPATH=str(self.home / 'packaging')))
+        pack.assert_called_once_with('darwin-amd64', core)
+        self.assertIn((str(archive), 'proxy_workbench/core'), steps['Analysis'].call_args.kwargs['datas'])
         compiler.assert_called_once()
         command = compiler.call_args.args[0]
         self.assertEqual(command[:4], ['swiftc', '-O', '-target', 'x86_64-apple-macosx11.0'])

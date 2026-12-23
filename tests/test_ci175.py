@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from tests.test_build_portable import pe, sha
+from tests.test_build_portable import COMPONENT, component, pe, sha
 from tests.test_ci_gate148 import CI, GATE, JOBS, NIGHTLY, WINDOWS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -69,7 +69,9 @@ class GateTests(unittest.TestCase):
             self.assertIn(side_effect, script)
             self.assertNotIn(side_effect, isolated)
         sources = re.findall(r'^Source: .+$', script, re.M)
-        self.assertEqual(len(sources), 3)
+        self.assertEqual(len(sources), 4)
+        self.assertIn('Source: "{#SourceDir}\\core\\mihomo-*"; DestDir: "{app}"; Flags: ignoreversion', sources)
+        self.assertIn('Type: files; Name: "{app}\\mihomo-*"', isolated)
         self.assertEqual(sources, re.findall(r'^Source: .+$', isolated, re.M))
 
     @unittest.skipIf(os.name == 'nt', 'PR ready runs in bash on Ubuntu')
@@ -108,13 +110,18 @@ class WindowsDeliveryTests(unittest.TestCase):
         self.stop = self.enterContext(patch.object(ci, 'stop'))
         self.page = self.enterContext(patch.object(ci, 'wait_for_gui_page', return_value=(1111, 'page')))
         self.catalog = self.enterContext(patch.object(ci, 'verify_service_catalog', return_value={'sets': 1}))
+        self.packed = self.enterContext(patch.object(ci, 'verify_component', return_value={'installed': True}))
+        self.enterContext(patch.dict(os.environ, SystemRoot=str(self.work / 'Windows')))
+        component(self, self.dist)
+        self.rules, self.open_firewall = [], False
         self.programs = [self.dist / name for name in ci.kit.SUBSYSTEMS]
         for program, kind in zip(self.programs, (2, 3)):
             program.write_bytes(pe(kind))
         stem = f'{ci.kit.PRODUCT}-{ci.PRODUCT_VERSION}-windows-x64'
         self.setup = self.dist / f'{stem}-setup.exe'
         self.setup.write_bytes(pe(2, filler=b'normal setup, never executed'))
-        self.archive = make_portable_zip(self.dist, ci.PRODUCT_VERSION, executables=self.programs)
+        self.archive = make_portable_zip(self.dist, ci.PRODUCT_VERSION, executables=self.programs,
+                                         component=sorted((self.dist / 'core').iterdir()))
         (self.dist / ci.kit.PORTABLE_README).write_text('note', encoding='utf-8')
         entries = [dict(name=path.name, bytes=path.stat().st_size, sha256=sha(path.read_bytes()),
                         kind='windows-portable' if path == self.archive else 'windows-executable',
@@ -130,7 +137,26 @@ class WindowsDeliveryTests(unittest.TestCase):
         self.bad_install = self.bad_paths = self.bad_profile = False
         self.enterContext(patch.object(ci.locale, 'getencoding', return_value='cp1252'))
 
-    def inno(self, args, *, check, timeout, cwd, env):
+    def inno(self, args, *, timeout, check=False, cwd=None, env=None, capture_output=False, text=False):
+        if Path(args[0]).name == 'netsh.exe':
+            self.assertTrue(check)
+            if 'add' in args:
+                self.assertIn('action=block', args)
+                self.rules.append(Path(args[-1].removeprefix('program=')))
+            else:
+                self.rules.clear()
+            return None
+        if args[1:] == ['-v']:
+            return subprocess.CompletedProcess(args, 0, 'Mihomo Meta v1.0.0 windows amd64\n')
+        if args[1] == 'vpn':
+            self.assertIn(args[0], self.rules)
+            packed = set(COMPONENT) <= {path.name for path in args[0].parent.iterdir()}
+            if packed or self.open_firewall:
+                program = Path(args[3]) / 'vpn-core' / 'mihomo-windows-amd64-v1.0.0.exe'
+                program.parent.mkdir(parents=True)
+                program.write_bytes(b'core')
+            code = 'ok' if packed or self.open_firewall else 'download_failed'
+            return subprocess.CompletedProcess(args, 0, json.dumps(dict(code=code, version='v1.0.0')).encode())
         self.assertTrue(check)
         self.assertNotIn('GITHUB_OUTPUT', env)
         if args[0] == 'iscc-fixture':
@@ -150,6 +176,7 @@ class WindowsDeliveryTests(unittest.TestCase):
         target.mkdir()
         for name in ci.kit.LEGACY_MEMBERS:
             shutil.copy(self.dist / name, target / name)
+        shutil.copytree(self.dist / 'core', target, dirs_exist_ok=True)
         if self.bad_install:
             (target / ci.kit.GUI_EXE).write_bytes(pe(2, filler=b'changed'))
 
@@ -183,7 +210,10 @@ class WindowsDeliveryTests(unittest.TestCase):
     def test_native_commands_use_each_delivery_and_report_after_cleanup(self):
         ci.main()
         self.assertEqual(self.output.read_text().splitlines(), ['launches=' + STAMP])
-        self.assertEqual(self.commands.call_count, 2)
+        self.assertEqual(len([call for call in self.commands.call_args_list if 'cwd' in call.kwargs
+                              and call.args[0][1] != 'vpn']), 2)
+        self.assertEqual(self.packed.call_count, 3)
+        self.assertEqual(self.rules, [], 'the firewall rules went away')
         self.assertEqual(self.cli.call_count, 12)
         self.assertEqual(self.gui.call_count, 3)
         self.assertEqual(self.catalog.call_count, 3)
@@ -199,6 +229,12 @@ class WindowsDeliveryTests(unittest.TestCase):
             self.assertNotIn('--data', flags)
             data = gui.parent / 'data' if not index else call.kwargs['cwd'] / 'Local' / ci.kit.PRODUCT
             self.assertEqual(self.page.call_args_list[index].args[0], data / 'gui-address.json')
+
+    def test_an_open_firewall_proves_nothing(self):
+        self.open_firewall = True
+        with self.assertRaisesRegex(ci.CheckError, 'expected download_failed'):
+            ci.main()
+        self.assertFalse(self.output.exists())
 
     def test_rejects_unverified_build_before_launch(self):
         for key, wrong in [('verified', dict(launched='true')), ('installer', dict(built=True, per_user=1)),

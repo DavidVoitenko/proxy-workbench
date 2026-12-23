@@ -138,6 +138,42 @@ class CoreTests(Case):
 
 
 class HandoffTests(Case):
+    def test_an_installer_with_the_component_inside_does_not_get_it_twice(self):
+        for name, system in (('proxy-workbench-4.0.0-windows-x64-setup.exe', 'windows-amd64'),
+                             ('proxy-workbench-4.1.12-windows-x64-portable.zip', 'windows-amd64'),
+                             ('proxy-workbench-4.0.0-windows-x64-portable-kit.zip', 'windows-amd64'),
+                             ('proxy-workbench-4.0.0-macos-arm64.dmg', 'darwin-arm64'),
+                             ('proxy-workbench-10.0.0-macos-x86_64.zip', 'darwin-amd64'),
+                             ('proxy-workbench-4.0.0-linux-x86_64.AppImage', 'linux-amd64'),
+                             ('proxy-workbench-4.0.0-linux-arm64.AppImage', 'linux-arm64'),
+                             ('proxy-workbench-3.3.3-windows-x64-setup.exe', None),
+                             ('proxy_workbench-4.0.0-py3-none-any.whl', None), ('proxy-workbench-cli.exe', None),
+                             ('proxy-workbench-4.0.0-macos-arm64.manifest.json', None)):
+            self.assertEqual(handoff.brings(name), system, name)
+        path = self.data / 'proxy-workbench-4.0.0-macos-arm64.dmg'
+        path.write_bytes(b'installer')
+        with mock.patch.object(service_files, '_components', return_value=[]) as components:
+            self.ok('handoff.create', files=[str(path)], components=['darwin-arm64', 'linux-amd64'])
+        self.assertEqual(components.call_args.args[1], ['linux-amd64'])
+
+    def test_the_packed_component_is_given_without_a_download(self):
+        from proxy_workbench import vpn_distribution
+        packed, other = self.data / 'packed.gz', self.data / 'other'
+        packed.write_bytes(CORE)
+        other.mkdir()
+        pin = SimpleNamespace(archive_sha256=hashlib.sha256(CORE).hexdigest(), archive='core.gz')
+        fetch = mock.Mock(return_value=SimpleNamespace(getvalue=lambda: CORE))
+        with mock.patch.object(vpn_distribution, '_pins', return_value={'v9': pin}), \
+                mock.patch.object(vpn_distribution, '_download', fetch), \
+                mock.patch.object(vpn_distribution, 'packed', return_value=packed) as found:
+            self.assertEqual(service_files._components(other, ['linux-amd64']), [packed])
+            fetch.assert_not_called()
+            packed.write_bytes(b'damaged')
+            self.assertEqual(service_files._components(other, ['linux-amd64']), [other / 'core.gz'])
+            found.return_value = None
+            self.assertEqual(service_files._components(other, ['linux-amd64']), [other / 'core.gz'])
+            fetch.assert_called_once()
+
     def test_paths_as_people_paste_them(self):
         plain = Path('/tmp/a b.pwopen')
         for text in ('/tmp/a b.pwopen', '"/tmp/a b.pwopen"', " '/tmp/a b.pwopen' ", '«/tmp/a b.pwopen»',

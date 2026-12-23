@@ -831,7 +831,7 @@ class Desktop(unittest.TestCase):
         expect(result).to_contain_text('maple-river-stone')
         self.assertRegex(self.last('handoff.download')['name'], r'^proxy-workbench-[0-9.]+-windows-x64-setup\.exe$')
         self.assertEqual(self.last('handoff.create')['ids'], ['n1', 'n2'])
-        self.assertEqual(self.last('handoff.create')['components'], ['windows-amd64'])
+        self.assertNotIn('components', self.last('handoff.create'))     # The installer has it inside.
         result.get_by_role('button', name='Show in folder').click()
         expect(result.get_by_role('button', name='Show in folder')).to_be_enabled()
         self.page.wait_for_timeout(300)
@@ -1158,6 +1158,22 @@ class Desktop(unittest.TestCase):
         self.page.locator('#ob-all-sites').click()
         expect(self.page.locator('#ob-state')).to_have_text('Connected. You can open sites')
         expect(self.page.locator('#ob-all-sites')).to_be_hidden()
+
+    def test_a_packed_component_is_no_download_and_no_question(self):
+        from playwright.sync_api import expect
+        self.stub.state['core'].update(installed=False, version=None, download_bytes=0)
+        self.stub.state['nodes'] = [node(1, name='Mine', last=passed(20))]
+        self.open()
+        expect(self.page.locator('#ob-connect')).to_have_text('Connect')
+        self.section('keys').get_by_role('button', name='Use · Mine').click()
+        expect(self.page.locator('#ob-state')).to_have_text('Connected. You can open sites')
+        self.assertEqual([name for name in self.stub.actions() if name in ('core.install', 'start')], ['core.install', 'start'])
+        self.stub.state['core'].update(version='v1.19.35')
+        self.page.reload()
+        self.page.locator('#ob-facts summary').click()
+        expect(self.page.locator('#ob-facts')).to_contain_text('mihomo (GPL-3.0)')
+        expect(self.page.locator('#ob-core-source')).to_have_attribute(
+            'href', 'https://github.com/MetaCubeX/mihomo/tree/v1.19.35')
 
     def test_no_download_starts_without_its_size_on_the_button(self):
         from playwright.sync_api import expect

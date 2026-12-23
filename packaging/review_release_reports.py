@@ -267,8 +267,10 @@ def _vendor_text(args, name, size, digest, original, report):
     contents = {
         'gui.exe': 'PyInstaller desktop executable',
         'cli.exe': 'PyInstaller command-line executable',
-        'setup.exe': 'Inno Setup per-user installer with GUI, CLI and portable-README.txt',
-        'portable.zip': 'portable ZIP with GUI, CLI and portable-README.txt',
+        'setup.exe': 'Inno Setup per-user installer with GUI, CLI, portable-README.txt and the unmodified '
+                     'Mihomo release archive of its authors',
+        'portable.zip': 'portable ZIP with GUI, CLI, portable-README.txt and the unmodified Mihomo release '
+                        'archive of its authors',
         'embedded.zip': 'ZIP with CPython, Proxy Workbench, dependencies and launchers',
     }[name.rsplit('-', 1)[1]]
     when = time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime(report['last_analysis_date']))
