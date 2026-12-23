@@ -41,6 +41,7 @@ import org.proxyworkbench.vpn.screens.EntryScreen;
 import org.proxyworkbench.vpn.screens.FirstScreen;
 import org.proxyworkbench.vpn.screens.HomeScreen;
 import org.proxyworkbench.vpn.screens.MoreScreen;
+import org.proxyworkbench.vpn.screens.PauseSheet;
 import org.proxyworkbench.vpn.screens.RiskScreen;
 import org.proxyworkbench.vpn.screens.Screen;
 import org.proxyworkbench.vpn.screens.WelcomeScreen;
@@ -764,6 +765,11 @@ public final class MainActivity extends Activity {
         if (AutoUpdate.OPEN.equals(intent.getAction())) { // the notice about a new version
             home("", Ui.IDLE);
             open(new UpdateScreen(true));
+            return;
+        }
+        if (PauseAlarm.ASK_PAUSE.equals(intent.getAction())) {
+            home("", Ui.IDLE);
+            PauseSheet.askNotificationPause(this);
             return;
         }
         Uri file = null;

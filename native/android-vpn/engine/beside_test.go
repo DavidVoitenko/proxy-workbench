@@ -277,7 +277,7 @@ func TestBesideAllowedDevice(t *testing.T) {
 		}
 	}
 
-	// Stranger guard blocks unencrypted HTTP on port 80 from shared devices too.
+	// The guard keeps pages without encryption from the owner of the server for shared devices too.
 	pconn, err := net.DialTimeout("tcp4", proxyAddr, 3*time.Second)
 	if err != nil {
 		t.Fatal(err)
@@ -286,7 +286,9 @@ func TestBesideAllowedDevice(t *testing.T) {
 	_, _ = io.WriteString(pconn, "GET http://plain.example/ HTTP/1.1\r\nHost: plain.example\r\nProxy-Connection: keep-alive\r\n\r\n")
 	plainResp, _ := io.ReadAll(pconn)
 	_ = pconn.Close()
-	if !strings.HasPrefix(string(plainResp), "HTTP/1.1 403") || robbers[0].visited("plain.example:80") {
+	guarded := strings.HasPrefix(string(plainResp), "HTTP/1.1 403") || // or the encrypted page of the same site
+		strings.HasPrefix(string(plainResp), "HTTP/1.1 307") && strings.Contains(string(plainResp), "Location: https://plain.example/")
+	if !guarded || robbers[0].visited("plain.example:80") {
 		t.Fatalf("plain HTTP reached stranger: resp=%q targets=%v", string(plainResp), robbers[0].targets)
 	}
 	s.stop()

@@ -52,14 +52,13 @@ final class CardScreen extends Screen {
 
     @Override public void build() {
         Parts p = new Parts(this);
-        TextView head = p.head(title(), true, true);
-        if (!p.large()) head.setTextSize(p.narrow() ? 22 : 27); // one line, or the button below the picture would leave the screen
+        p.head(title(), false, true);
         android.util.DisplayMetrics screen = app.getResources().getDisplayMetrics();
         int wide = Math.min(screen.widthPixels - p.dp(32), p.dp(560));
-        int high = Math.min(wide * shape.height / shape.width, Math.max(p.dp(200), screen.heightPixels * 2 / 5));
+        int high = Math.min(wide * shape.height / shape.width, Math.max(p.dp(180), screen.heightPixels * (p.shortScreen() ? 1 : 2) / (p.shortScreen() ? 3 : 5)));
         view = new ImageView(app);
         view.setOutlineProvider(new ViewOutlineProvider() {
-            @Override public void getOutline(View box, Outline outline) { outline.setRoundRect(0, 0, box.getWidth(), box.getHeight(), p.dp(20)); }
+            @Override public void getOutline(View box, Outline outline) { outline.setRoundRect(0, 0, box.getWidth(), box.getHeight(), p.dp(Ui.RADIUS_CARD)); }
         });
         view.setClipToOutline(true);
         view.setElevation(p.dp(6));
@@ -67,7 +66,7 @@ final class CardScreen extends Screen {
         view.setContentDescription(card.text(country));
         LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(high * shape.width / shape.height, high);
         place.gravity = Gravity.CENTER_HORIZONTAL;
-        place.topMargin = p.dp(16);
+        place.topMargin = p.dp(12);
         page.addView(view, place);
         Parts.Flow shapes = p.chips(page);
         for (CardPicture.Shape one : CardPicture.Shape.values())

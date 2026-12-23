@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="quick_pause">一時停止</string>
+    <string name="quick_pause_hint">VPNに対応していない銀行やショップ用</string>
+    <string name="quick_pause_5">5分</string>
+    <string name="quick_pause_15">15分</string>
+    <string name="quick_pause_60">1時間</string>
+    <string name="quick_paused_until">%1$sまで一時停止</string>
+    <string name="quick_resume_now">今すぐオン</string>
+    <string name="quick_pause_hide_ask">一時停止中、サイトにはこのスマートフォンのアドレスが表示されます。VPNを一時停止しますか？</string>
+    <string name="quick_off_hour">1時間後にオフ</string>
+    <string name="quick_off_at">%1$sにオフ</string>
+    <string name="quick_off_cancel">自動オフをキャンセル</string>
+    <string name="quick_widget_off">オフ</string>
+    <string name="quick_widget_desc">ホーム画面からWorkbench VPNをオン・オフ</string>
+    <string name="quick_widget_pin">ホーム画面にボタンを追加</string>
+    <string name="quick_widget_manual">ホーム画面の何もない場所を長押しし、「ウィジェット」を開いてWorkbench VPNを追加します。</string>
+    <string name="quick_remove">削除</string>
+    <string name="quick_recent_hide_ask">最近使った国をホーム画面から隠しますか？</string>
+    <string name="quick_recent_connect">%1$sに接続</string>
+</resources>

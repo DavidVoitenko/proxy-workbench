@@ -85,7 +85,7 @@ public final class ShieldScreen extends Screen {
         place(p, choice, "guard_second", Model.country(app), () -> app.tab(1));
         if (Model.ownServers(app) == 0) return;
         LinearLayout own = p.bare(choice, null);
-        p.tile(own, "server", Parts.GREEN, 44);
+        p.tile(own, "server", Parts.GREEN, p.large() ? 36 : Parts.TILE);
         boolean able = false;
         for (OpenNodes.Node node : app.state().nodes)
             able |= !app.state().strangers.contains(node.key) && !Pairs.pair(node) && Pairs.sealed(node.options, true);
@@ -100,7 +100,7 @@ public final class ShieldScreen extends Screen {
 
     private void place(Parts p, LinearLayout list, String name, String code, Runnable action) {
         LinearLayout row = p.bare(list, action);
-        p.flag(row, code, 44);
+        p.flag(row, code, p.large() ? 36 : Parts.TILE);
         p.text(row, t(name), code == null ? t("proxies_any") : Countries.name(code));
         p.arrow(row);
     }

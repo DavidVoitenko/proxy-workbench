@@ -30,13 +30,15 @@ final class ServerScreen extends Screen {
 
     @Override public void build() {
         p = new Parts(this);
-        p.head(title(), true, true);
+        p.head(title(), false, true);
         LinearLayout place = new LinearLayout(app);
-        place.setGravity(Gravity.CENTER);
-        place.setPadding(0, p.dp(4), 0, p.dp(12));
-        page.addView(place, Ui.wide(0));
-        p.flag(place, code, 40);
-        p.lead(page, Countries.name(code), true);
+        place.setGravity(Gravity.CENTER_VERTICAL);
+        p.flag(place, code, 32);
+        android.widget.TextView country = p.words(place, Countries.name(code), 16, 600, ui.muted());
+        LinearLayout.LayoutParams cp = Ui.share();
+        cp.setMarginStart(p.dp(12));
+        country.setLayoutParams(cp);
+        page.addView(place, Ui.wide(p.dp(8)));
         body = p.column(page);
         shape = null;
     }

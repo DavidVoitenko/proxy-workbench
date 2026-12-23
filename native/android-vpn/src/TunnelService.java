@@ -50,6 +50,7 @@ import org.proxyworkbench.vpn.session.VpnRequest;
 import org.proxyworkbench.vpn.state.Crash;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Locales;
+import org.proxyworkbench.vpn.state.PauseTimer;
 import org.proxyworkbench.vpn.state.Trouble;
 
 public final class TunnelService extends VpnService {
@@ -60,6 +61,9 @@ public final class TunnelService extends VpnService {
     static final String AGAIN = "vpn.again";
     static final String BARE = "vpn.bare";
     static final String TRUST = "vpn.trust"; // the same for an own server in doubt, see AutoRun.trust()
+    static final String OTHER = "vpn.other";
+    static final String PAUSE = "vpn.pause";
+    static final String STOP_PAUSED = "vpn.stop.paused";
     private static final String IDLE = "note_off";
     // Inside the core's own range. Every DNS request to it is answered by the core.
     private static final String CORE_DNS = "198.18.0.2";
@@ -269,6 +273,7 @@ public final class TunnelService extends VpnService {
         if (changed != null) changed.run();
         AutoRun.changed();
         QuickTile.changed();
+        Widget.changed(this);
     }
 
     /** The white sign of the app. The build has no generated class with numbers of resources. */
@@ -375,7 +380,16 @@ public final class TunnelService extends VpnService {
      * choice starts again: Android allows that in both cases to an app in the background. For the private pool, or when a
      * phone does not allow it, a notice tells once that the VPN is off.
      */
+    static void clearSavedOn(Context context) {
+        memory(context).edit().putBoolean("on", false).apply();
+    }
+
+    static void pauseMissed(Context context) {
+        warn(context, Lang.t("note_off"), Lang.t("health_stopped_more"), true);
+    }
+
     static void restarted(Context context) {
+        if (PauseAlarm.boot(context)) return;
         SharedPreferences memory = memory(context);
         if (!memory.getBoolean("on", false) || active >= 0 || live != null || starting()) return; // always-on VPN was faster
         memory.edit().putBoolean("on", false).apply();
@@ -391,12 +405,26 @@ public final class TunnelService extends VpnService {
     }
 
     private Notification notification(String message) {
-        return new Notification.Builder(this, CHANNEL)
+        Notification.Builder builder = new Notification.Builder(this, CHANNEL)
             .setSmallIcon(icon(this))
             .setOngoing(true).setOnlyAlertOnce(true).setContentTitle("Workbench VPN")
             .setContentText(message).setStyle(new Notification.BigTextStyle().bigText(message))
             .setContentIntent(screen(this))
-            .addAction(action(this, "disconnect", STOP)).build();
+            .addAction(action(this, "disconnect", STOP));
+        if (connection != null && connection.request.open && health.good()) {
+            if (!alone()) builder.addAction(action(this, "face_other", OTHER));
+            if (PauseTimer.canPause(true, true, isLockdownEnabled())) {
+                if (connection.nodes != null && connection.nodes.hide) {
+                    PendingIntent ask = PendingIntent.getActivity(this, 3,
+                        new Intent(this, MainActivity.class).setAction(PauseAlarm.ASK_PAUSE),
+                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                    builder.addAction(new Notification.Action.Builder(null, Lang.t("quick_pause"), ask).build());
+                } else {
+                    builder.addAction(action(this, "quick_pause", PAUSE));
+                }
+            }
+        }
+        return builder.build();
     }
 
     private void enterForeground(String message) {
@@ -473,6 +501,16 @@ public final class TunnelService extends VpnService {
             AutoRun.trust(this);
             return kept();
         }
+        if (OTHER.equals(action) && connection != null && connection.request.open && health.good() && !alone()) {
+            AutoRun.otherBackground(getApplication());
+            return kept();
+        }
+        if (PAUSE.equals(action) && connection != null && connection.request.open
+                && !isLockdownEnabled() && connection.nodes != null && !connection.nodes.hide) {
+            PauseAlarm.pause(this, PauseTimer.FIFTEEN_MIN_MS);
+            return kept();
+        }
+        if (STOP.equals(action)) PauseAlarm.cancel(this);
         // Android itself starts an always-on VPN with the name of its interface.
         boolean saved = intent == null || SERVICE_INTERFACE.equals(action) || AGAIN.equals(action);
         if (saved && (connection != null || starting())) return kept(); // it runs already, whatever the mode
@@ -539,6 +577,7 @@ public final class TunnelService extends VpnService {
                 throw error;
             }
             live = connection = next;
+            PauseAlarm.clearPauseIfPaused(this);
             getSystemService(NotificationManager.class).cancel(2);
             hidden(this); // of a session before this one
             memory(this).edit().putBoolean("on", true).putString("last", kind(next.nodes)).apply();
@@ -761,6 +800,7 @@ public final class TunnelService extends VpnService {
                 if (shut && before != health.state && changed == null) refused(TunnelService.this, health.state, !doubted().isEmpty());
                 else if (health.good() && nodes.hide) hidden(TunnelService.this);
                 if (health.state == Health.State.CONNECTED) {
+                    if (exit != null && exit.country != null) QuickStore.recordCountry(TunnelService.this, exit.country);
                     OpenNodes.Node current = nodes.used().get(report.now);
                     if (!current.key.equals(lastKey) && nodes.strangers.contains(current.key)) {
                         String contact = Pairs.publicContact(nodes, current);

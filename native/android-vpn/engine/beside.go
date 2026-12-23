@@ -33,10 +33,10 @@ import (
 )
 
 const (
-	besideDefaultPort  = 8899
-	besideMaxAsking    = 16
-	besideMaxPerDevice = 32
-	besideMaxConns     = 128
+	besideDefaultPort   = 8899
+	besideMaxAsking     = 16
+	besideMaxPerDevice  = 32
+	besideMaxConns      = 128
 	besideMaxHeader     = 32 << 10
 	besideHeaderDefault = 10 * time.Second
 	besideAskCooldown   = 15 * time.Second

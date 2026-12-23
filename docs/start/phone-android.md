@@ -40,6 +40,10 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 - **Your own proxy.** Tap **More**, then **My own server or proxy**. Paste the line from the seller and tap **Check and connect**. [More about it](own-proxy.md)
 - **ChatGPT and other AI services.** Tap **More**, then **For AI services**. Choose the ones you need, and the app looks for a server that they accept. [More about it](ai-services.md)
 - **Turn on by itself.** Tap **More**, then **Turn on automatically**. The page shows two steps in the Android settings.
+- **Pause and auto turn off.** While connected, tap **Pause** to turn the VPN off for 5 minutes, 15 minutes or 1 hour and bring it back automatically, or choose **Turn off in an hour**.
+- **Notification buttons.** While connected, the notification has **Disconnect**, **Another server** and **Pause** (15 minutes).
+- **Home screen widget.** Add the 2x1 button from **More → Turn on automatically → Put a button on the home screen** to see the state and turn the VPN on or off.
+- **Recent countries.** On the main page, tap one of the last three country flags to connect there; long press to remove them.
 - **Give the app to someone near you.** Tap **More**, then **Share the app**. The code needs internet on the other phone. Without internet use **Share over Wi-Fi** or **Send as a file**.
 - **Always hide your address.** Tap **More**, then **Which sites use the VPN**, and turn on **Always hide my address**. Sites then open only through a server. If Android closes the app by itself, they see your address again. **Block connections without VPN** in the VPN settings of Android prevents that.
 - **Get new versions.** The app updates itself. Sometimes Android asks you to confirm. Everything about it is under **More → Update**.

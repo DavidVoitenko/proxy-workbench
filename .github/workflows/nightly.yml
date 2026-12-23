@@ -111,6 +111,83 @@ jobs:
           - {os: windows-latest, python-version: "3.14", shard-index: 2, shard-count: 3}
     steps: *test-steps
 
+  # The arm64 .app moved here from ci.yml so pushes do not stall when GitHub has
+  # no macOS arm64 capacity. release.yml still builds macos-desktop itself.
+  macos-arm64-artifact:
+    name: macOS .app / arm64
+    if: ${{ github.event_name != 'workflow_call' }}
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      ALL_PROXY: ""
+      HTTP_PROXY: ""
+      HTTPS_PROXY: ""
+      NO_PROXY: "127.0.0.1,localhost"
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned dependencies
+        run: python -m pip install --requirement requirements.txt pyinstaller==6.22.3
+
+      - name: Build and verify the .app
+        run: python packaging/build_macos.py --dist dist --arch arm64 --no-dmg --no-tray
+
+      - name: Report what the build recorded
+        run: |
+          python - <<'PY'
+          import json, glob
+          manifest = json.load(open(glob.glob('dist/*.manifest.json')[0]))
+          print('version:  ', manifest['version'])
+          print('bundle:   ', manifest['bundle']['signature'])
+          print('menu bar: ', json.dumps(manifest['menu_bar'], ensure_ascii=False))
+          print('launch:   ', json.dumps(manifest['verified']['detail']['second_launch'], ensure_ascii=False))
+          assert manifest['verified']['launched'], 'the built app was not launched'
+          assert manifest['menu_bar']['helper'], 'the menu bar helper is not in the bundle'
+          PY
+
+      - name: Verify the manifest and run the application from the delivered ZIP
+        run: |
+          python packaging/verify_release.py dist/*.manifest.json
+          extracted=$(mktemp -d)
+          ditto -x -k dist/proxy-workbench-*-macos-arm64.zip "$extracted"
+          app="$extracted/Proxy Workbench.app"
+          binary="$app/Contents/MacOS/Proxy Workbench"
+          codesign --verify --deep --strict "$app"
+          python packaging/smoke.py "$binary"
+          python - "$app/Contents" <<'PY'
+          from pathlib import Path
+          import ssl, sys
+          roots = next(Path(sys.argv[1]).rglob('certifi/cacert.pem'))
+          assert ssl.create_default_context(cafile=str(roots)).cert_store_stats()['x509_ca'] > 50
+          PY
+          python packaging/verify_https.py "$binary"
+          offline='(version 1)(allow default)(deny network-outbound)(allow network-outbound (remote unix-socket))'
+          if /usr/bin/sandbox-exec -p "$offline" curl --silent --max-time 10 --output /dev/null https://github.com/; then
+            exit 1
+          fi
+          /usr/bin/sandbox-exec -p "$offline" "$binary" vpn --data "$extracted/data" --download
+          "$extracted"/data/vpn-core/mihomo-darwin-* -v
+          codesign --verify --deep --strict "$app"
+          ls -l dist
+
+      - name: Upload the artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: proxy-workbench-macos-arm64
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            dist/proxy-workbench-*.zip
+            dist/proxy-workbench-*.manifest.json
+
   # Without this job a night when GitHub gave no machine would end quietly as
   # cancelled. A release also gets one answer for all rows.
   nightly-ready:
@@ -118,6 +195,7 @@ jobs:
     needs:
       - macos-tests
       - linux-windows-tests
+      - macos-arm64-artifact
     if: ${{ always() }}
     runs-on: ubuntu-latest
     permissions: {}
@@ -135,13 +213,16 @@ jobs:
                      "cancelled": "stopped before the end by hand or by the time limit",
                      "failure": "a row failed"}
           checks = json.loads(os.environ["CHECKS"])
-          if checks.keys() != {"macos-tests", "linux-windows-tests"}:
+          if checks.keys() != {"macos-tests", "linux-windows-tests", "macos-arm64-artifact"}:
               raise SystemExit(f"Unexpected or missing jobs: {sorted(checks)}")
           problems = []
           for name, check in sorted(checks.items()):
               result, failed = check.get("result"), check.get("outputs", {}).get("failed")
               if name == "macos-tests" and result == "skipped" and os.environ["MACOS_TESTED"]:
                   print(f"::notice::The macOS tests of {os.environ['MACOS_TESTED']} have passed on a Mac of the owner")
+                  continue
+              if name == "macos-arm64-artifact" and result == "skipped" and os.environ.get("GITHUB_EVENT_NAME") == "workflow_call":
+                  print("::notice::release.yml builds macos-desktop itself")
                   continue
               if failed:  # the last such row, there may be more
                   problems.append(f"{name}: did not pass, for example {failed}")

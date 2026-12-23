@@ -33,22 +33,21 @@ public final class KeyScreen extends Screen {
 
     @Override public void build() {
         Parts p = new Parts(this);
-        p.head(title(), true, true);
+        p.head(title(), false, true);
         OpenNodes.Node node = node();
         if (node == null) return;
         OpenNodes state = app.state();
-        LinearLayout flag = new LinearLayout(app);
-        flag.setGravity(Gravity.CENTER);
-        flag.setPadding(0, p.dp(18), 0, p.dp(14));
-        page.addView(flag, Ui.wide(0));
-        p.flag(flag, Flag.code(node.name), 104);
-        Kind.of(state, node).chip(p, page);
+        LinearLayout summary = p.card(page);
+        LinearLayout top = new LinearLayout(app);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        p.flag(top, Flag.code(node.name), p.large() ? 36 : Parts.TILE);
         String status = KeysScreen.status(node);
-        if (!status.isEmpty()) p.lead(page, status, true);
+        LinearLayout info = p.text(top, Kind.of(state, node).text(), status);
+        summary.addView(top, Ui.wide(0));
+        info.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
         boolean picked = state.index() >= 0 && state.nodes.get(state.index()).key.equals(key);
         p.main(page, t(picked ? "keys_auto" : "key_use"), () -> choose(picked ? OpenNodes.Mode.AUTO : OpenNodes.Mode.PICKED));
         LinearLayout actions = p.group(page);
-        ((LinearLayout.LayoutParams) actions.getLayoutParams()).topMargin = p.dp(18);
         p.row(actions, "share", Parts.GREEN, t("share"), () -> app.open(new GiveScreen(key)));
         p.row(actions, "trash", Parts.RED, t("delete"), () -> KeysScreen.delete(app, node, app::onBackPressed));
         LinearLayout more = p.details(page, false);
@@ -57,7 +56,6 @@ public final class KeyScreen extends Screen {
         if (stranger && Flag.code(node.name) != null && Known.finds().of(key) == null) p.note(more, t("key_claimed"));
         if (node.unverified()) p.note(more, t("key_unverified"));
         p.note(more, node.detail());
-        p.calm();
     }
 
     private void choose(OpenNodes.Mode mode) {

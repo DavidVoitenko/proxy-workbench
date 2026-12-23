@@ -226,7 +226,7 @@ type report struct {
 	Cuts   []int    `json:"cuts,omitempty"`   // of a check: positions that answer and then stop after the first kilobytes
 	// Of a check with Places: two letters for every position whose country sites have seen.
 	Places map[int]string `json:"places,omitempty"`
-	Udp    [][2]int       `json:"udp,omitempty"` // of a check with Calls: position, ms (-1 when no datagram came back)
+	Udp    [][2]int       `json:"udp,omitempty"`   // of a check with Calls: position, ms (-1 when no datagram came back)
 	Slow   bool           `json:"slow,omitempty"`  // of a check: this line needs more time, and the search has to give it
 	Forms  [][2]int       `json:"forms,omitempty"` // of an opened test site: 0 needs no bypass, else 1 to 3
 	Pairs  []couple       `json:"pairs,omitempty"` // of a check with Double: up to three that have opened a page, the best first

@@ -12,7 +12,10 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.Locale;
 import org.proxyworkbench.vpn.MainActivity;
+import org.proxyworkbench.vpn.PauseAlarm;
+import org.proxyworkbench.vpn.QuickStore;
 import org.proxyworkbench.vpn.TunnelService;
+import org.proxyworkbench.vpn.Widget;
 import org.proxyworkbench.vpn.check.Safety;
 import org.proxyworkbench.vpn.check.ServiceDesk;
 import org.proxyworkbench.vpn.check.Services;
@@ -36,6 +39,7 @@ import org.proxyworkbench.vpn.state.Calls;
 import org.proxyworkbench.vpn.state.Invite;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Model;
+import org.proxyworkbench.vpn.state.PauseTimer;
 import org.proxyworkbench.vpn.state.Trouble;
 import org.proxyworkbench.vpn.ui.ConnectView;
 import org.proxyworkbench.vpn.ui.Face;
@@ -60,6 +64,7 @@ public final class HomeScreen extends Screen {
     private LinearLayout control;
     private String content;
     private final Runnable tick = this::tick;
+    private final Runnable pauseTick = this::refresh;
 
     @Override public String title() { return "Workbench VPN"; }
 
@@ -83,8 +88,8 @@ public final class HomeScreen extends Screen {
         stage.addView(column,new FrameLayout.LayoutParams(-1,-1));
         int width = app.getResources().getConfiguration().screenWidthDp;
         landscape = app.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE && width >= 568 && !ui.large();
-        int pad = ui.dp(landscape ? Math.max(12,(width-940)/2) : Math.max(16,(width-500)/2));
-        column.setPadding(pad,ui.top(),pad,ui.dp(low ? 8 : 10));
+        int pad = landscape ? Math.max(ui.dp(20),(app.getResources().getDisplayMetrics().widthPixels-ui.dp(940))/2) : ui.edge();
+        column.setPadding(pad,ui.top(),pad,ui.dp(16));
         column.setClipToPadding(false);
         if (landscape) {
             column.setOrientation(LinearLayout.HORIZONTAL);
@@ -99,12 +104,12 @@ public final class HomeScreen extends Screen {
         body.setLayoutParams(landscape ? Ui.share() : new LinearLayout.LayoutParams(-1,-2,1));
         body.setClipChildren(false);
         body.setGravity(Gravity.CENTER_HORIZONTAL);
-        ui.space(body,compact ? 4 : 8,.45f);
+        ui.space(body,4,.5f);
         heading = new StateText(ui,compact ? 26 : 30,800,ui.text(),true);
         body.addView(heading,Ui.wide(0));
         timer = new StateText(ui,compact ? 30 : 36,750,ui.text(),false);
         timer.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        body.addView(timer,Ui.wide(ui.dp(2)));
+        body.addView(timer,Ui.wide(ui.dp(4)));
         lens = new ConnectView(ui,() -> press(app));
         (landscape ? control : body).addView(lens,Ui.wide(0));
         lens.active(active);
@@ -115,6 +120,7 @@ public final class HomeScreen extends Screen {
 
     static void press(MainActivity app) {
         if (!app.readable()) return;
+        PauseAlarm.clearPauseIfPaused(app);
         if (app.idle() && !AutoRun.view().running() && !Model.asked(app)) app.open(new FirstScreen());
         else Model.press(app);
     }
@@ -133,6 +139,7 @@ public final class HomeScreen extends Screen {
         if (stepTrack != null) stepTrack.stop();
         if (lens != null) lens.active(false);
         if (timer != null) timer.removeCallbacks(tick);
+        if (foot != null) foot.removeCallbacks(pauseTick);
         if (aurora != null) aurora.animate().cancel();
         if (traffic != null) traffic.stop();
         if (watching) { Model.unwatch(); watching = false; }
@@ -203,13 +210,17 @@ public final class HomeScreen extends Screen {
         lens.setVisibility(trouble || pool ? View.GONE : View.VISIBLE);
         if (landscape) control.setVisibility(trouble || pool ? View.GONE : View.VISIBLE);
         NetState.Kind net = ClosedNetScreen.networkState(app);
+        PauseTimer pauseTimer = !pool && app.store != null ? PauseAlarm.current(app) : PauseTimer.NONE;
+        long nowMs = System.currentTimeMillis();
+        boolean paused = !on && !search && !weak && !trouble && !pool && pauseTimer.paused(nowMs);
         if (!trouble && !pool) {
             if (animate && heading.getVisibility()==View.VISIBLE) ui.enter(heading,0,false);
             String title = on ? t("health_connected")
                 : weak ? Face.word("home_weak")
                 : search ? (Shield.doubled(app) ? t("guard_finding") : Face.word("home_connecting"))
+                : paused ? PauseTimer.pausedLabel(QuickStore.formatClock(app, pauseTimer.untilMs))
                 : Face.word("off");
-            heading.show(title, weak ? ui.warn() : ui.text());
+            heading.show(title, weak || paused ? ui.warn() : ui.text());
             int lensDp = landscape ? 210
                 : on || weak ? (low ? 124 : compact ? 148 : 172)
                 : search ? (low ? 132 : compact ? 154 : 176)
@@ -221,7 +232,7 @@ public final class HomeScreen extends Screen {
         String stepKey = search || weak ? "" : (now.step + ":" + now.proving);
         String key = (pool ? TunnelService.status() : "") + Safety.notice() + now.state + ":" + code + ":" + stepKey + ":" + now.reason + ":" + now.help + ":" +
             (now.exit == null ? null : now.exit.address + now.exit.hidden) + ":" + Model.apart(app) + ":" + Model.past(app) + ":" + TunnelService.apart() + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
-            Countries.Speed.of(now.ms) + ":" + Shield.version(app) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + offer() + ":" + now.service + ":" + unproven() + ":" + canSwitch() + ":" + net;
+            Countries.Speed.of(now.ms) + ":" + Shield.version(app) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + offer() + ":" + now.service + ":" + unproven() + ":" + canSwitch() + ":" + pauseTimer.kind + ":" + pauseTimer.untilMs + ":" + QuickStore.recentKey(app, code) + ":" + net;
         if (!key.equals(content)) {
             content = key;
             if (stepTrack != null) stepTrack.stop();
@@ -242,13 +253,20 @@ public final class HomeScreen extends Screen {
             else if (search) searching();
             else if (on || weak) connected(code,weak);
             else {
-                country(code,Face.word("country"),Shield.level(app) == Shield.Level.TWO ? Kind.TWO : null,code == null ? Face.word("fastest") : Countries.name(code));
+                if (paused) pausedFoot(code);
+                else country(code,Face.word("country"),Shield.level(app) == Shield.Level.TWO ? Kind.TWO : null,code == null ? Face.word("fastest") : Countries.name(code));
+                recentCountries(code);
             }
             if (!pool && !trouble && !weak) ShieldScreen.line(app,ui,foot);
             if (!pool && app.store != null && !trouble && !search && !weak && net != NetState.Kind.UNKNOWN) networkLine(net);
             Invite.below(app,ui,foot,now);
             if (animate) ui.enter(foot,0,false);
             if (changed && active && body.isLaidOut()) app.place(0);
+            Widget.changed(app);
+        }
+        foot.removeCallbacks(pauseTick);
+        if (active && pauseTimer.active(nowMs)) {
+            foot.postDelayed(pauseTick, Math.min(60_000L, pauseTimer.remainingMs(nowMs) + 250L));
         }
         if (stepTrack != null) {
             int current = now.step == null ? 0 : now.step.ordinal();
@@ -267,16 +285,16 @@ public final class HomeScreen extends Screen {
     }
 
     private void country(String code,String name,Kind kind,String hint) {
-        LinearLayout row = ui.pane(foot,0,compact ? 68 : 78,() -> app.tab(1));
-        int side = ui.large() ? 36 : compact ? 42 : 48;
+        LinearLayout row = ui.pane(foot,0,compact ? 60 : 68,() -> app.tab(1));
+        int side = ui.large() ? 36 : Parts.TILE;
         Flags.add(row,ui,code,side);
         LinearLayout text = Face.words(ui,row);
-        ui.type(text,name,ui.large() ? 18 : compact ? 19 : 21,730);
+        ui.type(text,name,ui.large() ? 18 : compact ? 18 : 20,730);
         if (kind != null || !hint.isEmpty()) {
             TextView detail = ui.type(text,hint,compact ? 15 : 16,400);
-            if (kind != null) detail.setText(kind.before(ui.dark,hint));
+            if (kind != null) detail.setText(Ui.tidy(kind.before(ui.dark,hint)));
             detail.setTextColor(ui.ink());
-            detail.setPadding(0,ui.dp(3),0,0);
+            detail.setPadding(0,ui.dp(4),0,0);
         }
         ui.arrow(row);
         row.setContentDescription(Lang.join(name,kind == null ? hint : kind.before(ui.dark,hint).toString()));
@@ -291,7 +309,7 @@ public final class HomeScreen extends Screen {
         // Beside the longer sign there is no place for the speed, which stands in the traffic card.
         if (weak || !ShieldScreen.route(app,ui,foot)) country(code,name,kind,weak ? t("home_weak_more") : unproven() ? t("home_unproven") : kind == Kind.FREE ? "" : Countries.Speed.of(now.ms).word());
         if (weak) {
-            steps(10);
+            steps(12);
             return;
         }
         if (now.others) new Parts(this,false).risk(foot,t("way_risk"));
@@ -299,40 +317,144 @@ public final class HomeScreen extends Screen {
         must();
         exit(code);
         graphs();
-        if (canSwitch()) otherServer();
+        quickActions();
+        recentCountries(code);
         if (now.reason != null) {
             ui.note(foot,Model.why(app,now.reason)).setTextColor(ui.warn());
             for (Trouble.Help help : now.help)
                 ui.button(foot,help.text(),Ui.SECONDARY,() -> Model.take(app,help));
         }
         String notice = Safety.notice();
-        if (notice != null) Face.action(ui,ui.pane(foot,10,compact ? 60 : 66,() -> app.open(new SafetyScreen())),"lock",notice,true);
+        if (notice != null) Face.action(ui,ui.pane(foot,12,58,() -> app.open(new SafetyScreen())),"lock",notice,true);
+    }
+
+    private void pausedFoot(String code) {
+        Button resume = ui.button(foot, t("quick_resume_now"), Ui.PRIMARY, () -> {
+            PauseAlarm.cancel(app);
+            press(app);
+        });
+        resume.setLayoutParams(Ui.wide(0));
+        country(code, Face.word("country"), Shield.level(app) == Shield.Level.TWO ? Kind.TWO : null,
+            code == null ? Face.word("fastest") : Countries.name(code));
+        if (foot.getChildCount() > 1) {
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) foot.getChildAt(1).getLayoutParams();
+            lp.topMargin = ui.dp(12);
+        }
+    }
+
+    private void quickActions() {
+        boolean switcher = canSwitch();
+        boolean canPause = PauseTimer.canPause(TunnelService.active >= 0, TunnelService.openSession(), TunnelService.lockdown());
+        if (switcher && canPause) {
+            LinearLayout bar = ui.horizontal(foot, 12);
+            if (ui.large()) bar.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout other = actionChip(bar, "swap", Face.word("other"), this::switchServer);
+            LinearLayout pause = actionChip(bar, "clock", t("quick_pause"), () -> PauseSheet.show(app));
+            if (ui.large()) {
+                other.setLayoutParams(Ui.wide(0));
+                pause.setLayoutParams(Ui.wide(ui.dp(8)));
+            } else {
+                LinearLayout.LayoutParams left = Ui.share();
+                left.setMarginEnd(ui.dp(4));
+                other.setLayoutParams(left);
+                LinearLayout.LayoutParams right = Ui.share();
+                right.setMarginStart(ui.dp(4));
+                pause.setLayoutParams(right);
+            }
+        } else if (switcher) {
+            otherServer();
+        } else if (canPause) {
+            actionChip(foot, "clock", t("quick_pause"), () -> PauseSheet.show(app));
+        }
+        PauseTimer timer = PauseAlarm.current(app);
+        if (timer.autoOff(System.currentTimeMillis())) {
+            String text = PauseTimer.autoOffLabel(QuickStore.formatClock(app, timer.untilMs));
+            TextView note = ui.type(foot, text, 14, 500);
+            note.setTextColor(ui.ink());
+            note.setGravity(Gravity.CENTER);
+            note.setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(6));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.gravity = Gravity.CENTER_HORIZONTAL;
+            lp.topMargin = ui.dp(4);
+            note.setLayoutParams(lp);
+            note.setContentDescription(Lang.join(text, t("quick_off_cancel")));
+            ui.touch(note, () -> {
+                PauseAlarm.cancel(app);
+                refresh();
+            });
+        }
+    }
+
+    private LinearLayout actionChip(LinearLayout parent, String iconName, String text, Runnable action) {
+        LinearLayout row = ui.pane(parent, parent == foot ? 12 : 0, 50, action);
+        row.setGravity(Gravity.CENTER);
+        row.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
+        android.graphics.drawable.Drawable icon = ui.line(iconName);
+        icon.setTint(ui.ink());
+        ImageView view = new ImageView(app);
+        view.setImageDrawable(icon);
+        view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        row.addView(view, new LinearLayout.LayoutParams(ui.dp(18), ui.dp(18)));
+        TextView label = ui.type(row, text, compact ? 15 : 16, 650);
+        label.setTextColor(ui.text());
+        label.setSingleLine(true);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.setMarginStart(ui.dp(7));
+        label.setLayoutParams(lp);
+        row.setContentDescription(text);
+        row.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        return row;
+    }
+
+    private void switchServer() {
+        if (TunnelService.health.pair) AutoRun.otherPair(app);
+        else {
+            String chosen = Model.country(app);
+            if (chosen != null) Model.hunt(app, chosen, null, true);
+            else AutoRun.hunt(app, null, null, true);
+        }
+    }
+
+    private void recentCountries(String currentCode) {
+        java.util.List<String> recent = QuickStore.visibleRecent(app, currentCode);
+        if (recent.isEmpty()) return;
+        LinearLayout row = ui.horizontal(foot, low ? 4 : 8);
+        row.setGravity(Gravity.CENTER);
+        int flagDp = low ? 34 : 38;
+        for (int i = 0; i < recent.size(); i++) {
+            String countryCode = recent.get(i);
+            String countryName = Countries.name(countryCode);
+            LinearLayout chip = new LinearLayout(app);
+            chip.setGravity(Gravity.CENTER);
+            Flags.add(chip, ui, countryCode, flagDp);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ui.dp(48), ui.dp(48));
+            if (i > 0) lp.setMarginStart(ui.dp(8));
+            row.addView(chip, lp);
+            ui.touch(chip, () -> {
+                PauseAlarm.clearPauseIfPaused(app);
+                Model.hunt(app, countryCode, null, false);
+            });
+            chip.setOnLongClickListener(v -> {
+                Ui.haptic(v, true);
+                app.confirm(t("quick_recent_hide_ask"), t("quick_remove"), () -> {
+                    QuickStore.hideRecent(app);
+                    refresh();
+                });
+                return true;
+            });
+            chip.setContentDescription(t("quick_recent_connect", countryName));
+            chip.setTooltipText(countryName);
+            chip.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+                @Override public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
+                    super.onInitializeAccessibilityNodeInfo(host, info);
+                    info.setClassName(Button.class.getName());
+                }
+            });
+        }
     }
 
     private void otherServer() {
-        LinearLayout row = ui.pane(foot, compact ? 8 : 10, 52, () -> {
-            if (TunnelService.health.pair) AutoRun.otherPair(app);
-            else {
-                String chosen = Model.country(app);
-                if (chosen != null) Model.hunt(app, chosen, null, true);
-                else AutoRun.hunt(app, null, null, true);
-            }
-        });
-        row.setGravity(Gravity.CENTER);
-        row.setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(8));
-        android.graphics.drawable.Drawable swap = ui.line("swap");
-        swap.setTint(ui.ink());
-        ImageView icon = new ImageView(app);
-        icon.setImageDrawable(swap);
-        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        row.addView(icon, new LinearLayout.LayoutParams(ui.dp(18), ui.dp(18)));
-        TextView label = ui.type(row, Face.word("other"), compact ? 15 : 16, 650);
-        label.setTextColor(ui.text());
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.setMarginStart(ui.dp(8));
-        label.setLayoutParams(lp);
-        row.setContentDescription(Face.word("other"));
-        row.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        actionChip(foot, "swap", Face.word("other"), this::switchServer);
     }
 
     /** One quiet line below the country card when the app already knows this network. */
@@ -345,7 +467,7 @@ public final class HomeScreen extends Screen {
         TextView line = ui.type(foot,words,compact ? 15 : 16,500);
         line.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         line.setTextColor(color);
-        line.setPadding(ui.dp(10),ui.dp(low ? 4 : 6),ui.dp(10),ui.dp(low ? 4 : 6));
+        line.setPadding(ui.dp(8),ui.dp(4),ui.dp(8),ui.dp(4));
         line.setCompoundDrawablePadding(ui.dp(8));
         android.graphics.drawable.Drawable sign = ui.line(amber ? "warned" : "wifi");
         sign.setTint(color);
@@ -353,7 +475,7 @@ public final class HomeScreen extends Screen {
         line.setCompoundDrawablesRelative(sign,null,null,null);
         LinearLayout.LayoutParams middle = new LinearLayout.LayoutParams(-2,-2);
         middle.gravity = Gravity.CENTER_HORIZONTAL;
-        middle.topMargin = ui.dp(low ? 2 : 6);
+        middle.topMargin = ui.dp(low ? 4 : 8);
         line.setLayoutParams(middle);
         ui.touch(line,() -> app.open(new ClosedNetScreen()));
         line.setContentDescription(Lang.join(words + ".",t("closed_title")));
@@ -390,7 +512,7 @@ public final class HomeScreen extends Screen {
         TextView line = ui.type(foot,wrong == null ? String.join(" \u00B7 ",names) : wrong.name + ": " + wrong.answer.text(),compact ? 15 : 16,500);
         line.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         line.setTextColor(wrong == null ? ui.good() : ui.warn());
-        line.setPadding(ui.dp(8),ui.dp(compact ? 6 : 8),ui.dp(8),0);
+        line.setPadding(ui.dp(8),ui.dp(8),ui.dp(8),0);
         line.setCompoundDrawablePadding(ui.dp(8));
         android.graphics.drawable.Drawable sign = ui.line(wrong == null ? "check" : "spark");
         sign.setTint(wrong == null ? ui.good() : ui.warn());
@@ -406,7 +528,7 @@ public final class HomeScreen extends Screen {
 
     private void graphs() {
         traffic = new Traffic(ui, () -> app.open(new ConnectionScreen()));
-        foot.addView(traffic, Ui.wide(ui.dp(compact ? 8 : 10)));
+        foot.addView(traffic, Ui.wide(ui.dp(12)));
     }
 
     /** Where sites see the person, or that they see the phone itself. */
@@ -423,7 +545,7 @@ public final class HomeScreen extends Screen {
         TextView line = ui.type(foot,who,compact ? 15 : 16,500);
         LinearLayout.LayoutParams middle = new LinearLayout.LayoutParams(-2,-2);
         middle.gravity = Gravity.CENTER_HORIZONTAL;
-        middle.topMargin = ui.dp(compact ? 8 : 10);
+        middle.topMargin = ui.dp(8);
         line.setLayoutParams(middle);
         line.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         line.setCompoundDrawablePadding(ui.dp(8));
@@ -445,7 +567,7 @@ public final class HomeScreen extends Screen {
         TextView line = ui.type(foot,words,compact ? 15 : 16,500);
         LinearLayout.LayoutParams middle = new LinearLayout.LayoutParams(-2,-2);
         middle.gravity = Gravity.CENTER_HORIZONTAL;
-        middle.topMargin = ui.dp(compact ? 6 : 8);
+        middle.topMargin = ui.dp(8);
         line.setLayoutParams(middle);
         line.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         line.setCompoundDrawablePadding(ui.dp(8));
@@ -461,8 +583,8 @@ public final class HomeScreen extends Screen {
 
     private void searching() {
         steps(0);
-        if (offer()) ui.button(foot,t("home_tor_offer"),Ui.SECONDARY,() -> Model.tor(app,this::refresh)).setLayoutParams(Ui.wide(ui.dp(10)));
-        ui.button(foot,t("cancel"),Ui.SECONDARY,() -> Model.press(app)).setLayoutParams(Ui.wide(ui.dp(10)));
+        if (offer()) ui.button(foot,t("home_tor_offer"),Ui.SECONDARY,() -> Model.tor(app,this::refresh)).setLayoutParams(Ui.wide(ui.dp(12)));
+        ui.button(foot,t("cancel"),Ui.SECONDARY,() -> Model.press(app)).setLayoutParams(Ui.wide(ui.dp(12)));
     }
 
     private void steps(int topDp) {

@@ -171,6 +171,72 @@ class Page(unittest.TestCase):
             for command in text.split('run: |')[1:]:
                 self.assertNotIn('${{', command.split('\n      - ')[0].split('\n  count:')[0])
 
+    def test_welcome_runs_on_schedule_and_comments_only_once_for_first_time_people(self):
+        import os
+        import subprocess
+        import tempfile
+        from textwrap import dedent
+
+        welcome = (WORKFLOWS / 'welcome.yml').read_text(encoding='utf-8')
+        self.assertNotIn('pull_request_target', welcome)
+        self.assertIn('\n  schedule:\n', welcome)
+        self.assertIn('pull-requests: write', welcome)
+        script = dedent(welcome.split('        shell: python\n        run: |\n', 1)[1])
+
+        pulls = [
+            dict(number=10, user=dict(login='newcomer', type='User'), author_association='FIRST_TIME_CONTRIBUTOR'),
+            dict(number=11, user=dict(login='bot[bot]', type='Bot'), author_association='FIRST_TIME_CONTRIBUTOR'),
+            dict(number=12, user=dict(login='owner', type='User'), author_association='OWNER'),
+            dict(number=13, user=dict(login='already', type='User'), author_association='FIRST_TIMER'),
+            dict(number=14, user=dict(login='second', type='User'), author_association='NONE'),
+        ]
+        comments = {
+            '10': [],
+            '13': [dict(user=dict(login='github-actions[bot]'))],
+            '14': [],
+        }
+        authored = {
+            'newcomer': [dict(number=10)],
+            'already': [dict(number=13)],
+            'second': [dict(number=14), dict(number=2)],
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            state = Path(folder) / 'state.json'
+            posted = Path(folder) / 'posted.json'
+            state.write_text(json.dumps(dict(pulls=pulls, comments=comments, authored=authored)), encoding='utf-8')
+            posted.write_text('[]', encoding='utf-8')
+            stub = Path(folder) / 'gh'
+            stub.write_text(dedent(f'''\
+                #!/usr/bin/env python3
+                import json, pathlib, sys
+                state = json.loads(pathlib.Path({str(state)!r}).read_text(encoding='utf-8'))
+                args = sys.argv[1:]
+                if args[:3] == ['api', '--paginate', '--slurp']:
+                    endpoint = args[3]
+                    if '/pulls?' in endpoint:
+                        print(json.dumps([state['pulls']]))
+                    else:
+                        number = endpoint.split('/issues/', 1)[1].split('/', 1)[0]
+                        print(json.dumps([state['comments'].get(number, [])]))
+                elif args[:2] == ['pr', 'list']:
+                    author = args[args.index('--author') + 1]
+                    print(json.dumps(state['authored'].get(author, [])))
+                elif args[:2] == ['pr', 'comment']:
+                    rows = json.loads(pathlib.Path({str(posted)!r}).read_text(encoding='utf-8'))
+                    rows.append(dict(number=args[2], body=sys.stdin.read()))
+                    pathlib.Path({str(posted)!r}).write_text(json.dumps(rows), encoding='utf-8')
+                else:
+                    raise SystemExit(f'unexpected gh call: {{args}}')
+            '''), encoding='utf-8')
+            stub.chmod(0o700)
+            env = dict(os.environ, GH_REPO='DavidVoitenko/proxy-workbench', GH_TOKEN='fixture',
+                       PATH=folder + os.pathsep + os.environ['PATH'])
+            subprocess.run(['python3', '-c', script], env=env, check=True, timeout=15)
+            result = json.loads(posted.read_text(encoding='utf-8'))
+            self.assertEqual([row['number'] for row in result], ['10'])
+            self.assertIn('Thank you for your first pull request here!', result[0]['body'])
+            self.assertIn('Спасибо за первый pull request!', result[0]['body'])
+
 
 class Thanks(unittest.TestCase):
     def test_people_are_named_once_and_programs_never(self):

@@ -163,7 +163,7 @@ public final class GamesScreen extends Screen {
         ImageView icon = new ImageView(app);
         icon.setImageDrawable(item.icon != null ? item.icon : p.line("apps", 30, ui.muted()));
         icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        row.addView(icon, new LinearLayout.LayoutParams(p.dp(44), p.dp(44)));
+        row.addView(icon, new LinearLayout.LayoutParams(p.dp(Parts.TILE), p.dp(Parts.TILE)));
         OpenNodes state = app.state();
         boolean ticked = state.only && insideSet(state).contains(pkg);
         p.text(row, Lang.quoted(item.name), "");

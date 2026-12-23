@@ -32,7 +32,7 @@ public final class LicencesScreen extends Screen {
 
     @Override public void build() {
         Parts p = new Parts(this);
-        p.head(title(), part == null && !ours, true);
+        p.head(title(), false, true);
         try {
             if (all == null) all = new Licences(asset(Licences.FILE));
             if (ours) text(p, asset("LICENSE"));
@@ -52,7 +52,7 @@ public final class LicencesScreen extends Screen {
     }
 
     private void list(Parts p) {
-        p.lead(page, t("licences_own"), true);
+        p.lead(page, t("licences_own"), false);
         LinearLayout own = p.group(page);
         p.row(own, "code", Parts.BLUE, t("licences_source"), "", "", () -> visit(CODE + "/tree/v" + app.version() + "/native/android-vpn"));
         p.row(own, "file", Parts.GREEN, t("licences_text"), "", "", () -> {
@@ -68,7 +68,6 @@ public final class LicencesScreen extends Screen {
             LinearLayout text = new LinearLayout(app);
             text.setOrientation(LinearLayout.VERTICAL);
             LinearLayout.LayoutParams place = Ui.share();
-            place.setMarginEnd(p.dp(8));
             row.addView(text, place);
             TextView name = p.words(text, one.name.replaceFirst("^github\\.com/", ""), 16, 600, ui.text());
             name.setTextDirection(View.TEXT_DIRECTION_LTR);

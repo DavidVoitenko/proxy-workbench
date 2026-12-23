@@ -13,8 +13,7 @@ final class SupportScreen extends Screen {
 
     @Override public void build() {
         Parts p = new Parts(this);
-        p.head(title(), true, true);
-        p.art(page, "gift", 104);
+        p.head(title(), false, true);
         android.widget.LinearLayout list = p.group(page);
         if (!Crash.text(app).isEmpty()) p.row(list, "report", Parts.RED, t("crash_title"), t("crash_show"), "", () -> Crash.show(app));
         p.row(list, "lock", Parts.AMBER, t("risk_title"), () -> app.open(new RiskScreen()));
@@ -22,9 +21,8 @@ final class SupportScreen extends Screen {
         p.row(list, "phone", Parts.AZURE, t("entry_title"), () -> app.open(new EntryScreen(null)));
         p.row(list, "file", Parts.GREEN, t("licences_title"), () -> app.open(new LicencesScreen()));
         android.widget.TextView about = p.note(page, "Workbench VPN " + app.version() + "\n" + t("license"));
-        about.setTextSize(14);
-        about.setGravity(Gravity.CENTER);
-        about.setPadding(p.dp(12), p.dp(16), p.dp(12), 0);
-        p.calm();
+        about.setGravity(Gravity.START);
+        about.setTextAlignment(android.view.View.TEXT_ALIGNMENT_VIEW_START);
+        about.setPadding(0, p.dp(16), 0, 0);
     }
 }

@@ -56,7 +56,7 @@ public final class AppsScreen extends Screen {
         Parts p = new Parts(this);
         p.head(title(), false, true);
         if (failed) {
-            p.art(page, "empty", 220);
+            Parts.fit(page, p.art(page, "empty", 156), p.dp(88));
             p.main(page, t("help_retry"), () -> {
                 failed = false;
                 redraw();
@@ -66,7 +66,6 @@ public final class AppsScreen extends Screen {
         }
         if (apps == null) {
             p.busy(page, t("apps_loading"), null);
-            p.calm();
             if (!working()) load();
             return;
         }
@@ -105,7 +104,7 @@ public final class AppsScreen extends Screen {
         if (next == only) return;
         Runnable change = () -> {
             only = next;
-            redraw();
+            redrawHere();
         };
         if (next && app.state().hide) app.confirm(t("shows_address"), t("apps_only"), change);
         else change.run();
@@ -118,7 +117,7 @@ public final class AppsScreen extends Screen {
         for (Map.Entry<String, App> row : apps.entrySet())
             if (row.getValue().name.toLowerCase(Locale.getDefault()).contains(wanted) || row.getKey().contains(wanted)) found.add(row.getKey());
         if (found.isEmpty()) {
-            p.art(list, "empty", 190);
+            p.art(list, "empty", 156);
             p.lead(list, t("apps_none"), true);
             return;
         }
@@ -142,10 +141,11 @@ public final class AppsScreen extends Screen {
     private void row(Parts p, LinearLayout group, String name) {
         App found = apps.get(name);
         LinearLayout row = p.bare(group, null);
+        row.setMinimumHeight(p.dp(60));
         ImageView icon = new ImageView(app);
-        icon.setImageDrawable(found.icon != null ? found.icon : p.line("apps", 30, ui.muted()));
+        icon.setImageDrawable(found.icon != null ? found.icon : p.line("apps", 24, ui.muted()));
         icon.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        row.addView(icon, new LinearLayout.LayoutParams(p.dp(44), p.dp(44)));
+        row.addView(icon, new LinearLayout.LayoutParams(p.dp(Parts.TILE), p.dp(Parts.TILE)));
         Set<String> chosen = selected();
         boolean through = only == chosen.contains(name);
         LinearLayout text = p.text(row, Lang.quoted(found.name), through || locked ? "" : t("apps_direct"));

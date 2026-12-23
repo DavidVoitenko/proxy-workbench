@@ -61,14 +61,67 @@ class RefusedBodyTests(unittest.TestCase):
         with patch.object(gui_http.time, 'monotonic', return_value=1.0):
             gui_http._finish_refusal(connection)
         self.assertEqual(connection.method_calls[0], call.shutdown(socket.SHUT_WR))
-        self.assertEqual(connection.recv.call_count, 16)
-        self.assertEqual(connection.recv.call_args, call(16384))
+        self.assertEqual(connection.recv.call_count, 64)
+        self.assertEqual(connection.recv.call_args, call(65536))
+        self.assertEqual(sum(args.args[0] for args in connection.recv.call_args_list), 4 * 1024 * 1024)
 
         connection.reset_mock()
-        with patch.object(gui_http.time, 'monotonic', side_effect=[1.0, 1.1, 1.3]):
+        remaining = [2 * 1024 * 1024]
+
+        def drain(size):
+            if not remaining[0]:
+                return b''
+            chunk = min(size, remaining[0])
+            remaining[0] -= chunk
+            return b'x' * chunk
+
+        connection.recv.side_effect = drain
+        with patch.object(gui_http.time, 'monotonic', return_value=1.0):
             gui_http._finish_refusal(connection)
-        connection.recv.assert_called_once_with(16384)
-        self.assertAlmostEqual(connection.settimeout.call_args.args[0], .1)
+        self.assertEqual(connection.method_calls[0], call.shutdown(socket.SHUT_WR))
+        self.assertEqual(remaining[0], 0)
+        self.assertEqual(connection.recv.call_count, 33)
+
+        connection.reset_mock()
+        connection.recv.side_effect = lambda size: b'x' * size
+        with patch.object(gui_http.time, 'monotonic', side_effect=[1.0, 1.5, 2.5]):
+            gui_http._finish_refusal(connection)
+        connection.recv.assert_called_once_with(65536)
+        self.assertAlmostEqual(connection.settimeout.call_args.args[0], 1.0)
+
+        connection.reset_mock()
+        connection.recv.side_effect = ConnectionResetError(10054, 'reset')
+        with patch.object(gui_http.time, 'monotonic', return_value=1.0):
+            gui_http._finish_refusal(connection)
+        self.assertEqual(connection.method_calls[0], call.shutdown(socket.SHUT_WR))
+
+    def test_respond_finishes_refusal_only_on_windows_when_closing_rejection(self):
+        from io import BytesIO
+        from unittest.mock import Mock
+
+        def run(platform, code, close_connection):
+            handler = object.__new__(gui_http.BrowserSessionMixin)
+            handler.headers = {}
+            handler.wfile = BytesIO()
+            handler.connection = Mock()
+            handler.close_connection = close_connection
+            handler.send_response = Mock()
+            handler.send_header = Mock()
+            handler.end_headers = Mock()
+            with patch.object(gui_http.sys, 'platform', platform), \
+                    patch.object(gui_http, '_finish_refusal') as finish:
+                handler.respond(code, {'code': 'invalid_request'})
+            return finish
+
+        run('win32', 413, True).assert_called_once()
+        for platform, code, closing in (
+            ('linux', 413, True),
+            ('darwin', 413, True),
+            ('win32', 200, True),
+            ('win32', 413, False),
+        ):
+            with self.subTest(platform=platform, code=code, closing=closing):
+                run(platform, code, closing).assert_not_called()
 
 
 class ProviderUI(unittest.TestCase):

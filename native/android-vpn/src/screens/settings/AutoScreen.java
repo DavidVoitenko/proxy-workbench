@@ -9,6 +9,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import org.proxyworkbench.vpn.QuickTile;
 import org.proxyworkbench.vpn.TunnelService;
+import org.proxyworkbench.vpn.Widget;
 import org.proxyworkbench.vpn.screens.Screen;
 import org.proxyworkbench.vpn.ui.Parts;
 import org.proxyworkbench.vpn.ui.Ui;
@@ -24,9 +25,8 @@ public final class AutoScreen extends Screen {
 
     @Override public void build() {
         Parts p = new Parts(this);
-        p.head(title(), true, true);
-        if (app.getResources().getConfiguration().screenHeightDp > 760) p.emblem(page, "power", Parts.GREEN); // the button stays in sight
-        p.lead(page, t("auto_lead"), true);
+        p.head(title(), false, true);
+        p.lead(page, t("auto_lead"), false);
         // Only a running session knows the switches, so without one nothing is claimed.
         boolean always = TunnelService.alwaysOn(), locked = TunnelService.lockdown();
         if (always) p.hint(page, "check", t(locked ? "auto_is_locked" : "auto_is_on"), Parts.GREEN);
@@ -52,10 +52,17 @@ public final class AutoScreen extends Screen {
             p.step(hand, 2, t("tile_step_drag"));
         } else {
             p.second(page, t("tile_add"), this::add);
-            TextView hint = p.note(page, t("tile_hint"));
-            hint.setGravity(Gravity.CENTER);
+            p.note(page, t("tile_hint"));
         }
-        p.calm();
+        widgetRow(p);
+    }
+
+    private void widgetRow(Parts p) {
+        p.deed(p.group(page), "power", Parts.GREEN, t("quick_widget_pin"), this::pinWidget);
+    }
+
+    private void pinWidget() {
+        if (!Widget.offer(app)) app.say(t("quick_widget_manual"), Ui.WAIT);
     }
 
     /** Back from the settings of Android. */

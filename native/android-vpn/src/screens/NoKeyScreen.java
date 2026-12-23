@@ -11,14 +11,12 @@ public final class NoKeyScreen extends Screen {
 
     @Override public void build() {
         Parts p = new Parts(this);
-        p.head(title(), true, true);
-        p.art(page, "gift", 112);
+        p.head(title(), false, true);
         android.widget.LinearLayout steps = p.group(page);
         p.step(steps, 1, t("friend_step_install"));
         p.step(steps, 2, t("friend_step_share"));
         p.step(steps, 3, t("friend_step_send"));
         p.pair(page, t("invite_paste"), () -> AddScreen.paste(app), "scan", t("add_scan"), () -> app.open(new ScanScreen(null)));
-        p.calm();
     }
 
     @Override public void leave() {

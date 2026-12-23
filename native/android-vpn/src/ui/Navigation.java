@@ -47,8 +47,12 @@ public final class Navigation extends LinearLayout {
             int side = ui.dp(27);
             item.addView(ui.image(icons[i],27,color),new LayoutParams(side,side));
             if (!shortBar) {
-                TextView label = ui.type(item,names[i],15,selected ? 700 : 500);
-                label.setPadding(0,ui.dp(3),0,0);
+                TextView label = ui.type(item,names[i],14,selected ? 700 : 500);
+                float scale = app.getResources().getConfiguration().fontScale;
+                label.setTextSize(14f / Math.max(1f, scale / 1.15f));
+                label.setMaxLines(1);
+                label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                label.setPadding(0,ui.dp(4),0,0);
                 label.setTextColor(color);
                 label.setGravity(Gravity.CENTER);
             }
@@ -57,7 +61,7 @@ public final class Navigation extends LinearLayout {
             item.setSelected(selected);
             int dest = i;
             ui.touch(item, () -> app.tab(dest));
-            item.setMinimumHeight(ui.dp(shortBar ? 48 : ui.low() ? 54 : 58));
+            item.setMinimumHeight(ui.dp(shortBar ? 48 : ui.low() ? 52 : 56));
             item.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
             item.setId(View.generateViewId());
             addView(item,Ui.share());

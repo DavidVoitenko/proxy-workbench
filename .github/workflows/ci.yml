@@ -180,11 +180,23 @@ jobs:
         ${{ matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14' &&
         matrix.shard-index == 1 && matrix.shard-count == 2 && steps.tests.outcome || '' }}
       macos-311-0: >-
-        ${{ matrix.os == 'macos-latest' && matrix.python-version == '3.11' &&
-        matrix.shard-index == 0 && matrix.shard-count == 1 && steps.tests.outcome || '' }}
+        ${{ matrix.os == 'macos-15-intel' && matrix.python-version == '3.11' &&
+        matrix.shard-index == 0 && matrix.shard-count == 3 && steps.tests.outcome || '' }}
+      macos-311-1: >-
+        ${{ matrix.os == 'macos-15-intel' && matrix.python-version == '3.11' &&
+        matrix.shard-index == 1 && matrix.shard-count == 3 && steps.tests.outcome || '' }}
+      macos-311-2: >-
+        ${{ matrix.os == 'macos-15-intel' && matrix.python-version == '3.11' &&
+        matrix.shard-index == 2 && matrix.shard-count == 3 && steps.tests.outcome || '' }}
       macos-314-0: >-
-        ${{ matrix.os == 'macos-latest' && matrix.python-version == '3.14' &&
-        matrix.shard-index == 0 && matrix.shard-count == 1 && steps.tests.outcome || '' }}
+        ${{ matrix.os == 'macos-15-intel' && matrix.python-version == '3.14' &&
+        matrix.shard-index == 0 && matrix.shard-count == 3 && steps.tests.outcome || '' }}
+      macos-314-1: >-
+        ${{ matrix.os == 'macos-15-intel' && matrix.python-version == '3.14' &&
+        matrix.shard-index == 1 && matrix.shard-count == 3 && steps.tests.outcome || '' }}
+      macos-314-2: >-
+        ${{ matrix.os == 'macos-15-intel' && matrix.python-version == '3.14' &&
+        matrix.shard-index == 2 && matrix.shard-count == 3 && steps.tests.outcome || '' }}
       windows-311-0: >-
         ${{ matrix.os == 'windows-latest' && matrix.python-version == '3.11' &&
         matrix.shard-index == 0 && matrix.shard-count == 3 && steps.tests.outcome || '' }}
@@ -216,9 +228,9 @@ jobs:
       fail-fast: false
       matrix:
         # GitHub runs five macOS jobs at a time for the whole project and drops
-        # those that wait too long. The oldest and the newest Python each run the
-        # whole suite here. Its two halves took up to 18 minutes each, so one job
-        # fits into 55. nightly.yml runs all three versions on macOS.
+        # Apple silicon jobs when arm64 capacity is exhausted (run 51324941834).
+        # The oldest and the newest Python run in thirds on Intel Macs here,
+        # matching nightly.yml, which runs all three versions on macOS.
         include:
           - {os: ubuntu-latest, python-version: "3.11", shard-index: 0, shard-count: 2}
           - {os: ubuntu-latest, python-version: "3.11", shard-index: 1, shard-count: 2}
@@ -226,8 +238,12 @@ jobs:
           - {os: ubuntu-latest, python-version: "3.12", shard-index: 1, shard-count: 2}
           - {os: ubuntu-latest, python-version: "3.14", shard-index: 0, shard-count: 2}
           - {os: ubuntu-latest, python-version: "3.14", shard-index: 1, shard-count: 2}
-          - {os: macos-latest, python-version: "3.11", shard-index: 0, shard-count: 1}
-          - {os: macos-latest, python-version: "3.14", shard-index: 0, shard-count: 1}
+          - {os: macos-15-intel, python-version: "3.11", shard-index: 0, shard-count: 3}
+          - {os: macos-15-intel, python-version: "3.11", shard-index: 1, shard-count: 3}
+          - {os: macos-15-intel, python-version: "3.11", shard-index: 2, shard-count: 3}
+          - {os: macos-15-intel, python-version: "3.14", shard-index: 0, shard-count: 3}
+          - {os: macos-15-intel, python-version: "3.14", shard-index: 1, shard-count: 3}
+          - {os: macos-15-intel, python-version: "3.14", shard-index: 2, shard-count: 3}
           - {os: windows-latest, python-version: "3.11", shard-index: 0, shard-count: 3}
           - {os: windows-latest, python-version: "3.11", shard-index: 1, shard-count: 3}
           - {os: windows-latest, python-version: "3.11", shard-index: 2, shard-count: 3}
@@ -272,8 +288,10 @@ jobs:
     needs: classify
     if: needs.classify.outputs.scope == 'full'
     name: Server × clients / Mihomo and sing-box
-    # The pinned sing-box arm64 executable has LC_BUILD_VERSION minos 26.0.
-    runs-on: macos-26
+    # Nothing tested here is macOS-specific, and both darwin sing-box 1.14.9
+    # binaries require LC_BUILD_VERSION minos 26.0. Linux amd64 avoids the
+    # congested macOS arm64 pool (run 51324941834) and frees a macOS slot.
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Check out source
@@ -281,14 +299,14 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-
       - name: Install project dependencies
+        shell: bash
         run: |
-          python -m pip install --only-binary=:all: --requirement requirements.txt
+          /usr/bin/python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --only-binary=:all: --requirement requirements.txt
+
+      - name: Allow unprivileged user namespaces for the offline sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
       - name: Fetch the two pinned public release archives
         working-directory: ${{ runner.temp }}
@@ -296,8 +314,8 @@ jobs:
         run: |
           umask 077
           fetch=(curl --disable --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 120 --retry 2)
-          "${fetch[@]}" --output mihomo.gz https://github.com/MetaCubeX/mihomo/releases/download/v1.19.35/mihomo-darwin-arm64-v1.19.35.gz
-          "${fetch[@]}" --output sing-box.tar.gz https://github.com/SagerNet/sing-box/releases/download/v1.14.9/sing-box-1.14.9-darwin-arm64.tar.gz
+          "${fetch[@]}" --output mihomo.gz https://github.com/MetaCubeX/mihomo/releases/download/v1.19.35/mihomo-linux-amd64-v1.19.35.gz
+          "${fetch[@]}" --output sing-box.tar.gz https://github.com/SagerNet/sing-box/releases/download/v1.14.9/sing-box-1.14.9-linux-amd64.tar.gz
 
       - name: Verify archive and binary hashes and run all required CLI checks offline
         id: clients
@@ -305,8 +323,8 @@ jobs:
         run: |
           umask 077
           env -i PATH=/usr/bin:/bin TMPDIR="$RUNNER_TEMP" \
-            /usr/bin/sandbox-exec -p '(version 1)(allow default)(deny network*)' \
-            "$(command -v python)" -IB packaging/ci_clients.py \
+            /usr/bin/unshare --user --map-current-user --net -- \
+            "$RUNNER_TEMP/venv/bin/python" -IB packaging/ci_clients.py \
             --mihomo-archive "$RUNNER_TEMP/mihomo.gz" --sing-box-archive "$RUNNER_TEMP/sing-box.tar.gz"
 
       - name: Exchange test data on loopback before and after changing a bundle
@@ -315,7 +333,7 @@ jobs:
         run: |
           umask 077
           env -i PATH=/usr/bin:/bin TMPDIR="$RUNNER_TEMP" \
-            "$(command -v python)" -IB packaging/ci_clients.py --confirm-loopback-only \
+            "$RUNNER_TEMP/venv/bin/python" -IB packaging/ci_clients.py --confirm-loopback-only \
             --mihomo-archive "$RUNNER_TEMP/mihomo.gz" --sing-box-archive "$RUNNER_TEMP/sing-box.tar.gz"
 
       - name: Require successful CLI checks and local exchanges
@@ -398,18 +416,18 @@ jobs:
     timeout-minutes: 20
     outputs:
       ubuntu-latest: ${{ steps.smoke.outputs.ubuntu-latest }}
-      macos-latest: ${{ steps.smoke.outputs.macos-latest }}
+      macos-15-intel: ${{ steps.smoke.outputs.macos-15-intel }}
       windows-latest: ${{ steps.smoke.outputs.windows-latest }}
       # Empty only if GitHub never gave this row a machine.
       outcome-ubuntu-latest: ${{ matrix.os == 'ubuntu-latest' && steps.smoke.outcome || '' }}
-      outcome-macos-latest: ${{ matrix.os == 'macos-latest' && steps.smoke.outcome || '' }}
+      outcome-macos-15-intel: ${{ matrix.os == 'macos-15-intel' && steps.smoke.outcome || '' }}
       outcome-windows-latest: ${{ matrix.os == 'windows-latest' && steps.smoke.outcome || '' }}
     strategy:
       fail-fast: false
       matrix:
         os:
           - ubuntu-latest
-          - macos-latest
+          - macos-15-intel
           - windows-latest
     env:
       ALL_PROXY: ""
@@ -576,6 +594,9 @@ jobs:
   # show a menu bar to.  Whether the status item actually appears is verified
   # by a run of packaging/build_macos.py without that flag, and the manifest
   # records "checked: false" rather than a claim.
+  # The arm64 .app is built and verified every night in nightly.yml and remains
+  # required for releases in release.yml, so pushes and pull requests do not
+  # fail or end cancelled when GitHub has no macOS arm64 capacity (run 51324941834).
   macos-artifact:
     needs: classify
     if: needs.classify.outputs.scope == 'full'
@@ -583,16 +604,12 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     outputs:
-      arm64: ${{ steps.smoke.outputs.arm64 }}
       x86_64: ${{ steps.smoke.outputs.x86_64 }}
-      outcome-arm64: ${{ matrix.arch == 'arm64' && steps.smoke.outcome || '' }}
       outcome-x86_64: ${{ matrix.arch == 'x86_64' && steps.smoke.outcome || '' }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
-            arch: arm64
           - os: macos-15-intel
             arch: x86_64
     env:
@@ -835,14 +852,14 @@ jobs:
           targets = {
               "local-mock-unit-tests": [
                   f"{system}-{version}-{index}"
-                  for system, count, versions in (("ubuntu", 2, ("311", "312", "314")), ("macos", 1, ("311", "314")),
+                  for system, count, versions in (("ubuntu", 2, ("311", "312", "314")), ("macos", 3, ("311", "314")),
                                                   ("windows", 3, ("311", "312", "314")))
                   for version in versions
                   for index in range(count)
               ],
-              "package": ("ubuntu-latest", "macos-latest", "windows-latest"),
+              "package": ("ubuntu-latest", "macos-15-intel", "windows-latest"),
               "docker-image": ("amd64", "arm64"),
-              "macos-artifact": ("arm64", "x86_64"),
+              "macos-artifact": ("x86_64",),
           }
           for name, check in checks.items():
               result, outputs = check.get("result"), check.get("outputs", {})

@@ -38,7 +38,7 @@ public final class EntryScreen extends Screen {
 
     @Override public void build() {
         Parts p = new Parts(this);
-        p.head(title(), true, true);
+        p.head(title(), false, true);
         if (answer != null) result(p);
         else if (checking) p.busy(page, t("entry_checking"), () -> {
             leave();
@@ -46,12 +46,10 @@ public final class EntryScreen extends Screen {
         });
         else if (task != null) review(p);
         else input(p);
-        p.calm();
     }
 
     private void input(Parts p) {
-        p.emblem(page, "phone", Parts.AZURE);
-        p.lead(page, t("entry_hint"), true);
+        p.lead(page, t("entry_hint"), false);
         if (problem != null) p.hint(page, "help", Problem.text(problem), Parts.AMBER);
         p.pair(page, t("own_paste"), () -> app.clipboard(this::open), "scan", t("add_scan"), () -> app.replace(new ScanScreen(null)));
     }
@@ -62,8 +60,7 @@ public final class EntryScreen extends Screen {
     }
 
     private void review(Parts p) {
-        p.emblem(page, "phone", Parts.AZURE);
-        p.lead(page, task.address == null ? t("entry_network") : t("entry_target", task.target()), true);
+        p.lead(page, task.address == null ? t("entry_network") : t("entry_target", task.target()), false);
         if (task.expired(System.currentTimeMillis() / 1000)) p.hint(page, "clock", t("entry_expired"), Parts.AMBER);
         String link = Look.link(app);
         follow(page, link);
@@ -135,8 +132,7 @@ public final class EntryScreen extends Screen {
 
     private void result(Parts p) {
         if (Qr.fits(answer)) p.code(page, answer, t("entry_code"), t("entry_show"), false);
-        else p.art(page, "open", 160);
-        p.lead(page, t("entry_done"), true).setPadding(p.dp(10), p.dp(14), p.dp(10), 0);
+        p.lead(page, t("entry_done"), false);
         p.main(page, t("share"), () -> app.shareText(answer));
         p.second(page, t("entry_copy"), () -> app.copy(answer));
         p.quiet(page, t("again"), () -> {

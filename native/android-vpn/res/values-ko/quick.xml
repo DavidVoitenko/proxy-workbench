@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="quick_pause">일시 중지</string>
+    <string name="quick_pause_hint">VPN을 차단하는 은행이나 쇼핑몰에서</string>
+    <string name="quick_pause_5">5분</string>
+    <string name="quick_pause_15">15분</string>
+    <string name="quick_pause_60">1시간</string>
+    <string name="quick_paused_until">%1$s까지 일시 중지</string>
+    <string name="quick_resume_now">지금 켜기</string>
+    <string name="quick_pause_hide_ask">일시 중지하면 사이트에 이 휴대전화 주소가 보여요. VPN을 멈출까요?</string>
+    <string name="quick_off_hour">1시간 후 끄기</string>
+    <string name="quick_off_at">%1$s에 꺼져요</string>
+    <string name="quick_off_cancel">자동으로 끄기 취소</string>
+    <string name="quick_widget_off">꺼짐</string>
+    <string name="quick_widget_desc">홈 화면에서 Workbench VPN 켜고 끄기</string>
+    <string name="quick_widget_pin">홈 화면에 버튼 추가</string>
+    <string name="quick_widget_manual">홈 화면의 빈 곳을 길게 누르고 위젯을 열어 Workbench VPN을 추가하세요.</string>
+    <string name="quick_remove">삭제</string>
+    <string name="quick_recent_hide_ask">최근 국가를 홈 화면에서 숨길까요?</string>
+    <string name="quick_recent_connect">%1$s에 연결</string>
+</resources>

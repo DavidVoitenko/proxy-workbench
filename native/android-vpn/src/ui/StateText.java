@@ -41,6 +41,7 @@ public final class StateText extends FrameLayout {
     }
 
     public void show(String value, int color) {
+        value = Ui.tidy(value);
         if (value.contentEquals(current.getText())) {
             current.setTextColor(color);
             return;

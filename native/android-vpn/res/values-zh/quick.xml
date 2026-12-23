@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="quick_pause">暂停</string>
+    <string name="quick_pause_hint">银行或商店不接受 VPN 时使用</string>
+    <string name="quick_pause_5">5 分钟</string>
+    <string name="quick_pause_15">15 分钟</string>
+    <string name="quick_pause_60">1 小时</string>
+    <string name="quick_paused_until">暂停至 %1$s</string>
+    <string name="quick_resume_now">立即开启</string>
+    <string name="quick_pause_hide_ask">暂停期间，网站会看到这部手机的地址。要暂停 VPN 吗？</string>
+    <string name="quick_off_hour">一小时后关闭</string>
+    <string name="quick_off_at">将在 %1$s 关闭</string>
+    <string name="quick_off_cancel">取消自动关闭</string>
+    <string name="quick_widget_off">已关闭</string>
+    <string name="quick_widget_desc">在主屏幕上开关 Workbench VPN</string>
+    <string name="quick_widget_pin">在主屏幕添加按钮</string>
+    <string name="quick_widget_manual">长按主屏幕空白处，打开“小部件”，然后添加 Workbench VPN。</string>
+    <string name="quick_remove">移除</string>
+    <string name="quick_recent_hide_ask">从主屏幕隐藏最近使用的国家/地区？</string>
+    <string name="quick_recent_connect">连接到 %1$s</string>
+</resources>
