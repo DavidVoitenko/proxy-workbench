@@ -476,6 +476,34 @@ class Service(unittest.TestCase):
         activity = ET.parse(PHONE / 'AndroidManifest.xml').getroot().find('application').find('activity')
         self.assertEqual(activity.get(NS + 'taskAffinity'), '')
 
+    def test_known_sample_handles_all_filtered_strangers(self):
+        known = (PHONE / 'src/search/Known.java').read_text(encoding='utf-8')
+        sample = known[known.index('private static OpenNodes sample('):known.index('// ---- What was learned')]
+        self.assertIn('strange = OpenNodes.strangers(all)', sample)
+        self.assertIn('strange.nodes.isEmpty()', sample)
+        self.assertNotIn('OpenNodes.parse(OpenNodes.strangers(all).export())', sample)
+
+    def test_network_capabilities_checked_once_without_npe(self):
+        known = (PHONE / 'src/search/Known.java').read_text(encoding='utf-8')
+        ready = known[known.index('private static void ready('):known.index('private static void test(')]
+        self.assertNotIn('networks.getNetworkCapabilities(network).hasCapability(', ready)
+        self.assertLess(ready.index('CoreSession.eligible(caps, false)'), ready.index('caps.hasCapability('))
+        keeper = (PHONE / 'src/search/ReserveKeeper.java').read_text(encoding='utf-8')
+        consider = keeper[keeper.index('public static void consider('):keeper.index('static void stop()')]
+        self.assertIn('CoreSession.eligible(caps, false)', consider)
+        self.assertNotIn('CoreSession.current(networks, network, false)', consider)
+
+    def test_another_server_avoids_current_and_reserve_respects_bans(self):
+        run = (PHONE / 'src/search/AutoRun.java').read_text(encoding='utf-8')
+        use = run[run.index('@Override public void use(Way way)'):run.index('private OpenNodes untried(')]
+        self.assertIn('pinnedByHand(context, state) && !bare.contains(state.picked) && !state.picked.equals(avoid)', use)
+        hunt = run[run.index('public static void hunt('):run.index('public static String reading()')]
+        self.assertIn('TunnelService.lastKey()', hunt)
+        there = run[run.index('private OpenNodes there(OpenNodes list)'):run.index('private void finishRotate(')]
+        self.assertIn('Known.welcome(context,', there)
+        pairs = run[run.index('private void pairs('):run.index('private void seek(')]
+        self.assertIn('Known.welcome(context,', pairs)
+
 
 if __name__ == '__main__':
     unittest.main()

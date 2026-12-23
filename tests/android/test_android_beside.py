@@ -165,6 +165,21 @@ class BesideWiring(unittest.TestCase):
         self.assertIn('Share the VPN with a TV', en)
         self.assertIn('Раздать VPN на телевизор', ru)
 
+    def test_beside_watches_hotspot_drop_and_share_screen_handles_pool_or_failed(self):
+        service = (PHONE / 'src/TunnelService.java').read_text(encoding='utf-8')
+        self.assertIn('besideTick', service)
+        self.assertIn('public static void checkBeside()', service)
+        close = service[service.index('private void closeTunnel()'):service.index('private void end(')]
+        self.assertIn('main.removeCallbacks(besideTick);', close)
+        check = service[service.index('private void checkBesideNow()'):service.index('private static void notifyBesideChanged()')]
+        self.assertIn('Beside.stillAvailable(shared.host, Beside.localAddresses())', check)
+        screen = (PHONE / 'src/screens/ShareVpnScreen.java').read_text(encoding='utf-8')
+        resumed = screen[screen.index('@Override public void resumed()'):]
+        self.assertIn('TunnelService.checkBeside();', resumed)
+        build = screen[screen.index('@Override public void build()'):screen.index('private void showAsking(')]
+        self.assertIn('t("disconnect_first")', build)
+        self.assertIn('app.starting() || AutoRun.view().running() || (open && TunnelService.health.busy())', build)
+
 
 if __name__ == '__main__':
     unittest.main()

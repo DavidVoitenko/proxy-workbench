@@ -15,6 +15,8 @@ import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
+import org.proxyworkbench.vpn.PauseAlarm;
+import org.proxyworkbench.vpn.QuickStore;
 import org.proxyworkbench.vpn.check.Checkup;
 import org.proxyworkbench.vpn.search.Atlas;
 import org.proxyworkbench.vpn.search.Finds;
@@ -212,6 +214,8 @@ public final class OpenStore {
         keys().deleteEntry(ALIAS);
         bodies(context, -1);
         ReserveKeeper.cleared(context);
+        QuickStore.cleared(context);
+        PauseAlarm.cancel(context);
         Known.cleared(context);
         Tor.cleared(context);
         Warp.cleared(context);

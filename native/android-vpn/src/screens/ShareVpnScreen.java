@@ -32,6 +32,8 @@ public final class ShareVpnScreen extends Screen {
 
         boolean canShare = TunnelService.canShare();
         boolean open = TunnelService.openSession();
+        boolean pool = TunnelService.active >= 0 && !open;
+        boolean busy = app.starting() || AutoRun.view().running() || (open && TunnelService.health.busy());
         boolean idle = app.idle() && !AutoRun.view().running();
         boolean alone = open && TunnelService.alone();
         List<String> addresses = TunnelService.localAddresses();
@@ -39,13 +41,16 @@ public final class ShareVpnScreen extends Screen {
 
         if (!canShare) {
             LinearLayout card = p.card(page);
-            if (alone) {
+            if (pool) {
+                p.hint(card, "warned", t("disconnect_first"), Parts.AMBER);
+            } else if (alone) {
                 p.hint(card, "warned", t("beside_need_server"), Parts.AMBER);
-            } else if (!idle) {
+            } else if (busy) {
                 p.hint(card, "clock", t("beside_vpn_starting"), Parts.AZURE);
             } else {
                 p.hint(card, "wifi", t("beside_need_vpn"), Parts.AMBER);
-                p.main(card, t("connect"), () -> HomeScreen.press(app));
+                if (idle) p.main(card, t("connect"), () -> HomeScreen.press(app));
+                else p.second(card, t("disconnect"), app::disconnect);
             }
         } else if (snap.phase == Beside.Phase.STARTING) {
             p.busy(page, t("beside_starting"), TunnelService::stopBeside);
@@ -76,7 +81,7 @@ public final class ShareVpnScreen extends Screen {
         p.note(honest, t("beside_honest_text"));
         p.note(honest, t("beside_honest_off"));
 
-        drawn = state(canShare, idle, alone, addresses, snap);
+        drawn = state(canShare, pool, busy, idle, alone, addresses, snap);
     }
 
     private void showAsking(Parts p, Beside.Snapshot snap) {
@@ -157,19 +162,23 @@ public final class ShareVpnScreen extends Screen {
         }
     }
 
-    private static String state(boolean canShare, boolean idle, boolean alone, List<String> addresses, Beside.Snapshot snap) {
-        return canShare + ":" + idle + ":" + alone + ":" + addresses + ":" + snap.phase
+    private static String state(boolean canShare, boolean pool, boolean busy, boolean idle, boolean alone, List<String> addresses, Beside.Snapshot snap) {
+        return canShare + ":" + pool + ":" + busy + ":" + idle + ":" + alone + ":" + addresses + ":" + snap.phase
             + ":" + snap.host + ":" + snap.port + ":" + snap.allowed + ":" + snap.asking + ":" + snap.error;
     }
 
     @Override public void refresh() {
         if (drawn == null || app == null || app.top() != this) return;
-        String next = state(TunnelService.canShare(), app.idle() && !AutoRun.view().running(),
-            TunnelService.openSession() && TunnelService.alone(), TunnelService.localAddresses(), TunnelService.beside());
+        boolean open = TunnelService.openSession();
+        boolean pool = TunnelService.active >= 0 && !open;
+        boolean busy = app.starting() || AutoRun.view().running() || (open && TunnelService.health.busy());
+        String next = state(TunnelService.canShare(), pool, busy, app.idle() && !AutoRun.view().running(),
+            open && TunnelService.alone(), TunnelService.localAddresses(), TunnelService.beside());
         if (!next.equals(drawn)) redrawHere();
     }
 
     @Override public void resumed() {
+        TunnelService.checkBeside();
         refresh();
     }
 }

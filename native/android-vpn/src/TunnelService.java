@@ -71,6 +71,7 @@ public final class TunnelService extends VpnService {
     static final long OPEN_RETRY_MS = 60_000L, OPEN_RESTART_MS = 3_000L;
     // A person who leaves home sees Wi-Fi go and mobile data come within seconds.
     private static final long OPEN_SETTLE_MS = 1_000L, OPEN_RESUME_MS = 5_000L;
+    private static final long BESIDE_CHECK_MS = 4_000L;
     // Read and published only on the main thread in this app process.
     public static Runnable changed;
     public static int active = -1;
@@ -266,8 +267,28 @@ public final class TunnelService extends VpnService {
         if (service != null) service.updateRotate();
     }
 
+    public static void checkBeside() {
+        TunnelService service = instance;
+        if (service != null) service.checkBesideNow();
+    }
+
+    private void checkBesideNow() {
+        main.removeCallbacks(besideTick);
+        Beside.Snapshot shared = beside.snapshot();
+        if (shared.phase == Beside.Phase.OFF) return;
+        if (!Beside.stillAvailable(shared.host, Beside.localAddresses())) {
+            stopBeside();
+            return;
+        }
+        main.postDelayed(besideTick, BESIDE_CHECK_MS);
+    }
+
     private static void notifyBesideChanged() {
         TunnelService service = instance;
+        if (service != null) {
+            service.main.removeCallbacks(service.besideTick);
+            if (beside.snapshot().phase != Beside.Phase.OFF) service.main.postDelayed(service.besideTick, BESIDE_CHECK_MS);
+        }
         if (service != null && service.foreground && active >= 0) {
             service.getSystemService(NotificationManager.class).notify(1, service.notification(status()));
         }
@@ -283,6 +304,7 @@ public final class TunnelService extends VpnService {
     }
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable rotateTick = this::onRotateTick;
+    private final Runnable besideTick = this::checkBesideNow;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private ParcelFileDescriptor tun;
     private Connection connection;
@@ -644,7 +666,8 @@ public final class TunnelService extends VpnService {
                 throw error;
             }
             live = connection = next;
-            PauseAlarm.clearPauseIfPaused(this);
+            if (!request.open) PauseAlarm.cancel(this);
+            else PauseAlarm.clearPauseIfPaused(this);
             getSystemService(NotificationManager.class).cancel(2);
             hidden(this); // of a session before this one
             memory(this).edit().putBoolean("on", true).putString("last", kind(next.nodes)).apply();
@@ -665,6 +688,7 @@ public final class TunnelService extends VpnService {
         if (connection != null) connection.close();
         connection = null;
         main.removeCallbacks(rotateTick);
+        main.removeCallbacks(besideTick);
         rotate.stop();
         if (tun != null) {
             try { tun.close(); } catch (IOException ignored) { }
@@ -702,6 +726,7 @@ public final class TunnelService extends VpnService {
         usesBackup = usesCellularOnly = false;
         Safety.ended(this);
         exit = null;
+        if (QuickStore.timer(this).kind == PauseTimer.Kind.AUTO_OFF) PauseAlarm.cancel(this);
         health = stopped[0].equals(IDLE) ? Health.OFF : Health.stopped(SystemClock.elapsedRealtime());
         publish(-1, stopped);
         instance = null;

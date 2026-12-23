@@ -42,6 +42,10 @@ public final class QuickStore {
         prefs(context).edit().remove(TIMER_KIND).remove(TIMER_UNTIL).apply();
     }
 
+    public static void cleared(Context context) {
+        prefs(context).edit().clear().apply();
+    }
+
     public static List<String> recent(Context context) {
         return RecentCountries.parse(prefs(context).getString(RECENT, ""));
     }

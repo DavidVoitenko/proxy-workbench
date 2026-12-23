@@ -80,6 +80,12 @@ public final class PauseAlarm extends BroadcastReceiver {
         if (QuickStore.timer(context).kind == PauseTimer.Kind.PAUSE) cancel(context);
     }
 
+    /** Side-effect-free read of the currently active timer for UI rendering. */
+    public static PauseTimer peek(Context context) {
+        PauseTimer timer = QuickStore.timer(context);
+        return timer.active(System.currentTimeMillis()) ? timer : PauseTimer.NONE;
+    }
+
     /** Returns the active timer, handling expired entries immediately so UI never gets stuck. */
     public static PauseTimer current(Context context) {
         PauseTimer timer = QuickStore.timer(context);
@@ -105,9 +111,12 @@ public final class PauseAlarm extends BroadcastReceiver {
             TunnelService.pauseMissed(context);
             return;
         }
-        AutoRun.searchNext(context);
         try {
-            context.startForegroundService(new Intent(context, TunnelService.class).setAction(TunnelService.AGAIN));
+            if (context.startForegroundService(new Intent(context, TunnelService.class).setAction(TunnelService.AGAIN)) == null) {
+                TunnelService.pauseMissed(context);
+                return;
+            }
+            AutoRun.searchNext(context);
         } catch (RuntimeException refused) {
             TunnelService.pauseMissed(context);
         }
