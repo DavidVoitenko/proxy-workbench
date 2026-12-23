@@ -18,7 +18,7 @@ Scegli la frase che descrive meglio la tua situazione. Ogni pagina ha pochi pass
 ## 1. Voglio aprire i siti
 
 - **Su questo computer:** [premi un pulsante](connect.it.md).
-- **Solo nel browser, senza installare nulla:** [estensione per il browser](browser-extension.md).
+- **Solo nel browser, senza installare nulla:** [estensione per il browser](extension.it.md).
 - **Su un telefono Android:** [lo stesso pulsante sul telefono](phone-android.it.md).
 - **Su un iPhone:** [tre modi](phone-iphone.it.md).
 - **Con un proxy che ho comprato:** [collegati con il tuo proxy](own-proxy.it.md).

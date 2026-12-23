@@ -18,7 +18,7 @@ Choisissez la phrase qui vous ressemble. Chaque guide explique les étapes en qu
 ## 1. Je veux ouvrir des sites
 
 - **Sur cet ordinateur :** [se connecter en un clic](connect.fr.md).
-- **Dans le navigateur seulement, sans installation :** [extension de navigateur](browser-extension.md).
+- **Dans le navigateur seulement, sans installation :** [extension de navigateur](extension.fr.md).
 - **Sur un téléphone Android :** [faire la même chose sur le téléphone](phone-android.fr.md).
 - **Sur un iPhone :** [choisir l’une des trois méthodes](phone-iphone.fr.md).
 - **Avec un proxy acheté :** [vous connecter avec votre propre proxy](own-proxy.fr.md).

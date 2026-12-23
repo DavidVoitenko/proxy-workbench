@@ -18,7 +18,7 @@ Escolha a opção que combina com você. Cada página tem alguns passos curtos.
 ## 1. Quero abrir sites
 
 - **Neste computador:** [conectar com um botão](connect.pt.md).
-- **Só no navegador, sem instalar:** [extensão do navegador](browser-extension.md).
+- **Só no navegador, sem instalar:** [extensão do navegador](extension.pt.md).
 - **Em um celular Android:** [o mesmo botão no celular](phone-android.pt.md).
 - **No iPhone:** [três maneiras](phone-iphone.pt.md).
 - **ChatGPT e outros serviços de IA:** [encontrar um endereço que eles aceitem](ai-services.pt.md).

@@ -18,7 +18,7 @@ Size uyan seçeneği seçin. Her sayfada birkaç kısa adım var.
 ## 1. Siteler açılsın istiyorum
 
 - **Bu bilgisayarda:** [tek bir düğmeye basın](connect.tr.md).
-- **Yüklemeden yalnızca tarayıcıda:** [tarayıcı eklentisi](browser-extension.md).
+- **Yüklemeden yalnızca tarayıcıda:** [tarayıcı eklentisi](extension.tr.md).
 - **Android telefonda:** [telefondaki aynı düğme](phone-android.tr.md).
 - **iPhone'da:** [üç yol](phone-iphone.tr.md).
 - **ChatGPT ve diğer yapay zekâ hizmetleri:** [kabul ettikleri bir adres bulun](ai-services.tr.md).

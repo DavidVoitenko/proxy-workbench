@@ -18,7 +18,7 @@ order: 0
 ## 1. 我想打开网站
 
 - **在这台电脑上：**[点一个按钮](connect.zh-CN.md)。
-- **只在浏览器中使用，不安装应用：**[浏览器扩展](browser-extension.md)。
+- **只在浏览器中使用，不安装应用：**[浏览器扩展](extension.zh-CN.md)。
 - **在 Android 手机上：**[在手机上点同一个按钮](phone-android.zh-CN.md)。
 - **在 iPhone 上：**[三种连接方法](phone-iphone.zh-CN.md)。
 - **通过买来的代理：**[连接自己的代理](own-proxy.zh-CN.md)。

@@ -18,7 +18,7 @@ Wählen Sie die Zeile, die zu Ihnen passt. Jede Seite erklärt die nächsten Sch
 ## 1. Ich möchte Websites öffnen
 
 - **Am Computer:** [Eine Taste drücken](connect.de.md).
-- **Nur im Browser, ohne Installation:** [Browsererweiterung](browser-extension.md).
+- **Nur im Browser, ohne Installation:** [Browsererweiterung](extension.de.md).
 - **Auf einem Android-Handy:** [Dieselbe Taste auf dem Handy](phone-android.de.md).
 - **Auf einem iPhone:** [Drei Möglichkeiten](phone-iphone.de.md).
 - **Über einen gekauften Proxy:** [Mit meinem eigenen Proxy verbinden](own-proxy.de.md).

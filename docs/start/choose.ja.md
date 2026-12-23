@@ -18,7 +18,7 @@ order: 0
 ## 1. サイトを開きたい
 
 - <b>このパソコンで：</b> [ボタンを1つ押す](connect.ja.md)。
-- <b>インストールせず、ブラウザーだけで：</b> [ブラウザー拡張機能](browser-extension.md)。
+- <b>インストールせず、ブラウザーだけで：</b> [ブラウザー拡張機能](extension.ja.md)。
 - <b>Androidスマホで：</b> [スマホで同じボタンを押す](phone-android.ja.md)。
 - <b>iPhoneで：</b> [3つの方法](phone-iphone.ja.md)。
 - <b>購入したプロキシを使う：</b> [自分のプロキシで接続](own-proxy.ja.md)。
